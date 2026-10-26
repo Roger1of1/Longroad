@@ -199,6 +199,51 @@ struct MetricSeriesTests {
         #expect(series.points[9].rolling7 == window.reduce(0, +) / 6)
     }
 
+    @Test("7-night line across a WHOOP rMSSD -> SDNN-only switch: stops at the hardware change and never averages the two measures")
+    func rollingStopsAtSourceSwitch() {
+        // 30 WHOOP nights at 60 ms, then SDNN-only Apple nights at 33 ms; night 30 is the hardware change.
+        func nights(calibrating: Bool, marked: Bool) -> [SeriesInputs.Night] {
+            F.nights(46) { i, spec in
+                guard i >= 30 else { return }
+                spec.hrv = nil
+                spec.sdnn = 33
+                spec.hardwareChanged = marked && i == 30
+                spec.calibrating = calibrating && i <= 33
+            }
+        }
+        let calibrated = MetricSeriesBuilder.series(
+            .hrv, inputs: F.inputs(nights: nights(calibrating: true, marked: true), nightSource: .appleWatch), days: F.range(28, 45)
+        )
+        #expect(abs((calibrated.points[0].rolling7 ?? 0) - log(60)) < 1e-12, "night 28: WHOOP only")
+        #expect((30...35).allSatisfy { calibrated.points[$0 - 28].rolling7 == nil }, "calibration nights 30-33, then fewer than 3 SDNN nights")
+        #expect((36...45).allSatisfy { abs((calibrated.points[$0 - 28].rolling7 ?? 0) - log(33)) < 1e-12 })
+        let plain = MetricSeriesBuilder.series(
+            .hrv, inputs: F.inputs(nights: nights(calibrating: false, marked: true), nightSource: .appleWatch), days: F.range(28, 45)
+        )
+        #expect(plain.points[2].rolling7 == nil && plain.points[3].rolling7 == nil, "nights 30-31: fewer than 3 SDNN nights")
+        #expect((32...45).allSatisfy { abs((plain.points[$0 - 28].rolling7 ?? 0) - log(33)) < 1e-12 })
+        // Without the change marker the measure guard alone still keeps the line on one measure.
+        let unmarked = MetricSeriesBuilder.series(
+            .hrv, inputs: F.inputs(nights: nights(calibrating: false, marked: false), nightSource: .appleWatch), days: F.range(28, 45)
+        )
+        #expect((32...45).allSatisfy { abs((unmarked.points[$0 - 28].rolling7 ?? 0) - log(33)) < 1e-12 })
+        for series in [calibrated, plain, unmarked] {
+            #expect(!series.points.contains { $0.rolling7.map { $0 > log(33) + 1e-9 && $0 < log(60) - 1e-9 } ?? false }, "never a mix")
+        }
+    }
+
+    @Test("7-night line of a non-HRV night metric restarts at a hardware change (same floor as the engine baselines)")
+    func rollingFloorsAtHardwareChange() {
+        let nights = F.nights(40) { i, spec in
+            spec.rhr = i < 30 ? 50 : 60
+            spec.hardwareChanged = i == 30
+        }
+        let series = MetricSeriesBuilder.series(.sleepingHeartRate, inputs: F.inputs(nights: nights), days: F.range(29, 39))
+        #expect(series.points[0].rolling7 == 50)
+        #expect(series.points[1].rolling7 == nil && series.points[2].rolling7 == nil, "nights 30-31 only")
+        #expect(series.points.dropFirst(3).allSatisfy { $0.rolling7 == 60 })
+    }
+
     @Test("7 日线：窗里有效 < 3 → nil；3 个 → 有")
     func rollingNeedsThree() {
         let nights = F.nights(20) { i, spec in spec.rhr = (i == 13 || i == 16 || i == 19) ? 52 : nil }

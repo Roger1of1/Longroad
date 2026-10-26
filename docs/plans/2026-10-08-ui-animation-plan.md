@@ -3,6 +3,8 @@
 > 2026-10-08，分支 `claude/ui-design-discussion`。依据 D-UI-1～D-UI-7（[ui-design-decisions.md](../specs/ui-design-decisions.md)）与规格 10.2、10.4–10.8。
 > 读法：第 0 节是「已备好的与只剩人做的」；第 1 节是总纲；第 2 节是 Roger 每天照着做的步骤；第 3–6 节是细节（骨架、零件、技术、给画师的规格），按需查。
 > 名字沿用规格与代码（12 关节、κ / σ / ρ、精神头四档、五套骨架、`SceneParameters`）；新加的一律标「新增」。
+>
+> **24 October 2026 (D-UI-13):** the illustrator's first painted figure (watercolor, with a face, no hat, no backpack) is now the reference and the art. The part list (section 4) and the painter's spec (section 6: hat, backpacks, "no face", layer names) are superseded by her file as delivered: five pieces (legs, torso with arms, head, scarf end, scarf collar) cut by `tools/watercolor-art/build_scene_art.py`, drawn by `WatercolorRenderer`. The rig plan (sections 3 and 5) still holds for the step from five pieces to a walking figure.
 
 ## 0. 已经备好的，和只剩人做的
 

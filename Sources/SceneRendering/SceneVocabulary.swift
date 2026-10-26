@@ -22,7 +22,7 @@ public enum SceneVocabulary {
         self.posture(posture).text(language)
     }
 
-    /// 小人此刻在做什么（Live Activity 的姿态快照、整画旁白里的那一段）：「小人在走路」/「Figure walking」。
+    /// 小人此刻在做什么（Live Activity 页边的姿势小人、整画旁白里的那一段）：「小人在走路」/「Figure walking」。
     public static func figureLabel(_ posture: Posture, language: CopyLanguage) -> String {
         Words.figure.text(language, ["posture": postureWord(posture, language: language)])
     }
@@ -39,7 +39,9 @@ public enum SceneVocabulary {
     }
 
     /// 旁白读整张画：坡度词、天气、小人在做什么、走到哪一段、精神头、前方有无虚线、线稿态。
-    /// 小人线稿（`figureSketch`：手表佩戴不足、校准中）时不读位置——小人停在起点不是数据。
+    /// While the figure is sketched (`figureSketch`: low watch wear, unreadable steps, or body-age calibration) the position word is
+    /// left out. With low wear or missing steps the figure sits at the start, which is not data; during calibration the position is
+    /// real but is still omitted (LP5 audit gap G6).
     public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage) -> String {
         var parts = [slopeWord(parameters.slopeTier, language: language)]
         if let weather = parameters.weather, !parameters.sketch.contains(.emptySky) {

@@ -2,6 +2,7 @@ import Foundation
 import HealthKitSource
 import SceneEngine
 import Storage
+import Synchronization
 import Testing
 import VitalsCore
 @testable import AppCore
@@ -104,5 +105,197 @@ struct SceneServiceForecastTests {
         #expect(inputs.lastWorkoutEnd == Fixture.at(day: 0, hour: 9))
         #expect(await harness.querying.bucketStatisticsCalls.isEmpty)
         #expect(await harness.querying.workoutsCallCount == 0)
+    }
+
+    // MARK: - LP3: issued forecasts through the real write path
+
+    private static func issued(_ store: VitalsStore) async throws -> [IssuedForecast] {
+        let events: [EventLogSnapshot] = try await store.events(kind: IssuedForecast.eventKind)
+        return try events.map { try CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+    }
+
+    @Test("LP3: a written snapshot issues its +60 min forecast once per 30-minute slot; recalibration inside the slot changes nothing; the next slot records the new parameters")
+    func issuedForecastOncePerSlot() async throws {
+        let harness = try await SceneServiceTests.Harness(forecastParameters: { ForecastCalibrationState.load(from: $0).parameters })
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+
+        // 10:00 starts a slot (Fixture.day0 is a multiple of 1,800 s).
+        try await harness.service.refreshAfterSettlement()
+        let (row, snapshot) = try await harness.latestSnapshot()
+        let events: [EventLogSnapshot] = try await harness.store.events(kind: IssuedForecast.eventKind)
+        #expect(events.count == 1)
+        #expect(events.first?.cycleID == row.cycleID)
+        let first = try #require(try await Self.issued(harness.store).first)
+        let issuedAt = Fixture.at(day: 0, hour: 10)
+        #expect(first.issuedAt == issuedAt)
+        #expect(events.first?.recordedAt == issuedAt)
+        #expect(first.issueSlot == IssuedForecast.slot(of: issuedAt))
+        #expect(first.targetTime == issuedAt.addingTimeInterval(3_600))
+        #expect(first.predictedWeather == SceneTimelineBuilder.parameters(at: first.targetTime, snapshot: snapshot).weather)
+        #expect(first.predictedBand == ForecastRatingBand(weather: first.predictedWeather))
+        #expect(first.shownWeather == SceneTimelineBuilder.parameters(at: issuedAt, snapshot: snapshot).weather)
+        #expect(first.parameters == .initial)
+        #expect(first.inputs.wakeSource == .mainSleep)
+        #expect(first.inputs.wakeTime == Fixture.at(day: 0, hour: 7))
+
+        // Recalibrate and refresh inside the same slot (10:10): a new snapshot, but no new record and the first one unchanged.
+        try ForecastCalibrationState(parameters: Self.calibrated, lastRunAt: Fixture.at(day: 0, hour: 8)).save(to: harness.defaults)
+        harness.clock.advance(by: 600)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        #expect(try await harness.latestSnapshot().row.generatedAt == issuedAt.addingTimeInterval(600))
+        #expect(try await Self.issued(harness.store) == [first])
+
+        // The next slot (10:40): a second record, issued with the calibrated parameters.
+        harness.clock.advance(by: 1_800)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let records = try await Self.issued(harness.store)
+        #expect(records.count == 2)
+        #expect(records.first == first)
+        #expect(records.last?.issueSlot == first.issueSlot + 1)
+        #expect(records.last?.parameters == Self.calibrated)
+    }
+
+    @Test("LP3: a refresh the erasure fence refuses writes no snapshot and no issued forecast")
+    func issuedForecastFenced() async throws {
+        let harness = try await SceneServiceTests.Harness(writeFence: ErasureWriteFence(erasurePending: { true }))
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+        await #expect(throws: AppCoreError.erasureFenced) { try await harness.service.refreshAfterSettlement() }
+        #expect(try await harness.store.latestSceneSnapshot() == nil)
+        #expect(try await harness.store.events(kind: IssuedForecast.eventKind).isEmpty)
+    }
+
+    @Test("LP3: an erasure that starts after the snapshot is admitted but before the record append keeps the snapshot and writes no issued forecast")
+    func issuedForecastFencedAfterSnapshot() async throws {
+        let pending = PendingAfterCalls()
+        let harness = try await SceneServiceTests.Harness(writeFence: ErasureWriteFence(erasurePending: { pending.check() }))
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+
+        // 10:00, unfenced: HR_base cache write, snapshot, record. 10:10, same slot: the baseline is cached, so the fence is asked
+        // twice (snapshot admit, then record admit).
+        try await harness.service.refreshAfterSettlement()
+        harness.clock.advance(by: 600)
+        let before = pending.calls
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let perRefresh = pending.calls - before
+        #expect(perRefresh == 2, "premise: snapshot admit, then record admit")
+        #expect(try await Self.issued(harness.store).count == 1)
+
+        // 10:40, next slot: admit the snapshot, refuse the record (this refresh's last fence call).
+        pending.refuse(fromCall: pending.calls + perRefresh)
+        harness.clock.advance(by: 1_800)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        #expect(try await harness.latestSnapshot().row.generatedAt == Fixture.at(day: 0, hour: 10).addingTimeInterval(2_400),
+                "the snapshot was admitted")
+        #expect(try await Self.issued(harness.store).count == 1, "the record asks the same fence: nothing for the 10:40 slot")
+    }
+
+    @Test("LP3: the recorded wake source follows the wake-time order: main sleep, first heart-rate bucket, 06:00 clock fallback")
+    func issuedForecastWakeSource() {
+        let withHeartRate = [ActivityBucket(start: Fixture.at(day: 0, hour: 8), steps: 100, heartRate: 70)]
+        let withoutHeartRate = [ActivityBucket(start: Fixture.at(day: 0, hour: 7.5), steps: 100, heartRate: nil)]
+        let mainSleep = Fixture.sleep(endDay: 0)
+        #expect(SceneService.forecastWakeSource(mainSleep: mainSleep, buckets: withHeartRate) == .mainSleep)
+        #expect(SceneService.forecastWakeSource(mainSleep: mainSleep, buckets: []) == .mainSleep)
+        #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: withoutHeartRate + withHeartRate) == .firstHeartRate)
+        #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: withoutHeartRate) == .clockFallback)
+        #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: []) == .clockFallback)
+    }
+
+    // MARK: - LP1: daytime sleep through the real data path (SceneEngine 3.8.0)
+
+    /// `inputs` without daytime sleep: what the pre-LP1 forecast (3.7.0 and earlier) would have used.
+    static func napless(_ inputs: ForecastInputs) -> ForecastInputs {
+        ForecastInputs(
+            episodes: inputs.episodes, wakeTime: inputs.wakeTime, habitualWakeSecondsOfDay: inputs.habitualWakeSecondsOfDay,
+            lastWorkoutEnd: inputs.lastWorkoutEnd, lastWorkoutIntensity: inputs.lastWorkoutIntensity,
+            timezoneOffset: inputs.timezoneOffset, usesSteadyStateStart: inputs.usesSteadyStateStart, travel: inputs.travel
+        )
+    }
+
+    /// A 90-minute nap 14:00–15:30 on day 0.
+    static let nap: SleepRecord = Fixture.sleep(endDay: 0, wakeHour: 15.5, hours: 1.5, id: "nap", isNap: true)
+
+    @Test("LP1: a nap in the store reaches the rating inputs, the snapshot timeline and the issued forecast, issued at the clock time")
+    func storedNapReachesForecastAndTimeline() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 108, steps: 100, heartRate: 62)
+        _ = try await harness.store.ingest(sleep: Self.nap, fetchedAt: Fixture.at(day: 0, hour: 15.6))
+        let issued = Fixture.at(day: 0, hour: 16)
+        harness.clock.set(issued)
+        try await harness.service.refreshAfterSettlement()
+
+        // `currentForecastInputs()` (rating path): issued at the clock time; availability = the store-read time.
+        let inputs = try #require(await harness.service.currentForecastInputs())
+        let observed = try #require(inputs.daytimeSleep, "the nap in the store enters as daytime sleep")
+        #expect(observed.issuedAt == issued)
+        #expect(observed.episodes == [ObservedSleepEpisode(start: Self.nap.start, end: Self.nap.end, availableAt: issued)])
+
+        // `loadContext` (refresh path): the drawn timeline is the nap-aware one, not the pre-LP1 one.
+        let aware = Self.expectedTimeline(inputs: inputs, parameters: .initial)
+        let plain = Self.expectedTimeline(inputs: Self.napless(inputs), parameters: .initial)
+        #expect(aware != plain, "premise: the nap changes the weather timeline")
+        #expect(try await harness.latestSnapshot().snapshot.weatherTimeline == aware)
+
+        // LP3 with LP1: the forecast this snapshot issued counts the nap by the same issue-time rule.
+        let record = try #require(try await Self.issued(harness.store).last)
+        #expect(record.issuedAt == issued)
+        #expect(record.inputs.sleepEpisodesAfterWake == 1)
+        #expect(record.inputs.latestDaytimeSleepEnd == Self.nap.end)
+    }
+
+    @Test("LP1: a label recorded before a delayed nap import keeps its inputs; forecasts issued after the import use the nap")
+    func labelRecordedBeforeDelayedImport() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 132, steps: 100, heartRate: 62)
+        // The nap has happened but is not in the store yet; a check-in at 16:00 records a label.
+        let checkIn = Fixture.at(day: 0, hour: 16)
+        harness.clock.set(checkIn)
+        let sceneService = harness.service
+        let recorder = ForecastLabelRecorder(store: harness.store, inputs: { await sceneService.currentForecastInputs() })
+        let before = try #require(await harness.service.currentForecastInputs())
+        #expect(before.daytimeSleep == nil)
+        await recorder.record(checkInFeel: 3, energy: 3, referenceTime: checkIn, at: checkIn)
+
+        // The nap arrives at 18:00 (for example the next WHOOP poll).
+        _ = try await harness.store.ingest(sleep: Self.nap, fetchedAt: Fixture.at(day: 0, hour: 18))
+        harness.clock.set(Fixture.at(day: 0, hour: 18))
+
+        let events = try await harness.store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind)
+        let labels = try events.map { try CanonicalJSON.decode(ForecastLabel.self, from: $0.detail) }
+        #expect(labels.count == 2, "LP2: an energy label and a feeling label")
+        #expect(labels.allSatisfy { $0.inputs == before }, "the labels keep what the app knew at 16:00")
+        let after = try #require(await harness.service.currentForecastInputs())
+        #expect(after.daytimeSleep?.episodes.map(\.end) == [Self.nap.end])
+        #expect(after.daytimeSleep?.issuedAt == Fixture.at(day: 0, hour: 18))
+    }
+}
+
+/// Counts the erasure fence's pending checks and answers true from call `refuseFrom` on (nil = never), so a test can let the
+/// snapshot save through and refuse the issued-forecast record that follows it in the same refresh.
+private final class PendingAfterCalls: Sendable {
+    private struct State {
+        var calls = 0
+        var refuseFrom: Int?
+    }
+
+    private let state = Mutex(State())
+
+    var calls: Int { state.withLock { $0.calls } }
+
+    func refuse(fromCall index: Int) {
+        state.withLock { $0.refuseFrom = index }
+    }
+
+    func check() -> Bool {
+        state.withLock { current -> Bool in
+            current.calls += 1
+            guard let from = current.refuseFrom else { return false }
+            return current.calls >= from
+        }
     }
 }

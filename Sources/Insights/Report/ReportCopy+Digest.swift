@@ -118,8 +118,9 @@ extension ReportCopy {
         en: "Your sleep regularity this week was about the same as usual",
         zhHans: "这周作息的规律程度和平常差不多"
     )
+    /// Device-neutral (public release scope: Apple Watch users read it too; the Chinese never named a device).
     public static let digestRegularityUnavailable = LocalizedCopy(
-        en: "Your WHOOP wasn't worn enough this week to work out sleep regularity",
+        en: "Too few nights were recorded this week to work out sleep regularity",
         zhHans: "这周戴得不够，算不出作息规律性"
     )
 

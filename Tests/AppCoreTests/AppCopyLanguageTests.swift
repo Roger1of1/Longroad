@@ -13,13 +13,13 @@ struct AppCopyLanguageTests {
 
     /// AppCore 自己的全部目录（通知与方法页各有自己的测试）。
     static var catalog: [CopyEntry] {
-        SubtitleComposer.catalog + NotificationPlan.catalog + FocusIntentReply.catalog + SessionProgress.catalog + AgeLineSpeech.catalog
+        SubtitleComposer.catalog + NotificationPlan.catalog + FocusIntentReply.catalog + SessionProgress.catalog
     }
 
     @Test("目录：两种语言齐全、占位符配对、三张禁用表都不中、除占位符外无数字")
     func catalogIsComplete() {
         #expect(CopyRules.translationIssues(Self.catalog).isEmpty, "\(CopyRules.translationIssues(Self.catalog))")
-        for entry in Self.catalog where entry.key != "ageLineSpeech.zero" {
+        for entry in Self.catalog {
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)
                 #expect(CopyRules.forbiddenHits(in: text, language: language, lists: CopyRules.allLists).isEmpty, "\(entry.key)")
@@ -66,21 +66,6 @@ struct AppCopyLanguageTests {
         #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en).ageLine == "Your age −3 yrs (35–39)")
         let calibrating = try Fixture.settlement(isCalibrating: true)
         #expect(SceneInputsBuilder.facts(settlement: calibrating, freshness: .current, language: .en).ageLine == "Calibrating")
-    }
-
-    @Test("年龄行读屏：英文说成一句，中文与阶段 3 逐字相同；认不出的英文行原样读")
-    func ageLineSpeech() {
-        #expect(AgeLineSpeech.spoken("Your age −3 yrs (35–39)", language: .en) == "Your age minus 3 years, range 35 to 39")
-        #expect(AgeLineSpeech.spoken("Your age +2 yrs (40–45)", language: .en) == "Your age plus 2 years, range 40 to 45")
-        #expect(AgeLineSpeech.spoken("Your age ±0 yrs (37–39)", language: .en) == "Your age plus or minus 0 years, range 37 to 39")
-        #expect(AgeLineSpeech.spoken("Calibrating", language: .en) == "Calibrating")
-        #expect(AgeLineSpeech.spoken("比实际 −3 岁 (35–39)", language: .en) == "Your age minus 3 years, range 35 to 39", "按结构读，不按显示的语言")
-        #expect(AgeLineSpeech.spoken("Your age −3 yrs (35–39)", language: .zhHans) == "比实际负3岁，区间35到39岁")
-        #expect(AgeLineSpeech.spoken("something else", language: .en) == "something else")
-        #expect(AgeLineSpeech.announcement(ageLine: "Your age −3 yrs (35–39)", hidden: false, language: .en)
-            == "Age line: Your age minus 3 years, range 35 to 39")
-        #expect(AgeLineSpeech.announcement(ageLine: "", hidden: false, language: .en) == "No age line yet")
-        #expect(AgeLineSpeech.announcement(ageLine: "x", hidden: true, language: .en) == "The age line is hidden in Settings")
     }
 
     @Test("走动通知与会话条：英文「Time for a walk / Walk 5 min」「Reading / Walk break / Exercising」")

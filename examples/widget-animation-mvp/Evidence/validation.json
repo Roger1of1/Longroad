@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-14",
+  "artStyle": "layered 2D, selected by Roger",
+  "distinctSourceFrames": 30,
+  "nativeCoreTextFontRenders": 30,
+  "fontPayloadBytes": 546780,
+  "simulatorBuild": "passed",
+  "deviceBuild": "passed, no warnings",
+  "codeSignature": "verified",
+  "deviceInstallation": "succeeded",
+  "deviceLaunch": "succeeded",
+  "device": "iPhone 17 Pro, iOS 27.2 beta",
+  "userMotionReport": "Roger reported motion on previous artwork build; exact surface not specified",
+  "homeScreenFPS": null,
+  "githubPublished": false,
+  "bundles": [
+    {
+      "name": "LongroadRunner.app",
+      "version": "0.1.0",
+      "build": "2",
+      "declaredFonts": 31,
+      "allDeclaredFontsPresent": true
+    },
+    {
+      "name": "LongroadRunnerWidget.appex",
+      "version": "0.1.0",
+      "build": "2",
+      "declaredFonts": 31,
+      "allDeclaredFontsPresent": true
+    }
+  ]
+}

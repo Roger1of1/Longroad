@@ -4,17 +4,22 @@
 |---|---|---|
 | [generate-project.sh](generate-project.sh) | 由 `project.yml` 生成 `Longroad.xcodeproj`（xcodegen）；注入 `VERSION`、构建号（提交数）与 `DEVELOPMENT_TEAM` | Mac |
 | [mac-close-out.sh](mac-close-out.sh) | 一次跑完 Mac 上的验证：测试、编 app 与 widget、UI 测试与截图、可选的终版回放；结果作为一条提交推回工作分支 | Mac |
-| [check-release-harness.sh](check-release-harness.sh) | 查 Release 构建里没有 UI 测试工装（`DVUITest`、`UITestComposition`、`ScriptedPurchaseStore`）；归档前跑 | Mac |
+| [check-release-harness.sh](check-release-harness.sh) | 查 Release 构建里没有 UI 测试工装（`DVUITest`、`UITestComposition`、`ScriptedPurchaseStore`、`UITestReadouts`）；归档前跑 | Mac |
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
 | [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
 | [strings.py](strings.py) | 字串目录工具：`add` / `remove` / `format` / `check` / `merge`（git 合并驱动）/ `selftest` | 任意 |
-| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 编并跑纯逻辑包、HealthKitSource 与回放实验室的测试 | Linux |
+| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 先跑 `notebook-icons/build.py --check`，再编并跑纯逻辑包、HealthKitSource 与回放实验室的测试 | Linux |
+| [notebook-icons/](notebook-icons/) | Field Notebook 图标、评分小人与外框记号的生成器（一个笔压模型）→ `Shared/Notebook.xcassets`；`--check` 逐字节比较、`--verify-mocks` 与样稿逐字比较、`--preview` 出对照表 | 任意（以 Linux 输出为准） |
 | [whoop_probe.py](whoop_probe.py) | WHOOP API v2 的运行时行为实测（PKCE、打分延迟分布；实机清单第 0–3 项） | 任意，要 WHOOP 开发者凭据 |
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
 | [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
 | [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
+| [linux-check/app-typecheck/](linux-check/app-typecheck/) | Type-checks App, Widget, UITests and the Mac-only packages on Linux against stub Apple frameworks (`run-all.sh`, about 10 minutes); a pre-flight for the Mac round, not a substitute | Linux |
 | [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
 | [rig-assets/import_psd.py](rig-assets/import_psd.py) | 画师 PSD → 零件 PNG + `manifest.json` + 检查图（要 `psd-tools`） | 任意 |
+| [run-simulator.sh](run-simulator.sh) | Builds the app (Debug) and opens it in the iOS Simulator with sample data (the UI tests' `-DVUITest <scenario>`, optional `light`/`dark`), to look at the picture without Xcode's UI | macOS |
+| [watercolor-art/build_scene_art.py](watercolor-art/build_scene_art.py) | The watercolor picture's art (D-UI-13): the illustrator's PSD → five figure pieces, plus the procedural sky, hill, sun, cloud and rain, light and dark → `Sources/SceneRendering/Resources/watercolor-*.png`; deterministic. `figure.json` records the figure's frame, pieces and feet (needs `numpy`, `Pillow`, `psd-tools`; run with `python3 -I`, the PSD stays outside the repository) | Any |
+| [watercolor-art/build_wash_masks.py](watercolor-art/build_wash_masks.py) | Home's picture painted on the page (D-UI-14, P1): the ragged wash edge and its pooled rim as two alpha masks, @2x and @3x of the 386 × 428 pt frame → `App/Assets.xcassets/wash-edge.imageset`, `wash-rim.imageset`; a port of the mock-ups' `edges.py` (seed 3), deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
 
 ## Mac 上的验证
 
@@ -40,7 +45,7 @@ tools/linux-check/run.sh                              # 全部；或 --filter In
 LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（默认 /tmp/longroad-linux-check）
 ```
 
-`run.sh` 把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
+`run.sh` 先核对 Field Notebook 记号的生成物（`notebook-icons/build.py --check`，有出入即停），再把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
 HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。按位指纹一类（名字里带「指纹」「逐位」，约 16 条）
 在 Linux 上已知是红的（数学库末位不同，以 macOS 为准）；其余失败都当真的看。
 

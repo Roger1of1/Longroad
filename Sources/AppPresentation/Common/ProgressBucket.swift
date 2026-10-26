@@ -1,7 +1,7 @@
 import Foundation
 
-/// 计时进度的三档定性说法（阶段 6 裁定 R-P6-4）：旁白不读度量数字，专注计时的 `accessibilityValue` 读这三档，
-/// 覆盖 `ProgressView(timerInterval:)` 自带的百分比读法。视图把它映射成键（`App/Chrome/QualitativeProgressValue`）。
+/// 计时进度的三档定性说法（阶段 6 裁定 R-P6-4；A2「进度只用词」）：会话条目在计时形状下面印这三档词（屏上与读屏同一个词），
+/// 首跑回填细线的读屏值也读它。视图把它映射成键（`App/Notebook/QualitativeProgressValue`）。
 public enum ProgressBucket: String, Sendable, CaseIterable {
     case justStarted
     case midway

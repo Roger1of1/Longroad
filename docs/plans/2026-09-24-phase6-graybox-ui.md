@@ -110,9 +110,9 @@
 - **视图只做排版**：app target 里除 `AppEnvironment` 与 `App/Debug/UITest/` 外不再有 `@Observable` 类型；判定（叠层优先级、错误映射、校验、按钮可用性、结果文案的选择）一律在 `AppPresentation`（有单测）或 AppCore（纯函数）。视图不直接调 `AppEnvironment` 的会改状态的方法，都经模型。
 - **所有权与传递**（全局 CLAUDE.md）：根视图 `@State` 持有 `AppEnvironment`，`.environment(environment)` 向下传；屏幕以 `@Environment(AppEnvironment.self)` 取端口；每个屏幕的模型由**呈现它的视图**构造、屏幕用 `@State(initialValue:)` 持有。子视图需要改模型时用 `@Bindable`。禁用 `@Published` / `@StateObject` / `@ObservedObject` / `@EnvironmentObject`。
 - **SwiftUI 写法**（全局 CLAUDE.md）：数字 `Text(n, format: .number.precision(...))`、日期 `Text(date, format: ...)`，不用 `String(format:)`；`.bold()` 不用 `.fontWeight(.bold)`；`.scrollIndicators(.hidden)`；形状用 `.circle` / `.capsule` / `.rect(cornerRadius:)`；`ForEach(x.enumerated(), id: \.offset)` 不转 `Array`；`Task.sleep(for:)`；`Logger` 不用 `print`；禁 `try!`、强制解包、`DispatchQueue`。
-- **iOS 26 SDK**：部署目标 iOS 26.0（`Package.swift` `.iOS(.v26)` 过渡值不变），不写 `#available`。系统件（`NavigationStack` 工具栏、`sheet`、`Form`、`confirmationDialog`）自带 Liquid Glass；自定义玻璃只在两处（裁定 R-P6-5）。底部固定操作栏用 `safeAreaBar(edge: .bottom)`（以 Xcode 26.3 SDK 头文件为准，没有则退回 `safeAreaInset` + `.bar` 背景，记进实现注）。
-- **无数字原则**（规格 10.6）：场景屏、组件、Live Activity 上不出现度量数字；例外只有点小人的年龄行、会话结束的成本句；动作参数（字幕里的「25 min」「11 PM」）与价格不是度量。设置页、付费墙、方法页可以有数字（节奏分钟、价格、试用天数、换设备日期、实验 n/60）。
-- **文案标准**：阶段 5 的英文标准（美式、平静、第二人称、无感叹号、无 emoji、FDA 一般健康口径，三张禁用表见规格 8.6）同样约束视图字；大小写按 HIG：标题、按钮、分节头 Title Case，正文、脚注、说明 sentence case。所有视图文案是**灰盒占位**，定稿只改目录里的值（语义键不变，裁定 R-P6-2）。
+- **iOS 26 SDK**：部署目标 iOS 26.0（`Package.swift` `.iOS(.v26)` 过渡值不变），不写 `#available`。系统件（`NavigationStack` 工具栏、`sheet`、`Form`、`confirmationDialog`）自带 Liquid Glass；自定义玻璃只在两处（裁定 R-P6-5；**作废（D-UI-9，2026-10-09）**，见 R-P6-5）。底部固定操作栏用 `safeAreaBar(edge: .bottom)`（以 Xcode 26.3 SDK 头文件为准，没有则退回 `safeAreaInset` + `.bar` 背景，记进实现注）。
+- **无数字原则**（规格 10.6；**修订（D-UI-8，2026-10-09）**：画与组件照旧；app 屏画面之外的读数区与详情页出数字，键前缀 `home.` `detail.`，数字只经占位符）：场景屏、组件、Live Activity 上不出现度量数字；例外只有点小人的年龄行、会话结束的成本句；动作参数（字幕里的「25 min」「11 PM」）与价格不是度量。设置页、付费墙、方法页可以有数字（节奏分钟、价格、试用天数、换设备日期、实验 n/60）。
+- **文案标准**：阶段 5 的英文标准（美式、平静、第二人称、无感叹号、无 emoji、FDA 一般健康口径，三张禁用表见规格 8.6）同样约束视图字；大小写按 HIG：标题、按钮、分节头 Title Case，正文、脚注、说明 sentence case（**作废（D-UI-10 第 18 条，2026-10-10）**：英文一律 sentence case，只有句首与专有名词大写，整个目录一次改完；App Intents 的英文句子键与 Siri 短语照旧）。所有视图文案是**灰盒占位**，定稿只改目录里的值（语义键不变，裁定 R-P6-2）。
 - **工程**：`.pbxproj` 永不手改；只改 `project.yml` 后跑 `tools/generate-project.sh`。本阶段只有 T1、T3 改 `project.yml` 与 `Package.swift`。
 - **测试命令**：包 `swift test --no-parallel`（含新 `AppPresentationTests`）；app 与 widget `xcodebuild build -project Longroad.xcodeproj -scheme Longroad -destination 'generic/platform=iOS Simulator'` 零 `warning:`；UI 测试 `xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:LongroadUITests`（R-P6-33 改名后的名字）。每个任务提交前三者都跑（UI 测试只跑本任务新增的类 + 冒烟）。
 - **审查节奏**：地基闸（T3 后）+ 风险名单（T3、T4、T8、T9、T10 各审一次）+ 收口闸（T14 后），见第 11 节。findings 一轮修完。
@@ -130,7 +130,7 @@
 | 新 intent | `RateSegmentIntent`（`Shared/Intents/`，`isDiscoverable = false`） |
 | 新 Info.plist 键 | `UISupportedInterfaceOrientations~ipad` = 四个方向（app；iPhone 只竖屏已声明；原写 `UIRequiresFullScreen`，iOS 26 SDK 已弃用，R-P6-26） |
 | 新启动参数（DEBUG） | `-DVUITest <场景>`、`-DVWhoopConnect oneTap`；`-DVScreen` 增值（见 T3） |
-| 视图字串键前缀（按车道分区） | `common.` `root.`（地基）、`onboarding.` `paywall.` `locked.`（A）、`settings.`（B）、`scene.` `focus.` `landing.`（C）、`widget.`（D）、`methods.`（E） |
+| 视图字串键前缀（按车道分区） | `common.` `root.`（地基）、`onboarding.` `paywall.` `locked.`（A）、`settings.`（B）、`scene.` `focus.` `landing.`（C）、`widget.`（D）、`methods.`（E）；Field Notebook 加读数区与详情页 `home.` `detail.`（D-UI-10 第 18 条） |
 
 ---
 
@@ -150,7 +150,7 @@ main ──(删除全部数据后 onboardingCompleted = false)──► onboardi
 
 | # | 步骤（`OnboardingStep`） | 内容 | 主按钮 / 次按钮 |
 |---|---|---|---|
-| 1 | `tour`（新） | 三页价值说明，每页一张**示例**场景（`SceneSamples` + `SceneView`，角标「Example」）：坡度 = 今天的阻力；天气 = 接下来 1–3 小时；点一下开始专注、起身走走。第三页说明「走动段长短会有变化，app 借此学出什么适合你，可在设置关掉」（R-P6-21） | Continue |
+| 1 | `tour`（新） | 三页价值说明，每页一张**示例**场景（`SceneSamples` + `SceneView`，角标「Example」）：坡度 = 今天的阻力；天气 = 接下来 1–3 小时；点一下开始专注、起身走走（**修订（A1、D-UI-10 第 17 条，2026-10-09）**：「Start focus, then take a walk」，按「Start focus」开始，不点画面；天空一页说「next few hours」）。第三页说明「走动段长短会有变化，app 借此学出什么适合你，可在设置关掉」（R-P6-21） | Continue |
 | 2 | `whoop` | 连接步骤按 `WhoopConnectMethod` 分两种画法（R-P6-7）：`developerCredentials` = Client ID / Secret 表单 + 回调地址脚注（可复制）+ Connect；`oneTap` = 一个「Sign in with WHOOP」。只有这一步随连接方式变 | Connect / Not Now（已连接则 Continue） |
 | 3 | `health` | 读取理由（用平常话列出读取的类型；「数据只在这台 iPhone 上计算」）→ 系统授权页；HealthKit 不告诉读权限是否被拒，只显示「已请求」 | Allow Access / Not Now |
 | 4 | `profile` | 性别、出生年份（读自健康 app，只读；没填给「在健康 app 填写」链接）；地区（寿命表 + 公共假日，缺省跟随设备地区并写明解析结果，可改，R-P6-16）；VO2 校准不放引导（放设置） | Continue |
@@ -169,11 +169,11 @@ main ──(删除全部数据后 onboardingCompleted = false)──► onboardi
 |---|---|---|
 | 0 | 权益未判定（`entitlement == nil`，本进程 ≤ 5 s） | 按 App Group 的访问缓存预判（`EntitlementAccessCache.load(from:)?.state(at:)`）：缓存说锁定或没有缓存 → 画 `SceneScreenFrame.noData`，否则画最近的快照；**不显示任何提示**，点按不开会话 |
 | 1 | 锁定（`trialAvailable` / `trialExpired` / `revoked`） | 场景画 `SceneScreenFrame.noData`（绝不画上次的场景）+ `LockedOverlay`（原因相关标题、主按钮、恢复购买、What's Included、Settings）；**独占**，以下全不显示；单击场景 → 付费墙 |
-| 2 | 待开始读书（1.5 s 取消窗） | 「Tap again to cancel」 |
+| 2 | 待开始读书（1.5 s 取消窗） | 「Tap again to cancel」（**作废（D-UI-10 第 2 条）**：按「Start focus」即开始，这一档删了） |
 | 3 | 临时提示（3 s；开始 / 结束失败、自评没记上） | 一句 |
 | 4 | 需要本人处理：需要重连 WHOOP > 连接 WHOOP > 去健康 app 填生日性别 | 一个胶囊按钮 → 设置对应页 |
 | 4½ | 试用最后 24 小时（Q5 推荐缺省 (b)；Q5 取 (a) 时删掉这一档） | 一句「Your free trial ends within a day」，点按开付费墙 |
-| 5 | 首跑：回填进行中 → 「Getting your history from WHOOP」；没有快照且回填完成 → 「Your first hillside arrives after tomorrow morning's score」 | 一句（无数字、无进度） |
+| 5 | 首跑：回填进行中 → 「Getting your history from WHOOP」；没有快照且回填完成 → 「Your first hillside arrives after tomorrow morning's score」 | 一句（无数字、无进度；**修订（A11）**：回填中另加一条随回填填满的细横线，见 R-P6-24） |
 | 6 | 快照字幕行（动作或系统状态句） | 一句（`privacySensitive`） |
 | 7 | 空 | — |
 
@@ -224,15 +224,15 @@ Settings
   4. `App/`、`Widget/`、`Sources/AppPresentation/` 的字符串字面量不含中日韩字符（注释、`#Preview` 块、`App/Debug/` 除外）。**棘轮**：尚未重建的旧文件列在 `tools/ui-strings-legacy.txt`（放 tools 而不是测试目录：SwiftPM 对测试目录里未声明的文件报 warning），每个车道重建一个文件就删一行，收口闸要求清单为空。
   5. 视图值过禁用表：wellness 全部；tone、statistics 除 `methods.*` 以外全部（`CopyRules.forbiddenHits`）；全部值无 `!`、无 emoji。
   6. `scene.*`、`focus.*`、`landing.*`、`widget.*`、`onboarding.tour.*` 的值除占位符外无数字（`CopyRules.containsDigitsOutsidePlaceholders` 的格式说明符版）。
-- **宽度与动态字体**：不给文字容器定宽定高；按钮 `frame(maxWidth: .infinity)` 且允许两行；场景屏的叠层行与面板上限 `.dynamicTypeSize(...DynamicTypeSize.accessibility2)`（不让字盖掉整幅画），字幕两行、`minimumScaleFactor(0.85)`；表单、引导、付费墙、方法页不设上限（滚动 + 底部操作栏常驻）。英文字幕长度沿用 R-P5-A1（≤ 22 / 36）。截图巡览（T13）跑 en、zh-Hans、双倍长度伪语言（`-NSDoubleLocalizedStrings YES`）× 默认与 AX3 字号。
+- **宽度与动态字体**：不给文字容器定宽定高；按钮 `frame(maxWidth: .infinity)` 且允许两行；场景屏的叠层行与面板上限 `.dynamicTypeSize(...DynamicTypeSize.accessibility2)`（不让字盖掉整幅画），字幕两行、`minimumScaleFactor(0.85)`（**作废（D-UI-10 第 21 条，2026-10-10）**：Field Notebook 的首页把画贴在页首、读数在下面，读数条目与今天一行一律可折行、不封顶、不缩字；`DynamicTypeSourceGuardTests` 的豁免只剩组件与 Live Activity）；表单、引导、付费墙、方法页不设上限（滚动 + 底部操作栏常驻）。英文字幕长度沿用 R-P5-A1（≤ 22 / 36）。截图巡览（T13）跑 en、zh-Hans、双倍长度伪语言（`-NSDoubleLocalizedStrings YES`）× 默认与 AX3 字号。
 
 ## 5. 无障碍
 
-- **场景旁白**：`SceneView` 已按 `SceneVocabulary.accessibilityLabel` 读坡度、天气、姿态、投影、线稿态；T2 补**位置三档**（刚出发 / 走到半路 / 快到坡顶）与**精神头四档**词，让读屏用户得到与看图同样的信息（不多不少）。体型不读（它是年龄差的画法，年龄只在「Show Age」动作里给）。场景是一个读屏元素，动作：Start Reading Focus、Start Exercise Focus、End Focus、Show Age（现有，字换键）。
-- **无数字原则与旁白**（裁定 R-P6-4）：旁白与画面同一条规则——不读度量数字；两处例外同画面（Show Age 动作的年龄行公告 `AgeLineSpeech`、结束弹层的成本句）。计时进度的 `accessibilityValue` 改为三档定性词（`ProgressBucket`：刚开始 / 过半 / 快结束），覆盖 `ProgressView(timerInterval:)` 自带的百分比读法。
+- **场景旁白**：`SceneView` 已按 `SceneVocabulary.accessibilityLabel` 读坡度、天气、姿态、投影、线稿态；T2 补**位置三档**（刚出发 / 走到半路 / 快到坡顶）与**精神头四档**词，让读屏用户得到与看图同样的信息（不多不少）。体型不读（它是年龄差的画法，年龄只在「Show Age」动作里给；**修订（D-UI-10 第 4 条）**：年龄只在首页身体年龄条目与详情页里给）。场景是一个读屏元素，动作：Start Reading Focus、Start Exercise Focus、End Focus、Show Age（现有，字换键）。
+- **无数字原则与旁白**（裁定 R-P6-4；**修订**见第 6 节 R-P6-4）：旁白与画面同一条规则——不读度量数字；两处例外同画面（Show Age 动作的年龄行公告 `AgeLineSpeech`、结束弹层的成本句）。计时进度的 `accessibilityValue` 改为三档定性词（`ProgressBucket`：刚开始 / 过半 / 快结束），覆盖 `ProgressView(timerInterval:)` 自带的百分比读法。
 - **动态字体**：见第 4 节；SF Symbols 随字号缩放；点击区 ≥ 44 pt。
 - **减弱动态效果**：`SceneRenderContext.resolved(reduceMotion:)` 已关肢体动画与连续位移；T9 之后由渲染器自己遵守；页面转场与卡片出现用 `.animation(reduceMotion ? nil : …)`。
-- **对比度与透明度**：控件强调色 = `SceneTint`（墨线，对纸色 ≥ 4.5:1，已有测试）；玻璃在「降低透明度」下由系统退回不透明；信息不靠颜色（规格 10.6）。
+- **对比度与透明度**：控件强调色 = `SceneTint`（墨线，对纸色 ≥ 4.5:1，已有测试）；玻璃在「降低透明度」下由系统退回不透明；信息不靠颜色（规格 10.6）。（**修订（D-UI-9、D-UI-10 第 20 条，2026-10-10）**：app 的强调色是钢笔蓝 `NotebookColor.pen`，墨与钢笔蓝在浅、深两种纸上 ≥ 4.5:1，「增强对比度」抬最淡的一档墨（`NotebookColorTests`）；`SceneTint` 只留给组件；玻璃一句作废。审计另加深色的首页、坡度详情页、打卡、结束弹层与删除确认。）
 - **审计**：T13 的 `XCUIApplication.performAccessibilityAudit()` 覆盖场景屏、引导每一步、付费墙、设置根、方法页；排除项只有场景画布的对比度（美术层，占位图的色值不代表成品），写在测试里。
 
 ---
@@ -244,14 +244,14 @@ Settings
 | R-P6-1 | 视图模型放哪 | 新包 `AppPresentation`（Observation，不 import SwiftUI / UIKit），经端口协议读写组合根；`AppEnvironment` 在 `App/Ports/` 里逐个遵守 | app target 的代码 `swift test` 测不到，现有 `SceneScreenModel` 就没有单测；放进 AppCore 会把服务层与呈现层混在一个 180 个文件的包里。翻转：模型文件整体搬家 |
 | R-P6-2 | 视图字串的键 | 语义键 + 显式 en，统一在 `Shared/Localizable.xcstrings`；后端句子不进目录；调试页（`App/Debug/`）中文允许 | 见第 4 节。翻转：`strings.py` 可批量把语义键改回英文句子键 |
 | R-P6-3 | 视图字与后端句的语言一致 | 根视图注入 `\.locale = CopyLanguage.displayLocale(region:)`（app 与 widget） | SwiftUI 按环境 locale 查表，`LocalizedCopy` 按 `AppLanguage`；设备首选语言不在支持集合里时两者可能分岔 |
-| R-P6-4 | 旁白能不能读数字 | 不能读度量；例外与画面相同；进度读三档定性词 | 读屏用户应得到与看图同样的信息；多给数字就是另一个产品 |
-| R-P6-5 | Liquid Glass 用多少 | 系统件自带的全收；自定义只两处：场景上的设置按钮与会话面板（`glassEffect`，同一 `GlassEffectContainer`）；主操作按钮 `.buttonStyle(.glassProminent)`、次要 `.glass`；不做着色玻璃、不做形变动画、组件不用 | 灰盒只验证结构；玻璃叠在未定稿的画上，多了会与美术打架。翻转：`App/Chrome/` 一处 |
+| R-P6-4 | 旁白能不能读数字 | 不能读度量；例外与画面相同；进度读三档定性词 | 读屏用户应得到与看图同样的信息；多给数字就是另一个产品。**修订（D-UI-8、D-UI-10 第 2、4 条，2026-10-09）**：画的旁白仍不读度量数字（`SceneVocabulary` 不变）；读数区与详情页看得见的数照读；首页身体年龄条目遮住时只读「为隐私遮住了」与动作「显示身体年龄」，不读数；「Show Age」动作与 `AgeLineSpeech` 随点小人一起取消（第 6 步删掉）；三档进度词现在也印在屏上 |
+| R-P6-5 | Liquid Glass 用多少 | 系统件自带的全收；自定义只两处：场景上的设置按钮与会话面板（`glassEffect`，同一 `GlassEffectContainer`）；主操作按钮 `.buttonStyle(.glassProminent)`、次要 `.glass`；不做着色玻璃、不做形变动画、组件不用 | 灰盒只验证结构；玻璃叠在未定稿的画上，多了会与美术打架。翻转：`App/Chrome/` 一处。**作废（D-UI-9，2026-10-09）**：外框按 Field Notebook，按钮与浮动控件用 `App/Notebook/` 的墨色组件（主按钮实心墨、深色「Start focus」描边）；系统弹层（sheet、confirmationDialog、系统分享）照常带系统材质；`App/Chrome/` 只剩 `AccessibilityID.swift`（第 6 步，2026-10-15） |
 | R-P6-6 | 美术接缝 | 肢体动画时钟下沉到渲染层：屏幕只按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取语义参数（`keyframePhase` 恒 0），`context.animatesLimbs` 为真时由渲染器自己驱动相位与走动段位移（占位渲染器用 `TimelineView(.animation)` + `LimbClock`）。换渲染器只改 `SceneRendererRegistry` | Rive 类渲染器自带动画时钟与状态机，屏幕每秒 30 帧重算参数会与它冲突；现在屏幕里的 `TimelineView(.animation)` 与 `KeyframeClock` 在美术接入时必改屏幕 |
 | R-P6-7 | WHOOP 连接步骤可替换 | `WhoopConnectMethod`（`developerCredentials` / `oneTap`），常量 `AppCoreConstants.Whoop.connectMethod`（现为前者）；`WhoopConnectView` 按它分支，引导与设置都嵌同一个视图；DEBUG `-DVWhoopConnect oneTap` 预览将来的画法 | WHOOP 回信前不知道是 PKCE 还是登录中继，但两者对用户都是「一个按钮」 |
 | R-P6-8 | 付费墙合规 | 见 3.5 节；价格只来自 App Store；试用按钮只在 `trialAvailable` 出现；恢复购买三处；自建付费墙不用 StoreKit 视图 | 指南 3.1.1 对 0 元非消耗型试用的三项披露；单一购买路径 |
-| R-P6-9 | 锁定时哪些还能用 | 设置全部（含导出、导入、删除、诊断、方法页）照常；新专注会话不能开（场景单击 → 付费墙；组件与快捷指令已由 R-P5-B6 挡）；进行中的会话可结束、自评 | 隐私政策承诺导出与删除只凭本人操作、任何时候可做 |
+| R-P6-9 | 锁定时哪些还能用 | 设置全部（含导出、导入、删除、诊断、方法页）照常；新专注会话不能开（场景单击 → 付费墙；组件与快捷指令已由 R-P5-B6 挡）；进行中的会话可结束、自评 | 隐私政策承诺导出与删除只凭本人操作、任何时候可做。**修订（D-UI-10 第 6、11 条，A6）**：锁定时首页没有 Start focus，整幅画与锁定卡上的解锁都先开付费墙；进行中的会话照常显示会话记录与「End focus」；其余不变 |
 | R-P6-10 | 通知层开关放哪 | 用户开关「Strain Alerts」= `!defersAcuteAlertsToWhoop`（偏好，删除 WHOOP 数据时保留）；三层 readiness 放「Alert Layers (Advanced)」，**Release 也有**，脚注说明它按 WHOOP 数据校准、删除 WHOOP 数据时复位 | 承接清单说在调试页关，但 TestFlight 是 Release 构建、没有调试页；readiness 在 `whoopDerivedDefaultsKeys` 里（R-P5-B10），作为普通偏好会在断开删除后意外复位，所以不当普通偏好。翻转：把 readiness 移出派生键表并合并两个开关 |
-| R-P6-11 | 分段自评入口 | 三处：app 内走动段的自评条、走动提醒通知的五个动作（新类别 `notification.walk`）、Live Activity 走动段的五个按钮（`RateSegmentIntent`）；首击为准（`segmentRated` 已保证）。读段号：通知由 id（`focus.walk.<会话>.<k>`，走动段 k 紧跟读段 k）解析；Live Activity 由（会话号、读段终点）经 `SegmentRatingTarget` 解析——不改 `LiveActivityContent`（它是 ActivityKit 的内容状态） | 承接清单：自评只来自最后一段时有选择偏倚；每段都能评才消除 |
+| R-P6-11 | 分段自评入口 | 三处：app 内走动段的自评条、走动提醒通知的五个动作（新类别 `notification.walk`）、Live Activity 走动段的五个按钮（`RateSegmentIntent`）；首击为准（`segmentRated` 已保证）。读段号：通知由 id（`focus.walk.<会话>.<k>`，走动段 k 紧跟读段 k）解析；Live Activity 由（会话号、读段终点）经 `SegmentRatingTarget` 解析——不改 `LiveActivityContent`（它是 ActivityKit 的内容状态） | 承接清单：自评只来自最后一段时有选择偏倚；每段都能评才消除。**修订（A3、D-UI-10 第 16 条）**：app 内是首页会话记录里走动段的五个评分小人，Live Activity 走动段同样是五个评分小人（`RatingFigureStrip`） |
 | R-P6-12 | 周报 / 急性通知的落点 | 一次性落点卡片（原文 + 有用 / 无关 + 关闭），不存、不成列表 | 规格 7.4「点开落到 app 屏而不是任何列表」；很多人不长按通知，卡片给 PPV 反馈第二条路 |
 | R-P6-13 | 实验三态显示 | 只在方法页（规格 9.3）；显示「还在观察 (n/60)」的 n；不显示数值区间；定案显示赢家与日期；一年回表如实说 | 规格 9.3 |
 | R-P6-14 | 跨源不一致 | 只在设置页 Connections 顶部，定性说法（两表的静息心率差离开常态两周、依赖它的提醒暂停、检查佩戴） | 规格 12「设置页提示」；画面不做任何预警（7.4） |
@@ -262,9 +262,9 @@ Settings
 | R-P6-19 | 目录的并行合并 | `tools/strings.py` + `.gitattributes` 合并驱动；键按车道前缀分区 | 五条车道同时改一个 JSON |
 | R-P6-20 | 引导顺序 | 第 3.2 节八步：价值说明在最前，试用在连接之后、收尾之前（Q1） | R-P5-B3 写的是「开始试用放在引导最前面」；这里只改位置不改裁定（`.trialAvailable` 仍锁、试用仍要显式开始）。连不上 WHOOP 的人（沙盒 10 人上限、审批未下）不该先烧掉 14 天 |
 | R-P6-21 | 个人实验与指南 5.1.3(iii) | 不按「人类受试者研究」处理：数据不离开手机、开发者收不到任何东西，是本人的 n = 1 自我实验工具。透明度：价值说明第三页一句、方法页一节（已有）、设置里开关 + 脚注。不加知情同意页 | 规格 9.5 要求分发时评估；若审核提出，翻转成本是引导里加一页同意 |
-| R-P6-22 | 场景屏叠层 | 第 3.3 节表，纯函数 `SceneChrome.resolve`；锁定独占 | 叠层互相遮挡是静默失败，只有表驱动测试看得见 |
+| R-P6-22 | 场景屏叠层 | 第 3.3 节表，纯函数 `SceneChrome.resolve`；锁定独占 | 叠层互相遮挡是静默失败，只有表驱动测试看得见。**修订（D-UI-10 第 1、2、6、11 条，2026-10-09）**：第 1 档锁定画线稿 + 锁定卡（整幅画与卡上的解锁开付费墙，不再是「单击场景」）；第 2 档「待开始读书」随 1.5 秒取消窗删掉；第 5 档回填中加一条随回填进度填满的细横线（不出数字）；这一行就是首页的「今天一行」。纯函数的顺序与测试照旧 |
 | R-P6-23 | 权益未判定 | `entitlement == nil`（本进程冷启动 ≤ `firstLoadTimeout` 5 s）时不提示、不开会话；画面按访问缓存预判：缓存锁定或没有缓存 → 线稿，否则最近快照 | 不在判定出来之前闪一下锁定叠层，也不在锁定判定之前放出会话或上次的画（R-P5-B6「绝不显示上次的场景」） |
-| R-P6-24 | 首跑状态 | 两句定性（回填中 / 等明早第一张），不给进度与数字 | 无数字原则；回填只要几分钟，没必要进度条 |
+| R-P6-24 | 首跑状态 | 两句定性（回填中 / 等明早第一张），不给进度与数字 | 无数字原则；回填只要几分钟，没必要进度条。**作废（D-UI-10 第 11 条，A11，2026-10-09）**：两句定性照旧，回填中另加一条随回填进度填满的细横线（与专注计时同形），仍不出数字；进度取 `ScenePort.backfillProgress()`（例外 E3） |
 | R-P6-25 | 冻结桩的签名引用了车道才建的类型（实现时补，T1） | 冻结的视图桩签名里出现的类型在 T1 以**最终名字、最终文件位置**先建最小壳：`PaywallEntryPoint`、`LockReason`（`AppPresentation/Paywall/`，完整形状）；`WhoopConnectionModel`、`HealthAccessModel`（`AppPresentation/Connect/`，只有 `init(port:)` 与持有的端口）。车道只在同一文件里补全，不另建、不改 init。`AccessibilityID` 同理在 T1 先放根与桩的标识符，T2 补齐 | 第 7.2 节把这四个类型记在 T4 / T5，但 `PaywallSheet(entryPoint:)`、`LockedOverlay(reason:…)`、`WhoopConnectView(model:)`、`HealthAccessView(model:)` 在 T1 就要编译；与 `NotificationLanding` / `ExperimentDisplay`「先以最小形状占位」同一做法 |
 | R-P6-26 | 只竖屏的全屏声明（实现时补，T1） | 不用 `UIRequiresFullScreen`，改为 `UISupportedInterfaceOrientations~ipad` 声明四个方向；iPhone 的 `UISupportedInterfaceOrientations` 仍只有竖屏 | 实测 Xcode 26.3：`UIRequiresFullScreen` 在 iOS 26 SDK 弃用，模拟器与真机构建各报一条弃用警告（将来被忽略），违反零 warning；iPad 键声明四个方向后真机构建原先的「All interface orientations must be supported…」消失，模拟器与真机都零 warning。本 app 只做 iPhone（`TARGETED_DEVICE_FAMILY 1`），iPad 键不改 iPhone 行为；iPad 不在本阶段 |
 | R-P6-27 | 带插值的视图字的键（实现时补，T2） | 语义键 = 规则里的前缀与点分段，**可跟若干个「空格 + 格式说明符」**：`Text("paywall.price \(price)")` 的键就是 `paywall.price %@`（SwiftUI 插值生成的形状），值里带同型的说明符（位置形 `%1$@` 允许换序）。键的正则相应放宽；目录测试核对「键的说明符与 en 值同型」「en / zh-Hans 说明符多重集合相同」，死键与源码扫描按「`%…` ↔ `\(…)`」对。`FootnoteText(` 也算本地化初始化器 | Task 2 的键正则不允许空格与 `%`，但 T4 的试用条款要 `%@` 价格占位；不用 `String(format:)`（全局 CLAUDE.md）就只能走 SwiftUI 插值。翻转：改成 `String(localized:defaultValue:)` 手工拼，键保持无空格 |
@@ -1315,7 +1315,7 @@ public struct ExperimentStatusReader: Sendable {
 |---|---|---|
 | R-P6-34 | 引导的连接步（T5） | `whoop` 一步改为「夜间数据从哪来」：主按钮 **Connect WHOOP**（按 `WhoopConnectMethod` 两种画法不变，已连则 Continue）；次按钮 **Use Apple Watch Instead** → 同一步内的说明（夜里戴着 Apple Watch 睡觉、建议打开睡眠专注以读到腕温、没戴的夜按缺失——R-P7-I2）+ Continue，写 `ProfileSettings.nightSource = .appleWatch`（显式选择：之后连上 WHOOP 不自动换，R-P7-I10）。这一步没有 Not Now（两条路必选一条；设置里随时可换）。健康一步不变（组合根按生效来源申请，Apple Watch 来源自带夜间读项）。试用一步的位置不变（Q1 (b)：连接之后、收尾之前）。 |
 | R-P6-35 | 设置里换夜间来源（T6；车道 I T32 缺口 ①） | Connections 最上面一行 **Night Data**：WHOOP / Apple Watch 两选一，当前值取 `WhoopConnectionPort.nightSource`（生效来源），选了写 `ProfileSettings.nightSource`（`SettingsPort.updateProfileSettings`）。改之前 `confirmationDialog` 讲清：换来源等于换设备——从下一夜起按新来源，基线重建要几周，之前的数据保留、不混用。组合根在选择变了时重算来源（库里记换来源，T32 缺口 ②）、重建、Apple Watch 时补申请夜间读项、跑一次结算（`AppEnvironment.applyNightSourceChoice`，本附录同一提交）。生效来源是 Apple Watch 时 WHOOP 页加一句脚注：连接 WHOOP 不会自动换来源，要在 Night Data 里换。 |
-| R-P6-36 | 来源中立的字（T4、T5、T9、T11） | 付费墙「到期后停什么」写 nightly data sync，不写 WHOOP sync；首跑两句不点名 WHOOP（「Getting your history」/「Your first hillside arrives after tomorrow morning's data」）；场景叠层第 4 档的「需要重连 WHOOP」「连接 WHOOP」只在 `nightSource == .whoop` 时出现（Apple Watch 时只剩「去健康 app 填生日性别」）；底部入口 Open WHOOP 只在 `.whoop` 时出现，Apple Watch 时只有 Open Health；冷启动时间线的「明早的分数」写「明早的数据」。 |
+| R-P6-36 | 来源中立的字（T4、T5、T9、T11） | 付费墙「到期后停什么」写 nightly data sync，不写 WHOOP sync；首跑两句不点名 WHOOP（「Getting your history」/「Your first hillside arrives after tomorrow morning's data」）；场景叠层第 4 档的「需要重连 WHOOP」「连接 WHOOP」只在 `nightSource == .whoop` 时出现（Apple Watch 时只剩「去健康 app 填生日性别」）；底部入口 Open WHOOP 只在 `.whoop` 时出现，Apple Watch 时只有 Open Health（D-UI-10 起这两个入口在详情页的「数据来源」一节，规则不变）；冷启动时间线的「明早的分数」写「明早的数据」。 |
 | R-P6-37 | 第 13 节 Q4 | **作废**：没有 WHOOP 的人（含审核员）走 Apple Watch 路径；审核备注写明「只有 Apple Watch 也能用，WHOOP 可选」，演示视频仍建议录（owner）。 |
 | R-P6-38 | 端口 | `WhoopConnectionPort` 加 `var nightSource: NightSource { get }`（组合根现算的生效来源；`AppEnvironment.nightSource` 去掉 `@ObservationIgnored`，视图随它变）；假端口 `FakeWhoopConnectionPort.nightSource` 可改、缺省 `.whoop`。本附录同一提交，车道不再改端口协议。 |
 

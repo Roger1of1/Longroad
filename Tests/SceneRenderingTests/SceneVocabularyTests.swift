@@ -53,20 +53,16 @@ struct SceneVocabularyTests {
         }
     }
 
-    @Test("自评五档：五个不同的小人与读法，从拖着腿到精神抖擞，读法无数字，越界钳到两端")
-    func selfRatingFacesAndWords() {
-        let symbols = (1...5).map(SceneSymbols.selfRating)
+    @Test("自评五档：五个不同的读法，从拖着腿到精神抖擞，读法无数字，越界钳到两端（小人是 RatingFigureStrip 的记号，不在这里）")
+    func selfRatingWords() {
         let words = (1...5).map { SceneVocabulary.selfRatingWord($0, language: .zhHans) }
         let english = (1...5).map { SceneVocabulary.selfRatingWord($0, language: .en) }
-        #expect(Set(symbols).count == 5)
         #expect(Set(words).count == 5 && Set(english).count == 5)
         #expect(words.first == "拖着腿" && words.last == "精神抖擞")
         #expect(english.first == "Dragging" && english.last == "Full of energy")
         #expect((words + english).allSatisfy { $0.rangeOfCharacter(from: .decimalDigits) == nil })
-        #expect(symbols.allSatisfy { $0.rangeOfCharacter(from: .decimalDigits) == nil }, "符号名里也不带数字（不是 number.circle 之类）")
-        #expect(SceneSymbols.selfRating(0) == SceneSymbols.selfRating(1))
-        #expect(SceneSymbols.selfRating(9) == SceneSymbols.selfRating(5))
         #expect(SceneVocabulary.selfRatingWord(-1, language: .en) == SceneVocabulary.selfRatingWord(1, language: .en))
+        #expect(SceneVocabulary.selfRatingWord(9, language: .en) == SceneVocabulary.selfRatingWord(5, language: .en))
     }
 
     @Test("场景旁白：加位置与精神头词后两种语言各档齐全、无数字、过禁用表；位置三档按 1/3、2/3 分，精神头按四档")

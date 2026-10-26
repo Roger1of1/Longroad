@@ -1,6 +1,7 @@
 import AppCore
 import Foundation
 import Testing
+import VitalsCore
 @testable import WidgetCore
 
 /// 组件与主 app 之间只靠字面量对上的约定（两边不互相链接，由这里核对）。
@@ -12,5 +13,19 @@ struct AppContractTests {
         #expect(WidgetCoreConstants.sceneURLString == AppCoreConstants.Links.scene)
         let url = try #require(WidgetCoreConstants.sceneURL)
         #expect(AppLink.parse(url) == .scene)
+    }
+
+    @Test("Live Activity 的标签与 app 的会话条目同一套词（SessionProgress：在读书、起身走走、在运动）")
+    func sessionWordsMatchTheApp() {
+        let interval = Fixture.at(hour: 10)...Fixture.at(hour: 10.5)
+        let pairs: [(SessionProgress.Stage, LocalizedCopy)] = [
+            (.reading, WidgetCopy.reading), (.walking, WidgetCopy.walkBreak), (.exercising, WidgetCopy.exercising),
+        ]
+        for (stage, copy) in pairs {
+            let progress = SessionProgress(stage: stage, interval: interval, countsDown: false)
+            for language in CopyLanguage.allCases {
+                #expect(progress.title(language) == copy.text(language), "\(stage)：\(language)")
+            }
+        }
     }
 }

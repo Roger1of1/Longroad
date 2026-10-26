@@ -9,8 +9,10 @@
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
 #   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
-#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
+#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 131 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
 #                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
+#                  (with the audit's text evidence: `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's
+#                  `[audit-lab]` lines and the audit's `[clip-check]` lines go into the commit message in sections of their own
 #   环境变量 LONGROAD_BRANCH 换要验证的分支（默认 claude/gifted-ride-wodtmy）
 # 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
 # 只写 docs/replay-results.md、docs/ui-screenshots/ 与 .build/；日志放在 /tmp/longroad-close-out/。报告与截图只有合成数据，不含任何个人健康数据。
@@ -58,7 +60,13 @@ mkdir -p "${LOG_DIR}"
 echo "== 拉工作分支 ${BRANCH}"
 git fetch origin "${BRANCH}"
 git checkout "${BRANCH}"
-git pull --ff-only origin "${BRANCH}"
+# A result commit from an earlier round whose push was refused stays on this Mac, and a fast-forward pull then stops on it
+# ("divergent branches", 26 October 2026). Replay it on top of the remote and send it up before this round starts.
+git pull --rebase origin "${BRANCH}"
+if [ -n "$(git rev-list "origin/${BRANCH}..HEAD")" ]; then
+  echo "== 推上一轮没推上去的结果"
+  git push origin "${BRANCH}"
+fi
 HEAD_SHA=$(git rev-parse --short HEAD)
 XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
 MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) 核"
@@ -122,10 +130,36 @@ if [ "${WITH_APP}" = 1 ]; then
   APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
   APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
   [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
+  # The two shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 5): Release is the public App Store
+  # build (no WHOOP), Internal is Release + LONGROAD_WHOOP. Both must build with zero warnings.
+  for CONFIG in Release Internal; do
+    echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
+    set +e
+    xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${CONFIG}" \
+      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO >"${LOG_DIR}/build-${CONFIG}.log" 2>&1
+    set -e
+    CONFIG_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build-${CONFIG}.log" | tail -1 || true)
+    [ -n "${CONFIG_RESULT}" ] || CONFIG_RESULT="没找到 BUILD 结果行"
+    CONFIG_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" || true) | sort -u | wc -l | tr -d ' ')
+    APP_SUMMARY="${APP_SUMMARY}; ${CONFIG}: ${CONFIG_RESULT}（警告 ${CONFIG_WARNINGS} 条）"
+    CONFIG_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -30 || true)
+    if [ -n "${CONFIG_ERRORS}" ]; then
+      echo "${CONFIG_ERRORS}"
+      APP_ERRORS="${APP_ERRORS}${APP_ERRORS:+
+}${CONFIG_ERRORS}"
+    fi
+    CONFIG_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -10 || true)
+    if [ -n "${CONFIG_WARNING_LINES}" ]; then
+      APP_WARNING_LINES="${APP_WARNING_LINES}${APP_WARNING_LINES:+
+}${CONFIG_WARNING_LINES}"
+    fi
+  done
 fi
 
 UI_SUMMARY=""
 UI_FAILURES=""
+AUDIT_LAB=""
+CLIP_CHECKS=""
 if [ "${RUN_UI_TESTS}" = 1 ]; then
   SIM_NAME="iPhone 17 Pro"
   if ! xcrun simctl list devices available | grep -q "${SIM_NAME} ("; then
@@ -143,24 +177,46 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
   # 无障碍审计的问题也是失败行（阶段 6 Task 13；每条带元素），条数可能多：留 200 行。
   UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -200)
+  # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
+  # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
+  AUDIT_LAB=$( (grep -F '[audit-lab]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
+    | awk '!seen[$0]++ && kept++ < 120' || true)
+  # Large-size measurements of the texts the audit reported as clipped (UITests/AccessibilityAuditTests prints lines starting
+  # with "[clip-check]"): same handling, at most 120 lines.
+  CLIP_CHECKS=$( (grep -F '[clip-check]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[clip-check\]/[clip-check]/' \
+    | awk '!seen[$0]++ && kept++ < 120' || true)
   # 截图巡览与审计证据的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`、`audit_<测试>_<遍>`）。导不出来不影响其余步骤。
   if [ -d "${RESULT_BUNDLE}" ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+    # When the log did not echo the test's stdout, the audit lab report comes from its attachment (`audit_lab`) instead.
+    if [ -z "${CLIP_CHECKS}" ]; then
+      CLIP_CHECKS=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_*_clipcheck*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \
+        | grep -F '[clip-check]' | awk '!seen[$0]++ && kept++ < 120' || true)
+    fi
+    if [ -z "${AUDIT_LAB}" ]; then
+      AUDIT_LAB=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_lab*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \
+        | grep -F '[audit-lab]' | awk '!seen[$0]++ && kept++ < 120' || true)
+    fi
     SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
     UI_SUMMARY="${UI_SUMMARY}；截图 ${SCREENSHOT_COUNT} 张在 ${SCREENSHOT_DIR}"
     # 截图随结果提交带回云端（2026-10-08：owner 不再手动发截图）：缩到长边 1000 像素放进 docs/ui-screenshots/，每轮先清掉上一轮的。
-    # 只有 UI 测试的合成数据。多于 60 张（全矩阵巡览）只带审计证据（audit_*）与失败附件（failure_*）。
+    # 只有 UI 测试的合成数据。缺省巡览（约 113 张）连同审计证据全带；全矩阵巡览（TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）且多于 60 张时
+    # 只带审计证据（audit_*）与失败附件（failure_*）；用 DV_SCREENSHOT_TOUR_ONLY 缩到几站的全矩阵不多于 60 张，照样全带。
     rm -rf docs/ui-screenshots
     mkdir -p docs/ui-screenshots
-    if [ "${SCREENSHOT_COUNT}" -le 60 ]; then
+    if [ "${TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL:-}" != 1 ] || [ "${SCREENSHOT_COUNT}" -le 60 ]; then
       SHOT_PATTERN='*.png'
     else
       SHOT_PATTERN='audit_*.png'
     fi
     find "${SCREENSHOT_DIR}" -maxdepth 1 \( -name "${SHOT_PATTERN}" -o -name 'failure_*.png' \) -print0 \
       | xargs -0 -I{} sips -Z 1000 {} --out docs/ui-screenshots/ >/dev/null 2>&1 || true
+    # Text evidence goes along as it is: the accessibility tree the audit attaches for a pass with element-less issues
+    # (`audit_<test>_<pass>_tree`) and the audit lab report (`audit_lab`).
+    find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_*_clipcheck*' -o -name 'audit_lab*' \) ! -name '*.png' \
+      -exec cp {} docs/ui-screenshots/ \; 2>/dev/null || true
     CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
     UI_SUMMARY="${UI_SUMMARY}；带回 ${CARRIED} 张（docs/ui-screenshots/）"
   fi
@@ -220,6 +276,16 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo "UI 测试失败的行（前 200）："
     echo "${UI_FAILURES}"
   fi
+  if [ -n "${AUDIT_LAB}" ]; then
+    echo
+    echo "Audit lab (Text clipped, English; UITests/AuditLabTests, at most 120 lines):"
+    echo "${AUDIT_LAB}"
+  fi
+  if [ -n "${CLIP_CHECKS}" ]; then
+    echo
+    echo "Clip checks (texts the audit reported as clipped, measured at XXXL and AX5; UITests/AccessibilityAuditTests, at most 120 lines):"
+    echo "${CLIP_CHECKS}"
+  fi
   echo
   echo "由 tools/mac-close-out.sh 生成；云端会话据此修失败、与 Linux 预览逐数比、合入 main。"
 } >"${MESSAGE_FILE}"
@@ -236,8 +302,11 @@ echo "== 推回 ${BRANCH}"
 # 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md、docs/ui-screenshots/ 或是空提交，不会撞）。
 if ! git push origin "${BRANCH}"; then
   echo "推送被拒：远端在这期间有新提交，rebase 后再推"
-  git pull --rebase origin "${BRANCH}"
-  git push origin "${BRANCH}"
+  if ! { git pull --rebase origin "${BRANCH}" && git push origin "${BRANCH}"; }; then
+    echo "还是没推上去。结果提交留在这台 Mac 上；下一轮开跑时脚本会先把它推上去，也可以现在手动推：" >&2
+    echo "  git pull --rebase origin ${BRANCH} && git push origin ${BRANCH}" >&2
+    exit 1
+  fi
 fi
 echo "完成。回到云端会话说一声「Mac 跑完了」即可。"
 exit 0

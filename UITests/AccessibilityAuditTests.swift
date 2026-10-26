@@ -5,13 +5,31 @@ import XCTest
 
 /// 无障碍审计（阶段 6 Task 13）：每个屏一条，`performAccessibilityAudit` 两遍——英文一遍（Dynamic Type 之外的全部类型），双倍长度伪语言
 ///（`-NSDoubleLocalizedStrings YES`）只查文字截断一遍（「伪语言下任何按钮不许截断」）。每条问题记一条失败、写出元素。
+/// An issue the audit names no element for is not exempt (contrast aside, below): its failure line points at the accessibility
+/// tree attached for that pass (`attachAccessibilityTree`). When the "Text clipped" check fires for our fonts and layouts is probed
+/// separately, on a DEBUG lab screen (`AuditLabTests`). A pass with "Text clipped" findings also photographs its screen at the
+/// largest standard and the largest accessibility text size (`attachLargeTextShots`), since the check steps the text size and its
+/// default-size evidence shows nothing cut.
 ///
 /// 不算问题的只有下面几类，都是量不准或不归我们排版的（Mac 第三到九轮的审计结果逐条核过）：
 /// - **对比度**：占位美术（场景画布 `Scene.canvas`、引导示例场景 `Onboarding.tourExample`，同一个渲染器）；没有元素的（指不到是谁，
-///   改不了）；不全在可量区域里的元素——屏幕底部 `bottomUnmeasurable` 以内是 iOS 26 滚动边缘的渐隐与 Home 指示条，像素被压淡；
-///   不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）；
-///   审计量不准的文字——文字元素（staticText）报对比度不够、但元素截图里字芯与底色的实测对比 ≥ 4.5:1 的（锁定卡片：第七到九轮每改一处
-///   就换一个元素报，第九轮黑字白底实测 21:1 照报）。这一类按实测像素复核：留一条附件说明实测值，不算失败；真不够的照样失败、失败行带实测值。
+///   改不了）；不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）；
+///   审计量不准的——文字元素（staticText）报对比度不够、但元素截图里字芯与底色的实测对比 ≥ 4.5:1 的（锁定卡片：第七到九轮每改一处
+///   就换一个元素报，第九轮黑字白底实测 21:1 照报），以及伸进屏幕底部 `bottomUnmeasurable` 的元素、不论类型（iOS 26 滚动边缘的渐隐与
+///   Home 指示条一带，审计量不准；原先整条豁免，Field Notebook 把首页、引导各页与删除确认的动作都放进了这一条里的不透明页脚，
+///   像素量得准，改成复核）。这两类按实测像素复核：≥ 4.5:1 留一条附件说明实测值，不算失败；真不够的照样失败、失败行带实测值。
+///   Compact buttons get the same pixel re-check as text elements (Mac close-out of 22 October 2026: "Restore purchases" on the
+///   paywall and "Disconnect WHOOP…" on the WHOOP page failed although their element screenshots show pen blue on paper): a link
+///   or secondary button is text in one ink on paper and a primary button a solid fill with paper-coloured text, so the darkest
+///   against the lightest pixel is still text against background. Row buttons (a ruled row with an action, a readout entry, a
+///   tick-box row: 80 % of the window's width or more) keep the audit's verdict: they hold an ink title, icons and rules beside
+///   secondary text and stamps, so their darkest pixel would hide a faint secondary piece. The re-check answers the audit's
+///   measurement, not the colours: every text and button-text colour is a token whose contrast `NotebookColorTests` checks in
+///   all four appearances. Elements are measured where the audit saw them; an element reaching into the bottom strip is
+///   measured last, after it is scrolled up out of the strip (`ScrollIntoView`), so the pixels measured are its own and not
+///   those of the opaque footer covering it (Mac close-out of 23 October 2026: a "—" under Home's "Start focus" measured
+///   2.2:1, the button's fill). This is no exemption: an element that does not move is measured where it is, an element not
+///   on screen when its turn comes keeps the audit's finding, and a real shortfall still fails.
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
@@ -25,9 +43,77 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.fresh, screen: "onboarding", step: "tour"), anchor: AccessibilityID.Onboarding.step("tour"))
     }
 
+    /// 引导的几页（Field Notebook，D-UI-10 第 17 条）：夜间数据（新装：开发者凭据的字段、页脚的「Connect WHOOP」与长链接）、
+    /// 「About you」（档案事实与地区一行）、试用（四行条款与正文里的按钮）、收尾（路的时间线、铅笔旁注、免责的页边注）。
+    @MainActor
+    func testOnboardingNightData() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "whoop"), anchor: AccessibilityID.Onboarding.step("whoop"))
+    }
+
+    @MainActor
+    func testOnboardingProfile() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "profile"), anchor: AccessibilityID.Onboarding.step("profile"))
+    }
+
+    @MainActor
+    func testOnboardingTrial() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "trial"), anchor: AccessibilityID.Paywall.trialButton)
+    }
+
+    @MainActor
+    func testOnboardingFinale() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "finale"), anchor: AccessibilityID.Onboarding.step("finale"))
+    }
+
     @MainActor
     func testScene() throws {
         try audit(LaunchScenario(.unlockedWithHistory), anchor: AccessibilityID.Scene.canvas)
+    }
+
+    /// Field Notebook 的首页（计划第 5 节第 2 步）：校准完的一天（DEBUG 样例来源，D-UI-10 第 22 条）。Since D-UI-14 the public Home
+    /// (verdict, summary line, Notes toggle, footer) and Home with Notes open (`-DVScreen homeMore`: the four entries, body age
+    /// veiled) are audited apart. The anchors wait until the readouts are read: the summary line, and the body-age veil under
+    /// Notes. 深色另审一遍（D-UI-10 第 21 条：深色只由令牌推出，样稿外的值也要过对比度）。
+    @MainActor
+    func testHome() throws {
+        try audit(LaunchScenario(.homeCalibrated), anchor: AccessibilityID.Scene.summary)
+    }
+
+    @MainActor
+    func testHomeDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark), anchor: AccessibilityID.Scene.summary)
+    }
+
+    @MainActor
+    func testHomeMore() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
+    }
+
+    @MainActor
+    func testHomeMoreDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
+    }
+
+    /// 一个详情页（坡度：四档的铅笔圈、大读数与置信刻痕、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
+    @MainActor
+    func testHomeDetail() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+    }
+
+    @MainActor
+    func testHomeDetailDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+    }
+
+    /// The weather detail page, light. It bisects the slope page's "Hit area is too small" issue without an element (Mac close-out
+    /// of 22 October 2026, light and dark): weather shares the sheet frame (header, title, close button), the hero figure, the fact
+    /// cells, the detail sections, "How it's figured" and the data-source rows with the slope page, but has no tier scale, nights
+    /// chart or confidence marks. If weather reports the same issue, the culprit is a shared block (the data-source rows' links
+    /// only if the audit also checks below the fold: they are off screen in the slope page's evidence shot); if not, it is one of
+    /// the slope-only blocks.
+    @MainActor
+    func testHomeDetailWeather() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "detailWeather"), anchor: AccessibilityID.Detail.page("weather"))
     }
 
     @MainActor
@@ -42,16 +128,36 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// 结束弹层分两条（Mac 第四到七轮：中号弹层上文字截断那一项把整张弹层的字都报成「大字号可能截断」，布局里没有定高、定行，整页可滚）：
     /// 整页（DEBUG 的 `-DVEndSheetLarge YES`）查全部、含伪语言下的截断；生产的中号高度查截断以外的全部（对比度、点击区……）。
+    /// 都画样例会话（`-DVEndSheetSample`：成本句与三格 / 两格事实行，样稿 p5）——UI 测试没有心率桶，真开真结束的那一场只有一格，
+    /// 事实行的三栏与两栏要在这里过截断与对比度；真路径由 `FocusSessionTests` 管。
     @MainActor
     func testSessionEnd() throws {
         var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
-        large.extraArguments = ["-DVEndSheetLarge", "YES"]
+        large.extraArguments = ["-DVEndSheetLarge", "YES", "-DVEndSheetSample", "reading"]
         try audit(large, anchor: AccessibilityID.Focus.endSheet)
     }
 
     @MainActor
     func testSessionEndMedium() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "sessionEnd"), anchor: AccessibilityID.Focus.endSheet, checksClipping: false)
+        var medium = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
+        medium.extraArguments = ["-DVEndSheetSample", "reading"]
+        try audit(medium, anchor: AccessibilityID.Focus.endSheet, checksClipping: false)
+    }
+
+    /// 结束弹层的深色（D-UI-10 第 21 条）：整页、读书会话的样例，夜里的纸、墨、钢笔蓝与五个评分小人过一遍对比度与截断。
+    @MainActor
+    func testSessionEndDark() throws {
+        var large = LaunchScenario(.unlockedWithHistory, appearance: .dark, screen: "sessionEnd")
+        large.extraArguments = ["-DVEndSheetLarge", "YES", "-DVEndSheetSample", "reading"]
+        try audit(large, anchor: AccessibilityID.Focus.endSheet)
+    }
+
+    /// 运动会话结束（两格事实：心率、这一场多长与怎么结束的），整页查全部。
+    @MainActor
+    func testSessionEndExercise() throws {
+        var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
+        large.extraArguments = ["-DVEndSheetLarge", "YES", "-DVEndSheetSample", "exercise"]
+        try audit(large, anchor: AccessibilityID.Focus.endSheet)
     }
 
     @MainActor
@@ -64,37 +170,108 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "settings"), anchor: AccessibilityID.Settings.screen)
     }
 
+    /// 设置的子页与弹层（Field Notebook：索引页、印出来的开关与步进器、锈红只在删除，A5）。
+    @MainActor
+    func testSettingsProfile() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "profile"), anchor: AccessibilityID.Settings.profileScreen)
+    }
+
+    @MainActor
+    func testSettingsWhoop() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "whoopPage"), anchor: AccessibilityID.Settings.whoopScreen)
+    }
+
+    @MainActor
+    func testSettingsAppleHealth() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "appleHealth"), anchor: AccessibilityID.Settings.healthScreen)
+    }
+
+    /// 走动节奏表用首页样例场景：今天那一档有铅笔圈与「today」。
+    @MainActor
+    func testWalkRhythm() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "walkRhythm"), anchor: AccessibilityID.Settings.rhythmScreen)
+    }
+
+    @MainActor
+    func testDataPage() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "dataPage"), anchor: AccessibilityID.Settings.dataScreen)
+    }
+
+    @MainActor
+    func testDeleteAllSheet() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "deleteAll"), anchor: AccessibilityID.Settings.deleteAllSheet)
+    }
+
+    /// 删除确认的深色：夜里的锈红是推出来的值（`#D29389`，D-UI-10 第 20 条，样稿没有），实心按钮上的字与弹层上的字都要过 4.5:1。
+    @MainActor
+    func testDeleteAllSheetDark() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, appearance: .dark, screen: "deleteAll"), anchor: AccessibilityID.Settings.deleteAllSheet)
+    }
+
     @MainActor
     func testMethods() throws {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
     }
 
-    /// 「我的感觉」（2026-10-08；整页弹层，与设置同一种表单）。
+    /// 方法页滚到 § 9 记分卡（首页样例场景有记分卡：横条、结论）与 § 10。
+    @MainActor
+    func testMethodsScorecard() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "methodsScorecard"), anchor: AccessibilityID.Methods.forecastScorecard)
+    }
+
+    /// 打卡（Field Notebook 第 3 步：整页的详情页弹层，评分小人、精力的小方框、「身体不适」一行）。
     @MainActor
     func testCheckIn() throws {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "checkIn"), anchor: AccessibilityID.CheckIn.sheet)
+    }
+
+    /// 打卡的深色（审计缺省只跑浅色；夜里的纸、墨与钢笔蓝在这一屏过一遍对比度与截断，地图 critique 第 6.1 节）。
+    @MainActor
+    func testCheckInDark() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, appearance: .dark, screen: "checkIn"), anchor: AccessibilityID.CheckIn.sheet)
+    }
+
+    /// 通知落点卡片（Field Notebook 第 3 步：放在首页上的索引卡，周报一张；`-DVScreen landing`）。
+    @MainActor
+    func testLanding() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "landing"), anchor: AccessibilityID.Scene.landingCard)
     }
 
     // MARK: - 私有
 
     /// 对比度豁免的两个元素（占位美术）。
     private static let placeholderArt: Set<String> = [AccessibilityID.Scene.canvas, AccessibilityID.Onboarding.tourExample]
-    /// 屏幕底部量不准对比度的高度（pt）：iOS 26 滚动边缘渐隐 + Home 指示条。
+    /// 屏幕底部审计量不准对比度的高度（pt）：iOS 26 滚动边缘渐隐 + Home 指示条。伸进这一条的元素按截图实测像素复核（类型注释）。
     private static let bottomUnmeasurable: CGFloat = 120
 
     /// 见类型注释「不算问题的」。
     @MainActor
-    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, measurable: CGRect) -> Bool {
+    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
         case .contrast:
             guard let element = issue.element else { return true }
-            return placeholderArt.contains(element.identifier) || !measurable.contains(element.frame) || !element.isEnabled
+            return placeholderArt.contains(element.identifier) || !element.isEnabled
         case .textClipped:
             return issue.detailedDescription.contains("UILabel")
         default:
             return false
         }
     }
+
+    /// Whether a contrast issue is re-checked on the element's rendered pixels (type comment, "审计量不准的"): text elements,
+    /// compact buttons (narrower than `compactButtonShare` of the window: not a full-width row), and any element reaching into
+    /// the bottom `bottomUnmeasurable` strip (`measurable` is the window without that strip).
+    @MainActor
+    private static func needsPixelCheck(_ issue: XCUIAccessibilityAuditIssue, measurable: CGRect) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element else { return false }
+        let type: XCUIElement.ElementType = element.elementType
+        let frame: CGRect = element.frame
+        let isCompactButton: Bool = type == .button && frame.width < measurable.width * compactButtonShare
+        return type == .staticText || isCompactButton || !measurable.contains(frame)
+    }
+
+    /// The share of the window's width from which a button counts as a row, whose contrast issues keep the audit's verdict.
+    private static let compactButtonShare: CGFloat = 0.8
 
     /// `checksClipping == false`：文字截断那一项不查、伪语言那一遍不跑（只给中号结束弹层，见 `testSessionEndMedium`）。
     @MainActor
@@ -104,113 +281,283 @@ final class AccessibilityAuditTests: XCTestCase {
         english.language = "en"
         var types = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
         if !checksClipping { types.subtract(.textClipped) }
-        try run(english, pass: "en", anchor: anchor, types: types)
+        let englishClipped: [ClippedText] = try run(english, pass: "en", anchor: anchor, types: types)
+        if !englishClipped.isEmpty {
+            attachLargeTextShots(english, pass: "en", anchor: anchor, clipped: englishClipped)
+        }
         guard checksClipping else { return }
 
         var pseudo = english
         pseudo.extraArguments += ["-NSDoubleLocalizedStrings", "YES"]
-        try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped)
+        let pseudoClipped: [ClippedText] = try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped)
+        if !pseudoClipped.isEmpty {
+            attachLargeTextShots(pseudo, pass: "pseudo", anchor: anchor, clipped: pseudoClipped)
+        }
+    }
+
+    /// A text the audit reported as "may be clipped at larger Dynamic Type sizes": what finds it again at a larger size.
+    private struct ClippedText {
+        let type: XCUIElement.ElementType
+        let label: String
+    }
+
+    /// One reported issue: its failure line, its element (nil when the audit names none), the element's frame when the audit
+    /// reported it, and whether its contrast is re-checked on pixels.
+    private struct Finding {
+        let line: String
+        let element: XCUIElement?
+        let frame: CGRect
+        let pixelCheck: Bool
+    }
+
+    /// The text sizes a pass with "Text clipped" findings is also photographed at (`attachLargeTextShots`), with the suffix of
+    /// the attachment name: the largest standard size and the largest accessibility size (AX5).
+    private static let largeTextSizes: [(category: String, suffix: String)] = [
+        ("UICTContentSizeCategoryXXXL", "xxxl"),
+        ("UICTContentSizeCategoryAccessibilityXXXL", "ax5"),
+    ]
+
+    /// Evidence for "Text clipped" findings ("may be clipped at larger Dynamic Type sizes"): the audit steps the text size while
+    /// it checks, but its findings come back with default-size frames and screenshots, which show nothing cut. So the pass's
+    /// screen is launched again at each of `largeTextSizes` and photographed (`audit_<test>_<pass>_<size>`; the close-out script
+    /// carries `audit_*` shots to `docs/ui-screenshots/`): what the larger sizes really draw, squeezed or whole.
+    ///
+    /// Then each reported text is looked up again at that size by its type and label, scrolled into view, and measured: one
+    /// stdout line `[clip-check] <test> <pass> <size> "<label>" frame=… left=… right=… bottom=…` with how far its ink reaches
+    /// past its own frame (`ScreenPixels.overflow`), and a crop around it (`audit_<test>_<pass>_<size>_clip<n>`). The
+    /// close-out script copies the lines into the result commit message. They are evidence, not a verdict: the audit's
+    /// findings stay the failures.
+    @MainActor
+    private func attachLargeTextShots(_ scenario: LaunchScenario, pass: String, anchor: String, clipped: [ClippedText]) {
+        var lines: [String] = []
+        for size in Self.largeTextSizes {
+            var large = scenario
+            large.contentSize = size.category
+            let app = AppLaunch.launch(large)
+            if AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+                AppLaunch.settle()
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "audit_\(evidenceName)_\(pass)_\(size.suffix)"
+                shot.lifetime = .keepAlways
+                add(shot)
+                lines += clipChecks(clipped, in: app, pass: pass, size: size.suffix)
+            }
+            app.terminate()
+        }
+        guard !lines.isEmpty else { return }
+        print(lines.joined(separator: "\n"))
+        let report = XCTAttachment(string: lines.joined(separator: "\n"))
+        report.name = "audit_\(evidenceName)_\(pass)_clipcheck"
+        report.lifetime = .keepAlways
+        add(report)
+    }
+
+    /// The `[clip-check]` lines for one launch at a large size (see `attachLargeTextShots`), with a crop per text found.
+    @MainActor
+    private func clipChecks(_ clipped: [ClippedText], in app: XCUIApplication, pass: String, size: String) -> [String] {
+        let window: CGRect = app.frame
+        var lines: [String] = []
+        for (offset, text) in clipped.enumerated() {
+            let head: String = "\(Self.clipCheckPrefix) \(evidenceName) \(pass) \(size) \"\(text.label)\""
+            let element: XCUIElement = app.descendants(matching: text.type).matching(NSPredicate(format: "label == %@", text.label)).firstMatch
+            guard element.exists else {
+                lines.append(head + " not found")
+                continue
+            }
+            ScrollIntoView.reveal(element, in: app, area: Self.visibleArea(of: window))
+            let frame: CGRect = element.frame
+            guard window.contains(frame), let pixels = ScreenPixels(screenOf: app) else {
+                lines.append(head + " frame=" + Self.rectangle(frame) + " not on screen")
+                continue
+            }
+            let reach = pixels.overflow(beyond: frame, within: window)
+            lines.append(head + " frame=" + Self.rectangle(frame) + " left=" + Self.points(reach.left) + " right="
+                + Self.points(reach.right) + " bottom=" + Self.points(reach.bottom))
+            if let crop = pixels.crop(frame.insetBy(dx: -Self.cropMargin, dy: -Self.cropMargin / 2)) {
+                let attachment = XCTAttachment(image: UIImage(cgImage: crop))
+                attachment.name = "audit_\(evidenceName)_\(pass)_\(size)_clip\(offset + 1)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+        }
+        return lines
+    }
+
+    /// What every clip-check line starts with (the close-out script greps for it).
+    private static let clipCheckPrefix = "[clip-check]"
+    /// How much paper a clip-check crop keeps around the text (points; half of it above and below).
+    private static let cropMargin: CGFloat = 48
+
+    /// The part of the window a text is scrolled into before it is measured: below the status bar and a sheet's header, above
+    /// the bottom strip where the opaque footers sit (`bottomUnmeasurable`).
+    private static func visibleArea(of window: CGRect) -> CGRect {
+        CGRect(x: window.minX, y: window.minY + 100, width: window.width, height: window.height - 100 - bottomUnmeasurable)
     }
 
     /// 每个问题记一条失败，写清是哪个元素（审计自带的失败只有问题类型——收口脚本把失败行带回云端，要能据此改）。
+    /// Returns the "Text clipped" findings with a label (the caller photographs and measures them at larger sizes).
+    ///
+    /// Contrast re-checks on pixels (type comment, "审计量不准的") run after the audit, in two steps. First every element where
+    /// the audit saw it, without moving anything, and the evidence of the screen as the audit saw it. Then the elements that
+    /// reach into the bottom strip, top to bottom, each scrolled up just far enough first (`ScrollIntoView`). Measuring in one
+    /// pass in the audit's order let a swipe for a bottom element carry the elements after it off screen, and their shots came
+    /// back black: 1.0:1 for the slope page's tier words, the settings rows and the methods paragraphs (Mac close-out of
+    /// 23 October 2026). An element that is not on screen when its turn comes is not measured: the audit's finding stands, and
+    /// the line says so.
     @MainActor
-    private func run(_ scenario: LaunchScenario, pass: String, anchor: String, types: XCUIAccessibilityAuditType) throws {
+    @discardableResult
+    private func run(_ scenario: LaunchScenario, pass: String, anchor: String, types: XCUIAccessibilityAuditType) throws -> [ClippedText] {
         let app = AppLaunch.launch(scenario)
         defer { app.terminate() }
         XCTAssertTrue(AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "屏没打开：\(anchor)")
         AppLaunch.settle()
         let window = app.frame
         let measurable = CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - Self.bottomUnmeasurable)
-        var reported: [(line: String, element: XCUIElement?, textContrast: Bool)] = []
+        var reported: [Finding] = []
+        var clipped: [ClippedText] = []
         try app.performAccessibilityAudit(for: types) { issue in
-            if !Self.isExempt(issue, measurable: measurable) {
-                let textContrast = issue.auditType == .contrast && issue.element?.elementType == .staticText
-                reported.append((Self.describe(issue), issue.element, textContrast))
+            if !Self.isExempt(issue) {
+                let frame: CGRect = issue.element?.frame ?? .null
+                reported.append(Finding(line: Self.describe(issue), element: issue.element, frame: frame,
+                                        pixelCheck: Self.needsPixelCheck(issue, measurable: measurable)))
+                if issue.auditType == .textClipped, let element = issue.element, !element.label.isEmpty {
+                    clipped.append(ClippedText(type: element.elementType, label: element.label))
+                }
             }
             return true
         }
-        // 文字的对比度按截图实测像素复核（类型注释「审计量不准的文字」）：审计结束之后再截图，不在审计的回调里动界面。
-        var findings: [(line: String, element: XCUIElement?)] = []
+        var failures: [(line: String, element: XCUIElement?)] = []
+        var scrolled: [Finding] = []
         for finding in reported {
-            guard finding.textContrast, let element = finding.element, let ratio = Self.renderedContrast(of: element) else {
-                findings.append((finding.line, finding.element))
+            guard finding.pixelCheck, let element = finding.element else {
+                failures.append((finding.line, finding.element))
                 continue
             }
-            let measured = String(format: "%.1f", ratio)
-            if ratio >= Self.minimumTextContrast {
-                let note = XCTAttachment(string: "[\(pass)] 审计报对比度不够，实测像素 \(measured):1，按误报算｜" + finding.line)
-                note.name = "contrast_false_positive_\(pass)"
-                note.lifetime = .keepAlways
-                add(note)
-            } else {
-                findings.append((finding.line + "｜实测像素 \(measured):1", finding.element))
+            guard measurable.contains(finding.frame) else {
+                scrolled.append(finding)
+                continue
+            }
+            if let line = recheckContrast(finding, element: element, window: window, pass: pass) {
+                failures.append((line, element))
             }
         }
-        for finding in findings {
-            XCTFail("[\(pass)] " + finding.line)
+        // The screen as the audit saw it, before anything scrolls.
+        attachEvidence(failures.map(\.element), app: app, pass: pass)
+        var evidenceIndex: Int = min(failures.compactMap(\.element).count, Self.maximumElementShots)
+        for finding in scrolled.sorted(by: { $0.frame.minY < $1.frame.minY }) {
+            guard let element = finding.element else { continue }
+            ScrollIntoView.reveal(element, in: app, area: measurable)
+            guard let line = recheckContrast(finding, element: element, window: window, pass: pass) else { continue }
+            failures.append((line, element))
+            evidenceIndex += 1
+            attachElementShot(element, pass: pass, index: evidenceIndex)
         }
-        attachEvidence(findings.map(\.element), app: app, pass: pass)
+        // An issue without an element has no element screenshot: the pass attaches the accessibility tree instead, and the failure
+        // line names that attachment.
+        let tree: String = "audit_\(evidenceName)_\(pass)_tree"
+        for failure in failures {
+            let pointer: String = failure.element == nil ? "｜tree: " + tree : ""
+            XCTFail("[\(pass)] " + failure.line + pointer)
+        }
+        if failures.contains(where: { $0.element == nil }) {
+            attachAccessibilityTree(of: app, named: tree)
+        }
+        return clipped
+    }
+
+    /// The pixel re-check of one contrast finding (type comment, "审计量不准的"): nil when the element's pixels measure at least
+    /// `minimumTextContrast` (a note is attached), else the failure line with the measured value, or with "not measured" when
+    /// the element is not wholly on screen or its shot cannot be read (the audit's finding stands).
+    @MainActor
+    private func recheckContrast(_ finding: Finding, element: XCUIElement, window: CGRect, pass: String) -> String? {
+        guard let ratio = Self.renderedContrast(of: element, window: window) else {
+            return finding.line + "｜实测像素：not measured (not on screen)"
+        }
+        let measured = String(format: "%.1f", ratio)
+        guard ratio >= Self.minimumTextContrast else {
+            return finding.line + "｜实测像素 \(measured):1"
+        }
+        let note = XCTAttachment(string: "[\(pass)] 审计报对比度不够，实测像素 \(measured):1，按误报算｜" + finding.line)
+        note.name = "contrast_false_positive_\(pass)"
+        note.lifetime = .keepAlways
+        add(note)
+        return nil
     }
 
     /// 正文的对比度下限（WCAG 2 AA，4.5:1）。
     private static let minimumTextContrast = 4.5
 
-    /// 元素截图里最暗与最亮像素的对比度（WCAG 2 的相对亮度，sRGB）：文字元素里就是字芯对底色。截不到图返回 nil（按审计的结论算）。
+    /// 元素截图里最暗与最亮像素的对比度（WCAG 2 的相对亮度，sRGB）：文字元素里就是字芯对底色。元素不全在窗口里、或截不到图返回 nil
+    ///（按审计的结论算）。
+    /// For a compact button it is again text against background: a link or secondary button is text in one ink on the paper, a
+    /// primary button a solid fill with paper-coloured text.
     @MainActor
-    private static func renderedContrast(of element: XCUIElement) -> Double? {
-        guard element.exists, !element.frame.isEmpty, let image = element.screenshot().image.cgImage,
-              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        let width = image.width
-        let height = image.height
-        guard width > 0, height > 0 else { return nil }
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-            ) else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        guard drawn else { return nil }
-        var darkest = 1.0
-        var lightest = 0.0
-        for index in stride(from: 0, to: pixels.count, by: 4) {
-            let value = relativeLuminance(red: pixels[index], green: pixels[index + 1], blue: pixels[index + 2])
-            darkest = min(darkest, value)
-            lightest = max(lightest, value)
-        }
-        return (lightest + 0.05) / (darkest + 0.05)
+    private static func renderedContrast(of element: XCUIElement, window: CGRect) -> Double? {
+        let frame: CGRect = element.frame
+        guard element.exists, !frame.isEmpty, window.contains(frame), let image = element.screenshot().image.cgImage,
+              let pixels = ScreenPixels(image, pointWidth: frame.width) else { return nil }
+        return pixels.contrast()
     }
 
-    /// WCAG 2 的相对亮度（sRGB 的 8 位通道）。
-    private static func relativeLuminance(red: UInt8, green: UInt8, blue: UInt8) -> Double {
-        func linear(_ channel: UInt8) -> Double {
-            let value = Double(channel) / 255
-            return value <= 0.040_45 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.212_6 * linear(red) + 0.715_2 * linear(green) + 0.072_2 * linear(blue)
-    }
-
-    /// 有问题就留证据（2026-10-08，owner 不想每轮手动发截图）：整屏一张、每个带元素的问题一张元素截图（至多 12 张），附件名
-    /// `audit_<测试>_<遍>`、`audit_<测试>_<遍>_<序号>`。收口脚本把附件导出、推到 `mac/ui-screenshots` 分支，云端直接看。
+    /// Evidence for every pass with issues (8 October 2026: the owner does not want to send screenshots by hand each round): one
+    /// full-screen shot and one element shot per issue that has an element (at most `maximumElementShots`), attachments
+    /// `audit_<test>_<pass>` and `audit_<test>_<pass>_<n>`. The close-out script exports them and commits them to
+    /// `docs/ui-screenshots/` on the work branch.
     @MainActor
     private func attachEvidence(_ elements: [XCUIElement?], app: XCUIApplication, pass: String) {
         guard !elements.isEmpty else { return }
-        let test = name.components(separatedBy: " ").last?.trimmingCharacters(in: CharacterSet(charactersIn: "]")) ?? "audit"
         let screen = XCTAttachment(screenshot: app.screenshot())
-        screen.name = "audit_\(test)_\(pass)"
+        screen.name = "audit_\(evidenceName)_\(pass)"
         screen.lifetime = .keepAlways
         add(screen)
         var index = 0
         for element in elements.compactMap({ $0 }) where element.exists && !element.frame.isEmpty {
             index += 1
-            guard index <= 12 else { break }
-            let shot = XCTAttachment(screenshot: element.screenshot())
-            shot.name = "audit_\(test)_\(pass)_\(index)"
-            shot.lifetime = .keepAlways
-            add(shot)
+            guard index <= Self.maximumElementShots else { break }
+            attachElementShot(element, pass: pass, index: index)
         }
+    }
+
+    /// The most element shots one pass attaches.
+    private static let maximumElementShots = 12
+
+    /// One element shot, `audit_<test>_<pass>_<n>` (none past `maximumElementShots`).
+    @MainActor
+    private func attachElementShot(_ element: XCUIElement, pass: String, index: Int) {
+        guard index <= Self.maximumElementShots, element.exists, !element.frame.isEmpty else { return }
+        let shot = XCTAttachment(screenshot: element.screenshot())
+        shot.name = "audit_\(evidenceName)_\(pass)_\(index)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// The accessibility tree as the UI test sees it (`debugDescription`: every element's type, identifier, label and frame), for a
+    /// pass with issues the audit names no element for. `XCUIAccessibilityAuditIssue` offers nothing beyond `element`, `auditType`,
+    /// `compactDescription` and `detailedDescription` (all in the failure line), so the tree is what is left to go on: the candidates
+    /// are texts that show in the full-screen shot but are not elements of their own in the tree (merged into a combined element,
+    /// hidden, or under a container that ignores its children). The close-out script carries `audit_*_tree` to `docs/ui-screenshots/`.
+    @MainActor
+    private func attachAccessibilityTree(of app: XCUIApplication, named attachmentName: String) {
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = attachmentName
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    /// The test's own name for attachment names (`testHome` from `-[AccessibilityAuditTests testHome]`).
+    @MainActor
+    private var evidenceName: String {
+        name.components(separatedBy: " ").last?.trimmingCharacters(in: CharacterSet(charactersIn: "]")) ?? "audit"
+    }
+
+    /// `(x,y w×h)` with two decimals.
+    private static func rectangle(_ frame: CGRect) -> String {
+        String(format: "(%.2f,%.2f %.2f×%.2f)", Double(frame.minX), Double(frame.minY), Double(frame.width), Double(frame.height))
+    }
+
+    /// Points with one decimal.
+    private static func points(_ value: CGFloat) -> String {
+        String(format: "%.1f", Double(value))
     }
 
     /// 问题 + 元素（类型的 rawValue、标识符、旁白标签、位置与大小）+ 审计的详细说明，一行。
@@ -220,7 +567,10 @@ final class AccessibilityAuditTests: XCTestCase {
         if let element = issue.element {
             let frame = element.frame
             line += "｜type=\(element.elementType.rawValue) id=\(element.identifier) label=\"\(element.label)\""
-            line += " frame=(\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))×\(Int(frame.height)))"
+            // Two decimals, not whole points: whether a "Text clipped" flag follows a sub-point position or size shows only here.
+            let geometry: String = String(format: "%.2f,%.2f %.2f×%.2f",
+                                          Double(frame.minX), Double(frame.minY), Double(frame.width), Double(frame.height))
+            line += " frame=(" + geometry + ")"
         } else {
             line += "｜（没有元素）"
         }

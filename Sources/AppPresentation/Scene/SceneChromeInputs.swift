@@ -11,8 +11,6 @@ public struct SceneChromeInputs: Sendable, Equatable {
     public var cachedEntitlement: EntitlementState?
     /// 此刻（试用将尽的判定用）。
     public var now: Date
-    /// 单击场景后的取消窗里。
-    public var pendingStart: Bool
     /// 还在 3 秒内的临时提示。
     public var notice: SceneNotice?
     public var whoopState: WhoopConnectionState
@@ -23,8 +21,8 @@ public struct SceneChromeInputs: Sendable, Equatable {
     public var needsProfile: Bool
     /// 首次回填走到哪一步；还没判定为 nil。
     public var backfillPhase: BackfillProgress.Phase?
-    /// 库里有场景快照。
-    public var hasSnapshot: Bool
+    /// 库里有**已结算**的场景快照（最新一行不是 T36 那种「还没有结算」时写的；例外 E3）。没有快照、或只有未结算的快照为 false。
+    public var hasSettledSnapshot: Bool
     /// 快照此刻的字幕行（`SceneTimelineBuilder` 在 `now` 的那一句，含 20:00 晚间条目）；没有为 ""。
     public var subtitle: String
 
@@ -32,25 +30,23 @@ public struct SceneChromeInputs: Sendable, Equatable {
         entitlement: EntitlementState?,
         cachedEntitlement: EntitlementState?,
         now: Date,
-        pendingStart: Bool,
         notice: SceneNotice?,
         whoopState: WhoopConnectionState,
         nightSource: NightSource,
         needsProfile: Bool,
         backfillPhase: BackfillProgress.Phase?,
-        hasSnapshot: Bool,
+        hasSettledSnapshot: Bool,
         subtitle: String
     ) {
         self.entitlement = entitlement
         self.cachedEntitlement = cachedEntitlement
         self.now = now
-        self.pendingStart = pendingStart
         self.notice = notice
         self.whoopState = whoopState
         self.nightSource = nightSource
         self.needsProfile = needsProfile
         self.backfillPhase = backfillPhase
-        self.hasSnapshot = hasSnapshot
+        self.hasSettledSnapshot = hasSettledSnapshot
         self.subtitle = subtitle
     }
 }

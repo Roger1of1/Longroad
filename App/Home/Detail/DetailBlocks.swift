@@ -1,0 +1,507 @@
+import AppCore
+import AppPresentation
+import SwiftUI
+
+// 详情页共用的几块（样稿 field-notebook 的 `.fig`、`.facts`、`.sec`、`.src`、`.legend`；D-UI-8 详情页）：大读数与说明、两列事实、
+// 带小标题的一节、数据来源行、图例。只排版：字、数、标识都由各页给；一律可折行、不缩字（D-UI-10 第 21 条）。
+
+/// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明；右边可选置信刻痕（带词）。
+/// 放不下时刻痕另起一行。没有数时只有说明（校准中、还没有）。
+///
+/// One `LabelStampLayout` (the marks at the line's end, at least 24 pt after the figure, as the `HStack` with a `Spacer` had)
+/// instead of a `ViewThatFits` with two copies of the figure: one set of views through the audit's text-size steps (see
+/// `RowOrColumnLayout`).
+struct DetailFigure: View {
+    let value: HeroValue?
+    let caption: Text
+    let confidence: ConfidenceMarks?
+    /// A pencil mark under the value (D-UI-14 item 3); nil draws none.
+    var emphasis: HeroEmphasis? = nil
+
+    @ScaledMetric(relativeTo: .largeTitle) private var markScale: CGFloat = 1
+
+    var body: some View {
+        LabelStampLayout(alignment: .lastTextBaseline, gap: 24, lineGap: 8, placement: .lineEnd) {
+            figure
+            confidence
+        }
+        .padding(.bottom, 14)
+    }
+
+    private var figure: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let value {
+                value
+                    .overlay(alignment: .bottom) { emphasisMark }
+            }
+            caption
+                .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The mark sits in the value's descent, under the digits, as wide as the value; it takes no layout space.
+    @ViewBuilder
+    private var emphasisMark: some View {
+        if let emphasis {
+            MarkImage(emphasis.mark, stretches: true)
+                .frame(height: emphasis.height * markScale)
+                .foregroundStyle(NotebookColor.ink2.color)
+                .offset(y: 2 * markScale)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A pencil mark under a detail page's hero value (D-UI-14 item 3: inked underlines in the notebook layer). The slope page
+/// carries two lines (mock E); the weather, road and body-age pages one.
+enum HeroEmphasis {
+    case underline
+    case doubleUnderline
+
+    var mark: NotebookMark {
+        switch self {
+        case .underline: .underline
+        case .doubleUnderline: .underlineDouble
+        }
+    }
+
+    /// The mark's height at the default text size: its grid's height (84 × 8 and 84 × 12), so the pen keeps its width.
+    var height: CGFloat {
+        switch self {
+        case .underline: 8
+        case .doubleUnderline: 12
+        }
+    }
+}
+
+/// 大读数的数（样稿 `.big` 与 `.big small`）：数由调用方格式化好，单位是目录里的键。读屏把几段连起来读。
+struct HeroValue: View {
+    let segments: [ReadoutValue.Segment]
+
+    init(_ number: Text, unit: Text? = nil) {
+        self.segments = [ReadoutValue.Segment(number: number, unit: unit)]
+    }
+
+    init(segments: [ReadoutValue.Segment]) {
+        self.segments = segments
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            ForEach(segments.indices, id: \.self) { index in
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    segments[index].number
+                        .notebookText(.heroValue)
+                    if let unit = segments[index].unit {
+                        unit
+                            .notebookText(.heroUnit)
+                    }
+                }
+            }
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 一条事实（样稿 `.facts div`）：小型大写的名、数（Mono 19）+ 单位、下面一行小字。数缺时写「—」。
+struct DetailFact {
+    let label: Text
+    let value: Text?
+    let unit: Text?
+    let note: Text?
+}
+
+/// 两列事实（样稿 `dl.facts`：上下各一条横线，列间一条竖线）；放不下就上下排。
+///
+/// One set of cells in `DetailFactsLayout` instead of a `ViewThatFits` with a side-by-side and a stacked copy: the audit
+/// flagged both names on the slope page only where the pseudo-language had pushed the `ViewThatFits` to its stacked copy (Mac
+/// close-outs of 22 and 23 October 2026; see `RowOrColumnLayout`). Same look in both arrangements.
+struct DetailFacts: View {
+    let facts: [DetailFact]
+
+    var body: some View {
+        DetailFactsLayout {
+            ForEach(facts.indices, id: \.self) { index in
+                if index > 0 {
+                    DetailFactsDivider()
+                }
+                DetailFactCell(fact: facts[index])
+            }
+        }
+        .padding(.vertical, 10)
+        .overlay(alignment: .top) { DetailRuleLine() }
+        .overlay(alignment: .bottom) { DetailRuleLine() }
+        .padding(.bottom, 6)
+    }
+}
+
+/// The facts side by side in equal columns when every cell fits at its ideal width (14 pt from the column's divider to the
+/// next cell), else one under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked
+/// `VStack` of the earlier `ViewThatFits` drew. The subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its
+/// right-hand cell's height side by side and is drawn at no size when stacked.
+private struct DetailFactsLayout: Layout {
+    /// From a divider to the next cell's text.
+    private static let columnGap: CGFloat = 14
+    /// Between stacked cells.
+    private static let stackedSpacing: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let offered: CGFloat? = proposal.width.flatMap { width in width.isFinite ? width : nil }
+        let arrangement: DetailFactsArrangement = arrange(subviews, width: offered ?? bounds.width)
+        for index in subviews.indices {
+            let origin: CGPoint = arrangement.origins[index]
+            subviews[index].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), anchor: .topLeading,
+                                  proposal: arrangement.offers[index])
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width offered: CGFloat?) -> DetailFactsArrangement {
+        let cells: [Int] = subviews.indices.filter { index in index.isMultiple(of: 2) }
+        let ideals: [CGFloat] = cells.map { index in subviews[index].sizeThatFits(.unspecified).width }
+        let natural: CGFloat = ideals.reduce(0, +) + Self.columnGap * CGFloat(max(cells.count - 1, 0))
+        let width: CGFloat = offered.flatMap { value in value.isFinite ? value : nil } ?? natural
+        var arrangement = DetailFactsArrangement(count: subviews.count)
+        if natural > width {
+            var y: CGFloat = 0
+            for index in subviews.indices {
+                guard index.isMultiple(of: 2) else {
+                    arrangement.offers[index] = ProposedViewSize(width: 0, height: 0)
+                    continue
+                }
+                let offer = ProposedViewSize(width: width, height: nil)
+                if index > 0 { y += Self.stackedSpacing }
+                arrangement.offers[index] = offer
+                arrangement.origins[index] = CGPoint(x: 0, y: y)
+                y += subviews[index].sizeThatFits(offer).height
+            }
+            arrangement.size = CGSize(width: width, height: y)
+            return arrangement
+        }
+        let share: CGFloat = width / CGFloat(max(cells.count, 1))
+        var height: CGFloat = 0
+        var cellHeights: [Int: CGFloat] = [:]
+        for (column, index) in cells.enumerated() {
+            let inset: CGFloat = column == 0 ? 0 : Self.columnGap
+            let offer = ProposedViewSize(width: max(share - inset, 0), height: nil)
+            let cellHeight: CGFloat = subviews[index].sizeThatFits(offer).height
+            arrangement.offers[index] = offer
+            arrangement.origins[index] = CGPoint(x: CGFloat(column) * share + inset, y: 0)
+            cellHeights[index] = cellHeight
+            height = max(height, cellHeight)
+        }
+        for index in subviews.indices where !index.isMultiple(of: 2) {
+            let column: CGFloat = CGFloat(index / 2 + 1)
+            arrangement.offers[index] = ProposedViewSize(width: NotebookMetrics.hairline, height: cellHeights[index + 1] ?? height)
+            arrangement.origins[index] = CGPoint(x: column * share, y: 0)
+        }
+        arrangement.size = CGSize(width: width, height: height)
+        return arrangement
+    }
+}
+
+/// `DetailFactsLayout` worked out for one width.
+private struct DetailFactsArrangement {
+    var offers: [ProposedViewSize]
+    var origins: [CGPoint]
+    var size: CGSize = .zero
+
+    init(count: Int) {
+        offers = Array(repeating: ProposedViewSize(width: 0, height: 0), count: count)
+        origins = Array(repeating: .zero, count: count)
+    }
+}
+
+/// The divider between two facts side by side (`--rule`, one hairline).
+private struct DetailFactsDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(NotebookColor.rule.color)
+            .accessibilityHidden(true)
+    }
+}
+
+/// 一格事实。读屏把名、数、单位、小字连起来读。
+private struct DetailFactCell: View {
+    let fact: DetailFact
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            fact.label
+                .notebookText(.factLabel)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                if let value = fact.value {
+                    value
+                        .notebookText(.factValue)
+                } else {
+                    Text(verbatim: "\u{2014}")
+                        .notebookText(.factValue, color: NotebookColor.ink3)
+                        .accessibilityHidden(true)
+                }
+                if let unit = fact.unit {
+                    unit
+                        .notebookText(.unit)
+                }
+            }
+            if let note = fact.note {
+                note
+                    .notebookText(.fine)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.trailing, 6)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 正文列里的一道印刷横线（铺满这一列）。
+struct DetailRuleLine: View {
+    var body: some View {
+        Rectangle()
+            .fill(NotebookColor.rule.color)
+            .frame(height: NotebookMetrics.hairline)
+            .accessibilityHidden(true)
+    }
+}
+
+/// 一节（样稿 `.sec`：上面空 26，小型大写的节名 + 右边一个 Mono 小注，下面是内容）。
+struct DetailSection<Content: View>: View {
+    let title: Text
+    let note: Text?
+    let content: Content
+
+    init(_ title: Text, note: Text? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.note = note
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Name left, note at the line's end at least 16 pt after it (the 8 + 8 a `Spacer` had), or the note 2 pt under the
+            // name when both do not fit: one `LabelStampLayout` instead of a `ViewThatFits` with two copies of the name, which
+            // the audit flagged ("Last 28 nights") only where the pseudo-language had pushed it to the second copy (see
+            // `RowOrColumnLayout`).
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 16, placement: .lineEnd) {
+                heading
+                noteText
+            }
+            content
+        }
+        .padding(.top, 26)
+    }
+
+    private var heading: some View {
+        title
+            .notebookText(.sectionCaption)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var noteText: some View {
+        if let note {
+            note
+                .notebookText(.stamp)
+        }
+    }
+}
+
+/// 一段说明（样稿 `.sec p`）。
+struct DetailParagraph: View {
+    let text: Text
+
+    init(_ text: Text) {
+        self.text = text
+    }
+
+    var body: some View {
+        text
+            .notebookText(.body)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 标题下面的一段导语（样稿 `.lead`）。
+struct DetailLead: View {
+    let text: Text
+
+    init(_ text: Text) {
+        self.text = text
+    }
+
+    var body: some View {
+        text
+            .notebookText(.lead)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 14)
+    }
+}
+
+/// 「How it's figured」一节。
+struct HowItsFigured: View {
+    let text: Text
+
+    init(_ text: Text) {
+        self.text = text
+    }
+
+    var body: some View {
+        DetailSection(Text("detail.section.how")) {
+            DetailParagraph(text)
+        }
+    }
+}
+
+/// 数据来源一节（D-UI-10 第 9 条，A7）：每个来源一行（名 + 用到的输入，右边「Open WHOOP ›」或「Open Health ›」），
+/// 用到 WHOOP 的页底下另写一行「Data by WHOOP」。只戴 Apple Watch 的人这里不出现 WHOOP（`DataSourceRows` 照实给行）。
+struct DataSourceSection: View {
+    let rows: [DataSourceRows.Row]
+    let showsDataByWhoop: Bool
+
+    var body: some View {
+        DetailSection(Text("detail.section.source")) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(rows.indices, id: \.self) { index in
+                    DataSourceRowView(row: rows[index])
+                }
+                if showsDataByWhoop {
+                    SourceTagLine(Text("detail.source.dataByWhoop"))
+                        .padding(.top, 10)
+                }
+            }
+        }
+    }
+}
+
+/// 一行来源（样稿 `.src`）。
+private struct DataSourceRowView: View {
+    let row: DataSourceRows.Row
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 8) {
+                words
+                Spacer(minLength: 0)
+                link
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                words
+                link
+                    .padding(.leading, -6)
+            }
+        }
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottom) { DetailRuleLine() }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(ReadoutText.source(row.source))
+                .font(NotebookFont.emphasis)
+                .foregroundStyle(NotebookColor.ink.color)
+            ReadoutText.inputs(row.inputs)
+                .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var link: some View {
+        if let url = URL(string: row.source == .whoop ? AppCoreConstants.Links.whoop : AppCoreConstants.Links.health) {
+            Button {
+                openURL(url)
+            } label: {
+                Text(row.source == .whoop ? linkWhoop : linkHealth)
+            }
+            .buttonStyle(.notebookLink(.small, showsChevron: true))
+        }
+    }
+
+    private var linkWhoop: LocalizedStringKey { "scene.link.whoop" }
+    private var linkHealth: LocalizedStringKey { "scene.link.health" }
+}
+
+/// 图例（样稿 `.legend`）：几样小记号 + 词，一行放不下就折行。One set of items in `RowOrColumnLayout`, not a `ViewThatFits`
+/// with two copies (see `RowOrColumnLayout`).
+struct ChartLegend: View {
+    struct Item {
+        let swatch: ChartSwatch
+        let label: Text
+    }
+
+    let items: [Item]
+
+    var body: some View {
+        RowOrColumnLayout(rowSpacing: 14, columnSpacing: 4) {
+            ForEach(items.indices, id: \.self) { index in
+                item(items[index])
+            }
+        }
+        .padding(.top, 6)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func item(_ item: Item) -> some View {
+        HStack(spacing: 6) {
+            item.swatch
+                .frame(width: 16, height: 10)
+                .accessibilityHidden(true)
+            item.label
+                .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// 图例的小记号：带（斜线）、淡彩的带、线、点、面积、虚线。The lines are drawn by hand, as the charts' lines are (`HandDrawnLine`).
+enum ChartSwatch: View {
+    case band
+    /// The usual range as a light wash (the slope chart, mock E).
+    case wash
+    case line
+    case dot
+    case area
+    case dashed
+
+    var body: some View {
+        switch self {
+        case .band:
+            ZStack {
+                Rectangle().fill(NotebookColor.washBand.color)
+                HatchLines().fill(NotebookColor.hatch.color)
+            }
+            .clipShape(Rectangle())
+        case .wash:
+            RoundedRectangle(cornerRadius: 2)
+                .fill(NotebookColor.washBand.color)
+                .padding(.vertical, 1)
+        case .line:
+            HandDrawnLine(points: Self.stroke, insets: .zero, seed: 92, amplitude: 0.5)
+                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+        case .dot:
+            Circle()
+                .fill(NotebookColor.ink2.color)
+                .frame(width: 4, height: 4)
+        case .area:
+            Rectangle().fill(NotebookColor.penWash.color)
+        case .dashed:
+            HandDrawnLine(points: Self.stroke, insets: .zero, seed: 93, amplitude: 0.5)
+                .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+        }
+    }
+
+    /// A short stroke across the swatch, a little uneven (mock E's legend line).
+    private static let stroke: [ChartPoint] = [
+        ChartPoint(x: 0.05, y: 0.55), ChartPoint(x: 0.35, y: 0.45), ChartPoint(x: 0.65, y: 0.6), ChartPoint(x: 0.95, y: 0.5),
+    ]
+}

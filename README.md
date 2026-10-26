@@ -33,6 +33,7 @@ Everything is computed on the phone. There is no server, no account and no third
 |---|---|
 | **One glance** | The home screen and the widget show one hand-drawn scene. The picture itself never shows raw metrics. |
 | **The numbers behind it** | In the app, each part of the scene has a readout (resistance, forecast, body age, today's road) that opens into a detail page explaining what it is based on. |
+| **A field notebook around the picture** | Outside the picture, the app reads like a field notebook: each readout is a dated entry on gridded paper, pen blue marks what you can tap, timers are shapes rather than numbers, and there is a matching dark version. |
 | **Daily readiness** | A personal state model (discounted dynamic linear model, acute change detection with a confirmation layer, long-term trends) learns your own normal from overnight data. |
 | **Body age** | A weekly estimate from slow-moving signals (cardio fitness, sleeping heart rate, sleep regularity, walking speed), shown as a range. |
 | **Mental-energy forecast** | A two-process model of sleep pressure and circadian rhythm, scored against your own check-ins. |
@@ -44,7 +45,7 @@ Everything is computed on the phone. There is no server, no account and no third
 |---|---|
 | App Store name | Longroad: Daily Readiness |
 | Bundle ID prefix | `com.longroad.app` (App Group `group.com.longroad.app`, URL scheme `longroad://`) |
-| In-app purchase | One-time unlock (`com.longroad.app.unlock`, $8.99) with a 14-day free trial |
+| In-app purchase | One-time unlock (`com.longroad.app.unlock`, $12.99) with a 14-day free trial |
 | Platform | iPhone, iOS 26 or later; features that need iOS 27 switch on automatically |
 
 ## Design principles
@@ -65,7 +66,7 @@ Everything is computed on the phone. There is no server, no account and no third
 | English copy, purchase and data rights, hardening (phase 5) | Done |
 | Algorithms and data products, Apple-Watch-only support (phase 7) | Done |
 | Gray-box UI: paywall, onboarding, settings, scene, focus, widget, methods (phase 6) | Done |
-| **Final UI in the "Field Notebook" style** | **In progress** |
+| **Final UI in the "Field Notebook" style**: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | **Implemented; waiting for a full build and UI-test round on a Mac** |
 | Hand-drawn artwork and animation | In progress (separate track) |
 | On-device validation checklist and App Store submission | Not started |
 
@@ -105,8 +106,10 @@ xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
 
 - Tests must run with `--no-parallel` (suites that create a SwiftData container are only stable serially).
 - Large-scale tests (Monte Carlo, multi-seed convergence, long series) run a reduced version by default; the full version runs with `DV_SLOW_TESTS=1`.
-- Source guards check the String Catalog (both languages, no dead keys), Dynamic Type rules, the determinism of the computation packages,
-  and that there are no third-party dependencies.
+- Source guards check the String Catalog (both languages, no dead keys, sentence-case English), Dynamic Type rules, the determinism of the computation packages,
+  the bundled fonts and the generated icon catalog, and that there are no third-party dependencies (the only third-party material in
+  the app and widget is four SIL Open Font License fonts, shipped with their license texts; the standalone example in
+  `examples/widget-animation-mvp/`, which is never linked into the app, adapts MIT-licensed code with its notices in `Licenses/`).
 - UI tests launch the app in a debug-only harness (temporary store, stubbed data sources, scripted purchases), find elements by accessibility
   identifier, take a screenshot tour in English and Simplified Chinese, and run Xcode's accessibility audit.
 - `tools/mac-close-out.sh` runs everything on a Mac in one go and commits the results; `tools/linux-check/` compiles and tests the pure
@@ -130,12 +133,16 @@ The computation packages are deterministic value-type code: they never read the 
 HealthKit, so replaying the same observations always produces bit-identical output. See [docs/architecture.md](docs/architecture.md)
 for layers, data flow, storage, versioning rules and how to extend the app.
 
+The interface uses one design system, "Field Notebook": color tokens, bundled fonts, generated marks and the rating figures live in `Shared/Notebook`
+(shared with the Live Activity), the app's components in `App/Notebook`. The logic behind each readout is a set of pure functions in
+`AppPresentation`, tested like the rest of the packages.
+
 ## Repository layout
 
 ```
-App/            iOS app: composition root, system-framework adapters, views, debug-only UI test harness
+App/            iOS app: composition root, system-framework adapters, views (Field Notebook components in App/Notebook), debug-only UI test harness
 Widget/         WidgetKit widget and Live Activity
-Shared/         Code shared by app and widget: Live Activity attributes, App Intents, String Catalog
+Shared/         Shared by app and widget: Live Activity attributes, App Intents, String Catalog, Field Notebook fonts, marks, color tokens and rating figures
 Sources/        Swift package LongroadKit: 16 libraries and 2 Mac command-line tools
 Tests/          One Swift Testing target per library, plus shared test support
 UITests/        XCUITest: key flows, screenshot tour, accessibility audit
@@ -147,7 +154,11 @@ project.yml     Xcode project definition (XcodeGen)
 
 ## Documentation
 
-Internal documentation is written in Chinese; this README and the user interface are in English.
+- [Animation implementation handoff for Claude](docs/handoffs/widget-animation.md): timer/font playback, reproducible source, and the required slope, background, body and posture variations.
+- [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example, artwork exporter, fonts and measured playback evidence.
+
+Most historical internal documentation is in Chinese. The animation handoff,
+standalone example, this README and the user interface are in English.
 
 | Document | Contents |
 |---|---|

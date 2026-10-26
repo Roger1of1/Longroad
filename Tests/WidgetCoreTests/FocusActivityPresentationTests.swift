@@ -25,16 +25,18 @@ struct FocusActivityPresentationTests {
         )
     }
 
-    @Test("读段：坐着读书，整段倒计时")
-    func readingCountsDown() throws {
+    @Test("读段：坐在石头上读书，整段计时；标签「在读书」、那一句「读到这一页写满」、进度条读「Reading progress」")
+    func readingSegment() throws {
         let presentation = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false)
-        #expect(presentation.posture == .reading)
+        #expect(presentation.posture == .reading && presentation.pose == .reading)
         let timer = try #require(presentation.timer)
-        #expect(timer.kind == .reading && timer.countsDown)
+        #expect(timer.kind == .reading)
         #expect(timer.interval == Self.reading.start...Self.reading.end)
         #expect(presentation.ending == nil)
-        #expect(presentation.caption(language: .zhHans) == "读书中")
-        #expect(presentation.figureParameters.posture == .reading)
+        #expect(presentation.label(language: .zhHans) == "在读书")
+        #expect(presentation.label(language: .en) == "Reading")
+        #expect(presentation.say(language: .en) == "Read till the page is full")
+        #expect(presentation.progressLabel(language: .en) == "Reading progress")
     }
 
     @Test("读段过期（isStale）：改画走动姿态与走动段正计时")
@@ -44,7 +46,10 @@ struct FocusActivityPresentationTests {
         let timer = try #require(presentation.timer)
         #expect(timer.kind == .walking && !timer.countsDown)
         #expect(timer.interval == Self.walking.start...Self.walking.end)
-        #expect(presentation.caption(language: .zhHans) == "起身走走")
+        #expect(presentation.pose == .walking)
+        #expect(presentation.label(language: .zhHans) == "起身走走")
+        #expect(presentation.say(language: .en) == "Stand up and walk")
+        #expect(presentation.progressLabel(language: .en) == "Walk break progress")
     }
 
     @Test("走动段过期：回到下一读段；最后一段过期（没有下一段）停在当前段")
@@ -66,12 +71,14 @@ struct FocusActivityPresentationTests {
         let presentation = FocusActivityPresentation(
             content: Self.content(current: segment, next: nil, posture: FocusConstants.Posture.running), isStale: false
         )
-        #expect(presentation.posture == .running)
+        #expect(presentation.posture == .running && presentation.pose == .running)
         #expect(presentation.timer == nil)
-        #expect(presentation.caption(language: .zhHans) == "运动中")
+        #expect(presentation.progressLabel(language: .en) == nil)
+        #expect(presentation.label(language: .zhHans) == "在运动")
+        #expect(presentation.say(language: .en) == "Ends on its own when you stop")
     }
 
-    @Test("收尾：成本句到达后显示、等自评时放按钮；句子未到时「专注结束」")
+    @Test("收尾：站着等评分；标签「专注结束」，那一句是成本句；句子未到时等自评就问一句，不等就没有这一句")
     func ending() {
         let sentence = "坐了 95 分钟，心率略高，起身后落得快"
         let rated = FocusActivityPresentation(
@@ -79,16 +86,81 @@ struct FocusActivityPresentationTests {
             isStale: false
         )
         #expect(rated.ending == .init(sentence: sentence, awaitingRating: true))
-        #expect(rated.caption(language: .zhHans) == sentence)
-        #expect(rated.posture == .standing)
-        #expect(rated.timer == nil)
+        #expect(rated.label(language: .zhHans) == "专注结束")
+        #expect(rated.say(language: .zhHans) == sentence)
+        #expect(rated.posture == .standing && rated.pose == .standing)
+        #expect(rated.timer == nil && rated.progressLabel(language: .en) == nil)
 
         let pending = FocusActivityPresentation(
             content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, awaitingRating: true),
             isStale: false
         )
-        #expect(pending.caption(language: .zhHans) == "专注结束")
-        #expect(FocusActivityPresentation.ratingValues == [1, 2, 3, 4, 5])
+        #expect(pending.label(language: .en) == "Focus ended")
+        #expect(pending.say(language: .en) == "How did this session feel?")
+        #expect(pending.say(language: .zhHans) == WidgetCopy.rateSession.text(.zhHans))
+
+        let quiet = FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, awaitingRating: false),
+            isStale: false
+        )
+        #expect(quiet.label(language: .en) == "Focus ended")
+        #expect(quiet.say(language: .en) == nil, "不等自评、成本句也没到：只有标签")
+    }
+
+    @Test("那一句与评分小人：句子未到、等自评时那一句就是评分组的组名（读屏只读组名一次）；放不放评分小人按收尾等自评或走动段的分段自评")
+    func sayAndRatingFigures() {
+        let ended = { (sentence: String?, awaiting: Bool) in
+            FocusActivityPresentation(
+                content: Self.content(
+                    current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, sentence: sentence, awaitingRating: awaiting
+                ),
+                isStale: false
+            )
+        }
+        let pending = ended(nil, true)
+        #expect(pending.sayRepeatsRatingQuestion && pending.showsRatingFigures)
+        #expect(pending.say(language: .en) == WidgetCopy.rateSession.text(.en))
+        let rated = ended("Sat 95 min", true)
+        #expect(!rated.sayRepeatsRatingQuestion && rated.showsRatingFigures)
+        let quiet = ended(nil, false)
+        #expect(!quiet.sayRepeatsRatingQuestion && !quiet.showsRatingFigures)
+        let sentenceOnly = ended("Sat 95 min", false)
+        #expect(!sentenceOnly.sayRepeatsRatingQuestion && !sentenceOnly.showsRatingFigures)
+
+        let reading = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false)
+        #expect(!reading.sayRepeatsRatingQuestion && !reading.showsRatingFigures)
+        let walking = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: true)
+        #expect(!walking.sayRepeatsRatingQuestion && walking.showsRatingFigures)
+        let walkingQuiet = FocusActivityPresentation(
+            content: Self.content(current: Self.reading, next: Self.walking), isStale: true, selfRatingEnabled: false
+        )
+        #expect(!walkingQuiet.showsRatingFigures)
+        let endedQuiet = FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, awaitingRating: true),
+            isStale: false, selfRatingEnabled: false
+        )
+        #expect(!endedQuiet.sayRepeatsRatingQuestion && !endedQuiet.showsRatingFigures && endedQuiet.say(language: .en) == nil)
+    }
+
+    @Test("姿势小人：读段、走动段、运动按段；没有当前段时按内容里的姿态，站着与歇着都画站着")
+    func poses() {
+        let noSegment: [(String, FocusActivityPose)] = [
+            (FocusConstants.Posture.standing, .standing),
+            (Posture.resting.rawValue, .standing),
+            (FocusConstants.Posture.reading, .reading),
+            ("unknown", .standing),
+        ]
+        for (posture, pose) in noSegment {
+            let presentation = FocusActivityPresentation(content: Self.content(current: nil, next: nil, posture: posture), isStale: false)
+            #expect(presentation.pose == pose, "\(posture)")
+            #expect(presentation.ending == nil && presentation.timer == nil)
+        }
+        let idle = FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing), isStale: false
+        )
+        #expect(idle.label(language: .en) == "Focusing")
+        #expect(idle.say(language: .en) == nil)
+        #expect(Set(FocusActivityPose.allCases.map(\.rawValue)) == ["reading", "walking", "running", "standing"])
     }
 
     @Test("未来天气：取最早一条可解的转换；「15:30 转雨」的词")
@@ -108,7 +180,7 @@ struct FocusActivityPresentationTests {
         #expect(FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: false).upcomingWeather == nil)
     }
 
-    @Test("进行中的说明与天气词都不含数字（成本句是规格 10.6 的例外）")
+    @Test("进行中的标签、那一句、进度条旁白与天气词都不含数字（成本句是规格 10.6 的例外）")
     func captionsHaveNoDigits() {
         let segments: [(Segment, String)] = [
             (Self.reading, FocusConstants.Posture.reading),
@@ -119,8 +191,11 @@ struct FocusActivityPresentationTests {
             for stale in [false, true] {
                 let presentation = FocusActivityPresentation(content: Self.content(current: segment, next: nil, posture: posture), isStale: stale)
                 for language in CopyLanguage.allCases {
-                    let caption = presentation.caption(language: language)
-                    #expect(!containsDigit(caption), "\(caption)")
+                    let texts = [presentation.label(language: language), presentation.say(language: language),
+                                 presentation.progressLabel(language: language)].compactMap { $0 }
+                    for text in texts {
+                        #expect(!containsDigit(text), "\(text)")
+                    }
                 }
             }
         }
@@ -170,7 +245,7 @@ struct FocusActivityPresentationTests {
             isStale: false, selfRatingEnabled: false
         )
         #expect(ended.ending == .init(sentence: sentence, awaitingRating: false))
-        #expect(ended.caption(language: .en) == sentence)
+        #expect(ended.say(language: .en) == sentence)
     }
 }
 

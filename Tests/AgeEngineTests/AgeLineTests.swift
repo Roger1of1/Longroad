@@ -26,19 +26,18 @@ struct AgeLineTests {
         #expect(AgeLine.calibrating.text(.en) == "Calibrating")
     }
 
-    @Test("解析往返：Δ −12…+12 × 各种区间，存储形与两种语言的显示都能无损解析回来")
+    @Test("解析往返：Δ −12…+12 × 各种区间，存储形都能无损解析回来，再按两种语言渲染")
     func roundTrip() {
         for delta in -12...12 {
             for (lower, upper) in [(20, 30), (35, 39), (-2, 5), (99, 120)] {
                 let line = AgeLine.estimate(delta: delta, lower: lower, upper: upper)
                 #expect(AgeLine(storedText: line.storedText) == line, "\(line.storedText)")
                 for language in CopyLanguage.allCases {
-                    #expect(AgeLine(displayed: line.text(language)) == line, "\(line.text(language))")
+                    #expect(AgeLine.display(storedText: line.storedText, language: language) == line.text(language))
                 }
             }
         }
         #expect(AgeLine(storedText: "校准中") == .calibrating)
-        #expect(AgeLine(displayed: "Calibrating") == .calibrating && AgeLine(displayed: "校准中") == .calibrating)
     }
 
     @Test("解析不了的（空串、将来的格式、写法不规范）为 nil，显示时原样给出存储形")

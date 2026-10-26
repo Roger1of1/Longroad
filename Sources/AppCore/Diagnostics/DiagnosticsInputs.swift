@@ -20,6 +20,8 @@ public struct DiagnosticsInputs: Sendable, Equatable {
     public var degradationKeys: [String: Int] = [:]
     /// `settlement` 事件按（触发, 结果）的条数。
     public var settlementOutcomes: [SettlementOutcomeKey: Int] = [:]
+    /// The build has WHOOP (public release scope): false in the public build, whose report has no "WHOOP requests" section.
+    public var includesWhoop = true
     /// 当地日的 WHOOP 请求计数。
     public var requestBudget: WhoopRequestBudget?
     /// WHOOP 退避闸与计数（没接 governor 为 nil）。

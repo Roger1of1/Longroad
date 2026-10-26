@@ -2,76 +2,140 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 设置的「You」页（阶段 6 第 3.4 节；规格 10.6「设置页」、6.3、6.6、16 第 4 条）：性别 / 出生年份 / 经期（读自健康 app，只读）、
-/// 规律训练、地区（寿命表与公共假日，R-P6-16）、VO2 max 校准、睡眠 RHR 参照点、WHOOP 换设备日期 ▸（R-P6-15）。
+/// 设置的「You」页（阶段 6 第 3.4 节；规格 10.6「设置页」、6.3、6.6、16 第 4 条；样稿 `p-set` 的 You 一节，D-UI-10 第 13 条「You」仍是一页）：
 ///
-/// 性别与生日来自健康 app，这里只显示、不另存一份——两份会各说各话；没填给去健康 app 的入口。其余存 `ProfileSettings`，
-/// 每改一项组合根就重建引擎一侧（`ProfileSettingsModel`）。
+/// - 「From Apple Health」：性别 / 出生年份 / 经期（`ProfileFactRows`，读自健康 app、只读——两份会各说各话），「Read again from Health」与
+///   没填时「Add details in Health」；脚注说要改去健康 app 改。
+/// - 「Reference points」：地区（寿命表与公共假日，R-P6-16；点开选地区的半高弹层）、规律训练（小方框）、VO2 max 校准 ▸、睡眠 RHR 参照点 ▸
+///   （没改过时值后面一个「Default」小注）。
+/// - 「WHOOP」：换设备日期 ▸（R-P6-15）。Not in the public build (`AppEnvironment.whoopAvailable == false`; public release scope).
+///
+/// 每改一项经 `ProfileSettingsModel` 写一次 `updateProfileSettings`，组合根重建引擎一侧。`open` 推子页（VO2、RHR、换设备日期）。
 struct ProfileSettingsPage: View {
     @State private var model: ProfileSettingsModel
-    /// VO2 与 RHR 两个数字框共用：数字键盘没有回车键，`TextField(value:format:)` 只在提交（回车或失焦）时写回绑定——
-    /// 不给一个收键盘的「完成」，输入的值落不进绑定，「Save」一直是灰的。
-    @FocusState private var editingNumber: Bool
+    @State private var showsRegion = false
+    let open: (SettingsRoute) -> Void
 
-    init(model: ProfileSettingsModel) {
+    @Environment(\.openURL) private var openURL
+    @Environment(\.locale) private var locale
+    @Environment(AppEnvironment.self) private var environment
+
+    init(model: ProfileSettingsModel, open: @escaping (SettingsRoute) -> Void) {
         _model = State(initialValue: model)
+        self.open = open
     }
 
     var body: some View {
-        Form {
-            Section {
-                ProfileFactsView(facts: model.healthFacts)
-                Button("settings.profile.reload") {
-                    Task { await model.reloadFacts() }
+        IndexPage(
+            backLabel: Text("common.settings"),
+            title: Text("settings.you.title"),
+            identifier: AccessibilityID.Settings.profileScreen
+        ) {
+            healthSection
+            referenceSection
+            if environment.whoopAvailable {
+                IndexSection(mark: .band, title: Text("settings.whoop.title")) {
+                    RuledRow(
+                        title: Text("settings.hardwareChanges.title"),
+                        subtitle: Text("settings.hardwareChanges.linkFooter"),
+                        showsChevron: true,
+                        action: { open(.hardwareChanges) }
+                    )
+                    .accessibilityIdentifier(AccessibilityID.Settings.hardwareChanges)
                 }
-                if model.facts.needsHealthDetails, let health = URL(string: AppCoreConstants.Links.health) {
-                    Link("settings.profile.openHealth", destination: health)
-                }
-            } header: {
-                Text("settings.profile.health.header").sectionCaption()
-            } footer: {
-                Text("settings.profile.health.footer").sectionCaption()
-            }
-            Section {
-                Toggle("settings.profile.regularlyTrained", isOn: $model.isRegularlyTrained)
-            } footer: {
-                Text("settings.profile.regularlyTrained.footer").sectionCaption()
-            }
-            Section {
-                RegionPicker(selection: $model.region)
-            } footer: {
-                Text("settings.region.footer").sectionCaption()
-            }
-            Section {
-                VO2CalibrationRow(model: model, editing: $editingNumber)
-            } footer: {
-                Text("settings.vo2.footer").sectionCaption()
-            }
-            Section {
-                SleepRHRReferenceRow(model: model, editing: $editingNumber)
-            } footer: {
-                Text("settings.rhr.footer").sectionCaption()
-            }
-            Section {
-                NavigationLink(value: SettingsRoute.hardwareChanges) {
-                    Text("settings.hardwareChanges.title")
-                }
-                .accessibilityIdentifier(AccessibilityID.Settings.hardwareChanges)
-            } footer: {
-                Text("settings.hardwareChanges.linkFooter").sectionCaption()
-            }
-        }
-        .accessibilityIdentifier(AccessibilityID.Settings.profileScreen)
-        .navigationTitle("settings.you.title")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("common.done") { editingNumber = false }
             }
         }
         .task {
             await model.loadFactsIfNeeded()
+        }
+        .sheet(isPresented: $showsRegion) {
+            RegionSheet(selection: $model.region)
+        }
+    }
+
+    private var healthSection: some View {
+        IndexSection(mark: .person, title: Text("settings.profile.health.header"), footnote: Text("settings.profile.health.footer")) {
+            ProfileFactRows(facts: model.healthFacts)
+            RuledActions {
+                Button {
+                    Task { await model.reloadFacts() }
+                } label: {
+                    Text("settings.profile.reload")
+                }
+                .buttonStyle(.notebookLink(.regular))
+                if model.facts.needsHealthDetails, let health = URL(string: AppCoreConstants.Links.health) {
+                    Button {
+                        openURL(health)
+                    } label: {
+                        Text("settings.profile.openHealth")
+                    }
+                    .buttonStyle(.notebookLink(.regular, showsChevron: true))
+                }
+            }
+        }
+    }
+
+    private var referenceSection: some View {
+        IndexSection(mark: .pulse, title: Text("settings.you.references")) {
+            RuledRow(title: Text("settings.region.title"), note: Text("settings.region.stamp"), showsChevron: true, action: { showsRegion = true }) {
+                RegionLabel.text(for: model.region, locale: locale)
+                    .notebookText(.secondary, color: .pen)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.regionPicker)
+            TickBoxRow(
+                title: Text("settings.profile.regularlyTrained"),
+                subtitle: Text("settings.profile.regularlyTrained.footer"),
+                isOn: $model.isRegularlyTrained
+            )
+            RuledRow(title: Text("settings.vo2.title"), showsChevron: true, action: { open(.vo2Calibration) }) {
+                VO2Value(calibration: model.savedVO2Calibration)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.vo2Page)
+            RuledRow(
+                title: Text("settings.rhr.title"),
+                note: model.savedSleepRHRReference == nil ? Text("settings.rhr.isDefault") : nil,
+                subtitle: Text("settings.rhr.row.detail"),
+                showsChevron: true,
+                action: { open(.sleepRHRReference) }
+            ) {
+                BeatsValue(bpm: SleepRHRReferenceValue.bpm(override: model.savedSleepRHRReference, sex: model.facts.sex))
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.rhrPage)
+        }
+    }
+}
+
+/// VO2 max 校准的值：填过的数（Reddit Mono，单位 mL/kg/min），没填写「not calibrated」。
+private struct VO2Value: View {
+    let calibration: Double?
+
+    var body: some View {
+        if let calibration {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(calibration, format: .number.precision(.fractionLength(0...1)))
+                    .notebookText(.settingValue)
+                Text(verbatim: "mL/kg/min")
+                    .notebookText(.unit)
+            }
+        } else {
+            Text("settings.vo2.placeholder")
+                .notebookText(.secondary)
+        }
+    }
+}
+
+/// 每分钟心跳数的值（Reddit Mono + 小号的「bpm」）；没有值时什么也不写。
+private struct BeatsValue: View {
+    let bpm: Int?
+
+    var body: some View {
+        if let bpm {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(bpm, format: .number)
+                    .notebookText(.settingValue)
+                Text(verbatim: "bpm")
+                    .notebookText(.unit)
+            }
         }
     }
 }

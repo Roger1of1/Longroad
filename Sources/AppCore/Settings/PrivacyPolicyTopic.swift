@@ -7,12 +7,9 @@ public enum PrivacyPolicyTopic: String, Sendable, Equatable, CaseIterable {
     case overview
     /// 从 Apple 健康读哪些（`HealthReadItem` 三种受众）；只读不写、不用于广告、可在健康 app 里关。
     case healthData
-    /// 只戴 Apple Watch：不需要 WHOOP、不联系 WHOOP（附录 C，裁定 R-P7-I1）。
+    /// Where nightly data comes from: Apple Watch through Apple Health, no other device or online service (public release is
+    /// Apple-Watch-only, 23 October 2026; the WHOOP topics return with a later WHOOP release).
     case appleWatchOnly
-    /// 连接 WHOOP：官方 API 直连、凭据只在钥匙串。
-    case whoop
-    /// 断开 WHOOP（R-P5-B9、B10）：请 WHOOP 撤销、删凭据、可选删 WHOOP 数据，会话与实验记录保留。
-    case disconnectingWhoop
     /// 数据存在哪：app 自己的存储（只有 app 与组件读）、排除 iCloud 备份；通知在本机生成、不用推送。
     case storage
     /// 加密导出是唯一的带出途径、只在本人要求时；运行报告先预览、不含健康数值与标识符；Apple 的崩溃共享。

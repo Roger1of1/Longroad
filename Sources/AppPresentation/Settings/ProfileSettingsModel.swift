@@ -23,6 +23,9 @@ public final class ProfileSettingsModel {
 
     @ObservationIgnored private let settings: any SettingsPort
     @ObservationIgnored private let health: any HealthAccessPort
+    /// 换设备日的当地日身份按公历算（`CivilCalendar.gregorian`）：`HardwareChangeDay` 只存年月日、不带纪元，手机设成和历时直接拿设备
+    /// 日历取年月日会把平成的日子当成令和（2019-04-15 → 31 年，被当成晚于今天而拒绝；1996-08-01 → 8 年，存成 2026-08-01）。
+    /// 与 `HomeReadoutsModel`、组合根同一理由；日期选择器与列表行照旧按设备日历格式化 `Date`。
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: @Sendable () -> Date
 
@@ -34,7 +37,7 @@ public final class ProfileSettingsModel {
     ) {
         self.settings = settings
         self.health = health
-        self.calendar = calendar
+        self.calendar = CivilCalendar.gregorian(from: calendar)
         self.now = now
         vo2Input = settings.profileSettings.vo2MaxCalibration
         rhrInput = settings.profileSettings.sleepRHRReferenceOverride
@@ -87,6 +90,11 @@ public final class ProfileSettingsModel {
         settings.profileSettings.vo2MaxCalibrationOffset
     }
 
+    /// 已存的校准值（不是输入框里正在改的那个）：「You」页那一行显示它（Field Notebook）；没校准为 nil。
+    public var savedVO2Calibration: Double? {
+        settings.profileSettings.vo2MaxCalibration
+    }
+
     public var canSaveVO2: Bool {
         !isSavingVO2 && vo2Input != settings.profileSettings.vo2MaxCalibration
     }
@@ -103,6 +111,11 @@ public final class ProfileSettingsModel {
     }
 
     // MARK: - 睡眠 RHR 参照点
+
+    /// 已存的睡眠 RHR 参照点（本人改过的；不是输入框里正在改的那个）：「You」页那一行显示它，nil = 按性别的默认。
+    public var savedSleepRHRReference: Double? {
+        settings.profileSettings.sleepRHRReferenceOverride
+    }
 
     public var canSaveRHR: Bool {
         rhrInput != settings.profileSettings.sleepRHRReferenceOverride

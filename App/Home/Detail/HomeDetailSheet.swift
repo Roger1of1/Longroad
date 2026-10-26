@@ -1,0 +1,89 @@
+import AppPresentation
+import Foundation
+import Insights
+import SwiftUI
+import VitalsCore
+
+/// 打开哪一个详情页（`sheet(item:)` 的项；`HomeLayout.Entry` 是 AppPresentation 的类型，不在这里给它补 `Identifiable`）。
+struct HomeDetailRoute: Identifiable, Equatable {
+    let page: HomeLayout.Entry
+
+    var id: String { page.rawValue }
+}
+
+/// 首页读数的详情页（D-UI-8；计划第 4 节「一个弹层，四页按条目换」）：系统弹层里一张新的纸（`DetailSheetFrame`），关闭键
+/// `detail.close`，整个弹层 `detail.sheet`，每页的正文 `detail.<page>`。读数与首页同源（`HomeReadouts.make`，每分钟按时刻重取），
+/// 打开时读一次这一页的序列（`HomeReadoutsModel.loadDetail`），页开着时「Last night」指的那份报告换了（新的一夜落下、重结算）再读一次
+///（`DetailLoadKey`）。
+///
+/// - 首跑（还没有已结算的快照）：这一页自己的读数还在等时换成首跑页（第一幅山坡什么时候来、回填细线、「What comes when」）——
+///   坡度首跑时一定在等；天气看画的那张未结算快照（今晨有主睡眠时照样有预报，T36），身体年龄看有没有早期估计或正式值，
+///   有数就开它正常的页，与首页条目一致（`HomeLayout.opensFirstRunPage`）。
+/// - 身体年龄的遮挡与首页同一个状态（`bodyAgeRevealed`）：这里点「Show」，回到首页也是显出的；「Hide on Home again」再遮上。
+struct HomeDetailSheet: View {
+    let page: HomeLayout.Entry
+    let scene: SceneScreenModel
+    let readouts: HomeReadoutsModel
+    @Binding var bodyAgeRevealed: Bool
+    /// 时钟（与首页同一个，`AppEnvironment.now`）。
+    let now: @Sendable () -> Date
+    let onClose: () -> Void
+
+    @Environment(\.calendar) private var calendar
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            content(readoutValues(at: context.date))
+        }
+        .presentationDetents([.large])
+        .task(id: detailLoadKey) {
+            await readouts.loadDetail(page)
+        }
+    }
+
+    /// 读序列的键：这一页，加上「Last night」此刻指的那份报告（`todayReport` 读的是被观察的报告与画面，报告落下时这里重算）。
+    private var detailLoadKey: DetailLoadKey {
+        let report: DailyReport? = readouts.todayReport(drawn: scene.drawnSnapshot)
+        return DetailLoadKey(page: page, cycle: report?.cycleID, generatedAt: report?.generatedAt)
+    }
+
+    /// 此刻的读数。时刻表的 `context.date` 是这一分钟的起点，打开弹层或读完序列重画时可能落后近一分钟，所以与首页
+    /// `homeFrame(at:)` 一样取它与时钟里较晚的那个：同一个读数在首页与详情页不差一分钟，换天气的那一分钟也不各说各的。
+    private func readoutValues(at scheduled: Date) -> HomeReadouts {
+        let date: Date = max(scheduled, now())
+        return HomeReadouts.make(scene: scene, readouts: readouts, calendar: calendar, at: date)
+    }
+
+    private var close: NotebookCloseAction {
+        NotebookCloseAction(identifier: AccessibilityID.Detail.close, action: onClose)
+    }
+
+    @ViewBuilder
+    private func content(_ values: HomeReadouts) -> some View {
+        if HomeLayout.opensFirstRunPage(
+            page, firstRun: values.firstRun, slope: values.slope, weather: values.weather, bodyAge: values.bodyAge
+        ) {
+            FirstRunDetailPage(page: page, backfillFill: scene.backfillFill, model: readouts, close: close)
+        } else {
+            switch page {
+            case .slope:
+                SlopeDetailPage(readouts: values, model: readouts, drawn: scene.drawnSnapshot, close: close)
+            case .weather:
+                WeatherDetailPage(readouts: values, model: readouts, drawn: scene.drawnSnapshot, close: close)
+            case .bodyAge:
+                BodyAgeDetailPage(readouts: values, model: readouts, revealed: $bodyAgeRevealed, close: close)
+            case .road:
+                RoadDetailPage(readouts: values, model: readouts, drawn: scene.drawnSnapshot, close: close)
+            }
+        }
+    }
+}
+
+/// 详情页什么时候读序列：换页，或「Last night」指的那份报告换了——页开着时新的一夜落下（坡度等着昨晚、手表这时同步上来）、
+/// 同一周期 PENDING 换成正式结算（周期不变、`generatedAt` 变）。重读时坡度按新的报告重算 28 夜的窗（`TodayReport.lastNightAnchor`），
+/// 睡眠心率、天气与今天的路的入睡钟点也换成含那一夜的序列；只按页读的话这些停在打开时。
+private struct DetailLoadKey: Equatable {
+    let page: HomeLayout.Entry
+    let cycle: CycleID?
+    let generatedAt: Date?
+}

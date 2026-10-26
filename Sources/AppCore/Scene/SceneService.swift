@@ -55,6 +55,8 @@ public actor SceneService {
     private let writeFence: ErasureWriteFence
     /// 偏好（阶段 7 Task 7：每次合成读一次 `bodyAgeOptOut`，设置页改了下一次刷新即生效）。
     private let defaults: SharedDefaults
+    /// LP3: saves the forecast each written snapshot issues (`recordIssuedForecast`).
+    private let issuedForecasts: IssuedForecastRecorder
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -90,6 +92,7 @@ public actor SceneService {
         self.writeFence = writeFence
         self.language = language
         self.defaults = defaults
+        self.issuedForecasts = IssuedForecastRecorder(store: store)
     }
 
     // MARK: - 公开入口
@@ -252,10 +255,50 @@ public actor SceneService {
                 habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: at),
                 lastWorkoutEnd: lastWorkoutEnd,
                 lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
-                timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+                timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at)),
+                issuedAt: at
             )
         } catch {
             logger.error("预报输入读库失败，按没有：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 今天的步数与天气右端（Field Notebook「Today's road」与天气图，例外 E5）：与刷新同一套读法——`sceneBasis` 的阶梯与今晨主睡眠、
+    /// 对齐当地日的 5 分钟桶、`SceneInputsBuilder` 的步数、步速、习惯入睡与时刻表右端，投影步数与画面的 û 同一个式子
+    ///（`SceneInputsBuilder.projectedSteps`）。**只读**：不推进识别状态、不落 `degraded`、不写快照与 HR_base 缓存、不 reload，所以不取写入栅栏的票。
+    /// 设备锁定（受保护数据不可读，或读桶时才锁上）或读库失败 → nil；日内桶别的读不到 → 空桶（步数 nil），与刷新同一取舍、只是不落行。
+    public func todayDetail(at now: Date) async -> SceneTodayDetail? {
+        guard await protectedDataAvailable() else { return nil }
+        do {
+            let settlement = try await store.latestSettlement()
+            let basis = try await sceneBasis(settlement: settlement, at: now)
+            let since = basis.wakeSleep?.end ?? calendar.startOfDay(for: now)
+            let buckets: [ActivityBucket]
+            do {
+                buckets = try await health.intradayBuckets(from: bucketGridStart(for: since), to: now)
+            } catch HealthSourceError.protectedDataUnavailable {
+                return nil
+            } catch {
+                buckets = []
+            }
+            let stepsNow = SceneInputsBuilder.stepsNow(buckets: buckets)
+            let rate = SceneInputsBuilder.stepRatePerMinute120(buckets: buckets, now: now)
+            let bedtime = habitualBedtimeToday(sleeps: basis.sleeps, now: now)
+            var projected: Double?
+            if let stepsNow, let rate, let bedtime {
+                projected = SceneInputsBuilder.projectedSteps(
+                    ladder: basis.ladder, steps: stepsNow, ratePerMinute: rate, minutesRemaining: bedtime.timeIntervalSince(now) / 60
+                )
+            }
+            let wake = basis.wakeSleep?.end ?? firstHeartRateOrFallback(buckets: buckets, now: now)
+            return SceneTodayDetail(
+                at: now, since: since, buckets: buckets, stepsNow: stepsNow, stepRatePerMinute120: rate, projectedSteps: projected,
+                stepCap: basis.ladder.stepCap, habitualBedtime: bedtime,
+                forecastEnd: SceneInputsBuilder.forecastEnd(wakeTime: wake, habitualBedtime: bedtime)
+            )
+        } catch {
+            logger.error("今天的步数细节读库失败：\(String(describing: error), privacy: .public)")
             return nil
         }
     }
@@ -277,6 +320,10 @@ public actor SceneService {
         /// 这次刷新用的精神预报参数（时刻表与 E(t) 同一份）。
         var forecastParameters: ForecastParameters
         var weatherTimeline: [WeatherTransition]
+        /// LP3: the `until` the weather timeline was computed to; nil without forecast inputs.
+        var forecastTimelineEnd: Date?
+        /// LP3: where `forecast.wakeTime` came from (main sleep, first heart-rate sample, or the 06:00 clock fallback).
+        var forecastWakeSource: IssuedForecast.WakeSource
         var habitualBedtime: Date?
         var buckets: [ActivityBucket]
         var activity: ActivityRecognizerState
@@ -363,30 +410,32 @@ public actor SceneService {
         }
 
         // 预报：起床时刻、习惯起床 / 入睡、最近运动结束与它的类别（阶段 7 Task 26：Apple 与库里的 WHOOP 锻炼定长 / 高强度）。
+        // SceneEngine 3.8.0 (LP1): naps already in the store that ended by `now` enter as daytime sleep issued at `now`.
         // 没有主睡眠也没有心率时起床按当地 06:00 兜底（画面不空；不作标签，见 `currentForecastInputs`）。参数是个人参数（阶段 4 Task 11），
         // 一次刷新只读一次。
         let whoop = await whoopWorkouts(since: min(intradayStart, lookback), until: now)
         let forecast = SceneInputsBuilder.forecastInputs(
             sleeps: sleeps, mainSleep: wakeSleep,
-            firstHeartRateAt: buckets.first { $0.heartRate != nil }?.start
-                ?? calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600),
+            firstHeartRateAt: firstHeartRateOrFallback(buckets: buckets, now: now),
             habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: now),
             lastWorkoutEnd: lastWorkoutEnd,
             lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
-            timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now))
+            timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now)),
+            issuedAt: now
         )
         let parameters = forecastParameters()
-        let habitualBedtime = SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
-            .map { SceneInputsBuilder.habitualBedtime(secondsOfDay: $0, now: now, calendar: calendar) }
+        let habitualBedtime = habitualBedtimeToday(sleeps: sleeps, now: now)
         var timeline: [WeatherTransition] = []
+        var timelineEnd: Date?
         if let forecast {
-            let end = habitualBedtime.flatMap { $0 > forecast.wakeTime ? $0 : nil }
-                ?? forecast.wakeTime.addingTimeInterval(SceneConstants.Forecast.steadyWakeHours * 3_600)
+            let end = SceneInputsBuilder.forecastEnd(wakeTime: forecast.wakeTime, habitualBedtime: habitualBedtime)
             timeline = WeatherForecaster.timeline(
                 from: forecast.wakeTime, until: end, step: SceneConstants.Forecast.timelineStep,
                 inputs: forecast, parameters: parameters
             )
+            timelineEnd = end
         }
+        let wakeSource: IssuedForecast.WakeSource = Self.forecastWakeSource(mainSleep: wakeSleep, buckets: buckets)
 
         let body = try await loadBodyShape()
         // O(1) 读标志行（审查第三步 S1 第 4 条）；旧库没有这一行时 store 回退扫描一次并写回。
@@ -401,6 +450,8 @@ public actor SceneService {
             settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, ladder: ladder, forecast: forecast,
             forecastParameters: parameters,
             weatherTimeline: timeline,
+            forecastTimelineEnd: timelineEnd,
+            forecastWakeSource: wakeSource,
             habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
@@ -451,6 +502,26 @@ public actor SceneService {
             }
         }()
         return mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
+    }
+
+    /// 今天的习惯入睡时刻（`loadContext` 与 `todayDetail(at:)` 共用）：近 28 日入睡钟点的中位落到今天；没有睡眠记录为 nil。
+    private func habitualBedtimeToday(sleeps: [SleepRecord], now: Date) -> Date? {
+        SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
+            .map { SceneInputsBuilder.habitualBedtime(secondsOfDay: $0, now: now, calendar: calendar) }
+    }
+
+    /// LP3: where the scene forecast's wake time came from, in the order `loadContext` picks it: today's main sleep
+    /// (`SceneInputsBuilder.forecastInputs`), else the first heart-rate bucket, else the 06:00 clock fallback (`firstHeartRateOrFallback`).
+    static func forecastWakeSource(mainSleep: SleepRecord?, buckets: [ActivityBucket]) -> IssuedForecast.WakeSource {
+        if mainSleep != nil { return .mainSleep }
+        return buckets.contains { $0.heartRate != nil } ? .firstHeartRate : .clockFallback
+    }
+
+    /// 没有今晨主睡眠时起床时刻的退路（`loadContext` 与 `todayDetail(at:)` 共用）：当天第一个有心率的日内桶；也没有时当地 06:00
+    ///（画面不空；不作标签，见 `currentForecastInputs`）。
+    private func firstHeartRateOrFallback(buckets: [ActivityBucket], now: Date) -> Date {
+        buckets.first { $0.heartRate != nil }?.start
+            ?? calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600)
     }
 
     /// 习惯起床钟点（`loadContext` 与 `currentForecastInputs` 共用）：28 日中位；没有记录时取今晨起床的钟点，再没有取 06:00。
@@ -544,7 +615,24 @@ public actor SceneService {
             logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
             throw AppCoreError.erasureFenced
         }
+        await recordIssuedForecast(context, snapshot: snapshot, ticket: ticket)
         await markReportShown(context)
+    }
+
+    /// LP3 (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md): the forecast this just-written snapshot issues, saved before its
+    /// outcome exists. At most one per 30-minute slot and cycle (evaluation keeps the earliest per slot), never rewritten
+    /// (`IssuedForecastRecorder`); behind the same erasure fence as the snapshot. Nothing is issued without forecast inputs, with a
+    /// blank sky, or past the timeline end (`IssuedForecast.issue`).
+    /// Failures only log: this never changes the snapshot, the reload, or what anyone sees.
+    private func recordIssuedForecast(_ context: Context, snapshot: SceneSnapshot, ticket: ErasureWriteFence.Ticket) async {
+        guard let end = context.forecastTimelineEnd else { return }
+        let issued: IssuedForecast? = IssuedForecast.issue(
+            snapshot: snapshot, inputs: context.forecast, parameters: context.forecastParameters,
+            timelineEnd: end, wakeSource: context.forecastWakeSource
+        )
+        guard let issued else { return }
+        let fence = writeFence
+        await issuedForecasts.record(issued, cycleID: context.cycleID, admit: { fence.admits(ticket) })
     }
 
     /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档

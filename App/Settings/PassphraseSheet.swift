@@ -1,9 +1,11 @@
 import AppPresentation
 import SwiftUI
 
-/// 备份口令页（`PassphraseRequest`）。口令只在内存里、只在提交的这一次交给端口（`BackupModel`），不存任何地方；口令强度由本人负责
-///（`VitalsExport.encrypt` 只拒绝空口令）。导出要输两遍、一致才可提交（`BackupModel.canSubmit`）；失败留在本页、如实说原因
-///（`BackupFailure`，导入的每一种都说「没有导入任何内容」），成功收起。改口令时清掉上一次的原因。
+/// 备份口令弹层（`PassphraseRequest`；样稿没画，按本系统的弹层）：页边栏导出或导入的记号、标签「Data」、关闭键；标题（设一个备份口令 / 输入备份口令）；
+/// 口令字段（导出要输两遍）；下面一句状态行——失败的原因、两次不一致、或「忘了口令就打不开」的提醒；页脚一个主按钮（Export / Import，进行中
+/// 「Working…」）。口令只在内存里、只在提交的这一次交给端口（`BackupModel`），不存任何地方；口令强度由本人负责（`VitalsExport.encrypt` 只拒绝空口令）。
+/// 一致才可提交（`BackupModel.canSubmit`）；失败留在本页、如实说原因（`BackupFailure`，导入的每一种都说「没有导入任何内容」），成功收起。
+/// 改口令时清掉上一次的原因。进行中收不起、没有关闭键。
 struct PassphraseSheet: View {
     let request: PassphraseRequest
     let model: BackupModel
@@ -13,53 +15,63 @@ struct PassphraseSheet: View {
     @State private var confirmation = ""
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
+        DetailSheetFrame(
+            mark: request.requiresConfirmation ? .export : .import,
+            label: Text("settings.data.title"),
+            title: Text(request.title),
+            close: closeAction
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                PassphraseField(label: Text("settings.data.passphrase.field")) {
                     if request.requiresConfirmation {
-                        SecureField("settings.data.passphrase.field", text: $passphrase)
-                            .textContentType(.newPassword)
-                        SecureField("settings.data.passphrase.confirmField", text: $confirmation)
+                        SecureField("settings.data.passphrase.field", text: $passphrase, prompt: Text(verbatim: ""))
                             .textContentType(.newPassword)
                     } else {
-                        SecureField("settings.data.passphrase.field", text: $passphrase)
+                        SecureField("settings.data.passphrase.field", text: $passphrase, prompt: Text(verbatim: ""))
                             .textContentType(.password)
                     }
-                } footer: {
-                    footer.sectionCaption()
                 }
-                Section {
-                    Button(submitTitle) {
-                        Task { await submit() }
+                if request.requiresConfirmation {
+                    PassphraseField(label: Text("settings.data.passphrase.confirmField")) {
+                        SecureField("settings.data.passphrase.confirmField", text: $confirmation, prompt: Text(verbatim: ""))
+                            .textContentType(.newPassword)
                     }
-                    .disabled(!canSubmit)
                 }
+                note
             }
-            .navigationTitle(request.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("common.cancel") { dismiss() }
-                        .disabled(model.isWorking)
+        } footer: {
+            DetailSheetFooter {
+                Button {
+                    Task { await submit() }
+                } label: {
+                    Text(submitTitle)
                 }
-            }
-            .onChange(of: passphrase) {
-                model.clearFailure()
+                .buttonStyle(.notebookPrimary)
+                .disabled(!canSubmit)
             }
         }
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(model.isWorking)
+        .onChange(of: passphrase) {
+            model.clearFailure()
+        }
+    }
+
+    private var closeAction: NotebookCloseAction? {
+        guard !model.isWorking else { return nil }
+        return NotebookCloseAction(identifier: AccessibilityID.Settings.passphraseClose) {
+            dismiss()
+        }
     }
 
     @ViewBuilder
-    private var footer: some View {
+    private var note: some View {
         if let failure = model.failure {
-            Text(failure.messageKey(for: request))
-                .foregroundStyle(.red)
+            StatusLine(Text(failure.messageKey(for: request)))
         } else if request.requiresConfirmation && BackupModel.isMismatched(passphrase: passphrase, confirmation: confirmation) {
-            Text("settings.data.passphrase.mismatch")
+            StatusLine(Text("settings.data.passphrase.mismatch"))
         } else if request.requiresConfirmation {
-            Text("settings.data.passphrase.footer")
+            StatusLine(Text("settings.data.passphrase.footer"))
         }
     }
 
@@ -82,6 +94,36 @@ struct PassphraseSheet: View {
         }
         if succeeded {
             dismiss()
+        }
+    }
+}
+
+/// 一个口令字段：小型大写的名字（读屏不重复读，输入框自己带名字）、输入（墨色）、1.5 pt 的钢笔蓝下划线，至少 44 高。
+private struct PassphraseField<Field: View>: View {
+    let label: Text
+    let field: Field
+
+    init(label: Text, @ViewBuilder field: () -> Field) {
+        self.label = label
+        self.field = field()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            label
+                .notebookText(.factLabel)
+                .accessibilityHidden(true)
+            field
+                .font(NotebookFont.lead)
+                .foregroundStyle(NotebookColor.ink.color)
+                .padding(.vertical, 8)
+                .frame(minHeight: NotebookMetrics.minimumHitTarget)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(NotebookColor.pen.color)
+                        .frame(height: 1.5)
+                        .accessibilityHidden(true)
+                }
         }
     }
 }

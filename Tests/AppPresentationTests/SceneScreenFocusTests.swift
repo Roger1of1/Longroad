@@ -5,7 +5,7 @@ import Testing
 import VitalsCore
 @testable import AppPresentation
 
-/// 场景屏模型里的专注部分（阶段 6 Task 10）：会话面板与走动段的分段自评条（裁定 R-P6-11）、锁定时进行中的会话（R-P6-9）、结束弹层
+/// 场景屏模型里的专注部分（阶段 6 Task 10）：会话条目与走动段的分段自评条（裁定 R-P6-11）、锁定时进行中的会话（R-P6-9）、结束弹层
 ///（自评开关、跳过的记忆）。全部经假端口，时钟注入。
 @Suite("场景屏模型：会话面板、分段自评、结束弹层")
 @MainActor
@@ -133,7 +133,7 @@ struct SceneScreenFocusTests {
 
     // MARK: - 锁定与未判定（R-P6-9、R-P6-23）
 
-    @Test("锁定时进行中的会话照样有面板、可结束、可分段自评（R-P6-9）；单击场景仍开付费墙、不结束；未判定时没有面板")
+    @Test("锁定时进行中的会话照样有会话条目、可结束、可分段自评（R-P6-9）；Start focus 开付费墙、不开新会话也不结束；未判定时没有会话条目")
     func lockedSessionCanEndAndRate() async throws {
         let h = try Harness()
         var session = Self.readingSession()
@@ -148,12 +148,13 @@ struct SceneScreenFocusTests {
         await h.model.rateSegment(prompt, rating: five)
         #expect(h.segmentWrites == ["\(session.id.uuidString)#0=5"])
 
-        await h.model.tap(.single, onFigure: false)
-        #expect(h.model.paywallRequested && !h.focus.calls.contains("endFocus"), "锁定时单击场景开付费墙，不当结束")
+        await h.model.startFocus()
+        #expect(h.model.paywallRequested && !h.focus.calls.contains("endFocus"), "锁定时开始只开付费墙，不当结束")
+        #expect(!h.focus.calls.contains { $0.hasPrefix("startFocus") }, "不开新会话")
 
         FocusSessionMachine.end(&session, at: h.clock.now, reason: .user)
         h.focus.endResult = .success((state: session, cost: Self.cost))
-        await h.model.endSession()
+        await h.model.endFocus()
         #expect(h.focus.calls.contains("endFocus"))
         #expect(h.model.endSheet?.sessionID == session.id)
 
@@ -181,7 +182,7 @@ struct SceneScreenFocusTests {
             h.set(minutes: 27)
             FocusSessionMachine.end(&session, at: h.clock.now, reason: .user)
             h.focus.endResult = .success((state: session, cost: Self.cost))
-            await h.model.endSession()
+            await h.model.endFocus()
             let sheet = try #require(h.model.endSheet)
             #expect(sheet.asksForRating == enabled, "自评\(enabled ? "开" : "关")")
             #expect(sheet.sentence == FocusCostCalculator.sentence(Self.cost, language: .en))

@@ -202,7 +202,7 @@ struct NotificationCopyTests {
         let useful = AppCoreConstants.Notification.usefulActionTitle
         let irrelevant = AppCoreConstants.Notification.irrelevantActionTitle
         #expect(useful.text(.en) == "Useful" && useful.text(.zhHans) == "有用")
-        #expect(irrelevant.text(.en) == "Not Relevant" && irrelevant.text(.zhHans) == "无关")
+        #expect(irrelevant.text(.en) == "Not relevant" && irrelevant.text(.zhHans) == "无关")
         #expect(NotificationCopy.catalog.contains { $0.copy == useful })
         #expect(NotificationCopy.catalog.contains { $0.copy == irrelevant })
         #expect(CopyRules.translationIssues([CopyEntry("useful", useful), CopyEntry("irrelevant", irrelevant)]).isEmpty)

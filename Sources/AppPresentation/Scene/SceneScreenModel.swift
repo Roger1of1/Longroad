@@ -11,11 +11,13 @@ import VitalsCore
 ///
 /// - **画面**（裁定 R-P6-6，美术接缝）：只读最新一行 `SceneSnapshot`，`parameters(at:)` 给那一刻的**语义参数**（关键帧相位恒 0，
 ///   `SceneScreenFrame`）；屏幕按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取，肢体动画的时钟归渲染器。
-/// - **叠层行**（裁定 R-P6-22）：`chrome` 每次从端口与自身状态现取输入、交纯函数 `SceneChrome.resolve`——权益、WHOOP、档案一变，
+/// - **今天一行**（裁定 R-P6-22）：`chrome` 每次从端口与自身状态现取输入、交纯函数 `SceneChrome.resolve`——权益、WHOOP、档案一变，
 ///   读它的视图就跟着变，不靠谁记得刷新。锁定独占；未判定（R-P6-23）不提示、点按是空操作，画面按访问缓存预判。
-/// - **手势**：经 `GestureArbiter` 定成动作；锁定时单击场景开付费墙（不调仲裁、不开会话），未判定时点按是空操作。动作只调专注端口
-///  （开始 / 结束 / 自评）；开始之前再问一次端口是否放行新会话（R-P5-B6：锁定或删除进行中不开）。
-/// - **会话面板**（Task 10）：`panel(at:)` 给段名、计时与三档读法、走动段的分段自评条（`FocusPanelState`）。锁定时进行中的会话照样
+/// - **开始与结束**（Field Notebook，A1，例外 E1）：首页只有一颗「Start focus」按钮，会话中原地变「End focus」——`startFocus()` /
+///   `endFocus()`。按下即开始（D-UI-10 第 2 条：没有 1.5 秒的取消窗），类型由会话服务按此刻的识别结果定（`FocusPort.startFocus()`）。
+///   锁定时开始请求付费墙、未判定时是空操作；开始之前再问一次端口是否放行新会话（R-P5-B6：锁定或删除进行中不开）。单击 / 双击画面、
+///   点小人看年龄行都删了（A1、A4）：身体年龄在首页的读数条目里（`HomeReadoutsModel`）。
+/// - **会话条目**（Task 10）：`panel(at:)` 给段名、计时与三档读法、走动段的分段自评条（`FocusPanelState`）。锁定时进行中的会话照样
 ///   显示面板、可结束、可自评（R-P6-9；新会话不开由上面挡）；只有权益未判定的那几秒不显示。分段自评条点一次即在本地收起（不回读是否
 ///   已评，首击为准由 `segmentRated` 保证），设置里关掉自评时不出（与走动通知不带自评动作同一个开关，阶段 7 裁定 R-P7-B2）。
 /// - **落点卡片**（裁定 R-P6-12）：`load()` 从端口取走点开通知留下的落点；锁定时直接丢弃（不留到解锁之后），未判定时先留在端口里。
@@ -23,12 +25,12 @@ import VitalsCore
 /// - **刷新**：屏幕出现时 `load()`，此后 `keepFresh()` 每 60 秒重读一次（观察者与后台刷新写的新快照不会通知这一屏），
 ///   `sceneRevision` 变了 `reloadIfSceneChanged()` 立即重读（现有行为，留在模型里）。
 ///
-/// 模型不出字：叠层只给语义枚举，视图 `switch` 成目录键；后端句子（结束弹层的成本句、年龄行的读法）按注入的 `language` 渲染。
+/// 模型不出字：今天一行只给语义枚举，视图 `switch` 成目录键；后端句子（结束弹层的成本句）按注入的 `language` 渲染。
 /// 时钟与等待都可注入（`now`、`sleep`），测试不读真时钟。
 @Observable @MainActor
 public final class SceneScreenModel {
-    /// 「再点一下取消」之外的临时提示停留多久（秒）。
-    // 裁定值，规格未给：沿用改前 app 屏的 3 秒（与年龄行同长，一句短话读得完）。（2026-09-24）
+    /// 临时提示（没能开始、没能结束、自评没记上）停留多久（秒）。
+    // 裁定值，规格未给：沿用改前 app 屏的 3 秒（一句短话读得完）。（2026-09-24）
     public static let noticeDuration: TimeInterval = 3
     /// 每隔多久重读一次快照（秒）：观察者与后台刷新写的新快照不会通知这一屏（挂起时进程不跑，这个循环也不跑）。
     // 裁定值，规格未给：沿用改前 app 屏的每分钟一次（与 `SceneRenderingConstants.Animation.parameterRefreshInterval` 同长）。（2026-09-23）
@@ -38,19 +40,17 @@ public final class SceneScreenModel {
     public private(set) var snapshot: SceneSnapshot?
     /// 当前会话（进行中，或刚结束、仍在收尾保留期内）。
     public private(set) var session: FocusSessionState?
-    /// 点小人后年龄行显示到何时（3 秒，`SceneConstants.Scene.ageLineDuration`）。
-    public private(set) var ageLineVisibleUntil: Date?
     /// 会话结束的成本句 + 自评弹层。
     public var endSheet: SessionEndSummary?
-    /// 付费墙要弹出（锁定时单击场景、锁定叠层的主按钮、试用将尽那一句）；视图收起时置回 false。
+    /// 付费墙要弹出（锁定时点画、锁定卡的主按钮与「What's included」、试用将尽那一句）；视图收起时置回 false。
     public var paywallRequested = false
     /// 这一次付费墙从哪里打开（`requestPaywall(from:)` 记下）。
     public private(set) var paywallEntryPoint: PaywallEntryPoint = .sceneTap
 
-    /// 首次回填走到哪一步（只在没有快照时读）。
-    private var backfillPhase: BackfillProgress.Phase?
-    /// 单击场景后「待开始读书」的那一下点击时刻：1.5 秒取消窗（规格 10.5）。
-    private var pendingStartAt: Date?
+    /// 最新一行快照是不是还没有任何结算时写的（T36；例外 E3）。没有快照为 false。
+    public private(set) var snapshotIsUnsettled = false
+    /// 首次回填的进度记录（例外 E3：只在没有已结算的快照时读；首跑那一句与下面的细线用它，A11）；有已结算的快照后为 nil。
+    public private(set) var backfillProgress: BackfillProgress?
     /// 临时提示与它显示到何时。
     private var shownNotice: SceneNotice?
     private var noticeUntil: Date?
@@ -70,10 +70,8 @@ public final class SceneScreenModel {
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async -> Void
     /// 上一次 `load()` 时端口的 `sceneRevision`。
     @ObservationIgnored private var loadedRevision: Int?
-    /// 进行中的等待（测试用 `@testable` 等它们走完）。
-    @ObservationIgnored var pendingStartTask: Task<Void, Never>?
+    /// 进行中的等待（测试用 `@testable` 等它走完）。
     @ObservationIgnored var noticeTask: Task<Void, Never>?
-    @ObservationIgnored var ageLineTask: Task<Void, Never>?
     /// 本进程里已经弹过（或关掉）的收尾弹层：同一场不反复补弹。
     @ObservationIgnored private var presentedSummaries: Set<UUID> = []
     /// 此刻弹着的那一场（弹层关掉时记进跳过自评的记忆）。
@@ -117,18 +115,34 @@ public final class SceneScreenModel {
             entitlement: state,
             cachedEntitlement: state == nil ? entitlementPort.cachedEntitlement() : nil,
             now: date,
-            pendingStart: pendingStartAt != nil,
             notice: activeNotice(at: date),
             whoopState: whoopPort.whoopState,
             nightSource: whoopPort.nightSource,
             needsProfile: healthPort.needsProfile,
-            backfillPhase: backfillPhase,
-            hasSnapshot: snapshot != nil,
+            backfillPhase: backfillProgress?.phase,
+            hasSettledSnapshot: hasSettledSnapshot,
             subtitle: snapshot.map { SceneTimelineBuilder.parameters(at: date, snapshot: $0).subtitle } ?? ""
         )
     }
 
-    /// 屏幕要画的快照（时刻表、计时细线、年龄行都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。
+    /// 库里有已结算的快照（首跑看它，例外 E3）。
+    public var hasSettledSnapshot: Bool {
+        snapshot != nil && !snapshotIsUnsettled
+    }
+
+    /// 首跑「回填中」那一句下面的细线填到哪（0…1，A11）：只在叠层是 `.firstRun(.fetchingHistory)` 时给，其余 nil（不画线）。
+    /// 不出数字：旁白读 `ProgressBucket.bucket(fraction:)` 的三档词。
+    public var backfillFill: Double? {
+        guard chrome == .firstRun(.fetchingHistory), let backfillProgress else { return nil }
+        return BackfillFill.fraction(backfillProgress)
+    }
+
+    /// 今天一行页边的小标（`today` / `now`；锁定与权益未判定时没有这一行）。
+    public var todayLineLabel: TodayLineLabel.Kind? {
+        TodayLineLabel.kind(chrome.todayLine)
+    }
+
+    /// 屏幕要画的快照（时刻表、计时细线、首页读数都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。
     public var drawnSnapshot: SceneSnapshot? {
         chrome.drawsLastScene ? snapshot : nil
     }
@@ -136,17 +150,16 @@ public final class SceneScreenModel {
     /// 时刻 `date` 的语义参数（关键帧相位恒 0，肢体动画由渲染器自己驱动）。锁定与预判锁定时是线稿，小人不跟会话。
     public func parameters(at date: Date) -> SceneParameters {
         guard chrome.drawsLastScene else {
-            return SceneScreenFrame.noDataParameters(at: date, session: nil, pendingReadingStart: false)
+            return SceneScreenFrame.noDataParameters(at: date, session: nil)
         }
-        let pending = pendingStartAt != nil
         guard let snapshot else {
             // 还没结算过：线稿，但小人跟着进行中的会话坐下读书 / 起跑 / 走动段走。
-            return SceneScreenFrame.noDataParameters(at: date, session: session, pendingReadingStart: pending)
+            return SceneScreenFrame.noDataParameters(at: date, session: session)
         }
-        return SceneScreenFrame.parameters(snapshot: snapshot, at: date, pendingReadingStart: pending)
+        return SceneScreenFrame.parameters(snapshot: snapshot, at: date)
     }
 
-    /// 专注中的会话面板（段名、计时、三档读法、走动段的分段自评条）；没有进行中的会话为 nil。
+    /// 专注中的会话条目（段名、计时、三档读法、接下来走几分钟、走动段的分段自评条）；没有进行中的会话为 nil。
     /// 锁定时照样给（R-P6-9：进行中的会话可结束、可自评）；权益未判定时不给（R-P6-23：判定之前不放出会话）。
     /// 分段自评条在设置里关掉自评、或这一条已在 app 里点过时收起。
     public func panel(at date: Date) -> FocusPanelState? {
@@ -161,47 +174,41 @@ public final class SceneScreenModel {
         chrome.admitsInteraction ? heldLanding : nil
     }
 
-    /// 底部的 Open WHOOP 入口只在生效的夜间来源是 WHOOP 时出现（附录 C 裁定 R-P6-36）；Open Health 一直在。
-    public var showsWhoopLink: Bool {
-        whoopPort.nightSource == .whoop
-    }
-
-    /// 底部两个入口：锁定叠层独占时不显示。
-    public var showsBottomLinks: Bool {
-        !chrome.isLocked
-    }
-
     public var isSessionActive: Bool {
         session.map { !$0.isEnded } ?? false
     }
 
-    /// 年龄行的文字（快照里按语言渲染好的那一行；画面上唯一的年龄数字）。不画快照时为空。
-    public var ageLineText: String {
-        drawnSnapshot?.base.ageLine ?? ""
-    }
-
-    public func showsAgeLine(at date: Date) -> Bool {
-        SceneScreenFrame.showsAgeLine(
-            visibleUntil: ageLineVisibleUntil, at: date, hidden: settingsPort.preferences.effectivelyHidesAgeLine, text: ageLineText
-        )
+    /// 锁定卡上的时刻（「ended Thu, Oct 9」「refunded …」）：试用结束的时刻、购买撤销的时刻；从没试用过、放行或未判定为 nil。
+    public var lockedSince: Date? {
+        guard let state = entitlementPort.entitlement else { return nil }
+        switch state {
+        case .trialExpired(let endedAt): return endedAt
+        case .revoked(let at): return at
+        case .trialAvailable, .trialActive, .unlocked: return nil
+        }
     }
 
     // MARK: - 读
 
-    /// 重读最新快照、首跑状态与当前会话；取走落点；在别处结束、还没自评的会话在保留期内补弹一次。
+    /// 重读最新快照（与它是不是未结算时写的）、首跑状态与当前会话；取走落点；在别处结束、还没自评的会话在保留期内补弹一次。
+    /// 回填进度只在没有已结算的快照时读（首跑才用；例外 E3：未结算的快照照样读，T36 之后首跑时多半已经有一张）。
     public func load() async {
         loadedRevision = scenePort.sceneRevision
         do {
             snapshot = try await scenePort.latestSceneSnapshot()
+            snapshotIsUnsettled = try await scenePort.latestSceneSnapshotIsUnsettled()
         } catch {
             logger.error("读取场景快照失败：\(String(describing: error), privacy: .public)")
         }
-        if snapshot == nil {
-            backfillPhase = await scenePort.backfillPhase()
+        if hasSettledSnapshot {
+            backfillProgress = nil
         } else {
-            backfillPhase = nil
+            backfillProgress = await scenePort.backfillProgress()
         }
         await refreshSession()
+        // 恢复的结果只属于当时那次锁定：不再锁定（买下、开了试用、别处恢复到了）就清掉，日后再锁上时锁定卡不挂着上一次的「没找到 / 连不上」。
+        // 权益每变一次视图都调 `load()`（`onChange(of: environment.entitlement)`），另有每分钟一次。
+        if LockPresentation.reason(for: entitlementPort.entitlement) == nil { restoreFailure = nil }
         takeLanding()
         presentPendingSummaryIfNeeded()
     }
@@ -267,95 +274,20 @@ public final class SceneScreenModel {
         focusPort.ratingMemory.rememberDismissal(of: id, at: clock())
     }
 
-    // MARK: - 手势
+    // MARK: - 付费墙
 
-    /// 一次已定的点击（单击要等双击窗过了才到这里，SwiftUI 的仲裁）。锁定 → 付费墙；未判定 → 空操作。
-    public func tap(_ kind: TapKind, onFigure: Bool) async {
-        let state = chrome
-        if state.isPendingEntitlement { return }
-        if state.isLocked {
-            requestPaywall(from: .sceneTap)
-            return
-        }
-        let action = GestureArbiter.action(
-            tap: kind, onFigure: onFigure, sessionActive: isSessionActive, pendingStartAt: pendingStartAt, now: clock()
-        )
-        await handle(action)
-    }
-
-    private func handle(_ action: GestureArbiter.Action) async {
-        switch action {
-        case .none:
-            return
-        case .showAgeLine:
-            showAgeLine()
-        case .startReading:
-            beginPendingReadingStart()
-        case .cancelStartReading:
-            cancelPendingReadingStart()
-        case .startExercise:
-            await start(.exercise)
-        case .endSession:
-            await endSession()
-        }
-    }
-
-    /// 付费墙从 `entryPoint` 打开（锁定叠层的主按钮 `.locked`、锁定时单击场景 `.sceneTap`、试用将尽那一句 `.settings`）。
+    /// 付费墙从 `entryPoint` 打开（锁定卡的主按钮 `.locked`、「What's included」`.lockedIncluded`、锁定时点画 `.sceneTap`、
+    /// 试用将尽那一句 `.settings`）。
     public func requestPaywall(from entryPoint: PaywallEntryPoint) {
         paywallEntryPoint = entryPoint
         paywallRequested = true
     }
 
-    /// 小人的「显示年龄」无障碍动作：与点小人同一个显示，返回要公告的那一句（视图发无障碍公告）——读屏用户不必在 3 秒里摸到叠层。
-    /// 隐藏或还没有年龄行时公告如实说（`AgeLineSpeech.announcement`）。
-    public func showAgeLineForAccessibility() -> String {
-        showAgeLine()
-        return AgeLineSpeech.announcement(
-            ageLine: ageLineText, hidden: settingsPort.preferences.effectivelyHidesAgeLine, language: language
-        )
-    }
+    // MARK: - 会话（首页的「Start focus」/「End focus」；App Shortcuts 与组件各有自己的入口）
 
-    private func showAgeLine() {
-        guard !settingsPort.preferences.effectivelyHidesAgeLine, !ageLineText.isEmpty else { return }
-        ageLineVisibleUntil = clock().addingTimeInterval(SceneConstants.Scene.ageLineDuration)
-        ageLineTask?.cancel()
-        let sleep = self.sleep
-        ageLineTask = Task { [weak self] in
-            await sleep(SceneConstants.Scene.ageLineDuration)
-            guard !Task.isCancelled else { return }
-            self?.ageLineVisibleUntil = nil
-        }
-    }
-
-    /// 单击场景：小人起身走向岩台，1.5 秒后真开始读书；其间再点一下即取消（规格 10.5）。等待本身就是计时器：等完仍是同一次待开始就提交。
-    private func beginPendingReadingStart() {
-        let tappedAt = clock()
-        pendingStartAt = tappedAt
-        pendingStartTask?.cancel()
-        let sleep = self.sleep
-        pendingStartTask = Task { [weak self] in
-            await sleep(FocusConstants.sitDownCancelWindow)
-            guard !Task.isCancelled else { return }
-            await self?.commitPendingReadingStart(tappedAt: tappedAt)
-        }
-    }
-
-    private func cancelPendingReadingStart() {
-        pendingStartTask?.cancel()
-        pendingStartTask = nil
-        pendingStartAt = nil
-    }
-
-    private func commitPendingReadingStart(tappedAt: Date) async {
-        guard pendingStartAt == tappedAt else { return }
-        pendingStartAt = nil
-        await start(.reading)
-    }
-
-    // MARK: - 会话（也是 App Shortcuts 与组件之外的入口）
-
-    /// 开始一场专注。锁定 → 付费墙；未判定 → 空操作；端口不放行（锁定或删除进行中）→ 「没能开始」。
-    public func start(_ kind: FocusKind) async {
+    /// 开始一场专注（按下即开始，类型由会话服务按此刻的识别结果定）。锁定 → 付费墙；未判定 → 空操作；端口不放行（锁定或删除进行中）→
+    /// 「没能开始」。
+    public func startFocus() async {
         let state = chrome
         if state.isPendingEntitlement { return }
         if state.isLocked {
@@ -368,7 +300,7 @@ public final class SceneScreenModel {
             return
         }
         do {
-            session = try await focusPort.startFocus(kind)
+            session = try await focusPort.startFocus()
         } catch AppCoreError.sessionAlreadyActive {
             await refreshSession()
         } catch {
@@ -379,7 +311,7 @@ public final class SceneScreenModel {
     }
 
     /// 本人结束（锁定时也能结束进行中的会话，R-P6-9）。
-    public func endSession() async {
+    public func endFocus() async {
         do {
             if let ended = try await focusPort.endFocus() {
                 session = ended.state
@@ -413,21 +345,20 @@ public final class SceneScreenModel {
         await focusPort.rateSegment(sessionID: prompt.sessionID, readingIndex: prompt.readingIndex, rating: rating)
     }
 
-    /// 锁定叠层的「恢复购买」：结果经权益的转换回调到端口的 `entitlement`，叠层随之消失；失败只记日志。
-    /// 锁定叠层「恢复购买」没恢复到：连不上 App Store（`storeUnavailable`），或恢复完仍锁定（`restoreFoundNothing`）。叠层独占、
-    /// 临时提示行不显示，视图用提示框说（与付费墙同一说法，`PaywallFailure`；阶段 6 收口跟进）。恢复到了为 nil，叠层随权益自己消失。
+    /// 锁定卡「恢复购买」没恢复到：连不上 App Store（`storeUnavailable`），或恢复完仍锁定（`restoreFoundNothing`）。锁定卡在按钮下面
+    /// 写一句（样稿「Restore answers in a sentence under its link. No toasts」；与付费墙、设置购买节同一说法，`PaywallFailure`），不弹提示框。
+    /// 恢复到了为 nil，锁定卡随权益自己消失；下一次恢复开始时、或 `load()` 读到不再锁定时清掉（锁定卡只挂这一次锁定里的结果）。
     public private(set) var restoreFailure: PaywallFailure?
 
-    /// 提示框的绑定：关掉即清掉。
-    public var isShowingRestoreFailure: Bool {
-        get { restoreFailure != nil }
-        set {
-            if !newValue { restoreFailure = nil }
-        }
-    }
+    /// 锁定卡的恢复购买进行中：卡上写「Checking purchase status」，「Restore purchases」暂不可按。
+    public private(set) var isRestoring = false
 
+    /// 锁定卡的「恢复购买」：结果经权益的转换回调到端口的 `entitlement`，锁定卡随之消失；没恢复到记进 `restoreFailure`。进行中再按不再调端口。
     public func restorePurchases() async {
+        guard !isRestoring else { return }
         restoreFailure = nil
+        isRestoring = true
+        defer { isRestoring = false }
         do {
             try await entitlementPort.restorePurchases()
         } catch {

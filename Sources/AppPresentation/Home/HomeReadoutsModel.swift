@@ -1,0 +1,319 @@
+import AgeEngine
+import AppCore
+import Foundation
+import Ingestion
+import Insights
+import Observation
+import os
+import SceneEngine
+import VitalsCore
+
+/// 首页四条读数与四个详情页的模型（例外 E6；D-UI-8 读数区、D-UI-10 第 3–10 条）。现有模型都不读数据产品，这一个读：
+/// `InsightsPort`（今天的报告、身体年龄周更、详情页的序列）、`ScenePort`（今天的步数细节）、`ExperimentStatusPort`（预报记分卡）、
+/// `HealthAccessPort`（生日 → 实际年龄）、`SettingsPort`（关闭身体年龄、首页隐藏年龄行）、`WhoopConnectionPort`（夜间来源 → 数据来源行）、
+/// `EntitlementPort`（锁定时不出数）。判定都在 `Readouts/` 的纯函数里（有单测），这里只取数、挡门、拼输入。
+///
+/// - **挡门**（R-P5-B6 扩到读数）：锁定、或权益未判定且预判锁定时一律不读不出——`load()` 清空、各读数为 nil。锁上时读数立即消失
+///   （`admitsReadouts` 每次现算，与画面的 `drawsLastScene` 同一判据，`SceneChrome.admitsLastData`）；解锁或判定放行后要再 `load()`
+///   才有数（挡住的那次什么也没读，也不记 `sceneRevision`，下一次 `reloadIfSceneChanged()` 必重读）：视图在权益变化时调 `load()`，
+///   同 `SceneScreenContent` 的 `onChange(of: environment.entitlement)`。
+/// - **首页只读轻的**（批评 G8）：今天的报告（连同「since」要的前 60 天，端口读一次全部周期再筛，窗长不影响成本）、最新一次身体年龄周更、
+///   预报记分卡、今天的步数细节。**详情页的序列按页现取**（`loadDetail(_:)`）：坡度 28 夜 HRV 与睡眠心率、天气与今天的路的入睡钟点、
+///   身体年龄 12 周。
+/// - **身体年龄**：关闭身体年龄时不读周更、不读序列、什么都不给（端口也挡一次）；首页隐藏年龄行只是首页没有这一条（`HomeLayout`）。
+/// - **画面同源**：跟报告有关的读数都带 `drawn`——场景屏模型此刻画的那张快照（`SceneScreenModel.drawnSnapshot`）：坡度「还没有」看它的
+///   坡面虚线，天气读它的时刻表，过了午夜还没睡时只在它还是当前的时候用昨天醒来的报告（`TodayReport.pick`）。读数与画面不各读各的快照。
+///
+/// 后端句子（记分卡的结论，`ForecastScorecardCopy`）按注入的 `language` 渲染；其余只给语义值，视图 `switch` 成目录键。时钟与日历可注入。
+@Observable @MainActor
+public final class HomeReadoutsModel {
+
+    /// 「since」往前看多少天的报告（裁定值，规格未给：两个月够覆盖一段档位，更早的仍说「since 窗头」——这一档至少从那天起，是真话）。
+    public static let slopeRunLookbackDays = 60
+    /// 坡度详情页的图：最近 28 夜（样稿「Last 28 nights」，与 swc28 同长）。
+    public static let hrvChartNights = 28
+    /// 身体年龄详情页的图：最近 12 周（样稿「Last 12 weeks」）。
+    public static let bodyAgeChartWeeks = 12
+
+    /// 读过一次（之前各读数为 nil，视图画「还没有」或占位）。
+    public private(set) var isLoaded = false
+    private var reports: [DailyReport] = []
+    private var ageWeekly: AgeWeeklyEvent?
+    private var scorecard: ForecastScorecard?
+    private var detail: SceneTodayDetail?
+    private var loadedSeries: [MetricID: MetricSeries] = [:]
+
+    @ObservationIgnored private let insightsPort: any InsightsPort
+    @ObservationIgnored private let scenePort: any ScenePort
+    @ObservationIgnored private let experimentPort: any ExperimentStatusPort
+    @ObservationIgnored private let healthPort: any HealthAccessPort
+    @ObservationIgnored private let settingsPort: any SettingsPort
+    @ObservationIgnored private let whoopPort: any WhoopConnectionPort
+    @ObservationIgnored private let entitlementPort: any EntitlementPort
+    @ObservationIgnored private let language: CopyLanguage
+    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let clock: @Sendable () -> Date
+    /// 上一次真读过的 `load()` 开读时端口的 `sceneRevision`；挡住或清空时为 nil（下一次 `reloadIfSceneChanged()` 必重读）。
+    @ObservationIgnored private var loadedRevision: Int?
+    @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "home-readouts")
+
+    /// `calendar`：只取它的时区（app 传 `.current`）；「今天」与实际年龄按这个时区里的公历算——`LocalDay` 是公历日序号，报告与序列按公历日存，
+    /// HealthKit 的生日也是公历，手机设成和历、佛历时直接拿它取年月日会落到 8 年、2569 年（同 `ExperimentWiring.restDay`）。`now`：此刻（缺省真时钟）。
+    public init(
+        insights: any InsightsPort,
+        scene: any ScenePort,
+        experiment: any ExperimentStatusPort,
+        health: any HealthAccessPort,
+        settings: any SettingsPort,
+        whoop: any WhoopConnectionPort,
+        entitlement: any EntitlementPort,
+        language: CopyLanguage,
+        calendar: Calendar = .current,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        insightsPort = insights
+        scenePort = scene
+        experimentPort = experiment
+        healthPort = health
+        settingsPort = settings
+        whoopPort = whoop
+        entitlementPort = entitlement
+        self.language = language
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        self.calendar = gregorian
+        clock = now
+    }
+
+    // MARK: - 门与事实
+
+    /// 此刻能不能出数：与画面 `drawsLastScene` 同一判据（锁定、或未判定且预判锁定时不能）。
+    public var admitsReadouts: Bool {
+        let state = entitlementPort.entitlement
+        return SceneChrome.admitsLastData(entitlement: state, cachedEntitlement: state == nil ? entitlementPort.cachedEntitlement() : nil)
+    }
+
+    /// 今天（当地日：注入日历的时区里的公历日）。
+    public var today: LocalDay {
+        LocalDay(date: clock(), calendar: calendar)
+    }
+
+    /// 实际年龄（整年，与引擎同一取整 `UserProfileBuilder.ageYears`）；生日不知道为 nil。
+    public var actualAge: Int? {
+        healthPort.healthFacts?.dateOfBirth.flatMap { UserProfileBuilder.ageYears(dateOfBirth: $0, on: clock(), calendar: calendar) }
+    }
+
+    public var nightSource: NightSource {
+        whoopPort.nightSource
+    }
+
+    /// 关闭身体年龄（首页三条、没有身体年龄详情页）。
+    public var bodyAgeOptOut: Bool {
+        settingsPort.preferences.bodyAgeOptOut
+    }
+
+    /// 首页隐藏年龄行（首页没有身体年龄这一条，D-UI-10 第 3 条）。
+    public var hidesAgeLine: Bool {
+        settingsPort.preferences.hidesAgeLine
+    }
+
+    // MARK: - 读数（`drawn` = 场景屏模型此刻画的那张快照，`SceneScreenModel.drawnSnapshot`：读数与画面同源）
+
+    /// 画面还是当前的：有快照、坡面不是虚线（结算新鲜、睡眠记录在）。过了午夜还没睡时据它给昨天醒来的报告（`TodayReport.pick`）。
+    static func pictureIsCurrent(_ drawn: SceneSnapshot?) -> Bool {
+        drawn.map { !$0.base.sketch.contains(.dashedGround) } ?? false
+    }
+
+    /// 今天的报告（`TodayReport.pick`）；不能出数或还没有为 nil。
+    public func todayReport(drawn: SceneSnapshot?) -> DailyReport? {
+        guard admitsReadouts else { return nil }
+        return TodayReport.pick(reports, today: today, pictureIsCurrent: Self.pictureIsCurrent(drawn))
+    }
+
+    /// 坡度。`firstRun` = 还没有已结算的快照（`SceneScreenModel.hasSettledSnapshot` 为假）。画面的坡面虚线（或没有画）即「还没有」。
+    public func slope(drawn: SceneSnapshot?, firstRun: Bool) -> SlopeReadout.State? {
+        guard admitsReadouts else { return nil }
+        let hrv = loadedSeries[.hrv]
+        return SlopeReadout.make(
+            report: todayReport(drawn: drawn), sceneIsDashed: !Self.pictureIsCurrent(drawn), firstRun: firstRun,
+            bandFallback: SlopeReadout.latestBand(hrv), hrvMeasure: SlopeReadout.latestMeasure(hrv)
+        )
+    }
+
+    /// 这一档从哪天起（首页的「since」）。
+    public func slopeSince(drawn: SceneSnapshot?) -> LocalDay? {
+        guard let report = todayReport(drawn: drawn) else { return nil }
+        return SlopeReadout.since(reports, current: report)
+    }
+
+    /// 天气（画面那张快照的当日时刻表）；色条右端取今天的步数细节里的预报右端。
+    public func weather(drawn: SceneSnapshot?, at date: Date, stripHours: Double = WeatherReadout.defaultStripHours) -> WeatherReadout.State? {
+        guard admitsReadouts else { return nil }
+        return WeatherReadout.make(snapshot: drawn, at: date, forecastEnd: detail?.forecastEnd, stripHours: stripHours)
+    }
+
+    /// 预报记分卡（< 20 条可评分的标签时 nil）。
+    public var forecastScorecard: ForecastScorecard? {
+        admitsReadouts ? scorecard : nil
+    }
+
+    /// 记分卡的句子（命中率与两个基线 + 结论；不够时一句「攒够 N 条后打分」，D-UI-10 第 10 条）；还没读或不能出数为 nil。
+    public var forecastScorecardLines: [String]? {
+        guard admitsReadouts, isLoaded else { return nil }
+        return ForecastScorecardCopy.lines(scorecard, language: language)
+    }
+
+    /// 身体年龄：正式值、校准中的早期估计（A10），或校准中；关闭身体年龄或不能出数为 nil。身体年龄是周更的数，不随昨晚变：
+    /// 报告挑不到（新的一夜待结算）时照样按最新一次周更给。
+    public func bodyAge(drawn: SceneSnapshot?) -> BodyAgeFigures.State? {
+        guard admitsReadouts, !bodyAgeOptOut, isLoaded else { return nil }
+        return BodyAgeFigures.state(summary: todayReport(drawn: drawn)?.bodyAge, latestEstimate: ageWeekly?.estimate, actualAge: actualAge)
+    }
+
+    /// 四道校准门（最新一次周更的计数，A10）；还没有周更、关闭身体年龄或不能出数为 nil。
+    public var calibration: CalibrationChecklist? {
+        guard admitsReadouts, !bodyAgeOptOut, let gate = ageWeekly?.gate else { return nil }
+        return CalibrationChecklist.make(
+            vo2MaxSamples: gate.vo2MaxSamples, vo2MaxSamplesTotal: gate.vo2MaxSamplesTotal, scoredNights: gate.scoredNights,
+            sriValidWeeks: gate.sriValidWeeks, walkingSpeedWeeks: gate.walkingSpeedWeeks, daysSinceFirstScored: gate.daysSinceFirstScored
+        )
+    }
+
+    /// What moves it（最新一次周更的各项，D-UI-10 第 7 条）。
+    public var bodyAgeFactors: [BodyAgeFigures.Factor] {
+        guard admitsReadouts, !bodyAgeOptOut, let ageWeekly else { return [] }
+        return BodyAgeFigures.factors(ageWeekly.estimate.contributions)
+    }
+
+    /// 最新一次周更是第几周（校准中没有数时的「updated Mon, …」）。
+    public var bodyAgeWeekIndex: Int? {
+        guard admitsReadouts, !bodyAgeOptOut else { return nil }
+        return ageWeekly?.weekIndex
+    }
+
+    /// 今天的步数细节（例外 E5）；不能出数或读不到为 nil。
+    public var todayDetail: SceneTodayDetail? {
+        admitsReadouts ? detail : nil
+    }
+
+    /// 昨晚睡着的时长（小时，TST；今天的路的睡眠项就是它）；昨晚的还没进来为 nil。
+    public func sleptHours(drawn: SceneSnapshot?) -> Double? {
+        todayReport(drawn: drawn)?.coverage.asleepHours
+    }
+
+    /// 昨晚在床的时段（要入睡钟点的序列，天气与今天的路的详情页打开时读）。时区偏移取那晚入睡那一刻的（`SleepWindow` 的契约；入睡钟点按
+    /// 周期的偏移记），不取此刻的：夏令时切换后的早上此刻的偏移差一小时。先按锚点日（UTC 正午）的偏移估起点，再取估出的起点那一刻的偏移重算
+    ///（切换当夜两点后才睡也落对）。
+    public func sleepWindow(drawn: SceneSnapshot?) -> ClosedRange<Date>? {
+        guard let report = todayReport(drawn: drawn), let bedtimes = loadedSeries[.bedtime] else { return nil }
+        let minute = bedtimes.points.last { $0.day == report.day }?.value
+        let inBed = report.coverage.inBedHours
+        let zone = calendar.timeZone
+        let anchorNoon = Date(timeIntervalSince1970: TimeInterval(report.day.dayNumber) * 86_400 + 12 * 3_600)
+        let guess = TimeInterval(zone.secondsFromGMT(for: anchorNoon))
+        guard let first = SleepWindow.make(bedtimeMinute: minute, inBedHours: inBed, nightAnchorDay: report.day, timezoneOffset: guess) else {
+            return nil
+        }
+        let offset = TimeInterval(zone.secondsFromGMT(for: first.lowerBound))
+        return SleepWindow.make(bedtimeMinute: minute, inBedHours: inBed, nightAnchorDay: report.day, timezoneOffset: offset)
+    }
+
+    /// 昨晚的睡眠心率（坡度详情页「Sleeping heart rate · Last night」，打开时读）。
+    public func sleepingHeartRate(drawn: SceneSnapshot?) -> Double? {
+        guard let report = todayReport(drawn: drawn) else { return nil }
+        return loadedSeries[.sleepingHeartRate]?.points.last { $0.day == report.day }?.value
+    }
+
+    /// 一个指标此刻读到的序列（详情页的图）；身体年龄在关闭时永远 nil（隐私：端口的序列不按偏好过滤，这里挡）。
+    public func series(_ metric: MetricID) -> MetricSeries? {
+        guard admitsReadouts, metric != .bodyAge || !bodyAgeOptOut else { return nil }
+        return loadedSeries[metric]
+    }
+
+    /// 详情页底部的数据来源行（D-UI-10 第 9 条）。
+    public func dataSources(for page: HomeLayout.Entry) -> [DataSourceRows.Row] {
+        DataSourceRows.rows(for: page, nightSource: nightSource, includesBloodPressure: hasBloodPressure)
+    }
+
+    /// 这一页写不写「Data by WHOOP」（A7）。
+    public func showsDataByWhoop(for page: HomeLayout.Entry) -> Bool {
+        DataSourceRows.showsDataByWhoop(for: page, nightSource: nightSource)
+    }
+
+    /// 收缩压这周有读数（不是灰项）：身体年龄页列血压计一行。
+    private var hasBloodPressure: Bool {
+        guard !bodyAgeOptOut, let ageWeekly else { return false }
+        return ageWeekly.estimate.contributions.contains { $0.metric == .systolicBP && !$0.isGreyed }
+    }
+
+    // MARK: - 读
+
+    /// 首页要的：今天（与前 60 天）的报告、最新一次身体年龄周更、记分卡、今天的步数细节。不能出数时清空、不调端口。
+    public func load() async {
+        guard admitsReadouts else {
+            clear()
+            return
+        }
+        // 只在真读时记；记在读之前：读的途中 `sceneRevision` 又变了，下一次 `reloadIfSceneChanged()` 照样重读。
+        loadedRevision = scenePort.sceneRevision
+        let today = self.today
+        reports = await insightsPort.reports(days: today.adding(days: -Self.slopeRunLookbackDays)...today)
+        if bodyAgeOptOut {
+            ageWeekly = nil
+        } else {
+            ageWeekly = await insightsPort.latestAgeWeekly()
+        }
+        scorecard = await experimentPort.forecastScorecard()
+        detail = await scenePort.todayDetail()
+        isLoaded = true
+    }
+
+    /// `sceneRevision` 变了（结算并刷新了场景）、或上一次被挡住 / 清空过，才重读。
+    public func reloadIfSceneChanged() async {
+        guard scenePort.sceneRevision != loadedRevision else { return }
+        await load()
+    }
+
+    /// 打开一个详情页时读它的序列（每次打开都重读；页开着时「Last night」那份报告换了，详情弹层也再调一次）；今天的路另重读步数细节。
+    /// 不能出数、或关闭身体年龄时的身体年龄页，不调端口。
+    public func loadDetail(_ page: HomeLayout.Entry) async {
+        guard admitsReadouts else {
+            clear()
+            return
+        }
+        let today = self.today
+        switch page {
+        case .slope:
+            // 28 夜止于「Last night」那一夜：平常是昨天，正午之后才睡的夜班是今天（`TodayReport.lastNightAnchor`，按此刻读到的报告算）。
+            // 睡眠心率按 `TodayReport.lookup` 取：`todayReport` 挑得出的锚点日都在里面。页开着时才落下的那份：序列是打开时读的、不含那一夜，
+            // 详情弹层按那份报告再调一次这里（`HomeDetailSheet` 的 `DetailLoadKey`），窗与睡眠心率才跟上。
+            let lastNight = TodayReport.lastNightAnchor(reports, today: today)
+            let nights = lastNight.adding(days: -(Self.hrvChartNights - 1))...lastNight
+            loadedSeries[.hrv] = await insightsPort.series(.hrv, days: nights)
+            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: TodayReport.lookup(today: today))
+        case .weather:
+            loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
+        case .bodyAge:
+            guard !bodyAgeOptOut else {
+                loadedSeries[.bodyAge] = nil
+                return
+            }
+            let weeks = today.adding(days: -7 * Self.bodyAgeChartWeeks)...today
+            loadedSeries[.bodyAge] = await insightsPort.series(.bodyAge, days: weeks)
+        case .road:
+            loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
+            detail = await scenePort.todayDetail()
+        }
+    }
+
+    private func clear() {
+        if isLoaded { logger.notice("锁定或预判锁定：读数清空") }
+        reports = []
+        ageWeekly = nil
+        scorecard = nil
+        detail = nil
+        loadedSeries = [:]
+        isLoaded = false
+        loadedRevision = nil
+    }
+}

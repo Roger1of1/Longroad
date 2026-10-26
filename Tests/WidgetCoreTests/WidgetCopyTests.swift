@@ -112,21 +112,51 @@ struct WidgetCopyTests {
         #expect(SceneWidgetPlaceholder.needsAppUpdate.message(language: .en) == "Open Longroad to update")
     }
 
-    @Test("Live Activity 说明行：进行中按姿态、收尾是 app 渲染好的成本句（未到时「Focus ended」）")
-    func activityCaption() {
+    @Test("Live Activity 的标签与那一句按语言：进行中按姿态，收尾是 app 渲染好的成本句（未到时问一句「How did this session feel?」）")
+    func activityLabelAndSay() {
         func ended(_ sentence: String?) -> LiveActivityContent {
             LiveActivityContent(
                 current: nil, next: nil, staleDate: nil, posture: FocusConstants.Posture.standing, isEnded: true,
                 costSentence: sentence, awaitingRating: true, upcomingWeather: []
             )
         }
-        #expect(FocusActivityPresentation(content: ended(nil), isStale: false).caption(language: .en) == "Focus ended")
-        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false).caption(language: .en) == "Sat 30 min")
+        let pending = FocusActivityPresentation(content: ended(nil), isStale: false)
+        #expect(pending.label(language: .en) == "Focus ended" && pending.label(language: .zhHans) == "专注结束")
+        #expect(pending.say(language: .en) == "How did this session feel?")
+        #expect(pending.say(language: .zhHans) == "这一场过得怎么样？")
+        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false).say(language: .en) == "Sat 30 min")
         let reading = LiveActivityContent(
             current: Segment(kind: .reading, start: Fixture.at(hour: 10), end: Fixture.at(hour: 10.5)), next: nil,
             staleDate: Fixture.at(hour: 10.5), posture: FocusConstants.Posture.reading, isEnded: false, costSentence: nil,
             awaitingRating: false, upcomingWeather: []
         )
-        #expect(FocusActivityPresentation(content: reading, isStale: false).caption(language: .en) == "Reading")
+        let presentation = FocusActivityPresentation(content: reading, isStale: false)
+        #expect(presentation.label(language: .en) == "Reading" && presentation.label(language: .zhHans) == "在读书")
+        #expect(presentation.say(language: .en) == "Read till the page is full")
+        #expect(presentation.say(language: .zhHans) == "读到这一页写满")
+    }
+
+    @Test("Live Activity 那一句与自评两问和 app 同字：目录的 focus.reading / walk / exercise.title、结束弹层与分段自评的问题，两种语言逐字相同")
+    func saySentencesMatchTheAppCatalog() throws {
+        // 组件不链接字串目录（WidgetCore 的字是 LocalizedCopy），这里直接读仓库里的目录核对（本文件在 Tests/WidgetCoreTests/ 下）。
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Shared/Localizable.xcstrings"))
+        let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let strings = try #require(catalog["strings"] as? [String: Any])
+        func value(_ key: String, _ language: String) -> String? {
+            let entry = strings[key] as? [String: Any]
+            let localizations = entry?["localizations"] as? [String: Any]
+            let unit = (localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+            return unit?["value"] as? String
+        }
+        let pairs: [(key: String, copy: LocalizedCopy)] = [
+            ("focus.reading.title", WidgetCopy.readingSay), ("focus.walk.title", WidgetCopy.walkSay),
+            ("focus.exercise.title", WidgetCopy.exerciseSay), ("focus.endSheet.question", WidgetCopy.rateSession),
+            ("focus.segmentRating.prompt", WidgetCopy.rateSegment),
+        ]
+        for pair in pairs {
+            #expect(value(pair.key, "en") == pair.copy.text(.en), "\(pair.key)")
+            #expect(value(pair.key, "zh-Hans") == pair.copy.text(.zhHans), "\(pair.key)")
+        }
     }
 }

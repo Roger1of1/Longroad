@@ -13,10 +13,13 @@ import VitalsCore
 ///
 /// 文案规则同方法页（裁定 R-P5-A7）：英文平实、FDA 一般健康口径（不是医疗器械、不判断有没有健康问题），中文对应；正文过三张禁用表，
 ///「医疗 / medical」只在页尾的免责句里（与方法页同一句，`MethodsContent.disclaimer`）。产品名一律 Longroad。
+/// Public release (Roger, 23 October 2026): the first public release is Apple-Watch-only, so the single public text no longer has
+/// the WHOOP sections ("If You Connect WHOOP", "Disconnecting WHOOP") and names no WHOOP data; they come back with a later WHOOP
+/// release. The internal build shows the same text.
 public enum PrivacyPolicyContent {
 
     /// 最后更新日期（页首）。改正文时一并改这里与 `docs/privacy-policy.md`。
-    public static let lastUpdated = LocalizedCopy(en: "Last updated October 8, 2026", zhHans: "最后更新：2026 年 10 月 8 日")
+    public static let lastUpdated = LocalizedCopy(en: "Last updated October 23, 2026", zhHans: "最后更新：2026 年 10 月 23 日")
 
     /// 页尾的免责（与方法页、首启同一句）。
     public static let disclaimer: LocalizedCopy = MethodsContent.disclaimer
@@ -51,33 +54,17 @@ public enum PrivacyPolicyContent {
             ),
         ]),
         PrivacyPolicySection(
-            topic: .appleWatchOnly, title: LocalizedCopy(en: "If You Only Wear Apple Watch", zhHans: "只戴 Apple Watch 时"), paragraphs: [
+            topic: .appleWatchOnly, title: LocalizedCopy(en: "Where Nightly Data Comes From", zhHans: "夜间数据从哪来"), paragraphs: [
                 LocalizedCopy(
-                    en: "You don't need WHOOP to use Longroad. If Apple Watch is your source for nightly data and WHOOP isn't connected, Longroad gets everything it needs from Apple Health on this iPhone and never contacts WHOOP.",
-                    zhHans: "用 Longroad 不需要 WHOOP。夜间数据来自 Apple Watch、又没有连接 WHOOP 时，Longroad 需要的一切都从这台 iPhone 上的 Apple 健康读取，从不联系 WHOOP。"
+                    en: "Longroad gets its nightly data from Apple Watch, through Apple Health on this iPhone. It doesn't connect to any other device or online service to get your data.",
+                    zhHans: "Longroad 的夜间数据来自 Apple Watch，经这台 iPhone 上的 Apple 健康读取。它不连接任何其他设备或在线服务来获取你的数据。"
                 ),
                 LocalizedCopy(
-                    en: "In that case, the data it reads is the Apple Health list above, including the overnight readings Apple Watch records while you wear it to sleep.",
-                    zhHans: "这时它读取的就是上面列出的 Apple 健康数据，包括你戴 Apple Watch 睡觉时手表记下的夜间读数。"
+                    en: "The data it reads is the Apple Health list above, including the overnight readings Apple Watch records while you wear it to sleep.",
+                    zhHans: "它读取的就是上面列出的 Apple 健康数据，包括你戴 Apple Watch 睡觉时手表记下的夜间读数。"
                 ),
             ]
         ),
-        PrivacyPolicySection(topic: .whoop, title: LocalizedCopy(en: "If You Connect WHOOP", zhHans: "连接 WHOOP 时"), paragraphs: [
-            LocalizedCopy(
-                en: "WHOOP is optional. If you connect it, Longroad uses WHOOP's official API to download your recovery, sleep, cycle and workout records directly from WHOOP to this iPhone. Nothing passes through a server of ours.",
-                zhHans: "WHOOP 是可选的。连接之后，Longroad 经 WHOOP 官方 API 把你的恢复、睡眠、周期与锻炼记录直接从 WHOOP 下载到这台 iPhone，中间不经过我们的任何服务器。"
-            ),
-            LocalizedCopy(
-                en: "Your WHOOP sign-in and any credentials you enter are kept in this iPhone's keychain and never leave it. How WHOOP handles the data in your WHOOP account is covered by WHOOP's own privacy policy.",
-                zhHans: "WHOOP 的登录信息与你填入的凭据存在这台 iPhone 的钥匙串里，不会离开它。WHOOP 账户里的数据如何处理，以 WHOOP 自己的隐私政策为准。"
-            ),
-        ]),
-        PrivacyPolicySection(topic: .disconnectingWhoop, title: LocalizedCopy(en: "Disconnecting WHOOP", zhHans: "断开 WHOOP"), paragraphs: [
-            LocalizedCopy(
-                en: "When you disconnect WHOOP in Settings, the app asks WHOOP to revoke its access to your WHOOP account and deletes the WHOOP credentials from your iPhone. You can keep the WHOOP history already on your iPhone, or choose to delete it together with everything the app calculated from it. Your focus sessions, personal experiment records and what you entered under How I Feel (check-ins and unwell marks) stay.",
-                zhHans: "在设置里断开 WHOOP 时，app 会请 WHOOP 撤销它对你 WHOOP 账户的访问，并删除 iPhone 上的 WHOOP 凭据。已经在 iPhone 上的 WHOOP 历史可以保留，也可以连同 app 由它算出的一切一起删除。你的专注会话、个人实验记录与你在「我的感觉」里记下的（打卡与身体不适）都会保留。"
-            ),
-        ]),
         PrivacyPolicySection(topic: .storage, title: LocalizedCopy(en: "Where Your Data Is Kept", zhHans: "数据存在哪里"), paragraphs: [
             LocalizedCopy(
                 en: "Longroad keeps its data in its own storage on this iPhone, which only the app and its widgets can read. That storage is excluded from iCloud Backup, so it isn't copied to iCloud.",
@@ -95,8 +82,8 @@ public enum PrivacyPolicyContent {
                     zhHans: "把数据带出这台 iPhone 的唯一途径，是设置里的加密导出。备份只在你要求时生成，用你设的口令加密，只去你发送的地方。Longroad 从不自行导出任何东西。"
                 ),
                 LocalizedCopy(
-                    en: "If you choose to share diagnostics from Settings, Longroad first shows you the full report. It covers how the app is running (versions, counts, error codes, and how much processor time and memory it used) and contains no health values, WHOOP IDs or tokens. It's shared only if you send it.",
-                    zhHans: "在设置里选择分享运行报告时，Longroad 会先给你看报告全文。报告只讲 app 的运行情况（版本、计数、错误码，以及用了多少处理器时间与内存），不含任何健康数值，也不含 WHOOP 的编号或令牌；只有你自己发送才会分享出去。"
+                    en: "If you choose to share diagnostics from Settings, Longroad first shows you the full report. It covers how the app is running (versions, counts, error codes, and how much processor time and memory it used) and contains no health values, account IDs or tokens. It's shared only if you send it.",
+                    zhHans: "在设置里选择分享运行报告时，Longroad 会先给你看报告全文。报告只讲 app 的运行情况（版本、计数、错误码，以及用了多少处理器时间与内存），不含任何健康数值，也不含账户编号或令牌；只有你自己发送才会分享出去。"
                 ),
                 LocalizedCopy(
                     en: "If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us under Apple's terms.",
@@ -118,12 +105,12 @@ public enum PrivacyPolicyContent {
         ]),
         PrivacyPolicySection(topic: .deletingData, title: LocalizedCopy(en: "Deleting Your Data", zhHans: "删除你的数据"), paragraphs: [
             LocalizedCopy(
-                en: "Delete All Data in Settings removes everything Longroad stored on your iPhone, including WHOOP credentials. It doesn't change data in Apple Health or in your WHOOP account, and it doesn't undo your App Store purchase (you can restore it).",
-                zhHans: "设置里的「删除全部数据」会删除 Longroad 存在你 iPhone 上的一切，包括 WHOOP 凭据。它不改动 Apple 健康或你 WHOOP 账户里的数据，也不撤销你在 App Store 的购买（可以恢复购买）。"
+                en: "Delete All Data in Settings removes everything Longroad stored on your iPhone. It doesn't change data in Apple Health, and it doesn't undo your App Store purchase (you can restore it).",
+                zhHans: "设置里的「删除全部数据」会删除 Longroad 存在你 iPhone 上的一切。它不改动 Apple 健康里的数据，也不撤销你在 App Store 的购买（可以恢复购买）。"
             ),
             LocalizedCopy(
-                en: "Deleting the app also deletes its data. If any WHOOP credentials remain in the iOS keychain after the app is deleted, the app removes them the next time it's installed.",
-                zhHans: "删除 app 也会删除它的数据。如果删除 app 之后 iOS 钥匙串里还留着 WHOOP 凭据，下次安装时 app 会把它们删掉。"
+                en: "Deleting the app also deletes its data. If anything it kept in the iOS keychain remains after the app is deleted, the app removes it the next time it's installed.",
+                zhHans: "删除 app 也会删除它的数据。如果删除 app 之后 iOS 钥匙串里还留着它存的东西，下次安装时 app 会把它们删掉。"
             ),
         ]),
         PrivacyPolicySection(topic: .generalWellness, title: LocalizedCopy(en: "Health Information", zhHans: "健康信息"), paragraphs: [

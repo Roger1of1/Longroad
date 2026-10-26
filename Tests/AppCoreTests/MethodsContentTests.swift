@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import Testing
 import VitalsCore
@@ -13,14 +14,14 @@ struct MethodsContentTests {
         .activityRecognitionLag, .deviceMigration, .experimentPower, .nightShift, .sleepRegularityApproximation,
     ]
 
-    @Test("Methods 含规格 10.6 的 15 个主题标题，外加数字来源、不确定度、未校准 VO2 三节")
+    @Test("Methods 含规格 10.6 的 15 个主题标题，外加数字来源、身体年龄怎么算、不确定度、未校准 VO2 四节")
     func coversEveryTopic() {
         #expect(Self.planTopics.count == 15)
         let covered = Set(MethodsContent.sections.map(\.topic))
         for topic in Self.planTopics {
             #expect(covered.contains(topic), "缺主题 \(topic.rawValue)")
         }
-        for topic in [MethodsTopic.dataSources, .uncertainty, .vo2Calibration] {
+        for topic in [MethodsTopic.dataSources, .howBodyAgeIsFigured, .uncertainty, .vo2Calibration] {
             #expect(covered.contains(topic), "缺主题 \(topic.rawValue)")
         }
         #expect(covered == Set(MethodsTopic.allCases), "每个主题都有一节")
@@ -73,10 +74,22 @@ struct MethodsContentTests {
         #expect(try body(.forecastModel).contains("不是测量"))
         // 阶段 7 Task 26：运动分两类、慢性睡眠欠账、打卡并入、30 条启用、记分卡照直说。
         let forecast = try body(.forecastModel)
-        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条评分", "照直说"] {
+        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条精力回答", "照直说"] {
             #expect(forecast.contains(fact), "精神预报段缺「\(fact)」")
         }
         #expect(!forecast.contains("40 条"), "阶段 4 的 40 条已改为 30 条")
+        // LP2: only the energy answer calibrates; session ratings and the feel answer do not (no "energy, else feel" fallback).
+        #expect(forecast.contains("只用一键打卡里「精力」那一问的回答") && !forecast.contains("没填精力就用感觉"))
+        let forecastEnglish = try #require(MethodsContent.sections.first { $0.topic == .forecastModel }).paragraphs(.en).joined(separator: " ")
+        #expect(forecastEnglish.contains("Only your answers to the energy question") && !forecastEnglish.contains("or, without it, the feeling"))
+        // R-P7-F5: the same-slot rule is per check-in, so a later check-in without energy leaves the slot without an energy answer.
+        #expect(forecast.contains("同一时段只算最后一次打卡") && !forecast.contains("只算最后一次的精力"))
+        #expect(forecastEnglish.contains("only the last check-in in each part of the day counts")
+            && !forecastEnglish.contains("last energy answer in each part of the day"))
+        #expect(forecast.contains("攒够 30 条精力回答") && forecastEnglish.contains("Once 30 energy answers have accumulated"))
+        // LP1 (SceneEngine 3.8.0): a recorded nap since waking is a personal input; "only last night's sleep" is no longer true.
+        #expect(forecast.contains("起床后 app 已记下的小睡") && !forecast.contains("只有昨夜的睡眠与运动时段"))
+        #expect(forecastEnglish.contains("any nap the app has recorded since you woke") && !forecastEnglish.contains("only last night's sleep"))
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
         // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。
@@ -134,6 +147,67 @@ struct MethodsContentTests {
         }
     }
 
+    @Test("身体年龄怎么算（例外 E7、A10）：四道门的门槛与 8 周豁免取自 AgeEngine 的常量；早期估计；两种语言都在")
+    func bodyAgeSectionFollowsTheEngine() throws {
+        typealias Exit = AgeParameters.Display.CalibrationExit
+        let section = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
+        #expect(section.title.en == "How body age is figured")
+        let english = section.paragraphs(.en).joined(separator: " ")
+        let chinese = section.paragraphs(.zhHans).joined()
+        let weeks = Exit.sampleWindowDays / 7
+        for fact in [
+            "\(Exit.scoredNights) scored nights", "\(Exit.sriValidWeeks) valid weeks of sleep regularity",
+            "in the last \(weeks) weeks with at least \(Exit.vo2MaxSamples) in total", "at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
+            "\(weeks) weeks after the first scored day", "\"Early estimate\"", "one confidence mark", "on Mondays", "±10 years",
+        ] {
+            #expect(english.contains(fact), "英文缺「\(fact)」")
+        }
+        for fact in [
+            "打分夜满 \(Exit.scoredNights) 晚", "满 \(Exit.sriValidWeeks) 个有效周", "累计至少 \(Exit.vo2MaxSamples) 条",
+            "至少 \(Exit.walkingSpeedWeeks) 周有样本", "满 \(weeks) 周", "「早期估计」", "一道刻痕", "每周一", "±10 岁",
+        ] {
+            #expect(chinese.contains(fact), "中文缺「\(fact)」")
+        }
+        // 每个信号值几岁：与「每个系数的文献」同一组 HR。
+        for hazard in ["HR 0.87", "HR 1.12", "HR 0.88"] {
+            #expect(english.contains(hazard) && chinese.contains(hazard), "缺「\(hazard)」")
+        }
+    }
+
+    @Test("睡眠规律性按 AgeEngine 3.4.0 的五分位节点写（裁定 R-P7-8），不再是「每 +10 分 HR 0.87」；参照是队列中位 81")
+    func sleepRegularityFollowsTheCurve() throws {
+        let english = try #require(MethodsContent.sections.first { $0.topic == .coefficients }).paragraphs(.en).joined(separator: " ")
+        let chinese = try #require(MethodsContent.sections.first { $0.topic == .coefficients }).paragraphs(.zhHans).joined()
+        let knots = AgeParameters.Metric.SleepRegularity.knots
+        for knot in knots {
+            let point = String(format: "%.1f", knot.sri)
+            #expect(english.contains(point) && chinese.contains(point), "缺节点 SRI \(point)")
+        }
+        for knot in knots.dropFirst() {
+            let hazard = String(format: "%.2f", knot.hazardRatio)
+            #expect(english.contains(hazard) && chinese.contains(hazard), "缺节点 HR \(hazard)")
+        }
+        #expect(!english.contains("each +10 points carries HR 0.87") && !chinese.contains("每 +10 分 HR 0.87"), "3.3.0 的线性说法已过时")
+        let reference = String(Int(AgeParameters.Metric.SleepRegularity.reference))
+        let population = try #require(MethodsContent.sections.first { $0.topic == .referencePopulation })
+        #expect(population.paragraphs(.en).joined().contains("SRI to \(reference)"))
+        #expect(population.paragraphs(.zhHans).joined().contains("SRI 参照 \(reference)"))
+    }
+
+    @Test("A1、A4、D-UI-8：正文不再讲点小人看年龄、单击开始、「只有一个画面」与「校准中只显示 Calibrating」")
+    func noRemovedGestures() {
+        for section in MethodsContent.sections {
+            let english = section.paragraphs(.en).joined(separator: " ")
+            let chinese = section.paragraphs(.zhHans).joined()
+            for stale in ["tap the figure", "tapping the figure", "single screen", "only shows \"Calibrating\""] {
+                #expect(!english.contains(stale), "\(section.topic.rawValue)：英文还在讲「\(stale)」")
+            }
+            for stale in ["点小人", "只有一个画面", "只显示「校准中」"] {
+                #expect(!chinese.contains(stale), "\(section.topic.rawValue)：中文还在讲「\(stale)」")
+            }
+        }
+    }
+
     @Test("题记（裁定 R-P6-33）：两种语言都在——中文原句、英文意译与出处；不带数字（进 catalog，同样过禁用词与译文配对）")
     func epigraphInBothLanguages() {
         #expect(MethodsContent.epigraph.zhHans == "路漫漫其修远兮，吾将上下而求索")
@@ -147,6 +221,54 @@ struct MethodsContentTests {
             }
         }
         #expect(Self.catalog.contains { $0.key == "methods.epigraph" } && Self.catalog.contains { $0.key == "methods.epigraphSource" })
+    }
+
+    // MARK: - Public build (docs/plans/2026-10-22-public-release-apple-watch-only.md)
+
+    @Test("Public build: same topics, order and titles; no paragraph names WHOOP in either language; the build switch picks the variant")
+    func publicSectionsNameNoWhoop() {
+        let publicSections = MethodsContent.publicSections
+        #expect(publicSections.map(\.topic) == MethodsContent.sections.map(\.topic))
+        #expect(publicSections.map(\.title) == MethodsContent.sections.map(\.title))
+        for section in publicSections {
+            for language in CopyLanguage.allCases {
+                let paragraphs = section.paragraphs(language)
+                #expect(!paragraphs.isEmpty, "\(section.topic.rawValue) has no paragraph left")
+                for paragraph in paragraphs {
+                    #expect(!paragraph.localizedCaseInsensitiveContains("whoop"), "\(section.topic.rawValue) \(language.rawValue): \(paragraph)")
+                }
+            }
+        }
+        #expect(MethodsContent.buildSections(whoopAvailable: true) == MethodsContent.sections)
+        #expect(MethodsContent.buildSections(whoopAvailable: false) == publicSections)
+        let internalNamesWhoop = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.contains { $0.contains("WHOOP") }
+        #expect(internalNamesWhoop, "the internal build keeps its WHOOP paragraphs")
+    }
+
+    @Test("Public build: every replacement still matches a paragraph of the internal text, and every WHOOP paragraph has one")
+    func publicReplacementsTrackTheInternalText() {
+        let internalParagraphs = Set(MethodsContent.sections.flatMap(\.paragraphs).map(\.en))
+        for key in MethodsContent.publicReplacements.keys {
+            #expect(internalParagraphs.contains(key), "stale replacement key: \(key.prefix(60))")
+        }
+        for paragraph in MethodsContent.sections.flatMap(\.paragraphs) where paragraph.en.contains("WHOOP") || paragraph.zhHans.contains("WHOOP") {
+            #expect(MethodsContent.publicReplacements.keys.contains(paragraph.en), "no public wording for: \(paragraph.en.prefix(60))")
+        }
+    }
+
+    @Test("Public build: the rewritten paragraphs pass the same copy rules (translation pairs, wellness framing, numbers in both languages)")
+    func publicReplacementsFollowTheCopyRules() {
+        let replacements: [LocalizedCopy] = MethodsContent.publicReplacements.values.compactMap { $0 }
+        let entries: [CopyEntry] = replacements.enumerated().map { CopyEntry("methods.public.\($0.offset)", $0.element) }
+        #expect(CopyRules.translationIssues(entries).isEmpty, "\(CopyRules.translationIssues(entries))")
+        for copy in replacements {
+            for language in CopyLanguage.allCases {
+                #expect(CopyRules.forbiddenHits(in: copy.text(language), language: language, lists: [.wellness]).isEmpty, "\(copy.en)")
+            }
+            for number in Self.numbers(in: copy.zhHans) where !Self.chineseOnlyNumbers.contains(number) {
+                #expect(copy.en.contains(number), "English lacks \(number): \(copy.en.prefix(60))")
+            }
+        }
     }
 
     // MARK: - 夹具

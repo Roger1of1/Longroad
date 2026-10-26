@@ -7,15 +7,16 @@ import Testing
 import VitalsCore
 
 /// 首启引导的模型（阶段 6 第 3.2 节、裁定 R-P6-20、R-P6-21；附录 C R-P6-34）：试用一步按权益出现（未判定按未放行）、各步的主按钮与
-/// 「以后再说」、夜间数据一步的两条路（选 Apple Watch 只改 `nightSource`）、通知、试用、收尾只调一次、DEBUG 起始一步、价值说明三页。
+/// 「以后再说」、夜间数据一步的两条路（选 Apple Watch 只改 `nightSource`）、通知、试用、收尾只调一次、DEBUG 起始一步、价值说明的示例。
+/// Since 23 October 2026 the tour is one page and the profile is a section of the Health page (Roger: onboarding cut to 5–6 pages).
 /// 假端口见 `Fakes/`。
 @Suite("首启引导模型")
 @MainActor
 struct OnboardingModelTests {
 
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
-    static let unlock = EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$8.99")
-    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "$0.00")
+    static let unlock = EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$12.99")
+    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "$0.00")
 
     /// 一组假端口与用它们建的模型。
     struct Harness {
@@ -32,7 +33,8 @@ struct OnboardingModelTests {
         start: OnboardingStep? = nil,
         entitlement: EntitlementState? = .trialAvailable,
         whoopState: WhoopConnectionState = .notConfigured,
-        storedNightSource: NightSource? = nil
+        storedNightSource: NightSource? = nil,
+        whoopAvailable: Bool = true
     ) -> Harness {
         let onboarding = FakeOnboardingPort()
         let whoop = FakeWhoopConnectionPort(state: whoopState)
@@ -44,7 +46,7 @@ struct OnboardingModelTests {
         settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: storedNightSource)
         let model = OnboardingModel(
             onboarding: onboarding, whoop: whoop, health: health, notifications: notifications, entitlements: entitlements,
-            settings: settings, start: start
+            settings: settings, whoopAvailable: whoopAvailable, start: start
         )
         return Harness(
             model: model, onboarding: onboarding, whoop: whoop, health: health, notifications: notifications,
@@ -63,13 +65,13 @@ struct OnboardingModelTests {
         }
         let pending = Self.harness(entitlement: nil).model
         #expect(pending.showsTrial, "未判定按未放行：宁可多一步，不跳过试用")
-        #expect(pending.steps == [.tour, .whoop, .health, .profile, .notifications, .trial, .finale])
+        #expect(pending.steps == [.tour, .whoop, .health, .notifications, .trial, .finale])
         for locked in [EntitlementState.trialAvailable, .trialExpired(endedAt: Self.at), .revoked(at: Self.at)] {
             #expect(Self.harness(entitlement: locked).model.steps.contains(.trial), "\(locked)")
         }
     }
 
-    @Test("流程：通知之后按此刻的权益决定进不进试用；检测到 WHOOP 步数写入时档案之后插那一步")
+    @Test("流程：通知之后按此刻的权益决定进不进试用；检测到 WHOOP 步数写入时健康（与档案）之后插那一步")
     func advancingFollowsLiveFacts() {
         let admitted = Self.harness(start: .notifications, entitlement: .unlocked)
         admitted.model.deferNotifications()
@@ -79,7 +81,7 @@ struct OnboardingModelTests {
         locked.model.deferNotifications()
         #expect(locked.model.step == .trial)
 
-        let writes = Self.harness(start: .profile)
+        let writes = Self.harness(start: .health)
         writes.health.hasWhoopStepWrites = true
         writes.model.advance()
         #expect(writes.model.step == .whoopWrites)
@@ -92,37 +94,68 @@ struct OnboardingModelTests {
     @Test("模型：back 在第一步是空操作；advance 在 finale 是空操作")
     func boundaries() {
         let first = Self.harness().model
-        #expect(first.step == .tour && first.tourPage == .slope)
+        #expect(first.step == .tour)
         #expect(!first.canGoBack)
         first.back()
-        #expect(first.step == .tour && first.tourPage == .slope)
+        #expect(first.step == .tour)
 
         let last = Self.harness(start: .finale).model
         last.advance()
         #expect(last.step == .finale)
     }
 
-    @Test("价值说明：Continue 先翻完三页再进夜间数据一步；Back 先翻回上一页，从下一步退回落在最后一页")
-    func tourPages() {
+    @Test("价值说明一页（23 October 2026）：Continue 直接进夜间数据一步；从夜间数据退回落在价值说明")
+    func tourIsOnePage() {
         let model = Self.harness().model
-        model.advance()
-        #expect(model.step == .tour && model.tourPage == .weather)
-        model.back()
-        #expect(model.tourPage == .slope)
-        model.advance()
-        model.advance()
-        #expect(model.step == .tour && model.tourPage == .focus)
         model.advance()
         #expect(model.step == .whoop)
         model.back()
-        #expect(model.step == .tour && model.tourPage == .focus)
+        #expect(model.step == .tour)
+        #expect(!model.canGoBack)
     }
 
-    @Test("模型：从中间一步启动（DEBUG -DVStep）按给定步开始")
+    @Test("健康与档案一页：健康之后（Not now 或请求过之后的 Continue）直接到通知，没有档案一页；从通知退回落在健康")
+    func profileIsOnTheHealthPage() async {
+        let skipped = Self.harness(start: .health)
+        skipped.model.notNow()
+        #expect(skipped.model.step == .notifications)
+        skipped.model.back()
+        #expect(skipped.model.step == .health)
+
+        let requested = Self.harness(start: .health)
+        await requested.model.healthAccess.load()
+        await requested.model.performPrimary()
+        #expect(requested.model.step == .health, "Allow access 之后停在这一页看「About you」")
+        await requested.model.performPrimary()
+        #expect(requested.model.step == .notifications)
+    }
+
+    @Test("页码（A8：不带总数）：价值说明 1、夜间数据 2、健康与档案 3；往前走一页加一、往回退一页减一；WHOOP 写步数时通知挪到第 5 页")
+    func pageNumberFollowsTheFlow() {
+        let model = Self.harness().model
+        #expect(model.pageNumber == 1)
+        model.advance()
+        #expect(model.step == .whoop && model.pageNumber == 2)
+        model.back()
+        #expect(model.step == .tour && model.pageNumber == 1)
+
+        #expect(Self.harness(start: .health).model.pageNumber == 3)
+        #expect(Self.harness(start: .profile).model.pageNumber == 3, "档案在健康那一页")
+        #expect(Self.harness(start: .notifications).model.pageNumber == 4)
+        let writes = Self.harness(start: .notifications)
+        writes.health.hasWhoopStepWrites = true
+        #expect(writes.model.pageNumber == 5, "步数写入一步在前面占了第 4 页")
+
+        #expect(Self.harness(start: .finale, entitlement: .unlocked).model.pageNumber == 5, "已放行：没有试用一页")
+        #expect(Self.harness(start: .finale, entitlement: .trialAvailable).model.pageNumber == 6)
+    }
+
+    @Test("模型：从中间一步启动（DEBUG -DVStep）按给定步开始；profile 开在健康那一页")
     func startsAtGivenStep() {
-        for step in OnboardingStep.allCases {
+        for step in OnboardingStep.allCases where step != .profile {
             #expect(Self.harness(start: step).model.step == step)
         }
+        #expect(Self.harness(start: .profile).model.step == .health)
         #expect(Self.harness(start: nil).model.step == OnboardingFlow.first)
     }
 
@@ -141,7 +174,7 @@ struct OnboardingModelTests {
         await health.model.healthAccess.request()
         #expect(health.model.primaryAction == .next)
 
-        for step in [OnboardingStep.tour, .profile, .whoopWrites] {
+        for step in [OnboardingStep.tour, .whoopWrites] {
             #expect(Self.harness(start: step).model.primaryAction == .next, "\(step)")
         }
         #expect(Self.harness(start: .notifications).model.primaryAction == .allowNotifications)
@@ -163,9 +196,25 @@ struct OnboardingModelTests {
         }
     }
 
-    @Test("Not Now：tour、whoop（两条路都没有）、profile、whoopWrites、finale 没有；health（未请求）、notifications、trial 有")
+    @Test("试用一页给试用还是解锁不看当前一步：Not Now 翻走之后照旧（离开的一页不跟着换标题）")
+    func offersTrialIgnoresStep() async {
+        let available = Self.harness(start: .trial, entitlement: .trialAvailable)
+        await available.model.paywall.load()
+        #expect(available.model.offersTrial)
+        available.model.notNow()
+        #expect(available.model.step == .finale)
+        #expect(available.model.offersTrial)
+
+        let used = Self.harness(start: .trial, entitlement: .trialExpired(endedAt: Self.at))
+        #expect(!used.model.offersTrial, "商品还没读到：按权益猜")
+        used.model.notNow()
+        #expect(used.model.step == .finale)
+        #expect(!used.model.offersTrial)
+    }
+
+    @Test("Not Now：tour、whoop（两条路都没有）、whoopWrites、finale 没有；health（未请求，with About you）、notifications、trial 有")
     func notNowOnlyForPermissionsAndPurchase() async {
-        for step in [OnboardingStep.tour, .whoop, .profile, .whoopWrites, .finale] {
+        for step in [OnboardingStep.tour, .whoop, .whoopWrites, .finale] {
             #expect(!Self.harness(start: step).model.offersNotNow, "\(step)")
         }
         let appleWatch = Self.harness(start: .whoop)
@@ -243,6 +292,38 @@ struct OnboardingModelTests {
         #expect(harness.model.step == .health)
     }
 
+    // MARK: - Public build (docs/plans/2026-10-22-public-release-apple-watch-only.md)
+
+    @Test("Public build: the night step starts and stays on the Apple Watch path, even with a connected WHOOP or a stored WHOOP choice")
+    func publicBuildHasOnlyTheAppleWatchPath() async {
+        for (state, stored) in [(WhoopConnectionState.notConfigured, NightSource?.none), (.connected, .whoop), (.credentialsSaved, nil)] {
+            let harness = Self.harness(start: .whoop, whoopState: state, storedNightSource: stored, whoopAvailable: false)
+            #expect(!harness.model.whoopAvailable)
+            #expect(harness.model.nightPath == .appleWatch, "\(state)")
+            #expect(harness.model.primaryAction == .continueWithAppleWatch, "never connect, never continueWithWhoop")
+            harness.model.chooseWhoop()
+            #expect(harness.model.nightPath == .appleWatch, "no WHOOP path to choose")
+            harness.model.continueWithWhoop()
+            #expect(harness.model.step == .whoop, "continueWithWhoop is a no-op")
+            await harness.model.performPrimary()
+            #expect(harness.model.step == .health)
+            #expect(harness.whoop.calls.isEmpty, "the public build never calls the WHOOP port")
+            #expect(harness.settings.profileSettings.nightSource == .appleWatch)
+        }
+    }
+
+    @Test("Public build: no duplicate-steps step, even when Health reports WHOOP writing steps; page numbers follow")
+    func publicBuildSkipsWhoopWrites() {
+        let harness = Self.harness(start: .health, entitlement: nil, whoopAvailable: false)
+        harness.health.hasWhoopStepWrites = true
+        #expect(harness.model.steps == [.tour, .whoop, .health, .notifications, .trial, .finale])
+        harness.model.advance()
+        #expect(harness.model.step == .notifications)
+        let internalBuild = Self.harness(start: .health, entitlement: nil)
+        internalBuild.health.hasWhoopStepWrites = true
+        #expect(internalBuild.model.steps.contains(.whoopWrites), "the internal build keeps the step")
+    }
+
     @Test("夜间数据：别的步里选路是空操作")
     func choosingPathOnlyOnNightStep() {
         let model = Self.harness(start: .health).model
@@ -278,8 +359,9 @@ struct OnboardingModelTests {
         await harness.model.performPrimary()
         #expect(harness.entitlements.calls.contains("purchase(\(EntitlementProduct.trial.rawValue))"))
         #expect(harness.model.paywall.phase == .done)
-        #expect(harness.model.step == .finale)
+        #expect(harness.model.step == .finale, "没有「试用已开始」那一页：权益放行即翻到收尾（D-UI-10 第 12 条）")
         #expect(!harness.model.steps.contains(.trial), "放行之后序列里没有试用一步")
+        #expect(harness.model.pageNumber == 5, "试用一页从序列里拿掉，收尾接在通知（第 4 页）之后")
 
         let skipped = Self.harness(start: .trial)
         await skipped.model.paywall.load()
@@ -299,6 +381,51 @@ struct OnboardingModelTests {
         harness.entitlements.entitlement = .trialActive(until: Self.at)
         harness.model.trialPhaseChanged()
         #expect(harness.model.step == .finale)
+    }
+
+    @Test("试用：交易先到、权益转为试用中，试用一页进行中与翻到收尾之后照旧是试用（页名、标题、条款不换成解锁）")
+    func trialPageKeepsTrialWordingThroughPurchase() async {
+        let harness = Self.harness(start: .trial)
+        let model = harness.model
+        let port = harness.entitlements
+        await model.paywall.load()
+        port.purchaseResult = .success(.purchased)
+        port.holdsCalls = true
+        let purchase = Task { await model.startTrial() }
+        while !port.calls.contains("purchase(\(EntitlementProduct.trial.rawValue))") {
+            await Task.yield()
+        }
+        port.entitlement = .trialActive(until: Self.at)
+        #expect(model.offersTrial, "购买还没返回、权益已转：进行中照旧是试用")
+        #expect(model.paywall.offer?.trial == Self.trial)
+        port.resumeHeldCalls()
+        await purchase.value
+        #expect(model.step == .finale)
+        #expect(model.offersTrial, "翻走的那一页照旧是试用")
+        #expect(model.paywall.offer?.trial == Self.trial)
+    }
+
+    @Test("试用：没读到报价时恢复成已解锁，翻走的一页照旧是解锁（不按新权益猜成试用）；取消购买之后照旧随报价现算")
+    func trialPageHoldsOnlyUntilThePaywallIsBackToBuyable() async {
+        let restored = Self.harness(start: .trial, entitlement: .trialExpired(endedAt: Self.at))
+        let restoredPort = restored.entitlements
+        restoredPort.productsResult = .failure(FakePortError.scripted)
+        await restored.model.paywall.load()
+        #expect(restored.model.paywall.phase == .unavailable)
+        #expect(!restored.model.offersTrial)
+        restoredPort.onRestore = { restoredPort.entitlement = .unlocked }
+        await restored.model.restore()
+        #expect(restored.model.step == .finale)
+        #expect(!restored.model.offersTrial)
+
+        let cancelled = Self.harness(start: .trial, entitlement: nil)
+        await cancelled.model.paywall.load()
+        #expect(!cancelled.model.offersTrial, "未判定的报价没有试用项")
+        cancelled.entitlements.purchaseResult = .success(.cancelled)
+        await cancelled.model.unlock()
+        #expect(cancelled.model.step == .trial)
+        cancelled.entitlements.entitlement = .trialAvailable
+        #expect(cancelled.model.offersTrial, "取消之后不再留着开始时的那一种")
     }
 
     // MARK: - 收尾
@@ -333,17 +460,12 @@ struct OnboardingModelTests {
 
     // MARK: - 价值说明
 
-    @Test("价值说明：三页各有示例场景参数（坡度页陡坡、天气页下雨、专注页读书），三张画两两不同")
-    func tourSamples() {
+    @Test("价值说明：一张示例画（陡坡、晴、走路，坡度那一排圈陡坡），下面三排依次是坡度、天空、专注")
+    func tourExample() {
         #expect(TourPage.allCases == [.slope, .weather, .focus])
-        #expect(TourPage.slope.sampleSlope == .steep)
-        #expect(TourPage.weather.sampleWeather == .rain)
-        #expect(TourPage.focus.samplePosture == .reading)
-        for page in TourPage.allCases {
-            #expect((0.0...1.0).contains(page.samplePosition), "\(page)")
-        }
-        let samples = TourPage.allCases.map { "\($0.sampleSlope)-\($0.sampleWeather)-\($0.samplePosture)" }
-        #expect(Set(samples).count == TourPage.allCases.count)
-        #expect(TourPage.slope.previous == nil && TourPage.focus.next == nil)
+        #expect(TourPage.exampleSlope == .steep)
+        #expect(TourPage.exampleWeather == .clear)
+        #expect(TourPage.examplePosture == .walking)
+        #expect((0.0...1.0).contains(TourPage.examplePosition))
     }
 }

@@ -14,6 +14,7 @@ public struct SketchFlags: OptionSet, Sendable, Codable, Hashable {
     public static let emptySky = SketchFlags(rawValue: 1 << 1)
     /// 小人线稿（只有描边、无填色、描完一半）：昨日手表佩戴不足 / HealthKit 读不到 / 校准中。
     public static let figureSketch = SketchFlags(rawValue: 1 << 2)
-    /// 体型锁持平：基准年龄校准中，或用户关闭了身体年龄（阶段 7 Task 7，后者不配 `figureSketch`）。
+    /// Body locked level: baseline-age calibration, or the user turned body age off (phase 7 Task 7). Opt-out alone does not add
+    /// `figureSketch`, but low watch wear or missing steps can add it on top, which gives the same flag set as calibration (LP5 audit G2).
     public static let lockedBody = SketchFlags(rawValue: 1 << 3)
 }

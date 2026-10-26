@@ -6,7 +6,8 @@ import SceneEngine
 import Testing
 import VitalsCore
 
-/// 方法页模型（阶段 6 Task 12）：章节顺序、实验与记分卡两节的位置、语言只影响渲染、经端口读一次实验显示与记分卡。
+/// 方法页模型（阶段 6 Task 12；Field Notebook 起按首页的读数分章）：章与项的顺序、§ 编号、实验与记分卡两节的位置、语言只影响渲染、
+/// 经端口读一次实验显示与记分卡。
 @Suite("方法页模型")
 @MainActor
 struct MethodsModelTests {
@@ -18,10 +19,32 @@ struct MethodsModelTests {
         }
     }
 
-    @Test("方法页模型：章节顺序 = MethodsContent.sections，实验一节紧跟在 experimentPower 之后、记分卡紧跟在 forecastModel 之后；缺那一节时放在最后")
-    func itemOrder() throws {
-        let model = MethodsModel(port: FakeExperimentStatusPort(), language: .en)
-        #expect(Self.sectionTopics(model.items) == MethodsContent.sections.map(\.topic))
+    @Test("Public build (whoopAvailable false): the same page order, and no rendered paragraph names WHOOP in either language")
+    func publicBuildNamesNoWhoop() {
+        for language in CopyLanguage.allCases {
+            let model = MethodsModel(port: FakeExperimentStatusPort(), language: language, whoopAvailable: false)
+            #expect(Self.sectionTopics(model.items) == MethodsChapter.pageOrder)
+            for case .section(let section) in model.items {
+                for paragraph in model.paragraphs(of: section) {
+                    #expect(!paragraph.localizedCaseInsensitiveContains("whoop"), "\(section.topic.rawValue): \(paragraph)")
+                }
+            }
+        }
+        let internalModel = MethodsModel(port: FakeExperimentStatusPort(), language: .en, whoopAvailable: true)
+        let internalText = internalModel.items.compactMap { item -> MethodsSection? in
+            if case .section(let section) = item { return section }
+            return nil
+        }.flatMap { internalModel.paragraphs(of: $0) }
+        #expect(internalText.contains { $0.contains("WHOOP") }, "the internal build keeps the WHOOP paragraphs")
+    }
+
+    @Test("方法页模型：按首页的读数分章（画面、坡度、天气、身体年龄、今天的路、专注），章内按 MethodsChapter；记分卡紧跟 forecastModel、实验紧跟 experimentPower；§ 从 1 数起")
+    func chapterOrder() throws {
+        let model = MethodsModel(port: FakeExperimentStatusPort(), language: .en, whoopAvailable: true)
+        #expect(model.chapters.map(\.chapter) == MethodsChapter.allCases)
+        #expect(model.items == model.chapters.flatMap(\.items), "正文与目录同一份顺序")
+        #expect(Self.sectionTopics(model.items) == MethodsChapter.pageOrder)
+        #expect(Set(Self.sectionTopics(model.items)) == Set(MethodsContent.sections.map(\.topic)), "每个主题都在页上")
         #expect(model.items.count == MethodsContent.sections.count + 2)
         let experiment = try #require(model.items.firstIndex(of: .experiment))
         let scorecard = try #require(model.items.firstIndex(of: .forecastScorecard))
@@ -29,22 +52,34 @@ struct MethodsModelTests {
         let forecast = try #require(MethodsContent.sections.first { $0.topic == .forecastModel })
         #expect(model.items[experiment - 1] == .section(power))
         #expect(model.items[scorecard - 1] == .section(forecast))
-        #expect(model.items.filter { $0 == .experiment }.count == 1)
-        #expect(model.items.filter { $0 == .forecastScorecard }.count == 1)
+        #expect(model.items.last == .experiment, "个人实验是最后一节（样稿 § 22）")
         #expect(Set(model.items.map(\.id)).count == model.items.count, "跳转标识不重名")
 
-        let withoutPower = MethodsContent.sections.filter { $0.topic != .experimentPower }
-        #expect(MethodsModel.items(for: withoutPower).last == .experiment)
-        let withoutForecast = MethodsContent.sections.filter { $0.topic != .forecastModel }
-        #expect(MethodsModel.items(for: withoutForecast).last == .forecastScorecard)
+        // 样稿的编号：§ 9 记分卡、§ 10 身体年龄怎么算、§ 22 个人实验。
+        let bodyAge = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
+        #expect(model.number(of: .forecastScorecard) == 9)
+        #expect(model.number(of: .section(bodyAge)) == 10)
+        #expect(model.number(of: .experiment) == 22)
+        #expect(model.chapter(of: .forecastScorecard) == .weather && model.chapter(of: .experiment) == .focus)
+        #expect(model.chapter(of: .section(bodyAge)) == .bodyAge)
+    }
+
+    @Test("分章：输入里没有的主题跳过，一项也没有的章不出；记分卡与实验总在各自的章里")
+    func chaptersSkipMissingTopics() {
+        let onlyPower = MethodsContent.sections.filter { $0.topic == .experimentPower }
+        let chapters = MethodsModel.chapters(for: onlyPower)
+        #expect(chapters.map(\.chapter) == [.weather, .focus])
+        #expect(chapters.first?.items == [.forecastScorecard])
+        #expect(chapters.last?.items.last == .experiment)
+        #expect(MethodsModel.chapters(for: []).flatMap(\.items) == [.forecastScorecard, .experiment])
     }
 
     @Test("方法页模型：语言切换只影响渲染（注入 CopyLanguage）——项与实验显示相同，标题、正文、题记、免责按注入的语言")
     func languageOnlyAffectsRendering() async throws {
         let port = FakeExperimentStatusPort()
         port.display = ExperimentDisplay(availability: .notStarted)
-        let english = MethodsModel(port: port, language: .en)
-        let chinese = MethodsModel(port: port, language: .zhHans)
+        let english = MethodsModel(port: port, language: .en, whoopAvailable: true)
+        let chinese = MethodsModel(port: port, language: .zhHans, whoopAvailable: true)
         #expect(english.items == chinese.items)
         await english.load()
         await chinese.load()
@@ -67,13 +102,15 @@ struct MethodsModelTests {
         port.display = ExperimentDisplay(availability: .running, factors: [
             ExperimentFactorDisplay(factor: .walkLength, status: .observing(n: 12, needed: 60), recentlyWeakening: false),
         ], analyzedAt: Date(timeIntervalSince1970: 1_772_294_400))
-        let model = MethodsModel(port: port, language: .en)
+        let model = MethodsModel(port: port, language: .en, whoopAvailable: true)
         #expect(model.experiment == nil)
         #expect(model.forecastLines == nil)
+        #expect(model.scorecard == nil)
         #expect(port.calls.isEmpty)
         await model.load()
         #expect(model.experiment == port.display)
         #expect(port.calls == ["experimentStatus", "forecastScorecard"])
+        #expect(model.scorecard == nil, "还没有记分卡：没有条形图")
         #expect(model.forecastLines == ForecastScorecardCopy.lines(nil, language: .en), "还没有记分卡：一句「攒够 N 条后打分」")
         #expect(model.forecastLines?.count == 1)
     }
@@ -87,13 +124,14 @@ struct MethodsModelTests {
             persistence: ForecastHitRate(hits: 14, total: 40),
             versusAlwaysCloudy: .better, versusPersistence: .better, parameters: .initial
         )
-        let english = MethodsModel(port: port, language: .en)
-        let chinese = MethodsModel(port: port, language: .zhHans)
+        let english = MethodsModel(port: port, language: .en, whoopAvailable: true)
+        let chinese = MethodsModel(port: port, language: .zhHans, whoopAvailable: true)
         await english.load()
         await chinese.load()
         #expect(english.forecastLines == ForecastScorecardCopy.lines(port.scorecard, language: .en))
         #expect(chinese.forecastLines == ForecastScorecardCopy.lines(port.scorecard, language: .zhHans))
         #expect(english.forecastLines?.count == 2)
         #expect(english.forecastLines != chinese.forecastLines)
+        #expect(english.scorecard == port.scorecard && chinese.scorecard == port.scorecard, "条形图读记分卡本身，不随语言变")
     }
 }

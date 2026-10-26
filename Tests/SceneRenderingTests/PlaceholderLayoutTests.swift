@@ -91,6 +91,31 @@ struct PlaceholderLayoutTests {
         #expect(atTop.start.x < layout.groundEnd.x)
     }
 
+    @Test("Layout insets (D-UI-14 P1): the scene laid out in the inset rect, the canvas and the ground line whole; zero changes nothing")
+    func layoutInsets() {
+        let size = CGSize(width: 386, height: 428)
+        let plain = PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle)
+        #expect(PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle, insets: .zero) == plain)
+
+        let insets = SceneLayoutInsets(top: 22.0 / 428, leading: 16.0 / 386, bottom: 16.0 / 428, trailing: 16.0 / 386)
+        let layout = PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle, insets: insets)
+        let rect = CGRect(x: 16, y: 22, width: 354, height: 390)
+        // The same scene as on a 354 x 390 canvas, moved to (16, 22).
+        let inner = PlaceholderLayout(size: rect.size, canvas: .appScreen, slope: .gentle)
+        func moved(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + rect.minX, y: point.y + rect.minY) }
+        #expect(layout.size == size)
+        #expect(isApproximatelyEqual(layout.groundStart, moved(inner.groundStart), tolerance: 1e-6))
+        #expect(isApproximatelyEqual(layout.groundEnd, moved(inner.groundEnd), tolerance: 1e-6))
+        #expect(isApproximatelyEqual(layout.weatherCenter, moved(inner.weatherCenter), tolerance: 1e-6))
+        #expect(isApproximatelyEqual(Double(layout.figureSize), Double(inner.figureSize), tolerance: 1e-6))
+        #expect(isApproximatelyEqual(Double(layout.weatherSize), Double(inner.weatherSize), tolerance: 1e-6))
+        for u in [0.0, 0.5, 1.0] {
+            #expect(rect.insetBy(dx: -1e-6, dy: -1e-6).contains(layout.figureFrame(at: u)), "the figure stays in the inset rect at u = \(u)")
+        }
+        // The ground line still runs to both edges of the whole canvas (the wash edge cuts its ends).
+        #expect(layout.groundPolyline.first?.x == 0 && layout.groundPolyline.last?.x == size.width)
+    }
+
     @Test("零尺寸容器不产生 NaN")
     func degenerateSize() {
         let layout = PlaceholderLayout(size: .zero, canvas: .systemSmall, slope: .steep)

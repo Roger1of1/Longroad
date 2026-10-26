@@ -4,7 +4,7 @@ import Observation
 import os
 import WhoopClient
 
-/// WHOOP 连接视图（`WhoopConnectView`，引导的夜间数据一步与设置的 WHOOP 页共用）的模型（阶段 6 Task 5；裁定 R-P6-7）。
+/// WHOOP 连接（`WhoopConnectPanel` 与它的凭据字段、连接按钮；引导的夜间数据一步与设置的 WHOOP 页共用）的模型（阶段 6 Task 5；裁定 R-P6-7）。
 ///
 /// - **两种画法**（`WhoopConnectMethod`）：开发者凭据 = Client ID / Secret 表单（没配置过、或本人点了「更换凭据」时出现）+ 连接；
 ///   一键登录 = 一个按钮，表单永远不出现，直接调端口连接。

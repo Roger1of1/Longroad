@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Clarity Proposal</title>
+<style>
+/*FONTS*/
+
+/* ============ the presentation page (not the app) ============ */
+:root{--pg:#E3E6E1;--pg-2:#ECEEE9;--pg-ink:#262C38;--pg-ink2:#525B6C;--pg-line:#C9CFD8;--pg-pen:#34498A;--pg-card:#F4F5F1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pg:#14171D;--pg-2:#1A1E25;--pg-ink:#E7E6DF;--pg-ink2:#A9AEB8;--pg-line:#343B47;--pg-pen:#9FB0E2;--pg-card:#1D222D;color-scheme:dark}}
+:root[data-theme="dark"]{--pg:#14171D;--pg-2:#1A1E25;--pg-ink:#E7E6DF;--pg-ink2:#A9AEB8;--pg-line:#343B47;--pg-pen:#9FB0E2;--pg-card:#1D222D;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pg);color:var(--pg-ink);font:400 17px/1.5 "Alegreya Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit}
+.bar{position:sticky;top:0;z-index:20;background:var(--pg);border-bottom:1px solid var(--pg-line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.bar h1{margin:0;font:500 19px/1.2 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.05em}
+.bar p{margin:0;flex:1 1 300px;min-width:0;font-size:15.5px;line-height:1.4;color:var(--pg-ink2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:500 15.5px/1 "Alegreya Sans",sans-serif;padding:0 15px;min-height:44px;border-radius:6px;border:1px solid var(--pg-line);background:transparent;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--pg-ink);color:var(--pg);border-color:var(--pg-ink)}
+.tabs button:focus-visible{outline:2px solid var(--pg-pen);outline-offset:2px}
+main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
+.pane[hidden]{display:none}
+.lede{max-width:72ch;margin:0;font-size:18px;line-height:1.5;color:var(--pg-ink2);text-wrap:pretty}
+.lede b{color:var(--pg-ink);font-weight:500}
+.reco{margin:18px 0 0;max-width:78ch;padding:16px 18px 16px 20px;border-left:3px solid var(--pg-pen);background:var(--pg-2);border-radius:0 6px 6px 0}
+.reco h2{margin:0 0 4px;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-pen)}
+.reco p{margin:0;font-size:17.5px;line-height:1.5;text-wrap:pretty}
+.grp{margin:34px 0 0;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink2)}
+.grp+.stage{margin-top:14px}
+.stage{display:flex;flex-wrap:wrap;gap:44px 30px;align-items:flex-start;margin-top:28px}
+.mock{margin:0;width:min(422px,100%);display:grid;gap:14px;min-width:0}
+.mock figcaption{font-size:15.5px;line-height:1.45;color:var(--pg-ink2);text-wrap:pretty}
+.mock figcaption b{display:block;margin-bottom:2px;font:500 16.5px/1.3 "Alegreya Sans",sans-serif;color:var(--pg-ink)}
+.mock figcaption i{font-style:normal;color:var(--pg-pen)}
+.mock figcaption code{font:400 13px/1 "Reddit Mono",monospace;color:var(--pg-ink)}
+.slot{position:relative;width:100%;max-width:422px}
+.phone{position:absolute;left:0;top:0;width:422px;padding:10px;border-radius:60px;background:#101318;transform-origin:0 0;transform:scale(var(--k,1));
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08),0 44px 70px -44px rgba(10,12,16,.55),0 2px 6px rgba(10,12,16,.18)}
+.phone.long{border-radius:60px 60px 34px 34px}
+.fold{position:absolute;left:0;top:884px;width:10px;height:0;border-top:2px solid #E2B396}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:24px;margin-top:22px}
+.card{background:var(--pg-card);border:1px solid var(--pg-line);border-radius:8px;padding:20px 22px}
+.card h3{margin:0 0 10px;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink)}
+.card ul{margin:0;padding:0 0 0 1.05em;display:grid;gap:7px}
+.card li{font-size:16.5px;line-height:1.45;color:var(--pg-ink2)}
+.card li b{color:var(--pg-ink);font-weight:500}
+.card code{font:400 14px/1 "Reddit Mono",monospace}
+.card p{margin:0;font-size:16.5px;line-height:1.5;color:var(--pg-ink2)}
+.spec{display:grid;gap:4px;margin:4px 0 14px}
+.spec .s1{font:600 30px/1.15 "Inter",sans-serif;color:var(--pg-ink);letter-spacing:-.012em}
+.spec .s2{font:500 30px/1.15 "Alegreya Sans",sans-serif;font-feature-settings:"lnum" 1;color:var(--pg-ink)}
+.spec .s3{font:400 24px/1.1 "Reenie Beanie",cursive;color:var(--pg-pen)}
+.spec small{font:400 12px/1.3 "Reddit Mono",monospace;color:var(--pg-ink2)}
+.now{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.now figure{margin:0;display:grid;gap:6px;flex:1 1 140px;max-width:230px;min-width:0}
+.now img{width:100%;height:auto;border-radius:18px;border:1px solid var(--pg-line)}
+.now figcaption{font-size:14.5px;color:var(--pg-ink2)}
+
+/* ============ the phone screens (the app) ============ */
+.screen{
+  --paper:#F4F5F1;--sheet:#FAFAF7;--ink:#262C38;--ink-2:#525B6C;--ink-3:#646C7E;--pen:#34498A;--rule:#CDD3DD;
+  --grid:rgba(111,127,166,.085);--margin:rgba(226,179,150,.85);--margin-sheet:rgba(226,179,150,.5);
+  --tape:rgba(212,183,136,.62);--tape-grain:rgba(255,255,255,.1);--tape-blend:multiply;
+  --wash-clear:#F2D6BE;--wash-cloud:#C9CFE6;--wash-band:#D2D9EE;--pencil:#4C5466;--pencil-l:rgba(82,91,108,.5);
+  --edge:rgba(38,44,56,.07);--lift:rgba(38,44,56,.07);--scrim:rgba(27,31,39,.3);--primary-ring:rgba(244,245,241,.26);--pen-wash:rgba(52,73,138,.06);
+  --f-pub:"Inter",system-ui,sans-serif;--pub-feat:normal;--pub-track:0;
+  --f-text:"Alegreya Sans",sans-serif;--f-sc:"Alegreya Sans SC","Alegreya Sans",sans-serif;
+  --f-num:"Reddit Mono",ui-monospace,monospace;--f-hand:"Reenie Beanie",cursive;--sys:"Inter",system-ui,sans-serif;
+  --gridbg:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  position:relative;width:402px;height:874px;border-radius:50px;overflow:hidden;isolation:isolate;
+  background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;background-position:0 7px;
+  color:var(--ink);font-family:var(--f-text);font-synthesis:none;line-height:1.3;text-align:left}
+/* A2: the same layout in the bundled Alegreya Sans, upright, lining figures */
+.screen:not(.book) .date,.screen:not(.book) .primary,.screen:not(.book) .secondary{letter-spacing:-.43px}
+.screen:not(.book) .summary,.screen:not(.book) .more{letter-spacing:-.31px}
+.screen:not(.book) .vlab{letter-spacing:-.15px}
+.screen.book{--f-pub:"Alegreya Sans",sans-serif;--pub-feat:"lnum" 1,"pnum" 1;--pub-track:0}
+.screen[lang="zh-Hans"]{--f-pub:"Inter","Noto Sans SC",sans-serif;--f-text:"Alegreya Sans","Noto Sans SC",sans-serif;--f-sc:"Alegreya Sans SC","Noto Sans SC",sans-serif;--pub-track:0}
+.screen.book[lang="zh-Hans"]{--f-pub:"Alegreya Sans","Noto Sans SC",sans-serif}
+.screen.dark{--paper:#1D222D;--sheet:#252B38;--ink:#E7E6DF;--ink-2:#A9AEB8;--ink-3:#9097A4;--pen:#9FB0E2;--rule:#3A4252;
+  --grid:rgba(159,176,226,.04);--margin:rgba(156,108,86,.8);--tape:rgba(201,172,126,.28);--tape-grain:rgba(255,255,255,.045);--tape-blend:normal;
+  --edge:rgba(231,230,223,.06);--lift:transparent;--pen-wash:rgba(159,176,226,.1)}
+.screen.long{height:auto;min-height:874px}
+.screen::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);pointer-events:none;z-index:0}
+.screen .ic{display:block;width:24px;height:24px;fill:currentColor;flex:none}
+.screen button{margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* system chrome */
+.island{position:absolute;z-index:12;top:11px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#0B0D10}
+.status{position:absolute;z-index:11;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 54px;
+  font:600 17px/1 var(--sys);letter-spacing:-.01em;color:var(--ink);pointer-events:none}
+.status svg{display:block;fill:currentColor}
+.homebar{position:absolute;z-index:12;bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--ink);pointer-events:none}
+
+/* ---------- public layer: Home ---------- */
+.hdr{position:absolute;z-index:2;top:56px;left:0;right:16px;height:44px;display:flex;align-items:center}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;margin-left:8px!important;padding:0;border:0;border-radius:10px;background:transparent;color:var(--ink)}
+.date{margin-left:20px;font:600 17px/22px var(--f-pub);font-feature-settings:var(--pub-feat);color:var(--ink-2)}
+.pic{position:absolute;z-index:1;left:16px;top:108px;width:370px;height:416px;margin:0;box-shadow:0 0 0 1px var(--edge),0 1px 2px var(--lift)}
+.pic img{display:block;width:100%;height:100%}
+/* picture-join variants (no tape) on the accepted Home: A2 with summary 17 pt and date 18 pt */
+.screen.final .date{font-size:18px}
+.screen.final .summary{font-size:17px;line-height:23px}
+.pv{position:absolute;z-index:1;margin:0}
+.pv img{display:block;width:100%;height:100%}
+.pv .rim{position:absolute;inset:0;background:#968A7E;mix-blend-mode:multiply;mask-size:100% 100%}
+.pv.p1,.pv.p2{mix-blend-mode:multiply;mask-size:100% 100%}
+.pv.p1{mask-image:url({{MASK_P1_EDGE}})}
+.pv.p1 .rim{mask-image:url({{MASK_P1_RIM}})}
+.pv.p2{mask-image:url({{MASK_P2_EDGE}})}
+.pv.p2 .rim{mask-image:url({{MASK_P2_RIM}})}
+.dark .pv.p1,.dark .pv.p2{mix-blend-mode:normal}
+.pv.p3{border-radius:14px;overflow:hidden;box-shadow:0 0 0 .5px rgba(38,44,56,.14),0 1px 3px rgba(38,44,56,.07)}
+.dark .pv.p3{box-shadow:0 0 0 .5px rgba(231,230,223,.12)}
+.pv-p2 .date,.pv-p2 .iconbtn{color:var(--ink)}
+.tape{position:absolute;z-index:2;top:-13px;left:128px;width:112px;height:28px;transform:rotate(-2.5deg);
+  background:var(--tape);background-image:repeating-linear-gradient(90deg,var(--tape-grain) 0 2px,transparent 2px 6px);mix-blend-mode:var(--tape-blend);
+  clip-path:polygon(2% 0,98% 0,100% 16%,97.6% 33%,100% 50%,97.2% 68%,99.6% 85%,98% 100%,2% 100%,0 86%,2.6% 67%,0 49%,2.3% 31%,0 14%)}
+.lead{position:absolute;z-index:2;top:552px;left:0;right:16px}
+.verdict{display:flex;align-items:baseline}
+.vlab{flex:none;width:59px;padding-right:9px;text-align:right;font:500 14px/1 var(--f-pub);font-feature-settings:var(--pub-feat);color:var(--ink-2)}
+.verdict p{margin:0 0 0 13px;min-width:0;font:600 30px/36px var(--f-pub);font-feature-settings:var(--pub-feat);letter-spacing:var(--pub-track);color:var(--ink);text-wrap:balance}
+.summary{margin:10px 0 0 72px;font:400 16px/22px var(--f-pub);font-feature-settings:var(--pub-feat);color:var(--ink-2)}
+.summary .seg{white-space:nowrap}
+.summary .sep{margin:0 .4em;color:var(--ink-3)}
+.more{margin:6px 0 0 60px!important;height:44px;padding:0 12px;display:inline-flex;align-items:center;gap:3px;border:0;border-radius:8px;background:transparent;
+  color:var(--pen);font:600 16px/1 var(--f-pub);font-feature-settings:var(--pub-feat)}
+.more .ic{width:17px;height:17px;transition:transform .2s}
+.more.open .ic{transform:rotate(90deg)}
+.foot{position:absolute;z-index:6;left:0;right:0;bottom:0;height:110px;padding:14px 16px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.foot::before{content:"";position:absolute;inset:0;z-index:-1;background-color:var(--paper);
+  background-image:linear-gradient(90deg,transparent 59px,var(--margin) 59px,var(--margin) 60px,transparent 60px,transparent 62px,var(--margin) 62px,var(--margin) 63px,transparent 63px),var(--gridbg);
+  background-size:auto,15px 15px,15px 15px;background-position:0 0,0 calc(7px - 764px),0 calc(7px - 764px);
+  -webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+.primary{flex:none;white-space:nowrap;height:52px;padding:0 20px 0 16px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:6px;background:var(--ink);color:var(--paper);
+  font:600 17px/1 var(--f-pub);font-feature-settings:var(--pub-feat);box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 4px var(--primary-ring)}
+.primary .ic{width:23px;height:23px}
+.dark .primary{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.secondary{flex:none;white-space:nowrap;height:52px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:8px;background:transparent;color:var(--pen);
+  font:500 17px/1 var(--f-pub);font-feature-settings:var(--pub-feat)}
+.secondary .ic{width:22px;height:22px}
+
+/* D: the page scrolled, the Notes section open in place */
+.scroll{position:absolute;inset:0;transform:translateY(-474px)}
+.topfade{position:absolute;z-index:10;top:0;left:0;right:0;height:66px;pointer-events:none;
+  background:linear-gradient(var(--paper) 80%,color-mix(in srgb,var(--paper) 0%,transparent))}
+
+/* ---------- notebook layer ---------- */
+.notes{margin:4px 0 0;padding:0;list-style:none}
+.nb{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr) 34px}
+.nb .mi{grid-column:1;display:grid;justify-items:center;padding-top:19px;color:var(--ink)}
+.nb .mi .ic{width:26px;height:26px}
+.nb .tx{grid-column:2;padding:15px 0 13px 12px;min-width:0}
+.eb{display:flex;align-items:baseline;gap:9px}
+.lab{font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+[lang="zh-Hans"] .lab{letter-spacing:.02em}
+.stamp{font:400 11.5px/1 var(--f-num);color:var(--ink-3)}
+.ttl{margin-top:7px;font:500 19px/24px var(--f-text);color:var(--ink)}
+.ms{margin-top:2px;display:flex;align-items:flex-start;gap:8px}
+.val{flex:none;width:106px;padding-top:24px;font:300 22px/1 var(--f-num);letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
+.val small{margin-left:2px;font:400 11.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.val small+span{margin-left:6px}
+.nb .chev{grid-column:3;align-self:center;width:18px;height:18px;margin-left:4px;color:var(--pen)}
+.nbrule{position:absolute;left:72px;bottom:-3px}
+.nb .veilrow{display:flex;align-items:center;gap:6px;margin-top:6px}
+.reveal{height:44px;margin:-8px 0;padding:0 8px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:6px;background:transparent;color:var(--pen);font:500 13.5px/1 var(--f-sc);letter-spacing:.07em}
+.ctx{font:400 14.5px/1.2 var(--f-text);color:var(--ink-2)}
+
+/* hand marks and their text */
+.mk{display:block;overflow:visible}
+.pc{fill:var(--pencil);filter:url(#pencil)}
+.pc-l{fill:var(--pencil-l)}
+.pn{fill:var(--pen)}
+.ik{fill:var(--ink)}
+.dotn{fill:var(--ink-2);opacity:.62}
+.grab-p{fill:var(--ink-3);opacity:.8}
+.w-band{fill:var(--wash-band)}
+.w-clear{fill:var(--wash-clear)}
+.w-cloud{fill:var(--wash-cloud)}
+.dark .w-band{fill:#3E4767}
+.t-mono{font:400 10.5px var(--f-num);fill:var(--ink-2)}
+.t-mono-pen{font:500 12px var(--f-num);fill:var(--pen)}
+.t-endl{font:500 13px var(--f-num);fill:var(--pen)}
+.t-hand{font:400 21px var(--f-hand);fill:var(--pen)}
+.t-zhnote{font:500 12.5px var(--f-text);fill:var(--pen)}
+.t-ctx{font:400 13.5px var(--f-text);fill:var(--ink-2)}
+.t-lab{font:500 14.5px var(--f-text);fill:var(--ink)}
+.t-lab2{font:400 14px var(--f-text);fill:var(--ink-2);font-feature-settings:"lnum" 1}
+.t-lab-pen{font:500 14.5px var(--f-text);fill:var(--pen)}
+.guide{stroke:var(--ink-3);stroke-width:.9;stroke-dasharray:1.2 2.6;opacity:.6}
+
+/* E/F: the detail sheet, over the dimmed Home */
+.dim{position:absolute;inset:0;z-index:1;background:var(--scrim)}
+.sheet{position:relative;z-index:3;margin-top:60px;border-radius:30px 30px 0 0;padding-bottom:54px;
+  background-color:var(--sheet);background-image:var(--gridbg);background-size:15px 15px;box-shadow:0 -1px 0 var(--edge),0 -16px 36px -24px rgba(27,31,39,.45)}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin-sheet);border-right:1px solid var(--margin-sheet);pointer-events:none}
+.sheet .grab{position:absolute;top:8px;left:50%;margin-left:-20px}
+.sh-top{position:relative;height:64px;display:grid;grid-template-columns:60px minmax(0,1fr) 56px;align-items:end}
+.sh-top .mi{justify-self:center;padding-bottom:13px;color:var(--ink)}
+.sh-top .eb{padding:0 0 17px 12px}
+.close{width:44px;height:44px;margin-bottom:4px!important;display:grid;place-items:center;padding:0;border:0;border-radius:22px;background:transparent;color:var(--ink)}
+.close .ic{width:22px;height:22px}
+.sh-body{position:relative;padding:2px 16px 0 72px}
+.s-title{margin:2px 0 16px;font:500 28px/1.15 var(--f-text);letter-spacing:-.005em;color:var(--ink)}
+.tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tier{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0 10px;text-align:center}
+.tier .tg{width:40px;height:24px;fill:var(--ink-3);margin-bottom:4px}
+.tier b{font:500 15px/1.2 var(--f-text);color:var(--ink-2)}
+.tier span{font:400 13.5px/1.25 var(--f-text);color:var(--ink-2)}
+.tier.cur .tg{fill:var(--ink)}
+.tier.cur b,.tier.cur span{color:var(--ink)}
+.tier .ring{position:absolute;left:50%;top:50%;margin:-42px 0 0 -47px;pointer-events:none}
+.fig{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;column-gap:12px;margin-top:22px}
+.big{font:300 60px/.86 var(--f-num);letter-spacing:-.03em;color:var(--ink);white-space:nowrap}
+.big small{margin-left:6px;font:400 15px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.under{margin:7px 0 0 -3px}
+.conf{justify-self:end;align-self:start;margin-top:30px;display:inline-flex;align-items:center;gap:8px;color:var(--pen);font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;white-space:nowrap}
+.fig-cap{grid-column:1/-1;margin:8px 0 0;font:400 16px/1.35 var(--f-text);color:var(--ink-2)}
+.hrule{margin:20px 0 18px}
+.blk h3{margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 13.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+[lang="zh-Hans"] .blk h3{letter-spacing:.02em;font-size:14px}
+.blk h3 .h3n{font:400 11.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-3)}
+.ok{display:inline-flex;align-items:center;gap:6px;font:500 15.5px/1 var(--f-text);letter-spacing:0;color:var(--ink)}
+.fact{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fact .sub{margin-top:5px;font:400 15px/1.2 var(--f-text);color:var(--ink-2)}
+.fv{font:300 26px/1 var(--f-num);letter-spacing:-.02em;white-space:nowrap}
+.fv small{margin-left:4px;font:400 12px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.legend{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 16px;font:400 14px/1.3 var(--f-text);color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.concl{margin:14px 0 0;display:flex;gap:9px;align-items:flex-start;font:500 16px/1.4 var(--f-text);color:var(--ink);font-feature-settings:"lnum" 1}
+.concl .mk{margin-top:5px;flex:none}
+.how{margin:12px 0 0;font:400 16.5px/1.5 var(--f-text);color:var(--ink);text-wrap:pretty}
+.src{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.src>div{display:grid;gap:3px;min-width:0}
+.src b{font:500 16px/1.25 var(--f-text)}
+.src span{font:400 14px/1.3 var(--f-text);color:var(--ink-2)}
+.link{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:1px;padding:0 0 0 8px;border:0;background:transparent;color:var(--pen);font:500 15px/1 var(--f-text)}
+.link .ic{width:15px;height:15px}
+
+/* render mode (PNG export): flat, unscaled screens */
+.render .bar{display:none}
+.render .phone{transform:none}
+.render .screen{border-radius:0}
+@media (prefers-reduced-motion:reduce){.more .ic{transition:none}}
+</style>
+</head>
+<body>
+{{SPRITE}}
+<header class="bar">
+  <h1>Longroad · Home clarity</h1>
+  <p>Proposal for D-UI-14, 26 October 2026. Home in plain, definite lettering; the notebook layer one tap deeper, more hand-made. Example data throughout.</p>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" aria-selected="true" aria-controls="pane-home" id="tab-home" data-k="home">Home: two type variants</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-picture" id="tab-picture" data-k="picture">Picture</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-notes" id="tab-notes" data-k="notes">Notes and detail</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-rules" id="tab-rules" data-k="rules">Rules</button>
+  </nav>
+</header>
+
+<main>
+<!-- ======================================================= HOME -->
+<section class="pane" id="pane-home" role="tabpanel" aria-labelledby="tab-home">
+  <p class="lede">Home keeps only <b>the picture, the date, one sentence, one summary line and the two actions</b>. Everything with a number moves under <b>Notes</b>, one tap down. Two type variants, same layout and sizes: <b>A1</b> in the system font (SF Pro, PingFang SC), <b>A2</b> in the app’s own Alegreya Sans, upright, with lining figures. In Chinese both use PingFang; only Latin letters and digits differ.</p>
+  <div class="reco" role="note">
+    <h2>Recommendation (accepted 26 October)</h2>
+    <p>{{RECO}}</p>
+  </div>
+  <h2 class="grp">English</h2>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:A1-home-en-light-system|en|sys|light}}</div></div>
+      <figcaption><b>A1 · English, light · system font</b>SF Pro (Inter stands in here). Verdict 30 pt Semibold, summary 16 pt Regular, <i>Notes ›</i> 16 pt Semibold in pen blue.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:A2-home-en-light-alegreya|en|book|light}}</div></div>
+      <figcaption><b>A2 · English, light · Alegreya Sans</b>Same sizes. Verdict Medium, summary Regular, lining figures, no italics, no small caps.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:B-home-en-dark-alegreya|en|book|dark}}</div></div>
+      <figcaption><b>B · English, dark · Alegreya Sans (A2)</b>Night paper and the dark painting; Start focus is drawn as an outline in the dark (D-UI-10).</figcaption>
+    </figure>
+  </div>
+  <h2 class="grp">Chinese</h2>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:C1-home-zh-light-system|zh|sys|light}}</div></div>
+      <figcaption><b>A1 · Chinese, light · system font</b>PingFang SC (Noto Sans SC stands in). Latin letters and digits in SF Pro.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:C2-home-zh-light-alegreya|zh|book|light}}</div></div>
+      <figcaption><b>A2 · Chinese, light · Alegreya Sans</b>Chinese still PingFang SC; the digits (25, 62%, 10月24日) are Alegreya’s lining figures.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= PICTURE -->
+<section class="pane" id="pane-picture" role="tabpanel" aria-labelledby="tab-picture" hidden>
+  <p class="lede">The tape goes. Three ways to join the painting to the page, all on the accepted Home (A2: Alegreya Sans, summary 17 pt, date 18 pt). Each is buildable in SwiftUI without a per-frame image filter: the live picture, at most two alpha images made once, and at most a multiply blend. (The type-comparison frames on the first tab still show the old tape.)</p>
+  <div class="reco" role="note">
+    <h2>Chosen: P1</h2>
+    <p>{{RECO_PIC}}</p>
+  </div>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P1-painted-en-light|en|light|p1}}</div></div>
+      <figcaption><b>P1 · Painted on the page</b>No frame. The wash ends in an uneven edge with a darker rim where the pigment pooled, a faint bleed beyond it, and the grid shows through (multiply). <i>App:</i> mask the picture with one alpha image (<code>wash-edge</code>), lay a warm grey through a second (<code>wash-rim</code>), both made once by tools/watercolor-art; <code>.blendMode(.multiply)</code> over the paper. In the dark, the same masks with normal blending.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P2-fullbleed-en-light|en|light|p2}}</div></div>
+      <figcaption><b>P2 · Full-bleed top</b>The sky runs up under the status bar; settings and the date sit on it in ink; the hill dissolves into the paper. <i>App:</i> extend only the sky with <code>.ignoresSafeArea(edges: .top)</code> and keep the scene’s layout in the safe frame (the sun and the figure stay clear of the status bar); one bottom-edge mask and rim, multiply over the paper. The date needs a contrast check on every sky; rain is the darkest.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P3-inset-en-light|en|light|p3}}</div></div>
+      <figcaption><b>P3 · Clean inset</b>The painting set into the text column (314 pt), continuous 14 pt corners, a hairline and the faintest shadow; the calmest. <i>App:</i> <code>.clipShape(.rect(cornerRadius: 14, style: .continuous))</code> and a hairline overlay; nothing else.</figcaption>
+    </figure>
+  </div>
+  <h2 class="grp">P1, in the dark and in Chinese</h2>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P1-painted-en-dark|en|dark|p1}}</div></div>
+      <figcaption><b>P1 · English, dark</b>Night paper and the dark painting, same edge and rim, normal blending (multiply would sink the picture into the night paper).</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P1-painted-zh-light|zh|light|p1}}</div></div>
+      <figcaption><b>P1 · Chinese, light</b>PingFang SC for the words, Alegreya’s lining figures for the digits, as accepted.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= NOTES AND DETAIL -->
+<section class="pane" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+  <p class="lede"><b>Notes ›</b> opens the notebook layer in place, under the summary line, and folds it again; the footer stays put. A row opens its detail sheet, where “how it’s figured” is drawn as a field-notebook page: inked rings, brackets and arrows, a pencil chart on a watercolor wash, and margin notes. Body text stays in Alegreya Sans. In Chinese the notes are printed in PingFang SC and the hand shows only in the marks and drawings.</p>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">
+<div class="screen home book" lang="en" data-shot="D-notes-open-en-light">
+  <div class="island" aria-hidden="true"></div>
+  <div class="topfade" aria-hidden="true"></div>
+  {{STATUS}}
+  <div class="scroll">
+    <div class="hdr"><button class="iconbtn" type="button" aria-label="Settings">{{IC:settings}}</button><span class="date">Saturday, October 24</span></div>
+    <figure class="pic"><span class="tape" aria-hidden="true"></span><img src="{{PIC_LIGHT}}" alt="A walker on a gentle slope under a clear sky, about two thirds along today’s road"></figure>
+    <div class="lead">
+    <div class="verdict"><span class="vlab">Today</span><p>A 25-min walk will do</p></div>
+    <p class="summary"><span class="seg">Gentle slope</span><span class="sep" aria-hidden="true">·</span><span class="seg">Clear</span><span class="sep" aria-hidden="true">·</span><span class="seg">62% of today’s road</span></p>
+    <button class="more open" type="button" aria-expanded="true">Notes{{IC:chevron}}</button>
+    <ol class="notes" aria-label="Notes">
+      <li class="nb" style="height:126px">
+        <span class="mi">{{IC:slope}}</span>
+        <div class="tx">
+          <div class="eb"><span class="lab">Slope</span><span class="stamp">Since Mon, Oct 19</span></div>
+          <div class="ttl">Gentle slope · Steady</div>
+          <div class="ms"><span class="val">46<small>ms</small></span>{{SK_SLOPE_EN}}</div>
+        </div>
+        {{IC:chevron chev}}{{NBRULE1}}
+      </li>
+      <li class="nb" style="height:126px">
+        <span class="mi">{{IC:weather-clear}}</span>
+        <div class="tx">
+          <div class="eb"><span class="lab">Weather</span><span class="stamp">12:15 AM</span></div>
+          <div class="ttl">Clear until 4:30 AM</div>
+          <div class="ms"><span class="val">4<small>h</small><span>10</span><small>m</small></span>{{SK_WEATHER_EN}}</div>
+        </div>
+        {{IC:chevron chev}}{{NBRULE2}}
+      </li>
+      <li class="nb" style="height:126px">
+        <span class="mi">{{IC:todays-road}}</span>
+        <div class="tx">
+          <div class="eb"><span class="lab">Today’s road</span><span class="stamp">12:15 AM</span></div>
+          <div class="ttl">62% of today’s road</div>
+          <div class="ms"><span class="val">6,240<small>steps</small></span>{{SK_ROAD_EN}}</div>
+        </div>
+        {{IC:chevron chev}}{{NBRULE3}}
+      </li>
+      <li class="nb" style="height:112px">
+        <span class="mi">{{IC:body-age}}</span>
+        <div class="tx">
+          <div class="eb"><span class="lab">Body age</span><span class="stamp">Mon, Oct 19</span></div>
+          <div class="ttl">Hidden for privacy</div>
+          <div class="veilrow"><button class="reveal" type="button" aria-label="Show body age">{{HATCH}}Tap to show</button><span class="ctx">Updates Mondays</span></div>
+        </div>
+        {{IC:chevron chev}}
+      </li>
+    </ol>
+    </div>
+  </div>
+  {{FOOT_EN}}
+  <div class="homebar" aria-hidden="true"></div>
+</div>
+      </div></div>
+      <figcaption><b>D · Notes open (English, light)</b>Home scrolled after tapping <i>Notes ›</i>: the same four readouts as today, with their numbers, in the notebook manner. Each sketch is its detail chart in miniature; two pencil notes, never the only place a fact appears.</figcaption>
+    </figure>
+
+    <figure class="mock">
+      <div class="slot"><div class="phone long">
+<div class="screen long" lang="en" data-shot="E-slope-detail-en-light">
+  <div class="island" aria-hidden="true"></div>
+  {{STATUS}}
+  <div class="dim" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-label="Slope">
+    {{GRAB}}
+    <div class="sh-top"><span class="mi">{{IC:slope}}</span><div class="eb"><span class="lab">Slope</span><span class="stamp">Since Mon, Oct 19</span></div><button class="close" type="button" aria-label="Close">{{IC:close}}</button></div>
+    <div class="sh-body">
+      <h2 class="s-title">Gentle slope · Steady</h2>
+      <ol class="tiers" aria-label="Slope tiers; today is Gentle">
+        <li class="tier">{{TIER:flat}}<b>Flat</b><span>Go</span></li>
+        <li class="tier cur">{{RING}}{{TIER:gentle}}<b>Gentle</b><span>Steady</span></li>
+        <li class="tier">{{TIER:uphill}}<b>Uphill</b><span>Care</span></li>
+        <li class="tier">{{TIER:steep}}<b>Steep</b><span>Recover</span></li>
+      </ol>
+      <div class="fig">
+        <div><div class="big">46<small>ms</small></div>{{UNDER}}</div>
+        <div class="conf">{{TALLY}}High confidence</div>
+        <p class="fig-cap">Heart rate variability, 7-night average</p>
+      </div>
+      {{RULE1}}
+      <section class="blk"><h3><span>Your usual range</span><span class="ok">{{CHECK}}Within range</span></h3>{{RANGE_EN}}</section>
+      {{RULE2}}
+      <div class="fact"><div><div class="lab">Sleeping heart rate</div><div class="sub">Last night</div></div><div class="fv">54<small>bpm</small></div></div>
+      {{RULE3}}
+      <section class="blk"><h3><span>Last 28 nights</span><span class="h3n">Sep 26 – Oct 23</span></h3>{{CHART_EN}}
+        <div class="legend"><span>{{LG_WASH}}Usual range</span><span>{{LG_LINE}}7-night average</span><span>{{LG_DOT}}Each night</span></div></section>
+      {{RULE4}}
+      <section class="blk"><h3><span>How it’s figured</span></h3>{{DIAGRAM_EN}}
+        <p class="concl">{{CHECK}}<span>46 sits inside 41–55: no clear shift, so the slope stays gentle.</span></p>
+        <p class="how">We compare your last 7 nights of HRV with your own past 4 weeks. The slope only changes after a clear, lasting shift, so it won’t flip day to day.</p></section>
+      {{RULE5}}
+      <section class="blk"><h3><span>Data source</span></h3><div class="src"><div><b>Apple Watch · Health app</b><span>Overnight HRV and heart rate</span></div><button class="link" type="button">Open Health{{IC:chevron}}</button></div></section>
+    </div>
+  </div>
+</div>
+      <span class="fold" aria-hidden="true"></span></div></div>
+      <figcaption><b>E · Slope, “how it’s figured” (English)</b>Opens as a sheet from the Slope row. Pencil ring on today’s tier, a bracket over your usual range, the chart in pencil on a watercolor wash, and a small drawing of “last 7 nights against your past 4 weeks”. Shown full length; the apricot tick on the frame marks the end of the first screen.</figcaption>
+    </figure>
+
+    <figure class="mock">
+      <div class="slot"><div class="phone long">
+<div class="screen long" lang="zh-Hans" data-shot="F-slope-detail-zh-light">
+  <div class="island" aria-hidden="true"></div>
+  {{STATUS}}
+  <div class="dim" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-label="坡度">
+    {{GRAB}}
+    <div class="sh-top"><span class="mi">{{IC:slope}}</span><div class="eb"><span class="lab">坡度</span><span class="stamp">10月19日 周一 起</span></div><button class="close" type="button" aria-label="关闭">{{IC:close}}</button></div>
+    <div class="sh-body">
+      <h2 class="s-title">缓坡 · 稳着来</h2>
+      <ol class="tiers" aria-label="坡度四档；今天是缓坡">
+        <li class="tier">{{TIER:flat}}<b>平地</b><span>放开走</span></li>
+        <li class="tier cur">{{RING}}{{TIER:gentle}}<b>缓坡</b><span>稳着来</span></li>
+        <li class="tier">{{TIER:uphill}}<b>上坡</b><span>悠着点</span></li>
+        <li class="tier">{{TIER:steep}}<b>陡坡</b><span>歇一歇</span></li>
+      </ol>
+      <div class="fig">
+        <div><div class="big">46<small>ms</small></div>{{UNDER}}</div>
+        <div class="conf">{{TALLY}}把握大</div>
+        <p class="fig-cap">心率变异性，7 晚均值</p>
+      </div>
+      {{RULE6}}
+      <section class="blk"><h3><span>你的平常范围</span><span class="ok">{{CHECK}}在范围内</span></h3>{{RANGE_ZH}}</section>
+      {{RULE7}}
+      <div class="fact"><div><div class="lab">睡眠心率</div><div class="sub">昨晚</div></div><div class="fv">54<small>次/分</small></div></div>
+      {{RULE8}}
+      <section class="blk"><h3><span>最近 28 晚</span><span class="h3n">9月26日 – 10月23日</span></h3>{{CHART_ZH}}
+        <div class="legend"><span>{{LG_WASH}}平常范围</span><span>{{LG_LINE}}7 晚均值</span><span>{{LG_DOT}}每一晚</span></div></section>
+      {{RULE9}}
+      <section class="blk"><h3><span>怎么算的</span></h3>{{DIAGRAM_ZH}}
+        <p class="concl">{{CHECK}}<span>46 落在 41–55 之内，没有明显而持续的变化，坡度保持缓坡。</span></p>
+        <p class="how">把你最近 7 晚的心率变异性和你自己过去 4 周比。只有明显而持续的变化才会改坡度，不会一天一变。</p></section>
+      {{RULE10}}
+      <section class="blk"><h3><span>数据来源</span></h3><div class="src"><div><b>Apple Watch、健康 app</b><span>夜间心率变异性与心率</span></div><button class="link" type="button">去健康看{{IC:chevron}}</button></div></section>
+    </div>
+  </div>
+</div>
+      <span class="fold" aria-hidden="true"></span></div></div>
+      <figcaption><b>F · 坡度，“怎么算的” (Chinese)</b>Same page in Chinese. No handwriting face: the notes (你的平常范围, 在平常之内, 最新的一周) are printed in PingFang SC in pen blue; rings, brackets, arrows, the pencil chart and the washes carry the hand.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= RULES -->
+<section class="pane" id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+  <p class="lede">Two layers, one notebook. The paper, the apricot margin rule, the painting, the inked icons and pen blue for whatever you can tap stay on both. What changes is how much is said, and in what hand.</p>
+  <div class="vs">
+    <div class="card">
+      <h3>Public layer: Home</h3>
+      <div class="spec"><span class="s1">A 25-min walk will do</span><small>A1 · SF Pro Semibold 30 / PingFang SC</small><span class="s2">A 25-min walk will do</span><small>A2 · Alegreya Sans Medium 30, lining figures</small></div>
+      <ul>
+        <li><b>Shows:</b> picture, date, the verdict, one summary line in words (only today’s road keeps its %), “Notes ›”, Start focus, How do you feel?</li>
+        <li><b>Sizes:</b> date 17 · “Today” 14 · verdict 30/36 · summary 16/22 · Notes 16 · buttons 17. All scale with Dynamic Type (text styles), and the verdict wraps rather than shrinks.</li>
+        <li><b>Lettering:</b> upright only; Regular, Medium or Semibold; lining figures; no italics, no letter-spaced small caps, no handwriting, no hand-drawn marks beyond the inked icons.</li>
+        <li><b>Colour:</b> ink for the verdict (12.8:1), ink-2 for date and summary (6.2:1), pen blue only for taps (8:1). Tap targets 44 pt or more. In the dark, Start focus is an outline.</li>
+        <li><b>If A2:</b> Alegreya Sans Medium for the verdict, the date, Notes and the buttons, Regular for the summary; summary 17 and date 18 to match the system font’s optical size; Dynamic Type through <code>relativeTo:</code> text styles, as the notebook faces do today.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Notebook layer: Notes and detail pages</h3>
+      <div class="spec"><span class="s3">Within your usual</span><small>Reenie Beanie 21–24, pen blue, English only</small></div>
+      <ul>
+        <li><b>Text:</b> Alegreya Sans for words (16–16.5 body, old-style figures in sentences), Alegreya Sans SC for labels (13.5), Reddit Mono Light for measured values.</li>
+        <li><b>Hand:</b> pencil (graphite, grainy) for drawn data and rules; pen blue for what the app marks: today’s tier ring, the current value, notes, taps. Washes from the painting: apricot clear, lavender cloudy, blue-grey for “your usual”.</li>
+        <li><b>Margin notes:</b> at most three per screen, never the only place a fact appears, never on Home, never in a paragraph. Paragraphs stay printed.</li>
+        <li><b>Chinese:</b> no handwriting face. Notes are printed in PingFang SC in pen blue; the hand shows in rings, brackets, arrows, charts and washes.</li>
+        <li><b>Not by colour alone:</b> every wash and dot is also named (legend, printed numbers, “Within range” with a check).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What moves off Home</h3>
+      <ul>
+        <li><b>Into Notes:</b> 46 ms and the usual range; “Clear until 4:30 AM” and 4 h 10 m; 6,240 steps and “Slept 7 h 20 min”; body age, still veiled with “Tap to show” and “Updates Mondays”; the small-caps labels and time stamps.</li>
+        <li><b>Into the detail sheets (unchanged routes):</b> tiers, confidence, charts, how it’s figured, data source.</li>
+        <li><b>Rewritten:</b> the italic “Today” sentence becomes upright; the small-caps “Today” and date become plain.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>As built today, for comparison</h3>
+      <div class="now">
+        <figure><img src="{{NOW_HOME}}" alt="Current Home as built on 24 October" loading="lazy"><figcaption>Home as built (24 Oct)</figcaption></figure>
+        <figure><img src="{{NOW_SLOPE}}" alt="Current slope detail as built" loading="lazy"><figcaption>Slope detail as built</figcaption></figure>
+      </div>
+    </div>
+    <div class="card">
+      <h3>About this mock</h3>
+      <p>Built by <code>src/build.py</code> from the app’s own watercolor art, inked icons, pen strokes and bundled fonts. SF Pro and PingFang SC can’t be embedded here, so Inter and Noto Sans SC stand in for them; on the phone they are the system faces. Example data from the UI-test fixture.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var render = /[?&]render\b/.test(location.search);
+  if (render) document.documentElement.classList.add('render');
+  function fit() {
+    var slots = document.querySelectorAll('.slot');
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i], p = s.firstElementChild;
+      var k = render ? 1 : Math.min(1, s.clientWidth / 422);
+      p.style.setProperty('--k', k);
+      s.style.height = (p.offsetHeight * k) + 'px';
+    }
+  }
+  var tabs = document.querySelectorAll('.tabs button');
+  function pick(k) {
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-k') === k;
+      tabs[i].setAttribute('aria-selected', String(on));
+      tabs[i].tabIndex = on ? 0 : -1;
+      document.getElementById('pane-' + tabs[i].getAttribute('data-k')).hidden = render ? false : !on;
+    }
+    try { history.replaceState(null, '', '#' + k); } catch (e) {}
+    fit();
+  }
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener('click', function () { pick(this.getAttribute('data-k')); });
+    tabs[i].addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var list = Array.prototype.slice.call(tabs), j = list.indexOf(this);
+      var n = list[(j + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+      n.focus(); pick(n.getAttribute('data-k'));
+    });
+  }
+  var h = (location.hash || '').slice(1);
+  pick(['home', 'picture', 'notes', 'rules'].indexOf(h) >= 0 ? h : 'home');
+  addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>

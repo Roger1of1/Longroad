@@ -12,11 +12,11 @@ struct PaywallModelTests {
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
     static let trialEnd = at.addingTimeInterval(AppCoreConstants.Entitlement.trialLength)
 
-    static func unlock(price: String = "$8.99") -> EntitlementProductInfo {
+    static func unlock(price: String = "$12.99") -> EntitlementProductInfo {
         EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: price)
     }
 
-    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "$0.00")
+    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "$0.00")
 
     /// 一个已读到商品的付费墙。
     static func loadedModel(
@@ -86,9 +86,9 @@ struct PaywallModelTests {
         #expect(empty.phase == .unavailable)
     }
 
-    @Test("付费墙：价格原样来自 displayPrice（假店给「$8.99」「¥68.00」）；价格是空的 → unavailable（拿不到价格就不让买）")
+    @Test("付费墙：价格原样来自 displayPrice（假店给「$12.99」「¥68.00」）；价格是空的 → unavailable（拿不到价格就不让买）")
     func priceComesOnlyFromTheStore() async {
-        for price in ["$8.99", "¥68.00"] {
+        for price in ["$12.99", "¥68.00"] {
             let (model, _) = await Self.loadedModel(entitlement: .trialExpired(endedAt: Self.at), products: [Self.unlock(price: price)])
             #expect(model.offer?.unlock.displayPrice == price)
             #expect(model.phase == .ready(PaywallOffer(trial: nil, unlock: Self.unlock(price: price))))
@@ -164,16 +164,13 @@ struct PaywallModelTests {
         #expect(unverified.phase == .ready(PaywallOffer(trial: Self.trial, unlock: Self.unlock())))
     }
 
-    @Test("购买：端口抛错 → purchaseFailed、回 ready；关掉提示清掉 failure，下一次购买前也清掉")
+    @Test("购买：端口抛错 → purchaseFailed、回 ready；下一次购买前清掉 failure")
     func purchaseThrows() async {
         let (model, port) = await Self.loadedModel(entitlement: .trialAvailable)
         port.purchaseResult = .failure(FakePortError.scripted)
         await model.startTrial()
         #expect(model.failure == .purchaseFailed)
-        #expect(model.isShowingFailure)
         #expect(model.phase == .ready(PaywallOffer(trial: Self.trial, unlock: Self.unlock())))
-        model.isShowingFailure = false
-        #expect(model.failure == nil)
 
         await model.unlock()
         #expect(model.failure == .purchaseFailed)
@@ -212,6 +209,35 @@ struct PaywallModelTests {
         restorePort.resumeHeldCalls()
         await restore.value
         #expect(restoring.failure == .restoreFoundNothing)
+    }
+
+    @Test("报价：购买或恢复开始时留住那一刻的报价——交易先到、权益转为试用中，进行中与放行之后照旧有试用项；取消之后照旧现算")
+    func offerHeldFromPurchaseStart() async {
+        let both = PaywallOffer(trial: Self.trial, unlock: Self.unlock())
+        let (model, port) = await Self.loadedModel(entitlement: .trialAvailable)
+        port.purchaseResult = .success(.purchased)
+        port.holdsCalls = true
+        let purchase = Task { await model.startTrial() }
+        await Self.waitUntil { !Self.storeCalls(port).isEmpty }
+        port.entitlement = .trialActive(until: Self.trialEnd)
+        #expect(model.phase == .working(.trial))
+        #expect(model.offer == both, "购买还没返回：条款不换成解锁的价格")
+        port.resumeHeldCalls()
+        await purchase.value
+        #expect(model.phase == .done)
+        #expect(model.offer == both, "放行之后、收起之前")
+
+        let (restoring, restorePort) = await Self.loadedModel(entitlement: .trialAvailable)
+        restorePort.onRestore = { restorePort.entitlement = .unlocked }
+        await restoring.restore()
+        #expect(restoring.phase == .done)
+        #expect(restoring.offer == both, "恢复成已解锁：收起之前照旧是开始时的报价")
+
+        let (cancelled, cancelledPort) = await Self.loadedModel(entitlement: nil)
+        cancelledPort.purchaseResult = .success(.cancelled)
+        await cancelled.unlock()
+        cancelledPort.entitlement = .trialAvailable
+        #expect(cancelled.offer == both, "取消回到读商品之后的样子：照旧随权益现算")
     }
 
     // MARK: - 恢复
@@ -256,12 +282,13 @@ struct PaywallModelTests {
 
     // MARK: - 入口
 
-    @Test("入口不同只影响「Not Now」是否出现（onboarding 有、locked 无）")
+    @Test("入口不同只影响「Not Now」是否出现（onboarding 有、locked 无）与打开时滚不滚到功能表（只有 lockedIncluded）")
     func entryPointOnlyChangesNotNow() async {
         var phases: [PaywallModel.Phase] = []
-        for entryPoint in [PaywallEntryPoint.onboarding, .locked, .settings, .sceneTap] {
+        for entryPoint in [PaywallEntryPoint.onboarding, .locked, .lockedIncluded, .settings, .sceneTap] {
             let (model, _) = await Self.loadedModel(entitlement: .trialAvailable, entryPoint: entryPoint)
             #expect(model.offersNotNow == (entryPoint == .onboarding), "\(entryPoint)")
+            #expect(model.entryPoint.scrollsToIncluded == (entryPoint == .lockedIncluded), "\(entryPoint)")
             #expect(model.entryPoint == entryPoint)
             phases.append(model.phase)
         }

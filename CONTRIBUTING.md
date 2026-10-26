@@ -6,15 +6,14 @@
 
 - GitHub 账号只有一个：`Roger1of1`，仓库 `Roger1of1/Longroad`。
 - 在工作分支上开发（现在是 `claude/gifted-ride-wodtmy`；`tools/mac-close-out.sh` 默认拉它，换分支时设 `LONGROAD_BRANCH`）。
-- 验证过的工作以一条 `merge:` 提交合入 `main` 并推送（owner 授权，裁定 R-P7-I7）。合入前要求在 macOS 上：
-  全量测试（`DV_SLOW_TESTS=1`）全过、app 与 widget 零警告、UI 测试全过。
+- Publication, push and merge authorization, and the validation required before a merge into `main`: see [CLAUDE.md](CLAUDE.md) (the single source of working rules).
 - 不 rebase、不 force-push 已推送的分支。
 
 ## 提交
 
-- 提交信息、文档、代码注释用中文，沿用现有格式（README 例外：全英文、写给人看，owner 2026-10-09）：
-  - `feat(<包>): …（裁定 R-…）`、`fix(<包>): …`、`test(<包>): …`、`refactor(<包>): …`、`chore(<范围>): …`、`docs(<范围>): …`
-  - 合入：`merge: 阶段 N 车道 X Tn——…`
+- Language rules (English for team- and GitHub-facing material, plain Chinese explanations for Roger): see [CLAUDE.md](CLAUDE.md).
+  - Keep the existing type/scope convention: `feat(<scope>): ...`, `fix(<scope>): ...`, `test(<scope>): ...`, `refactor(<scope>): ...`, `chore(<scope>): ...`, `docs(<scope>): ...`.
+  - For an explicitly authorized merge, use `merge: ...` in English.
 - 每完成一步（提交、合入、跑完回放、owner 做出裁定、发现阻断），`docs/progress.md` 的状态与「下一步」与那一步的代码放在**同一个提交**里。
 - 提交里不出现个人健康数据、令牌或密钥（WHOOP 凭据只在钥匙串；`whoop_probe.py` 的令牌与日志已被 `.gitignore` 挡住）。
 
@@ -35,7 +34,10 @@
 - 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights）不读时钟、不用系统随机源、
   不 import SwiftData / HealthKit / os；时刻与种子从参数进来。
 - 新依赖写在 `Package.swift` 里，旁边一句理由；纯逻辑包同时更新 `tools/linux-check/Package.swift.linux`。不接任何第三方包、SDK 或预编译二进制
-  （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。
+  （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。app 与组件里唯一的第三方素材是 Field Notebook 的四种字体（SIL OFL 1.1，D-UI-9）：
+  是数据不是代码，原样随包、许可全文随包，`NotebookFontTests` 守。Exception: the standalone example `examples/widget-animation-mvp/`
+  (not in `Package.swift` or `project.yml`, never linked into the app or widget) adapts MIT-licensed code from WidgetAnimation and
+  Custom-Widgets, with the notices in its `Licenses/` folder; `ThirdPartyDependencyGuardTests` also refuses precompiled binaries there.
 
 ## 本地化
 
@@ -43,12 +45,19 @@
 
 - **后端句子**（动作、通知、会话句、方法页正文、场景词汇、组件句）：`VitalsCore.LocalizedCopy` 双语目录，服务按 `AppLanguage.current` 渲染。
 - **视图字**：String Catalog `Shared/Localizable.xcstrings`（app 与 widget 共用），一律用语义键，前缀按区：`common.` `root.` `onboarding.`
-  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `methods.`；插值写成 `Text("paywall.price \(price)")`，
-  目录键 `paywall.price %@`。
+  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `widget.` `methods.`，读数区与详情页 `home.` `detail.`；插值写成
+  `Text("paywall.price \(price)")`，目录键 `paywall.price %@`。新前缀四处一起加：`tools/strings.py` 的 `PREFIXES`、`StringCatalogFile.prefixes`、
+  本节、规格 11.8（`UIStringCatalogTests.toolListsMatchGuards` 核对前两处）。
+- **英文一律 sentence case**（D-UI-10 第 18 条）：只有句首与专有名词大写（Longroad、WHOOP、Apple Watch、Apple Health、App Store、iPhone、星期、月份…）；
+  句中提到按钮或开关时照它的标签写（「tap Start free trial」）。例外：App Intents 的英文句子键与 Siri 短语、`InfoPlist.xcstrings`、组件库里的组件名
+  照 Apple 的标题式大写。印戳、小注与铅笔旁注也句首大写（「Connected」「Page 3」）；英文值以小写字母开头的只许跟在数后面的单位（显式清单）、
+  以占位符开头的值与 iPhone——`UIStringCatalogTests.englishValuesStartUppercase` 与 `tools/strings.py check` 同规则，加单位键要两处的清单一起加。
+- **数字**：`scene.` `focus.` `landing.` `widget.` `onboarding.tour.` 除占位符外不许有数字；`home.` `detail.` `paywall.` `locked.` 可以有数字，但一律经占位符
+  进来（常数取引擎常量，不写死）。读数区只有 `detail.source.*` 可以点名 WHOOP（来源中立，`ReadoutCatalogTests`）。
 - 目录只经 `tools/strings.py` 改（`add` / `remove` / `format` / `check`）；并行分支合并目录走合并驱动，每个克隆配一次：
   `git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"`。
-- 守门测试（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、源码里的本地化字面量都是语义键、
-  界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
+- 守门测试（`UIStringCatalogTests`、`XcodeCatalogTests`，按区另有 `OnboardingCatalogTests`、`PaywallCatalogTests`、`ReadoutCatalogTests`）：
+  两种语言齐全、占位符成对、没有死键、禁用词、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
 
 ## 隐私
 

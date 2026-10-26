@@ -5,13 +5,16 @@ import Ingestion
 import Observation
 import SceneEngine
 
-/// 假场景端口：快照、回填阶段、落点可编排；`consumeLanding` 取走落点，反馈逐条记下。
+/// 假场景端口：快照（与它是不是未结算时写的）、回填进度记录、今天的步数细节、落点可编排；`consumeLanding` 取走落点，反馈逐条记下。
 @Observable @MainActor
 final class FakeScenePort: ScenePort {
     var sceneRevision = 0
     var pendingLanding: NotificationLanding?
     var snapshotResult: Result<SceneSnapshot?, any Error> = .success(nil)
-    var phase: BackfillProgress.Phase?
+    /// 最新快照是还没有任何结算时写的（T36）。
+    var snapshotIsUnsettled = false
+    var progress: BackfillProgress?
+    var detail: SceneTodayDetail?
     private(set) var feedback: [(notificationID: String, useful: Bool)] = []
     private(set) var calls: [String] = []
 
@@ -20,9 +23,19 @@ final class FakeScenePort: ScenePort {
         return try snapshotResult.get()
     }
 
-    func backfillPhase() async -> BackfillProgress.Phase? {
-        calls.append("backfillPhase")
-        return phase
+    func latestSceneSnapshotIsUnsettled() async throws -> Bool {
+        calls.append("latestSceneSnapshotIsUnsettled")
+        return try snapshotResult.get() != nil && snapshotIsUnsettled
+    }
+
+    func backfillProgress() async -> BackfillProgress? {
+        calls.append("backfillProgress")
+        return progress
+    }
+
+    func todayDetail() async -> SceneTodayDetail? {
+        calls.append("todayDetail")
+        return detail
     }
 
     func consumeLanding() {

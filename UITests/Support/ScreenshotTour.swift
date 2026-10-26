@@ -1,9 +1,10 @@
 import Foundation
 
-/// 截图巡览的站点与组合（阶段 6 Task 13）：每一站 = 一种启动场景 + DEBUG 直达（`-DVScreen` / `-DVStep`）+ 必要时从设置根点进子页，
-/// 落到锚点元素（屏级 `AccessibilityID`）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
+/// 截图巡览的站点与组合（阶段 6 Task 13）：每一站 = 一种启动场景 + DEBUG 直达（`-DVScreen` / `-DVStep`）+ 必要时在 `tapRoot` 那一页上
+/// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
-/// 缺省只跑 en、zh-Hans × 浅色 × 默认字号（收口脚本每次都跑，几分钟）；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
+/// 现在约 132 次启动（2 × 64 站 + 4 张英文深色；其中 9 站是公开版 `public-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -14,12 +15,27 @@ enum ScreenshotTour {
         let scenario: LaunchScenario.Scenario
         var screen: String?
         var step: String?
-        /// 设置根上依次点开的行（每个先滑到可点）。
+        /// `WhoopConnectMethod` 的原始值（`-DVWhoopConnect`，引导的一键登录画法）。
+        var whoopConnect: String?
+        /// 在 `tapRoot` 那一页上依次点的元素（每个先滑到可点）：设置的行、首页的「Tap to show」、详情页的 Show、引导页脚的按钮、选地区一行。
         var taps: [String] = []
-        /// 点行之前先等它出现：表单的行是懒加载的，屏外的行要滑过去才进无障碍树，不能干等行本身。
+        /// 点行之前先等这一页出现（锚点，等不到就记「没打开」；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
         var tapRoot: String = AccessibilityID.Settings.screen
-        /// 这一站打开了的标志（屏级标识符）。
+        /// 这一站打开了的标志（屏级标识符，或只在那一状态出现的元素，如 `oneTapButton`、`bodyAgeHide`）。
         let anchor: String
+        /// 点完 `taps` 之后必须消失的标识（原地换画面的点、锚点在点之前就在时用：点没生效就记失败，不把点之前的画面存成点之后的）。
+        var vanishes: String?
+        /// After the taps (and `vanishes`), scroll until this element is hittable (`AppLaunch.reveal`), so the screenshot shows that
+        /// part of a long page (the onboarding pages that hold two former pages since 23 October 2026). Waits for `tapRoot` first,
+        /// as taps do.
+        var reveal: String?
+        /// 只按这一种深浅拍（nil = 跟组合走）。缺省巡览只有浅色，给了 `.dark` 的站在缺省巡览里按深色拍；全矩阵本来就有两种深浅，
+        /// 这样的站不拍（同一屏跟组合走的那一站已按这种深浅拍过），不重复。
+        var appearance: LaunchScenario.Appearance?
+        /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
+        var arguments: [String] = []
+        /// 缺省的浅色两种语言之外，再拍一张英文深色（D-UI-10 第 21 条：首页、一个详情页与结束弹层的深色；全矩阵本来就有深色，不重复拍）。
+        var alsoDark: Bool = false
     }
 
     struct Variant {
@@ -39,19 +55,28 @@ enum ScreenshotTour {
         let appearance: LaunchScenario.Appearance
         let size: Size
 
-        /// `<语言>_<深浅>_<字号>`。
-        var suffix: String { [language.rawValue, appearance.rawValue, size.rawValue].joined(separator: "_") }
+        /// `<语言>_<深浅>_<字号>`（深浅是这一站实际拍的那一种）。
+        func suffix(for stop: Stop) -> String {
+            [language.rawValue, (stop.appearance ?? appearance).rawValue, size.rawValue].joined(separator: "_")
+        }
+
+        /// 这一组拍不拍这一站：定了深浅的站只在缺省巡览里拍（缺省只有浅色组）；全矩阵本来就有两种深浅，同一屏跟组合走的那一站已经拍到，不重复。
+        func includes(_ stop: Stop) -> Bool {
+            stop.appearance == nil || !ScreenshotTour.runsFullMatrix
+        }
 
         func scenario(for stop: Stop) -> LaunchScenario {
             var scenario = LaunchScenario(
                 stop.scenario,
                 language: language == .zhHans ? "zh-Hans" : "en",
                 contentSize: size == .ax3 ? "UICTContentSizeCategoryAccessibilityXXXL" : nil,
-                appearance: appearance,
+                appearance: stop.appearance ?? appearance,
                 screen: stop.screen,
-                step: stop.step
+                step: stop.step,
+                whoopConnect: stop.whoopConnect
             )
             if language == .pseudo { scenario.extraArguments = ["-NSDoubleLocalizedStrings", "YES"] }
+            scenario.extraArguments += stop.arguments
             return scenario
         }
     }
@@ -69,6 +94,13 @@ enum ScreenshotTour {
         return stops.filter { names.contains($0.name) }
     }
 
+    /// 缺省（不跑全矩阵）时另拍的深色：`alsoDark` 的站各一张英文深色默认字号。
+    static var darkExtras: [(stop: Stop, variant: Variant)] {
+        guard !runsFullMatrix else { return [] }
+        let dark = Variant(language: .en, appearance: .dark, size: .standard)
+        return selectedStops.filter(\.alsoDark).map { (stop: $0, variant: dark) }
+    }
+
     static var variants: [Variant] {
         guard runsFullMatrix else {
             return [Variant(language: .en, appearance: .light, size: .standard), Variant(language: .zhHans, appearance: .light, size: .standard)]
@@ -84,13 +116,17 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步、付费墙、设置根与各子页、方法页。
-    static let stops: [Stop] = sceneStops + onboardingStops + [
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
+    /// 引导七页与几种状态（价值说明的三排、健康页的「About you」、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
+    /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
+    static let stops: [Stop] = sceneStops + homeStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
+        // § 9 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 10「身体年龄怎么算」（样稿 `p-meth2`）。
+        Stop(name: "methods-scorecard", scenario: .homeCalibrated, screen: "methodsScorecard", anchor: AccessibilityID.Methods.forecastScorecard),
         Stop(name: "experiment", scenario: .unlockedWithHistory, screen: "experiment", anchor: AccessibilityID.Methods.experimentStatus),
-    ]
+    ] + publicStops
 
     private static let sceneStops: [Stop] = [
         Stop(name: "scene", scenario: .unlockedWithHistory, anchor: AccessibilityID.Scene.canvas),
@@ -98,15 +134,150 @@ enum ScreenshotTour {
         Stop(name: "locked", scenario: .lockedExpired, anchor: AccessibilityID.Locked.overlay),
         Stop(name: "focus", scenario: .unlockedWithHistory, screen: "focus", anchor: AccessibilityID.Focus.panel),
         Stop(name: "segmentRating", scenario: .unlockedWithHistory, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip),
-        Stop(name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet),
+        // 结束弹层另拍一张英文深色（D-UI-10 第 21 条：首页、一个详情页与结束弹层的深色在缺省巡览里就有）。
+        Stop(
+            name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
+            arguments: ["-DVEndSheetSample", "reading"], alsoDark: true
+        ),
+        Stop(
+            name: "sessionEndExercise", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
+            arguments: ["-DVEndSheetSample", "exercise"]
+        ),
         Stop(name: "landing", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard),
+        Stop(
+            name: "landingAcute", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard,
+            arguments: ["-DVLanding", "acute"]
+        ),
         Stop(name: "checkIn", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet),
+        Stop(name: "checkInDark", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet, appearance: .dark),
     ]
 
-    /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示）。
-    private static let onboardingStops: [Stop] = ["tour", "whoop", "health", "profile", "whoopWrites", "notifications", "trial", "finale"].map {
+    /// Field Notebook 的首页（计划第 5 节第 2 步；批评第 6.1 节）：五个首页场景（DEBUG 样例来源答读数，D-UI-10 第 22 条），身体年龄遮着与显出、
+    /// 早期估计（A10）、四个详情页（身体年龄页遮着、显出与校准中的四道门）。首页与坡度页另拍深色（`alsoDark`）。
+    /// Since D-UI-14 the public Home (anchor: the summary line, there once the readouts are read) and Home with Notes open
+    /// (`home-more`, `-DVScreen homeMore`, light and dark) are separate stops; the body-age stops open Notes the same way.
+    private static let homeStops: [Stop] = [
+        Stop(name: "home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, alsoDark: true),
+        Stop(name: "home-more", scenario: .homeCalibrated, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal, alsoDark: true),
+        // 显出是原地换（锚点 `scene.entry.bodyAge` 遮着时就在）：点完要等「Tap to show」消失，与 `HomeTests.testBodyAgeIsVeiledUntilShown` 同一判据。
+        Stop(
+            name: "home-bodyAgeShown", scenario: .homeCalibrated, screen: "homeMore", taps: [AccessibilityID.Scene.bodyAgeReveal],
+            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
+            vanishes: AccessibilityID.Scene.bodyAgeReveal
+        ),
+        Stop(
+            name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, screen: "homeMore", taps: [AccessibilityID.Scene.bodyAgeReveal],
+            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
+            vanishes: AccessibilityID.Scene.bodyAgeReveal
+        ),
+        Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
+        Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
+        Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
+        Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
+        Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
+        Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
+        Stop(
+            name: "detail-bodyAgeShown", scenario: .homeCalibrated, screen: "detailBodyAge", taps: [AccessibilityID.Detail.bodyAgeShow],
+            tapRoot: AccessibilityID.Detail.bodyAgeShow, anchor: AccessibilityID.Detail.bodyAgeHide
+        ),
+        Stop(
+            name: "detail-bodyAgeCalibrating", scenario: .homeBodyAgeCalibrating, screen: "detailBodyAge",
+            anchor: AccessibilityID.Detail.calibrationGate("scoredNights")
+        ),
+        Stop(name: "detail-road", scenario: .homeCalibrated, screen: "detailRoad", anchor: AccessibilityID.Detail.page("road")),
+        Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
+    ]
+
+    /// 引导的七页（`OnboardingStep` without `profile`, which is a section of the Health page since 23 October 2026; `whoopWrites`
+    /// 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的连接方式）与 Field Notebook 引导的几种状态
+    ///（D-UI-10 第 17 条）。
+    private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates
+
+    private static let onboardingSteps: [Stop] = ["tour", "whoop", "health", "whoopWrites", "notifications", "trial", "finale"].map {
         Stop(name: "onboarding-" + $0, scenario: .fresh, screen: "onboarding", step: $0, anchor: AccessibilityID.Onboarding.step($0))
     }
+
+    private static let onboardingStates: [Stop] = [
+        // 价值说明一页的下半：三排（坡度、天空、读 → 走）与个人实验的一句（the three tour pages became one on 23 October 2026;
+        // these were `onboarding-tour-sky` and `onboarding-tour-focus`).
+        Stop(
+            name: "onboarding-tour-rows", scenario: .fresh, screen: "onboarding", step: "tour",
+            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("focus"),
+            reveal: AccessibilityID.Onboarding.tourPage("focus")
+        ),
+        // 健康页的「About you」（the former profile page, now under the Health request）：Allow access（桩）之后，性别与出生年份读到了，
+        // 滑到地区那一行。
+        Stop(
+            name: "onboarding-profile", scenario: .fresh, screen: "onboarding", step: "health",
+            taps: [AccessibilityID.Onboarding.healthAllowButton], tapRoot: AccessibilityID.Onboarding.step("health"),
+            anchor: AccessibilityID.Onboarding.step("profile"), vanishes: AccessibilityID.Onboarding.healthAllowButton,
+            reveal: AccessibilityID.Settings.regionPicker
+        ),
+        // 夜间数据换成 Apple Watch 路（同一页、页码不变）。
+        Stop(
+            name: "onboarding-whoop-appleWatch", scenario: .fresh, screen: "onboarding", step: "whoop",
+            taps: [AccessibilityID.Onboarding.useAppleWatchButton], tapRoot: AccessibilityID.Onboarding.step("whoop"),
+            anchor: AccessibilityID.Onboarding.appleWatchExplainer
+        ),
+        // 已连 WHOOP（引导完成过的场景强制回到引导）：钢笔蓝的勾与「connected」、页脚 Continue。WHOOP 路上 Continue 只在连上之后出现
+        //（没连时页脚是连接或一键登录按钮），所以等它而不是等整页的容器。
+        Stop(
+            name: "onboarding-whoop-connected", scenario: .unlocked, screen: "onboarding", step: "whoop",
+            anchor: AccessibilityID.Onboarding.primaryButton
+        ),
+        // 将来的一键登录：「Sign in with WHOOP」墨色按钮、不放 WHOOP 标志（A7）。
+        Stop(
+            name: "onboarding-whoop-oneTap", scenario: .fresh, screen: "onboarding", step: "whoop", whoopConnect: "oneTap",
+            anchor: AccessibilityID.Onboarding.oneTapButton
+        ),
+        // 「About you」上点地区：选地区的半高弹层（与设置同一个）。`-DVStep profile` opens the Health page that holds it.
+        Stop(
+            name: "onboarding-profile-region", scenario: .fresh, screen: "onboarding", step: "profile",
+            taps: [AccessibilityID.Settings.regionPicker], tapRoot: AccessibilityID.Onboarding.step("profile"),
+            anchor: AccessibilityID.Settings.regionSheet
+        ),
+    ]
+
+    /// The public App Store build (Apple Watch only, no WHOOP; docs/plans/2026-10-22-public-release-apple-watch-only.md): the
+    /// screens that differ from the internal build, run with `-DVPublicBuild` (`LaunchScenario.publicBuildArguments`).
+    private static let publicStops: [Stop] = [
+        Stop(
+            name: "public-onboarding-night", scenario: .fresh, screen: "onboarding", step: "whoop",
+            anchor: AccessibilityID.Onboarding.appleWatchExplainer, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-onboarding-health", scenario: .fresh, screen: "onboarding", step: "health",
+            anchor: AccessibilityID.Onboarding.step("health"), arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings", scenario: .unlockedWithHistory, screen: "settings", anchor: AccessibilityID.Settings.screen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-profile", scenario: .unlockedWithHistory, screen: "profile", anchor: AccessibilityID.Settings.profileScreen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-appleHealth", scenario: .unlockedWithHistory, screen: "appleHealth",
+            anchor: AccessibilityID.Settings.healthScreen, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-data", scenario: .unlockedWithHistory, screen: "dataPage", anchor: AccessibilityID.Settings.dataScreen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-deleteAll", scenario: .unlockedWithHistory, screen: "deleteAll",
+            anchor: AccessibilityID.Settings.deleteAllSheet, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+    ]
 
     private static let settingsStops: [Stop] = [
         Stop(name: "settings", scenario: .unlockedWithHistory, screen: "settings", anchor: AccessibilityID.Settings.screen),
@@ -119,12 +290,19 @@ enum ScreenshotTour {
             name: "settings-profile", scenario: .unlockedWithHistory, screen: "settings",
             taps: [AccessibilityID.Settings.profilePage], anchor: AccessibilityID.Settings.profileScreen
         ),
+        // 「You」页上点地区：选地区的半高弹层（Field Notebook，引导的档案一步同一个弹层）。
+        Stop(
+            name: "settings-region", scenario: .unlockedWithHistory, screen: "profile", taps: [AccessibilityID.Settings.regionPicker],
+            tapRoot: AccessibilityID.Settings.profileScreen, anchor: AccessibilityID.Settings.regionSheet
+        ),
+        Stop(name: "settings-appleHealth", scenario: .unlockedWithHistory, screen: "appleHealth", anchor: AccessibilityID.Settings.healthScreen),
         Stop(
             name: "settings-hardwareChanges", scenario: .unlockedWithHistory, screen: "hardwareChanges",
             anchor: AccessibilityID.Settings.hardwareChangesScreen
         ),
+        // 首页样例场景：画面有今天的坡，走动节奏表圈出今天那一档（「today」，`WalkRhythmToday`）。
         Stop(
-            name: "settings-rhythm", scenario: .unlockedWithHistory, screen: "settings",
+            name: "settings-rhythm", scenario: .homeCalibrated, screen: "settings",
             taps: [AccessibilityID.Settings.rhythmTable], anchor: AccessibilityID.Settings.rhythmScreen
         ),
         Stop(
@@ -139,6 +317,8 @@ enum ScreenshotTour {
             name: "settings-diagnostics", scenario: .unlockedWithHistory, screen: "diagnostics",
             anchor: AccessibilityID.Settings.diagnosticsPreview
         ),
+        // 删除全部数据的确认弹层（锈红只在这里与数据页那一行，A5）。
+        Stop(name: "settings-deleteAll", scenario: .unlockedWithHistory, screen: "deleteAll", anchor: AccessibilityID.Settings.deleteAllSheet),
         Stop(
             name: "settings-privacyPolicy", scenario: .unlockedWithHistory, screen: "settings",
             taps: [AccessibilityID.Settings.privacyPolicy], anchor: AccessibilityID.Settings.privacyPolicyScreen

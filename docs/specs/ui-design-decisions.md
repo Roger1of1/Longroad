@@ -26,7 +26,7 @@
 ## D-UI-3 由同学主笔，分层背景加人物切件（2026-10-07）
 
 - **问题**：没有外包预算，Roger 自己不会画，最终画面由谁画、画多少。
-- **Roger 的决定**：找学美术的同学来画；先给画师一份不讲技术的合作说明（[Longroad 美术合作说明](https://claude.ai/code/artifact/d4c23a09-4d0d-49c3-a55c-43db53e30234)），由画师试稿起步。
+- **Roger 的决定**：找学美术的同学来画；先给画师一份不讲技术的合作说明（[Longroad 美术合作说明](https://claude.ai/code/artifact/d4c23a09-4d0d-49c3-a55c-43db53e30234)，仓库副本 [docs/artifacts/art-collaboration.md](../artifacts/art-collaboration.md)），由画师试稿起步。
 - **分工**：同学主笔（只用一人，保证风格统一）；Roger 当美术指导（挑人、看稿）；AI 代理当技术美术（需求说明、模板、接入渲染、动起来、组件静帧）。
 - **压缩资产量**（取代规格 10.8「资产形式」里约 24 + 4 + 25 + 4 + 25 张的估计）：
   - 背景只画一套分层：白天与黄昏两张天空、太阳、4–6 朵云（含下雨云）、3–4 层远山、2–3 条雾、草坡纹理、坡沿线、小路、岩石、5–6 簇草。天气的雨丝与坡面变沉由程序做。
@@ -95,17 +95,96 @@
 
 ## D-UI-9 app 外框风格定为 A「Field Notebook」（2026-10-09）
 
-- **问题**：D-UI-8 之后，app 内（画面之外的读数、详情页、图标）用哪种风格。三个英文方向的样稿：A Field Notebook、B Trail Markers、C Station Stamps（[样稿页](https://claude.ai/artifact/D61DTA8ud54PUmM17x2Q6e)）。
+- **问题**：D-UI-8 之后，app 内（画面之外的读数、详情页、图标）用哪种风格。三个英文方向的样稿：A Field Notebook、B Trail Markers、C Station Stamps（[样稿页](https://claude.ai/artifact/D61DTA8ud54PUmM17x2Q6e)，仓库副本 [docs/artifacts/home-directions/](../artifacts/home-directions/index.html)）。
 - **Roger 的决定**：用 A，**按样稿原样**（「所有的都挺理想」）；代理提议的「减掉格线、胶带、手写」不采纳。暂定，后续可再调。
 - **A 的规则**（样稿第「Design rules」节，原文英文）：
   - 字体：Alegreya Sans 正文（句中用旧式数字）；Reddit Mono Light 所有量出来的数值（零不带斜杠，读起来像记录不像代码）；Alegreya Sans SC 条目标签；Reenie Beanie 手写批注，每屏至多两处，不承载必须读懂的信息。字体都来自 Google Fonts，内置进 app 前核对许可。
-  - 颜色：石墨墨色字，冷调笔记纸（不是奶油色），杏色双页边线；钢笔蓝只标「能点的」或「app 替你标的」；数据色块取自画面：晴 = 杏、多云 = 淡紫、雨 = 灰蓝；珊瑚只在画里的人身上，外框不用。令牌见样稿 `:root`。
+  - 颜色：石墨墨色字，冷调笔记纸（不是奶油色），杏色双页边线；钢笔蓝只标「能点的」或「app 替你标的」；数据色块取自画面：晴 = 杏、多云 = 淡紫、雨 = 灰蓝；珊瑚只在画里的人身上，外框不用。令牌见样稿 `:root`。（2026-10-09 补，D-UI-10：锈红 #9A3A2A 只用于「删除全部数据」，深色另配同色相、对比够的值；深色「Start focus」用描边。实施后令牌的唯一来源是 `tools/notebook-icons/tokens.json`。）
   - 图标：32 格网格上画成填色形状（不是描边），落笔约 1.8、收笔约 0.5 的笔压；圆形收笔略过头；每个图标至多一个实心点，不填色、不打阴影；24 pt 与 72 pt 同一粗细。由脚本生成（`field-notebook-src/strokes.py`、`build.py`），脚本是设计系统的一部分。
   - 读数条目：每个读数是一条带日期的记录，四部分固定——小型大写标签加记录时刻、一句白话、量值行（数值、微缩图、上下文）、箭头；三列对齐。微缩图就是详情页图表的缩影。
   - 细节：淡印方格；图标挂在页边栏；一条胶带固定画；今天的档位用铅笔圈；斜线阴影表示「你平常的范围」或「已隐藏」；置信用三道计数刻痕加一个词，不用彩色徽章；数据是印刷体，只有「人做的记号」是墨水手绘。
-  - 其他屏：专注 = 一张干净的方格纸，计时用 Reddit Mono Light，页边放打开的书；打卡 = 一条横线加三个答案；设置 = 页边图标加横线行，不用系统灰色分组列表；组件仍只放画。
-- **影响**：阶段 6 的场景屏（T9）、专注（T10）、打卡、设置（T6–T8）、方法页（T12）的外观按 A 重做；样稿与图标脚本存于 `ui-mocks/field-notebook.html`、`ui-mocks/src/home/`。规格 10.6「app 屏」节与阶段 6 计划 R-P6-5（Liquid Glass 用量）待实施时同步。
-- **待定**：深色版（样稿只有浅色）；身体年龄在首页默认隐藏（样稿做法）是否定稿；其余各屏按 A 的规则出样稿。
+  - 其他屏：专注 = 一张干净的方格纸，页边放打开的书；**计时是形状、不出数字**（读书 = 一页横线随时间填满；走动段 = 「今天的路」上的标记挪向书；运动 = 一条没有终点记号的小径），进度只用词（Just started / Halfway through / Almost done，旁白同词）；打卡 = 五个评分小人（感觉）+ 五个小方框（精力）+「身体不适」一行；设置 = 页边图标加横线行，不用系统灰色分组列表；组件仍只放画。（2026-10-09 Roger 答实施交接第 2、3 问修订，D-UI-10：原「计时用 Reddit Mono Light」「一条横线加三个答案」作废；规格 10.5 / 10.6 本来就不出计时数字。）
+- **影响**：阶段 6 的场景屏（T9）、专注（T10）、打卡、设置（T6–T8）、方法页（T12）的外观按 A 重做；样稿与图标脚本存于 `ui-mocks/field-notebook.html`、`ui-mocks/src/home/`。规格 10.6「app 屏」节与阶段 6 计划 R-P6-5（Liquid Glass 用量）待实施时同步。（2026-10-15 实施第 6 步已同步：规格第 1、3、6.4、10.2、10.5、10.6、10.7、14 节，阶段 6 计划 R-P6-4、R-P6-5、R-P6-9、R-P6-22、R-P6-24 等标了作废 / 修订。）
+- **待定**（2026-10-09 已结）：深色版见 `ui-mocks/night-and-home-states.html`，样稿没有的深色值按 D-UI-10 第 20 条推出；身体年龄首页默认隐藏已定（D-UI-10，A4）；其余各屏样稿已出（`ui-mocks/`）。
+
+## D-UI-10 实施前的 12 个回答与实施缺省（2026-10-09 / 10）
+
+- **Roger 的 12 个回答**（交接说明第 3 节，2026-10-09）：只留「Start focus」按钮开始专注、删单击 / 双击；计时不出数字（修订本文件 D-UI-9「计时用 Reddit Mono」一句）；
+  五个评分小人统一；首页身体年龄默认遮住、两个开关不变、去掉点小人看年龄；锈红只用于删除全部数据；锁定先开付费墙、只画线稿；WHOOP 按钮用墨色、不放标志，
+  WHOOP 的读数标来源；引导页码不带总数；坡度说 resistance；校准期给早期估计（中心值与区间、四道门）；回填一句话加细线；深色「Start focus」描边。
+- **实施缺省**（Roger 外出时授权一口气做完，按已有裁定定的 24 条，回来可逐条改）与对「只换视图层」的 10 个例外：见
+  [Field Notebook UI 实施计划](../plans/2026-10-10-ui-notebook-implementation.md) 第 2、3 节。
+- **第 18 条（英文一律 sentence case）的例外**：App Intents 的英文句子键与 Siri 短语（`App/AppShortcuts.xcstrings`、`Shared/Localizable.xcstrings`
+  里的「Start Reading Focus」等）、`InfoPlist.xcstrings` 与组件库里的组件名（`WidgetCopy.displayName`「Hillside Walker」）照 Apple 的标题式大写不改——
+  它们是 Shortcuts / Siri / 系统的元数据，改意图的键会断元数据抽取；句中的 Apple 与 WHOOP 功能名（Sleep Focus、Time Sensitive、iCloud Backup、
+  WHOOP Journal…）、产品名「Longroad Unlock」、StoreKit 商品名（`Longroad.storekit`，App Store Connect 的元数据，界面不显示）与隐私政策
+  （须与 `docs/privacy-policy.md` 逐字相同）也照旧。
+- **第 20 条的深色值（第 1b 步定，2026-10-10，回来可改）**：令牌表 `tools/notebook-icons/tokens.json` 是唯一来源（生成 colorset，`NotebookColorTests` 核对值与对比度）。
+  样稿没有深色的几个这样推：**锈红** `#D29389`——与浅色 `#9A3A2A` 同色相（8°），饱和度 .57 → .45、明度 .68，夜纸上 6.3:1、夜弹层上 5.6:1，作实心按钮时夜纸色的字 6.3:1；
+  过 4.5:1 的同色相值必然与人物的珊瑚同一明度，降饱和度让它读作修正墨（只在设置的数据页与删除弹层，离画面远），按下 `#D8A197`、内环夜纸色 .28。
+  **`--edge`** 夜里取夜里 `ink-3` 的 .8（浅色的 edge 本就是 `ink-3` 的 .8）：夜纸上 4.0:1、夜弹层上 3.6:1。**禁用的主按钮** `#D3D2CD`（粉笔往夜纸挪一成，同浅色 `#3A4150` 的做法）；
+  **索引卡横格** 夜里方格的蓝 .10（与浅色一样淡，约 1.2:1）；**画与卡片的软影** 夜里没有（夜里靠更亮一档浮起来）。「增强对比度」只抬两档：`ink-3` → `ink-2`、`edge` → 不透明的 `ink-3`。
+- **第 7 条与坡度标题的落地（第 6 步记，2026-10-15）**：首页身体年龄的标题按 `BodyAgePresentation` 的呈现类别（|Δ| ≤ 4「On par with your peers / 与同龄人持平」，
+  ≥ 5 才说「N yrs younger / older than your peers」），比的是同龄人，不照样稿写「3 yrs younger than 40」（那是拿实际年龄比，且 Δ = −3 按 R-P7-33 属持平）；
+  早期估计同一个分类器，前面标「Early estimate」。坡度的标题照样稿写「坡名 · 档名」（「Gentle slope · Steady」，`home.slope.title.*`），四档的名字与动词在首页
+  坡度详情的四档表里只写一次（`detail.slope.tier.*`，中文「稳着来」「悠着点」），价值说明与走动节奏表引同一份。画的旁白与锁屏一行仍用 `SceneVocabulary` 的坡度词
+ （「Steep」不带 slope，SceneRendering 不动），读数区与画的说法因此略有出入，不算错。
+- **第 18 条的收尾（第 6 步，2026-10-15）**：句首大写定成整张目录的守门（`UIStringCatalogTests.englishValuesStartUppercase` 与 `tools/strings.py check` 同规则）：
+  英文值不以小写字母开头，例外只有跟在数后面的单位（显式清单）、以占位符开头的值与 iPhone。样稿里小写的印戳与小注（「page 3」「connected」「from Health」
+  「default 50」「today」「stops」……）一并改成句首大写；第 17 条与计划第 4 节写的「page N」随之是「Page N」。
+
+## D-UI-11 app 图标：人手绘，大色块人物 + 从背后看向远方（2026-10-10）
+
+> Renumbered from D-UI-10 when `claude/ui-design-discussion` was merged into the Field Notebook branch on 22 October 2026: D-UI-10 already names the implementation answers above.
+
+- **问题**：app 图标怎么做才有苹果味又有自己的风格。代理生成的两轮图标样稿（[第一轮](https://claude.ai/artifact/PXEG8PBBmWH8ksWX9Z3eBa)：仿玻璃的海报 / 一笔山路 / 山脊徽章；[第二轮](https://claude.ai/artifact/CY3N7RrixYt8kHVQqj2NfK)：纯色几何；仓库副本 [docs/artifacts/](../artifacts/README.md)）都被否：「AI 味太重」「太丑」。现有图标（卡通小孩、紫色鸭舌帽、绿坡、红心）也要换。
+- **Roger 的决定**：给了两张 Old Man's Journey 的参照图，要的是：
+  - **人物用大色块**：像原作人物那样，每个部位一块主色，只用一两级明暗，不靠描边，靠形状和剪影说话；比例概括（躯干与背包是大块、头小、腿收窄），身体前倾、迈步。
+  - **镜头从背后看向前方**：人在前景（左下、略带裁切），我们从他身后看出去；前方是开阔的风景，层层远山伸向远处的山峰——「一路向前」。
+- **只借风格，不照搬**：人物仍按 D-UI-1 / D-UI-7——看不出年纪的成年人、戴帽子、背背包、不画脸，不是原作的白胡子老人；图标里**不放手杖**（手杖在画面里是「身体偏老」最差一档的记号）；珊瑚只出现一处，在人身上。
+- **怎么做**：代理不再生成图标图形（两轮都带 AI 味）。图标由画师手绘，与场景画同一只手；代理负责拆成 Icon Composer 的分层、调四种外观（默认、深色、透明、着色）、测 29 pt 起的小尺寸、放上主屏比对。排在画师试稿通过之后；上架前的过渡期先用现有图标或纯文字占位。
+- **影响**：阶段 6 计划 R-P6-33 里加入的现有图标作废待换；给画师的合作说明要加「图标」一节（待 Roger 确认画师接这件事）。
+- **镜头只用于 app 图标**（Roger 2026-10-10：「只是 app icon」）：app 主画面保持侧视不变（坡角就是今天的状态读数，人物骨骼按侧视做，D-UI-3…7）。
+
+## D-UI-12 Less text, a clearer hierarchy: Home leads with the verdict, onboarding in 5–6 pages, labels one step larger (23 October 2026)
+
+- **Problem:** after seeing the Field Notebook build, Roger: "Field Notebook style stays; the problem is too much text and a flat hierarchy." Home gave the picture, the "Today" sentence and four equal four-part entries the same weight; onboarding had ten pages; the small-caps labels and the ink-3 margin labels and stamps were too small and faint on a phone.
+- **Roger's decision (approved in principle; screenshots go to him before it is final):**
+  1. Home leads with the one-line verdict: the picture and the "Today" sentence are the first read; slope and weather become one line each (tap opens the same detail pages); body age (weekly, veiled) moves to the bottom with "Tap to show" kept; today's road stays.
+  2. Onboarding is cut from ten pages to five or six: the three "picture" pages become one; Health, profile and notifications merged or shortened where safe; trial and finale stay.
+  3. Labels one size larger and darker, keeping the look.
+- **As built on `claude/ui-refresh`** (details and the page list in `docs/progress.md`, "UI refresh"): the verdict sentence 19.5 → 24 pt italic with more room around it; slope and weather as compact lines (icon, sentence, number, chevron); order slope, weather, today's road, body age. One tour page (one example picture, three rows: slope, sky, Start focus then walk); "About you" is a section of the Apple Health page; notifications, night data, duplicate steps, trial and finale unchanged; six pages in the usual public flow (five when already entitled, seven when WHOOP writes steps). Small-caps labels +1 pt (header 16, entry 13.5, margin 12.5); margin labels and stamps ink-2. The Live Activity keeps the mock's 12.5 pt label (its height is capped at 160 pt).
+- **Supersedes:** in D-UI-9's rules for readout entries, "every readout is a dated record of four parts" now holds for today's road and body age on Home; slope and weather are one line on Home and keep the four parts on their detail pages. The ink rule's "time stamps and margin labels in ink-3" becomes ink-2. The mock's type sizes for these labels and for the "Today" sentence. D-UI-10 item 17's three tour pages become one; item 3 (body age veiled by default, two switches) is unchanged.
+- **Open:** see the open questions under "UI refresh" in `docs/progress.md` (body age as a full entry at the bottom rather than one line; the tour's dropped two-sentence bodies; the notifications page kept).
+
+## D-UI-13 The picture follows the illustrator's painting: watercolor, her figure, no hat or backpack (24 October 2026)
+
+- **Problem:** the illustrator delivered a first painted figure (a layered PSD: a young person walking right, yellow coat, red scarf, brown trousers, dark shoes, a face; watercolor colour with a thin dark contour). Roger saw it on Home in mock-ups at two sizes.
+- **Roger's decision:** "Make the sun, and the background with it, in a similar watercolor-doodle style; every rule follows this painting (no backpack, no hat)."
+- **What that settles:**
+  1. **Style reference:** this painting, not Old Man's Journey (D-UI-1, D-UI-6, D-UI-7's reference). Watercolor fill with pooled pigment and a thin, slightly broken dark contour, for the figure and everything around it.
+  2. **The figure is hers, as painted:** with a face (D-UI-5 and D-UI-7's "no face" no longer hold), no hat, no backpack. D-UI-3's parts list (hat, three backpacks) and the animation plan's layer names give way to the pieces she delivers.
+  3. **Sun and background in the same manner:** sky washes for clear, cloudy and rain, a hill wash, a sun with doodled rays, a cloud, rain strokes, light and dark. Until she paints them, they are generated procedurally to match (`tools/watercolor-art/build_scene_art.py`); D-UI-2's "drawn by a person" still stands for the final art, and her paintings replace the generated pieces file by file.
+- **As built (24 October 2026):** `WatercolorRenderer` draws every picture (Home, the onboarding tour's example, the Home Screen and Lock Screen widgets) with the placeholder's geometry and palette decisions (`PlaceholderLayout`, `PlaceholderPalette`), so every parameter reads as before; the placeholder stays as the fallback when the art cannot be read. Her PSD becomes five pieces (legs, torso with arms, head, scarf end, scarf collar). Body: the upper body bends at the hip by κ (as the placeholder leaned); no cane (below). Spirit: the head turns about the neck (up for Go, down for Recover). Posture: only walking is painted, so running leans, resting slumps and reading holds a book until she paints those poses. App-screen motion: the walk's bob, the breath and the scarf's swing. Monochrome families: ink silhouettes. Sketch states: colourless, lower half faded. The hill's line is drawn in pencil (warm near-black; chalk in the dark). Details in `docs/progress.md` ("Watercolor picture").
+- **Affected:** spec 10.2 (axis one: ρ backpack and the stride σ have no carrier in the painted figure; κ and the cane remain), 10.8 (style and assets); D-UI-1, D-UI-3, D-UI-5, D-UI-6, D-UI-7 as above; the animation plan's part list and painter's spec (`docs/plans/2026-10-08-ui-animation-plan.md`, sections 4 and 6).
+- **Roger, same day (after the first watercolor build):** "This is the young figure, so there is no cane; with a cane, the older figure is used. This build is only to see the effect. The poses and everything else, the app icon included, will be supplied." So: the body tiers will choose between painted figures by age, and the cane belongs to the older figure's painting; this figure never carries one. Until the older figures exist every tier draws this one and κ alone carries the body axis. The other poses, the older figures, the body-age mark and the app icon come from the illustrator; nothing to decide now.
+
+## D-UI-14 Two layers: a clear public Home, a hand-made notebook layer one tap deeper (26 October 2026)
+
+- **Problem:** Roger, after the watercolor build: "On Home I don't want too much information at once; tapping should reveal more, in a more hand-written feel. The main part shown to the general public should have clearer, more definite lettering. When you tap in to see how it works, use a more hand-drawn approach."
+- **Roger's decision** (the four recommendations, accepted the same day; mock-ups go to him before implementation):
+  1. **Home shows little:** the picture, the date, the one-sentence verdict, one short summary line (slope, sky and today's road in plain words) and the two actions (Start focus, How do you feel?). The readouts with their numbers (slope, weather, today's road with steps and sleep) and body age (still veiled, "Tap to show") move one tap deeper, into the notebook layer.
+  2. **Clear lettering on Home:** the public layer uses the system font (SF Pro; PingFang SC in Chinese) through text styles, upright, with no italics and no letter-spaced small caps. The notebook layer keeps Alegreya Sans.
+  3. **Hand-made notebook layer:** the tap-open layer and the detail pages ("how it's figured") get more hand-drawn treatment: inked underlines, circles, arrows and brackets, pencil-like charts, margin notes in Reenie Beanie (English). Body text stays readable.
+  4. **Chinese gets no handwriting face:** in Chinese the hand-drawn feel comes from marks and drawings only (Roger: "中文可以不搞，不需要").
+- **Supersedes, once built:** D-UI-8's "every picture element has its value on the app screen" (the values stay in the app, one tap deeper); D-UI-12 item 1's Home rows (slope and weather lines, today's road and body age entries on Home). D-UI-9's notebook style stays for everything past Home.
+- **After the mock-ups (Roger, 26 October 2026, "都按建议"):** Roger saw the mock-ups (`docs/specs/ui-mocks/home-clarity/`) and accepted every recommendation:
+  - **Item 2 revised: Home uses Alegreya Sans, upright** (mock A2), not the system font. Mock A1 used the system font for comparison. What made the old Home hard to read was the italic verdict and the letter-spaced small caps, not the face. Upright Alegreya is as clear at these sizes and shares the painting's and the paper's hand, so Home reads as one page (Roger: no "strange fusion of mechanical and hand-drawn"). Sizes: verdict 30 pt, summary 17 pt, date 18 pt. Chinese words render in PingFang either way.
+  - **The Notes section** unfolds in place on Home (mock D).
+  - **The hand-drawn slope detail** (mocks E and F) is the model for the detail pages. Before it ships, its plain-words conclusion is checked against the engine.
+  - **Margin notes:** up to three per screen on detail pages; two elsewhere, as before (D-UI-9).
+  - **The picture joins the page as "painted on the page" (variant P1, Roger: "第一种可以").** The tape goes; Roger found it unnatural. The watercolor has no frame: it ends in ragged wash edges with a slightly darker wet rim, and the notebook grid shows faintly through it. The widgets are unchanged. The variants are in the mock-ups' "Picture" tab.
+- **Status:** implementation on `claude/home-clarity` ([plan](../plans/2026-10-26-home-clarity-plan.md)).
 
 ## 附：美术路线调研（2026-10-07）
 

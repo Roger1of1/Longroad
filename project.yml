@@ -30,6 +30,10 @@ options:
 configs:
   Debug: debug
   Release: release
+  # Public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): two variants of one app record.
+  # Release is the public App Store build (Apple Watch only, no WHOOP). Internal is Release plus LONGROAD_WHOOP: Roger's own
+  # build (Xcode install or a TestFlight internal-only upload), never submitted for App Store review.
+  Internal: release
 
 settings:
   base:
@@ -39,6 +43,9 @@ settings:
     # 关掉编译器抽取字串：开着时在 Xcode 界面里构建会把视图字面量自动写进 xcstrings（没有中文翻译，目录完整性测试即红）。
     # 视图字串按阶段 6 计划用语义键手工维护（tools/strings.py 管合并），不靠自动抽取。（2026-09-25）
     SWIFT_EMIT_LOC_STRINGS: NO
+    # Field Notebook（D-UI-9）：不生成资产符号（`ImageResource` / `ColorResource`）。记号只经手写的 `NotebookMark`（Shared/Notebook/）按名字取，
+    # 由云端测试与 imageset 对齐（NotebookMarkCatalogTests）；app 与 widget 一套机制，也不让 actool 为 `import` 这类资产名出符号的警告。
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
     # Info.plist 与 entitlements 都是仓库里的手写文件（App/、Widget/），不让 Xcode 生成。
     GENERATE_INFOPLIST_FILE: NO
     # 由 tools/generate-project.sh 注入；两个 target 同一份。
@@ -53,14 +60,21 @@ settings:
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
   configs:
+    # LONGROAD_WHOOP compiles the WHOOP path in (Debug and Internal). It reaches only the App and Widget targets, not the Swift
+    # packages: the App reads it once (`BuildVariant.whoopAvailable`) and passes a plain Bool into the composition root.
     Debug:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP
+    Internal:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_WHOOP
+      # Internal uploads get their own build numbers (Roger, 23 October 2026, plan section 7 item 1): the commit count plus ".1",
+      # so an Internal and a public build of the same commit never share a build number in App Store Connect.
+      CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.1
 
 packages:
   LongroadKit:
     path: .
 
-# 阶段 5 B 线：本地 StoreKit 配置（两件非消耗型商品：$8.99 解锁、$0 的 14 天试用）只进工程导航、不进任何 target 的资源，
+# 阶段 5 B 线：本地 StoreKit 配置（两件非消耗型商品：$12.99 解锁、$0 的 14 天试用）只进工程导航、不进任何 target 的资源，
 # 由 Longroad scheme 的运行动作挂上（`storeKitConfiguration`）。商品号与 AppCore `EntitlementProduct` 逐字相同。
 fileGroups:
   - App/StoreKit
@@ -76,6 +90,10 @@ targets:
           - "Info.plist"
           - "StoreKit/**"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
+      # Field Notebook 的记号目录 `Shared/Notebook.xcassets`（tools/notebook-icons 生成）、字体 `Shared/Fonts/`（.ttf 与各字族的 OFL-*.txt）
+      # 与 `Shared/Notebook/` 也由这一条进两个 target（D-UI-10 第 1 条：Live Activity 用同一套小人与字体）。xcodegen 按扩展名把 .xcassets、
+      # .ttf、.txt 放进 Resources（缺省规则，不用另写 buildPhase）；资源平铺在包根，所以 Info.plist 的 UIAppFonts 只写文件名、许可文件各自起名。
+      # 别把 .md / .py / .json 之类的说明或草稿放进 Shared/：同样会被当资源拷进两个包。
       - path: Shared
     dependencies:
       # widget extension 嵌入主 app 包。
@@ -110,6 +128,10 @@ targets:
         # Xcode 14+ 单尺寸形式，actool 生成各尺寸与 Info.plist 的 CFBundleIcons。asset catalog 经上面的 `path: App` 进 app 的资源；
         # widget 不需要图标。深色 / 着色变体暂不做。
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Field Notebook（D-UI-9；D-UI-10 第 20 条）：全局强调色是钢笔蓝。`AccentColor.colorset` 在 `Shared/Notebook.xcassets` 的根上，由
+        # tools/notebook-icons 按 tokens.json 的 accent 令牌生成（浅、深两种外观）；系统弹出的界面（提示框、确认框）也跟它。只设在 app：
+        # widget 的组件照旧 `.sceneTint()`；Live Activity 与灵动岛直接用 `NotebookColor` 的令牌（第 6 步）。
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # HealthKit / App Groups / Background Modes / Live Activity 的声明都在 Info.plist 与 entitlements 里。
         ENABLE_PREVIEWS: YES
         # `Shared/Intents/` 的 `LiveActivityIntent`（开始 / 结束专注、自评）编进 app 与 widget 两个 target，由系统在 app 进程执行；
@@ -124,6 +146,7 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+      # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
       - path: Shared
     dependencies:
       # widget 进程只读一张表、不跑引擎：只链接 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore，
@@ -227,5 +250,22 @@ schemes:
       config: Release
     analyze:
       config: Debug
+    # Archive = the public App Store build (Release, no WHOOP). Internal archives use the `Longroad Internal` scheme below.
     archive:
       config: Release
+
+  # Roger's internal variant (Release + LONGROAD_WHOOP): Product > Archive with this scheme, then upload as
+  # "TestFlight Internal Only" (docs/release/app-store-submission.md, archive checklist). Never submit it for App Store review.
+  Longroad Internal:
+    build:
+      targets:
+        Longroad: all
+        LongroadWidget: all
+    run:
+      config: Internal
+    profile:
+      config: Internal
+    analyze:
+      config: Internal
+    archive:
+      config: Internal

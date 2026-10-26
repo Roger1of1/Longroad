@@ -1,25 +1,28 @@
 import Foundation
-import SceneRendering
 import Storage
 import SwiftUI
 import WidgetCore
 import WidgetKit
 
-/// 专注会话的 Live Activity 与灵动岛（规格 10.5「Live Activity」、10.6 家族表最后一行）。
+/// 专注会话的 Live Activity 与灵动岛（规格 10.5「Live Activity」、10.6 家族表最后一行；D-UI-9 Field Notebook，样稿 focus-and-feeling p9、p10）。
 ///
 /// 内容状态是 `FocusSession.LiveActivityContent`（`Shared/FocusActivityAttributes.swift`），画什么由
 /// `WidgetCore.FocusActivityPresentation` 决定（有测试）：`isStale` 时自己换到下一段，不需要 app 醒来 `update`；
-/// 读书会话的走动段放五个分段自评按钮（`RateSegmentIntent`，对着刚结束的读段，阶段 6 裁定 R-P6-11）；
-/// 收尾时成本句 + 五个自评按钮（`RateFocusIntent`）。设置里关掉自评时两种按钮都不放（`SelfRatingPreference`，读 App Group 的偏好）。
-/// 锁屏与灵动岛显示同一姿态快照。点击进 app 屏。
-/// 文案语言与 `\.locale`（裁定 R-P6-3）在锁屏视图的根上注入一次；`DynamicIsland` 不是视图，灵动岛逐区注入（`widgetLanguageEnvironment()`）。
+/// 读书会话的走动段放五个分段自评小人（`RateSegmentIntent`，对着刚结束的读段，阶段 6 裁定 R-P6-11）；
+/// 收尾时成本句 + 五个评分小人（`RateFocusIntent`，A3）。设置里关掉自评时两组小人都不放（`SelfRatingPreference`，读 App Group 的偏好）。
+///
+/// - **锁屏**是笔记本的一条：纸色底（`activityBackgroundTint`，随系统外观取浅、深两档的纸）、方格与双页边线、页边里的姿势小人。
+/// - **灵动岛**：墨变成黑底上的粉笔色（各区 `focusIslandEnvironment()`）。紧凑态左边永远是此刻姿势的小人，右边是圆环、下一次天色或一个勾；
+///   最小态只有小人；展开态与锁屏同样四部分。
+/// - 锁屏与灵动岛同一个姿势。点哪里都进 app 屏。文案语言与 `\.locale`（裁定 R-P6-3）在锁屏视图的根上注入一次，灵动岛逐区注入。
 struct FocusLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FocusActivityAttributes.self) { context in
             FocusActivityLockScreenView(
                 presentation: Self.presentation(content: context.state, isStale: context.isStale), sessionID: context.attributes.sessionID
             )
-            .sceneTint()
+            .activityBackgroundTint(NotebookColor.paper.color)
+            .activitySystemActionForegroundColor(NotebookColor.ink.color)
             .widgetLanguageEnvironment()
             .widgetURL(WidgetCoreConstants.sceneURL)
         } dynamicIsland: { context in
@@ -27,40 +30,32 @@ struct FocusLiveActivity: Widget {
             let sessionID = context.attributes.sessionID
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FocusFigureGlyph(presentation: presentation)
-                        .frame(width: 44, height: 44)
-                        .widgetLanguageEnvironment()
+                    FocusIslandFigure(presentation: presentation)
+                        .focusIslandEnvironment()
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let weather = presentation.upcomingWeather, presentation.ending == nil {
-                        UpcomingWeatherLabel(weather: weather)
-                            .widgetLanguageEnvironment()
-                    }
+                    FocusIslandWeather(presentation: presentation)
+                        .focusIslandEnvironment()
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(presentation.caption(language: WidgetLanguage.current))
-                        .font(.headline)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .widgetLanguageEnvironment()
+                    FocusIslandCaption(presentation: presentation)
+                        .focusIslandEnvironment()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    FocusActivityDetail(presentation: presentation, sessionID: sessionID)
-                        .sceneTint()
-                        .widgetLanguageEnvironment()
+                    FocusActivityDetail(presentation: presentation, sessionID: sessionID, inIsland: true)
+                        .focusIslandEnvironment()
                 }
             } compactLeading: {
-                FocusFigureGlyph(presentation: presentation)
-                    .frame(width: 24, height: 24)
-                    .widgetLanguageEnvironment()
+                FocusPoseMark(presentation: presentation)
+                    .frame(width: FocusActivityMetrics.compactFigureWidth, height: FocusActivityMetrics.compactFigureHeight)
+                    .focusIslandEnvironment()
             } compactTrailing: {
                 FocusCompactTrailing(presentation: presentation)
-                    .sceneTint()
-                    .widgetLanguageEnvironment()
+                    .focusIslandEnvironment()
             } minimal: {
-                FocusFigureGlyph(presentation: presentation)
-                    .frame(width: 22, height: 22)
-                    .widgetLanguageEnvironment()
+                FocusPoseMark(presentation: presentation)
+                    .frame(width: FocusActivityMetrics.compactFigureWidth, height: FocusActivityMetrics.compactFigureHeight)
+                    .focusIslandEnvironment()
             }
             .widgetURL(WidgetCoreConstants.sceneURL)
         }

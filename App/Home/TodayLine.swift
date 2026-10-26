@@ -1,0 +1,202 @@
+import AppPresentation
+import SwiftUI
+
+/// 首页「今天」一行（样稿 `.today`；D-UI-9、D-UI-10 第 21 条）：页边栏里一个小标（`Today` / `Now`，`TodayLineLabel`），
+/// 正文列里那一句（可折行、不截断）。Since D-UI-14 (26 October 2026, mock A2) both are upright Alegreya Sans: the verdict in
+/// Medium 30 with lining figures, Home's largest line (`homeVerdict`), the label in Medium 14 (`homeLabel`), no italics and no
+/// letter-spaced small caps. 一句是什么由 `SceneChrome.resolve` 定（裁定 R-P6-22 的优先级表不变）：
+/// 临时提示、需要本人处理的事（钢笔链接，开设置的那一页）、试用将尽（钢笔链接，开付费墙）、首跑、快照的字幕行。
+///
+/// - 首跑「Getting your history」下面一条钢笔蓝的细横线随回填填满（A11：一句定性话 + 一条线，不出数字）；读屏读三档词
+///   （`ProgressBucket`：Just started / Halfway through / Almost done）。
+/// - 锁定、权益未判定、空行：这一行不画（调用方不放）。标识 `scene.chromeLine` 挂在整行上（容器，里面的链接照常可点）；
+///   两个链接各带 `scene.setupPrompt` / `scene.trialEndingSoon`。
+struct TodayLine: View {
+    let state: SceneChromeState
+    let label: TodayLineLabel.Kind
+    /// 首跑回填细线填到哪（0…1）；nil 不画线。
+    let backfillFill: Double?
+    let onSetup: () -> Void
+    let onTrialEndingSoon: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the label leaves the margin and sits above the sentence in the text column (see `marginLabel`).
+    private var stacksLabel: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // `AnyLayout`: the same label and sentence side by side or one above the other, never swapped for new views as
+            // the text size changes (see `RowOrColumnLayout`).
+            let layout: AnyLayout = stacksLabel
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
+            layout {
+                marginLabel
+                sentence
+                    .padding(.leading, stacksLabel ? NotebookMetrics.textLeading : 13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let backfillFill {
+                BackfillRule(fraction: backfillFill)
+                    .frame(height: 2)
+                    .padding(.leading, NotebookMetrics.textLeading)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
+    }
+
+    /// 页边栏的小标：59 宽、右对齐、离页边线 9（样稿 `.vlab`）。
+    ///
+    /// The margin column is a fixed 50 pt, which the label outgrows at the accessibility sizes ("Today" at AX5
+    /// is about three times as wide): there the label sits above the sentence in the text column, left-aligned, instead of being
+    /// broken inside the margin. The audit, which steps the text size while it checks for clipped text, flagged the label in
+    /// the margin ("Now Now", Mac close-outs of 22 and 23 October 2026; a flexible frame on the label made no difference, as the
+    /// audit lab found for every text). Below the accessibility sizes nothing moves.
+    private var marginLabel: some View {
+        Text(labelKey)
+            .notebookText(.homeLabel)
+            .multilineTextAlignment(stacksLabel ? .leading : .trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: stacksLabel ? nil : NotebookMetrics.marginRuleX - 9, alignment: stacksLabel ? .leading : .trailing)
+            .padding(.leading, stacksLabel ? NotebookMetrics.textLeading : 0)
+            .padding(.trailing, stacksLabel ? 0 : 9)
+    }
+
+    private var labelKey: LocalizedStringKey {
+        switch label {
+        case .today: "home.today.label.today"
+        case .now: "home.today.label.now"
+        }
+    }
+
+    @ViewBuilder
+    private var sentence: some View {
+        switch state {
+        case .notice(let notice):
+            line(Text(notice.key))
+        case .setup(let prompt):
+            Button(action: onSetup) {
+                Text(prompt.key)
+            }
+            .buttonStyle(.notebookLink(.regular, showsChevron: true))
+            .accessibilityHint(Text("scene.setup.hint"))
+            .accessibilityIdentifier(AccessibilityID.Scene.setupPrompt)
+        case .trialEndingSoon:
+            Button(action: onTrialEndingSoon) {
+                Text("scene.trialEndingSoon")
+            }
+            .buttonStyle(.notebookLink(.regular, showsChevron: true))
+            .accessibilityHint(Text("scene.trialEndingSoon.hint"))
+            .accessibilityIdentifier(AccessibilityID.Scene.trialEndingSoon)
+        case .firstRun(let status):
+            line(Text(status.key))
+                .modifier(BackfillSpokenValue(fraction: backfillFill))
+        case .subtitle(let text):
+            line(Text(verbatim: text))
+                .privacySensitive()
+        case .pendingEntitlement, .locked, .empty:
+            EmptyView()
+        }
+    }
+
+    private func line(_ text: Text) -> some View {
+        text
+            .notebookText(.homeVerdict)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 回填细线的读屏值：三档词（不读百分比，R-P6-4）；没有线时什么也不挂。
+private struct BackfillSpokenValue: ViewModifier {
+    let fraction: Double?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let fraction {
+            content.accessibilityValue(Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: fraction))))
+        } else {
+            content
+        }
+    }
+}
+
+/// 回填细线：一条 2 pt 的线，填到 `fraction` 的那一段是钢笔蓝，其余是印刷的横线色（样稿 `.prule`；A11 与专注计时同一种形状）。
+struct BackfillRule: View {
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width: CGFloat = proxy.size.width
+            let filled: CGFloat = width * CGFloat(min(max(fraction, 0), 1))
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(NotebookColor.rule.color)
+                Rectangle()
+                    .fill(NotebookColor.pen.color)
+                    .frame(width: filled)
+            }
+        }
+    }
+}
+
+extension SceneNotice {
+    /// 临时提示的句子。
+    var key: LocalizedStringKey {
+        switch self {
+        case .startFailed: "scene.notice.startFailed"
+        case .endFailed: "scene.notice.endFailed"
+        case .ratingNotSaved: "scene.notice.ratingNotSaved"
+        }
+    }
+}
+
+extension SetupPrompt {
+    /// 需要本人处理的事（钢笔链接的字）。
+    var key: LocalizedStringKey {
+        switch self {
+        case .reconnectWhoop: "scene.setup.reconnectWhoop"
+        case .connectWhoop: "scene.setup.connectWhoop"
+        case .completeProfileInHealth: "scene.setup.completeProfile"
+        }
+    }
+}
+
+extension FirstRunStatus {
+    /// 首跑的那一句（来源中立，R-P6-36）。
+    var key: LocalizedStringKey {
+        switch self {
+        case .fetchingHistory: "scene.firstRun.fetchingHistory"
+        case .waitingForFirstScore: "scene.firstRun.waitingForFirstScore"
+        }
+    }
+}
+
+#if DEBUG
+/// 预览：动作行（today）、系统状态句（now）、首跑带回填细线、要处理的事；浅色与深色各一份。
+private struct TodayLinePreview: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            TodayLine(state: .subtitle("A 25-min walk will do"), label: .today, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})
+            TodayLine(state: .subtitle("Waiting on sleep data"), label: .now, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})
+            TodayLine(state: .firstRun(.fetchingHistory), label: .now, backfillFill: 0.45, onSetup: {}, onTrialEndingSoon: {})
+            TodayLine(state: .setup(.connectWhoop), label: .now, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, 24)
+        .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
+    }
+}
+
+#Preview("Today line, light") {
+    TodayLinePreview()
+}
+
+#Preview("Today line, dark") {
+    TodayLinePreview()
+        .preferredColorScheme(.dark)
+}
+#endif

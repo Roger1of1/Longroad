@@ -5,15 +5,17 @@ import Observation
 import VitalsCore
 
 /// 首启引导的模型（阶段 6 第 3.2 节八步、裁定 R-P6-20、R-P6-21；附录 C R-P6-34、R-P6-36）。步骤的走法是 AppCore 的纯函数
-///（`OnboardingFlow`），这里管：当前一步与价值说明的页、每一步的主按钮与「以后再说」、夜间数据一步选哪条路、试用、收尾。
+///（`OnboardingFlow`），这里管：当前一步、每一步的主按钮与「以后再说」、夜间数据一步选哪条路、试用、收尾。
 ///
-/// - **价值说明**：三页（`TourPage`），Continue 先翻页、翻完进夜间数据一步；Back 先翻回上一页。
-/// - **夜间数据**（R-P6-34）：两条路必选一条，没有「以后再说」。WHOOP 路：没连上时主动作是连接（按钮在 `WhoopConnectView` 里，按连接方式
-///   两种画法），连上了是 Continue。Apple Watch 路（`chooseAppleWatch()`）：同一步里的说明 + Continue——Continue 写
+/// - **价值说明**：one page since 23 October 2026 (three before; `TourPage` names its three rows), Continue goes to night data.
+/// - **健康与档案**：one page since 23 October 2026 (`OnboardingFlow.page(of:)`): the request first, the "About you" section
+///   under it. A DEBUG start at `.profile` opens that page (`step` is never `.profile`).
+/// - **夜间数据**（R-P6-34）：两条路必选一条，没有「以后再说」。WHOOP 路：没连上时主动作是连接（页脚的「Connect WHOOP」或
+///   「Sign in with WHOOP」，按连接方式两种画法），连上了是 Continue。Apple Watch 路（`chooseAppleWatch()`）：同一步里的说明 + Continue——Continue 写
 ///   `ProfileSettings.nightSource = .appleWatch`（经 `SettingsPort.updateProfileSettings`，只改这一项；组合根自己重算来源）。
 ///   WHOOP 路的 Continue 不写设置；只有之前在这一步选过 Apple Watch（回退、或中途被杀后重走）又改走 WHOOP 时，把那次选择清回 nil，
 ///   让连上的 WHOOP 生效（没选过 = 按是否连接推断，R-P7-I10）。初始的路：设置里存的是 Apple Watch 就从 Apple Watch 路开始，否则 WHOOP 路。
-/// - **健康**：没请求过时主动作是申请（按钮在 `HealthAccessView` 里），请求过（或设备不支持）是 Continue。
+/// - **健康**：没请求过时主动作是申请（页脚的「Allow access」），请求过（或设备不支持）是 Continue。
 /// - **试用**：只在权益没放行时出现（`showsTrial`；未判定按未放行——宁可多一步，不跳过试用）。用付费墙同一个模型（`PaywallModel`，
 ///   入口 `.onboarding`）：有试用项是「开始免费试用」，试用用过是「解锁」；权益放行（`phase == .done`）即进收尾。
 /// - **以后再说**只在主动作是申请权限或购买时有（健康没请求过、通知、试用）；价值说明、夜间数据、档案、步数写入提示、收尾没有。
@@ -21,11 +23,15 @@ import VitalsCore
 /// - 中途被杀：下次从 `tour` 起（`start` 为 nil），各步按端口此刻的事实显示已完成的状态（已连接、已请求），主按钮变 Continue。
 ///
 /// 端口调用进行中（连接、申请健康、申请通知、购买、收尾）时翻页与前进后退都不动。
+///
+/// Public build (`whoopAvailable == false`; public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md): the
+/// night-data step has only the Apple Watch path (no WHOOP path to choose, never a connect action) and the duplicate-steps step
+/// (`whoopWrites`) never appears, whatever the Health sources say.
 @Observable @MainActor
 public final class OnboardingModel {
 
-    /// 本步的主动作。视图据它选按钮的字与位置：连接、申请健康、开始试用 / 解锁的按钮在内容里（连接视图、健康视图、试用条款之下），
-    /// 其余在底部操作栏。
+    /// 本步的主动作。视图据它选按钮的字与位置：开始试用 / 解锁的按钮在正文里、紧跟试用条款之下（D-UI-10 第 12 条），其余都在页脚
+    /// 每页同一个位置（Field Notebook 样稿 first-launch 的 `.foot`）。
     public enum PrimaryAction: Sendable, Equatable {
         /// 下一页 / 下一步（Continue）。
         case next
@@ -35,29 +41,32 @@ public final class OnboardingModel {
         case continueWithWhoop
         /// 选了 Apple Watch，记下来源再往下走（Continue）。
         case continueWithAppleWatch
-        /// 申请健康读权限（Allow Access）。
+        /// 申请健康读权限（Allow access）。
         case allowHealth
-        /// 申请通知权限（Allow Notifications）。
+        /// 申请通知权限（Allow notifications）。
         case allowNotifications
         /// 开始免费试用（报价里有试用项）。
         case startTrial
         /// 解锁（试用用过）。
         case unlock
-        /// 走完引导（Get Started）。
+        /// 走完引导（Get started）。
         case finish
     }
 
     public private(set) var step: OnboardingStep
-    /// 价值说明的当前页（只在 `step == .tour` 时有意义）。
-    public private(set) var tourPage: TourPage = .slope
     /// 夜间数据一步选的路。
     public private(set) var nightPath: NightSource
     public private(set) var isFinishing = false
+    /// WHOOP is part of this build (the composition root's `whoopAvailable`). False = the public build: Apple Watch only.
+    public let whoopAvailable: Bool
     public private(set) var isRequestingNotifications = false
+    /// 购买或恢复开始那一刻试用一页给的是哪一种（`offersTrial`），付费墙回到可买、读商品或读不到的样子（取消、失败、恢复没找到）才放开。
+    /// 读到的报价付费墙自己留住（`PaywallModel.offer`）；这里管没读到报价、按权益猜的那一种——试用用过时恢复成已解锁，猜的会翻成试用。
+    private var heldOffersTrial: Bool?
 
-    /// 夜间数据一步嵌的连接视图的模型（`WhoopConnectView`）。
+    /// 夜间数据一步的 WHOOP 连接（凭据字段与连接按钮）的模型。
     public let connection: WhoopConnectionModel
-    /// 健康一步嵌的授权视图的模型（`HealthAccessView`）。
+    /// 健康一步的授权（读取理由、请求状态与「Allow access」）的模型。
     public let healthAccess: HealthAccessModel
     /// 试用一步的付费墙模型（入口 `.onboarding`）。
     public let paywall: PaywallModel
@@ -68,7 +77,8 @@ public final class OnboardingModel {
     @ObservationIgnored private let entitlements: any EntitlementPort
     @ObservationIgnored private let settings: any SettingsPort
 
-    /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。
+    /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。`.profile` starts on the page that holds it (health).
+    /// `whoopAvailable`: the build variant (see the type comment).
     public init(
         onboarding: any OnboardingPort,
         whoop: any WhoopConnectionPort,
@@ -76,6 +86,7 @@ public final class OnboardingModel {
         notifications: any NotificationPermissionPort,
         entitlements: any EntitlementPort,
         settings: any SettingsPort,
+        whoopAvailable: Bool,
         start: OnboardingStep?
     ) {
         self.onboarding = onboarding
@@ -83,8 +94,9 @@ public final class OnboardingModel {
         self.notifications = notifications
         self.entitlements = entitlements
         self.settings = settings
-        step = start ?? OnboardingFlow.first
-        nightPath = settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
+        step = OnboardingFlow.page(of: start ?? OnboardingFlow.first)
+        self.whoopAvailable = whoopAvailable
+        nightPath = !whoopAvailable || settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
         connection = WhoopConnectionModel(port: whoop)
         healthAccess = HealthAccessModel(port: health)
         paywall = PaywallModel(port: entitlements, entryPoint: .onboarding)
@@ -97,12 +109,18 @@ public final class OnboardingModel {
         !(entitlements.entitlement?.admitsPipelines ?? false)
     }
 
-    /// 实际会走的步骤（进度点与「上一步」用）。当前所在的一步总在里面（例如试用刚开始、权益已放行，还停在试用一步的那一刻）。
+    /// 实际会走的步骤（页码与「上一步」用）。当前所在的一步总在里面（例如试用刚开始、权益已放行，还停在试用一步的那一刻）。
     public var steps: [OnboardingStep] {
         OnboardingFlow.steps(
-            hasWhoopStepWrites: health.hasWhoopStepWrites || step == .whoopWrites,
+            hasWhoopStepWrites: hasWhoopStepWrites || step == .whoopWrites,
             showsTrial: showsTrial || step == .trial
         )
+    }
+
+    /// 当前页的页码（从 1 起，不带总数，A8；`OnboardingPageNumber`）：价值说明是 1，夜间数据是 2，健康与档案是 3，之后按 `steps` 往后数。
+    /// 页眉写「page N」、刻痕画 N 道。翻页的方向不按它比（试用放行后收尾的页码与试用一页相同），视图按页在完整流程里的序号比。
+    public var pageNumber: Int {
+        OnboardingPageNumber.number(step: step, steps: steps)
     }
 
     /// 端口调用进行中：前进、后退、翻页、换路都不动。试用一步只算购买与恢复（含成交后等权益转换），不算读商品——读商品慢的时候
@@ -133,14 +151,23 @@ public final class OnboardingModel {
         case .notifications:
             return .allowNotifications
         case .trial:
-            if let offer = paywall.offer {
-                return offer.trial == nil ? .unlock : .startTrial
-            }
-            // 商品还没读到：按权益猜（试用用过才是解锁），读到之后以报价为准。
-            return LockPresentation.reason(for: entitlements.entitlement)?.offersTrial == false ? .unlock : .startTrial
+            return offersTrial ? .startTrial : .unlock
         case .finale:
             return .finish
         }
+    }
+
+    /// 试用一页给的是免费试用（true）还是解锁（false）：读到报价以报价为准，没读到按权益猜（试用用过才是解锁）。不看当前一步——
+    /// 「以后再说」或返回翻走试用一页时，离开的那一页的页名、标题与导语不跟着换。购买或恢复开始之后按开始那一刻的（`heldOffersTrial`）：
+    /// 试用成交、权益一变，翻到收尾之前的那一下不画成「Unlock Longroad」。
+    public var offersTrial: Bool {
+        if let heldOffersTrial {
+            return heldOffersTrial
+        }
+        if let offer = paywall.offer {
+            return offer.trial != nil
+        }
+        return LockPresentation.reason(for: entitlements.entitlement)?.offersTrial != false
     }
 
     /// 有没有「以后再说」：主动作是申请权限或购买时才有（之后都能在设置里补做）。
@@ -153,47 +180,30 @@ public final class OnboardingModel {
         }
     }
 
-    /// 有没有「上一步」：价值说明翻过第一页，或不在序列的第一步；进行中没有。
+    /// 有没有「上一步」：不在序列的第一步；进行中没有。
     public var canGoBack: Bool {
         guard !isBusy else { return false }
-        if step == .tour {
-            return tourPage.previous != nil
-        }
         return previousStep != nil
     }
 
     // MARK: - 前进与后退
 
-    /// 下一页 / 下一步（Continue 与「以后再说」共用）。最后一屏是空操作；进行中忽略。
+    /// 下一步（Continue 与「以后再说」共用）。最后一屏是空操作；进行中忽略。
     public func advance() {
         guard !isBusy else { return }
-        if step == .tour, let next = tourPage.next {
-            tourPage = next
-            return
-        }
-        guard let next = OnboardingFlow.next(after: step, hasWhoopStepWrites: health.hasWhoopStepWrites, showsTrial: showsTrial) else {
+        guard let next = OnboardingFlow.next(after: step, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial) else {
             return
         }
         step = next
     }
 
-    /// 上一页 / 上一步。第一步的第一页是空操作；回到价值说明时落在最后一页。
+    /// 上一步。第一步是空操作。
     public func back() {
-        guard canGoBack else { return }
-        if step == .tour {
-            if let previous = tourPage.previous {
-                tourPage = previous
-            }
-            return
-        }
-        guard let previous = previousStep else { return }
+        guard canGoBack, let previous = previousStep else { return }
         step = previous
-        if previous == .tour {
-            tourPage = .focus
-        }
     }
 
-    /// 本步的主按钮（底部操作栏的那一个；内容里的连接 / 申请健康 / 购买按钮也可以经这里）。
+    /// 本步的主按钮（页脚的那一个；试用一步正文里的购买按钮也可以经这里）。
     public func performPrimary() async {
         switch primaryAction {
         case .next:
@@ -229,21 +239,21 @@ public final class OnboardingModel {
 
     // MARK: - 夜间数据（R-P6-34）
 
-    /// 「Use Apple Watch Instead」：同一步里换成 Apple Watch 的说明（还不写设置，Continue 才写）。
+    /// 「Use Apple Watch at night instead」：同一步里换成 Apple Watch 的说明（还不写设置，Continue 才写）。
     public func chooseAppleWatch() {
         guard step == .whoop, !isBusy else { return }
         nightPath = .appleWatch
     }
 
-    /// 从 Apple Watch 的说明回到连接 WHOOP。
+    /// 从 Apple Watch 的说明回到连接 WHOOP。The public build has no WHOOP path: a no-op there.
     public func chooseWhoop() {
-        guard step == .whoop, !isBusy else { return }
+        guard whoopAvailable, step == .whoop, !isBusy else { return }
         nightPath = .whoop
     }
 
     /// WHOOP 路的 Continue（已连上）：不写设置；之前在这一步选过 Apple Watch 的，把那次选择清回 nil，让连上的 WHOOP 生效。
     public func continueWithWhoop() {
-        guard step == .whoop, nightPath == .whoop, connection.isConnected, !isBusy else { return }
+        guard whoopAvailable, step == .whoop, nightPath == .whoop, connection.isConnected, !isBusy else { return }
         if settings.profileSettings.nightSource == .appleWatch {
             writeNightSource(nil)
         }
@@ -259,7 +269,7 @@ public final class OnboardingModel {
 
     // MARK: - 通知
 
-    /// 「Allow Notifications」：记下「允许」并申请系统权限（一次），再往下走。
+    /// 「Allow notifications」：记下「允许」并申请系统权限（一次），再往下走。
     public func allowNotifications() async {
         guard step == .notifications, !isBusy else { return }
         isRequestingNotifications = true
@@ -279,12 +289,14 @@ public final class OnboardingModel {
 
     public func startTrial() async {
         guard step == .trial else { return }
+        heldOffersTrial = offersTrial
         await paywall.startTrial()
         trialPhaseChanged()
     }
 
     public func unlock() async {
         guard step == .trial else { return }
+        heldOffersTrial = offersTrial
         await paywall.unlock()
         trialPhaseChanged()
     }
@@ -292,19 +304,27 @@ public final class OnboardingModel {
     /// 试用一步的「恢复购买」（恢复到了即放行，同样进收尾）。
     public func restore() async {
         guard step == .trial else { return }
+        heldOffersTrial = offersTrial
         await paywall.restore()
         trialPhaseChanged()
     }
 
-    /// 付费墙的阶段变了（视图在 `paywall.phase` 变化时调；转换回调可能晚于购买返回）：权益放行就进收尾。
+    /// 付费墙的阶段变了（视图在 `paywall.phase` 变化时调；转换回调可能晚于购买返回）：回到可买、读商品或读不到的样子就放开
+    /// `heldOffersTrial`（进行中、等批准与放行之后留着）；权益放行就进收尾。
     public func trialPhaseChanged() {
+        switch paywall.phase {
+        case .loading, .ready, .unavailable:
+            heldOffersTrial = nil
+        case .working, .awaitingApproval, .done:
+            break
+        }
         guard step == .trial, paywall.phase == .done else { return }
         advance()
     }
 
     // MARK: - 收尾
 
-    /// 「Get Started」：只调一次 `completeOnboarding()`；进行中与之后再点都忽略。
+    /// 「Get started」：只调一次 `completeOnboarding()`；进行中与之后再点都忽略。
     public func finish() async {
         guard step == .finale, !isFinishing else { return }
         isFinishing = true
@@ -312,6 +332,11 @@ public final class OnboardingModel {
     }
 
     // MARK: - 私有
+
+    /// The duplicate-steps step applies: Health reports WHOOP writing steps, in a build with WHOOP (the public build never names WHOOP).
+    private var hasWhoopStepWrites: Bool {
+        whoopAvailable && health.hasWhoopStepWrites
+    }
 
     private var previousStep: OnboardingStep? {
         let sequence = steps

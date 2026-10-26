@@ -9,6 +9,9 @@
   SwiftData 库，引擎在主 app 进程里跑，组件只读一张快照表。
 - **两种用户，一套引擎**：Apple Watch 即可，WHOOP 可选。夜间来源二选一（`NightSource`）；Apple 的夜在 Ingestion 里组装成与 WHOOP 同形的
   周期 / 睡眠 / 恢复记录（`AppleNightAssembler`、`AppleNightlyReader`），之后的结算、引擎、报告不分来源。
+  **Public release: Apple Watch only** ([public release scope](plans/2026-10-22-public-release-apple-watch-only.md), Roger,
+  22–23 October 2026). The App Store build has one kind of user: Apple Watch is the only night source and WHOOP is neither visible
+  nor reachable. WHOOP stays in the code, its tests and the Internal build (section 2, build variants).
 - **确定性**：计算包是纯值语义，不读时钟、不用系统随机源、不依赖 SwiftData / HealthKit / os。同样的观测重放到同一天，输出逐位相同；
   这是检测器校准、实验事后分析、导入后重建与回放实验室的前提。
 - **规则可审计**：没有 LLM、没有黑箱模型。每个阈值在规格第 15 节有出处；凡是会触发推送或通知的参数，改之前先预注册、在合成人群上回放
@@ -21,6 +24,17 @@
 | `Longroad`（iOS app） | `App/`、`Shared/` | 除 WidgetCore、工具包以外的全部库 |
 | `LongroadWidget`（WidgetKit + Live Activity） | `Widget/`、`Shared/` | 只有 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore、WidgetCore：不跑引擎、不调 WHOOP |
 | `LongroadUITests`（XCUITest） | `UITests/`、`App/Chrome/AccessibilityID.swift` | — |
+
+**Build variants** (compile-time, never a runtime or remote switch; guideline 2.5.19). `SWIFT_ACTIVE_COMPILATION_CONDITIONS` in
+`project.yml` reaches only the App and Widget targets. The App reads `LONGROAD_WHOOP` once (`App/BuildVariant.swift`) and passes a plain
+`Bool` into the composition root (`AppEnvironment.production(whoopAvailable:)`), which hands it to the models (`OnboardingModel`,
+`MethodsModel`) and to the pure night-source rule (`Ingestion.NightSourceResolution`). Package code never reads the flag.
+
+| Configuration | Conditions | What it is |
+|---|---|---|
+| Debug | `DEBUG LONGROAD_WHOOP` | Development, UI tests. WHOOP on; the DEBUG launch argument `-DVPublicBuild YES` composes the public behaviour (UI tests and screenshot tour) |
+| Release | (none) | **Public**, the App Store build (scheme `Longroad`, archive). Night source fixed to Apple Watch; the WHOOP reader, authorizer, keychain credential store, traffic governor and revoke transport are not constructed (`WhoopUnavailable` placeholders); no WHOOP screen, row or wording |
+| Internal | `LONGROAD_WHOOP` | Release + WHOOP, Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only, build number `<commits>.1`). Never submitted for App Store review |
 
 Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、18 个测试 target，另有只给测试用的 `TestSupport`。
 
@@ -100,7 +114,7 @@ flowchart TB
 | 编排 | **Ingestion** | 拉取与回填、按周期幂等的结算 `SettlementCoordinator`、建特征行、引擎服务（检查点续跑与全量重放）、年龄服务、Apple 夜组装、跨源检查、WHOOP 请求预算 | 画图、调度通知 |
 | 应用服务 | **AppCore** | 触发中枢 `TriggerHub`（前台、后台刷新、HealthKit 观察者、标签变化 → 同一条流水线）、场景 / 动作 / 实验 / 洞察 / 权益 / 通知 / 诊断 / 数据权利各服务 | import ActivityKit、WidgetKit、BackgroundTasks、UserNotifications（这些在 app target 的适配器里） |
 | 呈现 | **AppPresentation** | `@Observable @MainActor` 视图模型与纯函数判定；经 `Ports/` 里的 12 个端口协议读写组合根 | import SwiftUI、UIKit、HealthKit、StoreKit |
-| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6） | 读库 |
+| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback | 读库 |
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
 | 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
@@ -109,11 +123,26 @@ flowchart TB
 `Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
 Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`Age`、`CrossSource`、`Reports`、`Profile`；ModelEngine 分 `Inputs`、`Filter`、
 `Baseline`、`Acute`、`LongTerm`、`Menstrual`、`Runner`、`Parameters`；Insights 分 `Report`、`Readiness`、`OffSignal`、`Series`、`Digest`、
-`Associations`、`CheckIn`、`Export`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
+`Associations`、`CheckIn`、`Export`、`IssuedForecast`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
 
 app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
-通知、后台任务、StoreKit、Live Activity…）、`App/Screens`、`App/Onboarding`、`App/Settings` 等视图，以及只在 DEBUG 编进来的 UI 测试工装
-（`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。
+通知、后台任务、StoreKit、Live Activity…）、各区的视图（`App/Home`（首页与四个详情页）、`App/Focus`、`App/Screens`（首页的宿主、打卡、落点卡片）、
+`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`），以及只在 DEBUG 编进来的 UI 测试工装
+（`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。`App/Chrome/` 只剩 `AccessibilityID.swift`（UI 测试 target 按路径编它）。
+
+**Field Notebook 设计系统**（D-UI-9、D-UI-10，2026-10-10 起；app 外框的唯一一套样式，画面本身归画师与 SceneRendering）：
+
+| 位置 | 内容 | 编进 |
+|---|---|---|
+| `Shared/Notebook/` | 颜色令牌 `NotebookColor`、字体 `NotebookFont`（唯一一处 `Font.custom(_:size:relativeTo:)`）与字样 `NotebookTextStyle`（`.notebookText(_:)`）、版面度量 `NotebookMetrics`、记号 `NotebookMark` / `MarkImage`、五个评分小人 `RatingFigureStrip`、纸上的方格与双页边线（`NotebookPaperShapes`） | app 与 widget（Live Activity 用同一套），只 import SwiftUI |
+| `Shared/Notebook.xcassets`、`Shared/Fonts/` | 记号与颜色的生成物（浅深两版 colorset、`AccentColor` = 钢笔蓝）；四个字族的 TTF 与各自的 OFL 许可，两个 target 的 Info.plist 都注册 | 同上 |
+| `App/Notebook/` | 只有 app 用的组件：纸与页边栏、读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮（实心、描边、钢笔链接、锈红）、横线行、索引卡、页脚、胶带、索引页与几个跨屏共用件（试用条款、WHOOP 连接、健康授权、档案事实、选地区…），各带浅深 `#Preview` | app |
+| `tools/notebook-icons/` | 一个笔压模型生成全部记号；`tokens.json` 是颜色的唯一来源；`build.py --check` 逐字节核对生成物（`linux-check` 先跑它） | — |
+
+读数与详情页的数据由 `HomeReadoutsModel`（AppPresentation，`@Observable @MainActor`，读 Insights / Scene / Experiment / HealthAccess / Settings 端口）给，
+判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、置信刻痕、
+数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
+所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择、遮罩与否都来自模型与纯函数。
 
 ## 4. 数据流
 
@@ -160,10 +189,10 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 |---|---|---|
 | ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
 | AgeEngine | 3.6.0 | 年龄账本重算 |
-| SceneEngine | 3.6.0 | 场景参数口径 |
+| SceneEngine | 3.8.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep) |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
-| Insights | 1.2.0 | 历史报告重算一次 |
+| Insights | 1.2.0 | 历史报告重算一次. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
 
 - 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
@@ -174,7 +203,7 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 
@@ -183,7 +212,9 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 - 每个库一个测试 target（Swift Testing）。必须 `swift test --no-parallel`：建 `ModelContainer` 的 suite 串行才稳。
 - **慢测试**：规模本身就是目的的测试（蒙特卡洛、多种子收敛、长序列）默认跑缩小版，完整版打 `.slowGate`，`DV_SLOW_TESTS=1` 才跑。
 - **源码守门**（`Tests/VitalsCoreTests`、`Tests/InsightsTests`）：字串目录的语义键与双语齐全、界面字面量无中文、不写死字号、
-  Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」。
+  Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」、随包字体、记号目录与颜色令牌（`NotebookFontTests`、
+  `NotebookMarkCatalogTests`、`NotebookColorTests` 核对令牌表、colorset 与对比度，`NotebookTextStyleTests` 核对字样的缩放；
+  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。
 - **金标准**：实验分析与 Joseph 更新的期望值由 `tools/*.py` 参考实现生成，测试里写明出处。
 - **UI 测试**（`UITests/`）：app 以 `-DVUITest <场景>` 启动 DEBUG 专用组合（临时库、桩数据源、脚本化购买），只按 `AccessibilityID` 定位；
   另有截图巡览与无障碍审计（审计规则写在 `AccessibilityAuditTests` 的类型注释里）。
@@ -194,8 +225,9 @@ WHOOP 凭据只在钥匙串里，永不进备份。
   （`PrivacyPolicyContent` 与 `docs/privacy-policy.md`）→ 实机清单加一项。
 - **加一个引擎特征或改阈值**：先看规格第 15 节；会触发推送的，先在阶段 7 计划第 6.2 节的格式下预注册、再回放；`FeatureKey` 追加在末尾；
   升 ModelEngine 版本；更新指纹。
-- **加一个屏**：视图模型进 AppPresentation，读写经端口协议，组合根在 `App/AppEnvironment` 里遵守；字串用语义键经 `tools/strings.py add`；
-  给 `AccessibilityID`、巡览站点与审计用例。
+- **加一个屏**：视图模型进 AppPresentation，读写经端口协议，组合根在 `App/AppEnvironment` 里遵守；字串用语义键经 `tools/strings.py add`
+  （英文句首大写）；样子只用 Field Notebook 的令牌、字样与组件（`Shared/Notebook`、`App/Notebook`），不写死颜色与字号；
+  给 `AccessibilityID`、巡览站点与审计用例（深色另审一遍）。
 - **加一个后台任务或通知**：调度只在 app target 的适配器里；AppCore 只出决定。日动作永不推送。
 - **加一个包**：在 `Package.swift` 的依赖旁写明理由；纯逻辑包同时加进 `tools/linux-check/Package.swift.linux`；进不进 widget 的链接集合要在
   `project.yml` 里显式决定。

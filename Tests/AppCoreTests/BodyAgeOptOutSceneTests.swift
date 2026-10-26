@@ -31,7 +31,7 @@ struct BodyAgeOptOutSceneTests {
         #expect(parameters.ageLine.isEmpty)
     }
 
-    @Test("关闭再打开：历史年龄照在（结算没动，打开后年龄行原样回来）；偏好里的开关隐含隐藏年龄行")
+    @Test("关闭再打开：历史年龄照在（结算没动，打开后年龄行原样回来）")
     func reopening() throws {
         let settlement = try Fixture.settlement()
         let closed = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans, bodyAgeOptOut: true)
@@ -39,6 +39,5 @@ struct BodyAgeOptOutSceneTests {
         #expect(closed.ageLine.isEmpty)
         #expect(reopened.ageLine == "比实际 −3 岁 (35–39)")
         #expect(reopened == SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans))
-        #expect(AppPreferences(bodyAgeOptOut: true).effectivelyHidesAgeLine)
     }
 }

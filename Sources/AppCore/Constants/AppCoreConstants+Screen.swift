@@ -14,10 +14,10 @@ extension AppCoreConstants {
         /// 组件的唯一深链目标：app 屏（规格 10.6「全组件只放一个 `widgetURL`」）。与 `WidgetCoreConstants.sceneURLString` 同值，
         /// WidgetCoreTests 核对。
         public static let scene = "longroad://scene"
-        /// 公开托管的隐私政策网址（阶段 6 Task 7，第 3.4 节 About 一行）。**还没有**：要 owner 把 `docs/privacy-policy.md`（与 app 内
-        /// 「隐私政策」页同一份正文，`PrivacyPolicyContent`）托管到公开网址后填在这里（App Store Connect 与 WHOOP 开发者后台也要这个网址）。
-        /// nil 时设置里的 Privacy Policy 只进 app 内页面；有值时页面底部多一个外链。
-        public static let privacyPolicy: String? = nil
+        /// Hosted privacy policy (GitHub Pages of the public repository `Roger1of1/longroad-privacy`, 23 October 2026; the page is
+        /// `docs/privacy-site/index.html`, generated from `docs/privacy-policy.md`, the same text as `PrivacyPolicyContent`). The app's
+        /// Privacy Policy page links to it at the bottom; App Store Connect uses the same URL.
+        public static let privacyPolicy: String? = "https://roger1of1.github.io/longroad-privacy/"
     }
 
     // MARK: - 规格 10.6「设置页」

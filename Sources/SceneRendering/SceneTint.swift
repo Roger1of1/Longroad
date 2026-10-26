@@ -4,7 +4,8 @@ import SwiftUI
 ///
 /// 规格 10.8：珊瑚红全画面只出现一处，永远在人身上或人手里——所以控件不能用珊瑚红，也不能留系统蓝（色板外的颜色）。
 /// 墨线在浅色下是深灰蓝墨色、深色下是暖白，两套都对纸色底 ≥ 4.5:1（`SceneThemeTests` 按 WCAG 相对亮度核对）。
-/// app 根视图、组件与实时活动的根视图各挂一次 `.sceneTint()`，下游控件经 `.tint` 环境继承。
+/// 组件的根视图（`SceneWidget`）挂一次 `.sceneTint()`，下游控件经 `.tint` 环境继承。app 根视图改用钢笔蓝（`NotebookColor.pen`），
+/// Live Activity 与灵动岛直接用 Field Notebook 的令牌（D-UI-9），都不再挂它。
 public struct SceneTintModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 

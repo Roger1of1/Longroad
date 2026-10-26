@@ -47,7 +47,7 @@ struct SyntheticForecastUser {
                 references.append(inputs.wakeTime.addingTimeInterval(random.uniform(in: 1...15) * 3_600))
             }
             for reference in references.sorted() {
-                all.append(ForecastLabel(referenceTime: reference, rating: rating(at: reference, inputs: inputs), inputs: inputs))
+                all.append(ForecastLabel(outcome: .energy, referenceTime: reference, rating: rating(at: reference, inputs: inputs), inputs: inputs))
             }
         }
         return all

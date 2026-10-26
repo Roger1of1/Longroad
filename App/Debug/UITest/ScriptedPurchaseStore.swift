@@ -3,7 +3,7 @@ import AppCore
 import Foundation
 
 /// UI 测试的 App Store（裁定 R-P6-17）：交易表按场景给定；购买即加一笔已验证交易（`.purchased`）；恢复购买在 `restoreUnlocks` 时加一笔
-/// 已验证的解锁交易（`lockedExpired` 的恢复流程）。商品的显示名与价格是固定样例（`$8.99`），真价格只来自 App Store。不碰 StoreKit。
+/// 已验证的解锁交易（`lockedExpired` 的恢复流程）。商品的显示名与价格是固定样例（`$12.99`），真价格只来自 App Store。不碰 StoreKit。
 actor ScriptedPurchaseStore: PurchaseStoreProviding {
     private var stored: [EntitlementTransaction]
     private let restoreUnlocks: Bool
@@ -37,8 +37,8 @@ actor ScriptedPurchaseStore: PurchaseStoreProviding {
 
     func products() async throws -> [EntitlementProductInfo] {
         [
-            EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$8.99"),
-            EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "Free"),
+            EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$12.99"),
+            EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "Free"),
         ]
     }
 

@@ -62,7 +62,7 @@ struct PrivacyPolicyContentTests {
         #expect(english.contains("Longroad") && chinese.contains("Longroad"))
     }
 
-    @Test("关键承诺逐字在：没有服务器、只在这台 iPhone、不用于广告、排除 iCloud 备份、钥匙串例外、断开 WHOOP 两种、删除全部、试用与访问结束、只戴 Apple Watch 不需要 WHOOP")
+    @Test("关键承诺逐字在：没有服务器、只在这台 iPhone、不用于广告、排除 iCloud 备份、钥匙串例外、删除全部、试用与访问结束、夜间数据只来自 Apple Watch")
     func keyPromises() throws {
         func body(_ topic: PrivacyPolicyTopic, _ language: CopyLanguage) throws -> String {
             try #require(PrivacyPolicyContent.sections.first { $0.topic == topic }).paragraphs(language).joined(separator: " ")
@@ -81,13 +81,9 @@ struct PrivacyPolicyContentTests {
         for item in ["心率变异性", "呼吸率", "血氧", "腕温", "活动能量", "体能消耗", "避孕", "妊娠", "哺乳", "轮椅", "周期跟踪"] {
             #expect(try body(.healthData, .zhHans).contains(item), "读项缺「\(item)」")
         }
-        #expect(try body(.appleWatchOnly, .en).contains("don't need WHOOP"))
-        #expect(try body(.appleWatchOnly, .en).contains("never contacts WHOOP"))
-        #expect(try body(.appleWatchOnly, .zhHans).contains("不需要 WHOOP"))
-        #expect(try body(.whoop, .en).contains("keychain"))
-        #expect(try body(.disconnectingWhoop, .en).contains("revoke"))
-        #expect(try body(.disconnectingWhoop, .en).contains("focus sessions, personal experiment records and what you entered under How I Feel"))
-        #expect(try body(.disconnectingWhoop, .zhHans).contains("专注会话、个人实验记录与你在「我的感觉」里记下的"))
+        #expect(try body(.appleWatchOnly, .en).contains("from Apple Watch, through Apple Health"))
+        #expect(try body(.appleWatchOnly, .en).contains("doesn't connect to any other device or online service"))
+        #expect(try body(.appleWatchOnly, .zhHans).contains("不连接任何其他设备或在线服务"))
         #expect(try body(.storage, .en).contains("excluded from iCloud Backup"))
         #expect(try body(.storage, .zhHans).contains("排除在 iCloud 备份之外"))
         #expect(try body(.backupsAndDiagnostics, .en).contains("never exports anything on its own"))
@@ -103,6 +99,15 @@ struct PrivacyPolicyContentTests {
         #expect(try body(.deletingData, .en).contains("next time it's installed"))
         #expect(try body(.generalWellness, .en).contains("general wellness"))
         #expect(PrivacyPolicyContent.disclaimer.en.contains("Not a medical device"))
+    }
+
+    @Test("The public release is Apple-Watch-only (23 October 2026): no title or paragraph names WHOOP, in either language")
+    func publicTextNamesNoWHOOP() {
+        for entry in Self.catalog {
+            for language in CopyLanguage.allCases {
+                #expect(!entry.copy.text(language).contains("WHOOP"), "\(entry.key) \(language.rawValue)")
+            }
+        }
     }
 
     @Test("数字两种语言同步：每段中文里的数字，英文对应段里也有")

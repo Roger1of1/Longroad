@@ -10,6 +10,9 @@ import VitalsCore
 /// 起床前 `habitualMedianDays` 天内非小睡 end 的当地钟点中位数——与 `AppCore.SceneInputsBuilder` 同一口径（本包不依赖 AppCore，
 /// 这里按它的文档照写一份）。时刻表从起床算到下一个周期的入睡（没有则起床后 `defaultAwakeSpan`，最长 `maximumAwakeSpan`）。
 /// 库里没有锻炼，E 项恒为 0。
+/// Daytime sleep (SceneEngine 3.8.0, LP1) is not modelled: `daytimeSleep` is nil, so nap days show the no-nap 3.7.0 timeline and
+/// the W₀/τ_W sweep ignores post-nap inertia. A nap-aware recomputation here would not be leak-safe: `ObservedDaytimeSleep.observed`
+/// with a historical issue time on a later store snapshot cannot tell when a nap became available.
 ///
 /// 判定口径（规格 10.3 算例与第 13 节性质测试的设计意图，阈值是本工具的裁定）：
 /// - 「睡足日」= 在床 ≥ `restedInBedHours`，「欠觉日」= 在床 < `deprivedInBedHours`（模型只看睡眠段的起止，所以按在床时长分组）；

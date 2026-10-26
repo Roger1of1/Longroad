@@ -5,23 +5,32 @@
 | [specs/2026-09-12-dual-wearable-health-app-design.md](specs/2026-09-12-dual-wearable-health-app-design.md) | 设计规格：目标与非目标、数据源、状态模型、年龄、变化检测与通知、动作、实验、画面、架构、降级、测试、参数总表（第 15 节）、证据薄弱处的诚实清单（第 16 节）、路线图 | 现行，唯一的真相来源 |
 | [architecture.md](architecture.md) | 代码分层、数据流、存储、版本与确定性、平台边界、扩展指南 | 现行 |
 | [progress.md](progress.md) | 现状、任务结果、仍有效的 owner 裁定、阻断、下一步、Mac 验证 | 现行，每一步都更新 |
-| [field-validation.md](field-validation.md) | 实机验证清单（第 0–54 项）与记录表 | 现行 |
+| [field-validation.md](field-validation.md) | 实机验证清单（第 0–55 项）与记录表 | 现行 |
 | [replay-results.md](replay-results.md) | 误报率与检出回放的正式数字（macOS；各节节首写着生成命令） | 生成物，按节标记替换 |
 | [replay-previews-linux.md](replay-previews-linux.md) | 回放的 Linux 预览（非正式，已与正式回放逐数核对） | 记录 |
+| [working-with-roger.md](working-with-roger.md) | Roger's preferences and working habits, product taste in Roger's words, the Mac-round routine, the move to a new Claude account (26 October 2026) | Current; add new preferences |
 | [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
 | [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
 
-## UI 设计（定稿中，分支 `claude/ui-design-discussion`）
+## UI 设计（Field Notebook 已实施，待 Mac 验证后合入；美术另轨进行中）
 
 | 文档 | 内容 |
 |---|---|
-| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI 决定 D-UI-1…9：美术参照与路线、人物动画、app 内读数、Field Notebook 风格 |
+| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI 决定 D-UI-1…11：美术参照与路线、人物动画、app 内读数、Field Notebook 风格、实施前 12 个回答与实施缺省、app 图标 |
 | [specs/ui-scene-elements.md](specs/ui-scene-elements.md) | 画面元素总表：每个元素的含义、背后算法、更新节奏、缺数据画法（按代码核对） |
 | [specs/ui-mocks/index.html](specs/ui-mocks/index.html) | Field Notebook 全屏英文样稿（浏览器打开）与图标生成脚本（`ui-mocks/src/`） |
 | [plans/2026-10-08-ui-animation-plan.md](plans/2026-10-08-ui-animation-plan.md) | 人物动画实施说明书（手绘零件 + 代码骨骼与网格变形） |
-| [plans/2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | 把灰盒 UI 替换为 Field Notebook 的实施交接与未决问题 |
+| [plans/2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | 把灰盒 UI 替换为 Field Notebook 的实施交接（未决问题 2026-10-09 已答，见 D-UI-10） |
 | [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
 | [ui-artist/](ui-artist/) | 给画师的说明页 |
+| [artifacts/](artifacts/README.md) | Copies of the claude.ai pages (style lab, Home directions, icon rounds, art briefs) saved before the first Claude account closed |
+
+## Animation implementation handoff
+
+| Document | Contents |
+| --- | --- |
+| [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
+| [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
 
 ## plans/：阶段计划（都已做完）
 
@@ -40,6 +49,13 @@
 | [2026-09-24-phase6-graybox-ui.md](plans/2026-09-24-phase6-graybox-ui.md) | 6 灰盒 UI |
 | [2026-09-25-phase7-algorithms-and-data.md](plans/2026-09-25-phase7-algorithms-and-data.md) | 7 算法与数据（第 6.2 节：预注册协议） |
 | [2026-09-26-phase7-lane-i-apple-only.md](plans/2026-09-26-phase7-lane-i-apple-only.md) | 7 车道 I：只戴 Apple Watch |
+| [2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | UI：Field Notebook 实施交接（设计会话写） |
+| [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md) | UI：Field Notebook 实施计划（第 0–6 步做完，第 7 步待 Mac 验证） |
+| [2026-10-22-public-release-apple-watch-only.md](plans/2026-10-22-public-release-apple-watch-only.md) | Public release scope: Apple-Watch-only public build, WHOOP hidden through a compile-time variant; TestFlight internal + manual release flow (owner decision, 22 October 2026) |
+| [2026-10-22-lp1-nap-aware-preregistration.md](plans/2026-10-22-lp1-nap-aware-preregistration.md) | LP1 preregistration: nap-aware sleep pressure and post-nap inertia (SceneEngine 3.8.0; written as 3.7.0 before LP2 took that number); objective, constraints, declared assumptions, macOS replay reading rule, and the 23 October review addenda |
+| [2026-10-22-lp3-issued-forecast-evaluation.md](plans/2026-10-22-lp3-issued-forecast-evaluation.md) | LP3 pilot preregistration: the issued-forecast record (+60 min band per 30-minute slot), outcome responses (explicit energy answers), matching rule, baselines and metrics; amendments up to the 23 October integration |
+| [2026-10-22-lp4-scene-axes-design.md](plans/2026-10-22-lp4-scene-axes-design.md) | LP4 design (proposal, not adopted): separate slope and spirit inputs, current energy as the spirit source, additive contracts, migration steps A–C, decisions LP4-D1–D16 |
+| [2026-10-22-lp6-calibration-trial-protocol.md](plans/2026-10-22-lp6-calibration-trial-protocol.md) | LP6 protocol (proposal, not adopted): a bounded shadow trial of one personal threshold offset against the four-parameter calibration, decisions LP6-Q1–Q12 |
 
 ## release/：上架
 
@@ -56,10 +72,17 @@
 | [02-对抗验证裁定.md](research/02-对抗验证裁定.md) | 对抗验证的裁定 |
 | [03-补充裁定与完整性批评.md](research/03-补充裁定与完整性批评.md) | 补充裁定与完整性批评 |
 | [04-补漏调研.md](research/04-补漏调研.md) | 补漏调研 |
+| [2026-10-14-state-energy-algorithm-combinations.md](research/2026-10-14-state-energy-algorithm-combinations.md) | State/energy algorithm candidates, industry references, prototype findings, and prospective comparison protocol |
+| [2026-10-14-scientific-algorithm-foundations.md](research/2026-10-14-scientific-algorithm-foundations.md) | Mathematical foundations, source mapping, assumptions, and production/candidate distinctions |
+| [2026-10-14-state-energy-research-handoff.md](plans/2026-10-14-state-energy-research-handoff.md) | Claude resumption entry point, owner requirements, completed research, and next engineering work |
+| [2026-10-22-widget-animation-feasibility.md](research/2026-10-22-widget-animation-feasibility.md) | Timer-font widget animation: how it works, font and memory numbers, energy and App Review risk, fit with D-UI decisions, sloped-rig prototype, adapter design, options and decisions for Roger |
+| [2026-10-22-lp5-quality-freshness-audit.md](research/2026-10-22-lp5-quality-freshness-audit.md) | LP5 end-to-end quality and freshness audit: scenario x stage evidence table, gaps G1-G10 with minimal proposed fixes (G7 fixed in the series and the slope chart; the rest not implemented) |
 | [2026-09-24-us-pricing-research.md](research/2026-09-24-us-pricing-research.md) | 美国市场与同类 app 定价 |
 | [2026-09-25-algorithm-audit.md](research/2026-09-25-algorithm-audit.md) | 算法审计（对照 2015–2026 文献） |
 | [2026-09-25-user-needs.md](research/2026-09-25-user-needs.md) | 用户需求（美区评价、WHOOP 论坛、HCI 研究） |
 | [2026-09-26-apple-watch-only.md](research/2026-09-26-apple-watch-only.md) | 车道 I 动工前的调研（HealthKit、数据层、引擎、Apple Watch 夜间数据） |
+| [2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/) | Field Notebook UI 实施前的逐屏调研：五份样稿、现有代码、端口数据、图标与字体、文档改动，加完整性批评 |
+| [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
 
 ## history/：已结束的记录
 

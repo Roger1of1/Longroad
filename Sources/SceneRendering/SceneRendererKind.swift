@@ -1,7 +1,10 @@
 import Foundation
 
-/// 渲染实现的名字。现在只有占位渲染器；规格 10.8 的分层手绘合成器就位后在这里加一个 case。
+/// 渲染实现的名字。The watercolor renderer draws every family since 24 October 2026 (D-UI-13); the placeholder stays as its
+/// fallback when the art cannot be read (`SceneRendererRegistry`).
 public enum SceneRendererKind: String, Sendable, CaseIterable {
     /// SF Symbols + 几何线条的占位画面：诚实表达六个参数，不假装是成品美术。
     case placeholder
+    /// The illustrator's figure and the watercolor sky and hill (`WatercolorRenderer`).
+    case watercolor
 }

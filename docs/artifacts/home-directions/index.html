@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Longroad Home Directions</title>
+<style>
+/* One page: a tab bar picks one of three full style-direction mocks, each loaded below in a frame sized to its content. */
+:root{--bg:#e6e8e6;--fg:#20262c;--muted:#5d6670;--line:#c9cdcf;--on:#20262c;--onfg:#f4f4f1;
+  --f:"IBM Plex Sans", system-ui, sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1f23;--fg:#e9ebe8;--muted:#a3abb3;--line:#353c43;--on:#e9ebe8;--onfg:#1b1f23;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1f23;--fg:#e9ebe8;--muted:#a3abb3;--line:#353c43;--on:#e9ebe8;--onfg:#1b1f23;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);border-bottom:1px solid var(--line);
+  padding-inline:16px;padding-block:12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.bar h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.02em}
+.bar p{margin:0;font-size:13px;color:var(--muted);flex:1 1 260px;min-width:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:13px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;min-height:36px}
+.tabs button[aria-selected="true"]{background:var(--on);color:var(--onfg);border-color:var(--on)}
+.tabs button:focus-visible{outline:2px solid #6f7fa6;outline-offset:2px}
+iframe{display:block;width:100%;border:0;min-height:80vh;background:transparent}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<div class="bar">
+  <h1>Longroad · in-app Home</h1>
+  <p>Three style directions for D-UI-8. Same content, same interactions, example data. The scene is a placeholder for the hand-painted art.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-notebook" aria-selected="true" data-k="notebook">A · Field Notebook</button>
+    <button role="tab" id="t-trail" aria-selected="false" data-k="trail">B · Trail Markers</button>
+    <button role="tab" id="t-stamp" aria-selected="false" data-k="stamp">C · Station Stamps</button>
+  </div>
+</div>
+<iframe id="view" title="Style direction" src="notebook.html"></iframe>
+<script>
+const view=document.getElementById('view');
+function fit(){try{const d=view.contentDocument;if(d){view.style.height=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0)+'px';}}catch(e){}}
+view.addEventListener('load',()=>{fit();setTimeout(fit,600);setTimeout(fit,2000);});
+addEventListener('resize',()=>setTimeout(fit,200));
+function pick(k){for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',String(b.dataset.k===k));
+  view.src=k+'.html';try{history.replaceState(null,'','#'+k)}catch(e){}}
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>pick(b.dataset.k);
+const h=(location.hash||'').slice(1);if(['notebook','trail','stamp'].includes(h))pick(h);
+</script>
+
+</body></html>

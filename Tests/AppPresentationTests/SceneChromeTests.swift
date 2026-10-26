@@ -11,38 +11,37 @@ struct SceneChromeTests {
 
     private static let now = Date(timeIntervalSince1970: 1_790_000_000)
 
-    /// 基准：已解锁、WHOOP 已连、夜间来源 WHOOP、档案齐、有快照、字幕空、没有提示——叠层空。
+    /// 基准：已解锁、WHOOP 已连、夜间来源 WHOOP、档案齐、有已结算的快照、字幕空、没有提示——叠层空。
     private static func inputs(
         entitlement: EntitlementState? = .unlocked,
         cached: EntitlementState? = nil,
-        pendingStart: Bool = false,
         notice: SceneNotice? = nil,
         whoop: WhoopConnectionState = .connected,
         nightSource: NightSource = .whoop,
         needsProfile: Bool = false,
         backfill: BackfillProgress.Phase? = nil,
-        hasSnapshot: Bool = true,
+        hasSettledSnapshot: Bool = true,
         subtitle: String = ""
     ) -> SceneChromeInputs {
         SceneChromeInputs(
-            entitlement: entitlement, cachedEntitlement: cached, now: now, pendingStart: pendingStart, notice: notice,
+            entitlement: entitlement, cachedEntitlement: cached, now: now, notice: notice,
             whoopState: whoop, nightSource: nightSource, needsProfile: needsProfile, backfillPhase: backfill,
-            hasSnapshot: hasSnapshot, subtitle: subtitle
+            hasSettledSnapshot: hasSettledSnapshot, subtitle: subtitle
         )
     }
 
-    /// 锁定之下的六档（第 2–6 档）各自的「打开」方式与打开后该出的状态，按优先级从高到低。
+    /// 锁定之下的五档（第 3–6 档；原第 2 档「待开始读书」随单击场景开读书一起删了，例外 E1）各自的「打开」方式与打开后该出的状态，
+    /// 按优先级从高到低。
     private enum Layer: CaseIterable {
-        case pendingStart, notice, setup, trialEndingSoon, firstRun, subtitle
+        case notice, setup, trialEndingSoon, firstRun, subtitle
 
         func apply(to inputs: inout SceneChromeInputs) {
             switch self {
-            case .pendingStart: inputs.pendingStart = true
             case .notice: inputs.notice = .endFailed
             case .setup: inputs.whoopState = .needsReauthorization
             case .trialEndingSoon: inputs.entitlement = .trialActive(until: SceneChromeTests.now.addingTimeInterval(3_600))
             case .firstRun:
-                inputs.hasSnapshot = false
+                inputs.hasSettledSnapshot = false
                 inputs.backfillPhase = .replay
             case .subtitle: inputs.subtitle = "Walk 25 min today"
             }
@@ -50,7 +49,6 @@ struct SceneChromeTests {
 
         var expected: SceneChromeState {
             switch self {
-            case .pendingStart: .pendingStart
             case .notice: .notice(.endFailed)
             case .setup: .setup(.reconnectWhoop)
             case .trialEndingSoon: .trialEndingSoon
@@ -97,7 +95,7 @@ struct SceneChromeTests {
         #expect(!SceneChromeState.pendingEntitlement(drawsLastScene: true).admitsInteraction)
     }
 
-    @Test("锁定压过一切（待开始、提示、设置、首跑、字幕都在时仍是 locked）；三种原因；不画上次的场景")
+    @Test("锁定压过一切（提示、设置、首跑、字幕都在时仍是 locked）；三种原因；不画上次的场景")
     func lockedIsExclusive() {
         for (state, reason) in Self.lockedStates {
             var everything = Self.inputs(entitlement: state, whoop: .notConfigured, needsProfile: true)
@@ -117,7 +115,7 @@ struct SceneChromeTests {
         #expect(!SceneChrome.resolve(Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(86_400.0 * 5)))).isLocked)
     }
 
-    @Test("待开始 > 提示 > 设置 > 试用将尽 > 首跑 > 字幕 > 空，逐对表驱动")
+    @Test("提示 > 设置 > 试用将尽 > 首跑 > 字幕 > 空，逐对表驱动")
     func pairwisePriority() {
         let layers = Layer.allCases
         for (i, higher) in layers.enumerated() {
@@ -136,7 +134,7 @@ struct SceneChromeTests {
         // 全开：最高的那一档。
         var everything = Self.inputs()
         for layer in layers { layer.apply(to: &everything) }
-        #expect(SceneChrome.resolve(everything) == .pendingStart)
+        #expect(SceneChrome.resolve(everything) == .notice(.endFailed))
     }
 
     @Test("试用将尽：剩 23 h 59 min → trialEndingSoon；剩 24 h → 不出；unlocked → 不出；已过结束时刻还没转换 → 仍算将尽")
@@ -169,25 +167,73 @@ struct SceneChromeTests {
                 "\(state)"
             )
             #expect(
-                SceneChrome.resolve(Self.inputs(whoop: state, nightSource: .appleWatch, hasSnapshot: false)) == .firstRun(.waitingForFirstScore),
+                SceneChrome.resolve(Self.inputs(whoop: state, nightSource: .appleWatch, hasSettledSnapshot: false)) == .firstRun(.waitingForFirstScore),
                 "\(state)"
             )
         }
     }
 
-    @Test("首跑：回填三个进行中阶段 → fetchingHistory；完成、不需要或未判定且无快照 → waitingForFirstScore；有快照不出首跑；WHOOP 没连不等明早")
+    @Test("首跑：回填三个进行中阶段 → fetchingHistory；完成、不需要或未判定且没有已结算的快照 → waitingForFirstScore；有已结算的快照不出首跑；WHOOP 没连不等明早")
     func firstRun() {
         for phase in [BackfillProgress.Phase.whoop, .health, .replay] {
-            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSnapshot: false)) == .firstRun(.fetchingHistory), "\(phase)")
-            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSnapshot: true)) == .empty, "\(phase)")
+            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSettledSnapshot: false)) == .firstRun(.fetchingHistory), "\(phase)")
+            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSettledSnapshot: true)) == .empty, "\(phase)")
         }
         for phase in [BackfillProgress.Phase.completed, .notNeeded] {
-            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSnapshot: false)) == .firstRun(.waitingForFirstScore), "\(phase)")
-            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSnapshot: true, subtitle: "Rest today")) == .subtitle("Rest today"))
+            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSettledSnapshot: false)) == .firstRun(.waitingForFirstScore), "\(phase)")
+            #expect(SceneChrome.resolve(Self.inputs(backfill: phase, hasSettledSnapshot: true, subtitle: "Rest today")) == .subtitle("Rest today"))
         }
-        #expect(SceneChrome.resolve(Self.inputs(backfill: nil, hasSnapshot: false)) == .firstRun(.waitingForFirstScore))
+        #expect(SceneChrome.resolve(Self.inputs(backfill: nil, hasSettledSnapshot: false)) == .firstRun(.waitingForFirstScore))
         // WHOOP 来源没连：第 4 档提示连接，不说「等明早」。
-        #expect(SceneChrome.resolve(Self.inputs(whoop: .notConfigured, backfill: .completed, hasSnapshot: false)) == .setup(.connectWhoop))
+        #expect(SceneChrome.resolve(Self.inputs(whoop: .notConfigured, backfill: .completed, hasSettledSnapshot: false)) == .setup(.connectWhoop))
+    }
+
+    @Test("首跑按「没有已结算的快照」判（例外 E3）：T36 的未结算快照在时，回填中照样出 fetchingHistory、回填完照样出 waitingForFirstScore")
+    func fetchingHistoryShowsEvenWithUnsettledSnapshot() {
+        // 模型给的输入：有一张未结算的快照 → hasSettledSnapshot 为 false，字幕是那张快照的（等待打分的系统状态句）。
+        for phase in [BackfillProgress.Phase.whoop, .health, .replay] {
+            let inputs = Self.inputs(backfill: phase, hasSettledSnapshot: false, subtitle: "Waiting on sleep data")
+            #expect(SceneChrome.resolve(inputs) == .firstRun(.fetchingHistory), "\(phase)")
+        }
+        let done = Self.inputs(backfill: .completed, hasSettledSnapshot: false, subtitle: "Waiting on sleep data")
+        #expect(SceneChrome.resolve(done) == .firstRun(.waitingForFirstScore))
+    }
+
+    @Test("admitsLastData 与 resolve(_:).drawsLastScene 同一判据：每种已判定的权益、每种缓存（含没有）都对得上")
+    func admitsLastDataMatchesDrawsLastScene() {
+        let states: [EntitlementState?] = [
+            nil, .unlocked, .trialActive(until: Self.now.addingTimeInterval(3 * 86_400)), .trialAvailable,
+            .trialExpired(endedAt: Self.now.addingTimeInterval(-60)), .revoked(at: Self.now.addingTimeInterval(-60)),
+        ]
+        for entitlement in states {
+            for cached in states {
+                let chrome = SceneChrome.resolve(Self.inputs(entitlement: entitlement, cached: cached))
+                #expect(
+                    SceneChrome.admitsLastData(entitlement: entitlement, cachedEntitlement: cached) == chrome.drawsLastScene,
+                    "\(String(describing: entitlement)) / \(String(describing: cached))"
+                )
+            }
+        }
+    }
+
+    @Test("今天一行的小标：动作行与空行 today；系统状态句（两种语言）与首跑、提示、要处理的事 now；锁定与未判定没有这一行")
+    func todayLineLabels() {
+        #expect(TodayLineLabel.kind(SceneChromeState.subtitle("A 25-min walk will do").todayLine) == .today)
+        #expect(TodayLineLabel.kind(SceneChromeState.empty.todayLine) == .today)
+        for entry in SubtitleComposer.catalog {
+            for language in CopyLanguage.allCases {
+                #expect(TodayLineLabel.kind(SceneChromeState.subtitle(entry.copy.text(language)).todayLine) == .now, "\(entry.key) \(language)")
+            }
+        }
+        let statuses: [SceneChromeState] = [
+            .notice(.startFailed), .setup(.connectWhoop), .trialEndingSoon, .firstRun(.fetchingHistory),
+            .firstRun(.waitingForFirstScore),
+        ]
+        for state in statuses {
+            #expect(TodayLineLabel.kind(state.todayLine) == .now, "\(state)")
+        }
+        #expect(TodayLineLabel.kind(SceneChromeState.locked(.trialEnded).todayLine) == nil)
+        #expect(TodayLineLabel.kind(SceneChromeState.pendingEntitlement(drawsLastScene: true).todayLine) == nil)
     }
 
     @Test("锁定原因的映射与 Task 4 同一张表；未判定不算锁定")

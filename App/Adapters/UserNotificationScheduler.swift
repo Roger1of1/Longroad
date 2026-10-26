@@ -12,6 +12,8 @@ struct UserNotificationScheduler: NotificationScheduling, NotificationAuthorizin
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "notifications")
 
+    /// `calendar`：设备日历本身（组合根传 `.current`，不是后端用的公历版本）——`UNCalendarNotificationTrigger` 按设备日历读触发器的年月日，
+    /// 手机设成和历、佛历时交公历的年月日会落到别的年份、到点不响。
     init(calendar: Calendar) {
         self.calendar = calendar
     }

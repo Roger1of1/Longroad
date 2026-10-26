@@ -29,8 +29,8 @@ public enum MethodsContent {
     public static let sections: [MethodsSection] = [
         MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the scene", zhHans: "画面怎么读"), paragraphs: [
             LocalizedCopy(
-                en: "The app has a single screen: a small figure on a hillside. The slope is how much resistance your body has today. Flat ground means you're in good shape and can push; the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
-                zhHans: "打开 app 只有一个画面：一个小人在山坡上。坡度是身体今天的阻力——平地说明状态好、可以冲刺，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
+                en: "Home is a picture of a small figure on a hillside, with a readout for each part of it underneath. The slope is how much resistance your body has today. Flat ground means you're in good shape and can push; the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
+                zhHans: "首页是一幅画：一个小人在山坡上，画下是每一部分的读数。坡度是身体今天的阻力——平地说明状态好、可以冲刺，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
             ),
             LocalizedCopy(
                 en: "The figure's position is how far you've come today. A full night's sleep starts it higher up, and your steps during the day move it up the path. The faint dotted line ahead shows roughly where it will be by evening at your current pace.",
@@ -63,12 +63,40 @@ public enum MethodsContent {
                 zhHans: "全部计算在这台手机上完成，数据不上传任何服务器；存储文件排除在 iCloud 备份之外，唯一的备份路径是设置页的加密导出。"
             ),
             LocalizedCopy(
-                en: "Baseline age is a \"risk-equivalent age\": each measure's hazard ratio (HR) for all-cause mortality is converted into how many years older or younger it is equivalent to, Δ = s(age) × Σ r·w·ln(HR) / b. The screen only shows the difference from your actual age and its range, and only for three seconds after you tap the figure.",
-                zhHans: "基准年龄用「风险等效年龄」：把每个指标对全因死亡的风险比（HR）换算成「相当于年龄大或小几岁」，Δ = s(年龄) × Σ r·w·ln(HR) / b。画面上只出现它相对实际年龄的差值与区间，而且只在点小人时出现三秒。"
+                en: "Baseline age is a \"risk-equivalent age\": each measure's hazard ratio (HR) for all-cause mortality is converted into how many years older or younger it is equivalent to, Δ = s(age) × Σ r·w·ln(HR) / b. Home keeps your body age hidden until you choose to show it, next to your actual age; the Body age page adds the likely range. How it's put together is under How body age is figured.",
+                zhHans: "基准年龄用「风险等效年龄」：把每个指标对全因死亡的风险比（HR）换算成「相当于年龄大或小几岁」，Δ = s(年龄) × Σ r·w·ln(HR) / b。首页上的身体年龄默认遮住，你点了才显示，旁边是实际年龄；「身体年龄」页另给可能区间。怎么合起来的，见「身体年龄怎么算」。"
             ),
             LocalizedCopy(
                 en: "There's also an internal quantity, the \"microlife\" (1 microlife = 30 minutes of life expectancy; Spiegelhalter 2012): last night's sleep and today's steps converted into a daily difference. It sets the figure's position on the slope; neither the word nor its value ever appears on screen.",
                 zhHans: "另有一个只在内部用的量「微生命」（1 微生命 = 30 分钟预期寿命，Spiegelhalter 2012）：昨夜睡眠与今天步数折算的日均差额，决定小人在坡上的位置，画面上不出现这个词和它的数值。"
+            ),
+        ]),
+        // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式、区间；校准期给早期估计与四道门。
+        // 门槛与 `AgeParameters.Display.CalibrationExit` 同源（`MethodsContentTests.bodyAgeSectionFollowsTheEngine` 核对）。
+        MethodsSection(topic: .howBodyAgeIsFigured, title: LocalizedCopy(en: "How body age is figured", zhHans: "身体年龄怎么算"), paragraphs: [
+            LocalizedCopy(
+                en: "Four slow signals are each compared with typical people your age and sex: cardio fitness (VO2 max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older. Blood pressure from a cuff joins in once there are enough readings.",
+                zhHans: "四个变化慢的信号各自与同龄、同性别的典型人群比：心肺适能（VO2 max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。血压计的读数够了，血压也一并计入。"
+            ),
+            LocalizedCopy(
+                en: "Overlap between signals is discounted, the total shrinks a little as you get older (s(age) goes from 1.0 under 45 to 0.7 from 65), and it never goes past 10 years either way. It updates once a week, on Mondays.",
+                zhHans: "信号之间的重叠要打折；年龄越大，总和收得越多一点（s(年龄) 从 45 岁以下的 1.0 到 65 岁起的 0.7）；无论哪个方向都不超过 10 岁。每周一更新一次。"
+            ),
+            LocalizedCopy(
+                en: "What each signal is worth is its hazard ratio (HR) for all-cause mortality, turned into years with b = 0.09 per year: cardio fitness about −1.5 years per +1 MET of VO2 max (HR 0.87); sleeping heart rate about +1.3 years per +10 bpm (HR 1.12); walking speed about −1.4 years per +0.1 m/s (HR 0.88). Sleep regularity follows a curve from Windred 2024 rather than a fixed step per point (see Where each coefficient comes from).",
+                zhHans: "每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO2 max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
+            ),
+            LocalizedCopy(
+                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is ±2–3 years, and it's wider without a VO2 max calibration.",
+                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间是 ±2–3 岁；没做 VO2 max 校准时更宽。"
+            ),
+            LocalizedCopy(
+                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\" with one confidence mark, and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO2 max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure stays a sketch and its build is locked at the middle level.",
+                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」、置信只画一道刻痕，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO2 max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人仍是线稿、体型锁在持平档。"
+            ),
+            LocalizedCopy(
+                en: "If there's still no VO2 max or walking speed sample 8 weeks after the first scored day, that check stops holding things up and the signal is left out (its contribution is grayed out). Once body age has had a regular reading, it doesn't go back to calibrating.",
+                zhHans: "首个打分日起满 8 周仍没有 VO2 max 或步速样本的，那一道门不再拦着，这个信号不计入（贡献标灰）。身体年龄一旦出过正式值，就不再回到校准。"
             ),
         ]),
         MethodsSection(topic: .coefficients, title: LocalizedCopy(en: "Where each coefficient comes from", zhHans: "每个系数的文献"), paragraphs: [
@@ -85,8 +113,8 @@ public enum MethodsContent {
                 zhHans: "睡眠静息心率：每 +10 bpm HR 1.12，取 Zhang 2016 全因 1.09 与 Johansen 2013 夜间心率 1.17 的几何中值；约 +1.3 岁，w = 0.6。注意是「夜间心率」口径。"
             ),
             LocalizedCopy(
-                en: "Sleep regularity (SRI): each +10 points carries HR 0.87, linearized from the quintile results of Windred 2024 (UK Biobank); about −1.5 years, w = 0.5. This comes from a single cohort with an average age of 62.",
-                zhHans: "睡眠规律性 SRI：每 +10 分 HR 0.87，由 Windred 2024（UK Biobank）五分位结果线性化；约 −1.5 岁，w = 0.5。单一队列、平均 62 岁人群。"
+                en: "Sleep regularity (SRI): since age engine 3.4.0 it follows the quintile results of Windred 2024 (UK Biobank) as a curve rather than a straight line. Against the least regular fifth (median SRI 65.1), HR is 0.80 at 75.6, 0.75 at 81.0, 0.72 at 85.2 and 0.70 at 89.8, flat below and above those points; w = 0.5. This comes from a single cohort with an average age of 62.",
+                zhHans: "睡眠规律性 SRI：年龄引擎 3.4.0 起按 Windred 2024（UK Biobank）的五分位结果连成一条曲线，不再线性化。相对最不规律的五分之一（SRI 中位 65.1），SRI 75.6 时 HR 0.80、81.0 时 0.75、85.2 时 0.72、89.8 时 0.70，两端之外持平；w = 0.5。单一队列、平均 62 岁人群。"
             ),
             LocalizedCopy(
                 en: "Walking speed: each +0.1 m/s carries HR 0.88 (Studenski 2011, pooled from nine cohorts, gait speed measured at study visits in adults 65 and older); about −1.4 years. Under 50 it doesn't count toward age and is only tracked as a trend; w = 0.3 from 50 to 64 and w = 0.5 from 65 on.",
@@ -138,8 +166,8 @@ public enum MethodsContent {
                 zhHans: "「比实际 ±0 岁」的意思是：和同龄、同性别人群的中位数一样。参照不是「健康优化的个体」——否则典型用户一上来就会「比实际老 6 岁」。"
             ),
             LocalizedCopy(
-                en: "The VO2 max reference is the HUNT study's age- and sex-specific norms (Loe 2013); walking speed is referenced to 1.3 m/s and SRI to 80.",
-                zhHans: "VO2 max 的参照是 HUNT 研究的同龄同性别常模（Loe 2013）；步速参照 1.3 m/s；SRI 参照 80。"
+                en: "The VO2 max reference is the HUNT study's age- and sex-specific norms (Loe 2013); walking speed is referenced to 1.3 m/s, and SRI to 81, the median of the Windred 2024 cohort.",
+                zhHans: "VO2 max 的参照是 HUNT 研究的同龄同性别常模（Loe 2013）；步速参照 1.3 m/s；SRI 参照 81（Windred 2024 队列的中位数）。"
             ),
             LocalizedCopy(
                 en: "The sleeping resting heart rate reference points (60 bpm for men, 64 for women) come from WHOOP's healthspan thresholds, not population medians; you can change them in Settings.",
@@ -148,8 +176,8 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .uncertainty, title: LocalizedCopy(en: "Uncertainty", zhHans: "不确定度"), paragraphs: [
             LocalizedCopy(
-                en: "When you tap the figure and see \"Your age −3 yrs (35–39),\" the parentheses hold the range: the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias, combined; a typical width is ±2–3 years. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
-                zhHans: "点小人看到的「比实际 −3 岁 (35–39)」，括号里是区间：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，合在一起，典型宽度 ±2–3 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
+                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is ±2–3 years. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
+                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度 ±2–3 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
             ),
             LocalizedCopy(
                 en: "The app uses a numeric range rather than words like \"about\" or \"maybe\": numeric ranges don't erode trust, while verbal vagueness does (van der Bles 2020).",
@@ -162,10 +190,6 @@ public enum MethodsContent {
             LocalizedCopy(
                 en: "When the range is wide the figure is drawn slightly faded: fully solid when the half-width is within 1.5 years, and at 0.7 opacity when it's 3 years or more.",
                 zhHans: "区间宽时小人略虚：区间半宽 1.5 岁以内全实，3 岁及以上不透明度 0.7。"
-            ),
-            LocalizedCopy(
-                en: "\"Calibrating\" at the start: until there are 21 scored nights, 4 valid weeks of SRI, VO2 max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks, tapping the figure only shows \"Calibrating,\" the figure is a sketch, and its build is locked at the middle level. If there's still no VO2 max or walking speed sample 8 weeks after the first scored day, that item stops holding things up (its contribution is grayed out).",
-                zhHans: "冷启动「校准中」：打分夜满 21 晚、SRI 满 4 个有效周、VO2 max 近 8 周有估计且累计 ≥3 条、步速近 8 周有 ≥4 周样本之前，点小人只显示「校准中」，小人是线稿、体型锁在持平档。首个打分日起满 8 周仍没有 VO2 max 或步速样本的，那一项不再拦着（贡献标灰）。"
             ),
         ]),
         MethodsSection(
@@ -237,7 +261,7 @@ public enum MethodsContent {
                     zhHans: "夜间指标（HRV、静息心率、呼吸率、皮温）突然偏离，常见的日常原因有：饮酒、旅行与时差、大强度训练、疫苗反应、月经周期、卧室过热。这些提示只描述数据的变化，不是对身体状况的判断。"
                 ),
                 LocalizedCopy(
-                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain Alerts and have this app watch only long-term trends.",
+                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain alerts and have this app watch only long-term trends.",
                     zhHans: "急性层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
                 ),
             ]
@@ -272,20 +296,20 @@ public enum MethodsContent {
                 zhHans: "天气来自 Borbély 的两过程模型（睡眠压力 + 昼夜节律），加睡眠惯性、运动与近两周累积的睡眠欠账三项。时间常数（醒着 18.2 小时、睡着 4.2 小时）来自实验室脑电拟合，昼夜相位用你的习惯起床时刻近似，午后低谷那一项的幅度只有综述级证据。"
             ),
             LocalizedCopy(
-                en: "A long workout (60 minutes or more) or a hard one (10 minutes or more in heart rate zones 4–5) makes the next hour or two heavier. Everyday exercise starts out neutral, and your ratings can teach it to brighten the forecast instead, since a single bout of moderate exercise tends to raise energy. Days awake longer than 16 hours in the past two weeks add a small weight that fades over about a week, so a run of short nights still shows even after one good night.",
-                zhHans: "长时间（60 分钟以上）或高强度（心率 4–5 区累计 10 分钟以上）的锻炼之后一两个小时天气偏沉。日常运动一开始不加不减，你的评分可以把它调成「运动后更晴」——一次中等强度的运动通常让人更有精神。近两周里醒着超过 16 小时的那些天会留下一点分量，大约一周淡去，所以连着几晚睡得少，即使昨晚睡够了也看得出来。"
+                en: "A long workout (60 minutes or more) or a hard one (10 minutes or more in heart rate zones 4–5) makes the next hour or two heavier. Everyday exercise starts out neutral, and your energy answers can teach it to brighten the forecast instead, since a single bout of moderate exercise tends to raise energy. Days awake longer than 16 hours in the past two weeks add a small weight that fades over about a week, so a run of short nights still shows even after one good night.",
+                zhHans: "长时间（60 分钟以上）或高强度（心率 4–5 区累计 10 分钟以上）的锻炼之后一两个小时天气偏沉。日常运动一开始不加不减，你的精力回答可以把它调成「运动后更晴」——一次中等强度的运动通常让人更有精神。近两周里醒着超过 16 小时的那些天会留下一点分量，大约一周淡去，所以连着几晚睡得少，即使昨晚睡够了也看得出来。"
             ),
             LocalizedCopy(
-                en: "Your personal inputs are only last night's sleep and your exercise times, so it's a population model shaped by your sleep, not a measurement. It's a forecast, not your current state, and when it's wrong it will still sound sure of itself.",
-                zhHans: "你个人的输入只有昨夜的睡眠与运动时段，所以它是「人群模型经你的睡眠调制」，不是测量。它是预报，不是你此刻的状态；说错的时候也会说得很笃定。"
+                en: "Your personal inputs are last night's sleep, any nap the app has recorded since you woke, and your exercise times, so it's a population model shaped by your sleep, not a measurement. It's a forecast, not your current state, and when it's wrong it will still sound sure of itself.",
+                zhHans: "你个人的输入是昨夜的睡眠、起床后 app 已记下的小睡与运动时段，所以它是「人群模型经你的睡眠调制」，不是测量。它是预报，不是你此刻的状态；说错的时候也会说得很笃定。"
             ),
             LocalizedCopy(
-                en: "Two kinds of ratings calibrate it: the rating at the end of a reading focus session you end yourself, and the energy (or, without it, the feeling) in a one-tap check-in, where only the last check-in in each part of the day counts. Once 30 have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
-                zhHans: "校准用两种评分：你自己点结束的读书专注的自评，和一键打卡里的精力（没填精力就用感觉），同一时段只算最后一次打卡。攒够 30 条后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
+                en: "Only your answers to the energy question in a one-tap check-in calibrate it, and only the last check-in in each part of the day counts: if it skipped the energy question, that part of the day has no energy answer. Focus session ratings and your answer to how you feel are kept separately and don't calibrate it, because they answer different questions. Once 30 energy answers have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
+                zhHans: "校准只用一键打卡里「精力」那一问的回答，同一时段只算最后一次打卡：那次没答精力，这个时段就没有精力回答。专注的自评和「现在感觉怎样」的回答另外记着，不拿来校准，因为它们问的是别的事。攒够 30 条精力回答后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
             ),
             LocalizedCopy(
-                en: "Once 20 ratings have accumulated, the app also keeps score: how often the weather matched your rating (low, middle, or high), next to two simple rules, always saying cloudy and repeating your previous rating, with each rating checked against the settings in use at the time. If the forecast isn't beating them, this page says so.",
-                zhHans: "攒够 20 条评分后还会记分：天气与评分（低、中、高三档）对上的比例，与两个简单规则——一直报多云、照抄上一条评分——并排，每条评分都按当时在用的参数去对。预报赢不了它们，这一页会照直说。"
+                en: "Once 20 energy answers have accumulated, the app also keeps score: how often the weather matched your energy rating (low, middle, or high), next to two simple rules, always saying cloudy and repeating your previous energy answer, with each answer checked against the settings in use at the time. If the forecast isn't beating them, this page says so.",
+                zhHans: "攒够 20 条精力回答后还会记分：天气与精力评分（低、中、高三档）对上的比例，与两个简单规则——一直报多云、照抄上一条精力回答——并排，每条都按当时在用的参数去对。预报赢不了它们，这一页会照直说。"
             ),
         ]),
         MethodsSection(topic: .activityRecognitionLag, title: LocalizedCopy(en: "Posture lags behind", zhHans: "姿态有延迟"), paragraphs: [
@@ -302,7 +326,7 @@ public enum MethodsContent {
             topic: .deviceMigration, title: LocalizedCopy(en: "Moving to a new phone takes a manual import", zhHans: "换手机要手动导入"),
             paragraphs: [
                 LocalizedCopy(
-                    en: "To keep your health data from reaching the cloud through iCloud Backup, the app's storage is excluded from backups. When you switch phones, use Encrypted Export in Settings on the old phone, move the file to the new phone, and use Import.",
+                    en: "To keep your health data from reaching the cloud through iCloud Backup, the app's storage is excluded from backups. When you switch phones, use Export encrypted backup in Settings on the old phone, move the file to the new phone, and use Import backup there.",
                     zhHans: "为了不让健康数据经 iCloud 备份上云，本 app 的存储文件排除在备份之外。换手机时，在旧手机的设置页「加密导出」，把文件传到新手机后「导入」。"
                 ),
                 LocalizedCopy(

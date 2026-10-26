@@ -15,12 +15,14 @@ extension AppEnvironment {
             // 系统名与版本；不取 `UIDevice.name`（用户给设备起的名字）。
             osVersion: UIDevice.current.systemName + " " + UIDevice.current.systemVersion
         )
-        let inputs = await DiagnosticsCollector.collect(
+        var inputs = await DiagnosticsCollector.collect(
             store: store, defaults: defaults, environment: environment,
             traffic: whoopTraffic?.snapshot(), backfill: await backfill.progress(), pipeline: await pipelineGate.statistics(),
             archive: metricKitArchive, healthSources: try? await health.sourceReport(now: now()),
             now: now(), calendar: calendar
         )
+        // Public build: no WHOOP section in the report the person previews and shares.
+        inputs.includesWhoop = whoopAvailable
         return DiagnosticsReportBuilder.markdown(inputs)
     }
 

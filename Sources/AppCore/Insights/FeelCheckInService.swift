@@ -10,7 +10,9 @@ import VitalsCore
 ///
 /// `record(feel:energy:entry:at:)` 做三件事（取值不在 1…5 → 抛 `FeelCheckInError.outOfRange`，什么都不落）：
 /// 1. 落一条 `feelCheckIn` 事件（全留；时段按注入日历的当地钟点，`FeelCheckInRules.slot`；周期号取打卡时库里最新的周期，只作归档）；
-/// 2. 精力（没有精力用感觉）作精神预报标签，参考时刻 = 打卡时刻（`ForecastLabelRecorder`，单独的事件种类；校准与记分卡与会话自评一起读，T26）；
+/// 2. Forecast labels, reference time = check-in time (`ForecastLabelRecorder`, own event kind): an `.energy` label when the energy
+///    question was answered and a `.feeling` label for the feel answer. Only the energy label calibrates and scores the energy
+///    forecast (SceneEngine 3.7.0, research handoff LP2); a check-in without energy adds no energy label.
 /// 3. 醒来那天是打卡当地日的报告（`DailyReport.effectiveWakeDay`，`FeelCheckInRules.checkIns(for:in:)`）补上感觉摘要（最新一条 + 今晨对
 ///    显示档的一致性），原子的「取最后一份 → 换感觉 → 不同才落」，改不了档。那天还没有报告（结算前就打卡）→ 结算后的补齐会带上。
 ///    给了 `insights` 时再重给那份报告的准备度解释（感觉 1、2 是「记下的」之一，T20，`InsightsService.refreshExplanation`）。
@@ -56,7 +58,7 @@ public actor FeelCheckInService {
         )
         let cycleID = try await store.latestCycle(before: at.addingTimeInterval(1))?.cycleID.rawValue ?? ""
         try await store.appendEvent(cycleID: cycleID, kind: FeelCheckIn.eventKind, detail: try CanonicalJSON.encode(checkIn), at: at)
-        await labels?.record(checkInValue: FeelCheckInRules.forecastLabelValue(checkIn), referenceTime: at, at: at)
+        await labels?.record(checkInFeel: checkIn.feel, energy: checkIn.energy, referenceTime: at, at: at)
         do {
             let cycles = try await updateReport(for: checkIn, at: at)
             if let insights = insightsProvider() {

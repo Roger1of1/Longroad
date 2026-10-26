@@ -1,0 +1,106 @@
+# Working with Roger
+
+What Claude learned about working with Roger, Longroad's owner, in the sessions of September and October 2026. It is
+kept here so that a new session, or a new Claude account, keeps it: Roger's first account was closed at the end of
+October 2026, and chat history does not move between accounts. The working rules are in [CLAUDE.md](../CLAUDE.md) and
+win over anything here; product decisions are in the [specification](specs/2026-09-12-dual-wearable-health-app-design.md),
+the [UI decisions](specs/ui-design-decisions.md), the [release plan](plans/2026-10-22-public-release-apple-watch-only.md)
+and [progress](progress.md). This file holds preferences, habits and context. Add to it when Roger states a new
+preference.
+
+## Talking to Roger
+
+- Write to Roger in plain Chinese: short sentences, a concrete example, no unexplained jargon. Roger has asked what
+  terms such as "macOS" meant in a Mac round; explain a term in one line when it first comes up. Everything that goes to
+  GitHub stays in English (CLAUDE.md).
+- Lead with the answer. Roger's usual questions are "现在什么情况", "大概要多久", "什么水平，实话", "能上 TestFlight
+  了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
+  ("实话"), give it straight, without flattery.
+- "快问快答" means one or two lines per answer.
+- Batch questions. Number them, give a recommendation for each, and say that anything left unanswered follows the
+  recommendation. Roger answers tersely ("b", "可以", "都按建议", "可以除了 3 不需要视频"). When Roger is about to
+  leave ("我要出门了"), ask everything at once.
+- Show, don't attach. Put screenshots, mock-ups and pages straight into the side panel (rendered files or an
+  artifact), not as downloads: "你直接放在右边我看看，不要下载". Progress can also be shown in the side panel.
+- Roger is warm and checks on Claude ("你做的很好，如果你感到委屈或者累了和我说"). Answer plainly and honestly.
+
+## How Roger likes work done
+
+- Big, finished chunks instead of stop-start rounds: "我不喜欢这样断断续续工作流", "一次做完一个大的", "最好做完全部只剩
+  人工". Do everything that does not need Roger, then hand over only what does: the Mac round, Apple and GitHub
+  settings, the art.
+- Parallel work is welcome: subagents and lanes on their own `claude/...` branches, reviewed and then integrated
+  ("派出 subagent 同时做", "派出一个队伍去做清理"). Roger once asked to spend the session's budget within three hours.
+- Efficiency matters. Roger says "不高效" when a plan looks slow; choose the faster sound route and say why.
+- When Roger asks "你能直接帮我做吗", do it if the session can. If it cannot (Roger's Mac, App Store Connect, a GitHub
+  setting this session's access cannot change), say so in one line and give the shortest path: one script, or numbered
+  taps with the exact URL. `tools/run-simulator.sh` came from such a request.
+- Keep everything in GitHub so the next agent continues without repeating work: "确保进度跟上不要重复而且下一个 agent
+  接手也能看到你进度". Clean up after large pushes: no duplicate logic, no dead files, rules in one place
+  ("规则可以整在一条分枝，其他多余的删除").
+- The code and the repository should read as if a professional team wrote them; the README and the GitHub description
+  are professional English written for people.
+- After a usage limit, continue on your own where the session allows it (Roger asked for this on 9 October 2026).
+
+## The Mac rounds
+
+- Roger runs `tools/mac-close-out.sh` on a Mac mini (Apple silicon) in `~/Longroad` and reports "终端跑完了", "终端好了"
+  or "验证好了". The script pushes its results to the branch: fetch them from GitHub instead of asking for logs, unless
+  the push failed.
+- Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
+  whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
+  fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`).
+- More than one GitHub account is signed in to `gh` on Roger's Mac. If a pull or push from the Mac fails, check that
+  `Roger1of1` is the active account (`gh auth switch --user Roger1of1`).
+- In October 2026 the Mac ran macOS 15.7 and Swift 6.2.4; the upgrade plan is
+  [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md).
+
+## Product taste
+
+Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
+
+- Longroad shows trends and gentle reminders through one picture (slope, weather, the figure's age and spirit), not
+  precise numbers. Forecasts should feel uncannily right, so that users are delighted (26 September 2026). State and
+  energy forecasting only, never disease prediction (research handoff).
+- It must work fully with an Apple Watch alone and respect differences between men and women (26 September 2026). The
+  public build is Apple Watch only; WHOOP is hidden but kept, with a way to remove it entirely should WHOOP's permission
+  ever change (8 and 22 October 2026, release plan).
+- It should not look like a conventional fitness app. The UI is the Field Notebook (D-UI-9). The picture follows the
+  illustrator's watercolor painting (D-UI-13): no backpack, no hat. The current figure is young, so it has no cane; an
+  older figure with a cane, the other poses and the app icon will come from the illustrator (24 October 2026).
+- All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
+  (D-UI-11).
+- Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
+  Collected" (8 October 2026; CLAUDE.md).
+- Minimum iOS 26 (Roger accepted the recommendation on 8 October 2026).
+- Release route: TestFlight internal for Roger's own use and, in parallel, an App Store submission with "Manually
+  release this version", to learn the review findings early (23 October 2026; the answers to the release questions are
+  in section 8 of the release plan).
+- Roger pays for the Apple Developer Program and Mobbin. For Mobbin references, pick a few apps that fit Longroad's
+  calm, non-fitness character and let Roger choose ("不要小题大做").
+
+## People
+
+- Roger: owner and art director; makes every product call.
+- The illustrator: a classmate of Roger's who paints in Procreate on iPad, and the main hand for the figure (D-UI-3,
+  D-UI-13, [art collaboration note](artifacts/art-collaboration.md)).
+- An animation consultant session (24 October 2026) answered Roger's questions on Live2D and skeletal animation; its
+  work is on the branch `claude/character-parts-lab`.
+
+## Moving to a new Claude account (26 October 2026)
+
+What carries over: this repository (CLAUDE.md, this file, progress, decisions, plans, tools) and
+`Roger1of1/longroad-privacy`. The skills used so far are built in to every account; there were no custom skills to copy.
+
+What does not: chat history; pages published on claude.ai (the Longroad ones are copied to [artifacts/](artifacts/README.md));
+the cloud environment and its connectors; session scratchpads (the Linux type-check harness is now
+`tools/linux-check/app-typecheck/`).
+
+Setting up the new account:
+
+1. Connect GitHub as `Roger1of1` and let the Claude GitHub App reach `Roger1of1/Longroad` and `Roger1of1/longroad-privacy`.
+2. Create a cloud environment with trusted network access (the old one was "Default - trusted network access"). A
+   session installs Swift for the Linux checks with `tools/linux-check/setup-swift.sh`.
+3. Reconnect connectors only when a task needs them (Gmail, Google Drive and Gamma were connected; the code needs none).
+4. Start a session on `claude/gifted-ride-wodtmy` and say: "Read CLAUDE.md, docs/working-with-roger.md and
+   docs/progress.md, then continue from where the last session stopped."

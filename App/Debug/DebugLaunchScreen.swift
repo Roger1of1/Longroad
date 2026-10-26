@@ -1,4 +1,6 @@
 import AppCore
+import AppPresentation
+import FocusSession
 import Foundation
 import SwiftUI
 
@@ -9,11 +11,17 @@ import SwiftUI
 /// `onboarding` 强制走引导；其余都跳过引导、不改「首启完成」标志（不写任何偏好）。`focus` / `sessionEnd` 经会话服务的公开入口
 /// 真开（并结束）一场读书会话——走的是与点按同一条路径，不是注入假数据。
 ///
-/// 另可直达叠层与弹层本身（`paywall`、`locked`、`landing`、`segmentRating`）、设置的子页（`hardwareChanges`、`alertLayers`、
-/// `diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、方法页的实验一节（`experiment`）与「我的感觉」
+/// 另可直达付费墙、锁定首页（`locked`：首页按「试用已结束」画锁定卡，不改权益）、落点卡片（`landing`：场景屏把 `sampleLanding` 放进落点端口，
+/// 首页照真落点画在页眉下面）、走动段的分段自评（`segmentRating`：
+/// 首页按一段样例走动画会话条目，`sampleWalkBreak(at:)`）、Home with Notes open (`homeMore`)、首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
+/// 场景屏启动后直接弹出那一页）、设置的子页（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`、`dataPage`、`deleteAll`、
+/// `whoopPage`、`appleHealth`、`profile`、`walkRhythm`、`privacyPolicy`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、
+/// 方法页的记分卡与实验两节（`methodsScorecard`、`experiment`）与「我的感觉」
 ///（`checkIn`：场景屏启动后直接弹出，审计与巡览用）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录
-/// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）。
-/// `-DVUITest` 见 `UITestScenario`。
+/// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）、
+/// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
+/// 见 `sampleLanding`）。
+/// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -32,6 +40,27 @@ enum DebugLaunchScreen: String {
     case diagnostics
     case purchase
     case checkIn
+    case detailSlope
+    case detailWeather
+    case detailBodyAge
+    case detailRoad
+    /// Home with its Notes section open (D-UI-14): the readout entries unfolded under the summary line, as after a tap on "Notes"
+    /// (UI tests, the accessibility audit and the screenshot tour).
+    case homeMore
+    /// Field Notebook 的设置子页（截图巡览与无障碍审计直达；场景屏弹出设置，设置页据 `current` 推到那一页）：数据页、删除确认
+    ///（数据页自动打开）、WHOOP 页、Apple 健康页、「You」页、走动节奏表、隐私政策。
+    case dataPage
+    case deleteAll
+    case whoopPage
+    case appleHealth
+    case profile
+    case walkRhythm
+    case privacyPolicy
+    /// 方法页滚到预报记分卡（§ 9，下面紧跟 § 10「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
+    case methodsScorecard
+    /// The audit lab (`AuditLabScreen`, DEBUG only): captions in paired layout variants, so `UITests/AuditLabTests` can learn
+    /// when the accessibility audit's "Text clipped" check fires for the Field Notebook layouts. Not part of the app; no tour stop.
+    case auditLab
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {
@@ -50,6 +79,41 @@ enum DebugLaunchScreen: String {
         #else
         false
         #endif
+    }
+
+    /// `-DVEndSheetSample reading|exercise`（与 `-DVScreen sessionEnd` 一起用）：结束弹层的成本句、事实行与时刻戳改画样例会话
+    ///（`sampleEndedSession`），截图巡览与审计对照样稿 p5 的三格 / 两格事实行——UI 测试的心率桶是空的，真开真结束的那一场只有
+    /// 「坐了 0 分钟」一格。弹层照旧由真结束的那一场弹出（id、自评与收起的记忆走真路径）。Release 恒为 nil。
+    static var endSheetSample: FocusKind? {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "DVEndSheetSample") {
+        case "reading": .reading
+        case "exercise": .exercise
+        default: nil
+        }
+        #else
+        nil
+        #endif
+    }
+
+    /// 样例会话（样稿 p5）：读书今天 10:02 起 105 分钟、本人结束，坐 95 分钟、心率 +8、走动后 4 分钟回落；运动 18:12 起 48 分钟、
+    /// 自动收尾、心率 +22（没有走动段）。节奏 25 / 5，心率覆盖 0.9。时刻取今天的本地时间（时刻戳与样稿同字）；id 用弹层那一场的，
+    /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。
+    static func sampleEndedSession(kind: FocusKind, id: UUID) -> FocusSessionState {
+        let isReading: Bool = kind == .reading
+        let today: Date = Date()
+        let start: Date = Calendar.current.date(
+            bySettingHour: isReading ? 10 : 18, minute: isReading ? 2 : 12, second: 0, of: today
+        ) ?? today
+        let minutes: Double = isReading ? 105 : 48
+        let rhythm = Rhythm(readingMinutes: 25, walkingMinutes: 5)
+        var state: FocusSessionState = FocusSessionMachine.start(kind: kind, at: start, statusTier: .steady, rhythm: rhythm, id: id)
+        FocusSessionMachine.end(&state, at: start.addingTimeInterval(minutes * 60), reason: isReading ? .user : .auto)
+        state.cost = FocusCost(
+            elevationBPM: isReading ? 8 : 22, slopePer10Min: nil, recoveryMinutes: isReading ? 4 : nil,
+            seatedMinutes: isReading ? 95 : 0, hrCoverage: 0.9
+        )
+        return state
     }
 
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
@@ -86,13 +150,70 @@ enum DebugLaunchScreen: String {
     /// 场景屏启动后直接弹出设置（设置页据 `current` 推到对应子页）。
     var opensSettings: Bool {
         switch self {
-        case .settings, .hardwareChanges, .alertLayers, .diagnostics, .purchase: true
+        case .settings, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .dataPage, .deleteAll, .whoopPage, .appleHealth, .profile,
+             .walkRhythm, .privacyPolicy:
+            true
         default: false
         }
     }
 
-    /// `-DVScreen landing` 的样例落点（占位字，不是通知文案）。
-    static let sampleLanding = NotificationLanding(
-        notificationID: AppCoreConstants.Notification.weeklyIDPrefix + "1", kind: .weekly, title: "Weekly summary", body: "Sample landing"
-    )
+    /// 场景屏启动后直接弹出的详情页（截图巡览与无障碍审计用）。
+    var detailPage: HomeLayout.Entry? {
+        switch self {
+        case .detailSlope: .slope
+        case .detailWeather: .weather
+        case .detailBodyAge: .bodyAge
+        case .detailRoad: .road
+        default: nil
+        }
+    }
+
+    /// `-DVScreen segmentRating` 的样例会话条目：一段 5 分钟的走动刚走了 90 秒，对着第一个读段问自评（会话号固定，不落库）。
+    static func sampleWalkBreak(at date: Date) -> FocusPanelState {
+        let start: Date = date.addingTimeInterval(-90)
+        let interval: ClosedRange<Date> = start...start.addingTimeInterval(300)
+        return FocusPanelState(
+            progress: SessionProgress(stage: .walking, interval: interval, countsDown: false),
+            bucket: ProgressBucket.bucket(fraction: FocusPanelState.fraction(of: interval, at: date)),
+            segmentRating: SegmentRatingPrompt(sessionID: sampleSessionID, readingIndex: 0)
+        )
+    }
+
+    /// 样例会话号（只在 `sampleWalkBreak` 里用）。
+    private static let sampleSessionID = UUID()
+
+    /// `-DVScreen landing` 的样例落点（截图巡览与审计对照样稿 p7 / p8 用）：缺省是周报（步行心率走高、本周的一件事），
+    /// 加 `-DVLanding acute` 是 Apple 夜的负荷提醒（连续 3 晚、常见日常原因）。标题与正文按此刻的 app 语言经 `NotificationCopy.render`
+    /// 渲染——与真落点同一个渲染，事实是示例数据；id 让卡片推得出日子（周报第 351 周 = 2026-10-04 星期日，Apple 夜 2026-10-08）。
+    static var sampleLanding: NotificationLanding {
+        let language = AppLanguage.current
+        if landingSample == "acute" {
+            let facts = NotificationFacts(
+                layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 3, windowWeeks: nil, cause: .commonExternal,
+                action: nil
+            )
+            let copy = NotificationCopy.render(facts, language: language)
+            return NotificationLanding(
+                notificationID: AppCoreConstants.Notification.acuteIDPrefix + "aw-2026-10-08", kind: .acuteInitial,
+                title: copy.title, body: copy.body
+            )
+        }
+        let facts = NotificationFacts(
+            layer: .longTerm, featureKey: "walkingHeartRate", worsening: true, consecutiveNights: nil, windowWeeks: 8, cause: nil,
+            action: nil, actionID: "W", actionVariant: 0
+        )
+        let copy = NotificationCopy.render(facts, language: language)
+        return NotificationLanding(
+            notificationID: AppCoreConstants.Notification.weeklyIDPrefix + "351", kind: .weekly, title: copy.title, body: copy.body
+        )
+    }
+
+    /// `-DVLanding acute`：样例落点换成负荷提醒（见 `sampleLanding`）。Release 恒为 nil。
+    private static var landingSample: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVLanding")
+        #else
+        nil
+        #endif
+    }
 }

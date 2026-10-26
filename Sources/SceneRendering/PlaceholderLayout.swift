@@ -6,6 +6,10 @@ import SceneEngine
 /// 小人脚踩在坡线上路径参数 u 处；投影终点在 û 处。圆形族没有坡，小人放在固定中心。
 ///
 /// 坐标系是 SwiftUI 的（原点左上、y 向下），坡从左下往右上升（规格 10.8「坡本身是画面的主对角线（左下到右上）」）。
+///
+/// `insets` (`SceneLayoutInsets`, zero by default) lays the slope, the figure and the weather out in a rect inside the canvas,
+/// while `size` stays the whole canvas: the sky and the hill fill it and the ground line runs to both of its edges
+/// (`groundPolyline`). Home's picture painted on the page uses it (D-UI-14 P1); with zero insets nothing moves.
 struct PlaceholderLayout: Sendable, Equatable {
     let size: CGSize
     let canvas: SceneCanvas
@@ -20,9 +24,13 @@ struct PlaceholderLayout: Sendable, Equatable {
     let weatherSize: CGFloat
     private let figureCenter: CGPoint
 
-    init(size: CGSize, canvas: SceneCanvas, slope: SlopeTier) {
-        let width = max(size.width, 0)
-        let height = max(size.height, 0)
+    init(size: CGSize, canvas: SceneCanvas, slope: SlopeTier, insets: SceneLayoutInsets = .zero) {
+        let whole = CGSize(width: max(size.width, 0), height: max(size.height, 0))
+        let frame: CGRect = insets.frame(in: whole)
+        let originX: CGFloat = frame.minX
+        let originY: CGFloat = frame.minY
+        let width = frame.width
+        let height = frame.height
         let metrics = SceneTheme.Placeholder.metrics(for: canvas)
         let shortSide = min(width, height)
         let radians = slope.degrees * .pi / 180
@@ -38,15 +46,15 @@ struct PlaceholderLayout: Sendable, Equatable {
         let slopeTangent = tan(radians)
         let span = slopeTangent > 1e-9 ? min(nominalSpan, availableRise / slopeTangent) : nominalSpan
 
-        self.size = CGSize(width: width, height: height)
+        self.size = whole
         self.canvas = canvas
         self.slopeRadians = radians
-        self.groundStart = CGPoint(x: startX, y: baseline)
-        self.groundEnd = CGPoint(x: startX + span, y: baseline - span * slopeTangent)
+        self.groundStart = CGPoint(x: originX + startX, y: originY + baseline)
+        self.groundEnd = CGPoint(x: originX + startX + span, y: originY + baseline - span * slopeTangent)
         self.figureSize = figure
-        self.weatherCenter = CGPoint(x: width * metrics.weatherCenterX, y: height * metrics.weatherCenterY)
+        self.weatherCenter = CGPoint(x: originX + width * metrics.weatherCenterX, y: originY + height * metrics.weatherCenterY)
         self.weatherSize = shortSide * metrics.weatherSize
-        self.figureCenter = CGPoint(x: width * metrics.figureCenterX, y: height * metrics.figureCenterY)
+        self.figureCenter = CGPoint(x: originX + width * metrics.figureCenterX, y: originY + height * metrics.figureCenterY)
     }
 
     /// 圆形族只画小人与天气，不画坡（规格 10.6「accessoryCircular：小人头像 + 天气符号」）。

@@ -162,12 +162,20 @@ public enum SceneInputsBuilder {
     /// `wakeTime` = 主睡眠 end，缺失时用当天首个心率样本时刻并置 `usesSteadyStateStart`；两者都缺 → nil。
     /// `lastWorkoutIntensity`：最近一次运动的类别（`lastWorkoutIntensity(workouts:lastWorkoutEnd:)`，阶段 7 Task 26）。
     /// `travel`：跨时区之后还没走完的相位过渡，由同一份睡眠记录的各夜偏移推出（`CircadianTravel.current`，SceneEngine 3.6.0）。
+    /// `issuedAt` (SceneEngine 3.8.0, LP1): the refresh or rating time. When given, nap records in `sleeps` that ended after the wake and
+    /// by `issuedAt` become `daytimeSleep` (`ObservedDaytimeSleep.observed`, availability = `issuedAt`); nil or no such nap → nil, the
+    /// 3.6.0 inputs. Both `SceneService` callers pass it; the nil default serves tests. `lr-inspect` does not use this builder (InspectCore
+    /// does not depend on AppCore): `ForecastCalibration.dayInputs` builds its own `ForecastInputs` without `daytimeSleep`, so its W₀/τ_W
+    /// sweep does not model 3.8.0 nap days.
     public static func forecastInputs(
         sleeps: [SleepRecord], mainSleep: SleepRecord?, firstHeartRateAt: Date?,
         habitualWakeSecondsOfDay: TimeInterval, lastWorkoutEnd: Date?, lastWorkoutIntensity: WorkoutIntensity? = nil,
-        timezoneOffset: TimeInterval
+        timezoneOffset: TimeInterval, issuedAt: Date? = nil
     ) -> ForecastInputs? {
         guard let wake = mainSleep?.end ?? firstHeartRateAt else { return nil }
+        let daytimeSleep: ObservedDaytimeSleep? = issuedAt.flatMap { issued in
+            ObservedDaytimeSleep.observed(sleeps: sleeps, wakeTime: wake, issuedAt: issued)
+        }
         return ForecastInputs(
             episodes: sleeps.map { SleepEpisode(start: $0.start, end: $0.end) },
             wakeTime: wake,
@@ -176,7 +184,8 @@ public enum SceneInputsBuilder {
             lastWorkoutIntensity: lastWorkoutIntensity,
             timezoneOffset: timezoneOffset,
             usesSteadyStateStart: mainSleep == nil,
-            travel: CircadianTravel.current(sleeps: sleeps, wakeTime: wake)
+            travel: CircadianTravel.current(sleeps: sleeps, wakeTime: wake),
+            daytimeSleep: daytimeSleep
         )
     }
 
@@ -265,6 +274,21 @@ public enum SceneInputsBuilder {
         let values = buckets.filter { $0.start >= windowStart && $0.start < now }.compactMap(\.steps)
         guard !values.isEmpty else { return nil }
         return values.reduce(0, +) / minutes
+    }
+
+    /// 按此刻步速推到习惯入睡的步数：steps_proj = min(阶梯步数上限, steps + rate × max(0, 剩余清醒分钟))——`PositionMapper.projection`
+    /// 里的同一个式子，只是不换成位置（Field Notebook 的「By bedtime ~9,100 steps」，例外 E5）；速率、剩余分钟或步数非有限时不外推
+    /// （等于 `steps`，与 `projection` 退回 `position` 同一取舍）。`PositionMapper.position(ladder:steps:)` 作用在它上面与
+    /// `PositionMapper.projection` 逐位相同（`SceneTodayDetailTests` 钉住）。
+    public static func projectedSteps(ladder: MicrolifeLadder, steps: Double, ratePerMinute: Double, minutesRemaining: Double) -> Double {
+        guard ratePerMinute.isFinite, minutesRemaining.isFinite, steps.isFinite else { return steps }
+        return Swift.min(ladder.stepCap, steps + ratePerMinute * Swift.max(0, minutesRemaining))
+    }
+
+    /// 当日天气时刻表的右端（场景刷新与 `SceneService.todayDetail(at:)` 共用）：习惯入睡在起床之后取它，否则起床 + `steadyWakeHours`。
+    public static func forecastEnd(wakeTime: Date, habitualBedtime: Date?) -> Date {
+        habitualBedtime.flatMap { $0 > wakeTime ? $0 : nil }
+            ?? wakeTime.addingTimeInterval(SceneConstants.Forecast.steadyWakeHours * 3_600)
     }
 
     // MARK: - 私有

@@ -2,6 +2,7 @@
 import AppCore
 import Foundation
 import HealthKitSource
+import Ingestion
 import os
 import Storage
 import WhoopClient
@@ -15,8 +16,18 @@ extension AppEnvironment {
     /// 这次运行已经写过夹具（同一进程只写一次）。
     private static var uiTestFixturesSeeded = false
 
-    static func uiTest(_ scenario: UITestScenario, now: @escaping @Sendable () -> Date = { Date() }, calendar: Calendar = .current)
-        throws -> AppEnvironment {
+    /// 首页场景的样例来源（D-UI-10 第 22 条，`UITestReadouts`）：`uiTest(_:)` 装上，Insights / Scene / Experiment 三个端口适配器在 DEBUG 里先问它；
+    /// 其余场景与生产为 nil（适配器照常转给服务）。
+    static var uiTestReadouts: UITestReadouts?
+
+    /// `calendar`：设备日历；同 `production`，组合用它的公历版本（`CivilCalendar`）。
+    /// `whoopAvailable`: as in `production`. False (the Debug launch argument `-DVPublicBuild`, `BuildVariant`) composes the public
+    /// build: the same `WhoopUnavailable` placeholders as `production(whoopAvailable: false)`, so no scenario is WHOOP-connected.
+    static func uiTest(
+        _ scenario: UITestScenario, whoopAvailable: Bool, now: @escaping @Sendable () -> Date = { Date() },
+        calendar device: Calendar = .current
+    ) throws -> AppEnvironment {
+        let calendar = CivilCalendar.gregorian(from: device)
         let run = UUID().uuidString
         let container = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-" + run, isDirectory: true)
         let storeURL = try VitalsStoreLocation.prepareStoreDirectory(inContainer: container)
@@ -31,16 +42,31 @@ extension AppEnvironment {
         if scenario.onboardingCompleted {
             AppPreferences(onboardingCompleted: true, notificationChoice: .requested).save(to: defaults)
         }
-        let credentials = scenario.whoopConnected
-            ? InMemoryCredentialStore(clientID: "uitest-client", tokens: StubWhoopAuthorizer.tokens(at: at))
-            : InMemoryCredentialStore()
+        // 只戴 Apple Watch 的首页场景（D-UI-10 第 22 条）：档案设置里选好夜间来源，组合根一建好就是 Apple Watch（不靠推断）。
+        // 其余场景不写，与改前一样（按 WHOOP 连没连推断）。
+        if let nightSource = scenario.chosenNightSource {
+            ProfileSettings(nightSource: nightSource).save(to: groupDefaults)
+        }
+        uiTestReadouts = UITestReadouts.make(scenario, at: at, calendar: calendar, language: AppLanguage.current)
+        let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting
+        if !whoopAvailable {
+            credentials = WhoopUnavailable.Credentials()
+        } else if scenario.whoopConnected {
+            credentials = InMemoryCredentialStore(clientID: "uitest-client", tokens: StubWhoopAuthorizer.tokens(at: at))
+        } else {
+            credentials = InMemoryCredentialStore()
+        }
+        let whoopReader: any WhoopReading & WhoopBackfillReading = whoopAvailable ? StubWhoopReader() : WhoopUnavailable.Reader()
+        let whoopAuthorizer: any WhoopAuthorizing = whoopAvailable ? StubWhoopAuthorizer(now: now) : WhoopUnavailable.Authorizer()
+        let revokeTransport: any APIDeleteTransport = whoopAvailable ? StubRevokeTransport() : WhoopUnavailable.RevokeTransport()
         Logger(subsystem: "com.longroad.app", category: "app-environment")
-            .notice("UI 测试组合：\(scenario.rawValue, privacy: .public)")
+            .notice("UI 测试组合：\(scenario.rawValue, privacy: .public), whoopAvailable \(whoopAvailable, privacy: .public)")
         return AppEnvironment(
+            whoopAvailable: whoopAvailable,
             store: VitalsStore(modelContainer: modelContainer),
             health: HealthKitSource(querying: StubHealthQuerying(), calendar: calendar),
             healthStore: nil,
-            whoop: StubWhoopReader(),
+            whoop: whoopReader,
             whoopSession: WhoopSession(credentials: credentials, now: now),
             credentials: credentials,
             profileReader: StubHealthProfileReader(),
@@ -54,9 +80,9 @@ extension AppEnvironment {
             ),
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,
-            whoopAuthorizer: StubWhoopAuthorizer(now: now),
+            whoopAuthorizer: whoopAuthorizer,
             healthAuthorizer: StubHealthAuthorizer(requested: scenario.onboardingCompleted),
-            revokeTransport: StubRevokeTransport(),
+            revokeTransport: revokeTransport,
             entitlementOverride: nil,
             appGroupSuiteName: suiteName,
             exportDirectory: container,

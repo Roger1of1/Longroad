@@ -31,7 +31,9 @@ public enum DiagnosticsReportBuilder {
             [identifier(key.trigger), identifier(key.outcome), String(inputs.settlementOutcomes[key] ?? 0)]
         }
         lines += section("Settlements", table(["trigger", "outcome", "count"], settlements))
-        lines += section("WHOOP requests", whoop(inputs))
+        if inputs.includesWhoop {
+            lines += section("WHOOP requests", whoop(inputs))
+        }
         lines += section("First-launch backfill", backfill(inputs.backfill))
         let background = inputs.backgroundRefresh
         lines += section("Background refresh", [

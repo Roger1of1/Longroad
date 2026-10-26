@@ -1,41 +1,247 @@
+import AppCore
 import AppPresentation
 import SwiftUI
 import VitalsCore
 
-/// 引导的「夜间数据从哪来」一步（阶段 6 附录 C 裁定 R-P6-34；R-P7-I2）：两条路必选一条，没有「以后再说」，设置里随时可换。
+/// 引导的「夜间数据从哪来」一页（Field Notebook 样稿 first-launch 第 4 页；阶段 6 附录 C 裁定 R-P6-34；R-P7-I2）：两条路必选一条，
+/// 没有「以后再说」，设置里随时可换。
 ///
-/// - WHOOP 路（缺省）：连接视图（`WhoopConnectView`，按 `WhoopConnectMethod` 两种画法，按钮在视图里）；连上后底部操作栏是 Continue。
-/// - Apple Watch 路（操作栏的「Use Apple Watch Instead」）：同一步里的说明——夜里戴着 Apple Watch 睡觉、建议睡前开「睡眠」专注以读到腕温、
-///   没戴的夜按缺失（与任何设备同口径）——加 Continue；Continue 由模型写 `ProfileSettings.nightSource = .appleWatch`。
+/// - **WHOOP 路**（缺省）：标题与导语，两条条目（WHOOP：夜间 HRV、睡眠心率与睡眠；Apple Watch：同样这些，来自睡觉时戴着的表），
+///   然后按连接方式——开发者凭据（正式版本来的连接方式，样稿没画，D-UI-10 第 17 条）是凭据字段（`WhoopCredentialsFields`：小型大写的
+///   字段名、Reddit Mono 的输入、钢笔蓝的下划线、可选中复制的回调地址），「Connect WHOOP」在页脚；凭据已存但没连上是页脚一个
+///  「Connect / Reconnect WHOOP」与正文里的「Change credentials」；一键登录是页脚的「Sign in with WHOOP」墨色按钮，不放 WHOOP 标志（A7）。
+///   没连上的原因写成状态行。页脚还有「Use Apple Watch at night instead ›」。
+/// - **连上了**：WHOOP 那一条换成钢笔蓝的勾与「Connected」（不带时刻：端口没有连接时刻）、「Your nights will come from WHOOP.」，
+///   Apple Watch 那一条说它照样算白天；页脚是 Continue。
+/// - **Apple Watch 路**（「…instead」之后，同一页、页码不变）：标题「Using Apple Watch at night」，三行说明（睡觉戴着、睡前开「睡眠」专注、
+///   没戴的夜按缺失），页脚 Continue（写 `nightSource = .appleWatch`）与「Use WHOOP instead」。
 ///
-/// 来源中立（R-P6-36）：标题与说明不假定用户有 WHOOP。
+/// - **Public build** (`model.whoopAvailable == false`; public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md):
+///   only the Apple Watch path. No credentials form, no Connect / Sign in with WHOOP, no "Use WHOOP instead" and no footnote about
+///   switching to WHOOP; the footer is Continue alone.
+///
+/// 来源中立（R-P6-36）：标题与导语不假定用户有 WHOOP。WHOOP 那一块是容器 `onboarding.whoopConnect`、Apple Watch 那一块是
+/// `onboarding.appleWatchExplainer`（UI 测试按它们判断走的是哪条路）。
 struct NightDataStep: View {
     let model: OnboardingModel
+    let context: OnboardingPageContext
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
-            OnboardingHeader(title: "onboarding.night.title", lead: "onboarding.night.lead")
+        OnboardingPage(context: context, label: Text("onboarding.night.label"), identifier: AccessibilityID.Onboarding.step("whoop")) {
             switch model.nightPath {
             case .whoop:
-                WhoopConnectView(model: model.connection)
+                NightWhoopBody(connection: model.connection, focus: context.titleFocus)
             case .appleWatch:
-                appleWatchExplainer
+                NightAppleWatchBody(focus: context.titleFocus)
+            }
+        } foot: {
+            NightDataFoot(model: model)
+        }
+    }
+}
+
+/// WHOOP 路的正文：标题、导语、两条条目，没连上时另有凭据字段、「Change credentials」、没连上的原因与「在 WHOOP 自己的页面上登录」一句。
+private struct NightWhoopBody: View {
+    let connection: WhoopConnectionModel
+    let focus: AccessibilityFocusState<Bool>.Binding
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            OnboardingTitle(title: Text("onboarding.night.title"), lead: Text("onboarding.night.lead"), focus: focus)
+            VStack(alignment: .leading, spacing: 0) {
+                NotebookRule()
+                    .padding(.top, 12)
+                if connection.isConnected {
+                    connectedRows
+                } else {
+                    sourceRows
+                    connectionDetails
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Onboarding.whoopConnect)
+        }
+        .task {
+            await connection.refresh()
+        }
+    }
+
+    @ViewBuilder
+    private var sourceRows: some View {
+        OnboardingEntryRow(
+            mark: .band,
+            label: Text("onboarding.night.whoop.label"),
+            sentence: Text("onboarding.night.whoop.detail"),
+            lowercasesLabel: true
+        )
+        OnboardingEntryRow(
+            mark: .watch,
+            label: Text("onboarding.night.appleWatch.label"),
+            sentence: Text("onboarding.night.appleWatch.detail")
+        )
+    }
+
+    @ViewBuilder
+    private var connectedRows: some View {
+        OnboardingEntryRow(
+            mark: .check,
+            label: Text("onboarding.night.whoop.label"),
+            stamp: Text("onboarding.night.connected.stamp"),
+            sentence: Text("onboarding.night.connected.detail"),
+            isDone: true,
+            lowercasesLabel: true
+        )
+        OnboardingEntryRow(
+            mark: .watch,
+            label: Text("onboarding.night.appleWatch.label"),
+            sentence: Text("onboarding.night.appleWatchDay.detail")
+        )
+    }
+
+    @ViewBuilder
+    private var connectionDetails: some View {
+        if connection.showsCredentialForm {
+            WhoopCredentialsFields(model: connection)
+                .padding(.top, 18)
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, 24)
+        }
+        if connection.offersCredentialEditing {
+            Button {
+                connection.editCredentials()
+            } label: {
+                Text("onboarding.whoop.editCredentials")
+            }
+            .buttonStyle(.notebookLink(.regular))
+            .disabled(connection.isWorking)
+            .padding(.top, 8)
+            .padding(.leading, NotebookMetrics.textLeading - 6)
+            .accessibilityIdentifier(AccessibilityID.Onboarding.editCredentialsButton)
+        }
+        if let outcome = connection.outcome, outcome != .connected {
+            StatusLine(Text(outcome.messageKey))
+                .padding(.top, 12)
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, 24)
+        }
+        Text("onboarding.night.signInNote")
+            .notebookText(.fine)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 14)
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, 24)
+    }
+}
+
+/// Apple Watch 路的正文：标题（没有导语）与三行说明，页边栏挂表、月亮与说明记号。
+private struct NightAppleWatchBody: View {
+    let focus: AccessibilityFocusState<Bool>.Binding
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            OnboardingTitle(title: Text("onboarding.night.appleWatch.title"), focus: focus)
+            VStack(alignment: .leading, spacing: 0) {
+                NotebookRule()
+                    .padding(.top, 12)
+                RuledRow(mark: .watch, title: Text("onboarding.night.appleWatch.wear"), showsChevron: false)
+                RuledRow(mark: .moon, title: Text("onboarding.night.appleWatch.sleepFocus"), showsChevron: false)
+                RuledRow(mark: .info, title: Text("onboarding.night.appleWatch.missing"), showsChevron: false)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Onboarding.appleWatchExplainer)
+        }
+    }
+}
+
+/// 夜间数据一页的页脚：按路与连接状态给小字、长链接与动作行（见 `NightDataStep`）。
+private struct NightDataFoot: View {
+    let model: OnboardingModel
+
+    private var connection: WhoopConnectionModel { model.connection }
+
+    var body: some View {
+        switch model.nightPath {
+        case .appleWatch where !model.whoopAvailable:
+            // Public build: Apple Watch is the only source, so nothing to switch to.
+            OnboardingActionRow {
+                OnboardingPrimaryButton(model: model, title: "common.continue")
+            }
+        case .appleWatch:
+            footnote("onboarding.night.appleWatch.footer")
+            OnboardingActionRow {
+                OnboardingPrimaryButton(model: model, title: "common.continue")
+                Button {
+                    model.chooseWhoop()
+                } label: {
+                    Text("onboarding.night.useWhoop")
+                }
+                .buttonStyle(.notebookSecondary)
+                .accessibilityIdentifier(AccessibilityID.Onboarding.useWhoopButton)
+            }
+        case .whoop:
+            if connection.isConnected {
+                footnote("onboarding.night.whoopFooter")
+                OnboardingActionRow {
+                    OnboardingPrimaryButton(model: model, title: "common.continue")
+                }
+            } else {
+                Button {
+                    model.chooseAppleWatch()
+                } label: {
+                    // The chevron is drawn here rather than by the style (`showsChevron`) so the link text is offered the
+                    // whole line (`LabelStampLayout`): in the style's HStack it got exactly its own size, and the audit's
+                    // pseudo-language pass flagged the wrapped text as possibly clipped. Same look: text, 2 pt, chevron.
+                    LabelStampLayout(alignment: .center, gap: 2) {
+                        Text("onboarding.night.useAppleWatch")
+                            .fixedSize(horizontal: false, vertical: true)
+                        LinkChevron()
+                    }
+                }
+                .buttonStyle(.notebookLink(.regular))
+                .padding(.leading, -6)
+                .accessibilityIdentifier(AccessibilityID.Onboarding.useAppleWatchButton)
+                connectAction
             }
         }
     }
 
-    private var appleWatchExplainer: some View {
-        VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing) {
-            Text("onboarding.night.appleWatch.title")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            PointLabel("onboarding.night.appleWatch.wear", systemImage: "applewatch")
-            PointLabel("onboarding.night.appleWatch.sleepFocus", systemImage: "bed.double")
-            PointLabel("onboarding.night.appleWatch.missing", systemImage: "moon.zzz")
-            FootnoteText("onboarding.night.appleWatch.footer")
+    /// 没连上时的主按钮：凭据表单开着是「Connect WHOOP」（与改凭据途中的「Cancel」）；凭据已存是「Connect / Reconnect WHOOP」；
+    /// 一键登录是「Sign in with WHOOP」。进行中字换成「Opening WHOOP…」、按钮不可点（按钮件见 `WhoopConnectPanel.swift`）。
+    @ViewBuilder
+    private var connectAction: some View {
+        switch connection.method {
+        case .developerCredentials:
+            if connection.showsCredentialForm {
+                WhoopCredentialsActions(model: connection)
+                    .frame(minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
+            } else if connection.offersConnect {
+                OnboardingActionRow {
+                    WhoopConnectButton(model: connection)
+                }
+            }
+        case .oneTap:
+            if connection.offersConnect {
+                OnboardingActionRow {
+                    WhoopSignInButton(model: connection)
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Onboarding.appleWatchExplainer)
+    }
+
+    private func footnote(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .notebookText(.fine)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The chevron after a pen link, as `NotebookLinkButtonStyle` draws it with `showsChevron` (14 pt mark, scaled with the footnote
+/// style; color and font come from the style). Decorative: `MarkImage` is not read by VoiceOver.
+private struct LinkChevron: View {
+    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = NotebookMetrics.linkChevron
+
+    var body: some View {
+        MarkImage(.chevron)
+            .frame(width: size, height: size)
     }
 }

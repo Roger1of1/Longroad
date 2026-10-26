@@ -1,0 +1,16 @@
+{
+  "comment": "Frame banks for the widget animation spike. One bank = one 30-frame, one-second loop baked into its own picture fonts. fontPrefix must be unique; font family = fontPrefix + frame index, PostScript name = family + '-Regular'. The legacy bank is the installed fixed runner (Resources/Frames, Longroad2DRun fonts) and is rendered by renderFrame, not by the slope rig.",
+  "framesPerLoop": 30,
+  "canvas": 420,
+  "banks": [
+    { "id": "run-f00-clear-legacy", "legacy": true, "gait": "run", "slopeDegrees": 0, "sky": "clear", "fontPrefix": "Longroad2DRun" },
+    { "id": "walk-f00-clear", "gait": "walk", "slopeDegrees": 0, "sky": "clear", "fontPrefix": "LRWalkF00Clear" },
+    { "id": "walk-u05-clear", "gait": "walk", "slopeDegrees": 5, "sky": "clear", "fontPrefix": "LRWalkU05Clear" },
+    { "id": "walk-u11-cloudy", "gait": "walk", "slopeDegrees": 11, "sky": "cloudy", "fontPrefix": "LRWalkU11Cloudy" },
+    { "id": "walk-u18-rain", "gait": "walk", "slopeDegrees": 18, "sky": "rain", "fontPrefix": "LRWalkU18Rain" },
+    { "id": "walk-d08-clear", "gait": "walk", "slopeDegrees": -8, "sky": "clear", "fontPrefix": "LRWalkD08Clear" },
+    { "id": "run-f00-clear", "gait": "run", "slopeDegrees": 0, "sky": "clear", "fontPrefix": "LRRunF00Clear" },
+    { "id": "run-u11-clear", "gait": "run", "slopeDegrees": 11, "sky": "clear", "fontPrefix": "LRRunU11Clear" },
+    { "id": "run-d08-cloudy", "gait": "run", "slopeDegrees": -8, "sky": "cloudy", "fontPrefix": "LRRunD08Cloudy" }
+  ]
+}

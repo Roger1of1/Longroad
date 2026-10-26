@@ -94,10 +94,13 @@ final class AppEnvironment {
     /// 进程内唯一实例。只做不碰 HealthKit 的装配与解锁监听；建不起来（App Group 缺失）抛错且不缓存失败，下一次调用重试。
     static func shared() throws -> AppEnvironment {
         if let sharedInstance { return sharedInstance }
+        // The build variant (public or internal) is read here, once, and passed down as a plain Bool (`BuildVariant`).
+        let whoopAvailable = BuildVariant.whoopAvailable
         #if DEBUG
-        let built = try UITestScenario.current.map { try uiTest($0) } ?? production()
+        let built = try UITestScenario.current.map { try uiTest($0, whoopAvailable: whoopAvailable) }
+            ?? production(whoopAvailable: whoopAvailable)
         #else
-        let built = try production()
+        let built = try production(whoopAvailable: whoopAvailable)
         #endif
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
@@ -105,6 +108,10 @@ final class AppEnvironment {
         return built
     }
 
+    /// WHOOP is part of this build (public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md): false in the
+    /// public build (Release), true in the Internal and Debug builds (`BuildVariant`). When false the WHOOP slots below hold
+    /// placeholders (`WhoopUnavailable`), the night source is always Apple Watch (`NightSourceResolution`), and no screen offers WHOOP.
+    @ObservationIgnored let whoopAvailable: Bool
     let store: VitalsStore
     let health: HealthKitSource
     let scene: SceneService
@@ -224,6 +231,7 @@ final class AppEnvironment {
     @ObservationIgnored let logger = Logger(subsystem: "com.longroad.app", category: "app-environment")
 
     init(
+        whoopAvailable: Bool,
         store: VitalsStore,
         health: HealthKitSource,
         healthStore: HKHealthStore?,
@@ -251,6 +259,7 @@ final class AppEnvironment {
         calendar: Calendar,
         whoopTraffic: WhoopTrafficGovernor? = nil
     ) {
+        self.whoopAvailable = whoopAvailable
         self.store = store
         self.health = health
         self.healthStore = healthStore
@@ -270,7 +279,7 @@ final class AppEnvironment {
         preferences = AppPreferences.load(from: defaults)
         let loadedSettings = ProfileSettings.load(from: defaults.defaults)
         profileSettings = loadedSettings
-        let initialNightSource = loadedSettings.nightSource ?? .whoop
+        let initialNightSource = NightSourceResolution.initial(whoopAvailable: whoopAvailable, settings: loadedSettings)
         nightSource = initialNightSource
         backfill = AppEnvironment.makeBackfill(
             nightSource: initialNightSource, whoop: whoop, store: store, health: health, now: now, traffic: whoopTraffic
@@ -376,10 +385,20 @@ final class AppEnvironment {
 
     /// 生产组合。App Group 容器拿不到（entitlement 缺失或标识符配错）直接抛错，不退回无保护路径
     /// （`VitalsStoreLocation` 的原则）。
+    ///
+    /// `calendar`：设备日历。后端（档案年龄、周序号、周任务、HealthKit 锚点、各日闸）一律拿它的公历版本（`CivilCalendar`：只取时区、
+    /// 地区与周规则）——手机设成和历、佛历时直接拿设备日历取年月日，档案年龄成负数或差出几百岁、周序号落到别的世纪。只有通知调度器
+    /// 拿设备日历本身：`UNCalendarNotificationTrigger` 按设备日历读触发器的年月日。
+    ///
+    /// `whoopAvailable` (`BuildVariant.whoopAvailable`): false = the public build. Then the WHOOP reader, the authorizer, the keychain
+    /// credential store, the traffic governor and the revoke transport are not constructed (`WhoopUnavailable` placeholders), so the
+    /// public build makes no WHOOP network call and never opens the WHOOP keychain items.
     static func production(
+        whoopAvailable: Bool,
         now: @escaping @Sendable () -> Date = { Date() },
-        calendar: Calendar = .current
+        calendar device: Calendar = .current
     ) throws -> AppEnvironment {
+        let calendar = CivilCalendar.gregorian(from: device)
         // 三步：容器 URL → 专用子目录（目录级排除 iCloud 备份）→ 开库 → 主文件与 WAL/SHM 逐文件补一道。
         // 逐文件那一步放在开库之后：文件在 `container(at:)` 之前还不存在，`excludeFromBackup(at:)` 对不存在的
         // 文件是跳过，先调等于没调。iOS 模拟器上目录级标志不会传播到之后新建文件的 `isExcludedFromBackup`
@@ -398,7 +417,8 @@ final class AppEnvironment {
         }
 
         let healthStore = HKHealthStore()
-        let credentials = KeychainCredentialStore()
+        let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting =
+            whoopAvailable ? KeychainCredentialStore() : WhoopUnavailable.Credentials()
         // 阶段 5 R-P5-B13：全新安装先删上一次安装留在 Keychain 里的 WHOOP 凭据（iOS 删 app 不删 Keychain），在任何读凭据的代码之前。
         let sharedDefaults = SharedDefaults(groupDefaults)
         let marker = InstallMarker.run(
@@ -408,30 +428,41 @@ final class AppEnvironment {
             .info("安装标记：\(String(describing: marker), privacy: .public)")
         let session = WhoopSession(credentials: credentials, now: now)
         // 阶段 5 C 线：WHOOP 限额整个 app 共用——退避闸、轮询节制与限流头观察共用一个，抖动由引擎种子派生（确定、按安装不同）。
-        let whoopTraffic = WhoopTrafficGovernor(
-            store: UserDefaultsWhoopTrafficStore(defaults: groupDefaults),
-            installSeed: EngineSeed.loadOrCreate(defaults: groupDefaults) { UInt64.random(in: .min ... .max) },
-            now: now, calendar: calendar
-        )
+        // The public build has no WHOOP traffic to govern (nil = no governor, as in previews and tests).
+        let whoopTraffic: WhoopTrafficGovernor? = whoopAvailable
+            ? WhoopTrafficGovernor(
+                store: UserDefaultsWhoopTrafficStore(defaults: groupDefaults),
+                installSeed: EngineSeed.loadOrCreate(defaults: groupDefaults) { UInt64.random(in: .min ... .max) },
+                now: now, calendar: calendar
+            )
+            : nil
+        let whoopReader: any WhoopReading & WhoopBackfillReading = whoopAvailable
+            ? WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session, observer: whoopTraffic))
+            : WhoopUnavailable.Reader()
+        let whoopAuthorizer: any WhoopAuthorizing = whoopAvailable ? WebWhoopAuthorizer() : WhoopUnavailable.Authorizer()
+        let revokeTransport: any APIDeleteTransport = whoopAvailable
+            ? URLSessionAPIDeleteTransport(timeout: AppCoreConstants.DataRights.revokeTimeout)
+            : WhoopUnavailable.RevokeTransport()
         return AppEnvironment(
+            whoopAvailable: whoopAvailable,
             store: VitalsStore(modelContainer: container),
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
             healthStore: healthStore,
-            whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session, observer: whoopTraffic)),
+            whoop: whoopReader,
             whoopSession: session,
             credentials: credentials,
             profileReader: HealthKitProfileReader(store: healthStore, now: now, calendar: calendar),
             defaults: sharedDefaults,
             reloader: WidgetCenterReloader(),
             activityPresenter: ActivityKitPresenter(now: now),
-            notifications: UserNotificationScheduler(calendar: calendar),
+            notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
             purchases: StoreKitPurchaseStore(),
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
-            whoopAuthorizer: WebWhoopAuthorizer(),
+            whoopAuthorizer: whoopAuthorizer,
             healthAuthorizer: HealthKitAuthorizer(store: healthStore),
-            revokeTransport: URLSessionAPIDeleteTransport(timeout: AppCoreConstants.DataRights.revokeTimeout),
+            revokeTransport: revokeTransport,
             entitlementOverride: DebugEntitlementOverride.current,
             appGroupSuiteName: VitalsSchema.appGroupIdentifier,
             exportDirectory: FileManager.default.temporaryDirectory,
@@ -667,6 +698,11 @@ final class AppEnvironment {
 
     /// 重新合成连接状态：Keychain 两项 + 令牌 actor 的判定 + 库里的「需要重新授权」标志行。
     func refreshWhoopState() async {
+        // Public build: never connected; the keychain and the store's re-authorization flag are not read.
+        guard whoopAvailable else {
+            whoopState = .notConfigured
+            return
+        }
         var hasClientID = false
         do {
             _ = try credentials.clientID()
@@ -693,6 +729,7 @@ final class AppEnvironment {
     /// 设置页粘贴的凭据存 Keychain（`AfterFirstUnlockThisDeviceOnly`）。secret 为空 = 公共客户端（规格 11.3 并行动作通过后）。
     /// 代码库与安装包里没有任何凭据。
     func saveWhoopCredentials(clientID: String, clientSecret: String) async throws {
+        guard whoopAvailable else { throw WhoopUnavailable.NotInThisBuild() }
         let id = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
         let secret = clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { throw WhoopError.missingCredentials }
@@ -704,6 +741,7 @@ final class AppEnvironment {
     /// 换到的令牌由同一个 `WhoopSession` 存 Keychain 并清掉「需要重新授权」。成功后立即结算一次：编排器拿到可用令牌就把库里的
     /// 标志行写回 false（`SettlementCoordinator.resolveReauthorizationIfNeeded`），组件字幕随下一次场景刷新恢复；同时开始首次回填。
     func connectWhoop() async throws {
+        guard whoopAvailable else { throw WhoopUnavailable.NotInThisBuild() }
         try await whoopAuthorizer.authorize(credentials: credentials, session: whoopSession)
         await refreshWhoopState()
         // 车道 I：库里还没有 Apple 夜时，连上 WHOOP 就回到 WHOOP 来源（回填随之换成读 WHOOP）。
@@ -722,6 +760,8 @@ final class AppEnvironment {
     /// 随后走一次触发 2：编排器读到「未连接」（`WhoopReadError.notConnected`）会把库里挂着的「需要重新授权」标志解除，场景刷新据此把组件
     /// 字幕里的「需要重新连接 WHOOP」换掉。某一步失败（Keychain 删不掉）照样重读状态再抛出，设置页如实说没删干净；墓碑留着，下次启动续做。
     func disconnectWhoop(mode: WhoopDisconnectMode = .keepHistory) async throws {
+        // Public build: no screen offers this, and stored WHOOP history from an internal build stays untouched.
+        guard whoopAvailable else { throw WhoopUnavailable.NotInThisBuild() }
         do {
             try await erasure.perform(mode.request)
         } catch {
@@ -889,6 +929,11 @@ final class AppEnvironment {
 
     /// 来源缓存刷上之后才读得出（`HealthKitSource.hasWhoopStepWrites` 读缓存，不查询）。
     func refreshWhoopStepWrites() async {
+        // Public build: the duplicate-steps hint names WHOOP, so it is never shown (onboarding step and Apple Health page).
+        guard whoopAvailable else {
+            hasWhoopStepWrites = false
+            return
+        }
         do {
             hasWhoopStepWrites = try await health.hasWhoopStepWrites()
         } catch {
@@ -1009,7 +1054,9 @@ final class AppEnvironment {
     /// 或上次记失败，下次启动照样补上（之后引擎读到硬件更换变了，全量重放）。记失败只记日志，来源照换。
     @discardableResult
     private func refreshNightSource() async -> Bool {
-        let resolved = await Self.resolveNightSource(settings: profileSettings, credentials: credentials, store: store)
+        let resolved = await Self.resolveNightSource(
+            whoopAvailable: whoopAvailable, settings: profileSettings, credentials: credentials, store: store
+        )
         do {
             try await store.recordNightSourceSwitch(to: resolved, at: now())
         } catch {
@@ -1026,14 +1073,19 @@ final class AppEnvironment {
     /// 库里还没有周期时看 WHOOP 连没连上（Keychain 里有令牌）。于是 WHOOP 用户逐位照旧；首启跳过 WHOOP 的人按 Apple Watch 读，
     /// 在还没有 Apple 夜落库之前连上 WHOOP 就回到 WHOOP；已有 Apple 历史之后再连 WHOOP 不自动换（换来源 = 换设备，基线不混，
     /// 得是本人在设置里的决定）。不落盘：每次从库与 Keychain 现算。
+    /// The rule itself is the pure `NightSourceResolution.resolve`; the public build (`whoopAvailable == false`) is always Apple Watch
+    /// and reads neither the store nor the credentials for it.
     private static func resolveNightSource(
-        settings: ProfileSettings, credentials: any WhoopCredentialStore, store: VitalsStore
+        whoopAvailable: Bool, settings: ProfileSettings, credentials: any WhoopCredentialStore, store: VitalsStore
     ) async -> NightSource {
-        if let chosen = settings.nightSource { return chosen }
-        if let latest = try? await store.latestCycle(before: .distantFuture) {
-            return AppleNightRecord.isAppleNight(latest.cycleID) ? .appleWatch : .whoop
+        var latestCycleIsAppleNight: Bool?
+        if whoopAvailable, settings.nightSource == nil, let latest = try? await store.latestCycle(before: .distantFuture) {
+            latestCycleIsAppleNight = AppleNightRecord.isAppleNight(latest.cycleID)
         }
-        return settings.resolvedNightSource(whoopConnected: (try? credentials.tokens()) != nil)
+        return NightSourceResolution.resolve(
+            whoopAvailable: whoopAvailable, settings: settings, latestCycleIsAppleNight: latestCycleIsAppleNight,
+            whoopConnected: (try? credentials.tokens()) != nil
+        )
     }
 
     /// 回填服务：Apple Watch 来源读 Apple 夜、不接 WHOOP 流量闸；WHOOP 来源照旧。

@@ -1,0 +1,153 @@
+import XCTest
+
+/// Field Notebook 的首页（计划第 5 节第 2 步；D-UI-8、D-UI-10 第 3 条）：四条读数点开同一个详情弹层、关闭键收起；身体年龄每次进入首页
+/// 默认遮住，「Tap to show」原地显出、详情页「Hide on Home again」再遮上。数据由 DEBUG 的样例来源答（`homeCalibrated`，D-UI-10 第 22 条）。
+/// 只按 `AccessibilityID` 定位（第 8 节），双语都能跑。
+///
+/// Since D-UI-14 (26 October 2026) the four entries sit in the Notes section under the summary line, closed whenever Home is
+/// entered: the tests tap "Notes" (`scene.notesToggle`) before they look for a row.
+final class HomeTests: XCTestCase {
+
+    /// The public Home shows the summary line and the toggle, not the rows; "Notes" unfolds them in place (no sheet) and folds
+    /// them again, and the section is closed after the app has been in the background, as the body-age veil is.
+    @MainActor
+    func testNotesUnfoldInPlace() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
+        let slope = AppLaunch.element(AccessibilityID.Scene.entry("slope"), in: app)
+        XCTAssertFalse(slope.exists, "Home shows no rows until Notes is opened")
+        let toggle = Self.revealNotesToggle(in: app)
+        XCTAssertTrue(toggle.exists && toggle.isHittable)
+        let closedValue = toggle.value as? String
+        toggle.tap()
+        XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout), "Notes unfolds the rows")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Detail.sheet, in: app).exists, "in place, not in a sheet")
+        XCTAssertNotEqual(AppLaunch.element(AccessibilityID.Scene.notesToggle, in: app).value as? String, closedValue, "the toggle says it is open")
+        Self.revealNotesToggle(in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: slope), "Notes folds the rows again")
+
+        Self.revealNotesToggle(in: app).tap()
+        XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.notesToggle, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: slope), "closed again after the background")
+    }
+
+    /// 四条读数各点开一次：弹层 `detail.sheet`、那一页 `detail.<条目>`，关闭键 `detail.close` 收起。
+    @MainActor
+    func testEntriesOpenTheirDetailPage() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        Self.openNotes(in: app)
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
+        for entry in ["slope", "weather", "road", "bodyAge"] {  // Home's order since 23 October 2026 (body age last)
+            let row = Self.revealEntry(entry, in: app)
+            XCTAssertTrue(row.exists && row.isHittable, "首页有这一条：\(entry)")
+            Self.tapUpperHalf(of: row)
+            let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
+            XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "点开详情：\(entry)")
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page(entry), in: app).waitForExistence(timeout: AppLaunch.timeout))
+            AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+            XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "关闭键收起：\(entry)")
+        }
+    }
+
+    /// 身体年龄默认遮住：「Tap to show」原地显出（不开弹层）；详情页「Hide on Home again」再遮上，回到首页又是「Tap to show」。
+    @MainActor
+    func testBodyAgeIsVeiledUntilShown() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
+        Self.openNotes(in: app)
+        // 读数读到之前身体年龄是「还没有」（没有遮罩）：先等遮罩出现，再滑到能点。
+        XCTAssertTrue(
+            AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), "每次进入首页默认遮住"
+        )
+        let reveal = AppLaunch.reveal(AccessibilityID.Scene.bodyAgeReveal, in: app)
+        reveal.tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: reveal), "原地显出")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Detail.sheet, in: app).exists, "显出不开弹层")
+
+        Self.tapUpperHalf(of: AppLaunch.reveal(AccessibilityID.Scene.entry("bodyAge"), in: app))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("bodyAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let hide = AppLaunch.reveal(AccessibilityID.Detail.bodyAgeHide, in: app)
+        XCTAssertTrue(hide.exists && hide.isHittable, "显出时详情页有「Hide on Home again」")
+        hide.tap()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.bodyAgeShow, in: app).waitForExistence(timeout: AppLaunch.timeout), "再遮上：详情页换成「Show」")
+        let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
+        AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet))
+        XCTAssertTrue(AppLaunch.reveal(AccessibilityID.Scene.bodyAgeReveal, in: app).exists, "回到首页又是遮着的")
+    }
+
+    /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
+    @MainActor
+    private static func openNotes(in app: XCUIApplication) {
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
+        let toggle = Self.revealNotesToggle(in: app)
+        XCTAssertTrue(toggle.exists && toggle.isHittable, "Home has the Notes toggle")
+        toggle.tap()
+    }
+
+    /// 点条目的上半（标签与那一句）：遮着的身体年龄那一条，量值行里叠着单独可点的「Tap to show」，点正中可能点到它。
+    @MainActor
+    private static func tapUpperHalf(of row: XCUIElement) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upperQuarter)).tap()
+    }
+
+    /// Where `tapUpperHalf` taps, as a fraction of the row's height from its top.
+    private static let upperQuarter: CGFloat = 0.25
+
+    /// Brings an entry row into view (`AppLaunch.reveal`) and makes sure the tap that follows lands on it. Two things on Home can
+    /// make `reveal`'s answer misleading for that tap (Mac close-out of 22 October 2026: "road", the last row and the only one
+    /// that starts under the footer, was reported hittable, but tapping it opened no detail page):
+    /// - The footer ("Start focus", "How do you feel?") floats over the bottom of the scrolling page, and its paper is hidden
+    ///   from accessibility. A row counts as hittable once its centre is, so a row lying mostly under the footer can pass while
+    ///   its upper quarter, where the test taps, is still covered: the tap then lands on the footer, not the row.
+    /// - The swipe that brings a lower row up flings the page, and the picture above animates without pause, so the test may
+    ///   not wait for the page to come to rest: a tap on a page that is still scrolling only stops the scroll.
+    /// So: wait until the row stops moving, and swipe on while the point to tap is not above the footer.
+    @MainActor
+    private static func revealEntry(_ entry: String, in app: XCUIApplication) -> XCUIElement {
+        revealAboveFooter(AccessibilityID.Scene.entry(entry), clearFraction: upperQuarter, in: app)
+    }
+
+    /// The Notes toggle, brought wholly above the footer before it is tapped (`revealEntry`'s reasoning): with a verdict of
+    /// three lines or a smaller simulator it starts under the footer, which `reveal` alone would report as hittable.
+    @MainActor
+    private static func revealNotesToggle(in app: XCUIApplication) -> XCUIElement {
+        revealAboveFooter(AccessibilityID.Scene.notesToggle, clearFraction: 1, in: app)
+    }
+
+    /// Reveals an element and swipes on until the part of it down to `clearFraction` of its height (from its top) is above the
+    /// footer, waiting for the page to rest before each check.
+    @MainActor
+    private static func revealAboveFooter(_ identifier: String, clearFraction: CGFloat, in app: XCUIApplication) -> XCUIElement {
+        let element = AppLaunch.reveal(identifier, in: app)
+        let footer = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)
+        for _ in 0..<AppLaunch.maxSwipes {
+            guard element.exists else { break }
+            waitUntilStill(element)
+            let frame: CGRect = element.frame
+            let clearY: CGFloat = frame.minY + frame.height * clearFraction
+            guard footer.exists, clearY >= footer.frame.minY else { break }
+            app.swipeUp()
+        }
+        return element
+    }
+
+    /// Waits until the element's frame is the same twice in a row a quarter of a second apart (at most about two seconds).
+    @MainActor
+    private static func waitUntilStill(_ element: XCUIElement) {
+        var last: CGRect = element.frame
+        for _ in 0..<8 {
+            AppLaunch.settle(0.25)
+            guard element.exists else { return }
+            let current: CGRect = element.frame
+            if current == last { return }
+            last = current
+        }
+    }
+}

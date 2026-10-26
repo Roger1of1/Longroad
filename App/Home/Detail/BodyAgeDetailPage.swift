@@ -1,0 +1,409 @@
+import AgeEngine
+import AppPresentation
+import Insights
+import SwiftUI
+
+/// 身体年龄详情页（样稿 field-notebook 的 `bodySheet`、night-and-home-states 的 `calibSheet`；A4、A10，D-UI-10 第 3、4、7 条）。
+///
+/// - **遮住**（A4）：首页的遮挡状态带进来（`revealed`，每次进入首页默认遮住）。遮着时标题「Body age is hidden」、一个遮罩框和「Show」，
+///   图也遮着；显出后是标题（按呈现类别）、大读数、可能的区间与实际年龄、12 周的图，「How it's figured」下面一个「Hide on Home again」。
+///   遮住时视图里根本不放那个数。
+/// - **校准中**（A10，第 4 条）：有早期估计时照样先遮住；显出后大读数标「Early estimate」、置信一道，图只画最新一份（「No age line yet」
+///   + 早期估计的点与区间）；四道校准门逐条打勾（`detail.calibrationGate.<key>`）。还没有估计时没有数，只有四道门。
+/// - 「What moves it」只写影响（helps / adds years / not counted），不写 neutral（第 7 条）。
+struct BodyAgeDetailPage: View {
+    let readouts: HomeReadouts
+    let model: HomeReadoutsModel
+    @Binding var revealed: Bool
+    let close: NotebookCloseAction
+
+    @Environment(\.calendar) private var calendar
+
+    var body: some View {
+        DetailSheetFrame(
+            mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp, title: title, close: close,
+            identifier: AccessibilityID.Detail.sheet
+        ) {
+            VStack(alignment: .leading, spacing: 0) {
+                BodyAgeHeadBlock(state: readouts.bodyAge, revealed: revealed, onShow: { revealed = true })
+                BodyAgeChartSection(state: readouts.bodyAge, revealed: revealed, model: model)
+                if let checklist = model.calibration, showsChecks {
+                    CalibrationSection(checklist: checklist)
+                }
+                if !model.bodyAgeFactors.isEmpty, figures != nil {
+                    FactorSection(factors: model.bodyAgeFactors)
+                }
+                BodyAgeHowSection(isCalibrating: figures == nil, showsHideAgain: revealed && figures != nil, onHide: { revealed = false })
+                DataSourceSection(rows: model.dataSources(for: .bodyAge), showsDataByWhoop: model.showsDataByWhoop(for: .bodyAge))
+            }
+            .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.bodyAge.rawValue)))
+        }
+    }
+
+    /// 正式值或早期估计的数（校准中没有估计、还没读到为 nil）。
+    private var figures: BodyAgeFigures? {
+        switch readouts.bodyAge {
+        case .released(let figures)?: figures
+        case .early(let estimate)?: estimate.figures
+        case .calibrating?, nil: nil
+        }
+    }
+
+    /// 早期估计或校准中：列四道门。
+    private var showsChecks: Bool {
+        switch readouts.bodyAge {
+        case .early?, .calibrating?: true
+        case .released?, nil: false
+        }
+    }
+
+    /// 「Updated Mon, Oct 6」（周更的那个星期一）。
+    private var stamp: Text? {
+        let week: Int? = figures?.weekIndex ?? model.bodyAgeWeekIndex
+        return week.flatMap { WeekIndexDate.mondayStart(ofWeek: $0, calendar: calendar) }.map { date in
+            Text("detail.bodyAge.updated \(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())")
+        }
+    }
+
+    private var title: Text {
+        guard let figures else {
+            return Text(readouts.bodyAge == nil ? pendingTitle : calibratingTitle)
+        }
+        return revealed ? ReadoutText.bodyAgeTitle(figures) : Text("detail.bodyAge.hidden.title")
+    }
+
+    private var pendingTitle: LocalizedStringKey { "home.entry.pending" }
+    private var calibratingTitle: LocalizedStringKey { "home.bodyAge.calibrating" }
+}
+
+/// 标题下面那一块：显出时大读数与两条事实；遮着时遮罩框与「Show」；校准中没有数时一段导语。
+private struct BodyAgeHeadBlock: View {
+    let state: BodyAgeFigures.State?
+    let revealed: Bool
+    let onShow: () -> Void
+
+    var body: some View {
+        switch state {
+        case .released(let figures)?:
+            figuresBlock(figures, isEarly: false)
+        case .early(let estimate)?:
+            figuresBlock(estimate.figures, isEarly: true)
+        case .calibrating?:
+            DetailLead(Text("detail.bodyAge.calibrating.lead"))
+        case nil:
+            DetailLead(Text("home.bodyAge.updatesMondays"))
+        }
+    }
+
+    @ViewBuilder
+    private func figuresBlock(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
+        if revealed {
+            // 年龄数字 `privacySensitive`（规格 10.2，与首页的身体年龄量值行同一口径）。
+            DetailFigure(
+                value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), confidence: earlyMarks(isEarly), emphasis: .underline
+            )
+                .privacySensitive()
+            DetailFacts(facts: facts(figures))
+                .privacySensitive()
+        } else {
+            VeilBox(onShow: onShow)
+        }
+    }
+
+    private var caption: LocalizedStringKey { "detail.bodyAge.caption" }
+    private var earlyCaption: LocalizedStringKey { "detail.bodyAge.early.caption" }
+
+    private func hero(_ figures: BodyAgeFigures) -> HeroValue {
+        if let point = figures.point {
+            return HeroValue(Text(point, format: .number), unit: Text("home.unit.years"))
+        }
+        return HeroValue(Text(figures.delta, format: .number.sign(strategy: .always())), unit: Text("home.unit.years"))
+    }
+
+    private func earlyMarks(_ isEarly: Bool) -> ConfidenceMarks? {
+        isEarly ? ConfidenceMarks(marks: ConfidenceTally.earlyEstimate, words: Text("home.confidence.early")) : nil
+    }
+
+    /// 可能的区间（只写数值，A4）与实际年龄（不知道生日时不写这一条）。
+    private func facts(_ figures: BodyAgeFigures) -> [DetailFact] {
+        let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
+        var facts: [DetailFact] = [
+            DetailFact(label: Text("detail.bodyAge.fact.likely"), value: ReadoutText.range(range), unit: Text("home.unit.years"), note: nil),
+        ]
+        if let age = figures.actualAge {
+            facts.append(DetailFact(
+                label: Text("detail.bodyAge.fact.yourAge"), value: Text(age, format: .number), unit: Text("home.unit.years"),
+                note: Text("detail.bodyAge.fact.calendar")
+            ))
+        }
+        return facts
+    }
+}
+
+/// 遮着时的框（样稿 `.veilbox`）：斜线遮罩、「Hidden on Home」与一句说明、「Show」（`detail.bodyAgeShow`）。
+private struct VeilBox: View {
+    let onShow: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var veilWidth: CGFloat = 92
+    @ScaledMetric(relativeTo: .body) private var veilHeight: CGFloat = 46
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 14) {
+                veil
+                words
+                Spacer(minLength: 0)
+                showButton
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 14) {
+                    veil
+                    words
+                }
+                showButton
+            }
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { DetailRuleLine() }
+        .overlay(alignment: .bottom) { DetailRuleLine() }
+        .padding(.bottom, 6)
+    }
+
+    private var veil: some View {
+        HatchedVeil()
+            .frame(width: veilWidth, height: veilHeight)
+            .accessibilityHidden(true)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("detail.bodyAge.hidden.box")
+                .notebookText(.body)
+            Text("detail.bodyAge.hidden.boxSub")
+                .notebookText(.fine)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var showButton: some View {
+        Button(action: onShow) {
+            Text("detail.bodyAge.show")
+        }
+        .buttonStyle(.notebookPill)
+        .accessibilityIdentifier(AccessibilityID.Detail.bodyAgeShow)
+    }
+}
+
+/// 「Last 12 weeks」：正式值显出时是 12 周的图与图例；早期估计显出时是「No age line yet」+ 那一份的点与区间；遮着时遮罩；
+/// 校准中没有估计时只有「No age line yet」。
+private struct BodyAgeChartSection: View {
+    let state: BodyAgeFigures.State?
+    let revealed: Bool
+    let model: HomeReadoutsModel
+
+    var body: some View {
+        switch state {
+        case .released(let figures)?:
+            DetailSection(Text("detail.bodyAge.chart.title \(ReadoutConstants.bodyAgeChartWeeks)")) {
+                if revealed {
+                    WeeklyAgeChart(weeks: AgeWeek.weeks(model.series(.bodyAge), actualAge: figures.actualAge),
+                                   reference: Double(figures.actualAge ?? 0))
+                    ChartLegend(items: [
+                        ChartLegend.Item(swatch: .line, label: Text("detail.legend.bodyAge")),
+                        ChartLegend.Item(swatch: .band, label: Text("detail.legend.likelyRange")),
+                    ])
+                } else {
+                    ChartVeil()
+                }
+            }
+        case .early(let estimate)?:
+            DetailSection(Text("detail.bodyAge.chart.title \(ReadoutConstants.bodyAgeChartWeeks)")) {
+                if revealed {
+                    EarlyAgeChart(point: Double(point(estimate.figures)), range: range(estimate.figures),
+                                  reference: estimate.figures.actualAge.map(Double.init) ?? (estimate.figures.point == nil ? 0 : nil))
+                } else {
+                    ChartVeil()
+                }
+            }
+        case .calibrating?:
+            DetailSection(Text("detail.bodyAge.chart.title \(ReadoutConstants.bodyAgeChartWeeks)")) {
+                EarlyAgeChart(point: nil, range: nil, reference: nil)
+            }
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private func point(_ figures: BodyAgeFigures) -> Int {
+        figures.point ?? figures.delta
+    }
+
+    private func range(_ figures: BodyAgeFigures) -> ClosedRange<Double> {
+        let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
+        return Double(range.lowerBound)...Double(range.upperBound)
+    }
+}
+
+/// 遮着的图（样稿 `.chart-veil`）。
+private struct ChartVeil: View {
+    var body: some View {
+        HatchedVeil(caption: Text("detail.bodyAge.chart.hidden"))
+            .frame(height: 136)
+    }
+}
+
+/// 「What it's waiting for」：四道校准门逐条打勾（`detail.calibrationGate.<key>`），右边印计数，下面一句 8 周豁免的说明。
+private struct CalibrationSection: View {
+    let checklist: CalibrationChecklist
+
+    var body: some View {
+        DetailSection(
+            Text("detail.bodyAge.checks"),
+            note: Text("detail.bodyAge.checks.count \(checklist.passedCount) \(CalibrationChecklist.gateCount)")
+        ) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(checklist.rows, id: \.gate) { row in
+                    CalibrationRow(row: row)
+                }
+            }
+            Text("detail.bodyAge.gate.footnote \(ReadoutConstants.gateWindowWeeks)")
+                .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+        }
+    }
+}
+
+/// 一道门：页边是钢笔蓝的勾（过了、或豁免）或一个虚线圈（还在等），名、说明、计数（「21 of 21」）与还差几。
+private struct CalibrationRow: View {
+    let row: CalibrationChecklist.Row
+
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.smallIcon
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            MarkImage(row.status == .waiting ? .pending : .check)
+                .frame(width: iconSize, height: iconSize)
+                .foregroundStyle(row.status == .waiting ? NotebookColor.ink3.color : NotebookColor.pen.color)
+                .offset(x: -(NotebookMetrics.textGap + iconSize + 6))
+                .frame(width: 0, alignment: .leading)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .notebookText(.body)
+                Text(subtitle)
+                    .notebookText(.fine)
+                status
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Text("detail.bodyAge.gate.count \(row.count) \(row.required)")
+                .notebookText(.settingValue)
+                .fixedSize()
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { DetailRuleLine() }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(AccessibilityID.Detail.calibrationGate(row.gate.rawValue))
+    }
+
+    /// 过了 / 还在等 / 豁免（读屏也读这个词）；还在等时写还差几或「近 8 周要有一条新的」。
+    @ViewBuilder
+    private var status: some View {
+        switch row.status {
+        case .done:
+            Text("detail.bodyAge.gate.done")
+                .notebookText(.penCaption)
+        case .waived:
+            Text("detail.bodyAge.gate.waived")
+                .notebookText(.penCaption)
+        case .waiting:
+            if row.needsRecentSample {
+                Text("detail.bodyAge.gate.needsRecent \(ReadoutConstants.gateWindowWeeks)")
+                    .notebookText(.sectionCaption)
+            } else if let remaining = row.remaining {
+                Text("detail.bodyAge.gate.more \(remaining)")
+                    .notebookText(.sectionCaption)
+            }
+        }
+    }
+
+    private var name: LocalizedStringKey {
+        switch row.gate {
+        case .scoredNights: "detail.bodyAge.gate.scoredNights"
+        case .sleepRegularity: "detail.bodyAge.gate.sleepRegularity"
+        case .cardioFitness: "detail.bodyAge.gate.cardioFitness"
+        case .walkingSpeed: "detail.bodyAge.gate.walkingSpeed"
+        }
+    }
+
+    private var subtitle: LocalizedStringKey {
+        switch row.gate {
+        case .scoredNights: "detail.bodyAge.gate.scoredNights.sub"
+        case .sleepRegularity: "detail.bodyAge.gate.sleepRegularity.sub"
+        case .cardioFitness: "detail.bodyAge.gate.cardioFitness.sub"
+        case .walkingSpeed: "detail.bodyAge.gate.walkingSpeed.sub"
+        }
+    }
+}
+
+/// 「What moves it」：各项的名与影响词（恰好在参照点上的不写词）。
+private struct FactorSection: View {
+    let factors: [BodyAgeFigures.Factor]
+
+    var body: some View {
+        DetailSection(Text("detail.bodyAge.moves")) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(factors.indices, id: \.self) { index in
+                    FactorRow(factor: factors[index])
+                }
+            }
+        }
+    }
+}
+
+private struct FactorRow: View {
+    let factor: BodyAgeFigures.Factor
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(ReadoutText.ageMetric(factor.metric))
+                .notebookText(.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if let effect = ReadoutText.ageEffect(factor.effect) {
+                Text(effect)
+                    .notebookText(.secondary, color: factor.effect == .notCounted ? NotebookColor.ink3 : NotebookColor.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { DetailRuleLine() }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 「How it's figured」+ 显出时的「Hide on Home again」（`detail.bodyAgeHide`）。
+private struct BodyAgeHowSection: View {
+    let isCalibrating: Bool
+    let showsHideAgain: Bool
+    let onHide: () -> Void
+
+    var body: some View {
+        DetailSection(Text("detail.section.how")) {
+            DetailParagraph(Text(isCalibrating ? calibratingHow : how))
+            if showsHideAgain {
+                Button(action: onHide) {
+                    Text("detail.bodyAge.hideAgain")
+                }
+                .buttonStyle(.notebookLink(.small))
+                .padding(.leading, -6)
+                .accessibilityIdentifier(AccessibilityID.Detail.bodyAgeHide)
+            }
+        }
+    }
+
+    private var how: LocalizedStringKey { "detail.bodyAge.how" }
+    private var calibratingHow: LocalizedStringKey { "detail.bodyAge.how.calibrating" }
+}
