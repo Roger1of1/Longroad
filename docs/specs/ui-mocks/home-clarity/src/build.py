@@ -26,6 +26,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 sys.path.insert(0, HERE)
+import edges  # noqa: E402
 import marks as K  # noqa: E402
 import picture  # noqa: E402
 
@@ -48,6 +49,34 @@ def jpeg_uri(img, q=88):
 
 PIC_LIGHT = jpeg_uri(picture.compose(370, 416, dark=False))
 PIC_DARK = jpeg_uri(picture.compose(370, 416, dark=True))
+
+
+def png_uri(img):
+    b = io.BytesIO()
+    img.save(b, 'PNG', optimize=True)
+    return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+
+
+# Picture-join variants (no tape). P1: painted on the page; P2: full-bleed top; P3: clean inset.
+PV = {
+    'p1': dict(size=(386, 428), kw={}),
+    'p2': dict(size=(402, 440), kw=dict(pad_top=60, pad_bottom=40)),
+    'p3': dict(size=(314, 380), kw={}),
+}
+PV_PIC = {}
+for k, v in PV.items():
+    for theme in ('light', 'dark'):
+        PV_PIC[(k, theme)] = jpeg_uri(picture.compose(*v['size'], dark=theme == 'dark', **v['kw']))
+# Edge masks, generated once (in the app: by tools/watercolor-art, shipped as two alpha images per variant).
+_e1, _r1 = edges.masks(772, 856, 'ltrb', inset=18, amp=(16.0, 4.0, 0.4), rim_a=0.6, seed=3)
+_e2, _r2 = edges.masks(804, 1080, 'b', inset=34, amp=(20.0, 5.0, 0.4), feather=2.5, thin_w=60, thin_a=0.3,
+                       bleed=0.14, rim_w=8, rim_a=0.32, seed=8)
+# Reference copies of the P1 masks for the app (white with alpha, 2x of the 386 x 428 pt frame).
+os.makedirs(os.path.join(HERE, '..', 'assets'), exist_ok=True)
+edges.alpha_png(_e1).save(os.path.join(HERE, '..', 'assets', 'p1-wash-edge@2x.png'), optimize=True)
+edges.alpha_png(_r1).save(os.path.join(HERE, '..', 'assets', 'p1-wash-rim@2x.png'), optimize=True)
+MASKS = {'MASK_P1_EDGE': png_uri(edges.alpha_png(_e1)), 'MASK_P1_RIM': png_uri(edges.alpha_png(_r1)),
+         'MASK_P2_EDGE': png_uri(edges.alpha_png(_e2)), 'MASK_P2_RIM': png_uri(edges.alpha_png(_r2))}
 
 
 def shot_uri(name, width):
@@ -281,15 +310,45 @@ def home(shot, lang, variant, theme):
                '{{PIC_%s}}' % theme.upper(), c['alt'], c['today'], c['verdict'], summary, c['notes'], ic('chevron'), foot(lang)))
 
 
+PV_GEOM = {  # frame on the screen (pt) and where the lead block starts
+    'p1': dict(left=8, top=94, w=386, h=428, lead=546),
+    'p2': dict(left=0, top=0, w=402, h=540, lead=552),
+    'p3': dict(left=72, top=108, w=314, h=380, lead=516),
+}
+
+
+def home_pv(shot, lang, theme, variant):
+    """The accepted Home (A2, summary 17 pt, date 18 pt) with picture-join variant `variant` and no tape."""
+    c = COPY[lang]
+    g = PV_GEOM[variant]
+    cls = 'screen home book final pv-%s%s' % (variant, ' dark' if theme == 'dark' else '')
+    sep = '<span class="sep" aria-hidden="true">·</span>'
+    summary = sep.join('<span class="seg">%s</span>' % s for s in c['summary'])
+    rim = '<span class="rim" aria-hidden="true"></span>' if variant in ('p1', 'p2') else ''
+    return ('<div class="%s" lang="%s" data-shot="%s">'
+            '<div class="island" aria-hidden="true"></div>%s'
+            '<figure class="pv %s" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx"><img src="%s" alt="%s">%s</figure>'
+            '<div class="hdr"><button class="iconbtn" type="button" aria-label="%s">%s</button><span class="date">%s</span></div>'
+            '<div class="lead" style="top:%dpx"><div class="verdict"><span class="vlab">%s</span><p>%s</p></div>'
+            '<p class="summary">%s</p>'
+            '<button class="more" type="button" aria-expanded="false">%s%s</button></div>'
+            '%s<div class="homebar" aria-hidden="true"></div></div>'
+            % (cls, 'zh-Hans' if lang == 'zh' else 'en', shot, STATUS, variant, g['left'], g['top'], g['w'], g['h'],
+               PV_PIC[(variant, theme)], c['alt'], rim, c['settings'], ic('settings'), c['date'], g['lead'], c['today'],
+               c['verdict'], summary, c['notes'], ic('chevron'), foot(lang)))
+
+
 RECO = open(os.path.join(HERE, 'recommendation.txt'), encoding='utf-8').read().strip()
+RECO_PIC = open(os.path.join(HERE, 'recommendation-picture.txt'), encoding='utf-8').read().strip()
 
 # ------------------------------------------------------------------ assemble
 
 T = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
 T = re.sub(r'\{\{HOME:([^|}]+)\|(\w+)\|(\w+)\|(\w+)\}\}', lambda m: home(*m.groups()), T)
+T = re.sub(r'\{\{HOMEP:([^|}]+)\|(\w+)\|(\w+)\|(\w+)\}\}', lambda m: home_pv(*m.groups()), T)
 tokens = {
     'SPRITE': SPRITE, 'PIC_LIGHT': PIC_LIGHT, 'PIC_DARK': PIC_DARK, 'NOW_HOME': NOW_HOME, 'NOW_SLOPE': NOW_SLOPE,
-    'STATUS': STATUS, 'FOOT_EN': foot('en'), 'RECO': RECO,
+    'STATUS': STATUS, 'FOOT_EN': foot('en'), 'RECO': RECO, 'RECO_PIC': RECO_PIC, **MASKS,
     'SK_SLOPE_EN': sk_slope('en'), 'SK_WEATHER_EN': sk_weather('en'), 'SK_ROAD_EN': sk_road('en'), 'HATCH': HATCH,
     'RANGE_EN': range_line('en'), 'RANGE_ZH': range_line('zh'), 'CHART_EN': chart('en'), 'CHART_ZH': chart('zh'),
     'DIAGRAM_EN': diagram('en'), 'DIAGRAM_ZH': diagram('zh'), 'RING': RING, 'UNDER': UNDER, 'TALLY': TALLY,

@@ -58,16 +58,20 @@ def figure(spine_deg, head_deg):
     return out
 
 
-def compose(w_pt, h_pt, dark=False, u=0.62, u_proj=0.86, spine_deg=4.0, head_deg=-3.0, out_scale=2, work_scale=4):
+def compose(w_pt, h_pt, dark=False, u=0.62, u_proj=0.86, spine_deg=4.0, head_deg=-3.0, out_scale=2, work_scale=4,
+            pad_top=0.0, pad_bottom=0.0):
+    """The scene laid out in a w x h frame; `pad_top` / `pad_bottom` extend the sky above it and the hill below it
+    (the full-bleed variant runs the sky up under the status bar without moving the sun or the figure)."""
     K = work_scale
-    W, H = round(w_pt * K), round(h_pt * K)
+    W, H = round(w_pt * K), round((h_pt + pad_top + pad_bottom) * K)
+    out_h = h_pt + pad_top + pad_bottom
     short = min(w_pt, h_pt)
     fig_box = short * M['figureSize']
     start_x = max(w_pt * M['slopeStartX'], fig_box / 2)
     end_x = min(w_pt * M['slopeEndX'], w_pt - fig_box / 2)
-    base = h_pt * M['baselineY']
+    base = pad_top + h_pt * M['baselineY']
     rad = math.radians(GENTLE_DEG)
-    avail = max(base - h_pt * M['topMarginY'] - fig_box, 0)
+    avail = max(base - pad_top - h_pt * M['topMarginY'] - fig_box, 0)
     span = min(end_x - start_x, avail / math.tan(rad)) if rad > 0 else end_x - start_x
     g0 = (start_x, base)
     g1 = (start_x + span, base - span * math.tan(rad))
@@ -83,7 +87,7 @@ def compose(w_pt, h_pt, dark=False, u=0.62, u_proj=0.86, spine_deg=4.0, head_deg
     sun = art('sun', dark)
     sw = short * M['weatherSize'] * SUN_W
     sun = sun.resize((round(sw * K), round(sw * K * sun.height / sun.width)), Image.LANCZOS)
-    cx, cy = w_pt * M['weatherCenterX'], h_pt * M['weatherCenterY']
+    cx, cy = w_pt * M['weatherCenterX'], pad_top + h_pt * M['weatherCenterY']
     pic.alpha_composite(sun, (round(cx * K - sun.width / 2), round(cy * K - sun.height / 2)))
 
     lines = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -117,4 +121,4 @@ def compose(w_pt, h_pt, dark=False, u=0.62, u_proj=0.86, spine_deg=4.0, head_deg
     foot = gp(u)
     pic.alpha_composite(fig, (round((foot[0] - FEET[0] * sc) * K), round((foot[1] - FEET[1] * sc) * K)))
 
-    return pic.convert('RGB').resize((round(w_pt * out_scale), round(h_pt * out_scale)), Image.LANCZOS)
+    return pic.convert('RGB').resize((round(w_pt * out_scale), round(out_h * out_scale)), Image.LANCZOS)

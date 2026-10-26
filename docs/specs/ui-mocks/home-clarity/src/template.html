@@ -36,6 +36,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .mock figcaption{font-size:15.5px;line-height:1.45;color:var(--pg-ink2);text-wrap:pretty}
 .mock figcaption b{display:block;margin-bottom:2px;font:500 16.5px/1.3 "Alegreya Sans",sans-serif;color:var(--pg-ink)}
 .mock figcaption i{font-style:normal;color:var(--pg-pen)}
+.mock figcaption code{font:400 13px/1 "Reddit Mono",monospace;color:var(--pg-ink)}
 .slot{position:relative;width:100%;max-width:422px}
 .phone{position:absolute;left:0;top:0;width:422px;padding:10px;border-radius:60px;background:#101318;transform-origin:0 0;transform:scale(var(--k,1));
   box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08),0 44px 70px -44px rgba(10,12,16,.55),0 2px 6px rgba(10,12,16,.18)}
@@ -101,6 +102,21 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .date{margin-left:20px;font:600 17px/22px var(--f-pub);font-feature-settings:var(--pub-feat);color:var(--ink-2)}
 .pic{position:absolute;z-index:1;left:16px;top:108px;width:370px;height:416px;margin:0;box-shadow:0 0 0 1px var(--edge),0 1px 2px var(--lift)}
 .pic img{display:block;width:100%;height:100%}
+/* picture-join variants (no tape) on the accepted Home: A2 with summary 17 pt and date 18 pt */
+.screen.final .date{font-size:18px}
+.screen.final .summary{font-size:17px;line-height:23px}
+.pv{position:absolute;z-index:1;margin:0}
+.pv img{display:block;width:100%;height:100%}
+.pv .rim{position:absolute;inset:0;background:#968A7E;mix-blend-mode:multiply;mask-size:100% 100%}
+.pv.p1,.pv.p2{mix-blend-mode:multiply;mask-size:100% 100%}
+.pv.p1{mask-image:url({{MASK_P1_EDGE}})}
+.pv.p1 .rim{mask-image:url({{MASK_P1_RIM}})}
+.pv.p2{mask-image:url({{MASK_P2_EDGE}})}
+.pv.p2 .rim{mask-image:url({{MASK_P2_RIM}})}
+.dark .pv.p1,.dark .pv.p2{mix-blend-mode:normal}
+.pv.p3{border-radius:14px;overflow:hidden;box-shadow:0 0 0 .5px rgba(38,44,56,.14),0 1px 3px rgba(38,44,56,.07)}
+.dark .pv.p3{box-shadow:0 0 0 .5px rgba(231,230,223,.12)}
+.pv-p2 .date,.pv-p2 .iconbtn{color:var(--ink)}
 .tape{position:absolute;z-index:2;top:-13px;left:128px;width:112px;height:28px;transform:rotate(-2.5deg);
   background:var(--tape);background-image:repeating-linear-gradient(90deg,var(--tape-grain) 0 2px,transparent 2px 6px);mix-blend-mode:var(--tape-blend);
   clip-path:polygon(2% 0,98% 0,100% 16%,97.6% 33%,100% 50%,97.2% 68%,99.6% 85%,98% 100%,2% 100%,0 86%,2.6% 67%,0 49%,2.3% 31%,0 14%)}
@@ -239,6 +255,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
   <p>Proposal for D-UI-14, 26 October 2026. Home in plain, definite lettering; the notebook layer one tap deeper, more hand-made. Example data throughout.</p>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" aria-selected="true" aria-controls="pane-home" id="tab-home" data-k="home">Home: two type variants</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-picture" id="tab-picture" data-k="picture">Picture</button>
     <button role="tab" aria-selected="false" aria-controls="pane-notes" id="tab-notes" data-k="notes">Notes and detail</button>
     <button role="tab" aria-selected="false" aria-controls="pane-rules" id="tab-rules" data-k="rules">Rules</button>
   </nav>
@@ -249,7 +266,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 <section class="pane" id="pane-home" role="tabpanel" aria-labelledby="tab-home">
   <p class="lede">Home keeps only <b>the picture, the date, one sentence, one summary line and the two actions</b>. Everything with a number moves under <b>Notes</b>, one tap down. Two type variants, same layout and sizes: <b>A1</b> in the system font (SF Pro, PingFang SC), <b>A2</b> in the app’s own Alegreya Sans, upright, with lining figures. In Chinese both use PingFang; only Latin letters and digits differ.</p>
   <div class="reco" role="note">
-    <h2>Recommendation</h2>
+    <h2>Recommendation (accepted 26 October)</h2>
     <p>{{RECO}}</p>
   </div>
   <h2 class="grp">English</h2>
@@ -276,6 +293,40 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
     <figure class="mock">
       <div class="slot"><div class="phone">{{HOME:C2-home-zh-light-alegreya|zh|book|light}}</div></div>
       <figcaption><b>A2 · Chinese, light · Alegreya Sans</b>Chinese still PingFang SC; the digits (25, 62%, 10月24日) are Alegreya’s lining figures.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= PICTURE -->
+<section class="pane" id="pane-picture" role="tabpanel" aria-labelledby="tab-picture" hidden>
+  <p class="lede">The tape goes. Three ways to join the painting to the page, all on the accepted Home (A2: Alegreya Sans, summary 17 pt, date 18 pt). Each is buildable in SwiftUI without a per-frame image filter: the live picture, at most two alpha images made once, and at most a multiply blend. (The type-comparison frames on the first tab still show the old tape.)</p>
+  <div class="reco" role="note">
+    <h2>Chosen: P1</h2>
+    <p>{{RECO_PIC}}</p>
+  </div>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P1-painted-en-light|en|light|p1}}</div></div>
+      <figcaption><b>P1 · Painted on the page</b>No frame. The wash ends in an uneven edge with a darker rim where the pigment pooled, a faint bleed beyond it, and the grid shows through (multiply). <i>App:</i> mask the picture with one alpha image (<code>wash-edge</code>), lay a warm grey through a second (<code>wash-rim</code>), both made once by tools/watercolor-art; <code>.blendMode(.multiply)</code> over the paper. In the dark, the same masks with normal blending.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P2-fullbleed-en-light|en|light|p2}}</div></div>
+      <figcaption><b>P2 · Full-bleed top</b>The sky runs up under the status bar; settings and the date sit on it in ink; the hill dissolves into the paper. <i>App:</i> extend only the sky with <code>.ignoresSafeArea(edges: .top)</code> and keep the scene’s layout in the safe frame (the sun and the figure stay clear of the status bar); one bottom-edge mask and rim, multiply over the paper. The date needs a contrast check on every sky; rain is the darkest.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P3-inset-en-light|en|light|p3}}</div></div>
+      <figcaption><b>P3 · Clean inset</b>The painting set into the text column (314 pt), continuous 14 pt corners, a hairline and the faintest shadow; the calmest. <i>App:</i> <code>.clipShape(.rect(cornerRadius: 14, style: .continuous))</code> and a hairline overlay; nothing else.</figcaption>
+    </figure>
+  </div>
+  <h2 class="grp">P1, in the dark and in Chinese</h2>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P1-painted-en-dark|en|dark|p1}}</div></div>
+      <figcaption><b>P1 · English, dark</b>Night paper and the dark painting, same edge and rim, normal blending (multiply would sink the picture into the night paper).</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOMEP:P1-painted-zh-light|zh|light|p1}}</div></div>
+      <figcaption><b>P1 · Chinese, light</b>PingFang SC for the words, Alegreya’s lining figures for the digits, as accepted.</figcaption>
     </figure>
   </div>
 </section>
@@ -432,7 +483,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 
 <!-- ======================================================= RULES -->
 <section class="pane" id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
-  <p class="lede">Two layers, one notebook. The paper, the apricot margin rule, the taped painting, the inked icons and pen blue for whatever you can tap stay on both. What changes is how much is said, and in what hand.</p>
+  <p class="lede">Two layers, one notebook. The paper, the apricot margin rule, the painting, the inked icons and pen blue for whatever you can tap stay on both. What changes is how much is said, and in what hand.</p>
   <div class="vs">
     <div class="card">
       <h3>Public layer: Home</h3>
@@ -514,7 +565,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
     });
   }
   var h = (location.hash || '').slice(1);
-  pick(['home', 'notes', 'rules'].indexOf(h) >= 0 ? h : 'home');
+  pick(['home', 'picture', 'notes', 'rules'].indexOf(h) >= 0 ? h : 'home');
   addEventListener('resize', fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 })();

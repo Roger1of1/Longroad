@@ -1,5 +1,5 @@
 // Render every phone screen in ../index.html to ../png/<data-shot>.png at 2x (402 pt wide -> 804 px).
-//   NODE_PATH=$(npm root -g) node render.js
+//   NODE_PATH=$(npm root -g) node render.js [prefix ...]
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -10,9 +10,11 @@ const path = require('path');
   await page.goto(file);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
+  const only = process.argv.slice(2); // optional name prefixes, e.g. `node render.js P1`
   const shots = await page.$$('[data-shot]');
   for (const el of shots) {
     const name = await el.getAttribute('data-shot');
+    if (only.length && !only.some((p) => name.startsWith(p))) continue;
     await el.screenshot({ path: path.resolve(__dirname, '..', 'png', name + '.png') });
     console.log(name);
   }
