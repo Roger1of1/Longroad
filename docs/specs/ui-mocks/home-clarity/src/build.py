@@ -59,8 +59,8 @@ def png_uri(img):
 
 # Picture-join variants (no tape). P1: painted on the page; P2: full-bleed top; P3: clean inset.
 PV = {
-    'p1': dict(size=(386, 428), kw={}),
-    'p2': dict(size=(402, 440), kw=dict(pad_top=60, pad_bottom=40)),
+    'p1': dict(size=(386, 428), kw=dict(layout=(16, 22, 354, 390))),   # scene kept clear of the wash edge
+    'p2': dict(size=(402, 540), kw=dict(layout=(0, 60, 402, 440))),    # sky runs up under the status bar
     'p3': dict(size=(314, 380), kw={}),
 }
 PV_PIC = {}
