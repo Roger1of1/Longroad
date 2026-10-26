@@ -51,7 +51,7 @@ private struct WeatherForecastBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailFigure(value: hero, caption: Text(ReadoutText.weatherCaption(readout)), confidence: nil)
+            DetailFigure(value: hero, caption: Text(ReadoutText.weatherCaption(readout)), confidence: nil, emphasis: .underline)
             if !facts.isEmpty {
                 DetailFacts(facts: facts)
             }

@@ -49,7 +49,7 @@ private struct RoadReadingBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil)
+            DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil, emphasis: .underline)
             DetailFacts(facts: [sleptFact, bedtimeFact])
             if let detail = model.todayDetail {
                 StepsSection(detail: detail)
