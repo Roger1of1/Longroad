@@ -183,7 +183,7 @@
   - **The Notes section** unfolds in place on Home (mock D).
   - **The hand-drawn slope detail** (mocks E and F) is the model for the detail pages. Before it ships, its plain-words conclusion is checked against the engine.
   - **Margin notes:** up to three per screen on detail pages; two elsewhere, as before (D-UI-9).
-  - **Open:** how the picture joins the page. Roger finds the masking tape unnatural. Variants without tape are in the mock-ups' "Picture" tab.
+  - **The picture joins the page as "painted on the page" (variant P1, Roger: "第一种可以").** The tape goes; Roger found it unnatural. The watercolor has no frame: it ends in ragged wash edges with a slightly darker wet rim, and the notebook grid shows faintly through it. The widgets are unchanged. The variants are in the mock-ups' "Picture" tab.
 - **Status:** implementation on `claude/home-clarity` ([plan](../plans/2026-10-26-home-clarity-plan.md)).
 
 ## 附：美术路线调研（2026-10-07）
