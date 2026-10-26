@@ -178,7 +178,13 @@
   3. **Hand-made notebook layer:** the tap-open layer and the detail pages ("how it's figured") get more hand-drawn treatment: inked underlines, circles, arrows and brackets, pencil-like charts, margin notes in Reenie Beanie (English). Body text stays readable.
   4. **Chinese gets no handwriting face:** in Chinese the hand-drawn feel comes from marks and drawings only (Roger: "中文可以不搞，不需要").
 - **Supersedes, once built:** D-UI-8's "every picture element has its value on the app screen" (the values stay in the app, one tap deeper); D-UI-12 item 1's Home rows (slope and weather lines, today's road and body age entries on Home). D-UI-9's notebook style stays for everything past Home.
-- **Status:** mock-ups in `docs/specs/ui-mocks/home-clarity/` (branch `claude/home-clarity`); implementation after Roger approves them.
+- **After the mock-ups (Roger, 26 October 2026, "都按建议"):** Roger saw the mock-ups (`docs/specs/ui-mocks/home-clarity/`) and accepted every recommendation:
+  - **Item 2 revised: Home uses Alegreya Sans, upright** (mock A2), not the system font. Mock A1 used the system font for comparison. What made the old Home hard to read was the italic verdict and the letter-spaced small caps, not the face. Upright Alegreya is as clear at these sizes and shares the painting's and the paper's hand, so Home reads as one page (Roger: no "strange fusion of mechanical and hand-drawn"). Sizes: verdict 30 pt, summary 17 pt, date 18 pt. Chinese words render in PingFang either way.
+  - **The Notes section** unfolds in place on Home (mock D).
+  - **The hand-drawn slope detail** (mocks E and F) is the model for the detail pages. Before it ships, its plain-words conclusion is checked against the engine.
+  - **Margin notes:** up to three per screen on detail pages; two elsewhere, as before (D-UI-9).
+  - **Open:** how the picture joins the page. Roger finds the masking tape unnatural. Variants without tape are in the mock-ups' "Picture" tab.
+- **Status:** implementation on `claude/home-clarity` ([plan](../plans/2026-10-26-home-clarity-plan.md)).
 
 ## 附：美术路线调研（2026-10-07）
 
