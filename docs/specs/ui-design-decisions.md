@@ -169,6 +169,17 @@
 - **Affected:** spec 10.2 (axis one: ρ backpack and the stride σ have no carrier in the painted figure; κ and the cane remain), 10.8 (style and assets); D-UI-1, D-UI-3, D-UI-5, D-UI-6, D-UI-7 as above; the animation plan's part list and painter's spec (`docs/plans/2026-10-08-ui-animation-plan.md`, sections 4 and 6).
 - **Roger, same day (after the first watercolor build):** "This is the young figure, so there is no cane; with a cane, the older figure is used. This build is only to see the effect. The poses and everything else, the app icon included, will be supplied." So: the body tiers will choose between painted figures by age, and the cane belongs to the older figure's painting; this figure never carries one. Until the older figures exist every tier draws this one and κ alone carries the body axis. The other poses, the older figures, the body-age mark and the app icon come from the illustrator; nothing to decide now.
 
+## D-UI-14 Two layers: a clear public Home, a hand-made notebook layer one tap deeper (26 October 2026)
+
+- **Problem:** Roger, after the watercolor build: "On Home I don't want too much information at once; tapping should reveal more, in a more hand-written feel. The main part shown to the general public should have clearer, more definite lettering. When you tap in to see how it works, use a more hand-drawn approach."
+- **Roger's decision** (the four recommendations, accepted the same day; mock-ups go to him before implementation):
+  1. **Home shows little:** the picture, the date, the one-sentence verdict, one short summary line (slope, sky and today's road in plain words) and the two actions (Start focus, How do you feel?). The readouts with their numbers (slope, weather, today's road with steps and sleep) and body age (still veiled, "Tap to show") move one tap deeper, into the notebook layer.
+  2. **Clear lettering on Home:** the public layer uses the system font (SF Pro; PingFang SC in Chinese) through text styles, upright, with no italics and no letter-spaced small caps. The notebook layer keeps Alegreya Sans.
+  3. **Hand-made notebook layer:** the tap-open layer and the detail pages ("how it's figured") get more hand-drawn treatment: inked underlines, circles, arrows and brackets, pencil-like charts, margin notes in Reenie Beanie (English). Body text stays readable.
+  4. **Chinese gets no handwriting face:** in Chinese the hand-drawn feel comes from marks and drawings only (Roger: "中文可以不搞，不需要").
+- **Supersedes, once built:** D-UI-8's "every picture element has its value on the app screen" (the values stay in the app, one tap deeper); D-UI-12 item 1's Home rows (slope and weather lines, today's road and body age entries on Home). D-UI-9's notebook style stays for everything past Home.
+- **Status:** mock-ups in `docs/specs/ui-mocks/home-clarity/` (branch `claude/home-clarity`); implementation after Roger approves them.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。
