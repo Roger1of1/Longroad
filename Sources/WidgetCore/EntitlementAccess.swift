@@ -34,6 +34,14 @@ public enum EntitlementAccess: Sendable, Equatable {
         }
     }
 
+    /// What the widget draws by: the app's cached judgement (`load`, read through `cached`) in a build with the purchase; `.unlocked`
+    /// in the purchase-free build (the Beta and Internal configurations, decision of 27 October 2026) without reading the cache. The
+    /// app in that build writes none, and a cache an earlier install left behind (locked, or a trial that has since ended) says nothing
+    /// about this one. `purchasesAvailable` is the widget's compile-time variant (read in the widget target, `WidgetStoreAccess`).
+    public static func current(purchasesAvailable: Bool, cached: () -> EntitlementAccess?) -> EntitlementAccess? {
+        purchasesAvailable ? cached() : .unlocked
+    }
+
     /// 此刻是否锁定。
     public func isLocked(at now: Date) -> Bool {
         switch self {

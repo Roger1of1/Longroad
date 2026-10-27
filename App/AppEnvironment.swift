@@ -94,13 +94,15 @@ final class AppEnvironment {
     /// 进程内唯一实例。只做不碰 HealthKit 的装配与解锁监听；建不起来（App Group 缺失）抛错且不缓存失败，下一次调用重试。
     static func shared() throws -> AppEnvironment {
         if let sharedInstance { return sharedInstance }
-        // The build variant (public or internal) is read here, once, and passed down as a plain Bool (`BuildVariant`).
+        // The build variant (public, beta or internal) is read here, once, and passed down as plain Bools (`BuildVariant`).
         let whoopAvailable = BuildVariant.whoopAvailable
+        let purchasesAvailable = BuildVariant.purchasesAvailable
         #if DEBUG
-        let built = try UITestScenario.current.map { try uiTest($0, whoopAvailable: whoopAvailable) }
-            ?? production(whoopAvailable: whoopAvailable)
+        let built = try UITestScenario.current.map {
+            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #else
-        let built = try production(whoopAvailable: whoopAvailable)
+        let built = try production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
@@ -112,6 +114,10 @@ final class AppEnvironment {
     /// public build (Release), true in the Internal and Debug builds (`BuildVariant`). When false the WHOOP slots below hold
     /// placeholders (`WhoopUnavailable`), the night source is always Apple Watch (`NightSourceResolution`), and no screen offers WHOOP.
     @ObservationIgnored let whoopAvailable: Bool
+    /// The App Store purchase (the free trial and the one-time unlock) is part of this build: false in the Beta and Internal builds
+    /// (`BuildVariant`; decision of 27 October 2026). When false there is no purchase store (`EntitlementService.purchaseFree`), the
+    /// entitlement is `.unlocked` from the start and for good, and no screen offers a trial, a price, an unlock or a restore.
+    @ObservationIgnored let purchasesAvailable: Bool
     let store: VitalsStore
     let health: HealthKitSource
     let scene: SceneService
@@ -191,7 +197,8 @@ final class AppEnvironment {
     @ObservationIgnored let pipelineGate: PipelineGate
     /// 一次性购买的权益（阶段 5 B 线）：只建一次，StoreKit 的更新流在启动时开一次（`startEntitlementsAndDataRights`）。
     @ObservationIgnored let entitlements: EntitlementService
-    /// 最近一次判定的权益（app 屏与付费墙读；nil = 本进程还没判定过）。只由转换回调写。
+    /// 最近一次判定的权益（app 屏与付费墙读；nil = 本进程还没判定过）。只由转换回调写。The purchase-free build starts at `.unlocked`
+    /// (never pending, so no screen waits on a judgement that has only one answer).
     private(set) var entitlement: EntitlementState?
     /// 数据权利：断开 WHOOP、删除全部数据（阶段 5 B 线）。只建一次。
     @ObservationIgnored let erasure: DataErasureService
@@ -244,7 +251,7 @@ final class AppEnvironment {
         activityPresenter: any LiveActivityPresenting,
         notifications: any NotificationScheduling & NotificationAuthorizing,
         backgroundScheduler: any BackgroundTaskScheduling,
-        purchases: any PurchaseStoreProviding,
+        purchases: (any PurchaseStoreProviding)?,
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
         whoopAuthorizer: any WhoopAuthorizing,
@@ -260,6 +267,7 @@ final class AppEnvironment {
         whoopTraffic: WhoopTrafficGovernor? = nil
     ) {
         self.whoopAvailable = whoopAvailable
+        purchasesAvailable = purchases != nil
         self.store = store
         self.health = health
         self.healthStore = healthStore
@@ -350,7 +358,10 @@ final class AppEnvironment {
         pipelineGate = gate
         self.systemCleaner = systemCleaner
         self.exportDirectory = exportDirectory
-        let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: entitlementOverride)
+        // `purchases` nil = the purchase-free build: no App Store, unlocked from the start (`purchasesAvailable`).
+        let entitlements: EntitlementService = purchases.map {
+            EntitlementService(store: $0, defaults: defaults, now: now, override: entitlementOverride)
+        } ?? EntitlementService.purchaseFree(defaults: defaults, now: now)
         self.entitlements = entitlements
         let revoker = WhoopAccessRevoker(tokenProvider: whoopSession, transport: revokeTransport)
         let erasure = DataErasureService(
@@ -375,6 +386,10 @@ final class AppEnvironment {
         gate.installLocalMaintenanceAdmission { !erasure.isPending }
         // 全部存储属性都有了：「身体不适」标签改了 → 经此刻这一代的触发中枢让引擎续跑。
         tagChanges.install { [weak self] in await self?.userStateTagsChanged() }
+        // The purchase-free build has one answer and needs no judgement first: unlocked from the start (`purchasesAvailable`).
+        if purchases == nil {
+            entitlement = .unlocked
+        }
     }
 
     /// 「身体不适」标签改了之后（`UserStateTagChangeRelay`）：经此刻这一代的触发中枢（代际闸、准入照常）让引擎推进到最新已结算的周期。
@@ -393,8 +408,12 @@ final class AppEnvironment {
     /// `whoopAvailable` (`BuildVariant.whoopAvailable`): false = the public build. Then the WHOOP reader, the authorizer, the keychain
     /// credential store, the traffic governor and the revoke transport are not constructed (`WhoopUnavailable` placeholders), so the
     /// public build makes no WHOOP network call and never opens the WHOOP keychain items.
+    ///
+    /// `purchasesAvailable` (`BuildVariant.purchasesAvailable`): false = the Beta and Internal builds. Then the StoreKit purchase store
+    /// is not constructed, so nothing reads transactions, observes `Transaction.updates` or otherwise contacts StoreKit.
     static func production(
         whoopAvailable: Bool,
+        purchasesAvailable: Bool,
         now: @escaping @Sendable () -> Date = { Date() },
         calendar device: Calendar = .current
     ) throws -> AppEnvironment {
@@ -457,7 +476,7 @@ final class AppEnvironment {
             activityPresenter: ActivityKitPresenter(now: now),
             notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
-            purchases: StoreKitPurchaseStore(),
+            purchases: purchasesAvailable ? StoreKitPurchaseStore() : nil,
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
             whoopAuthorizer: whoopAuthorizer,

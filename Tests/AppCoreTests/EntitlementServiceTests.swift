@@ -223,6 +223,81 @@ struct EntitlementServiceTests {
         #expect(await store.transactionReads == 0)
     }
 
+    // MARK: - Purchase-free build (the Beta and Internal configurations, 27 October 2026)
+
+    /// The purchase-free service with its transition log.
+    private func makePurchaseFree(defaults: SharedDefaults = makeDefaults()) async -> (EntitlementService, TestClock, TransitionLog) {
+        let clock = TestClock(t0)
+        let service = EntitlementService.purchaseFree(defaults: defaults, now: clock.closure)
+        let log = TransitionLog()
+        await service.setTransitionHandler { log.append($0) }
+        return (service, clock, log)
+    }
+
+    @Test("Purchase-free build: unlocked for good (no trial clock), pipelines admitted, one nil → unlocked transition, nothing written")
+    func purchaseFreeIsUnlockedForGood() async throws {
+        let defaults = makeDefaults()
+        let (service, clock, log) = await makePurchaseFree(defaults: defaults)
+        #expect(!service.purchasesAvailable)
+        #expect(await service.state() == .unlocked)
+        #expect(await service.admitsPipelines())
+        clock.set(t0.addingTimeInterval(400 * day))
+        #expect(await service.refresh() == .unlocked)
+        #expect(await service.admitsPipelines())
+        await service.waitForTransitions()
+        #expect(log.all == [EntitlementTransition(from: nil, to: .unlocked, lockedSince: nil, at: t0)])
+        #expect(EntitlementAccessCache.load(from: defaults) == nil, "no access cache: the widget does not read one in this build")
+        for key in [AppCoreConstants.Entitlement.highWaterMarkDefaultsKey, AppCoreConstants.Entitlement.lockedSinceDefaultsKey] {
+            #expect(defaults.defaults.object(forKey: key) == nil, "\(key)")
+        }
+    }
+
+    @Test("Purchase-free build: a locked cache left by an earlier install is neither read nor rewritten")
+    func purchaseFreeIgnoresAStaleCache() async throws {
+        let defaults = makeDefaults()
+        let stale = EntitlementAccessCache(state: .trialExpired(endedAt: t0.addingTimeInterval(-day)), recordedAt: t0)
+        try stale.save(to: defaults)
+        let (service, _, _) = await makePurchaseFree(defaults: defaults)
+        #expect(await service.state() == .unlocked)
+        #expect(EntitlementAccessCache.load(from: defaults) == stale)
+    }
+
+    @Test("Purchase-free build: purchase, restore and products throw; the update stream returns at once")
+    func purchaseFreeHasNoStore() async throws {
+        let (service, _, _) = await makePurchaseFree()
+        await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.purchase(.unlock) }
+        await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.purchase(.trial) }
+        await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.restore() }
+        await #expect(throws: EntitlementService.PurchasesUnavailable()) { _ = try await service.products() }
+        await service.listenForUpdates()
+        #expect(await service.state() == .unlocked)
+    }
+
+    @Test("Purchase-free build reports no purchases; a build with a store reports them, DEBUG override or not")
+    func purchasesAvailableFollowsTheStore() async throws {
+        let (withStore, _, _, _, _) = await make([])
+        #expect(withStore.purchasesAvailable)
+        let (overridden, _, _, _, _) = await make([], override: .trialExpired(endedAt: t0))
+        #expect(overridden.purchasesAvailable)
+        #expect(await overridden.state() == .trialExpired(endedAt: t0), "the override still applies where there is a store")
+        let (service, _, _) = await makePurchaseFree()
+        #expect(!service.purchasesAvailable)
+    }
+
+    @Test("Purchase-free build: a lock start left by an earlier locked install is handed over once (backfill catch-up), then cleared")
+    func purchaseFreeHonoursAStaleLockStartOnce() async throws {
+        let defaults = makeDefaults()
+        let since = t0.addingTimeInterval(-3 * day)
+        defaults.defaults.set(since.timeIntervalSince1970, forKey: AppCoreConstants.Entitlement.lockedSinceDefaultsKey)
+        let (service, _, log) = await makePurchaseFree(defaults: defaults)
+        #expect(await service.state() == .unlocked)
+        await service.waitForTransitions()
+        let transition = try #require(log.all.first)
+        #expect(log.all.count == 1)
+        #expect(transition.becameAdmitted && transition.lockedSince == since && transition.requiresCatchUpBackfill)
+        #expect(defaults.defaults.object(forKey: AppCoreConstants.Entitlement.lockedSinceDefaultsKey) == nil)
+    }
+
     @Test("访问缓存的 JSON：试用给结束时刻（秒），锁定与解锁没有")
     func cacheShape() throws {
         let trial = EntitlementAccessCache(state: .trialActive(until: trialEnd), recordedAt: t0)

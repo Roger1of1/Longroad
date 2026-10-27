@@ -7,15 +7,24 @@ import Testing
 @Suite("设置根的节")
 struct SettingsSectionTests {
 
+    static let at = Date(timeIntervalSince1970: 1_790_000_000)
+    static let states: [EntitlementState?] = [
+        nil, .trialAvailable, .trialActive(until: at), .trialExpired(endedAt: at), .unlocked, .revoked(at: at),
+    ]
+
     @Test("设置根：锁定时仍能构造全部节（不依赖权益），顺序同第 3.4 节")
     func everyEntitlementStateGetsAllSections() {
-        let at = Date(timeIntervalSince1970: 1_790_000_000)
-        let states: [EntitlementState?] = [
-            nil, .trialAvailable, .trialActive(until: at), .trialExpired(endedAt: at), .unlocked, .revoked(at: at),
-        ]
         let expected: [SettingsSection] = [.purchase, .connections, .you, .sceneFocus, .notifications, .data, .about]
-        for state in states {
-            #expect(SettingsSection.sections(for: state) == expected, "\(String(describing: state))")
+        for state in Self.states {
+            #expect(SettingsSection.sections(for: state, purchasesAvailable: true) == expected, "\(String(describing: state))")
+        }
+    }
+
+    @Test("Purchase-free build: no purchase section in any entitlement state; the other six keep their order")
+    func purchaseFreeBuildHasNoPurchaseSection() {
+        let expected: [SettingsSection] = [.connections, .you, .sceneFocus, .notifications, .data, .about]
+        for state in Self.states {
+            #expect(SettingsSection.sections(for: state, purchasesAvailable: false) == expected, "\(String(describing: state))")
         }
     }
 }

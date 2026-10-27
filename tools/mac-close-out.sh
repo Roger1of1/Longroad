@@ -130,9 +130,10 @@ if [ "${WITH_APP}" = 1 ]; then
   APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
   APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
   [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
-  # The two shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 5): Release is the public App Store
-  # build (no WHOOP), Internal is Release + LONGROAD_WHOOP. Both must build with zero warnings.
-  for CONFIG in Release Internal; do
+  # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
+  # App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
+  # LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings.
+  for CONFIG in Release Internal Beta; do
     echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
     set +e
     xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${CONFIG}" \

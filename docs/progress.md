@@ -6,6 +6,48 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Purchase-free Beta build (27 October 2026, branch `claude/free-beta`)
+
+Roger: "现在测试版本不需要有任何付费的部分，把那块板块隐藏" (the test version has no paid part; hide that section). Decision note: [release plan §9](plans/2026-10-22-public-release-apple-watch-only.md#9-purchase-free-beta-build-decision-of-27-october-2026).
+
+- **Variants (compile-time `LONGROAD_FREE`, never a runtime TestFlight or sandbox check; guideline 2.5.19):**
+
+  | Configuration (scheme) | WHOOP | Purchase | Build number |
+  |---|---|---|---|
+  | Release (`Longroad`, App Store) | no | yes, unchanged | `<commits>` |
+  | Beta (`Longroad Beta`, new) | no | no | `<commits>.2` |
+  | Internal (`Longroad Internal`) | yes | no (new) | `<commits>.1` |
+  | Debug | yes | yes (paywall UI tests) | `<commits>` |
+
+- **App:** `BuildVariant.purchasesAvailable` (DEBUG `-DVFreeBuild YES` forces it off) goes through `AppEnvironment.production(whoopAvailable:purchasesAvailable:)`. Without the purchase, the StoreKit store is not constructed and `Transaction.updates` is not observed. The entitlement is `.unlocked` from launch and for good: `EntitlementService.purchaseFree` loads nothing and writes no cache. It hands over a lock start that an earlier install left, once, so the backfill fills that gap. The widget reads `LONGROAD_FREE` itself (`EntitlementAccess.current`), so a stale locked cache cannot lock it.
+- **Hidden in the purchase-free builds:**
+  - Settings: "Longroad Unlock" (status, paywall link, Restore purchases; `SettingsSection.sections(for:purchasesAvailable:)`).
+  - Onboarding: the trial page (`OnboardingModel.purchasesAvailable`); a DEBUG start on it opens the finale.
+  - Home: the lock card, "Your free trial ends within a day" and the paywall sheet. Home never locks, and the sheet binding is off.
+  - DEBUG shortcuts: `paywall` and `locked` land on an unlocked Home.
+  - Data page: the "whether or not Longroad is unlocked" note. Delete-all sheet: the App Store purchase line.
+  - Widget: "Unlock in Longroad".
+  - No copy changed.
+- **Left:**
+  - The in-app privacy policy keeps "Purchases and Free Trial" and "When Access Ends". It stays word for word the same as the hosted page (plan §7 item 2); Roger's call.
+  - The paywall, `TrialTerms` and the purchase code stay compiled in but cannot be reached.
+- **Tests:**
+  - AppCore `EntitlementServiceTests` (5 new): unlocked for good, nothing written, a stale cache ignored, purchase/restore/products throw, a lock start handed over once.
+  - AppPresentation: `SettingsSectionTests`, `OnboardingModelTests` (3 new), and the new `PurchaseFreePresentationTests` (the chrome never locks or waits, Start focus never opens the paywall, the stale cache is never read).
+  - WidgetCore `EntitlementAccessTests`; VitalsCore `BuildVariantGuardTests` (Beta configuration and scheme; `LONGROAD_FREE` only in Internal and Beta and read only in `BuildVariant` and `WidgetStoreAccess`; `-DVFreeBuild` DEBUG-only and among the release-harness needles).
+  - UI: `FreeBuildTests` (6 tests; they also sweep each screen's accessibility tree for "trial", "unlock", "purchase", "price" and their Chinese words) and six `beta-*` tour stops (144 launches). The onboarding suites now share `AppLaunch.tapOnboardingPrimary`.
+- **Tooling:** `check-release-harness.sh` also looks for `DVFreeBuild`; `mac-close-out.sh` builds Beta too; the Linux stub type-check covers Beta (and Internal with `LONGROAD_FREE`); the XCTest stub gains `XCTAssertNil`.
+- **Verified on Linux:**
+  - `tools/linux-check/app-typecheck/run-all.sh` exits 0: App and Widget in Debug, Release, Internal and Beta with 0 errors and 0 warnings; SIL clean for those eight and for AppPresentation, WidgetCore and AppCore. UITests show only the 5 known Linux gaps (6 before: the two copies of the onboarding helper are now one).
+  - `run.sh --filter VitalsCoreTests`: 223 passed.
+  - `strings.py check` and `notebook-icons/build.py --check`: clean.
+  - Probes outside the repository: the AppCore, AppPresentation and WidgetCore test targets type-check against the stub modules with 0 errors and 0 warnings (AppCoreTests without `ActionConstantsPinTests`, whose `@testable import HealthKitSource` the stubs cannot serve). The entitlement suites ran for real on the actual sources: 33 passed.
+- **Needs the Mac round:**
+  - The Beta build with 0 warnings, and its archive (build number `.2`).
+  - The unit tests above, `FreeBuildTests`, and the `beta-*` shots.
+  - On a device: a Beta install over a public one with an expired trial opens unlocked, widget included.
+- **Next:** Roger archives the **Longroad Beta** scheme and uploads it as "TestFlight Internal Only" (release doc §8 item 14). The App Store submission stays on the **Longroad** scheme. Merging into `main` needs his approval after a green round.
+
 ## TestFlight upload (26–27 October 2026)
 
 - **First upload refused:** Roger archived `main` (1.0.0 (871)); App Store Connect's validation rejected it for a missing `NSHealthUpdateUsageDescription`. Longroad writes nothing to Health (`toShare: []`), but the validator requires the update purpose string whenever the code references `requestAuthorization(toShare:read:)`.

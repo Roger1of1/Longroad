@@ -9,6 +9,8 @@
 #   UITestReadouts         —— 首页场景的样例数据来源（Field Notebook，D-UI-10 第 22 条：报告、序列、周更、记分卡、快照、步数）
 #   DVPublicBuild          —— the DEBUG-only launch argument that forces the public behaviour (`BuildVariant.forcesPublicBuild`);
 #                             Release (the public App Store build) is public by compilation, not by a switch
+#   DVFreeBuild            —— the DEBUG-only launch argument that forces the purchase-free behaviour (`BuildVariant.forcesFreeBuild`);
+#                             the Beta and Internal builds are purchase-free by compilation (`LONGROAD_FREE`), not by a switch
 #
 # 用法：tools/check-release-harness.sh            （产物放临时目录，跑完删掉）
 #       DERIVED_DATA=<目录> tools/check-release-harness.sh   （复用已有的派生目录）
@@ -16,7 +18,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild)
 CLEANUP=""
 if [[ -z "${DERIVED_DATA:-}" ]]; then
     DERIVED_DATA="$(mktemp -d)"

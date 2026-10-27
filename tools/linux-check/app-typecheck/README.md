@@ -28,7 +28,8 @@ read `$OUT/logs/` for details.
 Steps: `build-real.sh` (the pure packages, API only), `build-sys.sh` (system stubs and the lower Mac-only packages, API
 only; `prep-storage.py` expands the SwiftData macros), `build-upper.sh` (AppCore and AppPresentation, full bodies),
 `build-ui.sh` (UI stubs, SceneRendering with full bodies, WidgetCore), `typecheck.sh` (App and Widget in Debug,
-Release and Internal; UITests; `preview.py` turns `#Preview` blocks into functions), `silcheck.sh`.
+Release, Internal and Beta, each with that configuration's compilation conditions from `project.yml`; UITests; `preview.py`
+turns `#Preview` blocks into functions), `silcheck.sh`.
 
 ## Reading the result
 

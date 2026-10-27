@@ -30,10 +30,13 @@ options:
 configs:
   Debug: debug
   Release: release
-  # Public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): two variants of one app record.
-  # Release is the public App Store build (Apple Watch only, no WHOOP). Internal is Release plus LONGROAD_WHOOP: Roger's own
-  # build (Xcode install or a TestFlight internal-only upload), never submitted for App Store review.
+  # Public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): three variants of one app record.
+  # Release is the public App Store build (Apple Watch only, no WHOOP, with the trial and the one-time unlock). Internal is Release
+  # plus LONGROAD_WHOOP and LONGROAD_FREE: Roger's own build (Xcode install or a TestFlight internal-only upload). Beta is Release
+  # plus LONGROAD_FREE: the public experience without any purchase, for TestFlight (decision of 27 October 2026). Neither Internal
+  # nor Beta is ever submitted for App Store review.
   Internal: release
+  Beta: release
 
 # The string catalogs (Shared/Localizable.xcstrings, App/InfoPlist.xcstrings, App/AppShortcuts.xcstrings) are maintained by
 # hand through tools/strings.py (CONTRIBUTING, "Localization"; UIStringCatalogTests guards them); nothing relies on Xcode's
@@ -74,15 +77,21 @@ settings:
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
   configs:
-    # LONGROAD_WHOOP compiles the WHOOP path in (Debug and Internal). It reaches only the App and Widget targets, not the Swift
-    # packages: the App reads it once (`BuildVariant.whoopAvailable`) and passes a plain Bool into the composition root.
+    # LONGROAD_WHOOP compiles the WHOOP path in (Debug and Internal). LONGROAD_FREE compiles the purchase out (Internal and Beta):
+    # no trial, no unlock, no StoreKit. Both reach only the App and Widget targets, not the Swift packages: the App reads them once
+    # (`BuildVariant.whoopAvailable`, `BuildVariant.purchasesAvailable`) and passes plain Bools into the composition root; the widget
+    # reads LONGROAD_FREE in `WidgetStoreAccess`. Release (the App Store build) and Debug (the paywall UI tests) keep the purchase.
     Debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP
     Internal:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_WHOOP
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_WHOOP LONGROAD_FREE
       # Internal uploads get their own build numbers (Roger, 23 October 2026, plan section 7 item 1): the commit count plus ".1",
       # so an Internal and a public build of the same commit never share a build number in App Store Connect.
       CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.1
+    Beta:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_FREE
+      # Beta uploads: the commit count plus ".2", after Internal's ".1", so no two variants of one commit share a build number.
+      CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.2
 
 packages:
   LongroadKit:
@@ -267,11 +276,12 @@ schemes:
       config: Release
     analyze:
       config: Debug
-    # Archive = the public App Store build (Release, no WHOOP). Internal archives use the `Longroad Internal` scheme below.
+    # Archive = the public App Store build (Release, no WHOOP, with the purchase). Internal and Beta archives use the
+    # `Longroad Internal` and `Longroad Beta` schemes below.
     archive:
       config: Release
 
-  # Roger's internal variant (Release + LONGROAD_WHOOP): Product > Archive with this scheme, then upload as
+  # Roger's internal variant (Release + LONGROAD_WHOOP + LONGROAD_FREE): Product > Archive with this scheme, then upload as
   # "TestFlight Internal Only" (docs/release/app-store-submission.md, archive checklist). Never submit it for App Store review.
   Longroad Internal:
     build:
@@ -286,3 +296,21 @@ schemes:
       config: Internal
     archive:
       config: Internal
+
+  # The purchase-free TestFlight variant (Release + LONGROAD_FREE; Roger, 27 October 2026: the test version has no paid part):
+  # the public experience (Apple Watch only) with no trial, price, unlock or StoreKit. Product > Archive with this scheme, then
+  # upload as "TestFlight Internal Only" (docs/release/app-store-submission.md, archive checklist). Never add it to an App Store
+  # version. No StoreKit configuration on its run action: nothing in this build talks to StoreKit.
+  Longroad Beta:
+    build:
+      targets:
+        Longroad: all
+        LongroadWidget: all
+    run:
+      config: Beta
+    profile:
+      config: Beta
+    analyze:
+      config: Beta
+    archive:
+      config: Beta

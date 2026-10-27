@@ -2,13 +2,15 @@ import Foundation
 import Testing
 
 /// Source guards for the public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): the WHOOP
-/// path is a compile-time variant. Release (the App Store build) is public, Internal and Debug carry `LONGROAD_WHOOP`; the App reads
-/// the flag in one place (`App/BuildVariant.swift`) and package code never sees it. Reads project.yml and the sources, so it runs
-/// on Linux too.
-@Suite("Source: the WHOOP path is a compile-time variant")
+/// path and the purchase are compile-time variants. Release (the App Store build) is public with the purchase; Internal and Debug
+/// carry `LONGROAD_WHOOP`; Internal and Beta carry `LONGROAD_FREE` (no purchase; decision of 27 October 2026). The App reads the
+/// flags in one place (`App/BuildVariant.swift`; the widget reads `LONGROAD_FREE` in `Widget/WidgetStoreAccess.swift`) and package
+/// code never sees them. Reads project.yml and the sources, so it runs on Linux too.
+@Suite("Source: the WHOOP path and the purchase are compile-time variants")
 struct BuildVariantGuardTests {
 
     static let flag = "LONGROAD_WHOOP"
+    static let freeFlag = "LONGROAD_FREE"
 
     static func projectLines() throws -> [String] {
         let text = try String(contentsOf: RepositorySources.root.appendingPathComponent("project.yml"), encoding: .utf8)
@@ -16,20 +18,37 @@ struct BuildVariantGuardTests {
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("#") }
     }
 
-    @Test("project.yml: an Internal configuration (release type); LONGROAD_WHOOP only in the Debug and Internal settings, never in Release or base")
-    func flagOnlyInDebugAndInternal() throws {
-        let lines = try Self.projectLines()
-        #expect(lines.contains("  Internal: release"), "the Internal configuration is missing")
-        let configHeader = try Regex(#"^\s+(Debug|Release|Internal):\s*$"#)
+    /// The configurations whose compilation conditions name `flag` ("base" for a line outside any configuration block).
+    static func configurations(setting flag: String, in lines: [String]) throws -> [String] {
+        let configHeader = try Regex(#"^\s+(Debug|Release|Internal|Beta):\s*$"#)
         var flagged: [String] = []
-        for (index, line) in lines.enumerated() where line.contains(Self.flag) {
-            #expect(line.contains("SWIFT_ACTIVE_COMPILATION_CONDITIONS"), "the flag appears outside the compilation conditions: \(line)")
+        for (index, line) in lines.enumerated() where line.contains(flag) {
+            #expect(line.contains("SWIFT_ACTIVE_COMPILATION_CONDITIONS"), "\(flag) appears outside the compilation conditions: \(line)")
             let header = lines[..<index].last { $0.firstMatch(of: configHeader) != nil }
             let name = header?.trimmingCharacters(in: .whitespaces).dropLast() ?? "base"
             flagged.append(String(name))
         }
+        return flagged
+    }
+
+    @Test("project.yml: an Internal configuration (release type); LONGROAD_WHOOP only in the Debug and Internal settings, never in Release or base")
+    func flagOnlyInDebugAndInternal() throws {
+        let lines = try Self.projectLines()
+        #expect(lines.contains("  Internal: release"), "the Internal configuration is missing")
+        let flagged = try Self.configurations(setting: Self.flag, in: lines)
         #expect(Set(flagged) == ["Debug", "Internal"], "LONGROAD_WHOOP must be set for exactly Debug and Internal: \(flagged)")
         #expect(!lines.contains { $0.contains("SWIFT_ACTIVE_COMPILATION_CONDITIONS") && $0.contains("Release") })
+    }
+
+    @Test("project.yml: a Beta configuration (release type); LONGROAD_FREE only in the Internal and Beta settings, so Release (App Review) and Debug (paywall UI tests) keep the purchase")
+    func freeFlagOnlyInInternalAndBeta() throws {
+        let lines = try Self.projectLines()
+        #expect(lines.contains("  Beta: release"), "the Beta configuration is missing")
+        let flagged = try Self.configurations(setting: Self.freeFlag, in: lines)
+        #expect(flagged.sorted() == ["Beta", "Internal"], "LONGROAD_FREE must be set once each for Internal and Beta: \(flagged)")
+        // Beta's build number follows Internal's ".1", so no two variants of one commit share a build number.
+        #expect(lines.contains("      CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.1"))
+        #expect(lines.contains("      CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.2"))
     }
 
     @Test("project.yml: the Longroad scheme archives Release (public); the Longroad Internal scheme archives Internal")
@@ -47,6 +66,7 @@ struct BuildVariantGuardTests {
         }
         #expect(archiveConfig(ofScheme: "Longroad") == "Release")
         #expect(archiveConfig(ofScheme: "Longroad Internal") == "Internal")
+        #expect(archiveConfig(ofScheme: "Longroad Beta") == "Beta")
     }
 
     @Test("Sources: package code never reads LONGROAD_WHOOP (the App passes a Bool); the App reads it only in BuildVariant and the static intent description")
@@ -57,16 +77,36 @@ struct BuildVariantGuardTests {
         #expect(Set(app) == ["App/BuildVariant.swift", "App/Intents/StartExerciseFocusIntent.swift"], "\(app)")
     }
 
-    @Test("The launch argument that forces the public behaviour lives in BuildVariant only, inside #if DEBUG")
-    func publicBuildArgumentIsDebugOnly() throws {
-        let readers = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"])
-            .filter { $0.source.contains("\"-DVPublicBuild\"") }
-        #expect(readers.map(\.path) == ["App/BuildVariant.swift"])
-        let source = try #require(readers.first?.source)
-        let lines = source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-        let literal = try #require(lines.firstIndex { $0.contains("\"-DVPublicBuild\"") })
-        let opening = try #require(lines[..<literal].lastIndex { $0.hasPrefix("#if") })
-        #expect(lines[opening] == "#if DEBUG")
-        #expect(!lines[opening..<literal].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") })
+    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, the widget only in WidgetStoreAccess")
+    func freeFlagReadInOnePlacePerTarget() throws {
+        let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
+        #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
+        let targets = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"])
+            .filter { $0.source.contains(Self.freeFlag) }.map(\.path)
+        #expect(Set(targets) == ["App/BuildVariant.swift", "Widget/WidgetStoreAccess.swift"], "\(targets)")
+    }
+
+    @Test("The launch arguments that force the public and the purchase-free behaviour live in BuildVariant only, inside #if DEBUG")
+    func variantArgumentsAreDebugOnly() throws {
+        for argument in ["-DVPublicBuild", "-DVFreeBuild"] {
+            let literal = "\"" + argument + "\""
+            let readers = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]).filter { $0.source.contains(literal) }
+            #expect(readers.map(\.path) == ["App/BuildVariant.swift"], "\(argument)")
+            let source = try #require(readers.first?.source)
+            let lines = source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            let use = try #require(lines.firstIndex { $0.contains(literal) })
+            let opening = try #require(lines[..<use].lastIndex { $0.hasPrefix("#if") })
+            #expect(lines[opening] == "#if DEBUG", "\(argument)")
+            #expect(!lines[opening..<use].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(argument)")
+        }
+    }
+
+    @Test("The release harness check looks for both DEBUG-only variant arguments in the Release build")
+    func releaseHarnessLooksForTheVariantArguments() throws {
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let needles = try #require(script.split(separator: "\n").first { $0.hasPrefix("NEEDLES=(") })
+        #expect(needles.contains("DVPublicBuild") && needles.contains("DVFreeBuild"), "\(needles)")
     }
 }

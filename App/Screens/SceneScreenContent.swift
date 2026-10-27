@@ -13,6 +13,8 @@ import VitalsCore
 /// - **锁定**（`LockedHomePage`，D-UI-10 第 11 条）：线稿 + 整幅画是一个按钮（开付费墙）+ 锁定卡；没有读数与操作行；进行中的专注照常
 ///   显示会话条目与「End focus」（R-P6-9）。While the entitlement is pending (R-P6-23) Home shows neither the summary nor the Notes
 ///   section, and no buttons (`HomeLayout`); until Home's readouts are read once, the entries in Notes say "Not yet".
+///   The purchase-free build (`environment.purchasesAvailable == false`) is unlocked from the start: Home never locks, never says the
+///   trial ends soon, and never presents the paywall (`paywallPresented`).
 /// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五个小人或 OK）
 ///   收起时记进跳过自评的记忆。
 /// - **身体年龄**（A4，D-UI-10 第 3 条）：首页默认遮住，每次进入首页（回到前台）重新遮上；详情页的「Show」「Hide on Home again」
@@ -55,7 +57,7 @@ struct SceneScreenContent: View {
     var body: some View {
         page
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
-            .sheet(isPresented: $model.paywallRequested) {
+            .sheet(isPresented: paywallPresented) {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
             .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
@@ -149,11 +151,11 @@ struct SceneScreenContent: View {
         }
     }
 
-    /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画）。
+    /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。
     private var lockReason: LockReason? {
         if case .locked(let reason) = model.chrome { return reason }
         #if DEBUG
-        if DebugLaunchScreen.current == .locked { return .trialEnded }
+        if DebugLaunchScreen.current == .locked, environment.purchasesAvailable { return .trialEnded }
         #endif
         return nil
     }
@@ -183,6 +185,15 @@ struct SceneScreenContent: View {
             entries: layout.entries
         )
         return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary)
+    }
+
+    /// The paywall sheet, as the model requests it. Never in the purchase-free build, where nothing locks and no trial ends.
+    private var paywallPresented: Binding<Bool> {
+        Binding {
+            environment.purchasesAvailable && model.paywallRequested
+        } set: { presented in
+            model.paywallRequested = presented
+        }
     }
 
     private var access: HomeLayout.Access {

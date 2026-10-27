@@ -22,6 +22,7 @@ struct OnboardingScreen: View {
                 entitlements: environment,
                 settings: environment,
                 whoopAvailable: environment.whoopAvailable,
+                purchasesAvailable: environment.purchasesAvailable,
                 start: DebugLaunchScreen.onboardingStep
             )
         )

@@ -15,7 +15,8 @@ import Foundation
 /// year it shows are read from Health right after that page's request. `.profile` keeps its raw value and has no page of its own
 /// (`page(of:)`): DEBUG `-DVStep profile` opens the Health page, whose "About you" section carries `onboarding.step.profile`.
 /// The usual public flow (Apple Watch, no WHOOP step writes, not yet entitled) is six pages: the picture, night data, Apple
-/// Health and you, notifications, the trial, the first weeks.
+/// Health and you, notifications, the trial, the first weeks. The purchase-free builds never show the trial (`showsTrial` is false
+/// there, `OnboardingModel.purchasesAvailable`), so the Beta flow is five pages.
 public enum OnboardingFlow {
 
     public static let first: OnboardingStep = .tour

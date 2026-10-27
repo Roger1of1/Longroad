@@ -8,7 +8,7 @@ import VitalsCore
 /// 设置（阶段 6 第 3.4 节；Field Notebook 样稿 `p-set`：设置是笔记本的索引，D-UI-9）：仍是从首页弹出的弹层（D-UI-10 第 13 条），
 /// 里面是一个导航栈；首页是一张索引页——页眉「Home」（收起弹层）、大标题「Settings」，然后按 `SettingsSection` 的顺序七节：
 /// Longroad Unlock、Connections、You、Scene & focus、Notifications、Data、About。每一节一个页边记号、横线行、点线引导到值、开关是印出来的
-/// 小方框；节的集合与顺序不看权益（`SettingsSection.sections(for:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
+/// 小方框；节的集合与顺序不看权益（`SettingsSection.sections(for:purchasesAvailable:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
 ///
 /// 子页（`SettingsRoute`）也都是索引页：WHOOP、Apple Health、You（含 VO2 max 校准、睡眠 RHR 参照点、WHOOP 换设备日期）、走动节奏表、
 /// 提醒分层、数据（导出、导入、journal、运行报告、删除全部数据）、方法与免责、隐私政策。断开并删除 WHOOP 数据只在 WHOOP 页。
@@ -20,6 +20,9 @@ import VitalsCore
 /// night-source switch, no cross-source row, no WHOOP device changes (the rows are not drawn, see `ConnectionsSection` and
 /// `ProfileSettingsPage`). The two WHOOP routes cannot be reached there; if one is pushed anyway (a DEBUG `-DVScreen` combination),
 /// it lands on the page that holds the public counterpart (Apple Health, You) instead of a WHOOP page.
+///
+/// Purchase-free build (`environment.purchasesAvailable == false`: Beta and Internal, decision of 27 October 2026): no "Longroad
+/// Unlock" section, so no purchase status, paywall link or Restore purchases; the other six sections as usual.
 struct SettingsScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var path: [SettingsRoute]
@@ -117,7 +120,7 @@ struct SettingsScreen: View {
     }
 }
 
-/// 设置的首页（索引）：七节，顺序与集合不看权益。`open` 把一个子页推进导航栈。
+/// 设置的首页（索引）：七节（the purchase-free build six），顺序与集合不看权益。`open` 把一个子页推进导航栈。
 private struct SettingsRootPage: View {
     let crossSource: CrossSourceRHRStatus?
     let todayTier: StatusTier?
@@ -132,7 +135,9 @@ private struct SettingsRootPage: View {
             title: Text("common.settings"),
             identifier: AccessibilityID.Settings.screen
         ) {
-            ForEach(SettingsSection.sections(for: environment.entitlement), id: \.self) { section in
+            ForEach(
+                SettingsSection.sections(for: environment.entitlement, purchasesAvailable: environment.purchasesAvailable), id: \.self
+            ) { section in
                 content(for: section)
             }
         }

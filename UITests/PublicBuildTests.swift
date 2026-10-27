@@ -92,18 +92,14 @@ final class PublicBuildTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// The footer's primary button, once it is hittable and enabled (as in `OnboardingFlowTests`).
+    /// The footer's primary button, once it is hittable and enabled (`AppLaunch.tapOnboardingPrimary`).
     @MainActor
-    private func tapPrimary(in app: XCUIApplication) {
-        let primary = AppLaunch.element(AccessibilityID.Onboarding.primaryButton, in: app)
-        XCTAssertTrue(primary.waitForExistence(timeout: AppLaunch.timeout))
-        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true AND isEnabled == true"), object: primary)
-        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: AppLaunch.timeout), .completed)
-        primary.tap()
+    private func tapPrimary(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        AppLaunch.tapOnboardingPrimary(in: app, file: file, line: line)
     }
 
     @MainActor
     private func step(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
-        AppLaunch.element(AccessibilityID.Onboarding.step(rawValue), in: app)
+        AppLaunch.onboardingStep(rawValue, in: app)
     }
 }

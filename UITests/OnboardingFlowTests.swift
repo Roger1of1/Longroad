@@ -102,19 +102,15 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
     }
 
-    /// 页脚的主按钮（等它出现、可点再点：连上 WHOOP、请求过健康之后才出现；翻页的动画走完之前不点）。
+    /// 页脚的主按钮（等它出现、可点再点：连上 WHOOP、请求过健康之后才出现；翻页的动画走完之前不点；`AppLaunch.tapOnboardingPrimary`）。
     @MainActor
-    private func tapPrimary(in app: XCUIApplication) {
-        let primary = AppLaunch.element(AccessibilityID.Onboarding.primaryButton, in: app)
-        XCTAssertTrue(primary.waitForExistence(timeout: AppLaunch.timeout))
-        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true AND isEnabled == true"), object: primary)
-        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: AppLaunch.timeout), .completed)
-        primary.tap()
+    private func tapPrimary(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        AppLaunch.tapOnboardingPrimary(in: app, file: file, line: line)
     }
 
     /// 引导某一步的容器（`OnboardingStep` 的 rawValue）。
     @MainActor
     private func step(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
-        AppLaunch.element(AccessibilityID.Onboarding.step(rawValue), in: app)
+        AppLaunch.onboardingStep(rawValue, in: app)
     }
 }

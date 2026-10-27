@@ -9,7 +9,8 @@ import SwiftUI
 ///
 /// 只有点了确认才调端口（`DeleteAllModel.confirm`，一次）；取消、关闭键或下滑收起什么也不删；删除中收不起、关闭键与取消都不可用。
 /// Public build (`AppEnvironment.whoopAvailable == false`; public release scope): neither list has its WHOOP line (credentials,
-/// account), so the counts are three and three.
+/// account), so the counts are three and three. Purchase-free build (`purchasesAvailable == false`): "Not affected" has no App Store
+/// purchase line (there is none to restore), so the Beta's counts are three and two.
 ///
 /// 用自建的页而不是 `confirmationDialog`：两张清单放得下，确认与取消都带无障碍标识符（XCUITest 只按标识符定位）。
 struct DeleteAllConfirmationSheet: View {
@@ -25,8 +26,8 @@ struct DeleteAllConfirmationSheet: View {
 
     private var keeps: [LocalizedStringKey] {
         let whoop: [LocalizedStringKey] = environment.whoopAvailable ? ["settings.data.deleteAll.keeps.whoop"] : []
-        return ["settings.data.deleteAll.keeps.health"] + whoop
-            + ["settings.data.deleteAll.keeps.savedBackups", "settings.data.deleteAll.keeps.purchase"]
+        let purchase: [LocalizedStringKey] = environment.purchasesAvailable ? ["settings.data.deleteAll.keeps.purchase"] : []
+        return ["settings.data.deleteAll.keeps.health"] + whoop + ["settings.data.deleteAll.keeps.savedBackups"] + purchase
     }
 
     var body: some View {

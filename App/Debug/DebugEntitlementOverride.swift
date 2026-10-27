@@ -8,6 +8,9 @@ import Foundation
 /// - `-DVEntitlement storekit`：走真实流程（Longroad scheme 的运行参数默认带着它，从 Xcode 运行即用本地 StoreKit 配置
 ///   `App/StoreKit/Longroad.storekit` 试开始试用、购买、退款）。
 /// - `-DVEntitlement locked` / `unlocked`：直达锁定或解锁的画面（UI 阶段核对用）。
+///
+/// Ignored with `-DVFreeBuild` (`BuildVariant.forcesFreeBuild`): the purchase-free behaviour has no entitlement to override
+/// (`EntitlementService.purchaseFree`).
 enum DebugEntitlementOverride {
     static var current: EntitlementState? {
         #if DEBUG

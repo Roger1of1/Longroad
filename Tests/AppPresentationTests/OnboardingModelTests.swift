@@ -34,7 +34,8 @@ struct OnboardingModelTests {
         entitlement: EntitlementState? = .trialAvailable,
         whoopState: WhoopConnectionState = .notConfigured,
         storedNightSource: NightSource? = nil,
-        whoopAvailable: Bool = true
+        whoopAvailable: Bool = true,
+        purchasesAvailable: Bool = true
     ) -> Harness {
         let onboarding = FakeOnboardingPort()
         let whoop = FakeWhoopConnectionPort(state: whoopState)
@@ -46,7 +47,7 @@ struct OnboardingModelTests {
         settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: storedNightSource)
         let model = OnboardingModel(
             onboarding: onboarding, whoop: whoop, health: health, notifications: notifications, entitlements: entitlements,
-            settings: settings, whoopAvailable: whoopAvailable, start: start
+            settings: settings, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, start: start
         )
         return Harness(
             model: model, onboarding: onboarding, whoop: whoop, health: health, notifications: notifications,
@@ -322,6 +323,48 @@ struct OnboardingModelTests {
         let internalBuild = Self.harness(start: .health, entitlement: nil)
         internalBuild.health.hasWhoopStepWrites = true
         #expect(internalBuild.model.steps.contains(.whoopWrites), "the internal build keeps the step")
+    }
+
+    // MARK: - Purchase-free build (the Beta and Internal configurations, 27 October 2026)
+
+    @Test("Purchase-free build: no trial step in any entitlement state, pending and locked included; the Beta flow is five pages")
+    func purchaseFreeBuildHasNoTrialStep() {
+        let at = Self.at
+        let states: [EntitlementState?] = [
+            nil, .trialAvailable, .trialActive(until: at), .trialExpired(endedAt: at), .unlocked, .revoked(at: at),
+        ]
+        for state in states {
+            let model = Self.harness(entitlement: state, whoopAvailable: false, purchasesAvailable: false).model
+            #expect(!model.purchasesAvailable)
+            #expect(!model.showsTrial, "\(String(describing: state))")
+            #expect(model.steps == [.tour, .whoop, .health, .notifications, .finale], "\(String(describing: state))")
+        }
+    }
+
+    @Test("Purchase-free build: notifications go on to the finale (Allow and Not now); the finale is page 5")
+    func purchaseFreeBuildGoesFromNotificationsToFinale() async {
+        let allow = Self.harness(start: .notifications, entitlement: nil, purchasesAvailable: false)
+        await allow.model.performPrimary()
+        #expect(allow.model.step == .finale)
+        #expect(allow.model.pageNumber == 5)
+
+        let later = Self.harness(start: .notifications, entitlement: .trialExpired(endedAt: Self.at), purchasesAvailable: false)
+        later.model.notNow()
+        #expect(later.model.step == .finale)
+        #expect(later.entitlements.calls.isEmpty, "the purchase-free build never asks the entitlement port to buy, restore or list products")
+    }
+
+    @Test("Purchase-free build: a DEBUG start on the trial step opens the finale; trial, unlock and restore are no-ops")
+    func purchaseFreeBuildCannotReachTheTrialStep() async {
+        let harness = Self.harness(start: .trial, entitlement: .trialAvailable, purchasesAvailable: false)
+        #expect(harness.model.step == .finale)
+        #expect(harness.model.primaryAction == .finish)
+        await harness.model.startTrial()
+        await harness.model.unlock()
+        await harness.model.restore()
+        #expect(harness.model.step == .finale)
+        #expect(harness.entitlements.calls.isEmpty)
+        #expect(Self.harness(start: .trial, purchasesAvailable: true).model.step == .trial, "builds with the purchase keep the step")
     }
 
     @Test("夜间数据：别的步里选路是空操作")
