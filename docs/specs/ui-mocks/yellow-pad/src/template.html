@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longroad Yellow Pad</title>
+<style>
+/*FONTS*/
+
+/* ============ the presentation page (not the app) ============ */
+:root{--pg:#E6E2D6;--pg-2:#EFECE3;--pg-ink:#262C38;--pg-ink2:#525B6C;--pg-line:#CFC9B8;--pg-pen:#34498A;--pg-card:#F7F5EF;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pg:#16150F;--pg-2:#1E1C16;--pg-ink:#E7E6DF;--pg-ink2:#B2B0A6;--pg-line:#3A372E;--pg-pen:#9FB0E2;--pg-card:#22201A;color-scheme:dark}}
+:root[data-theme="dark"]{--pg:#16150F;--pg-2:#1E1C16;--pg-ink:#E7E6DF;--pg-ink2:#B2B0A6;--pg-line:#3A372E;--pg-pen:#9FB0E2;--pg-card:#22201A;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pg);color:var(--pg-ink);font:400 17px/1.5 "Alegreya Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit}
+.bar{position:sticky;top:0;z-index:20;background:var(--pg);border-bottom:1px solid var(--pg-line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.bar h1{margin:0;font:500 19px/1.2 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.05em}
+.bar p{margin:0;flex:1 1 300px;min-width:0;font-size:15.5px;line-height:1.4;color:var(--pg-ink2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:500 15.5px/1 "Alegreya Sans",sans-serif;padding:0 15px;min-height:44px;border-radius:6px;border:1px solid var(--pg-line);background:transparent;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--pg-ink);color:var(--pg);border-color:var(--pg-ink)}
+.tabs button:focus-visible{outline:2px solid var(--pg-pen);outline-offset:2px}
+main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
+.pane[hidden]{display:none}
+.lede{max-width:74ch;margin:0;font-size:18px;line-height:1.5;color:var(--pg-ink2);text-wrap:pretty}
+.lede b{color:var(--pg-ink);font-weight:500}
+.reco{margin:18px 0 0;max-width:80ch;padding:16px 18px 16px 20px;border-left:3px solid var(--pg-pen);background:var(--pg-2);border-radius:0 6px 6px 0}
+.reco h2{margin:0 0 4px;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-pen)}
+.reco p{margin:0;font-size:17.5px;line-height:1.5;text-wrap:pretty}
+.reco b{font-weight:500}
+.grp-h{margin:34px 0 0;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink2)}
+.grp-h+.stage{margin-top:14px}
+.stage{display:flex;flex-wrap:wrap;gap:44px 30px;align-items:flex-start;margin-top:28px}
+.mock{margin:0;width:min(422px,100%);display:grid;gap:14px;min-width:0}
+.mock.wide{width:min(940px,100%)}
+.mock.wider{width:min(1380px,100%)}
+.strip.three{grid-template-columns:repeat(3,402px)}
+.ctnote{margin:10px 0 0!important;font-size:15px!important}
+.mock figcaption{font-size:15.5px;line-height:1.45;color:var(--pg-ink2);text-wrap:pretty;max-width:70ch}
+.mock figcaption b{display:block;margin-bottom:2px;font:500 16.5px/1.3 "Alegreya Sans",sans-serif;color:var(--pg-ink)}
+.mock figcaption i{font-style:normal;color:var(--pg-pen)}
+.mock figcaption strong{font-weight:500;color:var(--pg-ink)}
+.mock figcaption code,.card code,.lede code{font:400 13px/1 "Reddit Mono",monospace;color:var(--pg-ink)}
+.slot{position:relative;width:100%}
+.slot>*{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--k,1))}
+.phone{width:422px;padding:10px;border-radius:60px;background:#101318;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08),0 44px 70px -44px rgba(10,12,16,.55),0 2px 6px rgba(10,12,16,.18)}
+.phone.long{border-radius:60px 60px 34px 34px}
+.fold{position:absolute;left:0;top:884px;width:10px;height:0;border-top:2px solid #E2B396}
+.strip{display:grid;grid-template-columns:repeat(2,402px);align-items:end;gap:22px 24px;padding:20px 22px 24px;background:var(--pg-2);border-radius:12px;width:max-content}
+.cell{margin:0;display:grid;gap:8px;align-content:start}
+.cell figcaption{font-size:15px;line-height:1.35;color:var(--pg-ink2);width:402px}
+.cell figcaption b{display:block;font:500 16px/1.3 "Alegreya Sans",sans-serif;color:var(--pg-ink)}
+.crop{position:relative;width:402px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px var(--pg-line)}
+.crop-in{position:absolute;left:0}
+.crop .screen{border-radius:0}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:24px;margin-top:22px}
+.card{background:var(--pg-card);border:1px solid var(--pg-line);border-radius:8px;padding:20px 22px;min-width:0}
+.card.span2{grid-column:1/-1}
+.card h3{margin:0 0 10px;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink)}
+.card ul{margin:0;padding:0 0 0 1.05em;display:grid;gap:7px}
+.card li{font-size:16.5px;line-height:1.45;color:var(--pg-ink2)}
+.card li b{color:var(--pg-ink);font-weight:500}
+.card p{margin:0 0 8px;font-size:16.5px;line-height:1.5;color:var(--pg-ink2)}
+.card pre{margin:8px 0 0;padding:12px 14px;overflow-x:auto;background:var(--pg-2);border-radius:6px;font:400 12.5px/1.5 "Reddit Mono",monospace;color:var(--pg-ink)}
+.tok,.ct{width:100%;border-collapse:collapse;font-size:15px;line-height:1.35}
+.tok th,.tok td,.ct th,.ct td{padding:7px 8px;border-bottom:1px solid var(--pg-line);text-align:left;vertical-align:middle}
+.tok thead th,.ct thead th{font:500 13px/1.2 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink2)}
+.tok td code{font-size:12.5px}
+.tok .sw{display:inline-block;width:22px;height:22px;border-radius:4px;vertical-align:middle;margin-right:7px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.ct td{white-space:nowrap;font-family:"Reddit Mono",monospace;font-size:13.5px}
+.ct td small{font-family:"Alegreya Sans",sans-serif;font-size:13px;color:var(--pg-ink2)}
+.ct td.no{color:#9A3A2A}
+.ct th[scope="row"]{font-weight:400;color:var(--pg-ink)}
+.tablewrap{overflow-x:auto}
+.refs{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+.refs figure{margin:0;display:grid;gap:6px;flex:1 1 150px;max-width:230px;min-width:0}
+.refs img{width:100%;height:auto;border-radius:16px;border:1px solid var(--pg-line)}
+.refs figcaption{font-size:14.5px;color:var(--pg-ink2)}
+
+.card ol{margin:6px 0 0;padding:0 0 0 1.2em;display:grid;gap:3px}
+/* ============ the phone screens (the app) ============ */
+{{TOKENS_CSS}}
+.screen{
+  --gridbg:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  --f-text:"Alegreya Sans",sans-serif;--f-sc:"Alegreya Sans SC","Alegreya Sans",sans-serif;--f-num:"Reddit Mono",ui-monospace,monospace;
+  --f-hand:"Reenie Beanie",cursive;--sys:"Inter",system-ui,sans-serif;--lnum:"lnum" 1,"pnum" 1;
+  --wash-clear:#F2D6BE;--wash-cloud:#C9CFE6;
+  position:relative;width:402px;height:874px;border-radius:50px;overflow:hidden;isolation:isolate;
+  background-color:var(--pad);background-image:var(--gridbg),var(--grain);background-size:15px 15px,15px 15px,240px 240px;background-position:0 7px,0 7px,0 0;
+  color:var(--ink);font-family:var(--f-text);font-synthesis:none;line-height:1.3;text-align:left}
+.screen.dark{--wash-clear:#5D4634;--wash-cloud:#414868}
+.screen[lang="zh-Hans"]{--f-text:"Alegreya Sans","Noto Sans SC",sans-serif;--f-sc:"Alegreya Sans SC","Noto Sans SC",sans-serif}
+.screen.long{height:auto;min-height:874px}
+.screen::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);pointer-events:none;z-index:0}
+.screen .ic{display:block;width:24px;height:24px;fill:currentColor;flex:none}
+.screen button{margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* system chrome */
+.island{position:absolute;z-index:12;top:11px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#0B0D10}
+.status{position:absolute;z-index:11;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 54px;
+  font:600 17px/1 var(--sys);letter-spacing:-.01em;color:var(--ink);pointer-events:none}
+.status svg{display:block;fill:currentColor}
+.homebar{position:absolute;z-index:12;bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--ink);pointer-events:none}
+
+/* a white piece: the ambient 9-slice (.amb, sized in TOKENS_CSS) and the hand-cut card outline drawn by the script below */
+.piece{position:absolute;z-index:-1;pointer-events:none}
+.amb{position:absolute;box-sizing:border-box}
+.piece.small .amb{display:none}   /* chips are too small for the 9-slice: contact shadow only */
+.deck{position:absolute;left:-6px;top:-6px;overflow:visible}
+.d-c1{fill:var(--piece-contact-1)}
+.d-c2{fill:var(--piece-contact-2)}
+.d-lip{fill:var(--piece-lip)}
+.d-fr{fill:var(--piece);opacity:var(--piece-fringe)}
+.d-bd{fill:var(--piece)}
+
+/* ---------- Home ---------- */
+.hdr{position:absolute;z-index:2;top:56px;left:0;right:16px;height:44px;display:flex;align-items:center}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;margin-left:8px!important;padding:0;border:0;border-radius:10px;background:transparent;color:var(--ink)}
+.date{margin-left:20px;font:400 18px/22px var(--f-text);font-feature-settings:var(--lnum);color:var(--ink-2)}
+
+/* the painting in its recess: no box, no floor; the wash (its own edge and rim), then the recess shadow and the lit lip
+   drawn once on top, all four the frame's size; normal blending in both appearances */
+.recess{position:absolute;z-index:1;margin:0;isolation:isolate}
+.recess .pv{position:absolute;inset:0;-webkit-mask-image:url({{MASK_EDGE}});mask-image:url({{MASK_EDGE}});-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.recess .art{position:absolute;inset:0;background-size:100% 100%}
+.recess .rim{position:absolute;inset:0;background:var(--rim);mix-blend-mode:multiply;-webkit-mask-image:url({{MASK_RIM}});mask-image:url({{MASK_RIM}});-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.recess .sh,.recess .lp{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;pointer-events:none}
+.recess .sh{background:var(--recess-shadow)}
+.recess .lp{background:var(--recess-lip)}
+{{PIC_CSS}}
+
+/* the verdict piece and, open, the four entry pieces: shared edges 16-386, 12 pt apart; "Today" and the icons in the
+   piece's own left column (16-60), the text on the 72-pt column */
+.lead{position:absolute;z-index:2;left:0;right:16px}
+.lead-in{position:relative;isolation:isolate;padding:16px 16px 6px 0}
+.lead-in>.piece{left:16px;right:0;top:0;bottom:0}
+.verdict{display:flex;align-items:baseline}
+.vlab{flex:none;width:60px;padding-left:16px;text-align:center;font:500 14px/1 var(--f-text);font-feature-settings:var(--lnum);color:var(--ink-2)}
+.verdict p{margin:0 0 0 12px;min-width:0;font:500 30px/36px var(--f-text);font-feature-settings:var(--lnum);color:var(--ink);text-wrap:balance}
+.summary{margin:10px 0 0 72px;font:400 17px/23px var(--f-text);font-feature-settings:var(--lnum);color:var(--ink-2)}
+.summary .seg{white-space:nowrap}
+.summary .sep{margin:0 .4em;color:var(--ink-3)}
+.more{margin:4px 0 0 60px!important;height:44px;padding:0 12px;display:inline-flex;align-items:center;gap:3px;border:0;border-radius:8px;background:transparent;
+  color:var(--pen);font:500 16px/1 var(--f-text)}
+.more .ic{width:17px;height:17px}
+.more.open .ic{transform:rotate(90deg)}
+/* the alternative: icons on their own chips in the margin, the pieces from 60 pt */
+.icons-chip .lead-in>.piece{left:60px}
+.icons-chip .vlab{padding-left:0}
+
+/* footer: a plain strip of the pad (as built), the two actions together on one round-cornered strip, 16-386 */
+.foot{position:absolute;z-index:6;left:0;right:0;bottom:0;height:110px;padding:6px 16px 0}
+.foot::before{content:"";position:absolute;inset:0;z-index:-2;background-color:var(--pad);
+  background-image:linear-gradient(90deg,transparent 59px,var(--margin) 59px,var(--margin) 60px,transparent 60px,transparent 62px,var(--margin) 62px,var(--margin) 63px,transparent 63px),var(--grain);
+  background-size:auto,240px 240px;
+  -webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+.actions{position:relative;isolation:isolate;height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 8px}
+.actions>.piece{inset:0}
+.primary{white-space:nowrap;height:50px;padding:0 19px 0 14px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:8px;
+  background:transparent;color:var(--pen);box-shadow:inset 0 0 0 1.5px var(--pen);font:500 17px/1 var(--f-text);font-feature-settings:var(--lnum)}
+.primary .ic{width:24px;height:24px}
+.secondary{white-space:nowrap;height:50px;padding:0 12px 0 10px;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:10px;background:transparent;color:var(--pen);
+  font:500 16px/1 var(--f-text)}
+.secondary .ic{width:22px;height:22px}
+
+/* Notes open: Home scrolled, each entry on its own piece */
+.scroll{position:absolute;inset:0;transform:translateY(-478px)}
+.topfade{position:absolute;z-index:10;top:0;left:0;right:0;height:58px;pointer-events:none;
+  background:linear-gradient(var(--pad) 90%,color-mix(in srgb,var(--pad) 0%,transparent))}
+.notes{margin:0;padding:0;list-style:none}
+.nb{position:relative;isolation:isolate;display:grid;grid-template-columns:60px minmax(0,1fr) 34px;margin-top:12px}
+.nb>.piece{left:16px;right:0;top:0;bottom:0}
+.nb .mi{grid-column:1;display:grid;justify-items:center;align-content:start;padding:17px 0 0 16px;color:var(--ink)}
+.nb .mi .ic{width:26px;height:26px}
+.icons-chip .nb>.piece{left:60px}
+.icons-chip .nb .mi{padding:0}
+.mi.chip{position:relative;isolation:isolate;width:38px;height:38px;margin:12px 0 0 11px;place-items:center;align-content:center;padding:0}
+.mi.chip>.piece{inset:0}
+.mi.chip .ic{width:24px;height:24px}
+.nb .tx{grid-column:2;padding:14px 0 13px 12px;min-width:0}
+.eb{display:flex;align-items:baseline;gap:9px}
+.lab{font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+[lang="zh-Hans"] .lab{letter-spacing:.02em}
+.stamp{font:400 11.5px/1 var(--f-num);color:var(--ink-2)}
+.eb .tally{align-self:center;margin-left:-2px}
+.ttl{margin-top:7px;font:500 17.5px/23px var(--f-text);color:var(--ink)}
+.ms{margin-top:0;display:flex;align-items:flex-start;gap:8px}
+.val{flex:none;width:106px;padding-top:22px;font:300 22px/1 var(--f-num);letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
+.val small{margin-left:2px;font:400 11.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.val small+span{margin-left:6px}
+.nb .chev{grid-column:3;align-self:center;width:16px;height:16px;margin-left:4px;color:var(--ink-3)}
+.nb .veilrow{display:flex;align-items:center;gap:6px;margin-top:6px}
+.reveal{height:44px;margin:-6px 0;padding:0 8px 0 0;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:6px;background:transparent;color:var(--pen);font:500 13.5px/1 var(--f-sc);letter-spacing:.07em}
+.ctx{font:400 14px/1.2 var(--f-text);color:var(--ink-2)}
+
+/* hand marks and their text */
+.mk{display:block;overflow:visible}
+.pc{fill:var(--pencil);filter:url(#pencil)}
+.pc-l{fill:var(--pencil-l)}
+.pn{fill:var(--pen)}
+.ik{fill:var(--ink)}
+.dotn{fill:var(--ink-2);opacity:.62}
+.grab-p{fill:var(--ink-3);opacity:.8}
+.band{fill:var(--wash-band)}
+.w-clear{fill:var(--wash-clear)}
+.w-cloud{fill:var(--wash-cloud)}
+.t-mono{font:400 10.5px var(--f-num);fill:var(--ink-2)}
+.t-mono-pen{font:500 12px var(--f-num);fill:var(--pen)}
+.t-endl{font:500 13px var(--f-num);fill:var(--pen)}
+.t-hand{font:400 21px var(--f-hand);fill:var(--pen)}
+.t-zhnote{font:500 12.5px var(--f-text);fill:var(--pen)}
+.t-ctx{font:400 13.5px var(--f-text);fill:var(--ink-2)}
+.t-lab{font:500 14.5px var(--f-text);fill:var(--ink)}
+.t-lab2{font:400 14px var(--f-text);fill:var(--ink-2);font-feature-settings:"lnum" 1}
+.t-lab-pen{font:500 14.5px var(--f-text);fill:var(--pen)}
+.guide{stroke:var(--ink-3);stroke-width:.9;stroke-dasharray:1.2 2.6;opacity:.6}
+
+/* ---------- the detail sheet over the dimmed Home: three pieces on shared edges (56-386), the data source on the sheet ---------- */
+.dim{position:absolute;inset:0;z-index:1;background:var(--scrim)}
+.sheet{position:relative;z-index:3;margin-top:60px;border-radius:26px 26px 0 0;padding-bottom:36px;
+  background-color:var(--sheet);background-image:var(--gridbg),var(--grain);background-size:15px 15px,15px 15px,240px 240px}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin-sheet);border-right:1px solid var(--margin-sheet);pointer-events:none}
+.sheet .grab{position:absolute;top:8px;left:50%;margin-left:-20px}
+.sh-top{position:relative;height:62px;display:grid;grid-template-columns:60px minmax(0,1fr) 56px;align-items:end}
+.sh-top .mi{justify-self:center;padding-bottom:13px;color:var(--ink)}
+.sh-top .eb{padding:0 0 17px 12px}
+.close{width:44px;height:44px;margin-bottom:4px!important;display:grid;place-items:center;padding:0;border:0;border-radius:22px;background:transparent;color:var(--ink)}
+.close .ic{width:22px;height:22px}
+.sh-body{position:relative;padding:6px 32px 0 72px}
+.grp{position:relative;isolation:isolate;padding:18px 0 17px;margin-bottom:12px}
+.grp>.piece{left:-16px;right:-16px;top:0;bottom:0}
+.rl{height:1px;margin:18px 0 17px;border:0;background:var(--rule)}
+.s-title{margin:0 0 14px;font:500 27px/1.15 var(--f-text);letter-spacing:-.005em;color:var(--ink)}
+.tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tier{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0 10px;text-align:center}
+.tier .tg{width:40px;height:24px;fill:var(--ink-3);margin-bottom:4px}
+.tier b{font:500 14px/1.2 var(--f-sc);letter-spacing:.06em;color:var(--ink-2)}
+[lang="zh-Hans"] .tier b{font:500 15px/1.2 var(--f-text);letter-spacing:0}
+.tier span{font:400 13.5px/1.25 var(--f-text);color:var(--ink-2)}
+.tier.cur .tg{fill:var(--ink)}
+.tier.cur b,.tier.cur span{color:var(--ink)}
+.tier .ring{position:absolute;left:50%;top:50%;margin:-42px 0 0 -47px;pointer-events:none}
+.fig{margin-top:20px}
+.big{font:300 60px/.86 var(--f-num);letter-spacing:-.03em;color:var(--ink);white-space:nowrap}
+.big small{margin-left:6px;font:400 15px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.under{margin:7px 0 0 -3px}
+.fig-cap{margin:8px 0 0;font:400 15.5px/1.35 var(--f-text);color:var(--ink-2)}
+.conf{margin:10px 0 0;display:flex;align-items:center;gap:9px;color:var(--pen);font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;white-space:nowrap}
+[lang="zh-Hans"] .conf{font:500 14.5px/1 var(--f-text);letter-spacing:0}
+.blkh{margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 13.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+[lang="zh-Hans"] .blkh{letter-spacing:.02em;font-size:14px}
+.blkh .h3n{font:400 11.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.ok{display:inline-flex;align-items:center;gap:6px;font:500 15.5px/1 var(--f-text);letter-spacing:0;color:var(--ink)}
+.grp .lab{display:block}
+.fv{margin-top:9px;font:300 26px/1 var(--f-num);letter-spacing:-.02em;white-space:nowrap}
+.fv small{margin-left:4px;font:400 12px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.sub{margin-top:7px;font:400 15px/1.2 var(--f-text);color:var(--ink-2)}
+.legend{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 16px;font:400 14px/1.3 var(--f-text);color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.concl{margin:14px 0 0;display:flex;gap:9px;align-items:flex-start;font:500 16px/1.4 var(--f-text);color:var(--ink);font-feature-settings:"lnum" 1}
+.concl .mk{margin-top:5px;flex:none}
+.how{margin:12px 0 0;font:400 16px/1.5 var(--f-text);color:var(--ink);text-wrap:pretty}
+.srcpad{padding:8px 0 0}
+.src{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.src>div{display:grid;gap:3px;min-width:0}
+.src b{font:500 16px/1.25 var(--f-text)}
+.src span{font:400 14px/1.3 var(--f-text);color:var(--ink-2)}
+.link{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:1px;padding:0 0 0 8px;border:0;background:transparent;color:var(--pen);font:500 15px/1 var(--f-text)}
+.link .ic{width:15px;height:15px}
+.vimg{display:block;width:402px;height:874px}
+
+
+/* render mode (PNG export): flat, unscaled screens */
+.render .bar{display:none}
+.render .slot>*{transform:none}
+.render .screen{border-radius:0}
+</style>
+</head>
+<body>
+{{SPRITE}}
+<script type="application/json" id="edges">{{EDGES_JSON}}</script>
+<header class="bar">
+  <h1>Longroad · Yellow pad</h1>
+  <p>v3, after Roger’s note on v2: vintage paper, not fluorescent; the picture keeps only its dug-out trace; round-cornered pieces, separate when Notes opens, their icons on white; unity and separation both neat. Example data throughout.</p>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" aria-selected="true" aria-controls="pane-home" id="tab-home" data-k="home">Home</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-detail" id="tab-detail" data-k="detail">Detail page</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-compare" id="tab-compare" data-k="compare">Comparisons</button>
+    <button role="tab" aria-selected="false" aria-controls="pane-rules" id="tab-rules" data-k="rules">Rules and build</button>
+  </nav>
+</header>
+
+<main>
+<!-- ======================================================= HOME -->
+<section class="pane" id="pane-home" role="tabpanel" aria-labelledby="tab-home">
+  <p class="lede">The page is <b>aged notebook paper</b> (<code>{{T_PAD}}</code>): low in chroma, warm ochre rather than lemon, with a very faint grain, a faded grey-brown grid and a faded red margin rule. The <b>painting is sunk into the paper along its own ragged edge</b>, with no box around it. What you read sits on <b>round-cornered white cards</b> that share the same left and right edges and lie 12 pt apart.</p>
+  <div class="reco" role="note">
+    <h2>Decided (Roger, 27 October 2026)</h2>
+    <p>{{RECO}}</p>
+  </div>
+  <h2 class="grp-h">Light</h2>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:home-en-light|en|light}}</div></div>
+      <figcaption><b>Home · English, light</b>The recess follows the wash edge: shadow inside it along the top and left, a lit lip outside it at the lower right. The verdict card and the action strip run from 16 to 386 pt. “Today” sits inside the card, in its own left column.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:home-zh-light|zh|light}}</div></div>
+      <figcaption><b>Home · Chinese, light</b>Same cards and recess. PingFang SC for the words (Noto Sans SC stands in), Alegreya’s lining figures for the digits.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{NOTES:home-notes-open-en-light|en|light}}</div></div>
+      <figcaption><b>Notes open · English, light</b>The verdict card, then one card per entry, all on the same edges, 12 pt apart. Each entry’s card is wide enough to hold its icon, so the icon is on white.</figcaption>
+    </figure>
+  </div>
+  <h2 class="grp-h">Dark</h2>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{HOME:home-en-dark|en|dark}}</div></div>
+      <figcaption><b>Home · English, dark</b>Aged night paper, a warm deep brown (<code>{{T_DARK_PAD}}</code>), with cards a step lighter (<code>{{T_DARK_PIECE}}</code>). Shadows are darker and softer; a faint lighter lip replaces the highlight.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone">{{NOTES:home-notes-open-en-dark|en|dark}}</div></div>
+      <figcaption><b>Notes open · English, dark</b>The same separate cards on the night paper.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= DETAIL -->
+<section class="pane" id="pane-detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
+  <p class="lede">The same rules. Three round-cornered cards: <b>the headline</b> (title, tiers, value, confidence), <b>the facts</b> (usual range, sleeping heart rate) and <b>the chart</b> (last 28 nights, how it’s figured). They share their edges (56–386 pt, 16 pt either side of the text column) and lie 12 pt apart. The header and the data source stay on the sheet, which is the aged paper one step lighter. All D-UI-14 marks are kept.</p>
+  <div class="stage">
+    <figure class="mock">
+      <div class="slot"><div class="phone long">{{DETAIL:slope-detail-en-light|en|light}}<span class="fold" aria-hidden="true"></span></div></div>
+      <figcaption><b>Slope detail · English, light</b>Full length; the apricot tick on the frame marks the end of the first screen.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone long">{{DETAIL:slope-detail-en-dark|en|dark}}<span class="fold" aria-hidden="true"></span></div></div>
+      <figcaption><b>Slope detail · English, dark</b>Night sheet <code>{{T_DARK_SHEET}}</code>, cards <code>{{T_DARK_PIECE}}</code>.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone long">{{DETAIL:slope-detail-zh-light|zh|light}}<span class="fold" aria-hidden="true"></span></div></div>
+      <figcaption><b>坡度 · Chinese, light</b>Same three cards; the notes printed in PingFang SC in pen blue.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= COMPARISONS -->
+<section class="pane" id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+  <h2 class="grp-h">Three aged pads: A chosen by Roger (B was recommended)</h2>
+  <div class="stage">
+    <figure class="mock wider"><div class="slot">{{STRIP_PADS}}</div>
+      <figcaption>All three are far from v2’s lemon (<code>{{V2_PAD}}</code>). <strong>Roger chose A</strong>, the palest and closest to plain cream, on 27 October 2026 (“a”). v3 had recommended B, the warmer old notebook. C is the most like parchment, but on a phone it reads as brown and dims the painting’s sky. A also gives text the most room: secondary text keeps 5.1:1 even on a grid line under the darkest grain.</figcaption>
+    </figure>
+  </div>
+  <h2 class="grp-h">Notes icons on white: inside the card or on a chip</h2>
+  <div class="stage">
+    <figure class="mock wide"><div class="slot">{{STRIP_ICONS}}</div>
+      <figcaption><b>Chosen: inside the card (Roger, 27 October).</b> Icon and words form one white object per entry, all on the same edges as the verdict card and the action strip, so the column reads as one tidy stack. The chips keep the icons in the margin, but they double the number of white shapes and leave a narrow ragged gutter beside the cards.</figcaption>
+    </figure>
+  </div>
+  <h2 class="grp-h">v2 against v3</h2>
+  <div class="stage">
+    <figure class="mock wide"><div class="slot">{{STRIP_V2V3}}</div>
+      <figcaption>The pad loses its lemon cast and gains a faint grain. The rectangular well and its floor are gone, and the dug-out trace follows the painting. The cards have round corners and share their edges with the action strip.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= RULES -->
+<section class="pane" id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+  <p class="lede">One paper, one kind of card, one recess. The aged pad replaces the notebook paper everywhere. The cards and the recess appear, for now, only on Home and the detail pages. Depth separates them from the paper, and they line up on shared edges with equal gaps. The ink, pen blue, type, marks and painting stay as built.</p>
+  <div class="vs">
+    <div class="card span2">
+      <h3>Tokens</h3>
+      <div class="tablewrap"><table class="tok">
+        <thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>paper</code></th><td><span class="sw" style="background:{{T_PAD}}"></span><code>{{T_PAD}}</code></td><td><span class="sw" style="background:{{T_DARK_PAD}}"></span><code>{{T_DARK_PAD}}</code></td><td>The aged pad: pad A, “aged cream”, Roger’s choice (today <code>{{NOW_PAPER}}</code> / <code>{{NOW_DARK_PAPER}}</code>; v2 <code>{{V2_PAD}}</code>). The other candidates were B <code>{{PAD_B}}</code> and C <code>{{PAD_C}}</code>.</td></tr>
+          <tr><th scope="row"><code>sheet</code></th><td><span class="sw" style="background:{{T_SHEET}}"></span><code>{{T_SHEET}}</code></td><td><span class="sw" style="background:{{T_DARK_SHEET}}"></span><code>{{T_DARK_SHEET}}</code></td><td>Detail sheets: the pad one step lighter.</td></tr>
+          <tr><th scope="row"><code>paper-grain</code> <small>new image</small></th><td colspan="2">a 240-pt seamless tile, light and dark</td><td>Faint mottling, grain and fibres: warm brown where darker, warm white where lighter; at most 8% alpha in light (about 1% on average).</td></tr>
+          <tr><th scope="row"><code>piece</code> <small>new</small></th><td><span class="sw" style="background:{{T_PIECE}}"></span><code>{{T_PIECE}}</code></td><td><span class="sw" style="background:{{T_DARK_PIECE}}"></span><code>{{T_DARK_PIECE}}</code></td><td>The cards: a warm white; in dark, a step lighter than the pad.</td></tr>
+          <tr><th scope="row"><code>piece-contact-1</code>, <code>-2</code> <small>new</small></th><td><code>{{T_PIECE_CONTACT_1}}</code><br><code>{{T_PIECE_CONTACT_2}}</code></td><td><code>{{T_DARK_PIECE_CONTACT_1}}</code><br><code>{{T_DARK_PIECE_CONTACT_2}}</code></td><td>The tight contact shadow: the card’s outline 0.6 pt and 1.4 pt down. No blur.</td></tr>
+          <tr><th scope="row"><code>piece-ambient</code> <small>new</small></th><td><code>{{T_PIECE_AMBIENT}}</code></td><td><code>{{T_DARK_PIECE_AMBIENT}}</code></td><td>Tint of the wide ambient shadow, a 9-slice image (light: σ 7 pt, 4 pt down; dark: σ 10 pt, 6 pt down; spread −2).</td></tr>
+          <tr><th scope="row"><code>piece-lip</code> <small>new</small></th><td>none</td><td><code>{{T_DARK_PIECE_LIP}}</code></td><td>Dark only: the outline 0.6 pt up, under the card, as a faint lighter top edge.</td></tr>
+          <tr><th scope="row"><code>recess-shadow</code>, <code>recess-lip</code> <small>new</small></th><td><code>{{T_RECESS_SHADOW}}</code><br><code>{{T_RECESS_LIP}}</code></td><td><code>{{T_DARK_RECESS_SHADOW}}</code><br><code>{{T_DARK_RECESS_LIP}}</code></td><td>Tints of the recess’s two masks, made from <code>wash-edge</code>. They replace v2’s <code>well-*</code> and <code>well-floor</code>.</td></tr>
+          <tr><th scope="row"><code>grid</code></th><td><code>{{T_GRID}}</code></td><td><code>{{T_DARK_GRID}}</code></td><td>The 15-pt grid in a faded warm grey-brown, not blue. Not on the cards.</td></tr>
+          <tr><th scope="row"><code>margin</code>, <code>margin-sheet</code></th><td><code>{{T_MARGIN}}</code><br><code>{{T_MARGIN_SHEET}}</code></td><td><code>{{T_DARK_MARGIN}}</code><br><code>{{T_DARK_MARGIN_SHEET}}</code></td><td>The double margin rule, two 1-pt lines, faded red.</td></tr>
+          <tr><th scope="row"><code>ink-2</code>, <code>ink-3</code></th><td><code>{{T_INK_2}}</code>, <code>{{T_INK_3}}</code></td><td><code>{{T_DARK_INK_2}}</code>, <code>{{T_DARK_INK_3}}</code></td><td>As the app now has them. Light <code>ink-2</code> was <code>#525B6C</code>. Light <code>ink-3</code> stays <code>#5F6677</code>, not the earlier <code>{{NOW_INK_3}}</code>: time stamps are text on the pad and the sheet, and <code>{{NOW_INK_3}}</code> is only 4.43:1 on pad A (<code>#5F6677</code> is 4.84:1). The night greys are warmed for the brown paper (they were <code>{{NOW_DARK_INK_2}}</code>, <code>{{NOW_DARK_INK_3}}</code>).</td></tr>
+          <tr><th scope="row"><code>rule</code>, <code>wash-band</code></th><td><code>{{T_RULE}}</code>, unchanged</td><td><code>{{T_DARK_RULE}}</code>, <code>{{T_DARK_WASH_BAND}}</code></td><td>Printed rules inside a card; the usual-range band, warmed for the night card.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3>The cards</h3>
+      <ul>
+        <li><b>Shape:</b> one corner radius everywhere, 16 pt (the Start focus outline inside the strip uses 8 pt, concentric with it). The edge is a smooth hand-cut line: 90% of it within ±0.25 pt, never beyond ±0.4 pt. There are no fibre steps, only a 0.15–0.35-pt soft fringe.</li>
+        <li><b>Shadow, two layers:</b> a tight contact shadow (the outline 0.6 and 1.4 pt down, no blur) and a wide warm ambient one (σ 7 pt, 4 pt down, spread −2). In dark, both are darker and softer, plus a faint lighter top lip.</li>
+        <li><b>Home:</b> the verdict card, each Notes entry’s card and the action strip all run from 16 to 386 pt (16-pt gutters). “Today” and the entry icons sit inside, in the card’s left column (16–60, centred at 38); the text stays on the 72-pt column.</li>
+        <li><b>Detail page:</b> three cards from 56 to 386 pt, 16 pt either side of the 72–370 text column. The data source is on the sheet.</li>
+        <li><b>Gaps:</b> 12 pt between cards, everywhere; the verdict card starts 12 pt under the picture’s frame.</li>
+        <li><b>Not joined:</b> when Notes opens, each entry is its own card; there are no rules between entries.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The recess (the picture)</h3>
+      <ul>
+        <li><b>No box:</b> no rectangular well, floor or frame. The painting keeps its own ragged wash edge and rim (the app’s <code>wash-edge</code> and <code>wash-rim</code>, unchanged) and blends normally onto the paper, in both appearances.</li>
+        <li><b>Dug out along the edge:</b> two masks made from <code>wash-edge</code>. The shadow lies inside the shape along its top and left (light from the top left): a cast shadow at 2 / 3 pt, σ 4.5 pt, and a crisp edge shadow at 0.5 / 0.8 pt, σ 0.8 pt. The lit lip is 1.3 pt just outside the shape’s lower and right edges.</li>
+        <li><b>Only walls facing away from the light cast:</b> each shadow is the blurred outside shifted toward the light minus the blurred outside in place, so the lit edges stay clear on any shape.</li>
+        <li><b>Size:</b> both masks are the frame’s size, 386 × 428 pt (772 × 856 px at 2x), so they stretch with the wash masks on every iPhone.</li>
+        <li><b>Dark:</b> σ 6 pt and a deeper shadow, with a faint warm lip.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Start focus and How do you feel?</h3>
+      <ul>
+        <li><b>Start focus:</b> the pen-outlined button (S1): 50 pt tall, padding 14 / 19, the <code>focus</code> icon at 24 pt, the label in Alegreya Sans Medium 17. The label, the icon and a 1.5-pt outline are all <code>pen</code>. The corner is 8 pt, concentric with the strip. Pressed: <code>pen-wash</code>.</li>
+        <li><b>The strip:</b> one round-cornered card, 66 pt tall, 16–386 pt, holding both actions. How do you feel? sits at the right: pen, Medium 16, 22-pt icon.</li>
+        <li><b>Tap targets</b> are at least 44 pt. When the row no longer fits, the two stack on the same strip, and the strip grows.</li>
+      </ul>
+    </div>
+    <div class="card span2">
+      <h3>Contrast, measured (WCAG 2.x)</h3>
+      <p>Computed from the token values on pad A. The worst case on the pad puts a grid line under the grain’s darkest fleck. A card against the pad is deliberately close in colour: depth separates them.</p>
+      <div class="tablewrap">{{CONTRAST}}</div>
+    </div>
+    <div class="card span2">
+      <h3>How the app builds it (static layers only)</h3>
+      <ul>
+        <li><b>Pad:</b> new values in the existing colour sets. <code>NotebookPaper</code> gains one layer: <code>Image("paper-grain").resizable(resizingMode: .tile)</code> between the colour and the grid, drawn once.</li>
+        <li><b>Card outline:</b> a <code>CardPaper(seed:)</code> <code>Shape</code> walks the 16-pt rounded rectangle and offsets it by <code>assets/card-edge-profiles.json</code> (from <code>src/cardedge.py</code>: 12 seeded profiles, 2,048 samples at 1 pt, 65 KB). At ±0.4 pt, a plain <code>RoundedRectangle(cornerRadius: 16, style: .continuous)</code> is an acceptable fallback.</li>
+        <li><b>One modifier,</b> <code>.notebookPiece(seed:)</code>, draws behind the content, bottom to top:
+          <ol>
+            <li>the ambient 9-slice <code>Image("piece-ambient").resizable(capInsets:)</code>, tinted;</li>
+            <li>the two contact copies;</li>
+            <li>in dark, the lip copy;</li>
+            <li>the fringe;</li>
+            <li>the body.</li>
+          </ol>
+        </li>
+        <li><b>Picture:</b> today’s <code>HomePicture</code> unchanged, except that the blend becomes <code>.normal</code> in light too. Above it, an overlay of <code>wash-recess-shadow</code> and <code>wash-recess-lip</code> (template images, stretched to the frame like <code>wash-edge</code>), drawn once. The animated picture composites under a static image; nothing blurs per frame.</li>
+        <li><b>Assets</b> (in <code>assets/</code>, @2x; the app would make @2x and @3x in <code>tools/watercolor-art</code> with ports of <code>src/depth.py</code> and <code>src/paper.py</code>):
+          <ul>
+            <li><code>wash-recess-shadow</code> and <code>wash-recess-lip</code>, light and dark: 772 × 856 px alpha masks;</li>
+            <li><code>piece-ambient</code>, light and dark: 9-slice, caps 45 / 54 pt;</li>
+            <li><code>paper-grain</code>, light and dark: a 480-px tile.</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+    <div class="card span2">
+      <h3>Roger’s sketch and the app today</h3>
+      <div class="refs">
+        <figure><img src="{{SKETCH_HOME}}" alt="Roger’s sketch of Home on a yellow pad" loading="lazy"><figcaption>Roger’s sketch, Home (27 Oct)</figcaption></figure>
+        <figure><img src="{{SKETCH_SLOPE}}" alt="Roger’s sketch of the slope detail on a yellow pad" loading="lazy"><figcaption>Roger’s sketch, slope detail</figcaption></figure>
+        <figure><img src="{{NOW_HOME}}" alt="Home as built on 26 October" loading="lazy"><figcaption>Home as built (26 Oct)</figcaption></figure>
+        <figure><img src="{{NOW_SLOPE}}" alt="Slope detail as built on 26 October" loading="lazy"><figcaption>Slope detail as built</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var render = /[?&]render\b/.test(location.search);
+  if (render) document.documentElement.classList.add('render');
+
+  // ---- white cards: the same tables the app would ship (assets/card-edge-profiles.json)
+  var T = JSON.parse(document.getElementById('edges').textContent);
+  var cache = {};
+  function dq(s) {
+    var b = atob(s), a = new Float32Array(b.length);
+    for (var i = 0; i < b.length; i++) { var v = b.charCodeAt(i); a[i] = (v > 127 ? v - 256 : v) * T.quant; }
+    return a;
+  }
+  function prof(seed) {
+    var n = T.patches.length, i = ((seed % n) + n) % n;
+    if (!cache[i]) { var p = T.patches[i]; cache[i] = { e: dq(p.edge), f: dq(p.fringe), ph: p.phase, c: p.corners }; }
+    return cache[i];
+  }
+  // The rounded rectangle's perimeter, clockwise from the top-left, one point per pt: [x, y, outward normal x, y].
+  function perimeter(w, h, r) {
+    var pts = [];
+    function seg(x0, y0, x1, y1, nx, ny) {
+      var n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+      for (var i = 0; i < n; i++) { var t = i / n; pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, nx, ny]); }
+    }
+    function arc(cx, cy, rr, a0, a1) {
+      var n = Math.max(2, Math.round(rr * Math.abs(a1 - a0)));
+      for (var i = 0; i < n; i++) { var a = a0 + (a1 - a0) * i / n; pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a), Math.cos(a), Math.sin(a)]); }
+    }
+    var q = Math.PI / 2;
+    seg(r[0], 0, w - r[1], 0, 0, -1); arc(w - r[1], r[1], r[1], -q, 0);
+    seg(w, r[1], w, h - r[2], 1, 0); arc(w - r[2], h - r[2], r[2], 0, q);
+    seg(w - r[2], h, r[3], h, 0, 1); arc(r[3], h - r[3], r[3], q, 2 * q);
+    seg(0, h - r[3], 0, r[0], -1, 0); arc(r[0], r[0], r[0], 2 * q, 3 * q);
+    return pts;
+  }
+  function outline(pts, P, fringe, ox, oy) {
+    var L = P.e.length, d = '';
+    for (var i = 0; i < pts.length; i++) {
+      var k = (P.ph + i) % L, o = P.e[k] + (fringe ? P.f[k] : 0);
+      d += (i ? 'L' : 'M') + (pts[i][0] + pts[i][2] * o + ox).toFixed(2) + ' ' + (pts[i][1] + pts[i][3] * o + oy).toFixed(2);
+    }
+    return d + 'Z';
+  }
+  function drawPiece(el) {
+    var w = el.offsetWidth, h = el.offsetHeight, M = 6;
+    if (!w || !h) return;
+    var P = prof(+el.getAttribute('data-piece'));
+    var r = P.c.map(function (v) { return Math.min(v, w / 2, h / 2); });
+    var pts = perimeter(w, h, r);
+    el.innerHTML = '<span class="amb"></span><svg class="deck" width="' + (w + 2 * M) + '" height="' + (h + 2 * M) + '" viewBox="' + (-M) + ' ' + (-M) + ' ' +
+      (w + 2 * M) + ' ' + (h + 2 * M) + '" aria-hidden="true" focusable="false">' +
+      '<path class="d-c2" d="' + outline(pts, P, 1, 0, 1.4) + '"/><path class="d-c1" d="' + outline(pts, P, 1, 0, 0.6) + '"/>' +
+      '<path class="d-lip" d="' + outline(pts, P, 1, 0, -0.6) + '"/><path class="d-fr" d="' + outline(pts, P, 1, 0, 0) + '"/>' +
+      '<path class="d-bd" d="' + outline(pts, P, 0, 0, 0) + '"/></svg>';
+  }
+
+  function fit() {
+    var slots = document.querySelectorAll('.slot');
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i], p = s.firstElementChild;
+      if (!s.offsetParent && !render) continue;
+      var k = render ? 1 : Math.min(1, s.clientWidth / p.offsetWidth);
+      p.style.setProperty('--k', k);
+      s.style.height = (p.offsetHeight * k) + 'px';
+    }
+  }
+  function drawAll() {
+    var els = document.querySelectorAll('[data-piece]');
+    for (var i = 0; i < els.length; i++) if (!els[i].firstChild && els[i].offsetWidth) drawPiece(els[i]);
+  }
+  var tabs = document.querySelectorAll('.tabs button');
+  function pick(k) {
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-k') === k;
+      tabs[i].setAttribute('aria-selected', String(on));
+      tabs[i].tabIndex = on ? 0 : -1;
+      document.getElementById('pane-' + tabs[i].getAttribute('data-k')).hidden = render ? false : !on;
+    }
+    try { history.replaceState(null, '', '#' + k); } catch (e) {}
+    drawAll();
+    fit();
+  }
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener('click', function () { pick(this.getAttribute('data-k')); });
+    tabs[i].addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var list = Array.prototype.slice.call(tabs), j = list.indexOf(this);
+      var n = list[(j + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+      n.focus(); pick(n.getAttribute('data-k'));
+    });
+  }
+  var keys = ['home', 'detail', 'compare', 'rules'];
+  var h = (location.hash || '').slice(1);
+  pick(keys.indexOf(h) >= 0 ? h : 'home');
+  addEventListener('resize', fit);
+  addEventListener('hashchange', function () {
+    var k = (location.hash || '').slice(1);
+    if (keys.indexOf(k) >= 0) pick(k);
+  });
+  function ready() {
+    var els = document.querySelectorAll('[data-piece]');
+    for (var i = 0; i < els.length; i++) els[i].innerHTML = '';
+    drawAll(); fit(); window.__ready = true;
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready); else ready();
+})();
+</script>
+</body>
+</html>

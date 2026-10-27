@@ -103,9 +103,9 @@ final class HomeTests: XCTestCase {
     /// Brings an entry row into view (`AppLaunch.reveal`) and makes sure the tap that follows lands on it. Two things on Home can
     /// make `reveal`'s answer misleading for that tap (Mac close-out of 22 October 2026: "road", the last row and the only one
     /// that starts under the footer, was reported hittable, but tapping it opened no detail page):
-    /// - The footer ("Start focus", "How do you feel?") floats over the bottom of the scrolling page, and its paper is hidden
-    ///   from accessibility. A row counts as hittable once its centre is, so a row lying mostly under the footer can pass while
-    ///   its upper quarter, where the test taps, is still covered: the tap then lands on the footer, not the row.
+    /// - The footer ("Start focus", "How do you feel?") sits below the scrolling page (since D-UI-15 v3; it used to float over
+    ///   it). A row counts as hittable once its centre is, so a row lying mostly at the page's lower edge can pass while its
+    ///   upper quarter, where the test taps, is not clear of the footer: the tap then misses the row.
     /// - The swipe that brings a lower row up flings the page, and the picture above animates without pause, so the test may
     ///   not wait for the page to come to rest: a tap on a page that is still scrolling only stops the scroll.
     /// So: wait until the row stops moving, and swipe on while the point to tap is not above the footer.

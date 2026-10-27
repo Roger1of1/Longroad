@@ -28,6 +28,10 @@ struct HomeReadouts {
 /// one opens its detail sheet as before. At most two pencil notes (English only, `HomeMarginNote`): "Your usual" by the slope's
 /// range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
 /// 点了不开（`showsValues == false`）。
+///
+/// D-UI-15 as revised (27 October 2026; Roger: the entries must not be joined, and the icons go on white): each entry is a paper
+/// piece of its own (`HomeLayout.Entry.pieceSeed`), wide enough to hold its margin icon, between the same edges as Home's other
+/// pieces and with the same gaps (`NotebookMetrics`); no printed rules between them.
 struct HomeEntries: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -40,8 +44,7 @@ struct HomeEntries: View {
     let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
 
     var body: some View {
-        // No rule above the first entry: the toggle opens the section (mock D).
-        VStack(spacing: 0) {
+        VStack(spacing: NotebookMetrics.pieceSpacing) {
             ForEach(entries, id: \.self) { entry in
                 if entry == entries.first {
                     row(entry)
@@ -97,6 +100,16 @@ extension HomeLayout.Entry {
     var identifier: String {
         AccessibilityID.Scene.entry(rawValue)
     }
+
+    /// The entry's paper piece on Home (D-UI-15): a constant per entry, so each keeps its piece whichever entries are shown.
+    var pieceSeed: Int {
+        switch self {
+        case .slope: 7
+        case .weather: 8
+        case .road: 9
+        case .bodyAge: 10
+        }
+    }
 }
 
 /// 权益未判定的那几秒、首页读数还没读过一次时：同样四部分，句子「Not yet」，数值「—」，点了不开——整行按钮禁用（R-P6-23）：
@@ -108,7 +121,7 @@ private struct NotYetEntry: View {
     var body: some View {
         ReadoutEntry(
             mark: entry.mark, label: Text(entry.labelKey), title: Text("home.entry.pending"), isPending: true,
-            identifier: entry.identifier, action: {}
+            identifier: entry.identifier, pieceSeed: entry.pieceSeed, action: {}
         ) {
             ReadoutMeasure(value: ReadoutValue.pending) {
                 PendingMicroMark()
@@ -178,7 +191,8 @@ private struct SlopeEntry: View {
         case .reading(let readout):
             ReadoutEntry(
                 mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.slopeTitle(readout.tier)),
-                confidence: confidence(readout), identifier: HomeLayout.Entry.slope.identifier, action: action
+                confidence: confidence(readout), identifier: HomeLayout.Entry.slope.identifier,
+                pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: Self.value(readout)) {
                     rangeMark(readout)
@@ -187,7 +201,7 @@ private struct SlopeEntry: View {
         case .waiting(let wait):
             ReadoutEntry(
                 mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: waitStamp(wait), title: Text(ReadoutText.slopeWaitTitle(wait)),
-                isPending: true, identifier: HomeLayout.Entry.slope.identifier, action: action
+                isPending: true, identifier: HomeLayout.Entry.slope.identifier, pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: ReadoutValue.pending, context: Self.waitContext(wait)) {
                     PendingMicroMark()
@@ -251,7 +265,7 @@ private struct WeatherEntry: View {
             ReadoutEntry(
                 mark: ReadoutText.weatherMark(readout.current), label: Text(HomeLayout.Entry.weather.labelKey),
                 stamp: ReadoutText.time(readout.forecastAt), title: ReadoutText.weatherTitle(readout.title),
-                identifier: HomeLayout.Entry.weather.identifier, action: action
+                identifier: HomeLayout.Entry.weather.identifier, pieceSeed: HomeLayout.Entry.weather.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: Self.value(readout.remaining)) {
                     StripMicroMark(segments: StripSegment.make(readout, now: readouts.now))
@@ -261,7 +275,7 @@ private struct WeatherEntry: View {
         case .waiting:
             ReadoutEntry(
                 mark: .pending, label: Text(HomeLayout.Entry.weather.labelKey), stamp: waitStamp, title: Text(waitTitle), isPending: true,
-                identifier: HomeLayout.Entry.weather.identifier, action: action
+                identifier: HomeLayout.Entry.weather.identifier, pieceSeed: HomeLayout.Entry.weather.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: ReadoutValue.pending) {
                     PendingMicroMark()
@@ -312,12 +326,14 @@ private struct BodyAgeEntry: View {
         case .calibrating?:
             ReadoutEntry(
                 pendingMark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), title: Text("home.bodyAge.calibrating"),
-                context: Text("home.bodyAge.calibrating.context"), identifier: HomeLayout.Entry.bodyAge.identifier, action: action
+                context: Text("home.bodyAge.calibrating.context"), identifier: HomeLayout.Entry.bodyAge.identifier,
+                pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
             )
         case nil:
             ReadoutEntry(
                 pendingMark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), title: Text("home.entry.pending"),
-                context: Text("home.bodyAge.updatesMondays"), identifier: HomeLayout.Entry.bodyAge.identifier, action: action
+                context: Text("home.bodyAge.updatesMondays"), identifier: HomeLayout.Entry.bodyAge.identifier,
+                pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
             )
         }
     }
@@ -328,14 +344,15 @@ private struct BodyAgeEntry: View {
             ReadoutEntry(
                 mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
                 title: ReadoutText.bodyAgeTitle(figures), confidence: earlyMarks(isEarly),
-                identifier: HomeLayout.Entry.bodyAge.identifier, action: action
+                identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
             ) {
                 BodyAgeMeasure(figures: figures, isEarly: isEarly)
             }
         } else {
             ReadoutEntry(
                 mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures), title: Text("home.bodyAge.hidden"),
-                confidence: earlyMarks(isEarly), identifier: HomeLayout.Entry.bodyAge.identifier, measureIsInteractive: true,
+                confidence: earlyMarks(isEarly), identifier: HomeLayout.Entry.bodyAge.identifier,
+                pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, measureIsInteractive: true,
                 action: action
             ) {
                 BodyAgeVeil(onReveal: onReveal)
@@ -359,8 +376,11 @@ private struct BodyAgeEntry: View {
 private struct BodyAgeVeil: View {
     let onReveal: () -> Void
 
+    /// Side by side at their natural widths when both fit, else one under the other (`RowOrColumnLayout`): an `HStack` split
+    /// the line evenly and broke "Tap to show" onto two lines while "Updates Mondays" left room to spare (Mac round of 27
+    /// October 2026). At large text sizes the two stack, and "Tap to show" still wraps inside its `LabelStampLayout` if it must.
     var body: some View {
-        HStack(spacing: 12) {
+        RowOrColumnLayout(rowSpacing: 12, columnSpacing: 4) {
             HatchedVeilRevealButton(title: Text("home.bodyAge.reveal"), spokenLabel: Text("home.bodyAge.reveal.a11y"), action: onReveal)
                 .accessibilityIdentifier(AccessibilityID.Scene.bodyAgeReveal)
             Text("home.bodyAge.updatesMondays")
@@ -433,7 +453,8 @@ private struct RoadEntry: View {
         case .reading(let readout):
             ReadoutEntry(
                 mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: stamp.map(ReadoutText.time),
-                title: Text("home.road.title \(readout.percent)"), identifier: HomeLayout.Entry.road.identifier, action: action
+                title: Text("home.road.title \(readout.percent)"), identifier: HomeLayout.Entry.road.identifier,
+                pieceSeed: HomeLayout.Entry.road.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: Self.value(readout.steps), context: Self.context(readout.context)) {
                     RoadMicroMark(position: readout.position)
@@ -443,6 +464,7 @@ private struct RoadEntry: View {
             ReadoutEntry(
                 pendingMark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: Text("home.stamp.notYet"),
                 title: Text("home.road.wait"), context: Text("home.road.wait.context"), identifier: HomeLayout.Entry.road.identifier,
+                pieceSeed: HomeLayout.Entry.road.pieceSeed,
                 action: action
             )
         }

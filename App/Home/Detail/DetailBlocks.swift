@@ -120,6 +120,9 @@ struct DetailFact {
 /// close-outs of 22 and 23 October 2026; see `RowOrColumnLayout`). Same look in both arrangements.
 struct DetailFacts: View {
     let facts: [DetailFact]
+    /// Where the printed rules run: above and below (the pages on the sheet), above only (after another part of a card), or none
+    /// (alone on a card).
+    var rules: Edge.Set = [.top, .bottom]
 
     var body: some View {
         DetailFactsLayout {
@@ -131,9 +134,17 @@ struct DetailFacts: View {
             }
         }
         .padding(.vertical, 10)
-        .overlay(alignment: .top) { DetailRuleLine() }
-        .overlay(alignment: .bottom) { DetailRuleLine() }
-        .padding(.bottom, 6)
+        .overlay(alignment: .top) {
+            if rules.contains(.top) {
+                DetailRuleLine()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if rules.contains(.bottom) {
+                DetailRuleLine()
+            }
+        }
+        .padding(.bottom, rules.contains(.bottom) ? 6 : 0)
     }
 }
 
@@ -294,7 +305,7 @@ struct DetailSection<Content: View>: View {
             }
             content
         }
-        .padding(.top, 26)
+        .padding(.top, NotebookMetrics.detailSectionSpacing)
     }
 
     private var heading: some View {
@@ -310,6 +321,65 @@ struct DetailSection<Content: View>: View {
             note
                 .notebookText(.stamp)
         }
+    }
+}
+
+/// A card on a detail page (D-UI-15 v3: three per page, not one per section): the sheet shows around it, the card runs from
+/// 56 pt (just covering the margin rule) to 16 pt from the sheet's edge (56-386 pt on a 402-pt screen), its text on the 72-pt
+/// column with 16 pt of card either side (`NotebookMetrics.detailPieceOutset`, `detailPieceTextTrailing`). The sections on it
+/// keep their headings and printed rules. `startsWithSection` drops the first section's space above its heading, so every card
+/// starts 16 pt above its first line. `seed` is a constant per place (see `NotebookMetrics` in NotebookPiece.swift).
+struct DetailPiece<Content: View>: View {
+    let seed: Int
+    let startsWithSection: Bool
+    let content: Content
+
+    init(seed: Int, startsWithSection: Bool = false, @ViewBuilder content: () -> Content) {
+        self.seed = seed
+        self.startsWithSection = startsWithSection
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
+        }
+        .padding(.top, startsWithSection ? -NotebookMetrics.detailSectionSpacing : 0)
+        .padding(.trailing, NotebookMetrics.detailPieceTextTrailing)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 16)
+        .padding(.bottom, 15)
+        .notebookPiece(seed: seed, outset: NotebookMetrics.detailPieceOutset)
+        .padding(.bottom, NotebookMetrics.pieceSpacing)
+    }
+}
+
+extension NotebookMetrics {
+    /// The space above a detail section's heading.
+    static let detailSectionSpacing: CGFloat = 26
+}
+
+/// The printed rule between two parts of one detail card (README v3: "a `NotebookRule` between the parts inside a block"),
+/// 20 pt under the part above; the section below keeps its own space above its heading.
+struct DetailPartRule: View {
+    var body: some View {
+        DetailRuleLine()
+            .padding(.top, 20)
+    }
+}
+
+/// A detail section that sits on the sheet after the cards (the data source, D-UI-15 v3): it starts the usual section space
+/// below the last card, not that space plus the gap the card keeps below it.
+struct DetailSheetSection<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(.top, -NotebookMetrics.pieceSpacing)
     }
 }
 

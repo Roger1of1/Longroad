@@ -93,18 +93,14 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
     private var sheetBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
-                title
-                    .notebookText(.pageTitle)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, 12)
-                    .accessibilityAddTraits(.isHeader)
+                DetailPageTitle(title)
             }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 2)
         .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, 22)
+        .padding(.trailing, NotebookMetrics.sheetTextTrailing)
         .padding(.bottom, 72)
     }
 }
@@ -123,6 +119,24 @@ extension DetailSheetFrame where Footer == EmptyView {
         self.init(mark: mark, label: label, stamp: stamp, title: title, close: close, identifier: identifier, content: content) {
             EmptyView()
         }
+    }
+}
+
+/// A sheet's title (the first thing under the header, a heading for VoiceOver). The frame draws it from `title`; a detail page
+/// laid on paper pieces (D-UI-15) passes no `title` and puts this on its first piece instead.
+struct DetailPageTitle: View {
+    let title: Text
+
+    init(_ title: Text) {
+        self.title = title
+    }
+
+    var body: some View {
+        title
+            .notebookText(.pageTitle)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 12)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

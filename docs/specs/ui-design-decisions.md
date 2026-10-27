@@ -186,6 +186,21 @@
   - **The picture joins the page as "painted on the page" (variant P1, Roger: "第一种可以").** The tape goes; Roger found it unnatural. The watercolor has no frame: it ends in ragged wash edges with a slightly darker wet rim, and the notebook grid shows faintly through it. The widgets are unchanged. The variants are in the mock-ups' "Picture" tab.
 - **Status:** implementation on `claude/home-clarity` ([plan](../plans/2026-10-26-home-clarity-plan.md)).
 
+## D-UI-15 A yellow notebook pad with white torn scraps for the information (27 October 2026)
+
+- **Problem:** Roger, drawing over two screenshots (`docs/specs/ui-mocks/yellow-pad/roger-sketch/`): "To emphasise the information, change the other parts to a yellow notebook background paper; the Start focus button at the bottom left is a bit abrupt — refine it away."
+- **Roger's decision** (27 October 2026; "其实荧光不需要了就做出框的效果，其他都按建议"):
+  1. **The page is a yellow pad** wherever the notebook paper is used (one paper token), with the faint grid and the double margin rule; dark mode gets a matching warm dark pad.
+  2. **The information sits on white scraps with torn edges** ("the box effect"): for now on Home (the picture, the verdict block, the Notes entries, the two actions) and on the detail pages (one scrap per section).
+  3. **No highlighter.** The sketch's marker strokes are dropped; the words stay plain, and D-UI-14's marks (the ring on today's tier, the double underline) stay.
+  4. **The picture is painted on its own white scrap** (mock P-B): multiplied straight onto the yellow pad, the sky would turn green-grey.
+  5. **Start focus is a pen-blue outlined button on a scrap** (mock S1) instead of the dark filled block, in light and dark alike; "How do you feel?" stays a pen link on a scrap.
+- **Mock-ups and build notes:** `docs/specs/ui-mocks/yellow-pad/` (README: tokens, edge parameters, contrast, how the app builds each element).
+- **Revision (Roger, 27 October 2026, after the first mock-ups):** "The yellow I marked was only an example — it should look like a real yellow notebook. The contrast is too abrupt and not natural; the UI is too fragmented." So: a pale cream-yellow pad as the main background; the white pieces as the visual centre, set apart by soft shadows rather than colour contrast; the picture sunk into the pad (a shallow well with an inner shadow) instead of on its own scrap; fewer, larger pieces. The first mock-ups move to `png/v1/`; the revised ones replace them.
+- **Second revision (Roger, 27 October 2026, after the v2 mock-ups):** "The yellow still feels fluorescent; make it vintage. Don't put a square box around the dug-out picture, keep only the dug-out trace, or the two overlap. The white islands needn't be square; when Notes opens they shouldn't be joined, and the icons on the left should be white too; make unity and separation neat." So: an aged, vintage pad with low chroma, never fluorescent; the picture's recess follows the painting's own wash edge, with no rectangular well; pieces with soft rounded corners, aligned on shared edges with equal gaps; with Notes open each entry is its own piece and holds its icon. v2 moves to `png/v2/`.
+- **Roger's answers on v3 (27 October 2026, "a，卡片里面，可以"):** pad A, "aged cream" `#F2EBDA` (sheet `#F5EFE1`), over the recommended B; the margin icons inside the entry cards (not on separate chips); the rest of v3 approved. Light `ink-3` stays `#5F6677`, since the mock's `#646C7E` is 4.43:1 on pad A.
+- **Supersedes, once built:** D-UI-9's paper colour and printed rules between detail sections; the D-UI-12/D-UI-14 primary button style on Home.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

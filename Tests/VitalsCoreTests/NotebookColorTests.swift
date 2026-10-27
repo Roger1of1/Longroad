@@ -181,7 +181,7 @@ struct NotebookColorTests {
             #expect(!token.css.isEmpty && !token.role.isEmpty, "\(token.name)：要写样稿出处与用途")
         }
         // 样稿里没有深色值、由推导得来的令牌要写明推导（D-UI-10 第 20 条）。
-        for name in ["rust", "rust-pressed", "rust-ring", "edge", "primary-disabled", "card-rule", "lift-shadow"] {
+        for name in ["rust", "rust-pressed", "rust-ring", "edge", "primary-disabled", "card-rule", "lift-shadow", "piece-fringe"] {
             #expect(table.tokens.first { $0.name == name }?.why?.isEmpty == false, "\(name)：深色值怎么推出来的要写在 why 里")
         }
     }
@@ -270,6 +270,17 @@ struct NotebookColorTests {
             pairs.append(Pair(foreground: "edge", layers: [surface], minimum: 3, reason: "控件的印刷外框（非文字）"))
         }
         pairs.append(Pair(foreground: "pen", layers: ["wash-band"], minimum: 3, reason: "条形图的钢笔色填充（非文字）"))
+        // The cards of D-UI-15 v3 carry the information on Home and the detail pages: the text inks on them, and the pressed
+        // states of what sits on them (Start focus's outline and "How do you feel?" on pen wash, a Notes entry on the stronger
+        // wash). ink-3 marks only on a card (README v3 "Contrast": drawn marks, 3:1); its text stays on the pad and the sheet.
+        for text in ["ink", "ink-2", "pen"] {
+            pairs.append(Pair(foreground: text, layers: ["piece"], minimum: 4.5, reason: "text on a card"))
+        }
+        pairs.append(Pair(foreground: "ink-3", layers: ["piece"], minimum: 3, reason: "drawn marks on a card (non-text)"))
+        pairs.append(Pair(foreground: "pen", layers: ["piece", "pen-wash"], minimum: 4.5, reason: "a pressed pen button on a card"))
+        pairs.append(Pair(foreground: "pen", layers: ["piece", "pen-wash-strong"], minimum: 4.5, reason: "a pressed entry's pen text"))
+        pairs.append(Pair(foreground: "ink", layers: ["piece", "pen-wash-strong"], minimum: 4.5, reason: "a pressed entry's text"))
+        pairs.append(Pair(foreground: "ink-2", layers: ["paper", "grid"], minimum: 4.5, reason: "secondary text where a grid line crosses the pad"))
         return pairs
     }()
 
@@ -292,6 +303,18 @@ struct NotebookColorTests {
                 #expect(ratio >= pair.minimum,
                         "\(appearance)：\(pair.foreground) 在 \(pair.layers.joined(separator: " + ")) 上 \(String(format: "%.2f", ratio)):1 < \(pair.minimum)（\(pair.reason)）")
             }
+        }
+    }
+
+    @Test("A card's soft fringe is the card colour at the fringe opacity (D-UI-15 v3: .5 in both appearances)")
+    func fringeIsTheCardColour() throws {
+        let tokens = Dictionary(uniqueKeysWithValues: try Self.table().tokens.map { ($0.name, $0) })
+        for (appearance, opacity) in [(Appearance.light, 0.5), (.dark, 0.5)] {
+            let piece = try #require(tokens["piece"].flatMap { Self.value($0, appearance) })
+            let fringe = try #require(tokens["piece-fringe"].flatMap { Self.value($0, appearance) })
+            #expect(piece.alpha == 1, "\(appearance): the card is opaque")
+            #expect(RGBA(red: fringe.red, green: fringe.green, blue: fringe.blue, alpha: 1) == piece, "\(appearance): fringe colour")
+            #expect(fringe.alpha == opacity, "\(appearance): fringe opacity")
         }
     }
 

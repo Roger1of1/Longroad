@@ -33,20 +33,34 @@ enum NotebookPaperPattern: Sendable, Equatable {
 
 /// Field Notebook 的纸（D-UI-9；地图 map-mock-home.md 第 1.4 节）：底色、印刷纹样与页边栏的杏色双页边线，整张铺满。
 /// 只画纸，不放内容；页面用 `.notebookPage(…)` 垫在底下，弹层用 `DetailSheetFrame`（它自己垫）。纹样与页边线都是装饰，读屏不读。
+///
+/// Since D-UI-15 v3 (27 October 2026) the paper is an aged pad: between its colour and its grid lies a very faint static grain,
+/// a 240-pt tile (`paper-grain`, light and dark, made by tools/watercolor-art/build_paper_art.py) laid once, never redrawn per
+/// frame, at `NotebookPaperGrain.opacity`. Index cards pass `showsGrain: false`: the grain is the pad's, not the cards'.
 struct NotebookPaper: View {
     let surface: NotebookSurface
     let pattern: NotebookPaperPattern
     let showsMarginRule: Bool
+    let showsGrain: Bool
 
-    init(_ surface: NotebookSurface, pattern: NotebookPaperPattern = .grid(offset: 0), showsMarginRule: Bool = true) {
+    init(
+        _ surface: NotebookSurface, pattern: NotebookPaperPattern = .grid(offset: 0), showsMarginRule: Bool = true,
+        showsGrain: Bool = true
+    ) {
         self.surface = surface
         self.pattern = pattern
         self.showsMarginRule = showsMarginRule
+        self.showsGrain = showsGrain
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             surface.color
+            if showsGrain {
+                Image(decorative: "paper-grain")
+                    .resizable(resizingMode: .tile)
+                    .opacity(NotebookPaperGrain.opacity)
+            }
             printedPattern
             if showsMarginRule {
                 MarginRule()
@@ -69,6 +83,12 @@ struct NotebookPaper: View {
             EmptyView()
         }
     }
+}
+
+/// The pad's grain (D-UI-15 v3), in one place.
+enum NotebookPaperGrain {
+    /// Its strength over the tile's own alpha (at most 8% in light and 10% in dark, about 1% on average): 1 is the designer's.
+    static let opacity: Double = 1
 }
 
 /// 横格：从 `firstLine` 起每隔 `spacing` 一条 1 pt 的横线（只有 app 的索引卡用）。方格与双页边线 `GridLines`、`MarginRule` 与 Live Activity
@@ -152,7 +172,7 @@ private struct NotebookPaperPreview: View {
                     .frame(width: NotebookMetrics.marginIcon, height: NotebookMetrics.marginIcon)
                     .foregroundStyle(NotebookColor.ink.color)
             } content: {
-                Text(verbatim: "A page of the notebook: cool paper, a faint 15-point grid and the apricot double margin rule.")
+                Text(verbatim: "A page of the notebook: aged paper with a faint grain, a 15-point grid and the faded red double margin rule.")
                     .notebookText(.body)
                     .fixedSize(horizontal: false, vertical: true)
             }

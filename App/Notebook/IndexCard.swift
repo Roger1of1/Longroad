@@ -59,7 +59,7 @@ struct IndexCard<Content: View>: View {
 
     /// 卡纸：弹层色；落点卡片从头下面（60 + 双线 3）起每 24 pt 一条淡横格，第一条在 85（样稿 `background-position:0 62px` 的 23 px 处）。
     private var cardPaper: some View {
-        NotebookPaper(.sheet, pattern: isRuled ? .ruled(firstLine: 85) : .plain, showsMarginRule: false)
+        NotebookPaper(.sheet, pattern: isRuled ? .ruled(firstLine: 85) : .plain, showsMarginRule: false, showsGrain: false)
     }
 }
 

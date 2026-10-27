@@ -177,7 +177,7 @@ The notes below are for a later WHOOP release (its demo-video line is not planne
 ## 7. 出口合规（Export Compliance）
 
 - app 用了加密：HTTPS（系统）与加密备份（CryptoKit 的标准算法，数据只在本人手里）。按 Apple 的问卷，这类「只用系统提供的标准加密保护用户自己的数据」通常属于豁免。
-- **owner 定**：若同意豁免，在 `App/Info.plist` 加 `ITSAppUsesNonExemptEncryption = NO`（之后每次上传不再问）；拿不准就按问卷逐题答，必要时咨询。
+- **Decided (Roger, 27 October 2026, "加"):** exempt. `App/Info.plist` declares `ITSAppUsesNonExemptEncryption = NO`, so App Store Connect no longer asks on each upload; `XcodeCatalogTests` keeps the key. For 1.0.0 (872), uploaded before the key, the answer in App Store Connect is "None of the algorithms mentioned above" (the app only uses the operating system's encryption).
 
 ## 8. 上架前的人工清单（owner）
 

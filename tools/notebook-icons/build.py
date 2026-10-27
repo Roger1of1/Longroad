@@ -3,8 +3,10 @@
 
   python3 tools/notebook-icons/build.py                    写出 Shared/Notebook.xcassets/Notebook/<name>.imageset（SVG + Contents.json）、
                                                            tools/notebook-icons/registry.json、按 tokens.json 写出
-                                                           NotebookColor/<name>.colorset 与 AccentColor.colorset；删掉目录里不再登记的东西
-  python3 tools/notebook-icons/build.py --check            在内存里重新生成、与仓库里的逐字节比较（记号与颜色）；有出入（手改、漏生成）就非零退出
+                                                           NotebookColor/<name>.colorset 与 AccentColor.colorset；删掉目录里不再登记的东西；
+                                                           and App/Notebook/CardEdgeProfiles.swift, the cards' edge tables
+                                                           (D-UI-15 v3), from the yellow-pad mock's card-edge-profiles.json
+  python3 tools/notebook-icons/build.py --check            在内存里重新生成、与仓库里的逐字节比较（记号、颜色与 card-edge tables）；有出入（手改、漏生成）就非零退出
   python3 tools/notebook-icons/build.py --verify-mocks     每个记号的路径与样稿 docs/specs/ui-mocks/src 的 JSON 逐字比较，
                                                            只许已裁定的不同（check、walk、run 的另几版）
   python3 tools/notebook-icons/build.py --preview out.html 对照表（96 与 24 像素，叠格线），写到 scratch，不进仓库
@@ -24,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import colors  # noqa: E402
+import cardedge  # noqa: E402
 import pen  # noqa: E402
 import marks_figures  # noqa: E402
 import marks_home  # noqa: E402
@@ -157,6 +160,10 @@ def expected_files(marks):
         FOLDER + '/Contents.json': xcode_json({'info': XCODE_INFO, 'properties': {'provides-namespace': True}}),
     }
     files.update(color_files())
+    try:
+        files.update(cardedge.files(ROOT))
+    except cardedge.EdgeError as error:
+        sys.exit('card-edge tables: %s' % error)
     entries = []
     for mark in marks:
         paths, seeds = render(mark)
@@ -231,7 +238,7 @@ def check_catalog(marks):
             print('  ' + p)
         return 1
     colorsets = sum(1 for p in expected if p.endswith('.colorset/Contents.json'))
-    print('notebook-icons --check：%d 个记号、%d 个 colorset，生成物与仓库逐字节相同' % (len(marks), colorsets))
+    print('notebook-icons --check：%d 个记号、%d 个 colorset、the card-edge tables，生成物与仓库逐字节相同' % (len(marks), colorsets))
     return 0
 
 
