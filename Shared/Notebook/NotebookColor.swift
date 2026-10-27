@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// 本文件同时编进 widget：只 import SwiftUI。
 enum NotebookColor: String, CaseIterable, Sendable {
-    // 纸与墨。
+    // 纸与墨。Since D-UI-15 (27 October 2026) the paper is a yellow pad and the sheet one step lighter.
     case paper
     case sheet
     case ink
@@ -26,6 +26,12 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case margin
     case marginSheet = "margin-sheet"
     case cardRule = "card-rule"
+
+    // The torn scraps that carry the information on Home and the detail pages (D-UI-15, `TornPaper`): the scrap, its fibre
+    // fringe (the scrap colour at the fringe's opacity) and its lift.
+    case patch
+    case patchFringe = "patch-fringe"
+    case patchShadow = "patch-shadow"
 
     // 胶带与画框。
     case tape

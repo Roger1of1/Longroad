@@ -181,7 +181,7 @@ struct NotebookColorTests {
             #expect(!token.css.isEmpty && !token.role.isEmpty, "\(token.name)：要写样稿出处与用途")
         }
         // 样稿里没有深色值、由推导得来的令牌要写明推导（D-UI-10 第 20 条）。
-        for name in ["rust", "rust-pressed", "rust-ring", "edge", "primary-disabled", "card-rule", "lift-shadow"] {
+        for name in ["rust", "rust-pressed", "rust-ring", "edge", "primary-disabled", "card-rule", "lift-shadow", "patch-fringe"] {
             #expect(table.tokens.first { $0.name == name }?.why?.isEmpty == false, "\(name)：深色值怎么推出来的要写在 why 里")
         }
     }
@@ -270,6 +270,16 @@ struct NotebookColorTests {
             pairs.append(Pair(foreground: "edge", layers: [surface], minimum: 3, reason: "控件的印刷外框（非文字）"))
         }
         pairs.append(Pair(foreground: "pen", layers: ["wash-band"], minimum: 3, reason: "条形图的钢笔色填充（非文字）"))
+        // The torn scraps of D-UI-15 carry the information on Home and the detail pages: every text ink on them, including
+        // ink-3 (time stamps, pending dashes, "Not counted"), and the pressed states of what sits on them (Start focus's outline
+        // and "How do you feel?" on pen wash, a Notes entry on the stronger wash).
+        for text in ["ink", "ink-2", "ink-3", "pen"] {
+            pairs.append(Pair(foreground: text, layers: ["patch"], minimum: 4.5, reason: "text on a scrap"))
+        }
+        pairs.append(Pair(foreground: "pen", layers: ["patch", "pen-wash"], minimum: 4.5, reason: "a pressed pen button on a scrap"))
+        pairs.append(Pair(foreground: "pen", layers: ["patch", "pen-wash-strong"], minimum: 4.5, reason: "a pressed entry's pen text"))
+        pairs.append(Pair(foreground: "ink", layers: ["patch", "pen-wash-strong"], minimum: 4.5, reason: "a pressed entry's text"))
+        pairs.append(Pair(foreground: "ink-2", layers: ["paper", "grid"], minimum: 4.5, reason: "secondary text where a grid line crosses the pad"))
         return pairs
     }()
 
@@ -292,6 +302,18 @@ struct NotebookColorTests {
                 #expect(ratio >= pair.minimum,
                         "\(appearance)：\(pair.foreground) 在 \(pair.layers.joined(separator: " + ")) 上 \(String(format: "%.2f", ratio)):1 < \(pair.minimum)（\(pair.reason)）")
             }
+        }
+    }
+
+    @Test("The scrap's fibre fringe is the scrap colour at the fringe opacity (D-UI-15: .55 light, .5 at night)")
+    func fringeIsTheScrapColour() throws {
+        let tokens = Dictionary(uniqueKeysWithValues: try Self.table().tokens.map { ($0.name, $0) })
+        for (appearance, opacity) in [(Appearance.light, 0.55), (.dark, 0.5)] {
+            let patch = try #require(tokens["patch"].flatMap { Self.value($0, appearance) })
+            let fringe = try #require(tokens["patch-fringe"].flatMap { Self.value($0, appearance) })
+            #expect(patch.alpha == 1, "\(appearance): the scrap is opaque")
+            #expect(RGBA(red: fringe.red, green: fringe.green, blue: fringe.blue, alpha: 1) == patch, "\(appearance): fringe colour")
+            #expect(fringe.alpha == opacity, "\(appearance): fringe opacity")
         }
     }
 
