@@ -67,7 +67,18 @@ struct HomePage: View {
         }
     }
 
+    /// The page scrolls above its footer, which stays put below it with no paper of its own (`PageFooter`): the pad's grid, margin
+    /// rule and grain run on unbroken behind the actions strip, and nothing scrolls behind it.
     private var page: some View {
+        VStack(spacing: 0) {
+            scroll
+            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
+            }
+        }
+    }
+
+    private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomeHeader(onSettings: actions.openSettings)
@@ -90,11 +101,6 @@ struct HomePage: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.landing)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
-            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
-            }
-        }
     }
 
     /// 会话条目与读数条目的时刻表：会话中每秒（计时形状）；空闲时与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），
@@ -414,6 +420,16 @@ struct LockedHomePage: View {
     let openIncludedFromCard: () -> Void
 
     var body: some View {
+        // The footer below the scroll view, as on the open Home (`HomePage.page`).
+        VStack(spacing: 0) {
+            scroll
+            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
+            }
+        }
+    }
+
+    private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomeHeader(onSettings: actions.openSettings)
@@ -437,11 +453,6 @@ struct LockedHomePage: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
-            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
-            }
-        }
     }
 }
 
