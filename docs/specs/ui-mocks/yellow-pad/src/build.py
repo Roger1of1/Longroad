@@ -55,13 +55,14 @@ f = K.f
 # ================================================================== tokens (one source: the CSS, the rules tab and the contrast table)
 
 # Three aged-paper candidates (Roger: "vintage, not fluorescent"): lower chroma than v2, the hue moved from lemon toward
-# warm ochre, a little darker. Each has its sheet one step lighter. B is recommended and used for every other render.
+# warm ochre, a little darker. Each has its sheet one step lighter. Roger chose A on 27 October 2026 (v3 recommended B);
+# A is used for every other render.
 PADS = {
     'a': dict(name='A · Aged cream', pad='#F2EBDA', sheet='#F5EFE1'),
     'b': dict(name='B · Old notebook', pad='#EEE4CC', sheet='#F2EAD6'),
     'c': dict(name='C · Parchment', pad='#E8DBBD', sheet='#EDE2C9'),
 }
-PAD = 'b'
+PAD = 'a'
 
 LIGHT = {
     'pad': PADS[PAD]['pad'],
@@ -77,7 +78,7 @@ LIGHT = {
     'grid': 'rgba(120,96,62,0.09)',           # faded warm grey-brown, not blue
     'margin': 'rgba(176,86,72,0.38)',         # faded red
     'margin-sheet': 'rgba(176,86,72,0.28)',
-    'ink': '#262C38', 'ink-2': '#4D5566', 'ink-3': '#646C7E', 'pen': '#34498A',   # ink-2 a hair darker (was #525B6C)
+    'ink': '#262C38', 'ink-2': '#4D5566', 'ink-3': '#5F6677', 'pen': '#34498A',   # as the app: ink-2 was #525B6C, ink-3 #646C7E
     'rule': '#E4DCC8', 'wash-band': '#E2E7F0', 'pencil': '#4C5466', 'pencil-l': 'rgba(82,91,108,0.5)',
     'pen-wash': 'rgba(52,73,138,0.07)', 'scrim': 'rgba(27,31,39,0.3)', 'rim': '#968A7E',
 }
@@ -176,11 +177,13 @@ def contrast_rows():
             ('Headings (ink) on the pad', 'ink', t['pad'], 4.5),
             ('Pen blue on the pad', 'pen', t['pad'], 4.5),
             ('ink-2 on the sheet', 'ink-2', t['sheet'], 4.5),
+            ('Time stamps (ink-3) on the pad', 'ink-3', t['pad'], 4.5),
+            ('Time stamps (ink-3) on the sheet', 'ink-3', t['sheet'], 4.5),
             ('Verdict, titles, values (ink) on a piece', 'ink', t['piece'], 4.5),
             ('Summary, “Today”, labels (ink-2) on a piece', 'ink-2', t['piece'], 4.5),
             ('Notes ›, Start focus, links (pen) on a piece', 'pen', t['piece'], 4.5),
             ('Icons (ink) on a piece (non-text, 3:1)', 'ink', t['piece'], 3.0),
-            ('ink-3 on a piece (drawn marks only, 3:1)', 'ink-3', t['piece'], 3.0),
+            ('Chevrons, dashes (ink-3) on a piece (non-text, 3:1)', 'ink-3', t['piece'], 3.0),
             ('A piece against the pad (colour alone)', 'piece', t['pad'], None),
         ]
         for label, fg, bg, need in cases:
@@ -651,9 +654,9 @@ def crop(inner, top, height, label, sub=''):
 
 
 def strip_pads():
-    subs = {'a': 'Closest to v2, with the chroma taken out.',
-            'b': 'Recommended: an old notebook, warm and quiet.',
-            'c': 'Darker and more ochre; the pieces stand out most.'}
+    subs = {'a': 'Chosen by Roger, 27 October: the palest, closest to plain cream.',
+            'b': 'Recommended in v3: an old notebook, warmer.',
+            'c': 'Darker and more ochre; the cards stand out most.'}
     cells = ''.join(crop(home(None, 'en', 'light', pad=k), 60, 560, '%s · <code>%s</code>' % (p['name'], p['pad']),
                          '<span>%s</span>' % subs[k]) for k, p in PADS.items())
     return '<div class="strip three" data-shot="compare-pads">%s</div>' % cells
