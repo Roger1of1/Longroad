@@ -19,7 +19,7 @@ Roger, drawing over two screenshots: the information should stand out on a yello
 - **Mock rounds:**
   - **v1 (torn white scraps on a saturated pad):** Roger: too abrupt, too fragmented.
   - **v2 (pale pad, soft shadows, a rectangular well):** Roger: still fluorescent; the box around the picture doubles its edge; the pieces are too square; Notes should not be one joined piece; the margin icons should be on white.
-  - **v3 (current):** the aged pad B `#EEE4CC`, sheets `#F2EAD6`, night `#2A241C`, a faint static grain on the pad. The picture is recessed along its own wash edge with two static masks and no rectangle. Cards have a 16-pt radius, a soft two-layer shadow, shared edges and 12-pt gaps. With Notes open, each entry is its own card holding its icon. No highlighter; Start focus is a pen-outlined button. Sent to Roger with the recommendations (pad B, icons inside the cards); his answer is pending.
+  - **v3 (current):** the aged pad B `#EEE4CC`, sheets `#F2EAD6`, night `#2A241C`, a faint static grain on the pad. The picture is recessed along its own wash edge with two static masks and no rectangle. Cards have a 16-pt radius, a soft two-layer shadow, shared edges and 12-pt gaps. With Notes open, each entry is its own card holding its icon. No highlighter; Start focus is a pen-outlined button. Sent to Roger with the recommendations (pad B, icons inside the cards). **Roger's answer (27 October): pad A `#F2EBDA` (sheet `#F5EFE1`), icons inside the cards, the rest approved.** The app's `paper`, `sheet` and button-ring tokens now follow pad A; the mocks are re-rendered with A.
 - **In the app (merged from `claude/yellow-pad-build`):**
   - **Pieces:** `NotebookPiece`/`.notebookPiece`, with the shape and shadow in `NotebookPieceStyle.standard` and placement in `NotebookMetrics` (`App/Notebook/NotebookPiece.swift`).
   - **Grain:** `NotebookPaperGrain` (`App/Notebook/NotebookPaper.swift`).
@@ -35,7 +35,7 @@ Roger, drawing over two screenshots: the information should stand out on a yello
   - How the pad, grain, cards and recess look in light and dark, and the frame rate while the figure walks.
   - Large Dynamic Type sizes, the UI tests, the audit, and asset-catalog compilation.
   - Whether the `.xcstrings` files stay unchanged after the build.
-- **Next:** Roger's answers on v3, then the Mac round with `LONGROAD_BRANCH=claude/yellow-pad`. Merging into `main` needs his approval after a green round.
+- **Next:** the Mac round with `LONGROAD_BRANCH=claude/yellow-pad`. Merging into `main` needs his approval after a green round.
 
 ## Home clarity: a clear public Home, a hand-made notebook layer (26 October 2026, D-UI-14, branch `claude/home-clarity`)
 
