@@ -12,9 +12,9 @@ import SwiftUI
 ///  （不挂在外面：外面一挂，叠层里的「Tap to show」也会被盖成同一个标识）。
 /// - 量值行里要放一个能单独点的按钮时（首页身体年龄的「Tap to show」），给 `measureIsInteractive: true`：整行按钮里那一块留空，
 ///   同样的版面在上面再叠一层、只露出量值行，按钮就既能单独点、又能被读屏单独读到（SwiftUI 的按钮不能套按钮）。
-/// - Each entry is a paper piece of its own (D-UI-15 as revised; seed `pieceSeed`), from 6 pt inside the screen's edges
-///   (`NotebookMetrics.homePieceOutset`), so the margin icon sits on the piece with the rest; no printed rule under it. The
-///   chevron sits 8 pt further in, 16 pt inside the piece (`trailingInset`). Pressed, the piece takes the pen wash.
+/// - Each entry is a card of its own (D-UI-15 v3; seed `pieceSeed`), 16 pt inside the screen's edges
+///   (`NotebookMetrics.homePieceOutset`): the icon sits in the card's left column (16-60 pt, centred at 38) with the rest, and
+///   no printed rule under it. The chevron sits 16 pt inside the card (`trailingInset`). Pressed, the card takes the pen wash.
 struct ReadoutEntry<Measure: View>: View {
     let mark: NotebookMark
     let label: Text
@@ -65,7 +65,7 @@ struct ReadoutEntry<Measure: View>: View {
                 layer: measureIsInteractive ? .allButMeasure : .everything, measure: measure()
             )
         }
-        .buttonStyle(NotebookScrapRowButtonStyle(seed: pieceSeed, outset: NotebookMetrics.homePieceOutset))
+        .buttonStyle(NotebookPieceRowButtonStyle(seed: pieceSeed, outset: NotebookMetrics.homePieceOutset))
         .modifier(EntryAccessibility(label: spokenLabel, identifier: identifier))
         .overlay {
             if measureIsInteractive {
@@ -131,9 +131,9 @@ private struct ReadoutEntryLayout<Measure: View>: View {
         .padding(.trailing, Self.trailingInset)
     }
 
-    /// The chevron's column ends 8 pt in from the screen's edge, so the chevron sits 16 pt inside the entry's piece, as Home's
-    /// text does (`NotebookMetrics.pieceTextTrailing`).
-    private static var trailingInset: CGFloat { 8 }
+    /// The chevron's column ends this far in from the screen's edge, so the chevron (4 to 20 pt into its 34-pt column) ends 16 pt
+    /// inside the entry's card, as Home's text does (`NotebookMetrics.pieceTextTrailing`).
+    private static var trailingInset: CGFloat { NotebookMetrics.pieceTextTrailing - 14 }
 
     /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 10.5，隔 9）。
     ///
@@ -158,7 +158,8 @@ private struct ReadoutEntryLayout<Measure: View>: View {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
-                .frame(width: NotebookMetrics.marginColumn)
+                .frame(width: NotebookMetrics.pieceColumnWidth)
+                .padding(.leading, NotebookMetrics.pieceInset)
             title
                 .notebookText(.entrySentence, color: isPending ? NotebookColor.ink2 : NotebookColor.ink)
                 .fixedSize(horizontal: false, vertical: true)

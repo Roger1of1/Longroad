@@ -100,7 +100,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 2)
         .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, 22)
+        .padding(.trailing, NotebookMetrics.sheetTextTrailing)
         .padding(.bottom, 72)
     }
 }

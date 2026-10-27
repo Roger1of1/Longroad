@@ -19,7 +19,8 @@ enum NotebookButtonTone: Sendable {
 ///
 /// Outlined (`outlined: true`; D-UI-15 mock S1, Roger 27 October 2026: the dark filled block was "a bit abrupt"): Home's
 /// "Start focus" and the "End focus" it turns into, in both appearances: no fill, a 1.5-pt pen outline, the icon and the label in
-/// pen, corner radius 5, padding 14 / 19; pressed on `pen-wash`. It is the only outlined thing on Home, so it still reads as the
+/// pen, padding 14 / 19, the corners concentric with the actions strip's (`NotebookMetrics.actionStripButtonCornerRadius`, 8 pt);
+/// pressed on `pen-wash`. It is the only outlined thing on Home, so it still reads as the
 /// main button, in the app's tap colour. Rust is never outlined.
 /// 字可折行（大字号下按钮长高，不截断、不缩字）。
 struct NotebookPrimaryButtonStyle: ButtonStyle {
@@ -74,7 +75,9 @@ private struct NotebookPrimaryButtonBody: View {
 
     @ViewBuilder
     private var background: some View {
-        let shape = RoundedRectangle(cornerRadius: isOutlined ? 5 : NotebookMetrics.buttonCornerRadius)
+        let shape = RoundedRectangle(
+            cornerRadius: isOutlined ? NotebookMetrics.actionStripButtonCornerRadius : NotebookMetrics.buttonCornerRadius
+        )
         if isOutlined {
             shape
                 .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
@@ -211,7 +214,7 @@ struct NotebookIconButtonStyle: ButtonStyle {
 }
 
 /// 整行是一个按钮时（读数条目、横线行、数据页的动作行）：按下整行垫 `pen-wash-strong`（样稿 `.entry:has(.hit:active)`）。
-/// A row that is a paper piece of its own (Home's Notes entries) uses `NotebookScrapRowButtonStyle`.
+/// A row that is a card of its own (Home's Notes entries) uses `NotebookPieceRowButtonStyle`.
 struct NotebookRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

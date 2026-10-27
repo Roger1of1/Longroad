@@ -313,11 +313,11 @@ struct DetailSection<Content: View>: View {
     }
 }
 
-/// A paper piece on a detail page (D-UI-15 as revised, 27 October 2026: two or three per page, not one per section): the sheet
-/// shows around it, the piece runs from 56 pt (just covering the margin rule) to 6 pt from the sheet's edge
-/// (`NotebookMetrics.detailPieceOutset`), in the rounded style of every piece, and the text keeps the 72-pt column. The sections on it keep their headings and printed rules. `startsWithSection` drops
-/// the first section's space above its heading, so every piece starts 16 pt above its first line. `seed` is a constant per
-/// place (see `NotebookMetrics` in TornPaper.swift).
+/// A card on a detail page (D-UI-15 v3: three per page, not one per section): the sheet shows around it, the card runs from
+/// 56 pt (just covering the margin rule) to 16 pt from the sheet's edge (56-386 pt on a 402-pt screen), its text on the 72-pt
+/// column with 16 pt of card either side (`NotebookMetrics.detailPieceOutset`, `detailPieceTextTrailing`). The sections on it
+/// keep their headings and printed rules. `startsWithSection` drops the first section's space above its heading, so every card
+/// starts 16 pt above its first line. `seed` is a constant per place (see `NotebookMetrics` in NotebookPiece.swift).
 struct DetailPiece<Content: View>: View {
     let seed: Int
     let startsWithSection: Bool
@@ -334,10 +334,11 @@ struct DetailPiece<Content: View>: View {
             content
         }
         .padding(.top, startsWithSection ? -NotebookMetrics.detailSectionSpacing : 0)
+        .padding(.trailing, NotebookMetrics.detailPieceTextTrailing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 16)
         .padding(.bottom, 15)
-        .notebookScrap(seed: seed, outset: NotebookMetrics.detailPieceOutset)
+        .notebookPiece(seed: seed, outset: NotebookMetrics.detailPieceOutset)
         .padding(.bottom, NotebookMetrics.pieceSpacing)
     }
 }
