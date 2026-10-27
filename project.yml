@@ -35,14 +35,28 @@ configs:
   # build (Xcode install or a TestFlight internal-only upload), never submitted for App Store review.
   Internal: release
 
+# The string catalogs (Shared/Localizable.xcstrings, App/InfoPlist.xcstrings, App/AppShortcuts.xcstrings) are maintained by
+# hand through tools/strings.py (CONTRIBUTING, "Localization"; UIStringCatalogTests guards them); nothing relies on Xcode's
+# extraction. So Xcode must neither extract strings into them nor sync them when it builds: with extraction on, a build in
+# Xcode writes view literals into the catalogs (with no Chinese, which turns the catalog tests red; 25 September 2026), and a
+# build on Roger's Mac on 27 October 2026 still rewrote Localizable.xcstrings and InfoPlist.xcstrings, leaving the checkout
+# dirty. Applied to the project and to every target (the app, the widget and the UI tests), so no target-level default can
+# turn it back on. Only a Mac build can confirm the effect.
+settingGroups:
+  handMaintainedStringCatalogs:
+    # Use Compiler to Extract Swift Strings.
+    SWIFT_EMIT_LOC_STRINGS: NO
+    # Extract SwiftUI's localizable APIs (Text, Label, ...) with it.
+    LOCALIZED_STRING_SWIFTUI_SUPPORT: NO
+    # Xcode 26: generate Swift symbols for the catalogs' strings (the app never uses them; keys are literals).
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
+
 settings:
+  groups: [handMaintainedStringCatalogs]
   base:
     # Swift 6 语言模式 + 完整严格并发，与 Package.swift 的 swift-tools-version 6.2 同一口径。
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    # 关掉编译器抽取字串：开着时在 Xcode 界面里构建会把视图字面量自动写进 xcstrings（没有中文翻译，目录完整性测试即红）。
-    # 视图字串按阶段 6 计划用语义键手工维护（tools/strings.py 管合并），不靠自动抽取。（2026-09-25）
-    SWIFT_EMIT_LOC_STRINGS: NO
     # Field Notebook（D-UI-9）：不生成资产符号（`ImageResource` / `ColorResource`）。记号只经手写的 `NotebookMark`（Shared/Notebook/）按名字取，
     # 由云端测试与 imageset 对齐（NotebookMarkCatalogTests）；app 与 widget 一套机制，也不让 actool 为 `import` 这类资产名出符号的警告。
     ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
@@ -119,6 +133,7 @@ targets:
           # 阶段 7 Task 3：数据产品（纯值；裁定 R-P7-2）。只进 app，widget 不链接（组件只读快照里渲染好的字与档位）。
           - Insights
     settings:
+      groups: [handMaintainedStringCatalogs]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.longroad.app
         PRODUCT_NAME: Longroad
@@ -161,6 +176,7 @@ targets:
           - VitalsCore
           - WidgetCore
     settings:
+      groups: [handMaintainedStringCatalogs]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.longroad.app.widget
         PRODUCT_NAME: LongroadWidget
@@ -183,6 +199,7 @@ targets:
     dependencies:
       - target: Longroad
     settings:
+      groups: [handMaintainedStringCatalogs]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.longroad.app.uitests
         PRODUCT_NAME: LongroadUITests
