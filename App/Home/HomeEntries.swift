@@ -28,6 +28,9 @@ struct HomeReadouts {
 /// one opens its detail sheet as before. At most two pencil notes (English only, `HomeMarginNote`): "Your usual" by the slope's
 /// range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
 /// 点了不开（`showsValues == false`）。
+///
+/// D-UI-15 as revised (27 October 2026: fewer, larger pieces): the entries share one paper piece (seed 7), from 56 pt to 6 pt from
+/// the screen's edge, with printed rules between them; each entry's margin icon stays on the pad.
 struct HomeEntries: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -39,18 +42,29 @@ struct HomeEntries: View {
     /// VoiceOver focus on the first entry (`HomeBody` moves it there when the section opens from the toggle).
     let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
 
+    /// The entries' piece.
+    private static let scrapSeed: Int = 7
+    /// The piece from 56 pt to 6 pt from the screen's edge, the entries spanning the screen.
+    private static let scrapOutset = EdgeInsets(
+        top: 0, leading: -NotebookMetrics.scrapLeading, bottom: 0, trailing: -NotebookMetrics.scrapTrailing
+    )
+
     var body: some View {
-        // No rule above the first entry: the toggle opens the section (mock D).
+        // Rules between the entries only: the piece's edge closes the list above and below.
         VStack(spacing: 0) {
             ForEach(entries, id: \.self) { entry in
                 if entry == entries.first {
                     row(entry)
                         .accessibilityFocused(firstEntryFocus)
                 } else {
+                    NotebookRule()
                     row(entry)
                 }
             }
         }
+        .padding(.top, 2)
+        .padding(.bottom, 4)
+        .notebookScrap(seed: Self.scrapSeed, outset: Self.scrapOutset)
     }
 
     @ViewBuilder

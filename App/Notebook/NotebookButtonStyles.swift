@@ -15,15 +15,19 @@ enum NotebookButtonTone: Sendable {
 /// 主按钮：实心墨底、纸色字，内缩 3 pt 一道 1 pt 的细环（样稿 `inset 0 0 0 3px ink, inset 0 0 0 4px --primary-ring`）；高 50、圆角 4、
 /// 图标 24、隔 10。按下换 `primary-pressed`（锈红换 `rust-pressed`），不可用时 `primary-disabled`。
 ///
-/// 深色（A12；D-UI-10 第 20 条）：主按钮缺省仍是实心（粉笔底、夜纸色字）；调用方给 `outlinedInDark: true` 的那一个（「Start focus」与
-/// 原地变成的「End focus」）夜里改成描边：透明底、1.5 pt 墨色边、墨色字，按下垫 `pen-wash-strong`。锈红不描边。
+/// 深色（A12；D-UI-10 第 20 条）：主按钮缺省仍是实心（粉笔底、夜纸色字）。
+///
+/// Outlined (`outlined: true`; D-UI-15 mock S1, Roger 27 October 2026: the dark filled block was "a bit abrupt"): Home's
+/// "Start focus" and the "End focus" it turns into, in both appearances: no fill, a 1.5-pt pen outline, the icon and the label in
+/// pen, corner radius 5, padding 14 / 19; pressed on `pen-wash`. It is the only outlined thing on Home, so it still reads as the
+/// main button, in the app's tap colour. Rust is never outlined.
 /// 字可折行（大字号下按钮长高，不截断、不缩字）。
 struct NotebookPrimaryButtonStyle: ButtonStyle {
     var tone: NotebookButtonTone = .ink
-    var outlinedInDark: Bool = false
+    var outlined: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
-        NotebookPrimaryButtonBody(configuration: configuration, tone: tone, outlinedInDark: outlinedInDark)
+        NotebookPrimaryButtonBody(configuration: configuration, tone: tone, outlined: outlined)
     }
 }
 
@@ -31,13 +35,12 @@ struct NotebookPrimaryButtonStyle: ButtonStyle {
 private struct NotebookPrimaryButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let tone: NotebookButtonTone
-    let outlinedInDark: Bool
+    let outlined: Bool
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
-    private var isOutlined: Bool { outlinedInDark && tone == .ink && colorScheme == .dark }
+    private var isOutlined: Bool { outlined && tone == .ink }
 
     var body: some View {
         configuration.label
@@ -45,8 +48,8 @@ private struct NotebookPrimaryButtonBody: View {
             .font(NotebookFont.button)
             .foregroundStyle(labelColor)
             .multilineTextAlignment(.leading)
-            .padding(.leading, 15)
-            .padding(.trailing, 20)
+            .padding(.leading, isOutlined ? 14 : 15)
+            .padding(.trailing, isOutlined ? 19 : 20)
             .padding(.vertical, 8)
             .frame(minHeight: NotebookMetrics.buttonHeight)
             .background { background }
@@ -54,7 +57,7 @@ private struct NotebookPrimaryButtonBody: View {
     }
 
     private var labelColor: Color {
-        isOutlined ? NotebookColor.ink.color : NotebookColor.paper.color
+        isOutlined ? NotebookColor.pen.color : NotebookColor.paper.color
     }
 
     private var fill: Color {
@@ -71,11 +74,11 @@ private struct NotebookPrimaryButtonBody: View {
 
     @ViewBuilder
     private var background: some View {
-        let shape = RoundedRectangle(cornerRadius: NotebookMetrics.buttonCornerRadius)
+        let shape = RoundedRectangle(cornerRadius: isOutlined ? 5 : NotebookMetrics.buttonCornerRadius)
         if isOutlined {
             shape
-                .fill(configuration.isPressed ? NotebookColor.penWashStrong.color : Color.clear)
-                .overlay { shape.strokeBorder(NotebookColor.ink.color, lineWidth: 1.5) }
+                .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
+                .overlay { shape.strokeBorder(NotebookColor.pen.color, lineWidth: 1.5) }
         } else {
             shape
                 .fill(fill)
@@ -208,10 +211,18 @@ struct NotebookIconButtonStyle: ButtonStyle {
 }
 
 /// 整行是一个按钮时（读数条目、横线行、数据页的动作行）：按下整行垫 `pen-wash-strong`（样稿 `.entry:has(.hit:active)`）。
+/// A row on a paper piece (Home's Notes entries, D-UI-15) washes only its part of the piece: `washInsets` keeps the wash off
+/// the pad either side. The whole row stays the tap target.
 struct NotebookRowButtonStyle: ButtonStyle {
+    var washInsets = EdgeInsets()
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? NotebookColor.penWashStrong.color : Color.clear)
+            .background {
+                Rectangle()
+                    .fill(configuration.isPressed ? NotebookColor.penWashStrong.color : Color.clear)
+                    .padding(washInsets)
+            }
             .contentShape(.rect)
     }
 }
@@ -232,8 +243,8 @@ struct NotebookButtonLabelStyle: LabelStyle {
 }
 
 extension ButtonStyle where Self == NotebookPrimaryButtonStyle {
-    /// 主按钮（实心墨底）。锈红与深色下描边的那两种直接写 `NotebookPrimaryButtonStyle(tone: .rust)`、
-    /// `NotebookPrimaryButtonStyle(outlinedInDark: true)`。
+    /// 主按钮（实心墨底）。锈红与描边的那两种直接写 `NotebookPrimaryButtonStyle(tone: .rust)`、
+    /// `NotebookPrimaryButtonStyle(outlined: true)`。
     static var notebookPrimary: NotebookPrimaryButtonStyle { NotebookPrimaryButtonStyle() }
 }
 
@@ -260,7 +271,7 @@ extension ButtonStyle where Self == NotebookIconButtonStyle {
 }
 
 #if DEBUG
-/// 预览：每种按钮一个，含不可用的主按钮、描边的 Start focus（深色下才描边）与锈红；浅色与深色各一份。
+/// 预览：每种按钮一个，含不可用的主按钮、描边的 Start focus（D-UI-15 S1，两种外观都描边）与锈红；浅色与深色各一份。
 private struct NotebookButtonStylesPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -272,7 +283,7 @@ private struct NotebookButtonStylesPreview: View {
                         MarkImage(.focus)
                     }
                 }
-                .buttonStyle(NotebookPrimaryButtonStyle(outlinedInDark: true))
+                .buttonStyle(NotebookPrimaryButtonStyle(outlined: true))
                 Button {} label: {
                     Label {
                         Text(verbatim: "How do you feel?")

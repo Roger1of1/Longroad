@@ -51,9 +51,9 @@ struct HomePage: View {
         }
     }
 
-    /// Opening Notes scrolls the verdict to the top (mock D), so the summary, the toggle and the entries it unfolded are on
-    /// screen above the footer rather than under it.
-    private static let verdictAnchor: String = "home.verdict"
+    /// Opening Notes scrolls the verdict's piece to the top (mock D), so the summary, the toggle and the entries it unfolded are
+    /// on screen above the footer rather than under it.
+    fileprivate static let verdictAnchor: String = "home.verdict"
 
     /// Scrolls once the unfolded entries are laid out: in the update that inserts them the page is not yet tall enough to bring
     /// the verdict up (Mac close-out of 26 October 2026: the Notes shot still showed the picture and the entries under the footer).
@@ -83,10 +83,7 @@ struct HomePage: View {
                 }
                 HomePicture(model: model)
                     .padding(.horizontal, HomePicture.horizontalInset)
-                // The verdict: the first read under the picture, 24 pt below it (D-UI-14 mock A2).
-                HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
-                    .padding(.top, 24)
-                    .id(Self.verdictAnchor)
+                // The verdict on its paper piece 12 pt under the picture, then the Notes entries (D-UI-14 mock A2, D-UI-15).
                 entriesTimeline
             }
             .padding(.bottom, 24)
@@ -102,6 +99,8 @@ struct HomePage: View {
 
     /// 会话条目与读数条目的时刻表：会话中每秒（计时形状）；空闲时与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），
     /// 换天气的那一刻天气条目与画一起换，不按自己的一分钟晚到最多一分钟。身份同画（快照与会话一变，从此刻重新排起）。
+    /// The verdict line is read on the same schedule (the evening subtitle at 20:00 and the trial's last day land on scheduled
+    /// moments; in a session every second covers them), so the verdict's piece and what is on it change together.
     @ViewBuilder
     private var entriesTimeline: some View {
         if refreshInterval < SceneRenderingConstants.Animation.parameterRefreshInterval {
@@ -118,10 +117,25 @@ struct HomePage: View {
 
     private func homeBody(at date: Date) -> HomeBody {
         HomeBody(
-            state: homeFrame(date), notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop,
-            noted: noted, actions: actions
+            state: homeFrame(date), verdict: verdictLine, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+            mentionsWhoop: mentionsWhoop, noted: noted, actions: actions
         )
     }
+
+    /// The verdict line now; nil when Home draws none (locked, entitlement pending, or nothing to say).
+    private var verdictLine: HomeVerdictLine? {
+        let state: SceneChromeState = model.chrome
+        guard let label = TodayLineLabel.kind(state.todayLine), state != .empty else { return nil }
+        let backfillFill: Double? = state == .firstRun(.fetchingHistory) ? model.backfillFill : nil
+        return HomeVerdictLine(state: state, label: label, backfillFill: backfillFill)
+    }
+}
+
+/// The verdict line's state at one moment (`TodayLine`'s inputs).
+private struct HomeVerdictLine {
+    let state: SceneChromeState
+    let label: TodayLineLabel.Kind
+    let backfillFill: Double?
 }
 
 /// 首页上的动作（由 `SceneScreenContent` 接到模型与弹层）。
@@ -146,6 +160,8 @@ struct HomeActions {
 ///
 /// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
 /// a ragged wash edge with a slightly darker wet rim and a faint bleed, and the notebook's grid and margin rule print through it.
+/// Since D-UI-15 as revised (27 October 2026) the frame is a shallow well pressed into the pad (`notebookWell()`, light from the
+/// top left), not a paper piece of its own.
 /// - Frame: the page's width less 8 pt on either side (`horizontalInset`), at 386 : 428, the mock's frame on a 402-pt screen.
 ///   The scene is laid out inside it, 22 pt from the top and 16 pt from the other sides of that frame (`sceneInsets`), so the
 ///   edge only ever cuts wash and the ends of the ground line; the sky and the hill fill the whole frame.
@@ -155,6 +171,7 @@ struct HomeActions {
 ///   is. Reduce Motion keeps it still, as before.
 /// - Light: the group multiplies over the page, so the grid and the margin rule show through the wash at their own strength.
 ///   Dark: normal blending (multiply would sink the painting into the night paper); the grid stays under the paint.
+/// - The well's walls are drawn over the frame, static: they do not change as the figure walks.
 /// - Widgets and the Lock Screen keep their own full-bleed pictures; the onboarding tour's example keeps its tape.
 struct HomePicture: View {
     let model: SceneScreenModel
@@ -173,6 +190,11 @@ struct HomePicture: View {
     private static let rimPigment = Color(red: 150 / 255, green: 138 / 255, blue: 126 / 255)
 
     var body: some View {
+        picture
+            .notebookWell()
+    }
+
+    private var picture: some View {
         TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
             SceneView(
                 parameters: model.parameters(at: context.date),
@@ -211,28 +233,18 @@ extension SceneScreenModel {
     }
 }
 
-/// 今天一行（按画面同一张时刻表重取：20:00 换晚间字幕、试用进入最后一天都在排定时刻上）。锁定、未判定与空行不画。
-private struct HomeTodayLine: View {
-    let model: SceneScreenModel
-    let onSetup: () -> Void
-    let onTrialEndingSoon: () -> Void
-
-    var body: some View {
-        TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { _ in
-            let state: SceneChromeState = model.chrome
-            if let label = model.todayLineLabel, state != .empty {
-                TodayLine(state: state, label: label, backfillFill: model.backfillFill, onSetup: onSetup,
-                          onTrialEndingSoon: onTrialEndingSoon)
-            }
-        }
-    }
-}
-
-/// Under the verdict: the summary line, the session entry while focusing, and the Notes toggle with the readout entries under it
-/// while it is open (D-UI-14). 首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）;
+/// The verdict, the summary line, the session entry while focusing, and the Notes toggle with the readout entries under it while
+/// it is open (D-UI-14). 首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）;
 /// the summary line is not drawn until then (`HomeSummary`).
+///
+/// On the yellow pad (D-UI-15 as revised, 27 October 2026: fewer, larger pieces): the verdict, the summary, the session entry and
+/// the toggle share one paper piece (seed 1), 12 pt under the picture, from 56 pt (just covering the margin rule; "Today" stays
+/// on the pad) to 6 pt from the screen's edge; the text keeps the 72-pt column and ends 16 pt inside the piece. The open Notes
+/// entries share a second piece 12 pt under it (`HomeEntries`). No piece is drawn when there is nothing to put on it
+/// (entitlement pending).
 private struct HomeBody: View {
     let state: HomeFrame
+    let verdict: HomeVerdictLine?
     let notesExpanded: Bool
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
@@ -242,34 +254,65 @@ private struct HomeBody: View {
     /// VoiceOver moves to the first entry when the toggle opens the section (the toggle's value says it is open).
     @AccessibilityFocusState private var firstEntryFocused: Bool
 
+    /// The verdict's piece.
+    private static let scrapSeed: Int = 1
+    /// The piece from 56 pt to 6 pt from the screen's edge, the block spanning the screen.
+    private static let scrapOutset = EdgeInsets(
+        top: 0, leading: -NotebookMetrics.scrapLeading, bottom: 0, trailing: -NotebookMetrics.scrapTrailing
+    )
+
+    private var showsSummary: Bool { state.layout.showsSummary && !state.summary.isEmpty }
+    private var sessionPanel: FocusPanelState? { state.layout.showsSessionEntry ? state.panel : nil }
+    private var hasVerdictBlock: Bool { verdict != nil || showsSummary || sessionPanel != nil || state.layout.showsNotes }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if state.layout.showsSummary, !state.summary.isEmpty {
+            if hasVerdictBlock {
+                verdictBlock
+                    .padding(.top, NotebookMetrics.scrapSpacing)
+            }
+            if state.layout.showsNotes, notesExpanded {
+                HomeEntries(
+                    entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded,
+                    readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
+                    onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused
+                )
+                .padding(.top, NotebookMetrics.scrapSpacing)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    /// The verdict's piece and what is on it (the mock's `.lead-in`: 15 pt of paper above the verdict, 4 under the toggle).
+    private var verdictBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let verdict {
+                TodayLine(state: verdict.state, label: verdict.label, backfillFill: verdict.backfillFill, onSetup: actions.openSetup,
+                          onTrialEndingSoon: actions.openTrialPaywall)
+            }
+            if showsSummary {
                 HomeSummaryLine(summary: state.summary)
                     .padding(.top, 10)
             }
-            if state.layout.showsSessionEntry, let panel = state.panel {
+            if let panel = sessionPanel {
                 SessionEntry(
                     panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted,
                     onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
                 )
-                .padding(.top, 14)
+                .padding(.top, 6)
             }
             if state.layout.showsNotes {
                 HomeNotesToggle(isExpanded: notesExpanded, action: toggleNotes)
                     .padding(.leading, NotebookMetrics.textLeading - 6)
-                    .padding(.top, 6)
-                if notesExpanded {
-                    HomeEntries(
-                        entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded,
-                        readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
-                        onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused
-                    )
-                    .padding(.top, 6)
-                    .transition(.opacity)
-                }
+                    .padding(.top, 4)
             }
         }
+        .padding(.top, 15)
+        .padding(.bottom, 4)
+        .padding(.trailing, NotebookMetrics.scrapTextTrailing - NotebookMetrics.trailingGutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .notebookScrap(seed: Self.scrapSeed, outset: Self.scrapOutset)
+        .id(HomePage.verdictAnchor)
     }
 
     /// Opening moves VoiceOver to the first entry once the rows exist: set in the same update that inserts them, the focus has
@@ -295,9 +338,19 @@ private struct HomeBody: View {
 /// the right (in the 314-pt text column the two do not fit side by side). One set of buttons in `RowOrColumnLayout`, stacked
 /// when the line is too narrow (larger text, longer languages), instead of the `ViewThatFits` copies the audit flags (as on the
 /// lock card and the onboarding pages).
+///
+/// D-UI-15 as revised (27 October 2026): the two actions share one paper strip reaching 8 pt beyond them (seed 4), Start focus
+/// a pen outline on it (mock S1). The strip grows with the buttons, stacked or side by side.
 struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
+
+    /// The actions strip's piece.
+    private static let stripSeed: Int = 4
+    private static let stripOutset = EdgeInsets(
+        top: NotebookMetrics.actionStripOutset, leading: NotebookMetrics.actionStripOutset, bottom: NotebookMetrics.actionStripOutset,
+        trailing: NotebookMetrics.actionStripOutset
+    )
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
@@ -305,7 +358,9 @@ struct HomeFooter: View {
                 RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
                     buttons
                 }
-                .frame(minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
+                .notebookScrap(seed: Self.stripSeed, outset: Self.stripOutset)
+                .padding(.vertical, NotebookMetrics.actionStripOutset)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Scene.bottomLinks)

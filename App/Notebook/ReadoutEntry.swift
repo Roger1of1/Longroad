@@ -12,7 +12,9 @@ import SwiftUI
 ///  （不挂在外面：外面一挂，叠层里的「Tap to show」也会被盖成同一个标识）。
 /// - 量值行里要放一个能单独点的按钮时（首页身体年龄的「Tap to show」），给 `measureIsInteractive: true`：整行按钮里那一块留空，
 ///   同样的版面在上面再叠一层、只露出量值行，按钮就既能单独点、又能被读屏单独读到（SwiftUI 的按钮不能套按钮）。
-/// - 条目自己画下面那条横线；第一条上面那条由调用方放一个 `NotebookRule()`。
+/// - On a paper piece (D-UI-15 as revised: Home's Notes entries share one): the list draws the printed rules between entries;
+///   the chevron sits 8 pt further in, so it stays inside the piece (`trailingInset`), and pressed, the wash stays on the piece
+///   (`NotebookMetrics.scrapLeading` to `scrapTrailing`), off the margin icon on the pad.
 struct ReadoutEntry<Measure: View>: View {
     let mark: NotebookMark
     let label: Text
@@ -59,7 +61,7 @@ struct ReadoutEntry<Measure: View>: View {
                 layer: measureIsInteractive ? .allButMeasure : .everything, measure: measure()
             )
         }
-        .buttonStyle(NotebookRowButtonStyle())
+        .buttonStyle(NotebookRowButtonStyle(washInsets: Self.washInsets))
         .modifier(EntryAccessibility(label: spokenLabel, identifier: identifier))
         .overlay {
             if measureIsInteractive {
@@ -69,6 +71,11 @@ struct ReadoutEntry<Measure: View>: View {
                 )
             }
         }
+    }
+
+    /// The pressed wash covers the entry's part of its piece.
+    private static var washInsets: EdgeInsets {
+        EdgeInsets(top: 0, leading: NotebookMetrics.scrapLeading, bottom: 0, trailing: NotebookMetrics.scrapTrailing)
     }
 }
 
@@ -122,11 +129,12 @@ private struct ReadoutEntryLayout<Measure: View>: View {
             chevron
                 .entryLayer(visible: showsFrame)
         }
-        .overlay(alignment: .bottom) {
-            NotebookRule()
-                .entryLayer(visible: showsFrame)
-        }
+        .padding(.trailing, Self.trailingInset)
     }
+
+    /// The chevron's column ends 8 pt in from the screen's edge, so the chevron sits 16 pt inside the entries' piece, as Home's
+    /// text does (`NotebookMetrics.scrapTextTrailing`).
+    private static var trailingInset: CGFloat { 8 }
 
     /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 10.5，隔 9）。
     ///
@@ -357,7 +365,6 @@ private struct ReadoutEntryPreview: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                NotebookRule()
                 ReadoutEntry(
                     mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Oct 3"),
                     title: Text(verbatim: "Gentle slope · Steady"),
