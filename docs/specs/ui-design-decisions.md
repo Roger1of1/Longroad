@@ -196,6 +196,7 @@
   4. **The picture is painted on its own white scrap** (mock P-B): multiplied straight onto the yellow pad, the sky would turn green-grey.
   5. **Start focus is a pen-blue outlined button on a scrap** (mock S1) instead of the dark filled block, in light and dark alike; "How do you feel?" stays a pen link on a scrap.
 - **Mock-ups and build notes:** `docs/specs/ui-mocks/yellow-pad/` (README: tokens, edge parameters, contrast, how the app builds each element).
+- **Revision (Roger, 27 October 2026, after the first mock-ups):** "The yellow I marked was only an example — it should look like a real yellow notebook. The contrast is too abrupt and not natural; the UI is too fragmented." So: a pale cream-yellow pad as the main background; the white pieces as the visual centre, set apart by soft shadows rather than colour contrast; the picture sunk into the pad (a shallow well with an inner shadow) instead of on its own scrap; fewer, larger pieces. The first mock-ups move to `png/v1/`; the revised ones replace them.
 - **Supersedes, once built:** D-UI-9's paper colour and printed rules between detail sections; the D-UI-12/D-UI-14 primary button style on Home.
 
 ## 附：美术路线调研（2026-10-07）
