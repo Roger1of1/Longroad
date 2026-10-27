@@ -120,6 +120,9 @@ struct DetailFact {
 /// close-outs of 22 and 23 October 2026; see `RowOrColumnLayout`). Same look in both arrangements.
 struct DetailFacts: View {
     let facts: [DetailFact]
+    /// Where the printed rules run: above and below (the pages on the sheet), above only (after another part of a card), or none
+    /// (alone on a card).
+    var rules: Edge.Set = [.top, .bottom]
 
     var body: some View {
         DetailFactsLayout {
@@ -131,9 +134,17 @@ struct DetailFacts: View {
             }
         }
         .padding(.vertical, 10)
-        .overlay(alignment: .top) { DetailRuleLine() }
-        .overlay(alignment: .bottom) { DetailRuleLine() }
-        .padding(.bottom, 6)
+        .overlay(alignment: .top) {
+            if rules.contains(.top) {
+                DetailRuleLine()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if rules.contains(.bottom) {
+                DetailRuleLine()
+            }
+        }
+        .padding(.bottom, rules.contains(.bottom) ? 6 : 0)
     }
 }
 
@@ -346,6 +357,30 @@ struct DetailPiece<Content: View>: View {
 extension NotebookMetrics {
     /// The space above a detail section's heading.
     static let detailSectionSpacing: CGFloat = 26
+}
+
+/// The printed rule between two parts of one detail card (README v3: "a `NotebookRule` between the parts inside a block"),
+/// 20 pt under the part above; the section below keeps its own space above its heading.
+struct DetailPartRule: View {
+    var body: some View {
+        DetailRuleLine()
+            .padding(.top, 20)
+    }
+}
+
+/// A detail section that sits on the sheet after the cards (the data source, D-UI-15 v3): it starts the usual section space
+/// below the last card, not that space plus the gap the card keeps below it.
+struct DetailSheetSection<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(.top, -NotebookMetrics.pieceSpacing)
+    }
 }
 
 /// 一段说明（样稿 `.sec p`）。

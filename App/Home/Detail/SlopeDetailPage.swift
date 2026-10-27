@@ -8,9 +8,10 @@ import VitalsCore
 /// 四档的坡（今天那一档铅笔圈上）、7 夜均值的大读数与置信刻痕、平常范围与昨晚的睡眠心率、最近 28 夜的图、怎么算的、数据来源。
 /// 还没有读数时说它在等什么（不拿昨天的数冒充今天的），图照样画最近的夜。
 ///
-/// On the yellow pad (D-UI-15 as revised, 27 October 2026: fewer, larger pieces), three paper pieces under the header: the
-/// reading (the title, the tiers, the value, the usual range, sleeping heart rate), the chart with "How it's figured" (or what it
-/// waits for), and the data source. The page passes no `title` to the frame: the title is on the first piece.
+/// On the aged pad (D-UI-15 v3, mock `slope-detail-en-light.png`), three cards under the header: the headline (the title, the
+/// tiers, the value, the confidence), the facts (the usual range and sleeping heart rate, a printed rule between them), and the
+/// chart with "How it's figured" (or what it waits for), a printed rule between them. The data source sits on the sheet. The page
+/// passes no `title` to the frame: the title is on the first card.
 struct SlopeDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
@@ -60,23 +61,28 @@ private struct SlopeReadingBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailPiece(seed: SlopePieces.reading) {
+            DetailPiece(seed: SlopePieces.headline) {
                 DetailPageTitle(title)
                 TierScale(current: readout.slope)
                     .padding(.bottom, 18)
                 DetailFigure(value: hero, caption: caption, confidence: confidence, emphasis: .doubleUnderline)
+            }
+            DetailPiece(seed: SlopePieces.facts) {
                 if let figures = SlopeFigures(readout) {
                     UsualRangeSection(figures: figures, bandWord: readout.bandWord)
-                    DetailFacts(facts: [sleepingHeartRateFact])
+                    DetailFacts(facts: [sleepingHeartRateFact], rules: [.top])
                 } else {
-                    DetailFacts(facts: [usualRangeFact, sleepingHeartRateFact])
+                    DetailFacts(facts: [usualRangeFact, sleepingHeartRateFact], rules: [])
                 }
             }
             DetailPiece(seed: SlopePieces.chart, startsWithSection: true) {
-                SlopeChartSection(model: model, note: readout.bandWord.map(ReadoutText.bandNote))
+                if SlopeChartSection.hasNights(model) {
+                    SlopeChartSection(model: model, note: readout.bandWord.map(ReadoutText.bandNote))
+                    DetailPartRule()
+                }
                 SlopeHowSection(readout: readout)
             }
-            DetailPiece(seed: SlopePieces.source, startsWithSection: true) {
+            DetailSheetSection {
                 DataSourceSection(rows: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope))
             }
         }
@@ -133,7 +139,7 @@ private struct SlopeWaitingBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailPiece(seed: SlopePieces.reading) {
+            DetailPiece(seed: SlopePieces.headline) {
                 DetailPageTitle(title)
                 if case .notAssessed(let reason) = wait {
                     Text(ReadoutText.hazeReason(reason))
@@ -147,13 +153,16 @@ private struct SlopeWaitingBody: View {
                 DetailPiece(seed: SlopePieces.chart, startsWithSection: true) {
                     SlopeChartSection(model: model, note: nil)
                     if showsWhyItWaits {
+                        if SlopeChartSection.hasNights(model) {
+                            DetailPartRule()
+                        }
                         DetailSection(Text("detail.slope.why")) {
                             DetailParagraph(Text("detail.slope.why.body"))
                         }
                     }
                 }
             }
-            DetailPiece(seed: SlopePieces.source, startsWithSection: true) {
+            DetailSheetSection {
                 DataSourceSection(rows: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope))
             }
         }
@@ -175,11 +184,11 @@ private struct SlopeWaitingBody: View {
     }
 }
 
-/// The slope page's paper pieces (D-UI-15): one seed per place.
+/// The slope page's cards (D-UI-15 v3): one seed per place.
 private enum SlopePieces {
-    static let reading: Int = 3
-    static let chart: Int = 6
-    static let source: Int = 8
+    static let headline: Int = 3
+    static let facts: Int = 6
+    static let chart: Int = 8
 }
 
 /// 「Last 28 nights」一节：图与图例；序列还没读到时不画这一节。
@@ -261,7 +270,8 @@ private struct SlopeFigures {
 }
 
 /// "Your usual range" (mock E): the name, the verdict at the line's end ("✓ Within range"), and the range as a number line.
-/// One element for VoiceOver: the name, the verdict and the number line's label.
+/// One element for VoiceOver: the name, the verdict and the number line's label. It opens the facts card (D-UI-15 v3), so no
+/// rule above it.
 private struct UsualRangeSection: View {
     let figures: SlopeFigures
     let bandWord: SlopeReadout.BandWord?
@@ -279,7 +289,6 @@ private struct UsualRangeSection: View {
             UsualRangeLine(figures: figures)
         }
         .padding(.vertical, 10)
-        .overlay(alignment: .top) { DetailRuleLine() }
         .accessibilityElement(children: .combine)
     }
 
