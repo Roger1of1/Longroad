@@ -211,18 +211,11 @@ struct NotebookIconButtonStyle: ButtonStyle {
 }
 
 /// 整行是一个按钮时（读数条目、横线行、数据页的动作行）：按下整行垫 `pen-wash-strong`（样稿 `.entry:has(.hit:active)`）。
-/// A row on a paper piece (Home's Notes entries, D-UI-15) washes only its part of the piece: `washInsets` keeps the wash off
-/// the pad either side. The whole row stays the tap target.
+/// A row that is a paper piece of its own (Home's Notes entries) uses `NotebookScrapRowButtonStyle`.
 struct NotebookRowButtonStyle: ButtonStyle {
-    var washInsets = EdgeInsets()
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background {
-                Rectangle()
-                    .fill(configuration.isPressed ? NotebookColor.penWashStrong.color : Color.clear)
-                    .padding(washInsets)
-            }
+            .background(configuration.isPressed ? NotebookColor.penWashStrong.color : Color.clear)
             .contentShape(.rect)
     }
 }

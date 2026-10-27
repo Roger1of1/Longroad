@@ -160,8 +160,9 @@ struct HomeActions {
 ///
 /// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
 /// a ragged wash edge with a slightly darker wet rim and a faint bleed, and the notebook's grid and margin rule print through it.
-/// Since D-UI-15 as revised (27 October 2026) the frame is a shallow well pressed into the pad (`notebookWell()`, light from the
-/// top left), not a paper piece of its own.
+/// Since D-UI-15 as revised (27 October 2026) the painting is sunk into the pad along its own ragged wash edge, with no
+/// rectangular well and no frame: light from the top left, the wash's top and leading walls throw a shadow onto the painting
+/// and its lower trailing lip catches the light.
 /// - Frame: the page's width less 8 pt on either side (`horizontalInset`), at 386 : 428, the mock's frame on a 402-pt screen.
 ///   The scene is laid out inside it, 22 pt from the top and 16 pt from the other sides of that frame (`sceneInsets`), so the
 ///   edge only ever cuts wash and the ends of the ground line; the sky and the hill fill the whole frame.
@@ -171,7 +172,9 @@ struct HomeActions {
 ///   is. Reduce Motion keeps it still, as before.
 /// - Light: the group multiplies over the page, so the grid and the margin rule show through the wash at their own strength.
 ///   Dark: normal blending (multiply would sink the painting into the night paper); the grid stays under the paint.
-/// - The well's walls are drawn over the frame, static: they do not change as the figure walks.
+/// - The recess is two more static images stretched over the frame and drawn over the picture, `wash-recess-shadow` and
+///   `wash-recess-lip`, each with a light and a dark appearance (placeholders made from `wash-edge` by
+///   `tools/watercolor-art/build_wash_recess.py` until the designer's art replaces them). Nothing blurs or redraws per frame.
 /// - Widgets and the Lock Screen keep their own full-bleed pictures; the onboarding tour's example keeps its tape.
 struct HomePicture: View {
     let model: SceneScreenModel
@@ -190,11 +193,6 @@ struct HomePicture: View {
     private static let rimPigment = Color(red: 150 / 255, green: 138 / 255, blue: 126 / 255)
 
     var body: some View {
-        picture
-            .notebookWell()
-    }
-
-    private var picture: some View {
         TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
             SceneView(
                 parameters: model.parameters(at: context.date),
@@ -220,8 +218,20 @@ struct HomePicture: View {
         }
         .blendMode(colorScheme == .dark ? .normal : .multiply)
         .aspectRatio(Self.frameSize.width / Self.frameSize.height, contentMode: .fit)
+        .overlay { recess }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
+    }
+
+    /// The recess along the wash edge: the walls' shadow, then the lit lip, over the picture (static images).
+    private var recess: some View {
+        ZStack {
+            Image(decorative: "wash-recess-shadow")
+                .resizable()
+            Image(decorative: "wash-recess-lip")
+                .resizable()
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -237,11 +247,11 @@ extension SceneScreenModel {
 /// it is open (D-UI-14). 首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）;
 /// the summary line is not drawn until then (`HomeSummary`).
 ///
-/// On the yellow pad (D-UI-15 as revised, 27 October 2026: fewer, larger pieces): the verdict, the summary, the session entry and
-/// the toggle share one paper piece (seed 1), 12 pt under the picture, from 56 pt (just covering the margin rule; "Today" stays
-/// on the pad) to 6 pt from the screen's edge; the text keeps the 72-pt column and ends 16 pt inside the piece. The open Notes
-/// entries share a second piece 12 pt under it (`HomeEntries`). No piece is drawn when there is nothing to put on it
-/// (entitlement pending).
+/// On the yellow pad (D-UI-15 as revised, 27 October 2026): the verdict with "Today" in its margin, the summary, the session
+/// entry and the toggle share one paper piece (seed 1), 12 pt under the picture; each open Notes entry is a piece of its own
+/// under it (`HomeEntries`). All of Home's pieces run between the same edges, 6 pt inside the screen's
+/// (`NotebookMetrics.pieceInset`), with the same gaps; the text keeps the 72-pt column and ends 16 pt inside the piece. No piece
+/// is drawn when there is nothing to put on it (entitlement pending).
 private struct HomeBody: View {
     let state: HomeFrame
     let verdict: HomeVerdictLine?
@@ -256,10 +266,6 @@ private struct HomeBody: View {
 
     /// The verdict's piece.
     private static let scrapSeed: Int = 1
-    /// The piece from 56 pt to 6 pt from the screen's edge, the block spanning the screen.
-    private static let scrapOutset = EdgeInsets(
-        top: 0, leading: -NotebookMetrics.scrapLeading, bottom: 0, trailing: -NotebookMetrics.scrapTrailing
-    )
 
     private var showsSummary: Bool { state.layout.showsSummary && !state.summary.isEmpty }
     private var sessionPanel: FocusPanelState? { state.layout.showsSessionEntry ? state.panel : nil }
@@ -269,7 +275,7 @@ private struct HomeBody: View {
         VStack(alignment: .leading, spacing: 0) {
             if hasVerdictBlock {
                 verdictBlock
-                    .padding(.top, NotebookMetrics.scrapSpacing)
+                    .padding(.top, NotebookMetrics.pieceSpacing)
             }
             if state.layout.showsNotes, notesExpanded {
                 HomeEntries(
@@ -277,7 +283,7 @@ private struct HomeBody: View {
                     readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
                     onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused
                 )
-                .padding(.top, NotebookMetrics.scrapSpacing)
+                .padding(.top, NotebookMetrics.pieceSpacing)
                 .transition(.opacity)
             }
         }
@@ -309,9 +315,9 @@ private struct HomeBody: View {
         }
         .padding(.top, 15)
         .padding(.bottom, 4)
-        .padding(.trailing, NotebookMetrics.scrapTextTrailing - NotebookMetrics.trailingGutter)
+        .padding(.trailing, NotebookMetrics.pieceTextTrailing - NotebookMetrics.trailingGutter)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookScrap(seed: Self.scrapSeed, outset: Self.scrapOutset)
+        .notebookScrap(seed: Self.scrapSeed, outset: NotebookMetrics.homePieceOutset)
         .id(HomePage.verdictAnchor)
     }
 
@@ -339,18 +345,15 @@ private struct HomeBody: View {
 /// when the line is too narrow (larger text, longer languages), instead of the `ViewThatFits` copies the audit flags (as on the
 /// lock card and the onboarding pages).
 ///
-/// D-UI-15 as revised (27 October 2026): the two actions share one paper strip reaching 8 pt beyond them (seed 4), Start focus
-/// a pen outline on it (mock S1). The strip grows with the buttons, stacked or side by side.
+/// D-UI-15 as revised (27 October 2026): the two actions share one paper strip (seed 4) between the same edges as Home's other
+/// pieces, 8 pt above and below the buttons, Start focus a pen outline on it (mock S1). The strip grows with the buttons,
+/// stacked or side by side.
 struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
 
     /// The actions strip's piece.
     private static let stripSeed: Int = 4
-    private static let stripOutset = EdgeInsets(
-        top: NotebookMetrics.actionStripOutset, leading: NotebookMetrics.actionStripOutset, bottom: NotebookMetrics.actionStripOutset,
-        trailing: NotebookMetrics.actionStripOutset
-    )
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
@@ -359,8 +362,9 @@ struct HomeFooter: View {
                     buttons
                 }
                 .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
-                .notebookScrap(seed: Self.stripSeed, outset: Self.stripOutset)
-                .padding(.vertical, NotebookMetrics.actionStripOutset)
+                .notebookScrap(seed: Self.stripSeed, outset: NotebookMetrics.actionStripOutset)
+                .padding(.top, NotebookMetrics.actionStripOutset.top)
+                .padding(.bottom, NotebookMetrics.actionStripOutset.bottom)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Scene.bottomLinks)

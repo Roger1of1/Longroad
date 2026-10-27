@@ -28,14 +28,11 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case cardRule = "card-rule"
 
     // The paper pieces that carry the information on Home and the detail pages (D-UI-15, `TornPaper`, `NotebookScrapStyle`):
-    // the piece, its fibre fringe (the piece colour at the fringe's opacity) and its two-layer drop shadow; and the recessed
-    // well the picture sits in (`NotebookWellStyle`).
+    // the piece, its fibre fringe (the piece colour at the fringe's opacity) and its two-layer drop shadow.
     case patch
     case patchFringe = "patch-fringe"
     case patchShadow = "patch-shadow"
     case patchAmbient = "patch-ambient"
-    case wellShadow = "well-shadow"
-    case wellLight = "well-light"
 
     // 胶带与画框。
     case tape
