@@ -35,7 +35,8 @@ Roger, drawing over two screenshots: the information should stand out on a yello
   - How the pad, grain, cards and recess look in light and dark, and the frame rate while the figure walks.
   - Large Dynamic Type sizes, the UI tests, the audit, and asset-catalog compilation.
   - Whether the `.xcstrings` files stay unchanged after the build.
-- **Next:** the Mac round with `LONGROAD_BRANCH=claude/yellow-pad`. Merging into `main` needs his approval after a green round.
+- **Mac round on `e48dcc8` (27 October, `95d0ec2`, pad B, before the switch to A): all green.** 3,871 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release and Internal built with 0 warnings; 57 of 57 UI tests passed; 132 shots. The shots match the v3 mock: the recess along the wash edge, round cards, separate Notes entries holding their icons, the pen-outlined Start focus, light and dark. Three faults seen in them: the pad's grid stops in a hard line above the action strip (the footer's backdrop is plain pad), "Tap to show" wraps onto two lines in the body-age card, and the slope page's first card also holds the usual range and heart rate (the mock has a separate facts card). Fixes in progress.
+- **Next:** the fixes, then a Mac round on pad A with `LONGROAD_BRANCH=claude/yellow-pad`. Merging into `main` needs Roger's approval after it. Merging into `main` needs his approval after a green round.
 
 ## Home clarity: a clear public Home, a hand-made notebook layer (26 October 2026, D-UI-14, branch `claude/home-clarity`)
 
