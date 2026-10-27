@@ -398,7 +398,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
       <ul>
         <li><b>Pad:</b> new values in the existing <code>paper</code>, <code>sheet</code>, <code>grid</code>, <code>margin</code>, <code>margin-sheet</code> colour sets (<code>tools/notebook-icons/tokens.json</code> → <code>Shared/Notebook.xcassets</code>); <code>NotebookPaper</code> is unchanged. Widgets and the Live Activity follow the tokens, or keep their own paper if Roger prefers.</li>
         <li><b>Scraps are shapes, not masks:</b> their sizes vary by screen, language and Dynamic Type, so one stretched image would stretch the tear. A <code>TornPaper(seed:)</code> <code>Shape</code> walks the rounded rectangle’s perimeter and offsets it by the profile tables in <code>assets/tear-profiles.json</code> (made once by <code>src/tears.py</code>: 12 seeded profiles, 2,048 samples at 1 pt, int8 in 0.05-pt steps, 65 KB). Its <code>path(in:)</code> runs only when the size changes.</li>
-        <li><b>One modifier:</b> <code>.notebookScrap(seed:)</code> draws three fills of that shape behind the content: the shadow copy (offset 0.4, 1.1), the fringe (outline + fringe, at the fringe opacity), the body. Seeds are fixed per place (picture 0, verdict 1, Notes entries 7–10, actions 20–21, detail sections 3 and 6–10), so a scrap never changes between launches.</li>
+        <li><b>One modifier:</b> <code>.notebookScrap(seed:)</code> draws three fills of that shape behind the content: the shadow copy (offset 0.4, 1.1), the fringe (outline + fringe, at the fringe opacity), the body. Seeds are fixed per place (picture 0, verdict 1, Notes entries 7–10, the two actions 4–5, detail sections 3 and 6–10), so a scrap never changes between launches.</li>
         <li><b>Picture:</b> today’s <code>HomePicture</code> with a <code>.notebookScrap(seed: 0)</code> background and 6 pt of padding; the blend stays <code>.multiply</code> in light (now onto the white scrap) and <code>.normal</code> in dark.</li>
         <li><b>Start focus:</b> <code>NotebookPrimaryButtonStyle</code>’s outlined branch, used in both appearances, in <code>pen</code>, with the scrap behind.</li>
         <li><b>No per-frame work:</b> static shapes and two static masks; no image filters, no blur. The masked picture group is composited offscreen while the figure walks, as today.</li>
@@ -511,6 +511,10 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
   var h = (location.hash || '').slice(1);
   pick(['home', 'detail', 'compare', 'rules'].indexOf(h) >= 0 ? h : 'home');
   addEventListener('resize', fit);
+  addEventListener('hashchange', function () {
+    var k = (location.hash || '').slice(1);
+    if (['home', 'detail', 'compare', 'rules'].indexOf(k) >= 0) pick(k);
+  });
   function ready() {
     var els = document.querySelectorAll('[data-patch]');
     for (var i = 0; i < els.length; i++) els[i].innerHTML = '';

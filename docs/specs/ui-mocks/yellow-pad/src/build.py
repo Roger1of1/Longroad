@@ -451,7 +451,7 @@ def patch(seed, cls=''):
     return '<div class="patchbg %s" data-patch="%d" aria-hidden="true"></div>' % (cls, seed)
 
 
-def foot(lang, sf, seed=20):
+def foot(lang, sf, seed=4):
     c = COPY[lang]
     if sf == 's1':
         primary = '<button class="primary s1" type="button">%s<span>%s</span></button>' % (ic('focus'), c['start'])
@@ -596,9 +596,9 @@ def crop(screen, top, height, label, sub=''):
 
 
 def strip_p():
-    a = crop(home(None, 'en', 'light', pic='a'), 86, 566, 'P-A · multiplied onto the pad',
+    a = crop(home(None, 'en', 'light', pic='a'), 90, 600, 'P-A · multiplied onto the pad',
              '<span>The app’s P1 masks and multiply, unchanged. The yellow tints the sky green-grey and the hill orange.</span>')
-    b = crop(home(None, 'en', 'light', pic='b'), 86, 566, 'P-B · on its own white patch (chosen)',
+    b = crop(home(None, 'en', 'light', pic='b'), 90, 600, 'P-B · on its own white patch (chosen)',
              '<span>Same masks, multiplied onto a white scrap; the scrap lies on the pad. The painting keeps its colours.</span>')
     return '<div class="strip" data-shot="compare-P-picture">%s%s</div>' % (a, b)
 

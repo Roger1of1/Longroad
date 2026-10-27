@@ -1,8 +1,10 @@
-"""Keep every render under 1 MB: a PNG over the limit is reduced to a 256-colour palette (fast octree, which keeps small saturated areas such as the scarf) with Floyd-Steinberg dithering.
+"""Keep every render under 1 MB without a palette: a PNG over the limit drops the lowest bit of each channel (±1 level,
+invisible), then a second bit if it is still over. Full RGB stays, so small saturated areas (the scarf) keep their colour,
+which a 256-colour palette did not.
 
     python3 shrink.py            # after `node render.js`; touches only ../png/*.png over LIMIT bytes
 
-Only the picture comparison (two watercolors at 2x) needs it; the dithering is invisible at phone size.
+Only the picture comparison (two watercolors at 2x) needs it.
 """
 import glob
 import io
@@ -18,9 +20,13 @@ for path in sorted(glob.glob(os.path.join(HERE, '..', 'png', '*.png'))):
     if size <= LIMIT:
         continue
     im = Image.open(path).convert('RGB')
-    q = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
-    b = io.BytesIO()
-    q.save(b, 'PNG', optimize=True)
+    for bits in (7, 6):
+        mask = (0xFF << (8 - bits)) & 0xFF
+        half = (1 << (8 - bits)) >> 1
+        b = io.BytesIO()
+        im.point(lambda v: (v & mask) + half).save(b, 'PNG', optimize=True)
+        if len(b.getvalue()) <= LIMIT:
+            break
     with open(path, 'wb') as f:
         f.write(b.getvalue())
-    print('%s: %d KB -> %d KB' % (os.path.basename(path), size // 1024, len(b.getvalue()) // 1024))
+    print('%s: %d KB -> %d KB (%d bits per channel)' % (os.path.basename(path), size // 1024, len(b.getvalue()) // 1024, bits))
