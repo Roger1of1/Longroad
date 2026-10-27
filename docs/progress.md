@@ -10,6 +10,7 @@
 
 - **First upload refused:** Roger archived `main` (1.0.0 (871)); App Store Connect's validation rejected it for a missing `NSHealthUpdateUsageDescription`. Longroad writes nothing to Health (`toShare: []`), but the validator requires the update purpose string whenever the code references `requestAuthorization(toShare:read:)`.
 - **Fix (this commit, on the work branch):** `App/Info.plist` and `App/InfoPlist.xcstrings` gain the update purpose string, in English and Chinese, saying that nothing is written (iOS never shows it, since no type is requested for sharing); `XcodeCatalogTests` now requires it instead of forbidding it. Linux: `run.sh --filter VitalsCoreTests` 219 passed; `strings.py check` clean. Plist-only change, archived from `claude/gifted-ride-wodtmy` for TestFlight; it reaches `main` with the next validated merge.
+- **Uploaded (27 October 2026):** Roger archived `claude/gifted-ride-wodtmy` at `bd95f0c` (scheme Longroad, public) and uploaded **1.0.0 (872)** to App Store Connect. Before the archive, Xcode had rewritten `Shared/Localizable.xcstrings` and `App/InfoPlist.xcstrings` in the Mac checkout during its earlier build (string-catalog sync), which blocked `git checkout` and `git pull`; Roger discarded them (`git checkout -- '*.xcstrings'`). Next: turn that sync off in the project (`SWIFT_EMIT_LOC_STRINGS`), validated with the next Mac round.
 
 ## Home clarity: a clear public Home, a hand-made notebook layer (26 October 2026, D-UI-14, branch `claude/home-clarity`)
 
