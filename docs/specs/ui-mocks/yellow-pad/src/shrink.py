@@ -4,7 +4,7 @@ which a 256-colour palette did not.
 
     python3 shrink.py            # after `node render.js`; touches only ../png/*.png over LIMIT bytes
 
-Only the picture comparison (two watercolors at 2x) needs it.
+Only the comparisons (two watercolors side by side at 2x) need it.
 """
 import glob
 import io
