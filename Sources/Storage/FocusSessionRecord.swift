@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// 第四层（阶段 3）：一次专注会话的记录（规格 10.5「记录」）。只在 `VitalsSchema.V3`
-/// 出现，普通顶层 `@Model` 类，不需要按版本嵌套。
+/// 第四层（阶段 3）：一次专注会话的记录（规格 10.5「记录」）。
+/// Added in schema 3.0.0; a plain top-level `@Model` class.
 ///
 /// Storage 不 import `FocusSession` 包：`kind`/`endReason` 原样存 `FocusKind`/`EndReason`
 /// 的 rawValue 字符串（不校验取值，读出来解不出已知枚举是调用方的事，与 `RawObservation.kind`

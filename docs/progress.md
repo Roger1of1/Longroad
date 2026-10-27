@@ -6,6 +6,34 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Storage cleanup: old schemas (27 October 2026, branch `claude/storage-cleanup`)
+
+**Awaiting Roger's final approval of the exception to the additive rule.** Roger chose option B, "old structures in the code"
+(清理数据库里过时的旧东西), and has not yet given the final yes. The branch starts from `claude/free-beta`, so one Mac round validates both.
+
+- **Schema history (`VitalsSchema`):** V1–V3, the frozen classes `V1.EngineStateRecord` and `V2.DailySettlement` (both files) and
+  the three lightweight stages are gone. `MigrationPlan` lists V4 alone, with no stages, and stays attached to the container.
+  - V4 is untouched: version 4.0.0, the same eight models in the same order. The eight `@Model` classes are code-identical to
+    `claude/free-beta` once comments are stripped. `EngineStateRecord` and `DailySettlement` stay nested in `V2` / `V3`, which
+    are now plain namespaces.
+  - Why no store needs V1–V3: 4.0.0 existed on 24 September (`d48c152`), before the App Group moved to
+    `group.com.longroad.app` on 25 September (`79bbf1f`, a separate app with empty stores), and backups import by the envelope's
+    `schemaVersion`. From now on every schema migrates from V4 and stays additive (`docs/architecture.md` section 5).
+- **Tests:** the three migration suites are replaced by `SchemaV4Tests`: the V4 layout pinned column by column (names, Swift
+  types, no relationships, uniqueness, indices or `@Attribute` options), the classes' nesting, the V4-only plan, and a store
+  written with the bare V4 schema (one row per table, every field off its default) reopening through `container(at:)` intact.
+  The 28-field settlement round trip moved to `SettlementLookupTests`; `ReadOnlyStoreTests` builds its unmarked store with V4.
+- **Kept for old backups:**
+  - The import gate: envelopes at `schemaVersion` 1–4 are accepted.
+  - `ExportEnvelope`'s tolerant decoding of envelopes without scene, focus, experiment or app-state sections.
+  - There is no `healthDaily` alias to keep: that kind was renamed before any row was written.
+- No engine or output change, so no version bumps.
+- **Verified on Linux:** with the next commit (the removal of the test-only Storage APIs), on the branch's final state.
+- **Needs the Mac round:**
+  - StorageTests and IngestionTests building and passing for real, above all `SchemaV4Tests` (the Swift type names SwiftData reports
+    are pinned as strings, so a wrong guess there fails the test, not the store).
+  - Then, on Roger's phone, this build opens the existing 88-day store with nothing lost.
+
 ## Purchase-free Beta build (27 October 2026, branch `claude/free-beta`)
 
 Roger: "现在测试版本不需要有任何付费的部分，把那块板块隐藏" (the test version has no paid part; hide that section). Decision note: [release plan §9](plans/2026-10-22-public-release-apple-watch-only.md#9-purchase-free-beta-build-decision-of-27-october-2026).

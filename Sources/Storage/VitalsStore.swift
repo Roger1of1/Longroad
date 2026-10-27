@@ -520,7 +520,7 @@ public actor VitalsStore {
 
     /// `DailySettlement` → 值类型镜像。`latestSettlement()` 与 `settlement(forCycle:)` 共用，
     /// 28 个字段的映射只写一次；`SettlementLookupTests.roundTripIsFieldExact`（15 个原有字段）
-    /// 与 `SchemaMigrationV3Tests`（28 字段全量）逐字守着它。
+    /// 与 `SettlementLookupTests.roundTripsAllTwentyEightFields`（28 字段全量）逐字守着它。
     private func snapshot(of model: DailySettlement) -> DailySettlementSnapshot {
         DailySettlementSnapshot(
             cycleID: model.cycleID, sleepID: model.sleepID,

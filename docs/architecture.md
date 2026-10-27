@@ -187,6 +187,16 @@ SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`c
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
+**Schema versions.** The store is at schema 4.0.0 (`VitalsSchema.V4`, eight tables), and **V4 is the floor**. V1–V3 (1.0.0–3.0.0),
+their frozen model classes and their three lightweight migration stages were removed before launch on 27 October 2026, on Roger's
+ruling: every store the app can open was created at 4.0.0, which predates the App Group move to `group.com.longroad.app` on
+25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–4 are accepted), not by SwiftData migration.
+`MigrationPlan` lists V4 alone, with no stages, and stays attached to the app's container. A later schema migrates from V4: add `V5`,
+list it after `V4`, add the `V4 → V5` stage and a test that opens a store written with `Schema(versionedSchema: V4.self)`. Changes stay
+additive (new tables, new columns with defaults); V4's layout never changes and `SchemaV4Tests` pins it column by column.
+`EngineStateRecord` and `DailySettlement` stay nested in the `V2` / `V3` namespaces, so that their identity in the store never moves
+(see `VitalsSchema`).
+
 ## 6. 版本与确定性
 
 | 包 | 版本 | 升版的后果 |
@@ -200,6 +210,7 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 
 - 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
+  The one exception is the pre-launch removal of schemas V1–V3 (27 October 2026, section 5); from V4 on, schema changes are additive.
 - 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
 - macOS 的 debug 构建以 `-O` 编 ModelEngine 与 Experiment（缘由写在 `Package.swift`），不改语义。
 

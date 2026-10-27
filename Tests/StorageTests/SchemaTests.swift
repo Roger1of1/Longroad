@@ -133,6 +133,7 @@ struct SchemaTests {
         context.insert(JournalTag())
         context.insert(SceneSnapshotRecord())
         context.insert(FocusSessionRecord())
+        context.insert(ExperimentUnitRecord())
         try context.save()
         #expect(try context.fetch(FetchDescriptor<DailySettlement>()).count == 1)
         #expect(try context.fetch(FetchDescriptor<SceneSnapshotRecord>()).count == 1)
