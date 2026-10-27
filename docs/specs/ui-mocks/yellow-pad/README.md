@@ -1,200 +1,266 @@
-# Yellow pad mock-ups (27 October 2026)
+# Yellow pad mock-ups, v3 (27 October 2026)
 
-Roger's sketch of 27 October (`roger-sketch/`, drawn over screenshots of the app as built) worked out as mock-ups. Open
-`index.html`: it is self-contained and has four tabs (Home, Detail page, Comparisons, Rules and build). Phone-sized PNGs
-at 2x are in `png/`. All data is example data from the UI-test fixture.
+Roger's sketch of 27 October, worked out as mock-ups. The sketch is in `roger-sketch/`, drawn over screenshots of the
+app as built. The decision record is D-UI-15 in [ui-design-decisions.md](../../ui-design-decisions.md).
 
-Roger's words: "To emphasise the information, change the other parts to a yellow notebook background paper; the Start
-focus button at the bottom left is a bit abrupt — refine it away."
+- **`index.html`** is self-contained, with four tabs: Home, Detail page, Comparisons, and Rules and build.
+- **`png/`** holds the v3 phone-sized PNGs at 2x.
+- **`png/v2/`** and **`png/v1/`** keep the earlier rounds.
 
-## Decisions (Roger, 27 October 2026)
+All data is example data from the UI-test fixture.
 
-- **The box effect only, no highlighter.** The page is a yellow legal pad; the information sits on white scraps with torn
-  edges. The coral highlighter marks in the sketch are dropped. The date, "Today", the slope title and "High confidence"
-  stay plain. The D-UI-14 marks are unchanged: the pen ring on today's tier and the pencil double underline under the
-  value.
-- **The pad everywhere the notebook paper is used.** For now, only Home and the detail pages carry scraps.
-- **The picture is painted on its own white scrap (P-B).**
-- **Start focus is S1:** a pen-blue outline on a small scrap. S2 is shown small for comparison.
-- **Dark mode** gets a matching night pad.
+## What Roger asked for
 
-## Recommendations, one sentence each
+1. **The sketch:** "To emphasise the information, change the other parts to a yellow notebook background paper; the
+   Start focus button at the bottom left is a bit abrupt — refine it away."
+2. **After v1:**
+   - No highlighter, only "the box effect".
+   - "It should look like a real yellow notebook. The contrast is too abrupt; the UI is too fragmented."
+3. **After v2** (this round): "The yellow still feels fluorescent; make it vintage. Don't put a square box around the
+   dug-out picture, keep only the dug-out trace, or the two overlap. The white islands needn't be square; when Notes
+   opens they shouldn't be joined, and the icons on the left should be white too; make unity and separation neat."
 
-1. **Highlighter:** none, as Roger decided. Had it stayed, the peach would have beaten the sketch's coral, for two
-   reasons: coral is the scarf's red, and pen-blue text under coral measured 4.4:1, below 4.5.
-2. **Picture: P-B, on its own white scrap.** Multiplying the painting onto yellow (P-A) turns the blue-grey sky green-grey
-   and sinks the sun and the yellow coat into the paper. On the white scrap the colours stay true, and those colours carry
-   the weather.
-3. **Start focus: S1, a pen-blue outline on a scrap.** It is the only boxed thing on the page, so it is clearly the main
-   button. It uses the app's tap colour, and it is the outline the dark mode already draws, so light and dark become one
-   design. The stamp (S2) is still a filled block, which is what Roger found abrupt.
+## What v3 changes
 
-## Frames
+| | v2 | v3 |
+|---|---|---|
+| Pad | pale lemon `#FAF3D7`, blue-grey grid | aged paper `#EEE4CC` (pad B), faint static grain, warm grey-brown grid, faded red margin |
+| Picture | in a rectangular well with its own floor | dug out along the painting's own wash edge; no box, no floor |
+| Pieces | gently deckled, small corners (3–6 pt) | round-cornered cards: one 16-pt radius, smooth hand-cut edges |
+| Alignment | pieces 56–394 pt | Home cards all 16–386 pt; detail cards 56–386 pt; 12 pt apart everywhere |
+| Notes open | entries joined on one sheet with rules | one card per entry, the icon inside the card on white |
+| Action strip | square-ish strip | the same strip with round corners; the Start focus outline concentric (8 pt) |
+
+The rest is unchanged:
+
+- No highlighter.
+- Start focus is the pen-outlined button (S1).
+- The D-UI-14 marks stay: the ring on today's tier, the double underline, the pencil chart and the margin notes.
+- The detail page keeps three cards, with the data source on the sheet.
+
+## Recommendations
+
+1. **Pad B, "old notebook" `#EEE4CC`.** It is clearly paper with some age: low in chroma, its hue moved from lemon to
+   warm ochre, never fluorescent. The cards and the painting stand out from it without a hard contrast.
+   - **A, "aged cream" `#F2EBDA`,** is close to plain cream and a little bland.
+   - **C, "parchment" `#E8DBBD`,** reads as brown on a phone and dims the sky. Its secondary text also falls to 4.4:1 in
+     the worst case.
+   - See `png/compare-pads.png`.
+2. **Notes icons inside the card.** Each entry's card is wide enough to hold its icon, so icon and words form one white
+   object. Every card shares its edges with the verdict card and the action strip, and the column reads as one tidy
+   stack.
+   - The alternative is a small white chip per icon in the margin. It doubles the number of white shapes and leaves a
+     ragged gutter.
+   - See `png/compare-notes-icons.png`.
+3. **The recess follows the wash edge.**
+   - The shadow lies inside the painting's own ragged edge, along its top and left, and a lit lip sits outside it at the
+     lower right.
+   - There is no rectangle, floor or frame. The painting blends normally, so its colours are exact.
+
+## Frames (`png/`)
 
 | PNG | What it shows |
 |---|---|
-| `home-en-light.png` | **Home, as decided.** Yellow pad, the painting on its scrap, the verdict block on a scrap that covers the margin rule ("Today" stays in the margin on the pad), S1 and "How do you feel?" on small scraps. |
+| `home-en-light.png` | **Home, v3.** The aged pad and the recessed painting. The verdict card has "Today" inside it, in its own left column. The action strip holds Start focus and How do you feel?. |
 | `home-zh-light.png` | The same in Chinese: PingFang SC for the words (Noto Sans SC stands in), Alegreya's lining figures for the digits. |
-| `home-en-dark.png` | The night pad (warm olive-brown) with scraps one step lighter. The dark painting is on its scrap with normal blending. S1 is drawn in the night pen colour. |
-| `home-notes-open-en-light.png` | Home scrolled with Notes open. Each readout entry is its own scrap, with its icon on the pad in the margin: one scrap, one thing to tap. |
-| `slope-detail-en-light.png`, `slope-detail-zh-light.png`, `slope-detail-en-dark.png` | The slope detail sheet at full length (the apricot tick on the frame in `index.html` marks the first screen). The header stays on the pad, and each section sits on its own scrap: title with tiers and value; usual range; sleeping heart rate; last 28 nights; how it's figured; data source. The printed rules between sections are gone. |
-| `compare-P-picture.png` | P-A (multiplied onto the pad, kept as a reference) against P-B (on its own scrap, chosen). |
-| `compare-S-start-focus.png` | S1 (outline, chosen) against S2 (rubber stamp), light and dark. |
+| `home-en-dark.png` | Aged night paper, a warm deep brown. The cards are a step lighter, the shadows darker and softer, and a faint lighter lip replaces the highlight. |
+| `home-notes-open-en-light.png`, `home-notes-open-en-dark.png` | Notes open: the verdict card, then one card per entry with its icon inside. All share the same edges and sit 12 pt apart. |
+| `slope-detail-en-light.png`, `slope-detail-en-dark.png`, `slope-detail-zh-light.png` | The slope detail sheet at full length. Three round cards: the headline (title, tiers, value, confidence), the facts (usual range, sleeping heart rate) and the chart (last 28 nights, how it's figured). The data source is on the sheet. |
+| `compare-pads.png` | Three aged-paper candidates, each with the painting and the verdict card. |
+| `compare-notes-icons.png` | Notes open, the icon inside the card (recommended) against the icon on its own chip. |
+| `compare-v2-v3.png` | v2 Home next to v3 Home. |
 
 ## Rules
 
-### The pad (colour tokens)
+### Tokens
 
-The new values go into existing tokens, apart from `patch` and `patch-shadow`, which are new. Source of truth:
-`tools/notebook-icons/tokens.json` → `Shared/Notebook.xcassets/NotebookColor`.
+The values go into the existing colour sets, plus the new tokens marked "new". The source of truth is
+`tools/notebook-icons/tokens.json`, which builds `Shared/Notebook.xcassets/NotebookColor`.
 
-| Token | Light | Dark | Was (light / dark) | Role |
-|---|---|---|---|---|
-| `paper` | `#F5E8B2` | `#27241B` | `#F4F5F1` / `#1D222D` | The pad: Home, settings, onboarding, every page. The light value is Roger's sketch (`#F5E8B1`); dark is a warm olive-brown. |
-| `sheet` | `#F7ECBB` | `#2E2B21` | `#FAFAF7` / `#252B38` | Detail sheets and other sheets: the pad one step lighter, as today. |
-| `patch` (new) | `#FAF9F4` | `#38352C` | – | The scrap: a warm white in light; in dark, one step lighter than the pad, not white. |
-| `patch-shadow` (new) | `rgba(120,95,40,0.16)` | `rgba(0,0,0,0.38)` | – | The scrap's lift (see below). |
-| `grid` | unchanged `rgba(111,127,166,0.085)` | `rgba(240,222,160,0.05)` | – / `rgba(159,176,226,0.04)` | The 15-pt grid, on the pad only. |
-| `margin` | `rgba(208,118,100,0.55)` | `rgba(176,98,82,0.7)` | apricot / brown | The legal pad's double margin rule, now a faded brick rose. It is thin and translucent, so the scarf stays the only strong red. |
-| `margin-sheet` | `rgba(208,118,100,0.4)` | `rgba(176,98,82,0.5)` | – | The same rule on sheets. |
-| `ink-2`, `ink-3` | unchanged | `#B2B0A6`, `#9A978C` | – / `#A9AEB8`, `#9097A4` | The night greys, warmed so they don't read blue on the olive pad. |
-| `rule`, `wash-band` | `#DCD9CC`, unchanged | `#4A463A`, `#4A4738` | `#CDD3DD` / `#3A4252`, `#2D3445` | Printed rules (few remain) and the usual-range band, warmed for the pad and the night scrap. |
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| `paper` | `#EEE4CC` | `#2A241C` | The aged pad, on every page. Today: `#F4F5F1` / `#1D222D`; v2: `#FAF3D7`. |
+| `sheet` | `#F2EAD6` | `#30291F` | Detail sheets: the pad one step lighter. |
+| `paper-grain` (new image) | 240-pt tile | 240-pt tile | Faint mottling, grain and fibres. Warm brown where darker, warm white where lighter. At most 8% alpha in light and 10% in dark; about 1% on average. |
+| `piece` (new) | `#FCF9F1` | `#3A332A` | The cards: a warm white; in dark, a step lighter than the pad. |
+| `piece-contact-1`, `-2` (new) | `rgba(96,72,36,0.14)`, `rgba(96,72,36,0.06)` | `rgba(0,0,0,0.34)`, `rgba(0,0,0,0.16)` | Contact shadow: the card's outline 0.6 pt and 1.4 pt down, no blur. |
+| `piece-ambient` (new) | `rgba(110,84,44,0.18)` | `rgba(0,0,0,0.5)` | Tint of the ambient 9-slice. |
+| `piece-lip` (new) | none | `rgba(255,238,205,0.08)` | Dark only: the outline 0.6 pt up, under the card, as a faint lighter top edge. |
+| `recess-shadow` (new) | `rgba(84,62,30,0.42)` | `rgba(0,0,0,0.7)` | Tint of the recess shadow mask. Replaces v2's `well-shadow`. |
+| `recess-lip` (new) | `rgba(255,252,240,0.85)` | `rgba(255,236,200,0.12)` | Tint of the lit lip. Replaces v2's `well-lip` (v2's `well-floor` is gone too). |
+| `grid` | `rgba(120,96,62,0.09)` | `rgba(235,212,170,0.05)` | The 15-pt grid in a faded warm grey-brown, not blue. Not drawn on cards. |
+| `margin`, `margin-sheet` | `rgba(176,86,72,0.38)`, `0.28` | `rgba(168,84,68,0.55)`, `0.42` | The double margin rule: two 1-pt lines, faded red. |
+| `ink-2` | `#4D5566` (was `#525B6C`) | `#B5B0A4` (was `#A9AEB8`) | Secondary text. Light is a hair darker, so text on the grainy pad keeps 4.5:1; dark is warmed for the brown paper. |
+| `ink-3` | unchanged | `#9C978B` (was `#9097A4`) | Drawn marks; dark is warmed. |
+| `rule` | `#E4DCC8` | `#4C4539` | Printed rules inside a card. |
+| `wash-band` | unchanged | `#4C4637` | The usual-range band, warmed for the night card. |
 
-`ink`, `pen`, the washes and the painting are unchanged.
+`ink`, `pen`, the data washes and the painting are unchanged.
 
-### Patches (the white scraps)
+### The cards
 
-- **Where:** only on Home and the detail pages, for now:
-  - Home: the picture, the verdict block, each Notes entry, Start focus, How do you feel?
-  - Detail pages: one scrap per section.
-- **Box:**
-  - Horizontally, from x = 56 pt, just covering the double margin rule (59–63), to 6 pt from the right edge.
-  - Text stays on the 72-pt column, with at least 14 pt inside the scrap on the right.
-  - Spacing: 12 pt of pad between scraps; 10 pt between Notes entries.
-  - Inside, the scrap is plain: no grid, no rule.
-- **Torn edge** (seeded, `src/tears.py`):
-  - The edge is pushed in and out from the box by three noises:
-    - a slow wander of 1.8 pt at a 70-pt wavelength;
-    - lumps of 0.9 pt at 14 pt;
-    - fibre steps of 0.55 pt every 1.6–4.2 pt, as straight segments.
-  - 90% of the edge lies within ±1.75 pt of the box, and none of it beyond ±2.85 pt.
-  - Each corner is rounded with its own radius, 2.5–7 pt.
-- **Fibre fringe:** a band 0.55–1.9 pt wide (mean 1.0) outside the edge, filled with `patch` at 0.55 opacity (dark: 0.5).
-- **Lift:** the fringe outline drawn again under the scrap, offset 0.4 pt right and 1.1 pt down, in `patch-shadow`. No
-  blur and no rotation.
-- **No highlighter.**
+- **Shape:**
+  - One corner radius everywhere: 16 pt. The Start focus outline inside the strip uses 8 pt, so it stays concentric.
+  - The edge is a smooth hand-cut line from `src/cardedge.py`: a 0.3-pt wander at a 110-pt wavelength and a 0.12-pt
+    ripple at 24 pt. 90% of the edge is within ±0.25 pt, and none beyond ±0.4 pt.
+  - No fibre steps; a 0.15–0.35-pt fringe at 0.5 opacity.
+- **Shadow, in two layers:**
 
-### Start focus (S1) and How do you feel?
+  | | Contact | Ambient |
+  |---|---|---|
+  | Light | outline 0.6 pt and 1.4 pt down, no blur | σ 7 pt, 4 pt down, spread −2, warm tint |
+  | Dark | same offsets | σ 10 pt, 6 pt down, plus the lip |
 
-- **S1:**
-  - The primary button's outlined style, in both appearances: 50 pt tall, corner radius 5, padding 14 / 19.
-  - The `focus` icon at 24 pt and the label in Alegreya Sans Medium 17, both in `pen`, with a 1.5-pt `pen` outline.
-  - Pressed: a `pen-wash` fill.
-  - End focus takes the same place and the same style.
-- **S1's scrap:** 8 pt beyond the button on every side (66 pt tall). The whole scrap is the tap target.
-- **How do you feel?:** the secondary button as built (pen, Medium 16, 22-pt icon, 50 pt tall). Its scrap is inset 5 pt at
-  the top and bottom, so 40 pt of it shows and the 50-pt tap target reaches past it.
-- **Tap targets** are all at least 44 pt. With Dynamic Type, each scrap grows with its button. When the row no longer fits,
-  the two actions stack (`RowOrColumnLayout`, as today), each on its own scrap.
-- **S2, not chosen:** a pen-blue rubber stamp, turned −1.2°, with the words knocked out in the scrap colour. The stamp
-  grain is a static alpha mask.
+  Small chips (the alternative's 38-pt icon chips) get the contact shadow only.
+- **Home:**
+  - The verdict card, each Notes entry's card and the action strip all run from 16 to 386 pt, with 16-pt gutters.
+  - "Today" and the entry icons sit inside each card, in its left column (16–60 pt, centred at 38).
+  - The text stays on the 72-pt column, with 16 pt of card to its right.
+- **Detail page:** three cards from 56 to 386 pt, 16 pt either side of the 72–370 text column. The header and the data
+  source stay on the sheet.
+- **Gaps:** 12 pt between cards everywhere. The verdict card starts 12 pt below the picture's frame.
+- **Never joined:** when Notes opens, each entry is its own card, with no printed rules between entries.
 
-### The picture (P-B)
+### The recess (the picture)
 
-- **Scrap:** 6 pt from the screen's sides and its top at 102 pt: 390 × 431 pt on a 402-pt screen.
-- **Frame:** 6 pt inside the scrap, so 378 × 419 pt, keeping the app's 386 : 428 aspect ratio. The scene keeps its inset
-  layout: 22 pt at the top and 16 pt elsewhere, scaled.
-- **Paint:** the same `wash-edge` and `wash-rim` masks as today.
-  - Light: the masked group multiplies onto the white scrap, so the colours stay true.
-  - Dark: normal blending onto the night scrap.
-- **Result:** 6–22 pt of white between the wash and the torn edge, then the pad.
-- **Below:** the verdict scrap starts 12 pt under the picture's scrap, at 545 pt (today the verdict is at 546).
+- **No box.** The rectangular well, its floor and the frame are gone. The painting keeps its own ragged wash edge and
+  rim (the app's `wash-edge` and `wash-rim`, unchanged) and blends normally onto the paper in both appearances.
+- **Dug out along the edge.** Two masks are made from `App/Assets.xcassets/wash-edge.imageset/wash-edge@2x.png`. The
+  edge is taken at the mask's middle alpha (0.35–0.65, smoothed), so its faint bleed halo is ignored.
+- **Shadow, inside the shape along its top and left** (light from the top left), with two parts:
+  - a cast shadow 2 pt right and 3 pt down at σ 4.5 pt, weighted 0.85;
+  - a crisp edge shadow 0.5 pt right and 0.8 pt down at σ 0.8 pt, weighted 0.6.
+- **Directional.** Each shadow is the blurred outside, shifted toward the light, minus the blurred outside in place.
+  Only walls facing away from the light cast it, so the shape's lit lower and right edges stay clear. A plain inset
+  shadow would darken them too.
+- **Lip:** 1.3 pt wide, just outside the shape's lower and right edges.
+- **Dark:** σ 6 pt with a deeper tint, and a 1.1-pt lip in faint warm light.
+- **Size:** both masks are the frame's size, 386 × 428 pt (772 × 856 px at 2x). They stretch with the wash masks to
+  every iPhone, where the frame is the screen width − 16 at the same aspect.
+
+### Start focus and How do you feel?
+
+- **Start focus** is the pen-outlined button (S1):
+  - 50 pt tall, padding 14 / 19, corner radius 8.
+  - The `focus` icon at 24 pt; the label in Alegreya Sans Medium 17.
+  - Icon, label and the 1.5-pt outline are all in `pen`. Pressed: a `pen-wash` fill.
+- **The strip:** one round-cornered card, 66 pt tall, from 16 to 386 pt, holding both actions.
+- **How do you feel?** sits at the right of the strip: pen, Medium 16, with a 22-pt icon.
+- **Sizes:** every tap target is at least 44 pt. When the row no longer fits, the two actions stack on the same strip,
+  and it grows.
 
 ## Contrast, measured
 
-WCAG 2.x ratios, computed from the token values above by `src/build.py`. The build prints them, and the Rules tab shows
-them as a table.
+WCAG 2.x ratios, computed from the tokens by `src/build.py`; the build prints them and the Rules tab shows them. The
+worst case on the pad puts text on a grid line under the paper grain's darkest fleck, read from the tile itself.
 
 | Pair | Light | Dark |
 |---|---|---|
-| Date, summary, "Today", stamps (ink-2) on the pad | 5.6:1 | 7.1:1 |
-| ink-2 where a grid line crosses the pad | 5.1:1 | 6.3:1 |
-| Headings and values (ink) on the pad | 11.4:1 | 12.4:1 |
-| Pen blue on the pad | 6.9:1 | 7.2:1 |
-| ink-2 on the sheet | 5.8:1 | 6.5:1 |
-| Verdict and titles (ink) on a scrap | 13.3:1 | 9.8:1 |
-| Summary and captions (ink-2) on a scrap | 6.5:1 | 5.6:1 |
-| Notes ›, S1, links (pen) on a scrap | 8.1:1 | 5.7:1 |
-| ink-3 on a scrap (drawn marks only; non-text, needs 3:1) | 5.0:1 | 4.2:1 |
-| S2 label on the stamp (not chosen) | 8.1:1 | 5.7:1 |
-| S2 label on the stamp's lightest inking, 88% (not chosen) | 5.9:1 | 4.8:1 |
-| Scrap against the pad (decorative edge) | 1.17:1 | 1.27:1 |
+| Date, stamps, header label (ink-2) on the pad | 5.9:1 | 7.1:1 |
+| ink-2 on a grid line under the darkest grain | 4.8:1 | 6.7:1 |
+| ink-2 in a card's shadow on the pad | 5.2:1 | 7.9:1 |
+| Headings (ink) on the pad | 11.1:1 | 12.3:1 |
+| Pen blue on the pad | 6.7:1 | 7.2:1 |
+| ink-2 on the sheet | 6.2:1 | 6.6:1 |
+| Verdict, titles, values (ink) on a card | 13.3:1 | 10.0:1 |
+| Summary, "Today", labels (ink-2) on a card | 7.1:1 | 5.8:1 |
+| Notes ›, Start focus, links (pen) on a card | 8.1:1 | 5.8:1 |
+| Icons (ink) on a card (non-text, needs 3:1) | 13.3:1 | 10.0:1 |
+| ink-3 on a card (drawn marks only, needs 3:1) | 5.0:1 | 4.3:1 |
+| A card against the pad, colour alone | 1.20:1 | 1.23:1 |
 
-Every text pair passes 4.5:1. The scrap's edge against the pad is low contrast by design: the scraps group content and are
-not controls. The one scrap that is a control, S1, is marked by its 1.5-pt pen outline (8.1:1 light, 5.7:1 dark).
+Every text pair passes 4.5:1. The last row is low on purpose: depth separates the cards from the paper, not colour.
 
-## How the app builds each element
+The three pad candidates in the same worst case (light):
 
-Everything here is a static shape or a static mask; there are no image filters and no per-frame work.
+| Pad | Ratio |
+|---|---|
+| A | 5.1:1 |
+| B | 4.8:1 |
+| C | 4.4:1 (below 4.5) |
 
-- **Pad:** new values in the existing colour sets (above). `NotebookPaper`, `GridLines` and `MarginRule` are unchanged.
-  The widgets and the Live Activity follow the tokens unless Roger wants them kept as they are; that is a separate
-  question.
-- **Scraps are shapes, not masks.** Their sizes change with the screen, the language and Dynamic Type, and one stretched
-  image would stretch the tear with them.
-  - A `TornPaper(seed:)` `Shape` walks the rounded rectangle's perimeter one point at a time and pushes each point out
-    along the normal by `edge[(phase + s) % 2048]`. The fringe outline adds `fringe[...]`.
-  - The tables are `assets/tear-profiles.json`, written once by `src/tears.py` (65 KB): 12 seeded profiles of 2,048
-    samples at 1 pt, stored as base64 int8 in 0.05-pt steps, with a start phase and four corner radii per profile.
-  - In the app, a script in `tools/` would write the same file, as `build_wash_masks.py` does for the wash masks, and the
-    file would ship as a bundle resource.
-  - `path(in:)` runs only when the size changes. The mock draws the same outlines from the same tables (the script at
-    the end of `index.html`).
-- **One modifier:** `.notebookScrap(seed:)` puts three fills of that shape behind the content, bottom to top:
-  1. the fringe outline offset (0.4, 1.1) in `patch-shadow`;
-  2. the fringe outline in `patch` at the fringe opacity;
-  3. the edge outline in `patch`.
+## How the app builds it (static layers only)
 
-  Seeds are fixed per place, so a scrap never changes between launches: the picture uses 0, the verdict 1, the two
-  actions 4–5, the Notes entries 7–10, and the detail sections 3 and 6–10.
-- **Picture:** today's `HomePicture` with 6 pt of padding and `.notebookScrap(seed: 0)` behind it. The masks and the rim
-  are unchanged. The blend stays `.multiply` in light (now onto the white scrap) and `.normal` in dark. As today, the
-  masked group is composited offscreen while the figure walks.
-- **Start focus:** `NotebookPrimaryButtonStyle`'s outlined branch used in both appearances, coloured `pen` instead of
-  `ink`, with `.notebookScrap(seed: 4)` and 8 pt of padding. How do you feel? keeps `NotebookSecondaryButtonStyle` with
-  `.notebookScrap(seed: 5)`.
-- **Detail pages:** `DetailSheetFrame` keeps its header on the sheet. Each section gets `.notebookScrap`, and the
-  `DetailRuleLine` between sections goes.
-- **Rules for the code:** a seed is a constant at each call site; the scraps never animate; with Reduce Transparency the
-  fringe draws at full opacity.
+Every layer is a static shape, or an image made once; no blur or filter runs in the app.
+
+- **Pad:** new values in the existing colour sets. `NotebookPaper` gains one layer between the colour and the grid,
+  drawn once: `Image("paper-grain").resizable(resizingMode: .tile)`. `GridLines` and `MarginRule` are unchanged apart
+  from their colours.
+- **Card outline:** a `CardPaper(seed:)` `Shape` walks the 16-pt rounded rectangle's perimeter and offsets each point by
+  the tables in `assets/card-edge-profiles.json`.
+  - `src/cardedge.py` writes the tables: 12 seeded profiles, 2,048 samples at 1 pt, int8 in 0.05-pt steps (65 KB).
+  - `path(in:)` runs only when the size changes.
+  - At ±0.4 pt, `RoundedRectangle(cornerRadius: 16, style: .continuous)` is an acceptable fallback if the tables feel
+    like too much.
+- **One modifier,** `.notebookPiece(seed:)`, draws behind the content, bottom to top:
+  1. the ambient shadow, `Image("piece-ambient").resizable(capInsets:)` (a 9-slice), tinted;
+  2. the two contact copies of the outline;
+  3. in dark, the lip copy;
+  4. the fringe;
+  5. the body.
+
+  Seeds are fixed per place: verdict 1, actions 4, the Notes entries 7–10, the detail cards 3, 6 and 8.
+- **Picture:** today's `HomePicture`, with two changes:
+  - Its blend becomes `.normal` in light too.
+  - An overlay of two template images goes on top, drawn once: `wash-recess-shadow` and `wash-recess-lip`, stretched to
+    the frame like `wash-edge` and tinted by their tokens.
+
+  The animated picture composites under static images, with no per-frame filter.
+- **Notes:**
+  - `HomeEntries` gives each entry its own `.notebookPiece`, 12 pt apart, with the icon in the card's left column.
+  - The `NotebookRule`s between entries go.
+- **Detail pages:** three `.notebookPiece` blocks at 56–386 pt, with a `NotebookRule` between the parts inside a block.
+- **Assets** (`assets/`, @2x). The app would make @2x and @3x in `tools/watercolor-art` with ports of `src/depth.py`
+  and `src/paper.py` (numpy and Pillow, like `build_wash_masks.py`), shipping light and dark as Any and Dark
+  appearances:
+
+  | File | Size | What it is |
+  |---|---|---|
+  | `wash-recess-shadow-light@2x.png`, `-dark@2x.png` | 772 × 856 px | recess shadow alpha mask |
+  | `wash-recess-lip-light@2x.png`, `-dark@2x.png` | 772 × 856 px | recess lip alpha mask |
+  | `piece-ambient-light@2x.png`, `-dark@2x.png` | 92 / 110 pt square | 9-slice, caps 45 / 54 pt |
+  | `paper-grain-light@2x.png`, `-dark@2x.png` | 480 × 480 px | seamless RGBA tile |
+  | `card-edge-profiles.json` | 65 KB | a bundle resource |
 
 ## Limitations
 
-- **Stand-in fonts.** SF Pro (only in the status bar here) and PingFang SC cannot be embedded, so Inter and Noto Sans SC
-  stand in for them. The bundled faces are subset from `Shared/Fonts`.
+- **Stand-in fonts.** SF Pro (only in the status bar here) and PingFang SC cannot be embedded, so Inter and Noto Sans
+  SC stand in for them.
 - **The picture is not a device screenshot.** `src/picture.py` composes it from the app's own watercolor pieces. In the
-  mock, the masks are CSS `mask-image` and the blend is `mix-blend-mode`.
-- **The layout follows the app as built** (26 October screenshots) where it differs from the D-UI-14 mock. The confidence
-  line sits under the caption, sleeping heart rate is stacked, and the chart band is flat. It is re-created in HTML, so
-  spacing can differ from the app by a point or two.
+  mock, the masks are CSS `mask-image`, and the ambient shadow is CSS `border-image` with the same 9-slice.
+- **Layout follows the app as built** (26 October screenshots), re-created in HTML, so spacing can differ by a point or
+  two.
 - **Not covered:**
-  - Notes open in Chinese and in dark, and the other detail pages (weather, today's road, body age). They follow the
-    same rules.
-  - Dynamic Type sizes, and the stacked footer.
-  - The widgets, the Live Activity and the onboarding pages on the pad.
-- **Token check.** The new dark `ink-2`/`ink-3` and the warmed `rule`/`wash-band` are proposals, made to sit on the olive
-  pad. They need the same check `NotebookColorTests` runs (including increased-contrast values) before they ship.
-- **The compare-P PNG has one bit per channel dropped**, to stay under 1 MB (`src/shrink.py`). The change is invisible.
+  - Notes open in Chinese.
+  - The other detail pages (weather, today's road, body age). They follow the same rules.
+  - Dynamic Type sizes, and the stacked action strip.
+  - Widgets, the Live Activity and onboarding on the new pad.
+- **Grain on the cards.** The cards carry no grain: they read as clean white card. If they look too digital on a phone,
+  the same tile at half strength would be the next step.
+- **Needs a test run and a check on a phone.**
+  - The darker light `ink-2` affects the whole app.
+  - The warmed dark tokens and the new card and recess tokens need the `NotebookColorTests` checks, including
+    increased-contrast values.
+  - I tuned the grain, shadow and lip strengths by eye on a laptop; they deserve a look on a phone.
+- **Some PNGs are slightly reduced to stay under 1 MB** (`src/shrink.py`). The change is invisible at this size.
+  - `compare-pads.png` drops one bit per channel.
+  - `compare-v2-v3.png` drops two bits per channel.
+  - The v2 half of `compare-v2-v3.png` is `png/v2/home-en-light.png`, re-encoded as a JPEG inside `index.html`.
 
 ## Rebuild
 
 ```sh
-python3 src/tears.py                                   # numpy; writes assets/tear-profiles.json (also done by build.py)
 python3 src/build.py --cache /some/tmp/dir             # Pillow, numpy, fontTools + brotli; network for the stand-in fonts
+                                                       # (also runs cardedge.py, depth.py and paper.py, writing assets/)
 NODE_PATH=$(npm root -g) node src/render.js [home ...] # Playwright + Chromium; writes png/*.png (optional name prefixes)
 python3 src/shrink.py                                  # keeps every PNG under 1 MB
 ```
 
-`src/` started as a copy of `../home-clarity/src/`. `picture.py`, `edges.py` and `marks.py` are unchanged; `build.py`,
-`template.html` and `render.js` are adapted. `tears.py` and `shrink.py` are new. The "Decided" text on the Home tab
-comes from `src/recommendation.txt`.
+`src/` started as a copy of `../home-clarity/src/`:
+
+- **Unchanged:** `picture.py` and `marks.py`.
+- **Adapted:** `build.py`, `template.html` and `render.js`.
+- **New:** `cardedge.py` (the v1/v2 edge generator with v3's numbers), `depth.py`, `paper.py` and `shrink.py`.
+- **Removed:** `edges.py`. The wash masks now come straight from `App/Assets.xcassets`.
+
+The recommendation text on the Home tab comes from `src/recommendation.txt`.

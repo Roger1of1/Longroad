@@ -6,6 +6,12 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## TestFlight upload (26–27 October 2026)
+
+- **First upload refused:** Roger archived `main` (1.0.0 (871)); App Store Connect's validation rejected it for a missing `NSHealthUpdateUsageDescription`. Longroad writes nothing to Health (`toShare: []`), but the validator requires the update purpose string whenever the code references `requestAuthorization(toShare:read:)`.
+- **Fix (this commit, on the work branch):** `App/Info.plist` and `App/InfoPlist.xcstrings` gain the update purpose string, in English and Chinese, saying that nothing is written (iOS never shows it, since no type is requested for sharing); `XcodeCatalogTests` now requires it instead of forbidding it. Linux: `run.sh --filter VitalsCoreTests` 219 passed; `strings.py check` clean. Plist-only change, archived from `claude/gifted-ride-wodtmy` for TestFlight; it reaches `main` with the next validated merge.
+- **Uploaded (27 October 2026):** Roger archived `claude/gifted-ride-wodtmy` at `bd95f0c` (scheme Longroad, public) and uploaded **1.0.0 (872)** to App Store Connect. Before the archive, Xcode had rewritten `Shared/Localizable.xcstrings` and `App/InfoPlist.xcstrings` in the Mac checkout during its earlier build (string-catalog sync), which blocked `git checkout` and `git pull`; Roger discarded them (`git checkout -- '*.xcstrings'`). Next: turn that sync off in the project (`SWIFT_EMIT_LOC_STRINGS`), validated with the next Mac round.
+
 ## Home clarity: a clear public Home, a hand-made notebook layer (26 October 2026, D-UI-14, branch `claude/home-clarity`)
 
 Roger: Home should show little, in clear lettering, with more behind a tap in a hand-made manner, and the "how it works" pages more hand-drawn. Decisions in [D-UI-14](specs/ui-design-decisions.md) (with Roger's answers on the mock-ups): upright Alegreya Sans on Home (mock A2, chosen over the system font so Home and the painting read as one page); a "Notes" section that unfolds in place; the hand-drawn slope detail as the model; up to three margin notes on detail pages; the picture "painted on the page" (P1, no tape); no Chinese handwriting face. Mock-ups and their build notes: `docs/specs/ui-mocks/home-clarity/`; plan: [plans/2026-10-26-home-clarity-plan.md](plans/2026-10-26-home-clarity-plan.md). Branch `claude/home-clarity` starts from the work branch at `77bbda1` and has the green round's commits merged in.
