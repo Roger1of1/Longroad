@@ -30,8 +30,8 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .reco h2{margin:0 0 4px;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-pen)}
 .reco p{margin:0;font-size:17.5px;line-height:1.5;text-wrap:pretty}
 .reco b{font-weight:500}
-.grp{margin:34px 0 0;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink2)}
-.grp+.stage{margin-top:14px}
+.grp-h{margin:34px 0 0;font:500 15px/1.3 "Alegreya Sans SC","Alegreya Sans",sans-serif;letter-spacing:.06em;color:var(--pg-ink2)}
+.grp-h+.stage{margin-top:14px}
 .stage{display:flex;flex-wrap:wrap;gap:44px 30px;align-items:flex-start;margin-top:28px}
 .mock{margin:0;width:min(422px,100%);display:grid;gap:14px;min-width:0}
 .mock.wide{width:min(940px,100%)}
@@ -45,7 +45,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
   box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08),0 44px 70px -44px rgba(10,12,16,.55),0 2px 6px rgba(10,12,16,.18)}
 .phone.long{border-radius:60px 60px 34px 34px}
 .fold{position:absolute;left:0;top:884px;width:10px;height:0;border-top:2px solid #E2B396}
-.strip{display:grid;grid-template-columns:repeat(2,402px);gap:22px 24px;padding:20px 22px 24px;background:var(--pg-2);border-radius:12px;width:max-content}
+.strip{display:grid;grid-template-columns:repeat(2,402px);align-items:end;gap:22px 24px;padding:20px 22px 24px;background:var(--pg-2);border-radius:12px;width:max-content}
 .cell{margin:0;display:grid;gap:8px;align-content:start}
 .cell figcaption{font-size:15px;line-height:1.35;color:var(--pg-ink2);width:402px}
 .cell figcaption b{display:block;font:500 16px/1.3 "Alegreya Sans",sans-serif;color:var(--pg-ink)}
@@ -76,6 +76,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .refs img{width:100%;height:auto;border-radius:16px;border:1px solid var(--pg-line)}
 .refs figcaption{font-size:14.5px;color:var(--pg-ink2)}
 
+.card ol{margin:6px 0 0;padding:0 0 0 1.2em;display:grid;gap:3px}
 /* ============ the phone screens (the app) ============ */
 {{TOKENS_CSS}}
 .screen{
@@ -86,6 +87,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
   position:relative;width:402px;height:874px;border-radius:50px;overflow:hidden;isolation:isolate;
   background-color:var(--pad);background-image:var(--gridbg);background-size:15px 15px;background-position:0 7px;
   color:var(--ink);font-family:var(--f-text);font-synthesis:none;line-height:1.3;text-align:left}
+.screen.ruled{background-image:linear-gradient(transparent 23px,var(--ruled) 23px,var(--ruled) 24px);background-size:100% 24px;background-position:0 10px}
 .screen.dark{--wash-clear:#5D4634;--wash-cloud:#414868}
 .screen[lang="zh-Hans"]{--f-text:"Alegreya Sans","Noto Sans SC",sans-serif;--f-sc:"Alegreya Sans SC","Noto Sans SC",sans-serif}
 .screen.long{height:auto;min-height:874px}
@@ -100,27 +102,35 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .status svg{display:block;fill:currentColor}
 .homebar{position:absolute;z-index:12;bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--ink);pointer-events:none}
 
-/* the white torn patch: drawn by the script below from tear-profiles.json */
-.patchbg{position:absolute;z-index:-1;pointer-events:none}
-.tear{position:absolute;left:-6px;top:-6px;overflow:visible}
-.t-sh{fill:var(--patch-shadow)}
-.t-fr{fill:var(--patch);opacity:var(--patch-fringe)}
-.t-bd{fill:var(--patch)}
+/* a white piece: the ambient 9-slice (.amb, sized in TOKENS_CSS) and the deckled outline drawn by the script below */
+.piece{position:absolute;z-index:-1;pointer-events:none}
+.amb{position:absolute;box-sizing:border-box}
+.deck{position:absolute;left:-6px;top:-6px;overflow:visible}
+.d-c1{fill:var(--piece-contact-1)}
+.d-c2{fill:var(--piece-contact-2)}
+.d-lip{fill:var(--piece-lip)}
+.d-fr{fill:var(--piece);opacity:var(--piece-fringe)}
+.d-bd{fill:var(--piece)}
 
 /* ---------- Home ---------- */
 .hdr{position:absolute;z-index:2;top:56px;left:0;right:16px;height:44px;display:flex;align-items:center}
 .iconbtn{width:44px;height:44px;display:grid;place-items:center;margin-left:8px!important;padding:0;border:0;border-radius:10px;background:transparent;color:var(--ink)}
 .date{margin-left:20px;font:400 18px/22px var(--f-text);font-feature-settings:var(--lnum);color:var(--ink-2)}
-.pv{position:absolute;z-index:1;margin:0;mask-image:url({{MASK_EDGE}});-webkit-mask-image:url({{MASK_EDGE}});mask-size:100% 100%;-webkit-mask-size:100% 100%;mix-blend-mode:multiply}
-.dark .pv{mix-blend-mode:normal}
-.pv .art{position:absolute;inset:0;background-size:100% 100%}
-.pv .rim{position:absolute;inset:0;background:var(--rim);mix-blend-mode:multiply;mask-image:url({{MASK_RIM}});-webkit-mask-image:url({{MASK_RIM}});mask-size:100% 100%;-webkit-mask-size:100% 100%}
+
+/* the picture in its well: the floor, the painting (masks, normal blending in both appearances), then the shadow and the lip, drawn once on top */
+.well{position:absolute;z-index:1;margin:0;isolation:isolate}
+.well .floor{position:absolute;inset:0;border-radius:7px;background:var(--well-floor)}
+.well .pv{position:absolute;inset:0;-webkit-mask-image:url({{MASK_EDGE}});mask-image:url({{MASK_EDGE}});-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.well .art{position:absolute;inset:0;background-size:100% 100%}
+.well .rim{position:absolute;inset:0;background:var(--rim);mix-blend-mode:multiply;-webkit-mask-image:url({{MASK_RIM}});mask-image:url({{MASK_RIM}});-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.well .sh,.well .lp{position:absolute;inset:-4px;-webkit-mask-size:100% 100%;mask-size:100% 100%;pointer-events:none}
+.well .sh{background:var(--well-shadow)}
+.well .lp{background:var(--well-lip)}
 {{PIC_CSS}}
-.pbwrap{position:absolute;z-index:1;isolation:isolate}
-.pbwrap>.patchbg{inset:0}
+
 .lead{position:absolute;z-index:2;left:0;right:22px}
 .lead-in{position:relative;isolation:isolate;padding:15px 0 4px}
-.lead-in>.patchbg{left:56px;right:-16px;top:0;bottom:0}
+.lead-in>.piece{left:56px;right:-14px;top:0;bottom:0}
 .verdict{display:flex;align-items:baseline}
 .vlab{flex:none;width:59px;padding-right:9px;text-align:right;font:500 14px/1 var(--f-text);font-feature-settings:var(--lnum);color:var(--ink-2)}
 .verdict p{margin:0 0 0 13px;min-width:0;font:500 30px/36px var(--f-text);font-feature-settings:var(--lnum);color:var(--ink);text-wrap:balance}
@@ -132,36 +142,30 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .more .ic{width:17px;height:17px}
 .more.open .ic{transform:rotate(90deg)}
 
-/* footer: a plain strip of the pad (as built: no grid, the margin rule kept), the two actions on scraps */
-.foot{position:absolute;z-index:6;left:0;right:0;bottom:0;height:110px;padding:14px 16px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+/* footer: a plain strip of the pad (as built), the two actions together on one small piece */
+.foot{position:absolute;z-index:6;left:0;right:0;bottom:0;height:110px;padding:6px 8px 0}
 .foot::before{content:"";position:absolute;inset:0;z-index:-2;background-color:var(--pad);
   background-image:linear-gradient(90deg,transparent 59px,var(--margin) 59px,var(--margin) 60px,transparent 60px,transparent 62px,var(--margin) 62px,var(--margin) 63px,transparent 63px);
   -webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
-.scrap{position:relative;isolation:isolate;flex:none}
-.scrap.sf{margin:-8px 0 0 -8px;padding:8px}
-.scrap.feel>.patchbg{left:0;right:0;top:5px;bottom:5px}
-.scrap.sf>.patchbg{inset:0}
-.primary{position:relative;isolation:isolate;white-space:nowrap;height:50px;padding:0 19px 0 14px;display:inline-flex;align-items:center;gap:10px;border:0;
-  background:transparent;font:500 17px/1 var(--f-text);font-feature-settings:var(--lnum)}
+.actions{position:relative;isolation:isolate;height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 8px}
+.actions>.piece{inset:0}
+.primary{white-space:nowrap;height:50px;padding:0 19px 0 14px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:5px;
+  background:transparent;color:var(--pen);box-shadow:inset 0 0 0 1.5px var(--pen);font:500 17px/1 var(--f-text);font-feature-settings:var(--lnum)}
 .primary .ic{width:24px;height:24px}
-.primary.s1{border-radius:5px;color:var(--pen);box-shadow:inset 0 0 0 1.5px var(--pen)}
-.primary.s2{border-radius:4px;color:var(--patch);transform:rotate(-1.2deg)}
-.primary.s2 .ink{position:absolute;inset:0;z-index:-1;border-radius:4px;background:var(--pen);
-  mask-image:url({{GRAIN}});-webkit-mask-image:url({{GRAIN}});mask-size:100% 100%;-webkit-mask-size:100% 100%}
 .secondary{white-space:nowrap;height:50px;padding:0 12px 0 10px;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:8px;background:transparent;color:var(--pen);
   font:500 16px/1 var(--f-text)}
 .secondary .ic{width:22px;height:22px}
 
-/* Notes open, Home scrolled */
-.scroll{position:absolute;inset:0;transform:translateY(-481px)}
+/* Notes open: Home scrolled, the four entries unfold on the verdict's piece, printed rules between them */
+.scroll{position:absolute;inset:0;transform:translateY(-480px)}
 .topfade{position:absolute;z-index:10;top:0;left:0;right:0;height:58px;pointer-events:none;
   background:linear-gradient(var(--pad) 90%,color-mix(in srgb,var(--pad) 0%,transparent))}
-.notes{margin:6px 0 0;padding:0;list-style:none}
-.nb{position:relative;isolation:isolate;display:grid;grid-template-columns:60px minmax(0,1fr) 34px;margin-top:10px}
+.notes{margin:2px 0 6px;padding:0;list-style:none}
+.nb{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr) 34px}
+.nb::before{content:"";position:absolute;left:72px;right:0;top:0;height:1px;background:var(--rule)}
 .nb .mi{grid-column:1;display:grid;justify-items:center;padding-top:16px;color:var(--ink)}
 .nb .mi .ic{width:26px;height:26px}
-.nb .tx{position:relative;grid-column:2;padding:13px 0 11px 12px;min-width:0}
-.nb .tx>.patchbg{left:-4px;right:-50px;top:0;bottom:0}
+.nb .tx{grid-column:2;padding:14px 0 12px 12px;min-width:0}
 .eb{display:flex;align-items:baseline;gap:9px}
 .lab{font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
 [lang="zh-Hans"] .lab{letter-spacing:.02em}
@@ -199,9 +203,9 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .t-lab-pen{font:500 14.5px var(--f-text);fill:var(--pen)}
 .guide{stroke:var(--ink-3);stroke-width:.9;stroke-dasharray:1.2 2.6;opacity:.6}
 
-/* ---------- the detail sheet over the dimmed Home ---------- */
+/* ---------- the detail sheet over the dimmed Home: three pieces, the data source on the sheet ---------- */
 .dim{position:absolute;inset:0;z-index:1;background:var(--scrim)}
-.sheet{position:relative;z-index:3;margin-top:60px;border-radius:26px 26px 0 0;padding-bottom:40px;
+.sheet{position:relative;z-index:3;margin-top:60px;border-radius:26px 26px 0 0;padding-bottom:36px;
   background-color:var(--sheet);background-image:var(--gridbg);background-size:15px 15px}
 .sheet::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin-sheet);border-right:1px solid var(--margin-sheet);pointer-events:none}
 .sheet .grab{position:absolute;top:8px;left:50%;margin-left:-20px}
@@ -211,8 +215,9 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .close{width:44px;height:44px;margin-bottom:4px!important;display:grid;place-items:center;padding:0;border:0;border-radius:22px;background:transparent;color:var(--ink)}
 .close .ic{width:22px;height:22px}
 .sh-body{position:relative;padding:6px 22px 0 72px}
-.sec{position:relative;isolation:isolate;padding:16px 0 15px;margin-bottom:12px}
-.sec>.patchbg{left:-16px;right:-14px;top:0;bottom:0}
+.grp{position:relative;isolation:isolate;padding:18px 0 17px;margin-bottom:18px}
+.grp>.piece{left:-16px;right:-14px;top:0;bottom:0}
+.rl{height:1px;margin:18px 0 17px;border:0;background:var(--rule)}
 .s-title{margin:0 0 14px;font:500 27px/1.15 var(--f-text);letter-spacing:-.005em;color:var(--ink)}
 .tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .tier{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0 10px;text-align:center}
@@ -234,7 +239,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 [lang="zh-Hans"] .blkh{letter-spacing:.02em;font-size:14px}
 .blkh .h3n{font:400 11.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
 .ok{display:inline-flex;align-items:center;gap:6px;font:500 15.5px/1 var(--f-text);letter-spacing:0;color:var(--ink)}
-.sec>.lab{display:block}
+.grp .lab{display:block}
 .fv{margin-top:9px;font:300 26px/1 var(--f-num);letter-spacing:-.02em;white-space:nowrap}
 .fv small{margin-left:4px;font:400 12px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
 .sub{margin-top:7px;font:400 15px/1.2 var(--f-text);color:var(--ink-2)}
@@ -243,12 +248,14 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 .concl{margin:14px 0 0;display:flex;gap:9px;align-items:flex-start;font:500 16px/1.4 var(--f-text);color:var(--ink);font-feature-settings:"lnum" 1}
 .concl .mk{margin-top:5px;flex:none}
 .how{margin:12px 0 0;font:400 16px/1.5 var(--f-text);color:var(--ink);text-wrap:pretty}
+.srcpad{padding:4px 0 0}
 .src{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .src>div{display:grid;gap:3px;min-width:0}
 .src b{font:500 16px/1.25 var(--f-text)}
 .src span{font:400 14px/1.3 var(--f-text);color:var(--ink-2)}
 .link{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:1px;padding:0 0 0 8px;border:0;background:transparent;color:var(--pen);font:500 15px/1 var(--f-text)}
 .link .ic{width:15px;height:15px}
+.v1img{display:block;width:402px;height:874px}
 
 /* render mode (PNG export): flat, unscaled screens */
 .render .bar{display:none}
@@ -258,10 +265,10 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 </head>
 <body>
 {{SPRITE}}
-<script type="application/json" id="tears">{{TEARS_JSON}}</script>
+<script type="application/json" id="deckle">{{DECKLE_JSON}}</script>
 <header class="bar">
   <h1>Longroad · Yellow pad</h1>
-  <p>Roger’s sketch of 27 October, worked out: a yellow legal pad, the information on white torn scraps, the picture on its own scrap, Start focus refined. No highlighter (Roger’s answer). Example data throughout.</p>
+  <p>v2, after Roger’s note of 27 October: a pale yellow notebook, the white pieces as the centre of gravity, the picture sunk into the paper, fewer pieces. No highlighter. Example data throughout.</p>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" aria-selected="true" aria-controls="pane-home" id="tab-home" data-k="home">Home</button>
     <button role="tab" aria-selected="false" aria-controls="pane-detail" id="tab-detail" data-k="detail">Detail page</button>
@@ -273,139 +280,147 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 <main>
 <!-- ======================================================= HOME -->
 <section class="pane" id="pane-home" role="tabpanel" aria-labelledby="tab-home">
-  <p class="lede">The notebook paper becomes a <b>yellow legal pad</b> with the same 15-pt grid and a reddish double margin rule. What you read sits on <b>white scraps with torn edges</b>: the painting on one, the verdict, summary and <b>Notes ›</b> on another, the two actions on small ones at the bottom. Type, sizes and layout are D-UI-14’s Home as built; only the paper and the scraps are new.</p>
+  <p class="lede">The page is a <b>pale yellow notebook</b> (<code>{{T_PAD}}</code>) with the faint 15-pt grid and a thin soft-red margin rule. The <b>painting is sunk into the paper</b>: it sits in a shallow well, with the walls’ shadow along its top and left and a lit lip at the lower right. What you read is on <b>two white pieces</b>, lifted off the pad by soft shadows rather than set apart by colour: the verdict with its summary and <b>Notes ›</b>, and a small strip with the two actions.</p>
   <div class="reco" role="note">
-    <h2>Decided</h2>
+    <h2>Recommendations</h2>
     <p>{{RECO}}</p>
   </div>
-  <h2 class="grp">Light</h2>
+  <h2 class="grp-h">Light</h2>
   <div class="stage">
     <figure class="mock">
       <div class="slot"><div class="phone">{{HOME:home-en-light|en|light}}</div></div>
-      <figcaption><b>Home · English, light</b>Pad <code>{{T_PAD}}</code>, scraps <code>{{T_PATCH}}</code>. The painting keeps its wash edge and rim, multiplied onto its scrap (P-B). The verdict scrap covers the margin rule, so “Today” stays in the margin on the pad. Start focus: S1.</figcaption>
+      <figcaption><b>Home · English, light</b>The well is the app’s picture frame (386 × 428 pt). Its floor is a shade below the pad, and the watercolor blends normally onto it, so it keeps its exact colours and its own ragged wash edge. The verdict piece covers the margin rule, so “Today” stays in the margin on the pad. Start focus is the pen outline (S1), on the same strip as “How do you feel?”.</figcaption>
     </figure>
     <figure class="mock">
       <div class="slot"><div class="phone">{{HOME:home-zh-light|zh|light}}</div></div>
-      <figcaption><b>Home · Chinese, light</b>Same scraps and edges; PingFang SC for the words (Noto Sans SC stands in), Alegreya’s lining figures for the digits, as accepted on 26 October.</figcaption>
+      <figcaption><b>Home · Chinese, light</b>Same pieces and well. PingFang SC for the words (Noto Sans SC stands in) and Alegreya’s lining figures for the digits, as accepted on 26 October.</figcaption>
     </figure>
     <figure class="mock">
       <div class="slot"><div class="phone">{{NOTES:home-notes-open-en-light|en|light}}</div></div>
-      <figcaption><b>Notes open · English, light</b>Home scrolled after tapping <i>Notes ›</i>. Each readout entry is its own scrap with its icon on the pad in the margin, so one scrap is one thing you can tap. Sketches and pencil notes unchanged from D-UI-14.</figcaption>
+      <figcaption><b>Notes open · English, light</b>The four entries unfold on the verdict’s own piece, with printed rules between them; their icons stay in the margin on the pad. One piece, not five.</figcaption>
     </figure>
   </div>
-  <h2 class="grp">Dark</h2>
+  <h2 class="grp-h">Dark</h2>
   <div class="stage">
     <figure class="mock">
       <div class="slot"><div class="phone">{{HOME:home-en-dark|en|dark}}</div></div>
-      <figcaption><b>Home · English, dark</b>The night pad is a warm olive-brown <code>{{T_DARK_PAD}}</code>; the scraps are a step lighter (<code>{{T_DARK_PATCH}}</code>), not white. The dark painting sits on its scrap with normal blending. S1 is the same pen outline, in the night pen colour.</figcaption>
+      <figcaption><b>Home · English, dark</b>The night pad <code>{{T_DARK_PAD}}</code>; the pieces are a step lighter (<code>{{T_DARK_PIECE}}</code>). The shadows are darker and softer, and a faint lighter lip replaces the highlight: on the well’s lower right, and along the pieces’ top edge.</figcaption>
     </figure>
   </div>
 </section>
 
 <!-- ======================================================= DETAIL -->
 <section class="pane" id="pane-detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
-  <p class="lede">The detail sheet is the same pad, one step lighter. The header (icon, <b>Slope</b> with its date, close) stays on the pad; each section below sits on its own scrap, 12 pt apart, and the printed rules between sections go: the gaps of yellow do their work. All D-UI-14 marks are kept: the pen ring on today’s tier, the pencil double underline under 46, the bracket, the chart in pencil, the margin notes.</p>
+  <p class="lede">Three pieces instead of six. <b>The headline</b> holds the title, the tiers, the value and the confidence. <b>The facts</b> hold your usual range and sleeping heart rate. <b>The chart</b> holds the last 28 nights and how it’s figured. Printed rules separate the parts within a piece. The header and the data source stay on the sheet. All D-UI-14 marks are kept, and nothing is highlighted.</p>
   <div class="stage">
     <figure class="mock">
       <div class="slot"><div class="phone long">{{DETAIL:slope-detail-en-light|en|light}}<span class="fold" aria-hidden="true"></span></div></div>
-      <figcaption><b>Slope detail · English, light</b>Six scraps: title, tiers and value; your usual range; sleeping heart rate; the last 28 nights; how it’s figured; data source. Shown full length; the apricot tick on the frame marks the end of the first screen.</figcaption>
-    </figure>
-    <figure class="mock">
-      <div class="slot"><div class="phone long">{{DETAIL:slope-detail-zh-light|zh|light}}<span class="fold" aria-hidden="true"></span></div></div>
-      <figcaption><b>坡度 · Chinese, light</b>Same scraps. Notes printed in PingFang SC in pen blue (no handwriting face in Chinese).</figcaption>
+      <figcaption><b>Slope detail · English, light</b>Full length; the apricot tick on the frame marks the end of the first screen. The sheet is the pad one step lighter (<code>{{T_SHEET}}</code>).</figcaption>
     </figure>
     <figure class="mock">
       <div class="slot"><div class="phone long">{{DETAIL:slope-detail-en-dark|en|dark}}<span class="fold" aria-hidden="true"></span></div></div>
-      <figcaption><b>Slope detail · English, dark</b>Night sheet <code>{{T_DARK_SHEET}}</code>, scraps <code>{{T_DARK_PATCH}}</code>. The usual-range band turns a warm grey (<code>{{T_DARK_WASH_BAND}}</code>) so it reads on the warm scrap.</figcaption>
+      <figcaption><b>Slope detail · English, dark</b>The night sheet <code>{{T_DARK_SHEET}}</code> and pieces <code>{{T_DARK_PIECE}}</code>. The usual-range band is a warm grey, so it reads on the warm piece.</figcaption>
+    </figure>
+    <figure class="mock">
+      <div class="slot"><div class="phone long">{{DETAIL:slope-detail-zh-light|zh|light}}<span class="fold" aria-hidden="true"></span></div></div>
+      <figcaption><b>坡度 · Chinese, light</b>Same three pieces. The notes are printed in PingFang SC in pen blue (no handwriting face in Chinese).</figcaption>
     </figure>
   </div>
 </section>
 
 <!-- ======================================================= COMPARISONS -->
 <section class="pane" id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
-  <p class="lede">The two choices made with Roger’s answer, kept side by side for the record: how the painting meets the yellow, and how Start focus sits on the page.</p>
-  <h2 class="grp">The picture on yellow: P-A against P-B (P-B chosen)</h2>
+  <h2 class="grp-h">v1 against v2</h2>
   <div class="stage">
-    <figure class="mock wide"><div class="slot">{{STRIP_P}}</div>
-      <figcaption>In light mode the app multiplies the painting onto the page. On white paper that is invisible; on the yellow pad it tints everything: the blue-grey sky turns green-grey, the apricot sun and the figure’s yellow coat sink into the paper, and a rainy sky would read as olive. On its own white scrap (P-B) the colours, which carry the weather, stay true, and the scrap repeats the page’s one idea: the information sits on white.</figcaption>
+    <figure class="mock wide"><div class="slot">{{STRIP_V1V2}}</div>
+      <figcaption>v1 set saturated yellow (<code>{{V1_PAD}}</code>) against white, with torn edges: four separate scraps, each shouting. v2 is a pale pad with off-white pieces only slightly whiter than it, held apart by depth: the painting sunk in, the text lifted out. The edges are gently deckled. The count drops from four pieces on Home to a well and two pieces.</figcaption>
     </figure>
   </div>
-  <h2 class="grp">Start focus: S1 against S2 (S1 chosen)</h2>
+  <h2 class="grp-h">The pad: grid or ruled</h2>
   <div class="stage">
-    <figure class="mock wide"><div class="slot">{{STRIP_S}}</div>
-      <figcaption><b>S1</b> is a pen-blue 1.5-pt outline on a small scrap: clearly the main button (the only boxed thing on the page), in the app’s tap colour, and the same outline the dark mode already uses. <b>S2</b> is a pen-blue rubber stamp, turned 1.2°, with the words knocked out; it is the louder of the two and still a filled block, which is what Roger found abrupt. “How do you feel?” stays a pen link on its own small scrap in both.</figcaption>
+    <figure class="mock wide"><div class="slot">{{STRIP_PAD}}</div>
+      <figcaption><b>Recommendation: keep the grid.</b> Ruled lines say “legal pad” more loudly. But the app’s text does not sit on a 24-pt rhythm (the verdict is 36 pt tall, the summary 23 pt), so lines crossing the words look accidental. The faint grid is neutral under any text. Ruled paper would suit pages whose text sits on the lines, such as the index cards (which use a 24-pt ruling today).</figcaption>
     </figure>
   </div>
 </section>
 
 <!-- ======================================================= RULES -->
 <section class="pane" id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
-  <p class="lede">One paper, one kind of scrap. The pad replaces the notebook paper wherever it is used; the scraps appear, for now, only on Home and the detail pages. Everything else (ink, pen blue, the type, the marks, the painting) stays as built.</p>
+  <p class="lede">One pad, one kind of white piece, one well. The pad replaces the notebook paper everywhere. The pieces and the well appear, for now, only on Home and the detail pages. Separation comes from depth (soft shadows, a recess), not from colour contrast. The ink, pen blue, type, marks and painting stay as built.</p>
   <div class="vs">
     <div class="card span2">
       <h3>Tokens</h3>
       <div class="tablewrap"><table class="tok">
         <thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Role</th></tr></thead>
         <tbody>
-          <tr><th scope="row"><code>paper</code></th><td><span class="sw" style="background:{{T_PAD}}"></span><code>{{T_PAD}}</code></td><td><span class="sw" style="background:{{T_DARK_PAD}}"></span><code>{{T_DARK_PAD}}</code></td><td>The pad (was <code>{{NOW_PAPER}}</code> / <code>{{NOW_DARK_PAPER}}</code>). Home, settings, onboarding, every page.</td></tr>
-          <tr><th scope="row"><code>sheet</code></th><td><span class="sw" style="background:{{T_SHEET}}"></span><code>{{T_SHEET}}</code></td><td><span class="sw" style="background:{{T_DARK_SHEET}}"></span><code>{{T_DARK_SHEET}}</code></td><td>Detail sheets and other sheets: the pad one step lighter (was <code>{{NOW_SHEET}}</code> / <code>{{NOW_DARK_SHEET}}</code>).</td></tr>
-          <tr><th scope="row"><code>patch</code> <small>new</small></th><td><span class="sw" style="background:{{T_PATCH}}"></span><code>{{T_PATCH}}</code></td><td><span class="sw" style="background:{{T_DARK_PATCH}}"></span><code>{{T_DARK_PATCH}}</code></td><td>The scrap. Fibre fringe at {{T_PATCH_FRINGE}} / {{T_DARK_PATCH_FRINGE}} opacity.</td></tr>
-          <tr><th scope="row"><code>patch-shadow</code> <small>new</small></th><td><code>{{T_PATCH_SHADOW}}</code></td><td><code>{{T_DARK_PATCH_SHADOW}}</code></td><td>A copy of the scrap’s outline offset (0.4, 1.1) pt under it. No blur.</td></tr>
-          <tr><th scope="row"><code>grid</code></th><td><code>{{T_GRID}}</code></td><td><code>{{T_DARK_GRID}}</code></td><td>15-pt grid on the pad; light unchanged, dark warmed. Not on the scraps.</td></tr>
-          <tr><th scope="row"><code>margin</code>, <code>margin-sheet</code></th><td><code>{{T_MARGIN}}</code><br><code>{{T_MARGIN_SHEET}}</code></td><td><code>{{T_DARK_MARGIN}}</code><br><code>{{T_DARK_MARGIN_SHEET}}</code></td><td>The legal pad’s double margin rule: a faded brick rose (was apricot). Thin and translucent, so the scarf stays the only strong red.</td></tr>
-          <tr><th scope="row"><code>ink-2</code>, <code>ink-3</code> (dark)</th><td>unchanged</td><td><code>{{T_DARK_INK_2}}</code>, <code>{{T_DARK_INK_3}}</code></td><td>Night greys warmed to sit on the olive pad (were <code>{{NOW_DARK_INK_2}}</code>, <code>{{NOW_DARK_INK_3}}</code>).</td></tr>
-          <tr><th scope="row"><code>rule</code>, <code>wash-band</code> (dark)</th><td><code>{{T_RULE}}</code>, unchanged</td><td><code>{{T_DARK_RULE}}</code>, <code>{{T_DARK_WASH_BAND}}</code></td><td>Printed rules (few remain) and the usual-range band, warmed for the pad and the night scrap.</td></tr>
+          <tr><th scope="row"><code>paper</code></th><td><span class="sw" style="background:{{T_PAD}}"></span><code>{{T_PAD}}</code></td><td><span class="sw" style="background:{{T_DARK_PAD}}"></span><code>{{T_DARK_PAD}}</code></td><td>The pad (today <code>{{NOW_PAPER}}</code> / <code>{{NOW_DARK_PAPER}}</code>; v1 <code>{{V1_PAD}}</code>). Every page.</td></tr>
+          <tr><th scope="row"><code>sheet</code></th><td><span class="sw" style="background:{{T_SHEET}}"></span><code>{{T_SHEET}}</code></td><td><span class="sw" style="background:{{T_DARK_SHEET}}"></span><code>{{T_DARK_SHEET}}</code></td><td>Detail sheets and other sheets: the pad one step lighter.</td></tr>
+          <tr><th scope="row"><code>piece</code> <small>new</small></th><td><span class="sw" style="background:{{T_PIECE}}"></span><code>{{T_PIECE}}</code></td><td><span class="sw" style="background:{{T_DARK_PIECE}}"></span><code>{{T_DARK_PIECE}}</code></td><td>The white pieces. Fibre fringe at {{T_PIECE_FRINGE}} / {{T_DARK_PIECE_FRINGE}} opacity.</td></tr>
+          <tr><th scope="row"><code>piece-contact-1</code>, <code>-2</code> <small>new</small></th><td><code>{{T_PIECE_CONTACT_1}}</code><br><code>{{T_PIECE_CONTACT_2}}</code></td><td><code>{{T_DARK_PIECE_CONTACT_1}}</code><br><code>{{T_DARK_PIECE_CONTACT_2}}</code></td><td>The tight contact shadow: the piece’s outline again, 0.6 pt and 1.4 pt down. No blur.</td></tr>
+          <tr><th scope="row"><code>piece-ambient</code> <small>new</small></th><td><code>{{T_PIECE_AMBIENT}}</code></td><td><code>{{T_DARK_PIECE_AMBIENT}}</code></td><td>Tint of the wide ambient shadow (a 9-slice image; light: σ 7 pt, 4 pt down; dark: σ 10 pt, 6 pt down; spread −2).</td></tr>
+          <tr><th scope="row"><code>piece-lip</code> <small>new</small></th><td>none</td><td><code>{{T_DARK_PIECE_LIP}}</code></td><td>Dark only: the outline 0.6 pt up, under the piece, as a faint lighter top edge.</td></tr>
+          <tr><th scope="row"><code>well-floor</code> <small>new</small></th><td><span class="sw" style="background:{{T_WELL_FLOOR}}"></span><code>{{T_WELL_FLOOR}}</code></td><td><span class="sw" style="background:{{T_DARK_WELL_FLOOR}}"></span><code>{{T_DARK_WELL_FLOOR}}</code></td><td>The well’s floor, a shade below the pad: a recess catches less light. The painting sits on it.</td></tr>
+          <tr><th scope="row"><code>well-shadow</code>, <code>well-lip</code> <small>new</small></th><td><code>{{T_WELL_SHADOW}}</code><br><code>{{T_WELL_LIP}}</code></td><td><code>{{T_DARK_WELL_SHADOW}}</code><br><code>{{T_DARK_WELL_LIP}}</code></td><td>Tints of the well’s two masks: the walls’ cast shadow, the lit lower-right lip.</td></tr>
+          <tr><th scope="row"><code>grid</code> / <code>ruled</code></th><td><code>{{T_GRID}}</code><br><code>{{T_RULED}}</code></td><td><code>{{T_DARK_GRID}}</code><br><code>{{T_DARK_RULED}}</code></td><td>The 15-pt grid (light value unchanged); the 24-pt ruling for the variant. On the pad only.</td></tr>
+          <tr><th scope="row"><code>margin</code>, <code>margin-sheet</code></th><td><code>{{T_MARGIN}}</code><br><code>{{T_MARGIN_SHEET}}</code></td><td><code>{{T_DARK_MARGIN}}</code><br><code>{{T_DARK_MARGIN_SHEET}}</code></td><td>The double margin rule, 1-pt lines: a thin, soft red, so the scarf stays the only strong red.</td></tr>
+          <tr><th scope="row"><code>ink-2</code>, <code>ink-3</code> (dark)</th><td>unchanged</td><td><code>{{T_DARK_INK_2}}</code>, <code>{{T_DARK_INK_3}}</code></td><td>The night greys, warmed for the olive pad (were <code>{{NOW_DARK_INK_2}}</code>, <code>{{NOW_DARK_INK_3}}</code>).</td></tr>
+          <tr><th scope="row"><code>rule</code>, <code>wash-band</code></th><td><code>{{T_RULE}}</code>, unchanged</td><td><code>{{T_DARK_RULE}}</code>, <code>{{T_DARK_WASH_BAND}}</code></td><td>Printed rules inside a piece; the usual-range band, warmed for the night piece.</td></tr>
         </tbody>
       </table></div>
     </div>
     <div class="card">
-      <h3>Patches (the white scraps)</h3>
+      <h3>The pieces</h3>
       <ul>
-        <li><b>Where:</b> Home (the picture, the verdict block, each Notes entry, the two actions) and the detail pages (one scrap per section). Nowhere else for now.</li>
-        <li><b>Box:</b> from x = 56 pt (just covering the margin rule) to 6 pt from the right edge; text stays on the 72-pt column with at least 14 pt inside the scrap on the right. 12 pt of pad between scraps; 10 pt between Notes entries.</li>
-        <li><b>Edge:</b> torn, seeded. Wander 1.8 pt at a 70-pt wavelength, lumps 0.9 pt at 14 pt, fibre steps 0.55 pt every 1.6–4.2 pt (straight segments). 90% of the edge lies within ±1.75 pt of the box, never beyond ±2.85 pt. Corners rounded 2.5–7 pt, each its own.</li>
-        <li><b>Fringe:</b> a band 0.55–1.9 pt wide outside the edge, at {{T_PATCH_FRINGE}} opacity (dark {{T_DARK_PATCH_FRINGE}}): the torn fibres.</li>
-        <li><b>Lift:</b> the fringe outline again, offset 0.4 pt right and 1.1 pt down, in <code>patch-shadow</code>. No blur, no rotation.</li>
-        <li><b>Inside:</b> plain, no grid. Text, marks and charts as built.</li>
-        <li><b>No highlighter</b> (Roger, 27 October): the date, “Today”, the slope title and “High confidence” stay plain.</li>
+        <li><b>Home:</b> one piece holds the verdict, the summary and Notes ›. With Notes open, the four entries unfold on that same piece, with printed rules between them. A second, small strip holds both actions.</li>
+        <li><b>Detail page:</b> three pieces: the headline (title, tiers, value, confidence), the facts (usual range, sleeping heart rate) and the chart (last 28 nights, how it’s figured). Printed rules sit between parts; the data source is on the sheet.</li>
+        <li><b>Box:</b> x = 56 pt (just covering the margin rule) to the well’s right edge (394). Text stays on the 72-pt column. 14–18 pt of pad between pieces, so the shadows have room.</li>
+        <li><b>Edge, deckled:</b> a wander of 0.55 pt at a 90-pt wavelength, lumps of 0.35 pt at 16 pt, and fibre steps of 0.3 pt every 0.9–2.2 pt. 90% of the edge lies within ±0.6 pt, never beyond ±1.1 pt. Corners round 3–6 pt, each its own. The fringe is 0.3–1.0 pt.</li>
+        <li><b>Shadow, two layers:</b> a tight contact shadow (the outline 0.6 and 1.4 pt down, no blur) and a wide ambient one (σ 7 pt, 4 pt down, spread −2, warm tint). In dark, both are darker and softer (σ 10 pt, 6 pt down), and the top edge has a faint lighter lip.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>Start focus (S1) and How do you feel?</h3>
+      <h3>The well (the picture, recessed)</h3>
       <ul>
-        <li><b>S1:</b> the existing primary button with <code>outlinedInDark</code> behaviour in both appearances: 50 pt tall, corner 5, padding 14 / 19, icon <code>focus</code> 24 pt, label Alegreya Sans Medium 17, all in <code>pen</code>; a 1.5-pt <code>pen</code> outline. Pressed: <code>pen-wash</code> fill. End focus takes the same place and style.</li>
-        <li><b>Its scrap:</b> 8 pt beyond the button on every side (66 pt tall); the whole scrap is the tap target.</li>
-        <li><b>How do you feel?:</b> unchanged secondary button (pen, Medium 16, icon 22, 50 pt tall) on a scrap inset 5 pt top and bottom (40 pt visible; the 50-pt tap target reaches past it).</li>
-        <li><b>Both:</b> tap targets ≥ 44 pt; Dynamic Type grows the button and its scrap together; at large sizes they stack (<code>RowOrColumnLayout</code>), each on its own scrap.</li>
+        <li><b>Frame:</b> the app’s picture frame, unchanged: 386 × 428 pt at x = 8, top 100. Corners round 7 pt; the well’s edge is a clean cut, not deckled.</li>
+        <li><b>Floor:</b> <code>well-floor</code>, a shade below the pad, so the recess reads as lower than the paper around it. The painting blends normally in both appearances (no multiply), so its colours are exact.</li>
+        <li><b>Painting:</b> kept with its own ragged wash edge and rim (the P1 masks, unchanged), so 1–16 pt of floor shows inside the well, and the walls’ shadow falls on it.</li>
+        <li><b>Walls (light from the top left):</b> only the top and left walls cast. There is a cast shadow 2 pt right and 3.2 pt down at σ 5 pt, and a crisp edge shadow at σ 0.7 pt; peak about 0.39. The lower and right walls are lit: a 1.3-pt lip just outside them, white at 0.9. In dark: σ 6.5 pt, peak about 0.55, and a lip of warm light at 0.11.</li>
+        <li><b>Below:</b> the verdict piece starts 14 pt under the well (542 pt).</li>
       </ul>
     </div>
     <div class="card">
-      <h3>The picture (P-B)</h3>
+      <h3>Start focus and How do you feel?</h3>
       <ul>
-        <li><b>Scrap:</b> 6 pt from the screen’s sides (390 × 431 pt on a 402-pt screen), top at 102 pt.</li>
-        <li><b>Frame:</b> 6 pt inside the scrap: 378 × 419 pt, the app’s 386 : 428 aspect. The scene keeps its inset layout (22 pt top, 16 pt elsewhere, scaled).</li>
-        <li><b>Paint:</b> the same <code>wash-edge</code> and <code>wash-rim</code> masks as now. Light: the masked group multiplies onto the scrap (white, so the colours stay true). Dark: normal blending onto the night scrap.</li>
-        <li><b>Result:</b> 6–22 pt of white between the wash and the torn edge, and the pad around it. The verdict scrap starts 12 pt below (545 pt).</li>
+        <li><b>Start focus (S1):</b> the primary button’s outlined style in both appearances: 50 pt tall, corner 5, padding 14 / 19, the <code>focus</code> icon at 24 pt, the label in Alegreya Sans Medium 17. The label, the icon and a 1.5-pt outline are all <code>pen</code>. Pressed: <code>pen-wash</code>. End focus takes the same place.</li>
+        <li><b>The strip:</b> one small piece, 66 pt tall, from x = 8 to 394. Start focus is 8 pt in at the left; How do you feel? (pen, Medium 16, 22-pt icon) is at the right.</li>
+        <li><b>Tap targets</b> are at least 44 pt. When the row no longer fits, the two stack on the same strip (<code>RowOrColumnLayout</code>), and the strip grows.</li>
       </ul>
     </div>
     <div class="card span2">
       <h3>Contrast, measured (WCAG 2.x)</h3>
-      <p>Computed from the token values above; the highest-traffic text first. ink-3 stays for drawn marks only (3:1 for non-text).</p>
+      <p>Computed from the token values above. A piece against the pad is deliberately close in colour; depth separates them. ink-3 stays for drawn marks only (3:1 for non-text).</p>
       <div class="tablewrap">{{CONTRAST}}</div>
     </div>
     <div class="card span2">
-      <h3>How the app builds it</h3>
+      <h3>How the app builds it (static layers only)</h3>
       <ul>
-        <li><b>Pad:</b> new values in the existing <code>paper</code>, <code>sheet</code>, <code>grid</code>, <code>margin</code>, <code>margin-sheet</code> colour sets (<code>tools/notebook-icons/tokens.json</code> → <code>Shared/Notebook.xcassets</code>); <code>NotebookPaper</code> is unchanged. Widgets and the Live Activity follow the tokens, or keep their own paper if Roger prefers.</li>
-        <li><b>Scraps are shapes, not masks:</b> their sizes vary by screen, language and Dynamic Type, so one stretched image would stretch the tear. A <code>TornPaper(seed:)</code> <code>Shape</code> walks the rounded rectangle’s perimeter and offsets it by the profile tables in <code>assets/tear-profiles.json</code> (made once by <code>src/tears.py</code>: 12 seeded profiles, 2,048 samples at 1 pt, int8 in 0.05-pt steps, 65 KB). Its <code>path(in:)</code> runs only when the size changes.</li>
-        <li><b>One modifier:</b> <code>.notebookScrap(seed:)</code> draws three fills of that shape behind the content: the shadow copy (offset 0.4, 1.1), the fringe (outline + fringe, at the fringe opacity), the body. Seeds are fixed per place (picture 0, verdict 1, Notes entries 7–10, the two actions 4–5, detail sections 3 and 6–10), so a scrap never changes between launches.</li>
-        <li><b>Picture:</b> today’s <code>HomePicture</code> with a <code>.notebookScrap(seed: 0)</code> background and 6 pt of padding; the blend stays <code>.multiply</code> in light (now onto the white scrap) and <code>.normal</code> in dark.</li>
-        <li><b>Start focus:</b> <code>NotebookPrimaryButtonStyle</code>’s outlined branch, used in both appearances, in <code>pen</code>, with the scrap behind.</li>
-        <li><b>No per-frame work:</b> static shapes and two static masks; no image filters, no blur. The masked picture group is composited offscreen while the figure walks, as today.</li>
+        <li><b>Pad:</b> new values in the existing colour sets (<code>tools/notebook-icons/tokens.json</code> → <code>Shared/Notebook.xcassets</code>). <code>NotebookPaper</code> is unchanged. The ruled variant, if wanted, is today’s <code>RuledLines</code>.</li>
+        <li><b>Piece outline:</b> a <code>DeckledPaper(seed:)</code> <code>Shape</code> walks the rounded rectangle’s perimeter and offsets it by the tables in <code>assets/deckle-profiles.json</code> (made once by <code>src/deckle.py</code>: 12 seeded profiles, 2,048 samples at 1 pt, 65 KB). <code>path(in:)</code> runs only when the size changes.</li>
+        <li><b>One modifier,</b> <code>.notebookPiece(seed:)</code>, draws behind the content, bottom to top:
+          <ol>
+            <li>the ambient shadow: <code>Image("piece-ambient").resizable(capInsets:)</code>, a pre-blurred 9-slice tinted with <code>piece-ambient</code>, offset and spread as above;</li>
+            <li>the two contact copies of the outline;</li>
+            <li>in dark, the lip copy;</li>
+            <li>the fringe;</li>
+            <li>the body.</li>
+          </ol>
+          Seeds are fixed per place: verdict 1, actions 4, detail pieces 3, 6 and 8.</li>
+        <li><b>Well:</b> today’s <code>HomePicture</code>, with a <code>well-floor</code> rounded rectangle under it; its blend becomes <code>.normal</code> in both appearances. On top, an overlay of two template images drawn once, <code>well-shadow</code> and <code>well-lip</code>, each 4 pt larger than the frame on every side. The frame’s aspect is fixed, so one pair stretches to every iPhone, as the wash masks do. The animated picture is composited under a static image; nothing blurs per frame.</li>
+        <li><b>Assets</b> (in <code>assets/</code>, @2x, alpha masks, light and dark): <code>piece-ambient</code> (92 / 110 pt square, caps 45 / 54 pt), <code>well-shadow</code>, <code>well-lip</code> (394 × 436 pt). The app would make them in <code>tools/watercolor-art</code> with a port of <code>src/depth.py</code>, and ship them with Any and Dark appearances.</li>
       </ul>
     </div>
     <div class="card span2">
-      <h3>Roger’s sketch and the app today</h3>
+      <h3>Roger’s sketch, v1 and the app today</h3>
       <div class="refs">
         <figure><img src="{{SKETCH_HOME}}" alt="Roger’s sketch of Home on a yellow pad" loading="lazy"><figcaption>Roger’s sketch, Home (27 Oct)</figcaption></figure>
         <figure><img src="{{SKETCH_SLOPE}}" alt="Roger’s sketch of the slope detail on a yellow pad" loading="lazy"><figcaption>Roger’s sketch, slope detail</figcaption></figure>
@@ -423,8 +438,8 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
   var render = /[?&]render\b/.test(location.search);
   if (render) document.documentElement.classList.add('render');
 
-  // ---- torn patches: the same tables the app would ship (assets/tear-profiles.json)
-  var T = JSON.parse(document.getElementById('tears').textContent);
+  // ---- white pieces: the same tables the app would ship (assets/deckle-profiles.json)
+  var T = JSON.parse(document.getElementById('deckle').textContent);
   var cache = {};
   function dq(s) {
     var b = atob(s), a = new Float32Array(b.length);
@@ -462,15 +477,17 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
     }
     return d + 'Z';
   }
-  function drawPatch(el) {
+  function drawPiece(el) {
     var w = el.offsetWidth, h = el.offsetHeight, M = 6;
     if (!w || !h) return;
-    var P = prof(+el.getAttribute('data-patch'));
+    var P = prof(+el.getAttribute('data-piece'));
     var r = P.c.map(function (v) { return Math.min(v, w / 2, h / 2); });
     var pts = perimeter(w, h, r);
-    el.innerHTML = '<svg class="tear" width="' + (w + 2 * M) + '" height="' + (h + 2 * M) + '" viewBox="' + (-M) + ' ' + (-M) + ' ' + (w + 2 * M) + ' ' + (h + 2 * M) +
-      '" aria-hidden="true" focusable="false"><path class="t-sh" d="' + outline(pts, P, 1, 0.4, 1.1) + '"/><path class="t-fr" d="' +
-      outline(pts, P, 1, 0, 0) + '"/><path class="t-bd" d="' + outline(pts, P, 0, 0, 0) + '"/></svg>';
+    el.innerHTML = '<span class="amb"></span><svg class="deck" width="' + (w + 2 * M) + '" height="' + (h + 2 * M) + '" viewBox="' + (-M) + ' ' + (-M) + ' ' +
+      (w + 2 * M) + ' ' + (h + 2 * M) + '" aria-hidden="true" focusable="false">' +
+      '<path class="d-c2" d="' + outline(pts, P, 1, 0, 1.4) + '"/><path class="d-c1" d="' + outline(pts, P, 1, 0, 0.6) + '"/>' +
+      '<path class="d-lip" d="' + outline(pts, P, 1, 0, -0.6) + '"/><path class="d-fr" d="' + outline(pts, P, 1, 0, 0) + '"/>' +
+      '<path class="d-bd" d="' + outline(pts, P, 0, 0, 0) + '"/></svg>';
   }
 
   function fit() {
@@ -483,6 +500,10 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
       s.style.height = (p.offsetHeight * k) + 'px';
     }
   }
+  function drawAll() {
+    var els = document.querySelectorAll('[data-piece]');
+    for (var i = 0; i < els.length; i++) if (!els[i].firstChild && els[i].offsetWidth) drawPiece(els[i]);
+  }
   var tabs = document.querySelectorAll('.tabs button');
   function pick(k) {
     for (var i = 0; i < tabs.length; i++) {
@@ -492,12 +513,8 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
       document.getElementById('pane-' + tabs[i].getAttribute('data-k')).hidden = render ? false : !on;
     }
     try { history.replaceState(null, '', '#' + k); } catch (e) {}
-    patchAll();
+    drawAll();
     fit();
-  }
-  function patchAll() {
-    var els = document.querySelectorAll('[data-patch]');
-    for (var i = 0; i < els.length; i++) if (!els[i].firstChild && els[i].offsetWidth) drawPatch(els[i]);
   }
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].addEventListener('click', function () { pick(this.getAttribute('data-k')); });
@@ -508,17 +525,18 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
       n.focus(); pick(n.getAttribute('data-k'));
     });
   }
+  var keys = ['home', 'detail', 'compare', 'rules'];
   var h = (location.hash || '').slice(1);
-  pick(['home', 'detail', 'compare', 'rules'].indexOf(h) >= 0 ? h : 'home');
+  pick(keys.indexOf(h) >= 0 ? h : 'home');
   addEventListener('resize', fit);
   addEventListener('hashchange', function () {
     var k = (location.hash || '').slice(1);
-    if (['home', 'detail', 'compare', 'rules'].indexOf(k) >= 0) pick(k);
+    if (keys.indexOf(k) >= 0) pick(k);
   });
   function ready() {
-    var els = document.querySelectorAll('[data-patch]');
+    var els = document.querySelectorAll('[data-piece]');
     for (var i = 0; i < els.length; i++) els[i].innerHTML = '';
-    patchAll(); fit(); window.__ready = true;
+    drawAll(); fit(); window.__ready = true;
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready); else ready();
 })();

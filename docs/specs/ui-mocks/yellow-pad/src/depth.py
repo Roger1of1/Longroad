@@ -32,7 +32,7 @@ AMBIENT = {
 # just outside the lower-right edges.
 WELL = dict(w=386.0, h=428.0, radius=7.0, out=4.0)
 WELL_SHADE = {
-    'light': dict(cast=(1.6, 2.6, 4.5, 1.0), edge=(0.4, 0.7, 0.7, 1.0), lip=1.3, lip_soft=0.35),
+    'light': dict(cast=(2.0, 3.2, 5.0, 1.0), edge=(0.4, 0.7, 0.7, 1.0), lip=1.3, lip_soft=0.35),
     'dark': dict(cast=(2.0, 3.2, 6.5, 1.0), edge=(0.4, 0.8, 1.0, 1.0), lip=1.1, lip_soft=0.5),
 }
 
@@ -94,11 +94,16 @@ def well(theme):
     W, Hh, R, O = WELL['w'], WELL['h'], WELL['radius'], WELL['out']
     wp, hp = int(round((W + 2 * O) * S)), int(round((Hh + 2 * O) * S))
     inside = rrect_inside(wp, hp, O * S, O * S, (O + W) * S, (O + Hh) * S, R * S)
-    outside = 1 - inside
+    # Only the top and left walls cast (light from the top left): the outside above the top edge and left of the left
+    # edge. The lower and right walls are lit, so the outside there does not count (a plain inset shadow would leave a
+    # faint shadow along them too).
+    yy, xx = np.mgrid[0:hp, 0:wp].astype(np.float32) + 0.5
+    walls = ((yy < (O + R) * S) | (xx < (O + R) * S)).astype(np.float32)
+    outside = (1 - inside) * walls
     dx, dy, sg, k = p['cast']
-    cast = blur(shift(outside, dx * S, dy * S, 1.0), sg * S) * inside * k
+    cast = blur(shift(outside, dx * S, dy * S, 0.0), sg * S) * inside * k
     dx, dy, sg, k = p['edge']
-    edge = blur(shift(outside, dx * S, dy * S, 1.0), sg * S) * inside * k
+    edge = blur(shift(outside, dx * S, dy * S, 0.0), sg * S) * inside * k
     shadow = 1 - (1 - cast) * (1 - edge)
     # The lip: the strip of pad just outside the lower and right edges (the well shifted down-right, minus the well).
     lip = np.clip(shift(inside, p['lip'] * S, p['lip'] * S, 0.0) - inside, 0, 1)

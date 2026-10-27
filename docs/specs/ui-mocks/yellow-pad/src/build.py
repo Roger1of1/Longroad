@@ -1,4 +1,4 @@
-"""Build docs/specs/ui-mocks/yellow-pad/index.html from template.html.
+"""Build docs/specs/ui-mocks/yellow-pad/index.html (v2) from template.html.
 
     python3 build.py [--cache DIR]
 
@@ -6,11 +6,13 @@ Needs Pillow, numpy and fontTools (with brotli), and network access to fonts.goo
 (Inter for SF Pro in the status bar, Noto Sans SC for PingFang SC); downloads are cached in DIR (default: a temp folder).
 Everything else comes from the repository: the watercolor art (Sources/SceneRendering/Resources), the inked icons
 (docs/specs/ui-mocks/src/home/nb-paths.json), the pen (docs/specs/ui-mocks/src/home/strokes.py), the bundled faces
-(Shared/Fonts) and the current app's screenshots (docs/ui-screenshots). The output is one self-contained HTML file.
+(Shared/Fonts) and the v1 render kept in ../png/v1. The output is one self-contained HTML file.
 
 Started from ../home-clarity/src (D-UI-14's mock-ups): the same picture compositor, wash masks, pen marks and type.
-New here: the yellow pad tokens, the white torn patches (tears.py), Start focus on a scrap (S1, S2) and the picture on
-its own patch (P-B), with P-A kept as a reference. Roger, 27 October 2026: no highlighter marks.
+v2 (Roger, 27 October 2026: "it should look like a real yellow notebook ... the white pieces as the visual centre of
+gravity; the picture sunk into the yellow paper with a shadow; the UI is still too fragmented"): a pale pad, fewer and
+larger off-white pieces lifted by soft two-layer shadows (deckle.py, depth.py), the picture in a recessed well, no
+highlighter, Start focus as the pen-outlined button.
 """
 import base64
 import hashlib
@@ -31,10 +33,11 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 sys.path.insert(0, HERE)
+import deckle  # noqa: E402
+import depth  # noqa: E402
 import edges  # noqa: E402
 import marks as K  # noqa: E402
 import picture  # noqa: E402
-import tears  # noqa: E402
 
 CACHE = os.path.join(tempfile.gettempdir(), 'longroad-yellow-pad')
 if '--cache' in sys.argv:
@@ -46,46 +49,60 @@ os.makedirs(ASSETS, exist_ok=True)
 P = K.path
 f = K.f
 
-# ================================================================== tokens (one source: the CSS and the contrast table)
+# ================================================================== tokens (one source: the CSS, the rules tab and the contrast table)
 
 LIGHT = {
-    'pad': '#F5E8B2',            # the yellow legal pad (Roger's sketch: #F5E8B1)
-    'sheet': '#F7ECBB',          # detail sheets: the same pad one step lighter (as paper/sheet today)
-    'patch': '#FAF9F4',          # the white scrap
-    'patch-fringe': '0.55',      # opacity of the torn fibre band outside the edge
-    'patch-shadow': 'rgba(120,95,40,0.16)',
+    'pad': '#FAF3D7',                         # pale warm cream-yellow: a real yellow notebook, not a highlighter
+    'sheet': '#FBF5DE',                       # detail sheets: the pad one step lighter
+    'piece': '#FFFDF8',                       # the white pieces (and the well's floor)
+    'piece-fringe': '0.6',                    # the deckle's half-translucent fibre band
+    'piece-contact-1': 'rgba(110,82,30,0.13)',  # contact shadow: the outline offset 0.6 pt down
+    'piece-contact-2': 'rgba(110,82,30,0.06)',  # ... and 1.4 pt down
+    'piece-ambient': 'rgba(125,95,40,0.17)',  # tint of the 9-slice ambient shadow (sigma 7 pt, 4 pt down, spread -2)
+    'piece-lip': 'rgba(255,255,255,0)',       # dark only
+    'well-floor': '#F3EFE4',                  # the well's floor: a shade below the pad, as a recess catches less light
+    'well-shadow': 'rgba(96,70,28,0.5)',      # tint of the well's cast shadow mask (peak 0.77 -> 0.39)
+    'well-lip': 'rgba(255,255,255,0.9)',      # tint of the lit lower-right lip
     'grid': 'rgba(111,127,166,0.085)',
-    'margin': 'rgba(208,118,100,0.55)',
-    'margin-sheet': 'rgba(208,118,100,0.4)',
+    'ruled': 'rgba(105,130,178,0.2)',
+    'margin': 'rgba(220,112,100,0.45)',
+    'margin-sheet': 'rgba(220,112,100,0.32)',
     'ink': '#262C38', 'ink-2': '#525B6C', 'ink-3': '#646C7E', 'pen': '#34498A',
-    'rule': '#DCD9CC', 'wash-band': '#E2E7F0', 'pencil': '#4C5466', 'pencil-l': 'rgba(82,91,108,0.5)',
-    'pen-wash': 'rgba(52,73,138,0.07)', 'scrim': 'rgba(27,31,39,0.3)',
-    'rim': '#968A7E',
+    'rule': '#E6E0CF', 'wash-band': '#E2E7F0', 'pencil': '#4C5466', 'pencil-l': 'rgba(82,91,108,0.5)',
+    'pen-wash': 'rgba(52,73,138,0.07)', 'scrim': 'rgba(27,31,39,0.3)', 'rim': '#968A7E',
 }
 DARK = {
-    'pad': '#27241B',            # night pad: warm dark olive-brown
-    'sheet': '#2E2B21',          # one step lighter, as the night sheet today
-    'patch': '#38352C',          # the scrap, a little lighter than the pad
-    'patch-fringe': '0.5',
-    'patch-shadow': 'rgba(0,0,0,0.38)',
+    'pad': '#28251D',                         # the night pad: warm dark olive-brown
+    'sheet': '#2E2B22',
+    'piece': '#36332A',                       # a little lighter than the pad
+    'piece-fringe': '0.5',
+    'piece-contact-1': 'rgba(0,0,0,0.34)',
+    'piece-contact-2': 'rgba(0,0,0,0.16)',
+    'piece-ambient': 'rgba(0,0,0,0.5)',       # sigma 10 pt, 6 pt down: darker and softer
+    'piece-lip': 'rgba(255,240,210,0.08)',    # a faint lighter top edge instead of a highlight
+    'well-floor': '#211E17',                  # below the night pad
+    'well-shadow': 'rgba(0,0,0,0.72)',
+    'well-lip': 'rgba(255,238,205,0.11)',
     'grid': 'rgba(240,222,160,0.05)',
-    'margin': 'rgba(176,98,82,0.7)',
-    'margin-sheet': 'rgba(176,98,82,0.5)',
+    'ruled': 'rgba(240,222,160,0.08)',
+    'margin': 'rgba(190,100,86,0.6)',
+    'margin-sheet': 'rgba(190,100,86,0.45)',
     'ink': '#E7E6DF', 'ink-2': '#B2B0A6', 'ink-3': '#9A978C', 'pen': '#9FB0E2',
-    'rule': '#4A463A', 'wash-band': '#4A4738', 'pencil': '#C9C5B8', 'pencil-l': 'rgba(201,197,184,0.45)',
-    'pen-wash': 'rgba(159,176,226,0.12)', 'scrim': 'rgba(6,8,12,0.55)',
-    'rim': '#968A7E',
+    'rule': '#4A463B', 'wash-band': '#4A4738', 'pencil': '#C9C5B8', 'pencil-l': 'rgba(201,197,184,0.45)',
+    'pen-wash': 'rgba(159,176,226,0.12)', 'scrim': 'rgba(6,8,12,0.55)', 'rim': '#968A7E',
 }
-# Today's tokens, for the comparison in the rules.
 NOW = {'light': {'paper': '#F4F5F1', 'sheet': '#FAFAF7', 'ink-2': '#525B6C', 'ink-3': '#646C7E'},
        'dark': {'paper': '#1D222D', 'sheet': '#252B38', 'ink-2': '#A9AEB8', 'ink-3': '#9097A4'}}
+V1 = {'pad': '#F5E8B2', 'patch': '#FAF9F4'}
+
+# Geometry shared by the CSS and the rules (pt).
+AMB = {'light': dict(dy=4.0, spread=-2.0), 'dark': dict(dy=6.0, spread=-2.0)}
+CONTACT = ((0.6, 'piece-contact-1'), (1.4, 'piece-contact-2'))
 
 
 def css_vars(t):
     return ';'.join('--%s:%s' % (k, v) for k, v in t.items())
 
-
-TOKENS_CSS = '.screen{%s}\n.screen.dark{%s}' % (css_vars(LIGHT), css_vars(DARK))
 
 # ================================================================== contrast (WCAG 2.x relative luminance)
 
@@ -101,6 +118,11 @@ def over(top, base):
     (r, g, b), a = rgb(top) if isinstance(top, str) else top
     (R, G, B), _ = rgb(base) if isinstance(base, str) else base
     return ((r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a)), 1.0)
+
+
+def scale_alpha(c, k):
+    (r, g, b), a = rgb(c)
+    return ((r, g, b), a * k)
 
 
 def lum(c):
@@ -121,29 +143,25 @@ def contrast_rows():
     rows = []
     for theme, t in (('light', LIGHT), ('dark', DARK)):
         grid_line = over(t['grid'], t['pad'])
-        stamp_light = over(((rgb(t['pen'])[0]), 0.88), t['patch'])  # the stamp's lightest inking (S2 grain: 88%)
+        # Text that can sit in a piece's ambient shadow on the pad (the margin's "Today", Notes icons): the shadow's
+        # strongest visible value just outside a piece edge is about half its tint.
+        shaded_pad = over(scale_alpha(t['piece-ambient'], 0.5), t['pad'])
         cases = [
-            ('Date, summary, “Today”, stamps (ink-2)', 'ink-2', 'pad', None),
-            ('ink-2 where a grid line crosses', 'ink-2', None, grid_line),
-            ('Headings and values (ink)', 'ink', 'pad', None),
-            ('Pen blue on the pad (Notes, links)', 'pen', 'pad', None),
-            ('ink-2 on the sheet', 'ink-2', 'sheet', None),
-            ('Verdict, titles (ink) on a patch', 'ink', 'patch', None),
-            ('Summary, captions (ink-2) on a patch', 'ink-2', 'patch', None),
-            ('Notes ›, Start focus S1, links (pen) on a patch', 'pen', 'patch', None),
-            ('ink-3 on a patch (drawn marks only, not text)', 'ink-3', 'patch', None),
-            ('S2 label (patch colour) on the stamp', 'patch', 'pen', None),
-            ('S2 label on the stamp’s lightest inking (88%)', 'patch', None, stamp_light),
-            ('Patch edge against the pad (non-text)', 'patch', 'pad', None),
+            ('Date, “Today”, stamps (ink-2) on the pad', 'ink-2', t['pad'], 4.5),
+            ('ink-2 where a grid line crosses', 'ink-2', grid_line, 4.5),
+            ('ink-2 in a piece’s shadow on the pad', 'ink-2', shaded_pad, 4.5),
+            ('Headings (ink) on the pad', 'ink', t['pad'], 4.5),
+            ('Pen blue on the pad (links)', 'pen', t['pad'], 4.5),
+            ('ink-2 on the sheet', 'ink-2', t['sheet'], 4.5),
+            ('Verdict, titles, values (ink) on a piece', 'ink', t['piece'], 4.5),
+            ('Summary, captions, labels (ink-2) on a piece', 'ink-2', t['piece'], 4.5),
+            ('Notes ›, Start focus, links (pen) on a piece', 'pen', t['piece'], 4.5),
+            ('ink-3 on a piece (drawn marks only, not text)', 'ink-3', t['piece'], 3.0),
+            ('Start focus outline (pen) on its piece (non-text)', 'pen', t['piece'], 3.0),
+            ('A piece against the pad (colour alone)', 'piece', t['pad'], None),
         ]
-        for label, fg, bg, bgc in cases:
-            fgc = t[fg]
-            b = bgc if bgc is not None else t[bg]
-            r = ratio(fgc, b)
-            need = 3.0 if 'non-text' in label or 'not text' in label else 4.5
-            if 'Patch edge' in label:
-                need = None
-            rows.append((theme, label, r, need))
+        for label, fg, bg, need in cases:
+            rows.append((theme, label, ratio(t[fg], bg), need))
     return rows
 
 
@@ -160,7 +178,7 @@ def contrast_html():
         for theme in ('light', 'dark'):
             r, need = d[theme]
             if need is None:
-                cells.append('<td>%.2f:1</td>' % r)
+                cells.append('<td>%.2f:1 <small>depth, not colour</small></td>' % r)
             else:
                 ok = r >= need
                 cells.append('<td class="%s">%.1f:1 <small>%s</small></td>' % ('ok' if ok else 'no', r,
@@ -170,7 +188,7 @@ def contrast_html():
     return ''.join(out)
 
 
-# ================================================================== pictures and masks
+# ================================================================== pictures, masks and depth layers
 
 
 def jpeg_uri(img, q=88):
@@ -185,51 +203,56 @@ def png_uri(img):
     return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 
 
-# The app's frame is 386 x 428 pt with the scene laid out 22 pt from the top and 16 pt from the other sides
-# (HomePicture.sceneInsets). P-B keeps those proportions in a frame 6 pt inside its patch: 378 x 419 pt.
-FRAME_A = (386, 428)
-FRAME_B = (378, 419)
-
-
-def layout_for(w, h):
-    l, t, b = 16 / 386 * w, 22 / 428 * h, 16 / 428 * h
-    return (l, t, w - 2 * l, h - t - b)
-
-
-PICS = {}
-for key, (w, h) in (('a', FRAME_A), ('b', FRAME_B)):
-    for theme in ('light', 'dark'):
-        PICS[(key, theme)] = jpeg_uri(picture.compose(w, h, dark=theme == 'dark', layout=layout_for(w, h)), 86)
-
-# The app's wash masks (tools/watercolor-art/build_wash_masks.py; the same parameters and seed as D-UI-14's P1).
+# The well is the app's picture frame, 386 x 428 pt, with the scene laid out 22 pt from the top and 16 pt from the
+# other sides (HomePicture.sceneInsets). The painting keeps its wash edge and rim (the P1 masks) inside it.
+WELL_BOX = (8, 100, 386, 428)
+PICS = {theme: jpeg_uri(picture.compose(386, 428, dark=theme == 'dark', layout=(16, 22, 354, 390)), 86)
+        for theme in ('light', 'dark')}
 _edge, _rim = edges.masks(772, 856, 'ltrb', inset=18, amp=(16.0, 4.0, 0.4), rim_a=0.6, seed=3)
 MASK_EDGE = png_uri(edges.alpha_png(_edge))
 MASK_RIM = png_uri(edges.alpha_png(_rim))
 
-
-def stamp_grain(w=360, h=100, seed=11):
-    """S2's rubber-stamp grain: an alpha mask, opaque with sparse pale specks and a few dry streaks (static, made once)."""
-    rng = np.random.default_rng(seed)
-    a = np.ones((h, w), np.float32)
-    low = edges.smooth_noise(w, h, 18, seed)                      # uneven inking
-    a -= 0.12 * np.clip(low, 0, 1)
-    specks = rng.random((h, w)) < 0.010
-    a[specks] = 0.25
-    for _ in range(7):                                             # dry streaks along the stamp
-        y = int(rng.integers(4, h - 4))
-        x0 = int(rng.integers(0, w - 60))
-        L = int(rng.integers(20, 70))
-        a[y:y + 1, x0:x0 + L] *= 0.55
-    a = np.clip(a, 0, 1)
-    return Image.fromarray((a * 255).astype(np.uint8), 'L').resize((w, h), Image.BILINEAR)
+# Deckle tables and depth layers, also written to ../assets for the app.
+DECKLE = deckle.write(os.path.join(ASSETS, 'deckle-profiles.json'))
+DECKLE_JSON = json.dumps(DECKLE, separators=(',', ':'))
+DEPTH = depth.write_all(ASSETS)
 
 
-GRAIN = stamp_grain()
-GRAIN_URI = png_uri(edges.alpha_png(GRAIN))
+def asset(name):
+    return Image.open(os.path.join(ASSETS, name)).convert('RGBA')
 
-# Torn-patch tables, also written for the app.
-TEARS = tears.write(os.path.join(ASSETS, 'tear-profiles.json'))
-TEARS_JSON = json.dumps(TEARS, separators=(',', ':'))
+
+def tinted(name, colour):
+    """An alpha mask from ../assets tinted with a token colour (the app does this with .renderingMode(.template))."""
+    a = np.asarray(asset(name))[:, :, 3].astype(np.float32) / 255
+    (r, g, b), k = rgb(colour)
+    im = Image.new('RGBA', (a.shape[1], a.shape[0]), (r, g, b, 0))
+    im.putalpha(Image.fromarray((a * k * 255).round().astype(np.uint8), 'L'))
+    return png_uri(im)
+
+
+AMB_URI = {t: tinted('piece-ambient-%s@2x.png' % t, (LIGHT if t == 'light' else DARK)['piece-ambient']) for t in ('light', 'dark')}
+WELL_MASKS = {(k, t): png_uri(asset('well-%s-%s@2x.png' % (k, t))) for k in ('shadow', 'lip') for t in ('light', 'dark')}
+
+
+def ambient_css(theme):
+    """The 9-slice ambient shadow as CSS border-image: the same slices the app's resizable(capInsets:) would use."""
+    d = DEPTH['ambient-' + theme]
+    a = AMB[theme]
+    m, cap = d['margin_pt'], d['cap_pt']
+    inset = -a['spread'] - m                       # the element is the piece's box, shrunk by the spread, grown by the blur
+    sel = '.screen.%s .amb' % theme if theme == 'dark' else '.screen .amb'
+    return ('%s{left:%gpx;right:%gpx;top:%gpx;bottom:%gpx;border-width:%gpx;border-style:solid;border-color:transparent;'
+            'border-image:url(%s) %d fill / %gpx stretch}'
+            % (sel, inset, inset, inset + a['dy'], inset - a['dy'], cap, AMB_URI[theme], round(cap * 2), cap))
+
+
+WELL_CSS = ''.join(
+    '%s .well .sh{-webkit-mask-image:url(%s);mask-image:url(%s)}%s .well .lp{-webkit-mask-image:url(%s);mask-image:url(%s)}'
+    % ('.screen.%s' % t, WELL_MASKS[('shadow', t)], WELL_MASKS[('shadow', t)], '.screen.%s' % t, WELL_MASKS[('lip', t)],
+       WELL_MASKS[('lip', t)]) for t in ('light', 'dark'))
+TOKENS_CSS = ('.screen{%s}\n.screen.dark{%s}\n%s\n%s\n%s'
+              % (css_vars(LIGHT), css_vars(DARK), ambient_css('light'), ambient_css('dark'), WELL_CSS))
 
 
 def file_uri(path, width, q=82):
@@ -239,10 +262,11 @@ def file_uri(path, width, q=82):
     return jpeg_uri(im, q)
 
 
-SHOT = lambda n: file_uri(os.path.join(ROOT, 'docs', 'ui-screenshots', n), 400)
-NOW_HOME, NOW_SLOPE = SHOT('home_en_light_default.png'), SHOT('detail-slope_en_light_default.png')
+NOW_HOME = file_uri(os.path.join(ROOT, 'docs', 'ui-screenshots', 'home_en_light_default.png'), 400)
+NOW_SLOPE = file_uri(os.path.join(ROOT, 'docs', 'ui-screenshots', 'detail-slope_en_light_default.png'), 400)
 SKETCH_HOME = file_uri(os.path.join(HERE, '..', 'roger-sketch', 'home.jpg'), 0, 86)
 SKETCH_SLOPE = file_uri(os.path.join(HERE, '..', 'roger-sketch', 'slope-detail.jpg'), 0, 86)
+V1_HOME = file_uri(os.path.join(HERE, '..', 'png', 'v1', 'home-en-light.png'), 0, 90)
 
 # ================================================================== icons, shared SVG filters
 
@@ -334,7 +358,7 @@ def sk_road(lang):
 
 HATCH = K.svg(58, 28, ''.join(P(d, 'pc') for d in K.hatch_box(58, 28)), 'veil')
 
-# ------------------------------------------------------------------ detail drawings (306 pt wide: the patch's text column)
+# ------------------------------------------------------------------ detail drawings (306 pt wide: a piece's text column)
 
 DW = 306
 
@@ -446,53 +470,28 @@ STATUS = ('<div class="status" aria-hidden="true"><span>9:41</span><svg width="7
 CHROME = '<div class="island" aria-hidden="true"></div>' + STATUS
 
 
-def patch(seed, cls=''):
-    """The torn white scrap behind a block (drawn by the page's script from tear-profiles.json, seed `seed`)."""
-    return '<div class="patchbg %s" data-patch="%d" aria-hidden="true"></div>' % (cls, seed)
+def piece(seed):
+    """A white piece behind a block: the ambient 9-slice shadow and the deckled outline (contact shadow, lip, fringe,
+    body), drawn by the page's script from deckle-profiles.json with seed `seed`."""
+    return '<div class="piece" data-piece="%d" aria-hidden="true"></div>' % seed
 
 
-def foot(lang, sf, seed=4):
+def foot(lang):
     c = COPY[lang]
-    if sf == 's1':
-        primary = '<button class="primary s1" type="button">%s<span>%s</span></button>' % (ic('focus'), c['start'])
-    else:
-        primary = ('<button class="primary s2" type="button"><span class="ink" aria-hidden="true"></span>%s<span>%s</span></button>'
-                   % (ic('focus'), c['start']))
-    return ('<div class="foot"><div class="scrap sf">%s%s</div>'
-            '<div class="scrap feel">%s<button class="secondary" type="button">%s<span>%s</span></button></div></div>'
-            % (patch(seed), primary, patch(seed + 1), ic('check-in'), c['feel']))
+    return ('<div class="foot"><div class="actions">%s<button class="primary" type="button">%s<span>%s</span></button>'
+            '<button class="secondary" type="button">%s<span>%s</span></button></div></div>'
+            % (piece(4), ic('focus'), c['start'], ic('check-in'), c['feel']))
 
 
-GEOM = {  # picture and lead block (pt on a 402 x 874 screen)
-    'b': dict(patch=(6, 102, 390, 431), frame=(6, 6) + FRAME_B, lead=545),
-    'a': dict(frame=(8, 94) + FRAME_A, lead=532),
-}
+LEAD_TOP = WELL_BOX[1] + WELL_BOX[3] + 14     # the verdict piece starts 14 pt under the well (542)
 
 
-def pic_html(variant, theme, lang, seed=0):
-    c = COPY[lang]
-    g = GEOM[variant]
-    art = '<div class="art pic-%s-%s" role="img" aria-label="%s"></div><span class="rim" aria-hidden="true"></span>' % (
-        variant, theme, H.escape(c['alt']))
-    if variant == 'a':
-        x, y, w, h = g['frame']
-        return '<figure class="pv pa" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx">%s</figure>' % (x, y, w, h, art)
-    px, py, pw, ph = g['patch']
-    fx, fy, fw, fh = g['frame']
-    return ('<div class="pbwrap" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx">%s'
-            '<figure class="pv pb" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx">%s</figure></div>'
-            % (px, py, pw, ph, patch(seed), fx, fy, fw, fh, art))
-
-
-def lead_html(lang, open_=False, seed=1):
-    c = COPY[lang]
-    sep = '<span class="sep" aria-hidden="true">·</span>'
-    summary = sep.join('<span class="seg">%s</span>' % s for s in c['summary'])
-    return ('<div class="lead-in">%s<div class="verdict"><span class="vlab">%s</span><p>%s</p></div>'
-            '<p class="summary">%s</p>'
-            '<button class="more%s" type="button" aria-expanded="%s">%s%s</button></div>'
-            % (patch(seed), c['today'], c['verdict'], summary, ' open' if open_ else '', 'true' if open_ else 'false',
-               c['notes'], ic('chevron')))
+def well_html(theme, lang):
+    x, y, w, h = WELL_BOX
+    return ('<figure class="well" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx"><span class="floor" aria-hidden="true"></span>'
+            '<div class="pv"><div class="art pic-%s" role="img" aria-label="%s"></div><span class="rim" aria-hidden="true"></span></div>'
+            '<span class="sh" aria-hidden="true"></span><span class="lp" aria-hidden="true"></span></figure>'
+            % (x, y, w, h, theme, H.escape(COPY[lang]['alt'])))
 
 
 def header_html(lang):
@@ -501,15 +500,7 @@ def header_html(lang):
             % (c['settings'], ic('settings'), c['date']))
 
 
-def home(shot, lang, theme, pic='b', sf='s1', extra=''):
-    attrs = ' data-shot="%s"' % shot if shot else ''
-    return ('<div class="screen home %s pic-%s %s" lang="%s"%s>%s%s%s<div class="lead" style="top:%dpx">%s</div>%s'
-            '<div class="homebar" aria-hidden="true"></div></div>'
-            % ('dark' if theme == 'dark' else 'light', pic, extra, 'zh-Hans' if lang == 'zh' else 'en', attrs, CHROME,
-               header_html(lang), pic_html(pic, theme, lang), GEOM[pic]['lead'], lead_html(lang), foot(lang, sf)))
-
-
-def notes_entries(lang):
+def notes_rows(lang):
     e = lambda en, zh: en if lang == 'en' else zh
     rows = [
         ('slope', e('Slope', '坡度'), e('Since Wed, Oct 21', '10月21日 周三 起'), True, e('Gentle slope · Steady', '缓坡 · 稳着来'),
@@ -520,24 +511,45 @@ def notes_entries(lang):
          '6,240<small>%s</small>' % e('steps', '步'), sk_road(lang)),
     ]
     out = []
-    for k, (icon, lab, stamp, tally, ttl, val, sk) in enumerate(rows):
-        out.append('<li class="nb"><span class="mi">%s</span><div class="tx">%s<div class="eb"><span class="lab">%s</span>'
+    for icon, lab, stamp, tally, ttl, val, sk in rows:
+        out.append('<li class="nb"><span class="mi">%s</span><div class="tx"><div class="eb"><span class="lab">%s</span>'
                    '<span class="stamp">%s</span>%s</div><div class="ttl">%s</div><div class="ms"><span class="val">%s</span>%s</div></div>%s</li>'
-                   % (ic(icon), patch(7 + k), lab, stamp, TALLY if tally else '', ttl, val, sk, ic('chevron', 'chev')))
-    out.append('<li class="nb"><span class="mi">%s</span><div class="tx">%s<div class="eb"><span class="lab">%s</span>'
+                   % (ic(icon), lab, stamp, TALLY if tally else '', ttl, val, sk, ic('chevron', 'chev')))
+    out.append('<li class="nb"><span class="mi">%s</span><div class="tx"><div class="eb"><span class="lab">%s</span>'
                '<span class="stamp">%s</span></div><div class="ttl">%s</div><div class="veilrow"><button class="reveal" type="button">%s%s</button>'
                '<span class="ctx">%s</span></div></div>%s</li>'
-               % (ic('body-age'), patch(10), e('Body age', '身体年龄'), e('Mon, Oct 26', '10月26日 周一'), e('Hidden for privacy', '为隐私已隐藏'),
+               % (ic('body-age'), e('Body age', '身体年龄'), e('Mon, Oct 26', '10月26日 周一'), e('Hidden for privacy', '为隐私已隐藏'),
                   HATCH, e('Tap to show', '点按显示'), e('Updates Mondays', '每周一更新'), ic('chevron', 'chev')))
     return '<ol class="notes" aria-label="%s">%s</ol>' % (COPY[lang]['notes'], ''.join(out))
 
 
-def home_notes(shot, lang, theme, sf='s1'):
-    return ('<div class="screen home %s pic-b" lang="%s" data-shot="%s">%s<div class="topfade" aria-hidden="true"></div>'
-            '<div class="scroll">%s%s<div class="lead" style="top:%dpx">%s%s</div></div>%s'
-            '<div class="homebar" aria-hidden="true"></div></div>'
-            % (theme, 'zh-Hans' if lang == 'zh' else 'en', shot, CHROME, header_html(lang), pic_html('b', theme, lang),
-               GEOM['b']['lead'], lead_html(lang, open_=True), notes_entries(lang), foot(lang, sf)))
+def lead_html(lang, open_=False):
+    """One piece: the verdict, the summary and the Notes toggle; open, the four entries unfold on the same piece."""
+    c = COPY[lang]
+    sep = '<span class="sep" aria-hidden="true">·</span>'
+    summary = sep.join('<span class="seg">%s</span>' % s for s in c['summary'])
+    return ('<div class="lead" style="top:%dpx"><div class="lead-in">%s<div class="verdict"><span class="vlab">%s</span><p>%s</p></div>'
+            '<p class="summary">%s</p><button class="more%s" type="button" aria-expanded="%s">%s%s</button>%s</div></div>'
+            % (LEAD_TOP, piece(1), c['today'], c['verdict'], summary, ' open' if open_ else '', 'true' if open_ else 'false',
+               c['notes'], ic('chevron'), notes_rows(lang) if open_ else ''))
+
+
+def screen_cls(theme, ruled, extra=''):
+    return 'screen home %s%s%s' % (theme, ' ruled' if ruled else '', (' ' + extra) if extra else '')
+
+
+def home(shot, lang, theme, ruled=False):
+    attrs = ' data-shot="%s"' % shot if shot else ''
+    return ('<div class="%s" lang="%s"%s>%s%s%s%s%s<div class="homebar" aria-hidden="true"></div></div>'
+            % (screen_cls(theme, ruled), 'zh-Hans' if lang == 'zh' else 'en', attrs, CHROME, header_html(lang),
+               well_html(theme, lang), lead_html(lang), foot(lang)))
+
+
+def home_notes(shot, lang, theme):
+    return ('<div class="%s" lang="%s" data-shot="%s">%s<div class="topfade" aria-hidden="true"></div>'
+            '<div class="scroll">%s%s%s</div>%s<div class="homebar" aria-hidden="true"></div></div>'
+            % (screen_cls(theme, False), 'zh-Hans' if lang == 'zh' else 'en', shot, CHROME, header_html(lang),
+               well_html(theme, lang), lead_html(lang, open_=True), foot(lang)))
 
 
 DETAIL = {
@@ -562,25 +574,27 @@ DETAIL = {
 
 
 def detail(shot, lang, theme):
+    """Three pieces: the headline (title, tiers, value); the facts (usual range, sleeping heart rate); the chart with
+    how it's figured. The data source sits on the sheet below them."""
     d = DETAIL[lang]
     tiers = ''.join('<li class="tier%s">%s%s<b>%s</b><span>%s</span></li>'
                     % (' cur' if k == 'gentle' else '', RING if k == 'gentle' else '', tier(k), b_, s) for k, b_, s in d['tiers'])
-    rng = 'RANGE_' + lang.upper()
-    secs = [
+    L = lang.upper()
+    groups = [
         ('<h2 class="s-title">%s</h2><ol class="tiers" aria-label="%s">%s</ol>'
          '<div class="fig"><div class="big">46<small>%s</small></div>%s<p class="fig-cap">%s</p>'
          '<p class="conf">%s<span>%s</span></p></div>' % (d['title'], d['tiers_label'], tiers, d['unit'], UNDER, d['cap'], TALLY, d['conf'])),
-        ('<h3 class="blkh"><span>%s</span><span class="ok">%s%s</span></h3>{{%s}}' % (d['usual'], CHECK, d['within'], rng)),
-        ('<div class="lab">%s</div><div class="fv">54<small>%s</small></div><div class="sub">%s</div>' % (d['shr'], d['bpm'], d['last'])),
-        ('<h3 class="blkh"><span>%s</span><span class="h3n">%s</span></h3>{{CHART_%s}}'
-         '<div class="legend"><span>{{LG_BAND}}%s</span><span>{{LG_LINE}}%s</span><span>{{LG_DOT}}%s</span></div>'
-         % (d['nights'], d['span'], lang.upper(), *d['legend'])),
-        ('<h3 class="blkh"><span>%s</span></h3>{{DIAGRAM_%s}}<p class="concl">%s<span>%s</span></p><p class="how">%s</p>'
-         % (d['how_h'], lang.upper(), CHECK, d['concl'], d['how'])),
-        ('<h3 class="blkh"><span>%s</span></h3><div class="src"><div><b>%s</b><span>%s</span></div>'
-         '<button class="link" type="button">%s%s</button></div>' % (d['src_h'], d['src_b'], d['src_s'], d['src_l'], ic('chevron'))),
+        ('<section><h3 class="blkh"><span>%s</span><span class="ok">%s%s</span></h3>{{RANGE_%s}}</section><hr class="rl">'
+         '<section><div class="lab">%s</div><div class="fv">54<small>%s</small></div><div class="sub">%s</div></section>'
+         % (d['usual'], CHECK, d['within'], L, d['shr'], d['bpm'], d['last'])),
+        ('<section><h3 class="blkh"><span>%s</span><span class="h3n">%s</span></h3>{{CHART_%s}}'
+         '<div class="legend"><span>{{LG_BAND}}%s</span><span>{{LG_LINE}}%s</span><span>{{LG_DOT}}%s</span></div></section><hr class="rl">'
+         '<section><h3 class="blkh"><span>%s</span></h3>{{DIAGRAM_%s}}<p class="concl">%s<span>%s</span></p><p class="how">%s</p></section>'
+         % (d['nights'], d['span'], L, *d['legend'], d['how_h'], L, CHECK, d['concl'], d['how'])),
     ]
-    body = ''.join('<section class="sec">%s%s</section>' % (patch(11 - (k % 12) if k else 3), s) for k, s in enumerate(secs))
+    body = ''.join('<div class="grp">%s%s</div>' % (piece(s), g) for s, g in zip((3, 6, 8), groups))
+    body += ('<section class="srcpad"><h3 class="blkh"><span>%s</span></h3><div class="src"><div><b>%s</b><span>%s</span></div>'
+             '<button class="link" type="button">%s%s</button></div></section>' % (d['src_h'], d['src_b'], d['src_s'], d['src_l'], ic('chevron')))
     return ('<div class="screen long detail %s" lang="%s" data-shot="%s">%s<div class="dim" aria-hidden="true"></div>'
             '<div class="sheet" role="dialog" aria-label="%s">%s'
             '<div class="sh-top"><span class="mi">%s</span><div class="eb"><span class="lab">%s</span><span class="stamp">%s</span></div>'
@@ -590,25 +604,24 @@ def detail(shot, lang, theme):
                d['close'], ic('close'), body))
 
 
-def crop(screen, top, height, label, sub=''):
+def crop(inner, top, height, label, sub=''):
     return ('<figure class="cell"><figcaption><b>%s</b>%s</figcaption><div class="crop" style="height:%dpx">'
-            '<div class="crop-in" style="top:-%dpx">%s</div></div></figure>' % (label, sub, height, top, screen))
+            '<div class="crop-in" style="top:-%dpx">%s</div></div></figure>' % (label, sub, height, top, inner))
 
 
-def strip_p():
-    a = crop(home(None, 'en', 'light', pic='a'), 90, 600, 'P-A · multiplied onto the pad',
-             '<span>The app’s P1 masks and multiply, unchanged. The yellow tints the sky green-grey and the hill orange.</span>')
-    b = crop(home(None, 'en', 'light', pic='b'), 90, 600, 'P-B · on its own white patch (chosen)',
-             '<span>Same masks, multiplied onto a white scrap; the scrap lies on the pad. The painting keeps its colours.</span>')
-    return '<div class="strip" data-shot="compare-P-picture">%s%s</div>' % (a, b)
+def strip_v1v2():
+    v1 = '<img class="v1img" src="%s" width="402" height="874" alt="Version 1 of Home: saturated yellow pad and torn white scraps">' % V1_HOME
+    a = crop(v1, 0, 874, 'v1 · 27 October, morning', '<span>Saturated pad, torn scraps, the picture on its own scrap, four pieces.</span>')
+    b = crop(home(None, 'en', 'light'), 0, 874, 'v2 · this revision',
+             '<span>Pale pad; the picture recessed into it; two white pieces lifted by soft shadows.</span>')
+    return '<div class="strip" data-shot="compare-v1-v2">%s%s</div>' % (a, b)
 
 
-def strip_s():
-    cells = [crop(home(None, 'en', 'light', sf='s1'), 742, 132, 'S1 · inked outline on a scrap (chosen)'),
-             crop(home(None, 'en', 'light', sf='s2'), 742, 132, 'S2 · rubber stamp on a scrap'),
-             crop(home(None, 'en', 'dark', sf='s1'), 742, 132, 'S1 · dark'),
-             crop(home(None, 'en', 'dark', sf='s2'), 742, 132, 'S2 · dark')]
-    return '<div class="strip s2col" data-shot="compare-S-start-focus">%s</div>' % ''.join(cells)
+def strip_pad():
+    a = crop(home(None, 'en', 'light'), 40, 640, 'Grid (recommended)', '<span>The 15-pt grid, as today.</span>')
+    b = crop(home(None, 'en', 'light', ruled=True), 40, 640, 'Ruled, legal-pad style',
+             '<span>Faint blue lines every 24 pt; text does not sit on them.</span>')
+    return '<div class="strip" data-shot="compare-pad-grid-ruled">%s%s</div>' % (a, b)
 
 
 # ================================================================== assemble
@@ -617,14 +630,15 @@ T = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
 T = re.sub(r'\{\{HOME:([^|}]+)\|(\w+)\|(\w+)\}\}', lambda m: home(m.group(1), m.group(2), m.group(3)), T)
 T = re.sub(r'\{\{NOTES:([^|}]+)\|(\w+)\|(\w+)\}\}', lambda m: home_notes(*m.groups()), T)
 T = re.sub(r'\{\{DETAIL:([^|}]+)\|(\w+)\|(\w+)\}\}', lambda m: detail(*m.groups()), T)
-pic_css = ''.join('.pic-%s-%s{background-image:url(%s)}' % (k, t, uri) for (k, t), uri in PICS.items())
+pic_css = ''.join('.pic-%s{background-image:url(%s)}' % (t, uri) for t, uri in PICS.items())
 tokens = {
     'SPRITE': SPRITE, 'TOKENS_CSS': TOKENS_CSS, 'PIC_CSS': pic_css, 'MASK_EDGE': MASK_EDGE, 'MASK_RIM': MASK_RIM,
-    'GRAIN': GRAIN_URI, 'TEARS_JSON': TEARS_JSON, 'STRIP_P': strip_p(), 'STRIP_S': strip_s(), 'CONTRAST': contrast_html(),
+    'DECKLE_JSON': DECKLE_JSON, 'STRIP_V1V2': strip_v1v2(), 'STRIP_PAD': strip_pad(), 'CONTRAST': contrast_html(),
     'NOW_HOME': NOW_HOME, 'NOW_SLOPE': NOW_SLOPE, 'SKETCH_HOME': SKETCH_HOME, 'SKETCH_SLOPE': SKETCH_SLOPE,
     'RANGE_EN': range_line('en'), 'RANGE_ZH': range_line('zh'), 'CHART_EN': chart('en'), 'CHART_ZH': chart('zh'),
     'DIAGRAM_EN': diagram('en'), 'DIAGRAM_ZH': diagram('zh'), 'LG_BAND': LG_BAND, 'LG_LINE': LG_LINE, 'LG_DOT': LG_DOT,
     'RECO': open(os.path.join(HERE, 'recommendation.txt'), encoding='utf-8').read().strip(),
+    'V1_PAD': V1['pad'],
 }
 for k, v in list(LIGHT.items()) + [('dark-' + k, v) for k, v in DARK.items()]:
     tokens['T_' + k.upper().replace('-', '_')] = v
