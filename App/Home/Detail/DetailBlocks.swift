@@ -294,7 +294,7 @@ struct DetailSection<Content: View>: View {
             }
             content
         }
-        .padding(.top, 26)
+        .padding(.top, NotebookMetrics.detailSectionSpacing)
     }
 
     private var heading: some View {
@@ -311,6 +311,41 @@ struct DetailSection<Content: View>: View {
                 .notebookText(.stamp)
         }
     }
+}
+
+/// A card on a detail page (D-UI-15 v3: three per page, not one per section): the sheet shows around it, the card runs from
+/// 56 pt (just covering the margin rule) to 16 pt from the sheet's edge (56-386 pt on a 402-pt screen), its text on the 72-pt
+/// column with 16 pt of card either side (`NotebookMetrics.detailPieceOutset`, `detailPieceTextTrailing`). The sections on it
+/// keep their headings and printed rules. `startsWithSection` drops the first section's space above its heading, so every card
+/// starts 16 pt above its first line. `seed` is a constant per place (see `NotebookMetrics` in NotebookPiece.swift).
+struct DetailPiece<Content: View>: View {
+    let seed: Int
+    let startsWithSection: Bool
+    let content: Content
+
+    init(seed: Int, startsWithSection: Bool = false, @ViewBuilder content: () -> Content) {
+        self.seed = seed
+        self.startsWithSection = startsWithSection
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
+        }
+        .padding(.top, startsWithSection ? -NotebookMetrics.detailSectionSpacing : 0)
+        .padding(.trailing, NotebookMetrics.detailPieceTextTrailing)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 16)
+        .padding(.bottom, 15)
+        .notebookPiece(seed: seed, outset: NotebookMetrics.detailPieceOutset)
+        .padding(.bottom, NotebookMetrics.pieceSpacing)
+    }
+}
+
+extension NotebookMetrics {
+    /// The space above a detail section's heading.
+    static let detailSectionSpacing: CGFloat = 26
 }
 
 /// 一段说明（样稿 `.sec p`）。

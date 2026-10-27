@@ -145,8 +145,14 @@ public enum Edge: Int8, CaseIterable, Sendable {
 public enum VerticalEdge: Sendable { case top, bottom }
 
 public struct EdgeInsets: Equatable, Sendable {
-    nonisolated public init(top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat) {}
-    nonisolated public init() {}
+    public var top: CGFloat
+    public var leading: CGFloat
+    public var bottom: CGFloat
+    public var trailing: CGFloat
+    nonisolated public init(top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat) {
+        self.top = top; self.leading = leading; self.bottom = bottom; self.trailing = trailing
+    }
+    nonisolated public init() { self.init(top: 0, leading: 0, bottom: 0, trailing: 0) }
 }
 
 public enum Axis: Sendable {

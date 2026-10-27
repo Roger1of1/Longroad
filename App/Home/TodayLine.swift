@@ -49,7 +49,7 @@ struct TodayLine: View {
         .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
     }
 
-    /// 页边栏的小标：59 宽、右对齐、离页边线 9（样稿 `.vlab`）。
+    /// 页边栏的小标：59 宽、右对齐，在页边线的位置前 5 pt 收住（D-UI-15 v3：在判词卡片的左栏里）。
     ///
     /// The margin column is a fixed 50 pt, which the label outgrows at the accessibility sizes ("Today" at AX5
     /// is about three times as wide): there the label sits above the sentence in the text column, left-aligned, instead of being
@@ -61,10 +61,14 @@ struct TodayLine: View {
             .notebookText(.homeLabel)
             .multilineTextAlignment(stacksLabel ? .leading : .trailing)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(width: stacksLabel ? nil : NotebookMetrics.marginRuleX - 9, alignment: stacksLabel ? .leading : .trailing)
+            .frame(width: stacksLabel ? nil : NotebookMetrics.marginRuleX - Self.labelGap, alignment: stacksLabel ? .leading : .trailing)
             .padding(.leading, stacksLabel ? NotebookMetrics.textLeading : 0)
-            .padding(.trailing, stacksLabel ? 0 : 9)
+            .padding(.trailing, stacksLabel ? 0 : Self.labelGap)
     }
+
+    /// Where the label ends short of the margin rule's place (59 pt): inside the verdict card's left column (16-60 pt, D-UI-15
+    /// v3), "Today" ends at 54 pt, as in the mock.
+    private static var labelGap: CGFloat { 5 }
 
     private var labelKey: LocalizedStringKey {
         switch label {

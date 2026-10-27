@@ -12,7 +12,9 @@ import SwiftUI
 ///  （不挂在外面：外面一挂，叠层里的「Tap to show」也会被盖成同一个标识）。
 /// - 量值行里要放一个能单独点的按钮时（首页身体年龄的「Tap to show」），给 `measureIsInteractive: true`：整行按钮里那一块留空，
 ///   同样的版面在上面再叠一层、只露出量值行，按钮就既能单独点、又能被读屏单独读到（SwiftUI 的按钮不能套按钮）。
-/// - 条目自己画下面那条横线；第一条上面那条由调用方放一个 `NotebookRule()`。
+/// - Each entry is a card of its own (D-UI-15 v3; seed `pieceSeed`), 16 pt inside the screen's edges
+///   (`NotebookMetrics.homePieceOutset`): the icon sits in the card's left column (16-60 pt, centred at 38) with the rest, and
+///   no printed rule under it. The chevron sits 16 pt inside the card (`trailingInset`). Pressed, the card takes the pen wash.
 struct ReadoutEntry<Measure: View>: View {
     let mark: NotebookMark
     let label: Text
@@ -22,6 +24,8 @@ struct ReadoutEntry<Measure: View>: View {
     let isPending: Bool
     let spokenLabel: Text?
     let identifier: String?
+    /// The entry's paper piece.
+    let pieceSeed: Int
     let measureIsInteractive: Bool
     let action: () -> Void
     let measure: () -> Measure
@@ -35,6 +39,7 @@ struct ReadoutEntry<Measure: View>: View {
         isPending: Bool = false,
         spokenLabel: Text? = nil,
         identifier: String? = nil,
+        pieceSeed: Int,
         measureIsInteractive: Bool = false,
         action: @escaping () -> Void,
         @ViewBuilder measure: @escaping () -> Measure
@@ -47,6 +52,7 @@ struct ReadoutEntry<Measure: View>: View {
         self.isPending = isPending
         self.spokenLabel = spokenLabel
         self.identifier = identifier
+        self.pieceSeed = pieceSeed
         self.measureIsInteractive = measureIsInteractive
         self.action = action
         self.measure = measure
@@ -59,7 +65,7 @@ struct ReadoutEntry<Measure: View>: View {
                 layer: measureIsInteractive ? .allButMeasure : .everything, measure: measure()
             )
         }
-        .buttonStyle(NotebookRowButtonStyle())
+        .buttonStyle(NotebookPieceRowButtonStyle(seed: pieceSeed, outset: NotebookMetrics.homePieceOutset))
         .modifier(EntryAccessibility(label: spokenLabel, identifier: identifier))
         .overlay {
             if measureIsInteractive {
@@ -75,9 +81,9 @@ struct ReadoutEntry<Measure: View>: View {
 extension ReadoutEntry where Measure == ReadoutMeasure<PendingMicroMark> {
     /// 「还没有」的条目：数值「—」、虚线微缩图、上下文说在等什么（样稿 first run 与 Apple Watch 等数据的那几条）。
     init(pendingMark mark: NotebookMark, label: Text, stamp: Text? = nil, title: Text, context: Text, spokenLabel: Text? = nil,
-         identifier: String? = nil, action: @escaping () -> Void) {
+         identifier: String? = nil, pieceSeed: Int, action: @escaping () -> Void) {
         self.init(mark: mark, label: label, stamp: stamp, title: title, isPending: true, spokenLabel: spokenLabel, identifier: identifier,
-                  action: action) {
+                  pieceSeed: pieceSeed, action: action) {
             ReadoutMeasure(value: ReadoutValue.pending, context: context) { PendingMicroMark() }
         }
     }
@@ -118,15 +124,16 @@ private struct ReadoutEntryLayout<Measure: View>: View {
                     .entryLayer(visible: layer != .allButMeasure)
             }
             .padding(.top, 13)
-            .padding(.bottom, 9)
+            .padding(.bottom, 11)
             chevron
                 .entryLayer(visible: showsFrame)
         }
-        .overlay(alignment: .bottom) {
-            NotebookRule()
-                .entryLayer(visible: showsFrame)
-        }
+        .padding(.trailing, Self.trailingInset)
     }
+
+    /// The chevron's column ends this far in from the screen's edge, so the chevron (4 to 20 pt into its 34-pt column) ends 16 pt
+    /// inside the entry's card, as Home's text does (`NotebookMetrics.pieceTextTrailing`).
+    private static var trailingInset: CGFloat { NotebookMetrics.pieceTextTrailing - 14 }
 
     /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 10.5，隔 9）。
     ///
@@ -151,7 +158,8 @@ private struct ReadoutEntryLayout<Measure: View>: View {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
-                .frame(width: NotebookMetrics.marginColumn)
+                .frame(width: NotebookMetrics.pieceColumnWidth)
+                .padding(.leading, NotebookMetrics.pieceInset)
             title
                 .notebookText(.entrySentence, color: isPending ? NotebookColor.ink2 : NotebookColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -356,13 +364,12 @@ private extension View {
 private struct ReadoutEntryPreview: View {
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                NotebookRule()
+            VStack(spacing: NotebookMetrics.pieceSpacing) {
                 ReadoutEntry(
                     mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Oct 3"),
                     title: Text(verbatim: "Gentle slope · Steady"),
                     confidence: ConfidenceMarks(marks: 3, words: Text(verbatim: "High confidence"), showsWords: false),
-                    action: {}
+                    pieceSeed: 0, action: {}
                 ) {
                     ReadoutMeasure(value: ReadoutValue(Text(verbatim: "46"), unit: Text(verbatim: "ms")),
                                    context: Text(verbatim: "usual 41–55")) {
@@ -371,7 +378,7 @@ private struct ReadoutEntryPreview: View {
                 }
                 ReadoutEntry(
                     mark: .weatherClear, label: Text(verbatim: "Weather"), stamp: Text(verbatim: "10:00 AM"),
-                    title: Text(verbatim: "Clear until 2:10 PM, then a long cloudy stretch into the evening"), action: {}
+                    title: Text(verbatim: "Clear until 2:10 PM, then a long cloudy stretch into the evening"), pieceSeed: 0, action: {}
                 ) {
                     ReadoutMeasure(
                         value: ReadoutValue(segments: [
@@ -383,7 +390,7 @@ private struct ReadoutEntryPreview: View {
                 }
                 ReadoutEntry(
                     mark: .bodyAge, label: Text(verbatim: "Body age"), stamp: Text(verbatim: "Mon, Oct 6"),
-                    title: Text(verbatim: "Hidden for privacy"), measureIsInteractive: true, action: {}
+                    title: Text(verbatim: "Hidden for privacy"), pieceSeed: 2, measureIsInteractive: true, action: {}
                 ) {
                     HStack(spacing: 12) {
                         HatchedVeilRevealButton(title: Text(verbatim: "Tap to show"), spokenLabel: Text(verbatim: "Show body age"),
@@ -394,7 +401,7 @@ private struct ReadoutEntryPreview: View {
                 }
                 ReadoutEntry(
                     pendingMark: .todaysRoad, label: Text(verbatim: "Today’s road"), stamp: Text(verbatim: "not yet"),
-                    title: Text(verbatim: "Starts with last night's sleep"), context: Text(verbatim: "after the sync"), action: {}
+                    title: Text(verbatim: "Starts with last night's sleep"), context: Text(verbatim: "after the sync"), pieceSeed: 0, action: {}
                 )
             }
             .padding(.top, 24)

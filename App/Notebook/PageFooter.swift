@@ -7,15 +7,21 @@ import SwiftUI
 /// 用法：`.safeAreaInset(edge: .bottom) { PageFooter { … } }`，页面滚动时页脚不动。弹层里用 `DetailSheetFooter`（多一条横线）。
 /// 字与按钮都由调用方放。Buttons side by side go in `RowOrColumnLayout` (stacked when the line is too narrow), not in
 /// `ViewThatFits`: the audit flags texts in its hidden copies (see `RowOrColumnLayout`). `leading` moves the content's left edge
-/// (Home's footer spans the picture's width from 16 pt, D-UI-14 mock A2; every other footer starts at the text column).
+/// (Home's footer spans the picture's width from 16 pt, D-UI-14 mock A2; every other footer starts at the text column);
+/// `trailing` its right edge (Home's actions sit inside their strip, D-UI-15 v3).
 struct PageFooter<Content: View>: View {
     let surface: NotebookSurface
     let leading: CGFloat
+    let trailing: CGFloat
     let content: Content
 
-    init(surface: NotebookSurface = .page, leading: CGFloat = NotebookMetrics.textLeading, @ViewBuilder content: () -> Content) {
+    init(
+        surface: NotebookSurface = .page, leading: CGFloat = NotebookMetrics.textLeading,
+        trailing: CGFloat = NotebookMetrics.trailingGutter, @ViewBuilder content: () -> Content
+    ) {
         self.surface = surface
         self.leading = leading
+        self.trailing = trailing
         self.content = content()
     }
 
@@ -26,7 +32,7 @@ struct PageFooter<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
         .padding(.leading, leading)
-        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .padding(.trailing, trailing)
         .padding(.bottom, 12)
         .background {
             NotebookPaper(surface, pattern: .plain)

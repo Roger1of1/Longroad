@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// 本文件同时编进 widget：只 import SwiftUI。
 enum NotebookColor: String, CaseIterable, Sendable {
-    // 纸与墨。
+    // 纸与墨。Since D-UI-15 (27 October 2026) the paper is an aged notebook pad and the sheet one step lighter.
     case paper
     case sheet
     case ink
@@ -26,6 +26,18 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case margin
     case marginSheet = "margin-sheet"
     case cardRule = "card-rule"
+
+    // The cards that carry the information on Home and the detail pages (D-UI-15 v3, `NotebookPiece`): the card, its soft
+    // fringe (the card colour at the fringe's opacity), its contact shadow's two copies, the tint of its ambient shadow image,
+    // and its faint lighter top edge at night; and the tints of the picture's recess (`HomePicture`).
+    case piece
+    case pieceFringe = "piece-fringe"
+    case pieceContact1 = "piece-contact-1"
+    case pieceContact2 = "piece-contact-2"
+    case pieceAmbient = "piece-ambient"
+    case pieceLip = "piece-lip"
+    case recessShadow = "recess-shadow"
+    case recessLip = "recess-lip"
 
     // 胶带与画框。
     case tape

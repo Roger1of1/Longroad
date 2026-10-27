@@ -68,10 +68,12 @@ struct SessionEntry: View {
     /// 页边图标 + 那一句（与读数条目的标题行同一种排法）。
     private var titleRow: some View {
         HStack(alignment: .center, spacing: 0) {
+            // In the verdict card's left column (16-60 pt, D-UI-15 v3), as the Notes entries' icons.
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(NotebookColor.ink.color)
-                .frame(width: NotebookMetrics.marginColumn)
+                .frame(width: NotebookMetrics.pieceColumnWidth)
+                .padding(.leading, NotebookMetrics.pieceInset)
             Text(titleKey)
                 .notebookText(.entrySentence)
                 .fixedSize(horizontal: false, vertical: true)
