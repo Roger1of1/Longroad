@@ -305,8 +305,8 @@ extension VitalsStore {
             // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
             // 用的是同一个表达式）。
             schemaVersion: VitalsSchema.schema.version.major,
-            // R-18-1：产出当前派生状态的引擎版本，从 `_snapshot` 行读；没有快照（冷启动、
-            // 刚被 invalidateDerivedState 作废）为空串。只是溯源信息——`importEnvelope` 不读它，
+            // R-18-1：产出当前派生状态的引擎版本，从 `_snapshot` 行读；没有快照（冷启动）
+            // 为空串。只是溯源信息——`importEnvelope` 不读它，
             // 派生状态不进备份，导入后由调用方整段重放。
             engineVersion: try loadEngineSnapshot()?.engineVersion ?? "",
             exportedAt: Date(),

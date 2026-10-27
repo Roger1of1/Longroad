@@ -478,9 +478,10 @@ public actor SettlementCoordinator {
             // 那是个没有分数的中间态，既不能重放派生状态，也不能写成正式结算 ——
             // 落到下面的「尚未打分」分支去等重试或转临时结算。
             if let recovery, recovery.scoreState.hasScore {
-                // 不调 invalidateDerivedState：forceReplay 已保证全量重放、快照会被新的覆盖；作废反而删掉快照，
-                // 让引擎走 noSnapshot、previousLastDayIndex 为 nil，R-17-2「只为新天写事件」退化成把全部历史天的
-                // engineRun / finding / degraded 重写一遍（一次睡眠编辑 → 365 天事件）。风险闸审查裁定（2026-09-18）。
+                // Do not delete the derived state here: forceReplay already replays and overwrites the snapshot. Deleting
+                // the snapshot would send the engine down noSnapshot with previousLastDayIndex nil, and R-17-2's "events
+                // for new days only" would degrade into rewriting engineRun / finding / degraded for every past day (one
+                // sleep edit → 365 days of events). Risk-gate review ruling (18 September 2026).
                 let engineOutcome = try await runEngine(
                     cycle: cycle, forceReplay: true, earliestChange: changes.earliestChange, at: timestamp
                 )

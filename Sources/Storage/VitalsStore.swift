@@ -48,15 +48,6 @@ public actor VitalsStore {
         )
     }
 
-    public func ingest(workout: WorkoutRecord, fetchedAt: Date) throws -> IngestOutcome {
-        try upsertObservation(
-            kind: .workout, externalID: workout.workoutID.rawValue,
-            record: workout, observedAt: workout.start,
-            // 锻炼没有 updated_at，用结束时刻当版本戳。
-            sourceUpdatedAt: workout.end, fetchedAt: fetchedAt
-        )
-    }
-
     /// WHOOP 锻炼（阶段 4 收口）：`externalID` = WHOOP 的 workout id，按 `updated_at` 幂等——同一版本 `.unchanged`、更新的版本覆盖
     ///（`.replaced`）、乱序拿到的更旧版本不写。锻炼不进引擎：调用方不必据 `.replaced` 重放。
     public func ingest(whoopWorkout: WhoopWorkoutRecord, fetchedAt: Date) throws -> IngestOutcome {
@@ -218,28 +209,6 @@ public actor VitalsStore {
         )
     }
 
-    // MARK: - 重放
-
-    /// 删除该时刻之后的全部引擎状态，迫使下次运行从原始观测重放。
-    /// 返回删除条数。
-    ///
-    /// 语义是 `updatedAt >= fromCycleStart`，含边界。快照行（`featureKey == "_snapshot"`）
-    /// 的 `updatedAt` 是最后处理的周期开始时刻，所以覆盖到被作废周期的快照会一并删掉、
-    /// 早于起点的保留——`EngineSnapshotTests` 三条作废测试钉住了这一点。
-    @discardableResult
-    public func invalidateDerivedState(fromCycleStart: Date) throws -> Int {
-        let descriptor = FetchDescriptor<EngineStateRecord>(
-            predicate: #Predicate { $0.updatedAt >= fromCycleStart }
-        )
-        let stale = try modelContext.fetch(descriptor)
-        for state in stale { modelContext.delete(state) }
-        try modelContext.save()
-        if !stale.isEmpty {
-            logger.info("作废 \(stale.count) 条引擎状态以便重放")
-        }
-        return stale.count
-    }
-
     // MARK: - 引擎快照（V2）
 
     /// 写入引擎快照。同一次 `save()` 里先查后写：`featureKey == "_snapshot"` 的行
@@ -248,8 +217,7 @@ public actor VitalsStore {
     ///
     /// - `data`：`EngineSnapshot` 的 JSON，对 Storage 是不透明字节（Storage 不 import ModelEngine）。
     /// - `engineVersion`：产出这份快照的 `ModelEngine.version`。调用方下次读到不等的版本就整段重放。
-    /// - `at`：**最后处理的周期开始时刻**，写进 `updatedAt`，让 `invalidateDerivedState(fromCycleStart:)`
-    ///   作废某周期起的状态时把覆盖到该周期的快照一并删掉。不是写入时刻——写入时刻对重放没有意义。
+    /// - `at`：**最后处理的周期开始时刻**，写进 `updatedAt`。不是写入时刻——写入时刻对重放没有意义。
     public func saveEngineSnapshot(_ data: Data, engineVersion: String, at: Date) throws {
         let target = try findSnapshotRow() ?? {
             let fresh = EngineStateRecord(featureKey: EngineStateRecord.snapshotFeatureKey)
@@ -262,7 +230,7 @@ public actor VitalsStore {
         try modelContext.save()
     }
 
-    /// 读回引擎快照；没有快照行时返回 `nil`（冷启动，或刚被 `invalidateDerivedState` 作废）。
+    /// Reads the engine snapshot back; `nil` when there is no snapshot row (first run, or after the data was deleted).
     public func loadEngineSnapshot() throws -> (data: Data, engineVersion: String)? {
         guard let row = try findSnapshotRow() else { return nil }
         return (data: row.payload, engineVersion: row.engineVersion)
@@ -340,7 +308,7 @@ public actor VitalsStore {
     /// 整组替换 `featureKey` 以 `prefix` 开头的状态行：键在 `keeping` 里的行原样不动，`rows` 里的先查后写
     /// （同一 key 永远只有一行，与 `saveState` 同一约定），组里其余的行删掉；全部改动一次 `save()`。
     /// `keeping` 里库中没有的键无所谓（不会凭空建行）。每个键都必须以 `prefix` 开头；`at` 写进 `updatedAt`（检查点行 =
-    /// 它最后处理的周期开始时刻，让 `invalidateDerivedState(fromCycleStart:)` 自然删掉变化点之后的检查点）。
+    /// 它最后处理的周期开始时刻）。
     public func replaceStates(
         featureKeyPrefix prefix: String,
         keeping: Set<String>,
@@ -394,8 +362,7 @@ public actor VitalsStore {
         return needed
     }
 
-    /// 写标志行（编排器在翻转时、紧跟在那条 degraded 事件之后调）。`updatedAt = .distantPast`：不是周期状态，
-    /// `invalidateDerivedState` 删不到它。
+    /// 写标志行（编排器在翻转时、紧跟在那条 degraded 事件之后调）。`updatedAt = .distantPast`：不是周期状态。
     public func setWhoopReauthorizationNeeded(_ needed: Bool) throws {
         try saveState(
             featureKey: EngineStateRecord.whoopReauthFeatureKey, payload: try Self.encoder.encode(needed),
@@ -512,10 +479,6 @@ public actor VitalsStore {
         descriptor.fetchLimit = 1
         guard let model = try modelContext.fetch(descriptor).first else { return nil }
         return snapshot(of: model)
-    }
-
-    public func settlementCount() throws -> Int {
-        try modelContext.fetchCount(FetchDescriptor<DailySettlement>())
     }
 
     /// `DailySettlement` → 值类型镜像。`latestSettlement()` 与 `settlement(forCycle:)` 共用，

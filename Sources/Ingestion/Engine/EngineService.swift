@@ -78,8 +78,7 @@ import VitalsCore
 /// 续跑的结果（快照、逐日输出、事件）与全量重放逐位相同，`engineReplay` 摘要照写，`resumedFromCheckpoint` = 检查点的下标。
 ///
 /// 检查点只在**纯**的运行里顺路记下（全量重放、续跑；增量路径不记，理由见 `EngineCheckpoint`），记在循环经过的保留下标上、
-/// 不额外计算；运行结束后这一组行整体换成：起点及更早的旧检查点（仍在保留集里的）+ 本次记下的。`updatedAt` = 该行的周期开始时刻
-///（`invalidateDerivedState(fromCycleStart:)` 按它删变化点之后的检查点；编排器不调它，靠 `forceReplay` 续跑覆盖）。
+/// 不额外计算；运行结束后这一组行整体换成：起点及更早的旧检查点（仍在保留集里的）+ 本次记下的。`updatedAt` = 该行的周期开始时刻。
 /// 检查点落盘失败只记日志（丢了只是下次多算）。
 ///
 /// # 校准备忘（审查第三步 S1 第 2 条）
@@ -96,8 +95,7 @@ import VitalsCore
 ///
 /// # 快照
 ///
-/// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻
-///（`invalidateDerivedState` 的 `>=` 边界据此覆盖到该周期的快照）。
+/// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻。
 ///
 /// # 月经周期（阶段 3 Task 2；阶段 7 Task 12 改为周期模型与锚点续跑，裁定 R-P7-21、R-P7-M6）
 ///
@@ -146,7 +144,7 @@ import VitalsCore
 /// US 按规则生成；默认只判星期）。
 /// 同一张表进建行（`FeatureRow.isWorkday`，规格 5.1 工作日二值项）与标签序列器（WEEKEND ⇔ 夜锚点日的次日休息，规格 5.2）。
 /// **换表即全量重放**（裁定 R4-C-1，与换设备日期同口径）：每次运行后把用的表的身份（`HolidayTableIdentity`：区域 + 覆盖年份 +
-/// 休息日与调休日的摘要）存进 `"_holidayTable"` 一行（`updatedAt = .distantPast`，`invalidateDerivedState` 删不到），下一次运行
+/// 休息日与调休日的摘要）存进 `"_holidayTable"` 一行（`updatedAt = .distantPast`），下一次运行
 /// 比对，不同（设置页改了居住地、发版更新了 `Holidays.json`）→ 直接全量重放（`holidayTableChanged`），不试检查点、整组检查点
 /// 随之换掉——原先增量路径只让新行用新表，已处理过的行的 WEEKEND 与工作日二值项停在旧表上。没有这一行（这一版之前的库）按「不同」
 /// 处理，重放一次；解不开同样。身份行写在快照之后、写失败只记日志（下次运行再重放一次，不会错）。行里的 `isWorkday` 与标签也进

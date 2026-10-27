@@ -7,7 +7,7 @@ import ModelEngine
 
 /// 为什么这次运行是全量重放而不是推进一天。
 public enum EngineReplayReason: String, Sendable, Codable {
-    /// 库里没有快照（冷启动，或被 `invalidateDerivedState` 作废）。
+    /// No snapshot in the store (first run, or after the data was deleted).
     case noSnapshot
     /// 快照行在，但 JSON 解不开（写坏了，或布局变了却没升版本）。
     case undecodableSnapshot

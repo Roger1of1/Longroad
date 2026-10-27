@@ -140,7 +140,7 @@ struct AppleNightlyReaderTests {
             Issue.record("14:00 之前应等重试")
             return
         }
-        #expect(try await store.settlementCount() == 0)
+        #expect(try await store.rowCounts()["DailySettlement"] == 0)
 
         // 01-03 15:00，过了当地 14:00。
         let afternoon = Self.h(63)
@@ -156,7 +156,7 @@ struct AppleNightlyReaderTests {
         let synced = coordinator(AppleNightlyReader(health: health, store: store, now: { evening }), store: store, now: evening)
         #expect(await synced.settle(trigger: .foreground) == .settled(CycleID("aw-1970-01-02")))
         #expect(try await store.settlement(forCycle: CycleID("aw-1970-01-02"))?.isProvisional == false)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
     }
 
     @Test("T32 缺口 ⑥：结算之后 Apple 改了那一夜的内容（重读时数值变了）→ 已修正；内容没变的重读不算修正")
@@ -178,7 +178,7 @@ struct AppleNightlyReaderTests {
         let later = Self.h(60)
         let corrected = coordinator(AppleNightlyReader(health: health, store: store, now: { later }), store: store, now: later)
         #expect(await corrected.settle(trigger: .foreground) == .corrected(CycleID("aw-1970-01-02")))
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
         #expect(try await store.recovery(forCycle: CycleID("aw-1970-01-02"))?.restingHeartRate == 55)
     }
 

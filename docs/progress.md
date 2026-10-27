@@ -6,7 +6,7 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
-## Storage cleanup: old schemas (27 October 2026, branch `claude/storage-cleanup`)
+## Storage cleanup: old schemas and test-only APIs (27 October 2026, branch `claude/storage-cleanup`)
 
 **Awaiting Roger's final approval of the exception to the additive rule.** Roger chose option B, "old structures in the code"
 (清理数据库里过时的旧东西), and has not yet given the final yes. The branch starts from `claude/free-beta`, so one Mac round validates both.
@@ -23,12 +23,24 @@
   types, no relationships, uniqueness, indices or `@Attribute` options), the classes' nesting, the V4-only plan, and a store
   written with the bare V4 schema (one row per table, every field off its default) reopening through `container(at:)` intact.
   The 28-field settlement round trip moved to `SettlementLookupTests`; `ReadOnlyStoreTests` builds its unmarked store with V4.
+- **Test-only Storage APIs removed:** `VitalsStore.ingest(workout:)`, `invalidateDerivedState(fromCycleStart:)` and
+  `settlementCount()`. Callers use `rowCounts()["DailySettlement"]`, a backup import (for a `workout` row), `ingest(whoopWorkout:)`
+  (the `ImportTests` fixture), and `loadStates(featureKeyPrefix:)`, which now pins the `updatedAt` convention: cycle start for the
+  snapshot and checkpoints, `Date.distantPast` for the flag, memo, backfill-progress and holiday-table rows. Tests of the removed
+  method's own semantics are gone.
 - **Kept for old backups:**
+  - `ObservationKind.workout`: the import writes `kind` verbatim (R-18-1), and the WHOOP purge and lr-inspect still name it.
   - The import gate: envelopes at `schemaVersion` 1–4 are accepted.
   - `ExportEnvelope`'s tolerant decoding of envelopes without scene, focus, experiment or app-state sections.
   - There is no `healthDaily` alias to keep: that kind was renamed before any row was written.
 - No engine or output change, so no version bumps.
-- **Verified on Linux:** with the next commit (the removal of the test-only Storage APIs), on the branch's final state.
+- **Verified on Linux:**
+  - `tools/linux-check/app-typecheck/run-all.sh` exits 0: the Storage API compiles; App and Widget in all four configurations
+    with 0 errors and 0 warnings; SIL clean; UITests show only the 5 known Linux gaps.
+  - `run.sh --filter VitalsCoreTests`: 223 passed. `strings.py check`: clean.
+  - A probe outside the repository type-checked all of StorageTests and IngestionTests (bodies included) against the stub
+    modules, with the `Schema.Entity` / `Schema.Attribute` / `SchemaProperty` API added from Apple's documentation: 0 errors and
+    0 warnings. It caught one missed caller (`ImportTests`), now fixed.
 - **Needs the Mac round:**
   - StorageTests and IngestionTests building and passing for real, above all `SchemaV4Tests` (the Swift type names SwiftData reports
     are pinned as strings, so a wrong guess there fails the test, not the store).

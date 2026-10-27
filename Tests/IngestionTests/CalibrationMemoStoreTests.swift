@@ -5,7 +5,7 @@ import VitalsCore
 @testable import Ingestion
 @testable import Storage
 
-/// 审查第三步 S1 第 2 条：校准备忘落库（`"_calibrationMemo"` 行）、跨运行命中、条目上限、`invalidateDerivedState` 删不到。
+/// 审查第三步 S1 第 2 条：校准备忘落库（`"_calibrationMemo"` 行）、跨运行命中、条目上限、`updatedAt = .distantPast`。
 @Suite("校准备忘落库", .serialized)
 struct CalibrationMemoStoreTests {
 
@@ -94,15 +94,12 @@ struct CalibrationMemoStoreTests {
         #expect(try await store.loadState(featureKey: CalibrationMemoStore.featureKey)?.data == stored.data)
     }
 
-    @Test("备忘行 updatedAt = distantPast：按周期作废删掉快照与检查点，备忘行留下")
-    func invalidationKeepsMemoRow() async throws {
+    @Test("The memo row is not cycle state: the run stamps it Date.distantPast")
+    func memoRowIsNotCycleState() async throws {
         let (store, days) = try await seededStore(days: 70)
         _ = try await service(store).run(upTo: try #require(days.last?.cycleID), forceReplay: false)
-        #expect(try await store.loadState(featureKey: CalibrationMemoStore.featureKey) != nil)
-        _ = try await store.invalidateDerivedState(fromCycleStart: try #require(days.first?.onset))
-        #expect(try await store.loadEngineSnapshot() == nil)
-        #expect(try await store.loadStates(featureKeyPrefix: EngineCheckpointPolicy.featureKeyPrefix).isEmpty)
-        #expect(try await store.loadState(featureKey: CalibrationMemoStore.featureKey) != nil)
+        let rows = try await store.loadStates(featureKeyPrefix: CalibrationMemoStore.featureKey)
+        #expect(rows.map { $0.updatedAt } == [Date.distantPast])
     }
 
     // MARK: - 上限与插入顺序（纯值）

@@ -992,13 +992,14 @@ struct BackfillServiceTests {
         #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey) != nil)
     }
 
-    @Test("进度行不怕派生状态作废：updatedAt = distantPast，invalidateDerivedState 删不到它")
-    func progressSurvivesDerivedStateInvalidation() async throws {
+    @Test("The progress row is not cycle state: it is stamped Date.distantPast")
+    func progressRowIsNotCycleState() async throws {
         let store = try makeStore()
         let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: FakeBackfillHealth(locked: true))
         _ = await service.run(engine: FakeEngine())
-        _ = try await store.invalidateDerivedState(fromCycleStart: .distantPast.addingTimeInterval(1))
         #expect(await service.progress()?.phase == .health)
+        let rows = try await store.loadStates(featureKeyPrefix: BackfillService.featureKey)
+        #expect(rows.map { $0.updatedAt } == [Date.distantPast])
     }
 
     @Test("并发两次 run 合并成一次（前台与解锁同时到）")

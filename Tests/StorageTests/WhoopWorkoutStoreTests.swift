@@ -53,8 +53,18 @@ struct WhoopWorkoutStoreTests {
         for record in [late, outside, early, tie] {
             _ = try await store.ingest(whoopWorkout: record, fetchedAt: fetchedAt)
         }
-        // 通用锻炼（kind "workout"）的行不混进来。
-        _ = try await store.ingest(workout: late.workoutRecord, fetchedAt: fetchedAt)
+        // A generic-workout row (kind "workout") stays out. Nothing writes that kind any more, but a backup can still
+        // carry one: the import writes `kind` verbatim (R-18-1).
+        _ = try await store.importEnvelope(ExportEnvelope(
+            schemaVersion: VitalsSchema.schema.version.major, engineVersion: "", exportedAt: fetchedAt,
+            observations: [ExportEnvelope.Observation(
+                kind: ObservationKind.workout.rawValue, externalID: late.workoutID.rawValue,
+                payload: try JSONEncoder().encode(late.workoutRecord),
+                observedAt: late.start, fetchedAt: fetchedAt, sourceUpdatedAt: late.end
+            )],
+            settlements: [], events: [], journalTags: []
+        ))
+        #expect(try await store.observationCount(kind: .workout, before: .distantFuture) == 1)
 
         let window = try await store.whoopWorkouts(from: Date(timeIntervalSince1970: 10 * 3_600), to: Date(timeIntervalSince1970: 50 * 3_600))
         #expect(window.map(\.workoutID.rawValue) == ["c", "a", "b"], "from 含、to 不含；同刻按 id")

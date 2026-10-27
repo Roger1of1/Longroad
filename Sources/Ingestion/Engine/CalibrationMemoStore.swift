@@ -2,7 +2,7 @@ import Foundation
 import ModelEngine
 
 /// AR(1) 校准备忘的持久化形态（审查第三步 S1 第 2 条）：存在 `EngineStateRecord` 的 `"_calibrationMemo"` 一行，
-/// `updatedAt = Date.distantPast`——`invalidateDerivedState(fromCycleStart:)` 永远删不到它。它按配置（种子、预算、k、ARL0、
+/// `updatedAt = Date.distantPast`（不是周期状态）。它按配置（种子、预算、k、ARL0、
 /// **引擎版本**）与裁剪后 φ 的比特键控，是纯函数的记忆：任何历史变化都不会让一条已有条目变错，只会让某些条目不再被用到；
 /// 引擎升版本时 `CalibrationMemo` 自己整体作废旧配置的条目。
 ///

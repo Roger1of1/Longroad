@@ -379,7 +379,7 @@ struct SettlementCoordinatorTests {
         #expect(await coordinator.settle(trigger: .healthKitSleepObserver) == .settled(CycleID("1")))
         #expect(await coordinator.settle(trigger: .foreground) == .alreadySettled(CycleID("1")))
         #expect(await coordinator.settle(trigger: .backgroundRefresh) == .alreadySettled(CycleID("1")))
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
     }
 
     @Test("PENDING 时返回下一次重试时刻，不结算；节奏按 recovery 指向的那段睡眠的 end 算")
@@ -404,7 +404,7 @@ struct SettlementCoordinatorTests {
             return
         }
         #expect(nextAttempt == now.addingTimeInterval(300))
-        #expect(try await store.settlementCount() == 0)
+        #expect(try await store.rowCounts()["DailySettlement"] == 0)
     }
 
     @Test("recovery 尚不存在（404）时按入睡时刻配主睡眠，仍能排出重试时刻")
@@ -423,7 +423,7 @@ struct SettlementCoordinatorTests {
             return
         }
         #expect(nextAttempt == now.addingTimeInterval(300))
-        #expect(try await store.settlementCount() == 0)
+        #expect(try await store.rowCounts()["DailySettlement"] == 0)
     }
 
     @Test("过了 14:00 仍未打分时转临时结算")
@@ -468,7 +468,7 @@ struct SettlementCoordinatorTests {
 
         let settlement = try await store.latestSettlement()
         #expect(settlement?.isProvisional == false)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
     }
 
     @Test("来源 updated_at 变化触发重算并标记已修正")
@@ -493,7 +493,7 @@ struct SettlementCoordinatorTests {
             whoop: whoop, store: store, health: FakeHealthSummary(), engine: FakeEngine(), now: { later }, calendar: utc
         )
         #expect(await second.settle(trigger: .foreground) == .corrected(CycleID("1")))
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
         // 规格 6.6：骨架结算的微生命恒为 0，重算差不到 0.5 → 事件日志记 rescored，不记「已修正」。
         let events = try await store.events(kind: "settlement")
         let last = try JSONDecoder().decode(SettlementEvent.self, from: try #require(events.last).detail)
@@ -526,7 +526,7 @@ struct SettlementCoordinatorTests {
             whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600)
         )
         #expect(await coordinator.settle(trigger: .foreground) == .noData)
-        #expect(try await store.settlementCount() == 0)
+        #expect(try await store.rowCounts()["DailySettlement"] == 0)
     }
 
     @Test("没有任何周期时返回 noData")
@@ -885,7 +885,7 @@ struct SettlementCoordinatorTests {
             Issue.record("期望 pending（等重试），实际 \(result)")
         }
         let settlement = try await store.latestSettlement()
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
         #expect(settlement?.isProvisional == false)
         // 正式结算没有被这个中间态覆盖：版本戳仍是打分那一版的 100。
         #expect(settlement?.sourceUpdatedAt == Date(timeIntervalSince1970: 100))
@@ -993,7 +993,7 @@ struct SettlementCoordinatorTests {
         #expect(await coordinator.settle(trigger: .backgroundRefresh) == .alreadySettled(CycleID("1")))
 
         #expect(await engine.calls.map(\.forceReplay) == [false, true])
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
         // 事件表：首次结算的 settlement + 单周期夹具的 previousCycle.missing；alreadySettled 那次不再落任何事件。
         #expect(try await store.eventCount() == 2)
 
@@ -1117,7 +1117,7 @@ struct SettlementCoordinatorTests {
             FakeEngine.Call(cycleID: CycleID("P"), forceReplay: false),
             FakeEngine.Call(cycleID: CycleID("P"), forceReplay: true),
         ])
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
 
         // 07:00 打分了：目标自己的 recovery 是 replaced，但那不是历史；三类 WHOOP 里别的记录都 unchanged → 目标周期走增量。
         await whoop.setRecovery(scoredRecovery(cycle: "O", sleep: "s2", updatedAt: 200), for: CycleID("O"))
@@ -1145,7 +1145,7 @@ struct SettlementCoordinatorTests {
         let settlement = try await store.settlement(forCycle: CycleID("O"))
         #expect(settlement?.contextLabels == [])
         #expect(settlement?.dataQuality == .partial)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
         #expect(try await store.events(kind: "settlement").count == 1)
         #expect(try await store.events(kind: SettlementCoordinator.catchUpEventKind).count == 1)
         #expect(try await store.eventCount() == 3)
@@ -1179,7 +1179,7 @@ struct SettlementCoordinatorTests {
         #expect(try await store.latestSettlement()?.cycleID == "P")
 
         #expect(await coordinator.settle(trigger: .backgroundRefresh) == .alreadySettled(CycleID("O")))
-        #expect(try await store.settlementCount() == 2)
+        #expect(try await store.rowCounts()["DailySettlement"] == 2)
         // settlement 一条 + 首次结算时追赶补拉 P 的 recovery 一条；第二次 P 已有 recovery，不再追赶、不再跑引擎。
         #expect(try await store.eventCount() == 2)
         #expect(await engine.calls.count == 1)

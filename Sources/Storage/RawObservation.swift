@@ -6,7 +6,10 @@ public enum ObservationKind: String, Sendable, CaseIterable {
     case cycle
     case sleep
     case recovery
-    /// 阶段 1 预留的通用锻炼（`WorkoutRecord`，`VitalsStore.ingest(workout:)`，以结束时刻当版本戳）：生产路径从没写过这一种。
+    /// Phase 1's generic workout (`WorkoutRecord`). No production build ever wrote it, and its only writer, the test-only
+    /// `VitalsStore.ingest(workout:)`, was removed on 27 October 2026. The case stays: the backup import writes `kind`
+    /// verbatim (R-18-1), so a backup can carry a `workout` row, and the WHOOP purge (`whoopPurgedObservationKinds`) and
+    /// lr-inspect's per-kind counts must still name it.
     /// WHOOP 锻炼走 `whoopWorkout`（有 `updated_at`、字段全）；Apple 锻炼不落库，用时经 HealthKit 现查。
     case workout
     /// WHOOP API v2 的锻炼（`WhoopWorkoutRecord`，阶段 4 收口）：`externalID` = WHOOP 的 workout id（UUID），`observedAt` = 开始时刻，

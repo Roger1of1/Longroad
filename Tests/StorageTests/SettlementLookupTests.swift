@@ -118,7 +118,7 @@ struct SettlementLookupTests {
 
         let read = try #require(try await store.settlement(forCycle: CycleID("N")))
         #expect(read == final)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
     }
 
     @Test("settlements(from:to:) 按 settledAt 落在 [from, to) 区间内取，升序排列——供 28 天滚动均值与周更输入")
@@ -161,7 +161,7 @@ struct SettlementLookupTests {
         }
         #expect(written.settlement == next && written.events.count == 1)
         #expect(try await store.settlement(forCycle: CycleID("N")) == next)
-        #expect(try await store.settlementCount() == 2)
+        #expect(try await store.rowCounts()["DailySettlement"] == 2)
         #expect(try await store.events(kind: "report", cycleIDs: ["N"]).map(\.detail) == [Data("a".utf8), Data("b".utf8)])
     }
 }
