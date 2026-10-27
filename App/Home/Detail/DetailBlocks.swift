@@ -294,7 +294,7 @@ struct DetailSection<Content: View>: View {
             }
             content
         }
-        .padding(.top, 26)
+        .padding(.top, NotebookMetrics.detailSectionSpacing)
     }
 
     private var heading: some View {
@@ -311,6 +311,42 @@ struct DetailSection<Content: View>: View {
                 .notebookText(.stamp)
         }
     }
+}
+
+/// A paper piece on a detail page (D-UI-15 as revised, 27 October 2026: two or three per page, not one per section): the sheet
+/// shows around it, the piece runs from 56 pt (just covering the margin rule) to 8 pt from the sheet's edge, the text keeps the
+/// 72-pt column and ends 14 pt inside it. The sections on it keep their headings and printed rules. `startsWithSection` drops
+/// the first section's space above its heading, so every piece starts 16 pt above its first line. `seed` is a constant per
+/// place (see `NotebookMetrics` in TornPaper.swift).
+struct DetailPiece<Content: View>: View {
+    let seed: Int
+    let startsWithSection: Bool
+    let content: Content
+
+    init(seed: Int, startsWithSection: Bool = false, @ViewBuilder content: () -> Content) {
+        self.seed = seed
+        self.startsWithSection = startsWithSection
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
+        }
+        .padding(.top, startsWithSection ? -NotebookMetrics.detailSectionSpacing : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 16)
+        .padding(.bottom, 15)
+        .notebookScrap(seed: seed, outset: NotebookMetrics.detailPieceOutset)
+        .padding(.bottom, NotebookMetrics.scrapSpacing)
+    }
+}
+
+extension NotebookMetrics {
+    /// The space above a detail section's heading.
+    static let detailSectionSpacing: CGFloat = 26
+    /// A detail page's piece around the text column (72 pt to 22 pt from the sheet's edge): from 56 pt to 8 pt from the edge.
+    static let detailPieceOutset = EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 14)
 }
 
 /// 一段说明（样稿 `.sec p`）。
