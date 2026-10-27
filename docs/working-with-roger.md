@@ -71,6 +71,9 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - Natural before striking (27 October 2026, on the yellow-pad mock-ups): Roger's sketches mark intent, not exact colours ("the
   yellow I marked was only an example"); he rejects abrupt contrast and fragmented layouts ("太突兀", "太割裂", "不自然").
   Prefer pale paper, few larger pieces, and depth from soft shadows and recesses over hard colour edges.
+  On the second round he added: bright yellow reads as fluorescent to him even when pale ("荧光的感觉"); he wants an
+  aged, vintage paper ("复古"), soft rounded pieces rather than boxes, no doubled outlines (a frame around something that
+  already has an edge), and layouts that are neat in both unity and separation ("一体化和边界感分离感做的整齐点").
 - All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
