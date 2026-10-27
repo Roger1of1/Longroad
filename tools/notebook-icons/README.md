@@ -56,6 +56,7 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 | `marks_notes.py` | Hand-drawn note marks of the notebook layer (D-UI-14, Home clarity mock-ups E/F, origin `notes`): `underline`, `underline-double`, `brace`, `bracket`, `arrow-curved`. That mock-up keeps no paths JSON, so `--verify-mocks` skips origin `notes` |
 | `tokens.json` | 颜色令牌表（手写，唯一来源）：每个令牌的浅、深值（可选「增强对比度」的 `lightHigh` / `darkHigh`）、样稿出处、用途；推出来的深色值在 `why` 里写明 |
 | `colors.py` | 令牌表 → colorset（Xcode 的写法） |
+| `tears.py` | The paper pieces' edge tables (D-UI-15): checks the yellow-pad mock's `assets/tear-profiles.json` (12 seeded profiles, written once by its `src/tears.py` with numpy) against the mock's edge rules and writes them as `App/Notebook/TornPaperProfiles.swift`; `--check` compares that file byte for byte. To change the edge, change the mock's generator, run it, then `build.py` |
 | `build.py` | 汇总登记、导出、`--check`、`--verify-mocks`、`--preview` |
 | `registry.json` | 生成的清单（名字、格子、笔压比例、组、target、出处、种子、笔数），Swift 测试读它 |
 

@@ -145,8 +145,14 @@ public enum Edge: Int8, CaseIterable, Sendable {
 public enum VerticalEdge: Sendable { case top, bottom }
 
 public struct EdgeInsets: Equatable, Sendable {
-    nonisolated public init(top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat) {}
-    nonisolated public init() {}
+    public var top: CGFloat
+    public var leading: CGFloat
+    public var bottom: CGFloat
+    public var trailing: CGFloat
+    nonisolated public init(top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat) {
+        self.top = top; self.leading = leading; self.bottom = bottom; self.trailing = trailing
+    }
+    nonisolated public init() { self.init(top: 0, leading: 0, bottom: 0, trailing: 0) }
 }
 
 public enum Axis: Sendable {
@@ -581,6 +587,7 @@ extension View {
     public func alignmentGuide(_ g: VerticalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
     public func alignmentGuide(_ g: HorizontalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }
+    public func offset(_ offset: CGSize) -> some View { _Modified<Self>() }
     public func rotationEffect(_ angle: Angle, anchor: UnitPoint = .center) -> some View { _Modified<Self>() }
     public func scaledToFit() -> some View { _Modified<Self>() }
     public func ignoresSafeArea(_ regions: SafeAreaRegions = .all, edges: Edge.Set = .all) -> some View { _Modified<Self>() }
