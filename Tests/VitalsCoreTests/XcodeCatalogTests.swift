@@ -98,6 +98,8 @@ struct XcodeCatalogTests {
                 // that nothing is written.
                 let update = try #require(dictionary["NSHealthUpdateUsageDescription"] as? String, "the update purpose string is required")
                 #expect(update.contains("doesn't save anything to Health"), "the update purpose string says nothing is written")
+                // Export compliance: only the operating system's encryption, declared exempt (Roger, 27 October 2026).
+                #expect(dictionary["ITSAppUsesNonExemptEncryption"] as? Bool == false, "the app declares exempt encryption only")
             }
         }
     }

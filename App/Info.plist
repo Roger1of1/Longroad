@@ -90,6 +90,11 @@
 		<string>RedditMono-Medium.ttf</string>
 		<string>ReenieBeanie.ttf</string>
 	</array>
+	<!-- Export compliance (Roger, 27 October 2026; docs/release/app-store-submission.md, section 7): Longroad uses only the
+	     encryption in Apple's operating system (HTTPS through URLSession, CryptoKit for the encrypted backup), which is exempt,
+	     so App Store Connect no longer asks the encryption question on each upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- 只读 HealthKit（性别、生日、月经记录、心率、步数、睡眠等；读项表见 HealthKitSource 的 HealthReadItem）；本 app 不往 Health 写任何数据
 	     （`toShare: []`）。值是英文源串（开发语言 en）；简体中文在 App/InfoPlist.xcstrings（阶段 5 copy-en）。
 	     阶段 7 Task 4 加了轮椅使用、推动次数、步行心率、心率恢复、锻炼详情；新读项必须在两种语言里各有一句（HealthReadRegistryTests）。
