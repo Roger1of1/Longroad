@@ -19,12 +19,13 @@ All data is example data from the UI-test fixture.
 3. **After v2** (this round): "The yellow still feels fluorescent; make it vintage. Don't put a square box around the
    dug-out picture, keep only the dug-out trace, or the two overlap. The white islands needn't be square; when Notes
    opens they shouldn't be joined, and the icons on the left should be white too; make unity and separation neat."
+4. **On v3** (27 October 2026): "a，卡片里面，可以". Pad A, the icons inside the cards, and the rest approved.
 
 ## What v3 changes
 
 | | v2 | v3 |
 |---|---|---|
-| Pad | pale lemon `#FAF3D7`, blue-grey grid | aged paper `#EEE4CC` (pad B), faint static grain, warm grey-brown grid, faded red margin |
+| Pad | pale lemon `#FAF3D7`, blue-grey grid | aged paper `#F2EBDA` (pad A, Roger's choice), faint static grain, warm grey-brown grid, faded red margin |
 | Picture | in a rectangular well with its own floor | dug out along the painting's own wash edge; no box, no floor |
 | Pieces | gently deckled, small corners (3–6 pt) | round-cornered cards: one 16-pt radius, smooth hand-cut edges |
 | Alignment | pieces 56–394 pt | Home cards all 16–386 pt; detail cards 56–386 pt; 12 pt apart everywhere |
@@ -38,24 +39,25 @@ The rest is unchanged:
 - The D-UI-14 marks stay: the ring on today's tier, the double underline, the pencil chart and the margin notes.
 - The detail page keeps three cards, with the data source on the sheet.
 
-## Recommendations
+## Decisions (Roger, 27 October 2026)
 
-1. **Pad B, "old notebook" `#EEE4CC`.** It is clearly paper with some age: low in chroma, its hue moved from lemon to
-   warm ochre, never fluorescent. The cards and the painting stand out from it without a hard contrast.
-   - **A, "aged cream" `#F2EBDA`,** is close to plain cream and a little bland.
-   - **C, "parchment" `#E8DBBD`,** reads as brown on a phone and dims the sky. Its secondary text also falls to 4.4:1 in
-     the worst case.
+1. **Pad A, "aged cream": `#F2EBDA`, with sheets at `#F5EFE1`.** v3 had recommended B, "old notebook" (`#EEE4CC`),
+   for its warmer age; Roger chose the paler A.
+   - A is still clearly aged paper: low in chroma, with its hue at warm ochre (42°) rather than lemon, and the faint grain.
+   - It also gives text the most room. Secondary text keeps 5.1:1 even on a grid line under the darkest grain (B: 4.8,
+     C: 4.4).
+   - C, "parchment" (`#E8DBBD`), read as brown on a phone and dimmed the sky.
    - See `png/compare-pads.png`.
-2. **Notes icons inside the card.** Each entry's card is wide enough to hold its icon, so icon and words form one white
-   object. Every card shares its edges with the verdict card and the action strip, and the column reads as one tidy
-   stack.
-   - The alternative is a small white chip per icon in the margin. It doubles the number of white shapes and leaves a
-     ragged gutter.
-   - See `png/compare-notes-icons.png`.
-3. **The recess follows the wash edge.**
-   - The shadow lies inside the painting's own ragged edge, along its top and left, and a lit lip sits outside it at the
-     lower right.
-   - There is no rectangle, floor or frame. The painting blends normally, so its colours are exact.
+2. **Notes icons inside the cards.** Each entry's card is wide enough to hold its icon, so icon and words form one white
+   object, on the same edges as the verdict card and the action strip. The rejected alternative, a small white chip per
+   icon in the margin, stays in `png/compare-notes-icons.png`.
+3. **The rest as proposed:**
+   - The recess follows the painting's own wash edge, with no box and no floor.
+   - Round-cornered cards line up on shared edges, 12 pt apart.
+   - Start focus is the pen-outlined button on one rounded strip.
+   - No highlighter.
+4. **The night pad stays `#2A241C`.** It was derived as a warm deep brown at about 34° hue, not from B's lightness. A
+   and B share the same hue (42°), so choosing A implies no change.
 
 ## Frames (`png/`)
 
@@ -66,8 +68,8 @@ The rest is unchanged:
 | `home-en-dark.png` | Aged night paper, a warm deep brown. The cards are a step lighter, the shadows darker and softer, and a faint lighter lip replaces the highlight. |
 | `home-notes-open-en-light.png`, `home-notes-open-en-dark.png` | Notes open: the verdict card, then one card per entry with its icon inside. All share the same edges and sit 12 pt apart. |
 | `slope-detail-en-light.png`, `slope-detail-en-dark.png`, `slope-detail-zh-light.png` | The slope detail sheet at full length. Three round cards: the headline (title, tiers, value, confidence), the facts (usual range, sleeping heart rate) and the chart (last 28 nights, how it's figured). The data source is on the sheet. |
-| `compare-pads.png` | Three aged-paper candidates, each with the painting and the verdict card. |
-| `compare-notes-icons.png` | Notes open, the icon inside the card (recommended) against the icon on its own chip. |
+| `compare-pads.png` | Three aged-paper candidates, each with the painting and the verdict card. A was chosen; B had been recommended. |
+| `compare-notes-icons.png` | Notes open, the icon inside the card (chosen) against the icon on its own chip. |
 | `compare-v2-v3.png` | v2 Home next to v3 Home. |
 
 ## Rules
@@ -79,8 +81,8 @@ The values go into the existing colour sets, plus the new tokens marked "new". T
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `paper` | `#EEE4CC` | `#2A241C` | The aged pad, on every page. Today: `#F4F5F1` / `#1D222D`; v2: `#FAF3D7`. |
-| `sheet` | `#F2EAD6` | `#30291F` | Detail sheets: the pad one step lighter. |
+| `paper` | `#F2EBDA` | `#2A241C` | The aged pad, pad A (Roger's choice), on every page. Before D-UI-15: `#F4F5F1` / `#1D222D`; v2: `#FAF3D7`. |
+| `sheet` | `#F5EFE1` | `#30291F` | Detail sheets: the pad one step lighter. |
 | `paper-grain` (new image) | 240-pt tile | 240-pt tile | Faint mottling, grain and fibres. Warm brown where darker, warm white where lighter. At most 8% alpha in light and 10% in dark; about 1% on average. |
 | `piece` (new) | `#FCF9F1` | `#3A332A` | The cards: a warm white; in dark, a step lighter than the pad. |
 | `piece-contact-1`, `-2` (new) | `rgba(96,72,36,0.14)`, `rgba(96,72,36,0.06)` | `rgba(0,0,0,0.34)`, `rgba(0,0,0,0.16)` | Contact shadow: the card's outline 0.6 pt and 1.4 pt down, no blur. |
@@ -91,7 +93,7 @@ The values go into the existing colour sets, plus the new tokens marked "new". T
 | `grid` | `rgba(120,96,62,0.09)` | `rgba(235,212,170,0.05)` | The 15-pt grid in a faded warm grey-brown, not blue. Not drawn on cards. |
 | `margin`, `margin-sheet` | `rgba(176,86,72,0.38)`, `0.28` | `rgba(168,84,68,0.55)`, `0.42` | The double margin rule: two 1-pt lines, faded red. |
 | `ink-2` | `#4D5566` (was `#525B6C`) | `#B5B0A4` (was `#A9AEB8`) | Secondary text. Light is a hair darker, so text on the grainy pad keeps 4.5:1; dark is warmed for the brown paper. |
-| `ink-3` | unchanged | `#9C978B` (was `#9097A4`) | Drawn marks; dark is warmed. |
+| `ink-3` | `#5F6677` (not `#646C7E`) | `#9C978B` (was `#9097A4`) | Time stamps (text on the pad and the sheet), chevrons, pending icons and dashes. The earlier light value `#646C7E` is only 4.43:1 on pad A, so the app keeps `#5F6677`: 4.84:1 on the pad and 5.0:1 on the sheet. |
 | `rule` | `#E4DCC8` | `#4C4539` | Printed rules inside a card. |
 | `wash-band` | unchanged | `#4C4637` | The usual-range band, warmed for the night card. |
 
@@ -151,31 +153,40 @@ The values go into the existing colour sets, plus the new tokens marked "new". T
 
 ## Contrast, measured
 
-WCAG 2.x ratios, computed from the tokens by `src/build.py`; the build prints them and the Rules tab shows them. The
-worst case on the pad puts text on a grid line under the paper grain's darkest fleck, read from the tile itself.
+WCAG 2.x ratios on pad A, computed from the tokens by `src/build.py`; the build prints them and the Rules tab shows
+them. The worst case on the pad puts text on a grid line under the paper grain's darkest fleck, read from the tile itself.
 
 | Pair | Light | Dark |
 |---|---|---|
-| Date, stamps, header label (ink-2) on the pad | 5.9:1 | 7.1:1 |
-| ink-2 on a grid line under the darkest grain | 4.8:1 | 6.7:1 |
-| ink-2 in a card's shadow on the pad | 5.2:1 | 7.9:1 |
-| Headings (ink) on the pad | 11.1:1 | 12.3:1 |
-| Pen blue on the pad | 6.7:1 | 7.2:1 |
-| ink-2 on the sheet | 6.2:1 | 6.6:1 |
+| Date, header label (ink-2) on the pad | 6.3:1 | 7.1:1 |
+| ink-2 on a grid line under the darkest grain | 5.1:1 | 6.7:1 |
+| ink-2 in a card's shadow on the pad | 5.6:1 | 7.9:1 |
+| Headings (ink) on the pad | 11.8:1 | 12.3:1 |
+| Pen blue on the pad | 7.2:1 | 7.2:1 |
+| ink-2 on the sheet | 6.5:1 | 6.6:1 |
+| Time stamps (ink-3) on the pad | 4.8:1 | 5.3:1 |
+| Time stamps (ink-3) on the sheet | 5.0:1 | 4.9:1 |
 | Verdict, titles, values (ink) on a card | 13.3:1 | 10.0:1 |
 | Summary, "Today", labels (ink-2) on a card | 7.1:1 | 5.8:1 |
 | Notes ›, Start focus, links (pen) on a card | 8.1:1 | 5.8:1 |
 | Icons (ink) on a card (non-text, needs 3:1) | 13.3:1 | 10.0:1 |
-| ink-3 on a card (drawn marks only, needs 3:1) | 5.0:1 | 4.3:1 |
-| A card against the pad, colour alone | 1.20:1 | 1.23:1 |
+| Chevrons, dashes (ink-3) on a card (non-text, needs 3:1) | 5.5:1 | 4.3:1 |
+| A card against the pad, colour alone | 1.13:1 | 1.23:1 |
 
 Every text pair passes 4.5:1. The last row is low on purpose: depth separates the cards from the paper, not colour.
 
-The three pad candidates in the same worst case (light):
+`ink-3` is text on the pad and the sheet (time stamps), so it needs 4.5:1 there. On pad A:
+
+| `ink-3` value | On the pad | On the sheet |
+|---|---|---|
+| `#646C7E`, the earlier value | 4.43:1 (below 4.5) | 4.59:1 |
+| `#5F6677`, as the app keeps | 4.84:1 | 5.01:1 |
+
+The three pad candidates in the light worst case for `ink-2`:
 
 | Pad | Ratio |
 |---|---|
-| A | 5.1:1 |
+| A (chosen) | 5.1:1 |
 | B | 4.8:1 |
 | C | 4.4:1 (below 4.5) |
 
@@ -238,7 +249,8 @@ Every layer is a static shape, or an image made once; no blur or filter runs in 
 - **Grain on the cards.** The cards carry no grain: they read as clean white card. If they look too digital on a phone,
   the same tile at half strength would be the next step.
 - **Needs a test run and a check on a phone.**
-  - The darker light `ink-2` affects the whole app.
+  - The darker light `ink-2` affects the whole app. The app's tokens already carry pad A, `ink-2` `#4D5566` and `ink-3`
+    `#5F6677`; the mock matches them.
   - The warmed dark tokens and the new card and recess tokens need the `NotebookColorTests` checks, including
     increased-contrast values.
   - I tuned the grain, shadow and lip strengths by eye on a laptop; they deserve a look on a phone.

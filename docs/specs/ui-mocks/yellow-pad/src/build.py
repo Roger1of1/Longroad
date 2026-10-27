@@ -542,7 +542,7 @@ def header_html(lang):
 
 
 def notes_rows(lang, icons):
-    """The four readout entries, each on its own piece. icons='wide': the piece widens to hold its icon (recommended);
+    """The four readout entries, each on its own piece. icons='wide': the piece widens to hold its icon (Roger's choice);
     icons='chip': the icon sits on its own small white chip in the margin."""
     e = lambda en, zh: en if lang == 'en' else zh
     rows = [
@@ -663,9 +663,9 @@ def strip_pads():
 
 
 def strip_icons():
-    a = crop(home_notes(None, 'en', 'light', 'wide'), 40, 760, 'Icon inside the piece (recommended)',
+    a = crop(home_notes(None, 'en', 'light', 'wide'), 40, 760, 'Icon inside the card (chosen)',
              '<span>Each entry’s piece widens to hold its icon: one white piece per entry.</span>')
-    b = crop(home_notes(None, 'en', 'light', 'chip'), 40, 760, 'Icon on its own chip',
+    b = crop(home_notes(None, 'en', 'light', 'chip'), 40, 760, 'Icon on its own chip (not chosen)',
              '<span>A small white chip in the margin, aligned with its entry’s piece.</span>')
     return '<div class="strip" data-shot="compare-notes-icons">%s%s</div>' % (a, b)
 

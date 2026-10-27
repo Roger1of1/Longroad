@@ -298,7 +298,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 <section class="pane" id="pane-home" role="tabpanel" aria-labelledby="tab-home">
   <p class="lede">The page is <b>aged notebook paper</b> (<code>{{T_PAD}}</code>): low in chroma, warm ochre rather than lemon, with a very faint grain, a faded grey-brown grid and a faded red margin rule. The <b>painting is sunk into the paper along its own ragged edge</b>, with no box around it. What you read sits on <b>round-cornered white cards</b> that share the same left and right edges and lie 12 pt apart.</p>
   <div class="reco" role="note">
-    <h2>Recommendations</h2>
+    <h2>Decided (Roger, 27 October 2026)</h2>
     <p>{{RECO}}</p>
   </div>
   <h2 class="grp-h">Light</h2>
@@ -350,16 +350,16 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
 
 <!-- ======================================================= COMPARISONS -->
 <section class="pane" id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
-  <h2 class="grp-h">Three aged pads (B recommended)</h2>
+  <h2 class="grp-h">Three aged pads: A chosen by Roger (B was recommended)</h2>
   <div class="stage">
     <figure class="mock wider"><div class="slot">{{STRIP_PADS}}</div>
-      <figcaption>All three are far from v2’s lemon (<code>{{V2_PAD}}</code>). <strong>A</strong> is the palest and closest to plain cream. <strong>C</strong> is the most like parchment, but on a phone it starts to read as brown and dims the painting’s sky. <strong>B</strong>, an old notebook, sits between them: clearly paper with some age, never fluorescent, and the white cards and the painting stand out from it without a hard contrast.</figcaption>
+      <figcaption>All three are far from v2’s lemon (<code>{{V2_PAD}}</code>). <strong>Roger chose A</strong>, the palest and closest to plain cream, on 27 October 2026 (“a”). v3 had recommended B, the warmer old notebook. C is the most like parchment, but on a phone it reads as brown and dims the painting’s sky. A also gives text the most room: secondary text keeps 5.1:1 even on a grid line under the darkest grain.</figcaption>
     </figure>
   </div>
   <h2 class="grp-h">Notes icons on white: inside the card or on a chip</h2>
   <div class="stage">
     <figure class="mock wide"><div class="slot">{{STRIP_ICONS}}</div>
-      <figcaption><b>Recommended: inside the card.</b> Icon and words form one white object per entry, all on the same edges as the verdict card and the action strip, so the column reads as one tidy stack. The chips keep the icons in the margin, but they double the number of white shapes and leave a narrow ragged gutter beside the cards.</figcaption>
+      <figcaption><b>Chosen: inside the card (Roger, 27 October).</b> Icon and words form one white object per entry, all on the same edges as the verdict card and the action strip, so the column reads as one tidy stack. The chips keep the icons in the margin, but they double the number of white shapes and leave a narrow ragged gutter beside the cards.</figcaption>
     </figure>
   </div>
   <h2 class="grp-h">v2 against v3</h2>
@@ -379,7 +379,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
       <div class="tablewrap"><table class="tok">
         <thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Role</th></tr></thead>
         <tbody>
-          <tr><th scope="row"><code>paper</code></th><td><span class="sw" style="background:{{T_PAD}}"></span><code>{{T_PAD}}</code></td><td><span class="sw" style="background:{{T_DARK_PAD}}"></span><code>{{T_DARK_PAD}}</code></td><td>The aged pad, pad B (today <code>{{NOW_PAPER}}</code> / <code>{{NOW_DARK_PAPER}}</code>; v2 <code>{{V2_PAD}}</code>). Candidates A <code>{{PAD_A}}</code>, C <code>{{PAD_C}}</code>.</td></tr>
+          <tr><th scope="row"><code>paper</code></th><td><span class="sw" style="background:{{T_PAD}}"></span><code>{{T_PAD}}</code></td><td><span class="sw" style="background:{{T_DARK_PAD}}"></span><code>{{T_DARK_PAD}}</code></td><td>The aged pad: pad A, “aged cream”, Roger’s choice (today <code>{{NOW_PAPER}}</code> / <code>{{NOW_DARK_PAPER}}</code>; v2 <code>{{V2_PAD}}</code>). The other candidates were B <code>{{PAD_B}}</code> and C <code>{{PAD_C}}</code>.</td></tr>
           <tr><th scope="row"><code>sheet</code></th><td><span class="sw" style="background:{{T_SHEET}}"></span><code>{{T_SHEET}}</code></td><td><span class="sw" style="background:{{T_DARK_SHEET}}"></span><code>{{T_DARK_SHEET}}</code></td><td>Detail sheets: the pad one step lighter.</td></tr>
           <tr><th scope="row"><code>paper-grain</code> <small>new image</small></th><td colspan="2">a 240-pt seamless tile, light and dark</td><td>Faint mottling, grain and fibres: warm brown where darker, warm white where lighter; at most 8% alpha in light (about 1% on average).</td></tr>
           <tr><th scope="row"><code>piece</code> <small>new</small></th><td><span class="sw" style="background:{{T_PIECE}}"></span><code>{{T_PIECE}}</code></td><td><span class="sw" style="background:{{T_DARK_PIECE}}"></span><code>{{T_DARK_PIECE}}</code></td><td>The cards: a warm white; in dark, a step lighter than the pad.</td></tr>
@@ -389,7 +389,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
           <tr><th scope="row"><code>recess-shadow</code>, <code>recess-lip</code> <small>new</small></th><td><code>{{T_RECESS_SHADOW}}</code><br><code>{{T_RECESS_LIP}}</code></td><td><code>{{T_DARK_RECESS_SHADOW}}</code><br><code>{{T_DARK_RECESS_LIP}}</code></td><td>Tints of the recess’s two masks, made from <code>wash-edge</code>. They replace v2’s <code>well-*</code> and <code>well-floor</code>.</td></tr>
           <tr><th scope="row"><code>grid</code></th><td><code>{{T_GRID}}</code></td><td><code>{{T_DARK_GRID}}</code></td><td>The 15-pt grid in a faded warm grey-brown, not blue. Not on the cards.</td></tr>
           <tr><th scope="row"><code>margin</code>, <code>margin-sheet</code></th><td><code>{{T_MARGIN}}</code><br><code>{{T_MARGIN_SHEET}}</code></td><td><code>{{T_DARK_MARGIN}}</code><br><code>{{T_DARK_MARGIN_SHEET}}</code></td><td>The double margin rule, two 1-pt lines, faded red.</td></tr>
-          <tr><th scope="row"><code>ink-2</code>, <code>ink-3</code> (dark)</th><td>unchanged</td><td><code>{{T_DARK_INK_2}}</code>, <code>{{T_DARK_INK_3}}</code></td><td>Night greys warmed for the brown paper (were <code>{{NOW_DARK_INK_2}}</code>, <code>{{NOW_DARK_INK_3}}</code>).</td></tr>
+          <tr><th scope="row"><code>ink-2</code>, <code>ink-3</code></th><td><code>{{T_INK_2}}</code>, <code>{{T_INK_3}}</code></td><td><code>{{T_DARK_INK_2}}</code>, <code>{{T_DARK_INK_3}}</code></td><td>As the app now has them. Light <code>ink-2</code> was <code>#525B6C</code>. Light <code>ink-3</code> stays <code>#5F6677</code>, not the earlier <code>{{NOW_INK_3}}</code>: time stamps are text on the pad and the sheet, and <code>{{NOW_INK_3}}</code> is only 4.43:1 on pad A (<code>#5F6677</code> is 4.84:1). The night greys are warmed for the brown paper (they were <code>{{NOW_DARK_INK_2}}</code>, <code>{{NOW_DARK_INK_3}}</code>).</td></tr>
           <tr><th scope="row"><code>rule</code>, <code>wash-band</code></th><td><code>{{T_RULE}}</code>, unchanged</td><td><code>{{T_DARK_RULE}}</code>, <code>{{T_DARK_WASH_BAND}}</code></td><td>Printed rules inside a card; the usual-range band, warmed for the night card.</td></tr>
         </tbody>
       </table></div>
@@ -425,7 +425,7 @@ main{max-width:2340px;margin:0 auto;padding:28px 16px 88px}
     </div>
     <div class="card span2">
       <h3>Contrast, measured (WCAG 2.x)</h3>
-      <p>Computed from the token values; the worst case on the pad puts a grid line under the grain’s darkest fleck. A card against the pad is deliberately close in colour: depth separates them.</p>
+      <p>Computed from the token values on pad A. The worst case on the pad puts a grid line under the grain’s darkest fleck. A card against the pad is deliberately close in colour: depth separates them.</p>
       <div class="tablewrap">{{CONTRAST}}</div>
     </div>
     <div class="card span2">
