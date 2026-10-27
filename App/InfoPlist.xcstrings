@@ -34,6 +34,23 @@
           }
         }
       }
+    },
+    "NSHealthUpdateUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad doesn't save anything to Health. It only reads the data it lists when it asks for access, and works with it on this device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 不往健康 app 写入任何数据。它只读取申请权限时列出的那些数据，并只在这台设备上使用。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

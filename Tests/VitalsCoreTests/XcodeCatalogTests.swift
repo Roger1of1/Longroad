@@ -93,7 +93,11 @@ struct XcodeCatalogTests {
                 for (key, value) in catalog.entries {
                     #expect(dictionary[key] as? String == value.en, "\(key)：Info.plist 与目录的英文不一致")
                 }
-                #expect(dictionary["NSHealthUpdateUsageDescription"] == nil, "只读 HealthKit（toShare: []），不声明写入用途")
+                // Read-only HealthKit (`toShare: []`), yet App Store Connect requires the update purpose string whenever the
+                // code references `requestAuthorization(toShare:read:)` (upload of 1.0.0 (871), 26 October 2026): it must say
+                // that nothing is written.
+                let update = try #require(dictionary["NSHealthUpdateUsageDescription"] as? String, "the update purpose string is required")
+                #expect(update.contains("doesn't save anything to Health"), "the update purpose string says nothing is written")
             }
         }
     }
