@@ -376,8 +376,11 @@ private struct BodyAgeEntry: View {
 private struct BodyAgeVeil: View {
     let onReveal: () -> Void
 
+    /// Side by side at their natural widths when both fit, else one under the other (`RowOrColumnLayout`): an `HStack` split
+    /// the line evenly and broke "Tap to show" onto two lines while "Updates Mondays" left room to spare (Mac round of 27
+    /// October 2026). At large text sizes the two stack, and "Tap to show" still wraps inside its `LabelStampLayout` if it must.
     var body: some View {
-        HStack(spacing: 12) {
+        RowOrColumnLayout(rowSpacing: 12, columnSpacing: 4) {
             HatchedVeilRevealButton(title: Text("home.bodyAge.reveal"), spokenLabel: Text("home.bodyAge.reveal.a11y"), action: onReveal)
                 .accessibilityIdentifier(AccessibilityID.Scene.bodyAgeReveal)
             Text("home.bodyAge.updatesMondays")
