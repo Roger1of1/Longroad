@@ -1,17 +1,15 @@
-"""Static depth layers for the yellow-pad mock-ups (v2), made once, like the wash masks.
+"""Static depth layers for the yellow-pad mock-ups, made once, like the wash masks. All are alpha masks (white with
+alpha), tinted by a colour token at draw time; no blur runs in the app, every blur happens here.
 
-Two kinds of image, all alpha masks (white with alpha), tinted by a colour token at draw time:
-
-* `piece-ambient` (light and dark): the wide, soft shadow under a white piece. A rounded rectangle blurred once and
-  shipped as a 9-slice image: its corners stay put and its edges and middle stretch, so one small image fits a piece of
-  any size (SwiftUI `Image(...).resizable(capInsets:)`; the mock uses CSS `border-image`). The piece's tight contact
-  shadow is not an image: it is the piece's own outline drawn twice, offset down, with no blur (see template.html).
-* `well-shadow` and `well-lip` (light and dark): the picture's recess. Drawn once over the animated picture: the
-  shadow the well's top and left walls cast onto its floor (light from the top left), and the lit lower-right lip.
-  The well has a fixed aspect (386 : 428, the app's picture frame), so one pair stretches to every iPhone, as the
-  wash masks do. Each image is `OUT` pt larger than the well on every side, so the lip can sit on the pad just outside.
-
-No blur runs in the app: every blur here happens in this script.
+* `piece-ambient` (light and dark): the wide, soft shadow under a white piece. A rounded rectangle (the pieces' 16-pt
+  corners) blurred once and shipped as a 9-slice image: corners stay put, edges and middle stretch, so one small image
+  fits a piece of any size (SwiftUI `Image(...).resizable(capInsets:)`; the mock uses CSS `border-image`). The piece's
+  tight contact shadow is not an image: it is the piece's own outline drawn twice, offset down, with no blur.
+* `wash-recess-shadow` and `wash-recess-lip` (light and dark), v3: the picture's recess follows the painting's own ragged
+  wash edge, read from the app's mask `App/Assets.xcassets/wash-edge.imageset/wash-edge@2x.png`, as if the paper had been
+  dug out along it. With light from the top left, the shadow falls inside the shape along its top and left, and a lit
+  lip sits just outside its lower and right edges. Both are the frame's size (386 x 428 pt), so they stretch with the
+  wash masks to every iPhone. (v2's rectangular well, `well-shadow` / `well-lip`, is gone.)
 
     python3 depth.py            # writes ../assets/*.png at 2x and prints the parameters
 """
@@ -21,19 +19,19 @@ import numpy as np
 from PIL import Image
 
 S = 2                                     # pixels per point (@2x)
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
+WASH_EDGE = os.path.join(ROOT, 'App', 'Assets.xcassets', 'wash-edge.imageset', 'wash-edge@2x.png')
 
-# The piece's ambient shadow (9-slice). sigma is the Gaussian standard deviation, pt.
+# The piece's ambient shadow (9-slice). sigma is the Gaussian standard deviation, pt; radius the pieces' corner.
 AMBIENT = {
-    'light': dict(sigma=7.0, core=24.0, radius=6.0),
-    'dark': dict(sigma=10.0, core=24.0, radius=6.0),
+    'light': dict(sigma=7.0, core=24.0, radius=16.0),
+    'dark': dict(sigma=10.0, core=24.0, radius=16.0),
 }
-# The picture's well: 386 x 428 pt, corner radius 7. Cast shadow = the outside of the well, shifted down-right by
-# `offset` and blurred by `sigma`, kept inside the well; plus a tight edge shadow; the lip is a band `lip` pt wide
-# just outside the lower-right edges.
-WELL = dict(w=386.0, h=428.0, radius=7.0, out=4.0)
-WELL_SHADE = {
-    'light': dict(cast=(2.0, 3.2, 5.0, 1.0), edge=(0.4, 0.7, 0.7, 1.0), lip=1.3, lip_soft=0.35),
-    'dark': dict(cast=(2.0, 3.2, 6.5, 1.0), edge=(0.4, 0.8, 1.0, 1.0), lip=1.1, lip_soft=0.5),
+# The recess along the wash edge. cast/edge: (dx, dy, sigma, weight) in pt; lip: width and softness in pt.
+RECESS = {
+    'light': dict(cast=(2.0, 3.0, 4.5, 0.85), edge=(0.5, 0.8, 0.8, 0.6), lip=1.3, lip_soft=0.4),
+    'dark': dict(cast=(2.2, 3.4, 6.0, 0.85), edge=(0.5, 0.8, 1.0, 0.6), lip=1.1, lip_soft=0.5),
 }
 
 
@@ -89,25 +87,30 @@ def ambient(theme):
     return alpha_png(a), dict(size_pt=side, cap_pt=cap, margin_pt=m, **p)
 
 
-def well(theme):
-    p = WELL_SHADE[theme]
-    W, Hh, R, O = WELL['w'], WELL['h'], WELL['radius'], WELL['out']
-    wp, hp = int(round((W + 2 * O) * S)), int(round((Hh + 2 * O) * S))
-    inside = rrect_inside(wp, hp, O * S, O * S, (O + W) * S, (O + Hh) * S, R * S)
-    # Only the top and left walls cast (light from the top left): the outside above the top edge and left of the left
-    # edge. The lower and right walls are lit, so the outside there does not count (a plain inset shadow would leave a
-    # faint shadow along them too).
-    yy, xx = np.mgrid[0:hp, 0:wp].astype(np.float32) + 0.5
-    walls = ((yy < (O + R) * S) | (xx < (O + R) * S)).astype(np.float32)
-    outside = (1 - inside) * walls
+def directional(outside, inside, dx, dy, sigma):
+    """Shadow cast into `inside` by walls facing away from a light at the top left: the blurred outside shifted toward
+    the light's direction minus the blurred outside in place. It is positive only where the outside lies up and to the
+    left of the edge, so the lit lower and right edges stay clear on any shape (a plain inset shadow darkens them too).
+    Normalised to 1 at its strongest."""
+    d = blur(shift(outside, dx * S, dy * S, 1.0), sigma * S) - blur(outside, sigma * S)
+    d = np.clip(d, 0, None) * inside
+    return d / max(1e-6, float(d.max()))
+
+
+def recess(theme):
+    p = RECESS[theme]
+    a = np.asarray(Image.open(WASH_EDGE).convert('RGBA'))[:, :, 3].astype(np.float32) / 255
+    t = np.clip((a - 0.35) / 0.3, 0, 1)
+    inside = t * t * (3 - 2 * t)          # the wash's edge without its faint bleed halo
+    outside = 1 - inside
     dx, dy, sg, k = p['cast']
-    cast = blur(shift(outside, dx * S, dy * S, 0.0), sg * S) * inside * k
-    dx, dy, sg, k = p['edge']
-    edge = blur(shift(outside, dx * S, dy * S, 0.0), sg * S) * inside * k
+    cast = directional(outside, inside, dx, dy, sg) * k
+    dx, dy, sg, k2 = p['edge']
+    edge = directional(outside, inside, dx, dy, sg) * k2
     shadow = 1 - (1 - cast) * (1 - edge)
-    # The lip: the strip of pad just outside the lower and right edges (the well shifted down-right, minus the well).
     lip = np.clip(shift(inside, p['lip'] * S, p['lip'] * S, 0.0) - inside, 0, 1)
     lip = blur(lip, p['lip_soft'] * S)
+    lip = lip / max(1e-6, float(lip.max()))
     return alpha_png(shadow), alpha_png(lip), p
 
 
@@ -118,15 +121,14 @@ def write_all(dest):
         im, info = ambient(theme)
         im.save(os.path.join(dest, 'piece-ambient-%s@2x.png' % theme), optimize=True)
         meta['ambient-' + theme] = info
-        sh, lip, p = well(theme)
-        sh.save(os.path.join(dest, 'well-shadow-%s@2x.png' % theme), optimize=True)
-        lip.save(os.path.join(dest, 'well-lip-%s@2x.png' % theme), optimize=True)
-        meta['well-' + theme] = p
+        sh, lip, p = recess(theme)
+        sh.save(os.path.join(dest, 'wash-recess-shadow-%s@2x.png' % theme), optimize=True)
+        lip.save(os.path.join(dest, 'wash-recess-lip-%s@2x.png' % theme), optimize=True)
+        meta['recess-' + theme] = p
     return meta
 
 
 if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__))
-    meta = write_all(os.path.join(here, '..', 'assets'))
+    meta = write_all(os.path.join(HERE, '..', 'assets'))
     for k, v in meta.items():
         print(k, v)
