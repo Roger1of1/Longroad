@@ -42,7 +42,8 @@ Roger, drawing over two screenshots: the information should stand out on a yello
   - **"Tap to show" (`248aedb`):** the body-age row uses `RowOrColumnLayout`, so each part keeps its natural width and the row stacks at large sizes.
   - **Slope page (`ea3216c`):** three cards as in the mock: the headline; the facts (usual range, sleeping heart rate); the chart with "How it's figured". The data source sits on the sheet.
   - **Checks (Linux):** `run-all.sh` exits 0 (0 errors, 0 warnings, SIL clean); `VitalsCoreTests`: 220 passed; `strings.py check` and `build.py --check`: clean.
-- **Next:** the fixes, then a Mac round on pad A with `LONGROAD_BRANCH=claude/yellow-pad`. Merging into `main` needs Roger's approval after it. Merging into `main` needs his approval after a green round.
+- **Mac round on `1503ff7` (27 October, `0138728`, pad A with the fixes): all green.** 3,871 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release and Internal built with 0 warnings; 57 of 57 UI tests passed; 132 shots. The shots show the grid running unbroken behind the actions strip (light and dark, Notes open and closed), "Tap to show" on one line, and the slope page's three cards. `claude/yellow-pad` (which also carries the export-compliance key and the work branch's commits) meets the merge bar for `main`: full macOS tests, zero-warning builds, UI tests.
+- **Next:** Roger's approval to merge `claude/yellow-pad` into `main`. Merging into `main` needs his approval after a green round.
 
 ## Home clarity: a clear public Home, a hand-made notebook layer (26 October 2026, D-UI-14, branch `claude/home-clarity`)
 
