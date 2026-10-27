@@ -25,9 +25,9 @@ QUANT = 0.05                  # pt per stored step (int8: up to ±6.35 pt)
 
 # Torn edge, in points. Positive pushes the edge outward from the nominal rectangle.
 TEAR = dict(
-    low=(1.3, 64.0),          # (amplitude, wavelength): the slow wander of the tear
-    mid=(0.75, 13.0),         # the tear's lumps
-    jag=(0.5, (1.6, 4.2)),    # (amplitude, random spacing range): straight fibre-to-fibre steps, piecewise linear
+    low=(1.8, 70.0),          # (amplitude, wavelength): the slow wander of the tear
+    mid=(0.9, 14.0),         # the tear's lumps
+    jag=(0.55, (1.6, 4.2)),    # (amplitude, random spacing range): straight fibre-to-fibre steps, piecewise linear
     fringe=(0.55, 1.9, 9.0),  # (min, max, wavelength): the thin, half-translucent fibre band outside the edge
 )
 CORNER = (2.5, 7.0)           # random corner radius range, pt (each corner its own)

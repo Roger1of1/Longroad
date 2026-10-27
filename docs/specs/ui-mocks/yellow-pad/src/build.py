@@ -121,7 +121,7 @@ def contrast_rows():
     rows = []
     for theme, t in (('light', LIGHT), ('dark', DARK)):
         grid_line = over(t['grid'], t['pad'])
-        stamp_light = over(((rgb(t['pen'])[0]), 0.8), t['patch'])   # the stamp's palest grain spot (S2)
+        stamp_light = over(((rgb(t['pen'])[0]), 0.88), t['patch'])  # the stamp's lightest inking (S2 grain: 88%)
         cases = [
             ('Date, summary, “Today”, stamps (ink-2)', 'ink-2', 'pad', None),
             ('ink-2 where a grid line crosses', 'ink-2', None, grid_line),
@@ -133,7 +133,7 @@ def contrast_rows():
             ('Notes ›, Start focus S1, links (pen) on a patch', 'pen', 'patch', None),
             ('ink-3 on a patch (drawn marks only, not text)', 'ink-3', 'patch', None),
             ('S2 label (patch colour) on the stamp', 'patch', 'pen', None),
-            ('S2 label on the stamp’s palest grain', 'patch', None, stamp_light),
+            ('S2 label on the stamp’s lightest inking (88%)', 'patch', None, stamp_light),
             ('Patch edge against the pad (non-text)', 'patch', 'pad', None),
         ]
         for label, fg, bg, bgc in cases:
@@ -596,9 +596,9 @@ def crop(screen, top, height, label, sub=''):
 
 
 def strip_p():
-    a = crop(home(None, 'en', 'light', pic='a'), 40, 680, 'P-A · multiplied onto the pad',
+    a = crop(home(None, 'en', 'light', pic='a'), 86, 566, 'P-A · multiplied onto the pad',
              '<span>The app’s P1 masks and multiply, unchanged. The yellow tints the sky green-grey and the hill orange.</span>')
-    b = crop(home(None, 'en', 'light', pic='b'), 40, 680, 'P-B · on its own white patch (chosen)',
+    b = crop(home(None, 'en', 'light', pic='b'), 86, 566, 'P-B · on its own white patch (chosen)',
              '<span>Same masks, multiplied onto a white scrap; the scrap lies on the pad. The painting keeps its colours.</span>')
     return '<div class="strip" data-shot="compare-P-picture">%s%s</div>' % (a, b)
 
