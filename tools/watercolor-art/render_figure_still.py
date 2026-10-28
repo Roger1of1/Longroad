@@ -77,7 +77,8 @@ def tint(alpha: Image.Image, rgba) -> Image.Image:
     return layer
 
 
-def picture(dark: bool, u: float, u_projected: float) -> Image.Image:
+def backdrop(dark: bool, u: float, u_projected: float):
+    """Home's picture without the figure, at @3x: the image, the ground point at u (points) and the figure's height (points)."""
     W, H = FRAME_PT[0] * K, FRAME_PT[1] * K
     # PlaceholderLayout inside the insets.
     lx, ly = INSETS_PT["leading"], INSETS_PT["top"]
@@ -127,14 +128,12 @@ def picture(dark: bool, u: float, u_projected: float) -> Image.Image:
     r = PROJECTION["end"] * K
     draw.ellipse((b[0] * K - r, b[1] * K - r, b[0] * K + r, b[1] * K + r), fill=ochre)
     pic.alpha_composite(lines)
+    return pic, point(u), box * FIGURE_SHARE
 
-    # The figure: the PSD's drawn pose, its ground point on the line at u (FigurePlacement.scene).
-    height_pt = box * FIGURE_SHARE
-    figure, (gx, gy) = figure_parts.rest_figure(height_pt * K / figure_parts.TABLE["figureHeight"])
-    foot = point(u)
-    pic.alpha_composite(figure, (round(foot[0] * K - gx), round(foot[1] * K - gy)))
 
-    # WashFrame: the rim multiplied, the edge as the mask, then the recess over it, on the pad.
+def finish(pic: Image.Image, dark: bool) -> Image.Image:
+    """Home's frame (`WashFrame`) round a @3x picture: the rim multiplied, the edge as the mask, the recess over it, on the pad."""
+    W, H = pic.size
     rim = tint(mask("wash-rim"), RIM + (1.0,))
     multiplied = ImageChops.multiply(pic.convert("RGB"), Image.alpha_composite(
         Image.new("RGBA", (W, H), (255, 255, 255, 255)), rim).convert("RGB"))
@@ -144,7 +143,15 @@ def picture(dark: bool, u: float, u_projected: float) -> Image.Image:
     page.alpha_composite(painted)
     page.alpha_composite(tint(mask("wash-recess-shadow", dark), RECESS_SHADOW[dark]))
     page.alpha_composite(tint(mask("wash-recess-lip", dark), RECESS_LIP[dark]))
-    return page.convert("RGB").resize((FRAME_PT[0] * 2, FRAME_PT[1] * 2), Image.LANCZOS)
+    return page.convert("RGB")
+
+
+def picture(dark: bool, u: float, u_projected: float) -> Image.Image:
+    """The picture with the figure in the PSD's drawn pose (`RestPoseProvider`), its ground point on the line at u, at @2x."""
+    pic, foot, height_pt = backdrop(dark, u, u_projected)
+    figure, (gx, gy) = figure_parts.rest_figure(height_pt * K / figure_parts.TABLE["figureHeight"])
+    pic.alpha_composite(figure, (round(foot[0] * K - gx), round(foot[1] * K - gy)))
+    return finish(pic, dark).resize((FRAME_PT[0] * 2, FRAME_PT[1] * 2), Image.LANCZOS)
 
 
 def main() -> int:

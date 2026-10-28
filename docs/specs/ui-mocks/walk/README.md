@@ -34,3 +34,25 @@ node examples/character-parts-lab/tools/walk_review_media.js docs/specs/ui-mocks
 
 Build-time tools only (Playwright with Chromium, ffmpeg). Frames are rendered on Linux Chromium (SwiftShader); Safari draws the
 same page at the screen's own resolution.
+
+## In the app (branch `claude/walk`)
+
+The app's own output, not the lab's: the poses come from the app's pose source (`RigPoseSource` over `FigureRig`, walk set C,
+strip tolerance 3 px), run off the Mac by `tools/figure-rig/app-probe`, and each frame is composed as the app draws Home: the
+watercolor picture inside Home's insets, the figure drawn strip by strip as `WatercolorFigure` draws it, then Home's wash edge,
+rim and recess on the pad.
+
+| File | What | Size |
+| --- | --- | --- |
+| `app-walk-C.gif` | Home's normal state (young body, Steady, the gentle 5° slope) at 1.5× app scale, the figure walking in place at u = 0.62 as on Home (Home keeps the figure at its place on the hill; only a focus walk moves it along). 65 frames at 30 fps, two cycles of C; the secondary motion's beat does not repeat exactly, so the loop's seam may show a small jump. | 0.65 MB |
+| `render-rest.png` | The illustrator's drawn pose (`RestPoseProvider`, which the app still draws for standing, running, reading and resting) on Home's picture, light and dark, @2x. | 0.7 MB |
+
+```sh
+tools/figure-rig/app-probe/run.sh export /tmp/walk-poses.json 65
+python3 -I tools/watercolor-art/render_figure_walk.py --poses /tmp/walk-poses.json
+python3 -I tools/watercolor-art/render_figure_still.py
+```
+
+Needs the Swift toolchain (Linux or a Mac) and a Python with Pillow. Python resamples the images (bicubic, 4 × 4 supersampled
+clips) where the app uses Core Graphics, so edges can differ by a fraction of a pixel; the composition and the poses are the
+app's.
