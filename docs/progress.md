@@ -32,7 +32,8 @@ Roger: "全都改成这种形式啊", meaning every screen in the Home and slope
   - **Fix (not verified on the Mac yet):** the sheet opens at 72% of the screen (`SessionEndSheet.partialDetent`) instead of `.medium`, and a longer note scrolls inside it (`presentationContentInteraction(.scrolls)`). The stub SDK gained `PresentationDetent.fraction`/`height` and `presentationContentInteraction`.
   - **Linux checks:** `run-all.sh` exits 0.
   - **Re-check:** `tools/mac-close-out.sh` gained `LONGROAD_UI_ONLY`, which runs a subset of the UI tests and adds its shots to the last full round's set. The re-check builds all four configurations and runs the session-end audits and `FocusSessionTests`. The fix touches only `App/Focus/SessionEndSheet.swift`; the full unit and UI suites ran on `c7ad90e`.
-- **Next:** a Mac round with the fix, then Roger's approval to merge `claude/cards-everywhere` (with the Beta build, the storage cleanup and the icon underneath) into `main`.
+- **Mac round on `2afa394` (28 October 2026, `cd8a89e`): green.** Debug, Release, Internal and Beta built with 0 warnings, and **63 of 63 UI tests passed**, `testSessionEndMedium` included; 144 shots. The subset option did not apply yet, because the script runs the copy it read before its own pull, so the whole UI suite ran. The unit tests were skipped (`--skip-tests`): the full suite passed on `c7ad90e`, and the commits since then touch only the app's session-end sheet, the Linux stubs, the close-out script and docs. `claude/cards-everywhere` meets the merge bar for `main`.
+- **Next:** Roger's approval to merge `claude/cards-everywhere` (with the Beta build, the storage cleanup and the icon underneath) into `main`.
 
 ## Mac round on `961630b` (28 October 2026, `337b920`): Beta build, storage cleanup and the new icon, all green
 
