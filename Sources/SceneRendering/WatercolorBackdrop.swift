@@ -8,11 +8,15 @@ import SwiftUI
 ///
 /// Monochrome (the Lock Screen and tinted widgets): no washes; the line in ink at the placeholder's width, the weather as an
 /// ink silhouette, so the shapes alone carry the picture (spec 10.6).
+///
+/// A blank sky is the theme's paper, unless `fillsBlankSky` is false: a full sketch on Home is drawn on the page itself
+/// (`SceneRenderContext.sketchesOnPage`), so its sky is left clear.
 struct WatercolorBackdrop: View {
     let parameters: SceneParameters
     let layout: PlaceholderLayout
     let palette: PlaceholderPalette
     let theme: SceneTheme
+    let fillsBlankSky: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -47,7 +51,7 @@ struct WatercolorBackdrop: View {
                     .scaledToFill()
                     .frame(width: layout.size.width, height: layout.size.height)
                     .clipped()
-            } else {
+            } else if fillsBlankSky {
                 Rectangle()
                     .fill(theme.paper.color)
             }

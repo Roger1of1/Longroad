@@ -3,6 +3,7 @@
 
 Usage (a Python with numpy and Pillow, as for build_wash_masks.py; run with -I):
     python3 -I tools/watercolor-art/build_wash_recess.py [--params recess.json] [--out App/Assets.xcassets]
+    python3 -I tools/watercolor-art/build_wash_recess.py --name tour-wash   # the onboarding tour's example, from tour-wash-edge
 
 The picture has no rectangular well: the recess follows the painting's own ragged wash edge (`wash-edge`), as if the paper
 had been dug out along it. With light from the top left, the shadow falls inside the shape along its top and left, and a lit
@@ -12,7 +13,8 @@ picture's frame, so nothing blurs or redraws per frame:
 - wash-recess-lip: the lit lip.
 Both are alpha masks (white with alpha), template images tinted by the `recess-shadow` and `recess-lip` colour tokens, with a
 light and a dark appearance (the night shadow is softer), at @2x and @3x of the 386 x 428 pt frame (the same pixel sizes as
-`wash-edge`, so `HomePicture` stretches all of them over the frame alike).
+`wash-edge`, so `WashFrame` stretches all of them over the frame alike). `--name` reads `<name>-edge` and writes
+`<name>-recess-shadow` and `<name>-recess-lip` instead: another frame's masks (build_wash_masks.py `--frame` and `--name`).
 
 A port of the designer's docs/specs/ui-mocks/yellow-pad/src/depth.py (`recess`), with its parameters (`RECESS` below), run at
 each scale from the matching `wash-edge` image: at @2x it reproduces the mock's assets/wash-recess-*@2x.png pixel for pixel.
@@ -30,7 +32,6 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SCALES = (2, 3)
-SOURCE = "wash-edge"
 
 # depth.py's RECESS (yellow-pad v3): cast and edge are (dx, dy, sigma, weight) in pt; lip is its width, lip_soft its softness.
 RECESS = {
@@ -119,7 +120,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--params", type=Path, help="a JSON table overriding RECESS (same shape)")
     parser.add_argument("--out", type=Path, default=ROOT / "App" / "Assets.xcassets", help="the asset catalog to read and write")
+    parser.add_argument("--name", default="wash", help="the image sets' name prefix: reads <name>-edge (default: wash)")
     args = parser.parse_args()
+    source = f"{args.name}-edge"
     params = json.loads(json.dumps(RECESS))
     if args.params:
         for appearance, values in json.loads(args.params.read_text()).items():
@@ -127,12 +130,13 @@ def main() -> None:
     shadows: dict[tuple[int, str], Image.Image] = {}
     lips: dict[tuple[int, str], Image.Image] = {}
     for scale in SCALES:
-        edge_png = args.out / f"{SOURCE}.imageset" / f"{SOURCE}@{scale}x.png"
+        edge_png = args.out / f"{source}.imageset" / f"{source}@{scale}x.png"
         for appearance in ("light", "dark"):
             shadows[(scale, appearance)], lips[(scale, appearance)] = recess(edge_png, params[appearance], scale)
-    write_image_set(args.out, "wash-recess-shadow", shadows)
-    write_image_set(args.out, "wash-recess-lip", lips)
-    print(f"wash-recess-shadow and wash-recess-lip, light and dark, at {', '.join(f'@{s}x' for s in SCALES)} -> {args.out}")
+    write_image_set(args.out, f"{args.name}-recess-shadow", shadows)
+    write_image_set(args.out, f"{args.name}-recess-lip", lips)
+    scales = ", ".join(f"@{s}x" for s in SCALES)
+    print(f"{args.name}-recess-shadow and {args.name}-recess-lip, light and dark, at {scales} -> {args.out}")
 
 
 if __name__ == "__main__":

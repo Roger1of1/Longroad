@@ -5,7 +5,7 @@ import SwiftUI
 /// 引导的通知一页（Field Notebook 样稿 first-launch 第 8 页；阶段 6 第 3.2 节第六步）：「Longroad sends only three kinds.」，三条条目——
 /// 负荷提醒（少见、随时）、每周小结（送达的星期与钟点按 `AppCoreConstants.Weekly` 印出来，不写死）、专注时的起身提醒
 ///（时间敏感）。页脚「Allow notifications」与「Not now」（`OnboardingModel.allowNotifications` / `deferNotifications`），一句「随时可以在
-/// 设置里改」。
+/// 设置里改」。Each kind is a card of its own (D-UI-15 v3, like Home's Notes entries), 12 pt apart under the title.
 struct NotificationsStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
@@ -21,26 +21,33 @@ struct NotificationsStep: View {
                 lead: Text("onboarding.notifications.lead"),
                 focus: context.titleFocus
             )
-            NotebookRule()
-                .padding(.top, 12)
-            OnboardingEntryRow(
-                mark: .pulse,
-                label: Text("onboarding.notifications.strain.label"),
-                stamp: Text("onboarding.notifications.strain.stamp"),
-                sentence: Text("onboarding.notifications.strain.detail")
-            )
-            OnboardingEntryRow(
-                mark: .calendar,
-                label: Text("onboarding.notifications.weekly.label"),
-                stamp: weeklyStamp,
-                sentence: Text("onboarding.notifications.weekly.detail")
-            )
-            OnboardingEntryRow(
-                mark: .walk,
-                label: Text("onboarding.notifications.focus.label"),
-                stamp: Text("onboarding.notifications.focus.stamp"),
-                sentence: Text("onboarding.notifications.focus.detail")
-            )
+            VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+                NotebookCard(seed: 2, top: 4, bottom: 4) {
+                    OnboardingEntryRow(
+                        mark: .pulse,
+                        label: Text("onboarding.notifications.strain.label"),
+                        stamp: Text("onboarding.notifications.strain.stamp"),
+                        sentence: Text("onboarding.notifications.strain.detail")
+                    )
+                }
+                NotebookCard(seed: 5, top: 4, bottom: 4) {
+                    OnboardingEntryRow(
+                        mark: .calendar,
+                        label: Text("onboarding.notifications.weekly.label"),
+                        stamp: weeklyStamp,
+                        sentence: Text("onboarding.notifications.weekly.detail")
+                    )
+                }
+                NotebookCard(seed: 11, top: 4, bottom: 4) {
+                    OnboardingEntryRow(
+                        mark: .walk,
+                        label: Text("onboarding.notifications.focus.label"),
+                        stamp: Text("onboarding.notifications.focus.stamp"),
+                        sentence: Text("onboarding.notifications.focus.detail")
+                    )
+                }
+            }
+            .padding(.top, NotebookMetrics.onboardingCardLead)
         } foot: {
             Text("onboarding.laterInSettings")
                 .notebookText(.fine)

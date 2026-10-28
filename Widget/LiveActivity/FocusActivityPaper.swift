@@ -27,11 +27,16 @@ enum FocusActivityMetrics {
     static let dynamicTypeLimit: DynamicTypeSize = .xLarge
 }
 
-/// Live Activity 锁屏那一条的纸（D-UI-9；样稿 `.la`）：15 pt 淡印方格与杏色双页边线。底色由 `activityBackgroundTint` 给
+/// Live Activity 锁屏那一条的纸（D-UI-9；样稿 `.la`）：15 pt 淡印方格与双页边线。底色由 `activityBackgroundTint` 给
 ///（`FocusLiveActivity`，纸色令牌），这里只画印上去的纹样。纹样是装饰，读屏不读。
 ///
 /// 两种形状与 app 的纸同一份（`Shared/Notebook/NotebookPaperShapes.swift` 的 `GridLines`、`MarginRule`）；这一条的页边栏比页面宽 4，
 /// 线在 61（`FocusActivityMetrics.marginRuleX`）。
+///
+/// Pad A (D-UI-15 v3) through the shared tokens: the aged cream, by night the warm deep brown (`paper`), the warm grey-brown grid
+/// and the faded red margin rule, as on every app page. The strip is a piece of the pad, not a card: the system already draws
+/// it as a rounded platter, and a card inside it would be a second outline (checked 28 October 2026). The pad's faint grain
+/// (`paper-grain`, about 1% on average) is not drawn here: the tile is in the app's asset catalog only.
 struct FocusActivityPaper: View {
     var body: some View {
         ZStack(alignment: .topLeading) {

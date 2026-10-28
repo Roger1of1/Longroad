@@ -46,6 +46,31 @@ struct PlaceholderPaletteTests {
         #expect(Self.palette(monochrome: true).accent == nil)
     }
 
+    @Test("Only a full sketch paints nothing: no weather to wash the sky and a dashed ground (Home draws it on the pad)")
+    func fullSketchPaintsNoWash() {
+        let fullSketch: SketchFlags = [.dashedGround, .emptySky, .figureSketch, .lockedBody]
+        let unpainted: [SceneParameters] = [
+            SceneSamples.parameters(weather: nil, sketch: fullSketch),
+            SceneSamples.parameters(weather: .clear, sketch: fullSketch),
+            SceneSamples.parameters(weather: nil, sketch: [.dashedGround]),
+        ]
+        for parameters in unpainted {
+            #expect(!parameters.paintsWash)
+        }
+        let painted: [SceneParameters] = [
+            SceneSamples.parameters(),
+            SceneSamples.parameters(sketch: [.dashedGround]),
+            SceneSamples.parameters(sketch: [.emptySky]),
+            SceneSamples.parameters(sketch: [.figureSketch, .lockedBody]),
+        ]
+        for parameters in painted {
+            #expect(parameters.paintsWash)
+        }
+        #expect(Self.palette(sketch: [.dashedGround]).paintsSky)
+        #expect(!Self.palette(sketch: [.emptySky]).paintsSky)
+        #expect(!Self.palette(weather: .rain, monochrome: true).paintsWash)
+    }
+
     @Test("单色：不填天空与坡，所有线与符号都是墨线")
     func monochromeIsInkOnly() {
         for theme in [SceneTheme.light, .dark] {

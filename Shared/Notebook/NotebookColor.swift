@@ -39,9 +39,7 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case recessShadow = "recess-shadow"
     case recessLip = "recess-lip"
 
-    // 胶带与画框。
-    case tape
-    case tapeGrain = "tape-grain"
+    // 画框（索引卡的细边与软影）。The tape that held the picture went with D-UI-14 P1 and the onboarding example (28 October 2026).
     case sceneEdge = "scene-edge"
     case liftShadow = "lift-shadow"
 

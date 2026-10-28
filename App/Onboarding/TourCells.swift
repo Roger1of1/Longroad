@@ -225,7 +225,7 @@ struct TourFocusCells: View {
 }
 
 #if DEBUG
-/// 预览：价值说明的示例画（胶带、「Example」、两处铅笔旁注）与三串小格；浅色与深色各一份。
+/// 预览：价值说明的示例画（画进纸里、「Example」、两处铅笔旁注）与三串小格；浅色与深色各一份。
 private struct TourCellsPreview: View {
     var body: some View {
         ScrollView {

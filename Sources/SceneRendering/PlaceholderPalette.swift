@@ -7,6 +7,8 @@ struct PlaceholderPalette: Sendable, Equatable {
     /// 天空渐变（天顶、地平线）；nil = 不填（单色）。
     let skyTop: SceneColor?
     let skyHorizon: SceneColor?
+    /// The sky is washed for a weather; false for a blank sky (the paper above) and in monochrome.
+    let paintsSky: Bool
     /// 坡面填色；nil = 不填（单色，或虚线坡面）。
     let groundFill: SceneColor?
     let line: SceneColor
@@ -25,6 +27,7 @@ struct PlaceholderPalette: Sendable, Equatable {
         let sketch = parameters.sketch
         let weather = sketch.contains(.emptySky) ? nil : parameters.weather
 
+        paintsSky = !monochrome && weather != nil
         if monochrome {
             skyTop = nil
             skyHorizon = nil
@@ -64,5 +67,12 @@ struct PlaceholderPalette: Sendable, Equatable {
         weatherGlyph = theme.ink
         spark = monochrome ? theme.ink : theme.ochre
         track = theme.ink
+    }
+
+    /// Whether anything in the picture is painted (D-UI-13): the sky's wash for the weather or the hill's under the line. A
+    /// full sketch paints neither, only pencil: no weather to paint and a dashed ground (spec 10.6: no settlement yet, no sleep
+    /// record, entitlement locked).
+    var paintsWash: Bool {
+        paintsSky || groundFill != nil
     }
 }

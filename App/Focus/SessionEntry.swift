@@ -11,14 +11,28 @@ import SwiftUI
 /// - 不是按钮、没有箭头：结束在页脚的「End focus」（同一个位置，A1）。
 /// - 读屏：容器 `focus.panel` 包住各部分（UI 测试的锚点，与旧的会话面板同一个标识）；计时形状不读，三档词照常读。
 /// - 锁定时进行中的会话照样显示（R-P6-9），可结束、可自评。
+/// - On Home's cards (D-UI-15 v3; 28 October 2026). On the open Home the entry is a part of the verdict card (`.inVerdictCard`),
+///   under the verdict and the summary: one printed rule above it parts the two, as on the detail cards, and none below it (the
+///   Notes toggle or the card's edge follows). On the locked Home, which has no verdict card, it is a card of its own
+///   (`.ownCard`), between the same edges as Home's other cards. Its icon sits in the card's left column either way.
 struct SessionEntry: View {
+    /// Where the entry sits (see above).
+    enum Placement {
+        case inVerdictCard
+        case ownCard
+    }
+
     let panel: FocusPanelState
     let now: Date
     /// 夜间来源是 WHOOP（运动那一句才提 WHOOP；只戴 Apple Watch 的人屏上不出现 WHOOP）。
     let mentionsWhoop: Bool
     /// 这一段走动里已经点过的分段自评（点过之后只留一行「Noted …」）。
     let noted: NotedSegment?
+    var placement: Placement = .inVerdictCard
     let onRateSegment: (SegmentRatingPrompt, SelfRating) -> Void
+
+    /// The entry's own card on the locked Home (a seed no other Home card uses).
+    private static let pieceSeed: Int = 5
 
     @Environment(\.copyLanguage) private var language
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.entryIcon
@@ -44,12 +58,7 @@ struct SessionEntry: View {
         .padding(.bottom, 14)
         .padding(.trailing, NotebookMetrics.trailingGutter)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            NotebookRule()
-        }
-        .overlay(alignment: .bottom) {
-            NotebookRule()
-        }
+        .modifier(SessionEntryCard(placement: placement, seed: Self.pieceSeed))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Focus.panel)
     }
@@ -162,6 +171,28 @@ struct SessionEntry: View {
     }
 }
 
+/// How the session entry meets its card: in the verdict card, a printed rule above it (from the text column to 16 pt inside the
+/// card, the verdict card's own text edge); on its own card, the card (16 pt inside the screen's edges, the text 16 pt inside it).
+private struct SessionEntryCard: ViewModifier {
+    let placement: SessionEntry.Placement
+    let seed: Int
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch placement {
+        case .inVerdictCard:
+            content
+                .overlay(alignment: .top) {
+                    NotebookRule()
+                }
+        case .ownCard:
+            content
+                .padding(.trailing, NotebookMetrics.pieceTextInset)
+                .notebookPiece(seed: seed, outset: NotebookMetrics.homePieceOutset)
+        }
+    }
+}
+
 /// 这一段走动里点过的分段自评（视图状态，不存盘）：哪一段走动（`SessionProgress.interval`）、点的是哪一个小人。
 /// 只在同一段走动里显示「Noted …」那一行；下一段走动重新问（模型按读段收起点过的那一条，`SceneScreenModel.panel(at:)`）。
 struct NotedSegment: Equatable {
@@ -170,7 +201,8 @@ struct NotedSegment: Equatable {
 }
 
 #if DEBUG
-/// 预览：读段（之后走 5 分钟）、走动段（要自评）、走动段（点过了）、运动；浅色与深色各一份。
+/// 预览：读段（之后走 5 分钟）、走动段（要自评）、走动段（点过了）、运动，each on its own card (the locked Home's placement);
+/// 浅色与深色各一份。
 private struct SessionEntryPreview: View {
     private static let start = Date(timeIntervalSinceReferenceDate: 812_000_000)
 
@@ -187,24 +219,24 @@ private struct SessionEntryPreview: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: NotebookMetrics.pieceSpacing) {
                 SessionEntry(
                     panel: Self.panel(.reading, minutes: 40, elapsed: 22), now: Self.start.addingTimeInterval(22 * 60),
-                    mentionsWhoop: false, noted: nil, onRateSegment: { _, _ in }
+                    mentionsWhoop: false, noted: nil, placement: .ownCard, onRateSegment: { _, _ in }
                 )
                 SessionEntry(
                     panel: Self.panel(.walking, minutes: 5, elapsed: 2, rating: true), now: Self.start.addingTimeInterval(2 * 60),
-                    mentionsWhoop: false, noted: nil, onRateSegment: { _, _ in }
+                    mentionsWhoop: false, noted: nil, placement: .ownCard, onRateSegment: { _, _ in }
                 )
                 SessionEntry(
                     panel: Self.panel(.walking, minutes: 5, elapsed: 4), now: Self.start.addingTimeInterval(4 * 60),
                     mentionsWhoop: false,
                     noted: SelfRating(rawValue: 4).map { NotedSegment(walk: Self.start...Self.start.addingTimeInterval(300), rating: $0) },
-                    onRateSegment: { _, _ in }
+                    placement: .ownCard, onRateSegment: { _, _ in }
                 )
                 SessionEntry(
                     panel: Self.panel(.exercising, minutes: 180, elapsed: 19), now: Self.start.addingTimeInterval(19 * 60),
-                    mentionsWhoop: true, noted: nil, onRateSegment: { _, _ in }
+                    mentionsWhoop: true, noted: nil, placement: .ownCard, onRateSegment: { _, _ in }
                 )
             }
             .padding(.top, 24)
