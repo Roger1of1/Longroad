@@ -198,6 +198,14 @@ public struct ScrollIndicatorVisibility: Sendable {
 public struct PresentationDetent: Hashable, Sendable {
     public static let medium = PresentationDetent()
     public static let large = PresentationDetent()
+    public static func fraction(_ fraction: CGFloat) -> PresentationDetent { PresentationDetent() }
+    public static func height(_ height: CGFloat) -> PresentationDetent { PresentationDetent() }
+}
+
+public struct PresentationContentInteraction: Equatable, Sendable {
+    public static var automatic: PresentationContentInteraction { PresentationContentInteraction() }
+    public static var resizes: PresentationContentInteraction { PresentationContentInteraction() }
+    public static var scrolls: PresentationContentInteraction { PresentationContentInteraction() }
 }
 
 public struct AccessibilityTraits: SetAlgebra, Sendable {
@@ -632,6 +640,7 @@ extension View {
     public func sheet<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
                                      @ViewBuilder content: @escaping () -> Content) -> some View { _Modified<Self>() }
     public func presentationDetents(_ detents: Set<PresentationDetent>) -> some View { _Modified<Self>() }
+    public func presentationContentInteraction(_ behavior: PresentationContentInteraction) -> some View { _Modified<Self>() }
     public func presentationBackground<S: ShapeStyle>(_ style: S) -> some View { _Modified<Self>() }
     public func presentationBackground<V: View>(alignment: Alignment = .center, @ViewBuilder content: () -> V) -> some View {
         _Modified<Self>()

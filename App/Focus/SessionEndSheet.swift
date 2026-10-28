@@ -5,7 +5,7 @@ import SceneRendering
 import SwiftUI
 
 /// 会话结束的弹层（Field Notebook 第 3 步；样稿 focus-and-feeling p5「Focus ended」；规格 10.5「结束时的一句话」与「自评」）：
-/// 半高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻，标题是成本句，下面一句「这不是打分」、事实行
+/// 72% 高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻，标题是成本句，下面一句「这不是打分」、事实行
 ///（`SessionFactsRow`，数由 `SessionEndFacts` 给，D-UI-10 第 23 条），然后五个评分小人（A3，`RatingFigureStrip`）+ Skip；
 /// 设置里关掉自评时只有 OK。成本句只说一次、不留在首页。
 ///
@@ -53,6 +53,7 @@ struct SessionEndSheet: View {
         }
         .privacySensitive()
         .presentationDetents(detents)
+        .presentationContentInteraction(.scrolls)
         .task { await loadSessionIfNeeded() }
         .task(id: picked) { await commit(picked) }
     }
@@ -94,8 +95,14 @@ struct SessionEndSheet: View {
         return line.isEmpty ? nil : Text(verbatim: line)
     }
 
+    /// The partial height shows the whole note, Skip included, over the top of Home's picture. On one card (D-UI-15) the note
+    /// is about 40 pt taller than the old half height, which left Skip below the screen (Mac round of 28 October 2026,
+    /// `testSessionEndMedium`), so the sheet opens at 72% of the screen instead of `.medium`; a longer note at a larger text size
+    /// scrolls inside the sheet (`presentationContentInteraction(.scrolls)`) rather than hiding its end.
+    private static let partialDetent: PresentationDetent = .fraction(0.72)
+
     private var detents: Set<PresentationDetent> {
-        dynamicTypeSize.isAccessibilitySize || DebugLaunchScreen.forcesLargeEndSheet ? [.large] : [.medium, .large]
+        dynamicTypeSize.isAccessibilitySize || DebugLaunchScreen.forcesLargeEndSheet ? [.large] : [Self.partialDetent, .large]
     }
 
     // MARK: - 正文

@@ -27,7 +27,11 @@ Roger: "全都改成这种形式啊", meaning every screen in the Home and slope
   - `run-all.sh`: exit 0. App and Widget in Debug, Release, Internal and Beta: 0 errors, 0 warnings. SIL clean. UITests: only the 5 known Linux gaps.
   - `VitalsCoreTests`: 223 passed.
   - `strings.py check` and `build.py --check` (61 marks, 40 colour sets): clean.
-- **Next:** a Mac round on `claude/cards-everywhere`, then Roger's approval to merge it (with the Beta build, the storage cleanup and the icon underneath) into `main`.
+- **Mac round on `c7ad90e` (28 October 2026, `5f7e8cc`):** 3,874 unit tests passed; Debug, Release, Internal and Beta built with 0 warnings; 145 shots; **62 of 63 UI tests passed.**
+  - **The failure:** `testSessionEndMedium`. On one card, the session-end note is about 40 pt taller than before, which put Skip below the screen at the medium height. The audit could not measure its contrast ("not on screen").
+  - **Fix (not verified on the Mac yet):** the sheet opens at 72% of the screen (`SessionEndSheet.partialDetent`) instead of `.medium`, and a longer note scrolls inside it (`presentationContentInteraction(.scrolls)`). The stub SDK gained `PresentationDetent.fraction`/`height` and `presentationContentInteraction`.
+  - **Linux checks:** `run-all.sh` exits 0.
+- **Next:** a Mac round with the fix, then Roger's approval to merge `claude/cards-everywhere` (with the Beta build, the storage cleanup and the icon underneath) into `main`.
 
 ## Mac round on `961630b` (28 October 2026, `337b920`): Beta build, storage cleanup and the new icon, all green
 

@@ -35,7 +35,7 @@ struct NotebookCloseButton: View {
 /// 详情页与其他弹层的框（样稿 `.sheet`、`.sheet-top`、`.sheet-body`、`.sheet-foot`）：新的一页纸（`sheet`，夜里亮一档）、方格、
 /// .5 的双页边线；顶上一行是抓手、页边图标、小型大写的标签 + 时刻、关闭按钮；下面是可滚动的正文（标题在最前），可选一个页脚放按钮。
 ///
-/// - 用在系统弹层里：调用方 `.sheet { DetailSheetFrame(…) { … }.presentationDetents([.large]) }`（结束弹层用半高）。框自己挂
+/// - 用在系统弹层里：调用方 `.sheet { DetailSheetFrame(…) { … }.presentationDetents([.large]) }`（结束弹层用 72% 高）。框自己挂
 ///   `.presentationBackground`（纸）、`.presentationCornerRadius(26)` 并藏起系统的抓手，画自己的铅笔抓手（`grabber`，ink-3 .75）。
 ///   压暗用系统弹层自己的（`--scrim` 令牌只给自己画的覆盖层）；纸是不透明的，「降低透明度」下也一样。
 /// - 关闭按钮可选：给了 `close` 才有（结束弹层没有关闭键，只有 Skip）；标识由调用方给（`detail.close`）。
