@@ -11,10 +11,16 @@ import SwiftUI
 /// - 「WHOOP」：换设备日期 ▸（R-P6-15）。Not in the public build (`AppEnvironment.whoopAvailable == false`; public release scope).
 ///
 /// 每改一项经 `ProfileSettingsModel` 写一次 `updateProfileSettings`，组合根重建引擎一侧。`open` 推子页（VO2、RHR、换设备日期）。
+/// Each section is one card (D-UI-15 carried to settings, 28 October 2026).
 struct ProfileSettingsPage: View {
     @State private var model: ProfileSettingsModel
     @State private var showsRegion = false
     let open: (SettingsRoute) -> Void
+
+    /// The sections' cards (constants per place).
+    private static let healthSeed: Int = 5
+    private static let referencesSeed: Int = 8
+    private static let whoopSeed: Int = 10
 
     @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
@@ -34,7 +40,7 @@ struct ProfileSettingsPage: View {
             healthSection
             referenceSection
             if environment.whoopAvailable {
-                IndexSection(mark: .band, title: Text("settings.whoop.title")) {
+                IndexSection(mark: .band, title: Text("settings.whoop.title"), style: .card(seed: Self.whoopSeed)) {
                     RuledRow(
                         title: Text("settings.hardwareChanges.title"),
                         subtitle: Text("settings.hardwareChanges.linkFooter"),
@@ -54,7 +60,10 @@ struct ProfileSettingsPage: View {
     }
 
     private var healthSection: some View {
-        IndexSection(mark: .person, title: Text("settings.profile.health.header"), footnote: Text("settings.profile.health.footer")) {
+        IndexSection(
+            mark: .person, title: Text("settings.profile.health.header"), footnote: Text("settings.profile.health.footer"),
+            style: .card(seed: Self.healthSeed)
+        ) {
             ProfileFactRows(facts: model.healthFacts)
             RuledActions {
                 Button {
@@ -76,7 +85,7 @@ struct ProfileSettingsPage: View {
     }
 
     private var referenceSection: some View {
-        IndexSection(mark: .pulse, title: Text("settings.you.references")) {
+        IndexSection(mark: .pulse, title: Text("settings.you.references"), style: .card(seed: Self.referencesSeed)) {
             RuledRow(title: Text("settings.region.title"), note: Text("settings.region.stamp"), showsChevron: true, action: { showsRegion = true }) {
                 RegionLabel.text(for: model.region, locale: locale)
                     .notebookText(.secondary, color: .pen)

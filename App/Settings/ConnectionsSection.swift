@@ -16,7 +16,9 @@ struct ConnectionsSection: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        IndexSection(mark: .link, title: Text("settings.connections.header"), footnote: footnote) {
+        IndexSection(
+            mark: .link, title: Text("settings.connections.header"), footnote: footnote, style: .card(seed: SettingsCardSeed.connections)
+        ) {
             if environment.whoopAvailable {
                 NightSourceRow(model: NightSourceChoiceModel(whoop: environment, settings: environment))
                 if CrossSourceNotice.shows(crossSource) {

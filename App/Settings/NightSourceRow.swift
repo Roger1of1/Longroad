@@ -46,10 +46,7 @@ struct NightSourceRow: View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
                 titleText
-                ViewThatFits(in: .horizontal) {
-                    choices
-                    stackedChoices
-                }
+                stackableChoices
             }
             .padding(.vertical, 10)
         } else {
@@ -80,9 +77,10 @@ struct NightSourceRow: View {
         }
     }
 
-    /// 最大的几档辅助功能字号：两个词并排放不下时上下叠（不在词中间折行）。
-    private var stackedChoices: some View {
-        VStack(alignment: .leading, spacing: 2) {
+    /// 最大的几档辅助功能字号：两个词并排放不下时上下叠（不在词中间折行）。One pair of buttons in `RowOrColumnLayout`, not a
+    /// `ViewThatFits` with two copies (the audit flags texts in its hidden copy, see `RowOrColumnLayout`).
+    private var stackableChoices: some View {
+        RowOrColumnLayout(rowSpacing: 2, columnSpacing: 2) {
             option(.whoop, Text("settings.nightData.whoop"))
             option(.appleWatch, Text("settings.nightData.appleWatch"))
         }
