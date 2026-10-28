@@ -26,15 +26,16 @@ extension MethodsChapter {
     }
 }
 
-/// 方法页的一节（样稿 `.msec`：「A section opens like an entry」）：页边栏里这一章的记号，正文列里小型大写的章名 + 「§ 9」，然后是标题
-///（20 中等，读屏的标题）与这一节的内容。节与节之间空 34；右边留 20。读屏：眉行读「Weather, Section 9」，标题可按标题跳节。
+/// 方法页的一节（样稿 `.msec`：「A section opens like an entry」）：这一章的记号，正文列里小型大写的章名 + 「§ 9」，然后是标题
+///（20 中等，读屏的标题）与这一节的内容。读屏：眉行读「Weather, Section 9」，标题可按标题跳节。
+///
+/// Each section is a card of its own (D-UI-15 v3, `MethodsPiece`), the chapter's mark in the card's left column beside the
+/// eyebrow, as Home's Notes entries hold theirs; the cards stand 12 pt apart instead of the 34 pt of paper between sections.
 struct MethodsSectionFrame<Content: View>: View {
     let chapter: MethodsChapter
     let number: Int
     let title: Text
     let content: Content
-
-    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
     init(chapter: MethodsChapter, number: Int, title: Text, @ViewBuilder content: () -> Content) {
         self.chapter = chapter
@@ -44,24 +45,20 @@ struct MethodsSectionFrame<Content: View>: View {
     }
 
     var body: some View {
-        MarginRow(alignment: .top) {
-            MarkImage(chapter.mark)
-                .frame(width: iconSize, height: iconSize)
-                .foregroundStyle(NotebookColor.ink.color)
-        } content: {
-            VStack(alignment: .leading, spacing: 0) {
-                eyebrow
-                title
-                    .notebookText(.sectionTitle)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6)
-                    .padding(.bottom, 10)
-                    .accessibilityAddTraits(.isHeader)
-                content
+        MethodsPiece(seed: MethodsPieces.section(number)) {
+            MethodsMarginRow(mark: chapter.mark, alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    eyebrow
+                    title
+                        .notebookText(.sectionTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
+                        .padding(.bottom, 10)
+                        .accessibilityAddTraits(.isHeader)
+                    content
+                }
             }
-            .padding(.trailing, 20)
         }
-        .padding(.top, 34)
     }
 
     /// 眉行（样稿 `.eb`：章名 + 「§ n」，高 24）。

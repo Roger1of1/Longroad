@@ -11,6 +11,9 @@ import SwiftUI
 ///
 /// 进页即滚到 `jumpTo` 那一项（设置的「Learn more」）；DEBUG 直达 `-DVScreen experiment` / `methodsScorecard` 时滚到实验 / 记分卡一节
 ///（`DebugLaunchScreen`，Release 恒为 nil）。系统导航栏藏起来，页眉自己画（同 `IndexPage`）；返回、读屏的「两指 Z」都退回设置。
+///
+/// On the aged pad (D-UI-15 v3) the running head stays on the paper and everything under it sits on cards (`MethodsPiece`): the
+/// epigraph with the title and lead, the contents, one card per section, and the disclaimer.
 struct MethodsPage: View {
     @State private var model: MethodsModel
     /// 进页即滚到的那一项（`MethodsScreen.jumpTo`）。
@@ -82,22 +85,26 @@ private struct MethodsPageContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MethodsEpigraph(text: model.epigraph, source: model.epigraphSource)
-            MethodsHeading()
+            MethodsPiece(seed: MethodsPieces.head) {
+                VStack(alignment: .leading, spacing: 0) {
+                    MethodsEpigraph(text: model.epigraph, source: model.epigraphSource)
+                    MethodsHeading()
+                }
+                .padding(.leading, NotebookMetrics.textLeading)
+            }
             MethodsContentsList(model: model, jump: jump)
             ForEach(model.items) { item in
                 MethodsItemView(model: model, item: item)
             }
-            WellnessDisclaimer(label: Text("methods.disclaimer.label"))
-                .padding(.top, 34)
-                .accessibilityIdentifier(AccessibilityID.Methods.disclaimer)
+            MethodsDisclaimer(seed: MethodsPieces.disclaimer(after: model.items.count))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 96)
     }
 }
 
-/// 题记（样稿 `.epi`：斜体 20、出处小型大写 13，下面一条印刷横线）：从正文列起，右留 26。读屏当一句读。
+/// 题记（样稿 `.epi`：斜体 20、出处小型大写 13，下面一条印刷横线）。读屏当一句读。At the top of the head card, the rule
+/// between it and the title.
 private struct MethodsEpigraph: View {
     let text: String
     let source: String
@@ -113,7 +120,6 @@ private struct MethodsEpigraph: View {
                 .foregroundStyle(NotebookColor.ink2.color)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 16)
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) {
@@ -122,8 +128,6 @@ private struct MethodsEpigraph: View {
                 .frame(height: NotebookMetrics.hairline)
                 .accessibilityHidden(true)
         }
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, 26)
         .accessibilityElement(children: .combine)
     }
 }
@@ -141,8 +145,30 @@ private struct MethodsHeading: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 20)
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, 24)
+    }
+}
+
+/// The disclaimer at the page's foot (spec 10.6), on its own card: the `info` mark in the card's left column, the small-caps
+/// label, then the sentence (`MethodsContent.disclaimer`, the one place the catalogue may say "medical", so not in the string
+/// catalog). What `WellnessDisclaimer` draws on the paper, laid on a card; VoiceOver reads it as one sentence, as before.
+private struct MethodsDisclaimer: View {
+    let seed: Int
+
+    var body: some View {
+        MethodsPiece(seed: seed) {
+            MethodsMarginRow(mark: .info, alignment: .top) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("methods.disclaimer.label")
+                        .notebookText(.sectionCaption)
+                        .frame(minHeight: 24, alignment: .leading)
+                    Text(verbatim: MethodsContent.disclaimer.text(AppLanguage.current))
+                        .notebookText(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(AccessibilityID.Methods.disclaimer)
+        }
     }
 }
 

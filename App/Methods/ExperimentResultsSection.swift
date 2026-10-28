@@ -39,6 +39,9 @@ struct ExperimentResultsSection: View {
 /// 一个因子（样稿 `.xr`）：左边名字（15.5 中等）与两个选项的分钟（「5 or 10 minutes」），右边状态（`ExperimentCopy.status`）；还在观察且没到
 /// 门槛时下面一排成组刻痕（n / 60）；说明小字（还在观察的原因、定案是哪一边、近四周减弱）与定案或回表的日期。上下各一条印刷横线。
 /// 一行放不下（大字号）时名字与状态上下排。
+///
+/// The name and the status share one `LabelStampLayout` (the status at the line's end, at least 10 pt after the name, or 4 pt
+/// under it), not a `ViewThatFits` with two copies of each (see `RowOrColumnLayout`).
 private struct ExperimentFactorRow: View {
     let factor: ExperimentFactorDisplay
     let language: CopyLanguage
@@ -46,16 +49,9 @@ private struct ExperimentFactorRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    nameBlock
-                    Spacer(minLength: 0)
-                    statusText
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    nameBlock
-                    statusText
-                }
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 10, lineGap: 4, placement: .lineEnd) {
+                nameBlock
+                statusText
             }
             if let tally = observingTally {
                 TallyGates(total: tally.needed, counted: tally.n)
