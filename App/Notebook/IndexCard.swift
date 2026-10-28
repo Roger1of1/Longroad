@@ -1,69 +1,69 @@
 import SwiftUI
 
-/// 索引卡（样稿 `.card`：通知落点卡片「放在这一页上的一张索引卡」；`.lcard`：锁定首页的卡）：弹层色的卡、圆角 3、一像素细边与 1–2 pt 的软影
-///（夜里没有影，靠更亮一档浮起来）；头一行是页边图标、小型大写的标签 + 时刻、可选的关闭键；头下面一道杏色双线；正文从 52 起，
-/// 落点卡片的正文坐在每 24 pt 一条的淡横格上（`isRuled`）。
+/// 索引卡（样稿 `.card`：通知落点卡片「放在这一页上的一张索引卡」；`.lcard`：锁定首页的卡）。
+///
+/// Since 28 October 2026 it is one of Home's cards (D-UI-15 v3, `.notebookPiece`; Roger: change everything to the yellow-pad
+/// form): the warm white card with its soft two-layer shadow and 16-pt corners, between Home's edges (the caller pads it 16 pt
+/// in from the screen's, as the verdict card sits). No border and no ruled lines (a frame around something that already has an
+/// edge reads as a doubled outline; the cards carry no printed pattern). The head line holds the margin icon in the card's left
+/// column (centred 38 pt from the screen's edge, as on Home's Notes entries), the small-caps label and its stamp on the text
+/// column (72 pt) and an optional close key at the right; a printed rule under it; then the content from the text column with
+/// 16 pt of card on its right.
 ///
 /// - 卡只画框；字、数、按钮（「Useful」「Not relevant」的描边药丸）都由调用方放进 `content`。关闭键的读屏标签由调用方给
 ///  （落点卡片是「Close without answering」：关掉不记任何东西）。
 /// - 卡是一个容器元素，标识由调用方挂（`scene.landingCard`、`locked.overlay`）。出现与收起的动画由调用方做（样稿下滑 14 pt + 淡入，
-///   「减弱动态效果」下只淡入）。
+///   「减弱动态效果」下只淡入）。`seed` is a constant per place (see `NotebookMetrics` in NotebookPiece.swift).
 struct IndexCard<Content: View>: View {
+    let seed: Int
     let mark: NotebookMark
     let label: Text
     let stamp: Text?
     let close: NotebookCloseAction?
-    let isRuled: Bool
     let content: Content
 
     init(
+        seed: Int,
         mark: NotebookMark,
         label: Text,
         stamp: Text? = nil,
         close: NotebookCloseAction? = nil,
-        isRuled: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
+        self.seed = seed
         self.mark = mark
         self.label = label
         self.stamp = stamp
         self.close = close
-        self.isRuled = isRuled
         self.content = content()
     }
+
+    /// The text column inside the card (72 pt from the screen's edge, the card starting at 16).
+    static var textColumn: CGFloat { NotebookMetrics.textLeading - NotebookMetrics.pieceInset }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             IndexCardHead(mark: mark, label: label, stamp: stamp, close: close)
-            DoubleMarginLine()
+            Rectangle()
+                .fill(NotebookColor.rule.color)
+                .frame(height: NotebookMetrics.hairline)
+                .padding(.leading, Self.textColumn)
+                .padding(.trailing, NotebookMetrics.pieceTextInset)
+                .accessibilityHidden(true)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 6)
-                .padding(.leading, 52)
-                .padding(.trailing, 18)
-                .padding(.bottom, 12)
+                .padding(.top, 8)
+                .padding(.leading, Self.textColumn)
+                .padding(.trailing, NotebookMetrics.pieceTextInset)
+                .padding(.bottom, 14)
         }
-        .background { cardPaper }
-        .clipShape(RoundedRectangle(cornerRadius: 3))
-        .overlay {
-            RoundedRectangle(cornerRadius: 3)
-                .strokeBorder(NotebookColor.sceneEdge.color, lineWidth: NotebookMetrics.hairline)
-        }
-        .background {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(NotebookColor.sheet.color)
-                .shadow(color: NotebookColor.liftShadow.color, radius: 2, x: 0, y: 1)
-        }
+        .notebookPiece(seed: seed)
         .accessibilityElement(children: .contain)
-    }
-
-    /// 卡纸：弹层色；落点卡片从头下面（60 + 双线 3）起每 24 pt 一条淡横格，第一条在 85（样稿 `background-position:0 62px` 的 23 px 处）。
-    private var cardPaper: some View {
-        NotebookPaper(.sheet, pattern: isRuled ? .ruled(firstLine: 85) : .plain, showsMarginRule: false, showsGrain: false)
     }
 }
 
-/// 卡头（样稿 `.card-head`：高 60，列 52 | 1fr | 52，居中对齐）。
+/// 卡头：the margin icon in the card's left column (44 pt), the eyebrow from the text column, the close key (44 pt) 4 pt inside
+/// the card's right edge, or the card's 16 pt there without one. At least 52 pt high.
 private struct IndexCardHead: View {
     let mark: NotebookMark
     let label: Text
@@ -77,12 +77,13 @@ private struct IndexCardHead: View {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(NotebookColor.ink.color)
-                .frame(width: 52)
+                .frame(width: NotebookMetrics.pieceColumnWidth)
             eyebrow
+                .padding(.leading, NotebookMetrics.textGap)
             closeButton
         }
-        .frame(minHeight: 60)
-        .background(NotebookColor.sheet.color)
+        .frame(minHeight: 52)
+        .padding(.top, 4)
     }
 
     /// 标签与时刻（可折成两行，样稿 `flex-wrap:wrap;row-gap:3px`）。
@@ -115,35 +116,22 @@ private struct IndexCardHead: View {
     private var closeButton: some View {
         if let close {
             NotebookCloseButton(close: close)
-                .frame(width: 52)
+                .padding(.trailing, 4)
         } else {
             Color.clear
-                .frame(width: 18, height: 1)
+                .frame(width: NotebookMetrics.pieceTextInset, height: 1)
                 .accessibilityHidden(true)
         }
     }
 }
 
-/// 卡头下面的杏色双线（样稿 `border-bottom:3px double var(--margin)`：两条 1 pt、中间空 1 pt）。
-private struct DoubleMarginLine: View {
-    var body: some View {
-        VStack(spacing: 1) {
-            NotebookColor.margin.color
-                .frame(height: NotebookMetrics.hairline)
-            NotebookColor.margin.color
-                .frame(height: NotebookMetrics.hairline)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 #if DEBUG
-/// 预览：周报落点卡片（横格、关闭键、两个描边药丸）与锁定卡（不带横格）；浅色与深色各一份。
+/// 预览：周报落点卡片（关闭键、两个描边药丸）与锁定卡；浅色与深色各一份。
 private struct IndexCardPreview: View {
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: NotebookMetrics.pieceSpacing) {
             IndexCard(
-                mark: .bell, label: Text(verbatim: "Weekly summary"), stamp: Text(verbatim: "Sun, Oct 5"),
+                seed: 11, mark: .bell, label: Text(verbatim: "Weekly summary"), stamp: Text(verbatim: "Sun, Oct 5"),
                 close: NotebookCloseAction(identifier: "preview.close", spokenLabel: Text(verbatim: "Close without answering"), action: {})
             ) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -161,13 +149,13 @@ private struct IndexCardPreview: View {
                     .padding(.top, 10)
                 }
             }
-            IndexCard(mark: .lock, label: Text(verbatim: "Trial ended"), isRuled: false) {
+            IndexCard(seed: 2, mark: .lock, label: Text(verbatim: "Free trial"), stamp: Text(verbatim: "Ended Tue, Oct 20")) {
                 Text(verbatim: "Your free trial has ended")
                     .notebookText(.cardHeadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, NotebookMetrics.pieceInset)
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.top, 24)
         .notebookPage()
