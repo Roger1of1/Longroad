@@ -15,13 +15,15 @@ import Foundation
 ///
 /// A tile's map is the affine map closest (least squares) to the deformation at its four corners. It misses each corner by
 /// a quarter of the tile's twist (how far the mapped corners are from a parallelogram), so two neighbours can disagree by
-/// half of it; a tile also splits while that half exceeds `overlap`. Each source rect reaches `overlap` px past its tile,
-/// so neighbours overlap by twice that and no gap opens, even where a bend compresses the paint. The map is a smooth
-/// function of the corners, so the strips move smoothly from frame to frame; a split changes the picture by less than the
-/// tolerance.
+/// half of it; a tile also splits while that half exceeds `overlap` as the tile draws it (scaled by its least stretch, where
+/// a bend compresses the paint). Each source rect reaches `overlap` px past its tile, so neighbours overlap and no gap opens;
+/// a smallest tile that would still leave a sliver reaches further. Where the lab's deformation itself folds over (the
+/// shoe's crease at a 60° push-off, the back of a fully bent knee) nothing is widened: the lab's triangles invert there too.
+/// The map is a smooth function of the corners, so the strips move smoothly from frame to frame; a split changes the picture
+/// by less than the tolerance.
 ///
-/// Measured over a settled cycle of five walks (`StripMeasureTests`): about 300 strips per pose, at most within 4 px of the
-/// lab's deformation (its own 22-px mesh strays up to 5 px from it), no seam left open.
+/// Measured over a settled cycle of seven walks (`StripTests`): about 260 strips a pose (the normal walk, set C: 190–295),
+/// within 3.7 px of the lab's deformation (its own 22-px mesh strays up to 5 px from it), no seam left open.
 struct StripLayout: Sendable {
     /// The smallest tile's side (px), and how many times the largest may split (the largest is `unit × 2^levels`).
     static let unit = 8.0
@@ -30,6 +32,8 @@ struct StripLayout: Sendable {
     static let defaultTolerance = 2.0
     /// The least overlap (px) a tile's source reaches past its sides.
     static let minimumOverlap = 2.0
+    /// A tile whose map keeps less than this share of its area (or mirrors it) lies in a fold of the deformation.
+    static let foldArea = 0.1
 
     /// "Is any of this rect painted": prefix sums over the part's painted cells.
     struct PaintIndex: Sendable {
@@ -101,6 +105,9 @@ struct StripLayout: Sendable {
         let i: Int
         let j: Int
         let size: Int
+        /// How far (px) the tile's source reaches past it: the layout's overlap, or more for a smallest tile that would
+        /// otherwise leave a sliver (a sharp crease, like a shoe's at push-off).
+        var margin = 0.0
     }
 
     let tolerance: Double
@@ -191,7 +198,7 @@ struct StripLayout: Sendable {
         }
         var corners = CornerCache(layout, skin, toFigure)
         let strips = leaves(layout, &corners).map { leaf in
-            StripPose(source: layout.rect(leaf.i, leaf.j, leaf.size, margin: overlap), transform: place(leaf, layout, &corners))
+            StripPose(source: layout.rect(leaf.i, leaf.j, leaf.size, margin: leaf.margin), transform: place(leaf, layout, &corners))
         }
         return PartPose(part: layout.part, strips: strips)
     }
@@ -240,11 +247,15 @@ struct StripLayout: Sendable {
     /// neighbours could part by more than the overlap covers; collects the leaves.
     private func split(_ tile: Leaf, _ layout: Part, _ paint: PaintIndex, _ corners: inout CornerCache, _ leaves: inout [Leaf]) {
         let s = tile.size
+        let f00 = corners(tile.i, tile.j), f01 = corners(tile.i, tile.j + s)
+        let f10 = corners(tile.i + s, tile.j), f11 = corners(tile.i + s, tile.j + s)
+        let twist = (f00 - f10 - f01 + f11).length
+        // The overlap covers `overlap` source px, which a compressed tile draws smaller: scale it by the tile's least stretch.
+        let side = Double(s) * Self.unit
+        let stretch = min(((f10 - f00) + (f11 - f01)).length, ((f01 - f00) + (f11 - f10)).length) / (2 * side)
+        let covered = twist / 2 <= overlap * min(1, stretch)
         if s > 1 {
-            let f00 = corners(tile.i, tile.j), f01 = corners(tile.i, tile.j + s)
-            let f10 = corners(tile.i + s, tile.j), f11 = corners(tile.i + s, tile.j + s)
-            let twist = (f00 - f10 - f01 + f11).length
-            var needsSplit = twist / 4 > tolerance || twist / 2 > overlap
+            var needsSplit = twist / 4 > tolerance || !covered
             if !needsSplit {
                 // The map takes the tile's centre to the corners' mean; the deformation may bend away from it.
                 let centre = corners(tile.i + s / 2, tile.j + s / 2)
@@ -259,7 +270,15 @@ struct StripLayout: Sendable {
                 return
             }
         }
-        leaves.append(tile)
+        // A smallest tile that still leaves a sliver reaches further, unless the deformation folds it over or squeezes it below
+        // `foldArea` of its area (the lab's linear foot-and-toe blend turns the shoe's crease inside out at a 60° push-off; the
+        // lab's own triangles invert there too).
+        let along = (f10 - f00) + (f11 - f01), across = (f01 - f00) + (f11 - f10)
+        let area = along.cross(across) * (layout.axis == .rows ? -1 : 1) / (4 * side * side)
+        let folded = area < Self.foldArea
+        var leaf = tile
+        leaf.margin = covered || folded ? overlap : max(overlap, twist / 2 / max(stretch, 0.25))
+        leaves.append(leaf)
     }
 
     /// The tile's map: the affine map closest to the deformation at its four corners (least squares). For a square that is

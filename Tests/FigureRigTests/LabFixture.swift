@@ -1,8 +1,10 @@
 import Foundation
+@testable import FigureRig
 
 /// The parts lab's golden poses (`tools/figure-rig/fixtures/lab-walk-poses.json`, written by
-/// `tools/figure-rig/export_lab_poses.js` from the lab's own page): the normal walk on 0° and 5°, joints every 16 steps of
-/// 1/240 s for 4 s from rest, and every part's skinned mesh at one step. Points are in figure space (PSD px).
+/// `tools/figure-rig/export_lab_poses.js` from the lab's own page on `claude/walk-lab`): the normal walk (young body, Steady)
+/// with walk sets A and B on 0° and 5° and C on 5°, joints every 32 steps of 1/240 s for 4 s from rest, and every part's
+/// skinned mesh at one step for A and B on 5°; and the walk sets themselves. Points are in figure space (PSD px).
 struct LabFixture: Decodable {
     struct Leg: Decodable {
         let knee: [Double]
@@ -23,6 +25,7 @@ struct LabFixture: Decodable {
     struct Sample: Decodable {
         let step: Int
         let phase: Double
+        let distance: Double
         let hip: [Double]
         let spineMid: [Double]
         let neck: [Double]
@@ -46,13 +49,20 @@ struct LabFixture: Decodable {
     }
 
     struct Case: Decodable {
+        let walk: String
         let slopeDegrees: Double
         let samples: [Sample]
-        let mesh: Mesh
+        let mesh: Mesh?
     }
 
     let stepHz: Double
+    let walks: [String: WalkGait]
     let cases: [Case]
+
+    /// The case's walk: the normal walk (young body, Steady) with the case's set and slope.
+    func parameters(_ labCase: Case) -> WalkParameters {
+        WalkParameters(labBody: 0, labSpirit: 1, gait: walks[labCase.walk]!, slopeDegrees: labCase.slopeDegrees)
+    }
 
     /// The repository's copy (found from this file's path, so it works in the checkout and in the Linux check's worktree).
     static func load() throws -> LabFixture {

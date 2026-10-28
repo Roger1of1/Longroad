@@ -1,7 +1,7 @@
 import Foundation
 
-/// The walking figure: the parts lab's skeleton (version 5) ported to Swift. It turns animation time and `WalkParameters`
-/// into a `FigurePose`, the illustrator's twenty parts as strips with their maps into figure space.
+/// The walking figure: the parts lab's skeleton (`lab/rig.js` on `claude/walk-lab`) ported to Swift. It turns animation time
+/// and `WalkParameters` into a `FigurePose`, the illustrator's twenty parts as strips with their maps into figure space.
 ///
 /// Time. The simulation steps at a fixed 240 Hz, as the lab's tools do, so its springs and follow-through come out the
 /// same at any frame rate. `advance(to:)` integrates whole steps up to the requested time and `pose()` interpolates the
@@ -90,6 +90,11 @@ public struct FigureRig: Sendable {
 
     /// The gait phase at the current time, in [0, 1): 0 when the near heel strikes.
     public var phase: Double { skeleton().phase }
+
+    /// How far the figure has walked since the rig started, PSD px along the horizontal. Figure space travels with the hip,
+    /// so a scene that keeps the feet planted moves the figure's origin by this much forward and `tan(slope)` times this much
+    /// up the hill (or scrolls the ground by it). It grows by `parameters.distancePerCycle` each cycle.
+    public var distanceWalked: Double { skeleton().hip.x * RigSkeleton.unit }
 
     /// A still frame at gait `phase` (0 = near heel strike), for widgets and Reduce Motion: the walk run from rest for
     /// `warmUpCycles` cycles, so the springs have settled, then sampled.

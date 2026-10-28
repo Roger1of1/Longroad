@@ -26,17 +26,14 @@ struct WalkState: Sendable, Equatable {
     }
 }
 
-/// The walk (the lab's `solve` for the walking posture, version 5): gait, hip height, lean, legs, arms and scarf for one step.
+/// The walk (the lab's `solve` for the walking posture, `lab/rig.js` on `claude/walk-lab`, driven by a `WalkGait` set): gait,
+/// hip height, lean, legs, arms and scarf for one step.
 ///
 /// Postures: running, the old body's cane, reading and resting are left out. Each would be a sibling of this solver that fills
 /// `LabJoints`; the parts and strips (`FigureSkin`, `StripLayout`) take `LabJoints` and stay as they are.
 enum WalkSolver {
-    /// Gait timing (lab round 4: position, velocity and acceleration continuous at every transition).
-    static let rollIn = 0.14
-    static let heelRise = 0.6
-    static let strike = 14.0
-    static let push = -32.0
-
+    /// The gait on the current slope (the lab's `cfg`); round 4 made position, velocity and acceleration continuous at every
+    /// transition.
     struct Gait {
         /// Distance the hip travels per cycle (lab units, along the ground's horizontal).
         let distance: Double
@@ -46,6 +43,11 @@ enum WalkSolver {
         let lift: Double
         /// Where the heel lands ahead of the hip, beyond half the stance.
         let bias: Double
+        /// Shares of stance (heel strike to flat foot; heel rise) and the foot's angles at strike and toe-off, degrees.
+        let rollIn: Double
+        let heelRise: Double
+        let strike: Double
+        let push: Double
         /// The ground's slope (degrees) and its tangent.
         let slope: Double
         let tangent: Double
@@ -68,13 +70,13 @@ enum WalkSolver {
         let u = p / g.stance
         let hx = hipX + c0 - g.distance * g.stance * u
         let heelOnGround = Vec2(x: hx, y: g.groundY(hx))
-        if u < heelRise {
-            let pitch = th + strike * (1 - RigMath.smoother(u / rollIn))
+        if u < g.heelRise {
+            let pitch = th + g.strike * (1 - RigMath.smoother(u / g.rollIn))
             return Foot(ankle: heelOnGround + RigMath.rotate(Vec2(x: RigSkeleton.heel, y: RigSkeleton.ankleHeight), pitch), pitch: pitch, toe: 0)
         }
         // Heel rise: starts from rest (quadratic) and turns fastest at toe-off, where the swing takes over.
-        let k = (u - heelRise) / (1 - heelRise)
-        let lift = push * k * k
+        let k = (u - g.heelRise) / (1 - g.heelRise)
+        let lift = g.push * k * k
         let ball = heelOnGround + along * footLength
         return Foot(ankle: ball + RigMath.rotate(Vec2(x: -RigSkeleton.ball, y: RigSkeleton.ankleHeight), th + lift), pitch: th + lift, toe: -lift)
     }
@@ -91,7 +93,7 @@ enum WalkSolver {
         let start = Vec2(x: s0.ankle.x - hipAtOff, y: s0.ankle.y - g.groundY(s0.ankle.x))
         // The derivative with the hip held = the velocity relative to the hip; then per unit of u.
         let vStart = Vec2(x: dAx * sw, y: (dAy - tn * dAx) * sw)
-        let c0 = 0.5 * g.distance * g.stance + g.bias, pitchAtStrike = th + strike
+        let c0 = 0.5 * g.distance * g.stance + g.bias, pitchAtStrike = th + g.strike
         let heel = RigMath.rotate(Vec2(x: RigSkeleton.heel, y: RigSkeleton.ankleHeight), pitchAtStrike)
         let end = Vec2(x: c0 + heel.x, y: heel.y - tn * heel.x)
         let rx = RigMath.hermite(start.x, end.x, vStart.x, -g.distance * sw, u)
@@ -104,22 +106,26 @@ enum WalkSolver {
         )
     }
 
-    /// The walk's gait on a slope (degrees): a step of 0.62 lab units × σ × stride, a 60 % stance, the swing's lift.
+    /// The walk set's gait on a slope (degrees): a step of `stepLen × stride × σ`, the swing's lift scaled by the spirit,
+    /// the heel landing further forward per unit tangent of the slope.
     static func gait(_ p: WalkParameters, slope th: Double) -> Gait {
-        let stepLength = 0.62 * p.strideScale * p.stride
-        return Gait(distance: 2 * stepLength * cos(th * RigMath.degree), stance: 0.60, lift: 0.16 * p.footLift + 0.03, bias: 0.06,
-                    slope: th, tangent: tan(th * RigMath.degree))
+        let w = p.gait, tangent = tan(th * RigMath.degree)
+        let stepLength = w.stepLen * w.stride * p.strideScale
+        return Gait(distance: 2 * stepLength * cos(th * RigMath.degree), stance: w.beta, lift: w.lift * p.footLift + w.liftBase,
+                    bias: w.bias + w.biasSlope * tangent, rollIn: w.rollIn, heelRise: w.heelRise, strike: w.strike, push: w.push,
+                    slope: th, tangent: tangent)
     }
 
     /// Moves the gait `steps` steps of `dt` ahead without simulating them, after a long gap: the hip, phase and clock advance
-    /// and the slope arrives; the springs keep their state and the chest's velocity memory is cleared, so the next steps start
-    /// without a jolt.
+    /// and the slope arrives; the limb springs keep their state, the hip starts afresh at its target and the chest's velocity
+    /// memory is cleared, so the next steps start without a jolt.
     static func fastForward(_ s: inout WalkState, parameters p: WalkParameters, steps: Int, dt: Double) {
         let seconds = Double(steps) * dt, cycle = p.cycleDuration
         s.slopeShown = p.slopeDegrees
         s.hipX += gait(p, slope: s.slopeShown).distance / cycle * seconds
         s.phase = (s.phase + seconds / cycle).truncatingRemainder(dividingBy: 1)
         s.simT += seconds
+        s.hipY = nil
         s.lastHipY = nil
         s.lastChest = nil
         s.chestVelocity = .zero
@@ -150,33 +156,35 @@ enum WalkSolver {
         let feet = Sides(foot(pA, hipX: hipX, g), foot(pB, hipX: hipX, g))
 
         // Hip height: the lowest of the wanted height and what both feet can reach, as a smooth minimum (no kink once per
-        // step), then a very fast spring for the small remaining kinks (about 1/30 s, no visible lag).
-        let bob = -0.035 * cos(4 * Double.pi * (phase - 0.10))
-        var candidates = [g.groundY(hipX) + K.ankleHeight + K.leg * 0.99 + bob]
+        // step), then a very fast spring for the small remaining kinks (about 1/30 s, no visible lag); with `hipTrack` it
+        // follows its moving target without trailing it.
+        let w = p.gait
+        let bob = -w.bobAmp * cos(4 * Double.pi * (phase - w.bobPhase))
+        var candidates = [g.groundY(hipX) + K.ankleHeight + K.leg * w.hipReach + bob]
         for f in [feet.near, feet.far] {
-            let r = K.leg * 0.955, dx = RigMath.clamp(f.ankle.x - hipX, -0.97 * r, 0.97 * r)
+            let r = K.leg * w.footReach, dx = RigMath.clamp(f.ankle.x - hipX, -0.97 * r, 0.97 * r)
             candidates.append(f.ankle.y + (r * r - dx * dx).squareRoot())
         }
-        let softness = 0.045, lowest = candidates.min()!
+        let softness = w.hipSoft, lowest = candidates.min()!
         var hipY = lowest - softness * log(candidates.reduce(0) { $0 + exp(-($1 - lowest) / softness) })
         if var spring = s.hipY, dt > 0 {
-            hipY = spring.step(to: hipY, halfLife: 0.035, dt: dt)
+            hipY = w.hipTrack ? spring.track(hipY, halfLife: 0.035, dt: dt) : spring.step(to: hipY, halfLife: 0.035, dt: dt)
             s.hipY = spring
         } else if s.hipY == nil {
-            s.hipY = Spring(x: hipY, v: 0)
+            s.hipY = Spring(x: hipY, v: 0, target: hipY)
         } else {
             hipY = s.hipY!.x
         }
         let hip = Vec2(x: hipX, y: hipY)
 
-        let extraLean = 2 + th * 0.3 + 0.8 * sin(4 * Double.pi * phase)
+        let extraLean = w.lean + th * 0.3 + w.leanSway * sin(4 * Double.pi * phase)
         let wide = p.arms == .round3   // round 4 withdrew the round-3 swing; it stays a lab option
-        let amplitude = (wide ? 24.0 : 20.0) * (0.75 + 0.25 * p.strideScale) * (0.8 + 0.2 * p.footLift)
+        let amplitude = (wide ? 24.0 : w.armAmp) * (0.75 + 0.25 * p.strideScale) * (0.8 + 0.2 * p.footLift)
         let back = wide ? -4.0 : 0   // round 3: the arm swings further back than forward, so the hand passes beside the hip
         let armTarget = Sides(back - amplitude * cos(2 * Double.pi * pA), back - amplitude * cos(2 * Double.pi * pB))
         let elbowTarget = wide
             ? Sides(8 + 6 * (1 - cos(2 * Double.pi * pA)), 8 + 6 * (1 - cos(2 * Double.pi * pB)))
-            : Sides(14 + 8 * (1 - cos(2 * Double.pi * pA)), 14 + 8 * (1 - cos(2 * Double.pi * pB)))
+            : Sides(w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pA)), w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pB)))
 
         // Lean split over hip, mid-spine and neck; the head cancels most of it.
         let total = kLean + extraLean + K.artLean
@@ -200,9 +208,9 @@ enum WalkSolver {
 
         // Legs: two-bone IK, knee forward.
         let legs = feet.map { f -> LabJoints.Leg in
-            let solved = RigMath.twoBoneIK(root: hip, target: f.ankle, K.thigh, K.shin, bend: 1)
+            let solved = RigMath.twoBoneIK(root: hip, target: f.ankle, K.thigh, K.shin, bend: 1, soft: w.ikSoft)
             var knee = solved.mid
-            let other = RigMath.twoBoneIK(root: hip, target: f.ankle, K.thigh, K.shin, bend: -1).mid
+            let other = RigMath.twoBoneIK(root: hip, target: f.ankle, K.thigh, K.shin, bend: -1, soft: w.ikSoft).mid
             if other.x > knee.x { knee = other }
             return LabJoints.Leg(knee: knee, ankle: solved.end, pitch: f.pitch, toe: f.toe, miss: (solved.end - f.ankle).length)
         }

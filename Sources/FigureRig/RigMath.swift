@@ -23,7 +23,7 @@ struct Vec2: Sendable, Equatable {
     }
 }
 
-/// The parts lab's helpers (`template.html`, "Helpers"), with the same formulas so the port follows it to rounding.
+/// The parts lab's helpers (`lab/rig.js`, "Helpers"), with the same formulas so the port follows it to rounding.
 enum RigMath {
     static let degree = Double.pi / 180
 
@@ -71,12 +71,12 @@ enum RigMath {
     }
 
     /// Two-bone IK (bones `a` then `b`) from `root` towards `target`; `bend` (±1) picks the side of the middle joint. Round 4:
-    /// near full extension the reach eases off softly, so knees and elbows never snap straight; `end` may fall short of
+    /// past `soft` of the full reach the reach eases off, so knees and elbows never snap straight; `end` may fall short of
     /// `target` by a little (the "foot miss").
-    static func twoBoneIK(root: Vec2, target: Vec2, _ a: Double, _ b: Double, bend: Double) -> (mid: Vec2, end: Vec2) {
+    static func twoBoneIK(root: Vec2, target: Vec2, _ a: Double, _ b: Double, bend: Double, soft: Double = 0.965) -> (mid: Vec2, end: Vec2) {
         var d = target - root
         var dist = d.length
-        let reach = a + b, soft = 0.965
+        let reach = a + b
         if dist > soft * reach {
             let eased = reach * (soft + (1 - soft) * (1 - exp(-(dist / reach - soft) / (1 - soft))))
             d = d * (eased / dist)
@@ -93,6 +93,8 @@ enum RigMath {
 struct Spring: Sendable, Equatable {
     var x = 0.0
     var v = 0.0
+    /// The last target `track` followed, if any.
+    var target: Double?
 
     /// Moves towards `target` with the given half-life (s) over `dt` (s) and returns the new value.
     mutating func step(to target: Double, halfLife: Double, dt: Double) -> Double {
@@ -100,6 +102,18 @@ struct Spring: Sendable, Equatable {
         let j0 = x - target, j1 = v + j0 * y, e = exp(-y * dt)
         x = e * (j0 + j1 * dt) + target
         v = e * (v - j1 * y * dt)
+        return x
+    }
+
+    /// The same spring following a moving target (the lab's `springTrack`): the target's velocity is fed forward, so a steady
+    /// motion is followed without lag and only changes of velocity are smoothed.
+    mutating func track(_ target: Double, halfLife: Double, dt: Double) -> Double {
+        let y = (4 * 0.69314718) / (halfLife + 1e-5) / 2
+        let gv = dt > 0 && self.target != nil ? (target - self.target!) / dt : 0
+        let e0 = x - (self.target ?? target), j1 = (v - gv) + e0 * y, e = exp(-y * dt)
+        x = target + e * (e0 + j1 * dt)
+        v = gv + e * ((v - gv) - j1 * y * dt)
+        self.target = target
         return x
     }
 }

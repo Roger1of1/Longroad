@@ -30,14 +30,33 @@ struct WalkMotionTests {
         return (kink(hipY), kink(kneeX), kink(ankleY), miss * RigSkeleton.unit)
     }
 
-    /// The lab README's measured values (version 5) for its three cases, with a 25 % margin (the foot miss: 0.5 px).
-    static let cases: [(name: String, parameters: WalkParameters, hipY: Double, kneeX: Double, ankleY: Double, footMiss: Double)] = [
-        ("level body, Steady, 5°", WalkParameters(labBody: 2, labSpirit: 1, slopeDegrees: 5), 8.4, 4.4, 6.7, 0.2),
-        ("young, Go, 0°", WalkParameters(labBody: 0, labSpirit: 0, slopeDegrees: 0), 9.6, 4.9, 16.1, 7.9),
-        ("old, Recover, 18°", WalkParameters(labBody: 4, labSpirit: 3, slopeDegrees: 18), 1.4, 8.7, 4.4, 0),
+    typealias Case = (name: String, parameters: WalkParameters, hipY: Double, kneeX: Double, ankleY: Double, footMiss: Double)
+
+    static func walk(_ gait: WalkGait, _ body: Int, _ spirit: Int, _ slope: Double) -> WalkParameters {
+        WalkParameters(labBody: body, labSpirit: spirit, gait: gait, slopeDegrees: slope)
+    }
+
+    /// The lab README's motion check on `claude/walk-lab` (hip y / knee x / ankle y, foot miss in px) for every walk set and
+    /// its five cases; checked with a 25 % margin (the foot miss: 0.5 px).
+    static let cases: [Case] = [
+        ("C: young, Steady, 5°", walk(.c, 0, 1, 5), 8.5, 5.8, 5.9, 0),
+        ("C: young, Steady, 0°", walk(.c, 0, 1, 0), 8.5, 6.6, 5.7, 0),
+        ("C: level body, Steady, 5°", walk(.c, 2, 1, 5), 9.7, 4.9, 5.7, 0),
+        ("C: young, Go, 0°", walk(.c, 0, 0, 0), 9.2, 11.4, 8.2, 0.2),
+        ("C: old, Recover, 18°", walk(.c, 4, 3, 18), 1.5, 3.9, 5.3, 0),
+        ("B: young, Steady, 5°", walk(.b, 0, 1, 5), 8.8, 7.1, 7.8, 0.1),
+        ("B: young, Steady, 0°", walk(.b, 0, 1, 0), 9.7, 9.0, 8.2, 0.2),
+        ("B: level body, Steady, 5°", walk(.b, 2, 1, 5), 11.5, 5.1, 7.5, 0),
+        ("B: young, Go, 0°", walk(.b, 0, 0, 0), 11.5, 11.9, 7.5, 0.5),
+        ("B: old, Recover, 18°", walk(.b, 4, 3, 18), 2.8, 2.8, 5.0, 0),
+        ("A: young, Steady, 5°", walk(.a, 0, 1, 5), 9.5, 4.7, 10.5, 1.4),
+        ("A: young, Steady, 0°", walk(.a, 0, 1, 0), 10.2, 5.7, 18.0, 6.6),
+        ("A: level body, Steady, 5°", walk(.a, 2, 1, 5), 8.4, 4.4, 6.7, 0.2),
+        ("A: young, Go, 0°", walk(.a, 0, 0, 0), 9.6, 4.9, 16.1, 7.9),
+        ("A: old, Recover, 18°", walk(.a, 4, 3, 18), 1.4, 8.7, 4.4, 0),
     ]
 
-    @Test("no kinks: velocity jumps stay within the lab's measured ratios (+25 %)", arguments: 0..<3)
+    @Test("no kinks: velocity jumps stay within the lab's measured ratios (+25 %)", arguments: 0..<15)
     func noKinks(_ index: Int) {
         let c = Self.cases[index]
         let measured = Self.motionCheck(c.parameters)
