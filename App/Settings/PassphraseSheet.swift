@@ -6,9 +6,15 @@ import SwiftUI
 /// 「Working…」）。口令只在内存里、只在提交的这一次交给端口（`BackupModel`），不存任何地方；口令强度由本人负责（`VitalsExport.encrypt` 只拒绝空口令）。
 /// 一致才可提交（`BackupModel.canSubmit`）；失败留在本页、如实说原因（`BackupFailure`，导入的每一种都说「没有导入任何内容」），成功收起。
 /// 改口令时清掉上一次的原因。进行中收不起、没有关闭键。
+///
+/// The title, the fields and the note are one card on the sheet (D-UI-15 carried to the sheets, 28 October 2026); the button
+/// stays in the sheet's footer.
 struct PassphraseSheet: View {
     let request: PassphraseRequest
     let model: BackupModel
+
+    /// The sheet's card (a constant per place).
+    private static let cardSeed: Int = 5
 
     @Environment(\.dismiss) private var dismiss
     @State private var passphrase = ""
@@ -18,26 +24,28 @@ struct PassphraseSheet: View {
         DetailSheetFrame(
             mark: request.requiresConfirmation ? .export : .import,
             label: Text("settings.data.title"),
-            title: Text(request.title),
             close: closeAction
         ) {
-            VStack(alignment: .leading, spacing: 14) {
-                PassphraseField(label: Text("settings.data.passphrase.field")) {
+            NotebookCard(seed: Self.cardSeed, placement: .sheetColumn, top: 16, bottom: 18) {
+                DetailPageTitle(Text(request.title))
+                VStack(alignment: .leading, spacing: 14) {
+                    PassphraseField(label: Text("settings.data.passphrase.field")) {
+                        if request.requiresConfirmation {
+                            SecureField("settings.data.passphrase.field", text: $passphrase, prompt: Text(verbatim: ""))
+                                .textContentType(.newPassword)
+                        } else {
+                            SecureField("settings.data.passphrase.field", text: $passphrase, prompt: Text(verbatim: ""))
+                                .textContentType(.password)
+                        }
+                    }
                     if request.requiresConfirmation {
-                        SecureField("settings.data.passphrase.field", text: $passphrase, prompt: Text(verbatim: ""))
-                            .textContentType(.newPassword)
-                    } else {
-                        SecureField("settings.data.passphrase.field", text: $passphrase, prompt: Text(verbatim: ""))
-                            .textContentType(.password)
+                        PassphraseField(label: Text("settings.data.passphrase.confirmField")) {
+                            SecureField("settings.data.passphrase.confirmField", text: $confirmation, prompt: Text(verbatim: ""))
+                                .textContentType(.newPassword)
+                        }
                     }
+                    note
                 }
-                if request.requiresConfirmation {
-                    PassphraseField(label: Text("settings.data.passphrase.confirmField")) {
-                        SecureField("settings.data.passphrase.confirmField", text: $confirmation, prompt: Text(verbatim: ""))
-                            .textContentType(.newPassword)
-                    }
-                }
-                note
             }
         } footer: {
             DetailSheetFooter {

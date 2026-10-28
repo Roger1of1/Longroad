@@ -13,6 +13,9 @@ import SwiftUI
 /// purchase line (there is none to restore), so the Beta's counts are three and two.
 ///
 /// 用自建的页而不是 `confirmationDialog`：两张清单放得下，确认与取消都带无障碍标识符（XCUITest 只按标识符定位）。
+///
+/// On the sheet, two cards (D-UI-15 carried to the sheets, 28 October 2026): the title, the lead and the reminder, then both
+/// lists; the footer with the rust outlined "Delete everything" stays on the sheet below them.
 struct DeleteAllConfirmationSheet: View {
     let model: DeleteAllModel
 
@@ -30,25 +33,34 @@ struct DeleteAllConfirmationSheet: View {
         return ["settings.data.deleteAll.keeps.health"] + whoop + ["settings.data.deleteAll.keeps.savedBackups"] + purchase
     }
 
+    /// The sheet's cards (constants per place): what deleting does, then the two lists.
+    private static let leadSeed: Int = 3
+    private static let listsSeed: Int = 6
+
     var body: some View {
         DetailSheetFrame(
             mark: .trash,
             label: Text("settings.data.title"),
             stamp: Text("settings.data.deleteAll.stamp"),
-            title: Text("settings.data.deleteAll.title"),
             close: closeAction,
             identifier: AccessibilityID.Settings.deleteAllSheet
         ) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("settings.data.deleteAll.lead")
-                    .notebookText(.lead)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, 10)
-                Text("settings.data.deleteAll.exportFirst")
-                    .notebookText(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                CountedList(heading: Text("settings.data.deleteAll.removes.header"), items: removes, color: .ink)
-                CountedList(heading: Text("settings.data.deleteAll.keeps.header"), items: keeps, color: .ink2)
+            VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+                NotebookCard(seed: Self.leadSeed, placement: .sheetColumn, top: 16, bottom: 18) {
+                    DetailPageTitle(Text("settings.data.deleteAll.title"))
+                    Text("settings.data.deleteAll.lead")
+                        .notebookText(.lead)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 10)
+                    Text("settings.data.deleteAll.exportFirst")
+                        .notebookText(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                NotebookCard(seed: Self.listsSeed, placement: .sheetColumn, top: 16, bottom: 4, endsWithRuledRow: true) {
+                    CountedList(heading: Text("settings.data.deleteAll.removes.header"), items: removes, color: .ink)
+                    CountedList(heading: Text("settings.data.deleteAll.keeps.header"), items: keeps, color: .ink2)
+                        .padding(.top, 22)
+                }
             }
         } footer: {
             DetailSheetFooter {
@@ -133,6 +145,5 @@ private struct CountedList: View {
                     }
             }
         }
-        .padding(.top, 22)
     }
 }
