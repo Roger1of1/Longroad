@@ -51,7 +51,7 @@ li { margin: 4px 0; }
   <div class="row"><div class="lab">坡度</div><div class="seg" id="g-slope"></div></div>
   <div class="row"><div class="lab">体型（身体年龄）</div><div class="seg" id="g-body"></div></div>
   <div class="row"><div class="lab">精神头</div><div class="seg" id="g-spirit"></div></div>
-  <div class="row"><div class="lab">走法（walk-variants.json：A 现在的步子，B 大一点，C 再大一点）</div><div class="seg" id="g-walk"></div></div>
+  <div class="row"><div class="lab">走法（walk-variants.json：A 现在的步子，B 大一点，C 再大一点，默认 C）</div><div class="seg" id="g-walk"></div></div>
   <div class="row"><div class="lab">柔软度（网格弯曲时：0 = 只在关节处弯，越大整条肢体越像一根有弹性的管子）</div><div class="seg" id="g-flex"></div></div>
   <div class="row"><div class="lab">手臂摆法</div><div class="seg" id="g-arms"></div></div>
   <div class="row"><div class="lab">速度</div><div class="seg" id="g-speed"></div></div>
@@ -74,7 +74,7 @@ li { margin: 4px 0; }
 const ART = /*ART_JSON*/null;
 const WALKS = /*WALKS_JSON*/null;   // walk-variants.json (build.py)
 /*RIG_JS*/
-const rig = createRig(ART, WALKS, { walk: WALKS.recommended });
+const rig = createRig(ART, WALKS, { walk: WALKS.chosen || WALKS.recommended });   // Roger chose C (walk-variants.json)
 const { state, BODY, SPIRIT, SLOPE, POSTURE } = rig;
 const { FIG_H } = rig.consts;
 const lerp = (a, b, t) => a + (b - a) * t;

@@ -97,7 +97,7 @@ The PSD's legs are the classic contact key pose: the near leg at heel strike (th
 
 ### Parameters
 
-`walk-variants.json` holds one set per variant; `normalWalk` records the conditions above and `recommended` the proposed set. Units: lengths in rig units (240 PSD px, about the thigh), angles in degrees, `LEG` = thigh + shin = 1.93 units, σ = the body's stride scale, a share of stance or cycle as a fraction. The keys are the rig's (`solve`, `stance` and `legFoot` in `lab/rig.js`):
+`walk-variants.json` holds one set per variant; `normalWalk` records the conditions above, `recommended` the proposed set and `chosen` Roger's pick (C, below). Units: lengths in rig units (240 PSD px, about the thigh), angles in degrees, `LEG` = thigh + shin = 1.93 units, σ = the body's stride scale, a share of stance or cycle as a fraction. The keys are the rig's (`solve`, `stance` and `legFoot` in `lab/rig.js`):
 
 ```text
 label, caption   the variant's letter and its Chinese caption for Roger (A：现在的步子, B：大一点（建议）, C：再大一点)
@@ -177,6 +177,10 @@ No variant has a kink, a jump in velocity. Sampled at 960 Hz instead of 240 Hz, 
 ### Recommendation: B
 
 Roger asked for "稍微大幅度" (somewhat larger). B is that: 15 % longer steps at the same beat, standing up on the stance leg as the drawing does, every measure in the middle of the natural range (bob 2.5 %, knee 10° at mid-stance and 19–20° on landing), a calm 1.05 m/s. C is the ceiling of a natural walk for these legs: bob near 3 %, a deeper 30° landing knee and a quicker beat, more brisk than calm. Most of B's gain over A comes from standing tall, not from the extra length: the thigh's swing grows from 41° to 52°.
+
+### Roger's choice: C (28 October 2026)
+
+After the review page, Roger chose C: "C 版本走路最自然" (C walks the most naturally). `walk-variants.json` records it as `chosen`; the lab page opens on C. The review page and its GIFs stay as they were reviewed. The widget banks (`tools/banks.json`) still name no walk, so they keep A until the loops are baked again.
 
 ## Widget loops (timer-font technique, ≤ 30 fps)
 
