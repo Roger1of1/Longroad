@@ -1,0 +1,188 @@
+{
+ "canvas": [
+  2571,
+  1668
+ ],
+ "parts": {
+  "neck": {
+   "bbox": [
+    891,
+    482,
+    961,
+    565
+   ],
+   "layerIndex": 15
+  },
+  "shin_far": {
+   "bbox": [
+    592,
+    1165,
+    814,
+    1352
+   ],
+   "layerIndex": 16
+  },
+  "thigh_far": {
+   "bbox": [
+    722,
+    994,
+    923,
+    1244
+   ],
+   "layerIndex": 17
+  },
+  "shin_near": {
+   "bbox": [
+    903,
+    1171,
+    1105,
+    1413
+   ],
+   "layerIndex": 18
+  },
+  "thigh_near": {
+   "bbox": [
+    751,
+    928,
+    1021,
+    1270
+   ],
+   "layerIndex": 19
+  },
+  "shoe_near": {
+   "bbox": [
+    1060,
+    1380,
+    1198,
+    1456
+   ],
+   "layerIndex": 20
+  },
+  "shoe_far": {
+   "bbox": [
+    562,
+    1313,
+    632,
+    1434
+   ],
+   "layerIndex": 21
+  },
+  "hand_near": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "layerIndex": 22
+  },
+  "hand_far": {
+   "bbox": [
+    1042,
+    903,
+    1143,
+    1012
+   ],
+   "layerIndex": 23
+  },
+  "uarm_far": {
+   "bbox": [
+    891,
+    617,
+    1012,
+    855
+   ],
+   "layerIndex": 24
+  },
+  "farm_far": {
+   "bbox": [
+    932,
+    773,
+    1098,
+    964
+   ],
+   "layerIndex": 25
+  },
+  "torso": {
+   "bbox": [
+    712,
+    533,
+    969,
+    1049
+   ],
+   "layerIndex": 26
+  },
+  "uarm_near": {
+   "bbox": [
+    705,
+    561,
+    929,
+    811
+   ],
+   "layerIndex": 27
+  },
+  "farm_near": {
+   "bbox": [
+    607,
+    705,
+    809,
+    981
+   ],
+   "layerIndex": 28
+  },
+  "face": {
+   "bbox": [
+    871,
+    362,
+    1054,
+    528
+   ],
+   "layerIndex": 30
+  },
+  "eye_hi": {
+   "bbox": [
+    985,
+    421,
+    1016,
+    461
+   ],
+   "layerIndex": 31
+  },
+  "features": {
+   "bbox": [
+    967,
+    383,
+    1032,
+    503
+   ],
+   "layerIndex": 32
+  },
+  "hair": {
+   "bbox": [
+    821,
+    288,
+    1060,
+    512
+   ],
+   "layerIndex": 33
+  },
+  "scarf_tail": {
+   "bbox": [
+    556,
+    553,
+    882,
+    777
+   ],
+   "layerIndex": 34
+  },
+  "scarf_collar": {
+   "bbox": [
+    800,
+    482,
+    990,
+    605
+   ],
+   "layerIndex": 35
+  }
+ }
+}
