@@ -14,6 +14,20 @@ Roger: "现在进入动画阶段组织一个团队，目前动画的正常走路
   - `claude/walk-lab`: the lab brought onto the base, with three walk variants of rising amplitude and review media for Roger.
   - `claude/figure-rig`: the skeleton ported to Swift.
   - `claude/figure-render`: the app-scale part images and the SwiftUI renderer.
+- **Roger's choice (28 October 2026):** walk **C** (+30 % stride, a quicker beat), and the figure stays at its spot for now ([D-UI-16](specs/ui-design-decisions.md)).
+- **Integrated on `claude/walk`:** the three lanes are merged, and `RigPoseSource` is the app's pose source.
+  - It maps body and spirit to the rig.
+  - It keeps one rig per walk behind a `Mutex`, and a still per walk and phase, with the caches bounded.
+  - Postures other than walking keep the drawn pose.
+  - Strips use a 3 px tolerance: about 184 a frame, 0.13 ms a pose (Linux, optimized).
+  - A part with several strips is drawn into its own layer with `.copy` clips, so the outline is not doubled at the seams.
+  - Review GIF: `docs/specs/ui-mocks/walk/app-walk-C.gif`.
+  - Linux checks: `run-all.sh` exits 0 (0 errors, 0 warnings, all four configurations), `FigureRigTests` 24 passed, `VitalsCoreTests` 223 passed; `gen_art.py --check` now runs in `tools/linux-check/run.sh`.
+  - **Known:** switching between walking and other postures moves the figure by about 4 pt, because the two poses have different origins.
+- **Next:** a Mac round on `claude/walk` (the `.copy` seam fix, zero-warning builds, UI tests, the tour), then a device check of 30 fps and battery cost.
+- **In parallel:**
+  - `claude/action-editor`: the clip format, the player, the action editor and the Vision tool; three prototype clips with the existing parts.
+  - `claude/parts-spec`: the illustrator's step 2 brief, published for Roger. It waits on three answers from him: which hand scratches, the shoulder cap before raised sleeves, and the far limbs changing length only.
 
 ## Cards on every screen (28 October 2026, D-UI-15, branch `claude/cards-everywhere`)
 
