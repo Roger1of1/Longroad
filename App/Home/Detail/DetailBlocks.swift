@@ -359,6 +359,22 @@ extension NotebookMetrics {
     static let detailSectionSpacing: CGFloat = 26
 }
 
+/// The detail pages' cards by place (D-UI-15 v3): the first three are the slope page's (`SlopePieces`), so every page's
+/// headline, facts and chart-and-method cards keep the same edges; body age's two further cards take their own. Only one page
+/// is open at a time, and no two cards on a page share a seed.
+enum DetailPieces {
+    /// The title and the headline reading.
+    static let headline: Int = 3
+    /// The facts (the first group after the headline).
+    static let facts: Int = 6
+    /// The chart, or the method when a page has no chart, with "How it's figured".
+    static let chart: Int = 8
+    /// Body age's calibration checks.
+    static let checks: Int = 11
+    /// Body age's "What moves it" and "How it's figured".
+    static let method: Int = 5
+}
+
 /// The printed rule between two parts of one detail card (README v3: "a `NotebookRule` between the parts inside a block"),
 /// 20 pt under the part above; the section below keeps its own space above its heading.
 struct DetailPartRule: View {

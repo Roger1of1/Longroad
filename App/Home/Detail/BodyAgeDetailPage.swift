@@ -11,6 +11,13 @@ import SwiftUI
 /// - **校准中**（A10，第 4 条）：有早期估计时照样先遮住；显出后大读数标「Early estimate」、置信一道，图只画最新一份（「No age line yet」
 ///   + 早期估计的点与区间）；四道校准门逐条打勾（`detail.calibrationGate.<key>`）。还没有估计时没有数，只有四道门。
 /// - 「What moves it」只写影响（helps / adds years / not counted），不写 neutral（第 7 条）。
+///
+/// On the aged pad (D-UI-15 v3, after the slope page), cards under the header in the page's order: the headline (the title, then
+/// the value, the veil with "Show", or what it waits for), the facts once shown (the likely range and your age), the 12-week
+/// chart (or its veil, or "No age line yet"), the calibration checks while calibrating, and the method ("What moves it", a
+/// printed rule, "How it's figured" with "Hide on Home again"). The data source sits on the sheet. The page passes no `title`
+/// to the frame: the title is on the first card. The value and the facts stay `privacySensitive`, and hidden, the view holds
+/// no number at all.
 struct BodyAgeDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
@@ -21,20 +28,41 @@ struct BodyAgeDetailPage: View {
 
     var body: some View {
         DetailSheetFrame(
-            mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp, title: title, close: close,
+            mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp, close: close,
             identifier: AccessibilityID.Detail.sheet
         ) {
             VStack(alignment: .leading, spacing: 0) {
-                BodyAgeHeadBlock(state: readouts.bodyAge, revealed: revealed, onShow: { revealed = true })
-                BodyAgeChartSection(state: readouts.bodyAge, revealed: revealed, model: model)
+                DetailPiece(seed: DetailPieces.headline) {
+                    DetailPageTitle(title)
+                    BodyAgeHeadBlock(state: readouts.bodyAge, revealed: revealed, onShow: { revealed = true })
+                }
+                if revealed, let figures {
+                    DetailPiece(seed: DetailPieces.facts) {
+                        // The likely range and the actual age are `privacySensitive` too (spec 10.2), as they were under the value.
+                        DetailFacts(facts: BodyAgeHeadBlock.facts(figures), rules: [])
+                            .privacySensitive()
+                    }
+                }
+                if readouts.bodyAge != nil {
+                    DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
+                        BodyAgeChartSection(state: readouts.bodyAge, revealed: revealed, model: model)
+                    }
+                }
                 if let checklist = model.calibration, showsChecks {
-                    CalibrationSection(checklist: checklist)
+                    DetailPiece(seed: DetailPieces.checks, startsWithSection: true) {
+                        CalibrationSection(checklist: checklist)
+                    }
                 }
-                if !model.bodyAgeFactors.isEmpty, figures != nil {
-                    FactorSection(factors: model.bodyAgeFactors)
+                DetailPiece(seed: DetailPieces.method, startsWithSection: true) {
+                    if !model.bodyAgeFactors.isEmpty, figures != nil {
+                        FactorSection(factors: model.bodyAgeFactors)
+                        DetailPartRule()
+                    }
+                    BodyAgeHowSection(isCalibrating: figures == nil, showsHideAgain: revealed && figures != nil, onHide: { revealed = false })
                 }
-                BodyAgeHowSection(isCalibrating: figures == nil, showsHideAgain: revealed && figures != nil, onHide: { revealed = false })
-                DataSourceSection(rows: model.dataSources(for: .bodyAge), showsDataByWhoop: model.showsDataByWhoop(for: .bodyAge))
+                DetailSheetSection {
+                    DataSourceSection(rows: model.dataSources(for: .bodyAge), showsDataByWhoop: model.showsDataByWhoop(for: .bodyAge))
+                }
             }
             .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.bodyAge.rawValue)))
         }
@@ -76,7 +104,8 @@ struct BodyAgeDetailPage: View {
     private var calibratingTitle: LocalizedStringKey { "home.bodyAge.calibrating" }
 }
 
-/// 标题下面那一块：显出时大读数与两条事实；遮着时遮罩框与「Show」；校准中没有数时一段导语。
+/// 标题下面那一块：显出时大读数；遮着时遮罩框与「Show」；校准中没有数时一段导语。The two facts that follow the value once
+/// it is shown sit on a card of their own (`facts(_:)`).
 private struct BodyAgeHeadBlock: View {
     let state: BodyAgeFigures.State?
     let revealed: Bool
@@ -103,8 +132,6 @@ private struct BodyAgeHeadBlock: View {
                 value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), confidence: earlyMarks(isEarly), emphasis: .underline
             )
                 .privacySensitive()
-            DetailFacts(facts: facts(figures))
-                .privacySensitive()
         } else {
             VeilBox(onShow: onShow)
         }
@@ -125,7 +152,7 @@ private struct BodyAgeHeadBlock: View {
     }
 
     /// 可能的区间（只写数值，A4）与实际年龄（不知道生日时不写这一条）。
-    private func facts(_ figures: BodyAgeFigures) -> [DetailFact] {
+    static func facts(_ figures: BodyAgeFigures) -> [DetailFact] {
         let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
         var facts: [DetailFact] = [
             DetailFact(label: Text("detail.bodyAge.fact.likely"), value: ReadoutText.range(range), unit: Text("home.unit.years"), note: nil),
@@ -141,6 +168,11 @@ private struct BodyAgeHeadBlock: View {
 }
 
 /// 遮着时的框（样稿 `.veilbox`）：斜线遮罩、「Hidden on Home」与一句说明、「Show」（`detail.bodyAgeShow`）。
+///
+/// On the headline card (D-UI-15 v3) it takes the value's place under the title, with no printed rules around it: the card's
+/// edge already sets it apart. "Show" sits at the line's end when everything fits, else under the veil and words: one
+/// `RowOrColumnLayout` (the `HStack` with a `Spacer`, 14 pt either side of it, or the `VStack`), not a `ViewThatFits` with two
+/// copies (see the layout).
 private struct VeilBox: View {
     let onShow: () -> Void
 
@@ -148,25 +180,15 @@ private struct VeilBox: View {
     @ScaledMetric(relativeTo: .body) private var veilHeight: CGFloat = 46
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
+        RowOrColumnLayout(rowSpacing: 28, columnSpacing: 10, rowAlignment: .center, distribution: .spread) {
             HStack(alignment: .center, spacing: 14) {
                 veil
                 words
-                Spacer(minLength: 0)
-                showButton
             }
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center, spacing: 14) {
-                    veil
-                    words
-                }
-                showButton
-            }
+            showButton
         }
-        .padding(.vertical, 12)
-        .overlay(alignment: .top) { DetailRuleLine() }
-        .overlay(alignment: .bottom) { DetailRuleLine() }
-        .padding(.bottom, 6)
+        .padding(.top, 2)
+        .padding(.bottom, 14)
     }
 
     private var veil: some View {
@@ -245,10 +267,20 @@ private struct BodyAgeChartSection: View {
     }
 }
 
-/// 遮着的图（样稿 `.chart-veil`）。
+/// 遮着的图（样稿 `.chart-veil`）。The caption is knocked out of the hatching in the card's colour (`HatchedVeil`'s own caption
+/// sits on the sheet's), so no patch of another paper shows on the card (D-UI-15 v3).
 private struct ChartVeil: View {
     var body: some View {
-        HatchedVeil(caption: Text("detail.bodyAge.chart.hidden"))
+        HatchedVeil()
+            .overlay {
+                Text("detail.bodyAge.chart.hidden")
+                    .notebookText(.sectionCaption)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(NotebookColor.piece.color)
+            }
             .frame(height: 136)
     }
 }
@@ -275,10 +307,14 @@ private struct CalibrationSection: View {
     }
 }
 
-/// 一道门：页边是钢笔蓝的勾（过了、或豁免）或一个虚线圈（还在等），名、说明、计数（「21 of 21」）与还差几。
+/// 一道门：钢笔蓝的勾（过了、或豁免）或一个虚线圈（还在等），名、说明、计数（「21 of 21」）与还差几。
+///
+/// The mark leads the row inside the card (D-UI-15 v3: a mark never hangs off a card onto the paper), the words after it. At
+/// the accessibility sizes the count goes under the words instead of squeezing them into a narrow column.
 private struct CalibrationRow: View {
     let row: CalibrationChecklist.Row
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.smallIcon
 
     var body: some View {
@@ -286,8 +322,6 @@ private struct CalibrationRow: View {
             MarkImage(row.status == .waiting ? .pending : .check)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(row.status == .waiting ? NotebookColor.ink3.color : NotebookColor.pen.color)
-                .offset(x: -(NotebookMetrics.textGap + iconSize + 6))
-                .frame(width: 0, alignment: .leading)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
@@ -295,17 +329,28 @@ private struct CalibrationRow: View {
                 Text(subtitle)
                     .notebookText(.fine)
                 status
+                if dynamicTypeSize.isAccessibilitySize {
+                    count
+                        .padding(.top, 2)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Text("detail.bodyAge.gate.count \(row.count) \(row.required)")
-                .notebookText(.settingValue)
-                .fixedSize()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+                count
+            }
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) { DetailRuleLine() }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.Detail.calibrationGate(row.gate.rawValue))
+    }
+
+    /// 「21 of 21」。
+    private var count: some View {
+        Text("detail.bodyAge.gate.count \(row.count) \(row.required)")
+            .notebookText(.settingValue)
+            .fixedSize()
     }
 
     /// 过了 / 还在等 / 豁免（读屏也读这个词）；还在等时写还差几或「近 8 周要有一条新的」。
@@ -348,7 +393,8 @@ private struct CalibrationRow: View {
     }
 }
 
-/// 「What moves it」：各项的名与影响词（恰好在参照点上的不写词）。
+/// 「What moves it」：各项的名与影响词（恰好在参照点上的不写词）。Printed rules run between the rows; the card's rule under
+/// the last one leads to "How it's figured" (D-UI-15 v3).
 private struct FactorSection: View {
     let factors: [BodyAgeFigures.Factor]
 
@@ -356,7 +402,7 @@ private struct FactorSection: View {
         DetailSection(Text("detail.bodyAge.moves")) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(factors.indices, id: \.self) { index in
-                    FactorRow(factor: factors[index])
+                    FactorRow(factor: factors[index], isFirst: index == 0)
                 }
             }
         }
@@ -365,6 +411,7 @@ private struct FactorSection: View {
 
 private struct FactorRow: View {
     let factor: BodyAgeFigures.Factor
+    let isFirst: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -379,7 +426,11 @@ private struct FactorRow: View {
             }
         }
         .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { DetailRuleLine() }
+        .overlay(alignment: .top) {
+            if !isFirst {
+                DetailRuleLine()
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }

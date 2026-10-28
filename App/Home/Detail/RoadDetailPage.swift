@@ -6,6 +6,11 @@ import SwiftUI
 /// 今天的路详情页（样稿 field-notebook 的 `roadSheet`；D-UI-10 第 8 条）：标题「62% of today's road」、今天的步数、昨晚睡了多久
 /// （在床的钟点）、按此刻步速到习惯入睡大约多少步、今天的步数图、怎么算的（照实写：固定的步数台阶与睡不到 6 小时的起点扣减，
 /// 不是「和你平常比」）、数据来源。还没有时说它从昨晚的睡眠开始。不画置信（第 5 条）。
+///
+/// On the aged pad (D-UI-15 v3, after the slope page), three cards under the header: the headline (the title, today's steps),
+/// the facts (slept and by bedtime), and the steps chart with "How it's figured", a printed rule between them. While it waits,
+/// the title with what it waits for, then "How it's figured". The data source sits on the sheet. The page passes no `title` to
+/// the frame: the title is on the first card.
 struct RoadDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
@@ -17,20 +22,28 @@ struct RoadDetailPage: View {
         case .reading(let readout):
             DetailSheetFrame(
                 mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: readouts.stamp.map(ReadoutText.time),
-                title: Text("home.road.title \(readout.percent)"), close: close, identifier: AccessibilityID.Detail.sheet
+                close: close, identifier: AccessibilityID.Detail.sheet
             ) {
-                RoadReadingBody(readout: readout, firstRun: readouts.firstRun, model: model, drawn: drawn)
+                RoadReadingBody(title: Text("home.road.title \(readout.percent)"), readout: readout, firstRun: readouts.firstRun,
+                                model: model, drawn: drawn)
                     .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
             }
         case .waiting:
             DetailSheetFrame(
-                mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: Text("home.stamp.notYet"),
-                title: Text(waitTitle), close: close, identifier: AccessibilityID.Detail.sheet
+                mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: Text("home.stamp.notYet"), close: close,
+                identifier: AccessibilityID.Detail.sheet
             ) {
                 VStack(alignment: .leading, spacing: 0) {
-                    DetailLead(Text("detail.road.wait.lead"))
-                    RoadHowSection(firstRun: readouts.firstRun)
-                    DataSourceSection(rows: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road))
+                    DetailPiece(seed: DetailPieces.headline) {
+                        DetailPageTitle(Text(waitTitle))
+                        DetailLead(Text("detail.road.wait.lead"))
+                    }
+                    DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
+                        RoadHowSection(firstRun: readouts.firstRun)
+                    }
+                    DetailSheetSection {
+                        DataSourceSection(rows: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road))
+                    }
                 }
                 .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
             }
@@ -42,6 +55,7 @@ struct RoadDetailPage: View {
 
 /// 有读数时的正文。
 private struct RoadReadingBody: View {
+    let title: Text
     let readout: RoadReadout
     let firstRun: Bool
     let model: HomeReadoutsModel
@@ -49,13 +63,23 @@ private struct RoadReadingBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil, emphasis: .underline)
-            DetailFacts(facts: [sleptFact, bedtimeFact])
-            if let detail = model.todayDetail {
-                StepsSection(detail: detail)
+            DetailPiece(seed: DetailPieces.headline) {
+                DetailPageTitle(title)
+                DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil, emphasis: .underline)
             }
-            RoadHowSection(firstRun: firstRun)
-            DataSourceSection(rows: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road))
+            DetailPiece(seed: DetailPieces.facts) {
+                DetailFacts(facts: [sleptFact, bedtimeFact], rules: [])
+            }
+            DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
+                if let detail = model.todayDetail {
+                    StepsSection(detail: detail)
+                    DetailPartRule()
+                }
+                RoadHowSection(firstRun: firstRun)
+            }
+            DetailSheetSection {
+                DataSourceSection(rows: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road))
+            }
         }
     }
 
