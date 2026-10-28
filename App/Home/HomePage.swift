@@ -407,7 +407,8 @@ struct LockedHomePage: View {
                     reason: reason, since: model.lockedSince, isRestoring: model.isRestoring, restoreFailure: model.restoreFailure,
                     onPrimary: openPaywallFromCard, onRestore: restore, onIncluded: openIncludedFromCard, onSettings: actions.openSettings
                 )
-                .padding(.top, 20)
+                // 12 pt under the picture's frame (or the session's card), as Home's cards keep (D-UI-15 v3).
+                .padding(.top, NotebookMetrics.pieceSpacing)
             }
             .padding(.bottom, 24)
         }
