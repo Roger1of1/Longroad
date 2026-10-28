@@ -6,8 +6,11 @@ import SwiftUI
 // 运动的小径没有终点。进度只用词说（「Just started / Halfway through / Almost done」，会话条目印在形状下面），形状本身读屏不读。
 // 几何按样稿的 viewBox（读段 270 × 62、走动 270 × 26、运动 270 × 40）等比缩放到条目的宽；形状的 `path(in:)` 是 nonisolated 的，
 // 只读本身的 `let`（同 `App/Notebook/` 的写法）。
+// The session entry is always on a card (D-UI-15 v3: the verdict card, or its own on the locked Home), so the shapes take the
+// card's white where they cut a hole (the page's fill, the marker's ring), not the pad's colour.
 
-/// 读段：一页印好的纸（右上角折一个角），四条横线，「字」随时间写满，钢笔光标停在写到的地方（`ReadingPage`）。
+/// 读段：一页印好的纸（右上角折一个角），四条横线，「字」随时间写满，钢笔光标停在写到的地方（`ReadingPage`）。The page is
+/// the card's white inside its printed outline, drawn on the card rather than as a block of pad colour on it.
 struct PageTimer: View {
     let fraction: Double
 
@@ -15,7 +18,7 @@ struct PageTimer: View {
         let fill: ReadingPage.Fill = ReadingPage.fill(fraction)
         ZStack {
             PageOutline()
-                .fill(NotebookColor.paper.color)
+                .fill(NotebookColor.piece.color)
             PageOutline()
                 .stroke(NotebookColor.rule.color, lineWidth: 1)
             PageFold()
@@ -164,7 +167,7 @@ struct RoadTimer: View {
             TrackMarker(x: markerX, y: TrackGeometry.roadY)
                 .fill(NotebookColor.pen.color)
             TrackMarker(x: markerX, y: TrackGeometry.roadY)
-                .stroke(NotebookColor.paper.color, lineWidth: 1.5)
+                .stroke(NotebookColor.piece.color, lineWidth: 1.5)
             MarkImage(.focus)
                 .frame(width: bookSize, height: bookSize)
                 .foregroundStyle(NotebookColor.ink2.color)
@@ -189,7 +192,7 @@ struct TrailTimer: View {
             TrackMarker(x: markerX, y: TrackGeometry.trailY)
                 .fill(NotebookColor.pen.color)
             TrackMarker(x: markerX, y: TrackGeometry.trailY)
-                .stroke(NotebookColor.paper.color, lineWidth: 1.5)
+                .stroke(NotebookColor.piece.color, lineWidth: 1.5)
             // Handwritten in English only; Chinese prints it upright (D-UI-14 item 4, `HandNote`).
             HandNote(text: Text("focus.exercise.note"))
                 .padding(.trailing, 8)
@@ -251,7 +254,7 @@ struct TrackSegment: Shape {
     }
 }
 
-/// 路上的标记（半径 4.2 的钢笔蓝点，纸色描边）或小径前面的小点。
+/// 路上的标记（半径 4.2 的钢笔蓝点，卡片白的描边）或小径前面的小点。
 struct TrackMarker: Shape {
     let x: CGFloat
     let y: CGFloat
@@ -266,7 +269,7 @@ struct TrackMarker: Shape {
 }
 
 #if DEBUG
-/// 预览：三种计时各取刚开始、过半、快结束；浅色与深色各一份。
+/// 预览：三种计时各取刚开始、过半、快结束，on a card as in the session entry；浅色与深色各一份。
 private struct SessionTimersPreview: View {
     var body: some View {
         ScrollView {
@@ -278,7 +281,9 @@ private struct SessionTimersPreview: View {
                 }
             }
             .padding(.leading, NotebookMetrics.textLeading)
-            .padding(.trailing, NotebookMetrics.trailingGutter + NotebookMetrics.chevronColumn)
+            .padding(.trailing, NotebookMetrics.pieceTextTrailing)
+            .padding(.vertical, 16)
+            .notebookPiece(seed: 5, outset: NotebookMetrics.homePieceOutset)
             .padding(.top, 24)
         }
         .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))

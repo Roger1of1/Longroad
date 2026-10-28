@@ -415,7 +415,8 @@ struct LockedHomePage: View {
     }
 }
 
-/// 锁定时进行中的会话条目（R-P6-9）。
+/// 锁定时进行中的会话条目（R-P6-9）。A card of its own 12 pt under the picture's frame (D-UI-15 v3), as the verdict card sits on the
+/// open Home: the locked Home has no verdict card to hold it.
 private struct LockedSession: View {
     let state: HomeFrame
     let mentionsWhoop: Bool
@@ -425,10 +426,10 @@ private struct LockedSession: View {
     var body: some View {
         if state.layout.showsSessionEntry, let panel = state.panel {
             SessionEntry(
-                panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted,
+                panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, placement: .ownCard,
                 onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
             )
-            .padding(.top, 20)
+            .padding(.top, NotebookMetrics.pieceSpacing)
         }
     }
 }
