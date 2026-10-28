@@ -18,6 +18,11 @@ public struct SceneRenderContext: Sendable, Equatable {
     /// Where the scene is laid out inside the canvas (default: the whole canvas; Home's picture insets it, D-UI-14 P1). See
     /// `SceneLayoutInsets`.
     public var layoutInsets: SceneLayoutInsets
+    /// The picture lies on a page that may show through it (Home's picture on the pad, D-UI-15): when nothing in it is painted
+    /// (a full sketch, `SceneParameters.paintsWash` false), its blank sky is left clear, so the pencil is drawn on the page
+    /// itself instead of on a block of the theme's paper. Default false: a widget keeps its sky in the picture, since StandBy
+    /// and tinted modes remove the container background (spec 10.6).
+    public var sketchesOnPage: Bool
 
     public init(
         canvas: SceneCanvas,
@@ -25,7 +30,8 @@ public struct SceneRenderContext: Sendable, Equatable {
         focusTimer: SceneFocusTimer? = nil,
         monochrome: Bool = false,
         layers: SceneLayers = .all,
-        layoutInsets: SceneLayoutInsets = .zero
+        layoutInsets: SceneLayoutInsets = .zero,
+        sketchesOnPage: Bool = false
     ) {
         self.canvas = canvas
         self.animatesLimbs = animatesLimbs
@@ -33,6 +39,7 @@ public struct SceneRenderContext: Sendable, Equatable {
         self.monochrome = monochrome
         self.layers = layers
         self.layoutInsets = layoutInsets
+        self.sketchesOnPage = sketchesOnPage
     }
 
     /// 组件：不做肢体动画。
@@ -46,9 +53,13 @@ public struct SceneRenderContext: Sendable, Equatable {
     }
 
     /// app 满屏：允许肢体动画（Reduce Motion 仍会关掉）。`layoutInsets`: where the scene sits inside the picture's frame (Home's
-    /// picture painted on the page, D-UI-14 P1; the onboarding tour's example keeps the whole canvas).
-    public static func appScreen(focusTimer: SceneFocusTimer? = nil, layoutInsets: SceneLayoutInsets = .zero) -> SceneRenderContext {
-        SceneRenderContext(canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, layoutInsets: layoutInsets)
+    /// picture painted on the page, D-UI-14 P1). `sketchesOnPage`: a full sketch is drawn on the page behind the picture (Home).
+    public static func appScreen(
+        focusTimer: SceneFocusTimer? = nil, layoutInsets: SceneLayoutInsets = .zero, sketchesOnPage: Bool = false
+    ) -> SceneRenderContext {
+        SceneRenderContext(
+            canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, layoutInsets: layoutInsets, sketchesOnPage: sketchesOnPage
+        )
     }
 
     /// 实际是否单色：调用方要求，或锁屏家族。

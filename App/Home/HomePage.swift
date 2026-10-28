@@ -1,6 +1,7 @@
 import AppCore
 import AppPresentation
 import FocusSession
+import SceneEngine
 import SceneRendering
 import SwiftUI
 
@@ -161,84 +162,42 @@ struct HomeActions {
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
-/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:layoutInsets:))`；肢体动画由渲染器自己驱动。时刻表的身份随画的
-/// 快照与会话变，会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
+/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:layoutInsets:sketchesOnPage:))`；肢体动画由渲染器自己驱动。
+/// 时刻表的身份随画的快照与会话变，会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
 ///
 /// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
-/// a ragged wash edge with a slightly darker wet rim and a faint bleed, and the notebook's grid and margin rule print through it.
-/// Since D-UI-15 v3 (27 October 2026) the painting is sunk into the pad along its own ragged wash edge, with no rectangular well
-/// and no frame: light from the top left, the wash's top and leading walls throw a shadow onto the painting and its lower
-/// trailing lip catches the light.
+/// a ragged wash edge with a slightly darker wet rim. Since D-UI-15 v3 (27 October 2026) the painting is sunk into the pad along
+/// its own wash edge, with no rectangular well and no frame (`WashFrame` with Home's masks, `WashMasks.home`).
 /// - Frame: the page's width less 8 pt on either side (`horizontalInset`), at 386 : 428, the mock's frame on a 402-pt screen.
-///   The scene is laid out inside it, 22 pt from the top and 16 pt from the other sides of that frame (`sceneInsets`), so the
-///   edge only ever cuts wash and the ends of the ground line; the sky and the hill fill the whole frame.
-/// - Two static masks, made once by `tools/watercolor-art/build_wash_masks.py` (asset catalog `wash-edge`, `wash-rim`) and
-///   stretched over the frame: the rim lays a warm grey over the picture with multiply (pooled pigment), and the edge masks the
-///   group. No image filter runs per frame; while the figure walks the masked group is composited offscreen, as any masked view
-///   is. Reduce Motion keeps it still, as before.
-/// - The painting blends normally in both appearances (D-UI-15 v3), so its colours are exact on the aged pad.
-/// - The recess is two more static alpha masks stretched over the frame and drawn over the picture, tinted by their tokens:
-///   `wash-recess-shadow` (`recess-shadow`) and `wash-recess-lip` (`recess-lip`), each with a light and a dark appearance, made
-///   from `wash-edge` by `tools/watercolor-art/build_wash_recess.py` (the designer's depth.py). Nothing blurs or redraws per
-///   frame.
-/// - Widgets and the Lock Screen keep their own full-bleed pictures; the onboarding tour's example keeps its tape.
+///   The scene is laid out inside it, 22 pt from the top and 16 pt from the other sides of that frame (`WashMasks.sceneInsets`),
+///   so the edge only ever cuts wash and the ends of the ground line; the sky and the hill fill the whole frame.
+/// - A full sketch is drawn on the pad (28 October 2026). With nothing painted (no settlement yet, no sleep record, entitlement
+///   locked: `SceneParameters.paintsWash` false; spec 10.6 "an unfinished sketch, never yesterday's picture"), there is no wash
+///   to sink into the pad, so there is no rim and no recess: the pencil figure and the dashed ground sit on the page itself, with
+///   its grid and margin rule, like the first lines of a drawing before the paint (`sketchesOnPage` leaves the blank sky clear).
+///   The recess around a blank sheet read as an empty slot waiting to be filled. A painting with a sketched figure (calibration,
+///   low watch wear) or a blank sky over a painted hill keeps the recess: something in it is painted.
+/// - Widgets and the Lock Screen keep their own full-bleed pictures.
 struct HomePicture: View {
     let model: SceneScreenModel
 
     /// The space either side of the picture's frame (the frame is the page's width less twice this).
     static let horizontalInset: CGFloat = 8
-    /// The mock's frame on a 402-pt screen (README "Building P1 in the app"), and where the scene sits inside it.
-    private static let frameSize = CGSize(width: 386, height: 428)
-    private static let sceneInsets = SceneLayoutInsets(
-        top: 22 / frameSize.height, leading: 16 / frameSize.width, bottom: 16 / frameSize.height, trailing: 16 / frameSize.width
-    )
-    /// The pooled pigment at the wash's edge: a warm grey (#968A7E), part of the painting like the art's own colours, multiplied
-    /// through `wash-rim` (peak alpha 0.6) in both appearances.
-    private static let rimPigment = Color(red: 150 / 255, green: 138 / 255, blue: 126 / 255)
 
     var body: some View {
         TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
-            SceneView(
-                parameters: model.parameters(at: context.date),
-                context: .appScreen(
-                    focusTimer: model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) },
-                    layoutInsets: Self.sceneInsets
+            let parameters: SceneParameters = model.parameters(at: context.date)
+            let focusTimer: SceneFocusTimer? = model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) }
+            WashFrame(masks: .home, isPainted: parameters.paintsWash) {
+                SceneView(
+                    parameters: parameters,
+                    context: .appScreen(focusTimer: focusTimer, layoutInsets: WashMasks.home.sceneInsets, sketchesOnPage: true)
                 )
-            )
+            }
         }
         .id(model.sceneScheduleIdentity)
-        .overlay {
-            Image(decorative: "wash-rim")
-                .renderingMode(.template)
-                .resizable()
-                .foregroundStyle(Self.rimPigment)
-                .blendMode(.multiply)
-                .allowsHitTesting(false)
-        }
-        .compositingGroup()
-        .mask {
-            Image(decorative: "wash-edge")
-                .resizable()
-        }
-        .aspectRatio(Self.frameSize.width / Self.frameSize.height, contentMode: .fit)
-        .overlay { recess }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
-    }
-
-    /// The recess along the wash edge: the walls' shadow, then the lit lip, over the picture (static masks, tinted).
-    private var recess: some View {
-        ZStack {
-            Image(decorative: "wash-recess-shadow")
-                .renderingMode(.template)
-                .resizable()
-                .foregroundStyle(NotebookColor.recessShadow.color)
-            Image(decorative: "wash-recess-lip")
-                .renderingMode(.template)
-                .resizable()
-                .foregroundStyle(NotebookColor.recessLip.color)
-        }
-        .allowsHitTesting(false)
     }
 }
 

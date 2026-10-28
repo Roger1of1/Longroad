@@ -41,7 +41,10 @@ struct WatercolorSceneView: View {
             let palette = PlaceholderPalette(theme: theme, parameters: parameters, monochrome: context.drawsMonochrome)
             ZStack(alignment: .topLeading) {
                 if context.layers.contains(.backdrop) {
-                    WatercolorBackdrop(parameters: parameters, layout: layout, palette: palette, theme: theme)
+                    WatercolorBackdrop(
+                        parameters: parameters, layout: layout, palette: palette, theme: theme,
+                        fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash)
+                    )
                     if layout.showsGround, let timer = context.focusTimer {
                         PlaceholderTimerTrack(timer: timer, anchor: parameters.position, layout: layout, color: palette.track)
                     }

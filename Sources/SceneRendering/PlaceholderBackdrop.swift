@@ -1,16 +1,21 @@
 import SceneEngine
 import SwiftUI
 
-/// 占位背景层：天空渐变、坡（填色 + 坡线，虚线坡面时只剩虚线）、投影虚线与终点、天气符号。
+/// 占位背景层：天空渐变、坡（填色 + 坡线，虚线坡面时只剩虚线）、投影虚线与终点、天气符号。A blank sky is left clear when
+/// `fillsBlankSky` is false (a full sketch on Home's page, `SceneRenderContext.sketchesOnPage`), as the watercolor renderer does.
 struct PlaceholderBackdrop: View {
     let parameters: SceneParameters
     let layout: PlaceholderLayout
     let palette: PlaceholderPalette
+    let fillsBlankSky: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Canvas { context, _ in
-                Self.draw(in: &context, parameters: parameters, layout: layout, palette: palette)
+                Self.draw(
+                    in: &context, parameters: parameters, layout: layout, palette: palette,
+                    fillsSky: palette.paintsSky || fillsBlankSky
+                )
             }
             if let weather = visibleWeather {
                 Image(systemName: SceneSymbols.weather(weather))
@@ -33,10 +38,11 @@ struct PlaceholderBackdrop: View {
         in context: inout GraphicsContext,
         parameters: SceneParameters,
         layout: PlaceholderLayout,
-        palette: PlaceholderPalette
+        palette: PlaceholderPalette,
+        fillsSky: Bool
     ) {
         let size = layout.size
-        if let top = palette.skyTop, let horizon = palette.skyHorizon {
+        if fillsSky, let top = palette.skyTop, let horizon = palette.skyHorizon {
             context.fill(
                 Path(CGRect(origin: .zero, size: size)),
                 with: .linearGradient(
