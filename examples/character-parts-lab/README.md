@@ -1,0 +1,196 @@
+# Character parts lab
+
+24 October 2026, branch `claude/character-parts-lab`; brought onto `claude/walk-lab` on 28 October 2026 for the normal walk ([Walk variants](#walk-variants-28-october-2026)). Research prototype: nothing here is linked into the app or the widget, and production rendering (`Sources/SceneRendering`) is unchanged. The walk's numbers live in `walk-variants.json`, whose keys are the rig's own names, for the Swift port (`claude/figure-rig`) to use as they are.
+
+The illustrator's first PSD (layered parts cut at the joints) driven by the code skeleton of the motion lab (`tools/motion-lab/`), with mesh bending, tuned over five rounds of Roger's feedback, plus an exporter that bakes one-second, 30-frame loops for the timer-font widget technique in [`../widget-animation-mvp/`](../widget-animation-mvp/) (after [WidgetAnimation](https://github.com/brycebostwick/WidgetAnimation)). The owner decisions from that session were written on `claude/character-parts-lab` and are not merged; `main`'s D-UI-13 is a different decision (the picture follows the illustrator's painting).
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `art/*.png`, `art/parts.json` | 20 parts cut from the PSD (bounding boxes in PSD pixels). The PSD itself is not committed: it also holds third-party reference images. |
+| `art/landmarks.json` | Joint positions measured by hand on the PSD (PSD pixels). `evidence/landmarks.png` shows them on the art. |
+| `walk-variants.json` | The walk parameter sets A, B and C ([Walk variants](#walk-variants-28-october-2026)); the lab, the review page and the Swift port read the same keys. |
+| `lab/rig.js` | The rig: skeleton from the landmarks, gait, springs, bones and skinning. Pure JavaScript without the DOM: the pages inline it and the Node tools `require` it. |
+| `lab/figure-gl.js` | Draws the posed parts with WebGL (one textured mesh per part). |
+| `lab/template.html`, `lab/build.py` | The lab page. `build.py` inlines the art, `walk-variants.json`, `rig.js` and `figure-gl.js` and writes `build/parts-lab.html` (ignored by git), one self-contained file that runs in Safari. |
+| `lab/review.html` | The walk review page for Roger; `build.py --review` writes it, self-contained, to [`docs/specs/ui-mocks/walk/walk-review.html`](../../docs/specs/ui-mocks/walk/). |
+| `tools/extract_psd.py` | PSD → `art/`. Layers are unnamed, so parts are picked by layer index; re-check for a new PSD. |
+| `tools/bake_loop.js`, `tools/banks.json` | Exports 30-frame, one-second loops (510 px, opaque) per bank, in the layout `../widget-animation-mvp/Tools/bake_runner_fonts.py --banks` reads. A bank may name a `walk` (default A). |
+| `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser. |
+| `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
+| `tools/walk_review_media.js` | The review GIFs, from the built review page. |
+| `evidence/` | Version 5: rigid vs mesh, one walk cycle, the 30 frames of the 5° loop, landmarks. `walk-variants.png`: A, B and C at eight phases of the cycle (young, Steady, 5°; joints in blue). |
+
+## Run
+
+```sh
+python3 examples/character-parts-lab/lab/build.py --review     # the lab, and the review page in docs/specs/ui-mocks/walk/
+open examples/character-parts-lab/build/parts-lab.html          # or AirDrop it to the phone
+node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
+node examples/character-parts-lab/tools/check_motion.js examples/character-parts-lab/build/parts-lab.html
+node examples/character-parts-lab/tools/walk_review_media.js docs/specs/ui-mocks/walk/walk-review.html docs/specs/ui-mocks/walk
+node examples/character-parts-lab/tools/bake_loop.js examples/character-parts-lab/build/parts-lab.html \
+     examples/character-parts-lab/tools/banks.json examples/character-parts-lab/build/banks
+cd examples/widget-animation-mvp && python3 Tools/bake_runner_fonts.py --banks ../character-parts-lab/tools/banks.json \
+     --frames ../character-parts-lab/build/banks --out ../character-parts-lab/build/fonts
+```
+
+`walk_metrics.js` needs only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
+
+## How the figure moves
+
+- **Skeleton** (`lab/rig.js`): the motion lab's gait (heel strike, flat foot, heel rise, swing), two-bone leg IK, κ split over hip / mid-spine / neck, spirit (head pitch, foot lift, cadence) and springs, with bone lengths taken from the art (unit = 240 PSD px ≈ the thigh). The walk's numbers come from one parameter set in `walk-variants.json`.
+- **Parts**: each part follows the bone it was drawn on. A part's rest bone comes from the landmarks, so the art keeps its drawn shape and only the pose changes. The far leg is drawn about 13 % shorter than the near leg; the lab stretches it along the bone to match (visible in slow motion; a redrawn far leg would remove it).
+- **Bending, three levels** (lab control "变形方式" and "柔软度"):
+  1. *Rigid*: every part rotates about its joint. Knees bulge and sleeves meet like two sausages (`evidence/rigid-vs-mesh.png`).
+  2. *Mesh*: each part is a grid; points near a joint blend the two bones (linear blend skinning), so knees, elbows, the waist and the shoe at the ball bend without seams.
+  3. *Curve* (flex 0.8 by default): root, middle and end joints define one smooth curve through them, and every point maps onto it by distance along the limb and offset from its centre line, so a whole arm or leg bends as one piece. Swinging arms also bow back (drag) and spring back at the ends of the swing.
+- **Secondary motion**: head and arm springs, forearm and wrist follow-through, shoulder following the arm, scarf tail on three segments (chest acceleration plus a periodic flutter).
+
+## Changes from Roger's feedback (24 October 2026)
+
+Code comments name the lab version that introduced a change ("Round 2" = version 2; version 1 was the first build). Version 5 is walk variant A.
+
+| Version | Roger's feedback on the previous version | Change |
+| --- | --- | --- |
+| 2 | "弯腰驼背走的太猥琐" (the hunched walk looks furtive) | No extra art lean; lean split hip / mid / neck 35 / 45 / 20 % instead of the plan's 20 / 45 / 35 %; the head cancels most of the lean (gaze level); straighter stance legs. |
+| 3 | Still furtive and unnatural | Diagnosis from one cycle, frame by frame: steps were about 15 % of body height (people walk about 40 %), so the figure shuffled. Stride ×1.9 (the art itself draws that stride); both shoulders on one point (the far arm seemed to reach forward); the arms swing further back than forward. |
+| 4 | The first two changes are good, drop the third; now smoothness and joint flexibility | Arm swing back to version 2 (version 3 kept as the lab option "手臂摆法"). Smoothness: hard clamps replaced by continuous curves: a smooth minimum plus a fast spring for hip height, a Hermite swing that starts with the toe-off velocity (a sign error there caused a hitch once per step) and lands at rest, a quintic heel-strike roll, soft IK reach. The largest knee velocity jump per 1/240 s fell from 1.17 to 0.20 units/s (median 0.05). Flexibility: wrist follow-through, shoulder follow, toe bend. |
+| 5 | "上限是30帧率": joints should bend naturally, not swing mechanically | Curve bending with arm drag (above). Review videos from here on at 30 fps. |
+| Loops | Reference: WidgetAnimation | One-second loop mode and the exporter below. |
+
+## Walk variants (28 October 2026)
+
+Roger: "现在进入动画阶段组织一个团队，目前动画的正常走路姿势怎么优化，基于原作人物的腿设计应该是稍微大幅度地走路，现在把正常走路这一步做好" (get the normal walk right; from the original figure's leg design it should be a somewhat larger-amplitude walk). Review page and GIFs: [`docs/specs/ui-mocks/walk/`](../../docs/specs/ui-mocks/walk/).
+
+**The normal walk**: young body (`body` 0, σ 1.15, κ 0), Steady spirit (`spirit` 1), a 5° slope, also checked on level ground and at 11°. Three parameter sets in `walk-variants.json`:
+
+- **A**, the lab as it is (version 5).
+- **B**, somewhat larger: stride +15 %, a little more lift in swing, arm swing 20° → 23°, the same 1.18 s beat. **Recommended.**
+- **C**, larger: stride +30 %, lift and arm swing scaled to match (26°), a 1.08 s beat.
+
+### What A does, measured
+
+`tools/walk_metrics.js` on A (young, Steady, 5°) shows a crouch: the stance knee stays bent 37° through mid-stance and 34° at heel strike (people: about 5–10° and 5°), and the thigh never swings behind the hip (+9° to +50°; people: about +25° to −15°). The hip sits behind its feet: at heel strike the front leg reaches 30° ahead of the hip and the back leg only 11° behind (the drawing: 33.5° and 31.6°). That bent-legged, sitting-back walk is what reads as small and furtive, more than the stride length. On level ground its bob is 4.45 % of body height (outside the natural 2–3 %), and the hip spring trails the falling hip, leaving a foot up to 6.6–7.9 px short of its target (14 of 80 body, spirit and slope cases flagged by `--matrix`).
+
+Scaling A's stride alone makes it worse (bob 4.1–8.1 %, thigh 50–56° at heel strike, feet up to 16 px short). So B and C change how the stance carries the body, not only the stride:
+
+- The hip vaults over a nearly straight stance leg: each foot may be 0.996 of the leg's length from the hip (`footReach`, A 0.955), and the knee IK eases only past 0.997 (`ikSoft`, A 0.965).
+- The feet land under the hip, not ahead of it (`bias` −0.29 / −0.32, A +0.06); on an upslope the lower trailing foot would hold the hip down, so the feet land further forward per unit of slope (`biasSlope` 1.95).
+- The trailing foot rolls onto its ball to −60° before toe-off (`push`, A −32; the drawn far foot: −56°), and the heel strikes toe-up 18° / 20° (`strike`, A 14; the drawn near foot: 18°).
+- The hip's smoothing spring follows its target without lag (`hipTrack`), so no foot is left short.
+- B lets the legs alone set the hip height; C, whose stride would otherwise lift the bob past 3 %, caps the mid-stance peak with the wanted height (`hipReach` 0.99, `bobAmp` 0.048).
+
+The values of B and C come from a fit of these posture keys to standard human sagittal gait (Perry and Burnfield; Winter) on 0°, 5° and 11°, with the kink and foot-miss limits as constraints, then checked by eye frame by frame. B and C share `footReach`, `hipSoft`, `hipTrack`, `ikSoft`, `push` and `biasSlope`.
+
+### The "large" reference from the drawn legs
+
+The PSD's legs are the classic contact key pose: the near leg at heel strike (thigh +34.8°, knee 3°, foot +18.3°), the far leg pushing off (thigh −10.7°, knee 38.9°, foot −55.8°), ankles 0.411 body heights apart, legs +33.5° and −31.6° from the hip (`walk_metrics.js` prints it as `drawn pose`). That is the art's own "large" stride, and the reference here.
+
+- **Bone lengths**: thigh 1.00 unit, shin 0.93, leg 1.93; the hip stands about 2.1 units over the ground (43 % of body height; the head is large).
+- **The drawn spread cannot be walked**: with both ankles a full drawn half-spread from the hip and the legs straight, the hip would sit about 0.25 units (5 % of body height) below its mid-stance height at every contact, twice the natural 2–3 % bob. It is a key pose, not a cycle.
+- **The natural ceiling**: with the bob held to 3 % and the knees nearly straight, the widest contact the legs allow is about 0.33 body heights, 80 % of the drawn spread. C reaches 0.324 (79 %) with a 2.8–2.9 % bob. Fits at ×1.4 and ×1.5 of A's stride kept the bob under 3 % only by bending the landing knee 39–45°, the crouch again.
+- **So**: A = 63 % of the drawn spread, B = 68 % (halfway to the ceiling), C = 79 % (at it). B also lands with the drawn front thigh (35.4° against 34.8°), foot (18° against 18.3°) and trailing knee (40.9° against 38.9°).
+
+**Cadence**: people keep step length over cadence nearly constant across speeds (the walk ratio, about 0.0065 m per step/min, Sekiya and Nagasaki), about 0.0073 hip heights per step/min. A's ratio is 0.0066: its steps are about 10 % short for its beat. B keeps the 1.18 s beat at 0.0072; C's longer step goes with a slightly quicker 1.08 s beat (0.0075). For a person with a 0.85 m leg that is 0.96, 1.05 and 1.32 m/s (Froude number 0.11, 0.13, 0.21; people prefer about 1.3–1.4 m/s).
+
+### Parameters
+
+`walk-variants.json` holds one set per variant; `normalWalk` records the conditions above and `recommended` the proposed set. Units: lengths in rig units (240 PSD px, about the thigh), angles in degrees, `LEG` = thigh + shin = 1.93 units, σ = the body's stride scale, a share of stance or cycle as a fraction. The keys are the rig's (`solve`, `stance` and `legFoot` in `lab/rig.js`):
+
+```text
+label, caption   the variant's letter and its Chinese caption for Roger (A：现在的步子, B：大一点（建议）, C：再大一点)
+cycle       s     one walk cycle (two steps) at Steady: T = cycle / spirit cadence (a one-second widget loop overrides it)
+stepLen     unit  base step length (the motion lab's 0.62): step = stepLen × stride × σ
+stride      ×     step multiplier (A 1.9 = version 3's "stride ×1.9"; B ×1.15, C ×1.3 of it); hip travel per cycle D = 2 × step × cos(slope)
+beta        share stance share of the cycle (0.6: each foot is down 60 % of the time)
+bias        unit  where the heel lands: 0.5 × D × beta + bias ahead of the hip; the heel then travels D × beta back under it
+biasSlope   unit  added to bias per unit tangent of the slope (on an upslope the feet land further forward)
+lift        unit  swing foot lift: lift × spirit lift + liftBase, a smooth bump at mid-swing on top of the swing curve
+liftBase    unit  the part of the lift every spirit has
+rollIn      share share of stance from heel strike to flat foot (the toe-up angle eases out over it)
+heelRise    share share of stance where the heel starts to rise; the foot then pivots on its ball
+strike      deg   toe-up angle of the foot at heel strike, against the ground
+push        deg   foot pitch at toe-off, against the ground (negative = heel up); swing starts with that turn's speed
+bobAmp      unit  amplitude of the wanted hip bob (twice per cycle), added to the wanted hip height
+bobPhase    share where in the cycle the wanted bob is lowest (and half a cycle later)
+hipReach    × LEG wanted hip height: ankle height + hipReach × LEG + bob (a ceiling; above footReach the legs alone decide)
+footReach   × LEG the hip stays within this distance of both ankle targets (the stance leg's straightness)
+hipSoft     unit  softness of the smooth minimum of those limits (larger: rounder hip path, more knee bend where they meet)
+hipTrack    bool  the hip's 0.035 s smoothing spring follows its target's velocity, so it does not trail a falling hip (A: false)
+ikSoft      × LEG share of full leg length past which the knee IK eases, so the knee never snaps straight
+lean        deg   forward lean added when walking (split hip / mid-spine / neck 35 / 45 / 20 %; slope adds 0.3° per degree)
+leanSway    deg   lean wobble, twice per cycle
+armAmp      deg   upper-arm swing either side of hanging, × (0.75 + 0.25 σ) × (0.8 + 0.2 spirit lift); opposite to the same side's leg
+elbow       deg   elbow bend with the arm at the back of its swing
+elbowSwing  deg   the bend grows by 2 × elbowSwing towards the front of the swing
+```
+
+| Key | A | B | C |
+| --- | --- | --- | --- |
+| `cycle` | 1.18 | 1.18 | 1.08 |
+| `stride` | 1.9 | 2.185 | 2.47 |
+| `bias` / `biasSlope` | 0.06 / 0 | −0.294 / 1.95 | −0.321 / 1.95 |
+| `lift` | 0.16 | 0.22 | 0.26 |
+| `heelRise` / `strike` / `push` | 0.6 / 14 / −32 | 0.45 / 18 / −60 | 0.545 / 20 / −60 |
+| `bobAmp` / `bobPhase` / `hipReach` | 0.035 / 0.1 / 0.99 | 0.05 / 0.085 / 1.033 | 0.048 / 0.132 / 0.99 |
+| `footReach` / `hipSoft` / `hipTrack` / `ikSoft` | 0.955 / 0.045 / false / 0.965 | 0.996 / 0.038 / true / 0.997 | same as B |
+| `armAmp` | 20 | 23 | 26 |
+| Same in all three | `stepLen` 0.62, `beta` 0.6, `liftBase` 0.03, `rollIn` 0.14, `lean` 2, `leanSway` 0.8, `elbow` 14, `elbowSwing` 8 | | |
+
+### Motion spec
+
+`node tools/walk_metrics.js` (young, Steady, 5°; level ground in brackets where it differs). Body height H = 1,168 PSD px, sole to crown. Hip = the thigh from vertical, + forward. Knee = flexion, 0 = straight. Ankle = the sole against the line square to the shin, + toes up (the drawn near foot reads −13.5°). Human references are for normal adult walking.
+
+| | A | B | C | People |
+| --- | --- | --- | --- | --- |
+| Cycle / cadence | 1.18 s / 102 steps/min | 1.18 s / 102 | 1.08 s / 111 | 100–120 |
+| Stride (hip travel per cycle) / H | 0.555 | 0.638 | 0.721 | about 0.8 (longer legs) |
+| Stride / hip height | 1.34 | 1.46 | 1.67 | 1.4–1.7 |
+| Ankle spread at contact / drawn spread | 0.258 H, 63 % | 0.278 H, 68 % | 0.324 H, 79 % | |
+| Pelvis bob, peak to peak, two lows per cycle | 2.8 % H (4.45 %) | 2.5 % (2.5 %) | 2.8 % (2.9 %) | 2.5–3 % |
+| Hip range; at heel strike | +9 … +50°; 46.5° | −7 … +45° (−11 … +40°); 35.4° | −14 … +50° (−19 … +45°); 39.3° | about −15 … +25° |
+| Knee at heel strike / loading / mid-stance / toe-off / swing peak | 34 / 43 / 37 / 56 / 75° | 19 / 20 / 10 / 30 / 67° | 20 / 31 / 14 / 22 / 73° | 5 / 15–20 / 5–10 / 35–40 / 60–65° |
+| Ankle range; at heel strike / toe-off | −3 … +34°; +7 / +19° | −30 … +17°; +6 / −19° | −29 … +24°; +6 / −20° | −20 … +10°; 0 / −15 … −20° |
+| Swing: knee height / foot clearance | 27.2 / 5.8 % H | 27.8 / 6.3 % H | 28.3 / 7.0 % H | |
+| Arm (upper arm from vertical), total swing; elbow | −18 … +19°, 38°; 12–32° | −21 … +22°, 43°; 11–33° | −23 … +25°, 48°; 10–34° | 30–40° at 1.0–1.3 m/s |
+| Head against the drawing; trunk lean | −1.6 … −0.4°; 1.3–2.8° | −1.5 … −0.6°; 1.3–2.8° | −1.6 … −0.6°; 1.3–2.8° | level |
+| Far leg and arm | half a cycle after the near ones (all three); each arm swings against its own side's leg | | | |
+| Foot short of target / stance slip | 1.4 px (6.6 px) / 0 | 0.1 px (0.2) / 0 | 0 / 0 | |
+| `--matrix` (5 bodies × 4 spirits × 4 slopes): worst miss, slip, kink; bob | 7.9 px, 0, 17.9; 0.5–4.7 % | 0.5 px, 0, 13.4; 0.9–2.6 % | 0.2 px, 0, 12.1; 0.9–3.0 % | |
+
+### Motion check
+
+`node tools/check_motion.js build/parts-lab.html` (largest velocity jump over the median one, two cycles at 240 Hz; foot miss in PSD px):
+
+| Case | A: hip y / knee x / ankle y, miss | B | C |
+| --- | --- | --- | --- |
+| Young, Steady, 5° (the normal walk) | 9.5 / 4.7 / 10.5, 1.4 | 8.8 / 7.1 / 7.8, 0.1 | 8.5 / 5.8 / 5.9, 0 |
+| Young, Steady, 0° | 10.2 / 5.7 / 18.0, 6.6 | 9.7 / 9.0 / 8.2, 0.2 | 8.5 / 6.6 / 5.7, 0 |
+| Level body, Steady, 5° | 8.4 / 4.4 / 6.7, 0.2 | 11.5 / 5.1 / 7.5, 0 | 9.7 / 4.9 / 5.7, 0 |
+| Young, Go, 0° | 9.6 / 4.9 / 16.1, 7.9 | 11.5 / 11.9 / 7.5, 0.5 | 9.2 / 11.4 / 8.2, 0.2 |
+| Old, Recover, 18° | 1.4 / 8.7 / 4.4, 0 | 2.8 / 2.8 / 5.0, 0 | 1.5 / 3.9 / 5.3, 0 |
+
+No variant has a kink, a jump in velocity. Sampled at 960 Hz instead of 240 Hz, a velocity jump would raise its ratio fourfold; the ratios stay put, so they are short acceleration peaks (the hip turning up after heel strike; in B and C the swing knee straightening just before heel strike, which people do too). The ones that grow a little are A's ankle at heel strike (16 → 20) and that knee peak in the faster Go spirit (B 12 → 17, C 11 → 15); they stay continuous. B and C stay at or below A's largest ratios.
+
+### Recommendation: B
+
+Roger asked for "稍微大幅度" (somewhat larger). B is that: 15 % longer steps at the same beat, standing up on the stance leg as the drawing does, every measure in the middle of the natural range (bob 2.5 %, knee 10° at mid-stance and 19–20° on landing), a calm 1.05 m/s. C is the ceiling of a natural walk for these legs: bob near 3 %, a deeper 30° landing knee and a quicker beat, more brisk than calm. Most of B's gain over A comes from standing tall, not from the extra length: the thigh's swing grows from 41° to 52°.
+
+## Widget loops (timer-font technique, ≤ 30 fps)
+
+- The technique shows 30 opaque frames per second in a loop of exactly one second (see the [feasibility report](../../docs/research/2026-10-22-widget-animation-feasibility.md)). So in loop mode (`state.loopT = 1`) the walk cycle is 1.0 s (cadence no longer varies; spirit still shows through head pitch and foot lift), breathing is off while walking, the scarf flutter runs at 1 Hz, the camera is locked to the hip, and the ground ticks are spaced at a whole fraction of the distance walked per loop, so the scrolling ground wraps.
+- `bake_loop.js` warms up ten loops so the springs settle into their periodic state, then captures 31 frames; frame 30 must equal frame 0. Measured on Linux Chromium (SwiftShader) with variant A: largest channel difference between frame 30 and frame 0 is 0, 6, 0 and 10 of 255 for 5°, 0°, 11° and 18°.
+- Fonts baked with the existing `bake_runner_fonts.py --banks`: 595,448–616,220 bytes per 30-frame bank (four banks plus the shared shutter font: 2,431,496 bytes), in line with the 0.55–0.68 MB per loop in the feasibility report. Its memory, energy and Home Screen frame-rate open items apply unchanged.
+- Placeholder backdrop: sky and grass are flat colours. No device test has been run.
+
+## Known gaps
+
+- The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; running works but was not reviewed (it keeps version 5's values).
+- The torso is one part: the waist bends by mesh only; no pelvis or chest rotation. Shoes are one part each, with a mesh crease at the ball.
+- The far leg is stretched (above); the far shoulder point is moved (above).
+- B and C land with the knee bent 19–20° (the drawing: 3°; people: about 5°): straighter would need the knee IK to ease closer to full extension, where it starts to snap.
+- Just after toe-off the swinging foot of B and C points down to −71° … −74° (ankle −30°; people about −20°), a quick flick of the toe that follows from the −60° push.
+- A figure that steps in place on a still picture slides its feet backwards; the review page walks it across the picture, and the app will need either that or a moving ground.
+- Linux Chromium renders through SwiftShader; colours and edges can differ slightly from Safari on the phone.

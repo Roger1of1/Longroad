@@ -1,0 +1,28 @@
+{
+ "comment": "Walk parameter sets for the normal walk (README, 'Walk variants'). Keys are the rig's own names (lab/rig.js, solve and the gait); lengths in rig units (240 PSD px, about the thigh), angles in degrees, times in seconds, shares of a cycle or of stance as fractions. The lab and the review page read this file (build.py inlines it); the Swift port uses the same keys. A is the lab's version 5 as reviewed by Roger on 24 October 2026; B and C are larger walks with the stance fixed (README).",
+ "normalWalk": { "body": 0, "spirit": 1, "slopeDegrees": 5, "alsoChecked": [0, 11] },
+ "recommended": "B",
+ "variants": {
+  "A": {
+   "label": "A", "caption": "A：现在的步子",
+   "cycle": 1.18, "stepLen": 0.62, "stride": 1.9, "beta": 0.6, "bias": 0.06, "biasSlope": 0,
+   "lift": 0.16, "liftBase": 0.03, "rollIn": 0.14, "heelRise": 0.6, "strike": 14, "push": -32,
+   "bobAmp": 0.035, "bobPhase": 0.1, "hipReach": 0.99, "footReach": 0.955, "hipSoft": 0.045, "hipTrack": false, "ikSoft": 0.965,
+   "lean": 2, "leanSway": 0.8, "armAmp": 20, "elbow": 14, "elbowSwing": 8
+  },
+  "B": {
+   "label": "B", "caption": "B：大一点（建议）",
+   "cycle": 1.18, "stepLen": 0.62, "stride": 2.185, "beta": 0.6, "bias": -0.294, "biasSlope": 1.95,
+   "lift": 0.22, "liftBase": 0.03, "rollIn": 0.14, "heelRise": 0.45, "strike": 18, "push": -60,
+   "bobAmp": 0.05, "bobPhase": 0.085, "hipReach": 1.033, "footReach": 0.996, "hipSoft": 0.038, "hipTrack": true, "ikSoft": 0.997,
+   "lean": 2, "leanSway": 0.8, "armAmp": 23, "elbow": 14, "elbowSwing": 8
+  },
+  "C": {
+   "label": "C", "caption": "C：再大一点",
+   "cycle": 1.08, "stepLen": 0.62, "stride": 2.47, "beta": 0.6, "bias": -0.321, "biasSlope": 1.95,
+   "lift": 0.26, "liftBase": 0.03, "rollIn": 0.14, "heelRise": 0.545, "strike": 20, "push": -60,
+   "bobAmp": 0.048, "bobPhase": 0.132, "hipReach": 0.99, "footReach": 0.996, "hipSoft": 0.038, "hipTrack": true, "ikSoft": 0.997,
+   "lean": 2, "leanSway": 0.8, "armAmp": 26, "elbow": 14, "elbowSwing": 8
+  }
+ }
+}
