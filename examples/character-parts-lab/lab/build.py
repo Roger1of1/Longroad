@@ -41,8 +41,10 @@ def art_json():
 
 
 def js(name):
-    """A shared script from lab/, without its Node export line."""
-    return (ROOT / "lab" / name).read_text().replace("if (typeof module !== 'undefined') module.exports = { createRig };\n", "")
+    """A shared script from lab/, without its Node export (the last statement, from `if (typeof module` on)."""
+    text = (ROOT / "lab" / name).read_text()
+    cut = text.find("if (typeof module !== 'undefined')")
+    return text if cut < 0 else text[:cut]
 
 
 def inline(template, extra=None):
