@@ -17,10 +17,21 @@ import os
 /// **转换回调**按判定顺序串行执行（一个接一个，不重叠），不在 actor 里等它：回调里要调组合根（主 actor），不能让权益判定跟着挂住。
 ///
 /// DEBUG 构建的覆盖（R-P5-B14）：`override` 非 nil 时一律报告它，不读 App Store（组合根按启动参数传；Release 恒为 nil）。
+///
+/// **Purchase-free build** (`purchaseFree(defaults:now:)`; the Beta and Internal configurations, `BuildVariant.purchasesAvailable ==
+/// false` in the app; decision of 27 October 2026): there is no App Store at all. Every judgement is `.unlocked`, so pipelines are
+/// always admitted; nothing is loaded and nothing is written (no access cache, no high-water mark: the widget is compiled with the same
+/// condition and does not read the cache), and purchase, restore and products throw `PurchasesUnavailable`. A lock start left in the
+/// App Group by an earlier install with purchases is honoured once, as on any unlock, so the first backfill can fill that gap, and is
+/// then cleared. It takes no DEBUG override.
 public actor EntitlementService {
     public typealias TransitionHandler = @Sendable (EntitlementTransition) async -> Void
 
-    private let store: any PurchaseStoreProviding
+    /// Thrown by purchase, restore and products in the purchase-free build (see the type comment).
+    public struct PurchasesUnavailable: Error, Equatable {}
+
+    /// The App Store; nil in the purchase-free build (see the type comment).
+    private let store: (any PurchaseStoreProviding)?
     private let defaults: SharedDefaults
     private let now: @Sendable () -> Date
     private let override: EntitlementState?
@@ -52,11 +63,31 @@ public actor EntitlementService {
         override: EntitlementState? = nil,
         firstLoadTimeout: TimeInterval = AppCoreConstants.Entitlement.firstLoadTimeout
     ) {
-        self.store = store
+        self.init(optionalStore: store, defaults: defaults, now: now, override: override, firstLoadTimeout: firstLoadTimeout)
+    }
+
+    /// The purchase-free build (see the type comment): no App Store; every judgement is `.unlocked`. `defaults` is the App Group, read
+    /// only for a lock start left by an earlier install.
+    public static func purchaseFree(defaults: SharedDefaults, now: @escaping @Sendable () -> Date) -> EntitlementService {
+        EntitlementService(
+            optionalStore: nil, defaults: defaults, now: now, override: nil, firstLoadTimeout: AppCoreConstants.Entitlement.firstLoadTimeout
+        )
+    }
+
+    private init(
+        optionalStore: (any PurchaseStoreProviding)?, defaults: SharedDefaults, now: @escaping @Sendable () -> Date,
+        override: EntitlementState?, firstLoadTimeout: TimeInterval
+    ) {
+        store = optionalStore
         self.defaults = defaults
         self.now = now
         self.override = override
         self.firstLoadTimeout = firstLoadTimeout
+    }
+
+    /// False in the purchase-free build (see the type comment).
+    public nonisolated var purchasesAvailable: Bool {
+        store != nil
     }
 
     /// 装转换回调（组合根建好后装一次）。装之前已经判定过（启动时流水线先进了闸）：把此刻的状态补报一次（`from == nil`，放行时带上
@@ -72,7 +103,7 @@ public actor EntitlementService {
 
     /// 此刻的状态（没载入过先载入，见类型注释「首次载入」）。
     public func state() async -> EntitlementState {
-        if override == nil, transactions == nil {
+        if purchasesAvailable, override == nil, transactions == nil {
             await loadOnce()
         }
         return evaluate()
@@ -86,7 +117,7 @@ public actor EntitlementService {
     /// 重读 App Store 的交易再判定（购买、恢复、更新流、回前台）。读失败保留之前载入的交易。
     @discardableResult
     public func refresh() async -> EntitlementState {
-        guard override == nil else { return evaluate() }
+        guard purchasesAvailable, override == nil else { return evaluate() }
         await loadBounded(sharingInFlight: false)
         return evaluate()
     }
@@ -95,25 +126,26 @@ public actor EntitlementService {
 
     /// 买一件商品；之后照样从交易重算（结果只给付费墙显示用）。
     public func purchase(_ product: EntitlementProduct) async throws -> EntitlementPurchaseOutcome {
-        let outcome = try await store.purchase(product)
+        let outcome = try await requireStore().purchase(product)
         await refresh()
         return outcome
     }
 
     /// 恢复购买（`AppStore.sync()`），然后重算。
     public func restore() async throws {
-        try await store.restore()
+        try await requireStore().restore()
         await refresh()
     }
 
     /// 付费墙上的两件商品。
     public func products() async throws -> [EntitlementProductInfo] {
-        try await store.products()
+        try await requireStore().products()
     }
 
-    /// `Transaction.updates`：每来一笔就重算。进程里只开一次（重复调用直接返回）；流结束才返回。
+    /// `Transaction.updates`：每来一笔就重算。进程里只开一次（重复调用直接返回）；流结束才返回。The purchase-free build has no
+    /// stream: returns at once.
     public func listenForUpdates() async {
-        guard !listening else { return }
+        guard let store, !listening else { return }
         listening = true
         for await _ in store.updates() {
             await refresh()
@@ -151,6 +183,7 @@ public actor EntitlementService {
     }
 
     private func load() async {
+        guard let store else { return }
         do {
             let loaded = try await store.transactions()
             transactions = loaded
@@ -165,7 +198,10 @@ public actor EntitlementService {
     private func evaluate() -> EntitlementState {
         let at = now()
         let state: EntitlementState
-        if let override {
+        if !purchasesAvailable {
+            // The purchase-free build: unlocked for good, and nothing written (see the type comment).
+            state = .unlocked
+        } else if let override {
             state = override
             // DEBUG 覆盖也写缓存：组件按同一个锁定状态画（UI 阶段核对锁定画面）。
             saveCache(state, at: at)
@@ -250,9 +286,16 @@ public actor EntitlementService {
 
     /// 只判定、不记账（清锁定起点前核对此刻仍放行）。
     private func evaluateQuietly() -> EntitlementState {
+        if !purchasesAvailable { return .unlocked }
         if let override { return override }
         guard let transactions else { return reported ?? .trialAvailable }
         return EntitlementPolicy.evaluate(transactions: transactions, now: now(), trustedFloor: trustedFloor())
+    }
+
+    /// The App Store, or `PurchasesUnavailable` in the purchase-free build.
+    private func requireStore() throws -> any PurchaseStoreProviding {
+        guard let store else { throw PurchasesUnavailable() }
+        return store
     }
 
     private func storedDate(_ key: String) -> Date? {

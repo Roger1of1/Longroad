@@ -14,6 +14,9 @@
 #                  (with the audit's text evidence: `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's
 #                  `[audit-lab]` lines and the audit's `[clip-check]` lines go into the commit message in sections of their own
 #   环境变量 LONGROAD_BRANCH 换要验证的分支（默认 claude/gifted-ride-wodtmy）
+#   LONGROAD_UI_ONLY: space-separated UI test classes or `Class/testMethod`s to run instead of the whole LongroadUITests suite (a
+#                  re-check of the tests a small fix can reach, after a full round); the screenshots it brings back are added to
+#                  docs/ui-screenshots/ instead of replacing the last full round's set, and the summary names the subset.
 # 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
 # 只写 docs/replay-results.md、docs/ui-screenshots/ 与 .build/；日志放在 /tmp/longroad-close-out/。报告与截图只有合成数据，不含任何个人健康数据。
 # 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
@@ -130,9 +133,10 @@ if [ "${WITH_APP}" = 1 ]; then
   APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
   APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
   [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
-  # The two shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 5): Release is the public App Store
-  # build (no WHOOP), Internal is Release + LONGROAD_WHOOP. Both must build with zero warnings.
-  for CONFIG in Release Internal; do
+  # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
+  # App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
+  # LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings.
+  for CONFIG in Release Internal Beta; do
     echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
     set +e
     xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${CONFIG}" \
@@ -170,11 +174,20 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   SCREENSHOT_DIR="${LOG_DIR}/screenshots"
   rm -rf "${RESULT_BUNDLE}" "${SCREENSHOT_DIR}"
   set +e
+  UI_ONLY_ARGS="-only-testing:LongroadUITests"
+  if [ -n "${LONGROAD_UI_ONLY:-}" ]; then
+    UI_ONLY_ARGS=""
+    for ui_test in ${LONGROAD_UI_ONLY}; do
+      UI_ONLY_ARGS="${UI_ONLY_ARGS} -only-testing:LongroadUITests/${ui_test}"
+    done
+  fi
+  # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
-    -only-testing:LongroadUITests -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+    ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
+  [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
   # 无障碍审计的问题也是失败行（阶段 6 Task 13；每条带元素），条数可能多：留 200 行。
   UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -200)
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
@@ -204,7 +217,8 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
     # 截图随结果提交带回云端（2026-10-08：owner 不再手动发截图）：缩到长边 1000 像素放进 docs/ui-screenshots/，每轮先清掉上一轮的。
     # 只有 UI 测试的合成数据。缺省巡览（约 113 张）连同审计证据全带；全矩阵巡览（TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）且多于 60 张时
     # 只带审计证据（audit_*）与失败附件（failure_*）；用 DV_SCREENSHOT_TOUR_ONLY 缩到几站的全矩阵不多于 60 张，照样全带。
-    rm -rf docs/ui-screenshots
+    # A subset run (LONGROAD_UI_ONLY) adds its shots to the last full round's set instead of replacing it.
+    [ -n "${LONGROAD_UI_ONLY:-}" ] || rm -rf docs/ui-screenshots
     mkdir -p docs/ui-screenshots
     if [ "${TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL:-}" != 1 ] || [ "${SCREENSHOT_COUNT}" -le 60 ]; then
       SHOT_PATTERN='*.png'

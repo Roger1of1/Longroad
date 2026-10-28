@@ -230,7 +230,7 @@ struct SettlementEarliestChangeTests {
             .settle(trigger: .foreground) == .noData)
         #expect(try await store.whoopReauthorizationNeeded() == false)
         #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == EventLogEntry.whoopReauthResolvedReason)
-        #expect(try await store.settlementCount() == 0)
+        #expect(try await store.rowCounts()["DailySettlement"] == 0)
 
         // 再结算一次：标志已是 false，不再追加事件。
         let before = try await store.events(kind: EventLogEntry.degradedKind).count

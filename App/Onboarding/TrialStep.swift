@@ -17,9 +17,16 @@ import SwiftUI
 ///
 /// 价格只来自 App Store。权益放行（`phase == .done`）即翻到收尾一页（`OnboardingModel.trialPhaseChanged`，`OnboardingContent` 在阶段变化时调）；
 /// 「试用已开始」那一页不做（第 12 条）。
+///
+/// On the aged pad (D-UI-15 v3; 28 October 2026): the terms (or the price, or the status line in their place while the price
+/// loads, cannot be read or awaits a parent) sit on one card, ruled between the terms only; the buttons, 「Restore purchases」 and
+/// any result stay on the pad under it, in the shared button styles.
 struct TrialStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
+
+    /// The offer's card, the same in every phase, so the status card becomes the terms card in place.
+    static let offerSeed: Int = 2
 
     private var paywall: PaywallModel { model.paywall }
 
@@ -27,7 +34,7 @@ struct TrialStep: View {
         OnboardingPage(context: context, label: Text(labelKey), identifier: AccessibilityID.Onboarding.step("trial")) {
             OnboardingTitle(title: Text(titleKey), lead: Text(leadKey), focus: context.titleFocus)
             TrialOfferSection(model: model)
-                .padding(.top, 16)
+                .padding(.top, NotebookMetrics.onboardingCardLead)
             if paywall.phase != .done {
                 Button {
                     Task { await model.restore() }
@@ -72,7 +79,8 @@ struct TrialStep: View {
     }
 }
 
-/// 按阶段的报价、状态与按钮（见 `TrialStep`）。条款铺满整页宽（页边栏在组件里），状态行与按钮从正文列起。
+/// 按阶段的报价、状态与按钮（见 `TrialStep`）。条款铺满整页宽（页边栏在组件里），状态行与按钮从正文列起。The offer, or the status
+/// line in its place, is on the offer's card; 「Checking…」 while a purchase runs and 「Unlocked」 stay on the pad, under the buttons.
 private struct TrialOfferSection: View {
     let model: OnboardingModel
 
@@ -82,7 +90,7 @@ private struct TrialOfferSection: View {
         VStack(alignment: .leading, spacing: 0) {
             switch paywall.phase {
             case .loading:
-                status(Text("paywall.loading"))
+                statusCard(Text("paywall.loading"))
                 actions(purchase: nil)
             case .ready(let offer):
                 TrialOfferView(model: model, offer: offer)
@@ -92,10 +100,10 @@ private struct TrialOfferSection: View {
                 }
                 status(Text("paywall.purchase.checking"))
             case .unavailable:
-                status(Text("paywall.unavailable"))
+                statusCard(Text("paywall.unavailable"))
                 actions(purchase: .retry)
             case .awaitingApproval:
-                status(Text("paywall.awaitingApproval"))
+                statusCard(Text("paywall.awaitingApproval"))
                 actions(purchase: nil)
             case .done:
                 DoneMark(text: Text("paywall.done"))
@@ -111,13 +119,24 @@ private struct TrialOfferSection: View {
             .padding(.trailing, 24)
     }
 
+    /// The status line on the offer's card, where the terms will be.
+    private func statusCard(_ text: Text) -> some View {
+        NotebookCard(seed: TrialStep.offerSeed, top: 16, bottom: 16) {
+            StatusLine(text)
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, 24)
+        }
+    }
+
     private func actions(purchase: TrialPurchaseButton.Kind?) -> some View {
         TrialActions(model: model, purchase: purchase)
             .padding(.top, 14)
     }
 }
 
-/// 有报价时：有试用项是四行条款，试用用过是大号的价格；下面是购买按钮与「Not now」。购买进行中按钮不可点。
+/// 有报价时：有试用项是四行条款，试用用过是大号的价格，on the offer's card; 下面是购买按钮与「Not now」。购买进行中按钮不可点。
+/// The terms' printed rules stay between their rows: the rule above the first and the one under the last are hidden, the card's
+/// edge being there.
 private struct TrialOfferView: View {
     let model: OnboardingModel
     let offer: PaywallOffer
@@ -125,15 +144,35 @@ private struct TrialOfferView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if offer.trial != nil {
-                TrialTerms(offer: offer)
+                NotebookCard(seed: TrialStep.offerSeed, top: 4, bottom: 4, endsWithRuledRow: true) {
+                    TrialTerms(offer: offer)
+                        .modifier(OpeningRuleMask())
+                }
             } else {
-                PriceFigure(price: offer.unlock.displayPrice)
-                    .padding(.leading, NotebookMetrics.textLeading)
-                    .padding(.trailing, 24)
+                NotebookCard(seed: TrialStep.offerSeed, top: 16, bottom: 16) {
+                    PriceFigure(price: offer.unlock.displayPrice)
+                        .padding(.leading, NotebookMetrics.textLeading)
+                        .padding(.trailing, 24)
+                }
             }
             TrialActions(model: model, purchase: offer.trial != nil ? .startTrial : .unlock(offer.unlock.displayPrice))
                 .padding(.top, 14)
         }
+    }
+}
+
+/// Hides the printed rule the terms open with (`TrialTerms` starts with one; on the paywall the lead above it is on the same
+/// card): here the terms open the card, and a line just under its top edge would double the card's outline. Masks off the
+/// content's first point only, generous elsewhere, as `NotebookCard` hides a last row's rule (`endsWithRuledRow`).
+private struct OpeningRuleMask: ViewModifier {
+    private static let bleed: CGFloat = 120
+
+    func body(content: Content) -> some View {
+        content
+            .mask(alignment: .bottom) {
+                Rectangle()
+                    .padding(EdgeInsets(top: NotebookMetrics.hairline, leading: -Self.bleed, bottom: -Self.bleed, trailing: -Self.bleed))
+            }
     }
 }
 

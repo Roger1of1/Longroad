@@ -784,17 +784,14 @@ struct EngineServiceTests {
         #expect(try await store.eventCount() == 0)
     }
 
-    @Test("快照以目标周期的开始时刻落盘：invalidateDerivedState 的 >= 边界正好覆盖它")
+    @Test("The snapshot row is stamped with the target cycle's start, not the write time")
     func snapshotIsStampedWithTargetCycleStart() async throws {
         let store = try makeStore()
         try await ingest(EngineFixtures.consecutiveDays(5), into: store)
         _ = try await makeService(store: store, engine: FakeEngineDriver()).run(upTo: CycleID("5"), forceReplay: false)
 
-        let targetStart = EngineFixtures.date(day: 4, hour: 23)
-        #expect(try await store.invalidateDerivedState(fromCycleStart: targetStart.addingTimeInterval(1)) == 0)
-        #expect(try await store.loadEngineSnapshot() != nil)
-        #expect(try await store.invalidateDerivedState(fromCycleStart: targetStart) == 1)
-        #expect(try await store.loadEngineSnapshot() == nil)
+        let rows = try await store.loadStates(featureKeyPrefix: EngineStateRecord.snapshotFeatureKey)
+        #expect(rows.map { $0.updatedAt } == [EngineFixtures.date(day: 4, hour: 23)])
     }
 
     // MARK: - 阶段 3 Task 11：导入去重（承接清单第一节第 2 条）与 missing 降级收窄

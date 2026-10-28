@@ -5,7 +5,7 @@ import SwiftUI
 /// 付费墙的本体（`PaywallSheet` 带着组合根构造它的模型；阶段 6 第 3.5 节、裁定 R-P6-8，指南 3.1.1；Field Notebook 样稿 `p-pay`）。
 ///
 /// 一张详情页式的弹层（`DetailSheetFrame`）：页边栏 `tag`、标签「Longroad Unlock」+ 小注（试用没开始 / 试用到哪天 / 哪天结束的）、关闭键；
-/// 标题「Unlock Longroad」与一句导语，然后按阶段——
+/// 标题「Unlock Longroad」与一句导语（on the first of two cards, see `PaywallBody`），然后按阶段——
 ///
 /// - 有试用项（从没试用过）：试用条款（`TrialTerms`，四项披露）→ 紧跟在条款**下面的正文里**的「Start free trial」与「Unlock for $12.99」
 ///   （D-UI-10 第 12 条：不放固定底栏，大字号下底栏会盖住条款；UI 测试钉住条款在按钮之上、同屏可见）。
@@ -46,7 +46,6 @@ struct PaywallContent: View {
             mark: .tag,
             label: Text("paywall.purchase.header"),
             stamp: PaywallStamp.text(for: port.entitlement),
-            title: Text("paywall.title"),
             close: closeAction,
             identifier: AccessibilityID.Paywall.sheet
         ) {
@@ -96,29 +95,45 @@ private enum PaywallScrollTarget: Hashable {
 }
 
 /// 付费墙的正文（导语、按阶段的报价与按钮、恢复购买、包含哪些功能）。
+///
+/// Two cards on the sheet (D-UI-15 carried to the paywall, 28 October 2026): the offer (the title, the lead, the terms with their
+/// marks in the card's left column, the buttons and Restore purchases), then what's included. Both run between Home's edges
+/// (`.sheetSpan`), since their rows carry margin marks.
 private struct PaywallBody: View {
     let model: PaywallModel
     let entitlement: EntitlementState?
 
+    /// The paywall's cards (constants per place).
+    private static let offerSeed: Int = 2
+    private static let includedSeed: Int = 9
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(leadKey)
-                .notebookText(.lead)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 16)
-            PaywallOfferSection(model: model)
-            if let failure = model.failure {
-                StatusLine(Text(failure.messageKey), headline: Text(failure.titleKey))
-                    .padding(.top, 10)
+        VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+            NotebookCard(seed: Self.offerSeed, placement: .sheetSpan, top: 16, bottom: 10) {
+                VStack(alignment: .leading, spacing: 0) {
+                    DetailPageTitle(Text("paywall.title"))
+                    Text(leadKey)
+                        .notebookText(.lead)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 16)
+                }
+                .paywallTextColumn()
+                PaywallOfferSection(model: model)
+                if let failure = model.failure {
+                    StatusLine(Text(failure.messageKey), headline: Text(failure.titleKey))
+                        .padding(.top, 10)
+                        .paywallTextColumn()
+                }
+                if model.phase != .done {
+                    PaywallSecondaryActions(model: model)
+                        .padding(.top, 6)
+                        .paywallTextColumn()
+                }
             }
-            if model.phase != .done {
-                PaywallSecondaryActions(model: model)
-                    .padding(.top, 6)
+            NotebookCard(seed: Self.includedSeed, placement: .sheetSpan, top: 14, bottom: 4, endsWithRuledRow: true) {
+                IncludedVerdictList(verdict: verdict, stamp: includedStamp)
             }
-            IncludedVerdictList(verdict: verdict, stamp: includedStamp)
-                .padding(.leading, -NotebookMetrics.textLeading)
-                .padding(.trailing, -22)
-                .id(PaywallScrollTarget.included)
+            .id(PaywallScrollTarget.included)
         }
     }
 
@@ -149,7 +164,8 @@ private struct PaywallBody: View {
     }
 }
 
-/// 按阶段的报价与购买按钮。
+/// 按阶段的报价与购买按钮。On the offer card, which spans the sheet: the terms span it too (their marks sit in the card's left
+/// column), everything else keeps to the text column.
 private struct PaywallOfferSection: View {
     let model: PaywallModel
 
@@ -157,6 +173,7 @@ private struct PaywallOfferSection: View {
         switch model.phase {
         case .loading:
             StatusLine(Text("paywall.loading"))
+                .paywallTextColumn()
         case .ready(let offer):
             PaywallOfferView(model: model, offer: offer)
         case .working:
@@ -165,6 +182,7 @@ private struct PaywallOfferSection: View {
             }
             StatusLine(Text("paywall.purchase.checking"))
                 .padding(.top, 10)
+                .paywallTextColumn()
         case .unavailable:
             VStack(alignment: .leading, spacing: 10) {
                 StatusLine(Text("paywall.unavailable"))
@@ -176,10 +194,13 @@ private struct PaywallOfferSection: View {
                 .buttonStyle(.notebookPrimary)
                 .accessibilityIdentifier(AccessibilityID.Paywall.retryButton)
             }
+            .paywallTextColumn()
         case .awaitingApproval:
             StatusLine(Text("paywall.awaitingApproval"))
+                .paywallTextColumn()
         case .done:
             DoneMark(text: Text("paywall.done"))
+                .paywallTextColumn()
         }
     }
 }
@@ -193,20 +214,19 @@ private struct PaywallOfferView: View {
         VStack(alignment: .leading, spacing: 14) {
             if offer.trial != nil {
                 TrialTerms(offer: offer)
-                    .padding(.leading, -NotebookMetrics.textLeading)
-                    .padding(.trailing, -22)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) {
-                        trialButtons
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        trialButtons
-                    }
+                // Side by side or stacked, one pair of buttons (`RowOrColumnLayout`), not a `ViewThatFits` with two copies (the
+                // audit flags texts in its hidden copy, see `RowOrColumnLayout`).
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4) {
+                    trialButtons
                 }
+                .paywallTextColumn()
             } else {
-                PriceFigure(price: offer.unlock.displayPrice)
-                unlockButton
-                    .buttonStyle(.notebookPrimary)
+                VStack(alignment: .leading, spacing: 14) {
+                    PriceFigure(price: offer.unlock.displayPrice)
+                    unlockButton
+                        .buttonStyle(.notebookPrimary)
+                }
+                .paywallTextColumn()
             }
         }
         .disabled(model.isWorking)
@@ -258,6 +278,15 @@ struct PriceFigure: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("paywall.unlockOnce \(price)"))
         .accessibilityIdentifier(AccessibilityID.Paywall.price)
+    }
+}
+
+extension View {
+    /// On a paywall card that spans the sheet: keeps this to the text column (72 pt), with the card's 16 pt on its right.
+    fileprivate func paywallTextColumn() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, NotebookMetrics.pieceTextInset)
     }
 }
 

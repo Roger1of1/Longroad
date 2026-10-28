@@ -921,7 +921,7 @@ public actor BackfillService: BackfillGating {
         }
     }
 
-    /// `updatedAt = .distantPast`：不是周期状态，`invalidateDerivedState` 删不到它。
+    /// `updatedAt = .distantPast`：不是周期状态。
     private func save(_ progress: BackfillProgress) async throws {
         try await store.saveState(
             featureKey: Self.featureKey, payload: try Self.encoder.encode(progress),

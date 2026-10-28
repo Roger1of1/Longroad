@@ -5,7 +5,8 @@ import SwiftUI
 /// 表头右边一个小注：「After the trial」或「Paused since Oct 9」。来源中立（每晚的数据同步，不点名 WHOOP，R-P6-36）。
 ///
 /// 已解锁时没有结论（`verdict == nil`）。整块是一个容器元素 `paywall.includedList`；每一行读屏当一句读（「Nightly data sync, stops」）。
-/// 铺满整页宽（页边栏在组件里）：放进正文从 72 起的弹层里时调用方给 `.padding(.leading, -NotebookMetrics.textLeading)`。
+/// 铺满整页宽（页边栏在组件里）：the paywall lays it on a card that spans the sheet (`NotebookCard` `.sheetSpan`), its marks in the
+/// card's left column and the rule under its last row hidden by the card.
 struct IncludedVerdictList: View {
     /// 试用之后的结论。
     enum Verdict: Sendable {
@@ -31,7 +32,6 @@ struct IncludedVerdictList: View {
             IncludedVerdictRow(mark: .phone, text: Text("paywall.included.data"),
                                verdict: verdict == nil ? nil : Text("paywall.included.kept"), verdictIsPen: true)
         }
-        .padding(.top, 22)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Paywall.includedList)
     }
@@ -81,7 +81,7 @@ private struct IncludedVerdictRow: View {
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.smallIcon
 
     var body: some View {
-        MarginRow(alignment: .center) {
+        SurfaceMarginRow(alignment: .center) {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(NotebookColor.ink.color)

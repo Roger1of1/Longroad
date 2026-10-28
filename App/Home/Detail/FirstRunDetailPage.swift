@@ -6,6 +6,10 @@ import SwiftUI
 /// 身体年龄两页是这一页（未结算快照里已有预报、已有早期估计时开它们正常的页，见 `HomeDetailSheet`）——
 /// 第一幅山坡什么时候来、为什么现在是「还没有」（不是出错）、正在取回历史（一句话 + 随回填填满的细线，不出数字）、
 /// 「What comes when」的时间线、免责一句、这一页的数据来源。今天的路在首跑时照样有步数，用它自己的页。
+///
+/// On the aged pad (D-UI-15 v3, after the slope page), cards under the header: the headline (the title and why it is "not
+/// yet"), the history being fetched while it is, and "What comes when" with the disclaimer under it. The data source sits on the
+/// sheet. The page passes no `title` to the frame: the title is on the first card.
 struct FirstRunDetailPage: View {
     let page: HomeLayout.Entry
     /// 回填细线填到哪（0…1；`SceneScreenModel.backfillFill`）；不在回填时 nil（不画这一节）。
@@ -17,65 +21,82 @@ struct FirstRunDetailPage: View {
 
     var body: some View {
         DetailSheetFrame(
-            mark: page.mark, label: Text(page.labelKey), stamp: Text("home.stamp.notYet"),
-            title: Text("detail.firstRun.title"), close: close, identifier: AccessibilityID.Detail.sheet
+            mark: page.mark, label: Text(page.labelKey), stamp: Text("home.stamp.notYet"), close: close,
+            identifier: AccessibilityID.Detail.sheet
         ) {
             VStack(alignment: .leading, spacing: 0) {
-                DetailLead(Text("detail.firstRun.lead"))
+                DetailPiece(seed: DetailPieces.headline) {
+                    DetailPageTitle(Text("detail.firstRun.title"))
+                    DetailLead(Text("detail.firstRun.lead"))
+                }
                 if let backfillFill {
-                    DetailSection(Text("scene.firstRun.fetchingHistory")) {
-                        BackfillRule(fraction: backfillFill)
-                            .frame(height: 2)
-                            .accessibilityElement()
-                            .accessibilityLabel(Text("scene.firstRun.fetchingHistory"))
-                            .accessibilityValue(Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: backfillFill))))
-                        DetailParagraph(Text("detail.firstRun.history.body"))
+                    DetailPiece(seed: DetailPieces.facts, startsWithSection: true) {
+                        DetailSection(Text("scene.firstRun.fetchingHistory")) {
+                            BackfillRule(fraction: backfillFill)
+                                .frame(height: 2)
+                                .accessibilityElement()
+                                .accessibilityLabel(Text("scene.firstRun.fetchingHistory"))
+                                .accessibilityValue(Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: backfillFill))))
+                            DetailParagraph(Text("detail.firstRun.history.body"))
+                        }
                     }
                 }
-                DetailSection(Text("detail.firstRun.when")) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        WhenRow(title: Text("detail.firstRun.when.tomorrow"), detail: Text("detail.firstRun.when.tomorrow.body"), isNext: true)
-                        WhenRow(title: Text("detail.firstRun.when.weeks"), detail: Text("detail.firstRun.when.weeks.body"), isNext: false)
-                        WhenRow(title: Text("detail.firstRun.when.month"), detail: Text("detail.firstRun.when.month.body"), isNext: false)
-                        WhenRow(title: Text("detail.firstRun.when.months"), detail: Text("detail.firstRun.when.months.body"), isNext: false)
+                DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
+                    DetailSection(Text("detail.firstRun.when")) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            WhenRow(title: Text("detail.firstRun.when.tomorrow"), detail: Text("detail.firstRun.when.tomorrow.body"), isNext: true)
+                            WhenRow(title: Text("detail.firstRun.when.weeks"), detail: Text("detail.firstRun.when.weeks.body"), isNext: false)
+                            WhenRow(title: Text("detail.firstRun.when.month"), detail: Text("detail.firstRun.when.month.body"), isNext: false)
+                            WhenRow(title: Text("detail.firstRun.when.months"), detail: Text("detail.firstRun.when.months.body"), isNext: false)
+                        }
                     }
+                    Text(verbatim: MethodsContent.disclaimer.text(language))
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 20)
                 }
-                Text(verbatim: MethodsContent.disclaimer.text(language))
-                    .notebookText(.fine)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 20)
-                DataSourceSection(rows: model.dataSources(for: page), showsDataByWhoop: model.showsDataByWhoop(for: page))
+                DetailSheetSection {
+                    DataSourceSection(rows: model.dataSources(for: page), showsDataByWhoop: model.showsDataByWhoop(for: page))
+                }
             }
             .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(page.rawValue)))
         }
     }
 }
 
-/// 「What comes when」的一行（样稿 `ol.when`）：小型大写的时候 + 一句；下一步在页边点一个钢笔蓝的点。
+/// 「What comes when」的一行（样稿 `ol.when`）：小型大写的时候 + 一句；下一步点一个钢笔蓝的点。
+///
+/// The dot leads the row inside the card, in a narrow column every row keeps (D-UI-15 v3: a mark never hangs off a card onto the
+/// paper), so the four rows' words stay aligned; it sits on the time's baseline at every text size. A printed rule under each
+/// row; the disclaimer follows the last one.
 private struct WhenRow: View {
     let title: Text
     let detail: Text
     let isNext: Bool
 
+    /// The dot's diameter and the column it sits in.
+    private static let dot: CGFloat = 7
+    private static let column: CGFloat = 16
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            title
-                .notebookText(isNext ? .penCaption : .sectionCaption)
-            detail
-                .notebookText(.body)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Circle()
+                .fill(NotebookColor.pen.color)
+                .frame(width: Self.dot, height: Self.dot)
+                .opacity(isNext ? 1 : 0)
+                .frame(width: Self.column, alignment: .leading)
+                .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[.bottom] }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                title
+                    .notebookText(isNext ? .penCaption : .sectionCaption)
+                detail
+                    .notebookText(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .topLeading) {
-            if isNext {
-                Circle()
-                    .fill(NotebookColor.pen.color)
-                    .frame(width: 7, height: 7)
-                    .offset(x: -(NotebookMetrics.textLeading - NotebookMetrics.marginColumn / 2) - 3.5, y: 13)
-                    .accessibilityHidden(true)
-            }
-        }
         .overlay(alignment: .bottom) { DetailRuleLine() }
         .accessibilityElement(children: .combine)
     }

@@ -90,30 +90,6 @@ struct IngestTests {
         #expect(stored?.hrvRMSSD == 58)
     }
 
-    @Test("覆盖后作废该日之后的引擎状态，触发重放")
-    func replaceInvalidatesDownstreamState() async throws {
-        let container = try VitalsSchema.container(inMemory: true)
-        let store = VitalsStore(modelContainer: container)
-
-        // 先放一个比该周期更晚的引擎状态
-        let context = ModelContext(container)
-        context.insert(EngineStateRecord(
-            featureKey: "lnRMSSD", engineVersion: "1.0.0",
-            mean: [3.9], covariance: [0.25], degreesOfFreedom: 10, scale: 0.02,
-            updatedAt: Date(timeIntervalSince1970: 900)
-        ))
-        try context.save()
-
-        _ = try await store.ingest(
-            cycle: cycle("1", startEpoch: 800, updatedAt: 100),
-            fetchedAt: Date(timeIntervalSince1970: 200)
-        )
-        let removed = try await store.invalidateDerivedState(
-            fromCycleStart: Date(timeIntervalSince1970: 800)
-        )
-        #expect(removed == 1)
-    }
-
     @Test("按时间范围取回周期，按开始时间升序")
     func fetchCyclesInRange() async throws {
         let store = try makeStore()
@@ -207,7 +183,7 @@ struct IngestTests {
         let latest = try await store.latestSettlement()
         #expect(latest?.microlives == 1.5)
         #expect(latest?.isProvisional == false)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
     }
 
     @Test("最新结算按结算时刻取，不按周期号")

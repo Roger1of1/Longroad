@@ -12,10 +12,13 @@ import UniformTypeIdentifiers
 /// 判定（口令能否提交、错误映射、结果计数、删除的确认）都在 `AppPresentation` 的模型里；这里只排版、弹页、把枚举换成目录键。
 ///
 /// Public build (`AppEnvironment.whoopAvailable == false`; public release scope): no Import WHOOP Journal row, and the diagnostics
-/// row does not mention WHOOP IDs (`settings.data.diagnostics.detail.public`).
+/// row does not mention WHOOP IDs (`settings.data.diagnostics.detail.public`). Purchase-free build (`purchasesAvailable == false`):
+/// no margin note about unlocking at the foot of the page.
 ///
 /// 一个视图上只挂一个 `fileImporter`（挂两个时 SwiftUI 只认最后一个）：备份与 journal 共用，用途记在 `importKind`。DEBUG 的
 /// `-DVScreen diagnostics` / `deleteAll`：设置推到本页（`SettingsRoute.initialPath`），本页再自动打开一次预览 / 删除确认。
+///
+/// The action rows, their outcomes and the note are one card under the lead (D-UI-15 carried to settings, 28 October 2026).
 struct DataPage: View {
     @State private var backup: BackupModel
     @State private var journal: JournalImportModel
@@ -32,6 +35,8 @@ struct DataPage: View {
 
     /// DEBUG 直达时等设置页的弹出动画走完再弹（同时弹两层会被系统丢掉）。
     private static let debugPresentationDelay: Duration = .milliseconds(800)
+    /// The page's card (a constant per place).
+    private static let cardSeed: Int = 0
 
     init(backup: BackupModel, journal: JournalImportModel, diagnostics: DiagnosticsModel, deleteAll: DeleteAllModel) {
         _backup = State(initialValue: backup)
@@ -47,8 +52,10 @@ struct DataPage: View {
             lead: Text("settings.data.lead"),
             identifier: AccessibilityID.Settings.dataScreen
         ) {
-            VStack(alignment: .leading, spacing: 0) {
-                NotebookRule()
+            NotebookCard(
+                seed: Self.cardSeed, top: 2, bottom: environment.purchasesAvailable ? 15 : 4,
+                endsWithRuledRow: !environment.purchasesAvailable
+            ) {
                 backupRows
                 if environment.whoopAvailable {
                     journalRow
@@ -58,9 +65,11 @@ struct DataPage: View {
                 }
                 .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsButton)
                 deleteRow
+                if environment.purchasesAvailable {
+                    MarginNote(mark: .tag, text: Text("paywall.purchase.footer"))
+                }
             }
-            .padding(.top, 22)
-            MarginNote(mark: .tag, text: Text("paywall.purchase.footer"))
+            .padding(.top, NotebookMetrics.pieceSpacing)
         }
         .sheet(item: $passphraseRequest) { request in
             PassphraseSheet(request: request, model: backup)

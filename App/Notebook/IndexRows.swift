@@ -83,7 +83,8 @@ struct TickBox: View {
 }
 
 /// 数据页的动作行（样稿 `.drow`，读数条目的样子）：页边栏里一个记号，标题（17.5 中等，钢笔蓝——能点的；「删除全部数据」是锈红，A5）与一句说明
-///（14，次要墨），下面一条印刷横线。整行是一个按钮，按下整行垫 `pen-wash-strong`；不可用时标题与记号退到 `ink-3`。
+///（14，次要墨），下面一条印刷横线。整行是一个按钮，按下整行垫 `pen-wash-strong`（the rust row a faint rust wash, so its title keeps
+/// 4.5:1 on a night card）；不可用时标题与记号退到 `ink-3`。On a card the mark sits in the card's left column.
 struct ActionEntryRow: View {
     let mark: NotebookMark
     let title: Text
@@ -103,7 +104,7 @@ struct ActionEntryRow: View {
         Button(action: action) {
             ActionEntryRowLabel(mark: mark, title: title, detail: detail, tone: tone)
         }
-        .buttonStyle(NotebookRowButtonStyle())
+        .buttonStyle(NotebookRowButtonStyle(tone: tone))
     }
 }
 
@@ -123,7 +124,7 @@ private struct ActionEntryRowLabel: View {
     }
 
     var body: some View {
-        MarginRow(alignment: .top) {
+        SurfaceMarginRow(alignment: .top) {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(ink.color)
@@ -153,6 +154,7 @@ private struct ActionEntryRowLabel: View {
 }
 
 /// 页边注（样稿 `.note`、`.lnote`）：页边栏里一个 22 pt 的记号，正文列里一句小字（13.5，次要墨）。读屏当一句读。
+/// On a card (`NotebookCard`) the mark sits in the card's left column (`SurfaceMarginRow`): a group's note is fine print on its card.
 struct MarginNote: View {
     let mark: NotebookMark
     let text: Text
@@ -160,7 +162,7 @@ struct MarginNote: View {
     @ScaledMetric(relativeTo: .footnote) private var iconSize: CGFloat = NotebookMetrics.smallIcon
 
     var body: some View {
-        MarginRow(alignment: .top) {
+        SurfaceMarginRow(alignment: .top) {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(NotebookColor.ink.color)
@@ -226,7 +228,8 @@ struct DoneMark: View {
 }
 
 /// 一行钢笔链接（样稿 `.acts`：设置里一节末尾的「Unlock for $12.99 · Restore purchases」）：从正文列起，放不下就折到下一行（大字号时竖排）。
-/// 下面一条印刷横线，和横线行对齐。
+/// 下面一条印刷横线，和横线行对齐。Side by side or stacked, one set of links (`RowOrColumnLayout`), not a `ViewThatFits` with
+/// two copies (the audit flags texts in its hidden copy, see `RowOrColumnLayout`).
 struct RuledActions<Actions: View>: View {
     let actions: Actions
 
@@ -235,13 +238,8 @@ struct RuledActions<Actions: View>: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                actions
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                actions
-            }
+        RowOrColumnLayout(rowSpacing: 6, columnSpacing: 0) {
+            actions
         }
         .padding(.leading, NotebookMetrics.textLeading - 6)
         .padding(.trailing, NotebookMetrics.trailingGutter)

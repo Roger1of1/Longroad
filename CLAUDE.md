@@ -27,7 +27,7 @@
 - Use English commit messages with the existing type/scope convention, for example `docs(research): add state and energy algorithm handoff`. Reference actual existing decisions where applicable; do not invent ruling IDs.
 - Work on a task branch. Merge into `main` only when explicitly authorized for that action and after required validation. Historical R-P7-I7 does not override the current publication rule.
 - Before an authorized merge, run the full macOS tests, app/widget zero-warning builds, and UI tests on Roger's Mac.
-- Engine output changes require version and fingerprint updates. Storage and encoding changes are additive.
+- Engine output changes require version and fingerprint updates. Storage and encoding changes are additive. One exception, approved by Roger on 28 October 2026: the unused pre-launch schemas V1–V3 were removed, so schema V4 is the floor every later schema migrates from (`docs/architecture.md`, sections 5 and 6).
 - Do not add third-party packages, SDKs, or precompiled dependencies (owner decision, 8 October 2026).
 
 ## Build and validation

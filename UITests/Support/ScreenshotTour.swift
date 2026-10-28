@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 132 次启动（2 × 64 站 + 4 张英文深色；其中 9 站是公开版 `public-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 144 次启动（2 × 70 站 + 4 张英文深色；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -126,7 +126,7 @@ enum ScreenshotTour {
         // § 9 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 10「身体年龄怎么算」（样稿 `p-meth2`）。
         Stop(name: "methods-scorecard", scenario: .homeCalibrated, screen: "methodsScorecard", anchor: AccessibilityID.Methods.forecastScorecard),
         Stop(name: "experiment", scenario: .unlockedWithHistory, screen: "experiment", anchor: AccessibilityID.Methods.experimentStatus),
-    ] + publicStops
+    ] + publicStops + betaStops
 
     private static let sceneStops: [Stop] = [
         Stop(name: "scene", scenario: .unlockedWithHistory, anchor: AccessibilityID.Scene.canvas),
@@ -276,6 +276,38 @@ enum ScreenshotTour {
         Stop(
             name: "public-methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen,
             arguments: LaunchScenario.publicBuildArguments
+        ),
+    ]
+
+    /// The Beta build (public and purchase-free; decision of 27 October 2026): Home, Settings, the data page, the delete-all sheet and
+    /// onboarding without any purchase surface, run with `-DVPublicBuild` and `-DVFreeBuild` (`LaunchScenario.betaBuildArguments`).
+    /// `beta-home-expired` is the expired-trial scenario, unlocked in this build; `beta-onboarding-trial` asks for the trial step and
+    /// lands on the finale.
+    private static let betaStops: [Stop] = [
+        Stop(
+            name: "beta-home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.betaBuildArguments
+        ),
+        Stop(
+            name: "beta-home-expired", scenario: .lockedExpired, anchor: AccessibilityID.Scene.startFocusButton,
+            arguments: LaunchScenario.betaBuildArguments
+        ),
+        Stop(
+            name: "beta-settings", scenario: .unlockedWithHistory, screen: "settings", anchor: AccessibilityID.Settings.screen,
+            arguments: LaunchScenario.betaBuildArguments
+        ),
+        Stop(
+            name: "beta-settings-data", scenario: .unlockedWithHistory, screen: "dataPage", tapRoot: AccessibilityID.Settings.dataScreen,
+            anchor: AccessibilityID.Settings.dataScreen, reveal: AccessibilityID.Settings.deleteAllButton,
+            arguments: LaunchScenario.betaBuildArguments
+        ),
+        Stop(
+            name: "beta-settings-deleteAll", scenario: .unlockedWithHistory, screen: "deleteAll",
+            anchor: AccessibilityID.Settings.deleteAllSheet, arguments: LaunchScenario.betaBuildArguments
+        ),
+        Stop(
+            name: "beta-onboarding-trial", scenario: .fresh, screen: "onboarding", step: "trial",
+            anchor: AccessibilityID.Onboarding.step("finale"), arguments: LaunchScenario.betaBuildArguments
         ),
     ]
 

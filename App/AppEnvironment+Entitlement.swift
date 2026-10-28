@@ -5,16 +5,20 @@ import Foundation
 extension AppEnvironment {
 
     /// 启动时一次（`shared()`）：先续做上次没做完的删除（墓碑在时闸一直拒绝），再装权益的转换回调、判定一次，开 StoreKit 的更新流。
+    /// The purchase-free build has no StoreKit and opens no update stream (`purchasesAvailable`).
     func startEntitlementsAndDataRights() {
         guard entitlementUpdates == nil else { return }
         let entitlements = self.entitlements
+        let purchasesAvailable = self.purchasesAvailable
         entitlementUpdates = Task { [weak self] in
             await self?.resumePendingErasure()
             await entitlements.setTransitionHandler { [weak self] transition in
                 await self?.entitlementChanged(transition)
             }
             await entitlements.refresh()
-            await entitlements.listenForUpdates()
+            if purchasesAvailable {
+                await entitlements.listenForUpdates()
+            }
         }
     }
 

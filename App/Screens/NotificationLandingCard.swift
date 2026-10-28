@@ -3,7 +3,8 @@ import AppPresentation
 import SwiftUI
 
 /// 通知落点卡片（Field Notebook 第 3 步；样稿 focus-and-feeling p7 周报、p8 负荷提醒；阶段 6 裁定 R-P6-12）：点开急性或周报通知进 app 时
-/// 放在这一页上的一张索引卡（`IndexCard`：页边的铃、小型大写的「Weekly summary」/「Strain alert」+ 日子、关闭键、杏色双线、淡横格）——
+/// 放在这一页上的一张索引卡（`IndexCard`：页边的铃、小型大写的「Weekly summary」/「Strain alert」+ 日子、关闭键；since 28 October
+/// 2026 one of Home's cards, D-UI-15, with a printed rule under its head instead of the double line and the ruled lines）——
 /// 原标题与正文（`NotificationCopy.render` 按此刻的 app 语言重新渲染）+ 两个描边药丸 Useful / Not relevant。不存、不成列表
 ///（规格 7.4「变化收件箱没有界面」）；锁定时不显示（模型丢弃）。
 ///
@@ -30,8 +31,12 @@ struct NotificationLandingCard: View {
     /// 本人的回答（true = 有用）；答过之后两个药丸换成「Thanks」一行。
     @State private var answer: Bool?
 
+    /// The card's card (a constant, see `NotebookMetrics` in NotebookPiece.swift).
+    private static let cardSeed: Int = 11
+
     var body: some View {
         IndexCard(
+            seed: Self.cardSeed,
             mark: .bell,
             label: kindLabel,
             stamp: stamp,
@@ -93,17 +98,13 @@ struct NotificationLandingCard: View {
         }
     }
 
-    /// Useful / Not relevant（样稿 `.card-acts .pill`：最小宽 96、弹层色的底盖住横格）；一行放不下就上下排。
+    /// Useful / Not relevant（样稿 `.card-acts .pill`：最小宽 96）；一行放不下就上下排。On the card (D-UI-15), with no ruled lines
+    /// to cover, the pills have no fill of their own. Side by side or stacked, one pair of buttons (`RowOrColumnLayout`), not a
+    /// `ViewThatFits` with two copies (the audit flags texts in its hidden copy, see `RowOrColumnLayout`).
     private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 8) {
-                usefulButton
-                notRelevantButton
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                usefulButton
-                notRelevantButton
-            }
+        RowOrColumnLayout(rowSpacing: 8, columnSpacing: 8) {
+            usefulButton
+            notRelevantButton
         }
     }
 
@@ -114,7 +115,6 @@ struct NotificationLandingCard: View {
             Text("landing.useful")
         }
         .buttonStyle(NotebookPillButtonStyle(minWidth: 96))
-        .background(NotebookColor.sheet.color, in: RoundedRectangle(cornerRadius: NotebookMetrics.buttonCornerRadius))
         .accessibilityIdentifier(AccessibilityID.Scene.landingUseful)
     }
 
@@ -125,7 +125,6 @@ struct NotificationLandingCard: View {
             Text("landing.notRelevant")
         }
         .buttonStyle(NotebookPillButtonStyle(minWidth: 96))
-        .background(NotebookColor.sheet.color, in: RoundedRectangle(cornerRadius: NotebookMetrics.buttonCornerRadius))
         .accessibilityIdentifier(AccessibilityID.Scene.landingNotRelevant)
     }
 
@@ -174,7 +173,7 @@ private struct NotificationLandingCardPreview: View {
                 onFeedback: { _ in }, onDismiss: {}
             )
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, NotebookMetrics.pieceInset)
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.top, 24)
         .notebookPage()

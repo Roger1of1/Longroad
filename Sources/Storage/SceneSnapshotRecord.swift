@@ -2,8 +2,8 @@ import Foundation
 import SwiftData
 
 /// 第四层（阶段 3）：一次合成的场景快照。主 app 进程写、widget 进程只读最新一行
-/// （规格 11.1、11.6）。只在 `VitalsSchema.V3` 出现，不涉及跨版本共享问题，是普通的
-/// 顶层 `@Model` 类，不需要像 `EngineStateRecord`/`DailySettlement` 那样按版本嵌套。
+/// （规格 11.1、11.6）。
+/// Added in schema 3.0.0; a plain top-level `@Model` class.
 @Model
 public final class SceneSnapshotRecord {
     /// 生成这份快照时的当日周期号，便于人工排查对应哪一天。

@@ -25,7 +25,10 @@ struct UnlockSection: View {
     }
 
     var body: some View {
-        IndexSection(mark: .tag, title: Text("paywall.purchase.header"), footnote: Text("paywall.purchase.footer")) {
+        IndexSection(
+            mark: .tag, title: Text("paywall.purchase.header"), footnote: Text("paywall.purchase.footer"),
+            style: .card(seed: SettingsCardSeed.purchase)
+        ) {
             UnlockStatusRow(status: status, entitlement: port.entitlement)
                 .accessibilityIdentifier(AccessibilityID.Paywall.purchaseSection)
             if status.offersPurchase || status.offersRestore {

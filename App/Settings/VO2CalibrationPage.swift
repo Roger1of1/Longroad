@@ -7,9 +7,13 @@ import SwiftUI
 /// 存下的偏差一行；四种结果写成状态行（`VO2CalibrationMessage`；越界那句写出可信范围 `AgeParameters.Metric.VO2Max.clampRange`，输入框回填原值）。
 ///
 /// 数字键盘没有回车键，而 `TextField(value:format:)` 只在提交（回车或失焦）时才写回绑定：键盘上方一个「Done」收键盘；「Save」也先收键盘。
+/// The field, Save, the outcome and the offset are one card under the lead (D-UI-15 carried to settings, 28 October 2026).
 struct VO2CalibrationPage: View {
     @State private var model: ProfileSettingsModel
     @FocusState private var editing: Bool
+
+    /// The page's card (a constant per place).
+    private static let cardSeed: Int = 7
 
     init(model: ProfileSettingsModel) {
         _model = State(initialValue: model)
@@ -22,37 +26,42 @@ struct VO2CalibrationPage: View {
             lead: Text("settings.vo2.footer"),
             identifier: AccessibilityID.Settings.vo2Screen
         ) {
-            VStack(alignment: .leading, spacing: 14) {
-                CalibrationNumberField(label: Text("settings.vo2.title"), unit: "mL/kg/min") {
-                    TextField(
-                        "settings.vo2.title", value: $model.vo2Input, format: .number.precision(.fractionLength(0...1)),
-                        prompt: Text("settings.vo2.placeholder")
-                    )
-                        .keyboardType(.decimalPad)
-                        .focused($editing)
+            NotebookCard(
+                seed: Self.cardSeed, bottom: model.vo2Offset == nil ? 16 : 4, endsWithRuledRow: model.vo2Offset != nil
+            ) {
+                VStack(alignment: .leading, spacing: 14) {
+                    CalibrationNumberField(label: Text("settings.vo2.title"), unit: "mL/kg/min") {
+                        TextField(
+                            "settings.vo2.title", value: $model.vo2Input, format: .number.precision(.fractionLength(0...1)),
+                            prompt: Text("settings.vo2.placeholder")
+                        )
+                            .keyboardType(.decimalPad)
+                            .focused($editing)
+                    }
+                    Button {
+                        editing = false
+                        Task { await model.saveVO2() }
+                    } label: {
+                        Text("settings.save")
+                    }
+                    .buttonStyle(.notebookPrimary)
+                    .disabled(!model.canSaveVO2)
+                    if let message = model.vo2Message {
+                        StatusLine(messageText(message))
+                    }
                 }
-                Button {
-                    editing = false
-                    Task { await model.saveVO2() }
-                } label: {
-                    Text("settings.save")
-                }
-                .buttonStyle(.notebookPrimary)
-                .disabled(!model.canSaveVO2)
-                if let message = model.vo2Message {
-                    StatusLine(messageText(message))
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, NotebookMetrics.pieceTextInset)
+                if let offset = model.vo2Offset {
+                    NotebookRule()
+                        .padding(.top, 18)
+                    RuledRow(title: Text("settings.vo2.offset")) {
+                        Text(offset, format: .number.precision(.fractionLength(1)).sign(strategy: .always()))
+                            .notebookText(.settingValue)
+                    }
                 }
             }
-            .padding(.top, 22)
-            .padding(.leading, NotebookMetrics.textLeading)
-            .padding(.trailing, 24)
-            if let offset = model.vo2Offset {
-                RuledRow(title: Text("settings.vo2.offset")) {
-                    Text(offset, format: .number.precision(.fractionLength(1)).sign(strategy: .always()))
-                        .notebookText(.settingValue)
-                }
-                .padding(.top, 18)
-            }
+            .padding(.top, NotebookMetrics.pieceSpacing)
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {

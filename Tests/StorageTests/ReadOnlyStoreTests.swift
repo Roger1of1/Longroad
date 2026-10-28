@@ -122,17 +122,17 @@ struct ReadOnlyStoreTests {
         }
     }
 
-    @Test("V2 文件（旧版本 app 建的、没有标记）：只读容器拒绝打开，抛 needsMigrationByApp")
-    func readOnlyContainerRejectsUnmarkedV2Store() throws {
+    @Test("A store file without a marker (not opened by the app's factory yet): the read-only container refuses it with needsMigrationByApp")
+    func readOnlyContainerRejectsUnmarkedStore() throws {
         let directory = try makeStoreDirectory()
         defer { removeDirectory(directory) }
         let storeURL = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
 
-        // 直接用 V2 的 schema 建库，不经过 VitalsSchema.container——不会写 schema 标记，
-        // 模拟"旧版本 app（还不知道 V3、也不知道要写标记）留下的存储文件"。
-        let v2Schema = Schema(versionedSchema: VitalsSchema.V2.self)
-        let v2Configuration = ModelConfiguration(schema: v2Schema, url: storeURL, cloudKitDatabase: .none)
-        _ = try ModelContainer(for: v2Schema, configurations: [v2Configuration])
+        // Built with the bare V4 schema, not through `VitalsSchema.container`, so no schema marker is written: the
+        // widget must not open a file the app has not opened, whatever its layout.
+        let schema = Schema(versionedSchema: VitalsSchema.V4.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        _ = try ModelContainer(for: schema, configurations: [configuration])
 
         #expect(throws: VitalsSchemaError.needsMigrationByApp) {
             try VitalsSchema.readOnlyContainer(at: storeURL)

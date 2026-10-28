@@ -1,22 +1,14 @@
 import Foundation
 import SwiftData
 
-/// 当前布局的 `EngineStateRecord` = V2 的嵌套类。
+/// The current `EngineStateRecord`: the class nested in `VitalsSchema.V2`.
 ///
-/// 全仓其它地方（`VitalsStore`、测试、Task 17 / 18）都用这个别名，不直接写
-/// `VitalsSchema.V2.EngineStateRecord`。加 V3 时：在 `V3` 里嵌套新类、把这个别名
-/// 指过去、V2 的类冻结不动——V1 → V2 就是这么做的。
+/// Code everywhere uses this alias, never `VitalsSchema.V2.EngineStateRecord`. The class stays nested in `V2`, the
+/// namespace of the version that gave it this layout; do not move it (`VitalsSchema.V3` says why).
 public typealias EngineStateRecord = VitalsSchema.V2.EngineStateRecord
 
 extension VitalsSchema.V2 {
-    /// 第二层：引擎状态。V2 布局（8 列）。
-    ///
-    /// **为什么嵌套在 `V2` 里而不是顶层类**（R-15-1，控制者 2026-09-14 实测）：同一个
-    /// `@Model` 类在 V1 与 V2 的 `models` 里都列会抛 `NSInvalidArgumentException:
-    /// Duplicate version checksums detected`，未捕获，app 启动即崩。所以每个版本各自
-    /// 嵌套一个同名类，SwiftData 的实体名取类的简单名（都是 `EngineStateRecord`），
-    /// 磁盘上的实体才对得上；V1 的冻结布局在 `VitalsSchema.V1.EngineStateRecord`
-    /// （`EngineStateRecordV1.swift`）。
+    /// 第二层：引擎状态（8 列）。
     ///
     /// **V2 起（阶段 2 计划「命名与版本」表）多一列 `payload`**：
     /// `featureKey == snapshotFeatureKey`（`"_snapshot"`）的那一行把 `ModelEngine` 的
@@ -25,20 +17,19 @@ extension VitalsSchema.V2 {
     ///
     /// **遗留列**（R-15-2）：`mean` / `covariance` / `degreesOfFreedom` / `scale` 是阶段 1
     /// 按规格 11.1「每特征的 (m, C, n, S) 以 `[Double]` 存」设计的每特征一行布局。
-    /// 阶段 2 起引擎状态整体进 `payload`，这四列不再写、对快照行保持默认值；不删列，
-    /// 因为轻量迁移删列会丢 V1 的数据且毫无收益。
+    /// 阶段 2 起引擎状态整体进 `payload`，这四列不再写、对快照行保持默认值。
+    /// The columns stay: removing one would change the frozen 4.0.0 layout.
     ///
-    /// 快照行的 `updatedAt` 是**最后处理的周期开始时刻**（不是写入时刻），这样
-    /// `VitalsStore.invalidateDerivedState(fromCycleStart:)` 按 `updatedAt >= 起点` 作废时，
-    /// 覆盖到该周期的快照会一并删掉、早于起点的快照保留。以后若写每特征行，
-    /// `updatedAt` 必须遵守同一约定。
+    /// `updatedAt` convention: on cycle state (the snapshot, the checkpoints) it is the start of the last cycle the row
+    /// covers, not the write time; rows that are not cycle state (the reauthorization flag, the calibration memo, the
+    /// backfill progress, the holiday table) use `Date.distantPast`. Rows on disk follow it; new rows must too.
     @Model
     public final class EngineStateRecord {
         /// 引擎快照那一行的 `featureKey`。下划线开头，避免与任何 `FeatureKey.rawValue` 撞名。
         public static let snapshotFeatureKey = "_snapshot"
 
         /// 「WHOOP 需要重新授权」标志的状态行（审查第三步 S1 第 4 条）。`payload` = `Bool` 的 JSON（`true` / `false`），
-        /// `updatedAt` = `Date.distantPast`（不是周期状态，`invalidateDerivedState` 永远删不到它）。
+        /// `updatedAt` = `Date.distantPast`（不是周期状态）。
         ///
         /// 它是事件表里「最近一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件」的**缓存**，真相仍在事件表：
         /// - 写：编排器在标志翻转时先落 degraded 事件（复盘用）、再写这一行；
@@ -60,10 +51,9 @@ extension VitalsSchema.V2 {
         public var degreesOfFreedom: Double = 0
         /// 遗留列：观测方差的尺度 S。阶段 2 不再写。
         public var scale: Double = 0
-        /// 这一行覆盖到的周期开始时刻。`invalidateDerivedState(fromCycleStart:)` 按它删。
+        /// The start of the last cycle this row covers, or `Date.distantPast` for a row that is not cycle state (see the type).
         public var updatedAt: Date = Date(timeIntervalSince1970: 0)
         /// V2 新增：结构化负载（JSON）。快照行放 `EngineSnapshot`；其它行为空。
-        /// 必须有默认值，轻量迁移才能给 V1 的旧行补上这一列（补成空 `Data()`）。
         public var payload: Data = Data()
 
         public init(

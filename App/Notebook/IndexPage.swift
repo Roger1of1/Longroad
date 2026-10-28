@@ -77,9 +77,14 @@ private struct IndexPageTitle: View {
             }
         }
         .padding(.top, 6)
+        .padding(.bottom, Self.spaceBelow)
         .padding(.leading, NotebookMetrics.textLeading)
         .padding(.trailing, 24)
     }
+
+    /// With the cards' own 12-pt gap above the first card, 22 pt between the title (or lead) and it (D-UI-15 carried to the
+    /// settings pages, 28 October 2026), the space the pages kept above their first row before.
+    private static var spaceBelow: CGFloat { 10 }
 }
 
 /// 页眉（样稿 `.phdr`、`.backbtn`：高 48；返回记号 24 居中在页边栏里一个 44 × 44 的键上，右边隔 20 是小型大写的页名）。
@@ -137,30 +142,61 @@ struct RunningHead: View {
 /// 索引页的一节（样稿 `.ix`、`.ixm`、`.ixh`、`.lns`、`.foot`）：一个记号挂在页边栏里、与小型大写的节名（可带一个时刻样的小注）同一行；
 /// 下面一条印刷横线，然后是这一节的横线行（`RuledRow`、`TickBoxRow`……各自画底下那条线）；可选的脚注（13.5，次要墨；可以几句，各占一段）。
 /// 节名是读屏的标题（可以按标题跳节）。节与节之间空 26。
+///
+/// `style: .card(seed:)` (D-UI-15 carried to the settings pages, 28 October 2026): the whole section is one card
+/// (`NotebookCard`), 12 pt below the one above. The mark sits in the card's left column and the name at the card's top, then the
+/// printed rule and the rows; the footnotes are fine print at the card's foot, under the last row's rule. The pad style (the
+/// default, the methods contents) is unchanged.
 struct IndexSection<Rows: View>: View {
+    /// How the section is laid out.
+    enum Style: Sendable {
+        /// On the pad, 26 pt below the section above.
+        case pad
+        /// On a card of its own (`seed`, a constant per place).
+        case card(seed: Int)
+    }
+
     let mark: NotebookMark
     let title: Text
     let stamp: Text?
     let footnotes: [Text]
+    let style: Style
     let rows: Rows
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
-    init(mark: NotebookMark, title: Text, stamp: Text? = nil, footnote: Text? = nil, @ViewBuilder rows: () -> Rows) {
-        self.init(mark: mark, title: title, stamp: stamp, footnotes: footnote.map { [$0] } ?? [], rows: rows)
+    init(mark: NotebookMark, title: Text, stamp: Text? = nil, footnote: Text? = nil, style: Style = .pad,
+         @ViewBuilder rows: () -> Rows) {
+        self.init(mark: mark, title: title, stamp: stamp, footnotes: footnote.map { [$0] } ?? [], style: style, rows: rows)
     }
 
-    init(mark: NotebookMark, title: Text, stamp: Text? = nil, footnotes: [Text], @ViewBuilder rows: () -> Rows) {
+    init(mark: NotebookMark, title: Text, stamp: Text? = nil, footnotes: [Text], style: Style = .pad,
+         @ViewBuilder rows: () -> Rows) {
         self.mark = mark
         self.title = title
         self.stamp = stamp
         self.footnotes = footnotes
+        self.style = style
         self.rows = rows()
     }
 
     var body: some View {
+        switch style {
+        case .pad:
+            sectionContent
+                .padding(.top, 26)
+        case .card(let seed):
+            NotebookCard(seed: seed, top: 14, bottom: footnotes.isEmpty ? 4 : 15, endsWithRuledRow: footnotes.isEmpty) {
+                sectionContent
+            }
+            .padding(.top, NotebookMetrics.pieceSpacing)
+        }
+    }
+
+    /// The name line, the rule, the rows and the footnotes (on a card, the name line's mark goes in the card's left column).
+    private var sectionContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MarginRow(alignment: .center) {
+            SurfaceMarginRow(alignment: .center) {
                 MarkImage(mark)
                     .frame(width: iconSize, height: iconSize)
                     .foregroundStyle(NotebookColor.ink.color)
@@ -183,7 +219,6 @@ struct IndexSection<Rows: View>: View {
                 .padding(.top, 9)
             }
         }
-        .padding(.top, 26)
     }
 
     /// The section name and its stamp. `LabelStampLayout` instead of an `HStack`: same look when both fit, the stamp under the
@@ -207,7 +242,7 @@ struct IndexSection<Rows: View>: View {
 }
 
 #if DEBUG
-/// 预览：设置首页的样子（页眉、标题、两节）；浅色与深色各一份。
+/// 预览：设置首页的样子（页眉、标题、两节，each on its card）；浅色与深色各一份。
 private struct IndexPagePreview: View {
     @State private var training = false
 
@@ -215,13 +250,14 @@ private struct IndexPagePreview: View {
         NavigationStack {
             IndexPage(backLabel: Text(verbatim: "Home"), title: Text(verbatim: "Settings"), identifier: "preview.page") {
                 IndexSection(mark: .link, title: Text(verbatim: "Connections"),
-                             footnote: Text(verbatim: "Night data is where your sleep and overnight readings come from.")) {
+                             footnote: Text(verbatim: "Night data is where your sleep and overnight readings come from."),
+                             style: .card(seed: 3)) {
                     RuledRow(title: Text(verbatim: "WHOOP"), showsChevron: true, action: {}) {
                         Text(verbatim: "Connected")
                             .notebookText(.secondary)
                     }
                 }
-                IndexSection(mark: .person, title: Text(verbatim: "You")) {
+                IndexSection(mark: .person, title: Text(verbatim: "You"), style: .card(seed: 5)) {
                     RuledRow(title: Text(verbatim: "Birth year"), note: Text(verbatim: "from Health")) {
                         Text(verbatim: "1985")
                             .notebookText(.settingValue)

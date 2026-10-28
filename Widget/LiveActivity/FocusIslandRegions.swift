@@ -7,7 +7,8 @@ import WidgetCore
 
 extension View {
     /// 灵动岛的一区：文案语言与 `\.locale`（`DynamicIsland` 不是视图，环境只能逐区注入），再按深色外观取 Field Notebook 的令牌——
-    /// 墨是粉笔色 #E7E6DF、次一档是 #A9AEB8，评分小人外的铅笔圈是夜里的钢笔蓝；系统的进度条与圆环也按深色画底槽。
+    /// 墨是粉笔色 #E7E6DF、次一档是 #B5B0A4（the night ink-2 warmed for the pad, D-UI-15 v3），评分小人外的铅笔圈是夜里的钢笔蓝；
+    /// 系统的进度条与圆环也按深色画底槽。
     /// 字号封顶 xLarge（`FocusActivityMetrics.dynamicTypeLimit`，与锁屏同一档）：展开态的高度也由系统封顶 160 pt，底区是固定高的评分小人行。
     func focusIslandEnvironment() -> some View {
         widgetLanguageEnvironment()

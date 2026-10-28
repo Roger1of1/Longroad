@@ -12,6 +12,9 @@ import SwiftUI
 ///
 /// 然后是「Wellness reference」的页边注（`WellnessDisclaimer`：句子是 `MethodsContent.disclaimer`，全目录唯一可以说 medical 的地方）。
 /// 页脚「Get started」（`OnboardingModel.finish`，只调一次）。
+///
+/// On the aged pad (D-UI-15 v3; 28 October 2026): the road on one card (its stops ruled between them, the road in the card's left
+/// column), the wellness reference on a second, 12 pt under it.
 struct FinaleStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
@@ -19,10 +22,14 @@ struct FinaleStep: View {
     var body: some View {
         OnboardingPage(context: context, label: Text("onboarding.finale.label"), identifier: AccessibilityID.Onboarding.step("finale")) {
             OnboardingTitle(title: Text("onboarding.finale.title"), lead: Text("onboarding.finale.lead"), focus: context.titleFocus)
-            OnboardingRoadTimeline(stops: stops)
-                .padding(.top, 14)
-            WellnessDisclaimer(label: Text("onboarding.finale.disclaimer.label"))
-                .padding(.top, 18)
+            NotebookCard(seed: 2, top: 6, bottom: 4) {
+                OnboardingRoadTimeline(stops: stops)
+            }
+            .padding(.top, NotebookMetrics.onboardingCardLead)
+            NotebookCard(seed: 5, top: 14, bottom: 16) {
+                WellnessDisclaimer(label: Text("onboarding.finale.disclaimer.label"))
+            }
+            .padding(.top, NotebookMetrics.pieceSpacing)
         } foot: {
             OnboardingActionRow {
                 OnboardingPrimaryButton(model: model, title: "onboarding.finale.getStarted")
@@ -75,14 +82,14 @@ struct OnboardingRoadStop {
 }
 
 /// 路的时间线（样稿 `.road`）：页边栏正中一条 1.5 pt 的虚线（最淡的墨，2.5 实 3.5 空）从第一站的点连到最后一站的点；每站一个 11 pt 的圆点
-///（第一站「明早」是钢笔蓝的实心点、标签也是钢笔蓝，其余是空心的圈），正文列里是标签、小注与一句话，下面一条印刷横线。
+///（第一站「明早」是钢笔蓝的实心点、标签也是钢笔蓝，其余是空心的圈），正文列里是标签、小注与一句话。Printed rules run between the
+/// stops only: the timeline sits on a card (`FinaleStep`), whose edge closes it above and below.
 /// 读屏每站当一句读；整条是一个容器。
 struct OnboardingRoadTimeline: View {
     let stops: [OnboardingRoadStop]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            NotebookRule()
             ForEach(stops.indices, id: \.self) { index in
                 RoadStopRow(
                     stop: stops[index],
@@ -106,8 +113,16 @@ private struct RoadStopRow: View {
     /// 圆点中心离行顶的距离（行顶空 10，点的上沿再下 3，点半径 5.5）。
     private static let dotCenter: CGFloat = 18.5
 
+    /// On a card the margin column starts at the card's edge (`SurfaceMarginRow`); the road follows the dots into it.
+    @Environment(\.notebookCardEdges) private var cardEdges
+
+    /// Where the margin column starts: 0 on the pad, the card's edge on a card (as `SurfaceMarginRow` places the dot).
+    private var columnInset: CGFloat {
+        min(max(cardEdges?.leading ?? 0, 0), NotebookMetrics.pieceInset)
+    }
+
     var body: some View {
-        MarginRow(alignment: .top) {
+        SurfaceMarginRow(alignment: .top) {
             RoadDot(isNow: isNow)
                 .padding(.top, Self.dotCenter - 5.5)
         } content: {
@@ -133,11 +148,14 @@ private struct RoadStopRow: View {
         .background(alignment: .topLeading) {
             RoadSegment(dotCenter: Self.dotCenter, startsAtTop: hasRoadBefore, endsAtBottom: hasRoadAfter)
                 .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1.5, dash: [2.5, 3.5]))
-                .frame(width: NotebookMetrics.marginColumn)
+                .frame(width: NotebookMetrics.marginColumn - columnInset)
+                .padding(.leading, columnInset)
                 .accessibilityHidden(true)
         }
-        .overlay(alignment: .bottom) {
-            NotebookRule()
+        .overlay(alignment: .top) {
+            if hasRoadBefore {
+                NotebookRule()
+            }
         }
     }
 }
@@ -177,17 +195,18 @@ private struct RoadStopSentence: View {
     }
 }
 
-/// 一站的圆点：「明早」是钢笔蓝的实心点（外面一圈纸色把虚线让开），其余是 1.5 pt 最淡的墨的圈、里面是纸色。装饰，读屏不读。
+/// 一站的圆点：「明早」是钢笔蓝的实心点（外面一圈卡片的白把虚线让开），其余是 1.5 pt 最淡的墨的圈、里面是卡片的白（the dots sit on
+/// the road's card, `piece`）。装饰，读屏不读。
 private struct RoadDot: View {
     let isNow: Bool
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(NotebookColor.paper.color)
+                .fill(NotebookColor.piece.color)
                 .frame(width: 15, height: 15)
             Circle()
-                .fill(isNow ? NotebookColor.pen.color : NotebookColor.paper.color)
+                .fill(isNow ? NotebookColor.pen.color : NotebookColor.piece.color)
                 .frame(width: 11, height: 11)
             if !isNow {
                 Circle()
@@ -234,8 +253,10 @@ private struct RoadTimelinePreview: View {
 
     var body: some View {
         ScrollView {
-            OnboardingRoadTimeline(stops: stops)
-                .padding(.top, 24)
+            NotebookCard(seed: 2, top: 6, bottom: 4) {
+                OnboardingRoadTimeline(stops: stops)
+            }
+            .padding(.top, 24)
         }
         .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
     }

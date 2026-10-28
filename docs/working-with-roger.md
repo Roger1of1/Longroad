@@ -67,7 +67,8 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   ever change (8 and 22 October 2026, release plan).
 - It should not look like a conventional fitness app. The UI is the Field Notebook (D-UI-9). The picture follows the
   illustrator's watercolor painting (D-UI-13): no backpack, no hat. The current figure is young, so it has no cane; an
-  older figure with a cane, the other poses and the app icon will come from the illustrator (24 October 2026).
+  older figure with a cane and the other poses will come from the illustrator (24 October 2026); the app icon is the
+  illustrator's painting of the figure shading its eyes (28 October 2026).
 - Natural before striking (27 October 2026, on the yellow-pad mock-ups): Roger's sketches mark intent, not exact colours ("the
   yellow I marked was only an example"); he rejects abrupt contrast and fragmented layouts ("太突兀", "太割裂", "不自然").
   Prefer pale paper, few larger pieces, and depth from soft shadows and recesses over hard colour edges.

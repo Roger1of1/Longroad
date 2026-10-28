@@ -100,50 +100,6 @@ struct EngineSnapshotTests {
         #expect(loaded.data == Data([0x01]))
     }
 
-    // MARK: - 与作废的关系（不改 invalidateDerivedState 的语义，只把它钉死）
-
-    @Test("作废某周期起的派生状态时，覆盖到该周期的快照一并删除")
-    func invalidateRemovesCoveringSnapshot() async throws {
-        let store = VitalsStore(modelContainer: try makeContainer())
-        // 快照最后处理到周期开始 = 900 的那一天
-        try await store.saveEngineSnapshot(
-            Data([0x01]), engineVersion: "2.0.0", at: Date(timeIntervalSince1970: 900)
-        )
-        // 周期开始 = 800 的观测被来源重算，从 800 起作废
-        let removed = try await store.invalidateDerivedState(
-            fromCycleStart: Date(timeIntervalSince1970: 800)
-        )
-        #expect(removed == 1)
-        #expect(try await store.loadEngineSnapshot() == nil)
-    }
-
-    @Test("作废起点晚于快照最后处理的周期时，快照保留")
-    func invalidateKeepsEarlierSnapshot() async throws {
-        let store = VitalsStore(modelContainer: try makeContainer())
-        try await store.saveEngineSnapshot(
-            Data([0x01]), engineVersion: "2.0.0", at: Date(timeIntervalSince1970: 700)
-        )
-        let removed = try await store.invalidateDerivedState(
-            fromCycleStart: Date(timeIntervalSince1970: 800)
-        )
-        #expect(removed == 0)
-        let loaded = try #require(try await store.loadEngineSnapshot())
-        #expect(loaded.data == Data([0x01]))
-    }
-
-    @Test("快照最后处理的周期恰好就是作废起点时，快照也删——那一天本身要重放")
-    func invalidateBoundaryIsInclusive() async throws {
-        let store = VitalsStore(modelContainer: try makeContainer())
-        try await store.saveEngineSnapshot(
-            Data([0x01]), engineVersion: "2.0.0", at: Date(timeIntervalSince1970: 800)
-        )
-        let removed = try await store.invalidateDerivedState(
-            fromCycleStart: Date(timeIntervalSince1970: 800)
-        )
-        #expect(removed == 1)
-        #expect(try await store.loadEngineSnapshot() == nil)
-    }
-
     // MARK: - 其它派生状态行（阶段 3 Task 11：_ageLag / _bodyShape / _ageWeekly）
 
     @Test("saveState / loadState 按 featureKey 读写：没存过为 nil、重复保存只留一行、与 _snapshot 行互不干扰")

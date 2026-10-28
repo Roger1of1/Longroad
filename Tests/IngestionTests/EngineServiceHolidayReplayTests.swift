@@ -161,9 +161,10 @@ struct EngineServiceHolidayReplayTests {
         _ = try await service.run(upTo: HolidayFixtures.id(9), forceReplay: false)
         #expect(engine.calls.last == .replay(rows: 10))
         #expect(try await replayEvents(in: store).map(\.reason) == [.noSnapshot, .holidayTableChanged, .holidayTableChanged])
-        // 身份行不是周期状态：结算作废派生状态（从最早的周期起）时删不到它。
-        _ = try await store.invalidateDerivedState(fromCycleStart: EngineFixtures.date(day: 0))
-        #expect(try await store.loadState(featureKey: EngineService.holidayTableFeatureKey) != nil)
+        // The identity row is not cycle state: the run rewrites it, stamped Date.distantPast.
+        let identity = try await store.loadStates(featureKeyPrefix: EngineService.holidayTableFeatureKey)
+        #expect(identity.map { $0.updatedAt } == [Date.distantPast])
+        #expect(identity.first?.data != Data("坏".utf8))
     }
 
     @Test("真实引擎：改区域后的那次运行，快照与新库按新表一次全量重放逐位相同（增量只推进新行会留下按旧表算的状态）")

@@ -29,6 +29,23 @@ struct EntitlementAccessTests {
         #expect(EntitlementAccess.load(from: defaults) == nil)
     }
 
+    @Test("Purchase-free build: unlocked without reading the cache, even when an earlier install left it locked; otherwise the cache")
+    func purchaseFreeBuildIgnoresTheCache() throws {
+        let defaults = Fixture.makeDefaults()
+        try EntitlementAccessCache(state: .trialExpired(endedAt: Fixture.at(hour: 8)), recordedAt: Fixture.at(hour: 8))
+            .save(to: SharedDefaults(defaults))
+        let reads = Counter()
+        let cached: () -> EntitlementAccess? = {
+            reads.increment()
+            return EntitlementAccess.load(from: defaults)
+        }
+        #expect(EntitlementAccess.current(purchasesAvailable: false, cached: cached) == .unlocked)
+        #expect(reads.count == 0, "the purchase-free widget never reads the cache")
+        #expect(EntitlementAccess.current(purchasesAvailable: true, cached: cached) == .locked)
+        #expect(reads.count == 1)
+        #expect(EntitlementAccess.current(purchasesAvailable: false) { nil } == .unlocked, "no cache at all: still unlocked")
+    }
+
     @Test("锁定：不打开库，给一条锁定条目（占位原因 locked、线稿、没有按钮、不能点小人），不自己再要")
     func lockedLoaderDoesNotOpenStore() async throws {
         let now = Fixture.at(hour: 10)

@@ -76,6 +76,31 @@ struct SettlementLookupTests {
         #expect(read == written)
     }
 
+    /// Moved from the V2 → V3 migration tests (removed on 27 October 2026): the 28-field mapping of `snapshot(of:)`.
+    @Test("结算快照 28 字段（原 15 + 新 13）往返：写入与取回逐字段相等，取值全部取非默认值")
+    func roundTripsAllTwentyEightFields() async throws {
+        let store = try makeStore()
+        let written = DailySettlementSnapshot(
+            cycleID: "93845", sleepID: "s1",
+            sourceUpdatedAt: Date(timeIntervalSince1970: 100),
+            settledAt: Date(timeIntervalSince1970: 200),
+            microlives: 1.5, microlivesLower: 0.5, microlivesUpper: 2.5,
+            baselineAgeLower: 35, baselineAgeUpper: 39,
+            statusTier: 2, contextLabels: ["TRAVEL", "WEEKEND"],
+            headline: "比实际 −3 岁", advice: "今天走 25 分钟",
+            dataQuality: .unavailable, isProvisional: true,
+            ageDelta: -3.2, ageDisplayDelta: -3, ageIsCalibrating: false,
+            ageLine: "比实际 −3 岁 (32–36)", ageWeekIndex: 138,
+            statusAdjustmentYears: -0.2, microlivesSleepComponent: 0.8,
+            microlivesStepsComponent: 0.7, microlivesIsEvaluable: false,
+            ladderPayload: Data(#"{"stepKnots":[0,4000]}"#.utf8),
+            hasSleepRecord: true, watchWornYesterday: false, ageEngineVersion: "3.0.0"
+        )
+        try await store.upsertSettlement(written)
+        let read = try #require(try await store.settlement(forCycle: CycleID("93845")))
+        #expect(read == written)
+    }
+
     @Test("同一周期被覆盖后，按周期取到的是最新的一份，且仍只有一行")
     func upsertThenLookupReturnsLatestVersion() async throws {
         let store = try makeStore()
@@ -93,7 +118,7 @@ struct SettlementLookupTests {
 
         let read = try #require(try await store.settlement(forCycle: CycleID("N")))
         #expect(read == final)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
     }
 
     @Test("settlements(from:to:) 按 settledAt 落在 [from, to) 区间内取，升序排列——供 28 天滚动均值与周更输入")
@@ -136,7 +161,7 @@ struct SettlementLookupTests {
         }
         #expect(written.settlement == next && written.events.count == 1)
         #expect(try await store.settlement(forCycle: CycleID("N")) == next)
-        #expect(try await store.settlementCount() == 2)
+        #expect(try await store.rowCounts()["DailySettlement"] == 2)
         #expect(try await store.events(kind: "report", cycleIDs: ["N"]).map(\.detail) == [Data("a".utf8), Data("b".utf8)])
     }
 }

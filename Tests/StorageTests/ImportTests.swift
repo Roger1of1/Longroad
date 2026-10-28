@@ -24,7 +24,7 @@ struct ImportTests {
     /// 两边都是空串，「除 exportedAt 外逐字段相等」才能严格成立
     /// （有快照时的行为由 `envelopeEngineVersionIsProvenanceOnly` 单独钉）。
     private func populate(_ store: VitalsStore, container: ModelContainer) async throws {
-        // 观测：四种 kind 各一条。observedAt 分别是 cycle.start=1_000、workout.start=30_000、
+        // 观测：四种 kind 各一条。observedAt 分别是 cycle.start=1_000、whoopWorkout.start=30_000、
         // sleep.start=60_000、recovery.updatedAt=90_200。
         _ = try await store.ingest(
             cycle: CycleRecord(
@@ -35,10 +35,13 @@ struct ImportTests {
             fetchedAt: Date(timeIntervalSince1970: 90_050)
         )
         _ = try await store.ingest(
-            workout: WorkoutRecord(
+            whoopWorkout: WhoopWorkoutRecord(
                 workoutID: WorkoutID("w1"), start: Date(timeIntervalSince1970: 30_000),
-                end: Date(timeIntervalSince1970: 33_600), sport: "running", strain: 10.1,
-                zoneDurations: [100, 200, 300, 400, 500, 600], source: .whoop
+                end: Date(timeIntervalSince1970: 33_600), timezoneOffset: 28_800,
+                sportName: "running", sportID: 0, scoreState: .scored, strain: 10.1,
+                averageHeartRate: 140, maxHeartRate: 172, kilojoule: 1_800, percentRecorded: 98,
+                distanceMeter: 10_000, altitudeGainMeter: 50, altitudeChangeMeter: 5,
+                zoneDurations: [100, 200, 300, 400, 500, 600], updatedAt: Date(timeIntervalSince1970: 33_700)
             ),
             fetchedAt: Date(timeIntervalSince1970: 90_060)
         )
@@ -418,7 +421,7 @@ struct ImportTests {
             exportSettlement(cycle: "c1", settledAt: 95_000, microlives: 2.0, quality: "complete", provisional: true),
         ]))
         #expect(settlements == ImportSummary(inserted: 1, updated: 1, unchanged: 0, skipped: 0))
-        #expect(try await target.store.settlementCount() == 1)
+        #expect(try await target.store.rowCounts()["DailySettlement"] == 1)
         #expect(try await target.store.settlement(forCycle: CycleID("c1"))?.microlives == 2.0)
 
         let sessionsAndScenes = try await target.store.importEnvelope(envelope(
@@ -471,7 +474,7 @@ struct ImportTests {
             exportSettlement(cycle: "c1", settledAt: 96_000, microlives: 2.0, quality: "complete", provisional: false),
         ]))
         #expect(summary == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
-        #expect(try await target.store.settlementCount() == 1)
+        #expect(try await target.store.rowCounts()["DailySettlement"] == 1)
 
         let stored = try #require(try await target.store.settlement(forCycle: CycleID("c1")))
         #expect(stored.microlives == 2.0)
@@ -487,7 +490,7 @@ struct ImportTests {
             exportSettlement(cycle: "c1", settledAt: 95_000, microlives: 2.0, quality: "partial", provisional: false),
         ]))
         #expect(summary == ImportSummary(inserted: 1, updated: 0, unchanged: 0, skipped: 1))
-        #expect(try await target.store.settlementCount() == 1)
+        #expect(try await target.store.rowCounts()["DailySettlement"] == 1)
         #expect(try await target.store.settlement(forCycle: CycleID("c9")) == nil)
         #expect(try await target.store.settlement(forCycle: CycleID("c1"))?.dataQuality == .partial)
     }
@@ -581,8 +584,8 @@ struct ImportTests {
     @Test("导入不碰引擎状态：导入前存的快照导入后原样还在——整段重放是调用方的事，不是导入器的")
     func importLeavesEngineStateAlone() async throws {
         let target = try makeStore()
-        // 快照的 updatedAt（50_000）晚于下面导入的周期起点（1_000）：导入器若「顺手」
-        // invalidateDerivedState(fromCycleStart: 最早导入周期) 会把它删掉，这条就红。
+        // The snapshot's updatedAt (50_000) is later than the imported cycles' start (1_000): an importer that also
+        // deleted derived state from the earliest imported cycle on would remove it, and this test would fail.
         try await target.store.saveEngineSnapshot(
             Data([0xAA, 0xBB]), engineVersion: "2.0.0", at: Date(timeIntervalSince1970: 50_000)
         )

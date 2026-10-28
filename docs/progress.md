@@ -4,7 +4,134 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Cards on every screen (28 October 2026, D-UI-15, branch `claude/cards-everywhere`)
+
+Roger: "全都改成这种形式啊", meaning every screen in the Home and slope-page form. Three lanes, each on its own branch from `claude/storage-cleanup`, merged into `claude/cards-everywhere`:
+- **Detail and Methods** (`claude/cards-detail`):
+  - The weather, road, body-age and first-run pages follow the slope page: the headline, the facts, the chart with "How it's figured"; the data source stays on the sheet.
+  - Methods: one card per section, the contents on one card.
+- **Settings, paywall and buttons** (`claude/cards-settings`):
+  - The primary button style is the pen outline app-wide (rust outline for delete); Start focus is unchanged.
+  - Settings: one card per group, with its mark in the card's left column and footnotes inside the card.
+  - The paywall, lock card, landing card, check-in, session-end, delete-all and settings sheets are on cards.
+  - New shared `App/Notebook/NotebookCard.swift`.
+- **Onboarding, picture states, focus and the widget** (`claude/cards-onboarding`):
+  - Onboarding is on cards; the tour's example is painted into the pad through `WashFrame` and its own masks (`tour-wash-*`). `TapedFrame` and the tape tokens are removed.
+  - The unpainted states (first run, locked, focus before data) draw the sketch on the pad without the recess.
+  - The focus entry sits on Home's cards; the locked Home's lock card is 12 pt under the picture.
+  - The widget's Start/End focus button is pen-outlined, and its caption chip uses the card white.
+- **Open design gaps (widget):** the widget's sketch still sits on the scene's own paper, not pad A; its caption and button use the system font; the Live Activity has no grain.
+- **Verified on Linux (merged head):**
+  - `run-all.sh`: exit 0. App and Widget in Debug, Release, Internal and Beta: 0 errors, 0 warnings. SIL clean. UITests: only the 5 known Linux gaps.
+  - `VitalsCoreTests`: 223 passed.
+  - `strings.py check` and `build.py --check` (61 marks, 40 colour sets): clean.
+- **Mac round on `c7ad90e` (28 October 2026, `5f7e8cc`):** 3,874 unit tests passed; Debug, Release, Internal and Beta built with 0 warnings; 145 shots; **62 of 63 UI tests passed.**
+  - **The failure:** `testSessionEndMedium`. On one card, the session-end note is about 40 pt taller than before, which put Skip below the screen at the medium height. The audit could not measure its contrast ("not on screen").
+  - **Fix (not verified on the Mac yet):** the sheet opens at 72% of the screen (`SessionEndSheet.partialDetent`) instead of `.medium`, and a longer note scrolls inside it (`presentationContentInteraction(.scrolls)`). The stub SDK gained `PresentationDetent.fraction`/`height` and `presentationContentInteraction`.
+  - **Linux checks:** `run-all.sh` exits 0.
+  - **Re-check:** `tools/mac-close-out.sh` gained `LONGROAD_UI_ONLY`, which runs a subset of the UI tests and adds its shots to the last full round's set. The re-check builds all four configurations and runs the session-end audits and `FocusSessionTests`. The fix touches only `App/Focus/SessionEndSheet.swift`; the full unit and UI suites ran on `c7ad90e`.
+- **Mac round on `2afa394` (28 October 2026, `cd8a89e`): green.** Debug, Release, Internal and Beta built with 0 warnings, and **63 of 63 UI tests passed**, `testSessionEndMedium` included; 144 shots. The subset option did not apply yet, because the script runs the copy it read before its own pull, so the whole UI suite ran. The unit tests were skipped (`--skip-tests`): the full suite passed on `c7ad90e`, and the commits since then touch only the app's session-end sheet, the Linux stubs, the close-out script and docs. `claude/cards-everywhere` meets the merge bar for `main`.
+- **Merged into `main` (28 October 2026, Roger: "合并"):** `claude/cards-everywhere` at `a9e4d8b`. It carries:
+  - cards on every screen and the pen-outlined primary button (D-UI-15);
+  - the purchase-free Beta build (scheme "Longroad Beta");
+  - the storage cleanup Roger approved (schemas V1–V3 removed, V4 the floor);
+  - the illustrator's app icon;
+  - the session-end sheet at 72%;
+  - the close-out subset option.
+  Validated by the full unit suite on `c7ad90e` (3,874 passed) and the builds and full UI suite on `2afa394` (0 warnings in four configurations, 63 of 63). The work branch `claude/gifted-ride-wodtmy` is fast-forwarded to `main`.
+- **Next:** Roger archives the Longroad Beta scheme from `main` and uploads it to TestFlight (internal only).
+
+## Mac round on `961630b` (28 October 2026, `337b920`): Beta build, storage cleanup and the new icon, all green
+
+3,873 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release, Internal and Beta built with 0 warnings; 63 of 63 UI tests passed (`FreeBuildTests` and the new `SchemaV4Tests` included); 144 shots, among them the six `beta-*` stops. The Beta shots show Settings without the unlock section, onboarding without the trial page, Home unlocked after an expired trial, and the delete-all sheet without the purchase line. `claude/storage-cleanup` (the Beta build, the storage cleanup Roger approved, the new icon) meets the merge bar for `main`; Roger's approval to merge is pending, and the card layout for the remaining screens (`claude/cards-*`) is being built on top of it.
+
+## New app icon (28 October 2026, D-UI-11)
+
+Roger supplied the illustrator's painting as the new logo ("这是新的logo，改好"): the figure shading its eyes, yellow jacket, red scarf, on the notebook grid. `App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` is that image, converted from the JPEG to an opaque 1024 × 1024 PNG with nothing else changed. Dark, clear and tinted appearances are not made yet. On `claude/storage-cleanup`, to be validated by its Mac round (asset catalog compile, zero warnings).
+
+## Storage cleanup: old schemas and test-only APIs (27 October 2026, branch `claude/storage-cleanup`)
+
+**Approved by Roger on 28 October 2026 ("那就删除"), after an explanation of what is removed and the risks:** the one exception
+to the additive rule. Roger chose option B, "old structures in the code" (清理数据库里过时的旧东西). The branch starts from `claude/free-beta`, so one Mac round validates both.
+
+- **Schema history (`VitalsSchema`):** V1–V3, the frozen classes `V1.EngineStateRecord` and `V2.DailySettlement` (both files) and
+  the three lightweight stages are gone. `MigrationPlan` lists V4 alone, with no stages, and stays attached to the container.
+  - V4 is untouched: version 4.0.0, the same eight models in the same order. The eight `@Model` classes are code-identical to
+    `claude/free-beta` once comments are stripped. `EngineStateRecord` and `DailySettlement` stay nested in `V2` / `V3`, which
+    are now plain namespaces.
+  - Why no store needs V1–V3: 4.0.0 existed on 24 September (`d48c152`), before the App Group moved to
+    `group.com.longroad.app` on 25 September (`79bbf1f`, a separate app with empty stores), and backups import by the envelope's
+    `schemaVersion`. From now on every schema migrates from V4 and stays additive (`docs/architecture.md` section 5).
+- **Tests:** the three migration suites are replaced by `SchemaV4Tests`: the V4 layout pinned column by column (names, Swift
+  types, no relationships, uniqueness, indices or `@Attribute` options), the classes' nesting, the V4-only plan, and a store
+  written with the bare V4 schema (one row per table, every field off its default) reopening through `container(at:)` intact.
+  The 28-field settlement round trip moved to `SettlementLookupTests`; `ReadOnlyStoreTests` builds its unmarked store with V4.
+- **Test-only Storage APIs removed:** `VitalsStore.ingest(workout:)`, `invalidateDerivedState(fromCycleStart:)` and
+  `settlementCount()`. Callers use `rowCounts()["DailySettlement"]`, a backup import (for a `workout` row), `ingest(whoopWorkout:)`
+  (the `ImportTests` fixture), and `loadStates(featureKeyPrefix:)`, which now pins the `updatedAt` convention: cycle start for the
+  snapshot and checkpoints, `Date.distantPast` for the flag, memo, backfill-progress and holiday-table rows. Tests of the removed
+  method's own semantics are gone.
+- **Kept for old backups:**
+  - `ObservationKind.workout`: the import writes `kind` verbatim (R-18-1), and the WHOOP purge and lr-inspect still name it.
+  - The import gate: envelopes at `schemaVersion` 1–4 are accepted.
+  - `ExportEnvelope`'s tolerant decoding of envelopes without scene, focus, experiment or app-state sections.
+  - There is no `healthDaily` alias to keep: that kind was renamed before any row was written.
+- No engine or output change, so no version bumps.
+- **Verified on Linux:**
+  - `tools/linux-check/app-typecheck/run-all.sh` exits 0: the Storage API compiles; App and Widget in all four configurations
+    with 0 errors and 0 warnings; SIL clean; UITests show only the 5 known Linux gaps.
+  - `run.sh --filter VitalsCoreTests`: 223 passed. `strings.py check`: clean.
+  - A probe outside the repository type-checked all of StorageTests and IngestionTests (bodies included) against the stub
+    modules, with the `Schema.Entity` / `Schema.Attribute` / `SchemaProperty` API added from Apple's documentation: 0 errors and
+    0 warnings. It caught one missed caller (`ImportTests`), now fixed.
+- **Needs the Mac round:**
+  - StorageTests and IngestionTests building and passing for real, above all `SchemaV4Tests` (the Swift type names SwiftData reports
+    are pinned as strings, so a wrong guess there fails the test, not the store).
+  - Then, on Roger's phone, this build opens the existing 88-day store with nothing lost.
+
+## Purchase-free Beta build (27 October 2026, branch `claude/free-beta`)
+
+Roger: "现在测试版本不需要有任何付费的部分，把那块板块隐藏" (the test version has no paid part; hide that section). Decision note: [release plan §9](plans/2026-10-22-public-release-apple-watch-only.md#9-purchase-free-beta-build-decision-of-27-october-2026).
+
+- **Variants (compile-time `LONGROAD_FREE`, never a runtime TestFlight or sandbox check; guideline 2.5.19):**
+
+  | Configuration (scheme) | WHOOP | Purchase | Build number |
+  |---|---|---|---|
+  | Release (`Longroad`, App Store) | no | yes, unchanged | `<commits>` |
+  | Beta (`Longroad Beta`, new) | no | no | `<commits>.2` |
+  | Internal (`Longroad Internal`) | yes | no (new) | `<commits>.1` |
+  | Debug | yes | yes (paywall UI tests) | `<commits>` |
+
+- **App:** `BuildVariant.purchasesAvailable` (DEBUG `-DVFreeBuild YES` forces it off) goes through `AppEnvironment.production(whoopAvailable:purchasesAvailable:)`. Without the purchase, the StoreKit store is not constructed and `Transaction.updates` is not observed. The entitlement is `.unlocked` from launch and for good: `EntitlementService.purchaseFree` loads nothing and writes no cache. It hands over a lock start that an earlier install left, once, so the backfill fills that gap. The widget reads `LONGROAD_FREE` itself (`EntitlementAccess.current`), so a stale locked cache cannot lock it.
+- **Hidden in the purchase-free builds:**
+  - Settings: "Longroad Unlock" (status, paywall link, Restore purchases; `SettingsSection.sections(for:purchasesAvailable:)`).
+  - Onboarding: the trial page (`OnboardingModel.purchasesAvailable`); a DEBUG start on it opens the finale.
+  - Home: the lock card, "Your free trial ends within a day" and the paywall sheet. Home never locks, and the sheet binding is off.
+  - DEBUG shortcuts: `paywall` and `locked` land on an unlocked Home.
+  - Data page: the "whether or not Longroad is unlocked" note. Delete-all sheet: the App Store purchase line.
+  - Widget: "Unlock in Longroad".
+  - No copy changed.
+- **Left:**
+  - The in-app privacy policy keeps "Purchases and Free Trial" and "When Access Ends". It stays word for word the same as the hosted page (plan §7 item 2); Roger's call.
+  - The paywall, `TrialTerms` and the purchase code stay compiled in but cannot be reached.
+- **Tests:**
+  - AppCore `EntitlementServiceTests` (5 new): unlocked for good, nothing written, a stale cache ignored, purchase/restore/products throw, a lock start handed over once.
+  - AppPresentation: `SettingsSectionTests`, `OnboardingModelTests` (3 new), and the new `PurchaseFreePresentationTests` (the chrome never locks or waits, Start focus never opens the paywall, the stale cache is never read).
+  - WidgetCore `EntitlementAccessTests`; VitalsCore `BuildVariantGuardTests` (Beta configuration and scheme; `LONGROAD_FREE` only in Internal and Beta and read only in `BuildVariant` and `WidgetStoreAccess`; `-DVFreeBuild` DEBUG-only and among the release-harness needles).
+  - UI: `FreeBuildTests` (6 tests; they also sweep each screen's accessibility tree for "trial", "unlock", "purchase", "price" and their Chinese words) and six `beta-*` tour stops (144 launches). The onboarding suites now share `AppLaunch.tapOnboardingPrimary`.
+- **Tooling:** `check-release-harness.sh` also looks for `DVFreeBuild`; `mac-close-out.sh` builds Beta too; the Linux stub type-check covers Beta (and Internal with `LONGROAD_FREE`); the XCTest stub gains `XCTAssertNil`.
+- **Verified on Linux:**
+  - `tools/linux-check/app-typecheck/run-all.sh` exits 0: App and Widget in Debug, Release, Internal and Beta with 0 errors and 0 warnings; SIL clean for those eight and for AppPresentation, WidgetCore and AppCore. UITests show only the 5 known Linux gaps (6 before: the two copies of the onboarding helper are now one).
+  - `run.sh --filter VitalsCoreTests`: 223 passed.
+  - `strings.py check` and `notebook-icons/build.py --check`: clean.
+  - Probes outside the repository: the AppCore, AppPresentation and WidgetCore test targets type-check against the stub modules with 0 errors and 0 warnings (AppCoreTests without `ActionConstantsPinTests`, whose `@testable import HealthKitSource` the stubs cannot serve). The entitlement suites ran for real on the actual sources: 33 passed.
+- **Needs the Mac round:**
+  - The Beta build with 0 warnings, and its archive (build number `.2`).
+  - The unit tests above, `FreeBuildTests`, and the `beta-*` shots.
+  - On a device: a Beta install over a public one with an expired trial opens unlocked, widget included.
+- **Next:** Roger archives the **Longroad Beta** scheme and uploads it as "TestFlight Internal Only" (release doc §8 item 14). The App Store submission stays on the **Longroad** scheme. Merging into `main` needs his approval after a green round.
 
 ## TestFlight upload (26–27 October 2026)
 

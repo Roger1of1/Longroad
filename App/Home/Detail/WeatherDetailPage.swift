@@ -5,6 +5,11 @@ import SwiftUI
 /// 天气详情页（样稿 field-notebook 的 `weatherSheet`、night-and-home-states 的 `weatherWaitSheet`；D-UI-10 第 5、6、10 条）：
 /// 标题「Clear until 2:10 PM」、到下一次换天气还有多久、接下来两次换天气、今天剩下的时段条、怎么算的、预报记分卡（命中率与两个基线的
 /// 横条 + 结论句，`ForecastScorecardCopy`）、数据来源。不画置信、不做「6 点后不那么准」（第 5 条）。还没有预报时说它从昨晚的睡眠开始。
+///
+/// On the aged pad (D-UI-15 v3, after the slope page), three cards under the header: the headline (the title, the time left),
+/// the facts (the next two changes, a printed rule, "Rest of today"), and the method ("How it's figured", a printed rule, "How
+/// often it's right"). The data source sits on the sheet. The page passes no `title` to the frame: the title is on the first
+/// card.
 struct WeatherDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
@@ -17,18 +22,19 @@ struct WeatherDetailPage: View {
         case .forecast(let readout):
             DetailSheetFrame(
                 mark: ReadoutText.weatherMark(readout.current), label: Text(HomeLayout.Entry.weather.labelKey),
-                stamp: Text("detail.weather.forecastAt \(readout.forecastAt, format: .dateTime.hour().minute())"),
-                title: ReadoutText.weatherTitle(readout.title), close: close, identifier: AccessibilityID.Detail.sheet
+                stamp: Text("detail.weather.forecastAt \(readout.forecastAt, format: .dateTime.hour().minute())"), close: close,
+                identifier: AccessibilityID.Detail.sheet
             ) {
-                WeatherForecastBody(readout: restOfDay ?? readout, now: readouts.now, model: model)
+                WeatherForecastBody(title: ReadoutText.weatherTitle(readout.title), readout: restOfDay ?? readout, now: readouts.now,
+                                    model: model)
                     .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.weather.rawValue)))
             }
         case .waiting:
             DetailSheetFrame(
-                mark: .pending, label: Text(HomeLayout.Entry.weather.labelKey), stamp: Text("detail.stamp.onHold"),
-                title: Text(waitTitle), close: close, identifier: AccessibilityID.Detail.sheet
+                mark: .pending, label: Text(HomeLayout.Entry.weather.labelKey), stamp: Text("detail.stamp.onHold"), close: close,
+                identifier: AccessibilityID.Detail.sheet
             ) {
-                WeatherWaitingBody(model: model)
+                WeatherWaitingBody(title: Text(waitTitle), model: model)
                     .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.weather.rawValue)))
             }
         }
@@ -45,22 +51,30 @@ struct WeatherDetailPage: View {
 
 /// 有预报时的正文。
 private struct WeatherForecastBody: View {
+    let title: Text
     let readout: WeatherReadout
     let now: Date
     let model: HomeReadoutsModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailFigure(value: hero, caption: Text(ReadoutText.weatherCaption(readout)), confidence: nil, emphasis: .underline)
-            if !facts.isEmpty {
-                DetailFacts(facts: facts)
+            DetailPiece(seed: DetailPieces.headline) {
+                DetailPageTitle(title)
+                DetailFigure(value: hero, caption: Text(ReadoutText.weatherCaption(readout)), confidence: nil, emphasis: .underline)
             }
-            DetailSection(Text("detail.weather.chart.title"), note: span) {
-                ForecastChart(readout: readout, now: now)
+            DetailPiece(seed: DetailPieces.facts, startsWithSection: facts.isEmpty) {
+                if !facts.isEmpty {
+                    DetailFacts(facts: facts, rules: [])
+                    DetailPartRule()
+                }
+                DetailSection(Text("detail.weather.chart.title"), note: span) {
+                    ForecastChart(readout: readout, now: now)
+                }
             }
-            HowItsFigured(Text("detail.weather.how"))
-            ScorecardSection(model: model)
-            DataSourceSection(rows: model.dataSources(for: .weather), showsDataByWhoop: model.showsDataByWhoop(for: .weather))
+            WeatherMethodPiece(model: model)
+            DetailSheetSection {
+                DataSourceSection(rows: model.dataSources(for: .weather), showsDataByWhoop: model.showsDataByWhoop(for: .weather))
+            }
         }
     }
 
@@ -94,14 +108,35 @@ private struct WeatherForecastBody: View {
 
 /// 还没有预报时的正文。
 private struct WeatherWaitingBody: View {
+    let title: Text
     let model: HomeReadoutsModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailLead(Text("detail.weather.wait.lead"))
+            DetailPiece(seed: DetailPieces.headline) {
+                DetailPageTitle(title)
+                DetailLead(Text("detail.weather.wait.lead"))
+            }
+            WeatherMethodPiece(model: model)
+            DetailSheetSection {
+                DataSourceSection(rows: model.dataSources(for: .weather), showsDataByWhoop: model.showsDataByWhoop(for: .weather))
+            }
+        }
+    }
+}
+
+/// The method's card, with or without a forecast: "How it's figured", then, once the scorecard lines are read, a printed rule
+/// and "How often it's right".
+private struct WeatherMethodPiece: View {
+    let model: HomeReadoutsModel
+
+    var body: some View {
+        DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
             HowItsFigured(Text("detail.weather.how"))
-            ScorecardSection(model: model)
-            DataSourceSection(rows: model.dataSources(for: .weather), showsDataByWhoop: model.showsDataByWhoop(for: .weather))
+            if ScorecardSection.isShown(model) {
+                DetailPartRule()
+                ScorecardSection(model: model)
+            }
         }
     }
 }
@@ -110,6 +145,11 @@ private struct WeatherWaitingBody: View {
 /// 不够 20 条时是一句「攒够 N 条后打分」）。还没读到为空。
 private struct ScorecardSection: View {
     let model: HomeReadoutsModel
+
+    /// Whether the section is drawn (its lines are read).
+    static func isShown(_ model: HomeReadoutsModel) -> Bool {
+        model.forecastScorecardLines != nil
+    }
 
     var body: some View {
         if let lines = model.forecastScorecardLines {

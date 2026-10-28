@@ -3,14 +3,19 @@
 
 Usage (a Python with numpy and Pillow, as for build_scene_art.py; run with -I):
     python3 -I tools/watercolor-art/build_wash_masks.py [--out App/Assets.xcassets]
+    python3 -I tools/watercolor-art/build_wash_masks.py --frame 386 204 --name tour-wash   # the onboarding tour's example
 
 What it writes: two image sets in the app's asset catalog, each a white image whose alpha channel is the mask, at @2x
 (772 x 856 px) and @3x (1158 x 1284 px) of the picture's 386 x 428 pt frame. The frame is (screen width - 16) wide at that
-aspect on every iPhone, so one pair fits every device (`HomePicture` stretches them over the frame).
+aspect on every iPhone, so one pair fits every device (`WashFrame` stretches them over the frame).
 - wash-edge: where the wash is. A ragged edge about 9 pt inside the frame, crisp like a dried wash, a little lighter just inside
-  it, with a faint bleed beyond it. `HomePicture` masks the picture with it.
+  it, with a faint bleed beyond it. `WashFrame` masks the picture with it.
 - wash-rim: the darker line where the pigment pooled as the wash dried, a band 3.5 pt wide just inside the edge whose strength
-  varies along it (peak alpha 0.6). `HomePicture` multiplies a warm grey through it.
+  varies along it (peak alpha 0.6). `WashFrame` multiplies a warm grey through it.
+
+`--frame` and `--name` make the same pair for another frame, in points, under another name (`<name>-edge`, `<name>-rim`): the
+onboarding tour's example is 386 x 204 pt (`tour-wash`, 28 October 2026). Stretched to that wide frame, Home's pair would have
+squashed sides and a thin top and bottom, so the example gets its own pair, made the same way in points.
 
 A port of the mock-ups' docs/specs/ui-mocks/home-clarity/src/edges.py with the P1 parameters and seed 3, written in points and
 scaled per output: the noise grids have the same size at both scales, so @3x is the @2x shape at 3x (only the 0.2-pt grain,
@@ -68,9 +73,9 @@ def cell(points: float, scale: int) -> int:
     return max(1, int(round(points * scale)))
 
 
-def masks(scale: int) -> tuple[Image.Image, Image.Image]:
-    """The edge and rim masks (8-bit alpha) at `scale` pixels per point."""
-    w, h = FRAME_PT[0] * scale, FRAME_PT[1] * scale
+def masks(scale: int, frame: tuple[int, int] = FRAME_PT) -> tuple[Image.Image, Image.Image]:
+    """The edge and rim masks (8-bit alpha) of a `frame` in points, at `scale` pixels per point."""
+    w, h = frame[0] * scale, frame[1] * scale
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     sides = np.stack([xx, w - 1 - xx, yy, h - 1 - yy])
     nearest = sides.min(0)
@@ -120,14 +125,19 @@ def write_image_set(catalog: Path, name: str, images: dict[int, Image.Image]) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=ROOT / "App" / "Assets.xcassets", help="the asset catalog to write into")
+    parser.add_argument("--frame", type=int, nargs=2, default=list(FRAME_PT), metavar=("WIDTH", "HEIGHT"),
+                        help="the picture's frame in points (default: Home's 386 x 428)")
+    parser.add_argument("--name", default="wash", help="the image sets' name prefix (default: wash)")
     args = parser.parse_args()
+    frame = (args.frame[0], args.frame[1])
     edges: dict[int, Image.Image] = {}
     rims: dict[int, Image.Image] = {}
     for scale in SCALES:
-        edges[scale], rims[scale] = masks(scale)
-    write_image_set(args.out, "wash-edge", edges)
-    write_image_set(args.out, "wash-rim", rims)
-    print(f"wash-edge and wash-rim at {', '.join(f'@{s}x' for s in SCALES)} -> {args.out}")
+        edges[scale], rims[scale] = masks(scale, frame)
+    write_image_set(args.out, f"{args.name}-edge", edges)
+    write_image_set(args.out, f"{args.name}-rim", rims)
+    scales = ", ".join(f"@{s}x" for s in SCALES)
+    print(f"{args.name}-edge and {args.name}-rim, {frame[0]} x {frame[1]} pt, at {scales} -> {args.out}")
 
 
 if __name__ == "__main__":

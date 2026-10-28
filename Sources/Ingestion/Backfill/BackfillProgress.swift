@@ -1,7 +1,7 @@
 import Foundation
 
 /// 首次启动回填（规格 11.3）的持久进度：`EngineStateRecord` 里 `featureKey == BackfillService.featureKey`（`"_backfill"`）的一行，
-/// 负载是它的 JSON（`.sortedKeys`），`updatedAt = .distantPast`——不是周期状态，`invalidateDerivedState` 删不到它；
+/// 负载是它的 JSON（`.sortedKeys`），`updatedAt = .distantPast`——不是周期状态；
 /// 也不进导出（派生状态行都不导出），换机导入后新机按库里的历史重新判定要不要回填。
 ///
 /// 每拉成一页、每落一批日聚合都写回一次：进程随时被回收（BG 窗口到期、被系统挂起后杀掉），下次触发从这里接着做——

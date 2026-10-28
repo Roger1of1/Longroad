@@ -5,7 +5,7 @@ import VitalsCore
 @testable import Storage
 
 /// 审查第三步 S1 第 4 条：「需要重新授权」标志行（`EngineStateRecord.whoopReauthFeatureKey`）——O(1) 读、旧库自愈、
-/// 事件写入让它失效、`invalidateDerivedState` 删不到。串行执行（SwiftData 容器）。
+/// 事件写入让它失效、`updatedAt = .distantPast`（不是周期状态）。串行执行（SwiftData 容器）。
 @Suite("重新授权标志行", .serialized)
 struct ReauthorizationFlagTests {
 
@@ -70,13 +70,14 @@ struct ReauthorizationFlagTests {
         #expect(try await store.whoopReauthorizationNeeded() == false)
     }
 
-    @Test("导入带进这个 key 的事件也让标志行失效；invalidateDerivedState 按周期作废时删不到标志行（updatedAt = distantPast）")
-    func importInvalidatesAndCycleInvalidationDoesNot() async throws {
+    @Test("Importing an event with this key invalidates the flag row too; the row is stamped Date.distantPast (not cycle state)")
+    func importInvalidatesAndRowIsNotCycleState() async throws {
         let container = try VitalsSchema.container(inMemory: true)
         let store = VitalsStore(modelContainer: container)
         #expect(try await store.whoopReauthorizationNeeded() == false)
-        #expect(try await store.invalidateDerivedState(fromCycleStart: Date(timeIntervalSince1970: 0)) == 0)
         #expect(try flagRows(in: container).count == 1)
+        let rows = try await store.loadStates(featureKeyPrefix: EngineStateRecord.whoopReauthFeatureKey)
+        #expect(rows.map { $0.updatedAt } == [Date.distantPast])
 
         let event = reauthEvent("令牌失效", at: 300)
         _ = try await store.importEnvelope(ExportEnvelope(

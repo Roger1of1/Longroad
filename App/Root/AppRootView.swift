@@ -83,7 +83,8 @@ struct AppRootView: View {
     /// 引导或场景；DEBUG 的 `-DVScreen` 直达覆盖路由（`onboarding` 强制走引导，其余跳过引导、不写任何偏好）。付费墙直达它本身；
     /// 锁定首页、落点卡片（场景屏把样例落点放进落点端口，走真路径画在页眉下面）、走动段的分段自评、Home with Notes open 与详情页由首页自己据
     /// `DebugLaunchScreen.current` 画或弹出；设置的子页经首页弹出设置（设置页据 `DebugLaunchScreen.current` 推到子页）；实验一节在方法页。
-    /// The audit lab (`auditLab`) is its own DEBUG screen, `AuditLabScreen`.
+    /// The audit lab (`auditLab`) is its own DEBUG screen, `AuditLabScreen`. The purchase-free build has no paywall: `paywall` lands on
+    /// the scene.
     @ViewBuilder
     private func screen(for route: RootRoute, environment: AppEnvironment) -> some View {
         switch DebugLaunchScreen.current {
@@ -97,11 +98,11 @@ struct AppRootView: View {
         case .auditLab:
             AuditLabScreen()
         #endif
-        case .paywall:
+        case .paywall where environment.purchasesAvailable:
             PaywallSheet(entryPoint: .settings)
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
              .landing, .segmentRating, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
-             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy:
+             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall:
             SceneScreen()
         default:
             if route == .main {

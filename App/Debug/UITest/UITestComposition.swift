@@ -23,8 +23,10 @@ extension AppEnvironment {
     /// `calendar`：设备日历；同 `production`，组合用它的公历版本（`CivilCalendar`）。
     /// `whoopAvailable`: as in `production`. False (the Debug launch argument `-DVPublicBuild`, `BuildVariant`) composes the public
     /// build: the same `WhoopUnavailable` placeholders as `production(whoopAvailable: false)`, so no scenario is WHOOP-connected.
+    /// `purchasesAvailable`: as in `production`. False (the Debug launch argument `-DVFreeBuild`) composes the purchase-free build: no
+    /// scripted App Store, so every scenario is unlocked, `lockedExpired` and `fresh` included.
     static func uiTest(
-        _ scenario: UITestScenario, whoopAvailable: Bool, now: @escaping @Sendable () -> Date = { Date() },
+        _ scenario: UITestScenario, whoopAvailable: Bool, purchasesAvailable: Bool, now: @escaping @Sendable () -> Date = { Date() },
         calendar device: Calendar = .current
     ) throws -> AppEnvironment {
         let calendar = CivilCalendar.gregorian(from: device)
@@ -59,8 +61,14 @@ extension AppEnvironment {
         let whoopReader: any WhoopReading & WhoopBackfillReading = whoopAvailable ? StubWhoopReader() : WhoopUnavailable.Reader()
         let whoopAuthorizer: any WhoopAuthorizing = whoopAvailable ? StubWhoopAuthorizer(now: now) : WhoopUnavailable.Authorizer()
         let revokeTransport: any APIDeleteTransport = whoopAvailable ? StubRevokeTransport() : WhoopUnavailable.RevokeTransport()
-        Logger(subsystem: "com.longroad.app", category: "app-environment")
-            .notice("UI 测试组合：\(scenario.rawValue, privacy: .public), whoopAvailable \(whoopAvailable, privacy: .public)")
+        let purchases: (any PurchaseStoreProviding)? = purchasesAvailable
+            ? ScriptedPurchaseStore(
+                transactions: UITestFixtures.transactions(for: scenario, at: at), restoreUnlocks: scenario == .lockedExpired, now: now
+            )
+            : nil
+        Logger(subsystem: "com.longroad.app", category: "app-environment").notice(
+            "UI 测试组合：\(scenario.rawValue, privacy: .public), WHOOP \(whoopAvailable, privacy: .public), purchases \(purchasesAvailable, privacy: .public)"
+        )
         return AppEnvironment(
             whoopAvailable: whoopAvailable,
             store: VitalsStore(modelContainer: modelContainer),
@@ -75,9 +83,7 @@ extension AppEnvironment {
             activityPresenter: NoopLiveActivityPresenter(),
             notifications: RecordingNotificationScheduler(permission: scenario.onboardingCompleted ? .allowed : .notDetermined),
             backgroundScheduler: NoopBackgroundScheduler(),
-            purchases: ScriptedPurchaseStore(
-                transactions: UITestFixtures.transactions(for: scenario, at: at), restoreUnlocks: scenario == .lockedExpired, now: now
-            ),
+            purchases: purchases,
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,
             whoopAuthorizer: whoopAuthorizer,

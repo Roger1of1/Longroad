@@ -478,7 +478,7 @@ struct SettlementAgeAndCatchUpTests {
         #expect(results.1 == results.0)
         #expect(await whoop.recentCyclesCallCount == 1)
         #expect(await engine.calls.count == 1)
-        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
         #expect(try await store.events(kind: "settlement").count == 1)
     }
 

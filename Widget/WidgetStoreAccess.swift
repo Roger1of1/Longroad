@@ -8,6 +8,17 @@ import WidgetCore
 enum WidgetStoreAccess {
     private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "store")
 
+    /// The App Store purchase is part of this build: false under `LONGROAD_FREE` (the Beta and Internal configurations, as the app's
+    /// `BuildVariant.purchasesAvailable`). Compile-time, so the purchase-free widget is unlocked without relying on a cache write the
+    /// purchase-free app does not make (`EntitlementAccess.current`). The app's DEBUG `-DVFreeBuild` does not reach this process.
+    private static let purchasesAvailable: Bool = {
+        #if LONGROAD_FREE
+        return false
+        #else
+        return true
+        #endif
+    }()
+
     static func loader() -> SceneWidgetLoader {
         SceneWidgetLoader(
             gate: {
@@ -25,7 +36,9 @@ enum WidgetStoreAccess {
                 UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).map(AgeLinePreference.hidesAgeLine(in:)) ?? false
             },
             access: {
-                UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap(EntitlementAccess.load(from:))
+                EntitlementAccess.current(purchasesAvailable: purchasesAvailable) {
+                    UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap(EntitlementAccess.load(from:))
+                }
             },
             now: { Date() },
             calendar: .current

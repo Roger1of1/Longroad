@@ -16,7 +16,10 @@ struct PlaceholderSceneView: View {
             let palette = PlaceholderPalette(theme: theme, parameters: parameters, monochrome: context.drawsMonochrome)
             ZStack(alignment: .topLeading) {
                 if context.layers.contains(.backdrop) {
-                    PlaceholderBackdrop(parameters: parameters, layout: layout, palette: palette)
+                    PlaceholderBackdrop(
+                        parameters: parameters, layout: layout, palette: palette,
+                        fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash)
+                    )
                     if layout.showsGround, let timer = context.focusTimer {
                         PlaceholderTimerTrack(timer: timer, anchor: parameters.position, layout: layout, color: palette.track)
                     }

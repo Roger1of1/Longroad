@@ -82,8 +82,8 @@ struct EngineCheckpointTests {
 
     // MARK: - 记下与失效
 
-    @Test("全量重放顺路记下保留集的检查点，行的 updatedAt = 该行周期开始；invalidateDerivedState 删掉变化点及之后的检查点")
-    func replayRecordsCheckpointsAndInvalidationDropsLaterOnes() async throws {
+    @Test("A full replay records checkpoints at the kept indices along the way; each row's updatedAt is its cycle start")
+    func replayRecordsCheckpointsStampedWithCycleStart() async throws {
         let (store, _) = try makeStore()
         try await ingest(EngineFixtures.consecutiveDays(10), into: store)
         _ = try await makeService(store: store, engine: FakeEngineDriver(capturesCheckpoints: true))
@@ -100,12 +100,6 @@ struct EngineCheckpointTests {
             #expect(checkpoint.snapshot.lastCycleID == CycleID("\(index + 1)"))
             #expect(checkpoint.rowsDigest.count == 64)
         }
-
-        // 第 7 天（下标 7）的周期起作废：检查点 7、8 与快照（下标 9）都删，0、5、6 留下。
-        let deleted = try await store.invalidateDerivedState(fromCycleStart: EngineFixtures.date(day: 7, hour: 23))
-        #expect(deleted == 3)
-        #expect(try await checkpointIndices(in: store) == [0, 5, 6])
-        #expect(try await store.loadEngineSnapshot() == nil)
     }
 
     // MARK: - 续跑

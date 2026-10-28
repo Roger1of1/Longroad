@@ -147,7 +147,7 @@ struct ChartGrid: View {
     }
 }
 
-/// 线末端的钢笔点（纸色描边）。
+/// 线末端的钢笔点（纸色描边）。The ring is the card's colour (`piece`): every detail chart sits on a card (D-UI-15 v3).
 struct ChartEndDot: View {
     let point: ChartPoint?
     let insets: ChartInsets
@@ -158,7 +158,7 @@ struct ChartEndDot: View {
                 ChartDots(points: [point], radius: 4.5, insets: insets)
                     .fill(NotebookColor.pen.color)
                 ChartDots(points: [point], radius: 4.5, insets: insets)
-                    .stroke(NotebookColor.sheet.color, lineWidth: 1.5)
+                    .stroke(NotebookColor.piece.color, lineWidth: 1.5)
             }
         }
     }
@@ -355,7 +355,7 @@ struct EarlyAgeChart: View {
                 .notebookText(.sectionCaption)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(NotebookColor.sheet.color)
+                .background(NotebookColor.piece.color)
         }
         .frame(height: 110)
         .accessibilityElement(children: .combine)
@@ -393,14 +393,21 @@ struct StepsChart: View {
     let projection: [StepsCurve.Point]?
     let stepCap: Double
 
-    private static let insets = ChartInsets(leading: 34, trailing: 50, top: 18, bottom: 24)
+    /// Room right of the plot for the dashed line's value ("~12,400" in the value face, 7 pt after its ring). It grows with the
+    /// text size, so the value stays inside the chart's card (D-UI-15 v3) instead of running past its edge.
+    @ScaledMetric(relativeTo: .title3) private var projectionRoom: CGFloat = 80
+
+    /// The plot's margins: the steps axis on the left, the times below, the dashed line's value on the right.
+    private var insets: ChartInsets {
+        ChartInsets(leading: 34, trailing: projection == nil ? 50 : projectionRoom, top: 18, bottom: 24)
+    }
 
     var body: some View {
         if let first = actual.first, let last = actual.last {
             VStack(alignment: .leading, spacing: 0) {
                 // The margin note repeats the legend's "At today's pace" by the dashed line's end (D-UI-14; hidden from VoiceOver).
                 if projection?.last != nil {
-                    ChartNoteRow(note: Text("detail.legend.atPace"), trailingInset: Self.insets.trailing)
+                    ChartNoteRow(note: Text("detail.legend.atPace"), trailingInset: insets.trailing)
                 }
                 plot(start: first.at, now: last)
                     .frame(height: 160)
@@ -422,23 +429,23 @@ struct StepsChart: View {
         let projected: [ChartPoint] = (projection ?? []).map(map)
         let ticks: [Double] = ChartScale.ticks(in: 0...top, count: 2)
         return ZStack {
-            ChartArea(points: actualPoints, insets: Self.insets)
+            ChartArea(points: actualPoints, insets: insets)
                 .fill(NotebookColor.penWash.color)
-            ChartGrid(ticks: ticks.map { yScale.position(of: $0) }, insets: Self.insets)
-            HandDrawnLine(points: projected, insets: Self.insets, smooth: false, seed: 22)
+            ChartGrid(ticks: ticks.map { yScale.position(of: $0) }, insets: insets)
+            HandDrawnLine(points: projected, insets: insets, smooth: false, seed: 22)
                 .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-            HandDrawnLine(points: actualPoints, insets: Self.insets, smooth: false, seed: 21)
+            HandDrawnLine(points: actualPoints, insets: insets, smooth: false, seed: 21)
                 .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-            ChartEndDot(point: actualPoints.last, insets: Self.insets)
+            ChartEndDot(point: actualPoints.last, insets: insets)
             if let projectedEnd = projected.last {
-                ChartDots(points: [projectedEnd], radius: 3, insets: Self.insets)
-                    .fill(NotebookColor.sheet.color)
-                ChartDots(points: [projectedEnd], radius: 3, insets: Self.insets)
+                ChartDots(points: [projectedEnd], radius: 3, insets: insets)
+                    .fill(NotebookColor.piece.color)
+                ChartDots(points: [projectedEnd], radius: 3, insets: insets)
                     .stroke(NotebookColor.pen.color, lineWidth: 1.5)
             }
             ChartLabels(labels: tickLabels(ticks, scale: yScale) + timeLabels(start: start, now: now.at, end: end, xScale: xScale),
-                        insets: Self.insets, style: .stamp)
-            ChartLabels(labels: valueLabels(actualPoints.last, projectedEnd: projected.last), insets: Self.insets, style: .factValue,
+                        insets: insets, style: .stamp)
+            ChartLabels(labels: valueLabels(actualPoints.last, projectedEnd: projected.last), insets: insets, style: .factValue,
                         color: NotebookColor.pen)
         }
     }

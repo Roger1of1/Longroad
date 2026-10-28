@@ -3,10 +3,15 @@ import VitalsCore
 
 // 引导各页用的几种行（样稿 first-launch 的 `.row.entry`、`.h3`、`.contrib`、`.how`、`.pencil`）。只有引导用；设置与付费墙共用的
 // 横线行、页边注、状态行、做完了的记号在 `App/Notebook/`。字都由调用方给（`Text("键")`）。
+// Since 28 October 2026 the pages lay these rows on cards (`NotebookCard`, D-UI-15 v3): an entry row is a card of its own, as
+// Home's Notes entries are; a section head opens its card. Rows with a margin mark use `SurfaceMarginRow`, so the mark sits in
+// the card's left column.
 
-/// 条目行（样稿 `entry`）：页边栏里一个 24 pt 的记号，正文列里小型大写的标签（可跟一个 Reddit Mono 的小注），下面一句话；底下一条印刷横线。
+/// 条目行（样稿 `entry`）：页边栏里一个 24 pt 的记号，正文列里小型大写的标签（可跟一个 Reddit Mono 的小注），下面一句话。
 /// `isDone`（样稿 `.row.ok`：「WHOOP · connected」）时记号与标签是钢笔蓝——app 替你标的。全大写的名字（WHOOP）给 `lowercasesLabel`：
 /// 小型大写的字面按小写画才与别的标签一样高（样稿 `.lab.nm`），只改画法，目录里的字照旧。读屏当一句读。
+/// Each entry sits on a card of its own (`NotebookCard(top: 4, bottom: 4)`, like Home's Notes entries), so it draws no rule under
+/// it: the card's edge separates it from the next. Its mark sits in the card's left column (`SurfaceMarginRow`).
 struct OnboardingEntryRow: View {
     let mark: NotebookMark
     let label: Text
@@ -34,7 +39,7 @@ struct OnboardingEntryRow: View {
     }
 
     var body: some View {
-        MarginRow(alignment: .top) {
+        SurfaceMarginRow(alignment: .top) {
             MarkImage(mark)
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(isDone ? NotebookColor.pen.color : NotebookColor.ink.color)
@@ -51,9 +56,6 @@ struct OnboardingEntryRow: View {
             .padding(.top, 12)
             .padding(.bottom, 12)
             .padding(.trailing, 24)
-        }
-        .overlay(alignment: .bottom) {
-            NotebookRule()
         }
         .accessibilityElement(children: .combine)
     }
@@ -74,7 +76,8 @@ struct OnboardingEntryRow: View {
     }
 }
 
-/// 正文里的小节名（样稿 `.h3`：小型大写 12.5、次要墨，上空 22）：从正文列起，读屏的标题。
+/// 正文里的小节名（样稿 `.h3`：小型大写 12.5、次要墨）：从正文列起，读屏的标题。It opens its card (`NotebookCard`, which gives the
+/// space above it), with 6 pt under it before the rule, as the Apple Health page's "What Longroad reads" (`HealthReasonsList`).
 struct OnboardingSectionHead: View {
     let title: Text
 
@@ -83,8 +86,22 @@ struct OnboardingSectionHead: View {
             .notebookText(.sectionCaption)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, 22)
-            .padding(.bottom, 8)
+            .padding(.bottom, 6)
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, 24)
+    }
+}
+
+/// A line of fine print on the pad under a page's cards (the tour's note on the walk rhythm, the WHOOP sign-in note): from the
+/// text column, 14 pt under the card above it.
+struct OnboardingFinePrint: View {
+    let text: Text
+
+    var body: some View {
+        text
+            .notebookText(.fine)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 14)
             .padding(.leading, NotebookMetrics.textLeading)
             .padding(.trailing, 24)
     }
@@ -92,6 +109,7 @@ struct OnboardingSectionHead: View {
 
 /// 认不认的一行（样稿 `.contrib`，与首页身体年龄的「What moves it」同一种）：左边名字（15.5，可带一行 12.5 的小字），右边小型大写的结论——
 /// 认的是钢笔蓝（「Counted」），不认的是最淡的墨（「Not counted」）。至少 44 高，下面一条印刷横线；第一行上面那条由调用方放。读屏当一句读。
+/// On a card the last row's rule is hidden (`NotebookCard(endsWithRuledRow: true)`).
 /// 辅助功能字号下与 `RuledRow` 一样上下叠：名字在上、结论在下（结论可折行，不占满一行把名字挤扁）。
 struct OnboardingCountedRow: View {
     let name: Text
@@ -217,22 +235,29 @@ struct OnboardingPencilNote: View {
 private struct OnboardingRowsPreview: View {
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                NotebookRule()
-                OnboardingEntryRow(mark: .check, label: Text(verbatim: "WHOOP"), stamp: Text(verbatim: "connected"),
-                                   sentence: Text(verbatim: "Your nights will come from WHOOP."), isDone: true, lowercasesLabel: true)
-                OnboardingEntryRow(mark: .watch, label: Text(verbatim: "Apple Watch"),
-                                   sentence: Text(verbatim: "Still counts your day: steps, workouts and daytime heart rate."))
-                OnboardingSectionHead(title: Text(verbatim: "Which steps Longroad counts"))
-                NotebookRule()
-                OnboardingCountedRow(name: Text(verbatim: "iPhone"), note: nil, verdict: Text(verbatim: "counted"), isCounted: true)
-                OnboardingCountedRow(name: Text(verbatim: "WHOOP"), note: Text(verbatim: "also writes workouts"),
-                           verdict: Text(verbatim: "not counted"), isCounted: false)
-                OnboardingSectionHead(title: Text(verbatim: "To turn it off"))
-                OnboardingNumberedSteps(steps: [Text(verbatim: "In Health, tap your picture, then Apps."), Text(verbatim: "Choose WHOOP.")])
+            VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+                NotebookCard(seed: 2, top: 4, bottom: 4) {
+                    OnboardingEntryRow(mark: .check, label: Text(verbatim: "WHOOP"), stamp: Text(verbatim: "connected"),
+                                       sentence: Text(verbatim: "Your nights will come from WHOOP."), isDone: true, lowercasesLabel: true)
+                }
+                NotebookCard(seed: 5, top: 4, bottom: 4) {
+                    OnboardingEntryRow(mark: .watch, label: Text(verbatim: "Apple Watch"),
+                                       sentence: Text(verbatim: "Still counts your day: steps, workouts and daytime heart rate."))
+                }
+                NotebookCard(seed: 11, top: 14, bottom: 4, endsWithRuledRow: true) {
+                    OnboardingSectionHead(title: Text(verbatim: "Which steps Longroad counts"))
+                    NotebookRule()
+                    OnboardingCountedRow(name: Text(verbatim: "iPhone"), note: nil, verdict: Text(verbatim: "counted"), isCounted: true)
+                    OnboardingCountedRow(name: Text(verbatim: "WHOOP"), note: Text(verbatim: "also writes workouts"),
+                                         verdict: Text(verbatim: "not counted"), isCounted: false)
+                }
+                NotebookCard(seed: 3, top: 14, bottom: 16) {
+                    OnboardingSectionHead(title: Text(verbatim: "To turn it off"))
+                    OnboardingNumberedSteps(steps: [Text(verbatim: "In Health, tap your picture, then Apps."), Text(verbatim: "Choose WHOOP.")])
+                }
                 OnboardingPencilNote(text: Text(verbatim: "see you then"))
                     .padding(.leading, NotebookMetrics.textLeading)
-                    .padding(.top, 20)
+                    .padding(.top, 8)
             }
             .padding(.top, 24)
         }

@@ -11,19 +11,17 @@ public enum DataQuality: String, Sendable, CaseIterable {
     case unavailable
 }
 
-/// 当前布局的 `DailySettlement` = V3 的嵌套类。
+/// The current `DailySettlement`: the class nested in `VitalsSchema.V3`.
 ///
-/// 全仓其它地方（`VitalsStore`、测试、Task 11 起的 Ingestion）都用这个别名，不直接写
-/// `VitalsSchema.V3.DailySettlement`。冻结的 15 列布局在 `VitalsSchema.V2.DailySettlement`
-/// （`DailySettlementV2.swift`，V1 与 V2 共用）。
+/// Code everywhere uses this alias, never `VitalsSchema.V3.DailySettlement`. The class stays nested in `V3`, the
+/// namespace of the version that gave it this layout; do not move it (`VitalsSchema.V3` says why).
 public typealias DailySettlement = VitalsSchema.V3.DailySettlement
 
 extension VitalsSchema.V3 {
     /// 结算结果（组件不读这张表，只读场景快照）。
     ///
-    /// 28 列 = 阶段 1/2 定稿的 15 列（原 `DailySettlement`，见 `DailySettlementV2.swift` 的
-    /// 冻结版本）+ 阶段 3 Task 10 新增的 13 列年龄与微生命字段。新增列全部有默认值，
-    /// V2 → V3 轻量迁移时旧行照原样补齐（`SchemaMigrationV3Tests.v2StoreMigratesToV3`）。
+    /// 28 columns: the 15 settled in phases 1 and 2, and the 13 age and microlife columns phase 3 (Task 10) added in
+    /// schema 3.0.0, all with defaults.
     @Model
     public final class DailySettlement {
         // MARK: - 阶段 1/2 定稿的 15 列，不改

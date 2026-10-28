@@ -22,6 +22,9 @@ import VitalsCore
 ///
 /// 来源中立（R-P6-36）：标题与导语不假定用户有 WHOOP。WHOOP 那一块是容器 `onboarding.whoopConnect`、Apple Watch 那一块是
 /// `onboarding.appleWatchExplainer`（UI 测试按它们判断走的是哪条路）。
+///
+/// On the aged pad (D-UI-15 v3; 28 October 2026): each source on the WHOOP path is a card of its own (like Home's Notes entries),
+/// the connection form and its notes stay on the pad under them; the Apple Watch path's three lines share one card.
 struct NightDataStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
@@ -49,12 +52,15 @@ private struct NightWhoopBody: View {
         VStack(alignment: .leading, spacing: 0) {
             OnboardingTitle(title: Text("onboarding.night.title"), lead: Text("onboarding.night.lead"), focus: focus)
             VStack(alignment: .leading, spacing: 0) {
-                NotebookRule()
-                    .padding(.top, 12)
-                if connection.isConnected {
-                    connectedRows
-                } else {
-                    sourceRows
+                VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+                    if connection.isConnected {
+                        connectedRows
+                    } else {
+                        sourceRows
+                    }
+                }
+                .padding(.top, NotebookMetrics.onboardingCardLead)
+                if !connection.isConnected {
                     connectionDetails
                 }
             }
@@ -66,36 +72,48 @@ private struct NightWhoopBody: View {
         }
     }
 
+    /// The two sources' cards (WHOOP first, Apple Watch second; the same cards whether connected or not).
+    private static let whoopSeed: Int = 2
+    private static let appleWatchSeed: Int = 5
+
     @ViewBuilder
     private var sourceRows: some View {
-        OnboardingEntryRow(
-            mark: .band,
-            label: Text("onboarding.night.whoop.label"),
-            sentence: Text("onboarding.night.whoop.detail"),
-            lowercasesLabel: true
-        )
-        OnboardingEntryRow(
-            mark: .watch,
-            label: Text("onboarding.night.appleWatch.label"),
-            sentence: Text("onboarding.night.appleWatch.detail")
-        )
+        NotebookCard(seed: Self.whoopSeed, top: 4, bottom: 4) {
+            OnboardingEntryRow(
+                mark: .band,
+                label: Text("onboarding.night.whoop.label"),
+                sentence: Text("onboarding.night.whoop.detail"),
+                lowercasesLabel: true
+            )
+        }
+        NotebookCard(seed: Self.appleWatchSeed, top: 4, bottom: 4) {
+            OnboardingEntryRow(
+                mark: .watch,
+                label: Text("onboarding.night.appleWatch.label"),
+                sentence: Text("onboarding.night.appleWatch.detail")
+            )
+        }
     }
 
     @ViewBuilder
     private var connectedRows: some View {
-        OnboardingEntryRow(
-            mark: .check,
-            label: Text("onboarding.night.whoop.label"),
-            stamp: Text("onboarding.night.connected.stamp"),
-            sentence: Text("onboarding.night.connected.detail"),
-            isDone: true,
-            lowercasesLabel: true
-        )
-        OnboardingEntryRow(
-            mark: .watch,
-            label: Text("onboarding.night.appleWatch.label"),
-            sentence: Text("onboarding.night.appleWatchDay.detail")
-        )
+        NotebookCard(seed: Self.whoopSeed, top: 4, bottom: 4) {
+            OnboardingEntryRow(
+                mark: .check,
+                label: Text("onboarding.night.whoop.label"),
+                stamp: Text("onboarding.night.connected.stamp"),
+                sentence: Text("onboarding.night.connected.detail"),
+                isDone: true,
+                lowercasesLabel: true
+            )
+        }
+        NotebookCard(seed: Self.appleWatchSeed, top: 4, bottom: 4) {
+            OnboardingEntryRow(
+                mark: .watch,
+                label: Text("onboarding.night.appleWatch.label"),
+                sentence: Text("onboarding.night.appleWatchDay.detail")
+            )
+        }
     }
 
     @ViewBuilder
@@ -124,31 +142,26 @@ private struct NightWhoopBody: View {
                 .padding(.leading, NotebookMetrics.textLeading)
                 .padding(.trailing, 24)
         }
-        Text("onboarding.night.signInNote")
-            .notebookText(.fine)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 14)
-            .padding(.leading, NotebookMetrics.textLeading)
-            .padding(.trailing, 24)
+        OnboardingFinePrint(text: Text("onboarding.night.signInNote"))
     }
 }
 
-/// Apple Watch 路的正文：标题（没有导语）与三行说明，页边栏挂表、月亮与说明记号。
+/// Apple Watch 路的正文：标题（没有导语）与三行说明，页边栏挂表、月亮与说明记号。The three lines share one card, ruled between
+/// them (the card hides the last line's rule: its edge is enough).
 private struct NightAppleWatchBody: View {
     let focus: AccessibilityFocusState<Bool>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             OnboardingTitle(title: Text("onboarding.night.appleWatch.title"), focus: focus)
-            VStack(alignment: .leading, spacing: 0) {
-                NotebookRule()
-                    .padding(.top, 12)
+            NotebookCard(seed: 2, top: 4, bottom: 4, endsWithRuledRow: true) {
                 RuledRow(mark: .watch, title: Text("onboarding.night.appleWatch.wear"), showsChevron: false)
                 RuledRow(mark: .moon, title: Text("onboarding.night.appleWatch.sleepFocus"), showsChevron: false)
                 RuledRow(mark: .info, title: Text("onboarding.night.appleWatch.missing"), showsChevron: false)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Onboarding.appleWatchExplainer)
+            .padding(.top, NotebookMetrics.onboardingCardLead)
         }
     }
 }

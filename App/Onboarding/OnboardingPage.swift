@@ -18,6 +18,10 @@ struct OnboardingPageContext {
 ///   （试用按钮在条款下面的正文里，D-UI-10 第 12 条），用不带 `foot` 的初始化方法。
 /// - 正文是一个容器元素，标识由调用方给（`onboarding.step.<步>`，UI 测试与截图巡览的锚点）；标题与各块各自从正文列（72）起排，
 ///   有页边记号的行（横线行、页边注）铺满整页宽。底下留 26。
+/// - On the aged pad (D-UI-15 v3; Roger, 28 October 2026: "全都改成这种形式"): the title, its lead and fine print stay on the pad;
+///   the information sits on cards (`NotebookCard`), Home's cards: 16 pt inside the screen's edges, 12 pt apart, the margin icons in
+///   each card's left column. A list of short statements shares one card, ruled between its rows; an entry (a label and a
+///   sentence, like Home's Notes entries) is a card of its own. The buttons stay in the footer on the pad, in the shared styles.
 /// - 页脚整行在端口调用进行中不可点（`context.isBusy`：连接、申请权限、收尾）。
 struct OnboardingPage<Content: View, Foot: View>: View {
     let context: OnboardingPageContext
@@ -185,6 +189,11 @@ struct OnboardingTitle: View {
     }
 }
 
+extension NotebookMetrics {
+    /// The space between an onboarding page's title block and its first card (the cards themselves are 12 pt apart).
+    static let onboardingCardLead: CGFloat = 22
+}
+
 /// 页脚的动作行（样稿 `.acts`：主按钮在前、次按钮在后，高至少 50）：一行放不下（大字号、长的德文式说法）就竖排，不截断。
 struct OnboardingActionRow<Buttons: View>: View {
     let buttons: Buttons
@@ -205,7 +214,7 @@ struct OnboardingActionRow<Buttons: View>: View {
 }
 
 #if DEBUG
-/// 预览：引导的一页（页眉第 4 页、标题与导语、一行横线、页脚的主按钮与次按钮）；浅色与深色各一份。
+/// 预览：引导的一页（页眉第 4 页、标题与导语、一张两行的卡片、页脚的主按钮与次按钮）；浅色与深色各一份。
 private struct OnboardingPagePreview: View {
     @AccessibilityFocusState private var focused: Bool
 
@@ -220,9 +229,11 @@ private struct OnboardingPagePreview: View {
                 lead: Text(verbatim: "Longroad draws each morning’s hillside from last night’s sleep and overnight readings."),
                 focus: $focused
             )
-            NotebookRule()
-                .padding(.top, 12)
-            RuledRow(mark: .watch, title: Text(verbatim: "The same, from a watch you wear to sleep."), showsChevron: false)
+            NotebookCard(seed: 2, top: 4, bottom: 4, endsWithRuledRow: true) {
+                RuledRow(mark: .watch, title: Text(verbatim: "The same, from a watch you wear to sleep."), showsChevron: false)
+                RuledRow(mark: .moon, title: Text(verbatim: "Turn on the Sleep Focus at bedtime."), showsChevron: false)
+            }
+            .padding(.top, NotebookMetrics.onboardingCardLead)
         } foot: {
             Text(verbatim: "You can switch sources later in Settings.")
                 .notebookText(.fine)

@@ -27,6 +27,10 @@ import VitalsCore
 /// Public build (`whoopAvailable == false`; public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md): the
 /// night-data step has only the Apple Watch path (no WHOOP path to choose, never a connect action) and the duplicate-steps step
 /// (`whoopWrites`) never appears, whatever the Health sources say.
+///
+/// Purchase-free build (`purchasesAvailable == false`: the Beta and Internal configurations, decision of 27 October 2026): the trial
+/// step never appears, whatever the entitlement says (pending included), a DEBUG start on it opens the finale, and its purchase,
+/// unlock and restore are no-ops.
 @Observable @MainActor
 public final class OnboardingModel {
 
@@ -59,6 +63,8 @@ public final class OnboardingModel {
     public private(set) var isFinishing = false
     /// WHOOP is part of this build (the composition root's `whoopAvailable`). False = the public build: Apple Watch only.
     public let whoopAvailable: Bool
+    /// The App Store purchase is part of this build (the composition root's `purchasesAvailable`). False = no trial step.
+    public let purchasesAvailable: Bool
     public private(set) var isRequestingNotifications = false
     /// 购买或恢复开始那一刻试用一页给的是哪一种（`offersTrial`），付费墙回到可买、读商品或读不到的样子（取消、失败、恢复没找到）才放开。
     /// 读到的报价付费墙自己留住（`PaywallModel.offer`）；这里管没读到报价、按权益猜的那一种——试用用过时恢复成已解锁，猜的会翻成试用。
@@ -77,8 +83,9 @@ public final class OnboardingModel {
     @ObservationIgnored private let entitlements: any EntitlementPort
     @ObservationIgnored private let settings: any SettingsPort
 
-    /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。`.profile` starts on the page that holds it (health).
-    /// `whoopAvailable`: the build variant (see the type comment).
+    /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。`.profile` starts on the page that holds it (health);
+    /// `.trial` in the purchase-free build starts on the finale. `whoopAvailable`, `purchasesAvailable`: the build variant (see the
+    /// type comment).
     public init(
         onboarding: any OnboardingPort,
         whoop: any WhoopConnectionPort,
@@ -87,6 +94,7 @@ public final class OnboardingModel {
         entitlements: any EntitlementPort,
         settings: any SettingsPort,
         whoopAvailable: Bool,
+        purchasesAvailable: Bool,
         start: OnboardingStep?
     ) {
         self.onboarding = onboarding
@@ -94,8 +102,10 @@ public final class OnboardingModel {
         self.notifications = notifications
         self.entitlements = entitlements
         self.settings = settings
-        step = OnboardingFlow.page(of: start ?? OnboardingFlow.first)
+        let page: OnboardingStep = OnboardingFlow.page(of: start ?? OnboardingFlow.first)
+        step = page == .trial && !purchasesAvailable ? .finale : page
         self.whoopAvailable = whoopAvailable
+        self.purchasesAvailable = purchasesAvailable
         nightPath = !whoopAvailable || settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
         connection = WhoopConnectionModel(port: whoop)
         healthAccess = HealthAccessModel(port: health)
@@ -104,9 +114,9 @@ public final class OnboardingModel {
 
     // MARK: - 步骤
 
-    /// 试用一步出不出现：权益没放行（未判定按未放行）。
+    /// 试用一步出不出现：权益没放行（未判定按未放行）。Never in the purchase-free build.
     public var showsTrial: Bool {
-        !(entitlements.entitlement?.admitsPipelines ?? false)
+        purchasesAvailable && !(entitlements.entitlement?.admitsPipelines ?? false)
     }
 
     /// 实际会走的步骤（页码与「上一步」用）。当前所在的一步总在里面（例如试用刚开始、权益已放行，还停在试用一步的那一刻）。
@@ -288,14 +298,14 @@ public final class OnboardingModel {
     // MARK: - 试用
 
     public func startTrial() async {
-        guard step == .trial else { return }
+        guard purchasesAvailable, step == .trial else { return }
         heldOffersTrial = offersTrial
         await paywall.startTrial()
         trialPhaseChanged()
     }
 
     public func unlock() async {
-        guard step == .trial else { return }
+        guard purchasesAvailable, step == .trial else { return }
         heldOffersTrial = offersTrial
         await paywall.unlock()
         trialPhaseChanged()
@@ -303,7 +313,7 @@ public final class OnboardingModel {
 
     /// 试用一步的「恢复购买」（恢复到了即放行，同样进收尾）。
     public func restore() async {
-        guard step == .trial else { return }
+        guard purchasesAvailable, step == .trial else { return }
         heldOffersTrial = offersTrial
         await paywall.restore()
         trialPhaseChanged()
