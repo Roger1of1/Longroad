@@ -26,4 +26,6 @@ emit Insights $(src Insights)
 emit FocusSession $(src FocusSession)
 emit Experiment $(src Experiment)
 emit ActionEngine $(src ActionEngine)
+# The figure's pose types and skeleton (28 October 2026): SceneRendering draws its `FigurePose`.
+emit FigureRig $(src FigureRig)
 echo "real pure modules ok"

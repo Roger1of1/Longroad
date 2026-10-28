@@ -108,8 +108,10 @@ let package = Package(
         // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws.
         .target(name: "FigureRig"),
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
-        .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"], resources: [.process("Resources")]),
-        .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),
+        // FigureRig: SceneRendering draws its `FigurePose` (the figure's parts, `Resources/figure-part-*.png`, written by
+        // tools/watercolor-art/build_figure_parts.py). So FigureRig joins the widget's link set through SceneRendering.
+        .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore", "FigureRig"], resources: [.process("Resources")]),
+        .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore", "FigureRig"]),
         // 主 app 进程的服务层；不 import ActivityKit / WidgetKit / BackgroundTasks / UserNotifications。
         // 阶段 4 Task 8：加 Experiment（会话按实验计划预排、单元入库）；ModelEngine 原本经 Ingestion 传递可见，
         // `ExperimentContextBuilder` 直接读 `DailyEngineOutput`，改为显式依赖。
@@ -134,6 +136,8 @@ let package = Package(
         // 阶段 3 Task 14：widget 进程的纯逻辑（只读快照 → 时间线条目、占位判定、年龄行标志、会话按钮状态、Live Activity 的呈现选择）。
         // widget 不链接 AppCore（它拖着 Ingestion / WhoopClient / ModelEngine / AgeEngine），这些逻辑又必须有测试，故单独成包；
         // 依赖只在 widget 的链接集合 {Storage, SceneEngine, FocusSession, SceneRendering, VitalsCore} 之内。不 import WidgetKit / ActivityKit。
+        // Since 28 October 2026 that link set also holds FigureRig, which comes with SceneRendering (the figure's pose types and
+        // skeleton: pure values on Foundation, no engine).
         .target(name: "WidgetCore", dependencies: ["Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore"]),
         .testTarget(
             name: "WidgetCoreTests",

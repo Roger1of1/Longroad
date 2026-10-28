@@ -7,16 +7,20 @@ the PNG renders stay sharp. Example state: gentle slope (5 degrees), steady spir
 """
 import math
 import os
+import sys
 from PIL import Image, ImageDraw
 
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', '..', 'Sources', 'SceneRendering', 'Resources')
+# The figure's five pieces are composed from its parts since 28 October 2026 (tools/watercolor-art/figure_parts.py).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', '..', 'tools', 'watercolor-art'))
+import figure_parts  # noqa: E402
 
 # App-screen canvas metrics (SceneTheme+Placeholder.swift, case .appScreen).
 M = dict(slopeStartX=0.1, slopeEndX=0.84, baselineY=0.7, topMarginY=0.12, figureSize=0.26,
          weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2)
 GENTLE_DEG = 5.0           # SceneConstants.Scene.Slope.gentleDegrees
 FIG_SHARE = 1.2            # WatercolorArt.figureHeightShare
-FIG_PX = (321, 584)        # WatercolorArt.figurePixels
+FIG_PX = (321, 584)        # figure_parts.LEGACY_SIZE: the five pieces' frame (the app's until 28 October 2026)
 FEET = (151.75, 578.5)
 HIP = (150, 345)
 NECK = (186, 114)
@@ -45,7 +49,7 @@ def rotate_about(img, deg_clockwise, pivot):
 
 
 def figure(spine_deg, head_deg):
-    legs, torso, head, tail, collar = (art('figure-' + n) for n in ('legs', 'torso', 'head', 'scarf-tail', 'scarf-collar'))
+    legs, torso, head, tail, collar = (figure_parts.legacy_piece(n) for n in ('legs', 'torso', 'head', 'scarf-tail', 'scarf-collar'))
     upper = Image.new('RGBA', FIG_PX, (0, 0, 0, 0))
     upper.alpha_composite(torso)
     upper.alpha_composite(rotate_about(head, head_deg, NECK))

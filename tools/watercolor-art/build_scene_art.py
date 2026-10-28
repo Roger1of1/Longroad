@@ -1,33 +1,28 @@
 #!/usr/bin/env python3
-"""Watercolor scene art for the picture (D-UI-13, 24 October 2026): the figure from the illustrator's PSD, and the sky, hill,
-sun, cloud and rain painted procedurally in the same watercolor manner until the illustrator paints them.
+"""Watercolor scene art for the picture (D-UI-13, 24 October 2026): the sky, hill, sun, cloud and rain painted procedurally in
+the watercolor manner of the illustrator's figure until she paints them.
 
-Usage (a Python with numpy, Pillow and psd-tools; run with -I, the PSD stays outside the repository):
-    python3 -I tools/watercolor-art/build_scene_art.py --psd /path/to/figure.psd --out Sources/SceneRendering/Resources
+Usage (a Python with numpy and Pillow; run with -I):
+    python3 -I tools/watercolor-art/build_scene_art.py --out Sources/SceneRendering/Resources
 
 What it writes: loose PNGs `watercolor-<name>.png` (and `watercolor-<name>-dark.png` where the dark theme differs), the
 SceneRendering package's resources, read through `Bundle.module` by `WatercolorArt` (so the app, the widget and
-`swift test` all draw the same art):
-- figure-legs, figure-torso, figure-head, figure-scarf-tail, figure-scarf-collar: the PSD's visible layers in five groups,
-  cropped to one shared frame (the figure's), at half the PSD's size. The renderer stacks them in this order; everything
-  above the legs bends forward at the hip (the spine axis), the head turns about the neck (spirit) and the scarf's tail sways
-  about its knot. `figure.json` beside this script records the frame, each piece's box and the feet; the pivots are read off
-  the pieces and kept in `WatercolorArt.swift`, to be checked by eye when the art changes.
-- sky-clear, sky-cloudy, sky-rain (light and dark), hill (light and dark), sun, cloud, rain (light and dark).
+`swift test` all draw the same art): sky-clear, sky-cloudy, sky-rain (light and dark), hill (light and dark), sun, cloud,
+rain (light and dark).
 
-Everything is deterministic (fixed seeds): the same PSD gives byte-identical PNGs.
+The figure is no longer made here: since 28 October 2026 it is the PSD's 20 parts (the parts lab), written by
+build_figure_parts.py. Until then this script also cut the PSD into five pieces (`watercolor-figure-*.png`, `figure.json`).
+
+Everything is deterministic (fixed seeds): the same numpy and Pillow give byte-identical PNGs.
 """
 from __future__ import annotations
 
 import argparse
-import json
 import math
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
-
-HERE = Path(__file__).resolve().parent
 
 # Scene tokens (Sources/SceneRendering/SceneTheme.swift), 0-255.
 LIGHT = dict(paper=(247, 244, 238), apricot=(242, 214, 190), lavender=(201, 207, 230), mist=(221, 227, 236),
@@ -35,19 +30,6 @@ LIGHT = dict(paper=(247, 244, 238), apricot=(242, 214, 190), lavender=(201, 207,
 DARK = dict(paper=(23, 27, 38), apricot=(107, 84, 51), lavender=(35, 42, 64), mist=(46, 53, 70),
             grayBlue=(131, 145, 184), sand=(74, 61, 44), ochre=(176, 138, 85), ink=(236, 230, 218))
 
-# The illustrator's file of 24 October 2026: visible layers bottom to top, after the white background. Groups of the figure.
-FIGURE_GROUPS = {
-    # far shin, far thigh, near shin, near thigh, near shoe, far shoe
-    "legs": [1, 2, 3, 4, 5, 6],
-    # neck, near hand, far hand, far upper arm, far forearm, coat, near upper arm, near forearm (the file's order: the far arm
-    # under the coat, the near arm over it)
-    "torso": [0, 7, 8, 9, 10, 11, 12, 13],
-    "head": [14],
-    "scarf-tail": [15],
-    "scarf-collar": [16],
-}
-FIGURE_LAYER_COUNT = 17
-FIGURE_SCALE = 0.5
 # Washes are soft, so they are painted smaller than the app's 3x picture (1110 x 837 px) and scaled up: a widget decodes every
 # image it draws at full size, against a memory limit of about 30 MB.
 SKY_SIZE = (580, 760)
@@ -284,68 +266,6 @@ def hill(seed, theme):
     return out
 
 
-# --- the figure ---------------------------------------------------------------------------------------------------------------
-
-def figure_pieces(psd_path):
-    from psd_tools import PSDImage
-
-    psd = PSDImage.open(psd_path)
-    layers = [layer for layer in psd if layer.visible][1:]
-    if len(layers) != FIGURE_LAYER_COUNT:
-        raise SystemExit(f"expected {FIGURE_LAYER_COUNT} visible figure layers after the background, found {len(layers)}")
-    full = (0, 0, psd.width, psd.height)
-    pieces = {}
-    for name, indices in FIGURE_GROUPS.items():
-        sheet = Image.new("RGBA", (psd.width, psd.height), (0, 0, 0, 0))
-        for i in indices:
-            sheet.alpha_composite(strip_specks(layers[i].composite(viewport=full).convert("RGBA")))
-        pieces[name] = sheet
-    # One frame for all pieces: their union, without stray specks (anything under 40 alpha or outside the main body).
-    union = None
-    for sheet in pieces.values():
-        box = sheet.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
-        union = box if union is None else (min(union[0], box[0]), min(union[1], box[1]), max(union[2], box[2]), max(union[3], box[3]))
-    return pieces, union
-
-
-def strip_specks(sheet):
-    """Clears ink outside the piece's main body: columns and rows of ink split into clusters wherever 40 px pass without ink,
-    and only the heaviest cluster each way is kept (the 24 October file has a stray dot far right of the coat)."""
-    alpha = np.asarray(sheet.split()[3], np.uint8).copy()
-    ink = alpha > 40
-
-    def main_run(profile):
-        idx = np.where(profile > 0)[0]
-        if len(idx) == 0:
-            return None
-        clusters, start = [], idx[0]
-        for a, b in zip(idx[:-1], idx[1:]):
-            if b - a > 40:
-                clusters.append((start, a))
-                start = b
-        clusters.append((start, idx[-1]))
-        return max(clusters, key=lambda c: profile[c[0]:c[1] + 1].sum())
-
-    cols = main_run(ink.sum(axis=0))
-    rows = main_run(ink.sum(axis=1))
-    if cols is None or rows is None:
-        return sheet
-    keep = np.zeros_like(alpha)
-    keep[rows[0]:rows[1] + 1, cols[0]:cols[1] + 1] = 1
-    rgba = np.asarray(sheet, np.uint8).copy()
-    rgba[..., 3] = alpha * keep
-    return Image.fromarray(rgba, mode="RGBA")
-
-
-def lowest_ink(alpha, x0, x1):
-    """The bottom of the ink between columns x0 and x1: [mean x, y just below it], in the figure's pixels."""
-    for y in range(alpha.shape[0] - 1, -1, -1):
-        xs = np.where(alpha[y, x0:x1] > 40)[0]
-        if len(xs):
-            return [round(float(x0 + xs.mean()), 1), y + 1]
-    return None
-
-
 def write_art(folder, name, light, dark=None):
     light.save(folder / f"watercolor-{name}.png", optimize=True)
     if dark is not None:
@@ -359,7 +279,6 @@ def to_image(a, alpha=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--psd", required=True)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     folder = Path(args.out)
@@ -373,20 +292,6 @@ def main():
     write_art(folder, "sun", to_image(paint_sun(40, False), True), to_image(paint_sun(41, True), True))
     write_art(folder, "cloud", to_image(paint_cloud(50, False), True), to_image(paint_cloud(51, True), True))
     write_art(folder, "rain", to_image(paint_rain(60, False), True), to_image(paint_rain(61, True), True))
-
-    pieces, frame = figure_pieces(args.psd)
-    fw, fh = frame[2] - frame[0], frame[3] - frame[1]
-    size = (round(fw * FIGURE_SCALE), round(fh * FIGURE_SCALE))
-    record = {"source": Path(args.psd).name, "scale": FIGURE_SCALE, "frame": list(frame), "size": list(size), "pieces": {}}
-    for name, sheet in pieces.items():
-        piece = sheet.crop(frame).resize(size, Image.LANCZOS)
-        write_art(folder, f"figure-{name}", piece)
-        box = piece.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
-        record["pieces"][name] = list(box) if box else None
-    legs = np.asarray(pieces["legs"].crop(frame).resize(size, Image.LANCZOS).split()[3])
-    record["feet"] = {"back": lowest_ink(legs, 0, size[0] // 3), "front": lowest_ink(legs, size[0] // 2, size[0])}
-    (HERE / "figure.json").write_text(json.dumps(record, indent=2) + "\n")
-    print("figure frame", frame, "->", size)
 
 
 if __name__ == "__main__":
