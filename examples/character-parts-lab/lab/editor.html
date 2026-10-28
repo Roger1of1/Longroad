@@ -486,10 +486,10 @@ const endDrag = () => {
 cFg.addEventListener('pointerup', endDrag); cFg.addEventListener('pointercancel', endDrag);
 cFg.addEventListener('wheel', ev => { ev.preventDefault(); ui.cam.zoom = Math.min(4, Math.max(0.3, ui.cam.zoom * Math.exp(-ev.deltaY * 0.0015))); requestDraw(); autosave(); }, { passive: false });
 // Pinch to zoom on a touch screen
-(() => { const pts = new Map(); let d0 = 0, z0 = 1;
+(() => { let d0 = 0, z0 = 1;
   stageWrap.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); z0 = ui.cam.zoom; drag = null; } }, { passive: true });
   stageWrap.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); ui.cam.zoom = Math.min(4, Math.max(0.3, z0 * d / d0)); requestDraw(); } }, { passive: true });
-  stageWrap.addEventListener('touchend', () => { d0 = 0; }, { passive: true }); pts.clear(); })();
+  stageWrap.addEventListener('touchend', () => { d0 = 0; }, { passive: true }); })();
 
 const wrapNear = (a, ref) => a + 360 * Math.round((ref - a) / 360);
 function poseTo(h, p) {
@@ -1095,7 +1095,7 @@ function enterPreview() {
   const holder = $('previewpic'); holder.replaceChildren();
   const pic = h('div', {}); holder.append(pic);
   const clips = { ...lib }; clips[clip.name] = clip;
-  scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: clip.name, slope: clip.stage.slope === 0 ? 0 : clip.stage.slope, seat: clip.stage.seat });
+  scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: clip.name, slope: clip.stage.slope, seat: clip.stage.seat });
   scene.restart(); scene.render();
   ui.playing = true; $('tPlay').textContent = '暂停';
 }
