@@ -17,6 +17,9 @@ import VitalsCore
 ///
 /// 三种都有一句「随时可以在设置里改」。读取理由与状态是一个容器 `onboarding.healthAccess`，「About you」 is `onboarding.step.profile`;
 /// 出现时读一次请求状态。
+///
+/// On the aged pad (D-UI-15 v3; 28 October 2026): two cards under the title, 12 pt apart, each opening with its small-caps head:
+/// what Longroad reads (with the on-device note and, on a device without Health, the status line), then 「About you」.
 struct OnboardingHealthStep: View {
     @State private var profile: ProfileSettingsModel
     @State private var showsRegion = false
@@ -36,9 +39,8 @@ struct OnboardingHealthStep: View {
     var body: some View {
         OnboardingPage(context: context, label: Text("onboarding.health.label"), identifier: AccessibilityID.Onboarding.step("health")) {
             OnboardingTitle(title: Text("onboarding.health.title"), lead: Text("onboarding.health.lead"), focus: context.titleFocus)
-            VStack(alignment: .leading, spacing: 0) {
+            NotebookCard(seed: 2, top: 14, bottom: 16) {
                 HealthReasonsList(includesAppleWatchNights: environment.nightSource == .appleWatch)
-                    .padding(.top, 22)
                 MarginNote(mark: .phone, text: Text("onboarding.health.onDevice"))
                 if access.hasLoaded && !access.isSupported {
                     StatusLine(Text("onboarding.health.unsupported"))
@@ -49,8 +51,9 @@ struct OnboardingHealthStep: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Onboarding.healthAccess)
+            .padding(.top, NotebookMetrics.onboardingCardLead)
             OnboardingProfileSection(profile: profile, showsFacts: access.requested == true, showsRegion: $showsRegion)
-                .padding(.top, 8)
+                .padding(.top, NotebookMetrics.pieceSpacing)
         } foot: {
             Text("onboarding.laterInSettings")
                 .notebookText(.fine)

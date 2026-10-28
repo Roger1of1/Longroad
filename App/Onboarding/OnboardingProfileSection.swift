@@ -15,6 +15,10 @@ import SwiftUI
 /// page, so `-DVStep profile`, the audit and the screenshot tour still find it.
 ///
 /// 模型是设置「You」页同一个（`ProfileSettingsModel`：地区每改一次经 `updateProfileSettings` 写一次，读档案只在还没读过时读）。
+///
+/// On a card of its own (D-UI-15 v3; 28 October 2026), opened by the head; the rows are ruled between them, and the card hides
+/// the rule at its foot (under the region row, or the last point of 「Add details in Health ›」, which has room to spare). Pressed,
+/// the region row washes inside the card.
 struct OnboardingProfileSection: View {
     let profile: ProfileSettingsModel
     /// Health's read access has been requested on this device (HealthKit never says whether it was granted): show what Health
@@ -26,14 +30,14 @@ struct OnboardingProfileSection: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        NotebookCard(seed: 5, top: 14, bottom: 4, endsWithRuledRow: true) {
             OnboardingSectionHead(title: Text("onboarding.profile.title"))
             NotebookRule()
             ProfileFactRows(facts: showsFacts ? profile.healthFacts : nil, showsMarks: true)
             regionRow
-            if showsFacts, profile.facts.needsHealthDetails, let health = URL(string: AppCoreConstants.Links.health) {
+            if let healthLink {
                 Button {
-                    openURL(health)
+                    openURL(healthLink)
                 } label: {
                     Text("settings.profile.openHealth")
                 }
@@ -48,6 +52,12 @@ struct OnboardingProfileSection: View {
             guard showsFacts else { return }
             await profile.loadFactsIfNeeded()
         }
+    }
+
+    /// 「Add details in Health ›」: only once the facts are shown and Health lacks some of them.
+    private var healthLink: URL? {
+        guard showsFacts, profile.facts.needsHealthDetails else { return nil }
+        return URL(string: AppCoreConstants.Links.health)
     }
 
     /// 地区一行：名字「Region」+ 小注「life tables & holidays」，值是钢笔蓝的地区名（能点），右箭头；点开选地区的弹层。
