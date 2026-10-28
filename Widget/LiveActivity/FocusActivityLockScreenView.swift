@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetCore
 
 /// 锁屏上的专注 Live Activity：笔记本的一条（D-UI-9；样稿 focus-and-feeling p9 `.la`）。纸与 15 pt 方格（底色由
-/// `activityBackgroundTint` 给）、页边栏里此刻姿势的小人与杏色双页边线；正文列从上到下：小型大写的标签与下一次天色转变一行，
+/// `activityBackgroundTint` 给）、页边栏里此刻姿势的小人与双页边线；正文列从上到下：小型大写的标签与下一次天色转变一行，
 /// 此刻该做什么的一句（收尾是成本句），再下面是一条系统进度条（走动段另有分段自评小人）或收尾的五个评分小人。
 ///
 /// 收尾不出「10:02 – 11:47 AM」那样的时间戳：内容状态里没有会话的起止（`current` 收尾时是 nil），不为它改内容契约。
