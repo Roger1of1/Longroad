@@ -121,6 +121,8 @@ struct SettingsScreen: View {
 }
 
 /// 设置的首页（索引）：七节（the purchase-free build six），顺序与集合不看权益。`open` 把一个子页推进导航栈。
+/// Each section is one card on the pad (D-UI-15 carried to settings, 28 October 2026; `IndexSection` `.card`, seeds in
+/// `SettingsCardSeed`), 12 pt apart, under the page's title.
 private struct SettingsRootPage: View {
     let crossSource: CrossSourceRHRStatus?
     let todayTier: StatusTier?
@@ -175,7 +177,7 @@ private struct YouSection: View {
     let open: (SettingsRoute) -> Void
 
     var body: some View {
-        IndexSection(mark: .person, title: Text("settings.you.title")) {
+        IndexSection(mark: .person, title: Text("settings.you.title"), style: .card(seed: SettingsCardSeed.you)) {
             RuledRow(
                 title: Text("settings.you.row"),
                 subtitle: Text("settings.you.row.detail"),
@@ -194,7 +196,7 @@ private struct DataSection: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        IndexSection(mark: .archive, title: Text("settings.data.title")) {
+        IndexSection(mark: .archive, title: Text("settings.data.title"), style: .card(seed: SettingsCardSeed.data)) {
             RuledRow(
                 title: Text("settings.data.row"),
                 subtitle: environment.whoopAvailable ? Text("settings.data.row.detail") : Text("settings.data.row.detail.public"),

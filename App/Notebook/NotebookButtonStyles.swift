@@ -1,34 +1,38 @@
 import SwiftUI
 
 // Field Notebook 的按钮（D-UI-9；D-UI-10 第 20 条；样稿 `.primary`、`.primary.rust`、`.secondary`、`.link`、`.act`、`.pill`、`.iconbtn`）。
+// Since 28 October 2026 the primary is the pen-outlined button of D-UI-15 mock S1 everywhere (`NotebookPrimaryButtonStyle`).
 // 只管样子与按下态；字与图标由调用方给（`Label { Text("键") } icon: { MarkImage(.focus) }` 或只给 `Text`），标识也由调用方挂。
 // iPhone 没有悬停：样稿的 hover 色一律只用于按下。点击区都不小于 44 pt（`NotebookMetrics.minimumHitTarget`）。
 // 取代阶段 6 的 `.glassProminent` / `.glass` 与 `ActionButtonLabel`（`ActionButtonLabel` 随第 5 步的引导删掉；玻璃按钮随各屏换成 Notebook 一起没了，
 // 第 6 步核过 App/ 里不再有）。
 
-/// 主按钮的墨：石墨（缺省）或锈红（只用于「删除全部数据」，A5）。
+/// 主按钮的墨：钢笔蓝（缺省）或锈红（只用于「删除全部数据」，A5）。
 enum NotebookButtonTone: Sendable {
     case ink
     case rust
 }
 
-/// 主按钮：实心墨底、纸色字，内缩 3 pt 一道 1 pt 的细环（样稿 `inset 0 0 0 3px ink, inset 0 0 0 4px --primary-ring`）；高 50、圆角 4、
-/// 图标 24、隔 10。按下换 `primary-pressed`（锈红换 `rust-pressed`），不可用时 `primary-disabled`。
+/// The primary button: Roger's pen-outlined button (D-UI-15 mock S1, Home's Start focus) everywhere, in light and dark, since
+/// 28 October 2026 (Roger, pointing at Home and the slope page: "全都改成这种形式啊"; before that a dark filled block, which he
+/// had called "a bit abrupt" on Home). No fill; a 1.5-pt outline with 8-pt corners (concentric with a card's 16 pt at 8 pt in,
+/// `NotebookMetrics.actionStripButtonCornerRadius`); the label and its icon in the outline's ink, Alegreya Sans Medium 17, the
+/// icon 24 pt and 10 pt before the words; at least 50 pt high, 19 pt either side of the words and 14 pt before an icon (the
+/// mock's 14 / 19 for Start focus). The label wraps at larger text sizes: the button grows, it never truncates or shrinks.
 ///
-/// 深色（A12；D-UI-10 第 20 条）：主按钮缺省仍是实心（粉笔底、夜纸色字）。
-///
-/// Outlined (`outlined: true`; D-UI-15 mock S1, Roger 27 October 2026: the dark filled block was "a bit abrupt"): Home's
-/// "Start focus" and the "End focus" it turns into, in both appearances: no fill, a 1.5-pt pen outline, the icon and the label in
-/// pen, padding 14 / 19, the corners concentric with the actions strip's (`NotebookMetrics.actionStripButtonCornerRadius`, 8 pt);
-/// pressed on `pen-wash`. It is the only outlined thing on Home, so it still reads as the
-/// main button, in the app's tap colour. Rust is never outlined.
-/// 字可折行（大字号下按钮长高，不截断、不缩字）。
+/// - `.ink` (the default): the outline and the label in pen, the app's colour for what can be tapped; pressed on `pen-wash`.
+/// - `.rust` (only "Delete everything", A5): the outline and the label in rust; pressed on a faint rust wash (rust keeps 4.5:1
+///   on it, on the sheet and on a night card).
+/// - Not available (disabled, or while it works): the label in `ink-2` and the outline in `edge`, no pen, so it no longer reads
+///   as tappable; the words stay legible (at least 5.8:1 on every surface).
 struct NotebookPrimaryButtonStyle: ButtonStyle {
     var tone: NotebookButtonTone = .ink
-    var outlined: Bool = false
+    /// Kept for the call sites written when the outline was Start focus's alone (`FocusToggleButton`); every primary button is
+    /// outlined now, so it changes nothing.
+    var outlined: Bool = true
 
     func makeBody(configuration: Configuration) -> some View {
-        NotebookPrimaryButtonBody(configuration: configuration, tone: tone, outlined: outlined)
+        NotebookPrimaryButtonBody(configuration: configuration, tone: tone)
     }
 }
 
@@ -36,61 +40,50 @@ struct NotebookPrimaryButtonStyle: ButtonStyle {
 private struct NotebookPrimaryButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let tone: NotebookButtonTone
-    let outlined: Bool
 
     @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
-    private var isOutlined: Bool { outlined && tone == .ink }
+    /// The space either side of the words, and how much less of it there is before an icon (19 − 5 = 14, the mock's).
+    private static let wordsPadding: CGFloat = 19
+    private static let iconSideTrim: CGFloat = 5
+    private static let outlineWidth: CGFloat = 1.5
+    /// The rust button's pressed wash: rust at this opacity (rust stays at 4.5:1 or more on it, light and dark, card and sheet).
+    private static let rustWashOpacity: Double = 0.05
 
     var body: some View {
         configuration.label
-            .labelStyle(NotebookButtonLabelStyle(iconSize: iconSize, spacing: 10))
+            .labelStyle(NotebookButtonLabelStyle(iconSize: iconSize, spacing: 10, iconSideTrim: Self.iconSideTrim))
             .font(NotebookFont.button)
-            .foregroundStyle(labelColor)
+            .foregroundStyle(ink)
             .multilineTextAlignment(.leading)
-            .padding(.leading, isOutlined ? 14 : 15)
-            .padding(.trailing, isOutlined ? 19 : 20)
+            .padding(.horizontal, Self.wordsPadding)
             .padding(.vertical, 8)
             .frame(minHeight: NotebookMetrics.buttonHeight)
-            .background { background }
+            .background { outline }
             .contentShape(.rect)
     }
 
-    private var labelColor: Color {
-        isOutlined ? NotebookColor.pen.color : NotebookColor.paper.color
+    /// The label's ink (and the outline's while the button can be tapped).
+    private var ink: Color {
+        guard isEnabled else { return NotebookColor.ink2.color }
+        return tone == .rust ? NotebookColor.rust.color : NotebookColor.pen.color
     }
 
-    private var fill: Color {
-        if !isEnabled { return NotebookColor.primaryDisabled.color }
-        switch tone {
-        case .ink: return configuration.isPressed ? NotebookColor.primaryPressed.color : NotebookColor.ink.color
-        case .rust: return configuration.isPressed ? NotebookColor.rustPressed.color : NotebookColor.rust.color
-        }
+    private var outlineInk: Color {
+        isEnabled ? ink : NotebookColor.edge.color
     }
 
-    private var ring: Color {
-        tone == .rust ? NotebookColor.rustRing.color : NotebookColor.primaryRing.color
+    private var wash: Color {
+        guard configuration.isPressed, isEnabled else { return Color.clear }
+        return tone == .rust ? NotebookColor.rust.color.opacity(Self.rustWashOpacity) : NotebookColor.penWash.color
     }
 
-    @ViewBuilder
-    private var background: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: isOutlined ? NotebookMetrics.actionStripButtonCornerRadius : NotebookMetrics.buttonCornerRadius
-        )
-        if isOutlined {
-            shape
-                .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
-                .overlay { shape.strokeBorder(NotebookColor.pen.color, lineWidth: 1.5) }
-        } else {
-            shape
-                .fill(fill)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 1)
-                        .strokeBorder(ring, lineWidth: NotebookMetrics.hairline)
-                        .padding(3)
-                }
-        }
+    private var outline: some View {
+        let shape = RoundedRectangle(cornerRadius: NotebookMetrics.actionStripButtonCornerRadius)
+        return shape
+            .fill(wash)
+            .overlay { shape.strokeBorder(outlineInk, lineWidth: Self.outlineWidth) }
     }
 }
 
@@ -215,18 +208,61 @@ struct NotebookIconButtonStyle: ButtonStyle {
 
 /// 整行是一个按钮时（读数条目、横线行、数据页的动作行）：按下整行垫 `pen-wash-strong`（样稿 `.entry:has(.hit:active)`）。
 /// A row that is a card of its own (Home's Notes entries) uses `NotebookPieceRowButtonStyle`.
+///
+/// On a card (`notebookCardEdges`) the wash is a rounded patch 8 pt inside the card's edges and 2 pt inside the row (8-pt
+/// corners, concentric with the card's), so a pressed row never crosses the card's own edge or corners. `tone: .rust` (the
+/// delete row) presses on a faint rust wash instead, which keeps its rust title at 4.5:1 on a night card.
 struct NotebookRowButtonStyle: ButtonStyle {
+    var tone: NotebookButtonTone = .ink
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(configuration.isPressed ? NotebookColor.penWashStrong.color : Color.clear)
-            .contentShape(.rect)
+        NotebookRowButtonBody(configuration: configuration, tone: tone)
     }
 }
 
-/// 按钮里的图标 + 字：图标是模板记号（跟字同色），尺寸由按钮样式按动态字体给；字可折行。
+/// 整行按钮的样子（读所在的卡要用 `@Environment`，放在一个视图里）。
+private struct NotebookRowButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let tone: NotebookButtonTone
+
+    @Environment(\.notebookCardEdges) private var cardEdges
+
+    /// How far a pressed row's wash keeps inside the card's edges, and inside the row above and below.
+    private static let cardWashInset: CGFloat = 8
+    private static let cardWashRowInset: CGFloat = 2
+    private static let rustWashOpacity: Double = 0.05
+
+    var body: some View {
+        configuration.label
+            .background { wash }
+            .contentShape(.rect)
+    }
+
+    @ViewBuilder
+    private var wash: some View {
+        if let cardEdges {
+            RoundedRectangle(cornerRadius: NotebookMetrics.actionStripButtonCornerRadius)
+                .fill(configuration.isPressed ? washColor : Color.clear)
+                .padding(.leading, cardEdges.leading + Self.cardWashInset)
+                .padding(.trailing, cardEdges.trailing + Self.cardWashInset)
+                .padding(.vertical, Self.cardWashRowInset)
+        } else {
+            Rectangle()
+                .fill(configuration.isPressed ? washColor : Color.clear)
+        }
+    }
+
+    private var washColor: Color {
+        tone == .rust ? NotebookColor.rust.color.opacity(Self.rustWashOpacity) : NotebookColor.penWashStrong.color
+    }
+}
+
+/// 按钮里的图标 + 字：图标是模板记号（跟字同色），尺寸由按钮样式按动态字体给；字可折行。`iconSideTrim` moves the icon that much
+/// into the button's padding (the primary button keeps 19 pt beside words and 14 pt before an icon).
 struct NotebookButtonLabelStyle: LabelStyle {
     let iconSize: CGFloat
     let spacing: CGFloat
+    var iconSideTrim: CGFloat = 0
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: spacing) {
@@ -235,12 +271,12 @@ struct NotebookButtonLabelStyle: LabelStyle {
             configuration.title
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.leading, -iconSideTrim)
     }
 }
 
 extension ButtonStyle where Self == NotebookPrimaryButtonStyle {
-    /// 主按钮（实心墨底）。锈红与描边的那两种直接写 `NotebookPrimaryButtonStyle(tone: .rust)`、
-    /// `NotebookPrimaryButtonStyle(outlined: true)`。
+    /// The primary button (pen outline). The rust one is `NotebookPrimaryButtonStyle(tone: .rust)`.
     static var notebookPrimary: NotebookPrimaryButtonStyle { NotebookPrimaryButtonStyle() }
 }
 
@@ -267,9 +303,25 @@ extension ButtonStyle where Self == NotebookIconButtonStyle {
 }
 
 #if DEBUG
-/// 预览：每种按钮一个，含不可用的主按钮、描边的 Start focus（D-UI-15 S1，两种外观都描边）与锈红；浅色与深色各一份。
+/// 预览：每种按钮一个，含 Start focus（D-UI-15 S1）、主按钮与不可用的主按钮（同一种描边）与锈红；放在纸上与卡上；浅色与深色各一份。
 private struct NotebookButtonStylesPreview: View {
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            buttons
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, NotebookMetrics.trailingGutter)
+            NotebookCard(seed: 2, top: 12, bottom: 12) {
+                buttons
+                    .padding(.leading, NotebookMetrics.textLeading)
+                    .padding(.trailing, NotebookMetrics.pieceTextInset)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.top, 24)
+        .notebookPage()
+    }
+
+    private var buttons: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 4) {
                 Button {} label: {
@@ -279,7 +331,7 @@ private struct NotebookButtonStylesPreview: View {
                         MarkImage(.focus)
                     }
                 }
-                .buttonStyle(NotebookPrimaryButtonStyle(outlined: true))
+                .buttonStyle(.notebookPrimary)
                 Button {} label: {
                     Label {
                         Text(verbatim: "How do you feel?")
@@ -289,14 +341,16 @@ private struct NotebookButtonStylesPreview: View {
                 }
                 .buttonStyle(.notebookSecondary)
             }
-            Button {} label: { Text(verbatim: "Unlock Longroad") }
-                .buttonStyle(.notebookPrimary)
-            Button {} label: { Text(verbatim: "Continue") }
-                .buttonStyle(.notebookPrimary)
-                .disabled(true)
+            HStack(spacing: 8) {
+                Button {} label: { Text(verbatim: "Unlock") }
+                    .buttonStyle(.notebookPrimary)
+                Button {} label: { Text(verbatim: "Save") }
+                    .buttonStyle(.notebookPrimary)
+                    .disabled(true)
+            }
             Button {} label: {
                 Label {
-                    Text(verbatim: "Delete all data")
+                    Text(verbatim: "Delete everything")
                 } icon: {
                     MarkImage(.trash)
                 }
@@ -314,11 +368,6 @@ private struct NotebookButtonStylesPreview: View {
                 .buttonStyle(.notebookIcon)
             }
         }
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, NotebookMetrics.trailingGutter)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.top, 24)
-        .notebookPage()
     }
 }
 

@@ -8,7 +8,9 @@ import SwiftUI
 /// - 无障碍字号下名字与值上下排（点线去掉），不挤、不截断。
 /// - A row with a value stacks the same way at regular sizes when a long value would leave the name and its note too narrow
 ///   a column (the region's "Match this iPhone (…)", long translations); see `RuledRowLayout.topLine`.
-/// - 页边图标在索引页里通常一节一个（挂在那一节的第一行），其余行不给 `mark`、页边栏留空，正文照样从 72 起。
+/// - 页边图标在索引页里通常一节一个（挂在那一节的第一行），其余行不给 `mark`、页边栏留空，正文照样从 72 起。On a card
+///   (`NotebookCard`) the icon sits in the card's left column (`SurfaceMarginRow`), the pressed wash stays inside the card
+///   (`NotebookRowButtonStyle`) and the card hides the rule under its last row.
 /// - 标识与读屏标签由调用方挂在行上（`.accessibilityIdentifier(…)`）；按钮的读屏缺省把名字、值连起来读。
 struct RuledRow<Value: View>: View {
     let mark: NotebookMark?
@@ -85,7 +87,7 @@ private struct RuledRowLayout<Value: View>: View {
     @ScaledMetric(relativeTo: .body) private var minimumNameColumn: CGFloat = 140
 
     var body: some View {
-        MarginRow(alignment: .top) {
+        SurfaceMarginRow(alignment: .top) {
             marginIcon
         } content: {
             VStack(alignment: .leading, spacing: 0) {

@@ -26,7 +26,10 @@ struct NotificationSettingsSection: View {
     }
 
     var body: some View {
-        IndexSection(mark: .bell, title: Text("settings.notifications.header"), footnotes: footnotes) {
+        IndexSection(
+            mark: .bell, title: Text("settings.notifications.header"), footnotes: footnotes,
+            style: .card(seed: SettingsCardSeed.notifications)
+        ) {
             RuledRow(title: Text("settings.notifications.permission")) {
                 Text(Self.statusKey(model.permission))
                     .notebookText(.secondary)

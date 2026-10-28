@@ -26,22 +26,32 @@ struct WhoopSettingsPage: View {
             lead: Text("settings.whoop.footer"),
             identifier: AccessibilityID.Settings.whoopScreen
         ) {
-            IndexSection(mark: .band, title: Text("settings.whoop.connection")) {
+            IndexSection(mark: .band, title: Text("settings.whoop.connection"), style: .card(seed: Self.connectionSeed)) {
                 RuledRow(title: Text("settings.whoop.status.label")) {
                     Text(Self.statusKey(environment.whoopState))
                         .notebookText(.secondary, color: .ink)
                 }
                 WhoopConnectPanel(model: connection)
                     .padding(.top, 14)
-            }
-            if environment.nightSource == .appleWatch {
-                MarginNote(mark: .watch, text: Text("settings.whoop.appleWatchSourceNote"))
+                    .padding(.bottom, 12)
+                if environment.nightSource == .appleWatch {
+                    MarginNote(mark: .watch, text: Text("settings.whoop.appleWatchSourceNote"))
+                        .padding(.top, -6)
+                        .padding(.bottom, 11)
+                }
             }
             if environment.whoopState != .notConfigured || disconnect.result != nil {
-                disconnectBlock
+                NotebookCard(seed: Self.disconnectSeed, top: 8, bottom: 16) {
+                    disconnectBlock
+                }
+                .padding(.top, NotebookMetrics.pieceSpacing)
             }
         }
     }
+
+    /// The page's cards (constants per place): the connection, then disconnecting (D-UI-15 carried to settings, 28 October 2026).
+    private static let connectionSeed: Int = 3
+    private static let disconnectSeed: Int = 9
 
     /// 断开：次按钮（钢笔蓝）→ 系统确认框；结果写成状态行；脚注说断开总会删凭据。
     private var disconnectBlock: some View {
@@ -67,9 +77,8 @@ struct WhoopSettingsPage: View {
                 .notebookText(.fine)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 26)
         .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, 24)
+        .padding(.trailing, NotebookMetrics.pieceTextInset)
     }
 
     private func resultText(_ result: WhoopDisconnectModel.Result) -> Text {

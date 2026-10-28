@@ -11,6 +11,9 @@ import VitalsCore
 ///
 /// 分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页可以写数字。范围与步长、改了只写那一格、复原删覆盖都在 `RhythmTableModel`；
 /// 规格默认表是 `Rhythm.standard(for:)`。读屏：每块是一个以档名为标签的容器；每行名字与分钟当一句读，两个步进键各有名字。
+///
+/// Each tier is one card (D-UI-15 carried to settings, 28 October 2026), 12 pt apart; the legend above them and the page's note
+/// below them stay on the pad (they are about the whole table, not one tier).
 struct RhythmSettingsScreen: View {
     @State private var model: RhythmTableModel
     let todayTier: StatusTier?
@@ -28,33 +31,41 @@ struct RhythmSettingsScreen: View {
             identifier: AccessibilityID.Settings.rhythmScreen
         ) {
             RhythmLegend()
-                .padding(.top, 12)
+                .padding(.top, 2)
                 .padding(.leading, NotebookMetrics.textLeading)
                 .padding(.trailing, 22)
             ForEach(RhythmTableModel.tiers, id: \.self) { tier in
                 RhythmTierBlock(model: model, tier: tier, isToday: tier == todayTier)
+                    .padding(.top, NotebookMetrics.pieceSpacing)
             }
             MarginNote(mark: .info, text: Text("settings.rhythm.note"))
         }
     }
 }
 
-/// 一档的一块：页边栏的坡记号、档名 + today + 一轮的小图，两行步进，改过时「Restore default」。
+/// 一档的一块：页边栏的坡记号、档名 + today + 一轮的小图，两行步进，改过时「Restore default」。On its own card: the glyph in the
+/// card's left column, widened to the text column (16-72 pt, centred at 44) so today's pencil ring keeps clear of the card's edge
+/// and of the name.
 private struct RhythmTierBlock: View {
     let model: RhythmTableModel
     let tier: StatusTier
     let isToday: Bool
 
+    /// The tier's card: a constant per tier (go 10, steady 8, care 6, recover 4).
+    private var cardSeed: Int { 4 + 2 * tier.rawValue }
+
     var body: some View {
         let rhythm: Rhythm = model.rhythm(for: tier)
         let standard: Rhythm = Rhythm.standard(for: tier)
-        VStack(alignment: .leading, spacing: 0) {
-            MarginRow(alignment: .center) {
+        NotebookCard(seed: cardSeed, top: 10, bottom: 4, endsWithRuledRow: true) {
+            HStack(alignment: .center, spacing: 0) {
                 TierGlyph(tier: tier, isToday: isToday)
-            } content: {
+                    .frame(width: NotebookMetrics.textLeading - NotebookMetrics.pieceInset)
+                    .padding(.leading, NotebookMetrics.pieceInset)
                 head(rhythm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.bottom, 6)
+            .padding(.bottom, 4)
             NotebookRule()
             RhythmStepperRow(
                 title: Text("settings.rhythm.reading"),
@@ -85,7 +96,6 @@ private struct RhythmTierBlock: View {
                 }
             }
         }
-        .padding(.top, 20)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(headText)
     }
@@ -121,16 +131,17 @@ private struct RhythmTierBlock: View {
     }
 }
 
-/// 页边栏里坡的记号（36 × 22）：今天那一档墨色、套铅笔圈（52 × 34），其余 `ink-3`。装饰，读屏不读（档名在旁边）。
+/// 页边栏里坡的记号（34 × 21）：今天那一档墨色、套铅笔圈（42 × 28 plus the ring's own 3 / 2, so 48 × 32: 4 pt clear of the
+/// card's edge and of the name, D-UI-15），其余 `ink-3`。装饰，读屏不读（档名在旁边）。
 private struct TierGlyph: View {
     let tier: StatusTier
     let isToday: Bool
 
     var body: some View {
         MarkImage(.tier(SlopeTier(tier: tier)))
-            .frame(width: 36, height: 22)
+            .frame(width: 34, height: 21)
             .foregroundStyle(isToday ? NotebookColor.ink.color : NotebookColor.ink3.color)
-            .frame(width: 52, height: 34)
+            .frame(width: 42, height: 28)
             .pencilCircled(isToday)
             .accessibilityHidden(true)
     }
