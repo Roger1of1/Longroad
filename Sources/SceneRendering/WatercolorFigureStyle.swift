@@ -3,8 +3,8 @@ import SceneEngine
 
 /// What the watercolor figure takes from the parameters besides its pose (pure mapping, asserted by the tests). The pose itself
 /// (the walk, its bob and arm swing, κ's lean, spirit's head pitch, foot lift and cadence, the other postures) is the pose
-/// source's (`FigurePoseSource`): the skeleton reads them from `FigurePoseRequest.parameters`, and until it lands the drawn pose
-/// stands for every one of them (D-UI-13: only the walking pose is painted).
+/// source's (`RigPoseSource`): the skeleton walks with them (`FigurePoseRequest.parameters`), and the drawn pose stands for the
+/// postures it does not walk yet (D-UI-13: only the walking pose is painted).
 ///
 /// | Parameter | Watercolor figure |
 /// |---|---|

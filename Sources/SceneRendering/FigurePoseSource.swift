@@ -14,25 +14,27 @@ struct FigurePoseRequest: Sendable, Equatable {
     var time: TimeInterval?
 }
 
-/// Where the watercolor figure's pose comes from (D-UI-13, the parts lab): the code skeleton (`FigureRig`) once it lands, the
-/// PSD's own drawn pose (`RestPoseProvider`) until then. A pose is in figure space, art units (PSD pixels), with the origin at
+/// Where the watercolor figure's pose comes from (D-UI-13, the parts lab): the code skeleton (`RigPoseSource`, over `FigureRig`)
+/// for walking, the PSD's own drawn pose (`RestPoseProvider`) for what it does not walk yet. A pose is in figure space, art
+/// units (PSD pixels), with the origin at
 /// the ground point under the figure and the ground through it tilted by the request's slope (`FigurePose`); the renderer only
 /// scales it and puts that origin on the scene's ground line (`FigurePlacement`).
 ///
-/// A source is a pure function of the request: the same request gives the same pose, so the app screen can ask every frame and
-/// a widget once.
+/// A still (`time` nil) is a function of the request alone. A moving pose also follows from the frames asked before (the
+/// skeleton integrates its springs as time moves forward), so the app screen asks every frame and a widget once.
 protocol FigurePoseSource: Sendable {
     func pose(for request: FigurePoseRequest) -> FigurePose
 }
 
-/// The pose source every watercolor figure draws with: the one line that plugs the skeleton in.
+/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the drawn pose for the rest.
 enum FigurePoseSources {
-    static let current: any FigurePoseSource = RestPoseProvider()
+    static let current: any FigurePoseSource = RigPoseSource()
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order,
 /// with the PSD's ground point under the figure (midway between the soles, `FigurePartArt.groundX`/`groundY`) as the origin. It
 /// ignores the request: the drawn pose has one stride and stands as drawn on any slope, as the five-piece figure did.
+/// `RigPoseSource` draws it for every posture but walking.
 struct RestPoseProvider: FigurePoseSource {
 
     func pose(for request: FigurePoseRequest) -> FigurePose {

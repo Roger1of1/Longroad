@@ -80,8 +80,12 @@ struct WatercolorFigure: View {
 /// part image is clipped out and drawn through the strip's map into figure space and the placement into points.
 ///
 /// Seams: every slice reaches `seamOverlap` points past its edges (`FigurePlacement.reach`), so neighbouring strips overlap on
-/// screen by more than a device pixel, and the clips and the image are antialiased. Where two strips meet, the later one covers
-/// the earlier one's reach, so no background shows through between them.
+/// screen by more than a device pixel and no background shows through between them. A part cut into several strips is drawn
+/// in a transparency layer of its own, each strip replacing what lies under its clip (`.copy`, the clip aliased so that each
+/// pixel is one strip's or the next's): drawn over each other instead, the overlaps would lay the outline's translucent edge
+/// pixels down twice and bead the silhouette at every seam (up to +48 % alpha on a few hundred @3x pixels a frame, measured
+/// with tools/watercolor-art/figure_parts.py). Inside the paint, neighbours carry the same pixels, so which one wins does not
+/// show. A part in one strip is drawn straight, its clip antialiased.
 struct FigureDrawing {
 
     /// The book's colours: ochre boards, paper pages, a pencil outline (the five-piece figure's).
@@ -111,7 +115,9 @@ struct FigureDrawing {
             if let image = images[part.part] {
                 let resolved: GraphicsContext.ResolvedImage = context.resolve(image)
                 let imageRect = CGRect(FigurePartArt.imageRect(part.part))
-                for strip in part.strips {
+                if part.strips.count > 1 {
+                    Self.drawJoined(part.strips, of: resolved, in: imageRect, placement: placement, context: context)
+                } else if let strip = part.strips.first {
                     Self.draw(strip, of: resolved, in: imageRect, placement: placement, context: context)
                 }
             }
@@ -127,18 +133,36 @@ struct FigureDrawing {
     }
 
     /// One strip: the context mapped into the part's space, clipped to the slice (grown by the seam's reach), the image drawn
-    /// where it lies in that space.
+    /// where it lies in that space. `joined`: inside a part's layer, replacing what is under the clip (aliased).
     static func draw(
         _ strip: StripPose, of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
-        context: GraphicsContext
+        context: GraphicsContext, joined: Bool = false
     ) {
         let map: RigAffine = placement.map(strip)
         guard map.isDrawable else { return }
         let reach: Double = FigurePlacement.reach(points: seamOverlap, under: map)
         var stripContext = context
         stripContext.concatenate(CGAffineTransform(map))
-        stripContext.clip(to: Path(CGRect(strip.source.expanded(by: reach))), style: FillStyle(antialiased: true))
+        stripContext.clip(to: Path(CGRect(strip.source.expanded(by: reach))), style: FillStyle(antialiased: !joined))
+        if joined {
+            stripContext.blendMode = .copy
+        }
         stripContext.draw(image, in: imageRect)
+    }
+
+    /// A part in several strips: a transparency layer bounded by the strips' clips, each strip replacing what lies under it.
+    static func drawJoined(
+        _ strips: [StripPose], of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
+        context: GraphicsContext
+    ) {
+        guard let bounds = FigurePlacement.bounds(of: strips, under: placement, reachPoints: seamOverlap) else { return }
+        var partContext = context
+        partContext.clip(to: Path(bounds.insetBy(dx: -1, dy: -1)))
+        partContext.drawLayer { layer in
+            for strip in strips {
+                Self.draw(strip, of: image, in: imageRect, placement: placement, context: layer, joined: true)
+            }
+        }
     }
 
     /// The book in the far hand: an open book seen from the side, its lower right at `WatercolorArt.bookHand`, following the

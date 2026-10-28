@@ -73,6 +73,19 @@ extension GraphicsContext {
     public func draw(_ image: Image, in rect: CGRect, style: FillStyle = FillStyle()) {}
     public func draw(_ image: Image, at point: CGPoint, anchor: UnitPoint = .center) {}
     public mutating func concatenate(_ matrix: CGAffineTransform) {}
+    /// The context's own blend modes (the walk, 28 October 2026: a part's strips replace each other with `.copy`).
+    public struct BlendMode: RawRepresentable, Equatable {
+        public let rawValue: Int32
+        public init(rawValue: Int32) { self.rawValue = rawValue }
+        public static var normal: GraphicsContext.BlendMode { BlendMode(rawValue: 0) }
+        public static var multiply: GraphicsContext.BlendMode { BlendMode(rawValue: 1) }
+        public static var screen: GraphicsContext.BlendMode { BlendMode(rawValue: 2) }
+        public static var clear: GraphicsContext.BlendMode { BlendMode(rawValue: 16) }
+        public static var copy: GraphicsContext.BlendMode { BlendMode(rawValue: 17) }
+        public static var sourceIn: GraphicsContext.BlendMode { BlendMode(rawValue: 18) }
+        public static var destinationOver: GraphicsContext.BlendMode { BlendMode(rawValue: 21) }
+        public static var destinationOut: GraphicsContext.BlendMode { BlendMode(rawValue: 23) }
+    }
 }
 extension Image {
     public enum Interpolation: Sendable, Hashable { case none, low, medium, high }

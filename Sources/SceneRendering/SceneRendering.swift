@@ -14,8 +14,9 @@ import SwiftUI
 /// hill, sun, cloud and rain from the package's resources); the placeholder is its fallback.
 ///
 /// 3.3.0 (28 October 2026, the walk): the watercolor figure is the illustrator's 20 PSD parts placed by a pose source
-/// (`FigurePoseSource`; the PSD's drawn pose until the skeleton lands) and drawn strip by strip in a `Canvas`, in place of the
-/// five pieces with their bob and scarf swing.
+/// (`FigurePoseSource`) and drawn strip by strip in a `Canvas`, in place of the five pieces with their bob and scarf swing. The
+/// walk is the skeleton's (`RigPoseSource` over FigureRig, walk set C): moving on the app screen at up to 30 fps, a settled still
+/// in widgets and under Reduce Motion; the other postures keep the PSD's drawn pose.
 public enum SceneRendering {
     public static let version = "3.3.0"
 }

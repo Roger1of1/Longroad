@@ -59,6 +59,27 @@ struct FigurePlacement: Sendable, Equatable {
         guard scale > 1e-9, scale.isFinite, points.isFinite else { return 0 }
         return max(points, 0) / scale
     }
+
+    /// The rectangle (points) that holds every drawable strip's slice, grown by `reachPoints`, as `placement` puts it: the
+    /// bounds of a part's layer. Nil when no strip can be drawn.
+    static func bounds(of strips: [StripPose], under placement: FigurePlacement, reachPoints: Double) -> CGRect? {
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for strip in strips {
+            let map: RigAffine = placement.map(strip)
+            guard map.isDrawable else { continue }
+            let slice: RigRect = strip.source.expanded(by: reach(points: reachPoints, under: map))
+            for (x, y) in [(slice.x, slice.y), (slice.x + slice.width, slice.y), (slice.x, slice.y + slice.height),
+                           (slice.x + slice.width, slice.y + slice.height)] {
+                let corner = map.apply(x: x, y: y)
+                minX = min(minX, corner.x)
+                minY = min(minY, corner.y)
+                maxX = max(maxX, corner.x)
+                maxY = max(maxY, corner.y)
+            }
+        }
+        guard minX <= maxX, minY <= maxY else { return nil }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
 }
 
 extension RigAffine {

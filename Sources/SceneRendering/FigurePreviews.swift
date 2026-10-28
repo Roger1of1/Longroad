@@ -3,46 +3,93 @@ import FigureRig
 import SceneEngine
 import SwiftUI
 
-// Checking the figure's parts (the parts lab, 28 October 2026): the PSD's drawn pose large, each strip's slice outlined in its own
-// map (blue) and the ground point marked (red), beside the same pose cut into four slices per part, which must look the same
-// with no seam between the slices. Then the figure on Home's hill in both appearances, and a reading figure with its book.
+// Checking the figure (the parts lab and the walk, 28 October 2026):
+// - the strips: a pose large, each strip's slice outlined in its own map (blue) and the ground point marked (red); the PSD's
+//   drawn pose, the same cut into four slices per part (which must look the same: no seam, no beaded outline), and the walk's
+//   contact pose with the rig's own tiles;
+// - the walk at 30 fps on Home's picture, light and dark (the app screen's clock);
+// - stills of the walk at four phases on each slope, light and dark, and a reading figure with its book (the drawn pose).
 
-#Preview("Figure · rest pose and strip grid") {
+#Preview("Figure · strips: drawn pose, sliced, the walk's tiles") {
     ScrollView(.horizontal) {
         HStack(alignment: .top, spacing: 16) {
-            FigureStripGrid(title: "Rest pose: one strip per part", pose: RestPoseProvider.pose)
+            FigureStripGrid(title: "Drawn pose: one strip per part", pose: RestPoseProvider.pose)
             FigureStripGrid(title: "Cut into four slices: no seams", pose: FigureStripGrid.sliced(RestPoseProvider.pose, into: 4))
+            FigureStripGrid(title: "Walk set C at phase 0: the rig's tiles", pose: FigurePhasePreview.pose(phase: 0, slope: .gentle))
         }
         .padding()
     }
     .background(SceneTheme.light.paper.color)
 }
 
-#Preview("Figure · on the hill, light and dark") {
-    ScrollView {
+#Preview("Figure · walking at 30 fps, light and dark") {
+    VStack(spacing: 12) {
+        ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
+            SceneView(parameters: SceneSamples.parameters(position: 0.6, bodyTier: 0), context: .appScreen())
+                .frame(width: 354, height: 300)
+                .environment(\.colorScheme, scheme)
+        }
+    }
+    .padding()
+}
+
+#Preview("Figure · walk stills by phase and slope, light and dark") {
+    ScrollView([.horizontal, .vertical]) {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(SlopeTier.allCases, id: \.self) { slope in
-                HStack(spacing: 12) {
-                    ScenePreviewCell(
-                        title: SceneVocabulary.slopeWord(slope, language: .en),
-                        parameters: SceneSamples.parameters(slope: slope, position: 0.6),
-                        context: .widget(.systemMedium)
-                    )
-                    ScenePreviewCell(
-                        title: SceneVocabulary.slopeWord(slope, language: .en),
-                        parameters: SceneSamples.parameters(slope: slope, position: 0.6),
-                        context: .widget(.systemMedium)
-                    )
-                    .environment(\.colorScheme, .dark)
+            ForEach([false, true], id: \.self) { dark in
+                ForEach(SlopeTier.allCases, id: \.self) { slope in
+                    HStack(spacing: 8) {
+                        ForEach([0.0, 0.25, 0.5, 0.75], id: \.self) { phase in
+                            FigurePhasePreview(slope: slope, phase: phase, theme: dark ? .dark : .light)
+                        }
+                    }
                 }
             }
             ScenePreviewCell(
-                title: "Reading: the book in the far hand",
+                title: "Reading: the drawn pose, the book in the far hand",
                 parameters: SceneSamples.parameters(position: 0.4, posture: .reading),
                 context: .widget(.systemMedium)
             )
         }
         .padding()
+    }
+}
+
+/// One still of the walk: the scene at `slope` with its tier's spirit, the young body, drawn by the watercolor renderer with the
+/// settled walk at `phase` (`RigPoseSource`'s mapping, `FigureRig.settledPose`).
+struct FigurePhasePreview: View {
+    let slope: SlopeTier
+    let phase: Double
+    let theme: SceneTheme
+
+    /// Always the same pose: the walk of the request's parameters at one phase.
+    private struct FixedPhase: FigurePoseSource {
+        let phase: Double
+
+        func pose(for request: FigurePoseRequest) -> FigurePose {
+            guard let walk = RigPoseSource.walk(for: request) else { return RestPoseProvider.pose }
+            return FigureRig.settledPose(phase: phase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
+        }
+    }
+
+    var body: some View {
+        let parameters = SceneSamples.parameters(slope: slope, position: 0.55, bodyTier: 0)
+        let context = SceneRenderContext.widget(.systemMedium)
+        VStack(alignment: .leading, spacing: 4) {
+            WatercolorRenderer(poseSource: FixedPhase(phase: phase))
+                .scene(for: parameters, in: context, theme: theme)
+                .frame(width: 240, height: 112)
+                .clipShape(.rect(cornerRadius: 12))
+            Text(verbatim: SceneVocabulary.slopeWord(slope, language: .en) + ", phase " + String(format: "%.2f", phase))
+                .font(.caption2)
+        }
+    }
+
+    /// The walk's settled pose at `phase` on `slope`, for the strip grid.
+    static func pose(phase: Double, slope: SlopeTier) -> FigurePose {
+        let parameters = SceneSamples.parameters(slope: slope, bodyTier: 0)
+        let request = FigurePoseRequest(parameters: parameters, slopeDegrees: slope.degrees, time: nil)
+        return FixedPhase(phase: phase).pose(for: request)
     }
 }
 

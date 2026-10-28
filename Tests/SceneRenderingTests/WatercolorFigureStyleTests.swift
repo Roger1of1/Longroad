@@ -192,11 +192,12 @@ struct FigurePlacementTests {
 @MainActor
 struct FigureStripTests {
 
-    /// Largest amount by which a channel of the sliced picture is lighter than the whole one: a seam on white is lighter. The
-    /// overlap may darken a translucent edge pixel a little, never lighten it.
+    /// Largest amount by which a channel of the sliced picture may differ from the whole one. A seam on white is lighter; an
+    /// outline laid down twice where strips overlap is darker (`FigureDrawing` joins a part's strips in a layer, each replacing
+    /// what lies under it, so neither shows).
     private static let seamTolerance = 16
 
-    @Test("Cut into four slices per part, the figure draws without seams")
+    @Test("Cut into four slices per part, the figure draws as the whole parts: no seam, no outline drawn twice")
     func noSeams() throws {
         let whole = try #require(Self.render(RestPoseProvider.pose))
         let sliced = try #require(Self.render(Self.sliced(RestPoseProvider.pose, into: 4)))
@@ -208,6 +209,18 @@ struct FigureStripTests {
         #expect(inked > lhs.count / 50, "the figure is drawn")
         let lightening = zip(lhs, rhs).reduce(0) { max($0, Int($1.1) - Int($1.0)) }
         #expect(lightening <= Self.seamTolerance, "a seam: the sliced figure is lighter by \(lightening)")
+        let darkening = zip(lhs, rhs).reduce(0) { max($0, Int($1.0) - Int($1.1)) }
+        #expect(darkening <= Self.seamTolerance, "an outline drawn twice: the sliced figure is darker by \(darkening)")
+    }
+
+    @Test("The walk's still, in the rig's strips, is drawn")
+    func walkDraws() throws {
+        let request = FigurePoseRequest(parameters: SceneSamples.parameters(bodyTier: 0), slopeDegrees: 5, time: nil)
+        let still = RigPoseSource().pose(for: request)
+        #expect(still.parts.contains { $0.strips.count > 1 }, "bending parts in several strips")
+        let image = try #require(Self.render(still))
+        let bytes = try #require(image.dataProvider?.data as Data?)
+        #expect(bytes.filter { $0 < 200 }.count > bytes.count / 50)
     }
 
     private static func render(_ pose: FigurePose) -> CGImage? {
