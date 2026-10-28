@@ -5,10 +5,16 @@ import SwiftUI
 /// 关闭键；生成中一句状态行，生成好先一句说明（不点分享什么都不离开这台 iPhone），再是**全文**（Reddit Mono、可选中、可滚动）；页脚一个
 /// 「Share」主按钮，本人点了才经系统分享面板发出（`ShareLink`），不自动上传。关掉即丢弃（呈现它的 `DataPage` 在 `onDismiss` 里调
 /// `DiagnosticsModel.discard()`）。中文界面叫「运行报告」，与隐私政策同名（「诊断」二字在一般健康口径的禁用表里）。
+///
+/// The preface and the report are one card on the sheet (D-UI-15 carried to the sheets, 28 October 2026); Share stays in the
+/// sheet's footer.
 struct DiagnosticsSheet: View {
     let model: DiagnosticsModel
 
     @Environment(\.dismiss) private var dismiss
+
+    /// The sheet's card (a constant per place).
+    private static let cardSeed: Int = 8
 
     var body: some View {
         DetailSheetFrame(
@@ -18,21 +24,23 @@ struct DiagnosticsSheet: View {
                 dismiss()
             }
         ) {
-            if let report = model.report {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("settings.data.diagnostics.preface")
-                        .notebookText(.fine)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(verbatim: report)
-                        .font(NotebookFont.fact)
-                        .foregroundStyle(NotebookColor.ink.color)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsPreview)
+            NotebookCard(seed: Self.cardSeed, placement: .sheetColumn, top: 16, bottom: 18) {
+                if let report = model.report {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("settings.data.diagnostics.preface")
+                            .notebookText(.fine)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: report)
+                            .font(NotebookFont.fact)
+                            .foregroundStyle(NotebookColor.ink.color)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsPreview)
+                    }
+                } else {
+                    StatusLine(Text("settings.data.diagnostics.generating"))
                 }
-            } else {
-                StatusLine(Text("settings.data.diagnostics.generating"))
             }
         } footer: {
             if let report = model.report {

@@ -8,7 +8,10 @@ struct AboutSection: View {
     let open: (SettingsRoute) -> Void
 
     var body: some View {
-        IndexSection(mark: .info, title: Text("settings.about.header"), footnote: Text("settings.about.languageFooter")) {
+        IndexSection(
+            mark: .info, title: Text("settings.about.header"), footnote: Text("settings.about.languageFooter"),
+            style: .card(seed: SettingsCardSeed.about)
+        ) {
             RuledRow(title: Text("settings.about.methods"), showsChevron: true, action: { open(.methods) })
                 .accessibilityIdentifier(AccessibilityID.Settings.methodsLink)
             LanguageRow()

@@ -7,15 +7,16 @@ import VitalsCore
 // 打卡页（`CheckInSheet`）的三样小件（Field Notebook 样稿 focus-and-feeling p6）：精力的五个印刷小方框、「身体不适」那一行勾选框、
 // 今天已经记过的那一条。只排版，判定都在 `CheckInModel`。
 
-/// 一个印刷的小方框（样稿 `.tk .box`、`.flag .tkbox`：22 × 22、1 pt 的 ink-3 细边、圆角 2、弹层色的底），勾上时钢笔蓝的 `check`
-///（30 × 30，压在框的右上，像随手打的勾）。装饰，读屏读外面的按钮。
+/// 一个印刷的小方框（样稿 `.tk .box`、`.flag .tkbox`：22 × 22、1 pt 的 ink-3 细边、圆角 2），勾上时钢笔蓝的 `check`
+///（30 × 30，压在框的右上，像随手打的勾）。装饰，读屏读外面的按钮。Filled with the card's colour (the check-in's boxes sit on its cards
+/// since 28 October 2026, D-UI-15), so the energy scale's rule stops at each box.
 struct CheckInTickBox: View {
     let isTicked: Bool
     let size: CGFloat
 
     var body: some View {
         RoundedRectangle(cornerRadius: 2)
-            .fill(NotebookColor.sheet.color)
+            .fill(NotebookColor.piece.color)
             .overlay {
                 RoundedRectangle(cornerRadius: 2)
                     .strokeBorder(NotebookColor.ink3.color, lineWidth: NotebookMetrics.hairline)

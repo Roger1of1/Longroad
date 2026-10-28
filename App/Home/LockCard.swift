@@ -4,6 +4,8 @@ import SwiftUI
 /// 锁定首页的卡（D-UI-10 第 11 条，A6；样稿 unlock-settings-methods 的 `homeLocked`：线稿下面一张索引卡 + 一句数据留在手机上的话）。
 /// 取代阶段 6 的锁定叠层（`LockedOverlay`）：标识沿用 `locked.*`（UI 测试与审计按它定位）。
 ///
+/// - One of Home's cards (D-UI-15 v3 carried to the lock card, 28 October 2026; `IndexCard`, seed `cardSeed`), between Home's
+///   edges like the verdict card it stands in for; its primary button is the pen-outlined one, as Start focus.
 /// - 卡头：锁的图标、小型大写「Free trial」（产品退款时「Longroad Unlock」）+ 时刻（「Not started」「Ended Thu, Oct 9」「Refunded …」）。
 /// - 正文：原因相关的标题与说明（`LockReason+Copy`，来源中立，R-P6-36），主按钮（从没试用过「Start free trial」，否则「Unlock」——
 ///   都先开付费墙，试用要先在付费墙上看条款，R-P6-8）与「Restore purchases」，下面一道横线隔开两个钢笔链接：「What's included」（付费墙）
@@ -24,16 +26,19 @@ struct LockCard: View {
     let onIncluded: () -> Void
     let onSettings: () -> Void
 
+    /// The lock card's card (a constant, see `NotebookMetrics` in NotebookPiece.swift).
+    private static let cardSeed: Int = 2
+
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            IndexCard(mark: .lock, label: Text(labelKey), stamp: stamp, isRuled: false) {
+            IndexCard(seed: Self.cardSeed, mark: .lock, label: Text(labelKey), stamp: stamp) {
                 LockCardBody(
                     reason: reason, isRestoring: isRestoring, restoreFailure: restoreFailure, onPrimary: onPrimary, onRestore: onRestore,
                     onIncluded: onIncluded, onSettings: onSettings
                 )
             }
             .accessibilityIdentifier(AccessibilityID.Locked.overlay)
-            .padding(.horizontal, NotebookMetrics.trailingGutter)
+            .padding(.horizontal, NotebookMetrics.pieceInset)
             MarginRow(alignment: .top) {
                 MarkImage(.phone)
                     .frame(width: NotebookMetrics.smallIcon, height: NotebookMetrics.smallIcon)

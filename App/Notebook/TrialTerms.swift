@@ -14,7 +14,8 @@ import SwiftUI
 ///   UI 测试钉住「条款在按钮之上、同屏可见」（`PaywallRestoreTests`、`OnboardingFlowTests`）。
 /// - 整块是一个容器元素 `paywall.terms`；价格那一行带 `paywall.price`。读屏每行读一整句披露（`paywall.terms.length %lld` 等四句），
 ///   不读点线与零散的值。
-/// - 铺满整页宽（页边栏在组件里）：放进正文从 72 起的弹层里时，调用方给 `.padding(.leading, -NotebookMetrics.textLeading)`。
+/// - 铺满整页宽（页边栏在组件里）：放进正文从 72 起的弹层里时，调用方给 `.padding(.leading, -NotebookMetrics.textLeading)`。On a card
+///   (the paywall's offer card, `NotebookCard` `.sheetSpan`) the rows put their marks in the card's left column by themselves.
 struct TrialTerms: View {
     let offer: PaywallOffer
 

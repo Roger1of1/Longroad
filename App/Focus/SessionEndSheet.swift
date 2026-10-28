@@ -44,10 +44,11 @@ struct SessionEndSheet: View {
         self.onRate = onRate
     }
 
+    /// The sheet's card (a constant per place).
+    private static let cardSeed: Int = 6
+
     var body: some View {
-        DetailSheetFrame(
-            mark: mark, label: Text("focus.endSheet.ended"), stamp: stamp, title: title, identifier: AccessibilityID.Focus.endSheet
-        ) {
+        DetailSheetFrame(mark: mark, label: Text("focus.endSheet.ended"), stamp: stamp, identifier: AccessibilityID.Focus.endSheet) {
             sheetContent
         }
         .privacySensitive()
@@ -99,8 +100,13 @@ struct SessionEndSheet: View {
 
     // MARK: - 正文
 
+    /// One card on the sheet (D-UI-15 carried to the sheets, 28 October 2026): the cost sentence as its title, the caption, the
+    /// facts, then the rating with Skip (or OK), so the whole ending reads as one note.
     private var sheetContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        NotebookCard(seed: Self.cardSeed, placement: .sheetColumn, top: 16, bottom: summary.asksForRating ? 8 : 18) {
+            if let title {
+                DetailPageTitle(title)
+            }
             if !sentence.isEmpty {
                 Text("focus.endSheet.caption")
                     .notebookText(.lead)

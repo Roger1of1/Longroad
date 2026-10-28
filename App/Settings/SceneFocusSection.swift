@@ -26,7 +26,10 @@ struct SceneFocusSection: View {
     }
 
     var body: some View {
-        IndexSection(mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer")) {
+        IndexSection(
+            mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
+            style: .card(seed: SettingsCardSeed.sceneFocus)
+        ) {
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
             // 身体年龄关掉时首页本来就没有那一条，这一项只在开着时有意义。

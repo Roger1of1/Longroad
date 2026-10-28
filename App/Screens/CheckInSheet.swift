@@ -27,12 +27,15 @@ struct CheckInSheet: View {
         _model = State(initialValue: CheckInModel(port: port))
     }
 
+    /// The sheet's cards (constants per place): how you feel, then feeling unwell.
+    private static let feelSeed: Int = 3
+    private static let unwellSeed: Int = 8
+
     var body: some View {
         DetailSheetFrame(
             mark: .checkIn,
             label: Text("scene.checkIn.title"),
             stamp: Text(openedAt, format: .dateTime.hour().minute()),
-            title: Text("scene.checkIn.feel.question"),
             close: NotebookCloseAction(identifier: AccessibilityID.CheckIn.close) { dismiss() },
             identifier: AccessibilityID.CheckIn.sheet
         ) {
@@ -42,16 +45,23 @@ struct CheckInSheet: View {
         .task { await model.load() }
     }
 
+    /// Two cards on the sheet (D-UI-15 carried to the sheets, 28 October 2026): the question with the figures, the energy boxes,
+    /// Save and today's earlier answer; then feeling unwell with its note as fine print.
     private var sheetContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            feelStrip
-            energySection
-            saveRow
-            if let latest = model.latestToday {
-                CheckInNotedBlock(checkIn: latest)
-                    .padding(.top, 22)
+        VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+            NotebookCard(seed: Self.feelSeed, placement: .sheetColumn, top: 16, bottom: 18) {
+                DetailPageTitle(Text("scene.checkIn.feel.question"))
+                feelStrip
+                energySection
+                saveRow
+                if let latest = model.latestToday {
+                    CheckInNotedBlock(checkIn: latest)
+                        .padding(.top, 22)
+                }
             }
-            unwellSection
+            NotebookCard(seed: Self.unwellSeed, placement: .sheetColumn, top: 16, bottom: 18) {
+                unwellSection
+            }
         }
     }
 
@@ -187,7 +197,6 @@ struct CheckInSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
         }
-        .padding(.top, 26)
     }
 
     /// 没标 → 从今天起标；标着 → 好些了（结束在今天）。
