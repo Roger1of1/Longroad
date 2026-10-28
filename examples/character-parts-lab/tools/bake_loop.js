@@ -16,7 +16,7 @@ const N = manifest.framesPerLoop, EDGE = manifest.canvas, DPR = 1.5;
     await p.evaluate(([bank, slopes]) => {
       const L = window.__lab, s = L.state;
       Object.assign(s, { speed: 0, posture: bank.gait === 'run' ? 'running' : 'walking', body: bank.lab.body, spirit: bank.lab.spirit,
-        skin: 'mesh', flex: 0.8, arms: 'v2', stride: 1.9, secondary: true, view: 'anim', loopT: 1, bake: true, joints: false });
+        skin: 'mesh', flex: 0.8, arms: 'v2', walk: bank.walk || 'A', secondary: true, view: 'anim', loopT: 1, bake: true, joints: false });
       s.slope = slopes.indexOf(bank.slopeDegrees); L.setSlope(bank.slopeDegrees);
       window.dispatchEvent(new Event('resize'));
       L.reset(); L.step(2400, 1 / 240);          // ten loops: springs settle into their periodic state

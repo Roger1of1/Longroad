@@ -1,0 +1,283 @@
+<title>正常走路对比</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Walk review for Roger (built by examples/character-parts-lab/lab/build.py; captions in Chinese, code in English).
+   Layout: one notebook page; three app-scale pictures in a row (one column on a phone) or one wide close-up; controls above,
+   what to look for below. A deliberately light page: it shows the app's light-mode picture. */
+:root {
+  --pad: #F2EBDA; --sheet: #F8F4EA; --ink: #262C38; --ink-2: #5B6170; --pen: #34498A; --rule: #DED5BF; --rim: #968A7E;
+  --f: "Alegreya Sans", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Zen Hei", "Noto Sans CJK SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+body { background: var(--pad); color: var(--ink); font: 16px/1.55 var(--f); }
+main { max-width: 980px; margin: 0 auto; padding-block: 20px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+header h1 { font-size: 25px; line-height: 1.25; margin: 0; font-weight: 700; letter-spacing: .02em; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; max-width: 46em; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.group > .lab { font-size: 13px; color: var(--ink-2); letter-spacing: .06em; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 18px; padding: 2px; background: var(--sheet); }
+.seg button, .play { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink); padding: 5px 12px; border-radius: 16px; min-height: 34px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.play { border: 1px solid var(--rule); background: var(--sheet); }
+.seg button:focus-visible, .play:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); gap: 16px; justify-content: center; }
+@media (max-width: 640px) { .three { grid-template-columns: minmax(0, 300px); } }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.pic { position: relative; width: 100%; aspect-ratio: 300 / 333; max-width: 100%; }
+.pic.wide { aspect-ratio: 386 / 204; }
+.pic canvas, .pic .rim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pic .rim { background: var(--rim); mix-blend-mode: multiply; -webkit-mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; }
+.pic.wash { -webkit-mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; }
+.pic.plain { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.pic.plain .rim { display: none; }
+figcaption h2 { font-size: 18px; line-height: 1.3; margin: 0; font-weight: 700; }
+figcaption h2 .tag { color: var(--pen); }
+figcaption p { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+#close figure { max-width: 860px; justify-self: center; width: 100%; }
+#single { position: absolute; left: 0; top: 0; }
+#single figure { width: var(--single-w, 540px); background: var(--pad); padding: 14px 16px 12px; }
+.how { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px; }
+.how h2 { font-size: 16px; margin: 0 0 6px; }
+.how ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; max-width: 46em; }
+.note { font-size: 13px; color: var(--ink-2); margin: 0; }
+</style>
+
+<main>
+  <header>
+    <h1>正常走路对比</h1>
+    <p>画师画的这个人，三种走法。年轻，状态平稳，走在 5° 的缓坡上。人和 App 首页里一样大，背景是 App 里的水彩画。</p>
+  </header>
+
+  <div class="controls">
+    <div class="group"><span class="lab">看</span><div class="seg" id="c-view"></div></div>
+    <div class="group"><span class="lab">背景</span><div class="seg" id="c-back"></div></div>
+    <div class="group"><span class="lab">地面</span><div class="seg" id="c-slope"></div></div>
+    <div class="group"><span class="lab">速度</span><div class="seg" id="c-speed"></div><button type="button" class="play" id="c-play">暂停</button></div>
+  </div>
+
+  <section class="three" id="three" aria-label="三种走法并排"></section>
+  <section id="close" hidden aria-label="放大看"></section>
+
+  <section class="how">
+    <h2>怎么看</h2>
+    <ol>
+      <li>看膝盖。A 一直半蹲着走；B 和 C 踩下去的那条腿是直的，和原画一样。</li>
+      <li>看后脚。B 和 C 的后脚先踮起脚尖，再离开地面。</li>
+      <li>看头。三种都平平的，不点头；腰每走一步轻轻起伏一下。</li>
+      <li>看速度。C 步子最大，也走得最快一点。</li>
+      <li>想看细节，点「放大」，再选「慢一半」。</li>
+    </ol>
+  </section>
+  <p class="note">人：画师 PSD 里的 20 块零件，程序只动关节。每秒 30 帧。数字在 examples/character-parts-lab/walk-variants.json。</p>
+  <div id="single" hidden></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const ART = /*ART_JSON*/null;
+const WALKS = /*WALKS_JSON*/null;
+const BACK = /*BACKDROP_JSON*/null;
+/*RIG_JS*/
+/*FIGURE_GL_JS*/
+
+// What each variant is, in Roger's terms (captions come from walk-variants.json)
+const NOTES = { A: '和 10 月 24 日那一版一样。', B: '步子长 15%，节奏不变。', C: '步子长 30%，走得快一点。' };
+const FIG_PT = 110;             // app scale: the figure's height on Home, pt (figure box 0.26 x 354 pt x WatercolorArt.figureHeightShare 1.2)
+const PANEL_W = 300;            // the three-up picture at app scale, pt (Home's aspect)
+const REACH = { ahead: 1.35, behind: 1.45 };   // how far the figure reaches ahead of and behind its hip, art units (scarf behind)
+const FRAME = 1 / 30;           // Roger, 24 October 2026: 30 fps at most
+const SUB = 8;                  // rig substeps per frame (1/240 s, as the motion checks)
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opts = { view: 'three', back: 'wash', slope: 5, speed: 1, playing: !reduce };
+const D2R = Math.PI / 180;
+
+const img = {};
+for (const k of ['sky', 'hill', 'sun']) { img[k] = new Image(); img[k].src = BACK[k]; }
+
+// ---------- One picture: backdrop (2D canvas), figure (WebGL), wash edge and rim (CSS masks) ----------
+function makePanel(host, variant, mode, single) {
+  const fig = document.createElement('figure');
+  // Wide pictures (the close-up, or a capture asking for it) take the onboarding tour's masks and the medium widget's proportions
+  const wide = mode === 'follow' || !!(single && single.wide);
+  const pic = document.createElement('div'); pic.className = 'pic' + (wide ? ' wide' : '');
+  const bg = document.createElement('canvas'), gc = document.createElement('canvas'), rim = document.createElement('div'); rim.className = 'rim';
+  pic.append(bg, gc, rim);
+  const cap = document.createElement('figcaption');
+  fig.append(pic, cap); host.append(fig);
+  pic.style.setProperty('--edge-mask', `url(${wide ? BACK.tourEdge : BACK.edge})`);
+  pic.style.setProperty('--rim-mask', `url(${wide ? BACK.tourRim : BACK.rim})`);
+  const rig = createRig(ART, WALKS, { walk: variant, body: 0, spirit: 1, posture: 'walking', secondary: true, skin: 'mesh', flex: 0.8, arms: 'v2' });
+  const gl = createFigureGL(gc, ART, rig.meshes, { preserve: true });
+  const P = { fig, pic, bg, gc, rig, gl, variant, mode, single, wide, x0: 0, wrap: true, J: null, dirty: true, cw: 0, ch: 0 };
+  P.restart = (startAt, wrap) => {
+    rig.setSlope(opts.slope); rig.reset();
+    P.J = rig.step(240 * 3, 1 / 240);            // three seconds: the springs settle into their walk
+    const L = layout(P);
+    // startAt: where the hip begins, as a share of the picture's width (cross mode); 'off' = just off the left edge
+    const u = startAt === 'off' ? -REACH.ahead : (startAt ?? 0.35) * L.w / L.s;
+    P.x0 = P.J.hip.x - u; P.wrap = wrap !== false; P.dirty = true;
+  };
+  P.advance = dt => { const n = Math.max(1, Math.round(dt * 240)); P.J = rig.step(n, dt / n); };
+  P.setVariant = v => {
+    P.variant = v; rig.state.walk = v;
+    const [head, tag] = WALKS.variants[v].caption.split('（');
+    cap.innerHTML = `<h2>${head}${tag ? `<span class="tag">（${tag}</span>` : ''}</h2><p>${NOTES[v] || ''}</p>`;
+  };
+  P.setVariant(variant);
+  return P;
+}
+
+// Picture geometry in CSS px: size, figure scale (px per art unit), ground line
+function layout(P) {
+  const r = P.pic.getBoundingClientRect(), w = r.width || PANEL_W, h = r.height || PANEL_W * 333 / 300;
+  const tan = Math.tan(opts.slope * D2R);
+  if (P.mode === 'follow') return { w, h, tan, s: 0.56 * h / P.rig.consts.FIG_H, groundAt: 0.82 * h, hipAt: 0.42 * w };
+  const figPt = P.single ? P.single.figPt : FIG_PT * w / PANEL_W;
+  return { w, h, tan, s: figPt / P.rig.consts.FIG_H, groundMid: (P.wide ? 0.82 : 0.76) * h };
+}
+
+function sizeCanvas(P) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), r = P.pic.getBoundingClientRect();
+  const cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+  if (cw !== P.cw || ch !== P.ch) { for (const c of [P.bg, P.gc]) { c.width = cw; c.height = ch; } P.cw = cw; P.ch = ch; P.dirty = true; }
+  return dpr;
+}
+
+const cover = (ctx, im, w, h, dx = 0, dy = 0) => {
+  if (!im.complete || !im.naturalWidth) return;
+  const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+  ctx.drawImage(im, dx + (w - iw) / 2, dy + (h - ih) / 2, iw, ih);
+};
+
+// Backdrop: sky, sun, hill under the ground line, the line in pencil (as WatercolorBackdrop); plain = paper and pencil only
+function drawBackdrop(P, L, dpr, line, scroll) {
+  const c = P.bg.getContext('2d'), { w, h } = L, wash = opts.back === 'wash';
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const yAt = x => line.y0 - x * L.tan;   // the ground line on screen
+  if (wash) {
+    cover(c, img.sky, w, h);
+    const sw = (P.wide ? 0.2 : 0.35) * w;   // sun: Home's weather size, or the medium widget's on a wide picture
+    if (img.sun.complete && img.sun.naturalWidth) c.drawImage(img.sun, 0.84 * w - sw / 2, (P.wide ? 0.2 : 0.14) * h - sw / 2, sw, sw);
+  } else { c.fillStyle = '#F8F4EA'; c.fillRect(0, 0, w, h); }
+  c.save(); c.beginPath(); c.moveTo(-2, yAt(-2)); c.lineTo(w + 2, yAt(w + 2)); c.lineTo(w + 2, h + 2); c.lineTo(-2, h + 2); c.closePath(); c.clip();
+  if (wash) {
+    if (scroll === undefined) cover(c, img.hill, w, h);
+    else if (img.hill.complete && img.hill.naturalWidth) {
+      // The close-up follows the figure: the hill's wash moves with the ground (tiles mirrored, so they join without a seam)
+      const tw = 1.0 * w, th = tw * img.hill.naturalHeight / img.hill.naturalWidth;
+      const ox = ((scroll.x % (2 * tw)) + 2 * tw) % (2 * tw), oy = scroll.y;
+      for (let i = -1; i < Math.ceil(w / tw) + 2; i++) for (let j = -1; j < Math.ceil(h / th) + 2; j++) {
+        const x = i * tw - ox, y = j * th + (((oy % (2 * th)) + 2 * th) % (2 * th)) - 2 * th;
+        c.save(); c.translate(x + (i & 1 ? tw : 0), y + (j & 1 ? th : 0)); c.scale(i & 1 ? -1 : 1, j & 1 ? -1 : 1); c.drawImage(img.hill, 0, 0, tw, th); c.restore();
+      }
+    }
+  } else { c.fillStyle = 'rgba(58,44,38,0.05)'; c.fillRect(0, 0, w, h); }
+  c.restore();
+  c.strokeStyle = 'rgba(58,44,38,0.9)'; c.lineWidth = 1.6; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-2, yAt(-2)); c.lineTo(w + 2, yAt(w + 2)); c.stroke();
+  if (line.ticks) {
+    // Close-up only: small pencil ticks every half unit along the ground, so a sliding foot would show
+    c.strokeStyle = 'rgba(58,44,38,0.45)'; c.lineWidth = 1.2;
+    const sp = 0.5 * L.s, start = ((line.ticks % sp) + sp) % sp - sp;   // line.ticks: screen x of the world's origin
+    for (let x = start; x < w + sp; x += sp) { const y = yAt(x); c.beginPath(); c.moveTo(x, y + 3); c.lineTo(x - 0.05 * L.s, y + 3 + 0.08 * L.s); c.stroke(); }
+  }
+}
+
+function render(P) {
+  const dpr = sizeCanvas(P), L = layout(P), J = P.J;
+  if (!J) return;
+  let ox, oy;
+  if (P.mode === 'follow') {
+    const camX = J.hip.x;
+    ox = L.hipAt - camX * L.s; oy = L.groundAt + camX * L.tan * L.s;
+    drawBackdrop(P, L, dpr, { y0: L.groundAt + L.hipAt * L.tan, ticks: ox }, { x: -ox, y: oy - L.groundAt });
+  } else {
+    // Static picture: the figure walks across it; with wrap it comes back in from the left once it has left on the right
+    const vw = L.w / L.s, span = vw + REACH.ahead + REACH.behind;
+    let u = J.hip.x - P.x0;
+    if (P.wrap) u = ((u + REACH.ahead) % span + span) % span - REACH.ahead;
+    const shift = J.hip.x - u;                      // world x at the picture's left edge
+    const y0 = L.groundMid + 0.5 * L.w * L.tan;     // the ground line at the left edge (it crosses the middle at groundMid)
+    ox = -shift * L.s; oy = y0 + shift * L.tan * L.s;
+    if (P.dirty) { drawBackdrop(P, L, dpr, { y0 }); P.dirty = false; }
+  }
+  P.rig.pose(J);
+  P.gl.draw(L.s * dpr, ox * dpr, oy * dpr);
+}
+
+// ---------- Views ----------
+const three = document.getElementById('three'), close = document.getElementById('close'), single = document.getElementById('single');
+const panels = { three: ['A', 'B', 'C'].map(v => makePanel(three, v, 'cross')), close: null, single: null };
+function active() { return opts.view === 'three' ? panels.three : opts.view === 'single' ? [panels.single] : [panels.close]; }
+function setView(v, singleCfg) {
+  opts.view = v;
+  three.hidden = v !== 'three'; close.hidden = !['A', 'B', 'C'].includes(v); single.hidden = v !== 'single';
+  // One close-up picture and one capture picture, each made once and switched between variants (a WebGL context per picture)
+  if (['A', 'B', 'C'].includes(v)) { panels.close = panels.close || makePanel(close, v, 'follow'); panels.close.setVariant(v); panels.close.restart(); }
+  if (v === 'single') {
+    single.style.setProperty('--single-w', singleCfg.w + 'px');
+    panels.single = panels.single || makePanel(single, singleCfg.variant, 'cross', singleCfg);
+    panels.single.single = singleCfg; panels.single.setVariant(singleCfg.variant); panels.single.restart('off');
+  }
+  applyBack();
+}
+function applyBack() {
+  for (const P of [...panels.three, panels.close, panels.single].filter(Boolean)) { P.pic.classList.toggle('wash', opts.back === 'wash'); P.pic.classList.toggle('plain', opts.back !== 'wash'); P.dirty = true; }
+}
+function restartAll(startAt, wrap) { for (const P of active()) P.restart(startAt, wrap); }
+
+function seg(id, items, get, set) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
+  for (const [v, label] of items) {
+    const b = document.createElement('button'); b.type = 'button'; b.id = `${id}-${v}`; b.dataset.v = v; b.textContent = label;
+    b.addEventListener('click', () => { set(v); sync(); }); el.append(b);
+  }
+  sync();
+}
+seg('c-view', [['three', '三个并排'], ['A', '放大 A'], ['B', '放大 B'], ['C', '放大 C']], () => opts.view, v => setView(v));
+seg('c-back', [['wash', '水彩'], ['plain', '素色']], () => opts.back, v => { opts.back = v; applyBack(); });
+seg('c-slope', [['5', '缓坡 5°'], ['0', '平地']], () => opts.slope, v => { opts.slope = +v; for (const P of [...panels.three, panels.close].filter(Boolean)) P.restart(); });
+seg('c-speed', [['1', '正常'], ['0.5', '慢一半'], ['0.25', '慢四倍']], () => opts.speed, v => { opts.speed = +v; });
+const play = document.getElementById('c-play');
+const syncPlay = () => { play.textContent = opts.playing ? '暂停' : '播放'; };
+play.addEventListener('click', () => { opts.playing = !opts.playing; syncPlay(); }); syncPlay();
+window.addEventListener('resize', () => active().forEach(P => { P.dirty = true; }));
+
+restartAll();
+applyBack();
+
+// ---------- Clock: 30 frames a second; each frame advances the walk by 1/30 s times the speed ----------
+let last = null, acc = 0, manual = false;
+function tick(now) {
+  if (!manual) {
+    if (last === null) last = now;
+    acc += Math.min(0.25, (now - last) / 1000); last = now;
+    if (acc >= FRAME) {
+      acc = acc >= 2 * FRAME ? 0 : acc - FRAME;
+      for (const P of active()) { if (opts.playing) P.advance(FRAME * opts.speed); render(P); }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+// The pictures load asynchronously; redraw the backdrops once they have
+for (const k of Object.keys(img)) img[k].addEventListener('load', () => [...panels.three, panels.close, panels.single].filter(Boolean).forEach(P => { P.dirty = true; render(P); }));
+active().forEach(render);
+requestAnimationFrame(tick);
+
+// Capture hooks for tools/walk_review_media.js (frames for the GIFs): a fixed clock instead of the screen's
+window.__review = {
+  opts, panels,
+  manual() { manual = true; },
+  set(o) { Object.assign(opts, o.opts || {}); if (o.view) setView(o.view, o.single); applyBack(); restartAll(o.startAt, o.wrap); active().forEach(render); },
+  advance(dt) { for (const P of active()) { P.advance(dt); render(P); } },
+  ready() { return Object.values(img).every(i => i.complete) && active().every(P => P.gl.ready()); },
+  // Seconds until the figure has fully left the picture on the right (cross mode, started 'off')
+  crossSeconds(P) { const L = layout(P), J = P.J; return (L.w / L.s + REACH.ahead + REACH.behind) / (J.D / J.T); },
+};
+})();
+</script>
