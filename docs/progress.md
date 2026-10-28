@@ -6,6 +6,10 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## New app icon (28 October 2026, D-UI-11)
+
+Roger supplied the illustrator's painting as the new logo ("这是新的logo，改好"): the figure shading its eyes, yellow jacket, red scarf, on the notebook grid. `App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` is that image, converted from the JPEG to an opaque 1024 × 1024 PNG with nothing else changed. Dark, clear and tinted appearances are not made yet. On `claude/storage-cleanup`, to be validated by its Mac round (asset catalog compile, zero warnings).
+
 ## Storage cleanup: old schemas and test-only APIs (27 October 2026, branch `claude/storage-cleanup`)
 
 **Awaiting Roger's final approval of the exception to the additive rule.** Roger chose option B, "old structures in the code"

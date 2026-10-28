@@ -150,7 +150,8 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/Longroad.entitlements
         # 应用图标（2026-09-25，随改名 Longroad 一起，裁定 R-P6-33）：`App/Assets.xcassets/AppIcon.appiconset` 单张 1024×1024、无 alpha，
         # Xcode 14+ 单尺寸形式，actool 生成各尺寸与 Info.plist 的 CFBundleIcons。asset catalog 经上面的 `path: App` 进 app 的资源；
-        # widget 不需要图标。深色 / 着色变体暂不做。
+        # widget 不需要图标。深色 / 着色变体暂不做。The current image (28 October 2026, D-UI-11) is the illustrator's painting of the
+        # figure shading its eyes, supplied by Roger; it replaced the placeholder icon of R-P6-33.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Field Notebook（D-UI-9；D-UI-10 第 20 条）：全局强调色是钢笔蓝。`AccentColor.colorset` 在 `Shared/Notebook.xcassets` 的根上，由
         # tools/notebook-icons 按 tokens.json 的 accent 令牌生成（浅、深两种外观）；系统弹出的界面（提示框、确认框）也跟它。只设在 app：

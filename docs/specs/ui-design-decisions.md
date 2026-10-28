@@ -145,6 +145,7 @@
 - **怎么做**：代理不再生成图标图形（两轮都带 AI 味）。图标由画师手绘，与场景画同一只手；代理负责拆成 Icon Composer 的分层、调四种外观（默认、深色、透明、着色）、测 29 pt 起的小尺寸、放上主屏比对。排在画师试稿通过之后；上架前的过渡期先用现有图标或纯文字占位。
 - **影响**：阶段 6 计划 R-P6-33 里加入的现有图标作废待换；给画师的合作说明要加「图标」一节（待 Roger 确认画师接这件事）。
 - **镜头只用于 app 图标**（Roger 2026-10-10：「只是 app icon」）：app 主画面保持侧视不变（坡角就是今天的状态读数，人物骨骼按侧视做，D-UI-3…7）。
+- **The icon itself (Roger, 28 October 2026, "这是新的logo，改好"):** Roger supplied the illustrator's hand-painted icon: the figure's face close up, a hand shading its eyes to look far ahead, in the yellow jacket and red scarf, on the notebook grid. It replaces the from-behind view proposed above and the placeholder icon of R-P6-33. It ships as the single 1024 × 1024 image (`App/Assets.xcassets/AppIcon.appiconset`, converted from Roger's JPEG to an opaque PNG without other changes); the dark, clear and tinted appearances are not made yet.
 
 ## D-UI-12 Less text, a clearer hierarchy: Home leads with the verdict, onboarding in 5–6 pages, labels one step larger (23 October 2026)
 
