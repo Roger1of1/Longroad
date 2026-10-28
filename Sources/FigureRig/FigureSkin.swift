@@ -1,0 +1,340 @@
+import Foundation
+
+/// The bones the parts follow (the lab's `bones(J)`).
+enum BoneID: Int, CaseIterable, Sendable {
+    case pelvis, chest, torso, neck, head
+    case thighNear, thighFar, shinNear, shinFar, footNear, footFar, toeNear, toeFar
+    case upperArmNear, upperArmFar, forearmNear, forearmFar, handNear, handFar
+    case tail0, tail1, tail2, tailRigid
+
+    static func thigh(_ side: Int) -> BoneID { side == 0 ? .thighNear : .thighFar }
+    static func shin(_ side: Int) -> BoneID { side == 0 ? .shinNear : .shinFar }
+    static func foot(_ side: Int) -> BoneID { side == 0 ? .footNear : .footFar }
+    static func toe(_ side: Int) -> BoneID { side == 0 ? .toeNear : .toeFar }
+    static func upperArm(_ side: Int) -> BoneID { side == 0 ? .upperArmNear : .upperArmFar }
+    static func forearm(_ side: Int) -> BoneID { side == 0 ? .forearmNear : .forearmFar }
+    static func hand(_ side: Int) -> BoneID { side == 0 ? .handNear : .handFar }
+}
+
+/// The smooth limb curves (round 5): hip–knee–ankle, shoulder–elbow–wrist and hip–mid-spine–neck.
+enum ChainID: Int, CaseIterable, Sendable {
+    case legNear, legFar, armNear, armFar, torso
+
+    /// The chain's three joints at rest (lab space).
+    var rest: (Vec2, Vec2, Vec2) {
+        typealias K = RigSkeleton
+        switch self {
+        case .legNear: return (K.restHip, K.restKnees.near, K.restAnkles.near)
+        case .legFar: return (K.restHip, K.restKnees.far, K.restAnkles.far)
+        case .armNear: return (K.arms.near.shoulder, K.arms.near.elbow, K.arms.near.wrist)
+        case .armFar: return (K.arms.far.shoulder, K.arms.far.elbow, K.arms.far.wrist)
+        case .torso: return (K.restHip, K.restMid, K.restNeck)
+        }
+    }
+}
+
+/// A smooth curve through a limb's three posed joints (the lab's `makeChain`): two Hermite segments sampled at `samples`
+/// points each, with tangents and arc length. A part point at distance `along` down its rest bone and `offset` from the bone
+/// maps to the same share of the posed curve's arc, `offset` off it along the curve's normal.
+struct LimbCurve {
+    static let samples = 20
+
+    private var points: [Vec2] = []
+    private var tangents: [Vec2] = []
+    private var arc: [Double] = []
+    private let firstArc: Double
+    private let totalArc: Double
+    private let restLengths: (Double, Double)
+
+    init(rest: (Vec2, Vec2, Vec2), posed p: (Vec2, Vec2, Vec2), bow: Double) {
+        let n = Self.samples
+        let middleTangent = (p.2 - p.0) * 0.5
+        points.reserveCapacity(2 * n + 1)
+        for i in 0...n { points.append(RigMath.hermite(p.0, p.1, p.1 - p.0, middleTangent, Double(i) / Double(n))) }
+        for i in 1...n { points.append(RigMath.hermite(p.1, p.2, middleTangent, p.2 - p.1, Double(i) / Double(n))) }
+        let last = points.count - 1
+        if bow != 0 {
+            let t = Self.tangents(points)
+            for i in 0...last {
+                let normal = Vec2(x: -t[i].y, y: t[i].x)
+                points[i] = points[i] + normal * (bow * sin(Double.pi * Double(i) / Double(last)))
+            }
+        }
+        tangents = Self.tangents(points)
+        arc = [0]
+        arc.reserveCapacity(last + 1)
+        for i in 1...last { arc.append(arc[i - 1] + (points[i] - points[i - 1]).length) }
+        firstArc = arc[n]
+        totalArc = arc[last]
+        restLengths = ((rest.1 - rest.0).length, (rest.2 - rest.1).length)
+    }
+
+    private static func tangents(_ points: [Vec2]) -> [Vec2] {
+        let last = points.count - 1
+        return (0...last).map { (points[min(last, $0 + 1)] - points[max(0, $0 - 1)]).normalized }
+    }
+
+    /// The posed point for a rest point on `segment` (0: root to middle joint, 1: middle to end).
+    func point(segment: Int, along: Double, offset: Double) -> Vec2 {
+        let s = segment == 0 ? along / restLengths.0 * firstArc : firstArc + along / restLengths.1 * (totalArc - firstArc)
+        let last = points.count - 1
+        let base: Vec2, tangent: Vec2
+        if s <= 0 {
+            tangent = tangents[0]
+            base = points[0] + tangent * s
+        } else if s >= totalArc {
+            tangent = tangents[last]
+            base = points[last] + tangent * (s - totalArc)
+        } else {
+            var i = min(last - 1, Int((s / totalArc * Double(last)).rounded(.down)))
+            while i > 0 && arc[i] > s { i -= 1 }
+            while i < last - 1 && arc[i + 1] < s { i += 1 }
+            let span = arc[i + 1] - arc[i]
+            let f = (s - arc[i]) / (span != 0 ? span : 1e-9)
+            base = RigMath.lerp(points[i], points[i + 1], f)
+            tangent = RigMath.lerp(tangents[i], tangents[i + 1], f).normalized
+        }
+        return Vec2(x: base.x - tangent.y * offset, y: base.y + tangent.x * offset)
+    }
+}
+
+/// How each part follows the skeleton (the lab's `PARTS`) and the posed bones and curves for one frame.
+struct FigureSkin {
+    /// Back to front, as the lab draws them: far arm and leg, near leg, neck, torso, near hand and arm, head, scarf.
+    static let drawOrder: [FigurePart] = [
+        .handFar, .forearmFar, .upperArmFar, .shinFar, .thighFar, .shoeFar, .shinNear, .thighNear, .shoeNear, .neck, .torso,
+        .handNear, .upperArmNear, .forearmNear, .face, .features, .eyeHighlight, .hair, .scarfTail, .scarfCollar,
+    ]
+
+    /// Bend zones, lab units: knee, elbow, waist and the scarf's joints (in tail segments).
+    static let kneeZone = 0.22
+    static let elbowZone = 0.16
+    static let spineZone = 0.45
+    static let tailZone = 0.12
+
+    /// A part's rest point (lab space) as the deformation reads it: the bones it blends (weights summing to 1) and, for a
+    /// limb, its place on the limb's curve.
+    struct Binding: Sendable {
+        /// Up to three bones (as `BoneID` raw values) with positive weights (the scarf's tail blends three); `count` of them
+        /// are used, and `total` is their weights' sum.
+        private(set) var bones: (Int, Int, Int) = (0, 0, 0)
+        private(set) var weights: (Double, Double, Double) = (0, 0, 0)
+        private(set) var count = 0
+        private(set) var total = 0.0
+        var curve: CurvePlace?
+
+        init(curve: CurvePlace? = nil) {
+            self.curve = curve
+        }
+
+        /// Adds a bone, unless its weight is 0 or less (the lab skips those).
+        mutating func add(_ bone: BoneID, _ weight: Double) {
+            guard weight > 0 else { return }
+            switch count {
+            case 0: bones.0 = bone.rawValue; weights.0 = weight
+            case 1: bones.1 = bone.rawValue; weights.1 = weight
+            default: bones.2 = bone.rawValue; weights.2 = weight
+            }
+            count += 1
+            total += weight
+        }
+    }
+
+    /// A point's place on a limb curve: the segment, the distance along its rest bone and the offset from it (lab units).
+    struct CurvePlace: Sendable {
+        let chain: ChainID
+        let segment: Int
+        let along: Double
+        let offset: Double
+    }
+
+    /// The bone a part follows rigidly, and whether it bends (blends bones near its joints, the lab's mesh).
+    static func rigidBone(_ part: FigurePart) -> BoneID {
+        switch part {
+        case .handFar: .handFar
+        case .handNear: .handNear
+        case .forearmFar: .forearmFar
+        case .forearmNear: .forearmNear
+        case .upperArmFar: .upperArmFar
+        case .upperArmNear: .upperArmNear
+        case .shinFar: .shinFar
+        case .shinNear: .shinNear
+        case .thighFar: .thighFar
+        case .thighNear: .thighNear
+        case .shoeFar: .footFar
+        case .shoeNear: .footNear
+        case .neck: .neck
+        case .torso: .torso
+        case .face, .features, .eyeHighlight, .hair: .head
+        case .scarfTail: .tailRigid
+        case .scarfCollar: .chest
+        }
+    }
+
+    static func bends(_ part: FigurePart) -> Bool {
+        switch part {
+        case .handFar, .handNear, .neck, .face, .features, .eyeHighlight, .hair, .scarfCollar: false
+        default: true
+        }
+    }
+
+    /// The rest bone of a bending part's own segment, PSD px (y down): its tiles are laid along it.
+    static func restAxis(_ part: FigurePart) -> (from: Vec2, to: Vec2)? {
+        typealias M = FigureRigArt.Landmark
+        switch part {
+        case .thighNear: return (M.hip, M.kneeN)
+        case .thighFar: return (M.hip, M.kneeF)
+        case .shinNear: return (M.kneeN, M.ankleN)
+        case .shinFar: return (M.kneeF, M.ankleF)
+        case .upperArmNear: return (M.shoulderN, M.elbowN)
+        case .upperArmFar: return (M.shoulderF, M.elbowF)
+        case .forearmNear: return (M.elbowN, M.wristN)
+        case .forearmFar: return (M.elbowF, M.wristF)
+        case .torso: return (M.hip, M.neckBase)
+        case .shoeNear: return (M.heelN, M.toeN)
+        case .shoeFar: return (M.heelF, M.toeF)
+        case .scarfTail: return (M.scarfKnot, M.scarfTip)
+        default: return nil
+        }
+    }
+
+    /// Distance of `p` along the bone `s → e` from `s` (the lab's `along`).
+    private static func along(_ p: Vec2, _ s: Vec2, _ e: Vec2) -> Double { (p - s).dot((e - s).normalized) }
+
+    /// The lab's mesh weights and curve place for a rest point `p` (lab space) of a bending part.
+    static func binding(_ part: FigurePart, at p: Vec2) -> Binding {
+        typealias K = RigSkeleton
+        func pair(_ a: BoneID, _ b: BoneID, _ w: Double, curve: CurvePlace?) -> Binding {
+            var binding = Binding(curve: curve)
+            binding.add(a, 1 - w)
+            binding.add(b, w)
+            return binding
+        }
+        func onCurve(_ chain: ChainID, _ segment: Int) -> CurvePlace {
+            let rest = chain.rest
+            let a = segment == 0 ? rest.0 : rest.1, b = segment == 0 ? rest.1 : rest.2
+            let direction = (b - a).normalized, d = p - a
+            return CurvePlace(chain: chain, segment: segment, along: d.dot(direction), offset: direction.cross(d))
+        }
+        switch part {
+        case .forearmFar, .forearmNear:
+            let side = part == .forearmNear ? 0 : 1, arm = K.arms[side]
+            let w = RigMath.ramp(-along(p, arm.elbow, arm.wrist), -elbowZone, elbowZone)
+            return pair(.forearm(side), .upperArm(side), w, curve: onCurve(side == 0 ? .armNear : .armFar, 1))
+        case .upperArmFar, .upperArmNear:
+            let side = part == .upperArmNear ? 0 : 1, arm = K.arms[side]
+            let w = RigMath.ramp(along(p, arm.shoulder, arm.elbow) - arm.upperArm, -elbowZone, elbowZone)
+            return pair(.upperArm(side), .forearm(side), w, curve: onCurve(side == 0 ? .armNear : .armFar, 0))
+        case .shinFar, .shinNear:
+            let side = part == .shinNear ? 0 : 1
+            let w = RigMath.ramp(-along(p, K.restKnees[side], K.restAnkles[side]), -kneeZone, kneeZone)
+            return pair(.shin(side), .thigh(side), w, curve: onCurve(side == 0 ? .legNear : .legFar, 1))
+        case .thighFar, .thighNear:
+            let side = part == .thighNear ? 0 : 1
+            let w = RigMath.ramp(along(p, K.restHip, K.restKnees[side]) - (K.restKnees[side] - K.restHip).length, -kneeZone, kneeZone)
+            return pair(.thigh(side), .shin(side), w, curve: onCurve(side == 0 ? .legNear : .legFar, 0))
+        case .shoeFar, .shoeNear:
+            // Round 4: the shoe beyond the ball bends with the toe (on push-off the toe stays on the ground and the shoe creases).
+            let side = part == .shoeNear ? 0 : 1, angle = K.restFootAngle[side] * RigMath.degree
+            let d = (p - K.restBall[side]).dot(Vec2(x: cos(angle), y: sin(angle)))
+            return pair(.foot(side), .toe(side), RigMath.ramp(d, -0.04, 0.05), curve: nil)
+        case .torso:
+            let w = RigMath.ramp(along(p, K.restHip, K.restNeck) - K.pelvis, -spineZone, spineZone)
+            return pair(.pelvis, .chest, w, curve: onCurve(.torso, along(p, K.restHip, K.restNeck) < K.pelvis ? 0 : 1))
+        case .scarfTail:
+            let t = along(p, K.restTailPoints[0], K.restTailPoints[3]) / K.tailLength * 3   // 0…3
+            var binding = Binding()
+            for i in 0..<3 {
+                let lo = i == 0 ? -9 : Double(i), hi = i == 2 ? 9 : Double(i + 1), z = tailZone * 3
+                let w = (i == 0 ? 1 : RigMath.ramp(t, lo - z, lo + z)) * (i == 2 ? 1 : 1 - RigMath.ramp(t, hi - z, hi + z))
+                if w > 1e-4 { binding.add(i == 0 ? .tail0 : i == 1 ? .tail1 : .tail2, w) }
+            }
+            return binding
+        default:
+            var binding = Binding()
+            binding.add(rigidBone(part), 1)
+            return binding
+        }
+    }
+
+    // MARK: - One frame
+
+    let joints: LabJoints
+    let flex: Double
+    private(set) var bones: [RigAffine] = []
+    private(set) var curves: [LimbCurve] = []
+
+    /// The posed bones and curves for `joints` (the lab's `bones(J)` and `chains(J)`).
+    init(joints j: LabJoints, flex: Double) {
+        typealias K = RigSkeleton
+        joints = j
+        self.flex = flex
+        func bone(_ r0: Vec2, _ r1: Vec2, _ p0: Vec2, _ p1: Vec2, stretch: Bool) -> RigAffine {
+            RigAffine.bone(restStart: r0, restEnd: r1, start: p0, end: p1, stretch: stretch)
+        }
+        var b = [RigAffine](repeating: .identity, count: BoneID.allCases.count)
+        b[BoneID.pelvis.rawValue] = bone(K.restHip, K.restMid, j.hip, j.spineMid, stretch: true)
+        b[BoneID.chest.rawValue] = bone(K.restMid, K.restNeck, j.spineMid, j.neck, stretch: true)
+        b[BoneID.torso.rawValue] = bone(K.restHip, K.restNeck, j.hip, j.neck, stretch: true)
+        b[BoneID.neck.rawValue] = bone(K.restNeck, K.restHeadBase, j.neck, j.headBase, stretch: false)
+        b[BoneID.head.rawValue] = bone(K.restHeadBase, K.restHeadBase + RigMath.up(K.restHeadAngle, K.headLength), j.headBase, j.head, stretch: false)
+        for side in 0...1 {
+            let leg = j.legs[side], knee = K.restKnees[side], ankle = K.restAnkles[side], foot = K.restFootAngle[side]
+            b[BoneID.thigh(side).rawValue] = bone(K.restHip, knee, j.hip, leg.knee, stretch: true)
+            b[BoneID.shin(side).rawValue] = bone(knee, ankle, leg.knee, leg.ankle, stretch: true)
+            b[BoneID.foot(side).rawValue] = bone(ankle, RigMath.direction(ankle, foot, 0.3), leg.ankle, RigMath.direction(leg.ankle, leg.pitch, 0.3), stretch: false)
+            let restBall = K.restBall[side], ball = leg.ankle + RigMath.rotate(Vec2(x: K.ball, y: -K.ankleHeight), leg.pitch)
+            b[BoneID.toe(side).rawValue] = bone(restBall, RigMath.direction(restBall, foot, 0.2), ball, RigMath.direction(ball, leg.pitch + leg.toe, 0.2), stretch: false)
+            let drawn = K.arms[side], arm = j.arms[side]
+            b[BoneID.upperArm(side).rawValue] = bone(drawn.shoulder, drawn.elbow, arm.shoulder, arm.elbow, stretch: false)
+            b[BoneID.forearm(side).rawValue] = bone(drawn.elbow, drawn.wrist, arm.elbow, arm.wrist, stretch: false)
+            let forearm = (drawn.wrist - drawn.elbow).length
+            b[BoneID.hand(side).rawValue] = bone(drawn.wrist, drawn.wrist + (drawn.wrist - drawn.elbow), arm.wrist,
+                                                 arm.wrist + (arm.hand - arm.wrist).normalized * forearm, stretch: false)
+        }
+        let tailIDs: [BoneID] = [.tail0, .tail1, .tail2]
+        for i in 0..<3 { b[tailIDs[i].rawValue] = bone(K.restTailPoints[i], K.restTailPoints[i + 1], j.tail[i], j.tail[i + 1], stretch: false) }
+        let rigidTip = j.tail[0] + Vec2(x: cos(j.tailAngles[1]) * K.tailLength, y: sin(j.tailAngles[1]) * K.tailLength)
+        b[BoneID.tailRigid.rawValue] = bone(K.restTailPoints[0], K.restTailPoints[3], j.tail[0], rigidTip, stretch: false)
+        bones = b
+
+        curves = ChainID.allCases.map { chain in
+            switch chain {
+            case .legNear, .legFar:
+                let leg = j.legs[chain == .legNear ? 0 : 1]
+                return LimbCurve(rest: chain.rest, posed: (j.hip, leg.knee, leg.ankle), bow: 0)
+            case .armNear, .armFar:
+                let arm = j.arms[chain == .armNear ? 0 : 1]
+                return LimbCurve(rest: chain.rest, posed: (arm.shoulder, arm.elbow, arm.wrist), bow: arm.bow * flex)
+            case .torso:
+                return LimbCurve(rest: chain.rest, posed: (j.hip, j.spineMid, j.neck), bow: 0)
+            }
+        }
+    }
+
+    func bone(_ id: BoneID) -> RigAffine { bones[id.rawValue] }
+
+    /// Where the rest point `p` (lab space) of a part lands (lab space): its bones blended, then, on a limb, `flex` of the way
+    /// onto the limb's curve (the lab's `skin` with mesh bending).
+    func deform(_ p: Vec2, _ binding: Binding) -> Vec2 {
+        // Unrolled over the (at most three) bones: this runs for every tile corner of every frame.
+        let m0 = bones[binding.bones.0], w0 = binding.weights.0
+        var x = (m0.a * p.x + m0.c * p.y + m0.tx) * w0, y = (m0.b * p.x + m0.d * p.y + m0.ty) * w0
+        if binding.count > 1 {
+            let m1 = bones[binding.bones.1], w1 = binding.weights.1
+            x += (m1.a * p.x + m1.c * p.y + m1.tx) * w1
+            y += (m1.b * p.x + m1.d * p.y + m1.ty) * w1
+        }
+        if binding.count > 2 {
+            let m2 = bones[binding.bones.2], w2 = binding.weights.2
+            x += (m2.a * p.x + m2.c * p.y + m2.tx) * w2
+            y += (m2.b * p.x + m2.d * p.y + m2.ty) * w2
+        }
+        var result = Vec2(x: x / binding.total, y: y / binding.total)
+        if let c = binding.curve, flex > 0 {
+            let q = curves[c.chain.rawValue].point(segment: c.segment, along: c.along, offset: c.offset)
+            result = RigMath.lerp(result, q, flex)
+        }
+        return result
+    }
+}

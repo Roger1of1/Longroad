@@ -1,0 +1,283 @@
+import Foundation
+
+/// How the parts are cut into strips, and how a frame's strips are placed.
+///
+/// A rigid part (hands, neck, the head's four parts, the scarf's collar) is one strip that follows its bone.
+///
+/// A bending part (thighs, shins, upper arms, forearms, the torso's waist, the shoes at the ball and the scarf's tail) is
+/// cut into square tiles in part space, laid along its rest bone: the bone runs down the tiles' rows when the part is drawn
+/// more upright than level, across their columns otherwise. Source rects are axis-aligned in part space and the legs are
+/// drawn at 35–45°, so a straight cut crosses a bending knee obliquely, and one affine map per long band cannot follow it:
+/// the lab's deformation bends such a line by up to 35 px. Small tiles can, and only near a bend are small tiles needed. So
+/// each frame starts from tiles of `unit × 2^levels` px (128) and splits a tile into four while its map would stray from the
+/// lab's deformation by more than `tolerance` px, down to `unit` px (8). A straight stretch of limb stays in large tiles; a
+/// fully bent knee gets 8–16 px tiles. The same joints always give the same tiles, so the result is deterministic.
+///
+/// A tile's map is the affine map closest (least squares) to the deformation at its four corners. It misses each corner by
+/// a quarter of the tile's twist (how far the mapped corners are from a parallelogram), so two neighbours can disagree by
+/// half of it; a tile also splits while that half exceeds `overlap`. Each source rect reaches `overlap` px past its tile,
+/// so neighbours overlap by twice that and no gap opens, even where a bend compresses the paint. The map is a smooth
+/// function of the corners, so the strips move smoothly from frame to frame; a split changes the picture by less than the
+/// tolerance.
+///
+/// Measured over a settled cycle of five walks (`StripMeasureTests`): about 300 strips per pose, at most within 4 px of the
+/// lab's deformation (its own 22-px mesh strays up to 5 px from it), no seam left open.
+struct StripLayout: Sendable {
+    /// The smallest tile's side (px), and how many times the largest may split (the largest is `unit × 2^levels`).
+    static let unit = 8.0
+    static let defaultLevels = 4
+    /// The default split tolerance (px).
+    static let defaultTolerance = 2.0
+    /// The least overlap (px) a tile's source reaches past its sides.
+    static let minimumOverlap = 2.0
+
+    /// "Is any of this rect painted": prefix sums over the part's painted cells.
+    struct PaintIndex: Sendable {
+        private let columns: Int
+        private let rows: Int
+        private let sums: [Int32]
+
+        init(_ mask: PaintMask) {
+            columns = mask.columns
+            rows = mask.rows
+            var sums = [Int32](repeating: 0, count: (columns + 1) * (rows + 1))
+            for r in 0..<rows {
+                for c in 0..<columns {
+                    let here: Int32 = mask.isPainted(column: c, row: r) ? 1 : 0
+                    sums[(r + 1) * (columns + 1) + c + 1] = here + sums[r * (columns + 1) + c + 1]
+                        + sums[(r + 1) * (columns + 1) + c] - sums[r * (columns + 1) + c]
+                }
+            }
+            self.sums = sums
+        }
+
+        /// Whether a painted cell meets the part-space rect.
+        func anyPaint(_ rect: RigRect) -> Bool {
+            let cell = FigureRigArt.paintCell
+            let c0 = max(0, Int((rect.x / cell).rounded(.down))), c1 = min(columns, Int(((rect.x + rect.width) / cell).rounded(.up)))
+            let r0 = max(0, Int((rect.y / cell).rounded(.down))), r1 = min(rows, Int(((rect.y + rect.height) / cell).rounded(.up)))
+            guard c0 < c1, r0 < r1 else { return false }
+            let w = columns + 1
+            return sums[r1 * w + c1] - sums[r0 * w + c1] - sums[r1 * w + c0] + sums[r0 * w + c0] > 0
+        }
+    }
+
+    /// A part's tile lattice: corner (i, j) sits `i` units along the bone and `j` across from `origin`. A rigid part has none.
+    struct Part: Sendable {
+        let part: FigurePart
+        let box: RigRect
+        let axis: PaintAxis
+        /// The lattice's size in units: along the bone and across it.
+        let along: Int
+        let across: Int
+        /// The largest tiles that hold paint.
+        let roots: [Leaf]
+        let paint: PaintIndex?
+        let origin: Vec2
+        /// Per lattice corner (index `i × (across + 1) + j`): its rest point (lab space) and its binding to bones and curve.
+        let restPoints: [Vec2]
+        let bindings: [FigureSkin.Binding]
+
+        var bends: Bool { paint != nil }
+        var cornerCount: Int { (along + 1) * (across + 1) }
+
+        /// The part-space point of lattice corner (i, j).
+        func point(_ i: Int, _ j: Int) -> Vec2 {
+            let a = Double(i) * StripLayout.unit, c = Double(j) * StripLayout.unit
+            return axis == .rows ? Vec2(x: origin.x + c, y: origin.y + a) : Vec2(x: origin.x + a, y: origin.y + c)
+        }
+
+        /// The part-space rect of the tile at (i, j) spanning `size` units, reaching `margin` px past it, inside the image.
+        func rect(_ i: Int, _ j: Int, _ size: Int, margin: Double) -> RigRect {
+            let p0 = point(i, j), p1 = point(i + size, j + size)
+            let x0 = max(0, min(p0.x, p1.x) - margin), x1 = min(box.width, max(p0.x, p1.x) + margin)
+            let y0 = max(0, min(p0.y, p1.y) - margin), y1 = min(box.height, max(p0.y, p1.y) + margin)
+            return RigRect(x: x0, y: y0, width: max(0, x1 - x0), height: max(0, y1 - y0))
+        }
+    }
+
+    /// A tile: its low corner and size in lattice units.
+    struct Leaf: Sendable, Equatable {
+        let i: Int
+        let j: Int
+        let size: Int
+    }
+
+    let tolerance: Double
+    /// How far (px) each tile's source rect reaches past its sides: `minimumOverlap`, or the tolerance when larger, so a
+    /// coarser layout still leaves no gap.
+    let overlap: Double
+    let levels: Int
+    let parts: [Part]
+
+    /// `tolerance`: how far (px) a tile's map may stray from the lab's deformation before the tile splits (at least 0.25);
+    /// `levels`: how many times the largest tile may split.
+    init(tolerance: Double = StripLayout.defaultTolerance, levels: Int = StripLayout.defaultLevels) {
+        self.tolerance = max(0.25, tolerance)
+        overlap = max(Self.minimumOverlap, self.tolerance)
+        self.levels = max(0, levels)
+        parts = self.levels == Self.defaultLevels ? Self.defaultParts : Self.layOut(levels: self.levels)
+    }
+
+    /// The lattices depend only on the art and the levels; the default ones are built once.
+    private static let defaultParts = layOut(levels: defaultLevels)
+
+    private static func layOut(levels: Int) -> [Part] { FigureSkin.drawOrder.map { layOut($0, levels: levels) } }
+
+    /// A part-space point (PSD px from the part's top-left) in lab space.
+    static func rest(_ part: Vec2, box: RigRect) -> Vec2 { RigSkeleton.rest(Vec2(x: box.x + part.x, y: box.y + part.y)) }
+
+    /// Part space to lab space, as a map.
+    static func partToRest(_ box: RigRect) -> RigAffine {
+        let u = RigSkeleton.unit
+        return RigAffine(a: 1 / u, b: 0, c: 0, d: -1 / u, tx: box.x / u, ty: -box.y / u)
+    }
+
+    private static func layOut(_ part: FigurePart, levels: Int) -> Part {
+        let box = FigureRigArt.box(part)
+        guard FigureSkin.bends(part), let bone = FigureSkin.restAxis(part) else {
+            return Part(part: part, box: box, axis: .rows, along: 0, across: 0, roots: [], paint: nil, origin: .zero,
+                        restPoints: [], bindings: [])
+        }
+        let direction = bone.to - bone.from
+        let axis: PaintAxis = abs(direction.y) >= abs(direction.x) ? .rows : .columns
+        let mask = FigureRigArt.paint(part)
+        let cell = FigureRigArt.paintCell
+        let alongCells = mask.extent(along: axis)!, acrossCells = mask.extent(across: axis, alongCells: alongCells)!
+        let alongFirst = Double(alongCells.lowerBound) * cell, alongLast = Double(alongCells.upperBound + 1) * cell
+        let acrossFirst = Double(acrossCells.lowerBound) * cell, acrossLast = Double(acrossCells.upperBound + 1) * cell
+        let base = 1 << levels, baseSide = unit * Double(base)
+        let along = base * Int(((alongLast - alongFirst) / baseSide).rounded(.up))
+        let across = base * Int(((acrossLast - acrossFirst) / baseSide).rounded(.up))
+        let origin = axis == .rows ? Vec2(x: acrossFirst, y: alongFirst) : Vec2(x: alongFirst, y: acrossFirst)
+        let paint = PaintIndex(mask)
+        let grid = Part(part: part, box: box, axis: axis, along: along, across: across, roots: [], paint: paint, origin: origin,
+                        restPoints: [], bindings: [])
+        var roots: [Leaf] = []
+        for i in stride(from: 0, to: along, by: base) {
+            for j in stride(from: 0, to: across, by: base) where paint.anyPaint(grid.rect(i, j, base, margin: 0)) {
+                roots.append(Leaf(i: i, j: j, size: base))
+            }
+        }
+        var restPoints: [Vec2] = []
+        var bindings: [FigureSkin.Binding] = []
+        restPoints.reserveCapacity(grid.cornerCount)
+        bindings.reserveCapacity(grid.cornerCount)
+        for i in 0...along {
+            for j in 0...across {
+                let rest = rest(grid.point(i, j), box: box)
+                restPoints.append(rest)
+                bindings.append(FigureSkin.binding(part, at: rest))
+            }
+        }
+        return Part(part: part, box: box, axis: axis, along: along, across: across, roots: roots, paint: paint, origin: origin,
+                    restPoints: restPoints, bindings: bindings)
+    }
+
+    // MARK: - One frame
+
+    /// The frame's strips for every part, back to front.
+    func pose(_ skin: FigureSkin) -> FigurePose {
+        FigurePose(parts: parts.map { strips(for: $0, skin) })
+    }
+
+    /// One part's strips: one for a rigid part; for a bending one, the frame's tiles in order along the bone.
+    func strips(for layout: Part, _ skin: FigureSkin) -> PartPose {
+        let toFigure = skin.joints.toFigure
+        guard layout.bends else {
+            let map = Self.partToRest(layout.box).then(skin.bone(FigureSkin.rigidBone(layout.part))).then(toFigure)
+            let whole = RigRect(x: 0, y: 0, width: layout.box.width, height: layout.box.height)
+            return PartPose(part: layout.part, strips: [StripPose(source: whole, transform: map)])
+        }
+        var corners = CornerCache(layout, skin, toFigure)
+        let strips = leaves(layout, &corners).map { leaf in
+            StripPose(source: layout.rect(leaf.i, leaf.j, leaf.size, margin: overlap), transform: place(leaf, layout, &corners))
+        }
+        return PartPose(part: layout.part, strips: strips)
+    }
+
+    /// The frame's tiles of one bending part, in order along the bone (as `strips(for:_:)` places them).
+    func leaves(for layout: Part, _ skin: FigureSkin) -> [Leaf] {
+        var corners = CornerCache(layout, skin, skin.joints.toFigure)
+        return leaves(layout, &corners)
+    }
+
+    private func leaves(_ layout: Part, _ corners: inout CornerCache) -> [Leaf] {
+        guard let paint = layout.paint else { return [] }
+        var leaves: [Leaf] = []
+        for root in layout.roots { split(root, layout, paint, &corners, &leaves) }
+        return leaves.sorted { $0.i != $1.i ? $0.i < $1.i : $0.j < $1.j }
+    }
+
+    /// The corners mapped into figure space this frame, each computed once.
+    struct CornerCache {
+        let layout: Part
+        let skin: FigureSkin
+        let toFigure: RigAffine
+        private let stride: Int
+        /// Not yet mapped: x is NaN.
+        private var placed: [Vec2]
+
+        init(_ layout: Part, _ skin: FigureSkin, _ toFigure: RigAffine) {
+            self.layout = layout
+            self.skin = skin
+            self.toFigure = toFigure
+            stride = layout.across + 1
+            placed = [Vec2](repeating: Vec2(x: .nan, y: 0), count: layout.cornerCount)
+        }
+
+        mutating func callAsFunction(_ i: Int, _ j: Int) -> Vec2 {
+            let key = i * stride + j
+            let known = placed[key]
+            if !known.x.isNaN { return known }
+            let mapped = toFigure.apply(skin.deform(layout.restPoints[key], layout.bindings[key]))
+            placed[key] = mapped
+            return mapped
+        }
+    }
+
+    /// Splits `tile` while its map would stray from the lab's deformation by more than the tolerance, or while two
+    /// neighbours could part by more than the overlap covers; collects the leaves.
+    private func split(_ tile: Leaf, _ layout: Part, _ paint: PaintIndex, _ corners: inout CornerCache, _ leaves: inout [Leaf]) {
+        let s = tile.size
+        if s > 1 {
+            let f00 = corners(tile.i, tile.j), f01 = corners(tile.i, tile.j + s)
+            let f10 = corners(tile.i + s, tile.j), f11 = corners(tile.i + s, tile.j + s)
+            let twist = (f00 - f10 - f01 + f11).length
+            var needsSplit = twist / 4 > tolerance || twist / 2 > overlap
+            if !needsSplit {
+                // The map takes the tile's centre to the corners' mean; the deformation may bend away from it.
+                let centre = corners(tile.i + s / 2, tile.j + s / 2)
+                needsSplit = (centre - (f00 + f01 + f10 + f11) * 0.25).length > tolerance
+            }
+            if needsSplit {
+                let h = s / 2
+                for quarter in 0..<4 {
+                    let child = Leaf(i: tile.i + (quarter >> 1) * h, j: tile.j + (quarter & 1) * h, size: h)
+                    if paint.anyPaint(layout.rect(child.i, child.j, h, margin: 0)) { split(child, layout, paint, &corners, &leaves) }
+                }
+                return
+            }
+        }
+        leaves.append(tile)
+    }
+
+    /// The tile's map: the affine map closest to the deformation at its four corners (least squares). For a square that is
+    /// the mean of each pair of opposite edges, with the tile's centre on the corners' mean.
+    private func place(_ leaf: Leaf, _ layout: Part, _ corners: inout CornerCache) -> RigAffine {
+        let s = leaf.size, side = Double(s) * Self.unit
+        let f00 = corners(leaf.i, leaf.j), f01 = corners(leaf.i, leaf.j + s)
+        let f10 = corners(leaf.i + s, leaf.j), f11 = corners(leaf.i + s, leaf.j + s)
+        let along = ((f10 - f00) + (f11 - f01)) * (0.5 / side)
+        let across = ((f01 - f00) + (f11 - f10)) * (0.5 / side)
+        let mean = (f00 + f01 + f10 + f11) * 0.25
+        let low = layout.point(leaf.i, leaf.j), high = layout.point(leaf.i + s, leaf.j + s)
+        let centre = (low + high) * 0.5
+        // Where part space's x and y go: along and across the bone, by the part's axis.
+        let (xImage, yImage) = layout.axis == .rows ? (across, along) : (along, across)
+        return RigAffine(
+            a: xImage.x, b: xImage.y, c: yImage.x, d: yImage.y,
+            tx: mean.x - xImage.x * centre.x - yImage.x * centre.y, ty: mean.y - xImage.y * centre.x - yImage.y * centre.y
+        )
+    }
+}
