@@ -13,10 +13,23 @@ export PATH=/opt/swift-root/usr/bin:$PATH
 if ! python3 "$ROOT/tools/notebook-icons/build.py" --check; then
     exit 1
 fi
+# The figure's art from the parts lab (examples/character-parts-lab/art, 28 October 2026): the rig's generated table (standard
+# library only), and the app's part images and their table when this Python has numpy and Pillow.
+if ! python3 -I "$ROOT/tools/figure-rig/gen_art.py" --lab "$ROOT/examples/character-parts-lab" --check; then
+    exit 1
+fi
+if python3 -I -c "import numpy, PIL.Image" 2> /dev/null; then
+    if ! python3 -I "$ROOT/tools/watercolor-art/build_figure_parts.py" --check; then
+        exit 1
+    fi
+else
+    echo "build_figure_parts --check skipped: this python3 has no numpy and Pillow"
+fi
 if [ ! -d "$CHECK" ]; then
     git -C "$ROOT" worktree add --detach "$CHECK" HEAD -q
 fi
-for d in Sources Tests App Widget Shared UITests tools docs; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
+# examples/: the source guards scan it too (ThirdPartyDependencyGuardTests), and the parts lab lives there since 28 October 2026.
+for d in Sources Tests App Widget Shared UITests tools docs examples; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 # 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
 cp "$ROOT/project.yml" "$CHECK/project.yml"

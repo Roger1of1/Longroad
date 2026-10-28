@@ -2,14 +2,15 @@
 """The figure's part images for the app (D-UI-13; the parts lab on `claude/character-parts-lab`, 28 October 2026).
 
 Usage (a Python with numpy and Pillow, as for build_scene_art.py; run with -I):
-    python3 -I tools/watercolor-art/build_figure_parts.py                       # parts read from the lab branch with git
-    python3 -I tools/watercolor-art/build_figure_parts.py --parts DIR           # or from a folder: the 20 PNGs and parts.json
-    python3 -I tools/watercolor-art/build_figure_parts.py --check [--parts DIR] # regenerate in memory and compare, write nothing
+    python3 -I tools/watercolor-art/build_figure_parts.py                       # parts read from examples/character-parts-lab/art
+    python3 -I tools/watercolor-art/build_figure_parts.py --parts DIR           # or from another folder: 20 PNGs and parts.json
+    python3 -I tools/watercolor-art/build_figure_parts.py --ref REV             # or from a git revision's lab folder
+    python3 -I tools/watercolor-art/build_figure_parts.py --check               # regenerate in memory and compare, write nothing
 
-Input: the illustrator's PSD cut into 20 parts at the joints by the parts lab (`examples/character-parts-lab/art/` on
-`claude/character-parts-lab`: `<part>.png` cropped to the part's ink, and `parts.json` with each part's box in PSD pixels on the
-2571 x 1668 canvas and its layer index). `--ref` names another git revision holding that folder; `--parts` reads a folder instead
-(a scratch checkout, for example). The lab's files are never copied into this branch.
+Input: the illustrator's PSD cut into 20 parts at the joints by the parts lab (`examples/character-parts-lab/art/`, on this
+branch since the walk lab was merged on 28 October 2026: `<part>.png` cropped to the part's ink, and `parts.json` with each part's
+box in PSD pixels on the 2571 x 1668 canvas and its layer index). `--parts` reads another folder; `--ref` reads the folder from a
+git revision (the lab's own branch, `claude/character-parts-lab`, holds the same files).
 
 What it writes:
 - `Sources/SceneRendering/Resources/figure-part-<part>.png`, one per part (`<part>` is `FigurePart`'s raw value, the lab's file
@@ -136,7 +137,7 @@ def build(table, sources):
     feet = {side: lowest_ink(sources[f"shoe_{side}"], table["parts"][f"shoe_{side}"]["bbox"]) for side in ("far", "near")}
     ground = [round((feet["far"][0] + feet["near"][0]) / 2, 2), round((feet["far"][1] + feet["near"][1]) / 2, 2)]
     record = {
-        "source": f"{LAB_REF}:{LAB_ART}",
+        "source": LAB_ART,
         "canvas": table["canvas"],
         "imageScale": IMAGE_SCALE,
         "figureHeight": bottom - top,
@@ -264,11 +265,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--parts", type=Path, help="a folder with the lab's 20 part PNGs and parts.json")
-    source.add_argument("--ref", default=LAB_REF, help=f"the git revision holding {LAB_ART} (default {LAB_REF})")
+    source.add_argument("--ref", help=f"a git revision holding {LAB_ART} (for example {LAB_REF})")
     parser.add_argument("--check", action="store_true", help="compare with the repository, write nothing")
     args = parser.parse_args()
 
-    table, sources = read_from_folder(args.parts) if args.parts else read_from_git(args.ref)
+    if args.ref:
+        table, sources = read_from_git(args.ref)
+    else:
+        table, sources = read_from_folder(args.parts or ROOT / LAB_ART)
     images, record = build(table, sources)
     if args.check:
         return check(images, record)

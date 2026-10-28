@@ -35,6 +35,32 @@ All in the PSD's pixels.
 - **Fixed steps everywhere.** The lab's page steps by the display's frame time; its tools (and this rig) step at 240 Hz.
 - **Not ported:** the lab's still views (`view: widget/lock`, which bypass the springs; `settledPose` samples the settled walk instead), the rigid skinning mode, running's parameter set and the camera.
 
+## In the app
+
+`SceneRendering`'s `RigPoseSource` (the app's `FigurePoseSources.current`) drives the rig; `WatercolorFigure` draws its poses.
+
+- **Mapping:** walking only. κ and σ from `BodyShape`, head pitch, foot lift and cadence from `Spirit` (the lab's `BODY` and
+  `SPIRIT` rows are the spec's tables), the slope from the layout, walk set C; values clamped, non-finite ones to the level
+  body's or Steady's. Standing, running, reading and resting draw the PSD's drawn pose (`RestPoseProvider`), the reading book
+  included.
+- **Time:** one rig per walk, advanced to the app screen's clock (seconds since the reference date); a new rig starts four
+  cycles early, so the figure is already walking when it first shows. Stills (widgets, Reduce Motion, the onboarding example)
+  are `settledPose` at phase 0, the contact pose. Up to 4 rigs and 16 stills are kept, behind one lock.
+- **Strips:** tolerance 3 px in the app. Measured by `app-probe/run.sh measure` over a settled cycle at 30 fps (Linux,
+  optimized): the normal walk 147–219 strips a pose (mean 184) and 0.13 ms a pose; at 2 px 194–295 (0.18 ms), at 4 px 119–187
+  (0.11 ms); an old body on 18° needs about a third more.
+- **Seams:** a part in several strips is drawn in a layer of its own, each strip replacing what lies under its aliased clip, so
+  the overlaps do not lay the outline's translucent edge down twice (see `FigureDrawing`).
+
+`app-probe/` builds those SceneRendering files (which import only Foundation, Synchronization, SceneEngine and FigureRig) in a
+scratch package outside the repository, so the adapter can be checked and its poses exported off the Mac:
+
+```sh
+tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the placement maths
+tools/figure-rig/app-probe/run.sh measure                   # strips per pose and pose time, per tolerance
+tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps, for render_figure_walk.py
+```
+
 ## Checks and data
 
 - `Tests/FigureRigTests`: the golden match (`LabGoldenTests`: the Swift presets equal the lab's sets; joints within 1e-6 px of the lab page for 4 s from rest for C and A on 0° and 5° and B on 5°; every skinned mesh point within 0.01 px for C on both slopes and A), the lab's motion check (`WalkMotionTests`: the velocity-kink ratios and foot miss of every set and case in the lab README's table), periodicity, determinism, every part once per pose, strip fit, seams and folds, the distance walked, and a performance guard (a pose of the normal walk: about 1.5 ms in a Linux debug build, 0.3 ms optimized). Run on Linux: `tools/linux-check/run.sh --filter FigureRigTests`.
