@@ -24,7 +24,7 @@ public enum VitalsSchema {
     // | 4.0.0 | phase 4, 24 September 2026 | `ExperimentUnitRecord` |
     //
     // Every step was additive and lightweight. V1–V3, the frozen classes that kept their layouts and the three migration
-    // stages were removed before launch, on 27 October 2026, on Roger's ruling (an exception to the additive storage rule).
+    // stages were removed before launch on Roger's ruling of 28 October 2026 (an exception to the additive storage rule).
     // No store below 4.0.0 can reach this app: 4.0.0 existed before the App Group moved to `group.com.longroad.app` on
     // 25 September 2026 (`79bbf1f`), a separate app whose stores start empty (`docs/field-validation.md`), and backups are
     // imported by the envelope's own `schemaVersion` (`importEnvelope`), not by SwiftData migration.

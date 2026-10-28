@@ -12,8 +12,8 @@ Roger supplied the illustrator's painting as the new logo ("这是新的logo，�
 
 ## Storage cleanup: old schemas and test-only APIs (27 October 2026, branch `claude/storage-cleanup`)
 
-**Awaiting Roger's final approval of the exception to the additive rule.** Roger chose option B, "old structures in the code"
-(清理数据库里过时的旧东西), and has not yet given the final yes. The branch starts from `claude/free-beta`, so one Mac round validates both.
+**Approved by Roger on 28 October 2026 ("那就删除"), after an explanation of what is removed and the risks:** the one exception
+to the additive rule. Roger chose option B, "old structures in the code" (清理数据库里过时的旧东西). The branch starts from `claude/free-beta`, so one Mac round validates both.
 
 - **Schema history (`VitalsSchema`):** V1–V3, the frozen classes `V1.EngineStateRecord` and `V2.DailySettlement` (both files) and
   the three lightweight stages are gone. `MigrationPlan` lists V4 alone, with no stages, and stays attached to the container.
