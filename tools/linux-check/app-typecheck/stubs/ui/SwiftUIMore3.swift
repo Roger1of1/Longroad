@@ -51,10 +51,31 @@ extension Angle {
 extension Color {
     public enum RGBColorSpace: Sendable { case sRGB, sRGBLinear, displayP3 }
     nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) { fatalError() }
+    nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, white: Double, opacity: Double = 1) { fatalError() }
 }
 extension View {
     public func clipped(antialiased: Bool = false) -> some View { _Modified<Self>() }
 }
 extension UnitPoint {
     public init(x: CGFloat, y: CGFloat) { self.init() }
+}
+
+// The figure drawn from its parts (28 October 2026): images through a graphics context, strip by strip.
+extension GraphicsContext {
+    public struct ResolvedImage {
+        public var size: CGSize { .zero }
+        public let baseline: CGFloat = 0
+        public var shading: GraphicsContext.Shading?
+    }
+    public func resolve(_ image: Image) -> GraphicsContext.ResolvedImage { ResolvedImage() }
+    public func draw(_ image: GraphicsContext.ResolvedImage, in rect: CGRect, style: FillStyle = FillStyle()) {}
+    public func draw(_ image: GraphicsContext.ResolvedImage, at point: CGPoint, anchor: UnitPoint = .center) {}
+    public func draw(_ image: Image, in rect: CGRect, style: FillStyle = FillStyle()) {}
+    public func draw(_ image: Image, at point: CGPoint, anchor: UnitPoint = .center) {}
+    public mutating func concatenate(_ matrix: CGAffineTransform) {}
+}
+extension Image {
+    public enum Interpolation: Sendable, Hashable { case none, low, medium, high }
+    public func interpolation(_ interpolation: Image.Interpolation) -> Image { self }
+    public func antialiased(_ isAntialiased: Bool) -> Image { self }
 }

@@ -42,6 +42,20 @@ def match_brace(text, open_index):
     raise ValueError("unbalanced braces in " + path)
 
 
+def returns_at_top(body):
+    """Whether `return` appears in the body itself, outside any nested braces (closures, builders)."""
+    depth = 0
+    for token in re.finditer(r"[{}]|\breturn\b", body):
+        text = token.group(0)
+        if text == "{":
+            depth += 1
+        elif text == "}":
+            depth -= 1
+        elif depth == 0:
+            return True
+    return False
+
+
 out = []
 pos = 0
 while True:
@@ -66,7 +80,11 @@ while True:
         out.append(" }")
         pos = end + 1
     else:
-        out.append("@MainActor @ViewBuilder func __preview%d_%d() -> some View {" % (n[0], tag))
+        # A body that returns its view explicitly is not built by `@ViewBuilder` (the macro's closure is not either): the
+        # attribute would only add a warning that the explicit `return` disables it.
+        body = src[m.end():match_brace(src, m.end() - 1)]
+        builder = "" if returns_at_top(body) else "@ViewBuilder "
+        out.append("@MainActor %sfunc __preview%d_%d() -> some View {" % (builder, n[0], tag))
         pos = m.end()
 src = "".join(out).replace("@Previewable ", "")
 open(dst, "w", encoding="utf-8").write(src)

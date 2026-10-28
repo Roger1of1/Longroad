@@ -436,6 +436,9 @@ public struct RoundedRectangle: InsettableShape {
 extension Shape where Self == Rectangle {
     public static var rect: Rectangle { Rectangle() }
 }
+extension Shape where Self == RoundedRectangle {
+    public static func rect(cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) -> Self { RoundedRectangle(cornerRadius: cornerRadius, style: style) }
+}
 
 // MARK: - 容器
 
