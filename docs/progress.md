@@ -6,6 +6,10 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Mac round on `961630b` (28 October 2026, `337b920`): Beta build, storage cleanup and the new icon, all green
+
+3,873 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release, Internal and Beta built with 0 warnings; 63 of 63 UI tests passed (`FreeBuildTests` and the new `SchemaV4Tests` included); 144 shots, among them the six `beta-*` stops. The Beta shots show Settings without the unlock section, onboarding without the trial page, Home unlocked after an expired trial, and the delete-all sheet without the purchase line. `claude/storage-cleanup` (the Beta build, the storage cleanup Roger approved, the new icon) meets the merge bar for `main`; Roger's approval to merge is pending, and the card layout for the remaining screens (`claude/cards-*`) is being built on top of it.
+
 ## New app icon (28 October 2026, D-UI-11)
 
 Roger supplied the illustrator's painting as the new logo ("这是新的logo，改好"): the figure shading its eyes, yellow jacket, red scarf, on the notebook grid. `App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` is that image, converted from the JPEG to an opaque 1024 × 1024 PNG with nothing else changed. Dark, clear and tinted appearances are not made yet. On `claude/storage-cleanup`, to be validated by its Mac round (asset catalog compile, zero warnings).
