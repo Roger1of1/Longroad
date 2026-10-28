@@ -1,0 +1,52 @@
+# FigureRig (`Sources/FigureRig`)
+
+(This note lives next to its tools: a file in the target's folder would be an unhandled file to SwiftPM, a build warning.)
+
+The walking figure's skeleton: the parts lab (`examples/character-parts-lab` on `claude/character-parts-lab`, version 5, tuned over five rounds of Roger's feedback) ported to Swift. It turns animation time and `WalkParameters` into a `FigurePose`: the illustrator's 20 parts, back to front, each as strips (a slice of the part image and an affine map), which `SceneRendering` draws. Foundation only, no clock and no randomness, so it builds and tests on Linux.
+
+```swift
+var rig = FigureRig(parameters: WalkParameters())   // the lab's normal walk: level body, Steady, 5°
+rig.advance(to: seconds)                            // animation time; the rig integrates from its last time
+let pose = rig.pose()                               // FigurePose, PSD pixels, figure space
+let still = FigureRig.settledPose(phase: 0.3, parameters: WalkParameters())   // widgets, Reduce Motion
+```
+
+## Coordinates
+
+All in the PSD's pixels.
+
+- **Part space:** a part image's pixels, origin at its top-left. `FigurePart.artBox` is the part's box in the PSD; the bundled images may be smaller, and the renderer scales by their size over the box's.
+- **Figure space:** origin at the ground point under the hip, x forward (right), y down. The ground through the origin is tilted by the slope: y = −x · tan(slope).
+- Inside, the rig works in the lab's own space (1 unit = 240 px, y up) so the port follows the lab line by line; `LabJoints.toFigure` converts.
+
+## What it does
+
+- **Skeleton** (`RigSkeleton`, from `FigureRigArt`'s landmarks): bone lengths measured on the art; the far shoulder shares the near one's point (round 3).
+- **Walk** (`WalkSolver`, the lab's `solve` for walking): heel strike, flat foot, heel rise and a Hermite swing that starts with the toe-off velocity; quintic heel roll; hip height as a smooth minimum of what both feet reach, then a fast spring; two-bone leg IK with soft reach; the lean split 35/45/20 % over hip, mid-spine and neck, the head keeping 15 %; arm swing with springs, forearm and wrist follow-through, the shoulder following and the arm bowing back (drag); the scarf tail on three segments swaying with the chest's acceleration plus a flutter; spirit (head pitch, foot lift, cadence) and slope. Running, the cane, reading and resting are left out: each would be another solver filling `LabJoints`, and the rest stays as it is.
+- **Time** (`FigureRig`): fixed 240 Hz steps, as the lab's tools; `pose()` interpolates the skeleton between the last two steps. A gap over 2 s (the app was away) moves the gait ahead and simulates only the last 2 s. A time earlier than the rig's is ignored.
+- **Deformation** (`FigureSkin`, the lab's `bones`, `chains` and `skin`): rigid parts follow their bone; bending parts blend two bones near the joint (the lab's mesh) and move 80 % (`flex`) of the way onto one smooth curve through the limb's three joints (round 5).
+- **Strips** (`StripLayout`): a rigid part is one strip. A bending part is cut into square tiles in part space, 128 px, split each frame into four while a tile's affine map would stray from the deformation by more than the tolerance (2 px), down to 8 px; each tile's map is the least-squares fit at its four corners, and its source reaches 2 px past it.
+
+## Where it differs from the lab
+
+- **Strips, not a mesh.** The lab draws ~22-px triangles in WebGL. `FigurePose` carries axis-aligned source rects with one affine map each, and the legs are drawn at 35–45°, so straight bands across a bending knee cannot follow it (the deformation bends such a line by up to 35 px). Hence the adaptive tiles: over a settled cycle of five walks they stay within 3.7 px of the lab's exact deformation (the lab's own mesh strays up to 5 px from it) and leave no seam open, with about 300 strips a pose (356 at most; `StripTests`). A larger `stripTolerance` costs fewer strips and widens the overlap with it: 3 px gives about 220, 4 px about 180.
+- **Fixed steps everywhere.** The lab's page steps by the display's frame time; its tools (and this rig) step at 240 Hz.
+- **Not ported:** the lab's still views (`view: widget/lock`, which bypass the springs; `settledPose` samples the settled walk instead), the rigid skinning mode, posture changes and the slope easing's camera.
+
+## Checks and data
+
+- `Tests/FigureRigTests`: the golden match (`LabGoldenTests`: joints within 1e-6 px of the lab for 4 s from rest on 0° and 5°, every skinned mesh point within 0.01 px), the lab's motion check (`WalkMotionTests`: the velocity-kink ratios reproduce the lab README's table), periodicity, determinism, every part once per pose, strip fit and seams, and a performance guard (a pose: about 1.4 ms in a Linux debug build, 0.2 ms optimized). Run on Linux: `tools/linux-check/run.sh --filter FigureRigTests`.
+- `FigureRigArt.swift` is generated by `tools/figure-rig/gen_art.py` from the lab's `art/` (boxes, landmarks and the images' painted 4-px cells; standard library only):
+
+  ```sh
+  python3 -I tools/figure-rig/gen_art.py --lab examples/character-parts-lab           # write
+  python3 -I tools/figure-rig/gen_art.py --lab examples/character-parts-lab --check   # compare
+  ```
+
+- `tools/figure-rig/fixtures/lab-walk-poses.json` is exported from the lab's own page by `tools/figure-rig/export_lab_poses.js` (Playwright with Chromium; the page is built in a scratch folder):
+
+  ```sh
+  node tools/figure-rig/export_lab_poses.js --lab examples/character-parts-lab
+  ```
+
+- `WalkParameters` decodes the lab's own keys (`k`, `s`, `pitch`, `lift`, `cad`, `stride`, `flex`, `arms`, `secondary`, `slopeDegrees`, `loopT`, and the row indices `body`, `spirit`, `slope`); missing keys keep the defaults, unknown keys are ignored.
