@@ -52,6 +52,8 @@ let package = Package(
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
+        .target(name: "FigureRig"),
+        .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),

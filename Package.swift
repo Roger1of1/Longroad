@@ -104,6 +104,10 @@ let package = Package(
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
         // tools/watercolor-art/build_scene_art.py.
+        // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
+        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws.
+        .target(name: "FigureRig"),
+        .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"], resources: [.process("Resources")]),
         .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),
         // 主 app 进程的服务层；不 import ActivityKit / WidgetKit / BackgroundTasks / UserNotifications。

@@ -6,6 +6,15 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
+
+Roger: "现在进入动画阶段组织一个团队，目前动画的正常走路姿势怎么优化，基于原作人物的腿设计应该是稍微大幅度地走路，现在把正常走路这一步做好". Today the app's figure is five painted pieces with a bob and a scarf swing; its legs never step. The illustrator's PSD parts (20, cut at the joints) and the parts lab, a JS skeleton tuned over five rounds of Roger's feedback, are on `claude/character-parts-lab` and were never brought into the app.
+- **Base (`claude/walk-base`):** a new pure target `FigureRig` (Foundation only; built and tested on Linux through `Package.swift.linux`) holding the pose types the lanes share: `FigurePose` → `PartPose` → `StripPose` (a slice of a part image and its affine map into figure space, in PSD pixels), `RigRect`, `RigAffine`, `FigurePart` (the PSD's 20 parts).
+- **Lanes:**
+  - `claude/walk-lab`: the lab brought onto the base, with three walk variants of rising amplitude and review media for Roger.
+  - `claude/figure-rig`: the skeleton ported to Swift.
+  - `claude/figure-render`: the app-scale part images and the SwiftUI renderer.
+
 ## Cards on every screen (28 October 2026, D-UI-15, branch `claude/cards-everywhere`)
 
 Roger: "全都改成这种形式啊", meaning every screen in the Home and slope-page form. Three lanes, each on its own branch from `claude/storage-cleanup`, merged into `claude/cards-everywhere`:
