@@ -28,20 +28,31 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
     return { w, h, s, y0: o.ground * h, tan: Math.tan(o.slope * D2R) };
   }
   const REACH = 1.6;   // how far the figure (scarf, hands) reaches beyond its hip, rig units
-  // Where the stop lands for a given walk-in time, from x = 0 (the walk is the same anywhere along a straight slope)
-  function stopAfter(walkIn) {
-    const p = make(); p.startWalking(0);
-    for (let i = 0; i < Math.round(walkIn * 30); i++) p.update(1 / 30);
-    p.stop();
+  // A dry run from x = 0 (the walk is the same anywhere along a straight slope): the foot plants' times, and where the stop lands
+  // when it is asked for at walkIn. The request is put midway between two plants, so frame timing never changes the plant it
+  // lands on.
+  function dryRun(walkIn) {
+    const p = make(); p.startWalking(0); p.update(1 / 240);
+    let t = 0; const plants = [];
+    while (true) {
+      t += 1 / 30;
+      if (walkIn !== undefined && t >= walkIn) { p.stop(); break; }
+      for (const e of p.update(1 / 30).events) if (e.name === 'footPlant') plants.push(t);
+      if (walkIn === undefined && t > 30) break;
+    }
     for (let i = 0; i < 90 && p.loco !== 'stand'; i++) p.update(1 / 30);
-    return p.root;
+    return { plants, root: p.root, speed: p.walkSpeed };
   }
   function restart() {
     const L = layout(), half = L.w / 2 / L.s + REACH;
     // Walk in for long enough that the figure starts just off the picture's left edge and stops in the middle
-    const v = (() => { const p = make(); return p.walkSpeed; })();
-    const walkIn = o.walkIn !== null ? o.walkIn : Math.max(0.2, (half - 0.9) / v - 0.25);
-    const x0 = -stopAfter(walkIn);
+    const probe = make(), v = probe.walkSpeed;
+    let walkIn = o.walkIn !== null ? o.walkIn : Math.max(0.2, (half - 0.9) / v - 0.25);
+    const { plants } = (() => { const p = make(); p.startWalking(0); p.update(1 / 240); let t = 0; const pl = [];
+      while (t < walkIn + 1.5) { t += 1 / 30; for (const e of p.update(1 / 30).events) if (e.name === 'footPlant') pl.push(t); } return { plants: pl }; })();
+    const before = plants.filter(x => x <= walkIn).pop(), after = plants.find(x => x > walkIn);
+    if (before !== undefined && after !== undefined) walkIn = (before + after) / 2;
+    const x0 = -dryRun(walkIn).root;
     player = make();
     const clip = o.clip && player.clips[o.clip];
     if (clip && Object.values(clip.ik).some(s => s.space === 'seat')) {
@@ -57,6 +68,8 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
   // One step of the script: walk in, stop, play, hold looping clips for a while, pause, walk out
   function advance(dt) {
     if (!player) restart();
+    // Longer steps are taken a frame at a time, so the script's cues land where they would at 30 fps
+    while (dt > 1 / 30 + 1e-9) { advance(1 / 30); dt -= 1 / 30; }
     S.t += dt;
     if (S.phase === 'walkIn' && S.t >= S.walkIn) {
       if (o.clip) player.play(o.clip); else player.stop();

@@ -1,0 +1,166 @@
+<title>动作：坐下、挠头、伸懒腰</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Actions review for Roger (built by examples/character-parts-lab/lab/build.py --actions; captions in Chinese, code in English).
+   One notebook page: the three actions, each in the app's watercolor picture, played in context (walk in, stop, act, walk on).
+   A deliberately light page: it shows the app's light-mode picture. */
+:root {
+  --pad: #F2EBDA; --sheet: #F8F4EA; --ink: #262C38; --ink-2: #5B6170; --pen: #34498A; --rule: #DED5BF; --rim: #968A7E;
+  --f: "Alegreya Sans", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Zen Hei", "Noto Sans CJK SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+body { background: var(--pad); color: var(--ink); font: 16px/1.55 var(--f); margin: 0; }
+main { max-width: 860px; margin: 0 auto; padding-block: 20px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+header h1 { font-size: 25px; line-height: 1.25; margin: 0; font-weight: 700; letter-spacing: .02em; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; max-width: 46em; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.group > .lab { font-size: 13px; color: var(--ink-2); letter-spacing: .06em; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 18px; padding: 2px; background: var(--sheet); }
+.seg button, .play { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink); padding: 5px 12px; border-radius: 16px; min-height: 34px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.play { border: 1px solid var(--rule); background: var(--sheet); }
+.seg button:focus-visible, .play:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+#list { display: grid; gap: 26px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.pic { position: relative; width: 100%; aspect-ratio: 300 / 333; }
+.pic.wide { aspect-ratio: 386 / 204; }
+.pic canvas, .pic .rim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pic .rim { background: var(--rim); mix-blend-mode: multiply; -webkit-mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; }
+.pic.wash { -webkit-mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; }
+.pic.plain { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.pic.plain .rim { display: none; }
+figcaption h2 { font-size: 18px; line-height: 1.3; margin: 0; font-weight: 700; }
+figcaption h2 .now { color: var(--pen); font-weight: 500; font-size: 15px; margin-left: 8px; }
+figcaption p { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+#single { position: absolute; left: 0; top: 0; }
+#single figure { width: var(--single-w, 560px); background: var(--pad); padding: 12px 14px 10px; }
+.how { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px; }
+.how h2 { font-size: 16px; margin: 0 0 6px; }
+.how ol, .how ul { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; max-width: 46em; }
+.note { font-size: 13px; color: var(--ink-2); margin: 0; }
+</style>
+
+<main>
+  <header>
+    <h1>动作：坐下、挠头、伸懒腰</h1>
+    <p>画师画的这个人，走过来，停下，做一个动作，再接着走。走路用你选的 C。人比 App 首页里大一些，方便看清楚；背景是 App 里的水彩画，坡是 5°。</p>
+  </header>
+
+  <div class="controls">
+    <div class="group"><span class="lab">看</span><div class="seg" id="c-view"></div></div>
+    <div class="group"><span class="lab">背景</span><div class="seg" id="c-back"></div></div>
+    <div class="group"><span class="lab">速度</span><div class="seg" id="c-speed"></div><button type="button" class="play" id="c-play">暂停</button></div>
+  </div>
+
+  <section id="list" aria-label="三个动作"></section>
+
+  <section class="how">
+    <h2>怎么看</h2>
+    <ol>
+      <li>坐下之前，他先低头看一眼，膝盖先软一下，再往后坐；坐上石头时轻轻一沉，身体和手慢半拍才停稳。</li>
+      <li>挠头：手从前面绕上去，搭到头顶，很快地挠四下（一秒四下左右），眼睛眯起来；放下时手臂往后荡一点再停。</li>
+      <li>伸懒腰：先往下一缩，两只手一前一后举过头顶，踮脚、仰头、闭眼，停半秒还会微微发抖；然后手臂落下、叹一口气。</li>
+      <li>一直在动的小东西：呼吸（肩膀和胸口一起一伏）、眨眼、围巾和头发跟着晃。</li>
+      <li>想看细节，选「慢一半」或「慢四倍」，或者只看一个动作。</li>
+    </ol>
+  </section>
+  <section class="how">
+    <h2>现在用原画凑出来的地方（画师补了就更好）</h2>
+    <ul id="missing"></ul>
+  </section>
+  <p class="note">人：画师 PSD 里的 20 块零件，程序只动关节。闭眼和半闭眼是用她画的眼线临时挪出来的；石头是占位。每秒 30 帧。动作文件在 examples/character-parts-lab/clips/，可以用动作编辑器打开修改。</p>
+  <div id="single" hidden></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const ART = /*ART_JSON*/null;
+const WALKS = /*WALKS_JSON*/null;
+const BACK = /*BACKDROP_JSON*/null;
+const CLIPS = /*CLIPS_JSON*/null;
+/*RIG_JS*/
+/*FIGURE_GL_JS*/
+/*SCENE_JS*/
+
+const clips = {}; for (const c of CLIPS) clips[c.name] = parseClip(c);
+const SHOW = [
+  { clip: 'sit_down', title: '坐下、歇一会儿、站起来', note: '低头看一眼，膝盖先软，往后坐到石头上；歇两秒多，抬头看看天，拍一下膝盖；身体前倾，手撑膝盖站起来。' },
+  { clip: 'scratch_head', title: '挠头', note: '手绕上去搭在头顶，很快地挠四下，眼睛眯起来，头往手那边歪一点。' },
+  { clip: 'stretch', title: '伸懒腰', note: '先一缩，两手举过头顶，踮脚、仰头、闭眼，停住时微微发抖，再放下来叹口气。' },
+];
+const MISSING = [
+  '闭眼、半闭眼（五官换一张，眼白那块也要对应）：眨眼、眯眼和伸懒腰闭眼现在是临时拼的。',
+  '张开的手（手指分开）：伸懒腰举手时用；现在是原来那只放松的手。',
+  '挠头的手（手指弯着搭在头上）：挠头时用；现在是原来那只手，看起来像在拍头。',
+  '举起手臂时的袖子和腋下：手臂举过头时，上臂根部现在会露出袖口的圆头，躯干侧面也空着。',
+  '坐着时的大腿和屁股：大腿抬平时，大腿根在外套下面，现在靠外套盖住，后面会露一点。',
+];
+document.getElementById('missing').append(...MISSING.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opts = { view: 'all', back: 'wash', speed: 1, playing: !reduce };
+const FRAME = 1 / 30;
+const list = document.getElementById('list'), single = document.getElementById('single');
+function makeFigure(host, s, extra) {
+  const fig = document.createElement('figure'), pic = document.createElement('div'), cap = document.createElement('figcaption');
+  fig.append(pic, cap); host.append(fig);
+  cap.innerHTML = `<h2>${s.title}<span class="now"></span></h2><p>${s.note}</p>`;
+  const scene = createActionScene(pic, ART, WALKS, BACK, Object.assign({ clips, clip: s.clip, slope: 5, wash: opts.back === 'wash', figFrac: 0.6, ground: 0.8 }, extra || {}));
+  return { fig, pic, cap, scene, s, now: cap.querySelector('.now') };
+}
+const items = SHOW.map(s => makeFigure(list, s));
+let capture = null;
+function active() { return opts.view === 'single' ? [capture] : items.filter(it => opts.view === 'all' || it.s.clip === opts.view); }
+function applyView() { for (const it of items) it.fig.hidden = !(opts.view === 'all' || it.s.clip === opts.view); list.hidden = opts.view === 'single'; single.hidden = opts.view !== 'single'; }
+const STAGE = { walkIn: '走过来', walkOut: '接着走' };
+function caption(it) { const S = it.scene.state, c = S.clip && clips[S.clip]; it.now.textContent = STAGE[S.phase] ? `· ${STAGE[S.phase]}` : c ? (c.title === it.s.title ? '' : `· ${c.title}`) : '· 停下'; }
+
+function seg(id, items2, get, set) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
+  for (const [v, label] of items2) { const b = document.createElement('button'); b.type = 'button'; b.id = `${id}-${v}`; b.dataset.v = v; b.textContent = label; b.addEventListener('click', () => { set(v); sync(); }); el.append(b); }
+  sync();
+}
+seg('c-view', [['all', '三个都看'], ...SHOW.map(s => [s.clip, clips[s.clip].title])], () => opts.view, v => { opts.view = v; applyView(); active().forEach(it => { it.scene.restart(); it.scene.render(); }); });
+seg('c-back', [['wash', '水彩'], ['plain', '素色']], () => opts.back, v => { opts.back = v; for (const it of items) it.scene.setOptions({ wash: v === 'wash' }); });
+seg('c-speed', [['1', '正常'], ['0.5', '慢一半'], ['0.25', '慢四倍']], () => opts.speed, v => { opts.speed = +v; });
+const play = document.getElementById('c-play');
+const syncPlay = () => { play.textContent = opts.playing ? '暂停' : '播放'; };
+play.addEventListener('click', () => { opts.playing = !opts.playing; syncPlay(); }); syncPlay();
+
+let last = null, acc = 0, manual = false;
+function tick(now) {
+  if (!manual) {
+    if (last === null) last = now;
+    acc += Math.min(0.25, (now - last) / 1000); last = now;
+    if (acc >= FRAME) {
+      acc = acc >= 2 * FRAME ? 0 : acc - FRAME;
+      for (const it of active()) { if (opts.playing) { it.scene.advance(FRAME * opts.speed); if (it.scene.state.done) it.scene.restart(); } it.scene.render(); caption(it); }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+applyView();
+items.forEach(it => { it.scene.restart(); it.scene.render(); });
+requestAnimationFrame(tick);
+
+// Capture hooks for tools/actions_review_media.js: one scene at a fixed width on a fixed clock
+window.__review = {
+  opts, items, clips,
+  get scene() { return capture && capture.scene; },
+  manual() { manual = true; },
+  single(clip, w) {
+    single.replaceChildren(); single.style.setProperty('--single-w', `${w}px`);
+    capture = makeFigure(single, SHOW.find(s => s.clip === clip), { wash: true });
+    opts.view = 'single'; applyView(); capture.scene.restart(); capture.scene.render(); caption(capture);
+  },
+  ready() { return active().every(it => it.scene.ready()); },
+  frames() { return capture.scene.frames(30); },
+  advance(dt) { for (const it of active()) { it.scene.advance(dt); it.scene.render(); caption(it); } },
+};
+})();
+</script>

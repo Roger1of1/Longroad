@@ -143,7 +143,7 @@ falls to 0 again. A `foot` target with only `weight` keys is the classic foot lo
 the start time of the activation.
 
 **Solving** (each substep, after layering and breathing): `hip` targets move `hip.x`/`hip.y` (`lerp` by weight) before FK; then
-FK; then the feet, then the hands. Each target solves two-bone IK with soft reach (legs 0.985, arms 0.99 of full length, the
+FK; then the feet, then the hands. Each target solves two-bone IK with soft reach (legs 0.997, arms 0.99 of full length, the
 rig's `ik2`) and blends the **angles** with the FK pose by its weight, so bone lengths never change; several targets on one
 effector apply in order (locomotion pins first, then the tracks' instances). Knees always bend forward; an elbow takes the
 solution nearer the FK elbow, so the animator chooses its side by the FK pose. A target's effective weight is its `weight`
@@ -192,11 +192,17 @@ and is deterministic: the same clips, options, seed and calls give the same fram
    - *Stop on a foot plant* (`stop()`, or a clip needing the stand): at the next heel strike of either foot, the stand is placed
      with that foot in front (its flat-heel point 0.08 ahead of the stand's hip). Over `τ = clamp(2d / v, 0.35, 0.8)` s
      (`d` hip to stand, `v` walk speed) the hip follows a cubic from the walk's speed to rest (constant braking), the struck foot
-     stays pinned and rolls flat, the other foot steps (push off for 12 %, swing with a lift of `0.1 · min(1.5, 0.4 + distance)`,
-     land flat at 85 %) to 0.22 behind the stand's hip, and every other channel crossfades walk → stand with `smoother`.
-   - *Start* (`walk()`): the back foot pushes off and steps to where the walk's heel strike will be; the front foot stays pinned;
-     the hip accelerates at a constant rate (`τ = clamp(2d / v, 0.35, 0.8)`, `d = 0.08 − c0 + D/2` from the gait); the walk,
-     started earlier in phase so its heel strike lands at `τ`, takes over exactly at that heel strike.
+     stays pinned and rolls flat, the other foot steps (push off for the first 10 % to a roll of `min(roll, −20°)`, swing with a
+     lift of `0.1 · min(1.5, 0.4 + distance)`, land flat at 85 %) to 0.22 behind the stand's hip, and every other channel
+     crossfades walk → stand with `smoother`. The step grows out of the walk's own foot (`lerp(walk, step, smoother(u / 0.6))`),
+     which is still pushing off, so it never lags the moving hip.
+   - *Start* (`walk()`): the back foot pushes off (for 15 %, to −22°) and steps to where the walk's heel strike will be, landing
+     with the walk's strike angle; the front foot stays pinned; the hip accelerates at a constant rate
+     (`τ = clamp(2d / v, 0.35, 0.8)`, `d = 0.08 − c0 + D/2` from the gait); the walk, started earlier in phase so its heel strike
+     lands at `τ`, takes over exactly at that heel strike. In the second half the step blends into the walk's own swing
+     (`lerp(step, walk, smoother((u − 0.4) / 0.6))`).
+   - In both, the hip's height is held within reach of the feet on the ground, as in the walk: a smooth minimum (softness 0.03)
+     of its height and `ankle.y + sqrt(r² − dx²)` for each planted foot, `r = 0.993 · LEG`.
    - *Standing*: the stand's planted feet are pinned, at weight `1 − max(owned thigh, owned shin)`, so a clip that moves the
      hip keeps the feet where they are unless it takes the legs.
 4. **Actions** advance (events, loops, fades, exits).
