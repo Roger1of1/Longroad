@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画师第二步：动作零件</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&family=Noto+Sans+SC:wght@400;500&display=swap">
+<style>
+/* 和第一步（step1-pencil-parts.html）同一套版式：一栏阅读，图示与清单穿插。图片在 parts-v2/，由
+   examples/character-parts-lab/tools/parts_audit.py 生成；技术说明在 parts-v2-spec.md。 */
+:root {
+  --paper: #F7F4EE; --ink: #3F4756; --muted: #737A8C; --line: #D9D3C7; --card: #EFEBE3;
+  --slate: #6F7FA6; --coral: #E8735C; --part: #C9CFE6; --part2: #E4E7F1; --mark: #B98A4E;
+  --red: #D6342C; --blue: #2F5AA8; --green: #2E8C57;
+  --font-display: "Noto Serif SC", "Songti SC", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #1C2230; --ink: #E4E7EE; --muted: #9AA2B5; --line: #343C4E; --card: #242B3A;
+  --slate: #8C9AC2; --coral: #EE8670; --part: #3B4560; --part2: #2C3448; --mark: #D9A75E;
+  --red: #F0675F; --blue: #8CA8E6; --green: #5FBF8A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #1C2230; --ink: #E4E7EE; --muted: #9AA2B5; --line: #343C4E; --card: #242B3A;
+  --slate: #8C9AC2; --coral: #EE8670; --part: #3B4560; --part2: #2C3448; --mark: #D9A75E;
+  --red: #F0675F; --blue: #8CA8E6; --green: #5FBF8A; color-scheme: dark }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); margin: 0; }
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.75; padding-inline: 16px; padding-block: 24px 48px; }
+main { max-width: 720px; margin: 0 auto; display: grid; gap: 30px; }
+h1 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 1.3rem; margin: 0 0 8px; text-wrap: balance; }
+h3 { font-size: 1.05rem; font-weight: 500; margin: 14px 0 4px; }
+p { margin: 0 0 10px; }
+.lede { color: var(--muted); }
+.step { display: inline-block; font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; margin-bottom: 10px; }
+section { display: grid; gap: 4px; min-width: 0; }
+ul, ol { margin: 4px 0 8px; padding-left: 1.3em; }
+li { margin: 3px 0; }
+.box { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+figure { margin: 8px 0 4px; }
+figure img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); }
+figcaption { font-size: .86rem; color: var(--muted); margin-top: 6px; }
+figcaption ol { margin: 4px 0 0; }
+.n { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--red); color: #fff; font-size: .78em; font-weight: 500; margin-right: 4px; }
+.n.b { background: var(--blue); } .n.g { background: var(--green); }
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 600px) { .duo { grid-template-columns: 1fr; } }
+svg { width: 100%; height: auto; display: block; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: .8rem; letter-spacing: .04em; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: var(--card); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.part { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.part h3 { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.part dl { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 2px 10px; margin: 6px 0 0; font-size: .94rem; }
+.part dt { color: var(--muted); }
+.part dd { margin: 0; }
+.tag { font-size: .75rem; border-radius: 999px; padding: 0 8px; border: 1px solid currentColor; }
+.tag.must { color: var(--red); } .tag.opt { color: var(--muted); }
+.parts { display: grid; gap: 12px; }
+.check li { list-style: none; position: relative; }
+.check { padding-left: 1.6em; }
+.check li::before { content: ""; position: absolute; left: -1.5em; top: .45em; width: .9em; height: .9em; border: 1.5px solid var(--slate); border-radius: 3px; }
+.foot { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+a { color: var(--slate); }
+.part figure, figure.small { max-width: 400px; }
+.part figure { margin: 8px auto 0; width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="step">第二步 · 接着 <a href="step1-pencil-parts.html">第一步：铅笔零件</a></span>
+    <h1>画师第二步：动作零件</h1>
+    <p class="lede">给 Longroad 的画师。你交来的第一版 PSD 已经切成 20 块零件，用程序走起来了。下一步，我们要让他<b>坐下、站起来、挠头、伸懒腰</b>；以后还要东张西望、打哈欠、喝水、挥手、看书、歇一会儿。这份说明告诉你：要补哪些零件、为什么、画多大、关节点点在哪。</p>
+  </header>
+
+  <section class="box">
+    <h2>最要紧的三件事</h2>
+    <ol>
+      <li><b>远侧的腿和手臂画短了。</b>远侧的腿比近侧短 12%，手臂短 27%。请画成和近侧一样长。</li>
+      <li><b>身体分成上下两块。</b>现在毛衣是一整块，弯腰时整块像香蕉一样弯。分成「胸背」和「腰胯」，腰才弯得自然，坐下时也有屁股。</li>
+      <li><b>多画几种手和表情。</b>现在只有一种手、一种表情。挠头要弯起手指，伸懒腰要张开手，打哈欠要张嘴、闭眼。</li>
+    </ol>
+    <p>其余的大多是小改：被盖住的那头擦掉描线、关节的圆头画够大。现有的零件<b>大部分可以留着</b>，在你原来的文件上改就行。</p>
+  </section>
+
+  <section>
+    <h2>先看看现在的零件做动作时哪里不对</h2>
+    <p>下面是程序把你现有的 20 块零件摆成新动作的样子（只为找问题，动作本身以后还会调）。红圈的编号对应图下的说明。</p>
+
+    <figure>
+      <img src="parts-v2/03-sit-and-stand.jpg" alt="现有零件摆成坐着和起身的样子，红圈标出问题">
+      <figcaption>图 3：A 坐着，大腿水平；B 起身的一瞬间，身体前倾。
+        <ol>
+          <li>毛衣下摆是一整块硬的，坐下时不会落在腿上。</li>
+          <li>没有屁股：大腿的顶端直接从下摆底下伸出来。</li>
+          <li>膝盖弯到 90° 时，大腿末端的圆头和描线露了出来。</li>
+          <li>前倾时整件毛衣跟着一起转，像一个硬袋子，腰没有弯。</li>
+          <li>下摆斜着切进大腿里。</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="parts-v2/04-arms-up.jpg" alt="伸懒腰：两臂举过头顶">
+      <figcaption>图 4：伸懒腰，两臂举过头顶。B 图里粉色的地方，是在你的原图里被别的零件盖住、现在露出来的部分。
+        <ol>
+          <li>上臂顶端的圆头转到了胸口，成了一个 U 形的印子。</li>
+          <li>手还是自然下垂的那只手，没有张开。</li>
+          <li>举手时毛衣不会往上提，下摆一动不动。</li>
+          <li>原来被近侧手臂盖住的背和侧身，现在全露出来了（粉色）。</li>
+          <li>远侧手臂短，远侧的手比近侧低了 105 像素。</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="parts-v2/05-hand-at-head.jpg" alt="挠头：A 近侧的手，B 远侧的手">
+      <figcaption>图 5：挠头。A 用近侧的手，B 用远侧的手。
+        <ol>
+          <li>手肘弯到 150° 时，前臂和上臂叠成一大块，看不出手肘的尖。</li>
+          <li>下垂的手放在头上，抓不住头发：需要弯着手指的「挠头手」。</li>
+          <li>远侧的手要搭在头发上面，最好是从手背看、手指弯着的样子。</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="parts-v2/06-bend.jpg" alt="弯腰和后仰">
+      <figcaption>图 6：A 弯腰，B 后仰。
+        <ol>
+          <li>整件毛衣一起弯，背像一根香蕉。</li>
+          <li>下摆保持原样，后面的裤腰露出来了。</li>
+          <li>围巾的领子跟着胸口立了起来。</li>
+          <li>后仰时肚子也整块拉长。</li>
+        </ol>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="parts-v2/02-near-far-lengths.jpg" alt="近侧和远侧的腿、手臂拉直后并排比较">
+      <figcaption>图 2：把腿（A）和手臂（B）拉直并排：左边近侧，右边远侧。数字是关节到关节的像素。远侧大腿短了 27%，前臂短了 30%。走路时程序只能把远侧大腿拉长两成，举手时远侧的手够不到同样高。</figcaption>
+    </figure>
+
+    <figure>
+      <img src="parts-v2/07-hidden-areas.jpg" alt="原图中被盖住的部分，在新动作里露出来">
+      <figcaption>图 7：粉色 = 在你的原图里被别的零件盖住的地方。A 是原图的姿势，看不到粉色；B 到 E 是新动作，粉色大片露出来。好消息：这些地方你都涂了颜色。只是涂得比较平，没有水彩的深浅，新动作里会被看见。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>总规则</h2>
+    <ul>
+      <li><b>和第一版一样的画布、大小和光。</b>画布 <b>2571 × 1668 像素</b>，人放在原来的位置，从鞋底到头顶 <b>1168 像素</b>。光从上方稍偏前来；远侧的手脚比近侧深一档，保持这个习惯。DPI 不重要，我们只看像素。</li>
+      <li><b>最省事的做法：</b>复制你原来的 Procreate 文件，在上面改和加。这样所有零件自然对齐。</li>
+      <li><b>每块零件一层，透明底，名字照下面的表写。</b>英文小写，一个字母都不能错，程序靠名字认零件。一块零件如果你想分成线稿、颜色、阴影几层，就放进一个<b>图层组</b>，组用零件的名字，组里的层随便叫。</li>
+      <li><b>同一个位置的几种样子</b>（比如六种手）都画在原位，叠在一起，各占一层。名字写成「零件名.样子」，比如 <code>hand_near.open</code>。交的时候隐藏也没关系。</li>
+      <li><b>被盖住的地方也画完整、画用心。</b>上面粉色的那些地方，以后都会被看到。</li>
+      <li><b>远侧的手脚和近侧一样长。</b>远侧可以深一点、稍微窄一点，但关节到关节的长度要一样。</li>
+    </ul>
+
+    <h3>关节怎么画：圆头要包住关节点</h3>
+    <div class="duo">
+      <figure>
+        <svg id="joint" viewBox="0 0 320 230" role="img" aria-label="关节画法：被盖住的那块末端是以关节点为圆心的圆，上面那块的圆头也围着关节点"></svg>
+        <figcaption>以关节点为圆心画一个圆，半径是那里肢体宽度的一半。被盖住的那块要把整个圆涂满；上面那块的末端沿着这个圆画成圆头。</figcaption>
+      </figure>
+      <div>
+        <ul>
+          <li><b>越过关节点多画一截</b>，至少是下表的长度（大约是那里肢体宽度的一半，再加 10 像素）。</li>
+          <li><b>被盖住的那头不描线。</b>现在 12 个关节里有 11 个，被盖住的那头都描了线，一弯就露出一道线。用橡皮擦掉就好。</li>
+          <li><b>圆心对准关节点。</b>现在远侧大腿的顶端没有包住髋关节点（图 1 的①）。</li>
+        </ul>
+        <div class="tbl"><table>
+          <thead><tr><th>关节</th><th>越过关节点至少</th></tr></thead>
+          <tbody>
+            <tr><td>髋（大腿顶端）、肩（上臂顶端）</td><td>80、60 像素</td></tr>
+            <tr><td>腰（新的，胸背和腰胯之间）</td><td>70 像素</td></tr>
+            <tr><td>肘、膝</td><td>55、45 像素</td></tr>
+            <tr><td>腕（手伸进袖口）、颈</td><td>35、30 像素</td></tr>
+            <tr><td>踝（袜子伸进鞋里）</td><td>25 像素</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+    <figure>
+      <img src="parts-v2/01-parts-pivots.jpg" alt="现有的肢体零件，标出关节点和应该涂满的圆">
+      <figcaption>图 1：现有的肢体零件。蓝点是关节点，蓝色虚线圈是圆头应该包住的圆。<span class="n">1</span>远侧大腿的顶端没有包住髋关节点。<span class="n">2</span>被盖住的那头描了线。</figcaption>
+    </figure>
+
+    <h3>关节点怎么标</h3>
+    <div class="duo">
+      <figure>
+        <img src="parts-v2/00-pivots.jpg" alt="要标的 15 个关节点">
+        <figcaption>图 0：要标的 15 个关节点。<span class="n b">蓝</span>位置照旧；<span class="n">红</span>远侧的手脚变长以后要挪到的地方（空心圈是现在的位置）；<span class="n g">绿</span>新加的腰。</figcaption>
+      </figure>
+      <div>
+        <p>新建一层，叫 <code>pivots</code>。在每个关节点上点一个实心小圆点，直径约 12 像素，颜色随意但要和周围分得开（比如纯蓝）。不用写字，程序按位置认。</p>
+        <ol>
+          <li>头底（头在这里转）</li>
+          <li>颈底</li>
+          <li>近肩</li>
+          <li>近肘</li>
+          <li>近腕</li>
+          <li>远肩：挪到近肩旁边，两个肩在侧面几乎重合</li>
+          <li>远肘</li>
+          <li>远腕</li>
+          <li>腰：新加。胸背和腰胯在这里弯，大约在手肘的高度，你来定</li>
+          <li>髋（两条腿共用）</li>
+          <li>近膝</li>
+          <li>近踝</li>
+          <li>远膝</li>
+          <li>远踝</li>
+          <li>围巾结</li>
+        </ol>
+        <p>手和脸的各种样子都画在原位，不用另外标点。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>零件清单</h2>
+    <p>分三批。<b>第一批</b>是坐下、站起、挠头、伸懒腰要用的，里面再按重要程度分成 1A、1B、1C，可以分几次交。<b>第二批</b>是接下来几个动作用的。<b>以后</b>的先不用画。</p>
+
+    <h3>第一批 1A：身体（最重要，先交这一组）</h3>
+    <div class="parts">
+      <div class="part">
+        <h3><span>腰胯</span><code>pelvis</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>毛衣从腰到下摆的下半截，加上下摆底下的裤腰和屁股（裤子的颜色）。</dd>
+          <dt>为什么</dt><dd>坐下、起身、弯腰时，腰要能弯，坐下要有屁股（图 3、图 6）。</dd>
+          <dt>多大</dt><dd>约 260 × 360 像素：和现在毛衣一样宽，从腰点上面 70 像素画到下摆下面 40 像素左右。</dd>
+          <dt>关节点</dt><dd>⑨ 腰、⑩ 髋。两条大腿的顶端藏在它下面，所以髋关节点周围要画满、画圆（半径约 80 像素）。</dd>
+        </dl>
+        <figure><svg id="torso" viewBox="0 0 320 250" role="img" aria-label="毛衣分成胸背和腰胯两块，在腰点重叠"></svg></figure>
+      </div>
+      <div class="part">
+        <h3><span>胸背</span><code>chest</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>毛衣的上半截：胸、背、肩膀，到领口。</dd>
+          <dt>为什么</dt><dd>和腰胯分开，才能单独前倾、后仰。</dd>
+          <dt>多大</dt><dd>约 260 × 330 像素：从颈底画到腰点下面 70 像素。下边画成圆的，<b>不描线</b>，盖在腰胯上面，像毛衣在腰上自然的一道褶。</dd>
+          <dt>关节点</dt><dd>② 颈底、③⑥ 肩、⑨ 腰。被近侧手臂盖住的背和侧身（图 4 的粉色）要画完整，带水彩的深浅，腋下可以有一点褶。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>远侧的腿和手臂，画成和近侧一样长</span><code>thigh_far</code> <code>shin_far</code> <code>uarm_far</code> <code>farm_far</code><span class="tag must">重画</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>远侧大腿、小腿、上臂、前臂。姿势照旧，只改长度。</dd>
+          <dt>为什么</dt><dd>远侧的腿短 12%（大腿短 27%），手臂短 27%（图 2）。</dd>
+          <dt>多大</dt><dd>关节到关节：大腿 272、小腿 216、上臂 201、前臂 217 像素，和近侧一样。粗细可以比近侧稍微细一点点，颜色深一档。</dd>
+          <dt>关节点</dt><dd>远肩挪到近肩旁边（图 0 的 ⑥）；远肘、远腕、远膝、远踝跟着挪（⑦⑧⑬⑭）。远侧大腿的顶端要包住髋点。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>现有零件的小改</span><span class="tag must">改</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>擦掉所有被盖住那头的描线；把太短的头补长（越过关节点的像素，现在 → 要）：近侧手、远侧手伸进袖口 18、20 → 35；近侧大腿顶端 70 → 80；近侧上臂顶端 55 → 60，下端 48 → 55；近侧小腿顶端 43 → 45；袜子伸进鞋里 13、11 → 25；脖子两头 10、14 → 30。远侧的腿和手臂重画时直接按表画够。</dd>
+          <dt>为什么</dt><dd>一弯就露线、露缝（图 1）。</dd>
+          <dt>关节点</dt><dd>不变。</dd>
+        </dl>
+      </div>
+    </div>
+
+    <h3>第一批 1B：手、肩头和表情</h3>
+    <figure class="small">
+      <img src="parts-v2/08-hands-face-now.jpg" alt="现在只有一种近侧手、一种远侧手、一种表情">
+      <figcaption>图 8：现在只有这些：一只近侧手、一只远侧手、一种表情。</figcaption>
+    </figure>
+    <div class="parts">
+      <div class="part">
+        <h3><span>近侧的手，六种</span><code>hand_near.relaxed</code> <code>.open</code> <code>.fist</code> <code>.scratch</code> <code>.hold</code> <code>.palm_up</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>自然下垂（就是现在这只，可以直接改名）、张开、握拳、挠头（手指弯成爪）、拿东西（像握着杯柄）、手心向上。</dd>
+          <dt>为什么</dt><dd>伸懒腰要张开，挠头要弯手指，起身撑腿要握拳，摊手要手心向上，以后喝水要拿杯子（图 5）。</dd>
+          <dt>多大</dt><dd>和现在的近侧手一样大，约 93 × 127 像素；张开的手可以到 120 × 150。</dd>
+          <dt>关节点</dt><dd>⑤ 近腕。六只手都画在原位，手腕那头都伸进袖口 35 像素以上、不描线。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>远侧的手，先画三种</span><code>hand_far.relaxed</code> <code>.open</code> <code>.fist</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>自然下垂（现在这只）、张开、握拳。</dd>
+          <dt>为什么</dt><dd>伸懒腰两只手都要张开；起身时两只手撑在腿上。</dd>
+          <dt>多大</dt><dd>和现在的远侧手一样，约 101 × 109 像素。颜色比近侧深一档。</dd>
+          <dt>关节点</dt><dd>⑧ 远腕（挪到新位置以后）。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>近侧肩头</span><code>shoulder_near</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>一小块圆圆的袖子肩头，盖在肩关节上。手臂抬起来时，它只转一半，把上臂的根部遮住。</dd>
+          <dt>为什么</dt><dd>举手时上臂顶端的圆头不会再在胸口印出 U 形（图 4 的①）。现在的上臂只撑到 154°，伸懒腰要 180°。</dd>
+          <dt>多大</dt><dd>以近肩点为圆心、半径约 60 像素的圆形，约 130 × 130 像素。下边缘柔和、不描线。上臂顶端藏在它下面，也不描线。</dd>
+          <dt>关节点</dt><dd>③ 近肩。</dd>
+        </dl>
+        <figure><svg id="cap" viewBox="0 0 320 218" role="img" aria-label="肩头盖在上臂根部，手臂抬起时肩头转一半"></svg></figure>
+      </div>
+      <div class="part">
+        <h3><span>眼睛，五种</span><code>eye.open</code> <code>.half</code> <code>.closed</code> <code>.up</code> <code>.smile</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>睁眼（现在的，连同高光）、半闭（眨眼的中间一帧）、闭眼、往上看、眯眼笑（满足地笑，弯弯的）。</dd>
+          <dt>为什么</dt><dd>眨眼、打哈欠、伸懒腰时往上看、满足地笑。</dd>
+          <dt>多大</dt><dd>和现在的眼睛一样，约 30 × 50 像素，画在原位。高光画进睁眼和往上看那两层里。</dd>
+          <dt>关节点</dt><dd>不用标，跟着头走。眉毛在头发下面看不见，留在 <code>face</code> 那层就好。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>嘴，三种</span><code>mouth.smile</code> <code>.yawn</code> <code>.content</code><span class="tag must">新</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>现在的微笑、打哈欠的大张嘴、满足的笑（闭着嘴，嘴角更松）。</dd>
+          <dt>为什么</dt><dd>打哈欠、满足地笑。</dd>
+          <dt>多大</dt><dd>微笑约 35 × 15 像素；打哈欠可以到 40 × 45。画在原位。</dd>
+          <dt>关节点</dt><dd>不用标。</dd>
+        </dl>
+      </div>
+    </div>
+
+    <h3>第一批 1C：可选，我们先试，需要再请你画</h3>
+    <div class="parts">
+      <div class="part">
+        <h3><span>坐姿检查</span><span class="tag opt">很快</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>画完腰胯以后，在 Procreate 里把近侧大腿那层绕髋点转到水平（用变换工具转大约 55°），看看屁股和下摆接得顺不顺。再画一张坐在石头上的整图（不分层，铅笔就行）给我们参照。</dd>
+          <dt>为什么</dt><dd>坐下是第一个动作，你的整图就是我们调动作的标准。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>头微微仰、微微低</span><code>face.up</code> <code>hair.up</code> <code>face.down</code> <code>hair.down</code><span class="tag opt">可选</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>抬头、低头各一套脸和头发。</dd>
+          <dt>为什么</dt><dd>程序直接转头，20° 以内看着没问题（伸懒腰图里头仰了 18°）。再大就要看你画的。我们试过以后再说。</dd>
+        </dl>
+      </div>
+      <div class="part">
+        <h3><span>鞋分成后跟和鞋尖</span><code>toe_near</code> <code>toe_far</code><span class="tag opt">可选</span></h3>
+        <dl>
+          <dt>是什么</dt><dd>鞋从脚掌最宽处（脚趾根）切开：<code>shoe_near</code> 留后跟和鞋身，<code>toe_near</code> 是鞋尖。在 <code>pivots</code> 上多点一个脚掌点。</dd>
+          <dt>为什么</dt><dd>踮脚和蹬地时鞋尖要弯。现在程序把整只鞋在脚掌处折一下，小尺寸上看着还行，所以不急。</dd>
+          <dt>多大</dt><dd>鞋尖约占鞋长的四成，和鞋身重叠 25 像素。</dd>
+        </dl>
+      </div>
+    </div>
+
+    <h3>第二批：接下来的动作（东张西望、打哈欠、喝水、挥手、看书、歇一会儿）</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>零件</th><th>图层名</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>杯子</td><td><code>cup</code></td><td>马克杯，约 60 × 70 像素，画在近侧手 <code>hand_near.hold</code> 握着的位置，在手的下面一层。</td></tr>
+        <tr><td>书</td><td><code>book.open</code> <code>book.closed</code></td><td>约 120 × 90 像素，两手拿着的位置。</td></tr>
+        <tr><td>头发的小撮</td><td><code>hair_tuft_back</code> <code>hair_tuft_front</code></td><td>后脑勺翘起的一撮、刘海的尖。转头时它们晚一点跟上，更有生气。</td></tr>
+        <tr><td>远侧的手，另外三种</td><td><code>hand_far.scratch</code> <code>.hold</code> <code>.palm_up</code></td><td>和近侧一样。</td></tr>
+        <tr><td>垂下的围巾尾巴</td><td><code>scarf_tail.hang</code></td><td>没风、坐着、歇着时围巾垂下来。现在的叫 <code>scarf_tail.blown</code>。</td></tr>
+        <tr><td>举起来的袖子</td><td><code>uarm_near.raised</code> <code>uarm_far.raised</code></td><td>只在肩头不够用时才画：手臂举过肩时袖子拉向腋下的样子。</td></tr>
+        <tr><td>坐着的下摆</td><td><code>pelvis.seated</code></td><td>只在坐姿检查发现下摆戳进腿里时才画：下摆落在腿上。</td></tr>
+        <tr><td>侧过来一点的头</td><td><code>face.turn</code> <code>hair.turn</code> <code>eye.turn</code></td><td>东张西望时，头朝我们转过来一点（四分之三侧面）。</td></tr>
+        <tr><td>嘴，另外两种</td><td><code>mouth.o</code> <code>mouth.sip</code></td><td>「哦」的小圆嘴、喝水时抿着杯沿。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>以后：先不用画</h3>
+    <ul>
+      <li><b>中年和年长的身体</b>：同样的零件、同样的名字，每种身体一个文件。年长的拄手杖。</li>
+      <li><b>手杖</b> <code>cane</code>：握在 <code>hand_far.hold</code> 里，在握的位置标一个点。</li>
+      <li><b>精神头不同时的样子</b>：比如累了的眼睛 <code>eye.tired</code>、平平的嘴 <code>mouth.flat</code>。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>图层名一览（从后往前）</h2>
+    <p>Procreate 里从下往上就是这个顺序。「1A」等是批次，「改」是在现有零件上小改。第二批和以后的名字见上面。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>图层名</th><th>是什么</th><th>批次</th></tr></thead>
+      <tbody>
+        <tr><td><code>hand_far.relaxed</code> <code>.open</code> <code>.fist</code></td><td>远侧的手</td><td>1B</td></tr>
+        <tr><td><code>farm_far</code></td><td>远侧前臂（重画，加长）</td><td>1A</td></tr>
+        <tr><td><code>uarm_far</code></td><td>远侧上臂（重画，加长）</td><td>1A</td></tr>
+        <tr><td><code>shin_far</code></td><td>远侧小腿（重画）</td><td>1A</td></tr>
+        <tr><td><code>thigh_far</code></td><td>远侧大腿（重画，加长）</td><td>1A</td></tr>
+        <tr><td><code>shoe_far</code>（<code>toe_far</code>）</td><td>远侧的鞋（鞋尖可选）</td><td>改 / 1C</td></tr>
+        <tr><td><code>shin_near</code></td><td>近侧小腿</td><td>改</td></tr>
+        <tr><td><code>thigh_near</code></td><td>近侧大腿</td><td>改</td></tr>
+        <tr><td><code>shoe_near</code>（<code>toe_near</code>）</td><td>近侧的鞋（鞋尖可选）</td><td>改 / 1C</td></tr>
+        <tr><td><code>neck</code></td><td>脖子</td><td>改</td></tr>
+        <tr><td><code>pelvis</code></td><td>腰胯（新）</td><td>1A</td></tr>
+        <tr><td><code>chest</code></td><td>胸背（新，代替原来的整块毛衣）</td><td>1A</td></tr>
+        <tr><td><code>hand_near.relaxed</code> <code>.open</code> <code>.fist</code> <code>.scratch</code> <code>.hold</code> <code>.palm_up</code></td><td>近侧的手</td><td>1B</td></tr>
+        <tr><td><code>uarm_near</code></td><td>近侧上臂</td><td>改</td></tr>
+        <tr><td><code>shoulder_near</code></td><td>近侧肩头（新）</td><td>1B</td></tr>
+        <tr><td><code>farm_near</code></td><td>近侧前臂</td><td>改</td></tr>
+        <tr><td><code>face</code></td><td>脸（含耳朵、腮红、眉毛）</td><td>改</td></tr>
+        <tr><td><code>eye.open</code> <code>.half</code> <code>.closed</code> <code>.up</code> <code>.smile</code></td><td>眼睛（代替原来的五官层和高光层）</td><td>1B</td></tr>
+        <tr><td><code>mouth.smile</code> <code>.yawn</code> <code>.content</code></td><td>嘴</td><td>1B</td></tr>
+        <tr><td><code>hair</code></td><td>头发</td><td>照旧</td></tr>
+        <tr><td><code>scarf_tail</code></td><td>围巾尾巴</td><td>照旧</td></tr>
+        <tr><td><code>scarf_collar</code></td><td>围巾领子</td><td>照旧</td></tr>
+        <tr><td><code>pivots</code></td><td>关节点（15 个小圆点）</td><td>1A</td></tr>
+      </tbody>
+    </table></div>
+    <p>别的层（草稿、参考图）随便叫，程序不认的名字会跳过。中文名的层也会跳过，所以零件层一定要用英文名。</p>
+  </section>
+
+  <section class="box">
+    <h2>怎么交</h2>
+    <ul>
+      <li>Procreate 菜单「操作（扳手）→ 分享 → PSD」。</li>
+      <li>图层太多 Procreate 不让加时，分成几个文件：<code>longroad-body.psd</code>（身体和 <code>pivots</code>）、<code>longroad-hands.psd</code>（手和肩头）、<code>longroad-face.psd</code>（眼睛和嘴）。每个文件<b>同样的画布、人在同样的位置</b>：复制身体文件再删掉不要的层，就对齐了。</li>
+      <li>可以按批交：先交 1A，我们装上去动给你看，再交 1B。</li>
+      <li>和第一步一样，附几张过程截图。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>发出去之前自己查一遍</h2>
+    <ul class="check">
+      <li>画布 2571 × 1668，人在原来的位置、原来的大小</li>
+      <li>零件层的名字和上面的表一模一样（英文小写，「.」后面是样子）</li>
+      <li>每块零件透明底，里面没有没涂到的小洞</li>
+      <li>远侧大腿、小腿、上臂、前臂和近侧一样长（272、216、201、217 像素）</li>
+      <li>每个关节的圆头包住关节点，越过关节点的长度够表里的数</li>
+      <li>被盖住的那头没有描线</li>
+      <li>原来被盖住的背、侧身、大腿顶端都画完整了</li>
+      <li>胸背的下边不描线，盖在腰胯上面看不出缝</li>
+      <li>六只近侧手、三只远侧手都画在原位，手腕都伸进袖口</li>
+      <li><code>pivots</code> 层有 15 个点（分了鞋尖就是 17 个）</li>
+      <li>自己试一下：把近侧大腿绕髋点转到水平，屁股和下摆接得上</li>
+    </ul>
+  </section>
+
+  <p class="foot">这一步之后：我们把新零件装进动作里，先做坐下和站起来，录给你和 Roger 看，再一起改。全部手画，不用 AI；app 的「关于」页会写你的名字。报酬按批次分段，和 Roger 商量。技术细节（给程序的）在同一目录的 <code>parts-v2-spec.md</code>。</p>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; parent.appendChild(e); return e; };
+  const note = (svg, x, y, s, anchor) => el('text', { x, y, 'font-size': 12, fill: 'var(--ink)', 'font-family': 'system-ui, sans-serif', 'text-anchor': anchor || 'start' }, svg, s);
+  // A limb segment from a to b with half widths r0, r1 and round ends
+  function capsule(svg, a, b, r0, r1, fill, stroke) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const d = `M${a[0] + nx * r0},${a[1] + ny * r0} L${b[0] + nx * r1},${b[1] + ny * r1} A${r1},${r1} 0 0 0 ${b[0] - nx * r1},${b[1] - ny * r1} L${a[0] - nx * r0},${a[1] - ny * r0} A${r0},${r0} 0 0 0 ${a[0] + nx * r0},${a[1] + ny * r0} Z`;
+    return el('path', { d, fill: `var(${fill})`, stroke: stroke ? 'var(--ink)' : 'none', 'stroke-width': 1.3, 'stroke-opacity': 0.6 }, svg);
+  }
+  const dot = (svg, p, c) => el('circle', { cx: p[0], cy: p[1], r: 4.5, fill: `var(${c || '--blue'})` }, svg);
+  const dashed = (svg, p, r) => el('circle', { cx: p[0], cy: p[1], r, fill: 'none', stroke: 'var(--blue)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+
+  // Joint: the covered part fills the whole circle; the part on top ends in a round end along it; no line on the covered end
+  {
+    const s = document.getElementById('joint');
+    const A = [40, 70], E = [160, 120], W = [285, 70];
+    capsule(s, A, E, 30, 28, '--part2', false);          // covered: no outline
+    capsule(s, E, W, 28, 22, '--part', true);
+    dashed(s, E, 28);
+    dot(s, E);
+    el('line',{ x1: E[0], y1: E[1], x2: E[0] - 26, y2: E[1] + 10, stroke: 'var(--blue)', 'stroke-width': 1.5 }, s);
+    note(s, 18, 40, '被盖住的那块：圆涂满，不描线');
+    note(s, 196, 46, '上面那块：圆头');
+    note(s, 160, 175, '关节点', 'middle');
+    note(s, 160, 193, '半径 = 宽度的一半', 'middle');
+    note(s, 160, 211, '越过关节点 ≥ 半径 + 10 像素', 'middle');
+    el('line', { x1: 160, y1: 160, x2: 160, y2: 128, stroke: 'var(--muted)', 'stroke-width': 0.9 }, s);
+  }
+
+  // Torso split: chest over pelvis at the waist; the thighs' tops under the pelvis; the seat below the hem
+  {
+    const s = document.getElementById('torso');
+    const waist = [160, 112], hip = [150, 182];
+    el('path', { d: 'M108,96 C104,140 100,176 104,214 C130,226 186,226 214,214 C216,176 214,140 210,96 Z', fill: 'var(--part)', stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-opacity': .5 }, s);   // pelvis (sweater's lower half)
+    el('path', { d: 'M104,214 C112,236 188,238 212,214 Z', fill: 'var(--mark)', 'fill-opacity': .55 }, s);   // the seat under the hem
+    el('path', { d: 'M122,20 C112,60 106,100 106,128 C126,146 196,146 212,128 C212,100 208,60 196,20 Z', fill: 'var(--part2)', stroke: 'none' }, s);   // chest, soft lower edge
+    el('path', { d: 'M122,20 C112,60 106,100 106,128 M212,128 C212,100 208,60 196,20', fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-opacity': .5 }, s);
+    el('path', { d: 'M106,128 C126,146 196,146 212,128', fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, s);
+    dot(s, waist, '--green'); dot(s, hip);
+    dashed(s, hip, 34);
+    note(s, 222, 60, '胸背 chest');
+    note(s, 222, 76, '盖在上面');
+    note(s, 222, 168, '腰胯 pelvis');
+    note(s, 222, 184, '下摆 + 裤腰屁股');
+    note(s, 222, 116, '⑨ 腰');
+    note(s, 98, 186, '⑩ 髋', 'end');
+    note(s, 98, 140, '下边柔和、不描线', 'end');
+    note(s, 98, 156, '（重叠 ≥ 70 像素）', 'end');
+  }
+
+  // Shoulder cap: a round piece over the upper arm's root; it turns half as far as the arm (its seam mark shows the turn)
+  {
+    const s = document.getElementById('cap');
+    const draw = (x, ang, label) => {
+      const S = [x, 92], t = ang * Math.PI / 180;
+      const dir = a => [Math.sin(a), Math.cos(a)];          // from straight down, forward = right
+      const E = [S[0] + 78 * dir(t)[0], S[1] + 78 * dir(t)[1]];
+      el('rect', { x: S[0] - 46, y: S[1] - 22, width: 70, height: 104, rx: 18, fill: 'var(--part2)' }, s);   // the chest behind
+      capsule(s, S, E, 19, 17, '--part', true);
+      el('circle', { cx: S[0], cy: S[1], r: 27, fill: 'var(--part)', stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-opacity': .5 }, s);
+      const h = dir(t / 2), p = [h[1], -h[0]];
+      el('path', { d: `M${S[0] + 18 * h[0] - 16 * p[0]},${S[1] + 18 * h[1] - 16 * p[1]} Q${S[0] + 25 * h[0]},${S[1] + 25 * h[1]} ${S[0] + 18 * h[0] + 16 * p[0]},${S[1] + 18 * h[1] + 16 * p[1]}`,
+        fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .6 }, s);
+      dot(s, S);
+      note(s, S[0], 212, label, 'middle');
+    };
+    draw(80, 0, '手臂垂下');
+    draw(236, 160, '手臂举起：肩头只转一半');
+    note(s, 150, 16, '圆的是肩头 shoulder_near', 'middle');
+  }
+})();
+</script>
+</body>
+</html>
