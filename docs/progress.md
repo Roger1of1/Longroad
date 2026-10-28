@@ -6,6 +6,29 @@
 >
 > Last updated: 26 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Cards on every screen (28 October 2026, D-UI-15, branch `claude/cards-everywhere`)
+
+Roger: "全都改成这种形式啊", meaning every screen in the Home and slope-page form. Three lanes, each on its own branch from `claude/storage-cleanup`, merged into `claude/cards-everywhere`:
+- **Detail and Methods** (`claude/cards-detail`):
+  - The weather, road, body-age and first-run pages follow the slope page: the headline, the facts, the chart with "How it's figured"; the data source stays on the sheet.
+  - Methods: one card per section, the contents on one card.
+- **Settings, paywall and buttons** (`claude/cards-settings`):
+  - The primary button style is the pen outline app-wide (rust outline for delete); Start focus is unchanged.
+  - Settings: one card per group, with its mark in the card's left column and footnotes inside the card.
+  - The paywall, lock card, landing card, check-in, session-end, delete-all and settings sheets are on cards.
+  - New shared `App/Notebook/NotebookCard.swift`.
+- **Onboarding, picture states, focus and the widget** (`claude/cards-onboarding`):
+  - Onboarding is on cards; the tour's example is painted into the pad through `WashFrame` and its own masks (`tour-wash-*`). `TapedFrame` and the tape tokens are removed.
+  - The unpainted states (first run, locked, focus before data) draw the sketch on the pad without the recess.
+  - The focus entry sits on Home's cards; the locked Home's lock card is 12 pt under the picture.
+  - The widget's Start/End focus button is pen-outlined, and its caption chip uses the card white.
+- **Open design gaps (widget):** the widget's sketch still sits on the scene's own paper, not pad A; its caption and button use the system font; the Live Activity has no grain.
+- **Verified on Linux (merged head):**
+  - `run-all.sh`: exit 0. App and Widget in Debug, Release, Internal and Beta: 0 errors, 0 warnings. SIL clean. UITests: only the 5 known Linux gaps.
+  - `VitalsCoreTests`: 223 passed.
+  - `strings.py check` and `build.py --check` (61 marks, 40 colour sets): clean.
+- **Next:** a Mac round on `claude/cards-everywhere`, then Roger's approval to merge it (with the Beta build, the storage cleanup and the icon underneath) into `main`.
+
 ## Mac round on `961630b` (28 October 2026, `337b920`): Beta build, storage cleanup and the new icon, all green
 
 3,873 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release, Internal and Beta built with 0 warnings; 63 of 63 UI tests passed (`FreeBuildTests` and the new `SchemaV4Tests` included); 144 shots, among them the six `beta-*` stops. The Beta shots show Settings without the unlock section, onboarding without the trial page, Home unlocked after an expired trial, and the delete-all sheet without the purchase line. `claude/storage-cleanup` (the Beta build, the storage cleanup Roger approved, the new icon) meets the merge bar for `main`; Roger's approval to merge is pending, and the card layout for the remaining screens (`claude/cards-*`) is being built on top of it.
