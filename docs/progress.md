@@ -95,6 +95,45 @@ docs) were traced through their callers; each fix below was checked against the 
   `IngestionTests` (270). Mac: `TriggerHubTests` (`settlementsRefreshSourceLists`, `shortBudgetSkipsOptionalStepsWithoutRecording`,
   `budgetBoundsTheSettlement`), `BackgroundRefreshTests.handlerDeadlineReachesHub`, `TimeZoneChangeTests`; device: a second Watch
   paired while suspended, a manual time-zone change, a simulated background task, several nights of sleep deliveries.
+- **Data hygiene (`e35c217`–`603c3ad`).** A night deleted in Apple Health now leaves the store with its cycle, recovery, sleeps,
+  daytime aggregate and settlement, but only when a read's coverage vouches for it (`HealthKitSource.appleNightRead`: inside the
+  onsets it saw, the limited-history bound applied, ended before the samples it read, never a night still forming, and nothing
+  when there is no Apple Watch sleep source, which is also what HealthKit answers with sleep access off); the night before is
+  restamped, so the engine replays from it (`VitalsStore.removeAppleNights`). WHOOP (internal build): a 401 from a data endpoint
+  refreshes the token once and retries; WHOOP traffic goes through an ephemeral session with no URL cache; keychain deletes throw
+  on real failures. After a full replay the `engineRun` readers (acute notifications, actions, age, experiments) no longer decode
+  the whole event history (`EngineRunWindow`, additive Storage queries). No engine output changed. Mac: `TokenRejectionTests`,
+  `WhoopURLSessionTests`, the new `EventLogTests`, `AppleNightIngestTests.removeAppleNights`, `AppleNightlyReaderTests` and
+  `EngineRunWindowTests` cases, the full AppCore suite; device: delete a sleep session in Health and see the night go at the next
+  settlement, and nothing removed with sleep access off.
+- **Not done in this round, by choice:**
+  - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
+    (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a
+    device to prove; plan in the lane's notes: `wal_checkpoint(TRUNCATE)`, `VACUUM`, `wal_checkpoint(TRUNCATE)` at the next launch,
+    never from the widget's read-only container.
+  - The engine's one-shot "history changed" signal (`IngestChanges`) can be lost if the process dies between the ingest and the
+    engine run; an incremental run then differs from a full replay. Mostly the WHOOP path (internal build). Fix when needed: keep a
+    `FeatureRowDigest` of the processed rows in the snapshot and resume from a checkpoint when it differs.
+  - `BandCalculator.wrap` can return 1440 instead of 0 for bedtimes on both sides of midnight (edge values in the bedtime 7-night
+    line, summaries and the export). The fix is one line but bumps Insights, which rebuilds every stored report with an
+    `engineUpgraded` revision; fold it into the next Insights change.
+  - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
+    masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
+- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them):
+  1. When a sick user's slope band is unavailable (five or more nights tagged unwell), a yellow or red acute night shows dashed
+     Steady instead of Recover (`AgeEngine.StatusItem` returns nil before the recover check; spec 6.5 and 10.1 say R2 forces the
+     lowest tier and likely means Recover). [Show Recover on the display tier only, in `DailyReportBuilder`, with an Insights bump
+     that also carries the `wrap` fix; no push changes.]
+  2. Backup passphrase: today one character is accepted, and a backup holds years of health data. [At least 8 characters, with a
+     plain hint under the field.]
+  3. The Live Activity's lock-screen cost sentence (heart-rate based) is not marked privacy-sensitive, while the in-app end sheet
+     is. [Mark it `privacySensitive`, so a locked phone shows it redacted.]
+  4. Remote branch cleanup: this session cannot delete branches on GitHub (its access is scoped to its own branch). The command for
+     Roger's Mac, which archives the three branches with commits of their own as tags first, is in section 5. [Run it after the Mac
+     round.]
+  5. Two engine improvements that would change behaviour-layer output and need a preregistration: the weekly sleep-midpoint SD
+     test leaves out the finished week's Sunday night, and the SWC band's "≥ 5 nights in the first 8 weeks" rule uses the row index,
+     so it is not applied again after a cold-start reset. [Leave both for a preregistered round after launch.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
@@ -754,8 +793,14 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
    - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).
    - The shape of the age `dataNotes` source label in the report.
-   - Remote branch cleanup: the merged branches and those contained in `claude/animation` can be deleted (list in the takeover
-     section); deleting branches is Roger's call.
+   - Remote branch cleanup (Roger, 29 October 2026: "过时的可以都清理掉"). This session's GitHub access is limited to its own branch,
+     so Roger runs it on the Mac. It archives the three branches with commits of their own as tags (`archive/character-parts-lab`
+     `b073737`, `archive/gifted-ride-wodtmy` `d1d4f58`, `archive/codex-widget-animation-handoff` `63fc408`), then deletes every
+     branch except `main` and the current work branch; all the others are contained in the work branch:
+
+     ```sh
+     cd ~/Longroad && git fetch origin && git tag archive/character-parts-lab origin/claude/character-parts-lab && git tag archive/gifted-ride-wodtmy origin/claude/gifted-ride-wodtmy && git tag archive/codex-widget-animation-handoff origin/codex/widget-animation-handoff && git push origin archive/character-parts-lab archive/gifted-ride-wodtmy archive/codex-widget-animation-handoff && git push origin --delete claude/action-editor claude/animation claude/cards-detail claude/cards-everywhere claude/cards-onboarding claude/cards-settings claude/character-parts-lab claude/figure-render claude/figure-rig claude/free-beta claude/gifted-ride-wodtmy claude/home-clarity claude/lanes-integration claude/lp1-nap-aware-forecast claude/lp2-typed-forecast-labels claude/lp3-issued-forecasts claude/lp4-lp6-design claude/lp5-quality-freshness-audit claude/parts-spec claude/public-build claude/storage-cleanup claude/ui-audit-round2 claude/ui-refresh claude/walk claude/walk-base claude/walk-lab claude/widget-animation-spike claude/yellow-pad claude/yellow-pad-build codex/widget-animation-handoff
+     ```
 5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
 6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
