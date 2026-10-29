@@ -31,7 +31,7 @@ All in the PSD's pixels.
 ## Where it differs from the lab
 
 - **Strips, not a mesh.** The lab draws ~22-px triangles in WebGL. `FigurePose` carries axis-aligned source rects with one affine map each, and the legs are drawn at 35–45°, so straight bands across a bending knee cannot follow it (the deformation bends such a line by up to 35 px). Hence the adaptive tiles: over a settled cycle of seven walks (sets A, B and C, five bodies and spirits, 0–18°) they stay within 3.7 px of the lab's exact deformation (the lab's own mesh strays up to 5 px from it) and leave no seam open, with about 260 strips a pose (the normal walk: 190–295; `StripTests`). A larger `stripTolerance` costs fewer strips and widens the overlap with it: 3 px gives about 195, 4 px about 165.
-- **Folds.** At B's and C's −60° push-off the lab's linear foot-and-toe blend turns the shoe's crease inside out, and a fully bent knee squeezes the back of the thigh: a few 8-px tiles draw mirrored or nearly flat, as the lab's own triangles do. Small at app size; a smoother crease would be a change to the lab's skinning, not to the port.
+- **Folds.** At B's and C's −60° push-off the lab's linear foot-and-toe blend turns the shoe's crease inside out, and a fully bent knee squeezes the back of the thigh: a few 8-px tiles draw mirrored or nearly flat, as the lab's own triangles do. Small at app size, but the renderer splits a folding part's layer there ("In the app", Seams); a smoother crease would be a change to the lab's skinning, not to the port.
 - **Fixed steps everywhere.** The lab's page steps by the display's frame time; its tools (and this rig) step at 240 Hz.
 - **Not ported:** the lab's still views (`view: widget/lock`, which bypass the springs; `settledPose` samples the settled walk instead), the rigid skinning mode, running's parameter set and the camera.
 
@@ -50,13 +50,18 @@ All in the PSD's pixels.
   optimized): the normal walk 147–219 strips a pose (mean 184) and 0.13 ms a pose; at 2 px 194–295 (0.18 ms), at 4 px 119–187
   (0.11 ms); an old body on 18° needs about a third more.
 - **Seams:** a part in several strips is drawn in a layer of its own, each strip replacing what lies under its aliased clip, so
-  the overlaps do not lay the outline's translucent edge down twice (see `FigureDrawing`).
+  the overlaps do not lay the outline's translucent edge down twice (see `FigureDrawing`). Where the shoe folds at push-off
+  its heel and toe overlap with different pixels, and one such layer let the toe erase the heel (up to 26 device pixels on
+  about 4 of 33 frames per shoe): a part with a strip squeezed under 0.3 of its area (`StripPose.areaScale`) is two layers,
+  split there (29 October 2026). `app-probe/run.sh check` draws the walk's joined parts as the app does
+  (`tools/watercolor-art/check_figure_seams.py`) and fails on a hole or on outlines laid down twice.
 
 `app-probe/` builds those SceneRendering files (which import only Foundation, Synchronization, SceneEngine and FigureRig) in a
 scratch package outside the repository, so the adapter can be checked and its poses exported off the Mac:
 
 ```sh
-tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the placement maths
+tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the placement maths,
+                                                            # the seams of the walk's drawing (with Pillow)
 tools/figure-rig/app-probe/run.sh measure                   # strips per pose and pose time, per tolerance
 tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps, for render_figure_walk.py
 ```

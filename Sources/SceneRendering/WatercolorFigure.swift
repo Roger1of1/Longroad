@@ -85,7 +85,13 @@ struct WatercolorFigure: View {
 /// pixel is one strip's or the next's): drawn over each other instead, the overlaps would lay the outline's translucent edge
 /// pixels down twice and bead the silhouette at every seam (up to +48 % alpha on a few hundred @3x pixels a frame, measured
 /// with tools/watercolor-art/figure_parts.py). Inside the paint, neighbours carry the same pixels, so which one wins does not
-/// show. A part in one strip is drawn straight, its clip antialiased.
+/// show. Across a fold of the deformation they do not (the shoe's crease at walk C's −60° push-off): the shoe's heel and toe
+/// overlap on screen there, and in one layer the toe's transparent pixels would erase the heel's paint, a slot through the
+/// shoe of up to 26 device pixels on about 4 of 33 frames per shoe. So a part with a strip squeezed under `creaseArea` of its
+/// area (`StripPose.areaScale`: in a fold, or next to one as it opens) is two layers, split at the first such strip (the
+/// strips run along the bone), composited normally: the outline is laid down twice only where the two meet it, under one
+/// pixel a frame on average (tools/watercolor-art/check_figure_seams.py). A part in one strip is drawn straight, its clip
+/// antialiased.
 struct FigureDrawing {
 
     /// The book's colours: ochre boards, paper pages, a pencil outline (the five-piece figure's).
@@ -108,6 +114,11 @@ struct FigureDrawing {
 
     /// How far each slice reaches past its edges on screen (points): 1.5 device pixels at @3x, 1 at @2x.
     static let seamOverlap: Double = 0.5
+    /// A strip squeezed under this share of its area splits its part's layer (`joinedLayers`). Over settled cycles of six walks
+    /// (young to old bodies, 0–18°) every pose whose single layer left a hole had a strip under 0.12; the fold itself is under
+    /// 0.1 (`StripLayout.foldArea`). Higher, the split comes on more frames and further from the fold (0.5: about 2 doubled
+    /// pixels a pose, 0.7: about 8).
+    static let creaseArea: Double = 0.3
 
     func draw(in context: inout GraphicsContext) {
         var bookDrawn = false
@@ -150,8 +161,26 @@ struct FigureDrawing {
         stripContext.draw(image, in: imageRect)
     }
 
-    /// A part in several strips: a transparency layer bounded by the strips' clips, each strip replacing what lies under it.
+    /// A part in several strips: a transparency layer bounded by the strips' clips, each strip replacing what lies under it; a
+    /// part that folds, two such layers (`joinedLayers`), composited normally.
     static func drawJoined(
+        _ strips: [StripPose], of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
+        context: GraphicsContext
+    ) {
+        for layer in joinedLayers(strips) {
+            drawLayer(layer, of: image, in: imageRect, placement: placement, context: context)
+        }
+    }
+
+    /// The layers a part's strips are joined in: all of them, or, where the deformation folds over, the strips before the
+    /// first one squeezed under `creaseArea` and the rest.
+    static func joinedLayers(_ strips: [StripPose]) -> [[StripPose]] {
+        guard let crease = strips.firstIndex(where: { $0.areaScale < creaseArea }), crease > 0 else { return [strips] }
+        return [Array(strips[..<crease]), Array(strips[crease...])]
+    }
+
+    /// One layer of a part: bounded by its strips' clips, each strip replacing what lies under it.
+    private static func drawLayer(
         _ strips: [StripPose], of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
         context: GraphicsContext
     ) {
