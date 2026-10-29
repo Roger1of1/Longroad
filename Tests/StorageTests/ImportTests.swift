@@ -307,6 +307,30 @@ struct ImportTests {
         return try decoder.decode(ExportEnvelope.self, from: JSONSerialization.data(withJSONObject: object))
     }
 
+    /// A focus session row at a step of its life, started at 96_000: `end` nil = running; a cost and a rating come after the end.
+    private func session(
+        _ id: String, end: TimeInterval?, costed: Bool = false, rating: Int? = nil, hrCoverage: Double = 0
+    ) -> FocusSessionSnapshot {
+        FocusSessionSnapshot(
+            sessionID: id, kind: "reading", start: Date(timeIntervalSince1970: 96_000),
+            end: end.map { Date(timeIntervalSince1970: $0) }, endReason: end == nil ? nil : "user", statusTier: 2,
+            readingMinutes: 25, walkingMinutes: 10, segmentsPayload: Data("segments-\(id)".utf8),
+            costPayload: costed ? Data("cost-\(id)".utf8) : nil, selfRating: rating,
+            experimentArm: "rhythm-2x2-v1", hrCoverage: hrCoverage
+        )
+    }
+
+    /// The backup's copy of a focus session row.
+    private func exported(_ session: FocusSessionSnapshot) -> ExportEnvelope.FocusSession {
+        ExportEnvelope.FocusSession(
+            sessionID: session.sessionID, kind: session.kind, start: session.start, end: session.end,
+            endReason: session.endReason, statusTier: session.statusTier,
+            readingMinutes: session.readingMinutes, walkingMinutes: session.walkingMinutes,
+            segmentsPayload: session.segmentsPayload, costPayload: session.costPayload,
+            selfRating: session.selfRating, experimentArm: session.experimentArm, hrCoverage: session.hrCoverage
+        )
+    }
+
     /// 两次导出的 `exportedAt` 必然不同（它是导出那一刻的 `Date()`），比对前统一钉成纪元零点。
     /// 其它字段一个都不动——这正是「除 exportedAt 外逐字段相等」要守的东西。
     private func stripTimestamps(_ envelope: ExportEnvelope) -> ExportEnvelope {
@@ -773,6 +797,42 @@ struct ImportTests {
         #expect(try await target.store.exportEnvelope().focusSessions.count == 1)
     }
 
+    @Test("An older backup does not move a focus session back: a local session that has ended, been costed or been rated stays (skipped); a backup at the same step or further along still overwrites")
+    func olderBackupKeepsLocalFocusSessionProgress() async throws {
+        let target = try makeStore()
+        let finished = session("S", end: 101_000, costed: true, rating: 4, hrCoverage: 0.7)
+        try await target.store.upsertFocusSession(finished)
+
+        // The backup's copy from each earlier step: running at export, ended before its cost, costed before its rating.
+        let earlier = [
+            session("S", end: nil),
+            session("S", end: 101_000),
+            session("S", end: 101_000, costed: true, hrCoverage: 0.7),
+        ]
+        for copy in earlier {
+            let summary = try await target.store.importEnvelope(envelope(focusSessions: [exported(copy)]))
+            #expect(summary == ImportSummary(inserted: 0, updated: 0, unchanged: 0, skipped: 1))
+        }
+        #expect(try await target.store.activeFocusSession() == nil)
+        #expect(try await target.store.focusSessions(from: .distantPast, to: .distantFuture) == [finished])
+
+        // A copy at the same step with other content still wins (no version stamp; content as for the other tables) ...
+        let sameStep = session("S", end: 101_000, costed: true, rating: 2, hrCoverage: 0.9)
+        let replaced = try await target.store.importEnvelope(envelope(focusSessions: [exported(sameStep)]))
+        #expect(replaced == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await target.store.focusSessions(from: .distantPast, to: .distantFuture) == [sameStep])
+
+        // ... and a copy further along than the local row brings its steps: running here, finished in the backup.
+        let other = try makeStore()
+        try await other.store.upsertFocusSession(session("T", end: nil))
+        #expect(try await other.store.activeFocusSession()?.sessionID == "T")
+        let finishedT = session("T", end: 101_500, costed: true, rating: 5, hrCoverage: 0.6)
+        let advanced = try await other.store.importEnvelope(envelope(focusSessions: [exported(finishedT)]))
+        #expect(advanced == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await other.store.activeFocusSession() == nil)
+        #expect(try await other.store.focusSessions(from: .distantPast, to: .distantFuture) == [finishedT])
+    }
+
     @Test("导入场景快照后仍然只保留最近 keepSceneSnapshots 行——导入路径与实时写入路径共用同一条不变式")
     func importedSceneSnapshotsAreStillTrimmed() async throws {
         let target = try makeStore()
@@ -940,7 +1000,8 @@ struct ImportTests {
                 journalTag(cycleStart: 200_000, question: "Feel sick?", answeredYes: true, notes: "新"),
             ],
             sceneSnapshots: [sceneSnapshot(cycle: "c9", generatedAt: 99_200)],
-            focusSessions: [focusSession(id: "S", start: 96_000, end: 102_000), focusSession(id: "T", start: 110_000, end: nil)],
+            // S is rated, so it is not behind the local row (ended, costed, rated) and rewrites it.
+            focusSessions: [exported(session("S", end: 102_000, costed: true, rating: 1)), focusSession(id: "T", start: 110_000, end: nil)],
             experimentUnits: [
                 experimentUnit("S", 1, start: 98_100, payload: "rated", updatedAt: 200_000),
                 experimentUnit("T", 0, start: 110_000, updatedAt: 110_000),

@@ -82,6 +82,9 @@ extension VitalsStore {
     ///   插入；按多重集合做差：载荷里出现两次、本地一次，就补插一次。
     /// - Journal 标签：键 (cycleStart, question)，其余三个字段全等则 `unchanged`，否则覆盖。
     /// - 场景快照：键 generatedAt；专注会话：键 sessionID（阶段 3）。内容全等则 `unchanged`，否则以备份为准覆盖。
+    ///   Except a focus session the local row has taken further than the backup's (`isAhead(_:of:)`: ended, costed or rated
+    ///   where the backup's is not): the local row stays (`skipped`), so an older backup neither reopens a finished session
+    ///   nor drops its end, cost or rating.
     /// - 实验单元（V4，阶段 4 Task 8）：键 unitID。7 字段全等则 `unchanged`；备份的 `updatedAt` 早于本地则以本地为准
     ///  （`skipped`——结束、自评、迟到补填都只让单元往前走，旧备份不该把已定稿的结局退回去）；否则以备份为准覆盖（`updated`）。
     ///
@@ -185,21 +188,24 @@ extension VitalsStore {
             if !envelope.focusSessions.isEmpty {
                 var sessions = try index(FocusSessionRecord.self, in: context) { $0.sessionID }
                 for focusSession in envelope.focusSessions {
-                    let result = applyFocusSession(
-                        FocusSessionSnapshot(
-                            sessionID: focusSession.sessionID, kind: focusSession.kind,
-                            start: focusSession.start, end: focusSession.end,
-                            endReason: focusSession.endReason, statusTier: focusSession.statusTier,
-                            readingMinutes: focusSession.readingMinutes,
-                            walkingMinutes: focusSession.walkingMinutes,
-                            segmentsPayload: focusSession.segmentsPayload,
-                            costPayload: focusSession.costPayload,
-                            selfRating: focusSession.selfRating,
-                            experimentArm: focusSession.experimentArm,
-                            hrCoverage: focusSession.hrCoverage
-                        ),
-                        existing: sessions[focusSession.sessionID], in: context
+                    let incoming = FocusSessionSnapshot(
+                        sessionID: focusSession.sessionID, kind: focusSession.kind,
+                        start: focusSession.start, end: focusSession.end,
+                        endReason: focusSession.endReason, statusTier: focusSession.statusTier,
+                        readingMinutes: focusSession.readingMinutes,
+                        walkingMinutes: focusSession.walkingMinutes,
+                        segmentsPayload: focusSession.segmentsPayload,
+                        costPayload: focusSession.costPayload,
+                        selfRating: focusSession.selfRating,
+                        experimentArm: focusSession.experimentArm,
+                        hrCoverage: focusSession.hrCoverage
                     )
+                    if let existing = sessions[focusSession.sessionID],
+                       Self.isAhead(FocusSessionSnapshot(existing), of: incoming) {
+                        tally.skipped += 1
+                        continue
+                    }
+                    let result = applyFocusSession(incoming, existing: sessions[focusSession.sessionID], in: context)
                     sessions[focusSession.sessionID] = result.row
                     tally.record(result.write)
                 }
@@ -276,6 +282,17 @@ extension VitalsStore {
         let result = applySettlement(incoming, existing: existing, in: context)
         index[row.cycleID] = result.row
         tally.record(result.write)
+    }
+
+    /// Whether `local` has taken a focus session further than `backup`. A session only moves forward (`FocusSessionMachine`):
+    /// it ends (`end`, `endReason`), its cost is computed (`costPayload`, `hrCoverage`), it is rated (`selfRating`), and none
+    /// of these is ever undone. So a local row that has any of these steps the backup's row lacks is newer, and importing the
+    /// backup's would undo it: a finished session would come back running, or lose its cost or rating. When each row has a
+    /// step the other lacks (one copy rated, the other costed), the local row is kept too: the import never undoes a local step.
+    private static func isAhead(_ local: FocusSessionSnapshot, of backup: FocusSessionSnapshot) -> Bool {
+        (local.end != nil && backup.end == nil)
+            || (local.costPayload != nil && backup.costPayload == nil)
+            || (local.selfRating != nil && backup.selfRating == nil)
     }
 
     private func importEvents(
