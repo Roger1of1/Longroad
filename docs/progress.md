@@ -10,7 +10,12 @@
 
 Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).
 - **Checks (Linux):** `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 247 passed (with `gen_art.py --check`); `test_player.js`: 10 passed; `clip_check.js`: every clip plays to the end.
-- **Not done:** the Mac round on this branch, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
+- **Mac round on `claude/walk` at `6226083` (29 October 2026, `d858dc3`), the walk in the app:**
+  - Debug, Release, Internal and Beta built with **0 warnings**.
+  - **63 of 63 UI tests** passed; 144 shots.
+  - The unit suite ran **3,912 tests with 1 failing**. The commit message does not name it: Swift Testing printed its failure glyph (U+100884), which the script's `✘` pattern missed, and the three lines it did catch are SwiftData permission messages. The script now also matches `Test … failed after` and `recorded an issue`; this takes effect from the round after next, because the script runs the copy it read before its own pull.
+  - The failing test is being identified from the Mac's log.
+- **Not done:** the failing unit test, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
 
 ## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
 

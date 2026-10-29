@@ -113,7 +113,9 @@ if [ "${RUN_TESTS}" = 1 ]; then
   [ -n "${TEST_SUMMARY}" ] || TEST_SUMMARY="swift test 退出码 ${TEST_STATUS}（没找到 Test run 摘要行，可能没编过）"
   TEST_SUMMARY="${TEST_SCOPE}：${TEST_SUMMARY}"
   if [ "${TEST_STATUS}" != 0 ]; then
-    TEST_FAILURES=$(grep -nE '✘|error:' "${LOG_DIR}/test.log" | head -60 || true)
+    # Swift Testing marks a failure with ✘, or in a terminal that has SF Symbols with a private-use glyph (U+100884) that a ✘
+    # pattern misses; the words after it are the same either way.
+    TEST_FAILURES=$(grep -nE '✘|error:|Test .*(failed after|recorded an issue)' "${LOG_DIR}/test.log" | head -60 || true)
   fi
 fi
 
