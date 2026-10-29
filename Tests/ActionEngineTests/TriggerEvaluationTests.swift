@@ -115,4 +115,21 @@ struct TriggerEvaluationTests {
             try decoder.decode([TriggerSource].self, from: Data(#"["acute","unknown"]"#.utf8))
         }
     }
+
+    @Test("ActionDay writes its labels sorted by raw value: equal days give equal bytes whatever order their set iterates in (29 October 2026)")
+    func encodesLabelsSorted() throws {
+        // The same labels, inserted in reverse into a set with spare capacity: equal sets that iterate in different orders.
+        var wide = Set<ContextLabel>(minimumCapacity: 64)
+        for label in ContextLabel.allCases.reversed() { wide.insert(label) }
+        let day = F.day(7) { $0.labels = Set(ContextLabel.allCases) }
+        let same = F.day(7) { $0.labels = wide }
+        #expect(day == same)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(day)
+        #expect(try encoder.encode(same) == data)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["labels"] as? [String] == ContextLabel.allCases.map(\.rawValue).sorted())
+        #expect(try JSONDecoder().decode(ActionDay.self, from: data) == day)
+    }
 }

@@ -1159,4 +1159,37 @@ struct EngineRunnerTests {
         #expect(legacy.features == output.features)
         #expect(legacy.degradations == output.degradations)
     }
+
+    @Test("DailyEngineOutput writes its labels sorted by raw value: equal outputs give equal bytes whatever order their set iterates in (29 October 2026)")
+    func dailyOutputEncodesLabelsSorted() throws {
+        let rows = makeSyntheticRows(days: 40, seed: 7)
+        let base = try #require(replay(rows).outputs.last)
+        // The same labels, inserted in reverse into a set with spare capacity: equal sets that iterate in different orders.
+        var wide = Set<ContextLabel>(minimumCapacity: 64)
+        for label in ContextLabel.allCases.reversed() { wide.insert(label) }
+        let output = Self.relabeled(base, Set(ContextLabel.allCases))
+        let same = Self.relabeled(base, wide)
+        #expect(output == same)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(output)
+        #expect(try encoder.encode(same) == data)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["labels"] as? [String] == ContextLabel.allCases.map(\.rawValue).sorted())
+        #expect(try JSONDecoder().decode(DailyEngineOutput.self, from: data) == output)
+    }
+
+    /// `output` with other labels; every other field as it was.
+    private static func relabeled(_ output: DailyEngineOutput, _ labels: Set<ContextLabel>) -> DailyEngineOutput {
+        DailyEngineOutput(
+            cycleID: output.cycleID, dayIndex: output.dayIndex, activeLayers: output.activeLayers, labels: labels,
+            features: output.features, baselineZ: output.baselineZ, acute: output.acute, acuteIsYellow: output.acuteIsYellow,
+            cusumStatistic: output.cusumStatistic, cusumIsRed: output.cusumIsRed, cusumGateWithheld: output.cusumGateWithheld,
+            cusumThreshold: output.cusumThreshold, band: output.band, sustainedBand: output.sustainedBand,
+            swcRolling7Mean: output.swcRolling7Mean, kiviniemiTrigger: output.kiviniemiTrigger,
+            longTermFindings: output.longTermFindings, behaviorFindings: output.behaviorFindings, degradations: output.degradations,
+            discountReselection: output.discountReselection, recalibratingFeatures: output.recalibratingFeatures,
+            baselineAuxiliaryZ: output.baselineAuxiliaryZ
+        )
+    }
 }
