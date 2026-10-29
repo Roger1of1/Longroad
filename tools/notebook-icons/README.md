@@ -95,7 +95,7 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 - 颜色写法与样稿 CSS 一致：`#RRGGBB`（大写）或 `rgba(r,g,b,a)`；半透明的令牌（方格、胶带、页边线、按下的底……）把不透明度写进令牌，
   视图里不再乘。页边线的不透明度因此已含在 `margin`（页面 .85 / 夜里 .8）与 `margin-sheet`（.5）里。
 - 浅色取 `field-notebook.html` 的 `:root` 与 night 页命名的内联值，深色取 `night-and-home-states.html` 的 `.night`；样稿里没有深色的
-  （锈红、`edge`、禁用的主按钮、索引卡横格……）推导写在各自的 `why` 里，也记在 D-UI-10 第 20 条。
+  （锈红、`edge`、索引卡横格……）推导写在各自的 `why` 里，也记在 D-UI-10 第 20 条。
 - Swift 里只经 `Shared/Notebook/NotebookColor.swift` 取（`NotebookColor.ink.color`）；枚举、colorset、令牌表三者一一对应，值与文档里的
   对比度（字 ≥ 4.5:1、控件外框与条形填充 ≥ 3:1，四种外观）由 `NotebookColorTests` 在云端核对。
 - 加一个令牌：在 `tokens.json` 里加一行，运行 `build.py`，在 `NotebookColor` 加同名 case（小驼峰），需要的话在 `NotebookColorTests.pairs`

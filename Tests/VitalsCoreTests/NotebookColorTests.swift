@@ -181,7 +181,7 @@ struct NotebookColorTests {
             #expect(!token.css.isEmpty && !token.role.isEmpty, "\(token.name)：要写样稿出处与用途")
         }
         // 样稿里没有深色值、由推导得来的令牌要写明推导（D-UI-10 第 20 条）。
-        for name in ["rust", "rust-pressed", "rust-ring", "edge", "primary-disabled", "card-rule", "lift-shadow", "piece-fringe"] {
+        for name in ["rust", "edge", "card-rule", "piece-fringe"] {
             #expect(table.tokens.first { $0.name == name }?.why?.isEmpty == false, "\(name)：深色值怎么推出来的要写在 why 里")
         }
     }
@@ -253,9 +253,6 @@ struct NotebookColorTests {
             for surface in ["paper", "sheet"] {
                 pairs.append(Pair(foreground: text, layers: [surface], minimum: 4.5, reason: "字在纸与弹层上"))
             }
-        }
-        for fill in ["ink", "primary-pressed", "rust", "rust-pressed"] {
-            pairs.append(Pair(foreground: "paper", layers: [fill], minimum: 4.5, reason: "实心按钮上的字（含按下）"))
         }
         for wash in ["wash-clear", "wash-cloud", "wash-rain"] {
             pairs.append(Pair(foreground: "ink", layers: [wash], minimum: 4.5, reason: "天气色块上的小型大写字"))

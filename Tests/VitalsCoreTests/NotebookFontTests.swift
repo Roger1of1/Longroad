@@ -17,7 +17,6 @@ import Testing
 /// | AlegreyaSansSC-Medium.ttf | 532c7dc4bc0fe8109d2c5f17829d9985597aacb86e8001023e045d4ee00f356a | …/ofl/alegreyasanssc/ |
 /// | RedditMono-Light.ttf | b8dcf3fd8bd195d6ae38c9bd6c105dacea2c962cf3bddb78ecb22a388ec62895 | raw.githubusercontent.com/reddit/redditsans/60e19b50bde6de34b695591a8a047a6a3618a37c/fonts/mono/ttf/ |
 /// | RedditMono-Regular.ttf | ff6ef6032cd6fd7ba2959d44379280e5670914530dd782c5231aba9520b90499 | 同上（Google Fonts METADATA 钉的提交；Google 只发可变字体，其命名实例没有 PostScript 名） |
-/// | RedditMono-Medium.ttf | 28ce28b2290d13b5e5dde3755175a15bdb6e4b8860e3c040b28058394e0d501f | 同上 |
 /// | ReenieBeanie.ttf | 0ea608aa325bf9e11c9590cc0b63dcf7cd215e270784f1ebbe6fad4927b31ff8 | …/ofl/reeniebeanie/ |
 ///
 /// 许可：`OFL-AlegreyaSans.txt`、`OFL-AlegreyaSansSC.txt`、`OFL-ReenieBeanie.txt` 是 google/fonts 各字族目录的 `OFL.txt`，
@@ -38,7 +37,6 @@ struct NotebookFontTests {
         "AlegreyaSansSC-Medium.ttf": (266_120, "Version 2.003"),
         "RedditMono-Light.ttf": (149_816, "Version 1.014"),
         "RedditMono-Regular.ttf": (149_236, "Version 1.014"),
-        "RedditMono-Medium.ttf": (150_324, "Version 1.014"),
         "ReenieBeanie.ttf": (147_036, "Version 1.000"),
     ]
 
