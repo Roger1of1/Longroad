@@ -4,8 +4,9 @@ import Testing
 import VitalsCore
 @testable import Ingestion
 
-/// `EngineRunWindow` (29 October 2026): a window's `engineRun` events by its rows. In normal operation the same events as the
-/// recording-time filter the readers used; after a full replay, which records every day's event anew, only the window's rows.
+/// `EngineRunWindow` (29 October 2026): a window's `engineRun` events without the rows that start before it. In normal
+/// operation the same events as the recording-time filter the readers used; after a full replay, which records every day's
+/// event anew, only the window's rows (and events of cycles the store does not have).
 @Suite("engineRun events by the window's rows", .serialized)
 struct EngineRunWindowTests {
 
@@ -53,26 +54,41 @@ struct EngineRunWindowTests {
         }
     }
 
-    @Test("After a full replay: only the window's rows (the placeholder row included), each with its replayed event last")
+    @Test("A store without cycles: every event recorded since the window start, as before")
+    func noCyclesKeepsTheRecordingTimeFilter() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        try await store.appendEvents((0..<5).map {
+            (cycleID: "c\($0)", kind: EngineService.engineRunEventKind, detail: Data(), at: Self.h(Double(24 * $0)))
+        })
+        let from = Self.h(48)
+        let byRecording = try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture)
+        #expect(Self.keys(try await EngineRunWindow.events(in: store, since: from)) == Self.keys(byRecording))
+        #expect(byRecording.count == 3)
+    }
+
+    @Test("After a full replay: only the window's rows (the placeholder row included) and events of cycles the store lacks, each row's replayed event last")
     func fullReplayStaysInTheWindow() async throws {
         let store = try await makeStore()
         let replay = Self.start(20) + 20 * 3_600
         var rows = Self.days.map { "c\($0)" }
         rows.append(Self.placeholderID)
         try await store.appendEvents(rows.map { (cycleID: $0, kind: EngineService.engineRunEventKind, detail: Data("replay".utf8), at: replay) })
+        // An event whose cycle the store does not have (a night deleted since) is kept, as the recording-time filter kept it.
+        try await store.appendEvent(cycleID: "gone", kind: EngineService.engineRunEventKind, detail: Data("replay".utf8), at: replay)
 
         let from = Self.start(12) + 2 * 3_600
         let byRows = try await EngineRunWindow.events(in: store, since: from)
         // Rows from the one containing `from − rowMargin` (cycle 10) on.
         var expected = Set((10..<20).filter { $0 != 15 }.map { "c\($0)" })
         expected.insert(Self.placeholderID)
+        expected.insert("gone")
         #expect(Set(byRows.map(\.cycleID)) == expected)
         var latest: [String: Data] = [:]
         for event in byRows { latest[event.cycleID] = event.detail }
         #expect(latest.values.allSatisfy { $0 == Data("replay".utf8) })
         // The recording-time filter returned every row ever.
         let byRecording = try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture)
-        #expect(Set(byRecording.map(\.cycleID)).count == rows.count)
+        #expect(Set(byRecording.map(\.cycleID)).count == rows.count + 1)
         // The variant with the caller's cycles gives the same.
         let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
         #expect(Self.keys(try await EngineRunWindow.events(in: store, cycles: cycles, since: from)) == Self.keys(byRows))

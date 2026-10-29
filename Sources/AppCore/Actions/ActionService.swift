@@ -369,8 +369,8 @@ public actor ActionService {
     /// 组装 `since` 以来的历史：结算与 `engineRun`（按结算 / 记录时刻）、全部周期与 recovery、`since` 前两天起的睡眠与 Apple 日聚合
     ///（最早一天的「昨日」步数与主睡眠）、事后改标与首个打分日。`engineRun` 解不开的跳过。
     /// `forCalibration`：没有结算、有引擎输出的行也出 `ActionDay`（`ActionInputsBuilder.calibrationDays`，裁定 R-A25）；日常决定只用有结算的。
-    /// The `engineRun` events are read by the window's rows (`EngineRunWindow`): after a full replay every day's event is
-    /// recorded anew, and a filter on the recording time alone decoded the whole history.
+    /// The `engineRun` events leave out rows that start before the window (`EngineRunWindow`): after a full replay every
+    /// day's event is recorded anew, and a filter on the recording time alone decoded the whole history.
     func loadHistory(since from: Date, forCalibration: Bool = false) async throws -> History {
         let margin: TimeInterval = 2 * 86_400
         let settlements = try await store.settlements(from: from, to: .distantFuture)

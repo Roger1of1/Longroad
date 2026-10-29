@@ -745,6 +745,14 @@ public actor VitalsStore {
         return Set(try modelContext.fetch(descriptor).map(\.cycleID))
     }
 
+    /// The same, for the events recorded at or after `since` (29 October 2026; `EngineRunWindow`). Only the `cycleID` column
+    /// is fetched, so no `detail` is loaded.
+    public func cycleIDs(withEventKind kind: String, recordedSince since: Date) throws -> Set<String> {
+        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind && $0.recordedAt >= since })
+        descriptor.propertiesToFetch = [\.cycleID]
+        return Set(try modelContext.fetch(descriptor).map(\.cycleID))
+    }
+
     // MARK: - 场景快照
 
     /// 保留的场景快照行数上限。`saveSceneSnapshot` 每次写入后裁剪，只留最近这么多行

@@ -217,7 +217,8 @@ public actor NotificationCoordinator {
     }
 
     /// 回看窗内每个周期最新的一条 engineRun（按记录时刻，后写的覆盖先写的：同日重跑、N−1 次日补全）。解不开的跳过。
-    /// Read by the window's rows (`EngineRunWindow`), so the morning after a full replay does not decode the whole history.
+    /// Rows that start before the window are left out (`EngineRunWindow`), so the morning after a full replay does not decode
+    /// the whole history.
     private func recentNights(at: Date) async throws -> [AcuteNight] {
         let from = at.addingTimeInterval(-TimeInterval(AppCoreConstants.Notification.acuteHistoryLookbackDays) * 86_400)
         let events = try await EngineRunWindow.events(in: store, since: from)
