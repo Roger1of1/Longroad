@@ -8,6 +8,8 @@ import os
 ///
 /// 处理器在一个 `Task` 里跑 AppCore 的 `BackgroundRefreshRunner.run()`（开头重新提交、内含 20 秒网络超时且超时即返回）；
 /// 系统的 expiration handler 取消这个 Task 并以失败结束——`setTaskCompleted` 只调一次（`BackgroundTaskBox` 守着）。
+/// Since 29 October 2026 the run has one deadline from the handler's entry (`AppCoreConstants.Background.taskBudget`, set in
+/// `LongroadApp`), so it normally completes the task before the expiration handler, which stays the last resort.
 struct BackgroundTaskAdapter: BackgroundTaskScheduling {
     private let logger = Logger(subsystem: "com.longroad.app", category: "bg-task")
 

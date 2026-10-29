@@ -523,7 +523,12 @@ final class AppEnvironment {
     /// 以闸门此刻是否就绪为准，不只看 `backgroundRefresh` 在不在：`prepareHealth` 可能已 `apply`（中枢与后台刷新都建好了）、
     /// 却在刷来源缓存时撞上锁屏而返回 false——带着空的来源缓存照跑结算，Apple 日聚合抛 `sourceCacheNotReady`，落下一条降级结算。
     /// 已就绪的热进程在锁屏时唤醒，由 `TriggerHub.backgroundRefresh` 静默退出。
-    func runBackgroundRefresh() async -> Bool {
+    ///
+    /// `spent`: seconds the task handler spent before this call (building the composition root). The task's one deadline
+    /// (`AppCoreConstants.Background.taskBudget` from the handler's entry, `TriggerHub` type doc "Background time budget") is set
+    /// here, so the wait for the authorization sheet and the readiness work below count against it.
+    func runBackgroundRefresh(spent: TimeInterval = 0) async -> Bool {
+        let deadline = now().addingTimeInterval(AppCoreConstants.Background.taskBudget - spent)
         // 阶段 5 R-P5-B5：锁定或删除进行中时不跑、也不续链（锁定转换已取消 BG 请求；放行时重新提交）。
         guard !erasure.isPending, await entitlements.admitsPipelines() else {
             logger.notice("权益锁定或删除进行中，后台刷新不跑、不续链")
@@ -538,7 +543,7 @@ final class AppEnvironment {
             return false
         }
         let signpost = WorkSignpost.begin("backgroundRefresh")
-        let succeeded = await backgroundRefresh.run()
+        let succeeded = await backgroundRefresh.run(deadline: deadline)
         signpost.end()
         return succeeded
     }
