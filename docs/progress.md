@@ -72,6 +72,16 @@ docs) were traced through their callers; each fix below was checked against the 
   skips the offscreen mask. Linux: `FigureRigTests` and the source guards (251), the app probe, the lab's player and clip checks.
   Mac: `FigureStripTests.joinedLayers`, `noHolesAcrossTheWalk`, `noSeams`, `RigPoseSourceTests.replacingWalkKeepsItsStep`,
   `clockSetBack`; device: the shoe at push-off, the pupil, a spirit change while Home is open, 30 fps.
+- **Cleanup (`ede8d1f`–`84862bc`).** Removed what nothing read: eight colour tokens (from `tokens.json`, `NotebookColor` and the
+  regenerated colorsets), five `NotebookFont` roles and the Reddit Mono Medium face they alone used (font file and both Info.plists),
+  two accessibility IDs, the paywall's test-only `offersNotNow`, `HandNote.Reading`, a no-op button-style parameter, two engine
+  constants and a test-only baseline method (no engine output changed; the two cold-start constants the spec pins stay, with
+  comments saying they are not gates). Home's slope entry no longer changes once the slope page has been opened (Home reads no
+  series). Home resolves the scene chrome once per evaluation and its footer reads only the layout; the verdict line is one pure
+  function (`HomeVerdictLine.make`) instead of an inline copy and a test-only twin. The in-app end sheet's rating names its session,
+  and the focus service now requires one. `PublicBuildTests` sweeps Home's notes, the four detail pages, an exercise session (new
+  DEBUG screen `exerciseSession`) and Methods for "WHOOP". Mac: the full suites, the new public-build UI tests and the font change
+  in the zero-warning builds.
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
@@ -478,7 +488,7 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
   - 第 1a 步（字体与图标的管线）：完成，待 Mac 首轮看 actool 第一次过 SVG、两个 target 的字体注册。`tools/notebook-icons/`（一个笔压模型，56 个记号，
     `--verify-mocks` 与样稿逐字相同、只差已裁定的 check / walk / run）→ `Shared/Notebook.xcassets`；8 个上游静态 TTF 与四份 OFL 进 `Shared/Fonts/`、
     App 与 Widget 的 Info.plist 都注册；`Shared/Notebook/` 的 `NotebookMark` / `MarkImage` 与 `NotebookFont`（按样稿字号表的 39 个角色；
-    DEBUG 第一次取字时用 CoreText 核对 8 个字面都已注册，注册坏了 UI 测试当场崩）；
+    DEBUG 第一次取字时用 CoreText 核对 8 个字面都已注册（since 29 October 2026, seven: Reddit Mono Medium was removed, no role used it），注册坏了 UI 测试当场崩）；
     字号守门扩到 App / Shared / Widget（`.custom(` 只放行 NotebookFont、必须 `relativeTo:`）；新测试 `NotebookMarkCatalogTests`、`NotebookFontTests`；
     `linux-check` 先跑 `--check`。
   - 第 1c 步：完成，已并回——端口 E3–E5、`HomeReadoutsModel`（E6）、`Readouts/` 纯函数（E10）、假端口、
