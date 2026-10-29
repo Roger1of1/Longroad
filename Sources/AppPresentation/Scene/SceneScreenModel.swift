@@ -370,11 +370,13 @@ public final class SceneScreenModel {
         await load()
     }
 
-    /// 一次点击的自评（规格 10.5），点完就收起弹层（锁定时也能评，R-P6-9）。
-    public func rate(_ rating: SelfRating) async {
+    /// 一次点击的自评（规格 10.5），点完就收起弹层（锁定时也能评，R-P6-9）。`sessionID` = the session of the sheet that was
+    /// tapped (`SessionEndSummary.sessionID`, which the view hands back): the rating lands on that session or nowhere, even if
+    /// another session started and ended while the sheet was up.
+    public func rate(_ rating: SelfRating, sessionID: UUID) async {
         endSheet = nil
         do {
-            try await focusPort.rateSession(rating)
+            try await focusPort.rateSession(rating, sessionID: sessionID)
         } catch {
             logger.error("自评写入失败：\(String(describing: error), privacy: .public)")
             show(.ratingNotSaved)

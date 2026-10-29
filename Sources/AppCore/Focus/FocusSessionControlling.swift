@@ -7,9 +7,8 @@ public protocol FocusSessionControlling: Sendable {
     func currentSession() async throws -> FocusSessionState?
     func start(kind: FocusKind?, rhythm: Rhythm?, route: WidgetReloadRoute) async throws -> FocusSessionState
     func end(reason: EndReason, route: WidgetReloadRoute) async throws -> (state: FocusSessionState, cost: FocusCost)?
-    /// Rates the current session if it has ended and, when `sessionID` is given, is that session; otherwise throws
-    /// `AppCoreError.noSession`.
-    func rate(_ rating: SelfRating, sessionID: UUID?) async throws
+    /// Rates the session `sessionID` if it is the current session and has ended; otherwise throws `AppCoreError.noSession`.
+    func rate(_ rating: SelfRating, sessionID: UUID) async throws
     /// 组件按钮这次什么都不改时，把组件刷新到真实状态（不计预算）。
     func refreshWidgetForButton() async
 }

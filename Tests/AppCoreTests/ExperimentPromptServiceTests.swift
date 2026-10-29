@@ -87,7 +87,7 @@ struct ExperimentPromptServiceTests {
         _ = try await ended.service.start(kind: .reading)
         ended.scene.clock.set(ended.at(53))
         _ = try await ended.service.end(reason: .user)
-        try await ended.service.rate(four)
+        try await ended.service.rate(four, sessionID: ended.sessionID)
         let endedUnits = try await ended.units()
         #expect(endedUnits[0].ratingSource == .sessionEnd && endedUnits[0].promptAnswered == false)
         #expect(endedUnits[0].wasPrompted && !endedUnits[0].answeredPrompt)

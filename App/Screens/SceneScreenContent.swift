@@ -62,7 +62,7 @@ struct SceneScreenContent: View {
             }
             .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
                 SessionEndSheet(summary: summary) { rating in
-                    Task { await model.rate(rating) }
+                    Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }
             .sheet(isPresented: $showsSettings, onDismiss: { model.otherSheetDismissed() }) {

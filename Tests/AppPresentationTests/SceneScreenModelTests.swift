@@ -344,6 +344,28 @@ struct SceneScreenModelTests {
         #expect(h.model.endSheet?.sessionID == session.id)
     }
 
+    @Test("The end sheet's rating names the sheet's session: it reaches the port with that ID even when another session is current")
+    func endSheetRatingNamesItsSession() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .success(Self.snapshot())
+        var session = Self.session(.reading)
+        h.focus.startResult = .success(session)
+        await h.model.load()
+        await h.model.startFocus()
+        FocusSessionMachine.end(&session, at: Self.start.addingTimeInterval(600), reason: .user)
+        h.focus.endResult = .success((state: session, cost: Self.cost))
+        await h.model.endFocus()
+        let summary = try #require(h.model.endSheet)
+
+        // Another session became the current one while the sheet was up (a widget button started one).
+        h.focus.session = Self.session(.reading)
+        let four = try #require(SelfRating(rawValue: 4))
+        await h.model.rate(four, sessionID: summary.sessionID)
+
+        #expect(h.model.endSheet?.sessionID == nil, "tapping closes the sheet")
+        #expect(h.focus.sessionRatings.map(\.sessionID) == [session.id] && h.focus.sessionRatings.map(\.rating) == [four])
+    }
+
     // MARK: - 首跑与回填细线（例外 E3、A11）
 
     /// 回填进行中、夜间历史一步：睡眠一类拉完（90 天）、其余三类还没拉到记录。

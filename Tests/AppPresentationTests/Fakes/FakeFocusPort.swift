@@ -13,6 +13,7 @@ final class FakeFocusPort: FocusPort {
     var rateResult: Result<Void, any Error> = .success(())
     var allowsNewSessions = true
     @ObservationIgnored let ratingMemory: RatingPromptMemory
+    private(set) var sessionRatings: [(sessionID: UUID, rating: SelfRating)] = []
     private(set) var segmentRatings: [(sessionID: UUID, readingIndex: Int, rating: SelfRating)] = []
     private(set) var calls: [String] = []
 
@@ -37,8 +38,9 @@ final class FakeFocusPort: FocusPort {
         return try endResult.get()
     }
 
-    func rateSession(_ rating: SelfRating) async throws {
+    func rateSession(_ rating: SelfRating, sessionID: UUID) async throws {
         calls.append("rateSession")
+        sessionRatings.append((sessionID, rating))
         try rateResult.get()
     }
 

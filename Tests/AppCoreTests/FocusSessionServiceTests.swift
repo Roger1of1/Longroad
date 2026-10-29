@@ -129,7 +129,7 @@ struct FocusSessionServiceTests {
 
         harness.scene.clock.set(Fixture.at(day: 0, hour: 10.9))
         _ = try await harness.service.end(reason: .user)
-        try await harness.service.rate(try #require(SelfRating(rawValue: 3)))
+        try await harness.service.rate(try #require(SelfRating(rawValue: 3)), sessionID: harness.sessionID)
         #expect(try await harness.service.currentSession()?.selfRating?.rawValue == 3)
         #expect(try await harness.scene.store.experimentUnits(from: .distantPast, to: .distantFuture).isEmpty)
     }
@@ -275,8 +275,8 @@ struct FocusSessionServiceTests {
         _ = try await harness.service.end(reason: .user)
         let callsBefore = await harness.presenter.calls.count
 
-        try await harness.service.rate(try #require(SelfRating(rawValue: 4)))
-        try await harness.service.rate(try #require(SelfRating(rawValue: 2)))
+        try await harness.service.rate(try #require(SelfRating(rawValue: 4)), sessionID: harness.sessionID)
+        try await harness.service.rate(try #require(SelfRating(rawValue: 2)), sessionID: harness.sessionID)
 
         let rated = try await harness.events(kind: "selfRating")
         #expect(rated.map(\.payload) == [.rated(try #require(SelfRating(rawValue: 4)))])
@@ -310,11 +310,11 @@ struct FocusSessionServiceTests {
     func ratingRequiresEndedSession() async throws {
         let harness = try await Harness()
         await #expect(throws: AppCoreError.noSession) {
-            try await harness.service.rate(try #require(SelfRating(rawValue: 3)))
+            try await harness.service.rate(try #require(SelfRating(rawValue: 3)), sessionID: harness.sessionID)
         }
         _ = try await harness.service.start(kind: .reading)
         await #expect(throws: AppCoreError.noSession) {
-            try await harness.service.rate(try #require(SelfRating(rawValue: 3)))
+            try await harness.service.rate(try #require(SelfRating(rawValue: 3)), sessionID: harness.sessionID)
         }
     }
 
@@ -592,7 +592,7 @@ struct FocusSessionServiceTests {
             while await !harness.scene.querying.bucketStatisticsCalls.contains(where: { $0.range.lowerBound == started.start }) {
                 try await Task.sleep(for: .milliseconds(5))
             }
-            try await harness.service.rate(rating)
+            try await harness.service.rate(rating, sessionID: harness.sessionID)
         }()
         _ = try await (ended, rated)
 
