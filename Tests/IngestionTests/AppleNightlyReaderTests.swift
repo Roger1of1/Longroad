@@ -14,14 +14,16 @@ struct AppleNightlyReaderTests {
 
     private static func h(_ hours: Double) -> Date { Date(timeIntervalSince1970: hours * 3600) }
 
-    /// 第 k 夜（k 从 0 起）23:00 + 24k 入睡、睡 7.5 h；`synced` 为 false 的夜手表还没同步。
-    static func night(_ k: Int, synced: Bool = true, sleepRHR: Double? = 52, fetchedAt: Double? = nil) -> AppleNightRecord {
+    /// 第 k 夜（k 从 0 起）23:00 + 24k 入睡、睡 7.5 h；`synced` 为 false 的夜手表还没同步。`hours`: main sleep length.
+    static func night(
+        _ k: Int, synced: Bool = true, sleepRHR: Double? = 52, fetchedAt: Double? = nil, hours: Double = 8
+    ) -> AppleNightRecord {
         let start = 23 + 24 * Double(k)
         let anchor = SleepSessionBuilder.anchorDay(start: h(start), offset: 0)
         return AppleNightRecord(
             cycleID: AppleNightRecord.cycleID(anchorDay: anchor),
             main: SleepSession(
-                start: h(start), end: h(start + 8), timezoneOffset: 0, asleepTime: 7.5 * 3600,
+                start: h(start), end: h(start + hours), timezoneOffset: 0, asleepTime: 7.5 * 3600,
                 remTime: 5400, deepTime: 3600, awakeTime: 1800, anchorDay: anchor
             ),
             naps: [], sleepRHR: sleepRHR, heartBucketCount: 90, hrvRMSSD: 48, rmssdSampleCount: 10, hrvSDNN: 60, sdnnSampleCount: 4,
@@ -30,15 +32,32 @@ struct AppleNightlyReaderTests {
         )
     }
 
-    /// 按窗返回预设的夜，记下每次被问的窗。
+    /// 按窗返回预设的夜，记下每次被问的窗。`vouches`: the read comes with coverage, as `HealthKitSource.appleNightRead`
+    /// (every preset night that starts between the lookback before the window and the end of the samples is formed,
+    /// in progress or not); without it the protocol's default (no coverage, nothing deleted).
     actor FakeAppleNights: AppleNightFetching {
         var nights: [AppleNightRecord]
         private(set) var calls: [Range<Date>] = []
-        init(_ nights: [AppleNightRecord]) { self.nights = nights }
+        private let vouches: Bool
+        init(_ nights: [AppleNightRecord], vouches: Bool = false) {
+            self.nights = nights
+            self.vouches = vouches
+        }
         func set(_ nights: [AppleNightRecord]) { self.nights = nights }
         func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
             calls.append(from..<to)
             return nights.filter { $0.main.start >= from && $0.main.start < to && $0.main.end <= now }
+        }
+        func appleNightRead(from: Date, to: Date, now: Date) async throws -> AppleNightRead {
+            let returned = try await appleNights(from: from, to: to, now: now)
+            guard vouches else { return AppleNightRead(nights: returned, coverage: nil) }
+            let samplesTo = min(to, now)
+            let formed = nights.filter {
+                $0.main.start >= from.addingTimeInterval(-HealthKitSource.appleNightLookback) && $0.main.start < samplesTo
+            }
+            return AppleNightRead(nights: returned, coverage: AppleNightRead.Coverage(
+                onsetsFrom: from, onsetsTo: to, samplesTo: samplesTo, formedCycleIDs: Set(formed.map(\.cycleID))
+            ))
         }
     }
 
@@ -66,16 +85,17 @@ struct AppleNightlyReaderTests {
     func closedCycleReachesTheStore() async throws {
         let store = try makeStore()
         let health = FakeAppleNights([Self.night(0)])
-        var clock = Self.h(33)
-        let reader = AppleNightlyReader(health: health, store: store, now: { clock })
+        // A Sendable clock: the reader's `now` closure is `@Sendable` and cannot capture a `var`.
+        let clock = WhoopTrafficFixtures.Clock(Self.h(33))
+        let reader = AppleNightlyReader(health: health, store: store, now: { clock.now })
         // The settlement stores the reader's cycles as it stores WHOOP's (`SettlementCoordinator`, `ingest(cycle:)`).
-        for cycle in try await reader.recentCycles() { _ = try await store.ingest(cycle: cycle, fetchedAt: clock) }
+        for cycle in try await reader.recentCycles() { _ = try await store.ingest(cycle: cycle, fetchedAt: clock.now) }
         #expect(try await store.cycles(from: .distantPast, to: .distantFuture).map(\.end) == [nil])
 
         await health.set([Self.night(0), Self.night(1)])
-        clock = Self.h(57)
+        clock.set(Self.h(57))
         var outcomes: [IngestOutcome] = []
-        for cycle in try await reader.recentCycles() { outcomes.append(try await store.ingest(cycle: cycle, fetchedAt: clock)) }
+        for cycle in try await reader.recentCycles() { outcomes.append(try await store.ingest(cycle: cycle, fetchedAt: clock.now)) }
         #expect(outcomes == [.replaced(previousUpdatedAt: Self.h(32)), .inserted])
         let stored = try await store.cycles(from: .distantPast, to: .distantFuture)
         #expect(stored.map(\.end) == [Self.h(47), nil])
@@ -228,5 +248,102 @@ struct AppleNightlyReaderTests {
         #expect(try JSONDecoder().decode(ProfileSettings.self, from: legacy).nightSource == nil)
         let chosen = try encoder.encode(ProfileSettings(nightSource: .appleWatch))
         #expect(try JSONDecoder().decode(ProfileSettings.self, from: chosen).nightSource == .appleWatch)
+    }
+
+    // MARK: - Nights deleted in Apple Health (29 October 2026)
+
+    /// One settlement at `hour` with a fresh reader, as each trigger runs one (`coordinator(_:store:now:)`), recording the
+    /// engine's calls in `engine`.
+    private func settle(
+        _ health: FakeAppleNights, store: VitalsStore, engine: FakeEngine, at hour: Double
+    ) async -> SettlementResult {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        let now = Self.h(hour)
+        let reader = AppleNightlyReader(health: health, store: store, now: { now })
+        let coordinator = SettlementCoordinator(
+            whoop: reader, store: store, health: FakeHealthSummary(), engine: engine, now: { now }, calendar: utc
+        )
+        return await coordinator.settle(trigger: .foreground)
+    }
+
+    @Test("A night deleted in Apple Health leaves the store with what the settlement stored from it; the cycle before it closes at the next night and the engine replays from it")
+    func deletedNightLeavesTheStore() async throws {
+        let store = try makeStore()
+        let engine = FakeEngine()
+        let health = FakeAppleNights((0..<4).map { Self.night($0) }, vouches: true)
+        // Four mornings: 1970-01-02 08:00 (night 0) … 01-05 08:00 (night 3).
+        for hour in [32.0, 56, 80, 104] { _ = await settle(health, store: store, engine: engine, at: hour) }
+        let deletedID = CycleID("aw-1970-01-02")
+        #expect(try await store.settlement(forCycle: deletedID) != nil)
+        #expect(try await store.cycles(from: .distantPast, to: .distantFuture).count == 4)
+
+        // Night 1 (01-02 23:00) was a false session the user deleted in Health.
+        await health.set([Self.night(0), Self.night(2), Self.night(3)])
+        let result = await settle(health, store: store, engine: engine, at: 105)
+        #expect(result == .alreadySettled(CycleID("aw-1970-01-04")))
+
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).map(\.cycleID.rawValue)
+            == ["aw-1970-01-01", "aw-1970-01-03", "aw-1970-01-04"])
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(cycles.map(\.cycleID.rawValue) == ["aw-1970-01-01", "aw-1970-01-03", "aw-1970-01-04"])
+        #expect(cycles.first?.end == Self.h(71), "night 0's cycle now ends at night 2")
+        #expect(try await store.recovery(forCycle: deletedID) == nil)
+        #expect(try await store.settlement(forCycle: deletedID) == nil)
+        #expect(!(try await store.sleeps(from: .distantPast, to: .distantFuture)).contains { $0.sleepID.rawValue.hasPrefix("aw-1970-01-02-") })
+        #expect(!(try await store.appleDailies(from: .distantPast, to: .distantFuture)).contains { $0.cycleID == deletedID })
+        // Night 0's cycle is two cycles back, outside the daily page: the reader adds it, it is `.replaced`, and the engine
+        // replays from its start.
+        #expect(await engine.calls.last == FakeEngine.Call(cycleID: CycleID("aw-1970-01-04"), forceReplay: true))
+        #expect(await engine.earliestChanges.last == Self.h(23))
+
+        // The next read finds nothing more to remove, and the page is the usual two cycles again.
+        let again = AppleNightlyReader(health: health, store: store, now: { Self.h(106) })
+        #expect(try await again.recentCycles().map(\.cycleID.rawValue) == ["aw-1970-01-03", "aw-1970-01-04"])
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).count == 3)
+    }
+
+    @Test("The latest night deleted: its settlement goes and the cycle before it is open again in the store")
+    func latestNightDeleted() async throws {
+        let store = try makeStore()
+        let engine = FakeEngine()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)], vouches: true)
+        for hour in [32.0, 56] { _ = await settle(health, store: store, engine: engine, at: hour) }
+        await health.set([Self.night(0)])
+        // Night 0's records are restamped, so its settlement is rewritten from them.
+        #expect(await settle(health, store: store, engine: engine, at: 57) == .corrected(CycleID("aw-1970-01-01")))
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(cycles.map(\.cycleID.rawValue) == ["aw-1970-01-01"])
+        #expect(cycles.first?.isOpen == true)
+        #expect(try await store.settlement(forCycle: CycleID("aw-1970-01-02")) == nil)
+        #expect(try await store.rowCounts()["DailySettlement"] == 1)
+    }
+
+    @Test("Nothing is removed without coverage, for a night still in progress, or for a night that only ends after the samples")
+    func nightsTheReadCannotSeeStay() async throws {
+        // No coverage (the protocol default; also what a read without an Apple Watch sleep source gives).
+        let store = try makeStore()
+        let blind = FakeAppleNights([Self.night(0), Self.night(1)])
+        _ = try await AppleNightlyReader(health: blind, store: store, now: { Self.h(56) }).recentCycles()
+        await blind.set([Self.night(0)])
+        _ = try await AppleNightlyReader(health: blind, store: store, now: { Self.h(57) }).recentCycles()
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).count == 2)
+
+        // Night 1 grew into a session that has not ended yet: formed, not returned, kept.
+        let other = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)], vouches: true)
+        _ = try await AppleNightlyReader(health: health, store: other, now: { Self.h(56) }).recentCycles()
+        await health.set([Self.night(0), Self.night(1, hours: 12)])
+        _ = try await AppleNightlyReader(health: health, store: other, now: { Self.h(57) }).recentCycles()
+        #expect(try await other.appleNights(from: .distantPast, to: .distantFuture).count == 2)
+
+        // A backfill window that ends before night 1 wakes: its samples cannot hold the whole night.
+        await health.set([Self.night(0)])
+        let reader = AppleNightlyReader(health: health, store: other, now: { Self.h(200) })
+        _ = try await reader.cyclePage(start: Self.h(0), end: Self.h(50), nextToken: nil)
+        #expect(try await other.appleNights(from: .distantPast, to: .distantFuture).count == 2)
+        // The same reader over a window that holds it: removed.
+        _ = try await reader.cyclePage(start: Self.h(0), end: Self.h(60), nextToken: nil)
+        #expect(try await other.appleNights(from: .distantPast, to: .distantFuture).map(\.cycleID.rawValue) == ["aw-1970-01-01"])
     }
 }
