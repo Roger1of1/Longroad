@@ -41,6 +41,8 @@ preference.
 - The code and the repository should read as if a professional team wrote them; the README and the GitHub description
   are professional English written for people.
 - After a usage limit, continue on your own where the session allows it (Roger asked for this on 9 October 2026).
+- The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
+  优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 
 ## The Mac rounds
 
