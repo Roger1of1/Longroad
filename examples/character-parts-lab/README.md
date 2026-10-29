@@ -26,6 +26,8 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/actions_review_media.js` | The actions review GIFs, from the built actions review page. |
 | `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end; tests of the player; the editor driven in Chromium. |
 | `tools/extract_pose.swift`, `tools/pose_map.js`, `tools/test_pose_map.js`, `tools/typecheck_extract_pose.sh` | Reference video → draft clip on a Mac (Vision); the mapping in JavaScript, its tests, and a Linux type-check of the Swift script against stand-ins. |
+| `tools/pose_extremes.js` | Poses the rig joint by joint in the extreme poses of the first actions (seated, seat-off, arms overhead, a hand on the head, bending forward and back) and renders them with the lab's renderer; `--tex` swaps in other part images. |
+| `tools/parts_audit.py` | Measures the parts (sizes, overlaps past each joint, contours on covered ends, the range each joint closes rigidly, areas hidden in the drawn pose) and draws the evidence images of the step 2 parts brief ([`docs/ui-artist/parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)). |
 | `evidence/` | Version 5: rigid vs mesh, one walk cycle, the 30 frames of the 5° loop, landmarks. `walk-variants.png`: A, B and C at eight phases of the cycle (young, Steady, 5°; joints in blue). |
 
 ## Run
@@ -270,6 +272,10 @@ jacket hem over them); a stone or bench in her style. Drawn on the same PSD canv
 - Placeholder backdrop: sky and grass are flat colours. No device test has been run.
 
 ## Known gaps
+
+The step 2 parts brief for the illustrator ([`docs/ui-artist/step2-parts-v2.html`](../../docs/ui-artist/step2-parts-v2.html),
+with its technical counterpart [`parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)) asks for the art that closes the gaps
+below and adds the hands, faces and pieces the first actions need.
 
 - The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; running works but was not reviewed (it keeps version 5's values).
 - The torso is one part: the waist bends by mesh only; no pelvis or chest rotation. Shoes are one part each, with a mesh crease at the ball.
