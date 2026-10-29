@@ -33,15 +33,17 @@ enum FocusIntentHandler {
         }
     }
 
-    static func rate(_ value: Int) async {
+    /// Live Activity 收尾的自评（`RateFocusIntent`）：只写按钮上那一场。A missing session (a button from a build before the
+    /// parameter) or one that does not parse reaches the execution as nil and is dropped, never guessed.
+    static func rate(_ value: Int, sessionID: String?) async {
         do {
-            switch try await execution().rate(value) {
+            switch try await execution().rate(value, sessionID: sessionID.flatMap(UUID.init(uuidString:))) {
             case .rated:
                 break
             case .invalidValue:
                 logger.error("自评取值越界，丢弃：\(value, privacy: .public)")
             case .noSession:
-                logger.notice("没有可评的会话（保留期已过，或会话还没结束）")
+                logger.notice("No session to rate: the button names none or not the current one (a newer session, retention over), or it has not ended")
             case .noSegment:
                 logger.error("会话结束的自评不该走到读段解析，忽略")
             }

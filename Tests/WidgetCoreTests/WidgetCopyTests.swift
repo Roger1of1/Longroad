@@ -120,17 +120,17 @@ struct WidgetCopyTests {
                 costSentence: sentence, awaitingRating: true, upcomingWeather: []
             )
         }
-        let pending = FocusActivityPresentation(content: ended(nil), isStale: false)
+        let pending = FocusActivityPresentation(content: ended(nil), isStale: false, now: Fixture.at(hour: 10))
         #expect(pending.label(language: .en) == "Focus ended" && pending.label(language: .zhHans) == "专注结束")
         #expect(pending.say(language: .en) == "How did this session feel?")
         #expect(pending.say(language: .zhHans) == "这一场过得怎么样？")
-        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false).say(language: .en) == "Sat 30 min")
+        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false, now: Fixture.at(hour: 10)).say(language: .en) == "Sat 30 min")
         let reading = LiveActivityContent(
             current: Segment(kind: .reading, start: Fixture.at(hour: 10), end: Fixture.at(hour: 10.5)), next: nil,
             staleDate: Fixture.at(hour: 10.5), posture: FocusConstants.Posture.reading, isEnded: false, costSentence: nil,
             awaitingRating: false, upcomingWeather: []
         )
-        let presentation = FocusActivityPresentation(content: reading, isStale: false)
+        let presentation = FocusActivityPresentation(content: reading, isStale: false, now: Fixture.at(hour: 10))
         #expect(presentation.label(language: .en) == "Reading" && presentation.label(language: .zhHans) == "在读书")
         #expect(presentation.say(language: .en) == "Read till the page is full")
         #expect(presentation.say(language: .zhHans) == "读到这一页写满")

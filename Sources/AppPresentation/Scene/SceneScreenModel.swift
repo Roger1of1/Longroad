@@ -42,6 +42,11 @@ public final class SceneScreenModel {
     public private(set) var session: FocusSessionState?
     /// 会话结束的成本句 + 自评弹层。
     public var endSheet: SessionEndSummary?
+    /// Another of Home's sheets is up (settings, check-in, a detail page, the paywall); the view keeps this current. SwiftUI shows
+    /// one sheet at a time and drops a second one, so a session-end summary that arrives meanwhile (a reload after a session
+    /// ended in a widget, a Shortcut or on its own, or an End focus that returns late) is held, and opens once that sheet has
+    /// closed (`otherSheetDismissed()`).
+    @ObservationIgnored public var otherSheetPresented = false
     /// 付费墙要弹出（锁定时点画、锁定卡的主按钮与「What's included」、试用将尽那一句）；视图收起时置回 false。
     public var paywallRequested = false
     /// 这一次付费墙从哪里打开（`requestPaywall(from:)` 记下）。
@@ -76,6 +81,8 @@ public final class SceneScreenModel {
     @ObservationIgnored private var presentedSummaries: Set<UUID> = []
     /// 此刻弹着的那一场（弹层关掉时记进跳过自评的记忆）。
     @ObservationIgnored private var presentedSummaryID: UUID?
+    /// The summary that arrived while another sheet was up; not in `presentedSummaries` until it is shown.
+    @ObservationIgnored private var heldSummary: SessionEndSummary?
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     /// `now`：此刻（缺省真时钟）；`sleep`：等待若干秒（缺省 `Task.sleep`，任务取消时提前返回）。
@@ -249,10 +256,19 @@ public final class SceneScreenModel {
         heldLanding = pending
     }
 
+    /// The summary held while another sheet was up, if it is still due; else one for a session that ended elsewhere. While another
+    /// sheet is up, `present` holds it again instead.
     private func presentPendingSummaryIfNeeded() {
         let at = clock()
-        guard endSheet == nil,
-              let pending = SessionEndSummary.pending(
+        guard endSheet == nil else { return }
+        if !otherSheetPresented, let held = heldSummary {
+            heldSummary = nil
+            if isStillDue(held, at: at) {
+                present(held)
+                return
+            }
+        }
+        guard let pending = SessionEndSummary.pending(
                   state: session, at: at, selfRatingEnabled: settingsPort.preferences.selfRatingEnabled,
                   dismissed: focusPort.ratingMemory.dismissedSessionIDs(at: at), language: language
               ),
@@ -261,9 +277,30 @@ public final class SceneScreenModel {
     }
 
     private func present(_ summary: SessionEndSummary) {
+        guard !otherSheetPresented else {
+            heldSummary = summary
+            return
+        }
+        heldSummary = nil
         presentedSummaries.insert(summary.sessionID)
         presentedSummaryID = summary.sessionID
         endSheet = summary
+    }
+
+    /// A held summary still belongs on screen while its session is the current one and ended inside the retention window
+    /// (the same 15 minutes as the Live Activity), and, if it asks for a rating, nothing rated the session meanwhile (a Live
+    /// Activity tap). Otherwise it would open out of context.
+    private func isStillDue(_ summary: SessionEndSummary, at date: Date) -> Bool {
+        guard let session, session.id == summary.sessionID, let end = session.end,
+              date.timeIntervalSince(end) < FocusConstants.endStateRetention else { return false }
+        return !summary.asksForRating || session.selfRating == nil
+    }
+
+    /// Another sheet has finished closing (its `onDismiss`, after the animation, when SwiftUI can present the next one): open the
+    /// session-end sheet held meanwhile, or one that became due.
+    public func otherSheetDismissed() {
+        guard !otherSheetPresented else { return }
+        presentPendingSummaryIfNeeded()
     }
 
     /// 收尾弹层收起（跳过、划掉、「好」，或自评后收起）：记进 App Group，保留期内重开 app 不再补弹这一场。

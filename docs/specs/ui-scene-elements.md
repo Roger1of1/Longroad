@@ -1773,7 +1773,8 @@
   - FocusSessionService.upcomingWeather(at:) 读最新场景快照。读不到或 emptySky 时为空；否则取 weatherTimeline 里 now < at ≤ now + 3 h 的转换（forecastWindow 固定，不校准）。
   - 这份列表随 LiveActivityContent 下发，时机有：会话开始、结束、checkTimeout（前台、后台、每次场景刷新之后各跑一次）、运动会话自动收尾。内容相同就不更新。
   - 自评时会话已经结束，Activity 已收尾，不再更新。
-  - FocusActivityPresentation 按 at 升序取第一条，widget 进程里不再按当前时刻过滤。
+  - FocusActivityPresentation 按 at 升序取第一条。Since 29 October 2026 it takes only a change after the moment it is drawn for: the widget process's clock when the system renders the activity, and no earlier than `staleDate` when the content is stale.
+  - The system redraws an activity only when its content changes or goes stale. An exercise session's content (one segment, no change until it ends) therefore goes stale at the first change ahead (`FocusSessionService.redrawingAtWeatherChange`) instead of at its timeout; reading and walking content keeps `staleDate` at the segment's end.
   - 紧凑态天气符号的无障碍标签是 SceneVocabulary.weatherWord（例如「下雨」），不带时刻。
 
 **更新节奏**：开始时呈现。每次场景刷新顺带的兜底检查会刷新一次内容（按 == 去重）。收尾一次。
@@ -1784,7 +1785,7 @@
 
 **规格与代码不一致**：
 1. 规格 10.6 家族表的 Live Activity 一行只写「姿态快照 + 会话进度」，没提天气。这个元素来自阶段 3 计划附录 B 第 5 条，规格里没有画面说明。
-2. widget 进程不按当前时刻过滤。转换时刻过了以后，到下一次内容更新之前，会继续显示一个已经过去的「15:30 转雨」。
+2. (Resolved 29 October 2026: the presentation drops changes at or before the moment drawn for. A reading or walking card can still show a passed change until its next redraw, the segment's end or the app's next update.)
 3. 紧凑态天气符号的旁白只读「下雨」，不带时刻。读屏用户会把未来的转换听成此刻的天气。
 4. 规格「锁屏与灵动岛显示同一姿态快照」与代码一致；但快照里的小人不带体型和精神头两轴（内容状态里没有），规格没提。
 
@@ -2166,6 +2167,8 @@
 - 取值 1…5。默认开，设置里可以关；关了以后弹层只有成本句和「好」。
 - 以第一次点击为准，状态机忽略第二次。
 - Live Activity 收尾保留 15 分钟。app 在保留期内，对没评也没跳过的会话补弹一次；跳过会记进 App Group。
+- The Live Activity's five figures name their session (`RateFocusIntent.sessionID`): a tap is written only if that session is still the current one, so an old card cannot rate a newer session. A button without a session (from an older build) is dropped. Starting a session ends every other Longroad Live Activity at once.
+- The app's end sheet waits while another sheet (settings, check-in, a detail page, the paywall) is up and opens once that sheet has closed, if its session is still the current one, ended within the 15 minutes, and has not been rated meanwhile.
 - 只有本人结束的读书会话，其自评才落 forecastLabel（参考时刻 = 会话结束）。运动会话和 3 h 兜底收尾的自评不作为精神预报标签；归到的读段已经有分段自评时，也不再落。
 
 **更新节奏**：每场会话结束时一次。
@@ -2569,7 +2572,7 @@
 2. **今晨待打分时，位置起点沿用上一份结算的睡眠项**（推断，测试没有断言位置）。
 3. **心率回退可能显示一场假雨**（推断，未经实机验证）：回退取「当地零点起第一个心率桶」，夜里戴表睡觉的人早上可能被当成 00:00 起床。
 4. **app 屏没有 04:00 有效期**：前台刷新失败时会继续画昨天的快照。
-5. **Live Activity 的「几点转雨」**：已经过去的转换，到下一次内容更新前仍然显示；紧凑态旁白只读「下雨」，不带时刻。
+5. **Live Activity 的「几点转雨」**：紧凑态旁白只读「下雨」，不带时刻。(A passed change is dropped at the next redraw since 29 October 2026; a reading card redraws at the segment's end.)
 6. **只戴 Apple Watch 的人会看到点名 WHOOP 的文字**：还没有结算时字幕是「等待 WHOOP 打分」；app 叠层「连接 WHOOP」一直占位，所以永远看不到动作字幕。这和「不点名设备」冲突。夜间来源从 WHOOP 换到 Apple（或反过来）按更换处理，也还没实现。
 7. **TRAVEL 期间昼夜相位的过渡没有实现。**
 8. **阶段 6 的 T4–T14 未完成**：落点卡片、锁定叠层、分段自评条、Live Activity 分段自评按钮、组件锁定句、完整的叠层行表、R-P6-4 进度旁白。

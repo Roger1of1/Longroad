@@ -57,7 +57,7 @@ struct SceneScreenContent: View {
     var body: some View {
         page
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
-            .sheet(isPresented: paywallPresented) {
+            .sheet(isPresented: paywallPresented, onDismiss: { model.otherSheetDismissed() }) {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
             .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
@@ -65,16 +65,20 @@ struct SceneScreenContent: View {
                     Task { await model.rate(rating) }
                 }
             }
-            .sheet(isPresented: $showsSettings) {
+            .sheet(isPresented: $showsSettings, onDismiss: { model.otherSheetDismissed() }) {
                 SettingsScreen(route: settingsRoute)
             }
-            .sheet(isPresented: $showsCheckIn) {
+            .sheet(isPresented: $showsCheckIn, onDismiss: { model.otherSheetDismissed() }) {
                 CheckInSheet(port: environment)
             }
-            .sheet(item: $detail) { route in
+            .sheet(item: $detail, onDismiss: { model.otherSheetDismissed() }) { route in
                 HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
                     detail = nil
                 }
+            }
+            // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` above opens it after.
+            .onChange(of: otherSheetPresented) { _, presented in
+                model.otherSheetPresented = presented
             }
             .task {
                 #if DEBUG
@@ -194,6 +198,11 @@ struct SceneScreenContent: View {
         } set: { presented in
             model.paywallRequested = presented
         }
+    }
+
+    /// A sheet other than the session-end sheet is up or on its way.
+    private var otherSheetPresented: Bool {
+        paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil
     }
 
     private var access: HomeLayout.Access {

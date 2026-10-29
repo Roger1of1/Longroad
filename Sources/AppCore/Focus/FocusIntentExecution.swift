@@ -8,7 +8,7 @@ import Foundation
 ///   reload 走不计预算的按钮路径（规格 10.6）。
 /// - `StartReadingFocusIntent` / `StartExerciseFocusIntent` / `EndFocusIntent`（快捷指令、Siri、操作按钮）→ `start` / `end`：
 ///   按种类开始、结束；reload 计预算；回一句给 Siri 的话（`FocusIntentReply`）。
-/// - `RateFocusIntent`（Live Activity 收尾状态）→ `rate`。
+/// - `RateFocusIntent`（Live Activity 收尾状态）→ `rate`, only for the session the button names.
 /// - `RateSegmentIntent`（Live Activity 走动段的五个按钮，阶段 6 裁定 R-P6-11）→ `rateSegment`：按（会话号, 刚结束读段的终点）经
 ///   `SegmentRatingTarget` 解析读段序号，交实验单元服务（`segmentRated`，首击为准）。
 ///
@@ -22,7 +22,8 @@ public struct FocusIntentExecution<Focus: FocusSessionControlling>: Sendable {
         case rated
         /// 不在 1…5（`SelfRating`）：丢弃。
         case invalidValue
-        /// 没有可评的会话（保留期已过，或会话还没结束）；分段自评：当前会话不是按钮上的那一场（保留期已过、已换场）。
+        /// 没有可评的会话（保留期已过，或会话还没结束）；按钮上的那一场不是当前会话（保留期已过、已换场），or the button names
+        /// no session (one from a build before `RateFocusIntent.sessionID`).
         case noSession
         /// 分段自评：读段终点对不上当前会话的任何读段（±1 s，`SegmentRatingTarget.readingEndTolerance`）——不猜，丢弃。
         case noSegment
@@ -71,11 +72,13 @@ public struct FocusIntentExecution<Focus: FocusSessionControlling>: Sendable {
         return .ended(cost: ended.cost)
     }
 
-    /// 一次点击自评（1…5）。
-    public func rate(_ value: Int) async throws -> RateOutcome {
+    /// 一次点击自评（1…5）for the session on the button (`sessionID`). The service compares the session inside its queue, so a
+    /// session that starts or ends meanwhile cannot take the rating; nil (the button names no session) is dropped without asking it.
+    public func rate(_ value: Int, sessionID: UUID?) async throws -> RateOutcome {
         guard let rating = SelfRating(rawValue: value) else { return .invalidValue }
+        guard let sessionID else { return .noSession }
         do {
-            try await focus.rate(rating)
+            try await focus.rate(rating, sessionID: sessionID)
             return .rated
         } catch AppCoreError.noSession {
             return .noSession

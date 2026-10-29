@@ -168,13 +168,16 @@ public actor FocusSessionService {
     }
 
     /// 一次点击自评：事件 `selfRating` 是真相，记录列是副本。没有可评的会话抛 `AppCoreError.noSession`。
-    public func rate(_ rating: SelfRating) async throws {
-        try await exclusively { try await performRate(rating) }
+    /// `sessionID`: the session the rating is for. A Live Activity button names its own; a rating for a session that is not the
+    /// current one throws `noSession` too, rather than landing on a newer session. nil rates the current session (the app's end
+    /// sheet, which opens only for the current one).
+    public func rate(_ rating: SelfRating, sessionID: UUID? = nil) async throws {
+        try await exclusively { try await performRate(rating, sessionID: sessionID) }
     }
 
-    private func performRate(_ rating: SelfRating) async throws {
+    private func performRate(_ rating: SelfRating, sessionID: UUID?) async throws {
         try await loadIfNeeded()
-        guard let current, current.isEnded else { throw AppCoreError.noSession }
+        guard let current, current.isEnded, sessionID.map({ $0 == current.id }) ?? true else { throw AppCoreError.noSession }
         let at = now()
         let upcoming = await upcomingWeather(at: at)
         try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming, language: language), at: at, isStart: false, upcoming: upcoming)
@@ -377,6 +380,7 @@ public actor FocusSessionService {
 
     private func present(_ content: LiveActivityContent, isStart: Bool) async {
         guard let state = current else { return }
+        let content = Self.redrawingAtWeatherChange(content)
         if isStart {
             do {
                 try await activity.start(sessionID: state.id, content: content)
@@ -393,6 +397,21 @@ public actor FocusSessionService {
         guard content != lastPresented else { return }
         await activity.update(sessionID: state.id, content: content)
         lastPresented = content
+    }
+
+    /// An exercise session is one segment up to its timeout, so nothing redraws its Live Activity while the app sleeps, and a
+    /// weather change that has passed would keep reading as upcoming. Its `staleDate` (the timeout) moves to the first change
+    /// ahead when that is earlier: the system redraws the activity then, and `WidgetCore.FocusActivityPresentation` drops the
+    /// change that has just passed. Reading and walking content keep `staleDate` at the segment's end, where the view switches to
+    /// the next segment (`isStale`), which a content goes through only once.
+    static func redrawingAtWeatherChange(_ content: LiveActivityContent) -> LiveActivityContent {
+        guard !content.isEnded, content.current?.kind == .exercising,
+              let change = content.upcomingWeather.map(\.at).min(),
+              change < (content.staleDate ?? .distantFuture) else { return content }
+        return LiveActivityContent(
+            current: content.current, next: content.next, staleDate: change, posture: content.posture, isEnded: content.isEnded,
+            costSentence: content.costSentence, awaitingRating: content.awaitingRating, upcomingWeather: content.upcomingWeather
+        )
     }
 
     /// 拉 `[start, until)` 的心率桶（只查心率一列，栅格锚在会话开始）算成本四量；拉桶失败回喂空桶（覆盖 0，只说坐了多久）；

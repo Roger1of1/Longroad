@@ -21,6 +21,12 @@ import VitalsCore
 ///   走动段不给分段自评——与 app 内的结束弹层只有「好」、走动通知不带自评动作（阶段 7 裁定 R-P7-B2）同一个开关。
 /// - **画成笔记本的一条**（D-UI-9；样稿 focus-and-feeling p9、p10）：页边里一个姿势小人（`pose`，生成器出的记号，画师的人设出来后只换资产）、
 ///   小型大写的标签（`label`）、一句此刻该做什么（`say`）、下一次天色转变、一条系统进度条；收尾时五个评分小人（A3）。锁屏与灵动岛同一个姿势。
+/// - **Only weather changes still ahead**: the content's `upcomingWeather` is built when the content is (session start, segment
+///   boundaries, the app's clock checks), so by the time the system draws it some of its changes may have passed. The presentation
+///   takes the moment it is drawn for (`now`, the widget process's clock when the system renders the activity) and drops every
+///   change at or before it; a stale content is drawn no earlier than its `staleDate`. The view is redrawn when the content
+///   changes or goes stale, so a passed change can stay up until then; for an exercise session the service sets `staleDate` to
+///   the first change (`FocusSessionService`), so the system redraws it right then.
 public struct FocusActivityPresentation: Sendable, Equatable {
 
     /// 收尾内容。
@@ -40,14 +46,18 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     public let timer: SceneFocusTimer?
     /// 非 nil = 会话已结束。
     public let ending: Ending?
-    /// 最近一条未来天气转换；没有为 nil。
+    /// 最近一条未来天气转换；没有为 nil。Only a change after the moment this is drawn for counts as upcoming.
     public let upcomingWeather: FocusActivityWeather?
     /// 走动段的分段自评对象：刚结束读段的终点（= 画着的走动段的起点）；不是读书会话的走动段、或自评关着为 nil。
     public let segmentRatingTarget: Date?
 
+    /// `now`: the moment this is drawn for (the caller's clock; no default, so a caller cannot forget it and show a passed change).
     /// `selfRatingEnabled`：设置里的自评开关（缺省开，与 `AppPreferences` 的缺省相同）。
-    public init(content: LiveActivityContent, isStale: Bool, selfRatingEnabled: Bool = true) {
+    public init(content: LiveActivityContent, isStale: Bool, now: Date, selfRatingEnabled: Bool = true) {
+        // A stale content is past its `staleDate` whatever the clock says.
+        let drawnAt = isStale ? max(now, content.staleDate ?? now) : now
         upcomingWeather = content.upcomingWeather
+            .filter { $0.at > drawnAt }
             .sorted { $0.at < $1.at }
             .lazy
             .compactMap { item in Weather(rawValue: item.weather).map { FocusActivityWeather(at: item.at, weather: $0) } }

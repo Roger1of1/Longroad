@@ -32,9 +32,9 @@ struct FocusIntentExecutionTests {
             await log.append("end")
             return try await inner.end(reason: reason, route: route)
         }
-        func rate(_ rating: SelfRating) async throws {
+        func rate(_ rating: SelfRating, sessionID: UUID?) async throws {
             await log.append("rate")
-            try await inner.rate(rating)
+            try await inner.rate(rating, sessionID: sessionID)
         }
         func refreshWidgetForButton() async {
             await log.append("refresh")
@@ -111,15 +111,45 @@ struct FocusIntentExecutionTests {
         #expect(CopyRules.translationIssues(FocusIntentReply.catalog).isEmpty)
     }
 
-    @Test("自评：不做冷启动准备（只写事件与会话行）；越界的值丢弃；没有可评的会话如实返回")
+    @Test("自评：不做冷启动准备（只写事件与会话行）；越界的值丢弃；the button's session goes to the service; a button with no session (an older build) is dropped without asking it")
     func rating() async throws {
         let log = Log()
         let focus = FocusToggleTests.FakeFocus()
         let exec = execution(focus, log: log)
-        #expect(try await exec.rate(4) == .rated)
+        let sessionID = UUID()
+        #expect(try await exec.rate(4, sessionID: sessionID) == .rated)
         #expect(await log.entries == ["rate"])
-        #expect(try await exec.rate(9) == .invalidValue)
-        #expect(await focus.calls == [.rate(4)])
+        #expect(try await exec.rate(9, sessionID: sessionID) == .invalidValue)
+        #expect(try await exec.rate(4, sessionID: nil) == .noSession)
+        #expect(await focus.calls == [.rate(4, sessionID)])
+        #expect(await log.entries == ["rate"])
+    }
+
+    @Test("rate end to end (real session service): a finished card's rating goes to its own session only; after a newer session has ended, the old card rates nothing and the newer session stays unrated")
+    func ratingGoesToTheSessionOnTheCardOnly() async throws {
+        let harness = try await FocusSessionServiceTests.Harness(distinctIDs: true)
+        let exec = FocusIntentExecution(
+            focus: harness.service, prepare: {}, now: harness.scene.clock.closure, segmentRated: { _, _, _, _ in }
+        )
+        // A ends at 10:20; B starts at 10:21 and ends at 10:26, while A's card is still up (15 minutes).
+        let first = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 20 * 60)
+        _ = try await harness.service.end(reason: .user)
+        harness.scene.clock.advance(by: 60)
+        let second = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 5 * 60)
+        _ = try await harness.service.end(reason: .user)
+        try #require(first.id != second.id)
+
+        #expect(try await exec.rate(4, sessionID: first.id) == .noSession, "A's card: A is no longer the current session")
+        #expect(try await exec.rate(4, sessionID: nil) == .noSession, "a button from an older build names no session")
+        #expect(try await harness.events(kind: "selfRating").isEmpty)
+        #expect(try await harness.service.currentSession()?.selfRating == nil)
+
+        #expect(try await exec.rate(2, sessionID: second.id) == .rated)
+        let rated = try await harness.events(kind: "selfRating")
+        #expect(rated.map(\.sessionID) == [second.id])
+        #expect(try await harness.service.currentSession()?.selfRating?.rawValue == 2)
     }
 
     // MARK: - Live Activity 走动段的分段自评（阶段 6 Task 10，裁定 R-P6-11）
