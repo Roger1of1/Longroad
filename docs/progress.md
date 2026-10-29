@@ -6,6 +6,10 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## In progress elsewhere: figure animation on `claude/animation` (29 October 2026, not merged)
+
+The figure's motion lives on **`claude/animation`**: the walk Roger chose (variant C) in the app through the Swift rig `FigureRig` and a strip renderer, the parts lab with a clip format, a JS action player, an action editor and three prototype clips (sit, scratch, stretch), and the illustrator's step 2 parts brief. Start from that branch's `docs/handoffs/figure-animation.md`. It still needs a Mac round, a device check, the Swift clip player and Roger's answers on the parts brief ("这个还需要很多改进").
+
 ## Cards on every screen (28 October 2026, D-UI-15, branch `claude/cards-everywhere`)
 
 Roger: "全都改成这种形式啊", meaning every screen in the Home and slope-page form. Three lanes, each on its own branch from `claude/storage-cleanup`, merged into `claude/cards-everywhere`:
