@@ -1,0 +1,251 @@
+# Action clip format, version 1
+
+Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
+read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
+`createActionPlayer`) implements it in JavaScript for the lab, the editor and the review pages, and a Swift player in
+`FigureRig` will implement the same rules. [`clip.schema.json`](clip.schema.json) is the JSON Schema; `node tools/clip_check.js`
+checks every clip against the schema and the player's own parser and plays it to the end.
+
+Status: prototype on `claude/action-editor`, 28 October 2026. Nothing here is in the app yet.
+
+## Units and coordinates
+
+- **Space**: the rig's lab space. 1 unit = 240 PSD px (about the thigh); x points the way the figure faces (to the right on
+  screen), y points up. The ground is the line y = x · tan(slope) through the origin. The Swift port works in the same space
+  internally (`LabJoints`) and converts to PSD px at the end.
+- **Angles**: degrees. **Time**: seconds. Keys sit on the clip's `fps` grid (30), but sampling is continuous.
+- **Sides**: 0 = near (towards the viewer; the parts named `_near`), 1 = far. Facing right, the near side is the figure's right.
+
+## A clip file
+
+One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader rejects them rather than guess).
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `format`, `version` | required | `"longroad-clip"`, `1`. A reader refuses any other version. |
+| `name` | required | `lower_snake_case`; the file name. |
+| `title`, `note` | | Chinese title for people; a note for the next animator. |
+| `duration` | required | Seconds. |
+| `fps` | 30 | The authoring grid. |
+| `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. |
+| `layer` | | `track` (`body` or `gesture`, default `body`), `mode` (`override` or `additive`, default `override`), `mask` (bone → weight 0..1; default every bone with keys, at 1). |
+| `fade` | `{ in: 0.3, out: 0.3 }` | Crossfade seconds into the clip and out of it. |
+| `entry` | `{ locomotion: "stand" }` | `stand`: the player stops the walk on a foot plant before the clip starts. `any`: it may start over the walk. |
+| `exit` | `{ next: null }` | The clip that follows (crossfaded with its `fade.in`), or `null` to fade back to the stand. |
+| `stage` | `{ slope: 0, seat: null }` | The ground and seat the clip was authored on (editor, previews). `seat` = `{ x, height, depth }` relative to where the clip starts; a player whose scene has no seat uses it. |
+| `bones` | `{}` | Bone channels (below). |
+| `ik` | `{}` | IK targets (below). |
+| `swaps`, `order` | `{}`, `[]` | Part swaps and draw order (below). |
+| `events` | `[]` | `{ t, name, data? }`, times not decreasing. |
+
+## Skeleton: bones and channels
+
+Each bone has one channel `rot`, except `root`, `hip`, `shoulder0` and `shoulder1`, which have `x` and `y`. Every value is
+**absolute in its parent's frame**, so the walk's and the stand's poses decompose exactly into the same channels
+(`kin.decompose`) and a clip blends with them bone by bone. Zero is shown with the standing pose's value (`stand`) for scale.
+
+| Bone | Channel | Zero, and the positive direction | Parent | Stand |
+| --- | --- | --- | --- | --- |
+| `root` | `x`, `y` | The figure's ground point: `x` along the level from the clip's anchor (where it started), + forward; `y` lift off the ground. | world | 0, 0 |
+| `hip` | `x`, `y` | The hip joint from the root: `x` + forward; `y` height above the ground line at `root.x`. | root | 0, 2.08 |
+| `pelvis` | `rot` | Hip → mid-spine from straight up, + leaning forward. | world | 0 |
+| `chest` | `rot` | Mid-spine → neck base, + bending forward. | pelvis | 0 |
+| `neck` | `rot` | Neck base → head base, + forward. | chest | 0 |
+| `head` | `rot` | The head's axis, + forward (chin down). | neck | −3 |
+| `shoulder0/1` | `x`, `y` | Offset of the shoulder from its rest point in the chest's frame: `x` + forward, `y` + up along the chest (a shrug). | chest | 0, 0 |
+| `uarm0/1` | `rot` | Shoulder → elbow from the chest's downward axis, + raised forward (180 = straight up along the chest). | chest | 4 / −3 |
+| `farm0/1` | `rot` | Elbow flexion, + the forearm folds forward. Negative values are the 2-D projection of an elbow pointing back. | uarm | 10 / 8 |
+| `hand0/1` | `rot` | Wrist, + bending the way the elbow folds. | farm | 6 |
+| `thigh0/1` | `rot` | Hip → knee from straight down, + forward. Relative to the world, not the pelvis (the pelvis bone is the lower spine). | world | 18 / 10 |
+| `shin0/1` | `rot` | Knee flexion, + the shin folds back. | thigh | 24 / 26 |
+| `foot0/1` | `rot` | The sole against the line square to the shin, + toes up. | shin | 6 / 16 |
+| `toe0/1` | `rot` | Toe bend from the sole, + up. | foot | 0 |
+
+Forward kinematics (`kin.fk`), with `up(a, L) = (L sin a, L cos a)` and `down(a, L) = (L sin a, −L cos a)`:
+
+```text
+hip      = (root.x + hip.x, ground(root.x) + root.y + hip.y)
+l1 = pelvis, l2 = l1 + chest, l3 = l2 + neck, headAngle = l3 + head
+spineMid = hip + up(l1, PELVIS); neck = spineMid + up(l2, CHEST); headBase = neck + up(l3, NECK); head = headBase + up(headAngle, HEADL)
+knee_i   = hip + down(thigh_i, THIGH); ankle_i = knee_i + down(thigh_i - shin_i, SHIN); pitch_i = thigh_i - shin_i + foot_i
+shoulder_i = the chest frame's rest shoulder point + (y along the chest, -x along the chest's backward normal)
+a0 = uarm_i - l2; elbow_i = shoulder_i + down(a0, UARM_i); wrist_i = elbow_i + down(a0 + farm_i, FARM_i); hand_i = wrist_i + down(a0 + farm_i + hand_i, 0.2)
+```
+
+The lengths are measured on the art (`rig.consts`, `kin.ARM`): PELVIS 0.881, CHEST 0.993, NECK 0.253, HEADL 0.25, THIGH 1, SHIN
+0.927, near arm 0.838 + 0.906, far arm 0.646 + 0.631 (the far arm is drawn foreshortened).
+
+## Keys and easing
+
+A numeric channel is an array of keys `{ t, v, ease? }`, `t` strictly increasing within `0..duration`. Its value at time `t`:
+the first key's value before it, the last key's after it, and between keys `a` and `b` the **outgoing** key's easing, with
+`u = (t − a.t) / (b.t − a.t)`:
+
+- `smooth` (the default when `ease` is absent): a cubic Hermite through both values with tangents `m_a · h` and `m_b · h`
+  (`h = b.t − a.t`). A key's tangent `m_j` (value per second) is 0 at the first and the last key and where the neighbours'
+  slopes `d_l = (v_j − v_{j−1}) / (t_j − t_{j−1})` and `d_r` have opposite signs or one is zero (a turning point: slow in and slow
+  out); otherwise `(v_{j+1} − v_{j−1}) / (t_{j+1} − t_{j−1})`, limited to `3 · min(|d_l|, |d_r|)`, so a segment never overshoots
+  its keys. Motion passes smoothly through a breakdown key.
+- `linear`, `hold` (the value stays until the next key).
+- A cubic Bézier `[x1, y1, x2, y2]` in the CSS convention (x1 and x2 in 0..1; y may leave 0..1 to overshoot):
+  `v = a.v + (b.v − a.v) · y(s)` where `x(s) = u`. Solve by up to 8 Newton steps from `s = u` (clamped to 0..1, stopping when
+  `|x′| < 1e-6`); if `|x(s) − u| > 1e-7` after that, 50 bisection steps on 0..1. Named Béziers: `in` (0.42, 0, 1, 1), `out` (0, 0,
+  0.58, 1), `inOut` (0.42, 0, 0.58, 1), `backIn` (0.36, 0, 0.66, −0.56), `backOut` (0.34, 1.56, 0.64, 1), `backInOut` (0.68, −0.6,
+  0.32, 1.6).
+
+Angles interpolate as plain numbers (no wrapping): 170 → 200 turns 30°, not 330°.
+
+Step tracks (swaps, order) hold the value of the last key at or before `t`, and `null` before the first key.
+
+## Layering
+
+The pose is built from the bottom up:
+
+1. **Locomotion**: the procedural walk (walk variant C, `walk-variants.json`) or stand, or a foot-plant transition between them
+   (Player, below), decomposed into channels.
+2. **Track `body`**, then **track `gesture`**. On each track, clip instances are composited in the order they started:
+   - `override`: the instance's full pose is the pose below the track, with each keyed channel `c` of a masked bone replaced by
+     `lerp(below[c], clip[c], mask[bone])`; then `pose = lerp(pose, full, w)` for every channel, `w` the instance's weight.
+     A new instance crossfading in over an old one is therefore `(1 − w) · old + w · new`, and bones only the old one owned fade
+     back to the pose below.
+   - `additive`: `pose[c] += clip[c] · w · mask[bone]` for each keyed channel of a masked bone.
+   - A channel is applied only if its bone is in the mask and it has keys; a masked bone without keys for a channel leaves that
+     channel to the pose below.
+3. Breathing, then the IK targets, then the secondary motion (Player).
+
+An instance's weight is `smoother(fadeIn progress) · (1 − smoother(fadeOut progress))`, `smoother(x) = x³(6x² − 15x + 10)`.
+When an instance has fully faded in, the instances under it on its track are dropped. `root.x` keys are relative to the
+instance's **anchor**: the composite pose's `root.x` when it started, minus the clip's own `root.x` at time 0, so chained clips
+keep the figure where it is.
+
+## IK targets
+
+`ik.<effector>` = `{ space, x?, y?, roll?, weight }`, each channel a key track. Effectors:
+
+| Effector | Target point | Channels | Spaces |
+| --- | --- | --- | --- |
+| `hand0`, `hand1` | The wrist. The hand keeps its angle to the forearm. | `x`, `y`, `weight` | `head`, `chest`, `root`, `ground`, `seat` |
+| `foot0`, `foot1` | The **flat-heel point** (where the heel would touch if the sole were flat) and the `roll`: + toes up, turning about the heel; − heel up, turning about the ball with the toe staying flat. This is the walk's own stance model. | `x`, `y` (lift), `roll`, `weight` | `ground`, `root`, `seat` |
+| `hip` | The hip joint. | `x`, `y`, `weight` | `seat`, `root`, `ground` |
+
+Spaces (`x` forward, `y` up):
+
+- `ground`: x along the level from the instance's anchor; y above the ground line at that x. Feet: the support is the slope.
+- `root`: the same from the current `root.x` (moves with the figure).
+- `seat`: from the seat's front top corner (`seat.x`, ground at `seat.x` + `seat.height`); the seat's top is level. A hip target
+  in seat space keeps a sit working when the seat is higher or lower than authored.
+- `head`: origin at the head base; y along the head's axis, x square to it towards the face. `chest`: origin at the mid-spine,
+  y along the chest.
+
+**Pins**: a target channel without keys is *captured*: its value is the effector's current position in the space, taken from
+the pose (before that effector's IK) at the first substep whose effective weight is above 0, and held until the weight channel
+falls to 0 again. A `foot` target with only `weight` keys is the classic foot lock; the editor's static evaluation captures at
+the start time of the activation.
+
+**Solving** (each substep, after layering and breathing): `hip` targets move `hip.x`/`hip.y` (`lerp` by weight) before FK; then
+FK; then the feet, then the hands. Each target solves two-bone IK with soft reach (legs 0.997, arms 0.99 of full length, the
+rig's `ik2`) and blends the **angles** with the FK pose by its weight, so bone lengths never change; several targets on one
+effector apply in order (locomotion pins first, then the tracks' instances). Knees always bend forward; an elbow takes the
+solution nearer the FK elbow, so the animator chooses its side by the FK pose. A target's effective weight is its `weight`
+channel times the instance's weight. A foot target also sets the foot's pitch (support angle + roll) and the toe (−roll when
+negative).
+
+## Part swaps and draw order
+
+`swaps.<part>`: step keys whose value is an attachment name, `"none"` (the part is hidden) or `null` (the part's own art). Parts
+are the 20 PSD layers (`art/parts.json`). An attachment is art drawn on the same PSD canvas, kept as
+`art/attachments/<part>@<name>.png` (in the part's box, or with its own box in `parts.json` under `attachments`; a rigid part
+draws it on its bone). Names used so far: `features` (eyes, brows, mouth): `eyesHalf`, `eyesClosed`; `eye_hi` (the eye white):
+`eyesHalf`, `none`; `hand_near`, `hand_far`: `scratch`, `open`. A missing attachment draws the part's own art; the editor
+lists it. Until the illustrator paints them, `eyesHalf` and `eyesClosed` are **stand-ins** made in the page from her own eye
+stroke (`makeEyeStandIns` in `lab/figure-gl.js`).
+
+The topmost instance whose weight is at least 0.5 decides each part it swaps to a non-null value; the automatic blink (Player)
+applies to `features` and `eye_hi` only when no clip shows its own eyes.
+
+`order`: step keys naming a draw-order arrangement, or `null` for the rig's order (far side back, then the torso, the near arm,
+the face, the hair, the scarf). Arrangements move parts to just after another part: `nearArmFront` puts `uarm_near`,
+`farm_near` and `hand_near` after `hair` (the near arm in front of the head); `nearHandFront` puts only `hand_near` there (a hand
+on the head while the arm passes behind it). The topmost instance with weight ≥ 0.5 and a non-null value decides.
+
+## Events, entry, exit, loops
+
+- Events fire when the instance's time passes them (`t_prev < t ≤ t_now`; across a loop wrap, both ends). Names: `footPlant`
+  (`data.foot`), `loopStart` (the player also emits it at each wrap), `canInterrupt`, `contact` (`data.part`: a hand on the
+  head, the hips on the seat), and custom names starting with `x` (`xSound`).
+- **Interrupting**: a new clip on a track waits while the current one has `canInterrupt` events and has not reached the first.
+- **Ending**: when the top instance reaches `duration − fade` (the next clip's `fade.in`, or its own `fade.out`), the next clip
+  starts crossfading in, or the instance fades out. A clip owning `root` with `root.x` keys hands its final root to the stand.
+- **Loops**: an instance of a clip with a `loop` starts *held*; while held, time wraps at `loop.end`. `release()` ends the hold:
+  a loop that spans the whole clip leaves at once (to `exit.next`, or fading out); an inner loop plays on to the end.
+- `entry.locomotion: stand` makes the player stop the walk first (on the next foot plant).
+
+## Player
+
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary })` in `lab/rig.js`.
+It steps at a fixed 240 Hz (`update(dt)` runs `round(dt · 240)` substeps, at least one), like the walk tools and the Swift rig,
+and is deterministic: the same clips, options, seed and calls give the same frames. Each substep, in order:
+
+1. Clock, breathing phase, blink schedule.
+2. Pending `play` requests start if their entry and the interrupt rule allow; a pending `walk` starts once the tracks are empty.
+3. **Locomotion** steps (own rig instances for the walk and the stand, with the rig's own `breath` off):
+   - *Stop on a foot plant* (`stop()`, or a clip needing the stand): at the next heel strike of either foot, the stand is placed
+     with that foot in front (its flat-heel point 0.08 ahead of the stand's hip). Over `τ = clamp(2d / v, 0.35, 0.8)` s
+     (`d` hip to stand, `v` walk speed) the hip follows a cubic from the walk's speed to rest (constant braking), the struck foot
+     stays pinned and rolls flat, the other foot steps (push off for the first 10 % to a roll of `min(roll, −20°)`, swing with a
+     lift of `0.1 · min(1.5, 0.4 + distance)`, land flat at 85 %) to 0.22 behind the stand's hip, and every other channel
+     crossfades walk → stand with `smoother`. The step grows out of the walk's own foot (`lerp(walk, step, smoother(u / 0.6))`),
+     which is still pushing off, so it never lags the moving hip.
+   - *Start* (`walk()`): the back foot pushes off (for 15 %, to −22°) and steps to where the walk's heel strike will be, landing
+     with the walk's strike angle; the front foot stays pinned; the hip accelerates at a constant rate
+     (`τ = clamp(2d / v, 0.35, 0.8)`, `d = 0.08 − c0 + D/2` from the gait); the walk, started earlier in phase so its heel strike
+     lands at `τ`, takes over exactly at that heel strike. In the second half the step blends into the walk's own swing
+     (`lerp(step, walk, smoother((u − 0.4) / 0.6))`).
+   - In both, the hip's height is held within reach of the feet on the ground, as in the walk: a smooth minimum (softness 0.03)
+     of its height and `ankle.y + sqrt(r² − dx²)` for each planted foot, `r = 0.993 · LEG`.
+   - *Standing*: the stand's planted feet are pinned, at weight `1 − max(owned thigh, owned shin)`, so a clip that moves the
+     hip keeps the feet where they are unless it takes the legs.
+4. **Actions** advance (events, loops, fades, exits).
+5. **Compose**: layering, then follow-through offsets on what the clips own, then breathing, then IK, then FK.
+6. **Secondary motion** on the final pose.
+
+Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `secondary`; a Swift player uses the same):
+
+- **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
+  `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the
+  chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`.
+- **Blinks**: the first after `1.5 + 2r` s, then every `3 + 3r` s; each lasts `0.10 + 0.05r` s: `eyesHalf` for its first and
+  last 30 %, `eyesClosed` between, `eye_hi` `eyesHalf` then `none`; with probability 0.15 a second blink follows 0.15 s later.
+- **Random numbers**: mulberry32 (`a = a + 0x6D2B79F5` mod 2³²; `t = imul(a ^ a >>> 15, a | 1)`;
+  `t ^= t + imul(t ^ t >>> 7, t | 61)`; result `((t ^ t >>> 14) >>> 0) / 2³²`), seeded with `seed` for the blinks and with
+  `seed ^ 0x9E3779B9` for the breaths. Draw order: blinks: first gap; per blink: duration, double; then the next gap.
+- **Follow-through** (only where clips own the bones; the walk and stand keep their own): the forearm trails the upper arm
+  (`−0.05 × ` its angular velocity in °/s, ±12°, spring 2.5 Hz, damping 0.55), the hand trails the forearm (`−0.07`, ±22°,
+  3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6); the head nods with the neck's vertical acceleration and lags the
+  chest's turn (`0.3 · a − 0.03 · ω`, ±6°, 2.5 Hz, 0.5). Springs are `v += (−ω²(x − target) − 2ζωv) dt; x += v dt`.
+- **Hair**: the hair turns about a point inside the top of the head with the head's vertical acceleration and turn
+  (`0.2 · a + 0.025 · ω`, ±6°, 2.2 Hz, damping 0.3); points far from the crown follow it.
+- **Scarf**: the walk's scarf model run on the final pose (chest acceleration plus the wind flutter).
+
+The player returns per `update`: the final joints `J` (the rig's joint structure, plus `hairRot`), `swaps`, `order`, `events`,
+the locomotion mode and the walk's share.
+
+## Versioning
+
+`version` changes when a reader of the old version would misread a new file. New optional keys with a default that keeps old
+clips unchanged may be added within a version only if every reader accepts them; since readers reject unknown keys, in practice
+any new key means version 2, and readers then accept 1 and 2.
+
+## Example
+
+```json
+{
+  "format": "longroad-clip", "version": 1, "name": "wave", "duration": 1.5,
+  "layer": { "track": "gesture", "mask": { "uarm0": 1, "farm0": 1, "hand0": 1 } },
+  "bones": {
+    "uarm0": { "rot": [ { "t": 0, "v": 4 }, { "t": 0.5, "v": 150, "ease": "out" }, { "t": 1.1, "v": 150 }, { "t": 1.5, "v": 4 } ] },
+    "farm0": { "rot": [ { "t": 0, "v": 10 }, { "t": 0.5, "v": 40 }, { "t": 0.7, "v": 10 }, { "t": 0.9, "v": 40 }, { "t": 1.5, "v": 10 } ] }
+  },
+  "events": [ { "t": 1.1, "name": "canInterrupt" } ]
+}
+```

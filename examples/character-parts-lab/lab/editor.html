@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>动作编辑器</title>
+<style>
+/* Action editor (examples/character-parts-lab/lab/editor.html, built by lab/build.py into one self-contained file).
+   Labels in Chinese for Roger and the illustrator; code in English. Works with a mouse (Safari on a Mac) and with touch (iPad). */
+:root {
+  --paper: #F4F0E6; --sheet: #FBF8F1; --ink: #262C38; --ink-2: #5B6170; --ink-3: #8A8F99; --rule: #DDD5C4; --accent: #C2562E;
+  --pen: #34498A; --near: #2F5AA8; --far: #7C8DB0; --ik: #C2562E; --prev: #B4483A; --next: #2E7D6B; --stage: #EDE8DC; --ground: #D8D1BE;
+  --key: #34498A; --key-sel: #C2562E; --row-alt: rgba(0,0,0,0.025); --btn: #FFFFFF; --warn: #9A5B12;
+  --f: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1D1F23; --sheet: #25282D; --ink: #ECE8DF; --ink-2: #B0B4BC; --ink-3: #7D828C; --rule: #3A3E45; --accent: #E58A62;
+    --pen: #9DB2EA; --near: #8FB0EA; --far: #6F7C99; --ik: #E58A62; --prev: #E07A6C; --next: #6CC2AC; --stage: #2B2E33; --ground: #3D4038;
+    --key: #9DB2EA; --key-sel: #E58A62; --row-alt: rgba(255,255,255,0.03); --btn: #2E3137; --warn: #E0A85A;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1D1F23; --sheet: #25282D; --ink: #ECE8DF; --ink-2: #B0B4BC; --ink-3: #7D828C; --rule: #3A3E45; --accent: #E58A62;
+  --pen: #9DB2EA; --near: #8FB0EA; --far: #6F7C99; --ik: #E58A62; --prev: #E07A6C; --next: #6CC2AC; --stage: #2B2E33; --ground: #3D4038;
+  --key: #9DB2EA; --key-sel: #E58A62; --row-alt: rgba(255,255,255,0.03); --btn: #2E3137; --warn: #E0A85A;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--f); -webkit-text-size-adjust: 100%; }
+body { overflow: hidden; }
+button, select, input { font: inherit; color: inherit; }
+button { appearance: none; border: 1px solid var(--rule); background: var(--btn); border-radius: 8px; padding: 5px 10px; min-height: 32px; cursor: pointer; touch-action: manipulation; }
+button:hover { border-color: var(--ink-3); }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+select, input[type=number], input[type=text] { border: 1px solid var(--rule); background: var(--btn); border-radius: 7px; padding: 4px 6px; min-height: 30px; }
+input[type=number] { width: 76px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+label { color: var(--ink-2); font-size: 13px; }
+#app { display: grid; height: 100%; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr) auto minmax(150px, 32vh);
+  grid-template-areas: "top top" "stage side" "transport side" "timeline side"; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+@media (max-width: 980px) {
+  body { overflow: auto; }
+  #app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 56vh auto 34vh auto; grid-template-areas: "top" "stage" "transport" "timeline" "side"; }
+}
+#top { grid-area: top; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--rule); background: var(--sheet); }
+#top h1 { font-size: 16px; margin: 0 6px 0 0; font-weight: 700; }
+#top .grp { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+#top .sep { width: 1px; height: 24px; background: var(--rule); margin: 0 4px; }
+#top .spacer { flex: 1; }
+#stagewrap { grid-area: stage; position: relative; overflow: hidden; background: var(--stage); touch-action: none; }
+#stage { position: absolute; inset: 0; }
+#stage canvas, #stage video { position: absolute; left: 0; top: 0; }
+#stage canvas { width: 100%; height: 100%; }
+#refvid { transform-origin: 50% 50%; pointer-events: none; max-width: none; }
+#hud { position: absolute; left: 10px; top: 8px; font-size: 12px; color: var(--ink-2); pointer-events: none; text-shadow: 0 0 3px var(--stage); }
+#warn { position: absolute; left: 10px; bottom: 8px; right: 10px; font-size: 12px; color: var(--warn); pointer-events: none; }
+#previewwrap { position: absolute; inset: 0; display: grid; place-items: center; background: var(--paper); padding: 12px; }
+#previewwrap .holder { width: min(100%, calc((100% - 0px) * 1)); max-width: 1100px; display: grid; gap: 8px; }
+#previewcap { font-size: 13px; color: var(--ink-2); text-align: center; }
+.pic { position: relative; width: 100%; aspect-ratio: 300 / 333; }
+.pic.wide { aspect-ratio: 386 / 204; }
+.pic canvas, .pic .rim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pic .rim { background: #968A7E; mix-blend-mode: multiply; -webkit-mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; }
+.pic.wash { -webkit-mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; }
+.pic.plain { background: #F8F4EA; border: 1px solid #DED5BF; border-radius: 10px; overflow: hidden; }
+.pic.plain .rim { display: none; }
+#transport { grid-area: transport; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--rule); background: var(--sheet); }
+#transport .grp { display: flex; gap: 4px; align-items: center; }
+#time { font-variant-numeric: tabular-nums; min-width: 150px; color: var(--ink-2); }
+#timeline { grid-area: timeline; position: relative; display: grid; grid-template-rows: 26px minmax(0, 1fr); background: var(--sheet); border-top: 1px solid var(--rule); min-height: 0; }
+#ruler { width: 100%; height: 26px; display: block; touch-action: none; }
+#rowsScroll { overflow-y: auto; overflow-x: hidden; min-height: 0; -webkit-overflow-scrolling: touch; }
+#rows { width: 100%; display: block; touch-action: pan-y; }
+#side { grid-area: side; border-left: 1px solid var(--rule); background: var(--sheet); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+@media (max-width: 980px) { #side { border-left: 0; border-top: 1px solid var(--rule); } }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-bottom: 1px solid var(--rule); }
+#tabs button { padding: 4px 9px; min-height: 30px; font-size: 13px; }
+.panel { overflow-y: auto; padding: 10px 12px 18px; display: grid; gap: 10px; align-content: start; }
+.panel h3 { font-size: 13px; margin: 6px 0 0; color: var(--ink-2); font-weight: 600; letter-spacing: 0.04em; }
+.panel .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.panel .row > label { min-width: 64px; }
+.panel .hint { font-size: 12px; color: var(--ink-3); margin: 0; }
+.panel .bad { color: var(--warn); font-size: 12px; margin: 0; white-space: pre-wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { padding: 3px 8px; min-height: 28px; font-size: 12.5px; }
+.maskgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; font-size: 13px; }
+.maskgrid label { display: flex; gap: 4px; align-items: center; color: var(--ink); min-width: 0; }
+#curve, #graph { width: 100%; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); touch-action: none; display: block; }
+#curve { aspect-ratio: 1 / 1; max-width: 260px; }
+#graph { height: 120px; }
+#toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--sheet); padding: 7px 14px; border-radius: 16px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 9; }
+#toast.on { opacity: 0.94; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>动作编辑器</h1>
+    <div class="grp"><label for="clipSel">片段</label><select id="clipSel"></select></div>
+    <div class="grp">
+      <button type="button" id="bNew" title="新建一个空片段">新建</button>
+      <button type="button" id="bOpen" title="打开片段 JSON 文件">打开</button>
+      <button type="button" id="bExport" title="下载当前片段的 JSON">导出</button>
+      <button type="button" id="bCopy" title="把 JSON 复制到剪贴板">复制 JSON</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+    <span class="sep"></span>
+    <div class="grp"><button type="button" id="bUndo" title="撤销 (⌘Z)">撤销</button><button type="button" id="bRedo" title="重做 (⇧⌘Z)">重做</button></div>
+    <span class="spacer"></span>
+    <div class="grp" role="group" aria-label="模式"><button type="button" id="mEdit" aria-pressed="true">编辑</button><button type="button" id="mPreview" aria-pressed="false">场景预览</button></div>
+  </header>
+
+  <section id="stagewrap" aria-label="舞台">
+    <div id="stage">
+      <video id="refvid" muted playsinline preload="auto"></video>
+      <canvas id="cBg"></canvas><canvas id="cGl"></canvas><canvas id="cFg"></canvas>
+    </div>
+    <div id="hud"></div>
+    <div id="warn"></div>
+    <div id="previewwrap" hidden><div class="holder"><div id="previewpic"></div><div id="previewcap"></div></div></div>
+  </section>
+
+  <section id="transport" aria-label="播放">
+    <div class="grp">
+      <button type="button" id="tStart" title="到开头">⏮</button>
+      <button type="button" id="tPrev" title="上一帧 (←)">◀︎</button>
+      <button type="button" id="tPlay" class="primary" title="播放 / 暂停 (空格)">播放</button>
+      <button type="button" id="tNext" title="下一帧 (→)">▶︎</button>
+      <button type="button" id="tEnd" title="到结尾">⏭</button>
+    </div>
+    <div class="grp" role="group" aria-label="速度"><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="0.5">½×</button><button type="button" data-speed="0.25">¼×</button></div>
+    <div class="grp"><button type="button" id="tLoop" aria-pressed="true" title="在循环区间里反复播放（在时间尺上拖两端的小旗）">循环区间</button><button type="button" id="tOnion" aria-pressed="false" title="前后关键帧的影子">洋葱皮</button></div>
+    <div class="grp" role="group" aria-label="摆姿势方式"><button type="button" id="pFK" aria-pressed="true" title="拖关节：转动骨头">转关节</button><button type="button" id="pIK" aria-pressed="false" title="拖手腕和脚：整条胳膊或腿跟着动">拉手脚</button></div>
+    <div class="grp"><button type="button" id="kKey" title="给选中的骨头在这一帧打关键帧 (K)">打关键帧</button><button type="button" id="kPose" title="给片段拥有的所有骨头打关键帧">整个姿势</button><button type="button" id="kDel" title="删除选中的关键帧 (Delete)">删除</button></div>
+    <span id="time"></span>
+  </section>
+
+  <section id="timeline" aria-label="时间轴">
+    <canvas id="ruler"></canvas>
+    <div id="rowsScroll"><canvas id="rows"></canvas></div>
+  </section>
+
+  <aside id="side">
+    <div id="tabs" role="tablist">
+      <button type="button" data-tab="pose" aria-pressed="true">姿势</button>
+      <button type="button" data-tab="curve">曲线</button>
+      <button type="button" data-tab="clip">片段</button>
+      <button type="button" data-tab="stage">场景</button>
+      <button type="button" data-tab="video">参考视频</button>
+      <button type="button" data-tab="help">说明</button>
+    </div>
+    <div class="panel" id="panel-pose"></div>
+    <div class="panel" id="panel-curve" hidden></div>
+    <div class="panel" id="panel-clip" hidden></div>
+    <div class="panel" id="panel-stage" hidden></div>
+    <div class="panel" id="panel-video" hidden></div>
+    <div class="panel" id="panel-help" hidden>
+      <h3>怎么用</h3>
+      <p class="hint">1. 上面选一个片段，或者「新建」。2. 拖时间尺选一帧。3. 在人物身上拖关节摆姿势（「转关节」转动一根骨头，「拉手脚」拖手腕或脚，整条胳膊或腿跟着动）。动过的骨头自动在这一帧打关键帧。4. 在时间轴上点关键帧选中，左右拖动改时间，「删除」删掉。5. 「曲线」里选快慢（缓入缓出、回弹、定格），也可以拖两个小把手。6. 「场景预览」看它接在走路里的样子：走过来、停下、做动作、再走开，有呼吸、眨眼、围巾和头发的跟随。</p>
+      <h3>参考视频</h3>
+      <p class="hint">在「参考视频」里打开一段真人做这个动作的侧面视频，调透明度、大小和位置，让人物和视频里的人对齐；它会跟着时间轴走，照着它的节奏打关键帧。</p>
+      <h3>文件</h3>
+      <p class="hint">改动会自动存在这台设备的浏览器里。「导出」下载 JSON 文件，「打开」读回来。撤销、重做最多 200 步。</p>
+      <h3>快捷键（键盘）</h3>
+      <p class="hint">空格 播放 · ← → 一帧 · K 打关键帧 · Delete 删除 · ⌘C / ⌘V 复制、粘贴姿势 · ⌘Z / ⇧⌘Z 撤销、重做</p>
+      <h3>说明</h3>
+      <p class="hint">编辑时播放只放关键帧本身；呼吸、眨眼、围巾和头发的跟随只在「场景预览」里加上。格式见 examples/character-parts-lab/clips/FORMAT.md。</p>
+    </div>
+  </aside>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const ART = /*ART_JSON*/null;
+const WALKS = /*WALKS_JSON*/null;
+const BACK = /*BACKDROP_JSON*/null;
+const CLIPS = /*CLIPS_JSON*/null;   // clips/*.json (build.py)
+/*RIG_JS*/
+/*FIGURE_GL_JS*/
+/*SCENE_JS*/
+
+// ======================================================================================================================
+// Names, in Chinese for the people using the editor
+// ======================================================================================================================
+const BONE_NAMES = { root: '位置', hip: '胯', pelvis: '腰', chest: '胸', neck: '脖子', head: '头',
+  shoulder0: '近肩', uarm0: '近上臂', farm0: '近前臂', hand0: '近手', shoulder1: '远肩', uarm1: '远上臂', farm1: '远前臂', hand1: '远手',
+  thigh0: '近大腿', shin0: '近小腿', foot0: '近脚', toe0: '近脚尖', thigh1: '远大腿', shin1: '远小腿', foot1: '远脚', toe1: '远脚尖' };
+const CH_NAMES = { rot: '转', x: '前后', y: '上下', roll: '脚掌', weight: '权重' };
+const EFF_NAMES = { hand0: '近手目标', hand1: '远手目标', foot0: '近脚钉', foot1: '远脚钉', hip: '坐点' };
+const SPACE_NAMES = { head: '跟着头', chest: '跟着胸', root: '跟着脚下', ground: '地面', seat: '座位' };
+const PART_NAMES = { hand_near: '近手', hand_far: '远手', features: '五官', eye_hi: '眼白' };
+const ATT_NAMES = { none: '隐藏', eyesHalf: '半闭眼', eyesClosed: '闭眼', scratch: '挠头的手', open: '张开的手', relaxed: '放松的手', grip: '握着的手' };
+const ORDER_NAMES = { nearArmFront: '近侧手臂在头前', nearHandFront: '近手在头发前' };
+const EVENT_NAMES = { footPlant: '落脚', loopStart: '循环开始', canInterrupt: '可以打断', contact: '接触' };
+const EASE_LABELS = { smooth: '平滑', linear: '匀速', hold: '定格', in: '缓入', out: '缓出', inOut: '缓入缓出', backIn: '先往回拉', backOut: '冲过再回', backInOut: '两头回弹' };
+const MASK_PRESETS = {
+  全身: RIG_BONES,
+  上半身: ['pelvis', 'chest', 'neck', 'head', 'shoulder0', 'uarm0', 'farm0', 'hand0', 'shoulder1', 'uarm1', 'farm1', 'hand1'],
+  近侧手臂和头: ['neck', 'head', 'shoulder0', 'uarm0', 'farm0', 'hand0'],
+  两条手臂: ['shoulder0', 'uarm0', 'farm0', 'hand0', 'shoulder1', 'uarm1', 'farm1', 'hand1'],
+};
+
+// ======================================================================================================================
+// State
+// ======================================================================================================================
+const FPS = 30;
+const SAVE_KEY = 'longroad-action-editor-v1';
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+const lib = {};                           // name -> clip (normalized)
+for (const c of CLIPS) lib[c.name] = parseClip(c);
+const builtin = JSON.parse(JSON.stringify(lib));
+const ui = { name: CLIPS.length ? CLIPS[0].name : null, t: 0, playing: false, speed: 1, loop: true, onion: false, mode: 'edit', pose: 'fk',
+  tab: 'pose', sel: new Set(), row: null, bone: null, loopIn: 0, loopOut: null, groups: { body: true, armN: true, armF: false, legN: false, legF: false, ik: true, misc: true },
+  cam: { x: -0.2, y: 0, zoom: 1, panX: 0, panY: 0 }, video: { opacity: 0.5, scale: 1, x: 0, y: 0, offset: 0, flip: false, show: true, sync: true }, joints: true, ghostClipboard: null };
+let clip = null;                          // the clip being edited (lib[ui.name])
+const undoStack = [], redoStack = [];
+
+// Restore the autosave (the library and where the editor was)
+(() => {
+  const raw = store.get(SAVE_KEY);
+  if (!raw) return;
+  try {
+    const s = JSON.parse(raw);
+    for (const [k, v] of Object.entries(s.lib || {})) { try { lib[k] = parseClip(v); } catch (e) { /* skip a clip that no longer parses */ } }
+    if (s.name && lib[s.name]) ui.name = s.name;
+    if (s.video) Object.assign(ui.video, s.video, { show: true });
+    if (s.cam) Object.assign(ui.cam, s.cam);
+    ui.restored = true;
+  } catch (e) { /* ignore a broken save */ }
+})();
+if (!ui.name) { const c = blankClip('new_clip'); lib[c.name] = c; ui.name = c.name; }
+clip = lib[ui.name];
+
+let saveTimer = null;
+function autosave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => store.set(SAVE_KEY, JSON.stringify({ lib, name: ui.name, video: ui.video, cam: ui.cam })), 400);
+}
+function blankClip(name) {
+  return parseClip({ format: CLIP_FORMAT, version: CLIP_VERSION, name, title: '新片段', duration: 1.5, fps: FPS,
+    layer: { track: 'body', mode: 'override', mask: {} }, fade: { in: 0.3, out: 0.3 }, entry: { locomotion: 'stand' }, exit: { next: null },
+    stage: { slope: 0, seat: null }, bones: {}, ik: {}, swaps: {}, events: [] });
+}
+
+// ======================================================================================================================
+// Player (static evaluation of the clip being edited) and the figure renderer
+// ======================================================================================================================
+const player = createActionPlayer(ART, WALKS, { slope: clip.stage.slope, clips: {} });
+const rig = player.rig, K = rig.kin, FIG_H = rig.consts.FIG_H;
+const cBg = document.getElementById('cBg'), cGl = document.getElementById('cGl'), cFg = document.getElementById('cFg');
+const bx = cBg.getContext('2d'), fx = cFg.getContext('2d');
+let fig = createFigureGL(cGl, ART, rig.meshes);
+makeEyeStandIns(ART).then(() => { requestDraw(); });
+
+// ======================================================================================================================
+// Clip model helpers
+// ======================================================================================================================
+const snap = t => Math.round(t * FPS) / FPS;
+const frameOf = t => Math.round(t * FPS);
+const round4 = x => Math.round(x * 10000) / 10000;
+const sameFrame = (a, b) => Math.abs(a - b) < 0.5 / FPS;
+function trackOf(path, create) {
+  const [kind, a, b] = path;
+  if (kind === 'bones') { if (!clip.bones[a]) { if (!create) return null; clip.bones[a] = {}; } if (!clip.bones[a][b] && create) clip.bones[a][b] = []; return clip.bones[a][b] || null; }
+  if (kind === 'ik') {
+    if (!clip.ik[a]) { if (!create) return null; clip.ik[a] = { space: CLIP_EFFECTORS[a].spaces[0], weight: [{ t: 0, v: 1 }] }; }
+    if (!clip.ik[a][b] && create) clip.ik[a][b] = [];
+    return clip.ik[a][b] || null;
+  }
+  if (kind === 'swaps') { if (!clip.swaps[a] && create) clip.swaps[a] = []; return clip.swaps[a] || null; }
+  if (kind === 'order') return clip.order;
+  if (kind === 'events') return clip.events;
+  return null;
+}
+function dropEmpty() {
+  for (const [b, ch] of Object.entries(clip.bones)) { for (const [k, keys] of Object.entries(ch)) if (!keys.length) delete ch[k]; if (!Object.keys(ch).length) delete clip.bones[b]; }
+  for (const [e, s] of Object.entries(clip.ik)) { for (const k of CLIP_EFFECTORS[e].channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
+  for (const [p, keys] of Object.entries(clip.swaps)) if (!keys.length) delete clip.swaps[p];
+}
+function setKey(path, t, v) {
+  const keys = trackOf(path, true);
+  t = snap(t);
+  let k = keys.find(k => sameFrame(k.t, t));
+  if (k) k.v = v;
+  else { k = { t, v }; const prev = [...keys].reverse().find(q => q.t < t); if (prev && prev.ease !== undefined && path[0] !== 'swaps' && path[0] !== 'order') k.ease = prev.ease; keys.push(k); keys.sort((a, b) => a.t - b.t); }
+  if (path[0] === 'bones' && !(clip.layer.mask[path[1]] > 0)) clip.layer.mask[path[1]] = 1;
+  return k;
+}
+const pathId = p => p.join('.');
+const valueAt = (keys, t) => keys && keys.length ? sampleKeys(keys, t) : null;
+function allKeyTimes() {
+  const ts = new Set();
+  for (const ch of Object.values(clip.bones)) for (const keys of Object.values(ch)) for (const k of keys) ts.add(frameOf(k.t));
+  for (const s of Object.values(clip.ik)) for (const ch of CLIP_EFFECTORS.hand0.channels.concat(['roll'])) if (s[ch]) for (const k of s[ch]) ts.add(frameOf(k.t));
+  return [...ts].sort((a, b) => a - b).map(f => f / FPS);
+}
+
+// ======================================================================================================================
+// Undo, redo, edits
+// ======================================================================================================================
+const snapshot = () => JSON.stringify(clip);
+function beginEdit() { undoStack.push(snapshot()); if (undoStack.length > 200) undoStack.shift(); redoStack.length = 0; }
+// Validate in place (the clip stays the same object, so selected keys stay selected)
+function commit() { dropEmpty(); try { parseClip(clip); } catch (e) { toast(e.message); } lib[ui.name] = clip; autosave(); refreshAll(); }
+function restore(json) { clip = lib[ui.name] = parseClip(JSON.parse(json)); ui.sel.clear(); autosave(); refreshAll(); }
+function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
+function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); }
+
+// ======================================================================================================================
+// Evaluating the pose
+// ======================================================================================================================
+let cache = { t: null, json: null, out: null };
+function stageSeat() { return clip.stage.seat ? { ...clip.stage.seat } : null; }
+function evalAt(t) {
+  player.setSlope(clip.stage.slope);
+  return player.evalStatic(clip, t, { seat: stageSeat() });
+}
+function current() {
+  const json = snapshot();
+  if (cache.t !== ui.t || cache.json !== json) cache = { t: ui.t, json, out: evalAt(ui.t) };
+  return cache.out;
+}
+
+// ======================================================================================================================
+// Stage: camera, drawing, posing
+// ======================================================================================================================
+const stageWrap = document.getElementById('stagewrap'), stageEl = document.getElementById('stage'), hud = document.getElementById('hud'), warnEl = document.getElementById('warn');
+const vid = document.getElementById('refvid');
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  W = stageWrap.clientWidth; H = stageWrap.clientHeight;
+  for (const c of [cBg, cGl, cFg]) { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
+  layoutVideo(); sizeTimeline(); requestDraw();
+}
+const view = () => { const s = H * 0.66 / FIG_H * ui.cam.zoom; return { s, ox: W / 2 - ui.cam.x * s + ui.cam.panX, oy: H * 0.88 + ui.cam.panY }; };
+const toScreen = (p, V) => ({ x: V.ox + p.x * V.s, y: V.oy - p.y * V.s });
+const toWorld = (x, y, V) => ({ x: (x - V.ox) / V.s, y: (V.oy - y) / V.s });
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function drawStage() {
+  if (ui.mode !== 'edit') return;
+  const V = view(), out = current(), J = out.J, gY = x => rig.groundY(x);
+  // Backdrop: ground with its slope, a few ticks, the seat
+  bx.setTransform(dpr, 0, 0, dpr, 0, 0); bx.clearRect(0, 0, W, H);
+  const xa = toWorld(0, 0, V).x - 1, xb = toWorld(W, 0, V).x + 1;
+  const A = toScreen({ x: xa, y: gY(xa) }, V), B = toScreen({ x: xb, y: gY(xb) }, V);
+  bx.fillStyle = css('--ground'); bx.beginPath(); bx.moveTo(A.x, A.y); bx.lineTo(B.x, B.y); bx.lineTo(W, H); bx.lineTo(0, H); bx.closePath(); bx.fill();
+  bx.strokeStyle = css('--ink-3'); bx.lineWidth = 1.2; bx.beginPath(); bx.moveTo(A.x, A.y); bx.lineTo(B.x, B.y); bx.stroke();
+  bx.lineWidth = 1;
+  for (let x = Math.ceil(xa * 2) / 2; x < xb; x += 0.5) { const p = toScreen({ x, y: gY(x) }, V); bx.beginPath(); bx.moveTo(p.x, p.y); bx.lineTo(p.x - 4, p.y + (Math.round(x * 2) % 2 ? 5 : 9)); bx.stroke(); }
+  const seat = clip.stage.seat;
+  if (seat) drawStone(bx, { s: V.s, y0: V.oy, tan: Math.tan(clip.stage.slope * Math.PI / 180) }, seat, V.ox);
+  // Onion skins: the previous and the next key's poses as faint silhouettes
+  const gl = { scale: V.s * dpr, ox: V.ox * dpr, oy: V.oy * dpr };
+  let cleared = false;
+  if (ui.onion && !ui.playing) {
+    const ts = allKeyTimes(), prev = [...ts].reverse().find(t => t < ui.t - 1e-6), next = ts.find(t => t > ui.t + 1e-6);
+    for (const [t, col] of [[prev, css('--prev')], [next, css('--next')]]) {
+      if (t === undefined) continue;
+      const o = evalAt(t), Bn = rig.pose(o.J);
+      fig.draw(gl.scale, gl.ox, gl.oy, 2, hexRGB(col), { clear: !cleared, alpha: 0.3, swaps: o.swaps, order: o.order ? fig.orderFor(CLIP_ORDERS[o.order]) : null, bones: Bn });
+      cleared = true;
+    }
+  }
+  const Bn = rig.pose(J);
+  fig.draw(gl.scale, gl.ox, gl.oy, 0, null, { clear: !cleared, swaps: out.swaps, order: out.order ? fig.orderFor(CLIP_ORDERS[out.order]) : null, bones: Bn });
+  // Overlay: bones, joints, IK handles
+  fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
+  handles = [];
+  if (ui.joints) drawJoints(J, out, V);
+  // HUD and warnings
+  hud.textContent = `${clip.title || clip.name} · ${ui.t.toFixed(2)} s · 第 ${frameOf(ui.t)} 帧${ui.pose === 'ik' ? ' · 拉手脚' : ''}`;
+  const miss = fig.missing().filter(k => Object.entries(out.swaps).some(([p, v]) => `${p}:${v}` === k));
+  const pinned = ui.bone && pinnedBy(ui.bone);
+  warnEl.textContent = [miss.length ? `缺图（先用原来的画代替）：${miss.map(k => { const [p, v] = k.split(':'); return `${PART_NAMES[p] || p}「${ATT_NAMES[v] || v}」`; }).join('、')}` : '',
+    pinned ? `「${BONE_NAMES[ui.bone]}」这一帧被${EFF_NAMES[pinned]}拉着（权重 > 0），转关节不起作用；去改目标，或把权重降到 0。` : ''].filter(Boolean).join('　');
+}
+const hexRGB = h => { const m = h.replace('#', ''); const n = parseInt(m.length === 3 ? m.split('').map(c => c + c).join('') : m, 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+function pinnedBy(bone) {
+  const eff = { thigh0: 'foot0', shin0: 'foot0', foot0: 'foot0', thigh1: 'foot1', shin1: 'foot1', foot1: 'foot1', uarm0: 'hand0', farm0: 'hand0', uarm1: 'hand1', farm1: 'hand1', hip: 'hip' }[bone];
+  return eff && clip.ik[eff] && sampleKeys(clip.ik[eff].weight, ui.t) > 0.01 ? eff : null;
+}
+
+// Handles: what each dot drags. kind 'rot' turns a bone toward the pointer, 'move' translates, 'ik' pulls a hand or a foot
+let handles = [];
+function drawJoints(J, out, V) {
+  const P = out.P, S = p => toScreen(p, V);
+  const line = (a, b, col, w) => { const p = S(a), q = S(b); fx.strokeStyle = col; fx.lineWidth = w; fx.beginPath(); fx.moveTo(p.x, p.y); fx.lineTo(q.x, q.y); fx.stroke(); };
+  const near = css('--near'), far = css('--far'), ink = css('--ink-2'), acc = css('--accent'), ikc = css('--ik');
+  fx.lineCap = 'round';
+  for (const i of [1, 0]) {
+    const col = i ? far : near, L = J.leg[i], A = J.arm[i];
+    line(J.hip, L.knee, col, 1.5); line(L.knee, L.ankle, col, 1.5);
+    line(A.shoulder, A.elbow, col, 1.5); line(A.elbow, A.wrist, col, 1.5); line(A.wrist, A.hand, col, 1.5);
+  }
+  line(J.hip, J.spineMid, ink, 1.5); line(J.spineMid, J.neck, ink, 1.5); line(J.neck, J.headBase, ink, 1.5); line(J.headBase, J.head, ink, 1.5);
+  const toeTip = i => { const L = J.leg[i]; return add2(L.ankle, rot2({ x: rig.consts.BALL + rig.consts.TOE, y: -rig.consts.ANK }, L.pitch)); };
+  const add2 = (p, q) => ({ x: p.x + q.x, y: p.y + q.y });
+  const rot2 = (v, a) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }; };
+  const H2 = [];
+  H2.push({ bone: 'root', kind: 'move', p: { x: P['root.x'], y: rig.groundY(P['root.x']) }, shape: 'tri', col: ink });
+  H2.push({ bone: 'hip', kind: 'move', p: J.hip, shape: 'sq', col: ink });
+  H2.push({ bone: 'pelvis', kind: 'rot', p: J.spineMid, base: J.hip, col: ink });
+  H2.push({ bone: 'chest', kind: 'rot', p: J.neck, base: J.spineMid, col: ink });
+  H2.push({ bone: 'neck', kind: 'rot', p: J.headBase, base: J.neck, col: ink });
+  H2.push({ bone: 'head', kind: 'rot', p: add2(J.headBase, rot2({ x: 0, y: 0.55 }, -J.headAngle)), base: J.headBase, col: ink });
+  for (const i of [1, 0]) {
+    const col = i ? far : near, L = J.leg[i], A = J.arm[i];
+    H2.push({ bone: `shoulder${i}`, kind: 'move', p: A.shoulder, col, small: true });
+    H2.push({ bone: `uarm${i}`, kind: 'rot', p: A.elbow, base: A.shoulder, col });
+    H2.push({ bone: `farm${i}`, kind: ui.pose === 'ik' ? 'ik' : 'rot', eff: `hand${i}`, p: A.wrist, base: A.elbow, col: ui.pose === 'ik' ? ikc : col, shape: ui.pose === 'ik' ? 'sq' : null });
+    H2.push({ bone: `hand${i}`, kind: 'rot', p: A.hand, base: A.wrist, col, small: true });
+    H2.push({ bone: `thigh${i}`, kind: 'rot', p: L.knee, base: J.hip, col });
+    H2.push({ bone: `shin${i}`, kind: ui.pose === 'ik' ? 'ik' : 'rot', eff: `foot${i}`, p: L.ankle, base: L.knee, col: ui.pose === 'ik' ? ikc : col, shape: ui.pose === 'ik' ? 'sq' : null });
+    H2.push({ bone: `foot${i}`, kind: 'rot', p: toeTip(i), base: L.ankle, col, small: true });
+  }
+  // Active IK targets: a ring where the target is, joined to its effector
+  for (const [e, s] of Object.entries(clip.ik)) {
+    const w = sampleKeys(s.weight, ui.t);
+    if (w <= 0) continue;
+    const pos = effectorTarget(e, s, out);
+    if (!pos) continue;
+    const from = e === 'hip' ? J.hip : e.startsWith('hand') ? J.arm[+e[4]].wrist : J.leg[+e[4]].ankle;
+    const a = S(from), b = S(pos);
+    fx.setLineDash([3, 3]); fx.strokeStyle = ikc; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke(); fx.setLineDash([]);
+    fx.beginPath(); fx.arc(b.x, b.y, 7, 0, Math.PI * 2); fx.stroke();
+    H2.push({ bone: e === 'hip' ? 'hip' : e.startsWith('hand') ? `farm${e[4]}` : `shin${e[4]}`, kind: 'target', eff: e, p: pos, col: ikc, shape: 'ring' });
+  }
+  for (const h of H2) {
+    const p = S(h.p), sel = ui.bone === h.bone, r = h.small ? 4.5 : 6.5;
+    fx.fillStyle = sel ? acc : h.col; fx.strokeStyle = css('--sheet'); fx.lineWidth = 1.5;
+    fx.beginPath();
+    if (h.shape === 'sq') fx.rect(p.x - r, p.y - r, 2 * r, 2 * r);
+    else if (h.shape === 'tri') { fx.moveTo(p.x, p.y - 2); fx.lineTo(p.x + 7, p.y + 10); fx.lineTo(p.x - 7, p.y + 10); fx.closePath(); }
+    else if (h.shape === 'ring') { fx.arc(p.x, p.y, 4, 0, Math.PI * 2); }
+    else fx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    fx.fill(); fx.stroke();
+    handles.push({ ...h, sx: p.x, sy: p.y });
+  }
+}
+// Where an active IK target sits in the world (for drawing and dragging)
+function effectorTarget(e, s, out) {
+  const cap = player.effectorIn(e, s.space, out.P, out.J, 0, stageSeat());
+  if (!cap) return null;
+  const x = s.x ? sampleKeys(s.x, ui.t) : cap.x, y = s.y ? sampleKeys(s.y, ui.t) : cap.y;
+  if (!s.x && !s.y) return null;
+  return player.toWorld(s.space, x, y, out.P, out.J, 0, stageSeat());
+}
+
+// Dragging on the stage: a handle poses; empty space pans; the wheel or a pinch zooms
+let drag = null;
+cFg.addEventListener('pointerdown', ev => {
+  if (ui.mode !== 'edit') return;
+  const r = cFg.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  let best = null, bd = 20;
+  for (const h of handles) { const d = Math.hypot(h.sx - x, h.sy - y); if (d < bd) { bd = d; best = h; } }
+  cFg.setPointerCapture(ev.pointerId);
+  if (!best) { drag = { pan: true, x0: x, y0: y, px: ui.cam.panX, py: ui.cam.panY }; return; }
+  pause();
+  ui.bone = best.bone; ui.row = defaultRow(best.bone, best.eff);
+  beginEdit();
+  drag = { h: best, moved: false };
+  refreshPanels(); requestDraw();
+});
+cFg.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const r = cFg.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (drag.pan) { ui.cam.panX = drag.px + x - drag.x0; ui.cam.panY = drag.py + y - drag.y0; requestDraw(); return; }
+  drag.moved = true;
+  poseTo(drag.h, toWorld(x, y, view()));
+  cache.t = null; requestDraw(); drawTimeline();
+});
+const endDrag = () => {
+  if (!drag) return;
+  if (!drag.pan) { if (drag.moved) commit(); else undoStack.pop(); }
+  else autosave();
+  drag = null;
+};
+cFg.addEventListener('pointerup', endDrag); cFg.addEventListener('pointercancel', endDrag);
+cFg.addEventListener('wheel', ev => { ev.preventDefault(); ui.cam.zoom = Math.min(4, Math.max(0.3, ui.cam.zoom * Math.exp(-ev.deltaY * 0.0015))); requestDraw(); autosave(); }, { passive: false });
+// Pinch to zoom on a touch screen
+(() => { let d0 = 0, z0 = 1;
+  stageWrap.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); z0 = ui.cam.zoom; drag = null; } }, { passive: true });
+  stageWrap.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); ui.cam.zoom = Math.min(4, Math.max(0.3, z0 * d / d0)); requestDraw(); } }, { passive: true });
+  stageWrap.addEventListener('touchend', () => { d0 = 0; }, { passive: true }); })();
+
+const wrapNear = (a, ref) => a + 360 * Math.round((ref - a) / 360);
+function poseTo(h, p) {
+  const out = evalAt(ui.t), P = out.P, J = out.J, t = ui.t;
+  const l1 = P['pelvis.rot'], l2 = l1 + P['chest.rot'], l3 = l2 + P['neck.rot'];
+  const key = (bone, ch, v) => setKey(['bones', bone, ch], t, round4(v));
+  const keyRot = (bone, v) => key(bone, 'rot', wrapNear(v, P[`${bone}.rot`]));
+  if (h.kind === 'move') {
+    if (h.bone === 'root') key('root', 'x', p.x);
+    else if (h.bone === 'hip') { key('hip', 'x', p.x - P['root.x']); key('hip', 'y', p.y - rig.groundY(P['root.x']) - P['root.y']); }
+    else { // a shoulder, in the chest frame (x forward, y along the chest)
+      const i = +h.bone.slice(-1), A = J.arm[i], F = K.axes(J.spineMid, K.angUp(J.spineMid, J.neck)), d = K.ofFrame(F, p), a = K.ofFrame(F, A.shoulder);
+      key(h.bone, 'x', P[`${h.bone}.x`] + d.x - a.x); key(h.bone, 'y', P[`${h.bone}.y`] + d.y - a.y);
+    }
+    return;
+  }
+  if (h.kind === 'target') {   // move an active IK target in its space
+    const s = clip.ik[h.eff], loc = player.effectorIn(h.eff, s.space, P, J, 0, stageSeat());
+    const org = player.toWorld(s.space, 0, 0, P, J, 0, stageSeat()), ex = player.toWorld(s.space, 1, 0, P, J, 0, stageSeat()), ey = player.toWorld(s.space, 0, 1, P, J, 0, stageSeat());
+    // Solve p = org + x ex' + y ey' (the space's axes) for x, y
+    const ax = { x: ex.x - org.x, y: ex.y - org.y }, ay = { x: ey.x - org.x, y: ey.y - org.y }, d = { x: p.x - org.x, y: p.y - org.y };
+    const det = ax.x * ay.y - ax.y * ay.x; if (Math.abs(det) < 1e-9 || !loc) return;
+    setKey(['ik', h.eff, 'x'], t, round4((d.x * ay.y - d.y * ay.x) / det)); setKey(['ik', h.eff, 'y'], t, round4((ax.x * d.y - ax.y * d.x) / det));
+    return;
+  }
+  if (h.kind === 'ik') {     // two-bone IK, written as rotations
+    const i = +h.eff[4];
+    if (h.eff.startsWith('hand')) {
+      const A = J.arm[i], arm = K.ARM[i], s = ikPick(A.shoulder, p, arm.UARM, arm.FARM, A.elbow);
+      const a0 = K.angDown(A.shoulder, s.mid), a1 = K.angDown(s.mid, s.end);
+      keyRot(`uarm${i}`, a0 + l2); keyRot(`farm${i}`, a1 - a0);
+    } else {
+      const L = J.leg[i], c = rig.consts, s = ikPick(J.hip, p, c.THIGH, c.SHIN, null);   // knees bend forward
+      const th = K.angDown(J.hip, s.mid), sh = K.angDown(s.mid, s.end);
+      keyRot(`thigh${i}`, th); keyRot(`shin${i}`, th - sh);
+    }
+    return;
+  }
+  // Turn the bone so it points at the pointer
+  const b = h.bone, base = h.base;
+  if (b === 'pelvis') keyRot(b, K.angUp(base, p));
+  else if (b === 'chest') keyRot(b, K.angUp(base, p) - l1);
+  else if (b === 'neck') keyRot(b, K.angUp(base, p) - l2);
+  else if (b === 'head') keyRot(b, K.angUp(base, p) - l3);
+  else if (b.startsWith('uarm')) keyRot(b, K.angDown(base, p) + l2);
+  else if (b.startsWith('farm')) { const i = +b[4]; keyRot(b, K.angDown(base, p) - K.angDown(J.arm[i].shoulder, J.arm[i].elbow)); }
+  else if (b.startsWith('hand')) { const i = +b[4]; keyRot(b, K.angDown(base, p) - K.angDown(J.arm[i].elbow, J.arm[i].wrist)); }
+  else if (b.startsWith('thigh')) keyRot(b, K.angDown(base, p));
+  else if (b.startsWith('shin')) { const i = +b[4]; keyRot(b, K.angDown(J.hip, J.leg[i].knee) - K.angDown(base, p)); }
+  else if (b.startsWith('foot')) { const i = +b[4]; const d = Math.atan2(p.y - base.y, p.x - base.x) * 180 / Math.PI - Math.atan2(h.p.y - base.y, h.p.x - base.x) * 180 / Math.PI; keyRot(b, P[`${b}.rot`] + K.wrapD(d)); }
+}
+function ikPick(root, target, a, b, pole) {
+  const d = { x: target.x - root.x, y: target.y - root.y }; let dist = Math.hypot(d.x, d.y);
+  const L = (a + b) * 0.999; if (dist > L) { d.x *= L / dist; d.y *= L / dist; dist = L; }
+  const sol = sgn => { const c = Math.max(-1, Math.min(1, (a * a + dist * dist - b * b) / (2 * a * dist))); const ang = Math.atan2(d.y, d.x) + sgn * Math.acos(c); return { mid: { x: root.x + a * Math.cos(ang), y: root.y + a * Math.sin(ang) }, end: { x: root.x + d.x, y: root.y + d.y } }; };
+  const s1 = sol(1), s2 = sol(-1);
+  if (!pole) return s1;
+  return Math.hypot(s1.mid.x - pole.x, s1.mid.y - pole.y) <= Math.hypot(s2.mid.x - pole.x, s2.mid.y - pole.y) ? s1 : s2;
+}
+
+// ======================================================================================================================
+// Timeline: rows of channels with their keys; a ruler with the playhead and the loop range
+// ======================================================================================================================
+const ruler = document.getElementById('ruler'), rowsC = document.getElementById('rows'), rowsScroll = document.getElementById('rowsScroll');
+const rx = ruler.getContext('2d'), tx = rowsC.getContext('2d');
+const ROW_H = 24, LABEL_W = 132;
+function groups() {
+  const B = (b, ch) => ({ path: ['bones', b, ch], label: `${BONE_NAMES[b]}${ch === 'rot' ? '' : ' ' + CH_NAMES[ch]}`, bone: b });
+  const arm = i => [B(`shoulder${i}`, 'x'), B(`shoulder${i}`, 'y'), B(`uarm${i}`, 'rot'), B(`farm${i}`, 'rot'), B(`hand${i}`, 'rot')];
+  const leg = i => [B(`thigh${i}`, 'rot'), B(`shin${i}`, 'rot'), B(`foot${i}`, 'rot'), B(`toe${i}`, 'rot')];
+  const ik = [];
+  for (const e of Object.keys(CLIP_EFFECTORS)) for (const ch of CLIP_EFFECTORS[e].channels) ik.push({ path: ['ik', e, ch], label: `${EFF_NAMES[e]} ${CH_NAMES[ch]}`, eff: e });
+  return [
+    { id: 'body', label: '身体', rows: [B('root', 'x'), B('hip', 'x'), B('hip', 'y'), B('pelvis', 'rot'), B('chest', 'rot'), B('neck', 'rot'), B('head', 'rot')] },
+    { id: 'armN', label: '近侧手臂', rows: arm(0) }, { id: 'armF', label: '远侧手臂', rows: arm(1) },
+    { id: 'legN', label: '近侧腿', rows: leg(0) }, { id: 'legF', label: '远侧腿', rows: leg(1) },
+    { id: 'ik', label: 'IK 目标', rows: ik },
+    { id: 'misc', label: '换图 · 层次 · 事件', rows: [...Object.keys(PART_NAMES).map(p => ({ path: ['swaps', p], label: `换图 ${PART_NAMES[p]}`, step: true })),
+      { path: ['order'], label: '前后层次', step: true }, { path: ['events'], label: '事件', step: true }] },
+  ];
+}
+let layoutRows = [];
+function buildRows() {
+  layoutRows = [];
+  for (const g of groups()) {
+    layoutRows.push({ group: g });
+    if (ui.groups[g.id]) for (const r of g.rows) layoutRows.push({ row: r, g });
+  }
+}
+const pxPerSec = () => (ruler.clientWidth - LABEL_W - 16) / Math.max(0.5, clip.duration);
+const tToX = t => LABEL_W + 8 + t * pxPerSec();
+const xToT = x => (x - LABEL_W - 8) / pxPerSec();
+function sizeTimeline() {
+  const w = rowsScroll.clientWidth || ruler.clientWidth;
+  ruler.width = Math.round(ruler.clientWidth * dpr); ruler.height = Math.round(26 * dpr);
+  buildRows();
+  rowsC.style.height = `${layoutRows.length * ROW_H}px`;
+  rowsC.width = Math.round(w * dpr); rowsC.height = Math.round(layoutRows.length * ROW_H * dpr);
+  drawTimeline();
+}
+function keysOf(row) {
+  const k = trackOf(row.path, false);
+  return k || [];
+}
+function drawTimeline() {
+  if (!clip) return;
+  const w = ruler.clientWidth;
+  // Ruler
+  rx.setTransform(dpr, 0, 0, dpr, 0, 0); rx.clearRect(0, 0, w, 26);
+  rx.fillStyle = css('--sheet'); rx.fillRect(0, 0, w, 26);
+  const lo = ui.loopIn, hi = ui.loopOut === null ? clip.duration : ui.loopOut;
+  rx.fillStyle = ui.loop ? 'rgba(194,86,46,0.14)' : 'rgba(0,0,0,0.05)'; rx.fillRect(tToX(lo), 0, tToX(hi) - tToX(lo), 26);
+  rx.fillStyle = css('--accent');
+  for (const t of [lo, hi]) { const x = tToX(t); rx.beginPath(); rx.moveTo(x, 0); rx.lineTo(x, 26); rx.lineTo(x + (t === lo ? 7 : -7), 7); rx.closePath(); rx.fill(); }
+  rx.fillStyle = css('--ink-2'); rx.strokeStyle = css('--rule'); rx.font = '11px ' + css('--f');
+  for (let f = 0; f <= Math.round(clip.duration * FPS); f++) {
+    const x = tToX(f / FPS), major = f % FPS === 0, mid = f % 5 === 0;
+    rx.beginPath(); rx.moveTo(x, 26); rx.lineTo(x, major ? 8 : mid ? 15 : 20); rx.stroke();
+    if (major || (mid && pxPerSec() > 160)) rx.fillText(major ? `${f / FPS}s` : `${f}`, x + 2, 11);
+  }
+  rx.fillStyle = css('--ink-2'); rx.fillText(`${clip.name}`, 8, 17);
+  // Rows
+  const W2 = rowsC.width / dpr;
+  tx.setTransform(dpr, 0, 0, dpr, 0, 0); tx.clearRect(0, 0, W2, rowsC.height / dpr);
+  tx.font = '12px ' + css('--f');
+  layoutRows.forEach((L, i) => {
+    const y = i * ROW_H;
+    if (L.group) {
+      tx.fillStyle = css('--paper'); tx.fillRect(0, y, W2, ROW_H);
+      tx.fillStyle = css('--ink'); tx.font = '600 12px ' + css('--f');
+      tx.fillText(`${ui.groups[L.group.id] ? '▾' : '▸'} ${L.group.label}`, 8, y + 16);
+      tx.font = '12px ' + css('--f');
+      // Summary: every key of the group
+      tx.fillStyle = css('--ink-3');
+      for (const r of L.group.rows) for (const k of keysOf(r)) { const x = tToX(k.t); tx.fillRect(x - 1.5, y + 9, 3, 6); }
+      return;
+    }
+    const r = L.row, keys = keysOf(r), on = keys.length > 0, selRow = ui.row && pathId(ui.row) === pathId(r.path);
+    if (i % 2) { tx.fillStyle = css('--row-alt'); tx.fillRect(0, y, W2, ROW_H); }
+    if (selRow) { tx.fillStyle = 'rgba(194,86,46,0.10)'; tx.fillRect(0, y, W2, ROW_H); }
+    const owned = r.bone ? clip.layer.mask[r.bone] > 0 : r.eff ? !!clip.ik[r.eff] : true;
+    tx.fillStyle = on ? css('--ink') : owned ? css('--ink-2') : css('--ink-3');
+    tx.fillText(r.label, 16, y + 16);
+    tx.strokeStyle = css('--rule'); tx.beginPath(); tx.moveTo(LABEL_W, y + ROW_H - 0.5); tx.lineTo(W2, y + ROW_H - 0.5); tx.stroke();
+    keys.forEach((k, j) => {
+      const x = tToX(k.t), sel = ui.sel.has(k), cy = y + ROW_H / 2;
+      tx.fillStyle = sel ? css('--key-sel') : css('--key');
+      if (r.step) {
+        tx.fillRect(x - 3, cy - 6, 6, 12);
+        const lab = r.path[0] === 'events' ? (EVENT_NAMES[k.name] || k.name) : k.v === null ? '默认' : (ATT_NAMES[k.v] || ORDER_NAMES[k.v] || k.v);
+        tx.fillStyle = css('--ink-2'); tx.fillText(lab, x + 6, cy + 4);
+      } else {
+        tx.beginPath(); tx.moveTo(x, cy - 6); tx.lineTo(x + 6, cy); tx.lineTo(x, cy + 6); tx.lineTo(x - 6, cy); tx.closePath(); tx.fill();
+        if (k.ease === 'hold') { tx.fillRect(x + 6, cy - 1, 8, 2); }
+      }
+    });
+  });
+  // Playhead
+  const px = tToX(ui.t);
+  for (const [c, h] of [[rx, 26], [tx, rowsC.height / dpr]]) { c.strokeStyle = css('--accent'); c.lineWidth = 1.5; c.beginPath(); c.moveTo(px, 0); c.lineTo(px, h); c.stroke(); c.lineWidth = 1; }
+  document.getElementById('time').textContent = `${ui.t.toFixed(3)} s / ${clip.duration.toFixed(2)} s · 第 ${frameOf(ui.t)} / ${Math.round(clip.duration * FPS)} 帧`;
+}
+// Ruler: scrub, or drag the loop flags
+let rdrag = null;
+ruler.addEventListener('pointerdown', ev => {
+  const r = ruler.getBoundingClientRect(), x = ev.clientX - r.left;
+  ruler.setPointerCapture(ev.pointerId);
+  const lo = ui.loopIn, hi = ui.loopOut === null ? clip.duration : ui.loopOut;
+  if (Math.abs(x - tToX(lo)) < 8 && ev.clientY - r.top < 14) rdrag = 'in';
+  else if (Math.abs(x - tToX(hi)) < 8 && ev.clientY - r.top < 14) rdrag = 'out';
+  else { rdrag = 'scrub'; pause(); seek(xToT(x)); }
+});
+ruler.addEventListener('pointermove', ev => {
+  if (!rdrag) return;
+  const r = ruler.getBoundingClientRect(), t = Math.min(clip.duration, Math.max(0, snap(xToT(ev.clientX - r.left))));
+  if (rdrag === 'scrub') seek(t);
+  else if (rdrag === 'in') { ui.loopIn = Math.min(t, (ui.loopOut ?? clip.duration) - 1 / FPS); drawTimeline(); }
+  else { ui.loopOut = Math.max(t, ui.loopIn + 1 / FPS); drawTimeline(); }
+});
+ruler.addEventListener('pointerup', () => { rdrag = null; });
+// Rows: tap a group to fold it; tap a key to select it (shift or command adds), drag to move; double-tap an empty spot to key there
+let kdrag = null, lastTap = { t: 0, x: 0, y: 0 };
+rowsC.addEventListener('pointerdown', ev => {
+  const r = rowsC.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, L = layoutRows[Math.floor(y / ROW_H)];
+  if (!L) return;
+  if (L.group) { ui.groups[L.group.id] = !ui.groups[L.group.id]; sizeTimeline(); return; }
+  const row = L.row; ui.row = row.path; if (row.bone) ui.bone = row.bone;
+  const keys = keysOf(row);
+  let hit = null; for (const k of keys) if (Math.abs(tToX(k.t) - x) < 8) hit = k;
+  const add = ev.shiftKey || ev.metaKey || ev.ctrlKey;
+  const now = performance.now(), dbl = now - lastTap.t < 350 && Math.abs(lastTap.x - x) < 12 && Math.abs(lastTap.y - y) < 12;
+  lastTap = { t: now, x, y };
+  if (hit) {
+    if (!add && !ui.sel.has(hit)) ui.sel.clear();
+    if (add && ui.sel.has(hit)) ui.sel.delete(hit); else ui.sel.add(hit);
+    rowsC.setPointerCapture(ev.pointerId);
+    beginEdit();
+    kdrag = { x0: x, orig: [...ui.sel].map(k => [k, k.t]), moved: false };
+  } else if (x > LABEL_W) {
+    if (!add) ui.sel.clear();
+    if (dbl) { keyRowAt(row, snap(xToT(x))); }
+    else { pause(); seek(snap(xToT(x))); }
+  }
+  refreshPanels(); drawTimeline(); requestDraw();
+});
+rowsC.addEventListener('pointermove', ev => {
+  if (!kdrag) return;
+  const r = rowsC.getBoundingClientRect(), dt = snap((ev.clientX - r.left - kdrag.x0) / pxPerSec());
+  for (const [k, t0] of kdrag.orig) k.t = Math.min(clip.duration, Math.max(0, snap(t0 + dt)));
+  kdrag.moved = dt !== 0;
+  cache.t = null; drawTimeline(); requestDraw();
+});
+const endKeyDrag = () => {
+  if (!kdrag) return;
+  if (kdrag.moved) {
+    // Re-sort each track; a moved key replaces another one landing on its frame
+    const moved = new Set(kdrag.orig.map(([k]) => k));
+    const fix = keys => { keys.sort((a, b) => a.t - b.t); for (let i = keys.length - 1; i > 0; i--) if (sameFrame(keys[i].t, keys[i - 1].t)) keys.splice(moved.has(keys[i]) ? i - 1 : i, 1); };
+    for (const ch of Object.values(clip.bones)) for (const keys of Object.values(ch)) fix(keys);
+    for (const s of Object.values(clip.ik)) for (const c of ['x', 'y', 'roll', 'weight']) if (s[c]) fix(s[c]);
+    for (const keys of Object.values(clip.swaps)) fix(keys);
+    fix(clip.order); clip.events.sort((a, b) => a.t - b.t);
+    commit();
+  } else undoStack.pop();
+  kdrag = null;
+};
+rowsC.addEventListener('pointerup', endKeyDrag); rowsC.addEventListener('pointercancel', endKeyDrag);
+function keyRowAt(row, t) {
+  beginEdit();
+  const out = evalAt(t);
+  if (row.path[0] === 'bones') setKey(row.path, t, round4(out.P[`${row.path[1]}.${row.path[2]}`]));
+  else if (row.path[0] === 'ik') {
+    const [, e, ch] = row.path, s = clip.ik[e];
+    if (ch === 'weight') setKey(row.path, t, s ? round4(sampleKeys(s.weight, t)) : 1);
+    else { const space = s ? s.space : CLIP_EFFECTORS[e].spaces[0], cap = player.effectorIn(e, space, out.P, out.J, 0, stageSeat()); setKey(row.path, t, round4(cap ? cap[ch] || 0 : 0)); }
+  } else if (row.path[0] === 'swaps') setKey(row.path, t, null);
+  else if (row.path[0] === 'order') setKey(row.path, t, null);
+  else if (row.path[0] === 'events') { clip.events.push({ t, name: 'contact' }); clip.events.sort((a, b) => a.t - b.t); }
+  commit();
+}
+function defaultRow(bone, eff) {
+  if (eff && clip.ik[eff] && sampleKeys(clip.ik[eff].weight, ui.t) > 0) return ['ik', eff, 'x'];
+  return ['bones', bone, K.MOVES(bone) ? 'x' : 'rot'];
+}
+function deleteSelected() {
+  if (!ui.sel.size) return;
+  beginEdit();
+  const del = keys => { for (let i = keys.length - 1; i >= 0; i--) if (ui.sel.has(keys[i])) keys.splice(i, 1); };
+  for (const ch of Object.values(clip.bones)) for (const keys of Object.values(ch)) del(keys);
+  for (const s of Object.values(clip.ik)) for (const c of ['x', 'y', 'roll', 'weight']) if (s[c]) del(s[c]);
+  for (const keys of Object.values(clip.swaps)) del(keys);
+  del(clip.order); del(clip.events);
+  ui.sel.clear(); commit();
+}
+// Key the selected bone (all its channels) or the whole pose (every owned bone) at the playhead
+function keyBone(bones) {
+  beginEdit();
+  const out = evalAt(ui.t);
+  for (const b of bones) for (const ch of K.MOVES(b) ? ['x', 'y'] : ['rot']) setKey(['bones', b, ch], ui.t, round4(out.P[`${b}.${ch}`]));
+  commit();
+}
+function copyPose() {
+  const out = evalAt(ui.t), pose = {};
+  for (const b of RIG_BONES) if (clip.layer.mask[b] > 0) for (const ch of K.MOVES(b) ? ['x', 'y'] : ['rot']) pose[`${b}.${ch}`] = round4(out.P[`${b}.${ch}`]);
+  ui.ghostClipboard = pose;
+  try { if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify({ longroadPose: pose })).catch(() => {}); } catch (e) { /* the in-page copy is enough */ }
+  toast('已复制这一帧的姿势');
+}
+function pastePose() {
+  if (!ui.ghostClipboard) return;
+  beginEdit();
+  for (const [c, v] of Object.entries(ui.ghostClipboard)) { const [b, ch] = c.split('.'); setKey(['bones', b, ch], ui.t, v); }
+  commit(); toast('已粘贴姿势');
+}
+
+// ======================================================================================================================
+// Side panels
+// ======================================================================================================================
+const $ = id => document.getElementById(id);
+const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
+const numIn = (value, onCommit, step, min, max) => { const e = h('input', { type: 'number', step: step || 0.1, value: Math.round(value * 1000) / 1000, min, max }); e.addEventListener('change', () => { const v = parseFloat(e.value); if (Number.isFinite(v)) onCommit(v); }); return e; };
+const edit = fn => { beginEdit(); fn(); commit(); };
+
+function panelPose() {
+  const P = $('panel-pose'); P.replaceChildren();
+  const out = current(), b = ui.bone;
+  P.append(h('h3', {}, '选中的骨头'));
+  if (!b) P.append(h('p', { class: 'hint' }, '在人物身上点一个关节，或在时间轴上点一行。'));
+  else {
+    P.append(h('div', { class: 'row' }, h('b', {}, BONE_NAMES[b]), h('span', { class: 'hint' }, clip.layer.mask[b] > 0 ? '（这个片段控制它）' : '（不归这个片段管：动它会自动加进来）')));
+    for (const ch of K.MOVES(b) ? ['x', 'y'] : ['rot']) {
+      const v = out.P[`${b}.${ch}`];
+      const range = ch === 'rot' ? [-180, 180] : b === 'hip' && ch === 'y' ? [0.3, 3] : [-2, 2];
+      const sl = h('input', { type: 'range', min: range[0], max: range[1], step: ch === 'rot' ? 0.5 : 0.005, value: v });
+      sl.addEventListener('pointerdown', () => beginEdit());
+      sl.addEventListener('input', () => { setKey(['bones', b, ch], ui.t, round4(+sl.value)); cache.t = null; requestDraw(); drawTimeline(); });
+      sl.addEventListener('change', () => commit());
+      P.append(h('div', { class: 'row' }, h('label', {}, CH_NAMES[ch] + (ch === 'rot' ? '（度）' : '')), numIn(v, x => edit(() => setKey(['bones', b, ch], ui.t, round4(x))), ch === 'rot' ? 1 : 0.01)), sl);
+    }
+    P.append(h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => keyBone([b]) }, '这根骨头打关键帧'),
+      h('button', { type: 'button', onclick: () => edit(() => { const base = player.evalStatic({ ...clip, bones: {}, ik: {} }, 0, { seat: stageSeat() }).P; for (const ch of K.MOVES(b) ? ['x', 'y'] : ['rot']) setKey(['bones', b, ch], ui.t, round4(base[`${b}.${ch}`])); }) }, '回到站姿')));
+  }
+  P.append(h('div', { class: 'row' }, h('button', { type: 'button', onclick: copyPose }, '复制姿势'), h('button', { type: 'button', onclick: pastePose, disabled: !ui.ghostClipboard }, '粘贴姿势')));
+  // Mask
+  P.append(h('h3', {}, '这个片段控制哪些骨头'));
+  const grid = h('div', { class: 'maskgrid' });
+  for (const bn of RIG_BONES) {
+    const cb = h('input', { type: 'checkbox', checked: clip.layer.mask[bn] > 0 });
+    cb.addEventListener('change', () => edit(() => { if (cb.checked) clip.layer.mask[bn] = 1; else delete clip.layer.mask[bn]; }));
+    grid.append(h('label', {}, cb, BONE_NAMES[bn]));
+  }
+  P.append(grid);
+  P.append(h('div', { class: 'chips' }, Object.entries(MASK_PRESETS).map(([n, list]) => h('button', { type: 'button', onclick: () => edit(() => { clip.layer.mask = Object.fromEntries(list.map(x => [x, 1])); }) }, n))));
+  // IK
+  P.append(h('h3', {}, 'IK：手够到哪里、脚钉在哪里'));
+  for (const e of Object.keys(CLIP_EFFECTORS)) {
+    const s = clip.ik[e], w = s ? sampleKeys(s.weight, ui.t) : 0;
+    const sel = h('select', {}, CLIP_EFFECTORS[e].spaces.map(sp => h('option', { value: sp, selected: s && s.space === sp }, SPACE_NAMES[sp])));
+    sel.addEventListener('change', () => edit(() => { const x = trackOf(['ik', e, 'weight'], true); clip.ik[e].space = sel.value; }));
+    P.append(h('div', { class: 'row' }, h('label', {}, EFF_NAMES[e]), sel,
+      h('span', { class: 'hint' }, s ? `权重 ${w.toFixed(2)}` : '未用'),
+      h('button', { type: 'button', title: '权重 1，目标就是它现在的位置（不打 x、y 关键帧时，从这一刻起钉住不动）', onclick: () => edit(() => { setKey(['ik', e, 'weight'], ui.t, 1); }) }, '钉住'),
+      h('button', { type: 'button', title: '在这一帧把目标打成关键帧（之后可以拖目标）', onclick: () => { keyRowAt({ path: ['ik', e, 'x'] }, ui.t); keyRowAt({ path: ['ik', e, 'y'] }, ui.t); if (e.startsWith('foot')) keyRowAt({ path: ['ik', e, 'roll'] }, ui.t); } }, '打目标'),
+      h('button', { type: 'button', title: '这一帧权重 0：松开', onclick: () => edit(() => setKey(['ik', e, 'weight'], ui.t, 0)) }, '松开'),
+      s ? h('button', { type: 'button', title: '删掉这个 IK', onclick: () => edit(() => { delete clip.ik[e]; }) }, '×') : null));
+  }
+  P.append(h('p', { class: 'hint' }, '「跟着头」：手的位置跟着头走（挠头）。「地面」：脚踩住地面不动。「座位」：坐点跟着石头的高度走。'));
+  // Swaps and draw order
+  P.append(h('h3', {}, '换图（从这一帧起）'));
+  for (const part of Object.keys(PART_NAMES)) {
+    const keys = clip.swaps[part] || [], cur = sampleStep(keys, ui.t);
+    const opts = [null, 'none', ...(part.startsWith('hand') ? ['scratch', 'open', 'relaxed', 'grip'] : ['eyesHalf', 'eyesClosed'])];
+    const sel = h('select', {}, opts.map(v => h('option', { value: v === null ? '' : v, selected: cur === v }, v === null ? '原画' : ATT_NAMES[v] || v)));
+    sel.addEventListener('change', () => edit(() => setKey(['swaps', part], ui.t, sel.value === '' ? null : sel.value)));
+    P.append(h('div', { class: 'row' }, h('label', {}, PART_NAMES[part]), sel));
+  }
+  const ord = h('select', {}, [null, ...Object.keys(CLIP_ORDERS)].map(v => h('option', { value: v || '', selected: sampleStep(clip.order, ui.t) === v }, v ? ORDER_NAMES[v] : '原来的前后')));
+  ord.addEventListener('change', () => edit(() => setKey(['order'], ui.t, ord.value || null)));
+  P.append(h('div', { class: 'row' }, h('label', {}, '前后层次'), ord));
+  P.append(h('p', { class: 'hint' }, '缺的画（比如挠头的手、闭眼）先用原画或替身顶着，画好后放进 art/ 就会换上。'));
+}
+
+function selectedKey() {
+  if (ui.sel.size !== 1) return null;
+  const k = [...ui.sel][0];
+  for (const L of layoutRows) if (L.row && !L.row.step) { const keys = keysOf(L.row); const i = keys.indexOf(k); if (i >= 0) return { k, keys, i, row: L.row }; }
+  for (const g of groups()) for (const r of g.rows) if (!r.step) { const keys = keysOf(r); const i = keys.indexOf(k); if (i >= 0) return { k, keys, i, row: r }; }
+  return null;
+}
+function panelCurve() {
+  const P = $('panel-curve'); P.replaceChildren();
+  const S = selectedKey();
+  P.append(h('h3', {}, '快慢（这一帧到下一帧）'));
+  if (!S) { P.append(h('p', { class: 'hint' }, '在时间轴上点选一个关键帧。')); drawGraph(P, null); return; }
+  const e = S.k.ease === undefined ? 'smooth' : S.k.ease;
+  P.append(h('p', { class: 'hint' }, `${S.row.label} · 第 ${frameOf(S.k.t)} 帧 · 值 ${S.k.v}`));
+  P.append(h('div', { class: 'chips' }, CLIP_EASE_NAMES.map(n => h('button', { type: 'button', 'aria-pressed': e === n ? 'true' : 'false', onclick: () => edit(() => { if (n === 'smooth') delete S.k.ease; else S.k.ease = n; }) }, EASE_LABELS[n]))));
+  const cv = h('canvas', { id: 'curve' }); P.append(cv);
+  P.append(h('p', { class: 'hint' }, '拖两个小圆点改快慢：横向是时间，竖向是动作完成了多少；超出方框就是冲过头再回来。'));
+  P.append(h('div', { class: 'row' }, h('label', {}, '值'), numIn(S.k.v, v => edit(() => { S.k.v = v; }), 0.5), h('label', {}, '帧'), numIn(frameOf(S.k.t), f => edit(() => { S.k.t = Math.min(clip.duration, Math.max(0, f / FPS)); S.keys.sort((a, b) => a.t - b.t); }), 1)));
+  drawCurve(cv, S);
+  drawGraph(P, S.row);
+}
+function drawCurve(cv, S) {
+  const size = Math.min(260, cv.clientWidth || 260);
+  cv.width = size * dpr; cv.height = size * dpr;
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const pad = size * 0.22, box = size - 2 * pad, X = u => pad + u * box, Y = v => size - pad - v * box;
+  const draw = () => {
+    c.clearRect(0, 0, size, size);
+    c.strokeStyle = css('--rule'); c.strokeRect(X(0), Y(1), box, box);
+    const e = S.k.ease === undefined ? 'smooth' : S.k.ease, next = S.keys[S.i + 1];
+    c.strokeStyle = css('--pen'); c.lineWidth = 2; c.beginPath();
+    for (let j = 0; j <= 60; j++) {
+      const u = j / 60;
+      let v;
+      if (!next) v = 0;
+      else { const t = S.k.t + (next.t - S.k.t) * u, val = sampleKeys(S.keys, t); v = Math.abs(next.v - S.k.v) < 1e-9 ? u : (val - S.k.v) / (next.v - S.k.v); }
+      j ? c.lineTo(X(u), Y(v)) : c.moveTo(X(u), Y(v));
+    }
+    c.stroke(); c.lineWidth = 1;
+    const bz = Array.isArray(e) ? e : CLIP_EASES[e];
+    if (bz) {
+      c.strokeStyle = css('--ink-3');
+      c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(bz[0]), Y(bz[1])); c.moveTo(X(1), Y(1)); c.lineTo(X(bz[2]), Y(bz[3])); c.stroke();
+      c.fillStyle = css('--accent');
+      for (const [u, v] of [[bz[0], bz[1]], [bz[2], bz[3]]]) { c.beginPath(); c.arc(X(u), Y(v), 6, 0, Math.PI * 2); c.fill(); }
+    }
+  };
+  draw();
+  let dragI = -1;
+  cv.onpointerdown = ev => {
+    const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    const e = S.k.ease === undefined ? 'smooth' : S.k.ease;
+    let bz = Array.isArray(e) ? e.slice() : CLIP_EASES[e] ? CLIP_EASES[e].slice() : [0.42, 0, 0.58, 1];
+    const d0 = Math.hypot(X(bz[0]) - x, Y(bz[1]) - y), d1 = Math.hypot(X(bz[2]) - x, Y(bz[3]) - y);
+    dragI = d0 < d1 ? 0 : 2;
+    beginEdit(); S.k.ease = bz; cv.setPointerCapture(ev.pointerId);
+  };
+  cv.onpointermove = ev => {
+    if (dragI < 0) return;
+    const r = cv.getBoundingClientRect(), u = Math.min(1, Math.max(0, (ev.clientX - r.left - pad) / box)), v = Math.min(1.8, Math.max(-0.8, (size - pad - (ev.clientY - r.top)) / box));
+    S.k.ease[dragI] = Math.round(u * 100) / 100; S.k.ease[dragI + 1] = Math.round(v * 100) / 100;
+    cache.t = null; draw(); requestDraw();
+  };
+  cv.onpointerup = () => { if (dragI >= 0) { dragI = -1; commit(); } };
+}
+function drawGraph(P, row) {
+  P.append(h('h3', {}, '这条通道的值'));
+  const cv = h('canvas', { id: 'graph' }); P.append(cv);
+  if (!row) return;
+  requestAnimationFrame(() => {
+    const w = cv.clientWidth, hh = 120; cv.width = w * dpr; cv.height = hh * dpr;
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const keys = keysOf(row); if (!keys.length) return;
+    const vals = []; for (let j = 0; j <= 120; j++) vals.push(sampleKeys(keys, clip.duration * j / 120));
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+    const X = t => 8 + t / clip.duration * (w - 16), Y = v => hh - 10 - (v - lo) / (hi - lo) * (hh - 20);
+    c.strokeStyle = css('--pen'); c.lineWidth = 1.6; c.beginPath(); vals.forEach((v, j) => { const x = X(clip.duration * j / 120); j ? c.lineTo(x, Y(v)) : c.moveTo(x, Y(v)); }); c.stroke();
+    c.fillStyle = css('--key'); for (const k of keys) { c.beginPath(); c.arc(X(k.t), Y(k.v), 3.5, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = css('--accent'); c.beginPath(); c.moveTo(X(ui.t), 0); c.lineTo(X(ui.t), hh); c.stroke();
+    c.fillStyle = css('--ink-3'); c.font = '11px ' + css('--f'); c.fillText(hi.toFixed(2), 10, 12); c.fillText(lo.toFixed(2), 10, hh - 2);
+  });
+}
+
+function panelClip() {
+  const P = $('panel-clip'); P.replaceChildren();
+  const field = (label, el) => h('div', { class: 'row' }, h('label', {}, label), el);
+  const text = (v, fn) => { const e = h('input', { type: 'text', value: v || '' }); e.addEventListener('change', () => fn(e.value)); return e; };
+  P.append(h('h3', {}, '片段'));
+  P.append(field('名字', text(clip.name, v => { v = v.trim(); if (!/^[a-z][a-z0-9_]*$/.test(v)) { toast('名字只能用小写英文、数字和下划线'); refreshPanels(); return; } if (v !== clip.name && lib[v]) { toast('已经有这个名字了'); refreshPanels(); return; } edit(() => { delete lib[ui.name]; clip.name = v; ui.name = v; lib[v] = clip; }); fillClipSel(); })));
+  P.append(field('标题', text(clip.title, v => edit(() => { clip.title = v; }))));
+  P.append(field('时长（秒）', numIn(clip.duration, v => edit(() => { clip.duration = Math.max(1 / FPS, snap(v)); clampKeys(); }), 1 / FPS, 0.1, 20)));
+  const loopCb = h('input', { type: 'checkbox', checked: !!clip.loop });
+  loopCb.addEventListener('change', () => edit(() => { clip.loop = loopCb.checked ? { start: 0, end: clip.duration } : null; }));
+  P.append(field('循环', h('span', { class: 'row' }, loopCb, clip.loop ? '从' : '', clip.loop ? numIn(clip.loop.start, v => edit(() => { clip.loop.start = snap(v); }), 1 / FPS) : null, clip.loop ? '到' : '', clip.loop ? numIn(clip.loop.end, v => edit(() => { clip.loop.end = snap(v); }), 1 / FPS) : null)));
+  P.append(h('p', { class: 'hint' }, '循环：比如坐着歇一会儿，一直重复到被叫起来。'));
+  const sel = (vals, cur, fn, names) => { const e = h('select', {}, vals.map(v => h('option', { value: v ?? '', selected: cur === v }, (names && names[v]) || (v ?? '无')))); e.addEventListener('change', () => fn(e.value === '' ? null : e.value)); return e; };
+  P.append(field('层', sel(CLIP_TRACKS, clip.layer.track, v => edit(() => { clip.layer.track = v; }), { body: '身体（换掉站姿）', gesture: '手势（叠在身体上）' })));
+  P.append(field('方式', sel(['override', 'additive'], clip.layer.mode, v => edit(() => { clip.layer.mode = v; }), { override: '替换', additive: '叠加' })));
+  P.append(field('淡入（秒）', numIn(clip.fade.in, v => edit(() => { clip.fade.in = Math.max(0, v); }), 0.05, 0, 2)));
+  P.append(field('淡出（秒）', numIn(clip.fade.out, v => edit(() => { clip.fade.out = Math.max(0, v); }), 0.05, 0, 2)));
+  P.append(field('开始前', sel(['stand', 'any'], clip.entry.locomotion, v => edit(() => { clip.entry.locomotion = v; }), { stand: '先停下站好', any: '走着也可以' })));
+  P.append(field('接着放', sel([null, ...Object.keys(lib).filter(n => n !== clip.name)], clip.exit.next, v => edit(() => { clip.exit.next = v; }))));
+  P.append(h('h3', {}, '事件'));
+  for (const ev of clip.events) {
+    P.append(h('div', { class: 'row' }, h('span', {}, `第 ${frameOf(ev.t)} 帧`), sel(CLIP_EVENTS, ev.name, v => edit(() => { ev.name = v; }), EVENT_NAMES),
+      h('button', { type: 'button', onclick: () => edit(() => { clip.events.splice(clip.events.indexOf(ev), 1); }) }, '×')));
+  }
+  P.append(h('button', { type: 'button', onclick: () => edit(() => { clip.events.push({ t: snap(ui.t), name: 'canInterrupt' }); clip.events.sort((a, b) => a.t - b.t); }) }, '在这一帧加一个事件'));
+  P.append(h('p', { class: 'hint' }, '「可以打断」：从这里起，新的动作可以接进来。「落脚」「接触」：给以后的声音和效果用。'));
+  P.append(h('h3', {}, '备注'));
+  const note = h('textarea', { rows: 3, style: 'width:100%' }); note.value = clip.note || '';
+  note.addEventListener('change', () => edit(() => { clip.note = note.value || undefined; }));
+  P.append(note);
+  P.append(h('h3', {}, '检查'));
+  const issues = checkClip();
+  P.append(issues.length ? h('p', { class: 'bad' }, issues.join('\n')) : h('p', { class: 'hint' }, '没发现问题。'));
+}
+function clampKeys() {
+  const cut = keys => { for (let i = keys.length - 1; i >= 0; i--) if (keys[i].t > clip.duration + 1e-9) keys.splice(i, 1); };
+  for (const ch of Object.values(clip.bones)) for (const keys of Object.values(ch)) cut(keys);
+  for (const s of Object.values(clip.ik)) for (const c of ['x', 'y', 'roll', 'weight']) if (s[c]) cut(s[c]);
+  for (const keys of Object.values(clip.swaps)) cut(keys); cut(clip.order); cut(clip.events);
+  if (clip.ik) for (const s of Object.values(clip.ik)) if (s.weight && !s.weight.length) s.weight.push({ t: 0, v: 0 });
+  if (clip.loop) { clip.loop.end = Math.min(clip.loop.end, clip.duration); clip.loop.start = Math.min(clip.loop.start, clip.loop.end - 1 / FPS); }
+  ui.loopOut = null; ui.loopIn = 0;
+}
+// Entry and exit against the stand (a full-body clip should start and end where the stand is, or the fades show a slide)
+function checkClip() {
+  const out = [], stand = player.evalStatic({ ...clip, bones: {}, ik: {} }, 0, { seat: stageSeat() }).P;
+  for (const [t, label] of [[0, '开头'], [clip.duration, '结尾']]) {
+    if (label === '结尾' && clip.exit.next) continue;
+    const P = evalAt(t).P;
+    const far = Object.keys(P).filter(c => clip.layer.mask[c.split('.')[0]] > 0 && (c.endsWith('.rot') ? Math.abs(P[c] - stand[c]) > 6 : Math.abs(P[c] - stand[c]) > 0.06) && !c.startsWith('thigh') && !c.startsWith('shin') && !c.startsWith('foot') && !c.startsWith('toe'));
+    if (far.length && clip.entry.locomotion === 'stand') out.push(`${label}和站姿差得多：${far.map(c => BONE_NAMES[c.split('.')[0]]).join('、')}（淡入淡出时会看到滑动）`);
+  }
+  for (const [p, keys] of Object.entries(clip.swaps)) for (const k of keys) if (k.v && k.v !== 'none' && !(ART.attachments && ART.attachments[`${p}:${k.v}`])) out.push(`缺图：${PART_NAMES[p] || p}「${ATT_NAMES[k.v] || k.v}」`);
+  return [...new Set(out)];
+}
+
+function panelStage() {
+  const P = $('panel-stage'); P.replaceChildren();
+  const field = (label, el) => h('div', { class: 'row' }, h('label', {}, label), el);
+  P.append(h('h3', {}, '地面'));
+  const sl = h('input', { type: 'range', min: -15, max: 18, step: 1, value: clip.stage.slope });
+  sl.addEventListener('pointerdown', () => beginEdit());
+  sl.addEventListener('input', () => { clip.stage.slope = +sl.value; cache.t = null; requestDraw(); });
+  sl.addEventListener('change', () => commit());
+  P.append(field(`坡度 ${clip.stage.slope}°`, sl));
+  P.append(h('h3', {}, '座位（石头或长凳）'));
+  const cb = h('input', { type: 'checkbox', checked: !!clip.stage.seat });
+  cb.addEventListener('change', () => edit(() => { clip.stage.seat = cb.checked ? { x: -0.45, height: 0.75, depth: 1.0 } : null; }));
+  P.append(field('有座位', cb));
+  if (clip.stage.seat) {
+    const s = clip.stage.seat;
+    for (const [k, label, lo, hi] of [['height', '高度', 0.2, 1.6], ['x', '前边缘', -1.6, 0.6], ['depth', '深度', 0.3, 2]]) {
+      const r = h('input', { type: 'range', min: lo, max: hi, step: 0.01, value: s[k] });
+      r.addEventListener('pointerdown', () => beginEdit());
+      r.addEventListener('input', () => { s[k] = +r.value; cache.t = null; requestDraw(); });
+      r.addEventListener('change', () => commit());
+      P.append(field(`${label} ${s[k].toFixed(2)}`, r));
+    }
+    P.append(h('p', { class: 'hint' }, '单位：大腿长（约 240 像素）。坐点用「座位」空间时，换高度也能坐上去。'));
+  }
+  P.append(h('h3', {}, '显示'));
+  const tog = (label, key) => h('button', { type: 'button', 'aria-pressed': ui[key] ? 'true' : 'false', onclick: () => { ui[key] = !ui[key]; refreshPanels(); requestDraw(); } }, label);
+  P.append(h('div', { class: 'chips' }, tog('关节点', 'joints'), h('button', { type: 'button', onclick: () => { Object.assign(ui.cam, { zoom: 1, panX: 0, panY: 0 }); requestDraw(); } }, '镜头复位')));
+  const z = h('input', { type: 'range', min: 0.3, max: 4, step: 0.01, value: ui.cam.zoom });
+  z.addEventListener('input', () => { ui.cam.zoom = +z.value; requestDraw(); });
+  P.append(field('放大', z));
+}
+
+function panelVideo() {
+  const P = $('panel-video'); P.replaceChildren();
+  const V = ui.video, field = (label, el) => h('div', { class: 'row' }, h('label', {}, label), el);
+  const fileIn = h('input', { type: 'file', accept: 'video/*' });
+  fileIn.addEventListener('change', () => { const f = fileIn.files[0]; if (!f) return; if (vid.src) URL.revokeObjectURL(vid.src); vid.src = URL.createObjectURL(f); V.file = f.name; vid.load(); vid.onloadedmetadata = () => { layoutVideo(); syncVideo(true); refreshPanels(); }; });
+  P.append(h('h3', {}, '真人参考视频'));
+  P.append(h('p', { class: 'hint' }, '选一段侧面拍的视频（手机拍的就行）。视频只在这台设备上用，不会存进片段。'));
+  P.append(fileIn);
+  if (vid.src) {
+    P.append(h('p', { class: 'hint' }, `${V.file || ''} · ${vid.duration ? vid.duration.toFixed(2) + ' 秒' : ''}`));
+    const range = (label, key, lo, hi, step) => { const r = h('input', { type: 'range', min: lo, max: hi, step, value: V[key] }); r.addEventListener('input', () => { V[key] = +r.value; layoutVideo(); syncVideo(true); autosave(); lab.textContent = `${label} ${(+r.value).toFixed(2)}`; }); const lab = h('label', {}, `${label} ${(+V[key]).toFixed(2)}`); return h('div', { class: 'row' }, lab, r); };
+    P.append(h('div', { class: 'chips' },
+      h('button', { type: 'button', 'aria-pressed': V.show ? 'true' : 'false', onclick: () => { V.show = !V.show; layoutVideo(); refreshPanels(); } }, '显示'),
+      h('button', { type: 'button', 'aria-pressed': V.flip ? 'true' : 'false', onclick: () => { V.flip = !V.flip; layoutVideo(); refreshPanels(); } }, '左右翻转'),
+      h('button', { type: 'button', 'aria-pressed': V.sync ? 'true' : 'false', onclick: () => { V.sync = !V.sync; refreshPanels(); } }, '跟着时间轴')));
+    P.append(range('透明度', 'opacity', 0, 1, 0.01), range('大小', 'scale', 0.2, 4, 0.01), range('左右', 'x', -1, 1, 0.005), range('上下', 'y', -1, 1, 0.005));
+    P.append(range('视频起点（秒）', 'offset', -2, Math.max(2, vid.duration || 10), 1 / 30));
+    P.append(h('button', { type: 'button', title: '把视频现在这一刻对到时间轴现在这一帧', onclick: () => { V.offset = (vid.currentTime || 0) - ui.t; autosave(); refreshPanels(); } }, '把视频这一刻对到这一帧'));
+    const vs = h('input', { type: 'range', min: 0, max: vid.duration || 1, step: 1 / 30, value: vid.currentTime || 0 });
+    vs.addEventListener('input', () => { vid.currentTime = +vs.value; });
+    P.append(field('只拖视频', vs));
+    P.append(h('p', { class: 'hint' }, '先用「只拖视频」找到动作开始的那一刻，把时间轴放到第 0 帧，点「把视频这一刻对到这一帧」。之后拖时间轴，视频跟着走。'));
+  }
+}
+function layoutVideo() {
+  const V = ui.video;
+  vid.style.display = vid.src && V.show && ui.mode === 'edit' ? 'block' : 'none';
+  if (!vid.videoWidth) return;
+  const k = Math.min(W / vid.videoWidth, H / vid.videoHeight) * V.scale;
+  vid.style.width = `${vid.videoWidth * k}px`; vid.style.height = `${vid.videoHeight * k}px`;
+  vid.style.left = `${(W - vid.videoWidth * k) / 2 + V.x * W}px`; vid.style.top = `${(H - vid.videoHeight * k) / 2 - V.y * H}px`;
+  vid.style.opacity = V.opacity; vid.style.transform = V.flip ? 'scaleX(-1)' : 'none';
+}
+function syncVideo(force) {
+  if (!vid.src || !ui.video.sync || !vid.duration) return;
+  const target = Math.min(vid.duration, Math.max(0, ui.video.offset + ui.t));
+  if (ui.playing) {
+    vid.playbackRate = ui.speed;
+    if (vid.paused) vid.play().catch(() => {});
+    if (Math.abs(vid.currentTime - target) > 0.12) vid.currentTime = target;
+  } else {
+    if (!vid.paused) vid.pause();
+    if (force || Math.abs(vid.currentTime - target) > 0.5 / FPS) vid.currentTime = target;
+  }
+}
+
+function refreshPanels() {
+  for (const t of ['pose', 'curve', 'clip', 'stage', 'video', 'help']) $(`panel-${t}`).hidden = ui.tab !== t;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === ui.tab)));
+  if (ui.tab === 'pose') panelPose(); else if (ui.tab === 'curve') panelCurve(); else if (ui.tab === 'clip') panelClip(); else if (ui.tab === 'stage') panelStage(); else if (ui.tab === 'video') panelVideo();
+  $('bUndo').disabled = !undoStack.length; $('bRedo').disabled = !redoStack.length;
+}
+function refreshAll() { cache.t = null; sizeTimeline(); refreshPanels(); requestDraw(); }
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; refreshPanels(); }));
+
+// ======================================================================================================================
+// Playback: 30 frames a second, at 1, 1/2 or 1/4 speed, in the loop range
+// ======================================================================================================================
+let last = null, acc = 0, scene = null;
+function seek(t) { ui.t = Math.min(clip.duration, Math.max(0, snap(t))); syncVideo(true); drawTimeline(); requestDraw(); if (ui.tab === 'pose' || ui.tab === 'curve') refreshPanels(); }
+function play() { if (ui.mode === 'edit' && ui.t >= (ui.loopOut ?? clip.duration) - 1e-6) ui.t = ui.loopIn; ui.playing = true; last = null; $('tPlay').textContent = '暂停'; syncVideo(true); }
+function pause() { if (!ui.playing) return; ui.playing = false; $('tPlay').textContent = '播放'; syncVideo(true); refreshPanels(); }
+function tick(now) {
+  if (last === null) last = now;
+  acc += Math.min(0.25, (now - last) / 1000); last = now;
+  const step = 1 / FPS;
+  if (acc >= step) {
+    acc = acc >= 2 * step ? 0 : acc - step;
+    if (ui.playing) {
+      if (ui.mode === 'edit') {
+        const lo = ui.loopIn, hi = ui.loopOut ?? clip.duration;
+        let t = ui.t + step * ui.speed;
+        if (t > hi + 1e-6) { if (ui.loop) t = lo; else { t = hi; pause(); } }
+        ui.t = Math.round(t * 1e6) / 1e6; syncVideo(false); drawTimeline(); requestDraw();
+      } else if (scene) { scene.advance(step * ui.speed); if (scene.state.done) scene.restart(); scene.render(); previewCaption(); }
+    }
+  }
+  if (drawPending) { drawPending = false; drawStage(); }
+  requestAnimationFrame(tick);
+}
+let drawPending = true;
+function requestDraw() { drawPending = true; }
+
+// ======================================================================================================================
+// Preview in context: walk, stop, the clip (and what it chains to), walk on, over the app's watercolor picture
+// ======================================================================================================================
+function enterPreview() {
+  ui.mode = 'preview'; $('mEdit').setAttribute('aria-pressed', 'false'); $('mPreview').setAttribute('aria-pressed', 'true');
+  $('previewwrap').hidden = false; layoutVideo();
+  const holder = $('previewpic'); holder.replaceChildren();
+  const pic = h('div', {}); holder.append(pic);
+  const clips = { ...lib }; clips[clip.name] = clip;
+  scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: clip.name, slope: clip.stage.slope, seat: clip.stage.seat });
+  scene.restart(); scene.render();
+  ui.playing = true; $('tPlay').textContent = '暂停';
+}
+function exitPreview() {
+  ui.mode = 'edit'; $('mEdit').setAttribute('aria-pressed', 'true'); $('mPreview').setAttribute('aria-pressed', 'false');
+  $('previewwrap').hidden = true; scene = null; ui.playing = false; $('tPlay').textContent = '播放'; layoutVideo(); requestDraw();
+}
+function previewCaption() {
+  const S = scene.state, c = S.clip && lib[S.clip];
+  $('previewcap').textContent = S.phase === 'walkIn' ? '走过来…' : S.phase === 'walkOut' ? '接着走' : c ? `${c.title || c.name}` : '停下';
+}
+$('mEdit').addEventListener('click', () => { if (ui.mode !== 'edit') exitPreview(); });
+$('mPreview').addEventListener('click', () => { if (ui.mode !== 'preview') enterPreview(); });
+
+// ======================================================================================================================
+// Files: open, export, copy; the clip list
+// ======================================================================================================================
+// One key per line, numbers to four decimals: readable diffs
+function clipJSON(c) {
+  const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events'];
+  const o = {}; for (const k of order) if (c[k] !== undefined) o[k] = c[k];
+  o.$schema = './clip.schema.json';
+  const num = v => typeof v === 'number' ? Math.round(v * 10000) / 10000 : v;
+  const inline = v => JSON.stringify(v, (k, x) => num(x)).replace(/,"/g, ', "').replace(/":/g, '": ').replace(/^\{"/, '{ "').replace(/\}$/, ' }');
+  const isKey = v => v && typeof v === 'object' && !Array.isArray(v) && 't' in v;
+  const out = (v, ind) => {
+    if (Array.isArray(v)) { if (!v.length) return '[]'; if (v.every(isKey)) return '[\n' + v.map(x => ind + '  ' + inline(x)).join(',\n') + '\n' + ind + ']'; return inline(v); }
+    if (v && typeof v === 'object') {
+      const ks = Object.keys(v); if (!ks.length) return '{}';
+      if (ks.every(k => typeof v[k] !== 'object' || v[k] === null)) return inline(v);
+      return '{\n' + ks.map(k => `${ind}  ${JSON.stringify(k)}: ${out(v[k], ind + '  ')}`).join(',\n') + '\n' + ind + '}';
+    }
+    return JSON.stringify(num(v));
+  };
+  return out(o, '') + '\n';
+}
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function fillClipSel() {
+  const s = $('clipSel'); s.replaceChildren(...Object.keys(lib).sort().map(n => h('option', { value: n, selected: n === ui.name }, `${lib[n].title ? lib[n].title + ' · ' : ''}${n}`)));
+}
+function openClip(name) {
+  pause(); ui.name = name; clip = lib[name]; ui.t = 0; ui.sel.clear(); ui.loopIn = 0; ui.loopOut = null; undoStack.length = 0; redoStack.length = 0; ui.bone = null; ui.row = null;
+  player.setSlope(clip.stage.slope); fillClipSel(); autosave(); if (ui.mode === 'preview') enterPreview(); refreshAll();
+}
+$('clipSel').addEventListener('change', e => openClip(e.target.value));
+$('bNew').addEventListener('click', () => { let n = 'new_clip', i = 2; while (lib[n]) n = `new_clip_${i++}`; lib[n] = blankClip(n); openClip(n); });
+$('bOpen').addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const c = parseClip(await f.text()); lib[c.name] = c; openClip(c.name); toast(`已打开 ${c.name}`); }
+  catch (err) { toast(`打不开：${err.message}`); }
+  e.target.value = '';
+});
+$('bExport').addEventListener('click', () => download(`${clip.name}.json`, clipJSON(clip)));
+$('bCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(clipJSON(clip)); toast('JSON 已复制'); } catch (e) { toast('复制不了，请用「导出」'); } });
+$('bUndo').addEventListener('click', undo); $('bRedo').addEventListener('click', redo);
+
+// Transport buttons
+$('tPlay').addEventListener('click', () => ui.playing ? pause() : play());
+$('tStart').addEventListener('click', () => { pause(); seek(ui.loopIn); });
+$('tEnd').addEventListener('click', () => { pause(); seek(ui.loopOut ?? clip.duration); });
+$('tPrev').addEventListener('click', () => { pause(); seek(ui.t - 1 / FPS); });
+$('tNext').addEventListener('click', () => { pause(); seek(ui.t + 1 / FPS); });
+document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => { ui.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); syncVideo(true); }));
+$('tLoop').addEventListener('click', e => { ui.loop = !ui.loop; e.target.setAttribute('aria-pressed', String(ui.loop)); drawTimeline(); });
+$('tOnion').addEventListener('click', e => { ui.onion = !ui.onion; e.target.setAttribute('aria-pressed', String(ui.onion)); requestDraw(); });
+$('pFK').addEventListener('click', () => { ui.pose = 'fk'; $('pFK').setAttribute('aria-pressed', 'true'); $('pIK').setAttribute('aria-pressed', 'false'); requestDraw(); });
+$('pIK').addEventListener('click', () => { ui.pose = 'ik'; $('pIK').setAttribute('aria-pressed', 'true'); $('pFK').setAttribute('aria-pressed', 'false'); requestDraw(); });
+$('kKey').addEventListener('click', () => { if (ui.bone) keyBone([ui.bone]); else toast('先选一根骨头'); });
+$('kPose').addEventListener('click', () => keyBone(RIG_BONES.filter(b => clip.layer.mask[b] > 0)));
+$('kDel').addEventListener('click', deleteSelected);
+// Keyboard
+window.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  const cmd = e.metaKey || e.ctrlKey;
+  if (e.key === ' ') { e.preventDefault(); ui.playing ? pause() : play(); }
+  else if (e.key === 'ArrowLeft') { pause(); seek(ui.t - 1 / FPS); }
+  else if (e.key === 'ArrowRight') { pause(); seek(ui.t + 1 / FPS); }
+  else if (cmd && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (cmd && e.key.toLowerCase() === 'c') copyPose();
+  else if (cmd && e.key.toLowerCase() === 'v') pastePose();
+  else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+  else if (e.key.toLowerCase() === 'k') { if (ui.bone) keyBone([ui.bone]); }
+});
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400); }
+
+window.addEventListener('resize', resize);
+fillClipSel(); resize(); refreshPanels();
+if (ui.restored) toast('已恢复上次的编辑（存在这台设备上）');
+requestAnimationFrame(tick);
+
+// Hooks for the build-time tools (tools/clip_frames.js): load a clip, show a time, read the pose
+window.__editor = {
+  lib, ui, player, get clip() { return clip; },
+  open: openClip, seek, clipJSON, parseClip,
+  load(json) { const c = parseClip(json); lib[c.name] = c; openClip(c.name); return c.name; },
+  draw() { drawStage(); drawTimeline(); },
+  pose(t) { return evalAt(t); },
+  preview(on) { on ? enterPreview() : exitPreview(); },
+  get scene() { return scene; },
+  ready: () => fig.ready(),
+  builtin,
+  handles: () => { drawStage(); return handles.map(h => ({ bone: h.bone, kind: h.kind, sx: h.sx, sy: h.sy })); },
+  // A row's vertical centre in the rows canvas (scrolled into view first) and a time's x, in CSS px
+  rowY(path) { const i = layoutRows.findIndex(L => L.row && pathId(L.row.path) === pathId(path)); if (i < 0) return null; rowsScroll.scrollTop = Math.max(0, i * ROW_H - 60); return i * ROW_H + ROW_H / 2; },
+  timeX: t => tToX(t),
+  selectKey(path, i) { ui.sel = new Set([trackOf(path, false)[i]]); refreshPanels(); drawTimeline(); },
+};
+})();
+</script>
+</body>
+</html>

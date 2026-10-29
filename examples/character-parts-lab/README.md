@@ -1,6 +1,6 @@
 # Character parts lab
 
-24 October 2026, branch `claude/character-parts-lab`; brought onto `claude/walk-lab` on 28 October 2026 for the normal walk ([Walk variants](#walk-variants-28-october-2026)). Research prototype: nothing here is linked into the app or the widget, and production rendering (`Sources/SceneRendering`) is unchanged. The walk's numbers live in `walk-variants.json`, whose keys are the rig's own names, for the Swift port (`claude/figure-rig`) to use as they are.
+24 October 2026, branch `claude/character-parts-lab`; brought onto `claude/walk-lab` on 28 October 2026 for the normal walk ([Walk variants](#walk-variants-28-october-2026)), and onto `claude/action-editor` the same day for keyframed actions ([Actions](#actions-28-october-2026)). Research prototype: nothing here is linked into the app or the widget, and production rendering (`Sources/SceneRendering`) is unchanged. The walk's numbers live in `walk-variants.json`, whose keys are the rig's own names, for the Swift port (`claude/figure-rig`) to use as they are.
 
 The illustrator's first PSD (layered parts cut at the joints) driven by the code skeleton of the motion lab (`tools/motion-lab/`), with mesh bending, tuned over five rounds of Roger's feedback, plus an exporter that bakes one-second, 30-frame loops for the timer-font widget technique in [`../widget-animation-mvp/`](../widget-animation-mvp/) (after [WidgetAnimation](https://github.com/brycebostwick/WidgetAnimation)). The owner decisions from that session were written on `claude/character-parts-lab` and are not merged; `main`'s D-UI-13 is a different decision (the picture follows the illustrator's painting).
 
@@ -11,8 +11,11 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `art/*.png`, `art/parts.json` | 20 parts cut from the PSD (bounding boxes in PSD pixels). The PSD itself is not committed: it also holds third-party reference images. |
 | `art/landmarks.json` | Joint positions measured by hand on the PSD (PSD pixels). `evidence/landmarks.png` shows them on the art. |
 | `walk-variants.json` | The walk parameter sets A, B and C ([Walk variants](#walk-variants-28-october-2026)); the lab, the review page and the Swift port read the same keys. |
-| `lab/rig.js` | The rig: skeleton from the landmarks, gait, springs, bones and skinning. Pure JavaScript without the DOM: the pages inline it and the Node tools `require` it. |
-| `lab/figure-gl.js` | Draws the posed parts with WebGL (one textured mesh per part). |
+| `lab/rig.js` | The rig: skeleton from the landmarks, gait, springs, bones and skinning; and the action player (clip format, kinematics, transitions, IK, breathing, blinks, follow-through). Pure JavaScript without the DOM: the pages inline it and the Node tools `require` it. |
+| `lab/figure-gl.js` | Draws the posed parts with WebGL (one textured mesh per part), with part swaps, draw-order arrangements and onion-skin ghosts; makes the eye stand-ins. |
+| `clips/` | The action clips (`*.json`), the format ([`FORMAT.md`](clips/FORMAT.md)) and its JSON Schema (`clip.schema.json`). |
+| `lab/editor.html`, `lab/scene.js` | The action editor ([Actions](#actions-28-october-2026)); `build.py` writes `build/action-editor.html`. `scene.js`: actions in context (walk in, stop, act, walk on), shared by the editor's preview and the actions review page. |
+| `lab/actions-review.html` | The actions review page for Roger; `build.py --actions` writes it, and a copy of the editor, to [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/). |
 | `lab/template.html`, `lab/build.py` | The lab page. `build.py` inlines the art, `walk-variants.json`, `rig.js` and `figure-gl.js` and writes `build/parts-lab.html` (ignored by git), one self-contained file that runs in Safari. |
 | `lab/review.html` | The walk review page for Roger; `build.py --review` writes it, self-contained, to [`docs/specs/ui-mocks/walk/walk-review.html`](../../docs/specs/ui-mocks/walk/). |
 | `tools/extract_psd.py` | PSD → `art/`. Layers are unnamed, so parts are picked by layer index; re-check for a new PSD. |
@@ -20,13 +23,21 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser. |
 | `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
 | `tools/walk_review_media.js` | The review GIFs, from the built review page. |
+| `tools/actions_review_media.js` | The actions review GIFs, from the built actions review page. |
+| `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end; tests of the player; the editor driven in Chromium. |
+| `tools/extract_pose.swift`, `tools/pose_map.js`, `tools/test_pose_map.js`, `tools/typecheck_extract_pose.sh` | Reference video → draft clip on a Mac (Vision); the mapping in JavaScript, its tests, and a Linux type-check of the Swift script against stand-ins. |
 | `evidence/` | Version 5: rigid vs mesh, one walk cycle, the 30 frames of the 5° loop, landmarks. `walk-variants.png`: A, B and C at eight phases of the cycle (young, Steady, 5°; joints in blue). |
 
 ## Run
 
 ```sh
-python3 examples/character-parts-lab/lab/build.py --review     # the lab, and the review page in docs/specs/ui-mocks/walk/
+python3 examples/character-parts-lab/lab/build.py --review     # the lab and the action editor, and the walk review page in docs/specs/ui-mocks/walk/
 open examples/character-parts-lab/build/parts-lab.html          # or AirDrop it to the phone
+open examples/character-parts-lab/build/action-editor.html      # the action editor
+python3 examples/character-parts-lab/lab/build.py --actions    # the actions review page and a copy of the editor in docs/specs/ui-mocks/actions/
+node examples/character-parts-lab/tools/clip_check.js && node examples/character-parts-lab/tools/test_player.js && node examples/character-parts-lab/tools/test_pose_map.js
+node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html
+node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
 node examples/character-parts-lab/tools/check_motion.js examples/character-parts-lab/build/parts-lab.html
 node examples/character-parts-lab/tools/walk_review_media.js docs/specs/ui-mocks/walk/walk-review.html docs/specs/ui-mocks/walk
@@ -36,7 +47,7 @@ cd examples/widget-animation-mvp && python3 Tools/bake_runner_fonts.py --banks .
      --frames ../character-parts-lab/build/banks --out ../character-parts-lab/build/fonts
 ```
 
-`walk_metrics.js` needs only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
+`walk_metrics.js`, `clip_check.js`, `test_player.js` and `test_pose_map.js` need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
 
 ## How the figure moves
 
@@ -97,7 +108,7 @@ The PSD's legs are the classic contact key pose: the near leg at heel strike (th
 
 ### Parameters
 
-`walk-variants.json` holds one set per variant; `normalWalk` records the conditions above and `recommended` the proposed set. Units: lengths in rig units (240 PSD px, about the thigh), angles in degrees, `LEG` = thigh + shin = 1.93 units, σ = the body's stride scale, a share of stance or cycle as a fraction. The keys are the rig's (`solve`, `stance` and `legFoot` in `lab/rig.js`):
+`walk-variants.json` holds one set per variant; `normalWalk` records the conditions above, `recommended` the proposed set and `chosen` Roger's pick (C, below). Units: lengths in rig units (240 PSD px, about the thigh), angles in degrees, `LEG` = thigh + shin = 1.93 units, σ = the body's stride scale, a share of stance or cycle as a fraction. The keys are the rig's (`solve`, `stance` and `legFoot` in `lab/rig.js`):
 
 ```text
 label, caption   the variant's letter and its Chinese caption for Roger (A：现在的步子, B：大一点（建议）, C：再大一点)
@@ -177,6 +188,79 @@ No variant has a kink, a jump in velocity. Sampled at 960 Hz instead of 240 Hz, 
 ### Recommendation: B
 
 Roger asked for "稍微大幅度" (somewhat larger). B is that: 15 % longer steps at the same beat, standing up on the stance leg as the drawing does, every measure in the middle of the natural range (bob 2.5 %, knee 10° at mid-stance and 19–20° on landing), a calm 1.05 m/s. C is the ceiling of a natural walk for these legs: bob near 3 %, a deeper 30° landing knee and a quicker beat, more brisk than calm. Most of B's gain over A comes from standing tall, not from the extra length: the thigh's swing grows from 41° to 52°.
+
+### Roger's choice: C (28 October 2026)
+
+After the review page, Roger chose C: "C 版本走路最自然" (C walks the most naturally). `walk-variants.json` records it as `chosen`; the lab page opens on C. The review page and its GIFs stay as they were reviewed. The widget banks (`tools/banks.json`) still name no walk, so they keep A until the loops are baked again.
+
+## Actions (28 October 2026)
+
+Roger asked for human actions next: smooth, natural and expressive gestures ("要自然传神啊"), starting with sitting down and
+standing up, scratching the head and stretching, and later looking around, yawning, drinking, waving and reading. The plan he
+accepted: walking stays procedural; one-off actions are keyframed clips, layered over it with 0.2–0.4 s crossfades, transitions
+on foot plants, IK targets (feet pinned to the ground or a seat, a hand reaching the head), automatic secondary motion (scarf and
+hair follow-through, breathing, blinks) and part swaps for hands and faces. Review media: [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/).
+
+**The clip format** ([`clips/FORMAT.md`](clips/FORMAT.md), version 1, with [`clips/clip.schema.json`](clips/clip.schema.json)) is
+the contract a Swift player in `FigureRig` will implement. In short: per-bone channels in the rig's bone names, each absolute in
+its parent's frame, so the walk and the stand decompose exactly into the same channels; keys with smooth (monotone Hermite),
+linear, hold or Bézier easing; IK targets for the hands, feet and hip in head, chest, root, ground or seat space, with weights,
+and pins that capture where an effector is; part swaps and draw-order arrangements as step keys; events (`footPlant`,
+`loopStart`, `canInterrupt`, `contact`); tracks (`body`, `gesture`), masks, override or additive layering, fades, loops held until
+released, and chaining (`exit.next`).
+
+**The player** (`createActionPlayer` in `lab/rig.js`) steps at 240 Hz and is deterministic with a seed. It stops the walk on the
+next foot plant (the planted foot pinned and rolling flat, the other stepping up beside it, the hip braking at a constant rate)
+and starts it with one step that hands over to the walk at a heel strike; composites the clips by mask; solves the hip, feet and
+hands after forward kinematics; and adds breathing (about 0.25 Hz), blinks every 3–6 s for 100–150 ms (a part swap), forearm, hand
+and head follow-through where clips move them, and hair and scarf motion on the final pose. The walk itself is unchanged, bit for
+bit.
+
+**The action editor** (`lab/editor.html` → `build/action-editor.html`, and a copy in `docs/specs/ui-mocks/actions/`): one
+self-contained page for Safari on a Mac and on an iPad, labels in Chinese. Open the file in Safari; on an iPad, AirDrop it, save it
+to Files and open it in Safari.
+
+- Timeline with a row per channel (bones, IK targets, part swaps, draw order, events) in folding groups; double-tap to key, tap to
+  select (shift or ⌘ to add), drag to move on the 30 fps grid, Delete; copy and paste a pose (⌘C, ⌘V).
+- Posing on the figure: 「转关节」 drags a joint to turn its bone (FK); 「拉手脚」 drags a wrist or an ankle to solve the limb (IK);
+  an active IK target can be dragged in its space. Posed bones join the clip's mask.
+- 「曲线」: easing presets (平滑, 匀速, 定格, 缓入, 缓出, 缓入缓出, 回弹) and a Bézier with two handles; the channel's value over the clip.
+- Playback at 30 fps at 1×, ½× and ¼×, in a loop range set with the flags on the ruler; 「洋葱皮」 shows the previous and next key.
+- 「场景」: the ground's slope, and a seat (stone or bench) of adjustable height, front edge and depth.
+- 「参考视频」: a local video of a person acting the motion, under the figure, with opacity, size, offset, mirror and a time
+  offset, scrubbed with the timeline.
+- Files: 打开 and 导出 clip JSON (one key per line), 复制 JSON, 撤销 and 重做 (200 steps), autosave to the browser's localStorage.
+- 「场景预览」: the clip in context in the app's watercolor picture, with its chain, the transitions and the automatic motion.
+
+Editing plays the keys alone; breathing, blinks and the scarf's and hair's follow-through are added in 「场景预览」.
+
+**Reference video → draft clip** (on a Mac, macOS 14 or later):
+
+```sh
+swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --name sit_down_draft
+```
+
+It tracks the body with Vision (`VNDetectHumanBodyPoseRequest`; `--3d` also asks `VNDetectHumanBodyPose3DRequest` which side faces
+the camera), maps the joints onto the rig's bones and writes `sit_down_draft.json` to open in the editor. Film from the side, the
+whole body in frame, standing still for half a second first. The mapping is `tools/pose_map.js`, run inside JavaScriptCore so it
+exists once; `tools/test_pose_map.js` checks it on Linux by filming the rig acting the prototype clips. Hands, feet and toes are not
+tracked; planted feet become foot pins, and a heel rising about the ball is read from the ankle's height. The Swift script was
+type-checked on Linux against stand-ins for the frameworks (`tools/typecheck_extract_pose.sh`) but has not run on a Mac yet.
+
+**The clips** (`clips/`), made with the existing parts only, following anticipation, slow in and slow out, arcs, overlap and
+follow-through, and timing contrast. They were keyed by frame number, tuned by rendering them in the editor and in context, and
+written in the editor's own format (each file is exactly what 导出 writes):
+
+| Clip | Length | What reads | What the missing parts limit |
+| --- | --- | --- | --- |
+| `sit_down` → `sit_idle` → `stand_up` | 1.4 s, 3.2 s loop, 1.4 s | The glance and the knees giving before the sit, the hips going back on an arc with the chest forward, the contact and the late settle; a stone of another height still works (seat-space hip target). | The thighs' tops sit under the jacket when level; the stone is a placeholder. |
+| `scratch_head` (gesture track) | 2.3 s | The arc up, four scratches at about 4 Hz with a squint and the head leaning in, the overswing; the face stays clear (the elbow out behind, only the hand in front of the hair). | The relaxed hand reads as a pat; the squint is a stand-in. |
+| `stretch` | 3.0 s | The sink, the far arm a beat behind, the hold with a tremble, the fall of the arms past rest and the sigh. | No open hands; the raised arm shows the sleeve's rounded top; the closed eyes are a stand-in. |
+
+Parts that would most improve them, in order: closed and half-closed eyes (`features`, `eye_hi`); an open hand and a scratching
+hand (`hand_near`, `hand_far`); sleeves and the torso's side for raised arms; the thighs seen from the side while sitting (or a
+jacket hem over them); a stone or bench in her style. Drawn on the same PSD canvas and saved as
+`art/attachments/<part>@<name>.png`, they replace the stand-ins without any change to the clips.
 
 ## Widget loops (timer-font technique, ≤ 30 fps)
 
