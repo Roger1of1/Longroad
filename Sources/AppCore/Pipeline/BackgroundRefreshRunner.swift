@@ -40,11 +40,13 @@ public actor BackgroundRefreshRunner {
     }
 
     /// 处理器本体。返回给 `BGTask.setTaskCompleted(success:)` 的值。开始与成败记进 `BackgroundRefreshStats`（被到期取消的只有「开始」）。
-    public func run() async -> Bool {
+    /// `deadline`: the end of the task's time budget, from the handler's entry (`TriggerHub.backgroundRefresh`); nil = the hub's
+    /// default from its own entry.
+    public func run(deadline: Date? = nil) async -> Bool {
         if let statsDefaults { BackgroundRefreshStats.recordStart(in: statsDefaults, at: now(), calendar: calendar) }
         // 先提交（规格 11.4 触发 4「必须重新 submit」）：否则处理器一旦被系统到期取消，系统不会再唤醒。
         await submitNext()
-        let success = await hub.backgroundRefresh(timeout: timeout)
+        let success = await hub.backgroundRefresh(timeout: timeout, deadline: deadline)
         if let statsDefaults { BackgroundRefreshStats.recordFinish(in: statsDefaults, success: success) }
         return success
     }

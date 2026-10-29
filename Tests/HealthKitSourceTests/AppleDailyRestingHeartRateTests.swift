@@ -53,6 +53,20 @@ struct AppleDailyRestingHeartRateTests {
         #expect(await fake.lastSamplesRange == hour(0)..<hour(24))
     }
 
+    @Test("The device's time zone changed: after adopt(calendar:) the local day follows the new zone (29 October 2026)")
+    func adoptedCalendarMovesTheLocalDay() async throws {
+        let fake = FakeHealthQuerying(availableSources: [watch])
+        let source = HealthKitSource(querying: fake, calendar: calendar(offsetHours: 9))
+        try await source.refreshSourceCache()
+        _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: hour(40))
+        #expect(await fake.lastSamplesRange == hour(-9)..<hour(15), "+09:00: D starts at local midnight, −9 h")
+
+        await source.adopt(calendar: calendar(offsetHours: -5))
+        _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: hour(40))
+        // 06:30Z is 01:30 on D at −05:00: D runs from 05:00Z to 05:00Z the next day.
+        #expect(await fake.lastSamplesRange == hour(5)..<hour(29))
+    }
+
     @Test("当地日按注入的日历取：+09:00 下窗起点 06:30Z 是当地 15:30，D 从当地零点（−9 h）起")
     func dayBoundaryFollowsInjectedCalendar() async throws {
         let fake = FakeHealthQuerying(availableSources: [watch])

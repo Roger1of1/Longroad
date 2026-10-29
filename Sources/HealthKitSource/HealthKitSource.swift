@@ -16,8 +16,9 @@ public actor HealthKitSource {
 
     private let querying: any HealthQuerying
     /// 日间静息心率「窗起点所在当地日」与次日 04:00 定稿时刻用的日历（`finalRestingHeartRate(on:now:)`）。
-    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。
-    private let calendar: Calendar
+    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。Replaced when the device's time zone
+    /// changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
@@ -30,11 +31,20 @@ public actor HealthKitSource {
     /// 所以它只看步数那一个量，而且必须是"过滤前"的原始列表，因为 WHOOP 恰恰是会被步数白名单
     /// （`SourceAllowlist.isAllowed(_:for: .stepCount)`）过滤掉的那个来源。
     private var rawSources: [HealthQuantity: [SourceDescriptor]] = [:]
+    /// The refresh in flight: concurrent callers (a settlement and a backfill of the same trigger) share it.
+    private var sourceRefresh: Task<Bool, any Error>?
 
     /// - `calendar`：见同名属性。缺省 `.current` 与 `HealthKitQuerying.init` 的缺省一致；测试传固定时区的日历。
     public init(querying: any HealthQuerying, calendar: Calendar = .current) {
         self.querying = querying
         self.calendar = calendar
+    }
+
+    /// The device's time zone changed (29 October 2026): the composition root swaps the calendar while no pipeline runs
+    /// (`AppEnvironment`), so later reads take local days from `calendar`, here and in the query layer.
+    public func adopt(calendar: Calendar) {
+        self.calendar = calendar
+        querying.adopt(calendar: calendar)
     }
 
     /// 枚举每个量的来源并缓存。app 启动时调用一次。
@@ -45,15 +55,38 @@ public actor HealthKitSource {
     ///
     /// 阶段 7 Task 4 的补充量（`HealthQuantity.isSupplementary`）枚举来源出错时按「没有来源」处理、记一条 notice，不让整次刷新失败
     ///（裁定 R-P7-G3：升级后还没弹过新读项的授权页、或用户没允许，原有的量照常）；锁屏照抛。
-    public func refreshSourceCache() async throws {
+    ///
+    /// Also before every settlement and backfill read (29 October 2026, `TriggerHub`): a Watch paired while the process lives is
+    /// otherwise missing from every quantity's list until relaunch, while `appleNights` lists sleep sources afresh, so its nights came
+    /// in without heart rate, HRV, SpO₂, respiratory rate and temperature. A failed refresh keeps the old lists: a throw changes
+    /// nothing, and a tolerated failure of one quantity keeps that quantity's last list (none before the first refresh). Concurrent
+    /// calls share one refresh. Returns whether an allowed list changed since the last refresh (false on the first).
+    @discardableResult
+    public func refreshSourceCache() async throws -> Bool {
+        if let sourceRefresh { return try await sourceRefresh.value }
+        let refresh = Task { try await self.enumerateAllSources() }
+        sourceRefresh = refresh
+        defer {
+            if sourceRefresh == refresh { sourceRefresh = nil }
+        }
+        return try await refresh.value
+    }
+
+    /// One refresh (`refreshSourceCache()`).
+    private func enumerateAllSources() async throws -> Bool {
         var cache: [HealthQuantity: [SourceDescriptor]] = [:]
         var raw: [HealthQuantity: [SourceDescriptor]] = [:]
         var seen: Set<SourceDescriptor> = []
         for quantity in HealthQuantity.allCases {
-            let sources = try await enumerateSources(quantity)
+            let sources = try await enumerateSources(quantity) ?? rawSources[quantity] ?? []
             seen.formUnion(sources)
             raw[quantity] = sources
             cache[quantity] = SourceAllowlist.filter(sources, for: quantity)
+        }
+        let changed = !sourceCache.isEmpty && cache != sourceCache
+        if changed {
+            let quantities = HealthQuantity.allCases.filter { cache[$0] != sourceCache[$0] }.map(\.rawValue).joined(separator: ", ")
+            logger.notice("Allowed HealthKit sources changed for \(quantities, privacy: .public)")
         }
         sourceCache = cache
         rawSources = raw
@@ -68,10 +101,12 @@ public actor HealthKitSource {
             logger.debug("来源：\(row.logLine, privacy: .public)")
         }
         #endif
+        return changed
     }
 
-    /// 一个量的原始来源。补充量出错（锁屏除外）归空列表，见 `refreshSourceCache()`。
-    private func enumerateSources(_ quantity: HealthQuantity) async throws -> [SourceDescriptor] {
+    /// 一个量的原始来源。补充量出错（锁屏除外）为 nil：the caller keeps the last list (none before the first refresh), see
+    /// `refreshSourceCache()`.
+    private func enumerateSources(_ quantity: HealthQuantity) async throws -> [SourceDescriptor]? {
         guard quantity.toleratesSourceErrors else { return try await querying.sources(forQuantity: quantity) }
         do {
             return try await querying.sources(forQuantity: quantity)
@@ -81,7 +116,7 @@ public actor HealthKitSource {
             logger.notice(
                 "\(quantity.rawValue, privacy: .public) 的来源枚举失败，按没有来源处理（只影响这个补充量）：\(String(describing: error), privacy: .public)"
             )
-            return []
+            return nil
         }
     }
 
