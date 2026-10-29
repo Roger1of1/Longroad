@@ -204,6 +204,26 @@ struct AppleNightlyReaderTests {
         #expect(try await store.recovery(forCycle: CycleID("aw-1970-01-02"))?.restingHeartRate == 55)
     }
 
+    @Test("Apple Watch reads are not WHOOP requests: a day of settlements leaves the request budget full, so catch-up, recovery refetch and workouts are never cut off (29 October 2026)")
+    func appleReadsDoNotSpendTheWhoopBudget() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)])
+        let now = Self.h(58)
+        let reader = AppleNightlyReader(health: health, store: store, now: { now })
+        #expect(reader.countsAgainstRequestBudget == false)
+        let settle = coordinator(reader, store: store, now: now)
+        // Each settlement used to count 4 (three main reads and the empty workouts read): three settlements used up the day's 12,
+        // and from the fourth on the coordinator skipped catch-up, recovery refetch and workouts.
+        #expect(await settle.settle(trigger: .foreground) == .settled(CycleID("aw-1970-01-02")))
+        for _ in 0..<4 {
+            #expect(await settle.settle(trigger: .foreground) == .alreadySettled(CycleID("aw-1970-01-02")))
+        }
+        let budget = await settle.requestBudget(at: now)
+        #expect(budget.requests == 0 && budget.recoveryRefetches == 0)
+        #expect(budget.remainingRequests == WhoopRequestBudget.dailyLimit)
+        #expect(budget.remainingRecoveryRefetches == WhoopRequestBudget.recoveryRefetchLimit)
+    }
+
     @Test("跨源检查不算 Apple 夜：Apple 行的睡眠 RHR 不进 WHOOP 一侧")
     func crossSourceIgnoresAppleNights() {
         let nights = (0..<3).map { Self.night($0) }

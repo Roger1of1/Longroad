@@ -14,7 +14,8 @@ import WhoopClient
 /// - 回填与追赶（`cyclePage` 等、`cycles(start:end:)`）按请求的窗读；同一个窗在本实例里只从 HealthKit 读一次（有限历史放开时作废，
 ///   `historyAccessWidened()`），同一批的睡眠与恢复页从已合成的结果里取。
 /// - 没有分页（HealthKit 在本机，没有限流）：每页一次给完，`nextToken` 恒 nil；锻炼恒空（Apple 锻炼用时现查，不落库）。
-/// - WHOOP 专有的请求预算、流量闸与重新授权在 Apple 来源下不接（组合根不传）。
+/// - WHOOP 专有的请求预算、流量闸与重新授权在 Apple 来源下不接（组合根不传）。The settlement does not count these reads against
+///   the in-memory budget either (`countsAgainstRequestBudget`, 29 October 2026).
 public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     /// 日常读取往回重读的窗。
@@ -55,6 +56,9 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     }
 
     public func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord] { [] }
+
+    /// HealthKit on the device, not WHOOP requests: the settlement does not count these reads against WHOOP's daily budget.
+    public nonisolated var countsAgainstRequestBudget: Bool { false }
 
     // MARK: - WhoopBackfillReading（首次回填）
 
