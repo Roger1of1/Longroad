@@ -3,7 +3,7 @@ import SceneEngine
 
 /// 今天的路（首页第四条与今天的路详情页；调研地图 map-ports-coverage 第 4.4 节，D-UI-10 第 8 条）。纯函数，只做选择与取整，不另算。
 ///
-/// - **走了多少**：画面此刻的位置 u（`SceneScreenModel.parameters(at:)` 的 `position`，已含会话走动段的 Δu），四舍五入成百分数
+/// - **走了多少**：画面此刻的位置 u（`SceneScreenModel.parameters(at:under:)` 的 `position`，已含会话走动段的 Δu），四舍五入成百分数
 ///   （「62% of today’s road」）；微缩图的实线画到 u，余下是虚线（样稿 `markRoad`：不是投影 û）。
 /// - **步数**：今天到此刻的步数（`SceneTodayDetail.stepsNow`，四舍五入）；没有任何步数样本为 nil（值写「—」）。
 /// - **上下文**：首跑（还没有已结算的快照，T36 的位置只按今天的步数在参照阶梯上走）→「steps only so far」；昨晚睡着的时长在

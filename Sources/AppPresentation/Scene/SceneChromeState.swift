@@ -42,7 +42,7 @@ public enum SceneChromeState: Sendable, Equatable {
     }
 
     /// 场景上的交互（开会话、落点卡片、叠层行的提示）是否放出：只有权益已判定且放行时。进行中的会话面板不看它：锁定时照样可结束、
-    /// 可自评（R-P6-9），只在未判定时不显示（`SceneScreenModel.panel(at:)`）。
+    /// 可自评（R-P6-9），只在未判定时不显示（`SceneScreenModel.panel(at:under:)`）。
     public var admitsInteraction: Bool {
         switch self {
         case .pendingEntitlement, .locked: false

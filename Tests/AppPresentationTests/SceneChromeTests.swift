@@ -236,6 +236,20 @@ struct SceneChromeTests {
         #expect(TodayLineLabel.kind(SceneChromeState.pendingEntitlement(drawsLastScene: true).todayLine) == nil)
     }
 
+    @Test("Home's verdict line: none when locked, pending or empty; otherwise the state with its label and the given fill")
+    func homeVerdictLine() {
+        #expect(HomeVerdictLine.make(chrome: .locked(.trialEnded), backfillFill: nil) == nil)
+        #expect(HomeVerdictLine.make(chrome: .pendingEntitlement(drawsLastScene: true), backfillFill: nil) == nil)
+        #expect(HomeVerdictLine.make(chrome: .empty, backfillFill: nil) == nil, "nothing to say: no verdict on Home")
+
+        let action = HomeVerdictLine.make(chrome: .subtitle("A 25-min walk will do"), backfillFill: nil)
+        #expect(action?.state == .subtitle("A 25-min walk will do") && action?.label == .today && action?.backfillFill == nil)
+        let status = HomeVerdictLine.make(chrome: .setup(.connectWhoop), backfillFill: nil)
+        #expect(status?.label == .now)
+        let fetching = HomeVerdictLine.make(chrome: .firstRun(.fetchingHistory), backfillFill: 0.4)
+        #expect(fetching?.label == .now && fetching?.backfillFill == 0.4)
+    }
+
     @Test("锁定原因的映射与 Task 4 同一张表；未判定不算锁定")
     func lockReasons() {
         for (state, reason) in Self.lockedStates {
