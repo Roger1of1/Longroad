@@ -26,6 +26,8 @@ docs) were traced through their callers; each fix below was checked against the 
   - `tools/linux-check/setup-swift.sh`: runs `apt-get update` first and marks a finished install, so a half-done install is
     completed by the next run instead of exiting 0.
   - `tools/linux-check/run.sh` exits 1 on a failure other than the known fingerprint tests, or on a crash.
+  - `tools/figure-rig/app-probe/run.sh` puts the installed toolchain on `PATH` and says when its build fails (it exited 1 silently
+    in a shell without Swift on `PATH`).
   - `tools/linux-check/app-typecheck/`: a warning now fails a step (the bar is zero), `<unknown>` diagnostics count, and the UI
     tests' check no longer reads a SIGPIPE as clean. Re-run: exit 0, every step 0 errors and 0 warnings.
 - **Apple Watch cycles now close in the store (Ingestion).** `AppleNightAssembler` stamped every cycle with its own night's read
@@ -106,6 +108,11 @@ docs) were traced through their callers; each fix below was checked against the 
   `WhoopURLSessionTests`, the new `EventLogTests`, `AppleNightIngestTests.removeAppleNights`, `AppleNightlyReaderTests` and
   `EngineRunWindowTests` cases, the full AppCore suite; device: delete a sleep session in Health and see the night go at the next
   settlement, and nothing removed with sleep access off.
+- **Linux check of the merged branch (`65759fd` plus the probe fix):** `run.sh` 2,254 tests, exit 0, the only failures the 16 known
+  bitwise-fingerprint tests (one of them, `covariateFiltersChangeOnGapNights`, also fails on `e16a630` when run alone);
+  `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0 warnings; UITests only the 5 known
+  Linux gaps); `app-probe/run.sh check` passed with no holes and 51 doubled outline pixels over 70 poses; the lab's player (10)
+  and clip checks; `strings.py check` and `build.py --check` (61 marks, 32 colour sets) clean.
 - **Not done in this round, by choice:**
   - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
     (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a

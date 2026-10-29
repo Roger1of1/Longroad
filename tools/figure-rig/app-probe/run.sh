@@ -12,6 +12,8 @@
 #
 # SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
 set -euo pipefail
+# The toolchain tools/linux-check/setup-swift.sh installs, as tools/linux-check/run.sh uses it (a fresh shell does not have it).
+export PATH=/opt/swift-root/usr/bin:$PATH
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=${FIGURE_PROBE_DIR:-${TMPDIR:-/tmp}/longroad-figure-probe}
 mkdir -p "$WORK/Sources/Probe"
@@ -40,7 +42,9 @@ let package = Package(
 MANIFEST
 cd "$WORK"
 if ! swift build -c release --product Probe > build.log 2>&1; then
-    grep -E "error:" build.log | sort -u | head -40
+    # The compiler's errors, or, when the build stopped before compiling (no toolchain, a manifest problem), the log's end.
+    { grep -E "error:" build.log || tail -20 build.log; } | sort -u | awk 'NR <= 40'
+    echo "app-probe: the build failed (log: $WORK/build.log)" >&2
     exit 1
 fi
 if grep -E "^/.*warning:" build.log | grep -E "/Sources/(Probe|FigureRig|SceneRendering)/" | sort -u | grep .; then
