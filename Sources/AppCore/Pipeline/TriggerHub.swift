@@ -53,6 +53,16 @@ import VitalsCore
 /// 就读到补齐后的那一份。与动作一步同一时限模式：最多等 `insightsTimeout`（缺省 `AppCoreConstants.Reports.stepTimeout`），超时即往下走，
 /// 在飞的那次由通行证持有、跑完为止。完整顺序：结算 → 动作决定 → 报告 → 场景刷新 → 检测器通知 → 迟到补填 → 周任务。
 ///
+/// **Follow-ups after a lost settlement** (29 October 2026): the steps after a successful settlement (action decision, report,
+/// scene, notifications, late fill, weekly jobs) run only in the trigger that got the result. When a background refresh gives up
+/// at its time limit, or the system ends the background task, the settlement still finishes and writes its row, and every later
+/// trigger gets `.alreadySettled`: those steps would never run for that cycle. So the hub records in the App Group (`followUps`,
+/// `AppCoreConstants.Pipeline.followUpsDoneDefaultsKey`) the last cycle whose steps ran to the end (not when the task was
+/// cancelled), and a trigger that gets `.alreadySettled(X)` for another cycle runs them as for `.settled(X)`, once even when
+/// triggers come together. Every step is idempotent (sticky action decision, report written only when it changes, acute push once
+/// per cycle, weekly jobs once per week, late fill only for units still open), so a rerun, for instance once after an upgrade or a
+/// backup import, costs time only.
+///
 /// **代际闸**（阶段 4b 收口尾项，`PipelineGate`）：档案变化时组合根重建整代服务（含本中枢），旧一代只是被换掉引用。组合根只建一个闸、
 /// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
 /// 新一代的第一段流水线等旧一代在飞的流水线交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`），旧一代在新一代签发之后不再开始
@@ -99,12 +109,18 @@ public actor TriggerHub {
     private let gate: PipelineGate?
     /// 本中枢在闸上的代（构造时签发；没接闸为 0，不用）。
     private let generation: UInt64
+    /// App Group defaults holding the last cycle whose post-settlement steps ran to the end (type doc "Follow-ups after a lost
+    /// settlement"); nil = not kept, and `.alreadySettled` never runs the steps (tests).
+    private let followUps: SharedDefaults?
     private let logger = Logger(subsystem: "com.longroad.app", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
     private var nextSceneRefreshID: UInt64 = 0
     /// 最近一次按「新结算」刷新场景所用的结算结果。
     private var lastSceneSettlement: SettlementResult?
+    /// Cycles whose post-settlement steps a trigger in this hub is running now: an `.alreadySettled` for one of them meanwhile does
+    /// not run the steps a second time.
+    private var followUpsRunning: Set<CycleID> = []
 
     /// - `focus`：会话服务；nil 时不做会话兜底与运动自动收尾（测试用）。
     /// - `backfill`：首次启动回填的一次运行；nil 时 `continueBackfill()` 什么也不做（测试用）。
@@ -116,6 +132,8 @@ public actor TriggerHub {
     /// - `insights`：数据产品的服务（见类型注释「当天的报告」）；nil 时不补齐报告（测试用）。
     /// - `insightsTimeout`：报告一步最多等多久（秒）；测试可缩短。
     /// - `gate`：代际闸（见类型注释「代际闸」）；构造即在闸上签发新的一代，更早的代从此不再开始新的流水线。nil = 不经闸。
+    /// - `followUps`: the App Group defaults that record whose post-settlement steps ran (type doc "Follow-ups after a lost
+    ///   settlement"); nil = no record, and `.alreadySettled` never runs the steps (tests).
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
         focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
@@ -128,7 +146,8 @@ public actor TriggerHub {
         insights: InsightsService? = nil,
         insightsTimeout: TimeInterval = AppCoreConstants.Reports.stepTimeout,
         gate: PipelineGate? = nil,
-        nightSource: NightSource = .whoop
+        nightSource: NightSource = .whoop,
+        followUps: SharedDefaults? = nil
     ) {
         self.coordinator = coordinator
         self.scene = scene
@@ -145,6 +164,7 @@ public actor TriggerHub {
         self.insights = insights
         self.insightsTimeout = insightsTimeout
         self.gate = gate
+        self.followUps = followUps
         generation = gate?.issueGeneration() ?? 0
     }
 
@@ -163,7 +183,7 @@ public actor TriggerHub {
         guard let backfill else { return nil }
         let result = await backfill()
         if result.requiresResettlement {
-            let settlement = await coordinator.settle(trigger: .backfill)
+            let settlement = await settle(.backfill)
             await afterSettle(settlement, pass: pass)
         }
         return result
@@ -174,7 +194,7 @@ public actor TriggerHub {
     /// 触发 2（前台）+ 一次场景刷新（新结算按结算、否则按位置 / 姿态）+ 会话兜底；这次没有结算成功时确认与重算周报（类型注释「检测器通知」）。
     public func appBecameActive() async {
         await gated("前台") { pass in
-            let result = await self.coordinator.settle(trigger: .foreground)
+            let result = await self.settle(.foreground)
             await self.afterSettle(result, pass: pass)
             if !Self.isSuccessfulSettlement(result) {
                 await self.notifications?.appBecameActive()
@@ -185,7 +205,7 @@ public actor TriggerHub {
     /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
         await gated("解锁") { pass in
-            let result = await self.coordinator.settle(trigger: .protectedDataAvailable)
+            let result = await self.settle(.protectedDataAvailable)
             await self.afterSettle(result, pass: pass)
         }
     }
@@ -236,7 +256,7 @@ public actor TriggerHub {
             return
         }
         await gated("睡眠观察者") { pass in
-            let result = await self.coordinator.settle(trigger: .healthKitSleepObserver)
+            let result = await self.settle(.healthKitSleepObserver)
             await self.decideActions(after: result, pass: pass)
             await self.assembleReport(after: result, pass: pass)
             if self.takeNewSettlement(result) {
@@ -290,15 +310,17 @@ public actor TriggerHub {
         } ?? false
     }
 
-    /// 触发 4 的流水线本体（已在闸内）。限时的结算与回填由通行证持有（`bounded`）。
+    /// 触发 4 的流水线本体（已在闸内）。限时的结算与回填由通行证持有（`bounded`）。A settlement past the limit still writes its
+    /// row; the next trigger that gets `.alreadySettled` for it runs the steps after it (type doc "Follow-ups after a lost settlement").
     private func backgroundPipeline(pass: PipelinePass?, timeout: TimeInterval, backfillTimeout: TimeInterval) async -> Bool {
         let coordinator = self.coordinator
-        guard let result = await bounded(seconds: timeout, pass: pass, {
+        guard let settled = await bounded(seconds: timeout, pass: pass, {
             await coordinator.settle(trigger: .backgroundRefresh)
         }) else {
-            logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束")
+            logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束（结算之后的各步由下一个触发补上）")
             return false
         }
+        let result = resumingFollowUps(settled)
         await afterSettle(result, pass: pass)
         if backfill != nil {
             let finished = await bounded(seconds: backfillTimeout, pass: pass) { await self.runBackfill(pass: pass) }
@@ -348,11 +370,54 @@ public actor TriggerHub {
 
     /// 结算成功（本次写了结算：`settled` / `provisional` / `corrected`）才先做通知决定、再补填、再跑到期的周任务；其余结果都不调
     ///（见类型注释）。通知在最前：急性红色要及时，不等补填与周分析。补填在周任务前：周分析读到的是补过心率的单元。
+    /// The last of the steps after a settlement in both paths, so it ends by recording that they ran (`recordFollowUps`).
     private func afterSuccessfulSettlement(_ result: SettlementResult) async {
         guard Self.isSuccessfulSettlement(result) else { return }
         await notifications?.afterSettlement()
         await lateOutcomes?()
         await weeklyJobs?.runDue()
+        recordFollowUps(result)
+    }
+
+    // MARK: - Private: follow-ups after a lost settlement
+
+    /// `coordinator.settle` with the follow-up record applied (`resumingFollowUps`).
+    private func settle(_ trigger: SettlementTrigger) async -> SettlementResult {
+        resumingFollowUps(await coordinator.settle(trigger: trigger))
+    }
+
+    /// The result the steps after a settlement run on (type doc "Follow-ups after a lost settlement"). `.alreadySettled(X)` whose
+    /// steps never ran to the end (X is not the recorded cycle and no trigger in this hub is running them) comes back as
+    /// `.settled(X)`; every other result as it is. Marks the cycle whose steps start now. No record kept (`followUps` nil): unchanged.
+    private func resumingFollowUps(_ result: SettlementResult) -> SettlementResult {
+        guard let followUps else { return result }
+        switch result {
+        case .settled(let cycleID), .provisional(let cycleID), .corrected(let cycleID):
+            followUpsRunning.insert(cycleID)
+            return result
+        case .alreadySettled(let cycleID):
+            let recorded = followUps.defaults.string(forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey)
+            guard cycleID.rawValue != recorded, !followUpsRunning.contains(cycleID) else { return result }
+            followUpsRunning.insert(cycleID)
+            logger.notice(
+                "周期 \(cycleID.rawValue, privacy: .private(mask: .hash)) 已结算，但结算之后的各步没有跑完（后台刷新超时或被系统结束），这次补上"
+            )
+            return .settled(cycleID)
+        case .pending, .noData, .needsReauthorization, .rateLimited:
+            return result
+        }
+    }
+
+    /// The steps after `result`'s settlement have run: record its cycle. Not when this task was cancelled (the system ended the
+    /// background task, and some steps may have been cut short): the next trigger runs them again.
+    private func recordFollowUps(_ result: SettlementResult) {
+        guard let followUps, let cycleID = Self.settledCycle(result) else { return }
+        followUpsRunning.remove(cycleID)
+        guard !Task.isCancelled else {
+            logger.notice("结算之后的各步被取消（后台任务到期），不记为已完成，下一个触发再跑")
+            return
+        }
+        followUps.defaults.set(cycleID.rawValue, forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey)
     }
 
     /// 本次写了结算（`settled` / `provisional` / `corrected`）。

@@ -1216,7 +1216,8 @@ final class AppEnvironment {
             actions: actions,
             insights: insights,
             gate: pipelineGate,
-            nightSource: nightSource
+            nightSource: nightSource,
+            followUps: defaults
         )
         self.hub = hub
         let runner = BackgroundRefreshRunner(

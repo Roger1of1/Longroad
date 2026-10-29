@@ -231,5 +231,54 @@ struct TriggerHubTests {
         let success = await harness.hub.backgroundRefresh(timeout: 0.2)
         #expect(success == false)
         #expect(try await harness.scene.store.latestSceneSnapshot() == nil)
+        // The steps after that settlement are picked up by the next trigger: `followUpsResumeAfterBackgroundTimeout`.
+    }
+
+    @Test(
+        "BG settlement past its time limit: the next trigger that gets .alreadySettled for that cycle runs the steps after it, once (29 October 2026)",
+        .timeLimit(.minutes(1))
+    )
+    func followUpsResumeAfterBackgroundTimeout() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")))
+        // The late fill is the last step but one; counting it counts the runs of the steps after a settlement.
+        let followUps = CallCounter()
+        let record = makeDefaults()
+        func makeHub() -> TriggerHub {
+            TriggerHub(
+                coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure,
+                lateOutcomes: { followUps.increment() }, followUps: record
+            )
+        }
+        let hub = makeHub()
+        // A settlement whose steps ran is recorded: .alreadySettled for it afterwards runs nothing.
+        await hub.appBecameActive()
+        #expect(followUps.count == 1)
+        await coordinator.setResult(.alreadySettled(CycleID("cycle-0")))
+        await hub.appBecameActive()
+        #expect(followUps.count == 1)
+
+        // The next night's background settlement outlives its time limit: the handler returns false and runs nothing after it. The
+        // settlement goes on and writes its row, so from then on the coordinator answers .alreadySettled.
+        await coordinator.setResult(.settled(CycleID("cycle-1")))
+        await coordinator.setDelay(.milliseconds(300))
+        #expect(await hub.backgroundRefresh(timeout: 0.05) == false)
+        #expect(followUps.count == 1)
+        await coordinator.setResult(.alreadySettled(CycleID("cycle-1")))
+        await coordinator.setDelay(nil)
+
+        // Unlock and foreground together: the steps run once, with the scene refreshed for the settlement.
+        async let unlocked: Void = hub.protectedDataAvailable()
+        async let foreground: Void = hub.appBecameActive()
+        _ = await (unlocked, foreground)
+        #expect(followUps.count == 2)
+        #expect(await scene.budget.countsToday()[.settlement] == 2)
+        await hub.appBecameActive()
+        #expect(followUps.count == 2, "recorded: not again")
+        // The record is in the App Group: a new hub (another process, or the next generation) does not run them again either.
+        await makeHub().appBecameActive()
+        #expect(followUps.count == 2)
     }
 }
