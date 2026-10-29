@@ -466,9 +466,10 @@ public actor SceneService {
     ) {
         if let settlement {
             let (sleeps, freshness, facts, report) = try await settlementFacts(settlement, at: now)
-            let ladder = try SceneInputsBuilder.ladder(settlement: settlement)
             // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
             let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
+            // A row without a ladder (no age settlement wrote it) draws with the reference ladder for this sleep, as below.
+            let ladder = try SceneInputsBuilder.ladder(settlement: settlement, totalSleepTime: wakeSleep?.totalSleepTime)
             return (sleeps, freshness, facts, report, ladder, wakeSleep)
         }
         let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
