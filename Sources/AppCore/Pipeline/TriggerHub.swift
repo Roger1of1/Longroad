@@ -63,6 +63,12 @@ import VitalsCore
 /// per cycle, weekly jobs once per week, late fill only for units still open), so a rerun, for instance once after an upgrade or a
 /// backup import, costs time only.
 ///
+/// **Source lists** (29 October 2026): every settlement and every backfill run first refreshes HealthKit's per-quantity source
+/// lists (`HealthKitSource.refreshSourceCache()`, `refreshHealthSources`). The lists were read once per process, so a Watch paired
+/// while the process lived was missing from heart rate, HRV, SpO₂, respiratory rate and temperature until relaunch. A failed refresh
+/// keeps the old lists and the step reads on. No night needs a wider re-read: each read now starts from the lists of its own
+/// trigger, and a source whose samples sync after its sleep is the late sync the 72-hour re-read already covers.
+///
 /// **代际闸**（阶段 4b 收口尾项，`PipelineGate`）：档案变化时组合根重建整代服务（含本中枢），旧一代只是被换掉引用。组合根只建一个闸、
 /// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
 /// 新一代的第一段流水线等旧一代在飞的流水线交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`），旧一代在新一代签发之后不再开始
@@ -175,12 +181,16 @@ public actor TriggerHub {
     @discardableResult
     public func continueBackfill() async -> BackfillRunResult? {
         guard backfill != nil else { return nil }
-        return await gated("首次回填") { pass in await self.runBackfill(pass: pass) } ?? nil
+        return await gated("首次回填") { pass in await self.runBackfill(pass: pass, refreshesSources: true) } ?? nil
     }
 
-    /// 回填一次（已在闸内）。
-    private func runBackfill(pass: PipelinePass?) async -> BackfillRunResult? {
+    /// 回填一次（已在闸内）。`refreshesSources`: refresh the source lists first (type doc "Source lists"); false right after a
+    /// settlement of the same pass did.
+    private func runBackfill(pass: PipelinePass?, refreshesSources: Bool) async -> BackfillRunResult? {
         guard let backfill else { return nil }
+        if refreshesSources {
+            await refreshHealthSources()
+        }
         let result = await backfill()
         if result.requiresResettlement {
             let settlement = await settle(.backfill)
@@ -315,7 +325,8 @@ public actor TriggerHub {
     private func backgroundPipeline(pass: PipelinePass?, timeout: TimeInterval, backfillTimeout: TimeInterval) async -> Bool {
         let coordinator = self.coordinator
         guard let settled = await bounded(seconds: timeout, pass: pass, {
-            await coordinator.settle(trigger: .backgroundRefresh)
+            await self.refreshHealthSources()
+            return await coordinator.settle(trigger: .backgroundRefresh)
         }) else {
             logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束（结算之后的各步由下一个触发补上）")
             return false
@@ -323,7 +334,9 @@ public actor TriggerHub {
         let result = resumingFollowUps(settled)
         await afterSettle(result, pass: pass)
         if backfill != nil {
-            let finished = await bounded(seconds: backfillTimeout, pass: pass) { await self.runBackfill(pass: pass) }
+            let finished = await bounded(seconds: backfillTimeout, pass: pass) {
+                await self.runBackfill(pass: pass, refreshesSources: false)
+            }
             if finished == nil {
                 logger.notice("首次回填超过 BG 留给它的 \(backfillTimeout, privacy: .public) 秒，下次触发接着做")
             }
@@ -381,9 +394,21 @@ public actor TriggerHub {
 
     // MARK: - Private: follow-ups after a lost settlement
 
-    /// `coordinator.settle` with the follow-up record applied (`resumingFollowUps`).
+    /// `coordinator.settle` after a refresh of the source lists (type doc "Source lists"), with the follow-up record applied
+    /// (`resumingFollowUps`).
     private func settle(_ trigger: SettlementTrigger) async -> SettlementResult {
-        resumingFollowUps(await coordinator.settle(trigger: trigger))
+        await refreshHealthSources()
+        return resumingFollowUps(await coordinator.settle(trigger: trigger))
+    }
+
+    /// The source lists as HealthKit has them now (type doc "Source lists"). A failure (locked, not authorized) keeps the old
+    /// lists: the read goes on with them and reports a lock itself.
+    private func refreshHealthSources() async {
+        do {
+            try await health.refreshSourceCache()
+        } catch {
+            logger.notice("HealthKit source lists not refreshed, reading with the previous ones: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// The result the steps after a settlement run on (type doc "Follow-ups after a lost settlement"). `.alreadySettled(X)` whose

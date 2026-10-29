@@ -281,4 +281,36 @@ struct TriggerHubTests {
         await makeHub().appBecameActive()
         #expect(followUps.count == 2)
     }
+
+    @Test("Every settlement and backfill run first refreshes the source lists: a Watch paired after launch is read at the next trigger (29 October 2026)")
+    func settlementsRefreshSourceLists() async throws {
+        // Launch with the iPhone only: no heart-rate source, so the scene asks HealthKit for no heart-rate buckets.
+        let scene = try await SceneServiceTests.Harness(sources: [Fixture.phone])
+        try await scene.seedNormalDay()
+        let hub = TriggerHub(
+            coordinator: FakeSettlementPerformer(), scene: scene.service, health: scene.health, now: scene.clock.closure,
+            backfill: { .alreadyCompleted }
+        )
+        let perRefresh = HealthQuantity.allCases.count
+        func heartRateQueries() async -> Int {
+            await scene.querying.bucketStatisticsCalls.filter { $0.quantity == .heartRate }.count
+        }
+        await hub.appBecameActive()
+        #expect(await heartRateQueries() == 0)
+
+        // The Watch is paired with the process alive: the next foreground settles with it listed and the scene reads its heart rate.
+        await scene.querying.setSources([Fixture.watch, Fixture.phone])
+        let listed = await scene.querying.sourcesCallCount
+        scene.clock.advance(by: 11 * 60)
+        await hub.appBecameActive()
+        #expect(await scene.querying.sourcesCallCount == listed + perRefresh)
+        #expect(await heartRateQueries() > 0)
+
+        // The background refresh refreshes once (the backfill after its settlement does not again); a backfill run on its own does.
+        let beforeBackground = await scene.querying.sourcesCallCount
+        #expect(await hub.backgroundRefresh())
+        #expect(await scene.querying.sourcesCallCount == beforeBackground + perRefresh)
+        #expect(await hub.continueBackfill() == .alreadyCompleted)
+        #expect(await scene.querying.sourcesCallCount == beforeBackground + 2 * perRefresh)
+    }
 }
