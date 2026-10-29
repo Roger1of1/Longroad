@@ -64,7 +64,30 @@ public struct FeatureRowLocator: Sendable {
         )
     }
 
+    /// The cycle IDs of every row from the one containing `date` (from the first cycle when `date` is earlier) on: the real
+    /// cycles and the placeholder rows `FeatureRowBuilder.rows` inserts between them, under which the engine records their
+    /// `engineRun` events (29 October 2026). Readers of one window's events ask by these
+    /// (`VitalsStore.events(kind:cycleIDs:recordedSince:)`); for the row containing `date`, `cycles` must hold the last
+    /// cycle that starts before it.
+    public func rowCycleIDs(from date: Date) -> Set<String> {
+        guard let first = cycles.first else { return [] }
+        var ids: Set<String> = []
+        var visited: Set<SlotKey> = []
+        var slot: FeatureRowSlot? = row(containing: date) ?? Self.slot(first)
+        // `visited` only guards against a cycle ID listed twice (`row(after:)` finds the first); rows never repeat otherwise.
+        while let current = slot, visited.insert(SlotKey(cycleID: current.cycleID.rawValue, start: current.start)).inserted {
+            ids.insert(current.cycleID.rawValue)
+            slot = row(after: current)
+        }
+        return ids
+    }
+
     // MARK: - 私有
+
+    private struct SlotKey: Hashable {
+        let cycleID: String
+        let start: Date
+    }
 
     private static func slot(_ cycle: CycleRecord) -> FeatureRowSlot {
         FeatureRowSlot(cycleID: cycle.cycleID, start: cycle.start, timezoneOffset: cycle.timezoneOffset, isPlaceholder: false)

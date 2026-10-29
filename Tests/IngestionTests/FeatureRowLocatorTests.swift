@@ -133,4 +133,28 @@ struct FeatureRowLocatorTests {
             #expect(FeatureRowLocator(cycles: prompt).row(containing: probe) == extrapolated)
         }
     }
+
+    @Test("rowCycleIDs(from:) on random tables: the IDs of every built row from the one containing the instant on, placeholders included (29 October 2026)")
+    func rowCycleIDsMatchBuiltRows() {
+        var generator = SeededGenerator(seed: 0x0C3_0006)
+        for _ in 0..<200 {
+            var cycles: [CycleRecord] = []
+            var start = EngineFixtures.date(day: 0, hour: 23)
+            for index in 0..<Int.random(in: 1...12, using: &generator) {
+                cycles.append(cycle("\(index)", start: start, offset: 0))
+                let gapHours = Double.random(in: 0..<1, using: &generator) < 0.7
+                    ? Double.random(in: 20...30, using: &generator) : Double.random(in: 37...130, using: &generator)
+                start = start.addingTimeInterval(gapHours * 3_600)
+            }
+            let rows = slots(of: cycles)
+            let locator = FeatureRowLocator(cycles: cycles.shuffled(using: &generator))
+            guard let lastStart = rows.last?.start else { continue }
+            let span = lastStart.timeIntervalSince(rows[0].start) + 2 * 86_400
+            let instant = rows[0].start.addingTimeInterval(Double.random(in: -2 * 86_400...0, using: &generator) + Double.random(in: 0..<1, using: &generator) * span)
+            guard instant < lastStart else { continue }
+            let firstRow = rows.lastIndex { $0.start <= instant } ?? 0
+            #expect(locator.rowCycleIDs(from: instant) == Set(rows[firstRow...].map(\.cycleID.rawValue)), "instant \(instant)")
+        }
+        #expect(FeatureRowLocator(cycles: []).rowCycleIDs(from: EngineFixtures.date(day: 0, hour: 0)).isEmpty)
+    }
 }

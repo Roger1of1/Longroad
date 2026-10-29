@@ -369,18 +369,20 @@ public actor ActionService {
     /// 组装 `since` 以来的历史：结算与 `engineRun`（按结算 / 记录时刻）、全部周期与 recovery、`since` 前两天起的睡眠与 Apple 日聚合
     ///（最早一天的「昨日」步数与主睡眠）、事后改标与首个打分日。`engineRun` 解不开的跳过。
     /// `forCalibration`：没有结算、有引擎输出的行也出 `ActionDay`（`ActionInputsBuilder.calibrationDays`，裁定 R-A25）；日常决定只用有结算的。
+    /// The `engineRun` events leave out rows that start before the window (`EngineRunWindow`): after a full replay every
+    /// day's event is recorded anew, and a filter on the recording time alone decoded the whole history.
     func loadHistory(since from: Date, forCalibration: Bool = false) async throws -> History {
         let margin: TimeInterval = 2 * 86_400
         let settlements = try await store.settlements(from: from, to: .distantFuture)
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
         var engineRuns: [DailyEngineOutput] = []
-        for event in try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture) {
+        for event in try await EngineRunWindow.events(in: store, cycles: cycles, since: from) {
             guard let output = try? Self.engineRunDecoder.decode(DailyEngineOutput.self, from: event.detail) else {
                 logger.notice("engineRun 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）")
                 continue
             }
             engineRuns.append(output)
         }
-        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
         let sleeps = try await store.sleeps(from: from.addingTimeInterval(-margin), to: .distantFuture)
         let dailies = try await store.appleDailies(from: from.addingTimeInterval(-margin), to: .distantFuture)

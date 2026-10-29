@@ -209,8 +209,15 @@ actor NightFakeQuerying: HealthQuerying {
     /// 最近一次分期查询的区间（起、止原样记下，不构造 Range：起点晚于终点也不崩）。
     private(set) var lastSleepRange: (from: Date, to: Date)?
 
+    /// When set, the limited-history query fails with it (not the locked-device error).
+    private(set) var earliestAuthorizedFailure: FakeQueryFailure?
+
     func setEarliestAuthorized(_ date: Date?) { earliestAuthorized = date }
-    func earliestAuthorizedDate() async throws -> Date? { earliestAuthorized }
+    func setEarliestAuthorizedFailure(_ failure: FakeQueryFailure?) { earliestAuthorizedFailure = failure }
+    func earliestAuthorizedDate() async throws -> Date? {
+        if let earliestAuthorizedFailure { throw earliestAuthorizedFailure }
+        return earliestAuthorized
+    }
 
     init(
         quantitySources: [SourceDescriptor], sleepSources: [SourceDescriptor], stages: [SleepStageSample],

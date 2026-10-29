@@ -96,6 +96,48 @@ struct EventLogTests {
         #expect(!all.contains { $0.cycleID == "c3" })
     }
 
+    @Test("events(kind:cycleIDs:recordedSince:): these cycles' events of the kind recorded at or after the instant, in recording order; beyond the query limit the same result (29 October 2026)")
+    func eventsForCyclesRecordedSince() async throws {
+        let store = try makeStore()
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = [
+            (cycleID: "c1", kind: "engineRun", detail: Data("old".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c1", kind: "engineRun", detail: Data("new".utf8), at: Date(timeIntervalSince1970: 500)),
+            (cycleID: "c2", kind: "engineRun", detail: Data("b".utf8), at: Date(timeIntervalSince1970: 300)),
+            (cycleID: "c2", kind: "finding", detail: Data("f".utf8), at: Date(timeIntervalSince1970: 400)),
+            (cycleID: "c3", kind: "engineRun", detail: Data("c".utf8), at: Date(timeIntervalSince1970: 400)),
+        ]
+        for index in 0..<VitalsStore.eventCycleFilterLimit {
+            entries.append((cycleID: "bulk\(index)", kind: "engineRun", detail: Data(), at: Date(timeIntervalSince1970: index.isMultiple(of: 2) ? 50 : 1_000)))
+        }
+        try await store.appendEvents(entries)
+        let since = Date(timeIntervalSince1970: 200)
+
+        let few = try await store.events(kind: "engineRun", cycleIDs: ["c1", "c2", "missing"], recordedSince: since)
+        #expect(few.map(\.detail) == [Data("b".utf8), Data("new".utf8)])
+        #expect(try await store.events(kind: "engineRun", cycleIDs: [], recordedSince: since).isEmpty)
+        #expect(try await store.events(kind: "engineRun", cycleIDs: ["c1"], recordedSince: .distantPast).count == 2)
+
+        let many = Set((0..<VitalsStore.eventCycleFilterLimit).map { "bulk\($0)" }).union(["c1", "c2"])
+        let all = try await store.events(kind: "engineRun", cycleIDs: many, recordedSince: since)
+        #expect(all.count == VitalsStore.eventCycleFilterLimit / 2 + 2)
+        #expect(Array(all.prefix(2)).map(\.detail) == [Data("b".utf8), Data("new".utf8)])
+        #expect(!all.contains { $0.cycleID == "c3" || $0.recordedAt < since })
+    }
+
+    @Test("latestEvent(kind:): the latest of the kind by recording time, whatever the write order; nil when there is none (29 October 2026)")
+    func latestEventOfKind() async throws {
+        let store = try makeStore()
+        #expect(try await store.latestEvent(kind: "crossSourceRHR") == nil)
+        try await store.appendEvents([
+            (cycleID: "c1", kind: "crossSourceRHR", detail: Data("late".utf8), at: Date(timeIntervalSince1970: 300)),
+            (cycleID: "c2", kind: "crossSourceRHR", detail: Data("early".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c3", kind: "finding", detail: Data("other".utf8), at: Date(timeIntervalSince1970: 900)),
+        ])
+        let latest = try await store.latestEvent(kind: "crossSourceRHR")
+        #expect(latest?.detail == Data("late".utf8))
+        #expect(latest == (try await store.events(kind: "crossSourceRHR")).last)
+    }
+
     @Test("events(kind:from:to:) 只取 recordedAt 落在 [from, to) 的同 kind 事件，按记录时刻升序（阶段 3 Task 11）")
     func eventsInRangeFiltersByKindAndRecordedAt() async throws {
         let store = try makeStore()

@@ -6,11 +6,11 @@ public protocol TokenTransport: Sendable {
     func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse)
 }
 
-/// 默认实现，走 URLSession。
+/// 默认实现，走 URLSession（`WhoopURLSession.shared`: no URL cache, so no token response is written to disk).
 public struct URLSessionTokenTransport: TokenTransport {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = WhoopURLSession.shared) {
         self.session = session
     }
 
@@ -73,6 +73,8 @@ public actor WhoopSession {
     /// 本 actor 是令牌的唯一写者（widget 永不刷新，见类型注释），缓存不会与 Keychain 分叉；每条 WHOOP 请求因此
     /// 少一次 Keychain 读取（`SecItemCopyMatching` + JSON 解码），后台任务里也少一次可能撞上
     /// `errSecInteractionNotAllowed` 的读取。Keychain 里没有令牌时不缓存 nil，下次照常再读。
+    /// The one difference from the keychain: an access token a data endpoint rejected stays here with its expiry moved to the
+    /// past until a refresh replaces it (`refreshedAccessToken(rejecting:)`).
     private var cachedTokens: WhoopTokens?
     /// 断开的代数：`disconnect()` 每次加一。令牌请求发出前记下、回来后比对——请求在飞时用户断开了，换回的令牌不落盘
     ///（actor 可重入：`await transport` 期间 `disconnect()` 能插进来，不比对就会把刚删掉的令牌又写回 Keychain）。
@@ -140,9 +142,21 @@ public actor WhoopSession {
         needsReauthorization = false
     }
 
-    public func markNeedsReauthorization() {
-        needsReauthorization = true
-        forgetTokens()
+    /// A data endpoint answered 401 to `rejected`, an access token the local clock still counts as valid (WHOOP ended it
+    /// before the `expires_in` it gave, or revoked it). Drops it and refreshes once (29 October 2026): the copy in memory is
+    /// treated as expired (the keychain keeps it until a refresh replaces it), then `validAccessToken()` refreshes, so
+    /// concurrent callers share one refresh (`refreshTask`) and a caller whose token was already replaced gets the new one
+    /// without another. A refresh in flight is joined. Throws `needsReauthorization` only when the refresh itself is rejected
+    /// (`performRefresh`); a transient failure (offline, 429, 5xx) is thrown as it is, and the next request refreshes first.
+    public func refreshedAccessToken(rejecting rejected: String) async throws -> String {
+        if needsReauthorization { throw WhoopError.needsReauthorization }
+        if let inFlight = refreshTask {
+            return try await inFlight.value
+        }
+        if let existing = try storedTokens(), existing.accessToken == rejected {
+            cachedTokens = WhoopTokens(accessToken: existing.accessToken, refreshToken: existing.refreshToken, expiresAt: .distantPast)
+        }
+        return try await validAccessToken()
     }
 
     /// 断开 WHOOP（设置页「断开 WHOOP」；隐私政策承诺「在设置里断开 WHOOP 会删除手机上的 WHOOP 凭据」）：
@@ -247,9 +261,15 @@ public actor WhoopSession {
         cachedTokens = tokens
     }
 
+    /// A token the keychain could not delete (it was locked) stays there: this process no longer uses it (every caller sets
+    /// `needsReauthorization` first), and the next launch's refresh with it is rejected and clears it again.
     private func forgetTokens() {
         cachedTokens = nil
-        try? credentials.clearTokens()
+        do {
+            try credentials.clearTokens()
+        } catch {
+            logger.error("Could not delete the WHOOP tokens from the keychain; the next launch retries: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// 只有令牌端点回 400（invalid_request / invalid_grant）或 401 才算服务端明确拒绝。

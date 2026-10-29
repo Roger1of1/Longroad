@@ -616,23 +616,40 @@ public actor HealthKitSource {
     /// 跨界的那一夜只剩后半截（会被当成一夜短觉或一段小睡），入睡在界后间隙之内的夜还可能接着被挡掉的样本；那些是「不知道」。
     /// 入睡在这之后的夜每个样本都读得到，照出——「从现在起」授权的人当晚的夜就有（回填起点 = max(90 天前, 界)）。
     public func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
+        try await appleNightRead(from: from, to: to, now: now).nights
+    }
+
+    /// `appleNights(from:to:now:)` together with what the read covered (`AppleNightRead.Coverage`, 29 October 2026): the
+    /// onsets it could see (the limited-history bound applied), how far the samples reach, and every night the samples
+    /// formed. The reader deletes a stored night only when this coverage shows it gone (`AppleNightlyReader`). No coverage
+    /// without an Apple Watch sleep source, when the limited-history bound could not be queried (the nights read as full
+    /// history then could be missing only because the bound hides them), or for a window wholly before the bound.
+    public func appleNightRead(from: Date, to: Date, now: Date) async throws -> AppleNightRead {
         let sleepSources = try await querying.sources(forCategory: .sleepAnalysis)
             .filter { SourceAllowlist.classify($0) == .appleWatch }
-        guard !sleepSources.isEmpty else { return [] }
-        let earliestOnset = try await authorizedHistoryStart().map {
+        guard !sleepSources.isEmpty else { return AppleNightRead(nights: [], coverage: nil) }
+        let bound = try await authorizedHistoryBound()
+        let earliestOnset = bound.start.map {
             max(from, $0.addingTimeInterval(Self.authorizedHistoryNightMargin))
         } ?? from
-        guard earliestOnset < to else { return [] }
+        guard earliestOnset < to else { return AppleNightRead(nights: [], coverage: nil) }
+        let samplesTo = min(to, now)
         let samples = try await querying.sleepStageSamples(
-            from: from.addingTimeInterval(-Self.appleNightLookback), to: min(to, now), allowedSources: sleepSources
+            from: from.addingTimeInterval(-Self.appleNightLookback), to: samplesTo, allowedSources: sleepSources
         )
-        let nights = SleepSessionBuilder.nights(from: SleepSessionBuilder.sessions(from: samples))
-            .filter { $0.main.start >= earliestOnset && $0.main.start < to && $0.main.end <= now }
+        let formed = SleepSessionBuilder.nights(from: SleepSessionBuilder.sessions(from: samples))
+        let nights = formed.filter { $0.main.start >= earliestOnset && $0.main.start < to && $0.main.end <= now }
         var records: [AppleNightRecord] = []
         for night in nights {
             records.append(try await appleNight(night, samples: samples, now: now))
         }
-        return records
+        let coverage = bound.known
+            ? AppleNightRead.Coverage(
+                onsetsFrom: earliestOnset, onsetsTo: to, samplesTo: samplesTo,
+                formedCycleIDs: Set(formed.map { AppleNightRecord.cycleID(anchorDay: $0.anchorDay) })
+            )
+            : nil
+        return AppleNightRead(nights: records, coverage: coverage)
     }
 
     /// 一夜的汇总：主睡眠区间内的心率桶 → 睡眠 RHR；SDNN、RMSSD（有类型才有）、呼吸率、SpO2 取区间内样本，腕温前后放宽；
@@ -695,13 +712,19 @@ public actor HealthKitSource {
     /// 日聚合与夜读取用的界：锁屏照抛；别的错误记一条 notice、按完整历史读——这是 iOS 27 才有的查询，它出错不能让每一次
     /// 日聚合与夜都跟着读失败（读法退回接上之前的样子）。
     private func authorizedHistoryStart() async throws -> Date? {
+        try await authorizedHistoryBound().start
+    }
+
+    /// `authorizedHistoryStart()` and whether the bound is known: false when the query failed and the read falls back to full
+    /// history (`appleNightRead` then vouches for no absence).
+    private func authorizedHistoryBound() async throws -> (start: Date?, known: Bool) {
         do {
-            return try await querying.earliestAuthorizedDate()
+            return (try await querying.earliestAuthorizedDate(), true)
         } catch HealthSourceError.protectedDataUnavailable {
             throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("查询有限历史的起点失败，按完整历史读：\(String(describing: error), privacy: .public)")
-            return nil
+            return (nil, false)
         }
     }
 

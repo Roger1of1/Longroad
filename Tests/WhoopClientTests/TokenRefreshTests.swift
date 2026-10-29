@@ -184,8 +184,10 @@ struct TokenRefreshTests {
     func exchangedTokensAreUsedWithoutRereading() async throws {
         let now = Date(timeIntervalSince1970: 1_000_000)
         let store = MemoryCredentialStore(tokens: nil)
-        let transport = RecordingTransport { _ in
-            (tokenPayload(access: "granted", refresh: "r1", expiresIn: 3600), 200)
+        let transport = RecordingTransport { call in
+            call == 1
+                ? (tokenPayload(access: "granted", refresh: "r1", expiresIn: 3600), 200)
+                : (tokenPayload(access: "renewed", refresh: "r2", expiresIn: 3600), 200)
         }
         let session = WhoopSession(credentials: store, transport: transport, now: { now })
 
@@ -196,12 +198,12 @@ struct TokenRefreshTests {
         #expect(try await session.validAccessToken() == "granted")
         #expect(store.tokenReads == 1)
 
-        // 标为需要重新授权：再取令牌照样要求重新授权，Keychain 里的令牌也清掉（进程内副本同时置 nil）。
-        await session.markNeedsReauthorization()
-        await #expect(throws: WhoopError.needsReauthorization) {
-            _ = try await session.validAccessToken()
-        }
-        #expect(try store.tokens() == nil)
+        // A data endpoint rejected the granted token: one refresh from the copy in memory, no keychain read.
+        #expect(try await session.refreshedAccessToken(rejecting: "granted") == "renewed")
+        #expect(try await session.validAccessToken() == "renewed")
+        #expect(store.tokenReads == 1)
+        #expect(await transport.callCount == 2)
+        #expect(try store.tokens()?.refreshToken == "r2")
     }
 
     @Test("没有令牌时要求重新授权")

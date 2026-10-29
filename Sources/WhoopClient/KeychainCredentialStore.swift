@@ -44,8 +44,9 @@ public struct KeychainCredentialStore: WhoopCredentialStore, WhoopClientCredenti
         try write(.tokens, data: JSONEncoder().encode(tokens))
     }
 
+    /// Throws when the tokens are still there afterwards (`delete(_:)`); "there were none" is success.
     public func clearTokens() throws {
-        delete(.tokens)
+        try delete(.tokens)
     }
 
     /// 设置页调用，用户粘贴一次。
@@ -54,19 +55,13 @@ public struct KeychainCredentialStore: WhoopCredentialStore, WhoopClientCredenti
         if let secret, !secret.isEmpty {
             try write(.clientSecret, data: Data(secret.utf8))
         } else {
-            delete(.clientSecret)
+            try delete(.clientSecret)
         }
     }
 
     /// 断开 WHOOP：三项全删（令牌、client ID、client secret）。之后 `clientID()` 抛 `missingCredentials`，连接状态回到「未连接」。
     public func removeAll() throws {
-        try Self.removeEach(Account.allCases) { account in
-            let status = SecItemDelete(baseQuery(account) as CFDictionary)
-            if status != errSecSuccess, status != errSecItemNotFound {
-                logger.error("Keychain 删除失败 account=\(account.rawValue, privacy: .public) status=\(status)")
-            }
-            return status
-        }
+        try Self.removeEach(Account.allCases) { account in deleteStatus(account) }
     }
 
     // MARK: - Keychain 原语
@@ -159,7 +154,18 @@ public struct KeychainCredentialStore: WhoopCredentialStore, WhoopClientCredenti
         }
     }
 
-    private func delete(_ account: Account) {
-        SecItemDelete(baseQuery(account) as CFDictionary)
+    /// Deletes one item. Deleted and "there was none" both succeed (`decodeDeleteStatus`); any other status (a locked
+    /// keychain's `errSecInteractionNotAllowed`) is thrown, so no caller takes an item that is still there for deleted.
+    private func delete(_ account: Account) throws {
+        try Self.decodeDeleteStatus(deleteStatus(account))
+    }
+
+    /// `SecItemDelete` for one item; a status other than success or not-found is logged.
+    private func deleteStatus(_ account: Account) -> OSStatus {
+        let status = SecItemDelete(baseQuery(account) as CFDictionary)
+        if status != errSecSuccess, status != errSecItemNotFound {
+            logger.error("Keychain 删除失败 account=\(account.rawValue, privacy: .public) status=\(status)")
+        }
+        return status
     }
 }

@@ -351,11 +351,15 @@ public actor ExperimentUnitService: ExperimentPlanning {
 
     /// 该行记录时刻最新的一份 `engineRun` 输出（会话当晨的急性候选与当日标签）；没有行、没有输出或解不开为 nil。
     /// 行的 `engineRun` 都在它开始之后写（结算、重放；占位行在下一个真实周期落库后的运行里写），所以从行的开始往后找。
+    /// Only this row's events are fetched: after a full replay every day's event is recorded anew, so "recorded since the row
+    /// started" alone was the whole history.
     private func latestEngineOutput(of row: FeatureRowSlot?) async -> DailyEngineOutput? {
         guard let row else { return nil }
         let events: [EventLogSnapshot]
         do {
-            events = try await store.events(kind: EngineService.engineRunEventKind, from: row.start, to: .distantFuture)
+            events = try await store.events(
+                kind: EngineService.engineRunEventKind, cycleIDs: [row.cycleID.rawValue], recordedSince: row.start
+            )
         } catch {
             logger.error("实验上下文读引擎输出失败，按没有输出：\(String(describing: error), privacy: .public)")
             return nil

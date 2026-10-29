@@ -642,8 +642,9 @@ public actor EngineService: EngineRunning {
     }
 
     /// 库里最近一条 `crossSourceRHR` 事件（`recordedAt` 最晚）的状态与记录时刻；没有这种事件时 nil。读库或解码失败照抛。
+    /// One row is fetched (`latestEvent(kind:)`), not every check ever logged.
     private func lastLoggedCrossSource() async throws -> (status: CrossSourceRHRStatus, recordedAt: Date)? {
-        guard let last = try await store.events(kind: CrossSourceRHRCheck.eventKind).last else { return nil }
+        guard let last = try await store.latestEvent(kind: CrossSourceRHRCheck.eventKind) else { return nil }
         return (try Self.decoder.decode(CrossSourceRHRStatus.self, from: last.detail), last.recordedAt)
     }
 
@@ -721,7 +722,7 @@ public actor EngineService: EngineRunning {
 
     /// 类型注释「硬件更换」：语义性全量重放里旧天（不在 R-17-2 集合）的 `engine.hardwareChange`，库里这个周期还没有同 key 的
     /// degraded 才落（同一份登记再做语义性重放、或又补登一条时不重复）。与「公共假日」那笔账同一种去重：常态（这个 key 从没记过）
-    /// 只读一次记忆，记过再整查这个 key 落过的周期。读库失败只记日志、这次不落（下一次语义性重放再补），不挡引擎。
+    /// 只读一次记忆，记过再查这几个周期是否落过（只读它们的 degraded 事件）。读库失败只记日志、这次不落（下一次语义性重放再补），不挡引擎。
     private func lateHardwareChangeEntries(
         _ cycleIDs: [String], at timestamp: Date
     ) async -> [(cycleID: String, kind: String, detail: Data, at: Date)] {
@@ -730,7 +731,7 @@ public actor EngineService: EngineRunning {
         do {
             var pending = cycleIDs
             if try await store.latestDegradationReason(key: degradation.key) != nil {
-                let recorded = Set(try await recordedDegradations(key: degradation.key).map { $0.cycleID })
+                let recorded = Set(try await recordedDegradations(key: degradation.key, in: Set(cycleIDs)).map { $0.cycleID })
                 pending = pending.filter { !recorded.contains($0) }
             }
             guard !pending.isEmpty else { return [] }
@@ -746,8 +747,16 @@ public actor EngineService: EngineRunning {
     }
 
     /// 库里 `key` 的全部 degraded 事件（周期号与 reason，按记录时刻升序）；解不开的跳过。「公共假日」与「硬件更换」两笔账的去重共用。
-    private func recordedDegradations(key: String) async throws -> [(cycleID: String, reason: String)] {
-        try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> (cycleID: String, reason: String)? in
+    /// `cycleIDs` reads and decodes only those cycles' events: the hardware change asks about the cycles it would write to.
+    /// nil reads the whole kind: a holiday year's entry sits on whichever row was the year's first when it was written.
+    private func recordedDegradations(key: String, in cycleIDs: Set<String>? = nil) async throws -> [(cycleID: String, reason: String)] {
+        let events: [EventLogSnapshot]
+        if let cycleIDs {
+            events = try await store.events(kind: EventLogEntry.degradedKind, cycleIDs: cycleIDs)
+        } else {
+            events = try await store.events(kind: EventLogEntry.degradedKind)
+        }
+        return events.compactMap { event -> (cycleID: String, reason: String)? in
             guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
                   detail.key == key else { return nil }
             return (cycleID: event.cycleID, reason: detail.reason)
