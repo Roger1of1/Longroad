@@ -47,7 +47,8 @@ public actor SceneService {
     /// 字幕行上的动作（类型注释）；nil = 没有动作引擎（测试用）。
     private let actionLines: (@Sendable (Date) async -> ActionLines)?
     private let now: @Sendable () -> Date
-    private let calendar: Calendar
+    /// Replaced when the device's time zone changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     /// 快照里的字（字幕系统状态句、年龄行）的语言（阶段 5 copy-en，裁定 R-P5-A3；动作行由 `actionLines` 按同一语言给）。
     /// 快照存的是渲染好的字，widget 照着显示。
     private let language: CopyLanguage
@@ -93,6 +94,13 @@ public actor SceneService {
         self.language = language
         self.defaults = defaults
         self.issuedForecasts = IssuedForecastRecorder(store: store)
+    }
+
+    /// The device's time zone changed (29 October 2026): the composition root swaps the calendar while no pipeline runs
+    /// (`AppEnvironment`), so later refreshes take the bucket grid, local days, the evening entry and the forecast's zone offset
+    /// from `calendar`. The reload budget is swapped on its own (`ReloadBudget.adopt(calendar:)`).
+    public func adopt(calendar: Calendar) {
+        self.calendar = calendar
     }
 
     // MARK: - 公开入口

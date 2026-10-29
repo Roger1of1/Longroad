@@ -16,8 +16,9 @@ public actor HealthKitSource {
 
     private let querying: any HealthQuerying
     /// 日间静息心率「窗起点所在当地日」与次日 04:00 定稿时刻用的日历（`finalRestingHeartRate(on:now:)`）。
-    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。
-    private let calendar: Calendar
+    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。Replaced when the device's time zone
+    /// changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
@@ -37,6 +38,13 @@ public actor HealthKitSource {
     public init(querying: any HealthQuerying, calendar: Calendar = .current) {
         self.querying = querying
         self.calendar = calendar
+    }
+
+    /// The device's time zone changed (29 October 2026): the composition root swaps the calendar while no pipeline runs
+    /// (`AppEnvironment`), so later reads take local days from `calendar`, here and in the query layer.
+    public func adopt(calendar: Calendar) {
+        self.calendar = calendar
+        querying.adopt(calendar: calendar)
     }
 
     /// 枚举每个量的来源并缓存。app 启动时调用一次。

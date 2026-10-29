@@ -25,7 +25,8 @@ public actor ReloadBudget {
 
     private let defaults: SharedDefaults
     private let now: @Sendable () -> Date
-    private let calendar: Calendar
+    /// Replaced when the device's time zone changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "reload-budget")
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -37,6 +38,12 @@ public actor ReloadBudget {
     public init(defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar) {
         self.defaults = defaults
         self.now = now
+        self.calendar = calendar
+    }
+
+    /// The device's time zone changed (29 October 2026, composition root): the day's counts follow the local day of `calendar`
+    /// from now on.
+    public func adopt(calendar: Calendar) {
         self.calendar = calendar
     }
 

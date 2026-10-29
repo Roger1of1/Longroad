@@ -7,7 +7,10 @@ import VitalsCore
 /// 真实的 HealthKit 实现。薄封装，逻辑都在 `HealthKitSource` 里。
 public struct HealthKitQuerying: HealthQuerying {
     private let store: HKHealthStore
-    private let calendar: Calendar
+    /// Local days (a VO2 max day, menstrual days) and the zone of sleep samples without one. Replaced when the device's time zone
+    /// changes (`adopt(calendar:)`, 29 October 2026); shared by the struct's copies, as `liveSources` is.
+    private let calendarState: OSAllocatedUnfairLock<Calendar>
+    private var calendar: Calendar { calendarState.withLock { $0 } }
     /// 各样本类型（键为 `HKObjectType.identifier`）的 `HKSource` 对象，供来源谓词复用。
     ///
     /// 来源谓词要的是 `HKSource` 对象而不是 bundle id，原先每条数据查询前都先跑一次 `HKSourceQuery` 换对象，
@@ -21,7 +24,11 @@ public struct HealthKitQuerying: HealthQuerying {
 
     public init(store: HKHealthStore = HKHealthStore(), calendar: Calendar = .current) {
         self.store = store
-        self.calendar = calendar
+        calendarState = OSAllocatedUnfairLock(initialState: calendar)
+    }
+
+    public func adopt(calendar: Calendar) {
+        calendarState.withLock { $0 = calendar }
     }
 
     /// 写过该量样本的全部来源；Apple 设备来源带上设备（`productType` / `deviceModel`，探该来源最近的一条样本），其余来源不探。
@@ -92,6 +99,7 @@ public struct HealthKitQuerying: HealthQuerying {
         let type = Self.quantityType(quantity)
         let unit = Self.unit(quantity)
 
+        let calendar = self.calendar
         let start = calendar.startOfDay(for: day)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
@@ -390,9 +398,10 @@ public struct HealthKitQuerying: HealthQuerying {
             }
             store.execute(query)
         }
+        let deviceZone = calendar.timeZone
         return rows.compactMap { row in
             guard let stage = Self.sleepStage(rawValue: row.value) else { return nil }
-            let zone = row.zone.flatMap(TimeZone.init(identifier:)) ?? calendar.timeZone
+            let zone = row.zone.flatMap(TimeZone.init(identifier:)) ?? deviceZone
             return SleepStageSample(
                 stage: stage, start: row.start, end: row.end,
                 timezoneOffset: TimeInterval(zone.secondsFromGMT(for: row.start)), sourceProductType: row.product
