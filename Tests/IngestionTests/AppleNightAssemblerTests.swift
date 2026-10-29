@@ -146,11 +146,21 @@ struct AppleNightAssemblerTests {
         let full = AppleNightAssembler.assemble(nights)
         #expect(Array(full.cycles.prefix(3)) == Array(prefix.cycles.prefix(3)))
         #expect(full.cycles[3].end == h(23 + 24 * 4) && prefix.cycles[3].end == nil)
+        // Closing moves the stamp, so the store takes the closed cycle over the open one it holds.
+        #expect(full.cycles[3].updatedAt > prefix.cycles[3].updatedAt)
         #expect(Array(full.sleeps.prefix(4)) == prefix.sleeps)
         for cycle in prefix.cycles {
             #expect(full.recoveries[cycle.cycleID] == prefix.recoveries[cycle.cycleID])
         }
         #expect(AppleNightAssembler.assemble(Array(nights.reversed())) == full)
+    }
+
+    @Test("A closed cycle is stamped with the later of its night's and the next night's read time; the open one with its own")
+    func closedCycleStamp() {
+        let assembled = AppleNightAssembler.assemble([night(0, fetchedAt: 9), night(1, fetchedAt: 33), night(2, fetchedAt: 30)])
+        #expect(assembled.cycles.map(\.updatedAt) == [h(33), h(33), h(30)])
+        // The recovery keeps its own night's read time: it does not depend on the next night.
+        #expect(assembled.recoveries[CycleID("aw-1970-01-01")]?.updatedAt == h(9))
     }
 
     @Test("与 WHOOP 同形：DayBoundary 按 recovery 配上主睡眠、白天窗照常算")

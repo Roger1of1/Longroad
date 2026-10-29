@@ -28,6 +28,18 @@ docs) were traced through their callers; each fix below was checked against the 
   - `tools/linux-check/run.sh` exits 1 on a failure other than the known fingerprint tests, or on a crash.
   - `tools/linux-check/app-typecheck/`: a warning now fails a step (the bar is zero), `<unknown>` diagnostics count, and the UI
     tests' check no longer reads a SIGPIPE as clean. Re-run: exit 0, every step 0 errors and 0 warnings.
+- **Apple Watch cycles now close in the store (Ingestion).** `AppleNightAssembler` stamped every cycle with its own night's read
+  time. A night's stored record keeps its first read time (`ingest(appleNight:)` is idempotent by content), so when the next night
+  closed a cycle its stamp did not move and `VitalsStore.ingest(cycle:)` kept the open copy: on the daily path every Apple cycle
+  stayed `end == nil` for good, only backfill pages stored closed ones. Effects: `FeatureRowBuilder` fills the strain slot with the
+  daytime load only for closed cycles, so for every Apple-only user (the whole public build) the production load column (L1,
+  R-P7-I24) was empty after the backfill, and the TRAINING label and action D lost the load with it; `CatchUpPlanner` kept the
+  backfill's last cycle as "the last closed one" and re-read every night since from HealthKit at each settlement. The replay lab
+  builds closed cycles, so its numbers describe the intended path, not this one. Fix: a closed cycle carries the later of its
+  night's and the next night's read time, as a WHOOP cycle's `updated_at` moves when it closes. Existing stores repair themselves
+  on the next catch-up (the re-ingested cycles are `.replaced`, which replays from there). No engine changed, so no version bump.
+  Tests: `AppleNightAssemblerTests.closedCycleStamp` and the incremental test (Linux: `IngestionTests` 174 passed);
+  `AppleNightlyReaderTests.closedCycleReachesTheStore` runs two mornings through a real store (Mac only).
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 

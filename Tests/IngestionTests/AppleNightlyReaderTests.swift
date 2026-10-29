@@ -62,6 +62,26 @@ struct AppleNightlyReaderTests {
         #expect(sleeps.map(\.start) == [Self.h(47), Self.h(71)])
     }
 
+    @Test("Two mornings in a row through the store: yesterday's open cycle is stored closed the next morning (29 October 2026)")
+    func closedCycleReachesTheStore() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0)])
+        var clock = Self.h(33)
+        let reader = AppleNightlyReader(health: health, store: store, now: { clock })
+        // The settlement stores the reader's cycles as it stores WHOOP's (`SettlementCoordinator`, `ingest(cycle:)`).
+        for cycle in try await reader.recentCycles() { _ = try await store.ingest(cycle: cycle, fetchedAt: clock) }
+        #expect(try await store.cycles(from: .distantPast, to: .distantFuture).map(\.end) == [nil])
+
+        await health.set([Self.night(0), Self.night(1)])
+        clock = Self.h(57)
+        var outcomes: [IngestOutcome] = []
+        for cycle in try await reader.recentCycles() { outcomes.append(try await store.ingest(cycle: cycle, fetchedAt: clock)) }
+        #expect(outcomes == [.replaced(previousUpdatedAt: Self.h(32)), .inserted])
+        let stored = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(stored.map(\.end) == [Self.h(47), nil])
+        #expect(stored.first.map { !$0.isOpen } == true)
+    }
+
     @Test("校准夜看整段历史：库里已有的旧夜让最近的夜不再算校准中")
     func calibrationUsesStoredHistory() async throws {
         let store = try makeStore()
