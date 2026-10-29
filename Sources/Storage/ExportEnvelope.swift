@@ -24,10 +24,61 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         }
     }
 
-    /// 与 `DailySettlement` 阶段 1/2 定稿的 15 个字段逐字段对应（阶段 3 起的 13 列年龄与微生命字段不进备份）。这是唯一的备份通道，
-    /// `headline`/`advice` 是当时实际展示给用户的文本（重放未必逐字相同），
-    /// `sourceUpdatedAt` 是检测 WHOOP 事后重算的依据，都不能丢。
+    /// `DailySettlement`'s 28 fields, field for field: the 15 settled in phases 1 and 2, and in `ageColumns` the 13 age and
+    /// microlife columns phase 3 added. This is the only backup channel: `headline`/`advice` are the text the user was actually
+    /// shown (a replay need not reproduce it word for word), and `sourceUpdatedAt` is how WHOOP's later rescoring is detected;
+    /// none of it may be lost.
+    ///
+    /// `ageColumns` was added on 29 October 2026. Backups written before then carry only the 15 fields, and restoring one used to
+    /// overwrite a row's 13 columns with their defaults (an empty ladder stopped Home's picture). Such a backup has no
+    /// `ageColumns` key and decodes it as nil: the synthesized `Codable` reads an optional with `decodeIfPresent` and writes it
+    /// with `encodeIfPresent`, so a row without the group encodes the same keys as before (`ExportTests` pins both).
+    /// `VitalsStore.exportEnvelope()` leaves the group out for a row whose 13 columns are all at their defaults
+    /// (`AgeColumns.unset`: no age settlement wrote them), so restoring an old backup and exporting again gives the same rows,
+    /// and defaults never travel to overwrite real values. `importEnvelope` restores all 28 when the row carries the group;
+    /// when it does not, it keeps a local row's 13 columns and writes the defaults only into a new row.
     public struct Settlement: Sendable, Codable, Equatable {
+        /// The 13 age and microlife columns phase 3 (Task 10) added to `DailySettlement` in schema 3.0.0, field for field,
+        /// as `DailySettlementSnapshot` holds them. They travel as one group, all or none, so a restore never mixes a backup's
+        /// columns with a local row's. `ageDisplayDelta` nil means calibrating, as in the store; `ladderPayload` is the ladder
+        /// JSON, carried verbatim.
+        public struct AgeColumns: Sendable, Codable, Equatable {
+            public let ageDelta: Double
+            public let ageDisplayDelta: Int?
+            public let ageIsCalibrating: Bool
+            public let ageLine: String
+            public let ageWeekIndex: Int
+            public let statusAdjustmentYears: Double
+            public let microlivesSleepComponent: Double
+            public let microlivesStepsComponent: Double
+            public let microlivesIsEvaluable: Bool
+            public let ladderPayload: Data
+            public let hasSleepRecord: Bool
+            public let watchWornYesterday: Bool
+            public let ageEngineVersion: String
+
+            public init(
+                ageDelta: Double, ageDisplayDelta: Int?, ageIsCalibrating: Bool, ageLine: String, ageWeekIndex: Int,
+                statusAdjustmentYears: Double, microlivesSleepComponent: Double, microlivesStepsComponent: Double,
+                microlivesIsEvaluable: Bool, ladderPayload: Data, hasSleepRecord: Bool, watchWornYesterday: Bool,
+                ageEngineVersion: String
+            ) {
+                self.ageDelta = ageDelta
+                self.ageDisplayDelta = ageDisplayDelta
+                self.ageIsCalibrating = ageIsCalibrating
+                self.ageLine = ageLine
+                self.ageWeekIndex = ageWeekIndex
+                self.statusAdjustmentYears = statusAdjustmentYears
+                self.microlivesSleepComponent = microlivesSleepComponent
+                self.microlivesStepsComponent = microlivesStepsComponent
+                self.microlivesIsEvaluable = microlivesIsEvaluable
+                self.ladderPayload = ladderPayload
+                self.hasSleepRecord = hasSleepRecord
+                self.watchWornYesterday = watchWornYesterday
+                self.ageEngineVersion = ageEngineVersion
+            }
+        }
+
         public let cycleID: String
         public let sleepID: String
         public let sourceUpdatedAt: Date
@@ -43,13 +94,17 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         public let advice: String
         public let dataQuality: String
         public let isProvisional: Bool
+        /// The 13 age and microlife columns; nil = not carried (a backup from before 29 October 2026, or a row whose columns
+        /// are all at their defaults). See the type's documentation.
+        public let ageColumns: AgeColumns?
 
         public init(
             cycleID: String, sleepID: String, sourceUpdatedAt: Date, settledAt: Date,
             microlives: Double, microlivesLower: Double, microlivesUpper: Double,
             baselineAgeLower: Double, baselineAgeUpper: Double,
             statusTier: Int, contextLabels: [String],
-            headline: String, advice: String, dataQuality: String, isProvisional: Bool
+            headline: String, advice: String, dataQuality: String, isProvisional: Bool,
+            ageColumns: AgeColumns? = nil
         ) {
             self.cycleID = cycleID
             self.sleepID = sleepID
@@ -66,6 +121,7 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
             self.advice = advice
             self.dataQuality = dataQuality
             self.isProvisional = isProvisional
+            self.ageColumns = ageColumns
         }
     }
 

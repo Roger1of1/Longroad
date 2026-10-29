@@ -527,4 +527,63 @@ struct ExportTests {
         #expect(try await store.exportEnvelope(appState: state).appState == state)
         #expect(try await store.exportEnvelope(appState: ExportEnvelope.AppState()).appState == ExportEnvelope.AppState())
     }
+
+    // MARK: - The settlements' age columns (29 October 2026)
+
+    @Test("Settlement age columns: an old backup's rows (no ageColumns key) decode as nil; a row without them encodes the 15 keys as before; carried columns come back exactly, a nil ageDisplayDelta included")
+    func settlementAgeColumnsAreOptionalAndBackwardCompatible() throws {
+        // The phase 1 golden vector has no such key.
+        let golden = try VitalsExport.decrypt(GoldenVector.ciphertext, passphrase: GoldenVector.passphrase)
+        #expect(!golden.settlements.isEmpty)
+        #expect(golden.settlements.allSatisfy { $0.ageColumns == nil })
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.dataEncodingStrategy = .base64
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        decoder.dataDecodingStrategy = .base64
+        let fifteenKeys: Set<String> = [
+            "cycleID", "sleepID", "sourceUpdatedAt", "settledAt", "microlives", "microlivesLower", "microlivesUpper",
+            "baselineAgeLower", "baselineAgeUpper", "statusTier", "contextLabels", "headline", "advice", "dataQuality",
+            "isProvisional",
+        ]
+        let plain = try #require(sampleEnvelope().settlements.first)
+        #expect(plain.ageColumns == nil)
+        let plainObject = try #require(try JSONSerialization.jsonObject(with: encoder.encode(plain)) as? [String: Any])
+        #expect(Set(plainObject.keys) == fifteenKeys)
+
+        let calibrating = ExportEnvelope.Settlement.AgeColumns(
+            ageDelta: -3.2, ageDisplayDelta: nil, ageIsCalibrating: true, ageLine: "校准中", ageWeekIndex: 138,
+            statusAdjustmentYears: -0.2, microlivesSleepComponent: 0.8, microlivesStepsComponent: 0.7,
+            microlivesIsEvaluable: false, ladderPayload: Data(#"{"stepKnots":[0,4000]}"#.utf8), hasSleepRecord: true,
+            watchWornYesterday: false, ageEngineVersion: "3.6.0"
+        )
+        let carrying = ExportEnvelope.Settlement(
+            cycleID: plain.cycleID, sleepID: plain.sleepID, sourceUpdatedAt: plain.sourceUpdatedAt, settledAt: plain.settledAt,
+            microlives: plain.microlives, microlivesLower: plain.microlivesLower, microlivesUpper: plain.microlivesUpper,
+            baselineAgeLower: plain.baselineAgeLower, baselineAgeUpper: plain.baselineAgeUpper,
+            statusTier: plain.statusTier, contextLabels: plain.contextLabels,
+            headline: plain.headline, advice: plain.advice, dataQuality: plain.dataQuality, isProvisional: plain.isProvisional,
+            ageColumns: calibrating
+        )
+        let encoded = try encoder.encode(carrying)
+        let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(Set(object.keys) == fifteenKeys.union(["ageColumns"]))
+        let group = try #require(object["ageColumns"] as? [String: Any])
+        #expect(group.count == 12, "ageDisplayDelta nil (calibrating) is an absent key, as for any nil optional")
+        #expect(group["ageDisplayDelta"] == nil)
+        #expect(try decoder.decode(ExportEnvelope.Settlement.self, from: encoded) == carrying)
+
+        // Through the encrypted file, beside a row without the group.
+        let base = sampleEnvelope()
+        let mixed = ExportEnvelope(
+            schemaVersion: base.schemaVersion, engineVersion: base.engineVersion, exportedAt: base.exportedAt,
+            observations: base.observations, settlements: [plain, carrying], events: base.events, journalTags: base.journalTags
+        )
+        let file = try VitalsExport.encrypt(mixed, passphrase: "pw", iterations: testIterations)
+        let decrypted = try VitalsExport.decrypt(file, passphrase: "pw")
+        #expect(decrypted == mixed)
+        #expect(decrypted.settlements.map(\.ageColumns) == [nil, calibrating])
+    }
 }

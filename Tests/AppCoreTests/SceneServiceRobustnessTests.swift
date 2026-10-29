@@ -279,4 +279,34 @@ struct SceneServiceRobustnessTests {
             #expect(try await harness.degradedCount(key: AppCoreConstants.Events.sceneRefreshFailedKey) == 1)
         }
     }
+
+    // MARK: - A settlement without a ladder
+
+    @Test("A settlement without a ladder (restored from an older backup) draws with the reference ladder instead of failing, at the position a settlement carrying that ladder gets; a ladder that is there but does not decode still throws")
+    func settlementWithoutLadderDrawsWithReferenceLadder() async throws {
+        var bare = try Fixture.settlement()
+        bare.ladderPayload = Data()
+        let withoutLadder = try await Harness()
+        try await withoutLadder.seedNormalDay(settlement: bare)
+        await withoutLadder.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+        try await withoutLadder.service.refreshAfterSettlement()
+        let drawn = try await withoutLadder.latestSnapshot().snapshot
+        #expect(drawn.base.position > 0)
+        #expect(await withoutLadder.reloader.reloadCount == 1)
+
+        // The reference ladder for this morning's main sleep (sleep-0, the settled one).
+        let reference = try SceneInputsBuilder.referenceLadder(totalSleepTime: Fixture.sleep(endDay: 0).totalSleepTime)
+        let withReference = try await Harness()
+        try await withReference.seedNormalDay(settlement: try Fixture.settlement(ladder: reference))
+        await withReference.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+        try await withReference.service.refreshAfterSettlement()
+        let expected = try await withReference.latestSnapshot().snapshot
+        #expect(drawn.base.position == expected.base.position)
+
+        var broken = try Fixture.settlement()
+        broken.ladderPayload = Data("not a ladder".utf8)
+        #expect(throws: AppCoreError.ladderUndecodable) {
+            _ = try SceneInputsBuilder.ladder(settlement: broken, totalSleepTime: nil)
+        }
+    }
 }

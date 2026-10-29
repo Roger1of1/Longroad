@@ -72,9 +72,12 @@ extension VitalsStore {
     /// - 观测：键 (kind, externalID)，用 `sourceUpdatedAt` 判新旧——备份更新则覆盖（`updated`），
     ///   相同则不动（`unchanged`），备份更旧则以本地为准（`skipped`）。`kind` 原样写入、不校验
     ///   是否在 `ObservationKind` 里（R-18-1）：备份通道的首要性质是 export → import → export 逐字节相同。
-    /// - 结算：键 cycleID，走 `applySettlement`（与 `upsertSettlement` 同一段 28 字段赋值；备份只带阶段 1/2 的 15 个字段，
-    ///   其余 13 列按缺省值写）。28 字段全等则 `unchanged`，否则以备份为准覆盖（R-18-1）。`dataQuality` 不是 `DataQuality`
+    /// - 结算：键 cycleID，走 `applySettlement`（与 `upsertSettlement` 同一段 28 字段赋值）。28 字段全等则 `unchanged`，
+    ///   否则以备份为准覆盖（R-18-1）。`dataQuality` 不是 `DataQuality`
     ///   的已知取值时整行 `skipped`——`DailySettlementSnapshot` 要的是枚举，猜一个值写进去比不写更糟。
+    ///   The 13 age and microlife columns come from the row's `ageColumns` when it carries them. A row without them (a backup
+    ///   from before 29 October 2026, or a row whose columns were all at their defaults) keeps a local row's 13 and takes only
+    ///   the 15 fields, and a new row gets the defaults: an older backup never resets a day's age, ladder or facts.
     /// - 事件：追加写，从不改已有行。与本地逐字节相同（recordedAt, cycleID, kind, detail）的行不重复
     ///   插入；按多重集合做差：载荷里出现两次、本地一次，就补插一次。
     /// - Journal 标签：键 (cycleStart, question)，其余三个字段全等则 `unchanged`，否则覆盖。
@@ -251,7 +254,8 @@ extension VitalsStore {
             tally.skipped += 1
             return
         }
-        let incoming = DailySettlementSnapshot(
+        let existing = index[row.cycleID]
+        var incoming = DailySettlementSnapshot(
             cycleID: row.cycleID, sleepID: row.sleepID,
             sourceUpdatedAt: row.sourceUpdatedAt, settledAt: row.settledAt,
             microlives: row.microlives, microlivesLower: row.microlivesLower,
@@ -261,7 +265,15 @@ extension VitalsStore {
             headline: row.headline, advice: row.advice,
             dataQuality: quality, isProvisional: row.isProvisional
         )
-        let result = applySettlement(incoming, existing: index[row.cycleID], in: context)
+        // The 13 age and microlife columns: the backup's when the row carries them; otherwise a local row's, so a backup
+        // without them (older, or a row no age settlement wrote) does not reset them to defaults. A new row keeps the
+        // defaults `DailySettlementSnapshot.init` gave it.
+        if let columns = row.ageColumns {
+            incoming.ageColumns = columns
+        } else if let existing {
+            incoming.ageColumns = snapshot(of: existing).ageColumns
+        }
+        let result = applySettlement(incoming, existing: existing, in: context)
         index[row.cycleID] = result.row
         tally.record(result.write)
     }

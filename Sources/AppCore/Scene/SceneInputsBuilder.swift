@@ -156,6 +156,23 @@ public enum SceneInputsBuilder {
         }
     }
 
+    /// The ladder a settled scene draws with: the settlement's own (`ladder(settlement:)`), or the reference ladder
+    /// (`referenceLadder(totalSleepTime:)`, for this morning's main sleep) when the row has none.
+    ///
+    /// A row has no ladder (`ladderPayload` empty, the column's default) when no age settlement wrote its age columns: a row
+    /// restored from a backup written before backups carried them (29 October 2026) into a store without that cycle, or one
+    /// `SettlementCoordinator` wrote without an age settlement. Throwing there would stop every scene refresh (settlement,
+    /// position and session refreshes share `SceneService.loadContext`), freezing Home's picture and the widget until the row
+    /// is rewritten. The reference ladder is the approximation the unsettled scene already draws (within about 0.3 of the
+    /// person's own position, `UnsettledSceneTests`); the row's next settlement brings the person's ladder. A payload that is
+    /// present but does not decode still throws `ladderUndecodable`: that is a fault to see, not a missing value.
+    public static func ladder(settlement: DailySettlementSnapshot, totalSleepTime: TimeInterval?) throws -> MicrolifeLadder {
+        if settlement.ladderPayload.isEmpty {
+            return try referenceLadder(totalSleepTime: totalSleepTime)
+        }
+        return try ladder(settlement: settlement)
+    }
+
     // MARK: - 预报输入
 
     /// `ForecastInputs`（规格 10.3）。`episodes` = 全部传入睡眠段（含小睡，引擎自己排序裁剪；35 日回看够慢性睡眠债的 14 天）；

@@ -76,8 +76,10 @@ extension VitalsSchema.V3 {
         public var microlivesIsEvaluable: Bool = true
         /// 画面版位置阶梯（`AgeEngine.MicrolifeLadder`）的 JSON——SceneEngine 只拿它做插值，
         /// 不重新计算。编码：`.sortedKeys` 的 `JSONEncoder`（`SettlementCoordinator` 的共享编码器，无自定义
-        /// 日期/浮点策略，标准 `JSONDecoder()` 可直接解）；这张表不进
-        /// 加密导出，格式版本随 `ageEngineVersion` 走，不单独开一个版本号。
+        /// 日期/浮点策略，标准 `JSONDecoder()` 可直接解）；格式版本随 `ageEngineVersion` 走，不单独开一个版本号。
+        /// The encrypted backup carries it verbatim with the other 12 phase 3 columns (`ExportEnvelope.Settlement.AgeColumns`,
+        /// since 29 October 2026). Empty = no age settlement wrote the row; the scene then draws with the reference ladder
+        /// (`SceneInputsBuilder.ladder(settlement:totalSleepTime:)`).
         public var ladderPayload: Data = Data()
         /// 昨夜是否有 WHOOP 睡眠记录配对（`SettlementFacts.hasSleepRecord` 的落库位）。
         public var hasSleepRecord: Bool = false

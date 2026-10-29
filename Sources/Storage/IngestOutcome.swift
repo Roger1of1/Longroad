@@ -41,7 +41,9 @@ enum MergeWrite: Sendable, Equatable {
 ///
 /// 28 个字段 = 阶段 1/2 定稿的 15 个（不变）+ 阶段 3 Task 10 新增的 13 个年龄与微生命
 /// 字段（`assign(_:to:)`/`snapshot(of:)` 逐字段映射见 `VitalsStore.swift`）。新增字段
-/// 在 `init` 里全部给了默认值——导入（`importSettlement`，备份只带 15 个字段）与只关心这 15 个的测试不用跟着改。
+/// 在 `init` 里全部给了默认值——只关心这 15 个的调用方与测试不用跟着改。
+/// A backup carries the 13 as one group (`ageColumns` below, `ExportEnvelope.Settlement.AgeColumns`); a backup from before
+/// 29 October 2026 carries only the 15, and `importSettlement` then keeps a local row's 13.
 public struct DailySettlementSnapshot: Sendable, Equatable {
     public var cycleID: String
     public var sleepID: String
@@ -124,4 +126,45 @@ public struct DailySettlementSnapshot: Sendable, Equatable {
         self.watchWornYesterday = watchWornYesterday
         self.ageEngineVersion = ageEngineVersion
     }
+}
+
+extension DailySettlementSnapshot {
+    /// The 13 age and microlife fields as the one group a backup row carries (`ExportEnvelope.Settlement.ageColumns`).
+    /// `exportEnvelope()` reads it; `importEnvelope` sets it to restore a backup's columns or to keep a local row's.
+    var ageColumns: ExportEnvelope.Settlement.AgeColumns {
+        get {
+            ExportEnvelope.Settlement.AgeColumns(
+                ageDelta: ageDelta, ageDisplayDelta: ageDisplayDelta, ageIsCalibrating: ageIsCalibrating, ageLine: ageLine,
+                ageWeekIndex: ageWeekIndex, statusAdjustmentYears: statusAdjustmentYears,
+                microlivesSleepComponent: microlivesSleepComponent, microlivesStepsComponent: microlivesStepsComponent,
+                microlivesIsEvaluable: microlivesIsEvaluable, ladderPayload: ladderPayload, hasSleepRecord: hasSleepRecord,
+                watchWornYesterday: watchWornYesterday, ageEngineVersion: ageEngineVersion
+            )
+        }
+        set {
+            ageDelta = newValue.ageDelta
+            ageDisplayDelta = newValue.ageDisplayDelta
+            ageIsCalibrating = newValue.ageIsCalibrating
+            ageLine = newValue.ageLine
+            ageWeekIndex = newValue.ageWeekIndex
+            statusAdjustmentYears = newValue.statusAdjustmentYears
+            microlivesSleepComponent = newValue.microlivesSleepComponent
+            microlivesStepsComponent = newValue.microlivesStepsComponent
+            microlivesIsEvaluable = newValue.microlivesIsEvaluable
+            ladderPayload = newValue.ladderPayload
+            hasSleepRecord = newValue.hasSleepRecord
+            watchWornYesterday = newValue.watchWornYesterday
+            ageEngineVersion = newValue.ageEngineVersion
+        }
+    }
+}
+
+extension ExportEnvelope.Settlement.AgeColumns {
+    /// The 13 columns at their defaults (`DailySettlementSnapshot.init`'s, the same as the `DailySettlement` model's): a row no
+    /// age settlement wrote. `exportEnvelope()` leaves such a row's group out, so a backup never carries defaults over real values.
+    static let unset = DailySettlementSnapshot(
+        cycleID: "", sleepID: "", sourceUpdatedAt: Date(timeIntervalSince1970: 0), settledAt: Date(timeIntervalSince1970: 0),
+        microlives: 0, microlivesLower: 0, microlivesUpper: 0, baselineAgeLower: 0, baselineAgeUpper: 0, statusTier: 0,
+        contextLabels: [], headline: "", advice: "", dataQuality: .complete, isProvisional: false
+    ).ageColumns
 }
