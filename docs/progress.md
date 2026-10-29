@@ -116,7 +116,7 @@ Roger: "全都改成这种形式啊", meaning every screen in the Home and slope
 
 ## Mac round on `961630b` (28 October 2026, `337b920`): Beta build, storage cleanup and the new icon, all green
 
-3,873 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release, Internal and Beta built with 0 warnings; 63 of 63 UI tests passed (`FreeBuildTests` and the new `SchemaV4Tests` included); 144 shots, among them the six `beta-*` stops. The Beta shots show Settings without the unlock section, onboarding without the trial page, Home unlocked after an expired trial, and the delete-all sheet without the purchase line. `claude/storage-cleanup` (the Beta build, the storage cleanup Roger approved, the new icon) meets the merge bar for `main`; Roger's approval to merge is pending, and the card layout for the remaining screens (`claude/cards-*`) is being built on top of it.
+3,873 unit tests passed (`DV_SLOW_TESTS=1`); Debug, Release, Internal and Beta built with 0 warnings; 63 of 63 UI tests passed (`FreeBuildTests` and the new `SchemaV4Tests` included); 144 shots, among them the six `beta-*` stops. The Beta shots show Settings without the unlock section, onboarding without the trial page, Home unlocked after an expired trial, and the delete-all sheet without the purchase line. `claude/storage-cleanup` (the Beta build, the storage cleanup Roger approved, the new icon) met the merge bar for `main` and went in with `claude/cards-everywhere` on 28 October 2026 (`6874be4`), and the card layout for the remaining screens (`claude/cards-*`) is being built on top of it.
 
 ## New app icon (28 October 2026, D-UI-11)
 
@@ -281,7 +281,7 @@ Roger's Claude account is about to be closed. Roger asked to keep what Claude kn
 
 ## Parallel follow-up lanes (22 October 2026)
 
-Roger asked (22 October 2026) to pursue the recommended next steps in parallel. Each lane worked on its own branch from the Field Notebook branch head `77d408c` and updated only its own line below. On 23 October 2026 the six reviewed lane branches were merged into `claude/lanes-integration` (first bullet). Nothing here is merged into the work branch `claude/gifted-ride-wodtmy` or into `main`; the Field Notebook branch still awaits Roger's Mac round (section 6).
+Roger asked (22 October 2026) to pursue the recommended next steps in parallel. Each lane worked on its own branch from the Field Notebook branch head `77d408c` and updated only its own line below. On 23 October 2026 the six reviewed lane branches were merged into `claude/lanes-integration` (first bullet). All of it went into the work branch on 23 October 2026 (`263cae7`) and into `main` on 26 October; the "not merged" notes in the lines below are as of 23 October.
 
 - **Lanes integration (23 October 2026):** branch `claude/lanes-integration`, created from the work branch head `a7b047c` (Field Notebook and the 22 October UI-test fixes), pushed on 23 October. Merge commits, in this order: widget spike, LP4 + LP6, LP5, LP3, LP2, LP1. Conflicts and how they were resolved: `docs/README.md` (kept both new rows, twice); `InspectStoreLoader` (LP2's label-outcome counts and LP3's issued forecasts both read the check-ins; kept both, decoding the check-ins once); SceneEngine version (LP2 landed first and keeps 3.7.0, LP1 becomes 3.8.0: `SceneEngine.version`, the package test, the architecture table, LP1's code comments, the spec 10.3 draft note, field validation §56 and the LP1 line below now say 3.8.0; the LP1 preregistration keeps sections 1–6 and records the renumbering as addendum A5); `ForecastLabelRecorder` (LP2's typed labels, with LP1's reference-time nap cut applied once in the shared write step); `SceneServiceForecastTests` (both lanes' tests kept). `Localizable.xcstrings` merged without conflict and `strings.py check` is clean. Cross-lane fixes: LP1's tests used API that LP2 removed (`record(checkInValue:)`, the untyped `ForecastLabel` init) and now use the session-rating and check-in paths (in the LP1 merge commit); an LP3 test assertion pinned SceneEngine 3.6.0, and LP3's nap summary did not follow LP1's issue-time rule (fixed in a separate commit, see the LP3 line); LP5's G5 is closed for evaluation by LP3's record. Checked, no change needed: LP2, LP3 and the calibrator agree that an energy answer is a check-in's explicit `energy` (1–5), stamped with the check-in's `recordedAt` (LP2's energy-label reference and record time, LP3's response time); LP1's label inputs are read at the store-read time just after the rating and cut at the reference time; LP2's per-slot overwrite (R-P7-F5) applies to calibration only, and LP3 keeps its own preregistered cleaning. The LP5 no-bump exception for the chart-only `rolling7` was kept: only the charts read it (export and the weekly digest read point values). Fingerprints: no recorded hash changed; LP1's no-nap parity tests and its reuse of the 3.4.0 golden hash are unchanged. Linux: `run.sh --filter "SceneEngineTests|InsightsTests|ModelEngineTests|VitalsCoreTests"` runs 1,302 tests, and only the 16 known bitwise fingerprint tests fail. Mac-only code (AppCore, InspectCore, App) was reviewed by reading the declarations it uses; it needs the Mac round. Integration review fixes (23 October, cross-lane review, not pushed): the scene-element reference (`docs/specs/ui-scene-elements.md`) gains LP1 3.8.0 notes for S and W, and its open item on naps not entering S is marked superseded; the Methods forecast sentence now names naps recorded since waking (LP1 addendum A8, a deviation from LP1 constraint 6 for Roger's copy sign-off; spec §16 item 19 carries the matching pending note); the LP5 audit's widget cell for late-arriving records now says the issued forecast is persisted (G5); the LP6 protocol has an integration note (F0-display trains on energy answers only; LP3's compact record does not yet meet §6 and §11), mirrored in the handoff LP6 row and the LP4 + LP6 line below; the calibration-constant comments in `SceneConstants+Forecast.swift` say energy labels only (comments only, no output or version change); section 1's handoff line and the section 5 branch inventory are up to date. Linux after these fixes: `run.sh --filter "SceneEngineTests|InsightsTests|VitalsCoreTests"` ran 583 tests, and only the known bitwise fingerprint test (`指纹`, SleepDebtTermTests) fails; `strings.py check` clean; the changed AppCore and AppCoreTests files parse (`swiftc -parse`), and `MethodsContentTests` needs the Mac round. Second cross-lane review fixes (23 October, not pushed; no engine output or version change): the spec 10.3 note and §16 item 19, the scene-element S and W notes and field validation §56 no longer name temporary branches (§56's header had paired the lane branch with the integration's 3.8.0; it now reads "SceneEngine 3.8.0; pending Roger's adoption of the spec 10.3 note"); the scene-element calibration-label paragraph says labels store inputs with daytime sleep cut at their reference time (LP1 addendum A3); lr-inspect 6a says, in its type comment and its output, that it does not model same-day naps; the `ForecastScorecard.energyOnlySinceVersion` comment now says 3.7.0 is fixed (LP2 shipped as 3.7.0) instead of inviting a change after LP1's bump; the dependency-guard record (`ThirdPartyDependencyGuardTests` doc, README, CONTRIBUTING) names the widget-animation example's MIT-licensed code in `examples/widget-animation-mvp/` (never linked into the app or widget, notices in its `Licenses/`) as the one exception to "fonts only", and `noBinaryFrameworks()` now also scans `examples/`. Linux after these fixes: `run.sh --filter "SceneEngineTests|InsightsTests|VitalsCoreTests"` ran 583 tests, and only the known bitwise fingerprint test (`指纹`) fails; the guard flags a planted `.a` under `examples/`; the changed InspectCore files parse (`swiftc -parse`). Full-app stub type-check on the integrated head (Linux, session-only harness; stubs stand in for the iOS SDK only): App and Widget in debug and release, AppCore and AppPresentation with full bodies: 0 errors, 0 warnings; the UI-test target shows only known Linux and stub gaps. Remaining: one Mac round on this branch, which also carries the work branch's UI-test fixes (`cd ~/Longroad && git pull && LONGROAD_BRANCH=claude/lanes-integration caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow`), then Roger's decisions on adopting LP1 and LP2 (spec 10.3 note, R-P7-32 label set, copy sign-off) before this branch is fast-forwarded into the work branch.
 
@@ -683,54 +683,47 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 | B5 | WHOOP 应用审批（10 人上限） | 已解除（2026-10-08） |
 | B6 | GitHub Actions 的 macOS runner 起不来 | 2026-10-02 起（run #53、#54 都没分到 runner，多半是花费上限）。**现行流程是 owner 的 Mac**（第 6 节）。owner 有空可在 GitHub Settings → Billing and plans 看 Actions 用量；恢复后 `macos-verify.yml` 照旧可用 |
 
-## 5. 下一步
+## 5. Next steps (rewritten 29 October 2026; the earlier list is in git history)
 
-1. **现在**：Field Notebook UI 替换灰盒（第 1 节「进行中」，第 0–7 步做完、已推）：owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条。
-   **UI refresh** (23 October 2026, `claude/ui-refresh`, D-UI-12): a Mac round on that branch (section 6), then Roger judges the screenshots and the six open questions in "UI refresh" before it goes into the work branch.
-   **State/energy follow-up:** read the [research handoff](plans/2026-10-14-state-energy-research-handoff.md); the lanes started on 22 October 2026 are listed under "Parallel follow-up lanes" at the top. Research proposals are not adopted specification changes until Roger approves them.
-2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围；D-UI-9 定了 app 外框的 Field Notebook 风格，全屏样稿已出（`docs/specs/ui-mocks/`）。
-   Field Notebook 的替换第 0–7 步已做完（第 1 节「进行中」），下一步是 owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条见第 1 节。折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
-3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
-   App Store Connect、实机清单第 43–55 项（第 52 项上架前必过）、上架截图、出口合规（no demo video for the first release, Roger 23 October 2026）。
-4. **owner 待定**：
-   - First App Store version: decided 1.0.0 (Roger, 23 October 2026); `VERSION` is 1.0.0 on `claude/public-build` (Settings › About shows it).
-   - 跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）。
-   - WHOOP 一键登录：等 WHOOP 答 PKCE 公共客户端还是登录中继（R-P6-7）。
-   - WHOOP master switch: decided 22 October 2026 and implemented on `claude/public-build` on 23 October (see "Public build: Apple Watch only" at the top) — public release is Apple-Watch-only, WHOOP hidden through a compile-time public/internal build
-     variant; see [the release-scope plan](plans/2026-10-22-public-release-apple-watch-only.md) (its section 7 lists the remaining choices: 1–4
-     from the decision, 5–11 from the App Store research).
-   - App Store review research (22 October 2026, checked against Apple's pages): [research note](research/2026-10-22-app-store-review-and-release.md).
-     It proposes a refinement of the release flow (plan section 1: small external TestFlight group + App Review appointment as the early review
-     signal; a held submission only when the build is final apart from art) and corrects the submission doc (age rating likely 9+, medical-device
-     declaration, "14-day Trial" display name, no prices in store screenshots, camera-filmed demo video). Waits for Roger: plan section 7, items 5–11.
-   - 年龄 `dataNotes` 标来源的形状（随 UI；详情页的「Data by WHOOP」与数据来源行已按 A7 做了，报告里 `dataNotes` 的形状仍未定）。
-   - Apple 开发者会员怎么用（TestFlight、Xcode Cloud、技术支持与 App Review 预约）。
-   - Remote branch cleanup (Roger, 22 October 2026: keep one branch, delete the redundant ones): done on Roger's Mac. Deleted the 17 merged `mac/*` branches,
-     `claude/ui-design-discussion` and `codex/state-energy-research-2026-10-14` (both fully merged into `claude/gifted-ride-wodtmy`), and
-     `mac/br/p7-menstrual-on-212` / `mac/wt/main` (kept as tags `archive/mac-br-p7-menstrual-on-212` and `archive/mac-wt-main`).
-     Remaining: `main`, `claude/gifted-ride-wodtmy`, the six pushed lane branches (`claude/lp1-nap-aware-forecast`, `claude/lp2-typed-forecast-labels`,
-     `claude/lp3-issued-forecasts`, `claude/lp4-lp6-design`, `claude/lp5-quality-freshness-audit`, `claude/widget-animation-spike`), and
-     `codex/widget-animation-handoff`, now fully contained in `claude/widget-animation-spike` (deleting it is Roger's call). `claude/lanes-integration`
-     joins the list once it is pushed.
-5. **Xcode 27 升级**：[release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)（升完全量跑一遍；两段 iOS 27 代码第一次被编译器编到）。
-6. **候选（要新预注册才做）**：急性层「近 2 夜合并 z ≥ 2」（第 26 节：三项略好、检出只多 0.9 点，平局线内未采纳）。
+1. **Now:** a Mac round on `claude/sleepy-meitner-fcf9up` (the figure animation from `claude/animation` plus the takeover fixes;
+   section 6), then the device check of the walk (30 fps, CPU and battery). Merging into `main` needs Roger's approval after a green round.
+2. **TestFlight:** Roger archives the **Longroad Beta** scheme and uploads it as "TestFlight Internal Only" (release doc section 8,
+   item 14). The App Store submission stays on the **Longroad** scheme.
+3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
+   checklist items 43–55 (item 52 must pass before release), store screenshots.
+4. **Waiting for Roger:**
+   - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
+   - The parts brief's three answers and when actions play ([figure-animation.md](handoffs/figure-animation.md), open questions).
+   - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
+   - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
+   - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
+   - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).
+   - The shape of the age `dataNotes` source label in the report.
+   - Remote branch cleanup: the merged branches and those contained in `claude/animation` can be deleted (list in the takeover
+     section); deleting branches is Roger's call.
+5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
+   code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
+6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
+   measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted).
 
-## 6. Mac 验证
+## 6. Mac validation
 
 ```sh
-cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
-- 合入 `main` 前带 `--slow`（全量约 15 分钟）；要回放时去掉 `--skip-replay`（终版四段约 30–40 分钟）。整轮约 40 分钟。
-- 结果作为一条提交推回工作分支：测试摘要、失败行、编译错误与警告在提交信息里，截图在 `docs/ui-screenshots/`（每轮换掉上一轮的）。
-- 链接失败时脚本留下链接器原话、`swift package clean` 后重编一次（第八、九轮：增量构建留下了引用旧初始化器的产物）。
-- 无障碍审计的规则与豁免写在 `UITests/AccessibilityAuditTests.swift` 的类型注释里；文字对比度报失败时按元素截图的实测像素复核。
-- owner 的 Mac：Mac mini、macOS 15.7、Xcode 26.3。
-- **UI refresh (23 October 2026)**: merged into the work branch with the public build and the UI audit round 2; the Mac round of 24 October (`8b58cc9`) covered it, and its screenshots are in `docs/ui-screenshots/`.
-- **Field Notebook 这一轮（第 7 步之后）**：整个替换第一次上真编译器（云端只有 Linux 与手写的 SwiftUI 替身类型检查），一处错就让整个 target 编不过——
-  结果提交里把编译错误全列出来，回来逐条修。第一次要看的还有：actool 第一次编 56 个 SVG 记号与 34 个 colorset（零警告）、app 与 widget 的字体注册
-  （DEBUG 第一次取字时核对 8 个字面，注册坏了 UI 测试当场崩）、缺省截图巡览约 113 张全部带回 `docs/ui-screenshots/`（逐屏对样稿）。
-  测试机设成佛历、跑过旧构建的，先删 app 重装（第 1 节「日历」一条：旧存的周序号会让周任务与身体年龄周更停住）。
+- `--slow` before a merge into `main` (the full suite, about 15 minutes); drop `--skip-replay` when replay numbers are needed (the
+  four final presets, 30–40 minutes). A full round takes about 40–50 minutes.
+- The script validates the checked-out branch (or `LONGROAD_BRANCH`), refuses `main`, and after its pull runs the branch's own copy.
+  The result goes back to the branch as one commit: the test summary with its exit status, failing tests, compiler errors and
+  warnings in the message, screenshots in `docs/ui-screenshots/` (replacing the last round's, unless the round brought none).
+- On a link failure the script keeps the linker's words, runs `swift package clean` and builds once more.
+- The accessibility audit's rules and exemptions are in the type comment of `UITests/AccessibilityAuditTests.swift`; when a text
+  contrast check fails, re-check against the measured pixels of the element's screenshot.
+- Roger's Mac: Mac mini (Apple silicon), macOS 15.7, Xcode 26.3 (Swift 6.2.4). If a pull or push fails, check that `Roger1of1` is the
+  active `gh` account (`gh auth switch --user Roger1of1`).
+- A test device that ran an old build with the Buddhist calendar should have the app deleted and reinstalled (section 1, "calendar":
+  an old stored week index stops the weekly jobs and the body-age update).
 
 ## 7. 有意的偏差与已知的小缺口（别当成 bug）
 

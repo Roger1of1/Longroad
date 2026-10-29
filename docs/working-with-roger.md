@@ -93,7 +93,7 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - The illustrator: a classmate of Roger's who paints in Procreate on iPad, and the main hand for the figure (D-UI-3,
   D-UI-13, [art collaboration note](artifacts/art-collaboration.md)).
 - An animation consultant session (24 October 2026) answered Roger's questions on Live2D and skeletal animation; its
-  work is on the branch `claude/character-parts-lab`.
+  work is on the branch `claude/animation` (the parts lab moved there with the walk; handoff [figure-animation.md](handoffs/figure-animation.md)).
 
 ## Moving to a new Claude account (26 October 2026)
 
@@ -110,5 +110,5 @@ Setting up the new account:
 2. Create a cloud environment with trusted network access (the old one was "Default - trusted network access"). A
    session installs Swift for the Linux checks with `tools/linux-check/setup-swift.sh`.
 3. Reconnect connectors only when a task needs them (Gmail, Google Drive and Gamma were connected; the code needs none).
-4. Start a session on `claude/gifted-ride-wodtmy` and say: "Read CLAUDE.md, docs/working-with-roger.md and
+4. Start a session on the current work branch (see the top of [progress](progress.md)) and say: "Read CLAUDE.md, docs/working-with-roger.md and
    docs/progress.md, then continue from where the last session stopped."
