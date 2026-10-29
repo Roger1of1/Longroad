@@ -247,9 +247,15 @@ public actor WhoopSession {
         cachedTokens = tokens
     }
 
+    /// A token the keychain could not delete (it was locked) stays there: this process no longer uses it (every caller sets
+    /// `needsReauthorization` first), and the next launch's refresh with it is rejected and clears it again.
     private func forgetTokens() {
         cachedTokens = nil
-        try? credentials.clearTokens()
+        do {
+            try credentials.clearTokens()
+        } catch {
+            logger.error("Could not delete the WHOOP tokens from the keychain; the next launch retries: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// 只有令牌端点回 400（invalid_request / invalid_grant）或 401 才算服务端明确拒绝。
