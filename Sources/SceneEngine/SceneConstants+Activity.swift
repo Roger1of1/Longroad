@@ -65,22 +65,13 @@ extension SceneConstants {
         /// 裁定值，规格未给完整枚举：按 `HKWorkoutActivityType` 的 case 名列出高尔夫、网球、常见球类与球拍类运动
         /// （停走交替、心率非连续抬升的运动特征）。本包不 import HealthKit，这里只留字符串集合供调用方
         ///（Task 11/12，读 HealthKit 锻炼记录后）对照换算成 `isIntermittentWorkout` 再传入 `step` / `advance`。
+        /// The spec's second criterion (spec 10.4: at least two stops of 3 minutes or more within 20 minutes of exercise) is not
+        /// implemented: the caller (AppCore `SceneService.isIntermittent`) goes by the workout type alone.
         public static let intermittentSports: Set<String> = [
             "golf", "tennis", "badminton", "squash", "racquetball", "tableTennis",
             "basketball", "soccer", "americanFootball", "baseball", "softball",
             "volleyball", "handball", "cricket", "rugby", "hockey", "lacrosse",
         ]
-
-        /// 裁定值，规格未给判定算法，只给了输入描述：规格 10.4「断续」的第二条（运动 20 分钟内出现 ≥ 2 段 ≥ 3 分钟的静止）
-        /// 第一版没实现——调用方（AppCore `SceneService.isIntermittent`）只认锻炼类型（`intermittentSports`）。三个数字只留档。
-        public enum IntermittentDetection {
-            /// 单段静止 ≥ 3 min 才计数。
-            public static let stopMinimum: TimeInterval = 3 * 60
-            /// 20 分钟窗内 ≥ 2 段这样的静止才算断续。
-            public static let stopsRequired: Int = 2
-            /// 判断窗口 20 min。
-            public static let window: TimeInterval = 20 * 60
-        }
 
         /// 最近 15 分钟（3 桶）无心率样本 → 未知（规格 10.4 判定表；手表没戴、没同步、未授权）。
         public static let unknownAfterNoHR: TimeInterval = 15 * 60

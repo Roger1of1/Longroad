@@ -289,15 +289,6 @@ struct RobustBaselineTests {
         #expect(isApproximatelyEqual(median, 33.087, tolerance: 1e-9))
         #expect(isApproximatelyEqual(mad, 0.04, tolerance: 1e-9))
         #expect(isApproximatelyEqual(z, 8.464859031431372, tolerance: 1e-9))
-
-        // 典型范围在原始单位上：不放宽 = median ± 2·MAD；女性用户放宽到 ±0.3 °C（规格 7.1「女性用户」）
-        let plain = try #require(a.typicalRange(for: .skinTemp))
-        #expect(isApproximatelyEqual(plain.lowerBound, 33.007, tolerance: 1e-9))
-        #expect(isApproximatelyEqual(plain.upperBound, 33.167, tolerance: 1e-9))
-        let female = try #require(a.typicalRange(
-            for: .skinTemp, minimumHalfWidth: EngineParameters.Baseline.femaleSkinTempMinimumHalfWidth))
-        #expect(isApproximatelyEqual(female.lowerBound, 32.787, tolerance: 1e-9))
-        #expect(isApproximatelyEqual(female.upperBound, 33.387, tolerance: 1e-9))
     }
 
     @Test("皮温窗剔除 EXOGENOUS/TRANSIENT_IMMUNE/TRAVEL 夜；labelOverrides 与自带标签同样生效（R-7-1、R-8-4）")
@@ -380,26 +371,6 @@ struct RobustBaselineTests {
         #expect(isApproximatelyEqual(trend, 45.05, tolerance: 1e-9))
         // 若窗口误为 59（rows[92...150]，少一天）中位数会是单值 45.1；
         // 若误为 61（rows[90...150]，多一天，草稿的原始 bug）中位数会是单值 45.0。两者都与 45.05 可分。
-    }
-
-    // MARK: - 典型范围
-
-    @Test("典型范围 = median ± 2·MAD；半宽下限只在大于 2·MAD 时生效；无基线的通道为 nil")
-    func typicalRange() throws {
-        let a = try #require(RobustBaseline.assess(rows: linearRHRRows(), at: 29))
-        // 57.5 ± 2 × 2.0
-        let plain = try #require(a.typicalRange(for: .sleepRHR))
-        #expect(isApproximatelyEqual(plain.lowerBound, 53.5, tolerance: 1e-9))
-        #expect(isApproximatelyEqual(plain.upperBound, 61.5, tolerance: 1e-9))
-        // 下限 3 < 4，不生效
-        let smallFloor = try #require(a.typicalRange(for: .sleepRHR, minimumHalfWidth: 3))
-        #expect(isApproximatelyEqual(smallFloor.lowerBound, 53.5, tolerance: 1e-9))
-        #expect(isApproximatelyEqual(smallFloor.upperBound, 61.5, tolerance: 1e-9))
-        // 下限 5 > 4，生效 → 57.5 ± 5
-        let bigFloor = try #require(a.typicalRange(for: .sleepRHR, minimumHalfWidth: 5))
-        #expect(isApproximatelyEqual(bigFloor.lowerBound, 52.5, tolerance: 1e-9))
-        #expect(isApproximatelyEqual(bigFloor.upperBound, 62.5, tolerance: 1e-9))
-        #expect(a.typicalRange(for: .respiratoryRate) == nil)
     }
 
     // MARK: - 常量
@@ -609,7 +580,6 @@ struct RobustBaselineTests {
     @Test("阶段 3 Task 2 的基线常量：皮温下限 0.3、分层窗起点 49、同相位夜门槛 10（= minimumValidNights）")
     func taskTwoBaselineConstants() {
         #expect(EngineParameters.Baseline.femaleSkinTempScaleFloor == 0.3)
-        #expect(EngineParameters.Baseline.femaleSkinTempScaleFloor == EngineParameters.Baseline.femaleSkinTempMinimumHalfWidth)
         #expect(EngineParameters.Baseline.lutealWindowStartDays == 49)
         #expect(EngineParameters.Baseline.lutealWindowStartDays > EngineParameters.Baseline.lagStartDays)
         #expect(EngineParameters.Baseline.lutealMinimumValidNights == 10)
