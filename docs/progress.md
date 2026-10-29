@@ -40,6 +40,28 @@ docs) were traced through their callers; each fix below was checked against the 
   on the next catch-up (the re-ingested cycles are `.replaced`, which replays from there). No engine changed, so no version bump.
   Tests: `AppleNightAssemblerTests.closedCycleStamp` and the incremental test (Linux: `IngestionTests` 174 passed);
   `AppleNightlyReaderTests.closedCycleReachesTheStore` runs two mornings through a real store (Mac only).
+- **Backup restore (Storage, `b217d84`, `0e2881b`).** Backups carried only 15 of a settlement's 28 fields, and restoring one
+  overwrote the other 13 (body age, microlife components, the ladder, …) with defaults: an empty ladder made `SceneInputsBuilder`
+  throw, which stopped every scene refresh (Home's picture and the widget froze on that day), and the age history of those days was
+  lost. Now the 13 travel as an additive optional group, `ExportEnvelope.Settlement.ageColumns` (left out for a row whose columns are
+  all at their defaults); restoring an older backup keeps a local row's 13 columns; a settlement without a ladder draws with the
+  reference ladder instead of throwing. An older backup no longer reverts a focus session that ended, was costed or was rated
+  locally. Mac: the new `ImportTests`, `ExportTests` and `SceneServiceRobustnessTests` cases and the golden-vector imports.
+- **Focus sessions and the Live Activity (`a426c0e`, `0993383`, `60bd81a`).** The Live Activity no longer shows a weather change that
+  has passed as upcoming (the presentation filters by the render-time clock; an exercise card goes stale at the first change so
+  the system redraws it). A Live Activity rating names its session and is written only to it (buttons from older builds are
+  dropped); starting a session ends older cards at once. The session-end sheet waits while another sheet is open and opens once
+  afterwards. Mac: the new AppCore and AppPresentation tests; device: a locked exercise card, two sessions within 15 minutes, a
+  session ended from the widget while Settings is open.
+- **Pipeline (`577b970`–`ff2f1d4`).** A background settlement that outlives its 20 s limit no longer loses the steps after it
+  (actions, report, acute push, late fill, weekly jobs): `TriggerHub` records the last cycle whose steps ran to the end (App Group
+  `pipeline.followUpsDone`, not backed up), and a later `.alreadySettled` for another cycle runs them once; every step is
+  idempotent. `bounded` no longer cancels a timed-out step, as its documentation said. Apple Watch reads no longer spend WHOOP's
+  12-a-day request budget. Engine outputs, feature rows and action days encode their label sets sorted, so the stored bytes no
+  longer follow the per-launch hash seed (no numeric change, no version bump). The lane also fixed a Swift 6 compile error in
+  `closedCycleReachesTheStore` (a `var` captured by a `@Sendable` clock). Mac: `TriggerHubTests.followUpsResumeAfterBackgroundTimeout`,
+  `BackfillTriggerTests.timedOutBackfillIsNotCancelled`, `AppleNightlyReaderTests.appleReadsDoNotSpendTheWhoopBudget`, the AppCore
+  and Ingestion suites.
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
