@@ -12,7 +12,8 @@ import os
 /// - `update`：找不到活动无副作用。
 /// - `end`：`dismissalPolicy: .after(now + retention)`——收尾内容（成本句 + 自评按钮）保留 15 分钟；ActivityKit 之后不能再 update，
 ///   所以 AppCore 只在成本句到达后才调这里（Task 9 传下）。
-/// - `staleDate` 直接取内容里的：读段 / 走动段结束时刻，视图在 `isStale` 时改画下一段（规格 10.5）。
+/// - `staleDate` 直接取内容里的：读段 / 走动段结束时刻，视图在 `isStale` 时改画下一段（规格 10.5）；for an exercise session, the
+///   first weather change ahead if it comes before the timeout (`FocusSessionService.redrawingAtWeatherChange`).
 struct ActivityKitPresenter: LiveActivityPresenting {
     private let now: @Sendable () -> Date
     private let logger = Logger(subsystem: "com.longroad.app", category: "live-activity")

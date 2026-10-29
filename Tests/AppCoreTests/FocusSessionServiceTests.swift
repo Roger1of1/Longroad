@@ -617,6 +617,54 @@ struct FocusSessionServiceTests {
         }
     }
 
+    @Test("Exercise session: the Live Activity goes stale at the first weather change ahead, so the system redraws it then; with no change ahead it goes stale at the timeout")
+    func exerciseActivityGoesStaleAtTheFirstWeatherChange() async throws {
+        let harness = try await Harness()
+        try await harness.scene.service.refreshForSession(nil)   // 当日快照：07:00 晴、11:25 多云、20:00 雨
+        let state = try await harness.service.start(kind: .exercise)
+        guard case .start(_, let started) = await harness.presenter.calls.first else {
+            Issue.record("第一步应是 start")
+            return
+        }
+        let change = try #require(started.upcomingWeather.map(\.at).min())
+        #expect(change < state.timeoutDate)
+        #expect(started.staleDate == change)
+
+        // 12:00: 11:25 has passed and no change is ahead in the window, so the update goes stale at the timeout.
+        harness.scene.clock.set(Fixture.at(day: 0, hour: 12))
+        try await harness.service.checkTimeout()
+        guard case .update(_, let updated) = await harness.presenter.calls.last else {
+            Issue.record("窗内转换变了应 update")
+            return
+        }
+        #expect(updated.upcomingWeather.isEmpty)
+        #expect(updated.staleDate == state.timeoutDate)
+    }
+
+    @Test("redrawingAtWeatherChange: only an exercise content with a change before its staleDate moves; reading, walking, ended and change-free contents stay as built")
+    func onlyExerciseContentGoesStaleEarly() {
+        let at = Fixture.at(day: 0, hour: 10)
+        let rain = [UpcomingWeather(at: at.addingTimeInterval(20 * 60), weather: "rain")]
+        func content(_ kind: SegmentKind?, minutes: Double = 240, upcoming: [UpcomingWeather] = rain, isEnded: Bool = false) -> LiveActivityContent {
+            let segment = kind.map { Segment(kind: $0, start: at, end: at.addingTimeInterval(minutes * 60)) }
+            return LiveActivityContent(
+                current: segment, next: nil, staleDate: segment?.end, posture: FocusConstants.Posture.running, isEnded: isEnded,
+                costSentence: nil, awaitingRating: false, upcomingWeather: upcoming
+            )
+        }
+        let exercise = content(.exercising)
+        let moved = FocusSessionService.redrawingAtWeatherChange(exercise)
+        #expect(moved.staleDate == rain[0].at)
+        #expect(moved.current == exercise.current && moved.next == nil && moved.upcomingWeather == rain && moved.posture == exercise.posture)
+        let unchanged = [
+            content(.reading, minutes: 40), content(.walking, minutes: 45), content(.exercising, upcoming: []),
+            content(.exercising, minutes: 10), content(nil, isEnded: true),
+        ]
+        for item in unchanged {
+            #expect(FocusSessionService.redrawingAtWeatherChange(item) == item, "\(String(describing: item.current?.kind))")
+        }
+    }
+
     @Test("Live Activity 请求失败不中断会话：记录、通知、reload 照常")
     func activityStartFailureDoesNotAbortSession() async throws {
         let harness = try await Harness()
