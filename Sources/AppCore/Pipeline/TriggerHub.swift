@@ -20,7 +20,8 @@ import VitalsCore
 /// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
 /// → 位置 / 姿态刷新。`restingHeartRate`、`vo2Max`、`walkingSpeed` 2026-10-08 起不再开后台交付（`BackgroundDeliveryPlan.retiredIdentifiers`：
 /// 都只在结算或年龄周更时现读，交付到了这里也没事可做）；万一还有交付到达，照旧不动。
-/// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers` 的 `defer`）。
+/// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers`）: once, when the delivery's
+/// pipeline here returns or after `ObserverCompletion.limit` seconds, whichever comes first; the pipeline runs on in its pass.
 ///
 /// **场景刷新合并**：每个触发只刷一次场景——带来新结算（`settled` / `provisional` / `corrected` / `needsReauthorization`）按结算刷新
 ///（写快照、扣结算 reload 预算），否则按位置 / 姿态刷新；结算刷新本身就推进识别、写完整快照，不再紧跟一次位置刷新。在飞的刷新被复用：
