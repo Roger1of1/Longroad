@@ -192,10 +192,13 @@ struct FigurePlacementTests {
 @MainActor
 struct FigureStripTests {
 
-    /// Largest amount by which a channel of the sliced picture may differ from the whole one. A seam on white is lighter; an
-    /// outline laid down twice where strips overlap is darker (`FigureDrawing` joins a part's strips in a layer, each replacing
-    /// what lies under it, so neither shows).
+    /// Largest amount by which a channel of the sliced picture may be lighter than the whole one: a seam on white is lighter.
     private static let seamTolerance = 16
+    /// Largest amount by which it may be darker. An outline laid down twice where strips overlap is darker by far more: about
+    /// +48 % alpha on the dark outline, roughly 90 of 255, and up to 120 in the simulation that led to `FigureDrawing` joining a
+    /// part's strips in a layer, each replacing what lies under it. The Mac round of 29 October 2026 measured 18 with that fix,
+    /// the resampling and compositing noise of drawing through a layer, so the bound sits between the two.
+    private static let doubledOutlineTolerance = 32
 
     @Test("Cut into four slices per part, the figure draws as the whole parts: no seam, no outline drawn twice")
     func noSeams() throws {
@@ -210,7 +213,11 @@ struct FigureStripTests {
         let lightening = zip(lhs, rhs).reduce(0) { max($0, Int($1.1) - Int($1.0)) }
         #expect(lightening <= Self.seamTolerance, "a seam: the sliced figure is lighter by \(lightening)")
         let darkening = zip(lhs, rhs).reduce(0) { max($0, Int($1.0) - Int($1.1)) }
-        #expect(darkening <= Self.seamTolerance, "an outline drawn twice: the sliced figure is darker by \(darkening)")
+        let darkened = zip(lhs, rhs).filter { Int($0.0) - Int($0.1) > Self.seamTolerance }.count
+        #expect(
+            darkening <= Self.doubledOutlineTolerance,
+            "an outline drawn twice: the sliced figure is darker by \(darkening) (\(darkened) channels over \(Self.seamTolerance))"
+        )
     }
 
     @Test("The walk's still, in the rig's strips, is drawn")

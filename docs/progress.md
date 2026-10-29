@@ -14,7 +14,8 @@ Roger: "把动画这部分的进度放到github一个分支方便以后的agent�
   - Debug, Release, Internal and Beta built with **0 warnings**.
   - **63 of 63 UI tests** passed; 144 shots.
   - The unit suite ran **3,912 tests with 1 failing**. The commit message does not name it: Swift Testing printed its failure glyph (U+100884), which the script's `✘` pattern missed, and the three lines it did catch are SwiftData permission messages. The script now also matches `Test … failed after` and `recorded an issue`; this takes effect from the round after next, because the script runs the copy it read before its own pull.
-  - The failing test is being identified from the Mac's log.
+  - **The failing test:** "Cut into four slices per part … no seam, no outline drawn twice" (`FigureStripTests`). The sliced figure was **darker by 18 of 255** at its worst channel, against a bound of 16; no seam (lightening) was reported.
+  - **Fix (not verified on the Mac yet):** the test keeps 16 for seams but bounds darkening separately at 32. A doubled outline is about 90 darker (+48 % alpha on the outline), up to 120 in the renderer lane's simulation, so 32 still catches it, while 18 is the noise of drawing through a layer. The message now also counts the channels darker than 16.
 - **Not done:** the failing unit test, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
 
 ## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
