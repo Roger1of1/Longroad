@@ -5,10 +5,23 @@ public protocol APITransport: Sendable {
     func get(url: URL, bearer: String) async throws -> (Data, HTTPURLResponse)
 }
 
+/// The URL session of every WHOOP request (data, token and revocation endpoints; the three `URLSession…Transport`
+/// defaults). `URLSession.shared` stores responses the server lets it cache in `URLCache.shared`, a file under
+/// Library/Caches that "Delete All Data" does not reach, so WHOOP records and token responses could outlive the deletion.
+/// This one is ephemeral (no cookie or credential store on disk) and has no URL cache at all.
+public enum WhoopURLSession {
+    public static let shared: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+}
+
 public struct URLSessionAPITransport: APITransport {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = WhoopURLSession.shared) {
         self.session = session
     }
 

@@ -5,12 +5,12 @@ public protocol APIDeleteTransport: Sendable {
     func delete(url: URL, bearer: String) async throws -> HTTPURLResponse
 }
 
-/// 默认实现：URLSession，带请求超时（撤销是尽力而为，不能让挂住的请求拖住断开）。
+/// 默认实现：URLSession（`WhoopURLSession.shared`, no URL cache），带请求超时（撤销是尽力而为，不能让挂住的请求拖住断开）。
 public struct URLSessionAPIDeleteTransport: APIDeleteTransport {
     private let session: URLSession
     private let timeout: TimeInterval
 
-    public init(session: URLSession = .shared, timeout: TimeInterval) {
+    public init(session: URLSession = WhoopURLSession.shared, timeout: TimeInterval) {
         self.session = session
         self.timeout = timeout
     }

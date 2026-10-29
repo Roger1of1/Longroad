@@ -6,11 +6,11 @@ public protocol TokenTransport: Sendable {
     func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse)
 }
 
-/// 默认实现，走 URLSession。
+/// 默认实现，走 URLSession（`WhoopURLSession.shared`: no URL cache, so no token response is written to disk).
 public struct URLSessionTokenTransport: TokenTransport {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = WhoopURLSession.shared) {
         self.session = session
     }
 
