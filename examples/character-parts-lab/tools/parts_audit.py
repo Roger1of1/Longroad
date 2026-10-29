@@ -36,7 +36,7 @@ OUT = REPO / "docs" / "ui-artist" / "parts-v2"
 
 # The rig's draw order (lab/rig.js, PARTS): back to front
 ORDER = ["hand_far", "farm_far", "uarm_far", "shin_far", "thigh_far", "shoe_far", "shin_near", "thigh_near", "shoe_near", "neck",
-         "torso", "hand_near", "uarm_near", "farm_near", "face", "features", "eye_hi", "hair", "scarf_tail", "scarf_collar"]
+         "torso", "hand_near", "uarm_near", "farm_near", "face", "eye_hi", "features", "hair", "scarf_tail", "scarf_collar"]
 # Limb parts: the bone each one is drawn on (landmarks). The hand's bone continues the forearm by 0.4 units (96 px).
 BONES = {
     "thigh_near": ("hip", "kneeN"), "shin_near": ("kneeN", "ankleN"), "thigh_far": ("hip", "kneeF"), "shin_far": ("kneeF", "ankleF"),
@@ -519,7 +519,7 @@ def figures(work):
     cells = [on_paper(Image.fromarray(parts[n]["rgba"]).resize((round(parts[n]["rgba"].shape[1] * S8), round(parts[n]["rgba"].shape[0] * S8)), Image.LANCZOS))
              for n in ("hand_near", "hand_far")]
     head = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    for n in ("face", "features", "eye_hi", "hair"):
+    for n in ("face", "eye_hi", "features", "hair"):
         head.alpha_composite(Image.fromarray(parts[n]["rgba"]), tuple(parts[n]["bbox"][:2]))
     head = head.crop((805, 275, 1085, 540))
     cells.append(on_paper(head.resize((round(head.width * S8 * 0.8), round(head.height * S8 * 0.8)), Image.LANCZOS)))

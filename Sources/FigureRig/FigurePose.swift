@@ -42,6 +42,14 @@ public struct StripPose: Sendable, Equatable {
         self.source = source
         self.transform = transform
     }
+
+    /// The share of its slice's area the strip's map keeps (its determinant): 1 where the part only turns and moves, less where
+    /// the deformation squeezes the paint, negative where it folds it over (the shoe's crease at a 60° push-off, the back of a
+    /// fully bent knee; `StripLayout` counts a tile under 0.1 as folded). Where it is small, strips from either side of the
+    /// fold overlap on screen with different pixels, which neighbouring strips elsewhere never do.
+    public var areaScale: Double {
+        transform.a * transform.d - transform.b * transform.c
+    }
 }
 
 /// A rectangle in art units.

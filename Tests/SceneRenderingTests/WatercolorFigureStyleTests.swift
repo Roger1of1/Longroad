@@ -230,6 +230,95 @@ struct FigureStripTests {
         #expect(bytes.filter { $0 < 200 }.count > bytes.count / 50)
     }
 
+    @Test("A part joins its strips in one layer, or in two from its first strip squeezed under the crease's share of its area")
+    func joinedLayers() {
+        func strip(_ area: Double) -> StripPose {
+            StripPose(source: RigRect(x: 0, y: 0, width: 8, height: 8), transform: RigAffine(a: area, b: 0, c: 0, d: 1, tx: 0, ty: 0))
+        }
+        let plain: [StripPose] = [strip(1), strip(0.9), strip(0.5)]
+        #expect(FigureDrawing.joinedLayers(plain) == [plain])
+        let folding: [StripPose] = [strip(1), strip(0.9), strip(-0.8), strip(0.2), strip(1)]
+        #expect(FigureDrawing.joinedLayers(folding) == [Array(folding[..<2]), Array(folding[2...])])
+        let first: [StripPose] = [strip(0.1), strip(1)]
+        #expect(FigureDrawing.joinedLayers(first) == [first])
+    }
+
+    /// The device pixels inside a part's paint its drawing may leave under half alpha: a pixel or two of resampling at the edge
+    /// of a fold. With one layer per part, walk C's shoe lost up to 26 at its push-off fold on about 4 of 33 frames per shoe
+    /// (tools/watercolor-art/check_figure_seams.py, which checks the same off the Mac with Pillow's resampling, finds none).
+    private static let holeTolerance = 2
+
+    @Test("Over a settled cycle of the walk, no part in several strips leaves a hole in its paint (the shoe's fold included)")
+    func noHolesAcrossTheWalk() throws {
+        let walk = WalkParameters()
+        var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
+        let cycle: Double = walk.cycleDuration
+        let frames = Int((cycle * 30).rounded(.up))
+        var worst: (holes: Int, at: String) = (0, "")
+        for frame in 0..<frames {
+            rig.advance(to: Double(FigureRig.warmUpCycles) * cycle + Double(frame) / 30)
+            let pose: FigurePose = rig.pose()
+            for part in pose.parts where part.strips.count > 1 {
+                let drawn = try #require(Self.alpha(of: part, joined: true), "\(part.part)")
+                let reference = try #require(Self.alpha(of: part, joined: false), "\(part.part)")
+                #expect(drawn.width == reference.width && drawn.alpha.count == reference.alpha.count)
+                let holes: Int = Self.holes(in: drawn.alpha, inside: reference.alpha, width: drawn.width)
+                if holes > worst.holes { worst = (holes, "\(part.part.rawValue), frame \(frame)") }
+            }
+        }
+        #expect(worst.holes <= Self.holeTolerance, "a hole of \(worst.holes) px in \(worst.at)")
+    }
+
+    /// One part alone at Home's scale on a 402-pt iPhone, @3x, cropped to its strips: its alpha, row by row. `joined`: as the
+    /// figure draws it; otherwise each strip on its own, composited normally (the reference).
+    private static func alpha(of part: PartPose, joined: Bool) -> (alpha: [UInt8], width: Int)? {
+        let pointsPerUnit: Double = 0.26 * 354 * 1.2 / 1168
+        let unplaced = FigurePlacement(origin: .zero, pointsPerUnit: pointsPerUnit)
+        guard let bounds = FigurePlacement.bounds(of: part.strips, under: unplaced, reachPoints: 2) else { return nil }
+        let placement = FigurePlacement(origin: CGPoint(x: -bounds.minX, y: -bounds.minY), pointsPerUnit: pointsPerUnit)
+        let separate: [PartPose] = part.strips.map { PartPose(part: part.part, strips: [$0]) }
+        let view = WatercolorFigure(
+            pose: FigurePose(parts: joined ? [part] : separate), style: WatercolorFigureStyle(parameters: SceneSamples.parameters()),
+            placement: placement, size: bounds.size, theme: .light, silhouette: nil
+        )
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        guard let image = renderer.cgImage else { return nil }
+        let width: Int = image.width, height: Int = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        let alpha: [UInt8] = stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }
+        return (alpha, width)
+    }
+
+    /// Pixels the reference paints opaquely within 2 px all round that the drawing leaves under half alpha.
+    private static func holes(in drawn: [UInt8], inside reference: [UInt8], width: Int) -> Int {
+        let height: Int = drawn.count / max(width, 1)
+        guard width > 4, height > 4, reference.count == drawn.count else { return 0 }
+        var count = 0
+        for y in 2..<(height - 2) {
+            for x in 2..<(width - 2) where drawn[y * width + x] < 128 {
+                var inside = true
+                for dy in -2...2 where inside {
+                    for dx in -2...2 where reference[(y + dy) * width + x + dx] < 250 {
+                        inside = false
+                        break
+                    }
+                }
+                if inside { count += 1 }
+            }
+        }
+        return count
+    }
+
     private static func render(_ pose: FigurePose) -> CGImage? {
         let placement = FigurePlacement(origin: CGPoint(x: 150, y: 300), pointsPerUnit: 0.25)
         let view = WatercolorFigure(

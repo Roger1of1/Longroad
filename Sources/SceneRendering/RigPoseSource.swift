@@ -17,8 +17,10 @@ import Synchronization
 ///   (`RestPoseProvider`), the reading book included, until the illustrator paints them and the rig learns them.
 /// - **Moving** (`time` set): one rig per walk, advanced to the request's time (seconds since the reference date, the same
 ///   clock for every view, so a walk shared by two views is one figure). A new rig starts `FigureRig.warmUpCycles` cycles before
-///   its first request, so the figure is already walking, springs settled, when it first shows; a time earlier than the rig's
-///   gives the rig's latest pose. The latest pose is kept with its time, so views asking for the same frame share it.
+///   its first request, so the figure is already walking, springs settled, when it first shows, at the phase the walk shown
+///   last had reached (a new body, spirit or slope does not restart the step). A time a little earlier than the rig's gives
+///   the rig's latest pose; a clock set back by more than `Walk.clockSetBack` starts the walk again at the phase it was at.
+///   The latest pose is kept with its time, so views asking for the same frame share it.
 /// - **Still** (`time` nil: widgets, Reduce Motion, the onboarding example): the settled walk at `stillPhase`, computed once per
 ///   walk and phase.
 /// - The caches keep the `rigCapacity` and `stillCapacity` most recently used entries, behind one lock: the protocol is
@@ -75,7 +77,9 @@ final class RigPoseSource: FigurePoseSource {
             if let index = walks.firstIndex(where: { $0.parameters == parameters }) {
                 walk = walks.remove(at: index)
             } else {
-                walk = Walk(parameters: parameters, firstTime: time)
+                // A new body, spirit or slope (a data refresh while Home is open) takes over from the walk shown last at the
+                // phase that walk has reached, so the figure walks on instead of snapping back to the contact pose.
+                walk = Walk(parameters: parameters, firstTime: time, phase: walks.last?.phase(at: time) ?? 0)
             }
             let pose: FigurePose = walk.pose(at: time)
             walks.append(walk)
@@ -99,18 +103,35 @@ final class RigPoseSource: FigurePoseSource {
 
     /// One walk's rig and its latest pose.
     struct Walk: Sendable {
+        /// How far (s) the clock may go back before the walk starts again: a request a frame or two behind gets the latest pose.
+        static let clockSetBack: Double = 1
+
         let parameters: WalkParameters
         private var rig: FigureRig
         private var latest: (time: Double, pose: FigurePose)?
 
-        /// Already walking at `firstTime`: started `FigureRig.warmUpCycles` cycles earlier.
-        init(parameters: WalkParameters, firstTime: Double) {
+        /// Already walking at `firstTime`, at gait `phase` (0: the near heel striking): started `FigureRig.warmUpCycles` cycles
+        /// and `phase` of one earlier.
+        init(parameters: WalkParameters, firstTime: Double, phase: Double = 0) {
             self.parameters = parameters
-            let start: Double = firstTime - Double(FigureRig.warmUpCycles) * parameters.cycleDuration
+            let cycles: Double = Double(FigureRig.warmUpCycles) + (phase.isFinite ? phase : 0)
+            let start: Double = firstTime - cycles * parameters.cycleDuration
             rig = FigureRig(parameters: parameters, stripTolerance: RigPoseSource.stripTolerance, time: start)
         }
 
+        /// The gait phase the walk shows at `time`, in [0, 1): the rig's, moved on at the walk's cadence to a later time.
+        func phase(at time: Double) -> Double {
+            let ahead: Double = max(time - rig.time, 0) / parameters.cycleDuration
+            let phase: Double = (rig.phase + ahead).truncatingRemainder(dividingBy: 1)
+            return phase.isFinite ? phase : 0
+        }
+
         mutating func pose(at time: Double) -> FigurePose {
+            // The rig never runs backwards: a clock set back (by hand, or corrected by the network) would hold the figure
+            // still until it caught up. Start again where the figure is in its step.
+            if time < rig.time - Self.clockSetBack {
+                self = Walk(parameters: parameters, firstTime: time, phase: rig.phase)
+            }
             rig.advance(to: time)
             if let latest, latest.time == rig.time { return latest.pose }
             let pose: FigurePose = rig.pose()

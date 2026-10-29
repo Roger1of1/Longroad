@@ -34,6 +34,20 @@ struct FigureRigTests {
         }
     }
 
+    @Test("the draw order is the lab's (rig.js, CLIP_PARTS); the head's parts are in the PSD's order, the eye white under the features")
+    func drawOrder() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let rig = try String(contentsOf: root.appendingPathComponent("examples/character-parts-lab/lab/rig.js"), encoding: .utf8)
+        let start = try #require(rig.range(of: "const CLIP_PARTS = ["))
+        let end = try #require(rig.range(of: "];", range: start.upperBound..<rig.endIndex))
+        let names: [String] = rig[start.upperBound..<end.lowerBound].split(separator: ",").map {
+            $0.trimmingCharacters(in: CharacterSet(charactersIn: " \n'"))
+        }
+        #expect(names == FigureSkin.drawOrder.map(\.rawValue))
+        let head: [FigurePart] = [.face, .eyeHighlight, .features, .hair]
+        #expect(FigureSkin.drawOrder.filter(head.contains) == head)
+    }
+
     @Test("deterministic: the same parameters and times give the same poses, bit for bit")
     func deterministic() {
         var a = FigureRig(parameters: WalkParameters(slopeDegrees: 11))
@@ -71,6 +85,26 @@ struct FigureRigTests {
         after.advance(to: 0.1)
         #expect(after.pose() == pose)
         #expect(after.time == 101.0 / FigureRig.stepRate)
+    }
+
+    @Test("a value that is not a number poses without crashing: its strips are not finite, so nothing of them is drawn")
+    func notANumber() {
+        // A limb curve through a joint that is not finite has no point (it used to trap converting NaN to an index).
+        let curve = LimbCurve(rest: ChainID.legNear.rest, posed: (Vec2(x: .nan, y: 0), Vec2(x: 0, y: -1), Vec2(x: 0, y: -2)), bow: 0)
+        #expect(curve.point(segment: 0, along: 0.3, offset: 0.1).x.isNaN)
+        #expect(curve.point(segment: 1, along: .infinity, offset: 0).x.isNaN)
+        var rig = FigureRig(parameters: WalkParameters(spineCurvature: .nan, slopeDegrees: .nan))
+        rig.advance(to: 0.5)
+        let pose = rig.pose()
+        #expect(pose.parts.count == 20)
+        #expect(pose.parts.contains { part in part.strips.contains { !$0.transform.tx.isFinite } })
+        // Times the step count cannot hold leave the rig where it was.
+        var early = FigureRig(time: -.infinity)
+        early.advance(to: 1)
+        #expect(early.time == -.infinity)
+        var late = FigureRig()
+        late.advance(to: 1e300)
+        #expect(late.time == 0 && late.pose() == FigureRig().pose())
     }
 
     @Test("a long gap moves the gait ahead without simulating it all, and stays in step with the clock")

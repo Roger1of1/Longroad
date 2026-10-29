@@ -123,18 +123,35 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
             yield name, count, layer, clip, left, top
 
 
+CREASE_AREA = 0.3   # FigureDrawing.creaseArea
+
+
+def area_scale(strip) -> float:
+    """`StripPose.areaScale`: the share of its slice's area the strip's map keeps (negative where it folds the paint over)."""
+    a, b, c, d = strip[4:8]
+    return a * d - b * c
+
+
+def joined_layers(strips):
+    """`FigureDrawing.joinedLayers`: a part's strips in one layer, or, where the deformation folds over, the strips before the
+    first one squeezed under CREASE_AREA and the rest."""
+    crease = next((i for i, strip in enumerate(strips) if area_scale(strip) < CREASE_AREA), None)
+    return [strips[:crease], strips[crease:]] if crease else [strips]
+
+
 def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> None:
     """Draws a pose onto an RGBA sheet as `FigureDrawing` does: a part in one strip straight, its clip antialiased; a part in
-    several strips in a layer of its own, where each strip replaces what lies under its aliased clip (`.copy`), the layer then
-    composited over the sheet."""
+    several strips in a layer of its own (two where it folds, `joined_layers`), where each strip replaces what lies under its
+    aliased clip (`.copy`), each layer then composited over the sheet."""
     for part in pose:
-        joined = len(part["strips"]) > 1
-        part_layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0)) if joined else None
-        for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach, antialiased=not joined):
-            if part_layer is not None:
-                part_layer.paste(image, (left, top), clip)
-            else:
+        if len(part["strips"]) < 2:
+            for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach):
                 image.putalpha(ImageChops.multiply(image.getchannel("A"), clip))
                 sheet.alpha_composite(image, (left, top))
-        if part_layer is not None:
-            sheet.alpha_composite(part_layer)
+            continue
+        for strips in joined_layers(part["strips"]):
+            layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
+            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, reach,
+                                                             antialiased=False):
+                layer.paste(image, (left, top), clip)
+            sheet.alpha_composite(layer)

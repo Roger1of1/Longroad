@@ -101,7 +101,7 @@ struct FigureStripGrid: View {
     private static let placement = FigurePlacement(origin: CGPoint(x: 200, y: 380), pointsPerUnit: 0.3)
 
     var body: some View {
-        let drawing = FigureDrawing(pose: pose, images: WatercolorFigure.partImages(), placement: Self.placement, book: nil)
+        let drawing = FigureDrawing(pose: pose, images: WatercolorFigure.partImages, placement: Self.placement, book: nil)
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.caption)

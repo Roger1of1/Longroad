@@ -4,7 +4,8 @@
 # repository (FIGURE_PROBE_DIR, default $TMPDIR/longroad-figure-probe) with the repository's own files linked in, then
 # main.swift run on it (optimized):
 #
-#   tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the placement maths
+#   tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the placement maths,
+#                                                               # and the seams of the walk's drawing (with Pillow)
 #   tools/figure-rig/app-probe/run.sh measure                   # strips per pose and the time a pose takes, per tolerance
 #   tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps and its stills, for
 #                                                               # tools/watercolor-art/render_figure_walk.py
@@ -47,4 +48,16 @@ if grep -E "^/.*warning:" build.log | grep -E "/Sources/(Probe|FigureRig|SceneRe
     exit 1
 fi
 cd "$ROOT"
+if [ "${1:-}" = check ]; then
+    "$WORK/.build/release/Probe" check
+    # The joined parts over two cycles of the app's walk, drawn as WatercolorFigure draws them (figure_parts.draw_pose): no
+    # hole through the paint where a part folds, no outline laid down twice (tools/watercolor-art/check_figure_seams.py).
+    if python3 -I -c "import PIL.Image" 2> /dev/null; then
+        "$WORK/.build/release/Probe" export "$WORK/seam-poses.json" 66 > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-poses.json"
+    else
+        echo "app-probe: the seam check skipped: this python3 has no Pillow"
+    fi
+    exit 0
+fi
 exec "$WORK/.build/release/Probe" "$@"
