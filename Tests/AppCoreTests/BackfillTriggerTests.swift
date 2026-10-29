@@ -1,9 +1,21 @@
 import Foundation
 import Ingestion
 import Storage
+import Synchronization
 import Testing
 import VitalsCore
 @testable import AppCore
+
+/// Records `Task.isCancelled` each time the hub's late fill runs.
+private final class CancellationLog: Sendable {
+    private let entries = Mutex<[Bool]>([])
+
+    var values: [Bool] { entries.withLock { $0 } }
+
+    func record() {
+        entries.withLock { $0.append(Task.isCancelled) }
+    }
+}
 
 /// 按顺序交出预设结果的假回填（记下被调了几次）。
 private actor FakeBackfillRunner {
@@ -116,6 +128,27 @@ struct BackfillTriggerTests {
         #expect(await hub.backgroundRefresh(timeout: 5, backfillTimeout: 0.2))
         #expect(ContinuousClock.now - started < .seconds(1.5))
         #expect(AppCoreConstants.Background.backfillTimeout + AppCoreConstants.Background.networkTimeout <= 28)
+    }
+
+    @Test(
+        "BG: a backfill past its time limit is not cancelled: it runs to the end, and the steps after its re-settlement run in a task that is not cancelled (29 October 2026)",
+        .timeLimit(.minutes(1))
+    )
+    func timedOutBackfillIsNotCancelled() async throws {
+        let harness = try await TriggerHubTests.Harness(result: .settled(CycleID("cycle-0")))
+        let runner = FakeBackfillRunner([Self.completed(historyChanged: true)], delay: .milliseconds(400))
+        let log = CancellationLog()
+        let hub = TriggerHub(
+            coordinator: harness.coordinator, scene: harness.scene.service, health: harness.scene.health,
+            now: harness.scene.clock.closure, backfill: { await runner.run() }, lateOutcomes: { log.record() }
+        )
+        #expect(await hub.backgroundRefresh(timeout: 5, backfillTimeout: 0.05))
+        #expect(log.values == [false], "the background settlement's own steps")
+        // The backfill goes on past its limit; once it finishes, its re-settlement's steps run like any other. A cancelled step would
+        // have cut this fake backfill's sleep short and run those steps cancelled, every nested time limit returning at once.
+        try await LocalMaintenanceTests.waitUntil { log.values.count == 2 }
+        #expect(await harness.coordinator.triggers == [.backgroundRefresh, .backfill])
+        #expect(log.values == [false, false])
     }
 
     // MARK: - 调试页的回填行

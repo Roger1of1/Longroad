@@ -66,16 +66,18 @@ struct AppleNightlyReaderTests {
     func closedCycleReachesTheStore() async throws {
         let store = try makeStore()
         let health = FakeAppleNights([Self.night(0)])
-        var clock = Self.h(33)
-        let reader = AppleNightlyReader(health: health, store: store, now: { clock })
+        // A lock-protected clock: the reader's `now` is `@Sendable`, which may not capture a `var` (Swift 6).
+        let clock = SteppingClock(Self.h(33))
+        let reader = AppleNightlyReader(health: health, store: store, now: { clock.now })
         // The settlement stores the reader's cycles as it stores WHOOP's (`SettlementCoordinator`, `ingest(cycle:)`).
-        for cycle in try await reader.recentCycles() { _ = try await store.ingest(cycle: cycle, fetchedAt: clock) }
+        for cycle in try await reader.recentCycles() { _ = try await store.ingest(cycle: cycle, fetchedAt: clock.now) }
         #expect(try await store.cycles(from: .distantPast, to: .distantFuture).map(\.end) == [nil])
 
         await health.set([Self.night(0), Self.night(1)])
-        clock = Self.h(57)
+        clock.advance(by: 24 * 3_600)
+        #expect(clock.now == Self.h(57))
         var outcomes: [IngestOutcome] = []
-        for cycle in try await reader.recentCycles() { outcomes.append(try await store.ingest(cycle: cycle, fetchedAt: clock)) }
+        for cycle in try await reader.recentCycles() { outcomes.append(try await store.ingest(cycle: cycle, fetchedAt: clock.now)) }
         #expect(outcomes == [.replaced(previousUpdatedAt: Self.h(32)), .inserted])
         let stored = try await store.cycles(from: .distantPast, to: .distantFuture)
         #expect(stored.map(\.end) == [Self.h(47), nil])
@@ -200,6 +202,26 @@ struct AppleNightlyReaderTests {
         #expect(await corrected.settle(trigger: .foreground) == .corrected(CycleID("aw-1970-01-02")))
         #expect(try await store.rowCounts()["DailySettlement"] == 1)
         #expect(try await store.recovery(forCycle: CycleID("aw-1970-01-02"))?.restingHeartRate == 55)
+    }
+
+    @Test("Apple Watch reads are not WHOOP requests: a day of settlements leaves the request budget full, so catch-up, recovery refetch and workouts are never cut off (29 October 2026)")
+    func appleReadsDoNotSpendTheWhoopBudget() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)])
+        let now = Self.h(58)
+        let reader = AppleNightlyReader(health: health, store: store, now: { now })
+        #expect(reader.countsAgainstRequestBudget == false)
+        let settle = coordinator(reader, store: store, now: now)
+        // Each settlement used to count 4 (three main reads and the empty workouts read): three settlements used up the day's 12,
+        // and from the fourth on the coordinator skipped catch-up, recovery refetch and workouts.
+        #expect(await settle.settle(trigger: .foreground) == .settled(CycleID("aw-1970-01-02")))
+        for _ in 0..<4 {
+            #expect(await settle.settle(trigger: .foreground) == .alreadySettled(CycleID("aw-1970-01-02")))
+        }
+        let budget = await settle.requestBudget(at: now)
+        #expect(budget.requests == 0 && budget.recoveryRefetches == 0)
+        #expect(budget.remainingRequests == WhoopRequestBudget.dailyLimit)
+        #expect(budget.remainingRecoveryRefetches == WhoopRequestBudget.recoveryRefetchLimit)
     }
 
     @Test("跨源检查不算 Apple 夜：Apple 行的睡眠 RHR 不进 WHOOP 一侧")

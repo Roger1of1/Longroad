@@ -225,6 +225,10 @@ actor FakeSettlementPerformer: SettlementPerforming {
         self.result = result
     }
 
+    func setDelay(_ delay: Duration?) {
+        self.delay = delay
+    }
+
     func settle(trigger: SettlementTrigger) async -> SettlementResult {
         triggers.append(trigger)
         if let delay {

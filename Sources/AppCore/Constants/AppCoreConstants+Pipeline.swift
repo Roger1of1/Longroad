@@ -13,5 +13,9 @@ extension AppCoreConstants {
         // 跟着等更久；更短则让首次回填（几十秒的 WHOOP 分页）进行中改设置时，新一代更早与旧一代的回填重放重叠。
         // 重叠的后果是暂时的：旧档案的快照被新引擎下一次运行认出（档案不同 → 全量重放），当天的结算要等下一次来源变化或次日。
         public static let handoverTimeout: TimeInterval = 30
+
+        /// App Group key (29 October 2026): the raw ID of the last cycle whose post-settlement steps ran to the end (`TriggerHub`, type
+        /// doc "Follow-ups after a lost settlement"). Device-local, not in the backup (`AppStateBackup`).
+        public static let followUpsDoneDefaultsKey = "pipeline.followUpsDone"
     }
 }

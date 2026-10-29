@@ -454,7 +454,14 @@ public struct FeatureRow: Sendable, Equatable, Codable {
 // MARK: - Codable（阶段 4 Task 4：`hardwareChanged` 缺键解出 false）
 
 extension FeatureRow {
-    /// 编码用合成的 `encode(to:)`（全部字段、`hardwareChanged` 恒写）；解码手写只为一件事：2.4.0 及以前编码的行没有
+    /// The synthesized keys, written out: with both methods hand-written the compiler no longer derives them.
+    private enum CodingKeys: String, CodingKey {
+        case cycleID, cycleStart, timezoneOffset, labels, lnRMSSD, sleepRHR, spo2, skinTemp, isCalibrating, isScored
+        case totalSleepTime, remTime, slowWaveTime, respiratoryRate, sleepOnset, sleepEnd, strain, steps, walkingSpeed, vo2Max
+        case standHours, isWorkday, hardwareChanged, lnSDNN, precedingDaytimeZeroStepHR, walkingHeartRate, heartRateRecovery
+    }
+
+    /// 解码手写只为一件事：2.4.0 及以前编码的行没有
     /// `hardwareChanged` 键，解出 false（计划全局约束「新字段一律可选或带 decodeIfPresent 缺省；旧 JSON 必须能解」）。
     /// 可选字段的 `decodeIfPresent` 与合成解码同一语义（缺键与 null 都是 nil）。
     public init(from decoder: any Decoder) throws {
@@ -488,5 +495,39 @@ extension FeatureRow {
             walkingHeartRate: try container.decodeIfPresent(Double.self, forKey: .walkingHeartRate),
             heartRateRecovery: try container.decodeIfPresent(Double.self, forKey: .heartRateRecovery)
         )
+    }
+
+    /// The synthesized encoding written out (every field, `hardwareChanged` always, nil optionals omitted), with `labels` sorted by
+    /// raw value (29 October 2026): a `Set` iterates in an order that follows the per-process hash seed, so the same row had
+    /// different bytes in two launches whenever it had two or more labels. Same JSON shape; decoding accepts any order.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(cycleID, forKey: .cycleID)
+        try container.encode(cycleStart, forKey: .cycleStart)
+        try container.encode(timezoneOffset, forKey: .timezoneOffset)
+        try container.encode(labels.sorted { $0.rawValue < $1.rawValue }, forKey: .labels)
+        try container.encodeIfPresent(lnRMSSD, forKey: .lnRMSSD)
+        try container.encodeIfPresent(sleepRHR, forKey: .sleepRHR)
+        try container.encodeIfPresent(spo2, forKey: .spo2)
+        try container.encodeIfPresent(skinTemp, forKey: .skinTemp)
+        try container.encode(isCalibrating, forKey: .isCalibrating)
+        try container.encode(isScored, forKey: .isScored)
+        try container.encodeIfPresent(totalSleepTime, forKey: .totalSleepTime)
+        try container.encodeIfPresent(remTime, forKey: .remTime)
+        try container.encodeIfPresent(slowWaveTime, forKey: .slowWaveTime)
+        try container.encodeIfPresent(respiratoryRate, forKey: .respiratoryRate)
+        try container.encodeIfPresent(sleepOnset, forKey: .sleepOnset)
+        try container.encodeIfPresent(sleepEnd, forKey: .sleepEnd)
+        try container.encodeIfPresent(strain, forKey: .strain)
+        try container.encodeIfPresent(steps, forKey: .steps)
+        try container.encodeIfPresent(walkingSpeed, forKey: .walkingSpeed)
+        try container.encodeIfPresent(vo2Max, forKey: .vo2Max)
+        try container.encodeIfPresent(standHours, forKey: .standHours)
+        try container.encodeIfPresent(isWorkday, forKey: .isWorkday)
+        try container.encode(hardwareChanged, forKey: .hardwareChanged)
+        try container.encodeIfPresent(lnSDNN, forKey: .lnSDNN)
+        try container.encodeIfPresent(precedingDaytimeZeroStepHR, forKey: .precedingDaytimeZeroStepHR)
+        try container.encodeIfPresent(walkingHeartRate, forKey: .walkingHeartRate)
+        try container.encodeIfPresent(heartRateRecovery, forKey: .heartRateRecovery)
     }
 }
