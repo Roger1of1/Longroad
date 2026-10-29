@@ -37,7 +37,7 @@ struct NotebookCloseButton: View {
 ///
 /// - 用在系统弹层里：调用方 `.sheet { DetailSheetFrame(…) { … }.presentationDetents([.large]) }`（结束弹层用 72% 高）。框自己挂
 ///   `.presentationBackground`（纸）、`.presentationCornerRadius(26)` 并藏起系统的抓手，画自己的铅笔抓手（`grabber`，ink-3 .75）。
-///   压暗用系统弹层自己的（`--scrim` 令牌只给自己画的覆盖层）；纸是不透明的，「降低透明度」下也一样。
+///   压暗用系统弹层自己的；纸是不透明的，「降低透明度」下也一样。
 /// - 关闭按钮可选：给了 `close` 才有（结束弹层没有关闭键，只有 Skip）；标识由调用方给（`detail.close`）。
 ///   整个框的标识也由调用方给（`identifier`，例如 `detail.sheet`）：框是一个容器元素，里面的东西照常可被找到。
 /// - 正文的左边对齐正文列（72），右边留 22，底下留 72（样稿 `padding:2px 22px 72px 72px`）。样稿底部 64 pt 的渐隐不做：

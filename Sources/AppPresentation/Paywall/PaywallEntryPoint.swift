@@ -1,6 +1,9 @@
 import Foundation
 
-/// 付费墙从哪里打开（阶段 6 第 3.5 节）：只影响「Not Now」是否出现、关闭后的去向与打开时滚到哪里。
+/// 付费墙从哪里打开（阶段 6 第 3.5 节）。The offer and the purchase do not depend on it; it only decides whether the sheet opens
+/// scrolled to what is included (`scrollsToIncluded`). Only the onboarding trial step offers "Not now"
+/// (`OnboardingModel.offersNotNow`, R-P6-20); every other entry is a sheet closed with its close button, and the locked card has
+/// no "later" of its own (R-P6-9).
 public enum PaywallEntryPoint: Sendable {
     /// 引导的试用步。
     case onboarding
@@ -12,15 +15,6 @@ public enum PaywallEntryPoint: Sendable {
     case settings
     /// 锁定时单击场景。
     case sceneTap
-
-    /// 有没有「Not Now」：只有引导的试用步（不试用也是一个选项，引导照样往下走，R-P6-20）。其余入口是弹出的付费墙，用关闭按钮收起；
-    /// 锁定叠层本身没有「以后再说」——锁定时能做的只有试用、解锁、恢复，与照常可用的设置（R-P6-9）。
-    public var offersNotNow: Bool {
-        switch self {
-        case .onboarding: true
-        case .locked, .lockedIncluded, .settings, .sceneTap: false
-        }
-    }
 
     /// 打开后滚到包含哪些功能那一张表（只有锁定卡的「What's included」；样稿只在有试用项时滚，由视图判断）。
     public var scrollsToIncluded: Bool {

@@ -76,7 +76,7 @@ struct HomeReadoutsModelTests {
         #expect(h.model.todayReport(drawn: drawn) == today)
         #expect(h.model.slopeSince(drawn: drawn) == ReadoutFixtures.today)
         #expect(h.model.sleptHours(drawn: drawn) == today.coverage.asleepHours)
-        let slope = h.model.slope(drawn: drawn, firstRun: false)
+        let slope = h.model.slope(drawn: drawn, firstRun: false, hrv: nil)
         guard case .reading(let readout)? = slope else {
             Issue.record("今天的报告有准备度应出读数")
             return
@@ -98,7 +98,7 @@ struct HomeReadoutsModelTests {
         let waiting = ReadoutFixtures.snapshot(weather: nil, sketch: [.dashedGround, .emptySky])
         #expect(h.model.todayReport(drawn: waiting) == nil)
         #expect(h.model.sleptHours(drawn: waiting) == nil, "Apple Watch 同步之前：sleep not in yet")
-        #expect(h.model.slope(drawn: waiting, firstRun: false) == .waiting(.lastNight))
+        #expect(h.model.slope(drawn: waiting, firstRun: false, hrv: nil) == .waiting(.lastNight))
         #expect(h.model.weather(drawn: waiting, at: ReadoutFixtures.now) == .waiting)
         #expect(h.model.todayReport(drawn: nil) == nil, "没有画（首跑之前）")
     }
@@ -115,7 +115,7 @@ struct HomeReadoutsModelTests {
         #expect(h.insights.calls.isEmpty && h.scene.calls.isEmpty && h.experiment.calls.isEmpty)
         let drawn = ReadoutFixtures.snapshot()
         #expect(!h.model.admitsReadouts && h.model.todayReport(drawn: drawn) == nil && h.model.todayDetail == nil)
-        #expect(h.model.slope(drawn: drawn, firstRun: false) == nil)
+        #expect(h.model.slope(drawn: drawn, firstRun: false, hrv: nil) == nil)
         #expect(h.model.weather(drawn: drawn, at: ReadoutFixtures.now) == nil)
 
         h.entitlement.entitlement = .unlocked
@@ -244,7 +244,7 @@ struct HomeReadoutsModelTests {
         #expect(h.insights.seriesRequests.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
         #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today), "睡眠心率按挑报告的窗取")
         let drawn = ReadoutFixtures.snapshot()
-        guard case .reading(let readout)? = h.model.slope(drawn: drawn, firstRun: false) else {
+        guard case .reading(let readout)? = h.model.slope(drawn: drawn, firstRun: false, hrv: h.model.series(.hrv)) else {
             Issue.record("应出读数")
             return
         }
@@ -255,6 +255,38 @@ struct HomeReadoutsModelTests {
         #expect(h.insights.seriesRequests.last?.metric == .bedtime)
         #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today))
         #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+    }
+
+    @Test("Home's slope reads no series: opening the slope page (its series has a band and SDNN nights) does not change it")
+    func homeSlopeDoesNotDependOnTheSlopePage() async throws {
+        let h = try Harness()
+        let report = ReadoutFixtures.report(band: nil, bandPosition: nil)
+        h.insights.reports = [report]
+        await h.model.load()
+        let drawn = ReadoutFixtures.snapshot()
+        let before = h.model.slope(drawn: drawn, firstRun: false, hrv: nil)
+        guard case .reading(let home)? = before else {
+            Issue.record("today's report has readiness: Home has a reading")
+            return
+        }
+        #expect(home.usualRange == nil && !home.isSDNN, "the report has no band yet and Home reads no series")
+
+        h.insights.seriesByMetric[.hrv] = MetricSeries(
+            metric: .hrv, style: MetricStyleCatalog.style(for: .hrv), days: report.day...report.day,
+            points: [SeriesPoint.logarithmic(
+                day: report.day, value: 44, rolling7: log(46.0), band: log(41.0)...log(55.0), uncertainty: nil, outlier: nil,
+                excludedFromBaseline: false, source: .appleWatch, deviceEpoch: 0, annotationIDs: [], hrvMeasure: .sdnn
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+        await h.model.loadDetail(.slope)
+        #expect(h.model.slope(drawn: drawn, firstRun: false, hrv: nil) == before, "the same before and after the page was opened")
+        guard case .reading(let page)? = h.model.slope(drawn: drawn, firstRun: false, hrv: h.model.series(.hrv)) else {
+            Issue.record("the slope page has a reading")
+            return
+        }
+        #expect(page.usualRange != nil && page.isSDNN, "the page falls back to its series' band and names the SDNN nights")
     }
 
     @Test("夜班（正午之后才睡，醒来日 = 夜锚点日 = 今天）：坡度详情页的 28 夜止于今天，「Last night」的睡眠心率读得到")

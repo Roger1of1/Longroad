@@ -23,8 +23,6 @@ extension EngineParameters {
         public static let typicalRangeMADMultiplier: Double = 2.0
         /// 规格 7.1：皮温先做 60 日去趋势（减去 60 日滚动中位数）。
         public static let skinTempDetrendWindowDays: Int = 60
-        /// 规格 7.1「女性用户」：有月经记录时皮温通道典型范围下限放宽到 ±0.3 °C。
-        public static let femaleSkinTempMinimumHalfWidth: Double = 0.3
     }
 
     // MARK: - 规格 7.1 急性规则 R0–R4
@@ -184,11 +182,17 @@ extension EngineParameters {
     ///（`acuteRules` / `behavior` / `longTerm` 看首个打分日起的天数，`swcBand` / `acuteCUSUM` 看打分夜数）。
     /// SWC 带的启用门槛不在这里：规格 14「第 4 周 SWC 带初版」= `SWC.establishmentWindowCycles`（28，R-1-4）。
     public enum ColdStart {
-        /// 规格 7.5、14：第 5–8 周急性 R1/R2 判定，只写组件；≥28 夜。
+        /// 规格 7.5、14：第 5–8 周急性 R1/R2 判定，只写组件。The gate: days since the first scored day reach
+        /// `firstDayIndex(ofWeek: acuteRulesStartWeek)` (R-1-10, `ColdStartGate`).
         public static let acuteRulesStartWeek: Int = 5
+        /// Spec 14's other statement of the acute rules' start ("≥28 nights"). Not a gate: the acute rules count days (R-1-10).
+        /// Kept so `EngineParametersTests` can check that the spec's two statements name the same day.
         public static let acuteRulesMinimumScoredNights: Int = 28
-        /// 规格 7.5、14：第 9 周（≥56 夜）确认层 CUSUM 可推送。
+        /// Spec 7.5, 14: the week the confirmation layer's CUSUM may push from, the week form of `acuteCUSUMMinimumScoredNights`.
+        /// Not a gate: the CUSUM counts scored nights (R-1-10). Kept so `EngineParametersTests` can check that both statements
+        /// name the same day.
         public static let acuteCUSUMStartWeek: Int = 9
+        /// 规格 7.5、14：确认层 CUSUM 可推送的门：打分夜 ≥56（R-1-10, `ColdStartGate`; also the first AR calibration).
         public static let acuteCUSUMMinimumScoredNights: Int = 56
         /// 规格 7.3、7.5：行为层第 9 周起（不推送）。
         public static let behaviorStartWeek: Int = 9

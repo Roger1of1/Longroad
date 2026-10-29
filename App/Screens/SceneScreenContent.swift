@@ -62,7 +62,7 @@ struct SceneScreenContent: View {
             }
             .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
                 SessionEndSheet(summary: summary) { rating in
-                    Task { await model.rate(rating) }
+                    Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }
             .sheet(isPresented: $showsSettings, onDismiss: { model.otherSheetDismissed() }) {
@@ -141,23 +141,29 @@ struct SceneScreenContent: View {
     private var page: some View {
         if let reason = lockReason {
             LockedHomePage(
-                model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval,
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, restore: { Task { await model.restorePurchases() } },
+                model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                refreshInterval: refreshInterval, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
+                restore: { Task { await model.restorePurchases() } },
                 openPaywallFromScene: { model.requestPaywall(from: .sceneTap) },
                 openPaywallFromCard: { model.requestPaywall(from: .locked) },
                 openIncludedFromCard: { model.requestPaywall(from: .lockedIncluded) }
             )
         } else {
             HomePage(
-                model: model, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval, notesExpanded: notesExpanded,
-                bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+                model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                refreshInterval: refreshInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
             )
         }
     }
 
-    /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。
     private var lockReason: LockReason? {
-        if case .locked(let reason) = model.chrome { return reason }
+        lockReason(under: model.chrome)
+    }
+
+    /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。
+    private func lockReason(under chrome: SceneChromeState) -> LockReason? {
+        if case .locked(let reason) = chrome { return reason }
         #if DEBUG
         if DebugLaunchScreen.current == .locked, environment.purchasesAvailable { return .trialEnded }
         #endif
@@ -175,20 +181,35 @@ struct SceneScreenContent: View {
     }
 
     /// 此刻首页画什么。时刻表的 `context.date` 是上一个排定时刻：空闲时每分钟排一次，刚按下「Start focus」的那一下它可能还在一分钟前
-    ///（会话还没开始），所以取它与时钟里较晚的那个，按钮与会话条目当场换过来。
+    ///（会话还没开始），所以取它与时钟里较晚的那个，按钮与会话条目当场换过来。The chrome is resolved once for the whole frame.
     private func homeFrame(at scheduled: Date) -> HomeFrame {
         let date: Date = max(scheduled, environment.now())
-        let panel: FocusPanelState? = panel(at: date)
-        let homeAccess: HomeLayout.Access = access
-        let layout = HomeLayout.layout(
-            access: homeAccess, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+        let chrome: SceneChromeState = model.chrome
+        let panel: FocusPanelState? = panel(at: date, under: chrome)
+        let homeAccess: HomeLayout.Access = access(under: chrome)
+        let layout: HomeLayout.Layout = homeLayout(access: homeAccess, panel: panel)
+        let values: HomeReadouts = HomeReadouts.make(
+            scene: model, chrome: chrome, readouts: readouts, calendar: calendar, at: date, slopeSeries: nil
         )
-        let values: HomeReadouts = HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date)
         let summary: HomeSummary = HomeSummary.make(
             access: homeAccess, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
             entries: layout.entries
         )
-        return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary)
+        return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary, verdict: model.verdictLine(under: chrome))
+    }
+
+    /// The footer's layout alone (`HomeFooter`, redrawn every second in a session): the access and the session's stage, without
+    /// the readouts and the summary the rest of the frame reads.
+    private func homeLayout(at scheduled: Date) -> HomeLayout.Layout {
+        let date: Date = max(scheduled, environment.now())
+        let chrome: SceneChromeState = model.chrome
+        return homeLayout(access: access(under: chrome), panel: panel(at: date, under: chrome))
+    }
+
+    private func homeLayout(access: HomeLayout.Access, panel: FocusPanelState?) -> HomeLayout.Layout {
+        HomeLayout.layout(
+            access: access, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+        )
     }
 
     /// The paywall sheet, as the model requests it. Never in the purchase-free build, where nothing locks and no trial ends.
@@ -205,22 +226,22 @@ struct SceneScreenContent: View {
         paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil
     }
 
-    private var access: HomeLayout.Access {
-        if lockReason != nil { return .locked }
-        return model.chrome.isPendingEntitlement ? .pendingEntitlement : .open
+    private func access(under chrome: SceneChromeState) -> HomeLayout.Access {
+        if lockReason(under: chrome) != nil { return .locked }
+        return chrome.isPendingEntitlement ? .pendingEntitlement : .open
     }
 
-    /// 会话条目（DEBUG 的 `-DVScreen segmentRating` 画一段样例走动）。
-    private func panel(at date: Date) -> FocusPanelState? {
+    /// 会话条目（DEBUG 的 `-DVScreen segmentRating` 画一段样例走动，`exerciseSession` a sample exercise session）。
+    private func panel(at date: Date, under chrome: SceneChromeState) -> FocusPanelState? {
         #if DEBUG
-        if DebugLaunchScreen.current == .segmentRating { return DebugLaunchScreen.sampleWalkBreak(at: date) }
+        if let sample = DebugLaunchScreen.current?.samplePanel(at: date) { return sample }
         #endif
-        return model.panel(at: date)
+        return model.panel(at: date, under: chrome)
     }
 
     private var hasDebugSession: Bool {
         #if DEBUG
-        DebugLaunchScreen.current == .segmentRating
+        DebugLaunchScreen.current?.samplePanel(at: environment.now()) != nil
         #else
         false
         #endif

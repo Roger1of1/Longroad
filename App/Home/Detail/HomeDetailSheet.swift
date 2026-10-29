@@ -1,6 +1,7 @@
 import AppPresentation
 import Foundation
 import Insights
+import SceneEngine
 import SwiftUI
 import VitalsCore
 
@@ -33,7 +34,8 @@ struct HomeDetailSheet: View {
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            content(readoutValues(at: context.date))
+            let chrome: SceneChromeState = scene.chrome
+            content(readoutValues(at: context.date, under: chrome), under: chrome)
         }
         .presentationDetents([.large])
         .task(id: detailLoadKey) {
@@ -49,9 +51,13 @@ struct HomeDetailSheet: View {
 
     /// 此刻的读数。时刻表的 `context.date` 是这一分钟的起点，打开弹层或读完序列重画时可能落后近一分钟，所以与首页
     /// `homeFrame(at:)` 一样取它与时钟里较晚的那个：同一个读数在首页与详情页不差一分钟，换天气的那一分钟也不各说各的。
-    private func readoutValues(at scheduled: Date) -> HomeReadouts {
+    /// The slope page adds its 28-night series to the slope readout (the band while the report's is not filled in, SDNN nights).
+    private func readoutValues(at scheduled: Date, under chrome: SceneChromeState) -> HomeReadouts {
         let date: Date = max(scheduled, now())
-        return HomeReadouts.make(scene: scene, readouts: readouts, calendar: calendar, at: date)
+        let slopeSeries: MetricSeries? = page == .slope ? readouts.series(.hrv) : nil
+        return HomeReadouts.make(
+            scene: scene, chrome: chrome, readouts: readouts, calendar: calendar, at: date, slopeSeries: slopeSeries
+        )
     }
 
     private var close: NotebookCloseAction {
@@ -59,21 +65,22 @@ struct HomeDetailSheet: View {
     }
 
     @ViewBuilder
-    private func content(_ values: HomeReadouts) -> some View {
+    private func content(_ values: HomeReadouts, under chrome: SceneChromeState) -> some View {
         if HomeLayout.opensFirstRunPage(
             page, firstRun: values.firstRun, slope: values.slope, weather: values.weather, bodyAge: values.bodyAge
         ) {
-            FirstRunDetailPage(page: page, backfillFill: scene.backfillFill, model: readouts, close: close)
+            FirstRunDetailPage(page: page, backfillFill: scene.backfillFill(under: chrome), model: readouts, close: close)
         } else {
+            let drawn: SceneSnapshot? = scene.drawnSnapshot(under: chrome)
             switch page {
             case .slope:
-                SlopeDetailPage(readouts: values, model: readouts, drawn: scene.drawnSnapshot, close: close)
+                SlopeDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
             case .weather:
-                WeatherDetailPage(readouts: values, model: readouts, drawn: scene.drawnSnapshot, close: close)
+                WeatherDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
             case .bodyAge:
                 BodyAgeDetailPage(readouts: values, model: readouts, revealed: $bodyAgeRevealed, close: close)
             case .road:
-                RoadDetailPage(readouts: values, model: readouts, drawn: scene.drawnSnapshot, close: close)
+                RoadDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
             }
         }
     }

@@ -6,7 +6,7 @@ import Foundation
 /// 与 `ToggleFocusIntent` 同一做法：`LiveActivityIntent` 在主 app 进程执行（自评要写事件与会话行），源文件编进两个 target，
 /// 执行体只在 app target 编译（`LONGROAD_APP`）。**一次性控件**：ActivityKit `end` 之后内容不能再变（Task 12 裁定），
 /// 点过之后按钮仍在，状态机以首击为准、之后的点击忽略（`FocusSessionMachine` 的 `.rate`）。
-/// app 内的结束弹层不经这个 intent（`SceneScreenModel.rate` → `FocusPort.rateSession`），两条路落到会话服务同一个 `rate`（首击为准）。
+/// app 内的结束弹层不经这个 intent（`SceneScreenModel.rate` → `FocusPort.rateSession`, naming the sheet's session），两条路落到会话服务同一个 `rate`（首击为准）。
 ///
 /// The button names its session, as `RateSegmentIntent` does: a finished card stays up for 15 minutes, and a session started and
 /// ended in those minutes is the current one by the time the old card is tapped. The service writes the rating only to the named

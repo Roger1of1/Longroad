@@ -45,7 +45,7 @@ struct SceneScreenFocusTests {
         }
 
         func panel() -> FocusPanelState? {
-            model.panel(at: clock.now)
+            model.panel(at: clock.now, under: model.chrome)
         }
 
         var segmentWrites: [String] {

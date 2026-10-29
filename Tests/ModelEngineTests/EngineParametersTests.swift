@@ -156,7 +156,7 @@ struct EngineParametersTests {
         #expect(P.SWC.excludedLabels.isDisjoint(with: [.training, .late, .weekend]))
     }
 
-    @Test("急性基线：t−21..t−7 共 15 个下标、最少 10 夜（R-1-3）、MAD×1.4826、典型范围 ±2 MAD、皮温 60 日去趋势、女性 ±0.3 °C")
+    @Test("急性基线：t−21..t−7 共 15 个下标、最少 10 夜（R-1-3）、MAD×1.4826、典型范围 ±2 MAD、皮温 60 日去趋势")
     func baseline() {
         #expect(P.Baseline.lagStartDays == 21)
         #expect(P.Baseline.lagEndDays == 7)
@@ -166,7 +166,6 @@ struct EngineParametersTests {
         #expect(P.Baseline.madToSigma == 1.4826)
         #expect(P.Baseline.typicalRangeMADMultiplier == 2)
         #expect(P.Baseline.skinTempDetrendWindowDays == 60)
-        #expect(P.Baseline.femaleSkinTempMinimumHalfWidth == 0.3)
     }
 
     @Test("急性规则 R0–R4 阈值；R3 带内阈 = 2 MAD 换成 z（R-8-1）；R4 的呼吸率上限严于 R1")

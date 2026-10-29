@@ -1483,7 +1483,7 @@
 **代码位置**：`Sources/SceneEngine/ActivityRecognizer.swift:36`、`:48`、`:57`、`:90`、`:120`、`:133`、`:202`、`:215`；`Sources/SceneEngine/SceneConstants+Activity.swift:21`、`:32`、`:45`、`:68`、`:77`、`:87`、`:91`；`Sources/AppCore/HeartRateBaselineResolver.swift:32`；`Sources/AppCore/ActivityRecognitionStore.swift:42`；`Sources/AppCore/AppCoreConstants.swift:60`、`:63`；`Sources/AppCore/SceneService.swift:126`、`:308`、`:323`、`:336`、`:643`、`:679`、`:693`；`Sources/AppCore/TriggerHub.swift:206`；`Sources/AppCore/ReloadBudget.swift:45`；`Sources/HealthKitSource/BackgroundDeliveryPlan.swift:34`
 
 **规格与代码不一致**：
-1. 规格的断续运动 = 锻炼类型为高尔夫、网球、球类，或者运动 20 分钟内出现 ≥ 2 段 ≥ 3 分钟的静止。代码只认锻炼类型；第二条（SceneConstants.Activity.IntermittentDetection 的三个常量）只留了档，没实现。
+1. 规格的断续运动 = 锻炼类型为高尔夫、网球、球类，或者运动 20 分钟内出现 ≥ 2 段 ≥ 3 分钟的静止。代码只认锻炼类型；第二条没实现。
 2. HR_base 不可得时，识别状态整个冻结，小人可能一直停在旧姿态（比如一直在「走路」）。规格没写这种情形。
 3. 规格的运动结束 = HR < base + 15 且步数 < 100，持续满宽限。代码另外要求宽限耗尽那一桶满足静坐（< 20 步且 ≤ base + 10），否则继续算运动。20–99 步、或 HR 在 base + 10 到 + 15 之间的桶，规格算结束，代码不算。
 4. 规格 10.6 写「运动结束重算 E 后 reload」。识别判定的运动结束不触发 reload，只有 HealthKit 锻炼交付触发。

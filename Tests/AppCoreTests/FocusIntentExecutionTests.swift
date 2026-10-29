@@ -32,7 +32,7 @@ struct FocusIntentExecutionTests {
             await log.append("end")
             return try await inner.end(reason: reason, route: route)
         }
-        func rate(_ rating: SelfRating, sessionID: UUID?) async throws {
+        func rate(_ rating: SelfRating, sessionID: UUID) async throws {
             await log.append("rate")
             try await inner.rate(rating, sessionID: sessionID)
         }
