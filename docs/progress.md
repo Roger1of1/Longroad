@@ -6,6 +6,12 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Figure animation consolidated on `claude/animation` (29 October 2026)
+
+Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).
+- **Checks (Linux):** `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 247 passed (with `gen_art.py --check`); `test_player.js`: 10 passed; `clip_check.js`: every clip plays to the end.
+- **Not done:** the Mac round on this branch, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
+
 ## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
 
 Roger: "现在进入动画阶段组织一个团队，目前动画的正常走路姿势怎么优化，基于原作人物的腿设计应该是稍微大幅度地走路，现在把正常走路这一步做好". Today the app's figure is five painted pieces with a bob and a scarf swing; its legs never step. The illustrator's PSD parts (20, cut at the joints) and the parts lab, a JS skeleton tuned over five rounds of Roger's feedback, are on `claude/character-parts-lab` and were never brought into the app.

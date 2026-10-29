@@ -29,6 +29,7 @@
 
 | Document | Contents |
 | --- | --- |
+| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion (branch `claude/animation`): the walk (variant C), the Swift rig and renderer, the clip format, player and action editor, the illustrator's step 2 parts, commands, open questions and the improvement backlog |
 | [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
 | [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
 
