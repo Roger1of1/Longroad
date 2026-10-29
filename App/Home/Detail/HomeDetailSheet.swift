@@ -49,9 +49,11 @@ struct HomeDetailSheet: View {
 
     /// 此刻的读数。时刻表的 `context.date` 是这一分钟的起点，打开弹层或读完序列重画时可能落后近一分钟，所以与首页
     /// `homeFrame(at:)` 一样取它与时钟里较晚的那个：同一个读数在首页与详情页不差一分钟，换天气的那一分钟也不各说各的。
+    /// The slope page adds its 28-night series to the slope readout (the band while the report's is not filled in, SDNN nights).
     private func readoutValues(at scheduled: Date) -> HomeReadouts {
         let date: Date = max(scheduled, now())
-        return HomeReadouts.make(scene: scene, readouts: readouts, calendar: calendar, at: date)
+        let slopeSeries: MetricSeries? = page == .slope ? readouts.series(.hrv) : nil
+        return HomeReadouts.make(scene: scene, readouts: readouts, calendar: calendar, at: date, slopeSeries: slopeSeries)
     }
 
     private var close: NotebookCloseAction {

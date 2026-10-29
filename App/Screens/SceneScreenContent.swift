@@ -183,7 +183,7 @@ struct SceneScreenContent: View {
         let layout = HomeLayout.layout(
             access: homeAccess, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
         )
-        let values: HomeReadouts = HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date)
+        let values: HomeReadouts = HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date, slopeSeries: nil)
         let summary: HomeSummary = HomeSummary.make(
             access: homeAccess, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
             entries: layout.entries
