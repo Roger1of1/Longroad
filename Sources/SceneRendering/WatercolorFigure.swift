@@ -18,29 +18,42 @@ struct WatercolorFigure: View {
 
     var body: some View {
         let book: FigureDrawing.Book? = style.holdsBook ? FigureDrawing.Book(theme: theme) : nil
-        let drawing = FigureDrawing(pose: pose, images: Self.partImages(), placement: placement, book: book)
+        let drawing = FigureDrawing(pose: pose, images: Self.partImages, placement: placement, book: book)
         let canvas = Canvas { context, _ in
             drawing.draw(in: &context)
         }
-        Group {
+        let figure = Group {
             if let silhouette {
                 Rectangle()
                     .fill(silhouette.color)
                     .mask { canvas }
+            } else if style.isSketch {
+                canvas
+                    .saturation(0)
             } else {
                 canvas
-                    .saturation(style.isSketch ? 0 : 1)
             }
         }
         .frame(width: size.width, height: size.height)
-        .mask { sketchMask }
-        .opacity(style.layerOpacity)
+        if style.isSketch || style.layerOpacity < 1 {
+            // The sketch's fade, and the opacity over the figure as a whole: the mask draws it offscreen first, so its parts
+            // do not show through each other.
+            figure
+                .mask { sketchMask }
+                .opacity(style.layerOpacity)
+        } else {
+            // Opaque and in colour (Home's walking figure, every frame): the same picture without an offscreen pass. The
+            // figure stays inside its canvas (`WatercolorArt.figureCanvas`), so nothing needs the mask's clip either.
+            figure
+        }
     }
 
-    /// The part images, as `Image`s drawn with high-quality interpolation and smooth edges (cached `CGImage`s: nothing is decoded
-    /// per frame). A part whose image is missing is left out; the registry draws the placeholder when any is.
+    /// The part images, as `Image`s drawn with high-quality interpolation and smooth edges, made once: a frame neither looks
+    /// them up nor decodes them. These hold the 20 part images (about 0.5 MB decoded) for the process's life, which
+    /// `WatercolorArt`'s cache would let go under memory pressure. A part whose image is missing is left out; the registry
+    /// draws the placeholder when any is.
     @MainActor
-    static func partImages() -> [FigurePart: Image] {
+    static let partImages: [FigurePart: Image] = {
         var images: [FigurePart: Image] = [:]
         for part in FigurePart.allCases {
             if let cgImage = WatercolorArt.image(part) {
@@ -50,7 +63,7 @@ struct WatercolorFigure: View {
             }
         }
         return images
-    }
+    }()
 
     /// The sketch's fade: drawn down to half the figure's height, then fading to a faint lower half (feet still on the line).
     @ViewBuilder
