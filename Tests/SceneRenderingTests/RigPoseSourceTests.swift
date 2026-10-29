@@ -90,6 +90,48 @@ struct RigPoseSourceTests {
         #expect(source.pose(for: Self.request(time: t0 + 0.5)) == later)
     }
 
+    /// The distance between two gait phases around the cycle.
+    private static func apart(_ a: Double, _ b: Double) -> Double {
+        let d = abs(a - b).truncatingRemainder(dividingBy: 1)
+        return min(d, 1 - d)
+    }
+
+    @Test("A new body, spirit or slope walks on at the phase the walk shown last had reached, not from the contact pose")
+    func replacingWalkKeepsItsStep() throws {
+        var caches = RigPoseSource.Caches()
+        let t0 = 800_000_000.0
+        let steady = WalkParameters()
+        let care = try #require(RigPoseSource.walk(for: Self.request(slope: .uphill, bodyTier: 2)))
+        _ = caches.walkingPose(steady, at: t0)
+        _ = caches.walkingPose(steady, at: t0 + 0.4)
+        let shown: Double = try #require(caches.walks.last).phase(at: t0 + 0.4 + 1.0 / 30)
+        #expect(Self.apart(shown, 0) > 0.2, "the test needs a phase away from the contact pose: \(shown)")
+        let next = caches.walkingPose(care, at: t0 + 0.4 + 1.0 / 30)
+        let replacing = try #require(caches.walks.last)
+        #expect(replacing.parameters == care)
+        #expect(Self.apart(replacing.phase(at: t0 + 0.4 + 1.0 / 30), shown) < 0.01)
+        var fresh = RigPoseSource.Walk(parameters: care, firstTime: t0 + 0.4 + 1.0 / 30)
+        #expect(next != fresh.pose(at: t0 + 0.4 + 1.0 / 30), "not the contact pose a fresh walk starts at")
+    }
+
+    @Test("A clock set back by more than a second walks on from where the figure was, instead of holding it still")
+    func clockSetBack() throws {
+        var caches = RigPoseSource.Caches()
+        let t0 = 800_000_000.0
+        let walk = WalkParameters()
+        _ = caches.walkingPose(walk, at: t0 + 60)
+        _ = caches.walkingPose(walk, at: t0 + 60.5)
+        let before: Double = try #require(caches.walks.last).phase(at: t0 + 60.5)
+        #expect(Self.apart(before, 0) > 0.2, "the test needs a phase away from the contact pose: \(before)")
+        let back = caches.walkingPose(walk, at: t0)
+        let restarted = try #require(caches.walks.last)
+        #expect(Self.apart(restarted.phase(at: t0), before) < 0.01, "the same point of the step")
+        #expect(caches.walkingPose(walk, at: t0 + 1.0 / 30) != back, "moving again at once")
+        // Within a second back, the latest pose (frames a little out of order).
+        let latest = caches.walkingPose(walk, at: t0 + 2.0 / 30)
+        #expect(caches.walkingPose(walk, at: t0 + 1.5 / 30) == latest)
+    }
+
     @Test("The caches keep the most recently used walks and stills, no more")
     func bounded() {
         var caches = RigPoseSource.Caches()

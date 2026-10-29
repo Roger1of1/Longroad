@@ -101,6 +101,30 @@ func check() -> Int32 {
     expect(later != first, "the walk moves")
     expect(source.pose(for: request(sceneParameters(), time: t0 + 0.25)) == later, "an earlier time gives the latest pose")
     expect(source.pose(for: request(sceneParameters(), time: t0 + 0.5)) == later, "the same time gives the same pose")
+    // A replacing walk (a new body, spirit or slope) carries on at the phase the walk shown last had reached.
+    func apart(_ a: Double, _ b: Double) -> Double {
+        let d = abs(a - b).truncatingRemainder(dividingBy: 1)
+        return min(d, 1 - d)
+    }
+    var replacing = RigPoseSource.Caches()
+    let care = RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, bodyTier: 2), time: nil))!
+    _ = replacing.walkingPose(WalkParameters(), at: t0)
+    _ = replacing.walkingPose(WalkParameters(), at: t0 + 0.4)
+    let shown = replacing.walks.last!.phase(at: t0 + 0.4 + 1.0 / 30)
+    let next = replacing.walkingPose(care, at: t0 + 0.4 + 1.0 / 30)
+    let carried = replacing.walks.last!.phase(at: t0 + 0.4 + 1.0 / 30)
+    expect(apart(shown, 0) > 0.2 && apart(carried, shown) < 0.01, "a new walk keeps the phase: \(shown) → \(carried)")
+    var fresh = RigPoseSource.Walk(parameters: care, firstTime: t0 + 0.4 + 1.0 / 30)
+    expect(next != fresh.pose(at: t0 + 0.4 + 1.0 / 30), "a new walk is not restarted at the contact pose")
+    // A clock set back by more than a second starts the walk again where the figure was in its step.
+    var setBack = RigPoseSource.Caches()
+    _ = setBack.walkingPose(WalkParameters(), at: t0 + 60)
+    _ = setBack.walkingPose(WalkParameters(), at: t0 + 60.5)
+    let before = setBack.walks.last!.phase(at: t0 + 60.5)
+    let back = setBack.walkingPose(WalkParameters(), at: t0)
+    expect(apart(setBack.walks.last!.phase(at: t0), before) < 0.01, "the clock set back keeps the phase")
+    expect(setBack.walkingPose(WalkParameters(), at: t0 + 1.0 / 30) != back, "the clock set back: moving at once")
+
     var caches = RigPoseSource.Caches()
     for (index, slope) in [0.0, 5, 11, 18, 3, 7].enumerated() {
         _ = caches.walkingPose(WalkParameters(slopeDegrees: slope), at: t0 + Double(index))

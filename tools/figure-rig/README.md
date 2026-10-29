@@ -44,7 +44,9 @@ All in the PSD's pixels.
   body's or Steady's. Standing, running, reading and resting draw the PSD's drawn pose (`RestPoseProvider`), the reading book
   included.
 - **Time:** one rig per walk, advanced to the app screen's clock (seconds since the reference date); a new rig starts four
-  cycles early, so the figure is already walking when it first shows. Stills (widgets, Reduce Motion, the onboarding example)
+  cycles early, so the figure is already walking when it first shows, and at the phase the walk shown last had reached, so a
+  new body, spirit or slope does not snap it back to the contact pose. A clock set back by more than a second starts the walk
+  again at the phase it was at (the rig never runs backwards). Stills (widgets, Reduce Motion, the onboarding example)
   are `settledPose` at phase 0, the contact pose. Up to 4 rigs and 16 stills are kept, behind one lock.
 - **Strips:** tolerance 3 px in the app. Measured by `app-probe/run.sh measure` over a settled cycle at 30 fps (Linux,
   optimized): the normal walk 147–219 strips a pose (mean 184) and 0.13 ms a pose; at 2 px 194–295 (0.18 ms), at 4 px 119–187
