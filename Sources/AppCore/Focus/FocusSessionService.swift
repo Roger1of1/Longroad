@@ -168,13 +168,16 @@ public actor FocusSessionService {
     }
 
     /// 一次点击自评：事件 `selfRating` 是真相，记录列是副本。没有可评的会话抛 `AppCoreError.noSession`。
-    public func rate(_ rating: SelfRating) async throws {
-        try await exclusively { try await performRate(rating) }
+    /// `sessionID`: the session the rating is for. A Live Activity button names its own; a rating for a session that is not the
+    /// current one throws `noSession` too, rather than landing on a newer session. nil rates the current session (the app's end
+    /// sheet, which opens only for the current one).
+    public func rate(_ rating: SelfRating, sessionID: UUID? = nil) async throws {
+        try await exclusively { try await performRate(rating, sessionID: sessionID) }
     }
 
-    private func performRate(_ rating: SelfRating) async throws {
+    private func performRate(_ rating: SelfRating, sessionID: UUID?) async throws {
         try await loadIfNeeded()
-        guard let current, current.isEnded else { throw AppCoreError.noSession }
+        guard let current, current.isEnded, sessionID.map({ $0 == current.id }) ?? true else { throw AppCoreError.noSession }
         let at = now()
         let upcoming = await upcomingWeather(at: at)
         try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming, language: language), at: at, isStart: false, upcoming: upcoming)

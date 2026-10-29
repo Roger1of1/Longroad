@@ -288,6 +288,24 @@ struct FocusSessionServiceTests {
         #expect(current.selfRating?.rawValue == 4)
     }
 
+    @Test("A rating that names a session other than the current, ended one throws noSession and writes nothing; naming the current one rates it")
+    func ratingForAnotherSessionIsDropped() async throws {
+        let harness = try await Harness()
+        _ = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 20 * 60)
+        _ = try await harness.service.end(reason: .user)
+        let three = try #require(SelfRating(rawValue: 3))
+
+        await #expect(throws: AppCoreError.noSession) {
+            try await harness.service.rate(three, sessionID: UUID())
+        }
+        #expect(try await harness.events(kind: "selfRating").isEmpty)
+        #expect(try await harness.service.currentSession()?.selfRating == nil)
+
+        try await harness.service.rate(three, sessionID: harness.sessionID)
+        #expect(try await harness.events(kind: "selfRating").map(\.payload) == [.rated(three)])
+    }
+
     @Test("没有可评的会话时自评抛 noSession；进行中的会话也不能评")
     func ratingRequiresEndedSession() async throws {
         let harness = try await Harness()

@@ -2167,6 +2167,7 @@
 - 取值 1…5。默认开，设置里可以关；关了以后弹层只有成本句和「好」。
 - 以第一次点击为准，状态机忽略第二次。
 - Live Activity 收尾保留 15 分钟。app 在保留期内，对没评也没跳过的会话补弹一次；跳过会记进 App Group。
+- The Live Activity's five figures name their session (`RateFocusIntent.sessionID`): a tap is written only if that session is still the current one, so an old card cannot rate a newer session. A button without a session (from an older build) is dropped. Starting a session ends every other Longroad Live Activity at once.
 - 只有本人结束的读书会话，其自评才落 forecastLabel（参考时刻 = 会话结束）。运动会话和 3 h 兜底收尾的自评不作为精神预报标签；归到的读段已经有分段自评时，也不再落。
 
 **更新节奏**：每场会话结束时一次。
