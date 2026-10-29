@@ -16,10 +16,13 @@ APPEARANCE=${2:-}
 SIM_NAME=${SIM_NAME:-"iPhone 17 Pro"}
 DERIVED=/tmp/longroad-simulator-build
 
-if ! xcrun simctl list devices available | grep -q "${SIM_NAME} ("; then
-  SIM_NAME=$(xcrun simctl list devices available | sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' | head -1)
+# The list is read once and matched from a variable: under pipefail, `xcrun … | grep -q` (or `| head -1`) can fail on the writer's
+# SIGPIPE and read as "not found", or stop the script under `set -e`.
+SIMULATORS=$(xcrun simctl list devices available)
+if ! grep -qF "${SIM_NAME} (" <<<"${SIMULATORS}"; then
+  SIM_NAME=$(sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' <<<"${SIMULATORS}" | awk 'NR == 1')
 fi
-UDID=$(xcrun simctl list devices available | grep -m1 "${SIM_NAME} (" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+UDID=$(grep -F "${SIM_NAME} (" <<<"${SIMULATORS}" | awk 'NR == 1' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
 echo "== ${SIM_NAME} (${UDID}), scenario ${SCENARIO}${APPEARANCE:+, ${APPEARANCE}}"
 
 tools/generate-project.sh

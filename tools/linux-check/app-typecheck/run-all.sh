@@ -13,8 +13,16 @@ bash "$HERE/build-ui.sh" || status=1                # UI stubs, SceneRendering (
 bash "$HERE/typecheck.sh" all both || status=1      # App+Shared, Widget+Shared; Debug, Release, Internal and Beta
 bash "$HERE/typecheck.sh" uitests                   # UITests + AccessibilityID.swift
 # Known Linux-only gaps: swift-corelibs-foundation has no NSPredicate(format:) and NSNumber is not CVarArg there.
-if grep -E '^/.*error:' "$OUT/logs/LongroadUITests-debug.log" | grep -vE "renamed to 'init\(block:\)'|'NSNumber' does not conform to expected type 'CVarArg'" | grep -q .; then
+# (Captured first: under pipefail, `… | grep -q .` can fail on the upstream grep's SIGPIPE and read as clean.)
+UITEST_LOG="$OUT/logs/LongroadUITests-debug.log"
+if [ ! -f "$UITEST_LOG" ]; then
     status=1
+else
+    unexpected=$(grep -E '^(/|<unknown>).*(error|warning):' "$UITEST_LOG" \
+        | grep -vE "renamed to 'init\(block:\)'|'NSNumber' does not conform to expected type 'CVarArg'" || true)
+    if [ -n "$unexpected" ]; then
+        status=1
+    fi
 fi
 bash "$HERE/silcheck.sh" all both || status=1       # same configurations + AppPresentation / WidgetCore / AppCore through SIL diagnostics
 echo "run-all status=$status"

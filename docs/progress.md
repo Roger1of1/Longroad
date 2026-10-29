@@ -4,7 +4,30 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 29 October 2026 (takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
+
+Roger handed the whole project to a new session ("详细了解……能 debug，优化，修补的地方。你主要接手的就是这个整个项目"). The branch
+starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
+Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
+docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
+  `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
+  (10) and `clip_check.js` pass.
+- **Tooling:**
+  - `tools/mac-close-out.sh`: the branch defaults to the one checked out on the Mac (no longer `claude/gifted-ride-wodtmy`) and
+    `main` is refused; after its pull the script runs the branch's own copy when the pull changed it; the simulator lookup and the
+    Swift version check no longer read a SIGPIPE as "not found"; a round with no screenshots keeps the last set instead of
+    committing its removal; failing tests are listed before SwiftData `error:` lines and the summary always carries the exit
+    status; a failed replay preset is reported instead of stopping the script; a refused push no longer leaves a rebase in
+    progress; the result commit's subject is in English.
+  - `tools/run-simulator.sh`: the same SIGPIPE fix.
+  - `tools/linux-check/setup-swift.sh`: runs `apt-get update` first and marks a finished install, so a half-done install is
+    completed by the next run instead of exiting 0.
+  - `tools/linux-check/run.sh` exits 1 on a failure other than the known fingerprint tests, or on a crash.
+  - `tools/linux-check/app-typecheck/`: a warning now fails a step (the bar is zero), `<unknown>` diagnostics count, and the UI
+    tests' check no longer reads a SIGPIPE as clean. Re-run: exit 0, every step 0 errors and 0 warnings.
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 

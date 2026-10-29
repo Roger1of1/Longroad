@@ -17,8 +17,12 @@ sil() {  # sil <module> <srcdir> <label> <defines...>
     "$SW" "${flags[@]}" -module-name "$module" "$@" "$dir"/*.swift > "$LOG/sil-$module-$label.log" 2>&1
     local rc=$?
     grep -E '^/.*(error|warning):' "$LOG/sil-$module-$label.log" | sort -u
-    echo "   rc=$rc errors=$(grep -cE '^/.*error:' "$LOG/sil-$module-$label.log") warnings=$(grep -cE '^/.*warning:' "$LOG/sil-$module-$label.log")"
-    return $rc
+    local errors warnings
+    errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$module-$label.log")
+    warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$module-$label.log")
+    echo "   rc=$rc errors=$errors warnings=$warnings"
+    # A warning fails the step too: the bar is zero warnings, and swiftc exits 0 with warnings.
+    [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ]
 }
 status=0
 if [ "$which" = all ] || [ "$which" = app ]; then
@@ -43,8 +47,10 @@ if [ "$which" = all ] || [ "$which" = packages ]; then
             $(find "$WT/Sources/$pkg" -name '*.swift' | sort) "${extra[@]}" > "$LOG/sil-$pkg.log" 2>&1
         rc=$?
         grep -E '^/.*(error|warning):' "$LOG/sil-$pkg.log" | sort -u
-        echo "   rc=$rc errors=$(grep -cE '^/.*error:' "$LOG/sil-$pkg.log") warnings=$(grep -cE '^/.*warning:' "$LOG/sil-$pkg.log")"
-        [ $rc = 0 ] || status=1
+        errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$pkg.log")
+        warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$pkg.log")
+        echo "   rc=$rc errors=$errors warnings=$warnings"
+        [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ] || status=1
     done
 fi
 exit $status
