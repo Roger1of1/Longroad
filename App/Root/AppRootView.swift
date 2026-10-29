@@ -101,7 +101,7 @@ struct AppRootView: View {
         case .paywall where environment.purchasesAvailable:
             PaywallSheet(entryPoint: .settings)
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
-             .landing, .segmentRating, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
+             .landing, .segmentRating, .exerciseSession, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
              .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall:
             SceneScreen()
         default:

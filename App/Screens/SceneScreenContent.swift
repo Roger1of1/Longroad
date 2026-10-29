@@ -231,17 +231,17 @@ struct SceneScreenContent: View {
         return chrome.isPendingEntitlement ? .pendingEntitlement : .open
     }
 
-    /// 会话条目（DEBUG 的 `-DVScreen segmentRating` 画一段样例走动）。
+    /// 会话条目（DEBUG 的 `-DVScreen segmentRating` 画一段样例走动，`exerciseSession` a sample exercise session）。
     private func panel(at date: Date, under chrome: SceneChromeState) -> FocusPanelState? {
         #if DEBUG
-        if DebugLaunchScreen.current == .segmentRating { return DebugLaunchScreen.sampleWalkBreak(at: date) }
+        if let sample = DebugLaunchScreen.current?.samplePanel(at: date) { return sample }
         #endif
         return model.panel(at: date, under: chrome)
     }
 
     private var hasDebugSession: Bool {
         #if DEBUG
-        DebugLaunchScreen.current == .segmentRating
+        DebugLaunchScreen.current?.samplePanel(at: environment.now()) != nil
         #else
         false
         #endif

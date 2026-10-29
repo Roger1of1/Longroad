@@ -12,8 +12,9 @@ import SwiftUI
 /// 真开（并结束）一场读书会话——走的是与点按同一条路径，不是注入假数据。
 ///
 /// 另可直达付费墙、锁定首页（`locked`：首页按「试用已结束」画锁定卡，不改权益）、落点卡片（`landing`：场景屏把 `sampleLanding` 放进落点端口，
-/// 首页照真落点画在页眉下面）、走动段的分段自评（`segmentRating`：
-/// 首页按一段样例走动画会话条目，`sampleWalkBreak(at:)`）、Home with Notes open (`homeMore`)、首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
+/// 首页照真落点画在页眉下面）、走动段的分段自评（`segmentRating`：首页按一段样例走动画会话条目，`samplePanel(at:)`）、
+/// a sample exercise session on Home (`exerciseSession`)、Home with Notes open (`homeMore`)、
+/// 首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
 /// 场景屏启动后直接弹出那一页）、设置的子页（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`、`dataPage`、`deleteAll`、
 /// `whoopPage`、`appleHealth`、`profile`、`walkRhythm`、`privacyPolicy`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、
 /// 方法页的记分卡与实验两节（`methodsScorecard`、`experiment`）与「我的感觉」
@@ -34,6 +35,9 @@ enum DebugLaunchScreen: String {
     case locked
     case landing
     case segmentRating
+    /// Home draws the session entry of a sample exercise session (`samplePanel(at:)`), so the UI tests can read its line; nothing
+    /// is started or written.
+    case exerciseSession
     case hardwareChanges
     case alertLayers
     case experiment
@@ -168,14 +172,36 @@ enum DebugLaunchScreen: String {
         }
     }
 
+    /// The sample session entry Home draws instead of a real session's: `segmentRating` and `exerciseSession`; nil for the other
+    /// screens.
+    func samplePanel(at date: Date) -> FocusPanelState? {
+        switch self {
+        case .segmentRating: Self.sampleWalkBreak(at: date)
+        case .exerciseSession: Self.sampleExercise(at: date)
+        default: nil
+        }
+    }
+
     /// `-DVScreen segmentRating` 的样例会话条目：一段 5 分钟的走动刚走了 90 秒，对着第一个读段问自评（会话号固定，不落库）。
-    static func sampleWalkBreak(at date: Date) -> FocusPanelState {
+    private static func sampleWalkBreak(at date: Date) -> FocusPanelState {
         let start: Date = date.addingTimeInterval(-90)
         let interval: ClosedRange<Date> = start...start.addingTimeInterval(300)
         return FocusPanelState(
             progress: SessionProgress(stage: .walking, interval: interval, countsDown: false),
             bucket: ProgressBucket.bucket(fraction: FocusPanelState.fraction(of: interval, at: date)),
             segmentRating: SegmentRatingPrompt(sessionID: sampleSessionID, readingIndex: 0)
+        )
+    }
+
+    /// `-DVScreen exerciseSession`: an exercise session started 10 minutes ago, running to its timeout four hours after the start
+    /// (the interval `SessionProgress` gives an exercise session).
+    private static func sampleExercise(at date: Date) -> FocusPanelState {
+        let start: Date = date.addingTimeInterval(-600)
+        let interval: ClosedRange<Date> = start...start.addingTimeInterval(FocusConstants.exerciseTimeout)
+        return FocusPanelState(
+            progress: SessionProgress(stage: .exercising, interval: interval, countsDown: false),
+            bucket: ProgressBucket.bucket(fraction: FocusPanelState.fraction(of: interval, at: date)),
+            segmentRating: nil
         )
     }
 
