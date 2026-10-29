@@ -101,10 +101,19 @@ public struct WalkParameters: Sendable, Equatable, Codable {
         cadenceScale = row.cad
     }
 
-    /// One cycle (s): `loopSeconds`, or the gait's cycle over the cadence.
+    /// One cycle (s): `loopSeconds`, or the gait's cycle over the cadence (both held in range, as `walkable` holds them).
     public var cycleDuration: Double {
         if let loop = loopSeconds, loop > 0 { return loop }
-        return gait.cycle / max(cadenceScale, 0.05)
+        return gait.walkable.cycle / (cadenceScale.isFinite ? max(cadenceScale, 0.05) : 1)
+    }
+
+    /// The parameters as the walk reads them: the gait's divisors in range (`WalkGait.walkable`) and a cadence that is a
+    /// number (the cycle divides by it).
+    var walkable: WalkParameters {
+        var p = self
+        p.gait = gait.walkable
+        if !cadenceScale.isFinite { p.cadenceScale = 1 }
+        return p
     }
 
     /// How far the hip travels in one cycle, PSD px along the horizontal (two steps).
@@ -269,7 +278,43 @@ public struct WalkGait: Sendable, Equatable, Codable {
         try self.init(from: decoder, defaults: WalkParameters.defaultGait)
     }
 
-    /// Decodes the keys present over `defaults` (a set's `label` and `caption` are ignored).
+    /// Whether every value the walk divides by is in its range: `cycle`, `hipSoft` and `rollIn` above 0, `beta` (the stance's
+    /// share) above 0 and below 1, `ikSoft` below 1. A set outside it would put a zero under a division (a NaN pose, which
+    /// draws nothing) or turn the walk inside out.
+    public var isWalkable: Bool {
+        Self.inRange(.cycle, cycle) && Self.inRange(.hipSoft, hipSoft) && Self.inRange(.rollIn, rollIn) && Self.inRange(.beta, beta)
+            && Self.inRange(.ikSoft, ikSoft)
+    }
+
+    /// The gait as the walk reads it: each value the walk divides by that is out of its range (`isWalkable`) replaced by the
+    /// default set's. Decoding refuses such a set; one built or changed in code walks as this.
+    var walkable: WalkGait {
+        guard !isWalkable else { return self }
+        let fallback = WalkParameters.defaultGait
+        var gait = self
+        if !Self.inRange(.cycle, cycle) { gait.cycle = fallback.cycle }
+        if !Self.inRange(.hipSoft, hipSoft) { gait.hipSoft = fallback.hipSoft }
+        if !Self.inRange(.rollIn, rollIn) { gait.rollIn = fallback.rollIn }
+        if !Self.inRange(.beta, beta) { gait.beta = fallback.beta }
+        if !Self.inRange(.ikSoft, ikSoft) { gait.ikSoft = fallback.ikSoft }
+        return gait
+    }
+
+    /// The values the walk divides by, by key.
+    private var divisors: [(key: CodingKeys, value: Double)] {
+        [(.cycle, cycle), (.hipSoft, hipSoft), (.rollIn, rollIn), (.beta, beta), (.ikSoft, ikSoft)]
+    }
+
+    private static func inRange(_ key: CodingKeys, _ value: Double) -> Bool {
+        switch key {
+        case .beta: value > 0 && value < 1
+        case .ikSoft: value < 1 && value.isFinite
+        default: value > 0 && value.isFinite
+        }
+    }
+
+    /// Decodes the keys present over `defaults` (a set's `label` and `caption` are ignored). A value the walk divides by out of
+    /// its range (`isWalkable`) is a data error.
     init(from decoder: Decoder, defaults: WalkGait) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func number(_ key: CodingKeys, _ fallback: Double) throws -> Double { try c.decodeIfPresent(Double.self, forKey: key) ?? fallback }
@@ -285,5 +330,10 @@ public struct WalkGait: Sendable, Equatable, Codable {
             ikSoft: try number(.ikSoft, d.ikSoft), lean: try number(.lean, d.lean), leanSway: try number(.leanSway, d.leanSway),
             armAmp: try number(.armAmp, d.armAmp), elbow: try number(.elbow, d.elbow), elbowSwing: try number(.elbowSwing, d.elbowSwing)
         )
+        for (key, value) in divisors where !Self.inRange(key, value) {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: c, debugDescription: "\(key.stringValue) \(value) is out of the walk's range (WalkGait.isWalkable)"
+            )
+        }
     }
 }

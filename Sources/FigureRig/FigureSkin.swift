@@ -74,9 +74,11 @@ struct LimbCurve {
         return (0...last).map { (points[min(last, $0 + 1)] - points[max(0, $0 - 1)]).normalized }
     }
 
-    /// The posed point for a rest point on `segment` (0: root to middle joint, 1: middle to end).
+    /// The posed point for a rest point on `segment` (0: root to middle joint, 1: middle to end). Not finite when a joint is
+    /// not: no point, and the strip it would place is not drawn.
     func point(segment: Int, along: Double, offset: Double) -> Vec2 {
         let s = segment == 0 ? along / restLengths.0 * firstArc : firstArc + along / restLengths.1 * (totalArc - firstArc)
+        guard s.isFinite, totalArc.isFinite, offset.isFinite else { return Vec2(x: .nan, y: .nan) }
         let last = points.count - 1
         let base: Vec2, tangent: Vec2
         if s <= 0 {

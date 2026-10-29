@@ -64,6 +64,28 @@ struct WalkParametersTests {
         #expect(abs(p.cycleDuration - 1.08 / 0.8) < 1e-12)
     }
 
+    @Test("a set the walk would divide by zero with is refused when decoded, and walks with the default's values when built in code")
+    func divisors() throws {
+        #expect(WalkGait.a.isWalkable && WalkGait.b.isWalkable && WalkGait.c.isWalkable)
+        for json in [#"{"hipSoft": 0}"#, #"{"cycle": 0}"#, #"{"rollIn": -0.1}"#, #"{"beta": 1}"#, #"{"beta": 0}"#, #"{"ikSoft": 1}"#,
+                     #"{"walk": "A", "cycle": -1.18}"#] {
+            #expect(throws: DecodingError.self, "\(json)") { try Self.decode(json) }
+            #expect(throws: DecodingError.self, "\(json)") { try JSONDecoder().decode(WalkGait.self, from: Data(json.utf8)) }
+        }
+        var broken = WalkGait.c
+        broken.hipSoft = 0
+        broken.cycle = 0
+        broken.rollIn = 0
+        #expect(!broken.isWalkable)
+        #expect(broken.walkable == .c)
+        #expect(WalkParameters(gait: broken).cycleDuration == WalkParameters().cycleDuration)
+        var rig = FigureRig(parameters: WalkParameters(gait: broken))
+        var normal = FigureRig(parameters: WalkParameters())
+        rig.advance(to: 2.5)
+        normal.advance(to: 2.5)
+        #expect(rig.pose() == normal.pose())
+    }
+
     @Test("encoding writes the lab's names and round-trips")
     func roundTrip() throws {
         let p = WalkParameters(spineCurvature: 0.05, strideScale: 1.05, headPitchDegrees: -3, footLift: 0.6, cadenceScale: 0.9,

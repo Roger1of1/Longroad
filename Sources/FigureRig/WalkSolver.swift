@@ -119,7 +119,8 @@ enum WalkSolver {
     /// Moves the gait `steps` steps of `dt` ahead without simulating them, after a long gap: the hip, phase and clock advance
     /// and the slope arrives; the limb springs keep their state, the hip starts afresh at its target and the chest's velocity
     /// memory is cleared, so the next steps start without a jolt.
-    static func fastForward(_ s: inout WalkState, parameters p: WalkParameters, steps: Int, dt: Double) {
+    static func fastForward(_ s: inout WalkState, parameters: WalkParameters, steps: Int, dt: Double) {
+        let p = parameters.walkable
         let seconds = Double(steps) * dt, cycle = p.cycleDuration
         s.slopeShown = p.slopeDegrees
         s.hipX += gait(p, slope: s.slopeShown).distance / cycle * seconds
@@ -132,9 +133,11 @@ enum WalkSolver {
         s.chestAcceleration = .zero
     }
 
-    /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put).
-    static func step(_ s: inout WalkState, parameters p: WalkParameters, dt: Double) -> LabJoints {
+    /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put). The gait's
+    /// divisors are read in range (`WalkParameters.walkable`), so no set built in code divides by zero.
+    static func step(_ s: inout WalkState, parameters: WalkParameters, dt: Double) -> LabJoints {
         typealias K = RigSkeleton
+        let p = parameters.walkable
         if dt > 0 {
             s.slopeShown = RigMath.lerp(s.slopeShown, p.slopeDegrees, 1 - exp(-dt * 3))
             s.simT += dt

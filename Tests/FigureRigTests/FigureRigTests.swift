@@ -87,6 +87,26 @@ struct FigureRigTests {
         #expect(after.time == 101.0 / FigureRig.stepRate)
     }
 
+    @Test("a value that is not a number poses without crashing: its strips are not finite, so nothing of them is drawn")
+    func notANumber() {
+        // A limb curve through a joint that is not finite has no point (it used to trap converting NaN to an index).
+        let curve = LimbCurve(rest: ChainID.legNear.rest, posed: (Vec2(x: .nan, y: 0), Vec2(x: 0, y: -1), Vec2(x: 0, y: -2)), bow: 0)
+        #expect(curve.point(segment: 0, along: 0.3, offset: 0.1).x.isNaN)
+        #expect(curve.point(segment: 1, along: .infinity, offset: 0).x.isNaN)
+        var rig = FigureRig(parameters: WalkParameters(spineCurvature: .nan, slopeDegrees: .nan))
+        rig.advance(to: 0.5)
+        let pose = rig.pose()
+        #expect(pose.parts.count == 20)
+        #expect(pose.parts.contains { part in part.strips.contains { !$0.transform.tx.isFinite } })
+        // Times the step count cannot hold leave the rig where it was.
+        var early = FigureRig(time: -.infinity)
+        early.advance(to: 1)
+        #expect(early.time == -.infinity)
+        var late = FigureRig()
+        late.advance(to: 1e300)
+        #expect(late.time == 0 && late.pose() == FigureRig().pose())
+    }
+
     @Test("a long gap moves the gait ahead without simulating it all, and stays in step with the clock")
     func catchUp() {
         var rig = FigureRig()

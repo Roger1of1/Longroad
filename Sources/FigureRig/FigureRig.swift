@@ -42,6 +42,8 @@ public struct FigureRig: Sendable {
     private let layout: StripLayout
 
     private static let defaultLayout = StripLayout(tolerance: defaultStripTolerance)
+    /// The most steps the rig counts (2⁶², well inside `Int`).
+    private static let maxSteps = Double(1 << 62)
 
     /// A rig at rest at `time`, about to start walking. `stripTolerance`: see `defaultStripTolerance` (at least 0.25 px).
     public init(parameters: WalkParameters = WalkParameters(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0) {
@@ -57,11 +59,12 @@ public struct FigureRig: Sendable {
     }
 
     /// Moves the animation to `time` (s), integrating from the last time. An earlier time is ignored: the rig never runs
-    /// backwards.
+    /// backwards. So is a time the step count cannot hold (some 600 million years after the rig's start).
     public mutating func advance(to time: Double) {
         guard time.isFinite, time > self.time else { return }
-        self.time = time
         var target = (time - startTime) * Self.stepRate
+        guard target.isFinite, target < Self.maxSteps else { return }
+        self.time = time
         if abs(target - target.rounded()) < 1e-6 { target = target.rounded() }
         let needed = Int(target.rounded(.up))
         let dt = 1 / Self.stepRate
