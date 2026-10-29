@@ -82,6 +82,19 @@ docs) were traced through their callers; each fix below was checked against the 
   and the focus service now requires one. `PublicBuildTests` sweeps Home's notes, the four detail pages, an exercise session (new
   DEBUG screen `exerciseSession`) and Methods for "WHOOP". Mac: the full suites, the new public-build UI tests and the font change
   in the zero-warning builds.
+- **HealthKit, background time and time zones (`4bd7d49`, `1416d51`, `475a09f`, `287e307`).** HealthKit's per-quantity source
+  lists were read once per process, so a Watch paired with the app alive gave sleep but no heart rate, HRV, SpO₂, respiratory rate
+  or temperature until a relaunch; they are now refreshed before every settlement and backfill read (a failed refresh keeps the
+  old lists). The HealthKit observer calls its completion handler once, within 20 s, while the pipeline runs on in its pass (it
+  used to wait for the whole pipeline, weekly jobs included, and risk HealthKit backing off). A background refresh has one 25 s
+  deadline from the handler's entry: each step gets the time left, late fill, weekly jobs and backfill start only with at least
+  5 s left, and a skipped or overrun step leaves the cycle for the next trigger (the follow-up record above). A time-zone change
+  is adopted inside the pipeline gate's exclusive section (no run mixes two zones), then a new generation; the notification
+  scheduler reads the device's zone at each call. Still on the launch zone until relaunch: the experiment unit service, the
+  check-in and unwell-tag services, the profile reader and the WHOOP traffic governor. Linux: `HealthKitSourceTests` and
+  `IngestionTests` (270). Mac: `TriggerHubTests` (`settlementsRefreshSourceLists`, `shortBudgetSkipsOptionalStepsWithoutRecording`,
+  `budgetBoundsTheSettlement`), `BackgroundRefreshTests.handlerDeadlineReachesHub`, `TimeZoneChangeTests`; device: a second Watch
+  paired while suspended, a manual time-zone change, a simulated background task, several nights of sleep deliveries.
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
