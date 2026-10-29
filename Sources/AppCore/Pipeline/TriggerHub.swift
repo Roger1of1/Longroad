@@ -386,18 +386,18 @@ public actor TriggerHub {
         }
     }
 
-    /// 限时等一步：`seconds` 内完成给结果，否则返回 nil 并取消它（与 `withTimeout` 同一语义）。这一步的任务由通行证持有——
+    /// 限时等一步：`seconds` 内完成给结果，否则返回 nil，**不取消**它（类型注释「动作决定」：在飞的那次不取消）。这一步的任务由通行证持有——
     /// 超时后它还在跑时，本代不算交还（新一代不与它重叠）。
+    /// Not cancelled on purpose (29 October 2026). The settlement and the backfill run in their services' own tasks and never saw the
+    /// cancel; what did is the rest of the step: after a backfill past its limit, every `withTimeout` in its re-settlement returned nil
+    /// at once (the scene did not wait for the action step and the report, and false "timed out" notices were logged), and the
+    /// notifications, late fill and weekly jobs after it ran in a cancelled task.
     private func bounded<Value: Sendable>(
         seconds: TimeInterval, pass: PipelinePass?, _ operation: @escaping @Sendable () async -> Value
     ) async -> Value? {
         let task = Task { await operation() }
         pass?.hold(task)
-        guard let value = await withTimeout(seconds: seconds, operation: { await task.value }) else {
-            task.cancel()
-            return nil
-        }
-        return value
+        return await withTimeout(seconds: seconds, operation: { await task.value })
     }
 
     // MARK: - 私有：场景刷新合并
