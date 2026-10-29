@@ -39,6 +39,16 @@ public struct URLSessionAPITransport: APITransport {
 /// 令牌提供方。`WhoopSession` 满足它；测试可以传一个常量实现。
 public protocol AccessTokenProviding: Sendable {
     func validAccessToken() async throws -> String
+    /// A data endpoint answered 401 to `rejected`: a token that can refresh drops it and returns a fresh one
+    /// (`WhoopSession.refreshedAccessToken(rejecting:)`); `WhoopAPI` retries the request once with it.
+    func refreshedAccessToken(rejecting rejected: String) async throws -> String
+}
+
+public extension AccessTokenProviding {
+    /// A provider that cannot refresh (a constant token in tests): the 401 stands, as `needsReauthorization`.
+    func refreshedAccessToken(rejecting rejected: String) async throws -> String {
+        throw WhoopError.needsReauthorization
+    }
 }
 
 extension WhoopSession: AccessTokenProviding {}
