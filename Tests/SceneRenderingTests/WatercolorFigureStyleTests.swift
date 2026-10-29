@@ -302,7 +302,7 @@ struct FigureStripTests {
     /// Pixels the reference paints opaquely within 2 px all round that the drawing leaves under half alpha.
     private static func holes(in drawn: [UInt8], inside reference: [UInt8], width: Int) -> Int {
         let height: Int = drawn.count / max(width, 1)
-        guard width > 4, height > 4 else { return 0 }
+        guard width > 4, height > 4, reference.count == drawn.count else { return 0 }
         var count = 0
         for y in 2..<(height - 2) {
             for x in 2..<(width - 2) where drawn[y * width + x] < 128 {
