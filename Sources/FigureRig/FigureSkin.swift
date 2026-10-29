@@ -100,10 +100,12 @@ struct LimbCurve {
 
 /// How each part follows the skeleton (the lab's `PARTS`) and the posed bones and curves for one frame.
 struct FigureSkin {
-    /// Back to front, as the lab draws them: far arm and leg, near leg, neck, torso, near hand and arm, head, scarf.
+    /// Back to front, as the lab draws them (`lab/rig.js`, `PARTS` and `CLIP_PARTS`): far arm and leg, near leg, neck, torso,
+    /// near hand and arm, head, scarf. The head's parts keep the PSD's order: the eye white under the features (pupils, lids
+    /// and brows); drawn over them until 29 October 2026, it covered most of the pupil while walking.
     static let drawOrder: [FigurePart] = [
         .handFar, .forearmFar, .upperArmFar, .shinFar, .thighFar, .shoeFar, .shinNear, .thighNear, .shoeNear, .neck, .torso,
-        .handNear, .upperArmNear, .forearmNear, .face, .features, .eyeHighlight, .hair, .scarfTail, .scarfCollar,
+        .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfTail, .scarfCollar,
     ]
 
     /// Bend zones, lab units: knee, elbow, waist and the scarf's joints (in tail segments).

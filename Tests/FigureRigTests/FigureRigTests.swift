@@ -34,6 +34,20 @@ struct FigureRigTests {
         }
     }
 
+    @Test("the draw order is the lab's (rig.js, CLIP_PARTS); the head's parts are in the PSD's order, the eye white under the features")
+    func drawOrder() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let rig = try String(contentsOf: root.appendingPathComponent("examples/character-parts-lab/lab/rig.js"), encoding: .utf8)
+        let start = try #require(rig.range(of: "const CLIP_PARTS = ["))
+        let end = try #require(rig.range(of: "];", range: start.upperBound..<rig.endIndex))
+        let names: [String] = rig[start.upperBound..<end.lowerBound].split(separator: ",").map {
+            $0.trimmingCharacters(in: CharacterSet(charactersIn: " \n'"))
+        }
+        #expect(names == FigureSkin.drawOrder.map(\.rawValue))
+        let head: [FigurePart] = [.face, .eyeHighlight, .features, .hair]
+        #expect(FigureSkin.drawOrder.filter(head.contains) == head)
+    }
+
     @Test("deterministic: the same parameters and times give the same poses, bit for bit")
     func deterministic() {
         var a = FigureRig(parameters: WalkParameters(slopeDegrees: 11))
