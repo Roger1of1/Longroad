@@ -62,6 +62,16 @@ docs) were traced through their callers; each fix below was checked against the 
   `closedCycleReachesTheStore` (a `var` captured by a `@Sendable` clock). Mac: `TriggerHubTests.followUpsResumeAfterBackgroundTimeout`,
   `BackfillTriggerTests.timedOutBackfillIsNotCancelled`, `AppleNightlyReaderTests.appleReadsDoNotSpendTheWhoopBudget`, the AppCore
   and Ingestion suites.
+- **The walking figure (`c7d1fe6`–`2911894`).** Inside a part's layer each strip replaces what is under it, and at walk C's
+  push-off the shoe's toe erased its heel: a slot of up to 26 device pixels on about 4 of 33 frames per shoe. A part with a strip
+  squeezed under 0.3 of its area is now drawn as two layers: no holes over six walks (young to old, 0–18°), under one doubled
+  outline pixel a pose (`tools/watercolor-art/check_figure_seams.py`, part of `tools/figure-rig/app-probe/run.sh check`). The eye
+  white now draws under the features while walking, as in the PSD (Swift, `rig.js`, the lab fixture; the 28 October review GIFs
+  still show the old order). A gait that divides by zero is refused when decoded and cannot crash the rig. A new body, spirit or
+  slope keeps the walk's step, and a clock set back no longer freezes it. The part images are made once, and an opaque figure
+  skips the offscreen mask. Linux: `FigureRigTests` and the source guards (251), the app probe, the lab's player and clip checks.
+  Mac: `FigureStripTests.joinedLayers`, `noHolesAcrossTheWalk`, `noSeams`, `RigPoseSourceTests.replacingWalkKeepsItsStep`,
+  `clockSetBack`; device: the shoe at push-off, the pupil, a spirit change while Home is open, 30 fps.
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 

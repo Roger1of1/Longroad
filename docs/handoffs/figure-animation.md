@@ -1,6 +1,6 @@
 # Figure animation: handoff
 
-Updated 29 October 2026. **Branch: `claude/animation`.** It holds all of this work and is not merged into `main`. Start here
+Updated 29 October 2026. **Branch: `claude/sleepy-meitner-fcf9up`** (`claude/animation` plus the takeover fixes of 29 October; see the top of [progress](../progress.md)). It holds all of this work and is not merged into `main`. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
 
@@ -64,7 +64,7 @@ node tools/test_player.js && node tools/clip_check.js                 # the clip
 node tools/editor_check.js                                            # the editor, driven in Chromium
 
 # Roger's Mac: the validation round for this branch (about 50 minutes)
-cd ~/Longroad && git stash -u; LONGROAD_BRANCH=claude/animation caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git stash -u; git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 
 # Roger's Mac: a reference video → a draft clip
 swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --name sit_down_draft
@@ -86,12 +86,19 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
 ## Improvement backlog (known issues first)
 
 1. **Run the Mac round** on this branch and fix what it finds. Then check on a device: a steady 30 fps, and the CPU and
-   battery cost of ~184 draws and ~11 layers a frame. If it is too costly, raise the strip tolerance (4 px gives ~150 strips), cache
-   per-part layers, or move to a Metal mesh.
+   battery cost of ~184 draws and ~12 layers a frame. If it is too costly, in this order: `.medium` interpolation for the strips,
+   a smaller `WatercolorArt.figureCanvas` (about 2.5 × the figure's area), `Canvas(rendersAsynchronously:)`, the head's four
+   parts pre-composited, a 4 px strip tolerance (~150 strips); then per-part layer caches or a Metal mesh. Home's `WashFrame`
+   also re-composites the whole masked picture every frame while the figure walks, and nothing pauses the walk when the
+   picture is scrolled off or under a sheet (only `scenePhase` does).
 2. **A 4 pt jump** between walking and the other postures: the rig's origin is under the hip and the drawn pose's is between the
    soles. Give the drawn pose the rig's origin, or crossfade.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
-   come from the lab's skinning; fix them in `rig.js` and port to Swift.
+   come from the lab's skinning; fix them in `rig.js` and port to Swift. (Fixed on 29 October: the slot `.copy` used to cut through
+   the folded shoe — a folding part is now two layers, `FigureDrawing.joinedLayers`, checked by
+   `tools/watercolor-art/check_figure_seams.py`; the eye white now draws under the features while walking, as in the PSD; a gait
+   that divides by zero is refused; a new body, spirit or slope keeps the walk's step; a clock set back no longer freezes it.
+   The fold itself is still there.)
 4. **Port the clip player to Swift** (`FORMAT.md` is the contract; the JS tests and clips are the goldens, as the walk's
    were). Then add triggers, the stop-and-start transitions from the walk, and stills of actions for widgets.
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
@@ -112,5 +119,6 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
 
 `claude/character-parts-lab` (24 October, the lab) → `claude/walk-base` (FigureRig types) → `claude/walk-lab` (variants A–C),
 `claude/figure-rig` (Swift port), `claude/figure-render` (assets, renderer) → `claude/walk` (integration) → plus
-`claude/action-editor` and `claude/parts-spec` → **`claude/animation`**. Continue on `claude/animation`, or branch from it.
-The intermediate branches are kept on GitHub for reference only.
+`claude/action-editor` and `claude/parts-spec` → `claude/animation` → **`claude/sleepy-meitner-fcf9up`** (29 October: the takeover
+audit's fixes, figure ones included). Continue on that branch, or branch from it. The intermediate branches are all contained
+in it; deleting them from GitHub is listed in progress (section 5).
