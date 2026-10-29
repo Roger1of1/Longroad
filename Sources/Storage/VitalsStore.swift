@@ -619,8 +619,36 @@ public actor VitalsStore {
         return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
 
+    /// `events(kind:cycleIDs:)` limited to the events recorded at or after `since`, in recording order (29 October 2026).
+    /// A reader that wants "the events of a window" asks by the window's cycles: a full replay stamps every day's `engineRun`
+    /// with its own time, so a filter on the recording time alone returns the whole history for months afterwards. More
+    /// cycles than one query takes: the events recorded since `since`, filtered by cycle (the same result).
+    public func events(kind: String, cycleIDs: Set<String>, recordedSince since: Date) throws -> [EventLogSnapshot] {
+        guard !cycleIDs.isEmpty else { return [] }
+        guard cycleIDs.count <= Self.eventCycleFilterLimit else {
+            return try events(kind: kind, from: since, to: .distantFuture).filter { cycleIDs.contains($0.cycleID) }
+        }
+        let ids = cycleIDs.sorted()
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) && $0.recordedAt >= since },
+            sortBy: [SortDescriptor(\.recordedAt)]
+        )
+        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
+    }
+
     /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限；更多时整种读出再筛（不让一条查询带上千个参数）。
     static let eventCycleFilterLimit = 200
+
+    /// The latest event of one kind by recording time (one row fetched, not the whole kind); nil when there is none.
+    /// Of two events recorded at the same instant either may come back.
+    public func latestEvent(kind: String) throws -> EventLogSnapshot? {
+        var descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind },
+            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return try modelContext.fetch(descriptor).first.map { EventLogSnapshot($0) }
+    }
 
     /// 最近 `limit` 条事件（不分种类），按记录时刻**降序**（最新在前）。阶段 3 Task 15 调试页用（实机验证第 0 项）：
     /// 只取前 `limit` 行，不整表读。`limit ≤ 0` 返回空数组。
