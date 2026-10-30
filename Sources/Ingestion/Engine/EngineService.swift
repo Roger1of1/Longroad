@@ -88,6 +88,15 @@ import VitalsCore
 /// `CalibrationMemo` 存在 `"_calibrationMemo"` 一行（`CalibrationMemoStore`，`updatedAt = .distantPast`，条目上限 256）。每次运行前读、
 /// 以 `memo: &memo` 传给引擎、运行后内容变了才写回；结果与不带备忘逐位相同，全量重放里历史不变的旧校准全部直接命中。
 ///
+/// # Inputs between runs (30 October 2026)
+///
+/// A run used to read and decode every cycle, sleep, recovery and Apple daily (about 0.125 s of a 0.13 s run on three years,
+/// "从检查点续跑" above). The service now keeps the decoded records of its last read with the store's `observationRevision`
+/// (`VitalsStore`: it moves on every write that can change those four reads, the import and both deletions included) and reads
+/// again only when the revision has moved (`loadInputs`), so a run with nothing new decodes nothing. The records are values and the
+/// rows are built from them as before, so the results are the same; the instance keeps them while it lives (it is rebuilt with
+/// the profile).
+///
 /// # 串行（首次启动回填接入时加）
 ///
 /// 引擎有两个调用方：结算编排器（它自己的在飞合并保证结算之间不交错）与首次启动回填完成时的全量重放（`BackfillService`）。
@@ -235,6 +244,11 @@ public actor EngineService: EngineRunning {
     /// 最近一次运行（本实例、成功落库的）快照里的首个打分日；与 `relabels` 同时写，`relabels != nil` 即本实例跑过
     ///（`firstScoredDayIndex()` 据此决定用它还是回退读库）。
     private var runFirstScoredDay: Int?
+    /// The store's raw observations as last read, with the store's `observationRevision` at that read (type doc, "Inputs between
+    /// runs"); nil until the first run.
+    private var inputsCache: (revision: UInt64, inputs: Inputs)?
+    /// How many times `loadInputs` read the store (tests: a run with nothing new reads nothing).
+    private(set) var inputsReads = 0
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -634,7 +648,7 @@ public actor EngineService: EngineRunning {
 
     // MARK: - 私有
 
-    private struct Inputs {
+    struct Inputs: Equatable {
         let cycles: [CycleRecord]
         let sleeps: [SleepRecord]
         let recoveries: [CycleID: RecoveryRecord]
@@ -921,9 +935,21 @@ public actor EngineService: EngineRunning {
         return rows.lastIndex { $0.cycleStart <= earliestChange } ?? -1
     }
 
+    /// The inputs of a run (type doc, "Inputs between runs"): the ones kept from the last read while the store's
+    /// `observationRevision` has not moved, otherwise `readInputs()` again. The revision is read first: a write that lands while
+    /// the tables are read moves it past the one kept, so the next run reads again.
+    func loadInputs() async throws -> Inputs {
+        let revision = await store.observationRevision
+        if let cached = inputsCache, cached.revision == revision { return cached.inputs }
+        let inputs = try await readInputs()
+        inputsReads += 1
+        inputsCache = (revision, inputs)
+        return inputs
+    }
+
     /// 库里的全部原始观测。四次查询；睡眠与 Apple 日聚合不设下限，配对按 `DayBoundary.mainSleep` 的规则按周期做
     ///（`MainSleepIndex`）。
-    private func loadInputs() async throws -> Inputs {
+    func readInputs() async throws -> Inputs {
         let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
         let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))

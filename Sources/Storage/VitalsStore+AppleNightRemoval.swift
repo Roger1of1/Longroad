@@ -28,6 +28,7 @@ extension VitalsStore {
             predicate: #Predicate { $0.kind == nightKind && ids.contains($0.externalID) }
         ))
         guard !nights.isEmpty else { return [] }
+        noteObservationsChanged()
         let removed = nights.map(\.externalID)
         let onsets = nights.map(\.observedAt)
 
