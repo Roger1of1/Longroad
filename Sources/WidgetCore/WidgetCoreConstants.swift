@@ -1,4 +1,5 @@
 import Foundation
+import SceneEngine
 
 /// widget 进程纯逻辑的常量（阶段 3 Task 14；核对日期 2026-09-23，规格版本 2026-09-12）。
 ///
@@ -10,7 +11,8 @@ public enum WidgetCoreConstants {
     /// 裁定值，计划只写「次日 04:00」：白天生成的快照两种读法是同一时刻；午夜后才生成的快照（夜里还醒着），「次日」会把
     /// 昨天的画面一直挂到明天凌晨，而那时新周期早已从入睡开始——取「之后第一个 04:00」，当天 04:00 就交给线稿态占位
     ///（规格 10.6「绝不用旧值冒充今日值」）。与 `RestingHeartRateReader`「次日 04:00 之后才把前一天当终值」同一个钟点。
-    public static let horizonHour = 4
+    /// LP4 (30 October 2026): an alias of `SceneConstants.Scene.horizonHour`, which the spirit reading's scene day also uses.
+    public static let horizonHour = SceneConstants.Scene.horizonHour
 
     /// 库打不开（不是版本原因：文件锁、SwiftData 内部错误）时多久再要一次时间线。
     /// 裁定值，规格未给：30 分钟——比 WidgetKit 预算里最密的正常刷新（10 分钟一次的姿态 reload）宽松三倍，偶发故障一天最多多耗 48 次里的零头；

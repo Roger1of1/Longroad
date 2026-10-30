@@ -17,12 +17,10 @@ import SceneRendering
 public enum SceneWidgetPlanner {
 
     /// 快照的有效期终点：`date` 之后第一个当地 `WidgetCoreConstants.horizonHour` 点整（严格之后）。
+    /// LP4: the rule lives in SceneEngine (`SceneHorizon.after`, the same code) so the spirit reading's scene day and the widget's
+    /// snapshot validity end at the same instant.
     public static func horizon(after date: Date, calendar: Calendar) -> Date {
-        calendar.nextDate(
-            after: date,
-            matching: DateComponents(hour: WidgetCoreConstants.horizonHour, minute: 0, second: 0),
-            matchingPolicy: .nextTime
-        ) ?? date.addingTimeInterval(86_400)
+        SceneHorizon.after(date, calendar: calendar)
     }
 
     /// 有快照时的时间线。
