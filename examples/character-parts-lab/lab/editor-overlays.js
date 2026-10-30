@@ -50,6 +50,7 @@ function drawGhosts(E, fig, gl, V) {
     if (prev && ui.t <= near + 1e-6) one(E.evalClip(prev, prev.duration), prevCol, G.opacity * 1.3, rootAt(c, 0) - rootAt(prev, prev.duration));
     if (next && ui.t >= c.duration - near - 1e-6) one(E.evalClip(next, 0), nextCol, G.opacity * 1.3, rootAt(c, c.duration) - rootAt(next, 0));
   }
+  E.player.setSlope(E.clip.stage.slope);   // a neighbour clip may have had another slope
   E.drawStats.ghosts = n;
   return cleared;
 }

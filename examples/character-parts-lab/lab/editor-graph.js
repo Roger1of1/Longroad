@@ -392,7 +392,11 @@ function createGraphEditor(E, cv, chanEl, barEl) {
       }
     }
   }
-  function refresh() { if (cv.offsetParent === null) return; channels(); draw(); }
+  function refresh() {
+    if (cv.offsetParent === null) return;
+    channels();
+    if (g.clipName !== E.clip.name) { g.clipName = E.clip.name; frameAll(); } else draw();
+  }
   toolbar();
   return {
     resize, draw, refresh, frameAll,
