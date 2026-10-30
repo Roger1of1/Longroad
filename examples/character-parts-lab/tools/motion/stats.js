@@ -126,6 +126,13 @@ function clipStats(L, clip, opts) {
     prev = P;
   }
   kinks.forEach((k, j) => { if (k.d > 600) add('warning', 'slow in and out', `the ${PTS[j][0]}'s speed jumps by ${Math.round(k.d)} px/s in one 1/240 s step at ${fmt(k.t)} s: a jerk (smooth the keys there, or ease)`); });
+  // Speeds at life size: the figure as a 1.7 m adult (FIG_H, sole to crown). An everyday hand gesture stays under about 4 m/s
+  const mps = 1.7 / C.FIG_H;
+  for (const [name, get] of PTS.slice(1, 4)) {
+    let top = { v: 0, t: 0 };
+    for (let i = 8; i < F.length; i += 8) { const p = get(F[i].J), q = get(F[i - 8].J), v = Math.hypot(p.x - q.x, p.y - q.y) * 30; if (v > top.v) top = { v, t: F[i].t }; }
+    if (top.v * mps > 4) add('note', 'timing', `the ${name} reaches ${Math.round(top.v * U)} px/s at ${fmt(top.t)} s (about ${fmt(top.v * mps, 1)} m/s for a 1.7 m person): very fast for an everyday gesture (retime that move, or ease)`);
+  }
   // Feet: the heel and toe tip below the ground; a planted foot (lowest point within 1.5 px of the ground) sliding
   const tan = Math.tan(rec.slope * Math.PI / 180), gY = x => x * tan;
   const rot = (v, a) => { a *= Math.PI / 180; return { x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) }; };

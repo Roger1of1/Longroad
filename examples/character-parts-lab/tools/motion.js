@@ -4,7 +4,7 @@
 //
 //   node tools/motion.js ops                                   # the operations and their arguments
 //   node tools/motion.js poses                                 # the poses the pose operation knows
-//   node tools/motion.js tune <clip> <op> [--arg value ...] [+ <op> ...] [--name new_name] [--out file.json] [--save-edits edits.json]
+//   node tools/motion.js tune <clip> <op> [--arg value ...] [+ <op> ...] [--name new_name] [--out file.json] [--save-edits edits.json --prompt "…"]
 //   node tools/motion.js apply <edits.json> [--out file.json]  # an edit list (format longroad-motion-edits): the prompt's changes in one file
 //   node tools/motion.js stats <clip> [--json]                 # measures and animation checks, in plain words
 //   node tools/motion.js check <clip>                          # the schema, the parser and clip_check's lints, with the canonical clips
@@ -39,10 +39,11 @@ function parseArgs(argv) {
   }
   return { pos, opts };
 }
-const GLOBAL = ['out', 'name', 'saveEdits', 'title', 'note'];
+const GLOBAL = ['out', 'name', 'saveEdits', 'title', 'note', 'prompt'];
+const writeFile = (file, text) => { fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true }); fs.writeFileSync(file, text); console.error(`wrote ${file}`); };
 function writeClip(L, clip, out) {
   const text = L.MT.clipJSON(clip);
-  if (out) { fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, text); console.error(`wrote ${out}`); }
+  if (out) writeFile(out, text);
   else process.stdout.write(text);
 }
 function die(msg) { console.error(msg); process.exit(1); }
@@ -75,8 +76,8 @@ function cmdTune(L, argv) {
   const r = L.MT.applyEdits(clip, edits, L.ctx);
   r.summaries.forEach(s => console.error(`- ${s}`));
   if (global.saveEdits) {
-    const doc = { format: L.MT.EDITS_FORMAT, version: 1, source: clipArg, edits };
-    fs.writeFileSync(global.saveEdits, L.MT.prettyJSON(doc)); console.error(`wrote ${global.saveEdits}`);
+    const doc = { format: L.MT.EDITS_FORMAT, version: 1, ...(global.prompt ? { prompt: String(global.prompt) } : {}), source: clipArg, edits };
+    writeFile(global.saveEdits, L.MT.prettyJSON(doc));
   }
   writeClip(L, r.clip, global.out);
 }
