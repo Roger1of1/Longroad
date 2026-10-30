@@ -53,7 +53,7 @@ test('easing: keys, smooth tangents without overshoot, Béziers, hold, linear', 
 test('parseClip rejects what the format forbids', () => {
   const ok = { format: 'longroad-clip', version: 1, name: 'x', duration: 1 };
   R.parseClip(ok);
-  for (const bad of [{ ...ok, version: 3 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
+  for (const bad of [{ ...ok, version: 4 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
     { ...ok, bones: { uarm0: { rot: [{ t: 0.5, v: 0 }, { t: 0.2, v: 1 }] } } }, { ...ok, ik: { hand0: { space: 'seat' } } },
     { ...ok, ik: { foot0: { space: 'head', weight: [{ t: 0, v: 1 }] } } }, { ...ok, order: [{ t: 0, v: 'sideways' }] }, { ...ok, loop: { start: 0.5, end: 2 } }])
     assert.throws(() => R.parseClip(bad), undefined, JSON.stringify(bad));
@@ -402,6 +402,7 @@ test('the motion lints catch what they look for (clip_check.js lintClip)', () =>
     stood: { ...base, name: 'stood', entry: { locomotion: 'stand', posture: 'stand' } },
     looped: { ...base, name: 'looped', loop: { start: 0, end: 2 }, bones: { head: { rot: [k(0, -3), k(2, 12)] } } },
     jolt: { ...base, name: 'jolt', bones: { head: { rot: [k(0, -3, 'hold'), k(1, 70)] } } },
+    glide: { ...base, version: 3, name: 'glide', ik: { footBack: { space: 'ground', relative: true, x: [k(0.2, 0), k(1.2, 0.3)], weight: [k(0, 1)] } } },
   };
   const clips = Object.fromEntries(Object.entries(bad).map(([n, c]) => [n, R.parseClip(c)]));
   const L = n => lintClip(n, clips, ART, WALKS);
@@ -413,6 +414,7 @@ test('the motion lints catch what they look for (clip_check.js lintClip)', () =>
   assert(L('looped').warnings.some(e => /loop seam: head.rot/.test(e)), 'loop seam');
   const jolt = L('jolt');
   assert(jolt.warnings.some(e => /velocity kink/.test(e)) && jolt.warnings.some(e => /head.rot reaches 70°/.test(e)), `kink and joint limit: ${jolt.warnings}`);
+  assert(L('glide').errors.some(e => /foot \d slides [\d.]+ px along the ground/.test(e)), `a foot dragged along the ground: ${L('glide').errors}`);
   for (const n of ['sit_down', 'sit_idle', 'stand_up', 'scratch_head', 'stretch']) assert.deepStrictEqual(lintClip(n, Object.fromEntries(Object.entries(CLIPS).map(([a, c]) => [a, R.parseClip(c)])), ART, WALKS).errors, [], n);
 });
 
@@ -446,6 +448,150 @@ test('reset returns the player to its first state: the same frames as a new play
   go(p); p.play('stretch'); for (let i = 0; i < 20; i++) p.update(1 / 30);
   p.reset();
   assert.deepStrictEqual(go(p), fresh);
+});
+
+// ---------- Format version 3: feet by stance, relative foot targets, the hand-over to the stand ----------
+const v3 = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 3, name, duration: 2, fade: { in: 0.2, out: 0.3 } }, extra));
+const feetOf = (F, slope) => F.J.leg.map(l => KIN.contactOf(l, slope));
+const onGround = (q, slope) => Math.abs(q.y - q.x * Math.tan(slope * Math.PI / 180)) < 1e-6;
+// A step forward: the back foot lifts, steps 0.6 ahead (to 0.08 ahead of the new hip) and lands; the root follows by 0.3, so the
+// old front foot ends 0.22 behind it: where the stand holds its feet (STAND_FEET)
+// (its keys hold still through the 0.2 s fade in: blending a moving target's angles in would miss it)
+const STEP = () => v3('step', { duration: 1.7, layer: { track: 'body', mask: { root: 1 } },
+  bones: { root: { x: [{ t: 0, v: 0 }, { t: 0.25, v: 0 }, { t: 0.4, v: -0.02 }, { t: 1.1, v: 0.3 }] } },
+  ik: { footBack: { space: 'ground', relative: true, x: [{ t: 0, v: 0 }, { t: 0.4, v: 0 }, { t: 0.9, v: 0.6 }],
+    y: [{ t: 0, v: 0 }, { t: 0.4, v: 0 }, { t: 0.65, v: 0.08 }, { t: 0.95, v: 0 }],
+    roll: [{ t: 0, v: 0 }, { t: 0.25, v: 0 }, { t: 0.4, v: -15 }, { t: 0.7, v: 5 }, { t: 0.95, v: 0 }], weight: [{ t: 0, v: 1 }] } } });
+
+test('format version 3: feet by stance and relative targets need version 3; a clip names its feet by side or by stance', () => {
+  const ok = { format: 'longroad-clip', version: 3, name: 'x', duration: 1 }, k1 = [{ t: 0, v: 1 }];
+  const uses = [{ ik: { footBack: { space: 'ground', weight: k1 } } }, { ik: { foot0: { space: 'root', relative: true, x: k1, weight: k1 } } },
+    { pins: { footFront: k1 } }, { ik: { footFront: { space: 'seat', relative: false, weight: k1 } } }];
+  for (const u of uses) {
+    const c = { ...ok, ...u };
+    assert.strictEqual(R.clipMinVersion(c).version, 3, JSON.stringify(u));
+    assert(R.clipMinVersion(c).byVersion[3].length > 0);
+    R.parseClip(c);
+    for (const v of [1, 2]) assert.throws(() => R.parseClip({ ...c, version: v }), /set version 3/, `version ${v}: ${JSON.stringify(u)}`);
+  }
+  assert.strictEqual(R.clipMinVersion({ ...ok, pins: { foot0: k1 } }).version, 2, 'a version 2 key alone needs version 2');
+  R.parseClip({ ...ok, pins: { foot0: k1 } });   // a version 3 file may use version 2 keys
+  for (const bad of [{ ik: { foot0: { space: 'ground', weight: k1 }, footBack: { space: 'ground', weight: k1 } } },
+    { ik: { footFront: { space: 'ground', weight: k1 } }, pins: { foot1: k1 } }, { ik: { hand0: { space: 'root', relative: true, weight: k1 } } },
+    { ik: { foot0: { space: 'ground', relative: 'yes', weight: k1 } } }, { pins: { footSide: k1 } }, { ik: { footFront: { space: 'head', weight: k1 } } }])
+    assert.throws(() => R.parseClip({ ...ok, ...bad }), undefined, JSON.stringify(bad));
+  assert.throws(() => R.parseClip({ ...ok, version: 4 }), /versions 1 to 3/);
+  for (const c of Object.values(H.clipsV1())) { const pc = R.parseClip(c); assert.strictEqual(R.stanceClip(pc, 1), pc, `${c.name}: a clip without stance names plays as it is`); }
+});
+
+test('a relative foot target starts where the foot stands and moves it by its offsets, from either stand, on 0° and 5°', () => {
+  const lift = v3('lift', { ik: { footBack: { space: 'ground', relative: true, x: [{ t: 0, v: 0 }, { t: 1, v: 0.4 }],
+    y: [{ t: 0, v: 0 }, { t: 0.5, v: 0.1 }, { t: 1, v: 0.02 }], roll: [{ t: 0, v: 0 }, { t: 1, v: 6 }], weight: [{ t: 0, v: 1 }] } } });
+  for (const slope of [0, 5]) for (const front of [0, 1]) {
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: { lift }, seed: 1 });
+    p.startStanding(0, front);
+    const before = feetOf(p.update(1 / 240), slope), back = 1 - front;
+    p.play('lift');
+    let F = p.update(1 / 240);
+    assert.strictEqual(p.tracks().body[0].front, front, 'footFront is the stand\'s front foot');
+    near(Math.hypot(feetOf(F, slope)[back].x - before[back].x, feetOf(F, slope)[back].y - before[back].y) * 240, 0, 1e-6, `${slope}° front ${front}: the foot is pulled at the start (px)`);
+    for (let i = 1; i < 240; i++) F = p.update(1 / 240);   // the clip's t = 1
+    const c = feetOf(F, slope);
+    near(c[back].x, before[back].x + 0.4, 1e-6, 'x moved by its offset');
+    near(c[back].y - c[back].x * Math.tan(slope * Math.PI / 180), 0.02, 1e-6, 'y: the offset above the ground at the new x');
+    near(c[back].roll, 6, 1e-6, 'roll'); near(c[front].x, before[front].x, 1e-9, 'the front foot stays');
+    assert(F.J.leg[back].miss * 240 < 2, `misses by ${F.J.leg[back].miss * 240} px`);
+  }
+  // The editor's static evaluation resolves footBack over its still stand (front 0 by default, or s.front)
+  const P = R.createActionPlayer(ART, WALKS, { clips: {} });
+  for (const front of [0, 1]) {
+    const o0 = P.evalStatic(lift, 0, { front }), o1 = P.evalStatic(lift, 1, { front }), b = 1 - front;
+    near(KIN.contactOf(o1.J.leg[b], 0).x - KIN.contactOf(o0.J.leg[b], 0).x, 0.4, 1e-6, `static, front ${front}`);
+  }
+});
+
+test('a step hands over to the stand with the new front foot: no foot on the ground moves, the walk starts from the new stand', () => {
+  for (const slope of [0, 5]) for (const front of [0, 1]) {
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: { step: STEP() }, seed: 2 });
+    p.startStanding(0, front); p.play('step');
+    let prev = null, worst = 0, worstMiss = 0, walked = false;
+    for (let i = 0; i < 240 * 5; i++) {
+      if (i === 240 * 3) { assert(!p.busy() && p.loco === 'stand', 'the step did not finish'); p.walk(); }
+      const F = p.update(1 / 240), c = feetOf(F, slope);
+      if (i === 240 * 3 - 1) {
+        // the stand's feet: the stepped foot in front, 0.30 apart, the root moved 0.3
+        near(c[1 - front].x - c[front].x, 0.3, 1e-9, `${slope}° front ${front}: the stepped foot leads`);
+        near(p.root, 0.3, 1e-9, 'root');
+      }
+      if (prev) for (const k of [0, 1]) if (onGround(c[k], slope) && onGround(prev[k], slope)) worst = Math.max(worst, Math.abs(c[k].x - prev[k].x) * 240);
+      worstMiss = Math.max(worstMiss, ...F.J.leg.map(l => l.miss * 240));
+      if (F.loco === 'walk') walked = true;
+      prev = c;
+    }
+    assert(walked, 'did not walk on');
+    assert(worst < 0.05, `${slope}° front ${front}: a foot on the ground moves ${worst.toFixed(3)} px in a step`);
+    assert(worstMiss < 2, `${slope}° front ${front}: a foot misses by ${worstMiss.toFixed(2)} px`);
+  }
+});
+
+test('an additive clip hands nothing to the stand: its root offset fades out over the planted feet', () => {
+  // t_nod of tools/figure-rig/export_clip_poses.js: additive from its start, root.x 0.5 -> 0.55 (before: a 12 px jump of the stand's feet)
+  const nod = R.parseClip({ format: 'longroad-clip', version: 2, name: 'nod_root', duration: 1.2, layer: { track: 'gesture', mode: 'additive', reference: 'start' },
+    fade: { in: 0.15, out: 0.2 }, bones: { neck: { rot: [{ t: 0, v: 2 }, { t: 0.5, v: 12 }, { t: 1.2, v: 2 }] }, root: { x: [{ t: 0, v: 0.5 }, { t: 1.2, v: 0.55 }] } } });
+  for (const slope of [0, 5]) {
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: { nod_root: nod }, seed: 2 });
+    p.startStanding(0, 0);
+    const root0 = (p.update(1 / 240), p.root);
+    p.play('nod_root');
+    let prev = null, worst = 0, peak = 0;
+    for (let i = 0; i < 240 * 2; i++) {
+      const F = p.update(1 / 240), c = feetOf(F, slope);
+      if (prev) for (const k of [0, 1]) worst = Math.max(worst, Math.hypot(c[k].x - prev[k].x, c[k].y - prev[k].y) * 240);
+      peak = Math.max(peak, p.root - root0);
+      prev = c;
+    }
+    assert(!p.busy(), 'still playing');
+    assert(worst < 0.01, `${slope}°: a planted foot moves ${worst.toFixed(3)} px in a step`);
+    assert(peak > 0.04, 'the clip moved the root'); near(p.root, root0, 1e-12, 'the root comes back with the fade out');
+  }
+});
+
+test('the version 3 clips move a foot from either stand, on 0° and 5°: no miss, no foot gliding on the ground, steps hand over', () => {
+  // kick_stone, step_back, step_forward, shift_weight from a stand; sit_stretch_legs from sit_idle (sit_down first), as the app plays them
+  const V3 = Object.keys(CLIPS).filter(n => R.clipMinVersion(CLIPS[n]).version === 3);
+  assert.deepStrictEqual(V3.sort(), ['kick_stone', 'shift_weight', 'sit_stretch_legs', 'step_back', 'step_forward']);
+  for (const name of V3) for (const slope of [0, 5]) for (const front of [0, 1]) {
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 5 }), seated = CLIPS[name].entry.posture === 'seated';
+    p.startStanding(0, front);
+    p.play(seated ? 'sit_down' : name);
+    const tan = Math.tan(slope * Math.PI / 180), what = `${name} ${slope}° front ${front}`;
+    let prev = null, glide = [0, 0], worstMiss = 0, played = false, loops = 0;
+    for (let i = 0; i < 240 * 16 && !(played && !p.busy()); i++) {
+      const F = p.update(1 / 240), c = feetOf(F, slope);
+      for (const e of F.events) {
+        if (e.name === 'clipStart' && e.source === name) played = true;
+        if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1 && !played) p.play(name);
+        if (e.name === 'loopStart' && e.source === 'sit_idle' && played) p.release();
+      }
+      worstMiss = Math.max(worstMiss, ...F.J.leg.map(l => l.miss * 240));
+      // A foot touching the ground (its flat-heel point on it) must not move along it
+      if (prev) for (const k of [0, 1]) {
+        const on = q => Math.abs(q.y - q.x * tan) * 240 < 0.25;
+        glide[k] = on(c[k]) && on(prev[k]) ? glide[k] + Math.abs(c[k].x - prev[k].x) * 240 : 0;
+        assert(glide[k] < 0.5, `${what}: foot ${k} glides ${glide[k].toFixed(2)} px along the ground`);
+      }
+      prev = c;
+    }
+    assert(played && !p.busy(), `${what}: did not play to the end`);
+    assert(worstMiss < 2, `${what}: a foot misses by ${worstMiss.toFixed(2)} px`);
+    // After a step the stand stands under the feet: the stepped foot in front (forward) or behind (back), 0.30 apart
+    const c = prev;
+    if (name.startsWith('step_')) {
+      const stepped = name === 'step_forward' ? 1 - front : front, other = 1 - stepped, sign = name === 'step_forward' ? 1 : -1;
+      near(sign * (c[stepped].x - c[other].x), 0.3, 1e-9, `${what}: feet 0.30 apart, the stepped foot ${name === 'step_forward' ? 'in front' : 'behind'}`);
+      near(p.root, sign * 0.5, 1e-9, `${what}: the root`);
+    } else near(Math.abs(c[0].x - c[1].x), 0.3, 1e-9, `${what}: the feet back where they stood`);
+  }
 });
 
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {

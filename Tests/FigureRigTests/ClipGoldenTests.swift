@@ -18,7 +18,7 @@ struct ClipGoldenTests {
         return hypot(w[0] - q[0], w[1] - q[1])
     }
 
-    static let sequenceCount = 10
+    static let sequenceCount = 13
 
     @Test("joints, events, attachments, look-at and locomotion follow the lab, step for step", arguments: 0..<sequenceCount)
     func sequence(_ index: Int) throws {
@@ -103,13 +103,15 @@ struct ClipGoldenTests {
         print("CLIPGOLDEN \(name): joints \(worstPoint) px, angles \(worstAngle)°, other \(worstOther)")
     }
 
-    @Test("the fixture covers the lab's clips, the frozen version 1 clips, every version 2 key, both slopes and both stand feet")
+    @Test("the fixture covers the lab's clips, the frozen version 1 clips, every version 2 and 3 key, both slopes and both stand feet")
     func coverage() throws {
         let fixture = try ClipFixture.load()
         #expect(fixture.sequences.count == Self.sequenceCount)
         let started = Set(fixture.sequences.flatMap { $0.events.filter { $0.name == "clipStart" }.map(\.source) })
         #expect(started.isSuperset(of: ["sit_down", "sit_idle", "stand_up", "scratch_head", "stretch"]))
         #expect(started.isSuperset(of: ["t_look", "t_reach", "t_sway", "t_nod", "t_lunge", "t_rest_a", "t_rest_b"]))
+        // Version 3: the library's clips that move a foot from where it stands, and the test clips.
+        #expect(started.isSuperset(of: ["kick_stone", "step_back", "step_forward", "shift_weight", "sit_stretch_legs", "t_step", "t_tap", "t_lift"]))
         #expect(fixture.sequences.contains { $0.clips == "v1" })
         let names = Set(fixture.sequences.flatMap { $0.events.map(\.name) })
         #expect(names.isSuperset(of: ["stopped", "walking", "loopStart", "clipEnd", "contact", "canInterrupt", "footPlant", "xGaze"]))
@@ -117,17 +119,25 @@ struct ClipGoldenTests {
         #expect(Set(fixture.sequences.map(\.slopeDegrees)) == [0, 5])
         let loopStarts = fixture.sequences[0].events.filter { $0.name == "loopStart" && $0.source == "sit_idle" }
         #expect(loopStarts.count == 2)
-        // The test clips use every version 2 key between them, and each needs version 2.
-        var uses = Set<String>()
+        // The test clips use every version 2 and 3 key between them, and each needs the version it says (2 or 3).
+        var uses = Set<String>(), usesThree = Set<String>()
         for text in fixture.testClips.values {
             let clip = try FigureClip(json: Data(text.utf8))
-            #expect(clip.minimumVersion == 2, "\(clip.name)")
+            #expect(clip.minimumVersion >= 2 && Double(clip.minimumVersion) == clip.version, "\(clip.name)")
             uses.formUnion(clip.versionTwoUses.map { $0.hasPrefix("swaps.") ? "swaps" : $0.hasPrefix("ik.") ? "ik" : $0 })
+            usesThree.formUnion(clip.versionThreeUses.map { $0.hasSuffix(".relative") ? "relative" : $0 })
         }
         let lab = try FigureClipLibrary.loadBundled()
-        for clip in lab.clips.values { uses.formUnion(clip.versionTwoUses.map { $0.hasPrefix("swaps.") ? "swaps" : $0.hasPrefix("ik.") ? "ik" : $0 }) }
+        for clip in lab.clips.values {
+            uses.formUnion(clip.versionTwoUses.map { $0.hasPrefix("swaps.") ? "swaps" : $0.hasPrefix("ik.") ? "ik" : $0 })
+            usesThree.formUnion(clip.versionThreeUses.map { $0.hasSuffix(".relative") ? "relative" : $0 })
+        }
         #expect(uses.isSuperset(of: ["tin/tout", "ik", "layer.reference", "swaps", "order", "pins", "springs", "exit.next", "entry.posture", "exit.posture"]),
                 "\(uses.sorted())")
+        #expect(usesThree == ["ik.footFront", "ik.footBack", "relative", "pins.footFront", "pins.footBack"], "\(usesThree.sorted())")
+        // The version 3 sequences stand on either foot in front to begin with.
+        let v3Fronts = fixture.sequences.filter { $0.name.hasPrefix("v3") && $0.script[0].op == "startStanding" }.map { $0.script[0].front ?? 0 }
+        #expect(Set(v3Fronts) == [0, 1])
         // Weighted exits drew both of t_lunge's next clips; the look-at asked for the eyes up.
         let rests = Set(fixture.sequences.flatMap { $0.events.filter { $0.name == "clipStart" && $0.source.hasPrefix("t_rest") }.map(\.source) })
         #expect(rests == ["t_rest_a", "t_rest_b"])

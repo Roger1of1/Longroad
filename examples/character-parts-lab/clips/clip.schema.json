@@ -1,8 +1,8 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/Roger1of1/Longroad/examples/character-parts-lab/clips/clip.schema.json",
- "title": "Longroad action clip, format versions 1 and 2",
- "description": "A keyframed action for the illustrator's figure, layered over the procedural walk and stand. Version 2 adds optional keys (FORMAT.md, \"Version 2\"); a file that uses one must say version 2, and one that uses none stays version 1. The rules the schema cannot say (that version rule, key times increasing, the loop inside the clip, Bézier x in 0..1, a hand not in its own arm's space, and how a player samples, blends and solves) are in FORMAT.md; lab/rig.js parseClip checks all of them.",
+ "title": "Longroad action clip, format versions 1 to 3",
+ "description": "A keyframed action for the illustrator's figure, layered over the procedural walk and stand. Versions 2 and 3 add optional keys (FORMAT.md, \"Version 2\" and \"Version 3\"); a file says the lowest version that has every key it uses (version 1 when it uses none). The rules the schema cannot say (that version rule, key times increasing, the loop inside the clip, Bézier x in 0..1, a hand not in its own arm's space, the feet named by side or by stance but not both, and how a player samples, blends and solves) are in FORMAT.md; lab/rig.js parseClip checks all of them.",
  "type": "object",
  "required": [
   "format",
@@ -21,9 +21,10 @@
   "version": {
    "enum": [
     1,
-    2
+    2,
+    3
    ],
-   "description": "1, or 2 when the clip uses a version 2 key."
+   "description": "1; 2 when the clip uses a version 2 key; 3 when it uses a version 3 key (feet by stance, relative foot targets)."
   },
   "name": {
    "type": "string",
@@ -263,6 +264,14 @@
     "foot1": {
      "$ref": "#/$defs/footTarget"
     },
+    "footFront": {
+     "$ref": "#/$defs/footTarget",
+     "description": "Version 3: the foot further forward when the clip starts (foot0 or foot1), so a clip moves \"the front foot\" whichever side it is."
+    },
+    "footBack": {
+     "$ref": "#/$defs/footTarget",
+     "description": "Version 3: the other foot."
+    },
     "hip": {
      "type": "object",
      "additionalProperties": false,
@@ -344,9 +353,15 @@
     },
     "foot1": {
      "$ref": "#/$defs/weightKeys"
+    },
+    "footFront": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "footBack": {
+     "$ref": "#/$defs/weightKeys"
     }
    },
-   "description": "Version 2: how firmly each foot stays where the stand put it (0..1), replacing the automatic rule while the clip plays."
+   "description": "Version 2: how firmly each foot stays where the stand put it (0..1), replacing the automatic rule while the clip plays. Version 3: footFront and footBack name the feet by stance, as in ik."
   },
   "springs": {
    "type": "object",
@@ -529,6 +544,10 @@
       "root",
       "seat"
      ]
+    },
+    "relative": {
+     "type": "boolean",
+     "description": "Version 3: true, the keyed x, y and roll are offsets from the foot's contact captured when the target's weight rises from zero (an unkeyed channel: offset 0); false or absent, version 1 targets."
     },
     "x": {
      "$ref": "#/$defs/keys"

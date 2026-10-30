@@ -443,7 +443,7 @@ function trackOf(path, create) {
 }
 function dropEmpty() {
   for (const [b, ch] of Object.entries(clip.bones)) { for (const [k, keys] of Object.entries(ch)) if (!keys.length) delete ch[k]; if (!Object.keys(ch).length) delete clip.bones[b]; }
-  for (const [e, s] of Object.entries(clip.ik)) { for (const k of CLIP_EFFECTORS[e].channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
+  for (const [e, s] of Object.entries(clip.ik)) { for (const k of (CLIP_EFFECTORS[e] || CLIP_EFFECTORS_V2[e]).channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
   for (const [p, keys] of Object.entries(clip.swaps)) if (!keys.length) delete clip.swaps[p];
 }
 function setKey(path, t, v) {

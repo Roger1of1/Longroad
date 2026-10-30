@@ -34,6 +34,13 @@ struct Loco: Sendable {
     var standJoints: LabJoints?
     /// The stand's front foot (0 near, 1 far).
     var standFront = 0
+    /// Where a clip that leaves puts the stand (its hip, its front foot), applied before the stand's next step.
+    var handOver: HandOver?
+
+    struct HandOver: Sendable, Equatable {
+        var hipX: Double?
+        var front: Int?
+    }
 
     init(slope: Double) {
         walk = WalkState(slopeDegrees: slope)
@@ -123,6 +130,7 @@ extension FigureActionPlayer {
         loco.mode = .walk
         loco.transition = nil
         loco.pins = Sides(nil, nil)
+        loco.handOver = nil
         loco.walkJoints = Self.stepWalk(&loco.walk, parameters, dt: Self.dt)
     }
 
@@ -131,6 +139,7 @@ extension FigureActionPlayer {
         loco.mode = .stand
         loco.transition = nil
         loco.pins = Sides(nil, nil)
+        loco.handOver = nil
     }
 
     /// Stop on the walk's foot plant (the lab's `beginStop`): the planted foot stays where it struck (pinned, rolling flat),
@@ -183,6 +192,14 @@ extension FigureActionPlayer {
                 events.append(Event(time: stepTime, name: "footPlant", source: "walk", data: .object(["foot": .number(Double(plant))])))
                 if loco.stopRequested { beginStop(lead: plant) }
             }
+        }
+        // A clip's hand-over moves the stand before its step, so the stand's pose and its feet move together.
+        if let h = loco.handOver {
+            if loco.mode == .stand {
+                if let x = h.hipX { WalkSolver.move(&loco.stand, toHipX: x) }
+                if let front = h.front { loco.standFront = front }
+            }
+            loco.handOver = nil
         }
         if loco.mode != .walk { loco.standJoints = Self.stepStand(&loco.stand, p, front: loco.standFront, dt: Self.dt) }
         if var transition = loco.transition {

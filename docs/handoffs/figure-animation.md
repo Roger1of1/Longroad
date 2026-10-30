@@ -18,11 +18,11 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Swift rig `FigureRig` | Done: a pure port of the lab's walk, matching it within 0.01 px; Linux-tested | `Sources/FigureRig/`, `Tests/FigureRigTests/`, `tools/figure-rig/` |
 | App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png` |
 | **Mac validation of the walk** | Done on `claude/walk` (29 October): 0 warnings in four configurations, 63/63 UI tests; the seam suite passes after its bound was split (progress). Frame rate and battery still need a device | command below |
-| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. Swift: **version 2** and rig v2 (30 October, `claude/player-v2`), matching the lab within 0.001 px on 10 sequences; the frozen version 1 copies in `tools/fixtures/clips-v1/` stay as a back-compat test | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
+| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. **Version 3** (30 October, `claude/feet-relative`): feet by stance and relative foot targets, in both players. Swift: **versions 1 to 3** and rig v2, matching the lab within 0.001 px on 13 sequences; the frozen version 1 copies in `tools/fixtures/clips-v1/` stay as a back-compat test | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
 | Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
-| Motion library | **Drafts** (30 October, `claude/motion-library`): 35 named key poses (`clips/poses.json`, the editor's pose panel loads them) and 15 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, …), each with its use, key poses and the art it waits for; not shown to Roger yet | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), page and GIFs in `docs/specs/ui-mocks/actions/library*` |
+| Motion library | **Drafts** (30 October, `claude/motion-library`): 35 named key poses (`clips/poses.json`, the editor's pose panel loads them) and 15 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, …), each with its use, key poses and the art it waits for; plus 5 that move a foot from where it stands (format version 3, `claude/feet-relative`): kick a stone, step forward, step back, shift the weight, stretch the legs seated; not shown to Roger yet | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), page and GIFs in `docs/specs/ui-mocks/actions/library*` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
 | Actions in the app | Swift clip player on format version 2 and the director table (`FigureStates`, `FigureDirector`) **done** (below); triggers and the renderer's use of it not started (backlog item 4) | `Sources/FigureRig/FigureActionPlayer.swift`, `FigureDirector.swift` |
 | Changing an action from Roger's words | **Kit done** (30 October, `claude/motion-prompt`): clip operations, `tools/motion.js` (tune, apply, stats, check, preview, compare), the vocabulary, the repo skill `.claude/skills/figure-motion/`, the tuning log; three worked examples not yet shown to Roger | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
@@ -50,19 +50,32 @@ clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureAct
 
 ## Clip player in Swift
 
-`FigureActionPlayer` (branch `claude/player-v2`, from `claude/animation`, 30 October 2026) ports `createActionPlayer` with rig v2
-rule for rule and reads clip format **versions 1 and 2**: stop on a foot plant, the one-step start, crossfades, IK after FK,
+`FigureActionPlayer` (branch `claude/player-v2`, from `claude/animation`, 30 October 2026; format version 3 on
+`claude/feet-relative`, the same day) ports `createActionPlayer` with rig v2 rule for rule and reads clip format **versions 1 to
+3**: stop on a foot plant, the one-step start, crossfades, IK after FK,
 breathing, seeded blinks, follow-through, hair and scarf, and version 2's key slopes, additive references, weighted exits
 (the same mulberry32 draws), the look-at, the hands' bone spaces with `rot`, `reach` and `fold`, the step 2 slots' swaps,
 draw-order moves, foot locks (`pins`), per-bone springs (clips and `Options.springs`), the hair tufts' springs, `cut`,
-`play(cut:)` and `reset`. Standing feet are pinned exactly at the stand's own foot points (version 1 clips too): no drift, no
-jump at the hand-overs. A version 1 file that uses a version 2 key is refused, as the lab refuses it.
+`play(cut:)` and `reset`; and version 3's feet by stance (`footFront`, `footBack` in `ik` and `pins`, named by side when a clip
+starts) and `relative` foot targets (offsets from the captured contact), so a kick, a step or a seated leg stretch moves a foot
+from wherever the stand put it. Standing feet are pinned exactly at the stand's own foot points (version 1 clips too): no drift, no
+jump at the hand-overs. A file that uses a key of a later version than it says is refused, as the lab refuses it.
 
-- **Matches the lab** within 0.01 px (in fact within the fixture's 0.001 px rounding) on ten sequences replayed step for step:
-  the lab's five clips (sit → idle → stand up on 0° and 5°, scratch standing and seated, stretch), the frozen version 1 copies
-  (`tools/fixtures/clips-v1/`, the back-compatibility check), and four sequences over test clips in `export_clip_poses.js`
-  that use every version 2 key; with the same events, attachments in both art sets' names, draw order, look-at and locomotion
-  at every step.
+- **Hand-over to the stand** (both players, 30 October 2026, `claude/feet-relative`): a clip that moves a foot the version 3 way
+  leaves the stand with the foot further forward as its front, so after `step_forward` or `step_back` the stand stands under the
+  feet; the stand moves before its next step (a root hand-over used to leave its hip behind for one step); and an additive clip
+  hands nothing over. The last fixes backlog item 3's root jump: an additive clip with `layer.reference` that keyed `root.x` moved
+  the stand and its pinned feet by its last root offset in one step (12 px in `t_nod`); now the offset fades out over the planted
+  feet.
+
+- **Matches the lab** within 0.01 px (in fact within the fixture's 0.001 px rounding: the worst joint differs by 0.0007 px) on
+  thirteen sequences replayed step for step: the lab's five clips (sit → idle → stand up on 0° and 5°, scratch standing and
+  seated, stretch), the frozen version 1 copies (`tools/fixtures/clips-v1/`, the back-compatibility check), four sequences over
+  test clips in `export_clip_poses.js` that use every version 2 key, and three for version 3 (a test step, then `kick_stone`,
+  `step_back`, `step_forward` and `shift_weight` on 5° from either stand; `sit_stretch_legs` over `sit_idle`; a relative target by
+  side in root space and a stance lift cut short); with the same events, attachments in both art sets' names, draw order,
+  look-at and locomotion at every step. Regenerating the fixture for version 3 left the nine other version 1 and 2 sequences and
+  the director's runs bit-identical; only `v2_look_sway_nod` changed, after `t_nod`'s exit (the 12 px jump above).
 - **Two art sets**: `pose()` draws the first PSD's 20 parts (what the app has; a clip's slot swaps show through the lab's
   aliases, `eye: half` as `features: eyesHalf`), and `slotPose()` the step 2 slots (`FigureSlot`) from the stand-ins until the
   illustrator's step 2 parts arrive: the pelvis and the chest rigid with a blend across the waist, the shoulder cap, the eyes
@@ -147,10 +160,8 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 2. **A 4 pt jump** between walking and the other postures: the rig's origin is under the hip and the drawn pose's is between the
    soles. Give the drawn pose the rig's origin, or crossfade.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
-   come from the lab's skinning; fix them in `rig.js` and port to Swift. Also in both players: an additive clip with
-   `layer.reference` that keys `root.x` hands `anchorX + root.x(end)` to the stand at its exit (`beginExit`, `cutTrack`), so the
-   stand and its pinned feet jump by the last root offset in one step (12 px in the `t_nod` test clip). No shipped clip does this
-   yet; fix it in `rig.js` and Swift together and regenerate the goldens.
+   come from the lab's skinning; fix them in `rig.js` and port to Swift. (The additive clip's root jump at its exit, also listed
+   here, is fixed in both players with a golden: `claude/feet-relative`, "Clip player in Swift".)
 4. **Actions in the app.** The Swift player reads format version 2 and rig v2 (`claude/player-v2`, "Clip player in Swift"
    above); what remains is the renderer and the triggers, all in macOS-only code (SceneRendering, App), checked on Linux only
    by `tools/linux-check/app-typecheck/run-all.sh` and `tools/figure-rig/app-probe/run.sh check`:
@@ -177,11 +188,13 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    pelvis are stand-ins (rig v2); a seated hem and a stone or bench are missing. The step 2 art goes in `art/` by layer name
    (`hand_near.open.png`, `eye.closed.png`); the clips need no change.
 7. **Try the editor in Safari on a Mac and on an iPad**, and the Vision tool on a real video, then fix what breaks.
-8. **A foot can't move from where it stands.** The stand puts either foot in front (whichever struck last), and a foot target's
-   keys are absolute in their space, so a kick or a seated leg stretch pulls the foot across first. This blocked `kick_stone` and
-   `sit_stretch_legs` (LIBRARY.md). Proposal: a `relative` foot target whose keys are offsets from the captured contact, or a
-   front/back foot alias; a format change for both players. Also: `docs/specs/ui-mocks/walk/walk-review.html` is stale (a rebuild
-   embeds the rig v2 art and changes about 1,500 lines); rebuild it on purpose, after checking the walk page still reads.
+8. **A foot can't move from where it stands: done** (30 October 2026, `claude/feet-relative`). Format version 3 (FORMAT.md, "Feet
+   by stance and relative foot targets") names the feet by stance (`footFront`, `footBack`) and makes foot targets `relative` to
+   the captured contact, in both players with goldens; `kick_stone`, `sit_stretch_legs`, `step_forward`, `step_back` and
+   `shift_weight` use it (LIBRARY.md). Left: the editor reads and exports version 3 clips but does not author them (its IK handles
+   show a relative target's offsets as positions); hand and hip targets stay absolute. Also: `docs/specs/ui-mocks/walk/walk-review.html`
+   is stale (a rebuild embeds the rig v2 art and changes about 1,500 lines); rebuild it on purpose, after checking the walk page
+   still reads.
 9. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
    warm-up, as `bake_loop.js` does.
 10. **Later:**

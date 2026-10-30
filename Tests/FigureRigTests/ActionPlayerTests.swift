@@ -94,19 +94,29 @@ struct ActionPlayerTests {
             return nil
         case .stand:
             let effector: FigureClip.Effector = i == 0 ? .foot0 : .foot1
-            var target = 0.0, thigh = 0.0, shin = 0.0
+            var target = 0.0, moving = 0.0, thigh = 0.0, shin = 0.0
             var locks: [(value: Double, weight: Double)] = []
             for instance in p.tracks.joined() {
                 let clip = instance.clip.clip, w = instance.weight
-                if let t = clip.ik[effector] { target = max(target, min(1, max(0, FigureClip.value(of: t.weight, at: instance.t))) * w) }
+                // The instance's targets and locks with the feet by side (version 3 names them by stance in the file).
+                for (e, t) in instance.targets where e == effector {
+                    let tw = min(1, max(0, FigureClip.value(of: t.weight, at: instance.t))) * w
+                    // A target holds the foot where it was captured when no channel is keyed, or (version 3, relative) when
+                    // every keyed offset is 0 now; otherwise it moves the foot, as it does in root space (which moves with the root).
+                    let keyed = [t.x, t.y, t.roll].compactMap { $0 }
+                    let held = t.space != .root
+                        && (keyed.isEmpty || (t.relative == true && keyed.allSatisfy { FigureClip.value(of: $0, at: instance.t) == 0 }))
+                    if held { target = max(target, tw) } else { moving = max(moving, tw) }
+                }
                 if clip.mode == .override {
                     thigh = 1 - (1 - thigh) * (1 - w * (clip.mask[.thigh(i)] ?? 0))
                     shin = 1 - (1 - shin) * (1 - w * (clip.mask[.shin(i)] ?? 0))
                 }
-                if let keys = clip.pins?.keys(i) { locks.append((min(1, max(0, FigureClip.value(of: keys, at: instance.t))), w)) }
+                for (side, keys) in instance.pins where side == i { locks.append((min(1, max(0, FigureClip.value(of: keys, at: instance.t))), w)) }
             }
             var stand = 1 - max(thigh, shin)
             for lock in locks { stand = RigMath.lerp(stand, lock.value, lock.weight) }
+            if moving > 0 { return nil }
             if target >= 1 { return "a clip's foot target" }
             return target == 0 && stand >= 1 ? "the stand" : nil
         }
@@ -345,6 +355,47 @@ struct ActionPlayerCommandTests {
         #expect(later.contains { $0.name == "clipEnd" && $0.source == "t_look" && $0.data == .object(["cut": .bool(true)]) })
         player.advance(to: 3.6)
         #expect(player.playing.allSatisfy { $0.track == .body })
+    }
+
+    @Test("version 3: a step hands over to the stand with the new front foot; an additive clip hands nothing over (no foot jump)")
+    func handOver() throws {
+        let clips = try ClipFixture.load().labLibrary()
+        for slope in [0.0, 5] {
+            for front in 0...1 {
+                // The back foot steps forward: it becomes the stand's front foot, the stand 0.5 ahead, the feet where it holds them.
+                var player = FigureActionPlayer(parameters: ActionPlayerTests.walk(slope), clips: clips, seed: 2)
+                player.placeStanding(at: 0, front: front)
+                player.play(clip: "step_forward")
+                for k in 1...180 { player.advance(to: Double(k) / 60) }   // in frames: a gap over maxCatchUp is skipped
+                #expect(!player.isBusy && player.loco.standFront == 1 - front, "\(slope)° front \(front)")
+                #expect(abs(player.loco.stand.hipX - 0.5) < 1e-9)
+                let stand = player.standContacts()
+                for i in 0...1 {
+                    let c = ClipKinematics.contact(player.current.joints.legs[i], support: slope)
+                    #expect(abs(c.x - stand[i].x) < 1e-9, "\(slope)° front \(front): foot \(i) is \(c.x - stand[i].x) from the stand's")
+                }
+                // The kick resolves footBack to the foot behind, and the foot comes back where it stood.
+                player.play(clip: "kick_stone")
+                player.advance(to: 3.05)
+                #expect(player.tracks[0].last?.front == 1 - front)
+                for k in 184...360 { player.advance(to: Double(k) / 60) }
+                #expect(!player.isBusy && player.loco.standFront == 1 - front)
+            }
+            // t_nod (additive, layer.reference start) keys root.x 0.5 to 0.55: the stand and its feet stay; the offset fades out.
+            var player = FigureActionPlayer(parameters: ActionPlayerTests.walk(slope), clips: clips, seed: 2)
+            player.advance(to: 0.5)
+            let standX = player.loco.stand.hipX
+            player.play(clip: "t_nod")
+            var previous = player.current.joints.legs.map { ClipKinematics.contact($0, support: slope) }, worst = 0.0
+            for step in 1...480 {
+                player.advance(to: 0.5 + Double(step) / 240)
+                let feet = player.current.joints.legs.map { ClipKinematics.contact($0, support: slope) }
+                for i in 0...1 { worst = max(worst, hypot(feet[i].x - previous[i].x, feet[i].y - previous[i].y) * RigSkeleton.unit) }
+                previous = feet
+            }
+            #expect(!player.isBusy && player.loco.stand.hipX == standX)
+            #expect(worst < 0.01, "\(slope)°: a standing foot moves \(worst) px in a step")
+        }
     }
 
     @Test("the player's spring settings change the follow-through; the defaults are the version 1 numbers")

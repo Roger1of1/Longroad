@@ -1,7 +1,7 @@
 import Foundation
 
 /// A keyframed action for the figure: sit down, scratch the head, stretch, … The contract is the parts lab's clip format,
-/// versions 1 and 2 (`examples/character-parts-lab/clips/FORMAT.md`; `parseClip` in `lab/rig.js` is its JavaScript reader),
+/// versions 1 to 3 (`examples/character-parts-lab/clips/FORMAT.md`; `parseClip` in `lab/rig.js` is its JavaScript reader),
 /// and `FigureActionPlayer` plays it over the walk and the stand.
 ///
 /// Space and units are the lab's: 1 unit = 240 PSD px, x the way the figure faces, y up; degrees; seconds. Every bone channel is
@@ -9,16 +9,19 @@ import Foundation
 ///
 /// Versions (FORMAT.md, "Versioning"): version 2 is additive, so this reader reads version 1 files exactly as before and
 /// version 2 files with their additions (key slopes `tin`/`tout`, `layer.reference`, postures, weighted `exit.next`, the
-/// look-at and the hands' bone spaces with `rot`, `reach` and `fold`, the step 2 slots, draw-order moves, `pins`, `springs`).
-/// A version 1 file that uses a version 2 key is refused, as the lab refuses it; versions from 3 on are refused. A key this
-/// reader does not know at all (at any level, including bones, channels and effectors it does not know) is skipped rather
-/// than refused, so a file that only adds keys still reads; part swaps are kept by slot name as strings. Everything the reader
-/// does read is checked as `parseClip` checks it, and a problem throws `FormatError` listing every problem found.
+/// look-at and the hands' bone spaces with `rot`, `reach` and `fold`, the step 2 slots, draw-order moves, `pins`, `springs`),
+/// and version 3 files with theirs (the feet by stance, `footFront` and `footBack`, and foot targets `relative` to the foot's
+/// contact). A file that uses a key of a later version than it says is refused, as the lab refuses it; versions from 4 on are
+/// refused. A key this reader does not know at all (at any level, including bones, channels and effectors it does not know)
+/// is skipped rather than refused, so a file that only adds keys still reads; part swaps are kept by slot name as strings.
+/// That is why a new key raises the version: an older reader refuses the file instead of playing it without the key.
+/// Everything the reader does read is checked as `parseClip` checks it, and a problem throws `FormatError` listing every
+/// problem found.
 public struct FigureClip: Sendable, Equatable {
     /// The value of `format`.
     public static let format = "longroad-clip"
-    /// The newest version this reader implements. It reads versions 1 and 2 (and 1.x and 2.x).
-    public static let version = 2
+    /// The newest version this reader implements. It reads versions 1 to 3 (and 1.x, 2.x and 3.x).
+    public static let version = 3
 
     /// The skeleton's bones as clips name them (FORMAT.md): 0 is the near side (towards the viewer), 1 the far side.
     public enum Bone: String, CaseIterable, Sendable {
@@ -79,12 +82,15 @@ public struct FigureClip: Sendable, Equatable {
         case hip, foot0, foot1, hand0, hand1
         /// Version 2: the head's gaze (FORMAT.md, "Look-at").
         case look
+        /// Version 3: the feet by stance, the foot further forward when the clip starts and the other one; the player names
+        /// them by side (`foot0`, `foot1`) when the clip starts (FORMAT.md, "Feet by stance and relative foot targets").
+        case footFront, footBack
 
         /// The channels its target may key besides `weight`.
         public var channels: [TargetChannel] {
             switch self {
             case .hip, .look: [.x, .y]
-            case .foot0, .foot1: [.x, .y, .roll]
+            case .foot0, .foot1, .footFront, .footBack: [.x, .y, .roll]
             case .hand0, .hand1: [.x, .y, .rot]
             }
         }
@@ -92,8 +98,20 @@ public struct FigureClip: Sendable, Equatable {
         /// The channels captured from the pose when they have no keys (a pin).
         public var captured: [TargetChannel] {
             switch self {
-            case .foot0, .foot1: [.x, .y, .roll]
+            case .foot0, .foot1, .footFront, .footBack: [.x, .y, .roll]
             default: [.x, .y]
+            }
+        }
+
+        /// Version 3: whether it names a foot by stance.
+        public var isStance: Bool { self == .footFront || self == .footBack }
+
+        /// A foot by stance as a side, `front` being the front foot's side (0 near, 1 far); other effectors as they are.
+        public func bySide(front: Int) -> Self {
+            switch self {
+            case .footFront: front == 0 ? .foot0 : .foot1
+            case .footBack: front == 0 ? .foot1 : .foot0
+            default: self
             }
         }
 
@@ -102,19 +120,19 @@ public struct FigureClip: Sendable, Equatable {
             switch self {
             case .hand0: [.head, .chest, .root, .ground, .seat, .pelvis, .neck, .thigh0, .thigh1, .shin0, .shin1, .uarm1, .farm1, .hand1]
             case .hand1: [.head, .chest, .root, .ground, .seat, .pelvis, .neck, .thigh0, .thigh1, .shin0, .shin1, .uarm0, .farm0, .hand0]
-            case .foot0, .foot1: [.ground, .root, .seat]
+            case .foot0, .foot1, .footFront, .footBack: [.ground, .root, .seat]
             case .hip: [.seat, .root, .ground]
             case .look: [.ground, .root, .seat, .chest, .pelvis, .thigh0, .thigh1, .shin0, .shin1, .farm0, .farm1, .hand0, .hand1]
             }
         }
 
-        /// The spaces version 1 had (nil: the effector is new in version 2).
+        /// The spaces version 1 had (nil: the effector is new in version 2 or 3).
         var firstSpaces: [Space]? {
             switch self {
             case .hand0, .hand1: [.head, .chest, .root, .ground, .seat]
             case .foot0, .foot1: [.ground, .root, .seat]
             case .hip: [.seat, .root, .ground]
-            case .look: nil
+            case .look, .footFront, .footBack: nil
             }
         }
     }
@@ -327,9 +345,12 @@ public struct FigureClip: Sendable, Equatable {
         public var fold: Fold?
         /// The look-at's option `eyes`: false keeps the eyes from looking up past the head's range.
         public var eyes: Bool?
+        /// Version 3, feet: true, the keyed `x`, `y` and `roll` are offsets from the foot's contact captured when the weight
+        /// rises from zero (an unkeyed channel: offset 0), so the target starts where the foot stands.
+        public var relative: Bool?
 
         public init(space: Space, x: [Key]? = nil, y: [Key]? = nil, roll: [Key]? = nil, rot: [Key]? = nil, weight: [Key],
-                    reach: Reach? = nil, fold: Fold? = nil, eyes: Bool? = nil) {
+                    reach: Reach? = nil, fold: Fold? = nil, eyes: Bool? = nil, relative: Bool? = nil) {
             self.space = space
             self.x = x
             self.y = y
@@ -339,6 +360,7 @@ public struct FigureClip: Sendable, Equatable {
             self.reach = reach
             self.fold = fold
             self.eyes = eyes
+            self.relative = relative
         }
 
         public func keys(_ channel: TargetChannel) -> [Key]? {
@@ -360,17 +382,29 @@ public struct FigureClip: Sendable, Equatable {
         }
     }
 
-    /// Version 2: foot locks while the clip plays (`pins`), key tracks 0…1 that replace the stand's automatic pin weight.
+    /// Version 2: foot locks while the clip plays (`pins`), key tracks 0…1 that replace the stand's automatic pin weight;
+    /// version 3: by stance (`footFront`, `footBack`) instead of by side.
     public struct Pins: Sendable, Equatable {
         public var foot0: [Key]?
         public var foot1: [Key]?
+        public var footFront: [Key]?
+        public var footBack: [Key]?
 
-        public init(foot0: [Key]? = nil, foot1: [Key]? = nil) {
+        public init(foot0: [Key]? = nil, foot1: [Key]? = nil, footFront: [Key]? = nil, footBack: [Key]? = nil) {
             self.foot0 = foot0
             self.foot1 = foot1
+            self.footFront = footFront
+            self.footBack = footBack
         }
 
+        /// The lock named by side.
         public func keys(_ side: Int) -> [Key]? { side == 0 ? foot0 : foot1 }
+
+        /// The lock on side `side` (0 near, 1 far) with the front foot on side `front`: by side, or by stance.
+        public func keys(_ side: Int, front: Int) -> [Key]? { keys(side) ?? (side == front ? footFront : footBack) }
+
+        /// Version 3: whether it names a foot by stance.
+        public var byStance: Bool { footFront != nil || footBack != nil }
     }
 
     /// Version 2: the player's per-bone springs (FORMAT.md, "Springs (v2)", the lab's `SPRING_DEFAULTS`).
@@ -564,10 +598,11 @@ public struct FigureClip: Sendable, Equatable {
     /// Whether any IK target is given in seat space.
     public var usesSeat: Bool { ik.values.contains { $0.space == .seat } }
 
-    /// The lowest version that has every key the clip uses (the lab's `clipMinVersion`): 2 if it uses a version 2 key.
-    public var minimumVersion: Int { versionTwoUses.isEmpty ? 1 : 2 }
+    /// The lowest version that has every key the clip uses (the lab's `clipMinVersion`): 3 if it uses a version 3 key, 2 if it
+    /// uses a version 2 key.
+    public var minimumVersion: Int { !versionThreeUses.isEmpty ? 3 : versionTwoUses.isEmpty ? 1 : 2 }
 
-    /// The version 2 keys the clip uses (the lab's `clipMinVersion(c).uses`).
+    /// The version 2 keys the clip uses (the lab's `clipMinVersion(c).byVersion[2]`).
     public var versionTwoUses: [String] {
         var uses: [String] = []
         func use(_ s: String) { if !uses.contains(s) { uses.append(s) } }
@@ -575,7 +610,9 @@ public struct FigureClip: Sendable, Equatable {
         for bone in Bone.allCases { for channel in Channel.allCases where sloped(bones[bone]?[channel] ?? []) { use("tin/tout") } }
         for e in ikOrder {
             guard let s = ik[e] else { continue }
-            if e.firstSpaces.map({ !$0.contains(s.space) }) ?? true || s.rot != nil || s.reach != nil || s.fold != nil { use("ik.\(e.rawValue)") }
+            if !e.isStance && (e.firstSpaces.map({ !$0.contains(s.space) }) ?? true || s.rot != nil || s.reach != nil || s.fold != nil) {
+                use("ik.\(e.rawValue)")
+            }
             for channel in TargetChannel.allCases where sloped(s.keys(channel) ?? []) { use("tin/tout") }
             if sloped(s.weight) { use("tin/tout") }
         }
@@ -595,10 +632,30 @@ public struct FigureClip: Sendable, Equatable {
         return uses
     }
 
+    /// The version 3 keys the clip uses (the lab's `clipMinVersion(c).byVersion[3]`): feet by stance, relative foot targets.
+    public var versionThreeUses: [String] {
+        var uses: [String] = []
+        for e in ikOrder {
+            guard let s = ik[e] else { continue }
+            if e.isStance { uses.append("ik.\(e.rawValue)") }
+            if s.relative != nil { uses.append("ik.\(e.rawValue).relative") }
+        }
+        if pins?.footFront != nil { uses.append("pins.footFront") }
+        if pins?.footBack != nil { uses.append("pins.footBack") }
+        return uses
+    }
+
+    /// Version 3: whether the clip names a foot by stance (in `ik` or `pins`).
+    public var feetByStance: Bool { ik.keys.contains { $0.isStance } || pins?.byStance == true }
+
+    /// Version 3: whether the clip moves a foot the version 3 way (a foot by stance, or a relative foot target): the stand
+    /// takes its front foot from the pose when the clip hands over to it (FORMAT.md, "Player", "Hand-over").
+    public var movesFeetByStanceOrContact: Bool { feetByStance || ik.values.contains { $0.relative != nil } }
+
     /// The solving order: hip, feet, the hands in the listed order, look.
     static func solvingOrder(listed: [Effector], ik: [Effector: Target]) -> [Effector] {
         let hands = listed.filter { $0 == .hand0 || $0 == .hand1 } + [Effector.hand0, .hand1].filter { !listed.contains($0) }
-        return ([.hip, .foot0, .foot1] + hands + [.look]).filter { ik[$0] != nil }
+        return ([.hip, .foot0, .foot1, .footFront, .footBack] + hands + [.look]).filter { ik[$0] != nil }
     }
 }
 
@@ -698,6 +755,7 @@ extension FigureClip: Codable {
                 if let reach = target.reach { t["reach"] = .string(reach.rawValue) }
                 if let fold = target.fold { t["fold"] = .string(fold.rawValue) }
                 if let eyes = target.eyes { t["eyes"] = .bool(eyes) }
+                if let relative = target.relative { t["relative"] = .bool(relative) }
                 return (effector.rawValue, Value.object(t))
             })),
             "swaps": .object(Dictionary(uniqueKeysWithValues: swaps.map { ($0.key, steps($0.value)) })),
@@ -714,6 +772,8 @@ extension FigureClip: Codable {
             var p: [String: Value] = [:]
             if let k = pins.foot0 { p["foot0"] = keys(k) }
             if let k = pins.foot1 { p["foot1"] = keys(k) }
+            if let k = pins.footFront { p["footFront"] = keys(k) }
+            if let k = pins.footBack { p["footBack"] = keys(k) }
             o["pins"] = .object(p)
         }
         if let springs {
@@ -744,8 +804,8 @@ private struct ClipReader {
         let name = o["name"]?.string
         if o["format"]?.string != FigureClip.format { problem("format must be \"\(FigureClip.format)\"") }
         let version = o["version"]?.number ?? .nan
-        if !(version >= 1 && version < 3) {
-            problem("version \(o["version"]?.number.map { String($0) } ?? "missing") is not 1 or 2: this reader reads versions 1 and 2")
+        if !(version >= 1 && version < 4) {
+            problem("version \(o["version"]?.number.map { String($0) } ?? "missing") is not 1, 2 or 3: this reader reads versions 1 to 3")
         }
         if name.map(Self.isName) != true { problem("name must be lower_snake_case") }
         let duration = o["duration"]?.number ?? .nan
@@ -849,6 +909,9 @@ private struct ClipReader {
             if effector == .look, let eyes = spec["eyes"] {
                 if let b = eyes.bool { target.eyes = b } else { problem("ik.\(key).eyes must be one of true, false") }
             }
+            if effector.channels.contains(.roll), let relative = spec["relative"] {
+                if let b = relative.bool { target.relative = b } else { problem("ik.\(key).relative must be one of true, false") }
+            }
             ik[effector] = target
         }
         let listed = ikListing.compactMap(FigureClip.Effector.init(rawValue:))
@@ -869,11 +932,17 @@ private struct ClipReader {
                 switch key {
                 case "foot0": parsed.foot0 = keys(value, span, "pins.foot0", range: (0, 1))
                 case "foot1": parsed.foot1 = keys(value, span, "pins.foot1", range: (0, 1))
+                case "footFront": parsed.footFront = keys(value, span, "pins.footFront", range: (0, 1))
+                case "footBack": parsed.footBack = keys(value, span, "pins.footBack", range: (0, 1))
                 default: break
                 }
             }
             pins = parsed
         }
+        // Version 3: the feet are named by side or by stance, not both (the two could name the same foot).
+        let bySide = ik[.foot0] != nil || ik[.foot1] != nil || pins?.foot0 != nil || pins?.foot1 != nil
+        let byStance = ik[.footFront] != nil || ik[.footBack] != nil || pins?.byStance == true
+        if bySide && byStance { problem("ik and pins name the feet by side (foot0, foot1) or by stance (footFront, footBack), not both") }
         var springs: [FigureClip.SpringName: FigureClip.SpringSetting]?
         if let s = o["springs"] {
             var parsed: [FigureClip.SpringName: FigureClip.SpringSetting] = [:]
@@ -916,9 +985,13 @@ private struct ClipReader {
             reference: reference, entryPosture: entryPosture, exitPosture: exitPosture, nextChoices: nextChoices,
             ikOrder: listed, pins: pins, springs: springs
         )
-        // A version 1 file must not use version 2 keys: a version 1 reader would misread it (FORMAT.md, "Versioning").
-        if version < 2, !clip.versionTwoUses.isEmpty {
-            throw FigureClip.FormatError(clip: name!, problems: ["version 1 cannot use \(clip.versionTwoUses.joined(separator: ", ")): set version 2"])
+        // A file must not use keys of a later version than it says: a reader of that version would misread it (FORMAT.md,
+        // "Versioning").
+        let later = (version < 2 ? clip.versionTwoUses : []) + (version < 3 ? clip.versionThreeUses : [])
+        if !later.isEmpty {
+            let says = version.rounded(.down) == version ? String(Int(version)) : String(version)
+            let problem = "version \(says) cannot use \(later.joined(separator: ", ")): set version \(clip.minimumVersion)"
+            throw FigureClip.FormatError(clip: name!, problems: [problem])
         }
         clip.version = version
         return clip
