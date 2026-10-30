@@ -259,6 +259,6 @@ async function overlayOf(C, img, doc, file) {
 }
 if (require.main === module) {
   if (!commands[cmd]) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n')); process.exit(cmd ? 2 : 0); }
-  Promise.resolve(commands[cmd]()).catch(e => { console.error(e.stack || e.message); process.exit(1); });
+  Promise.resolve().then(() => commands[cmd]()).catch(e => { console.error(`pose.js ${cmd}: ${flags.verbose ? e.stack : e.message}`); process.exit(1); });
 }
 module.exports = { syntheticPoints, jointError, commands };
