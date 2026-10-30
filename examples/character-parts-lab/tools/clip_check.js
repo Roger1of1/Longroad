@@ -63,13 +63,15 @@ function load() {
 // ---------- Motion lints: what a clip does when it plays, beyond the format ----------
 // lintClip(name, clips, ART, WALKS, opts) plays the clip at 240 Hz from a stand (a clip that starts seated, after the clips that
 // lead to it; a loop is released after one pass) and returns
-// { errors, warnings, stats }, each a list of strings. Errors: unknown swap attachments, a planted foot that slides over 0.5 px,
+// { errors, warnings, stats }, each a list of strings. Errors: unknown swap attachments, a planted foot that slides over 0.5 px, any
+// other foot that slides over 0.5 px while it touches the ground (within 0.25 px: a step, a kick or a stretch must lift the foot
+// to move it, or set it down where it ends),
 // a foot or hand below the ground or a seat (or the hips sunk into the seat) by over 2 px, a leg target out of reach for more than
 // three 30 fps frames, a chain whose postures do not meet. Warnings: joint angles outside rig JOINT_LIMITS, velocity kinks (a
 // joint's speed jumping over LINT.kink in one 1/240 s step), a loop seam (value or slope at loop.end against loop.start), a chain
 // seam (the last pose against the next clip's first), a hand target at full reach, a fade longer than half the clip, a long clip
 // without canInterrupt, keys off the clip's fps grid.
-const LINT = { slidePx: 0.5, belowPx: 2, missPx: 1, missFrames: 24, reach: 0.99, kink: 2.5, loopValue: 0.5, loopSlope: 20, chainDeg: 5, chainUnits: 0.02,
+const LINT = { slidePx: 0.5, groundPx: 0.25, belowPx: 2, missPx: 1, missFrames: 24, reach: 0.99, kink: 2.5, loopValue: 0.5, loopSlope: 20, chainDeg: 5, chainUnits: 0.02,
   longClip: 2.5, hipInSeat: 0.2 };
 function lintClip(name, clips, ART, WALKS, opts) {
   const o = Object.assign({ slope: null, parts: 'v2' }, opts || {}), c = clips[name], errors = [], warnings = [];
@@ -135,8 +137,10 @@ function lintClip(name, clips, ART, WALKS, opts) {
   }
   player.startStanding(0); player.play(head);
   const legOwned = i => (c.layer.mask[`thigh${i}`] > 0 || c.layer.mask[`shin${i}`] > 0);
-  const footKeyed = i => { const s = c.ik[`foot${i}`]; return s && (s.x || s.y); };
-  const runs = [null, null], miss = [0, 0], reach = [0, 0];
+  // Version 3: a clip that names its feet by stance is linted with them named by side, as the player resolved them when it started
+  let cs = c;
+  const footKeyed = i => { const s = cs.ik[`foot${i}`]; return s && (s.x || s.y); };
+  const runs = [null, null], miss = [0, 0], reach = [0, 0], glides = [null, null];
   let worstSlide = 0;
   let prevV = null, prevP = null, worstKink = 0, kinkAt = null, started = false, seen = 0;
   for (let step = 0; step < 240 * 40; step++) {
@@ -147,13 +151,24 @@ function lintClip(name, clips, ART, WALKS, opts) {
     if (F.events.some(e => e.name === 'clipStart' && e.source === name)) started = true;
     if (!started) continue;
     if (!inst || F.events.some(e => e.name === 'clipStart' && e.source !== name)) break;
+    if (!seen && inst.front !== null && inst.front !== undefined) cs = R.stanceClip(c, inst.front);
     seen++;
     const t = inst.t, J = F.J;
     // Planted feet: standing, the leg not the clip's, no keyed foot target, no lock below 1
     for (const i of [0, 1]) {
-      const lock = c.pins && c.pins[`foot${i}`] ? R.sampleKeys(c.pins[`foot${i}`], t) : 1;
+      const lock = cs.pins && cs.pins[`foot${i}`] ? R.sampleKeys(cs.pins[`foot${i}`], t) : 1;
       const planted = F.loco === 'stand' && !legOwned(i) && !footKeyed(i) && lock >= 0.999;
       const q = K.contactOf(J.leg[i], slope);
+      // Any other foot (keyed, freed or on a leg the clip owns) must not glide while it touches the ground (its flat-heel point
+      // on the ground line: the heel or the ball down)
+      const touching = F.loco === 'stand' && Math.abs(q.y - gY(q.x)) * U < LINT.groundPx;
+      if (planted || !touching) glides[i] = null;
+      else {
+        if (!glides[i]) glides[i] = { x: q.x, told: false };
+        const d = Math.abs(q.x - glides[i].x) * U;
+        worstSlide = Math.max(worstSlide, d);
+        if (d > LINT.slidePx && !glides[i].told) { errors.push(`foot ${i} slides ${fmt(d)} px along the ground at ${fmt(t)} s`); glides[i].told = true; }
+      }
       if (!planted) { runs[i] = null; continue; }
       if (!runs[i]) runs[i] = { x: q.x, y: q.y, worst: 0 };
       const d = Math.hypot(q.x - runs[i].x, q.y - runs[i].y) * U;

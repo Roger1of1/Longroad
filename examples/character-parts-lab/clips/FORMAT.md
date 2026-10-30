@@ -1,4 +1,4 @@
-# Action clip format, versions 1 and 2
+# Action clip format, versions 1 to 3
 
 Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
 read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
@@ -7,8 +7,10 @@ read), layered over the procedural walk and stand. This file is the contract: `l
 checks every clip against the schema and the player's own parser and plays it to the end.
 
 Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additive, "v1.1": every version 1 file reads as before)
-with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)). The Swift player (`FigureRig`) reads
-both versions since `claude/player-v2`, 30 October 2026; nothing in the app plays clips yet.
+with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)); version 3 (feet by stance and relative foot
+targets, so a clip moves a foot from wherever it stands) on `claude/feet-relative`, 30 October 2026
+([Version 3](#version-3-what-it-adds)). The Swift player (`FigureRig`) reads versions 1 and 2 since `claude/player-v2` and version 3
+since `claude/feet-relative`; nothing in the app plays clips yet.
 
 ## Units and coordinates
 
@@ -24,7 +26,7 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `format`, `version` | required | `"longroad-clip"`, and `1` or `2`: 2 when the file uses a version 2 key (marked **v2** below), else 1 ([Versioning](#versioning)). |
+| `format`, `version` | required | `"longroad-clip"`, and `1`, `2` or `3`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**; [Versioning](#versioning)). |
 | `name` | required | `lower_snake_case`; the file name. |
 | `title`, `note` | | Chinese title for people; a note for the next animator. |
 | `duration` | required | Seconds. |
@@ -39,7 +41,7 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 | `ik` | `{}` | IK targets (below). |
 | `swaps`, `order` | `{}`, `[]` | Part swaps and draw order (below). |
 | `events` | `[]` | `{ t, name, data? }`, times not decreasing. |
-| `pins` | none | **v2**: foot locks, `{ foot0?, foot1? }`, key tracks 0..1 ([Player](#player)). |
+| `pins` | none | **v2**: foot locks, `{ foot0?, foot1? }`, key tracks 0..1 ([Player](#player)); **v3** also `footFront`, `footBack` ([Feet](#feet-by-stance-and-relative-foot-targets-v3)). |
 | `springs` | none | **v2**: spring settings while the clip plays, `{ <spring>: { field: number, mix?: keys } }` ([Springs](#springs-v2)). |
 
 A reader fills in the version 1 defaults; it does not add version 2 keys, so a version 1 file stays version 1 when written back.
@@ -148,7 +150,8 @@ keep the figure where it is.
 | Effector | Target point | Channels | Spaces |
 | --- | --- | --- | --- |
 | `hand0`, `hand1` | The wrist. The hand keeps its angle to the forearm. | `x`, `y`, `weight` | `head`, `chest`, `root`, `ground`, `seat` |
-| `foot0`, `foot1` | The **flat-heel point** (where the heel would touch if the sole were flat) and the `roll`: + toes up, turning about the heel; − heel up, turning about the ball with the toe staying flat. This is the walk's own stance model. | `x`, `y` (lift), `roll`, `weight` | `ground`, `root`, `seat` |
+| `foot0`, `foot1` | The **flat-heel point** (where the heel would touch if the sole were flat) and the `roll`: + toes up, turning about the heel; − heel up, turning about the ball with the toe staying flat. This is the walk's own stance model. | `x`, `y` (lift), `roll`, `weight`; **v3** option `relative` | `ground`, `root`, `seat` |
+| **v3** `footFront`, `footBack` | As `foot0`/`foot1`, for the foot in front and the foot behind when the clip starts ([Feet](#feet-by-stance-and-relative-foot-targets-v3)). | as the feet | as the feet |
 | `hip` | The hip joint. | `x`, `y`, `weight` | `seat`, `root`, `ground` |
 | **v2** `look` | The head's gaze ([Look-at](#look-at-v2)). | `x`, `y`, `weight`; option `eyes` | `ground`, `root`, `seat`, `chest`, `pelvis`, `thigh0/1`, `shin0/1`, `farm0/1`, `hand0/1` |
 
@@ -188,6 +191,34 @@ effector apply in order (locomotion pins first, then the tracks' instances). Kne
 solution nearer the FK elbow, so the animator chooses its side by the FK pose. A target's effective weight is its `weight`
 channel times the instance's weight. A foot target also sets the foot's pitch (support angle + roll) and the toe (−roll when
 negative).
+
+### Feet by stance and relative foot targets (v3)
+
+The stand puts either foot in front (the one that struck last when the walk stopped), and a foot target's keys are absolute in their
+space, so a version 2 clip cannot move a foot from where it stands: a kick or a step keyed for one stand pulls the foot across in the
+other. Version 3 adds two things, usually used together:
+
+- **Feet by stance.** `ik.footFront` and `ik.footBack` (and `pins.footFront`, `pins.footBack`) name the foot further forward and the
+  other one. When an instance starts, the player resolves them to `foot0`/`foot1`: the front foot is the one whose flat-heel point is
+  further forward (larger x) in the last pose the player made; before any pose, or with both at the same x (within 1e-9 units), the
+  stand's front foot. They keep their meaning for the whole instance. A clip names its feet either by side or by stance, in `ik` and
+  `pins` together, not both. Leg bones (`thigh`, `shin`, `foot`, `toe`) stay by side: a clip that moves a foot by stance leaves the
+  leg to the IK (it does not key that leg's bones). The editor's static evaluation (`evalStatic`) resolves them over its still
+  stand (`front`, default 0).
+- **Relative targets.** A foot target (by side or by stance) with `relative: true` captures the foot's contact (its flat-heel point
+  `x`, `y` in the target's space and its `roll` from the support) at the same activation edge as a pin (the first substep whose
+  effective weight is above 0, again each time the `weight` channel rises from 0), and its keyed `x`, `y` and `roll` are **offsets**
+  added to that capture; an unkeyed channel is offset 0. So a target whose keys start at 0 begins exactly where the foot is, and a
+  kick, a step or a seated leg stretch moves the foot from wherever it stands. In `ground` space the capture stays put in the world;
+  in `root` space it moves with the root; `y` stays a height above the ground (or the seat) at the moved x, so on a slope a foot
+  stepping forward also steps up.
+
+A step changes which foot is in front, so the stand must follow it ([Player](#player), "Hand-over"): when a clip that names a foot
+by stance or has a relative foot target hands over to the stand, the stand takes the foot further forward in the last pose as its
+front foot. The stand holds its feet `rig.consts.STAND_FEET` from its hip (0.08 in front, 0.22 behind, 0.30 apart), so a step clip
+that also keys `root.x` ends with the feet exactly there: stepping the back foot forward by `d + 0.30` and moving the root by `d`
+(and, for a step longer than 0.30, the other foot following up by `d − 0.30`) leaves the stand nothing to pull. `clip_check.js` fails a
+foot that slides more than 0.5 px while it touches the ground, which is what a mismatch would do in the fade out.
 
 ### Look-at (v2)
 
@@ -240,7 +271,8 @@ on the head while the arm passes behind it). The topmost instance with weight �
   head, the hips on the seat), and custom names starting with `x` (`xSound`).
 - **Interrupting**: a new clip on a track waits while the current one has `canInterrupt` events and has not reached the first.
 - **Ending**: when the top instance reaches `duration − fade` (the next clip's `fade.in`, or its own `fade.out`), the next clip
-  starts crossfading in, or the instance fades out. A clip owning `root` with `root.x` keys hands its final root to the stand.
+  starts crossfading in, or the instance fades out. An `override` clip owning `root` with `root.x` keys hands its final root to the
+  stand; an `additive` clip hands nothing over ([Player](#player), "Hand-over").
 - **Loops**: an instance of a clip with a `loop` starts *held*; while held, time wraps at `loop.end`. `release()` ends the hold:
   a loop that spans the whole clip leaves at once (to `exit.next`, or fading out); an inner loop plays on to the end.
 - `entry.locomotion: stand` makes the player stop the walk first (on the next foot plant).
@@ -300,6 +332,13 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **v2 foot locks** (`pins`): while a clip plays, a foot's lock (0..1, a key track) replaces the stand's automatic pin weight
   `1 − max(owned thigh, owned shin)` for that foot, blended by the clip's weight in the order clips started: 0 frees the foot to
   follow the pose, 1 holds it on the stand's contact.
+- **Hand-over** (as a clip fades out to the stand, at its exit or when cut, while standing): an `override` clip that owns `root` and
+  keys `root.x` places the stand at its final root (`anchor + root.x(duration)`; cut: the root of the last pose). **v3**: a clip that
+  names a foot by stance or has a relative foot target also makes the foot further forward in the last pose the stand's front foot
+  (as `footFront` is resolved). An `additive` clip hands nothing over, whatever its version: what it adds, its root offset too, fades
+  out with it over the planted feet. (Until 30 October 2026 the players moved the stand to `anchor + root.x(duration)` for additive
+  clips too, so an additive clip with `layer.reference` keying `root.x` made the stand and its pinned feet jump by its last root
+  offset in one step: 12 px for the test clip `t_nod`. No shipped clip did that.)
 - **Cutting** (player calls, 30 October 2026): `cut(track, fade)` fades out every clip on a track now (a loop or not, before its
   `canInterrupt` or not), without starting its `exit.next` (a chained clip not yet started is dropped), with a `clipEnd` event
   carrying `data.cut`; `play(name, { cut: [tracks] })` (or `cut: true`, every other track) does the same to other tracks when the
@@ -343,14 +382,20 @@ or null) and `springs` (the substep's settings). Option **v2** `parts` (`v1` or 
 ## Versioning
 
 `version` changes when a reader of the old version would misread a new file. Readers reject unknown keys, so **any new key means a
-new version**, and readers then accept that version and every earlier one. The rule, as applied for version 2:
+new version**, and readers then accept that version and every earlier one. (The Swift reader skips keys it does not know instead of
+rejecting them; it refuses versions it does not implement, which is why a new key must raise the version: a version 2 reader given
+`relative: true` in a file marked version 2 would drop it and play the offsets as positions.) The rule, as applied for versions 2
+and 3:
 
 1. A file says the lowest version that has every key it uses: a file using no version 2 key stays `1` (and stays byte-identical
-   when written back; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which keys need it).
-2. A reader accepts 1 and 2, and rejects a version 1 file that uses a version 2 key (it would be misread by a version 1 reader).
-3. A reader of version 2 reads version 1 files exactly as before: their keys keep their meaning and the player plays them as
-   version 1 did (the walk is unchanged bit for bit; the standing feet's fix above is the one change, for every version).
-4. Additions within a version are not allowed; a later addition is version 3.
+   when written back), one using a version 3 key says `3`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
+   keys need it (`byVersion`).
+2. A reader accepts 1, 2 and 3, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
+   of the version it says): "version 2 cannot use ik.footBack: set version 3".
+3. A reader of version 3 reads version 1 and 2 files exactly as before: their keys keep their meaning and the player plays them as
+   before (the walk is unchanged bit for bit). The changes for every version: the standing feet's fix (version 2, above) and the
+   additive hand-over (version 3, "Hand-over"), which changes only clips that key `root.x` additively.
+4. Additions within a version are not allowed; a later addition is version 4.
 
 ## Version 2: what it adds
 
@@ -372,6 +417,19 @@ The complete list (each optional; absent, version 1's behaviour):
 
 Not taken: per-clip control of which swaps a layer owns (the survey's `layer.swaps`): a clip already owns only the slots it keys
 with a non-null value.
+
+## Version 3: what it adds
+
+The complete list (each optional; absent, version 2's behaviour):
+
+| Where | Key | Values |
+| --- | --- | --- |
+| `ik` | `footFront`, `footBack` | foot targets, the feet by stance, resolved when the clip starts |
+| `ik.foot0`, `ik.foot1`, `ik.footFront`, `ik.footBack` | `relative` | `true`: keyed `x`, `y`, `roll` are offsets from the captured contact |
+| `pins` | `footFront`, `footBack` | foot locks by stance |
+
+Not taken: relative hand and hip targets (a hand already reaches into bone spaces, which move with the body), and stance names for
+the leg bones' channels (a stepping or kicking leg is left to the IK).
 
 ## Example
 

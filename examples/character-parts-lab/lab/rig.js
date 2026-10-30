@@ -893,8 +893,9 @@ const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far',
   'hand_near', 'uarm_near', 'farm_near', 'face', 'features', 'eye_hi', 'hair', 'scarf_tail', 'scarf_collar'];
 
 // ---------- Format version 2 (clips/FORMAT.md, "Version 2"): additive; a file that uses none of it stays version 1 ----------
-// CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs)
-const CLIP_VERSIONS = [1, 2], CLIP_VERSION_MAX = 2;
+// CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs).
+// Version 3 (FORMAT.md, "Version 3"): feet named by stance and foot targets relative to the foot's contact.
+const CLIP_VERSIONS = [1, 2, 3], CLIP_VERSION_MAX = 3;
 const CLIP_SLOTS = RIG_SLOTS.map(s => s.slot);
 // Swap keys a clip may use: the first PSD's parts and the step 2 slots
 const CLIP_SWAP_KEYS = [...new Set([...CLIP_PARTS, ...CLIP_SLOTS])];
@@ -926,12 +927,33 @@ const CLIP_EFFECTORS_V2 = {
     spaces: ['head', 'chest', 'root', 'ground', 'seat', ...BONE_SPACES_TRUNK_LEGS, 'uarm1', 'farm1', 'hand1'] },
   hand1: { channels: ['x', 'y', 'rot', 'weight'], capture: ['x', 'y'], options: { reach: ['wrist', 'hand'], fold: ['forward', 'back'] },
     spaces: ['head', 'chest', 'root', 'ground', 'seat', ...BONE_SPACES_TRUNK_LEGS, 'uarm0', 'farm0', 'hand0'] },
-  foot0: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: {}, spaces: ['ground', 'root', 'seat'] },
-  foot1: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: {}, spaces: ['ground', 'root', 'seat'] },
+  foot0: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: { relative: [true, false] }, spaces: ['ground', 'root', 'seat'] },
+  foot1: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: { relative: [true, false] }, spaces: ['ground', 'root', 'seat'] },
   hip: { channels: ['x', 'y', 'weight'], capture: ['x', 'y'], options: {}, spaces: ['seat', 'root', 'ground'] },
   look: { channels: ['x', 'y', 'weight'], capture: ['x', 'y'], options: { eyes: [true, false] },
     spaces: ['ground', 'root', 'seat', 'chest', 'pelvis', 'thigh0', 'thigh1', 'shin0', 'shin1', 'farm0', 'farm1', 'hand0', 'hand1'] },
+  // Version 3: the feet by stance, resolved to foot0 or foot1 when the clip starts (FOOT_STANCE, stanceClip)
+  footFront: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: { relative: [true, false] }, spaces: ['ground', 'root', 'seat'] },
+  footBack: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: { relative: [true, false] }, spaces: ['ground', 'root', 'seat'] },
 };
+// Version 3: the feet named by stance (ik and pins): footFront is the foot further forward when the clip starts, footBack the other.
+// A clip names its feet either by side (foot0, foot1) or by stance, not both.
+const FOOT_STANCE = ['footFront', 'footBack'];
+const FOOT_SIDES = ['foot0', 'foot1'];
+// The clip with its feet named by side: footFront -> foot<front>, footBack -> the other (ik and pins keep their order). A clip
+// without stance names is returned as it is.
+function stanceClip(c, front) {
+  const named = o => o && Object.keys(o).some(k => FOOT_STANCE.includes(k));
+  if (!named(c.ik) && !named(c.pins)) return c;
+  const side = k => k === 'footFront' ? `foot${front}` : k === 'footBack' ? `foot${1 - front}` : k;
+  const out = { ...c, ik: Object.fromEntries(Object.entries(c.ik).map(([k, v]) => [side(k), v])) };
+  if (c.pins) out.pins = Object.fromEntries(Object.entries(c.pins).map(([k, v]) => [side(k), v]));
+  return out;
+}
+// Whether a clip moves a foot the version 3 way (a foot named by stance, or a target relative to the foot's contact): the stand
+// takes its front foot from the pose when such a clip hands over (FORMAT.md, "Player")
+const movesFeetV3 = c => Object.entries(c.ik || {}).some(([e, s]) => FOOT_STANCE.includes(e) || s.relative !== undefined)
+  || Object.keys(c.pins || {}).some(k => FOOT_STANCE.includes(k));
 // Secondary motion (clips/FORMAT.md, "Springs"): per-bone springs of the action player, global defaults (the version 1 numbers, so a
 // version 1 clip plays as before) that createActionPlayer's `springs` option and a clip's `springs` change. A follow-through spring
 // is v += (-(2 pi stiffness)^2 (x - target) - 2 damping (2 pi stiffness) v) dt, target = clamp(gain * drive + turn * turn rate,
@@ -950,25 +972,29 @@ const SPRING_DEFAULTS = {
 };
 const SPRING_NAMES = Object.keys(SPRING_DEFAULTS);
 const CLIP_POSTURES = ['stand', 'seated'];
-// The lowest format version a clip (raw or parsed) needs: 2 if it uses any version 2 key, else 1
+// The lowest format version a clip (raw or parsed) needs: 3 if it uses a version 3 key, 2 if it uses a version 2 key, else 1.
+// uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
 function clipMinVersion(c) {
-  const v2 = [];
+  const v2 = [], v3 = [];
   const keysOf = o => Object.values(o || {});
   for (const chans of keysOf(c.bones)) for (const keys of keysOf(chans)) if (keys.some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   for (const [e, s] of Object.entries(c.ik || {})) {
-    if (!CLIP_EFFECTORS[e]) v2.push(`ik.${e}`);
+    if (FOOT_STANCE.includes(e)) v3.push(`ik.${e}`);
+    else if (!CLIP_EFFECTORS[e]) v2.push(`ik.${e}`);
     else if (!CLIP_EFFECTORS[e].spaces.includes(s.space) || s.rot !== undefined || s.reach !== undefined || s.fold !== undefined) v2.push(`ik.${e}`);
+    if (s.relative !== undefined) v3.push(`ik.${e}.relative`);
     for (const ch of ['x', 'y', 'roll', 'rot', 'weight']) if (Array.isArray(s[ch]) && s[ch].some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   }
   if (c.layer && c.layer.reference !== undefined) v2.push('layer.reference');
   for (const [p, keys] of Object.entries(c.swaps || {})) if (!CLIP_PARTS.includes(p)) v2.push(`swaps.${p}`);
   for (const k of c.order || []) if (k.v !== null && (typeof k.v !== 'string' || !CLIP_ORDERS[k.v])) v2.push('order');
-  if (c.pins !== undefined) v2.push('pins');
+  if (c.pins !== undefined) { v2.push('pins'); for (const f of Object.keys(c.pins || {})) if (FOOT_STANCE.includes(f)) v3.push(`pins.${f}`); }
   if (c.springs !== undefined) v2.push('springs');
   if (c.exit && Array.isArray(c.exit.next)) v2.push('exit.next');
   if (c.entry && c.entry.posture !== undefined) v2.push('entry.posture');
   if (c.exit && c.exit.posture !== undefined) v2.push('exit.posture');
-  return { version: v2.length ? 2 : 1, uses: [...new Set(v2)] };
+  const u2 = [...new Set(v2)], u3 = [...new Set(v3)];
+  return { version: u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3], byVersion: { 2: u2, 3: u3 } };
 }
 
 // Cubic Bézier easing (CSS): solve x(s) = u for s (Newton, then bisection if Newton strays), return y(s)
@@ -1021,8 +1047,15 @@ function parseClip(src) {
   if (!c || typeof c !== 'object') throw new Error('clip: not an object');
   known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'], 'clip');
   if (c.format !== CLIP_FORMAT) err.push(`format must be "${CLIP_FORMAT}"`);
-  if (!CLIP_VERSIONS.includes(c.version)) err.push(`version must be ${CLIP_VERSIONS.join(' or ')} (this player reads versions ${CLIP_VERSIONS.join(' and ')})`);
-  else if (c.version === 1) { const need = clipMinVersion(c); if (need.version > 1) err.push(`version 1 cannot use ${need.uses.join(', ')}: set version 2`); }
+  if (!CLIP_VERSIONS.includes(c.version)) err.push(`version must be ${CLIP_VERSIONS.join(', ')} (this player reads versions 1 to ${CLIP_VERSION_MAX})`);
+  else {
+    // A file says the lowest version that has every key it uses (FORMAT.md, "Versioning"): an older reader would misread it
+    const need = clipMinVersion(c);
+    if (need.version > c.version) {
+      const over = CLIP_VERSIONS.filter(v => v > c.version).flatMap(v => need.byVersion[v] || []);
+      err.push(`version ${c.version} cannot use ${over.join(', ')}: set version ${need.version}`);
+    }
+  }
   if (typeof name !== 'string' || !NAME.test(name)) err.push('name must be lower_snake_case');
   if (!num(c.duration) || c.duration <= 0) err.push('duration must be a positive number of seconds');
   const D = num(c.duration) ? c.duration : 0;
@@ -1106,9 +1139,12 @@ function parseClip(src) {
     : `unknown arrangement ${JSON.stringify(v)} (a name: ${Object.keys(CLIP_ORDERS_V2).join(', ')}; or { move: [parts], after | before: part })`;
   if (c.order.length) keysOK(c.order, 'order', orderValue);
   if (c.pins !== undefined) {
-    known(c.pins, ['foot0', 'foot1'], 'pins');
+    known(c.pins, [...FOOT_SIDES, ...FOOT_STANCE], 'pins');
     for (const [f, keys] of Object.entries(c.pins)) keysOK(keys, `pins.${f}`, null, [0, 1]);
   }
+  // Version 3: the feet are named by side or by stance, not both (the two could name the same foot)
+  const feetNamed = [...Object.keys(c.ik).filter(e => FOOT_SIDES.includes(e) || FOOT_STANCE.includes(e)), ...Object.keys(c.pins || {})];
+  if (feetNamed.some(f => FOOT_SIDES.includes(f)) && feetNamed.some(f => FOOT_STANCE.includes(f))) err.push('ik and pins name the feet by side (foot0, foot1) or by stance (footFront, footBack), not both');
   if (c.springs !== undefined) {
     known(c.springs, SPRING_NAMES, 'springs');
     for (const [s, set] of Object.entries(c.springs)) {
@@ -1207,7 +1243,8 @@ function createActionPlayer(ART, WALKS, opts) {
   const boneOf = c => c.slice(0, c.indexOf('.'));
 
   // ---------- Locomotion: the procedural walk and stand, and the foot-plant transitions between them ----------
-  const loco = { mode: 'stand', fade: null, pins: [null, null], stopReq: false, walkReq: false, walkJ: null, standJ: null };
+  // handOver: where a clip that leaves puts the stand ({ hipX?, front? }), applied before the stand's next step (handOff, below)
+  const loco = { mode: 'stand', fade: null, pins: [null, null], stopReq: false, walkReq: false, walkJ: null, standJ: null, handOver: null };
   function warmWalk(phase, hipX) {
     rigWalk.reset();
     const T = rigWalk.gaitInfo().T, total = (3 + phase) * T, n = Math.ceil(total * 240);
@@ -1227,8 +1264,8 @@ function createActionPlayer(ART, WALKS, opts) {
     const hx = r.getGait().hipX, front = r.state.standFront, F = rig.consts.STAND_FEET;
     return [0, 1].map(i => { const x = hx + (i === front ? F[0] : F[1]); return { x, y: groundY(x), roll: 0 }; });
   }
-  function startWalking(x, phase) { warmWalk(phase || 0, x); loco.mode = 'walk'; loco.fade = null; loco.pins = [null, null]; loco.walkJ = rigWalk.step(1, DT); }
-  function startStanding(x, front) { warmStand(x, front || 0); loco.mode = 'stand'; loco.fade = null; loco.pins = [null, null]; }
+  function startWalking(x, phase) { warmWalk(phase || 0, x); loco.mode = 'walk'; loco.fade = null; loco.pins = [null, null]; loco.handOver = null; loco.walkJ = rigWalk.step(1, DT); }
+  function startStanding(x, front) { warmStand(x, front || 0); loco.mode = 'stand'; loco.fade = null; loco.pins = [null, null]; loco.handOver = null; }
   // Stop on the walk's foot plant: the planted foot stays where it struck (pinned, rolling flat), the hip brakes at a constant rate
   // (tau = 2 d / v) to stand over it, and the other foot steps up beside it
   function beginStop(lead) {
@@ -1265,6 +1302,14 @@ function createActionPlayer(ART, WALKS, opts) {
         events.push({ t: time, name: 'footPlant', source: 'walk', data: { foot: plant } });
         if (loco.stopReq) beginStop(plant);
       }
+    }
+    // A clip's hand-over moves the stand before its step, so the stand's pose and its feet move together
+    if (loco.handOver) {
+      if (loco.mode === 'stand') {
+        if (loco.handOver.hipX !== undefined) rigStand.setGait({ hipX: loco.handOver.hipX });
+        if (loco.handOver.front !== undefined) rigStand.state.standFront = loco.handOver.front;
+      }
+      loco.handOver = null;
     }
     if (loco.mode !== 'walk') loco.standJ = rigStand.step(1, DT);
     if (loco.fade) {
@@ -1345,36 +1390,55 @@ function createActionPlayer(ART, WALKS, opts) {
     for (const [b, chans] of Object.entries(clip.bones)) for (const [k, keys] of Object.entries(chans)) ref[`${b}.${k}`] = clip.layer.reference === 'stand' ? standRef[`${b}.${k}`] : sampleKeys(keys, 0);
     return ref;
   }
+  // Version 3: the side of the foot further forward in the last pose (its flat-heel point; before any pose, or with the feet level,
+  // the stand's front foot)
+  function frontNow() {
+    if (!frame) return rigStand.state.standFront;
+    const x = frame.J.leg.map(l => K.contactOf(l, slope).x);
+    return Math.abs(x[0] - x[1]) < 1e-9 ? rigStand.state.standFront : x[0] > x[1] ? 0 : 1;
+  }
   function startInstance(name, fade, events) {
     const clip = clips[name], P = lastP || locoPose().P;
     const r0 = clip.bones.root && clip.bones.root.x ? sampleKeys(clip.bones.root.x, 0) : 0;
-    const inst = { clip, name, t: 0, fadeIn: { t: 0, dur: fade === undefined ? clip.fade.in : fade }, fadeOut: null,
+    // Version 3: a clip that names its feet by stance plays with them named by side, front being the foot in front now
+    const front = stanceClip(clip, 0) === clip ? null : frontNow();
+    const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? clip.fade.in : fade }, fadeOut: null,
       anchorX: P['root.x'] - r0, held: !!clip.loop, exiting: false, cap: {}, act: {}, next: pickNext(clip), ref: referenceOf(clip) };
     if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
     tracks[clip.layer.track].push(inst);
     events.push({ t: time, name: 'clipStart', source: name });
     return inst;
   }
+  // The hand-over to the stand as a clip fades out: an override clip that moved the figure (it owns root and keys root.x) leaves the
+  // stand at rootX() (where it ends, or where it is when cut); version 3: a clip that moved a foot by stance or relative to its
+  // contact leaves the stand with the foot further forward as its front. An additive clip hands nothing over: what it adds fades
+  // out with it (before, it moved the stand, and the stand's pinned feet, by its last root offset in one step). The stand moves at
+  // its next step (stepLoco): this step's stand pose was solved where it was, and moving it now would leave its hip behind for a step.
+  function handOff(inst, rootX) {
+    const c = inst.clip;
+    if (loco.mode !== 'stand' || c.layer.mode === 'additive') return;
+    const h = loco.handOver || {};
+    if (c.layer.mask.root > 0 && c.bones.root && c.bones.root.x) { const x = rootX(); if (x !== null) h.hipX = x; }
+    if (frame && movesFeetV3(c)) h.front = frontNow();
+    if (h.hipX !== undefined || h.front !== undefined) loco.handOver = h;
+  }
   function beginExit(inst, events) {
     inst.exiting = true;
     const next = inst.next && clips[inst.next];
     if (next) { queue.unshift({ name: inst.next, fade: next.fade.in, chain: inst.clip.layer.track }); return; }
     inst.fadeOut = { t: 0, dur: inst.clip.fade.out };
-    // Root hand-off: a clip that moved the figure leaves the stand where it ends
-    if (inst.clip.layer.mask.root > 0 && inst.clip.bones.root && inst.clip.bones.root.x && loco.mode === 'stand')
-      rigStand.setGait({ hipX: inst.anchorX + sampleKeys(inst.clip.bones.root.x, inst.clip.duration) });
+    handOff(inst, () => inst.anchorX + sampleKeys(inst.clip.bones.root.x, inst.clip.duration));
     events.push({ t: time, name: 'clipEnd', source: inst.name });
   }
   // Fades out every clip on a track now, looping or not, past canInterrupt or not, without starting its exit.next (a chained clip
-  // not yet started is dropped); a clip that moved the figure leaves the stand where it is
+  // not yet started is dropped); the top clip hands over to the stand where the figure is
   function cutTrack(track, fade, events) {
     for (let k = queue.length - 1; k >= 0; k--) if (queue[k].chain === track) queue.splice(k, 1);
     for (const inst of tracks[track]) {
       if (inst.fadeOut) continue;
       inst.held = false; inst.exiting = true;
       inst.fadeOut = { t: 0, dur: fade === undefined || fade === null ? inst.clip.fade.out : fade };
-      if (inst === topOf(track) && inst.clip.layer.mask.root > 0 && inst.clip.bones.root && inst.clip.bones.root.x && loco.mode === 'stand' && lastP)
-        rigStand.setGait({ hipX: lastP['root.x'] });
+      if (inst === topOf(track)) handOff(inst, () => lastP ? lastP['root.x'] : null);
       events.push({ t: time, name: 'clipEnd', source: inst.name, data: { cut: true } });
     }
   }
@@ -1450,12 +1514,13 @@ function createActionPlayer(ART, WALKS, opts) {
     const A = J.arm[+e[4]];
     return fromWorld(org, s && s.reach === 'hand' ? A.hand : A.wrist);
   }
+  // Version 3: a relative foot target's channels are offsets from its capture (an unkeyed one, 0: the capture as it is)
   function target(e, inst, s, P, J) {
     const org = spaceOrigin(s.space, inst, P, J);
     if (!org) return null;
-    const need = CLIP_EFFECTORS_V2[e].capture.filter(k => s[k] === undefined);
-    if (need.length && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J, s);
-    const v = k => s[k] !== undefined ? s[k] : inst.cap[e][k];
+    const rel = s.relative === true, need = rel || CLIP_EFFECTORS_V2[e].capture.some(k => s[k] === undefined);
+    if (need && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J, s);
+    const v = k => rel ? inst.cap[e][k] + (s[k] !== undefined ? s[k] : 0) : s[k] !== undefined ? s[k] : inst.cap[e][k];
     return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes };
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
@@ -1654,7 +1719,8 @@ function createActionPlayer(ART, WALKS, opts) {
     get loco() { return loco.mode; },
     get root() { return lastP ? lastP['root.x'] : 0; },
     get walkSpeed() { const g = rigWalk.gaitInfo(); return g.D / g.T; },
-    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held }))])),
+    // front (version 3): the side a clip that names its feet by stance took as the front foot, else null
+    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held, front: i.front }))])),
     busy: () => CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length > 0,
     addClip(c) { const p = parseClip(c); clips[p.name] = p; return p; },
     setSeat(s) { seat = s ? { ...s } : null; userSeat = seat ? { ...seat } : null; },
@@ -1677,7 +1743,7 @@ function createActionPlayer(ART, WALKS, opts) {
     // restarted), keeping its clips, options, slope and the seat given with setSeat; call startWalking or startStanding next
     reset() {
       time = 0; seat = userSeat ? { ...userSeat } : null; lastP = null; frame = null; pendingEvents.length = 0;
-      Object.assign(loco, { mode: 'stand', fade: null, pins: [null, null], stopReq: false, walkReq: false, walkJ: null, standJ: null });
+      Object.assign(loco, { mode: 'stand', fade: null, pins: [null, null], stopReq: false, walkReq: false, walkJ: null, standJ: null, handOver: null });
       for (const tr of CLIP_TRACKS) tracks[tr] = [];
       queue.length = 0;
       initAuto();
@@ -1701,8 +1767,8 @@ function createActionPlayer(ART, WALKS, opts) {
     // The pose of one clip at time t without the clock (the editor's posing and scrubbing): over the still stand at root 0, no springs,
     // no breathing; unkeyed IK channels capture the clip's own pose where their activation began
     evalStatic(clip, t, s) {
-      const c = clip.layer ? clip : parseClip(clip);
       const st = s || {};
+      const c = stanceClip(clip.layer ? clip : parseClip(clip), st.front || 0);   // version 3: footFront is the still stand's front foot
       const saveSeat = seat; seat = st.seat || (c.stage.seat ? { ...c.stage.seat } : null);
       rigStill.state.standFront = st.front || 0;
       const SJ = rigStill.solve('standing', 0, true), base = K.decompose(SJ, 0);
@@ -1715,7 +1781,7 @@ function createActionPlayer(ART, WALKS, opts) {
         for (const [ch, v] of Object.entries(smp.ch)) P[ch] = c.layer.mode === 'additive' ? base[ch] + (ref ? v - ref[ch] : v) * c.layer.mask[boneOf(ch)] : lerp(base[ch], v, c.layer.mask[boneOf(ch)]);
         const ik = Object.entries(smp.ik);
         const resolve = (e, sp, J) => {
-          const need = CLIP_EFFECTORS_V2[e].capture.some(k => sp[k] === undefined);
+          const need = sp.relative === true || CLIP_EFFECTORS_V2[e].capture.some(k => sp[k] === undefined);
           if (need && !inst.cap[e]) {
             const ta = activationStart(c.ik[e].weight, tt);
             const org0 = spaceOrigin(sp.space, inst, P, J);
@@ -1794,5 +1860,5 @@ function createActionPlayer(ART, WALKS, opts) {
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
   // Rig v2 and format version 2
-  sampleStep, orderParts, swapsFor, clipMinVersion, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
+  sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
   CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };
