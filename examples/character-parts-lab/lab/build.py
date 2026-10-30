@@ -48,9 +48,25 @@ def art_json():
     return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments}
 
 
+# Files in clips/ that are not clips: the clip schema and the state machine (FORMAT.md, appendix "State machine")
+NOT_CLIPS = {"clip.schema.json", "states.json"}
+# The action editor's own scripts, inlined in this order after the rig, the renderer and the scene (lab/editor-*.js)
+EDITOR_MODULES = ["editor-common.js", "editor-touch.js", "editor-graph.js", "editor-overlays.js", "editor-poses.js", "editor-check.js",
+                  "editor-states.js"]
+
+
 def clips_json():
     """Every clip in clips/ (the format's own files), sorted by name."""
-    return [json.loads(p.read_text()) for p in sorted((ROOT / "clips").glob("*.json")) if p.name != "clip.schema.json"]
+    return [json.loads(p.read_text()) for p in sorted((ROOT / "clips").glob("*.json")) if p.name not in NOT_CLIPS]
+
+
+def editor_extra():
+    """The editor's modules and the state machine (clips/states.json)."""
+    found = sorted(p.name for p in (ROOT / "lab").glob("editor-*.js"))
+    assert sorted(EDITOR_MODULES) == found, f"EDITOR_MODULES does not list every lab/editor-*.js: {found}"
+    states = ROOT / "clips" / "states.json"
+    return {"/*EDITOR_MODULES_JS*/": "\n".join(js(name) for name in EDITOR_MODULES),
+            "/*STATES_JSON*/null": json.dumps(json.loads(states.read_text()), ensure_ascii=False) if states.exists() else "null"}
 
 
 def js(name):
@@ -96,7 +112,7 @@ def main():
     backdrop = json.dumps({k: data_url(REPO / p) for k, p in BACKDROP.items()})
     clips = json.dumps(clips_json(), ensure_ascii=False)
     actions = {"/*BACKDROP_JSON*/null": backdrop, "/*CLIPS_JSON*/null": clips, "/*SCENE_JS*/": js("scene.js")}
-    editor = inline((ROOT / "lab" / "editor.html").read_text(), actions)
+    editor = inline((ROOT / "lab" / "editor.html").read_text(), {**actions, **editor_extra()})
     write(ROOT / "build" / "action-editor.html", editor)
 
     if a.review or a.fragment:
