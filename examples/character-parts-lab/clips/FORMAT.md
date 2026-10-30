@@ -340,6 +340,73 @@ The player returns per `update`: the final joints `J` (the rig's joint structure
 the art set's names), `order`, `events`, the locomotion mode and the walk's share; **v2** `look` (`{ target, weight, error, eye }`
 or null) and `springs` (the substep's settings). Option **v2** `parts` (`v1` or `v2`) picks the art set the final rig draws.
 
+## Characters and retargeting
+
+Added 30 October 2026 (`claude/character-rig`). Clips are written for one body, the **reference figure**: the illustrator's first
+PSD (`art/`, `young` in `characters/index.json`), whose units every number above is in. Another body (another age, another
+build: `characters/<id>/`, imported with `tools/character.py add`; [characters.md](../../../docs/handoffs/characters.md)) plays the
+same clips: the player retargets them. Nothing in a clip file changes, no key is added, and version 1 and 2 files read as before;
+on the reference figure the player does exactly what it did (the walk's and the player's fingerprints in `tools/test_player.js`
+and the Swift goldens are unchanged).
+
+**The body.** A character's art is the reference's kind of art (`parts.json`, `landmarks.json`, the images) plus `character`: its
+`character.json` and the reference's landmarks. The rig measures it against the reference from the landmarks:
+
+| Measure | On a character | On the reference |
+| --- | --- | --- |
+| `THIGH` | 1 × its mean drawn thigh over the reference's | 1 |
+| `SHIN`, the arms, `PELVIS`, `CHEST`, `NECK`, the foot | from its own landmarks (the waist from its `waist` pivot) | the same, 0.47 of hip → neck base for the waist |
+| `KB` | its `LEG` over the reference's `LEG` | 1 |
+| `STAND_FEET`, the hand (`HAND`), the stand's sway and breath, the shoulder offsets, the stop's step lift, the breathing shoulders | × `KB` | 0.08 / −0.22, 0.2, … |
+| The walk's lengths (`stepLen`, `bias`, `biasSlope`, `lift`, `liftBase`, `bobAmp`, `hipSoft` of every set in `walk-variants.json`) | × `KB`; times and angles as written | as written |
+| `REST_LEAN` (pelvis, chest, neck) | its drawn spine's angles minus the reference's, kept by the stand and the walk (a body drawn stooped stands stooped); `character.json` `stand.lean` replaces it | none |
+| The stand's hip height | `stand.hipHeight` of `LEG` (bent knees below 0.975) | 0.975 of `LEG` |
+| `FIG_H`, `HEAD_SIZE` | from its `crown` landmark (the hair's top) | from the first PSD's 288 px |
+| The eye, the hair's pivot, the tufts' roots | its `eye`, `hairPivot`, `tuftBack`, `tuftFront` landmarks | the first PSD's points |
+
+**Retargeting a clip** (`retargetMap` and `retargetClip` in `lab/rig.js`; the player does it when a clip is added, `addClip` and
+`evalStatic` too). With `k` = the body's `LEG` over the reference's, and `S`, `S2` the still stands' channels (stand front 0) on
+the reference and on the body:
+
+| What | How |
+| --- | --- |
+| `root.x`, `root.y`, `hip.x` | × `k` |
+| `hip.y` | × `S2[hip.y] / S[hip.y]`: the reference's stand height becomes the body's own, the ground stays the ground |
+| `shoulder0/1.x`, `.y` | × the chests' ratio |
+| `pelvis`, `chest`, `neck`, `head`, `uarm`, `farm`, `hand` `.rot` | + (`S2` − `S`) of that channel: a channel keeps its difference from the stand (a stooped body keeps its stoop and its gaze) |
+| the legs' `.rot` | as written (their contacts are kept below) |
+| IK targets in `ground`, `root`, `seat` | `x`, `y` × `k`; a `hip` target's `y` in `root` or `ground` space as `hip.y` |
+| IK targets in `head` | × the heads' sizes' ratio (head base to crown) |
+| IK targets in a bone space (`pelvis`, `neck`, `thigh0/1`, `shin0/1`, `uarm`, `farm`, `hand`) | × that bone's lengths' ratio |
+| `stage.seat` | `x`, `height`, `depth` × `k` (a seat the scene sets with `setSeat` is the scene's, in world units) |
+| additive clips without `layer.reference` | rotations as written, translations × their scale |
+| tangents `tin`, `tout` | × the channel's scale |
+| times, swaps, draw order, events, pins, springs | as written |
+
+The retargeted values are affine in the keys, so every easing and tangent maps exactly; a clip is retargeted once (a retargeted
+clip is not retargeted again).
+
+**Contacts** (`keepContacts` in the player, after the stand's pins and before the clips' own foot and hand targets): for each leg a
+clip moves (its thigh or shin owned, at that weight), the player puts the foot where the reference's foot would be for this pose,
+scaled by `k` from the hip and from the ground (the composed pose mapped back to the reference's channels, forward kinematics on the
+reference's skeleton); for each arm a clip moves, its hand's end likewise while the reference's is near the ground (fully within
+0.08 units, not at all from 0.35), at the reference's hand angle, the elbow on the reference's side. So a body with other
+proportions or another stand keeps its feet on the ground and its hands off it; on a body that is the reference scaled, every
+clip and pose is the reference's scaled (`tools/test_characters.js`). A clip's own targets still win.
+
+**Style.** `character.json` `style.tempo` plays the body's clips slower or faster (the player's option `tempo`: clip time advances
+by dt / tempo; fades stay in seconds); `style.spirit` is the spirit its pages walk it with. The player options `standFront`,
+`standBack`, `stepLift`, `breathShoulder` and `tempo` given explicitly win over the character's.
+
+**Lints.** `tools/clip_check.js`'s lints take the body's art (`lintClip(name, clips, ART, WALKS)`); its seat check scales by `KB`.
+`node tools/character_check.js lint <id>` plays every clip and pose on a body and marks what the reference does too.
+
+**Limits.** A body drawn in another pose than the first PSD's is measured from its pivots, but the head's axis is assumed drawn as
+on the reference (no pivot gives it). The follow-through springs work on angles and units the same on every body (an arm's bow, the
+hair and the scarf respond to accelerations, which do not scale). Hand targets in `ground` or `root` space scale by the legs, so
+on a body whose arms are relatively shorter they can reach full stretch (a lint warning). Joint limits are angles and the same for
+every body.
+
 ## Versioning
 
 `version` changes when a reader of the old version would misread a new file. Readers reject unknown keys, so **any new key means a
