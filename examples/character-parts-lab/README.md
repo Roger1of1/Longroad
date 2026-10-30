@@ -30,6 +30,7 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/make_standins.py` | Makes `art/standins/` from the first PSD's parts (Pillow, NumPy); `--check` compares with the committed ones. |
 | `tools/load_art.js`, `tools/rig_page.js` | The art as the pages embed it (v1 parts, v2 images and slots) for the Node tools; a Chromium page with the rig and renderer for render checks and stills. |
 | `tools/rig_hash.js`, `tools/fixtures/clips-v1/` | Fingerprints of the walk, its meshes, its metrics and the player on the frozen version 1 clips; `test_player.js` holds the goldens. |
+| `lab/motion-tune.js`, `tools/motion.js`, `tools/motion/`, `tools/test_motion_tune.js` | Clip edits by intent for agents tuning an action from a prompt in words ([`docs/handoffs/prompt-to-motion.md`](../../docs/handoffs/prompt-to-motion.md), the repo skill `.claude/skills/figure-motion`): retime, amplitude, offset, hold, ease, anticipate, overshoot, delay, pose, touch, look, mirror, micro-motion, vary, as pure operations and edit lists; `stats` (moves, ranges, speeds and the animation-principle checks in plain words), and `preview` / `compare` (the review scene as a GIF, a contact sheet, motion paths; variants side by side). Prompts and outcomes: [`clips/TUNING-LOG.md`](clips/TUNING-LOG.md). |
 | `tools/pose_extremes.js` | Poses the rig joint by joint in the extreme poses of the first actions (seated, seat-off, arms overhead, a hand on the head, bending forward and back) and renders them with the lab's renderer; `--tex` swaps in other part images. |
 | `tools/parts_audit.py` | Measures the parts (sizes, overlaps past each joint, contours on covered ends, the range each joint closes rigidly, areas hidden in the drawn pose) and draws the evidence images of the step 2 parts brief ([`docs/ui-artist/parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)). |
 | `evidence/` | Version 5: rigid vs mesh, one walk cycle, the 30 frames of the 5° loop, landmarks. `walk-variants.png`: A, B and C at eight phases of the cycle (young, Steady, 5°; joints in blue). |
@@ -42,6 +43,8 @@ open examples/character-parts-lab/build/parts-lab.html          # or AirDrop it 
 open examples/character-parts-lab/build/action-editor.html      # the action editor
 python3 examples/character-parts-lab/lab/build.py --actions    # the actions review page and a copy of the editor in docs/specs/ui-mocks/actions/
 node examples/character-parts-lab/tools/clip_check.js && node examples/character-parts-lab/tools/test_player.js && node examples/character-parts-lab/tools/test_pose_map.js
+node examples/character-parts-lab/tools/test_motion_tune.js      # the clip edits by intent and the tuning examples' edit lists
+node examples/character-parts-lab/tools/motion.js stats sit_down  # a clip measured and checked (ops, tune, apply, check, preview, compare: see its head)
 node examples/character-parts-lab/tools/rig_hash.js              # the walk's and the player's fingerprints (test_player.js checks them)
 python3 examples/character-parts-lab/tools/make_standins.py      # the rig v2 stand-ins (--check to compare)
 node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html
@@ -55,7 +58,7 @@ cd examples/widget-animation-mvp && python3 Tools/bake_runner_fonts.py --banks .
      --frames ../character-parts-lab/build/banks --out ../character-parts-lab/build/fonts
 ```
 
-`walk_metrics.js`, `clip_check.js`, `test_player.js` and `test_pose_map.js` need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
+`walk_metrics.js`, `clip_check.js`, `test_player.js`, `test_pose_map.js`, `test_motion_tune.js` and `motion.js` (except `preview` and `compare`) need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
 
 ## How the figure moves
 

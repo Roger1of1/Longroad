@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "伸懒腰幅度大一点，结尾放松一点",
+  "source": "stretch",
+  "name": "stretch_big_a",
+  "title": "伸懒腰（幅度大一点，结尾放松）A",
+  "note": "Variant A of stretch for the prompt above: the whole stretch 25 % bigger about the stand (a deeper sink, more arch and shrug, higher on the toes; the raised arms stop at straight up), and the release (move 3, 1.6-2.53 s) 30 % slower with softer eases.",
+  "edits": [
+    { "op": "amplitude", "bones": "body", "scale": 1.25 },
+    { "op": "retime", "from": 1.6, "to": 2.5333, "factor": 1.3 },
+    { "op": "ease", "bones": "body", "amount": -0.5, "from": 1.6, "to": 2.8333 }
+  ]
+}
