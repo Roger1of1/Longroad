@@ -20,7 +20,8 @@ Always on, from the player: breathing (about 0.25 Hz), blinks every 3–6 s, the
 | --- | --- | --- |
 | `actions-review.html` | Self-contained page: the three actions in context, one under another or one at a time; watercolor or plain background; normal, half or quarter speed. Captions in Chinese. | 1.8 MB |
 | `action-sit_down.gif`, `action-scratch_head.gif`, `action-stretch.gif` | One full run each (walk in, the action, walk on), 30 fps, 1002 × 624 px; 11.9 s, 9.1 s, 9.8 s. | 2.0–2.4 MB each |
-| `action-editor.html` | A copy of the action editor (labels in Chinese), to open on a Mac or AirDrop to an iPad: posing by dragging joints, a timeline, curves, a reference video, and a "场景预览" that plays the clip in this same scene. | 1.9 MB |
+| `action-editor.html` | A copy of the action editor v2 (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`. Press 「?」 for help. | 2.1 MB |
+| `editor-v2-tour.gif` | A 54-second tour of the editor v2 with Chinese captions: posing, the pose library, ghosts, motion paths, the graph, the timeline tools, the checker, the state machine, touch, help. 1024 × 720 px, 8 fps. | 1.6 MB |
 
 What is stand-in for now, and the art that would fix it (also listed on the page, in Chinese):
 
@@ -39,6 +40,7 @@ What is stand-in for now, and the art that would fix it (also listed on the page
 ```sh
 python3 examples/character-parts-lab/lab/build.py --actions
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
+node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v2-tour.gif
 ```
 
 Build-time tools only (Playwright with Chromium, ffmpeg). Frames are rendered on Linux Chromium (SwiftShader); Safari draws the

@@ -249,3 +249,119 @@ any new key means version 2, and readers then accept 1 and 2.
   "events": [ { "t": 1.1, "name": "canInterrupt" } ]
 }
 ```
+
+## Appendix: State machine (`states.json`)
+
+How the app's triggers choose the next action: a small table, `clips/states.json`, read by a "director" that drives the player
+above through its public calls (`startWalking`, `startStanding`, `stop`, `walk`, `play`, `release`, `setSeat`, `update`) and adds
+nothing to it. The JavaScript director is `createDirector` in `lab/editor-states.js` (the editor's 状态机 mode previews it in the
+app's picture); `node tools/editor_check.js` checks the file and runs the director. A Swift director will implement the same rules.
+
+Status: prototype, 30 October 2026, branch `claude/editor-v2`. **The triggers are placeholders:** when actions play in the app is
+Roger's decision (handoff, open question 2). This appendix belongs to the editor lane; the rest of this file to the rig lane.
+
+`states.json` is not a clip: clip readers skip it (and `clip.schema.json`), and no clip may be named `states`.
+
+### The file
+
+One JSON object. Unknown keys are errors, as in clips.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `format`, `version` | required | `"longroad-states"`, `1`. |
+| `title`, `note` | | For people. |
+| `seed` | `1` | Whole number ≥ 0: seeds the director's random choices. |
+| `initial` | required | The state the figure starts in. |
+| `triggers` | `{}` | `name → { title?, note? }`. Names are `lower_snake_case`; the app fires them by name. |
+| `states` | required | `name → state` (below), at least one. Names are `lower_snake_case`. |
+| `transitions` | `[]` | A list (below). Order matters: it breaks ties in routes and fixes the order of weighted draws. |
+
+A **state** has exactly one of:
+
+- `locomotion`: `"walk"` (the procedural walk) or `"stand"`;
+- `clip`: a clip's name. `loop` (default: whether the clip has a `loop`) says the state holds the clip's loop while it lasts.
+
+Optional: `title` (for people) and `at`: `[x, y]`, where the editor draws the state (readers ignore it).
+
+A **transition**:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `from` | required | A state, or `"*"` (any state; needs a `trigger`). |
+| `to` | required | A state. |
+| `trigger` | none | The trigger that takes it. Without one the transition is **automatic** (below). |
+| `after` | none | Automatic only: taken this many seconds after entering `from`. |
+| `crossfade` | the target clip's `fade.in` | Seconds the target clip fades in over what plays. |
+| `footPlant` | `false` | While walking, start at the next foot plant. |
+| `canInterrupt` | `true` | `false`: wait until the current state's clip has finished (a held loop: the end of its current cycle). |
+| `weight` | `1` | > 0. Several transitions eligible at the same moment: one is drawn by weight. |
+
+### Rules
+
+1. **Start.** The director starts the player walking (`walk`) or standing at the given place; a clip state starts standing and plays
+   its clip.
+2. **Triggers.** `fire(name)` looks at the transitions from the current state and from `"*"` with that trigger. None: the trigger
+   is ignored. Otherwise one is drawn (rule 7) and becomes the **pending** transition, replacing an earlier pending one.
+3. **Waits.** A pending transition starts on the first update where none of these holds:
+   - `footPlant` while the player is walking, until a `footPlant` event, unless the target stops on a plant anyway (a `stand`
+     state, or a clip whose `entry.locomotion` is `stand`; the player's stop always lands on a foot plant);
+   - `canInterrupt: false` while the current state's clip has not finished (a held loop: until its next `loopStart`).
+
+   With `canInterrupt: true` it starts at once; the player still holds a new clip on the same track until the current clip's first
+   `canInterrupt` event (Events, entry, exit, loops).
+4. **Taking a transition** makes `to` the current state at once, and asks the player:
+   - to a **clip** state: if the current state holds a loop whose `exit.next` is that clip, `release()` (the player chains it); if
+     the current, unheld clip chains to it by `exit.next`, nothing (it follows at the end); otherwise `play(clip, { fade:
+     crossfade })`, after `setSeat(null)` when the clip uses seat space and the current state is not a clip (the seat goes where
+     the clip starts);
+   - to **walk**: `release()` a held loop, then `walk()` (the player starts once its tracks are empty);
+   - to **stand**: `release()` a held loop, and `stop()` if walking; a clip fades out to the stand by itself.
+
+   A released loop with an `exit.next` plays that clip on its way out (for example `sit_idle` → `stand_up`).
+5. **Following the player.** The state's clip has *finished* at its `clipEnd`, or when its `exit.next` starts; then the state
+   becomes the target of the automatic transition to a state that plays that clip (any such state if there is none).
+6. **Automatic transitions** (no `trigger`, `from` the current state itself):
+   - with `after`: once the time in the state reaches it (the smallest `after` first);
+   - without: when the state's clip has finished; to a clip state already when the clip is within `crossfade` of its end, as the
+     player does for `exit.next`. Never from a held loop or a locomotion state.
+
+   A clip state that finishes with no automatic transition returns to the first `stand` state once the player is idle.
+7. **Weighted draws.** With more than one candidate: `r = rng() × (sum of weights)`, and the first candidate in file order whose
+   running sum of weights exceeds `r` wins. `rng` is mulberry32 (Player) seeded with `seed`, drawn only for such choices, so the
+   same table, seed and calls give the same frames.
+8. **Routes** (optional for readers; the editor uses it). `travel(state)` takes the shortest route by number of transitions
+   (breadth-first, in file order), firing each leg's trigger when the figure reaches the leg's start and waiting for automatic
+   legs: `sit_idle` → `walk` goes `rise`, then `stand_up` ends in `stand`, then `go`. A trigger fired by hand cancels the route.
+
+### Checks
+
+`parseStates` rejects format errors (unknown keys, a missing clip or state, `after` with a trigger, a weight ≤ 0). The editor also
+warns about states the initial state cannot reach, a clip state whose clip chains (`exit.next`) somewhere its automatic transitions
+do not go, a held loop with no way out, and unused triggers.
+
+### Limits of version 1
+
+- The player cannot cut a clip short; only loops are released. A transition out of a clip that is not a loop therefore waits for
+  the clip's `canInterrupt` event (same track) or its end.
+- A state whose clip is on the `gesture` track plays over whatever the body does; a transition from it to a `body` clip does not stop
+  the gesture.
+- No conditions, priorities or cooldowns: the app decides when to fire a trigger.
+
+### Example
+
+```json
+{
+  "format": "longroad-states", "version": 1, "seed": 7, "initial": "walk",
+  "triggers": { "stop": { "title": "停下" }, "idle": { "title": "发呆" } },
+  "states": { "walk": { "locomotion": "walk" }, "stand": { "locomotion": "stand" },
+    "scratch": { "clip": "scratch_head" }, "stretch": { "clip": "stretch" } },
+  "transitions": [
+    { "from": "walk", "to": "stand", "trigger": "stop", "footPlant": true },
+    { "from": "stand", "to": "scratch", "trigger": "idle", "weight": 2 },
+    { "from": "stand", "to": "stretch", "trigger": "idle" },
+    { "from": "scratch", "to": "stand" },
+    { "from": "stretch", "to": "stand" },
+    { "from": "stand", "to": "stretch", "after": 30 }
+  ]
+}
+```

@@ -236,6 +236,38 @@ to Files and open it in Safari.
 
 Editing plays the keys alone; breathing, blinks and the scarf's and hair's follow-through are added in 「场景预览」.
 
+**Editor v2** (30 October 2026, branch `claude/editor-v2`; concepts from Spine, Blender, Theatre.js, DragonBones, Rive and Godot,
+no code from any of them). The page is `lab/editor.html` plus `lab/editor-*.js` (common names and groups, touch gestures and
+menus, the graph, ghosts and motion paths, poses, the checker, the state machine), inlined by `build.py`. It adds:
+
+- 「曲线图」 (G): several channels' curves at once with the keys' Bézier handles (kept within format v1: the outgoing key's `ease`;
+  with 「把手连着」 the key's other handle turns with it), ease presets for every selected key, box select across channels, scaling
+  keys in time and value (grips on the selection or numbers), 「全部显示」 (F), and 「看速度」, with jumps in speed ringed in red.
+- 「轨迹」 (P): the path of the selected joint (and of hands, feet, head or hip) over the loop range, one dot per frame, so the
+  spacing shows; keys are rings with their frame numbers, sharp turns are ringed; tapping a dot jumps to its frame.
+- 「姿势库」: starter poses from the clips (站着, 坐着, 手扶头, 双手举起), saving the current frame, applying a pose to the whole body,
+  a body part or the selected bones, mirroring near ↔ far, blending two poses with a slider, and a breakdown slider (a key part-way
+  between the neighbouring keys).
+- 「自动打帧」 (N) and key filters (转 / 移 / IK): with auto-key off, or a channel kind filtered out, posing waits in orange until K.
+- The timeline groups channels by body part (身体 / 头 / 手臂 / 腿 / 围巾 / 层次 · 事件) under a 「全部」 summary row; filters,
+  box select, copy and paste of key ranges, 「拉长」「压短」 and a retime box with grips, nudging (`,` `.`), ripple insert and delete
+  (「＋帧」「－帧」), 「错开」 (stagger down a chain), time zoom, and changing the duration with the keys stretched.
+- 「洋葱皮」 (O): by keys or every k-th frame, up to six before and after, tinted and fading, filled or as lines; at a chain's seams
+  the previous clip's last pose and the next clip's first pose; optionally the stand.
+- 「检查」: live problems with a count on the stage and marks under the ruler: keys past the end (with fixes), feet sliding or below
+  the ground, pins out of reach, joint angles past their limits, loop and chain seams, missing art, keys off the grid; and notes on
+  cut edges likely to show, speed kinks, long fades. Export waits until the errors are fixed.
+- 「状态机」: the director of `clips/states.json` (FORMAT.md, appendix "State machine") previewed on the watercolor backdrop:
+  trigger buttons, a graph of states and transitions to edit (crossfade, wait for a foot plant, canInterrupt, weights, after N
+  seconds), double-tap a state to travel there, export `states.json`.
+- Touch: 44 px targets, pinch to zoom the stage, the timeline and the graph, two-finger scrub on the timeline, long-press menus on
+  joints, keys and states (right-click with a mouse), and a resizable timeline. 「?」 opens the help in Chinese, with a five-step
+  「怎么做一个新动作」.
+
+`node tools/editor_check.js build/action-editor.html [shots/]` drives all of it on a desktop viewport and with iPad touch emulation
+(landscape and portrait), and checks the director and the checker in Node. `node tools/editor_tour.js build/action-editor.html
+docs/specs/ui-mocks/actions/editor-v2-tour.gif` records the tour GIF with Chinese captions.
+
 **Reference video → draft clip** (on a Mac, macOS 14 or later):
 
 ```sh

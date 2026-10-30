@@ -33,7 +33,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--f); -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--f); -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 body { overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 button, select, input, textarea { font: inherit; color: inherit; }
@@ -138,6 +138,7 @@ html:not(.touch) .chips button { min-height: 28px; }
 .issues { display: grid; gap: 6px; }
 .issue { border: 1px solid var(--rule); border-radius: 9px; padding: 6px 8px 6px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; background: var(--paper); }
 .issue .row { justify-content: flex-end; }
+.issue .row:has(button + button) { grid-column: 1 / -1; }
 .issue .t { font-size: 13px; }
 .issue .t::before { content: "●"; margin-right: 6px; }
 .issue.error .t::before { color: var(--bad); }
@@ -339,7 +340,7 @@ const STATES = /*STATES_JSON*/null;  // clips/states.json (build.py)
 // ======================================================================================================================
 const FPS = 30;
 const SAVE_KEY = 'longroad-action-editor-v1';   // v2 adds poses, states and preferences to the same save
-const COARSE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1;
+const COARSE = (window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches)) || navigator.maxTouchPoints > 1;
 document.documentElement.classList.toggle('touch', COARSE);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 const lib = {};                           // name -> clip (normalized)
@@ -1018,7 +1019,7 @@ attachGestures(rowsC, {
     if (box && p.y >= box.y0 - 6 && p.y <= box.y1 + 6) {
       const xa = tToX(box.t0) - 9, xb = tToX(box.t1) + 9, grip = COARSE ? 14 : 8;
       const side = Math.abs(p.x - xa) < grip ? 'left' : Math.abs(p.x - xb) < grip ? 'right' : null;
-      if (side) { pause(); beginEdit(); kdrag = { retime: side, box, orig: [...ui.sel].map(k => [k, k.t]), moved: false }; return; }
+      if (side) { pause(); beginEdit(); kdrag = { retime: side, box, x0: p.x, orig: [...ui.sel].map(k => [k, k.t]), moved: false }; return; }
     }
     if (L.row) { ui.row = L.row.path; if (L.row.bone) ui.bone = L.row.bone; }
     const hit = hitKey(L, p.x);
@@ -1041,7 +1042,7 @@ attachGestures(rowsC, {
     if (kdrag.retime) {
       const b = kdrag.box, piv = kdrag.retime === 'left' ? b.t1 : b.t0, edge0 = kdrag.retime === 'left' ? b.t0 : b.t1;
       const minK = minRetime(kdrag.orig);
-      let k = (xToT(p.x) - piv) / (edge0 - piv);
+      let k = (edge0 + (p.x - kdrag.x0) / ui.tl.pps - piv) / (edge0 - piv);
       k = Math.max(minK, Math.min(6, k));
       for (const [key, t0] of kdrag.orig) key.t = Math.max(0, snap(piv + (t0 - piv) * k));
       kdrag.moved = true; cache.t = null; drawTimeline(); requestDraw(); return;
@@ -1795,7 +1796,7 @@ window.__editor = {
   preview(on) { setMode(on ? 'preview' : 'edit'); },
   get scene() { return scene; },
   ready: () => fig.ready(),
-  builtin, graph, poseLib, checker, statesMode, drawStats,
+  builtin, graph, poseLib, checker, statesMode, drawStats, pathHits: () => pathHits.map(q => ({ f: q.f, x: q.x, y: q.y })), coarse: COARSE,
   handles: () => { drawStage(); return handles.map(hd => ({ bone: hd.bone, kind: hd.kind, sx: hd.sx, sy: hd.sy })); },
   // A row's vertical centre in the rows canvas (scrolled into view first) and a time's x, in CSS px
   rowY(path) { const i = layoutRows.findIndex(L => L.row && pathId(L.row.path) === pathId(path)); if (i < 0) return null; rowsScroll.scrollTop = Math.max(0, i * ROW_H - 60); return i * ROW_H + ROW_H / 2; },
