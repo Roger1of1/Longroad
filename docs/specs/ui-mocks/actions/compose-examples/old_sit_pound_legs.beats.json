@@ -1,0 +1,26 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "老人慢慢坐到石头上，捶捶腿",
+  "name": "old_sit_pound_legs",
+  "title": "老人坐下捶腿",
+  "reference": "sit_down", "labels": ["库里的坐下", "老人坐下捶腿"],
+  "note": "An older person sits down slowly on the stone (sit_down, chained before and styled old), looks down at the near leg, lifts a loose fist off the knee and pounds the thigh three times, unevenly, lets the hand rest on the thigh with a sigh, slides it back to the knee and goes on sitting (sit_idle). The near hand is a target in the thigh's space throughout, so the fist lands on the leg wherever the leg is.",
+  "start": "seated",
+  "end": "seated",
+  "before": "sit_down",
+  "next": "sit_idle",
+  "style": ["old"],
+  "beats": [
+    { "pose": "sit_look_down", "on": "head", "blend": 0.6, "after": 0.5, "hold": 0.25 },
+    { "adjust": { "uarm0.rot": 12, "farm0.rot": 40, "hand0.rot": -14, "shoulder0.y": 0.015 }, "after": 0.45, "swaps": { "hand_near": "fist" },
+      "contacts": [{ "hand": 0, "on": "thigh0", "x": 0.8, "y": 0.82, "touch": false }] },
+    { "repeat": 3, "beats": [
+      { "after": 0.17, "contacts": [{ "hand": 0, "on": "thigh0", "x": 0.13, "y": 0.8 }], "adjust": { "chest.rot": 1.5, "head.rot": 1.5 } },
+      { "after": 0.27, "contacts": [{ "hand": 0, "on": "thigh0", "x": 0.7, "y": 0.82, "touch": false }], "adjust": { "chest.rot": -1.5, "head.rot": -1.5 } }
+    ] },
+    { "after": 0.35, "hold": 0.45, "adjust": { "chest.rot": -3, "neck.rot": -2, "shoulder0.y": -0.02, "shoulder1.y": -0.02 },
+      "contacts": [{ "hand": 0, "on": "thigh0", "x": 0.12, "y": 0.85 }] },
+    { "pose": "rest", "after": 0.7 }
+  ]
+}

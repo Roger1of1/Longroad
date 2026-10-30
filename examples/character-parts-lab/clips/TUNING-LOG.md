@@ -100,3 +100,92 @@ Each entry:
 - Roger (30 October 2026): "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as: B for the first two comparisons as his app listed them (scratch_head, sit_down) and a fix for the third, stretch.
 - Media: [`sit_down_knee.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/sit_down_knee.gif),
   [`sit_down_knee-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/sit_down_knee-sheet.png)
+
+## Compose examples: new actions from one sentence (round 4, 30 October 2026)
+
+Worked examples of flows (b) and (c) (`docs/handoffs/prompt-to-motion.md`): each sentence was read as a beat sheet and made with
+`node tools/motion.js make`. Appended below the round 3 entries because this lane's rule for the log was append only; an integrator may
+move them to the top to keep the log newest first. Sheets, clips and media:
+[`compose-examples/`](../../../docs/specs/ui-mocks/actions/compose-examples/README.md). None is canonical; Roger has not seen them.
+
+## 2026-10-30 · new action · "累了，弯腰扶膝喘两口气，再直起身继续走"
+
+- Status: example
+- Read as: five beats: a tired sag (`stand_tired`), the bend with the near hand on the near knee (`hands_on_knees`, a thigh-space
+  contact; half-closed eyes), two heavy breaths (a `repeat` of the chest and shoulders lifting and sagging), straightening up
+  (`stand_relaxed`), back to the stand. "继续走" is the walk resuming after the clip, which the scene shows.
+- Before: no clip; the closest library clip is `hands_on_knees` (hand-keyed, with an inner loop of breaths).
+- Variants: `tired_catch_breath` (`tired_catch_breath.beats.json`), compiled as written: 4.97 s, body track on the upper body.
+- Checks: `make`: schema and parser ok, lints 0 errors and 0 warnings, stats no warnings and no notes, side view clean; verdict "ready
+  to show". The first draft also put the far hand on the far knee: its target was out of reach (the far arm is drawn short), so only
+  the near hand touches.
+- Judgement: good. It reads at a glance as "out of breath, hands on knees"; beside the library's hand-keyed clip it bends with softer
+  knees and rises a little sooner. Its breaths are smaller than the library's: a third breath or a larger chest lift would sell "喘" more.
+- Roger: not yet
+- Media: [`tired_catch_breath-compare.gif`](../../../docs/specs/ui-mocks/actions/compose-examples/tired_catch_breath-compare.gif),
+  [`tired_catch_breath-compare-sheet.png`](../../../docs/specs/ui-mocks/actions/compose-examples/tired_catch_breath-compare-sheet.png)
+
+## 2026-10-30 · new action · "抬头看到一只鸟飞过，用手指着它"
+
+- Status: example
+- Read as: the gaze lifts first (a look-at target ahead and up, the chest opening a little), the near arm comes up pointing
+  (`point_ahead` raised 38°), arm and gaze follow the bird over (the target moves at each beat), the arm drops while the eyes still
+  watch it go, then rest.
+- Before: no clip (`look_up_sky` is the nearest library action, without the arm).
+- Variants: `point_at_bird_a` (as written), `point_at_bird_b` (livelier: anticipation and follow-through ×1.75, one more frame of
+  overlap), `point_at_bird_c` (calmer: half the anticipation and follow-through, a longer drift), all from `point_at_bird.beats.json`
+  with `make --variants 3`; 4.93–4.97 s.
+- Checks: all three "ready to show" (notes only: arcs, the hand at about 6.4 m/s at life size as the arm comes up). The first sheet let
+  the bird fly on behind the figure: the head tipped back so far that, from the side, the face disappeared behind the hair; the gaze now
+  stays below about 65° of elevation, the bird passing high in front. The arm's drop was slowed to 0.85 s after the speed note found
+  the hand at 6.8 m/s.
+- Judgement: good: clear and readable, the head leading the arm. Honestly, variants made by amounts alone differ very little (B's arm
+  settles with a small bounce, C is smoother); for Roger, two sheets with two readings (a quick point, a long follow) would be the more
+  useful choice. The hand is the relaxed stand-in, so the pointing finger does not show until her step 2 hands arrive.
+- Roger: not yet
+- Media: [`point_at_bird-compare.gif`](../../../docs/specs/ui-mocks/actions/compose-examples/point_at_bird-compare.gif),
+  [`point_at_bird-compare-sheet.png`](../../../docs/specs/ui-mocks/actions/compose-examples/point_at_bird-compare-sheet.png)
+
+## 2026-10-30 · new action, style old · "老人慢慢坐到石头上，捶捶腿"
+
+- Status: example
+- Read as: a seated action chained after a sit: `sit_down` copied as `old_sit_pound_legs_in` (its `exit.next` is the action); the head
+  bows to the near leg, a loose fist lifts off the knee and pounds the thigh three times (a hand target in the thigh's space sliding
+  between a point above the thigh and the thigh, each strike a little different by `vary`), a sigh with the hand resting on the thigh,
+  the hand back on the knee, then `sit_idle`. Style `old` on both clips: 1.4 times slower, ranges ×0.85, a moderate stoop, a short
+  moving pause after each big move.
+- Before: no clip; the library's young `sit_down` is shown beside it.
+- Variants: `old_sit_pound_legs` and `old_sit_pound_legs_in` (`old_sit_pound_legs.beats.json`); the action is 6.87 s after the 2.83 s sit (the young sit is 1.83 s).
+- Checks: lints 0 errors and 1 warning, `sit_idle`'s own (its far-hand target is at full reach; LIBRARY.md, "Notes for the next
+  agent"); stats notes only (arcs); verdict "look closely" because of that warning. Three drafts on the way: a fist raised by keying the
+  arm went forward like a reach rather than up; the look-down on the spine plus the stoop was too hunched for Roger's taste (the look is
+  on the head only now); a hard `in` ease made each strike a velocity jump, so the strikes are soft pats, which suits an older person.
+- Judgement: fair. The slow sit, the bowed head and the stoop read as older without looking furtive. The pounding reads when you watch
+  for it, but at the picture's size it is small (about 17 cm of lift at life size) and can look like fidgeting; her step 2 fist will help
+  most, a bigger lift a little.
+- Roger: not yet
+- Media: [`old_sit_pound_legs-compare.gif`](../../../docs/specs/ui-mocks/actions/compose-examples/old_sit_pound_legs-compare.gif),
+  [`old_sit_pound_legs-compare-sheet.png`](../../../docs/specs/ui-mocks/actions/compose-examples/old_sit_pound_legs-compare-sheet.png)
+
+## 2026-10-30 · new action, style happy · "开心地挥挥手打招呼"
+
+- Status: example
+- Read as: a gesture: the chin lifts and the chest opens as the near arm swings up to `wave_high` (open hand, drawn in front of the
+  head), three waves of the forearm (a `repeat`, each flicking out in 0.17 s and coming back in 0.27 s, each a little different), the
+  arm drops past rest and settles. Style `happy`: a little quicker and bigger, chin up, `eye: smile` (a copy of the open eye until her
+  art arrives).
+- Before: the library's hand-keyed `wave` (2.5 s).
+- Variants: `happy_wave_hello` (`happy_wave_hello.beats.json`): 2.67 s, gesture track on the near arm with the chest at 0.5 and the head
+  at 0.6, so it plays over the walk too.
+- Checks: "ready to show" (notes only: arcs; the hand at about 6.7 m/s at life size on the raise, the library's wave 5.4). The checks
+  found four problems on the way: with `wave_high` as it is plus the happy chin-up, the raised forearm covered the face for 42 frames
+  (side view), so the wave is 16° lower; the happy style's snappier easing started each move at speed after a smooth stop (a velocity
+  jump in `stats` and the lints), so `happy` and `lively` no longer use positive easing; the raise was 9.9 m/s, so it takes 0.6 s; and
+  equal halves of each wave stayed even on the 30 fps grid whatever the jitter (asymmetry), so the flick out is quicker than the return
+  and the compiler no longer winds up before each swing (anticipation only from a pause).
+- Judgement: good, and close to the library's `wave`, which is the honest test of the compiler: one sentence lands near the hand-keyed
+  clip (whose own `stats` has three asymmetry warnings for its even waves; this one has none). The library's hand is a little livelier;
+  this one's chin-up reads happier.
+- Roger: not yet
+- Media: [`happy_wave_hello-compare.gif`](../../../docs/specs/ui-mocks/actions/compose-examples/happy_wave_hello-compare.gif),
+  [`happy_wave_hello-compare-sheet.png`](../../../docs/specs/ui-mocks/actions/compose-examples/happy_wave_hello-compare-sheet.png)
