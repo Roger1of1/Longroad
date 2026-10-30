@@ -138,7 +138,8 @@ public struct FigureActionPlayer: Sendable {
         let weight: Double
     }
 
-    private(set) var locomotion: Locomotion = .stand
+    /// What the legs are doing now.
+    public private(set) var locomotion: Locomotion = .stand
     private var fade: Fade?
     private var pins: [Pin?] = [nil, nil]
     private var stopRequested = false
