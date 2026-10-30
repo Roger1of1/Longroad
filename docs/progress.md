@@ -185,6 +185,15 @@ docs) were traced through their callers; each fix below was checked against the 
     `ObservationRevisionTests`, three new `TimeZoneChangeTests` cases, `WhoopTrafficGovernorTests.adoptedCalendarDatesLaterRateLimits`)
     and the full suites; tests whose stored history changes without a forced replay now resume instead of advancing, so a replay
     count may need updating. Device: a manual time-zone change, then a check-in and a focus session.
+- **Wave 4, 30 October 2026 (backend first; Roger: predictions that fit the body, a picture that follows it fast):**
+  - **The walk pauses while it cannot be seen (`169542b`).** Both figure layers share one clock (`SceneAnimationClock`, a
+    `TimelineView(.animation(minimumInterval:paused:))` that holds its last frame); the walk resumes from the clock's time. It pauses
+    when the app is not active, when the figure itself is scrolled out of sight (`SceneViewport`, the figure's reach against the scroll
+    view's bounds: with Notes open the hill's foot can stay visible while the figure is gone), and under a full-height sheet
+    (`HomeSheetCover`, 0.6 s after the sheet starts opening). The session-end sheet at 72 % keeps it walking (the head shows above it;
+    the stretch plays then); dragged to full height it pauses. A paused walk also stops `WashFrame`'s per-frame offscreen pass. Mac:
+    `HomeSheetCoverTests`, `SceneViewportTests`; device: an Instruments energy check with Notes scrolled and a sheet open, and the
+    figure after a sheet is swiped away.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
