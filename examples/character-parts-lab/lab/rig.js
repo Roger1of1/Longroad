@@ -40,7 +40,7 @@ const RIG_SLOTS = [
 ];
 // Joint limits (degrees, the clip channels' own convention, clips/FORMAT.md): typical adult ranges widened to what the first
 // actions use. Lints (tools/clip_check.js) and the editor read them; the look-at has its own range (LOOK in createRig).
-const JOINT_LIMITS = {
+const RIG_JOINT_LIMITS = {   // (RIG_ prefix: the pages inline every script in one scope)
   'pelvis.rot': [-35, 70], 'chest.rot': [-30, 45], 'neck.rot': [-40, 45], 'head.rot': [-50, 45],
   'uarm0.rot': [-70, 235], 'uarm1.rot': [-70, 235], 'farm0.rot': [-50, 155], 'farm1.rot': [-50, 155],
   'hand0.rot': [-90, 90], 'hand1.rot': [-90, 90], 'thigh0.rot': [-45, 125], 'thigh1.rot': [-45, 125],
@@ -847,7 +847,7 @@ return {
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
     scarf, ARM, shoulderLocal,
     // Rig v2
-    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS },
+    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS },
   // Rig v2: which parts this rig draws ('v1' or 'v2'); the v2 slots with their attachments and images (null for v1); the base
   // back-to-front names and the order after a draw-order change (orderParts); an image's box and source by key
   partSet: PART_SET, slots: SLOTS,
@@ -855,7 +855,7 @@ return {
   // limits per bone ({ bone: { min, max } }, degrees, JOINT_LIMITS), and the joints where two parts meet: each with its parts in
   // this rig's art set, the part on top and the covered part (whose end is a cut edge), the rest pivot (rig units) and the half width
   boneInfo: BONE_INFO,
-  limits: Object.fromEntries(Object.entries(JOINT_LIMITS).map(([c, [min, max]]) => [c.slice(0, c.indexOf('.')), { min, max }])),
+  limits: Object.fromEntries(Object.entries(RIG_JOINT_LIMITS).map(([c, [min, max]]) => [c.slice(0, c.indexOf('.')), { min, max }])),
   joints: JOINT_EDGES.filter(j => !j.v2only || PART_SET === 'v2').map(j => {
     const parent = PART_SET === 'v2' && j.v2 ? j.v2 : j.parent, child = PART_SET === 'v2' && j.v2child ? j.v2child : j.child;
     const at = j.at === 'waist' ? restMid : j.at === 'shoulderF' ? fromLocal(restChestF, shoulderLocal[1]) : R(j.at);
@@ -1794,5 +1794,5 @@ function createActionPlayer(ART, WALKS, opts) {
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
   // Rig v2 and format version 2
-  sampleStep, orderParts, swapsFor, clipMinVersion, RIG_SLOTS, JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
+  sampleStep, orderParts, swapsFor, clipMinVersion, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
   CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };
