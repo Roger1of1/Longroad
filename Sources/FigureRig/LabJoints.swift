@@ -33,14 +33,16 @@ struct LabJoints: Sendable, Equatable {
     /// The scarf tail's centre line: knot, two joints, tip; and each segment's angle (radians).
     var tail: [Vec2]
     var tailAngles: [Double]
-    /// The ground's height under the hip (lab y): figure space's origin is (hip.x, groundY).
+    /// The ground's height under `originX` (lab y): figure space's origin is (originX, groundY).
     var groundY: Double
     /// The gait phase in [0, 1): 0 when the near heel strikes.
     var phase: Double
+    /// Figure space's origin along x (lab units): the walk's hip (`hip.x`); the action player's root, the figure's ground point.
+    var originX: Double
 
-    /// Lab space to figure space: PSD px, origin at the ground under the hip, x forward, y down.
+    /// Lab space to figure space: PSD px, origin at the ground under `originX` (the walk: under the hip), x forward, y down.
     var toFigure: RigAffine {
-        RigAffine(a: RigSkeleton.unit, b: 0, c: 0, d: -RigSkeleton.unit, tx: -hip.x * RigSkeleton.unit, ty: groundY * RigSkeleton.unit)
+        RigAffine(a: RigSkeleton.unit, b: 0, c: 0, d: -RigSkeleton.unit, tx: -originX * RigSkeleton.unit, ty: groundY * RigSkeleton.unit)
     }
 
     /// The joints between two steps, `t` of the way from `a` to `b`.
@@ -66,7 +68,7 @@ struct LabJoints: Sendable, Equatable {
             headBase: mix(a.headBase, b.headBase), head: mix(a.head, b.head), headAngle: mix(a.headAngle, b.headAngle),
             legs: legs, arms: arms,
             tail: zip(a.tail, b.tail).map { mix($0, $1) }, tailAngles: zip(a.tailAngles, b.tailAngles).map { mix($0, $1) },
-            groundY: mix(a.groundY, b.groundY), phase: phase
+            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX)
         )
     }
 }

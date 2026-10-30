@@ -24,11 +24,23 @@ public struct PartPose: Sendable, Equatable {
     /// One strip for a rigid part; several along a limb that bends, each a slice of the part image with its own placement. Strips
     /// may overlap by a pixel or two so that no seam shows between them.
     public var strips: [StripPose]
+    /// The art to draw, from a clip's part swap or a blink (clips/FORMAT.md, "Part swaps"; the action player sets it, the walk
+    /// never does): nil, the part's own image; `PartPose.hidden` ("none"), nothing; any other name, the attachment painted
+    /// on the same PSD canvas, `art/attachments/<part>@<name>.png` (in the part's box, or in a box of its own placed by the
+    /// part's strip map). A renderer without that attachment draws the part's own image.
+    public var attachment: String?
 
-    public init(part: FigurePart, strips: [StripPose]) {
+    /// The attachment name that hides a part.
+    public static let hidden = "none"
+
+    public init(part: FigurePart, strips: [StripPose], attachment: String? = nil) {
         self.part = part
         self.strips = strips
+        self.attachment = attachment
     }
+
+    /// Whether the part is hidden this frame.
+    public var isHidden: Bool { attachment == Self.hidden }
 }
 
 /// A slice of a part image and where it lands.

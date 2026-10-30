@@ -1,0 +1,279 @@
+import Foundation
+
+/// The player's locomotion (the lab player's `loco`): its own walk and stand, and the foot-plant transitions between them.
+struct Loco: Sendable {
+    enum Mode: Sendable, Equatable { case stand, walk, toStand, toWalk }
+
+    /// A foot during a transition: planted where it is, or stepping from a contact to a flat-heel point and roll.
+    enum Pin: Sendable, Equatable {
+        case planted(x: Double)
+        case step(from: FootContact, toX: Double, toRoll: Double, off: Double, land: Double, push: Double)
+    }
+
+    struct Transition: Sendable, Equatable {
+        /// Seconds into it, and its length.
+        var t: Double
+        let duration: Double
+        /// The hip's path along the ground: a cubic from `x0` to `x1` with end slopes `m0` and `m1` (per transition).
+        let x0: Double
+        let x1: Double
+        let m0: Double
+        let m1: Double
+        /// Starting: the foot whose step lands at the hand-over.
+        let foot: Int
+    }
+
+    var mode = Mode.stand
+    var transition: Transition?
+    var pins = Sides<Pin?>(nil, nil)
+    var stopRequested = false
+    var walkRequested = false
+    var walk: WalkState
+    var stand: WalkState
+    var walkJoints: LabJoints?
+    var standJoints: LabJoints?
+    /// The stand's front foot (0 near, 1 far).
+    var standFront = 0
+
+    init(slope: Double) {
+        walk = WalkState(slopeDegrees: slope)
+        stand = WalkState(slopeDegrees: slope)
+    }
+}
+
+/// A foot target from the locomotion: leg `i`'s flat-heel point and roll, lifted `lift` off the ground, at weight `w`.
+struct LocoFoot: Sendable {
+    var i: Int
+    var x: Double
+    var lift: Double
+    var roll: Double
+    var w: Double
+}
+
+/// The locomotion's pose as channels, the walk's share of it, the arms' bow and the transition's feet.
+struct LocoPose: Sendable {
+    var channels: ChannelPose
+    var walkShare: Double
+    var bow: Sides<Double>
+    var feet: [LocoFoot]
+}
+
+/// The lab's `PLAYER_DEFAULTS` and the constants of its stop and start steps.
+enum PlayerTuning {
+    /// The stand's front foot's flat-heel point ahead of its hip, and the back foot's behind it.
+    static let standFront = 0.08
+    static let standBack = -0.22
+    /// The transition step's lift (× `min(1.5, 0.4 + distance)`).
+    static let stepLift = 0.1
+    static let breathPeriod = 4.0
+    static let breathJitter = 0.1
+    static let breathChest = -1.6
+    static let breathShoulder = 0.03
+    static let breathHead = 1.2
+    static let breathWalking = 0.3
+    static let blinkFirst = (1.5, 3.5)
+    static let blinkGap = (3.0, 6.0)
+    static let blinkDuration = (0.1, 0.15)
+    static let blinkDouble = 0.15
+    static let blinkDoubleGap = 0.15
+    /// Soft reach of the clips' IK: legs and arms.
+    static let legSoft = 0.997
+    static let armSoft = 0.99
+}
+
+extension FigureActionPlayer {
+    typealias Tuning = PlayerTuning
+
+    /// The ground under `x` (lab space): the line y = x · tan(slope) through the origin.
+    func groundY(_ x: Double) -> Double { x * tangent }
+
+    /// One step of the walk or the stand, with breathing off (the player breathes for the figure).
+    static func stepWalk(_ s: inout WalkState, _ p: WalkParameters, dt: Double) -> LabJoints {
+        WalkSolver.step(&s, parameters: p, dt: dt, posture: .walking, breathing: false)
+    }
+
+    static func stepStand(_ s: inout WalkState, _ p: WalkParameters, front: Int, dt: Double) -> LabJoints {
+        WalkSolver.step(&s, parameters: p, dt: dt, posture: .standing(front: front), breathing: false)
+    }
+
+    /// The walk from rest, run three cycles plus `phase` so the springs settle and the phase lands on `phase`, then moved to
+    /// `hipX` (the lab's `warmWalk`).
+    mutating func warmWalk(phase: Double, hipX: Double) {
+        let p = parameters
+        loco.walk = WalkState(slopeDegrees: p.slopeDegrees)
+        let total = (3 + phase) * p.cycleDuration
+        let n = Int((total * 240).rounded(.up))
+        for _ in 0..<n { _ = Self.stepWalk(&loco.walk, p, dt: total / Double(n)) }
+        WalkSolver.move(&loco.walk, toHipX: hipX)
+        loco.walk.phase = phase
+    }
+
+    /// The stand from rest, one second so the arms settle, then moved to `x` (the lab's `warmStand`).
+    mutating func warmStand(x: Double, front: Int) {
+        let p = parameters
+        loco.standFront = front
+        loco.stand = WalkState(slopeDegrees: p.slopeDegrees)
+        for _ in 0..<240 { _ = Self.stepStand(&loco.stand, p, front: front, dt: Self.dt) }
+        WalkSolver.move(&loco.stand, toHipX: x)
+        loco.standJoints = Self.stepStand(&loco.stand, p, front: front, dt: Self.dt)
+    }
+
+    mutating func startWalking(x: Double, phase: Double) {
+        warmWalk(phase: phase, hipX: x)
+        loco.mode = .walk
+        loco.transition = nil
+        loco.pins = Sides(nil, nil)
+        loco.walkJoints = Self.stepWalk(&loco.walk, parameters, dt: Self.dt)
+    }
+
+    mutating func startStanding(x: Double, front: Int) {
+        warmStand(x: x, front: front)
+        loco.mode = .stand
+        loco.transition = nil
+        loco.pins = Sides(nil, nil)
+    }
+
+    /// Stop on the walk's foot plant (the lab's `beginStop`): the planted foot stays where it struck (pinned, rolling flat),
+    /// the hip brakes at a constant rate (τ = 2d / v) to stand over it, and the other foot steps up beside it.
+    mutating func beginStop(lead: Int) {
+        guard let j = loco.walkJoints else { return }
+        let g = WalkSolver.stepGeometry(parameters, slope: parameters.slopeDegrees)
+        let th = parameters.slopeDegrees
+        let planted = ClipKinematics.contact(j.legs[lead], support: th), trailing = ClipKinematics.contact(j.legs[1 - lead], support: th)
+        let root = planted.x - Tuning.standFront, h0 = loco.walk.hipX, v = g.distance / g.cycle, d = root - h0
+        let duration = min(0.8, max(0.35, 2 * d / v))
+        warmStand(x: root, front: lead)
+        loco.mode = .toStand
+        loco.stopRequested = false
+        // t reaches 0 at this step's end: the hip starts at h0.
+        loco.transition = Loco.Transition(t: -Self.dt, duration: duration, x0: h0, x1: root, m0: v * duration, m1: 0, foot: lead)
+        loco.pins[lead] = .planted(x: planted.x)
+        loco.pins[1 - lead] = .step(from: trailing, toX: root + Tuning.standBack, toRoll: 0, off: 0.1, land: 0.85, push: min(trailing.roll, -20))
+    }
+
+    /// Start walking with one step (the lab's `beginWalk`): the back foot pushes off and steps to where the walk's heel strikes,
+    /// the hip speeds up at a constant rate, and the walk (run alongside from the right phase) takes over at that heel strike.
+    mutating func beginWalk() {
+        guard let standJoints = loco.standJoints else { return }
+        let front = loco.standFront, root = loco.stand.hipX
+        let g = WalkSolver.stepGeometry(parameters, slope: parameters.slopeDegrees), v = g.distance / g.cycle
+        let d = Tuning.standFront - g.c0 + 0.5 * g.distance   // the walk's hip at the hand-over, ahead of the stand's
+        let duration = min(0.8, max(0.35, 2 * d / v)), handOver = root + d
+        let handPhase = front == 0 ? 0.5 : 0.0   // the back foot's heel strike
+        let phase = ((handPhase - duration / g.cycle).truncatingRemainder(dividingBy: 1) + 1).truncatingRemainder(dividingBy: 1)
+        warmWalk(phase: phase, hipX: handOver - v * duration)
+        loco.walkJoints = Self.stepWalk(&loco.walk, parameters, dt: Self.dt)
+        loco.mode = .toWalk
+        loco.walkRequested = false
+        loco.transition = Loco.Transition(t: Self.dt, duration: duration, x0: root, x1: handOver, m0: 0, m1: v * duration, foot: 1 - front)
+        let th = parameters.slopeDegrees
+        let back = ClipKinematics.contact(standJoints.legs[1 - front], support: th)
+        loco.pins[front] = .planted(x: ClipKinematics.contact(standJoints.legs[front], support: th).x)
+        loco.pins[1 - front] = .step(from: back, toX: handOver + g.c0, toRoll: g.strike, off: 0.15, land: 1, push: -22)
+    }
+
+    /// One locomotion step (the lab's `stepLoco`).
+    mutating func stepLocomotion(_ events: inout [Event]) {
+        let p = parameters
+        if loco.mode != .stand {
+            let before = loco.walk.phase
+            let j = Self.stepWalk(&loco.walk, p, dt: Self.dt)
+            loco.walkJoints = j
+            let plant = j.phase < before ? 0 : before < 0.5 && j.phase >= 0.5 ? 1 : -1
+            if plant >= 0 && loco.mode == .walk {
+                events.append(Event(time: stepTime, name: "footPlant", source: "walk", data: .object(["foot": .number(Double(plant))])))
+                if loco.stopRequested { beginStop(lead: plant) }
+            }
+        }
+        if loco.mode != .walk { loco.standJoints = Self.stepStand(&loco.stand, p, front: loco.standFront, dt: Self.dt) }
+        if var transition = loco.transition {
+            transition.t += Self.dt
+            loco.transition = transition
+            if transition.t >= transition.duration {
+                let toWalk = loco.mode != .toStand
+                if toWalk {
+                    events.append(Event(time: stepTime, name: "footPlant", source: "walk", data: .object(["foot": .number(Double(transition.foot))])))
+                }
+                loco.mode = toWalk ? .walk : .stand
+                loco.transition = nil
+                loco.pins = Sides(nil, nil)
+                events.append(Event(time: stepTime, name: toWalk ? "walking" : "stopped", source: "locomotion"))
+            }
+        }
+    }
+
+    /// The locomotion pose as channels (the lab's `locoPose`): the walk, the stand, or a crossfade between them with the hip on
+    /// its cubic and the transition's feet.
+    func locomotionPose() -> LocoPose {
+        let th = parameters.slopeDegrees
+        let walkPose = loco.mode == .stand ? nil : loco.walkJoints.map { ClipKinematics.decompose($0, rootX: loco.walk.hipX, tangent: tangent) }
+        let standPose = loco.mode == .walk ? nil : loco.standJoints.map { ClipKinematics.decompose($0, rootX: loco.stand.hipX, tangent: tangent) }
+        guard let standPose, let standJoints = loco.standJoints else {
+            let j = loco.walkJoints!
+            return LocoPose(channels: walkPose!, walkShare: 1, bow: j.arms.map(\.bow), feet: [])
+        }
+        guard let walkPose, let walkJoints = loco.walkJoints, let f = loco.transition else {
+            return LocoPose(channels: standPose, walkShare: 0, bow: standJoints.arms.map(\.bow), feet: [])
+        }
+        let u = min(1, max(0, f.t / f.duration)), w = RigMath.smoother(u), ws = loco.mode == .toStand ? w : 1 - w
+        var p = ChannelPose()
+        for c in 0..<ChannelPose.count { p[c] = RigMath.lerp(walkPose[c], standPose[c], ws) }
+        // The hip's path along the ground: a cubic from where it was to where it will be, with the speeds at both ends; plus
+        // the stand's idle sway as it takes over.
+        let hipX = RigMath.hermite(f.x0, f.x1, f.m0, f.m1, u)
+        p[ChannelPose.hipX] = hipX + ws * (standJoints.hip.x - loco.stand.hipX) - p[ChannelPose.rootX]
+        var feet: [LocoFoot] = []
+        for i in 0...1 {
+            guard let pin = loco.pins[i] else { continue }
+            let cw = ClipKinematics.contact(walkJoints.legs[i], support: th)
+            switch pin {
+            case .planted(let x):
+                feet.append(LocoFoot(i: i, x: x, lift: 0, roll: RigMath.lerp(0, cw.roll, 1 - ws), w: 1))
+            case .step(let from, let toX, let toRoll, let off, let land, let push):
+                // Push off (the heel rises), swing with a lift, land; the flat-heel point eases from start to end.
+                let s: (x: Double, lift: Double, roll: Double)
+                if u <= off {
+                    s = (from.x, 0, RigMath.lerp(from.roll, push, RigMath.smoother(u / off)))
+                } else {
+                    let v = min(1, (u - off) / (land - off)), dist = abs(toX - from.x)
+                    s = (RigMath.lerp(from.x, toX, RigMath.smoother(v)),
+                         Tuning.stepLift * min(1.5, 0.4 + dist) * 16 * v * v * (1 - v) * (1 - v),
+                         RigMath.lerp(push, toRoll, RigMath.smoother(v)))
+                }
+                // The step grows out of the walk's own foot when stopping (it is still pushing off) and into it when
+                // starting (its swing lands where the step does), so the foot never lags the moving hip.
+                let b = loco.mode == .toStand ? RigMath.smoother(u / 0.6) : 1 - RigMath.smoother((u - 0.4) / 0.6)
+                let walkLift = cw.y - groundY(cw.x)
+                feet.append(LocoFoot(i: i, x: RigMath.lerp(cw.x, s.x, b), lift: max(0, RigMath.lerp(walkLift, s.lift, b)),
+                                     roll: RigMath.lerp(cw.roll, s.roll, b), w: 1))
+            }
+        }
+        // As in the walk, the hip stays within reach of the feet on the ground: a smooth minimum of its height and what they allow.
+        let r = RigSkeleton.leg * 0.993, softness = 0.03, hipWorldX = p[ChannelPose.rootX] + p[ChannelPose.hipX]
+        var candidates = [groundY(p[ChannelPose.rootX]) + p[ChannelPose.rootY] + p[ChannelPose.hipY]]
+        for foot in feet where foot.lift < 1e-3 {
+            let a = ClipKinematics.foot(FootContact(x: foot.x, y: groundY(foot.x), roll: foot.roll), support: th).ankle
+            let dx = max(-0.97 * r, min(0.97 * r, a.x - hipWorldX))
+            candidates.append(a.y + (r * r - dx * dx).squareRoot())
+        }
+        if candidates.count > 1 {
+            let m = candidates.min()!
+            let hy = m - softness * log(candidates.reduce(0) { $0 + exp(-($1 - m) / softness) })
+            p[ChannelPose.hipY] = min(p[ChannelPose.hipY], hy - groundY(p[ChannelPose.rootX]) - p[ChannelPose.rootY])
+        }
+        let bow = Sides(RigMath.lerp(walkJoints.arms.near.bow, standJoints.arms.near.bow, ws),
+                        RigMath.lerp(walkJoints.arms.far.bow, standJoints.arms.far.bow, ws))
+        return LocoPose(channels: p, walkShare: 1 - ws, bow: bow, feet: feet)
+    }
+
+    /// The stand's feet stay where they are while a clip moves the hip over them; a clip that owns a thigh or shin frees that
+    /// foot (the lab's `standPins`).
+    func standPins(_ j: LabJoints, own: [Double]) -> [LocoFoot] {
+        (0...1).compactMap { i in
+            let c = ClipKinematics.contact(j.legs[i], support: parameters.slopeDegrees)
+            let thigh = own[FigureClip.Bone.thigh(i).index], shin = own[FigureClip.Bone.shin(i).index]
+            let w = 1 - max(thigh, shin)
+            return w > 0 ? LocoFoot(i: i, x: c.x, lift: c.y - groundY(c.x), roll: c.roll, w: w) : nil
+        }
+    }
+}
