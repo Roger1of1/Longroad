@@ -16,7 +16,7 @@ let still = FigureRig.settledPose(phase: 0.3, parameters: WalkParameters())   //
 All in the PSD's pixels.
 
 - **Part space:** a part image's pixels, origin at its top-left. `FigurePart.artBox` is the part's box in the PSD; the bundled images may be smaller, and the renderer scales by their size over the box's.
-- **Figure space:** origin at the ground point under the hip, x forward (right), y down. The ground through the origin is tilted by the slope: y = −x · tan(slope). Figure space travels with the hip: `distanceWalked` (horizontal px since the rig started; `WalkParameters.distancePerCycle` per cycle) is how far, for a scene that moves the figure along the ground or scrolls the ground instead of letting the feet slide.
+- **Figure space:** origin at the ground point under the hip, x forward (right), y down. The ground through the origin is tilted by the slope: y = −x · tan(slope). This is the one rule for every pose source (`FigureOrigin`, 30 October 2026): the drawn pose puts its origin under the drawn hip too (`FigureOrigin.drawnMap`), so a posture change keeps the hip over the scene's ground point. Figure space travels with the hip: `distanceWalked` (horizontal px since the rig started; `WalkParameters.distancePerCycle` per cycle) is how far, for a scene that moves the figure along the ground or scrolls the ground instead of letting the feet slide.
 - Inside, the rig works in the lab's own space (1 unit = 240 px, y up) so the port follows the lab line by line; `LabJoints.toFigure` converts.
 
 ## What it does
@@ -43,6 +43,13 @@ All in the PSD's pixels.
   `SPIRIT` rows are the spec's tables), the slope from the layout, walk set C; values clamped, non-finite ones to the level
   body's or Steady's. Standing, running, reading and resting draw the PSD's drawn pose (`RestPoseProvider`), the reading book
   included.
+- **Origin across a posture change** (30 October 2026): the drawn pose's origin was midway between its soles, 43.25 PSD px
+  ahead of its hip (about 4 pt on Home), so switching between walking and another posture moved the figure. It is now under
+  the drawn hip, on the line through the soles' midpoint tilted by the slope (the soles stand where they stood). Against the
+  walk's still over every body and slope (`app-probe/run.sh check`, `FigureOriginTests`, `RigPoseSourceTests`) the hip stays
+  over the ground point; what still changes is the pose: the drawn hip stands 16–48 px lower (its legs spread wider), its spine
+  leans 13° where the walk's leans 1–16°, and its soles lie 11 px either side of their line. That is for a transition (the clip
+  player) to smooth.
 - **Time:** one rig per walk, advanced to the app screen's clock (seconds since the reference date); a new rig starts four
   cycles early, so the figure is already walking when it first shows, and at the phase the walk shown last had reached, so a
   new body, spirit or slope does not snap it back to the contact pose. A clock set back by more than a second starts the walk

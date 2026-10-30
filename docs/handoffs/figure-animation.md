@@ -36,9 +36,9 @@ walk-variants.json ─▶ rig.js (lab, JS)  ══ same maths ══  FigureRig 
 clips/*.json ─▶ createActionPlayer (JS)                    (Swift clip player: to do, FORMAT.md is the contract)
 ```
 
-- **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the figure; x points the
-  walking direction; y points down. `FigurePose` → `PartPose` (a part, back to front) → `StripPose` (a slice of the part image
-  and its affine map into figure space).
+- **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the hip, for the walk and
+  the drawn pose alike (`FigureOrigin`); x points the walking direction; y points down. `FigurePose` → `PartPose` (a part, back
+  to front) → `StripPose` (a slice of the part image and its affine map into figure space).
 - **Strips.** Bending parts are tiled adaptively per frame: a tile splits while its best affine misses the lab's curve bending
   by more than the tolerance. A part with several strips is drawn into its own layer, each strip with `.copy` under an aliased
   clip, so the translucent outline is not drawn twice at the seams (verified in simulation only).
@@ -92,7 +92,10 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
    also re-composites the whole masked picture every frame while the figure walks, and nothing pauses the walk when the
    picture is scrolled off or under a sheet (only `scenePhase` does).
 2. **A 4 pt jump** between walking and the other postures: the rig's origin is under the hip and the drawn pose's is between the
-   soles. Give the drawn pose the rig's origin, or crossfade.
+   soles. (Fixed on 30 October: the drawn pose's origin is now under its hip too, `FigureOrigin`; the hip no longer moves
+   along the ground, 43.25 PSD px before. What remains is the pose change itself: the drawn hip stands 16–48 px (1.5–4.5 pt)
+   lower than the walk's still and its spine leans 13° where the walk's leans 1–16°. A crossfade or the clip player's
+   stop transition, item 4, would smooth that. Needs the Mac round's SceneRenderingTests and a look on a device.)
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
    come from the lab's skinning; fix them in `rig.js` and port to Swift. (Fixed on 29 October: the slot `.copy` used to cut through
    the folded shoe — a folding part is now two layers, `FigureDrawing.joinedLayers`, checked by
