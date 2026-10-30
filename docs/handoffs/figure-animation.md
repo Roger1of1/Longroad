@@ -23,7 +23,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes with the existing parts: `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Not started**: the Swift clip player, triggers, transitions from the walk | — |
+| Actions in the app | Swift clip player **done** on `claude/clip-player-swift` (below); triggers and the renderer's use of it not started | `Sources/FigureRig/FigureActionPlayer.swift` |
 
 ## How it fits together
 
@@ -33,7 +33,7 @@ PSD (Procreate) ──extract_psd.py──▶ lab art (PSD px) ──build_figur
                                         └──gen_art.py──▶ FigureRigArt.swift (boxes, landmarks)
 
 walk-variants.json ─▶ rig.js (lab, JS)  ══ same maths ══  FigureRig (Swift) ─▶ FigurePose ─▶ RigPoseSource ─▶ Canvas
-clips/*.json ─▶ createActionPlayer (JS)                    (Swift clip player: to do, FORMAT.md is the contract)
+clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureActionPlayer (Swift) ─▶ FigurePose (+ attachments, order)
 ```
 
 - **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the figure; x points the
@@ -45,6 +45,19 @@ clips/*.json ─▶ createActionPlayer (JS)                    (Swift clip playe
 - **State.** One `FigureRig` per walk (body, spirit, slope) behind a `Mutex`, advanced to the timeline's time (seconds since the
   reference date); stills come from `settledPose` and are cached. Postures other than walking still draw the PSD's own pose.
 - **Determinism.** No clock or randomness inside the rig; the JS player's randomness (blinks) is seeded.
+
+## Clip player in Swift
+
+`FigureActionPlayer` (branch `claude/clip-player-swift`, from `claude/animation`) ports `createActionPlayer` rule for rule:
+stop on a foot plant, the one-step start, crossfades, IK after FK, breathing, seeded blinks, follow-through, hair and scarf.
+It matches the lab within 0.01 px on five replayed sequences (in fact within the fixture's 0.001 px rounding), with the same
+events, attachments and locomotion at every step. The five clips ship as FigureRig resources, kept equal to the lab's by
+`tools/figure-rig/sync_clips.py --check` in the Linux check. `PartPose` gained an additive `attachment` (nil, `"none"` or a
+name); the walk is bit-identical. Details, costs and the lab behaviours it reproduces (the stand's feet drift up to 0.5 px;
+the feet jump 1–2 px at the stop's and start's hand-overs): `tools/figure-rig/README.md`, "Action clips". Next: the
+renderer draws attachments, hidden parts, the new draw order and ~400 strips when seated, and places the figure at
+`distance`; triggers call `play`, `release`, `stopWalking` and `startWalking`. Version 2 clips are refused until the rig v2
+format is brought in.
 
 ## Commands
 

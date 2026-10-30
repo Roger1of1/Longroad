@@ -61,9 +61,74 @@ tools/figure-rig/app-probe/run.sh measure                   # strips per pose an
 tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps, for render_figure_walk.py
 ```
 
+## Action clips: the clip player
+
+`FigureActionPlayer` plays the lab's action clips (`examples/character-parts-lab/clips/`, format version 1; `FORMAT.md` is the
+contract) over the walk and the stand: a port of the lab's `createActionPlayer` in `lab/rig.js`, matching it within 0.01 px.
+
+```swift
+var player = FigureActionPlayer(parameters: WalkParameters())   // standing at x = 0, the bundled clips, seed 1
+player.placeWalking()                          // or placeStanding(at:front:): at once, no transition
+player.play(clip: "sit_down")                  // stops on the next foot plant, sits, then sits idle (its `next`)
+let events = player.advance(to: seconds)       // clipStart, clipEnd, loopStart, footPlant, stopped, walking, contact, …
+let pose = player.pose()                       // FigurePose: parts in the clip's draw order, each with its attachment
+player.release()                               // ends sit_idle's loop: stand_up follows
+player.startWalking()                          // one step into the walk once no clip plays or waits; stopWalking() stops
+```
+
+- **Clips** (`FigureClip`, `Codable`): bone channels and keys with every easing (smooth, linear, hold, cubic Bézier and the
+  named presets `in`, `out`, `inOut`, `backIn`, `backOut`, `backInOut`); IK targets for the hip, feet and hands with weights
+  and spaces (head, chest, root, ground, seat), unkeyed channels captured when the weight rises; part swaps by slot name and
+  draw-order tracks (step keys); events; layering (`body` and `gesture` tracks, masks, override or additive, fades, loops,
+  `next` chains, `entry`). Reading checks what `parseClip` checks and lists every problem (`FigureClip.FormatError`); it skips
+  keys it does not know at any level (bones, channels, effectors too), so a 1.x file that only adds keys reads. Swaps are
+  kept as slot name → attachment name strings, so new slots pass through. **Version 2 and later is refused** with a clear
+  error rather than read loosely (it may change what existing keys mean, such as key slopes); a newer reader brings it in.
+- **Bundled clips** (`FigureClipLibrary.bundled`): `Sources/FigureRig/Resources/*.json`, the target's only resources
+  (`resources: [.process("Resources")]` in both package manifests), byte-for-byte copies of the lab's clips written by
+  `tools/figure-rig/sync_clips.py`; `tools/linux-check/run.sh` runs its `--check`, so the bundle cannot drift from the lab:
+
+  ```sh
+  python3 -I tools/figure-rig/sync_clips.py            # copy the lab's clips into the resources
+  python3 -I tools/figure-rig/sync_clips.py --check    # compare, change nothing
+  ```
+
+- **Behaviour** (the lab's, rule for rule; `FORMAT.md`, "Player"): each 1/240 s step runs the clock, breathing and the blink
+  schedule; the queue (a clip with `entry: stand` first stops the walk; a clip with `canInterrupt` events waits for the first);
+  the locomotion; the clips (events, loops, fades, chains); then the pose: the locomotion as channels, the tracks over it,
+  follow-through on what the clips own, breathing, the hip targets, forward kinematics, the feet, the hands, the blink; then
+  the secondary motion on the final pose (follow-through springs, the hair, the scarf).
+  - *Stop*: at the next heel strike the struck foot is pinned and rolls flat, the other steps up beside it, the hip brakes
+    on a cubic (τ = clamp(2d / v, 0.35, 0.8) s). *Start*: one step that hands over to the walk at its heel strike.
+  - *Breathing* about 0.25 Hz (4 s ± 10 %); *blinks* from the lab's seeded mulberry32, the same numbers in the same order
+    (seed for the blinks, seed ^ 0x9E3779B9 for the breaths). No clock and no system randomness: the same calls and times
+    give the same poses, bit for bit.
+  - The walk and the stand are `WalkSolver`'s, with breathing off (the player breathes); the walk itself is unchanged, and
+    `FigureRig` is bit-identical to before the player.
+- **Output.** Figure space has its origin on the ground under the root (the figure's ground point; while walking, the hip, as
+  in `FigureRig`). `distance` is the root's place (PSD px) from where the player started: a scene places the figure there to
+  keep planted feet planted. `PartPose.attachment` (additive, nil by default and always nil from `FigureRig`) carries the
+  swap: nil is the part's own image, `"none"` (`PartPose.hidden`) hides the part, any other name is
+  `art/attachments/<part>@<name>.png`; the parts come in the clip's draw-order arrangement (`nearArmFront`, `nearHandFront`).
+  The hair follows through (the lab's `hairMesh`): the player's strips bend it between the head and a hair bone turned about
+  the crown, so it is 4 strips there and stays 1 in `FigureRig`.
+- **Cost** (Linux, x86-64): a step about 3.5 µs optimized while sitting (1.3 µs walking), 75 µs in a debug build; a pose
+  0.3 ms optimized, 2–3 ms debug. A seated pose needs more strips than the walk (fully bent knees): about 410 at the app's
+  3 px tolerance and 575 at 2 px, against about 184 and 250 walking.
+- **The lab's own behaviour, ported as it is** (worth fixing in `rig.js` first, then here): the stand pins the legs to the
+  stand solver's own feet, which its soft knee IK lets drift up to 0.52 px with the hip's 7 s sway; and at the stop → stand
+  and stand → start hand-overs the feet jump 0.8–1.9 px in one step (the stand's soft-IK feet against the transition's exact
+  pins). A stop's or start's planted foot and a clip's foot target hold exactly (within 1e-9 px).
+- **Not ported**: the editor's `evalStatic`, `effectorIn` and `toWorld` (posing without the clock), and the old body's cane.
+
 ## Checks and data
 
 - `Tests/FigureRigTests`: the golden match (`LabGoldenTests`: the Swift presets equal the lab's sets; joints within 1e-6 px of the lab page for 4 s from rest for C and A on 0° and 5° and B on 5°; every skinned mesh point within 0.01 px for C on both slopes and A), the lab's motion check (`WalkMotionTests`: the velocity-kink ratios and foot miss of every set and case in the lab README's table), periodicity, determinism, every part once per pose, strip fit, seams and folds, the distance walked, and a performance guard (a pose of the normal walk: about 1.5 ms in a Linux debug build, 0.3 ms optimized). Run on Linux: `tools/linux-check/run.sh --filter FigureRigTests`.
+- `Tests/FigureRigTests` for the clips: the golden match (`ClipGoldenTests`: five sequences replayed step for step; joints
+  within 0.01 px, in fact within the fixture's 0.001 px rounding, and the same events, attachments, draw order and locomotion
+  at every step), determinism (bit for bit, and one frame against every step), planted feet, every clip to its end with its
+  chain on 0° and 5°, the seat, blinks, the pose handed to the renderer, the reader (`FigureClipTests`: the bundled clips,
+  round trip, defaults, unknown keys, versions, rejections, easing, mulberry32) and a performance guard.
 - `FigureRigArt.swift` is generated by `tools/figure-rig/gen_art.py` from the lab's `art/` (boxes, landmarks and the images' painted 4-px cells; standard library only):
 
   ```sh
@@ -75,4 +140,15 @@ tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 
 
   ```sh
   node tools/figure-rig/export_lab_poses.js --lab examples/character-parts-lab
+  ```
+
+- `tools/figure-rig/fixtures/lab-clip-poses.json` is exported by `tools/figure-rig/export_clip_poses.js`, which loads
+  `lab/rig.js` straight into Node (it has no DOM; the lab page runs the same file in Chromium's V8) and drives
+  `createActionPlayer` in 1/240 s steps through five sequences: walk → stop → `sit_down` → `sit_idle` (two loops) →
+  `stand_up` → walk on, on 0° and on 5° from another phase; `scratch_head` standing; `scratch_head` over `sit_idle`;
+  `stretch` from a walk. It records the calls with their steps (the Swift test replays them), the joints every 24 steps
+  and every step's events, attachments and locomotion, and the hashes of its sources:
+
+  ```sh
+  node tools/figure-rig/export_clip_poses.js --lab examples/character-parts-lab
   ```

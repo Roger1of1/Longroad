@@ -1,0 +1,194 @@
+import Foundation
+
+/// A pose as the clip format's channels (FORMAT.md, "Skeleton"): root and hip translation, the shoulders' offsets and one
+/// rotation per other bone, in lab units and degrees, in the lab's `RIG_CHANNELS` order.
+struct ChannelPose: Sendable, Equatable {
+    static let count = 26
+    static let rootX = 0, rootY = 1, hipX = 2, hipY = 3, pelvis = 4, chest = 5, neck = 6, head = 7
+    static func shoulderX(_ side: Int) -> Int { 8 + 5 * side }
+    static func shoulderY(_ side: Int) -> Int { 9 + 5 * side }
+    static func upperArm(_ side: Int) -> Int { 10 + 5 * side }
+    static func forearm(_ side: Int) -> Int { 11 + 5 * side }
+    static func hand(_ side: Int) -> Int { 12 + 5 * side }
+    static func thigh(_ side: Int) -> Int { 18 + 4 * side }
+    static func shin(_ side: Int) -> Int { 19 + 4 * side }
+    static func foot(_ side: Int) -> Int { 20 + 4 * side }
+    static func toe(_ side: Int) -> Int { 21 + 4 * side }
+
+    /// The channel index of a bone's channel, or nil when the bone does not have it.
+    static func index(_ bone: FigureClip.Bone, _ channel: FigureClip.Channel) -> Int? {
+        guard bone.channels.contains(channel) else { return nil }
+        let first = firstChannel[bone]!
+        return channel == .y ? first + 1 : first
+    }
+
+    /// Each channel's bone (for masks).
+    static let bone: [FigureClip.Bone] = FigureClip.Bone.allCases.flatMap { b in b.moves ? [b, b] : [b] }
+
+    private static let firstChannel: [FigureClip.Bone: Int] = {
+        var map: [FigureClip.Bone: Int] = [:]
+        var next = 0
+        for b in FigureClip.Bone.allCases {
+            map[b] = next
+            next += b.moves ? 2 : 1
+        }
+        return map
+    }()
+
+    var values = [Double](repeating: 0, count: count)
+
+    subscript(_ channel: Int) -> Double {
+        get { values[channel] }
+        set { values[channel] = newValue }
+    }
+}
+
+/// A foot on its support as the walk's stance model has it (the lab's contact): the flat-heel point (where the heel would
+/// touch if the sole were flat) and the roll from the support's angle (+ toes up, turning about the heel; − heel up, turning
+/// about the ball with the toe flat).
+struct FootContact: Sendable, Equatable {
+    var x: Double
+    var y: Double
+    var roll: Double
+}
+
+/// The action player's kinematics (the lab's `kin`): channels to joints and back, foot contacts, and IK that blends angles
+/// so bone lengths never change. Lab space; `tangent` is the ground's slope (the ground is y = x · tangent).
+enum ClipKinematics {
+    typealias K = RigSkeleton
+
+    /// Direction a → b from straight up, + forward (degrees).
+    static func angleUp(_ a: Vec2, _ b: Vec2) -> Double { atan2(b.x - a.x, b.y - a.y) / RigMath.degree }
+    /// Direction a → b from straight down, + forward (degrees).
+    static func angleDown(_ a: Vec2, _ b: Vec2) -> Double { atan2(b.x - a.x, a.y - b.y) / RigMath.degree }
+    /// An angle difference in [−180, 180).
+    static func wrap(_ d: Double) -> Double {
+        (d.truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180
+    }
+
+    /// Forward kinematics (the lab's `kin.fk`): the joints of a channel pose. The scarf is left empty (the player hangs it on
+    /// the final pose), the legs miss nothing and the arms do not bow.
+    static func forward(_ p: ChannelPose, tangent: Double) -> LabJoints {
+        typealias C = ChannelPose
+        let rootX = p[C.rootX]
+        let hip = Vec2(x: rootX + p[C.hipX], y: rootX * tangent + p[C.rootY] + p[C.hipY])
+        let l1 = p[C.pelvis], l2 = l1 + p[C.chest], l3 = l2 + p[C.neck], headAngle = l3 + p[C.head]
+        let spineMid = hip + RigMath.up(l1, K.pelvis), neck = spineMid + RigMath.up(l2, K.chest)
+        let headBase = neck + RigMath.up(l3, K.neck), head = headBase + RigMath.up(headAngle, K.headLength)
+        let chest = RigSkeleton.Frame(origin: spineMid, tip: neck)
+        let legs = Sides(0, 1).map { i -> LabJoints.Leg in
+            let th = p[C.thigh(i)], sh = th - p[C.shin(i)], knee = hip + RigMath.down(th, K.thigh)
+            return LabJoints.Leg(knee: knee, ankle: knee + RigMath.down(sh, K.shin), pitch: sh + p[C.foot(i)], toe: p[C.toe(i)], miss: 0)
+        }
+        let arms = Sides(0, 1).map { i -> LabJoints.Arm in
+            let local = K.shoulderLocal[i], drawn = K.arms[i]
+            let shoulder = chest.point(a: local.x + p[C.shoulderY(i)], b: local.y - p[C.shoulderX(i)])
+            let a0 = p[C.upperArm(i)] - l2, a1 = a0 + p[C.forearm(i)], a2 = a1 + p[C.hand(i)]
+            let elbow = shoulder + RigMath.down(a0, drawn.upperArm), wrist = elbow + RigMath.down(a1, drawn.forearm)
+            return LabJoints.Arm(shoulder: shoulder, elbow: elbow, wrist: wrist, hand: wrist + RigMath.down(a2, 0.2), bow: 0)
+        }
+        return LabJoints(hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
+                         legs: legs, arms: arms, tail: [], tailAngles: [], groundY: rootX * tangent, phase: 0, originX: rootX)
+    }
+
+    /// The channels of any joints (the lab's `kin.decompose`), with the root at `rootX` on the ground: the walk's and the
+    /// stand's poses decompose exactly, so procedural motion and clips blend bone by bone.
+    static func decompose(_ j: LabJoints, rootX: Double, tangent: Double) -> ChannelPose {
+        typealias C = ChannelPose
+        var p = ChannelPose()
+        p[C.rootX] = rootX
+        p[C.rootY] = 0
+        p[C.hipX] = j.hip.x - rootX
+        p[C.hipY] = j.hip.y - rootX * tangent
+        let l1 = angleUp(j.hip, j.spineMid), l2 = angleUp(j.spineMid, j.neck)
+        let l3 = angleUp(j.neck, j.headBase), headAngle = angleUp(j.headBase, j.head)
+        p[C.pelvis] = l1
+        p[C.chest] = l2 - l1
+        p[C.neck] = l3 - l2
+        p[C.head] = headAngle - l3
+        let chest = RigSkeleton.Frame(origin: j.spineMid, tip: j.neck)
+        for i in 0...1 {
+            let leg = j.legs[i], th = angleDown(j.hip, leg.knee), sh = angleDown(leg.knee, leg.ankle)
+            p[C.thigh(i)] = th
+            p[C.shin(i)] = wrap(th - sh)
+            p[C.foot(i)] = wrap(leg.pitch - sh)
+            p[C.toe(i)] = leg.toe
+            let arm = j.arms[i], local = chest.local(arm.shoulder), rest = K.shoulderLocal[i]
+            p[C.shoulderX(i)] = rest.y - local.b
+            p[C.shoulderY(i)] = local.a - rest.x
+            let a0 = angleDown(arm.shoulder, arm.elbow), a1 = angleDown(arm.elbow, arm.wrist), a2 = angleDown(arm.wrist, arm.hand)
+            p[C.upperArm(i)] = a0 + l2
+            p[C.forearm(i)] = wrap(a1 - a0)
+            p[C.hand(i)] = wrap(a2 - a1)
+        }
+        return p
+    }
+
+    /// The foot for a contact on a support of angle `th` (degrees) (the lab's `footFromContact`).
+    static func foot(_ c: FootContact, support th: Double) -> WalkSolver.Foot {
+        let pitch = th + c.roll, heel = Vec2(x: c.x, y: c.y)
+        if c.roll >= 0 {
+            return WalkSolver.Foot(ankle: heel + RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitch), pitch: pitch, toe: 0)
+        }
+        let ball = heel + Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree)) * (K.heel + K.ball)
+        return WalkSolver.Foot(ankle: ball + RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), pitch), pitch: pitch, toe: -c.roll)
+    }
+
+    /// A leg's contact on a support of angle `th` (the lab's `contactOf`).
+    static func contact(_ leg: LabJoints.Leg, support th: Double) -> FootContact {
+        let roll = leg.pitch - th
+        if roll >= 0 {
+            let h = leg.ankle - RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), leg.pitch)
+            return FootContact(x: h.x, y: h.y, roll: roll)
+        }
+        let ball = leg.ankle - RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), leg.pitch)
+        let h = ball - Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree)) * (K.heel + K.ball)
+        return FootContact(x: h.x, y: h.y, roll: roll)
+    }
+
+    /// Leg `i` towards `foot` with weight `w` (the lab's `legTo`): the IK's thigh and shin angles blend with the FK ones; the
+    /// knee always bends forward.
+    static func leg(_ j: inout LabJoints, _ i: Int, to foot: WalkSolver.Foot, weight w: Double, soft: Double) {
+        let leg = j.legs[i], s = RigMath.twoBoneIK(root: j.hip, target: foot.ankle, K.thigh, K.shin, bend: 1, soft: soft)
+        let th0 = angleDown(j.hip, leg.knee), sh0 = angleDown(leg.knee, leg.ankle)
+        let th = th0 + wrap(angleDown(j.hip, s.mid) - th0) * w, sh = sh0 + wrap(angleDown(s.mid, s.end) - sh0) * w
+        let knee = j.hip + RigMath.down(th, K.thigh), ankle = knee + RigMath.down(sh, K.shin)
+        j.legs[i] = LabJoints.Leg(knee: knee, ankle: ankle, pitch: RigMath.lerp(leg.pitch, foot.pitch, w),
+                                  toe: RigMath.lerp(leg.toe, foot.toe, w), miss: (ankle - foot.ankle).length * w)
+    }
+
+    /// Arm `i`'s wrist towards `target` with weight `w` (the lab's `armTo`): the elbow takes the solution nearer the FK elbow;
+    /// the hand keeps its angle to the forearm.
+    static func arm(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double) {
+        let arm = j.arms[i], drawn = K.arms[i]
+        let s1 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: 1, soft: soft)
+        let s2 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: -1, soft: soft)
+        let s = (s1.mid - arm.elbow).length <= (s2.mid - arm.elbow).length ? s1 : s2
+        let a00 = angleDown(arm.shoulder, arm.elbow), a10 = angleDown(arm.elbow, arm.wrist), a20 = angleDown(arm.wrist, arm.hand)
+        let a0 = a00 + wrap(angleDown(arm.shoulder, s.mid) - a00) * w, a1 = a10 + wrap(angleDown(s.mid, s.end) - a10) * w
+        let elbow = arm.shoulder + RigMath.down(a0, drawn.upperArm), wrist = elbow + RigMath.down(a1, drawn.forearm)
+        j.arms[i] = LabJoints.Arm(shoulder: arm.shoulder, elbow: elbow, wrist: wrist,
+                                  hand: wrist + RigMath.down(a1 + wrap(a20 - a10), 0.2), bow: arm.bow)
+    }
+
+    /// A frame for IK target spaces (the lab's `axes`): origin, up axis `u` at `angle` from straight up, forward axis `f`
+    /// (`u` turned a quarter clockwise; +x when upright).
+    struct Axes: Sendable, Equatable {
+        let o: Vec2
+        let u: Vec2
+        let f: Vec2
+
+        init(_ origin: Vec2, angle: Double) {
+            o = origin
+            u = RigMath.up(angle, 1)
+            f = Vec2(x: u.y, y: -u.x)
+        }
+
+        func point(x: Double, y: Double) -> Vec2 { o + (f * x + u * y) }
+
+        func local(_ p: Vec2) -> (x: Double, y: Double) {
+            let d = p - o
+            return (d.dot(f), d.dot(u))
+        }
+    }
+}

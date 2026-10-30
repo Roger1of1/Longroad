@@ -115,21 +115,32 @@ struct StripLayout: Sendable {
     /// coarser layout still leaves no gap.
     let overlap: Double
     let levels: Int
+    /// The hair bends with the action player's follow-through (the lab's `hairMesh`): tiles blending the head and the hair
+    /// bone. The walk keeps it one rigid strip.
+    let hairBends: Bool
     let parts: [Part]
 
     /// `tolerance`: how far (px) a tile's map may stray from the lab's deformation before the tile splits (at least 0.25);
-    /// `levels`: how many times the largest tile may split.
-    init(tolerance: Double = StripLayout.defaultTolerance, levels: Int = StripLayout.defaultLevels) {
+    /// `levels`: how many times the largest tile may split; `hairBends`: see the property.
+    init(tolerance: Double = StripLayout.defaultTolerance, levels: Int = StripLayout.defaultLevels, hairBends: Bool = false) {
         self.tolerance = max(0.25, tolerance)
         overlap = max(Self.minimumOverlap, self.tolerance)
         self.levels = max(0, levels)
-        parts = self.levels == Self.defaultLevels ? Self.defaultParts : Self.layOut(levels: self.levels)
+        self.hairBends = hairBends
+        if self.levels == Self.defaultLevels {
+            parts = hairBends ? Self.defaultPartsBendingHair : Self.defaultParts
+        } else {
+            parts = Self.layOut(levels: self.levels, hairBends: hairBends)
+        }
     }
 
-    /// The lattices depend only on the art and the levels; the default ones are built once.
-    private static let defaultParts = layOut(levels: defaultLevels)
+    /// The lattices depend only on the art, the levels and the hair; the default ones are built once.
+    private static let defaultParts = layOut(levels: defaultLevels, hairBends: false)
+    private static let defaultPartsBendingHair = layOut(levels: defaultLevels, hairBends: true)
 
-    private static func layOut(levels: Int) -> [Part] { FigureSkin.drawOrder.map { layOut($0, levels: levels) } }
+    private static func layOut(levels: Int, hairBends: Bool) -> [Part] {
+        FigureSkin.drawOrder.map { layOut($0, levels: levels, hairBends: hairBends) }
+    }
 
     /// A part-space point (PSD px from the part's top-left) in lab space.
     static func rest(_ part: Vec2, box: RigRect) -> Vec2 { RigSkeleton.rest(Vec2(x: box.x + part.x, y: box.y + part.y)) }
@@ -140,9 +151,10 @@ struct StripLayout: Sendable {
         return RigAffine(a: 1 / u, b: 0, c: 0, d: -1 / u, tx: box.x / u, ty: -box.y / u)
     }
 
-    private static func layOut(_ part: FigurePart, levels: Int) -> Part {
+    private static func layOut(_ part: FigurePart, levels: Int, hairBends: Bool) -> Part {
         let box = FigureRigArt.box(part)
-        guard FigureSkin.bends(part), let bone = FigureSkin.restAxis(part) else {
+        let hair = hairBends && part == .hair
+        guard FigureSkin.bends(part) || hair, let bone = hair ? FigureSkin.hairAxis : FigureSkin.restAxis(part) else {
             return Part(part: part, box: box, axis: .rows, along: 0, across: 0, roots: [], paint: nil, origin: .zero,
                         restPoints: [], bindings: [])
         }
@@ -174,7 +186,7 @@ struct StripLayout: Sendable {
             for j in 0...across {
                 let rest = rest(grid.point(i, j), box: box)
                 restPoints.append(rest)
-                bindings.append(FigureSkin.binding(part, at: rest))
+                bindings.append(hair ? FigureSkin.hairBinding(at: rest) : FigureSkin.binding(part, at: rest))
             }
         }
         return Part(part: part, box: box, axis: axis, along: along, across: across, roots: roots, paint: paint, origin: origin,
