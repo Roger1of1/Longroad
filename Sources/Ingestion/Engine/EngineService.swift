@@ -18,9 +18,11 @@ import VitalsCore
 /// 增量路径要**同时**满足四个前置条件，任一不满足就全量重放（`EngineReplayReason` 记下是哪一条）：
 /// (i) `rows[snapshot.lastDayIndex].cycleID == snapshot.lastCycleID`（回填插入了更早周期就错位）；
 /// (ii) 目标下标 > `lastDayIndex`（同日重跑：临时→正式、修正、I1）；
-/// (iii) `rows[0...lastDayIndex]` 内容与上次一致——引擎自己看不出来，由调用方在目标之前的周期的记录 `.replaced`
+/// (iii) `rows[0...lastDayIndex]` 内容与上次一致——由调用方在目标之前的周期的记录 `.replaced`
 ///       （上一周期闭合、回看窗内别的睡眠被编辑）或 Apple 日聚合有新内容时传 `forceReplay`（承接清单 I1）；
-///       目标自己的记录变了不必 `forceReplay`：目标没处理过就是增量，处理过由 (ii) 兜住；
+///       目标自己的记录变了不必 `forceReplay`：目标没处理过就是增量，处理过由 (ii) 兜住。Since 30 October 2026 the service
+///       also checks it itself, so a lost signal no longer lets the increment advance over changed rows (see "The snapshot's
+///       digest of the processed rows" below);
 /// (iv) app 当前 `UserProfile` 与 `snapshot.profile` 相等（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）；
 /// (iv′) 服务的 `seed` 与 `snapshot.seed` 相等（阶段 4 收口：导入备份会把装机种子换回原装机的，导入前就在跑的旧引擎可能事后写回旧种子的
 ///       快照；`advance` 从快照里取种子，不比对就一直按旧种子推进）；
@@ -96,6 +98,26 @@ import VitalsCore
 /// # 快照
 ///
 /// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻。
+/// Since 30 October 2026 the payload is a `StoredEngineSnapshot`: the same JSON plus the key `_observationsDigest` (below).
+///
+/// # The snapshot's digest of the processed rows (30 October 2026)
+///
+/// Precondition (iii) rested on the caller's one-shot signal (`SettlementCoordinator`'s `IngestChanges`), which lives only between
+/// the ingest and the run: a process that dies in between, or a settlement that throws after the cycle page was saved (a WHOOP
+/// transient error on the sleeps call), leaves the next trigger with `.unchanged` records, and the increment advanced over rows
+/// whose observations had changed, so it no longer equalled a full replay. Now every run stores, with its snapshot, the
+/// `FeatureRowDigest` of the **unlabeled** rows `rows[0...target]` (`observationsDigest`: the observations, before
+/// `ContextLabelSequencer`), and before advancing compares it with the digest of the current unlabeled rows up to the
+/// snapshot's `lastDayIndex`. A difference is treated like a reported change of unknown place: resume from the latest checkpoint
+/// whose own digest (`EngineCheckpoint.rowsDigest`, labels included) still matches the current rows, or replay in full when none
+/// does (reason `processedRowsChanged`, events as for `forced`). The result equals a full replay without the signal.
+///
+/// Labels stay out of this digest on purpose: what moves them without moving an observation has its own check above it (unwell
+/// tags, the anchored cycle model, the holiday table, hardware changes) or, for the legacy menstrual anchor, a documented choice to
+/// advance only (defect 10, "月经周期" below); a labelled digest would turn every new period start into a full replay. A snapshot
+/// without a digest (written before 30 October 2026) is checked the same way once, from the checkpoints, rather than trusted: a
+/// digest written after an unchecked advance would vouch for a state it never checked. That first run resumes from the newest
+/// checkpoint (a few days back on the daily path), and from then on every snapshot carries a digest.
 ///
 /// # 月经周期（阶段 3 Task 2；阶段 7 Task 12 改为周期模型与锚点续跑，裁定 R-P7-21、R-P7-M6）
 ///
@@ -321,7 +343,7 @@ public actor EngineService: EngineRunning {
         let rows = Array(allRows[...targetIndex])
 
         let mode = try await resolveMode(
-            history: allRows, rows: rows, targetIndex: targetIndex, forceReplay: forceReplay,
+            history: allRows, observations: unlabeled, rows: rows, targetIndex: targetIndex, forceReplay: forceReplay,
             earliestChange: earliestChange, cycle: cycle, holidayTableUnchanged: lastHolidayTable == holidayTable,
             labelChangeRow: labelChangeRow
         )
@@ -519,8 +541,9 @@ public actor EngineService: EngineRunning {
         }
 
         try await store.appendEvents(entries)
+        let stored = StoredEngineSnapshot(snapshot: snapshot, observationsDigest: Self.observationsDigest(of: unlabeled, through: targetIndex))
         try await store.saveEngineSnapshot(
-            try Self.encoder.encode(snapshot),
+            try Self.encoder.encode(stored),
             engineVersion: ModelEngine.version,
             at: rows[targetIndex].cycleStart
         )
@@ -915,8 +938,9 @@ public actor EngineService: EngineRunning {
     /// `labelChangeRow`：身体不适标签变了时第一行标签不同的行（在整段历史里；晚于上次的最后一行不算变化）。
     /// `history` 是库里的**全部**行（含目标之后的），快照的 `lastCycleID` 要在整段历史里找——重跑更早的一天时
     /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。`rows` 是到目标为止的那一段。
+    /// `observations` is `history` before labelling (type doc, "The snapshot's digest of the processed rows").
     private func resolveMode(
-        history: [FeatureRow], rows: [FeatureRow], targetIndex: Int, forceReplay: Bool,
+        history: [FeatureRow], observations: [FeatureRow], rows: [FeatureRow], targetIndex: Int, forceReplay: Bool,
         earliestChange: Date?, cycle: CycleModel?, holidayTableUnchanged: Bool, labelChangeRow: Int?
     ) async throws -> EngineRunMode {
         guard let stored = try await store.loadEngineSnapshot() else {
@@ -930,13 +954,14 @@ public actor EngineService: EngineRunning {
             )
             return .replay(reason: .versionChanged, previousLastDayIndex: previous)
         }
-        let snapshot: EngineSnapshot
+        let payload: StoredEngineSnapshot
         do {
-            snapshot = try Self.decoder.decode(EngineSnapshot.self, from: stored.data)
+            payload = try Self.decoder.decode(StoredEngineSnapshot.self, from: stored.data)
         } catch {
             logger.error("引擎快照解码失败，全量重放：\(String(describing: error), privacy: .public)")
             return .replay(reason: .undecodableSnapshot, previousLastDayIndex: nil)
         }
+        let snapshot = payload.snapshot
         // 前置条件 (iv)：档案变了（例如月经周期长度 28 → 30）状态布局就变了，增量会静默错算，只有这里能抓住。
         guard snapshot.profile == profile else {
             logger.notice("用户档案与快照不一致，全量重放")
@@ -999,7 +1024,27 @@ public actor EngineService: EngineRunning {
                 rows: rows, targetIndex: targetIndex, changeRow: observationRow, cycle: cycle
             )
         }
+        // Precondition (iii) without the caller's word (type doc, "The snapshot's digest of the processed rows"): the processed
+        // rows' observations are the ones the snapshot was computed from. Where they differ is unknown, so every checkpoint before
+        // the last processed row is a candidate; each one's own digest decides.
+        let current = Self.observationsDigest(of: observations, through: lastIndex)
+        guard let recorded = payload.observationsDigest, recorded == current else {
+            let why = payload.observationsDigest == nil
+                ? "The snapshot has no digest of its rows (written before 30 October 2026)"
+                : "The processed rows' observations differ from the snapshot's digest (a change was not reported)"
+            logger.notice("\(why, privacy: .public): resuming from a checkpoint, or replaying in full")
+            return await replayOrResume(
+                reason: .processedRowsChanged, previousLastDayIndex: snapshot.lastDayIndex,
+                rows: rows, targetIndex: targetIndex, changeRow: lastIndex, cycle: cycle
+            )
+        }
         return .advance(from: snapshot)
+    }
+
+    /// The digest a snapshot stores (type doc, "The snapshot's digest of the processed rows"): `FeatureRowDigest` of the unlabeled
+    /// rows `rows[0...last]`; nil when `last` is out of range.
+    static func observationsDigest(of rows: [FeatureRow], through last: Int) -> String? {
+        FeatureRowDigest.prefixDigests(of: rows, at: [last])[last]
     }
 
     /// `rows[0...last]`（截到行数以内）里 `hardwareChanged` 的下标，升序——与引擎在 `EngineSnapshot.hardwareChangeDays` 里记下的同一口径。

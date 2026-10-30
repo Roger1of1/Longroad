@@ -228,6 +228,59 @@ struct EngineCheckpointTests {
         #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
     }
 
+    @Test("A history change whose signal was lost (no forceReplay, no earliestChange): the snapshot's digest of the processed rows catches it; resume from the latest checkpoint whose own digest still matches, reason processedRowsChanged")
+    func lostSignalResumesFromAMatchingCheckpoint() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+        let saved = try #require(try await store.loadEngineSnapshot())
+        #expect(try JSONDecoder().decode(StoredEngineSnapshot.self, from: saved.data).observationsDigest != nil)
+
+        // Day 2's recovery is rescored, and the run that follows hears nothing of it (the process died after the ingest).
+        _ = try await store.ingest(
+            recovery: EngineFixtures.recovery(day: 2, hrv: 40, updatedAt: 500), fetchedAt: EngineFixtures.date(day: 401)
+        )
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: false)
+        // Checkpoints 5…8 cover day 2 and no longer match; checkpoint 0 does.
+        #expect(engine.calls.suffix(10) == (1...10).map { FakeEngineDriver.Call.advance(at: $0) })
+        let summary = try #require(try await replayEvents(in: store).last)
+        #expect(summary.reason == .processedRowsChanged)
+        #expect(summary.resumedFromCheckpoint == 0)
+        #expect(summary.previousLastDayIndex == 9)
+        #expect(!EngineReplayReason.processedRowsChanged.rewritesAllEngineRuns, "an observation change: events as for forced")
+
+        // The next day, nothing changed behind it: a plain increment again.
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 11), into: store)
+        _ = try await service.run(upTo: CycleID("12"), forceReplay: false)
+        #expect(engine.calls.last == .advance(at: 11))
+        #expect(try await replayEvents(in: store).count == 2)
+    }
+
+    @Test("A snapshot without the digest (written before 30 October 2026) is checked once from the checkpoints instead of trusted, then carries one")
+    func snapshotWithoutDigestIsCheckedOnce() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+        // The payload as a build before 30 October 2026 wrote it: the engine's snapshot alone.
+        let saved = try #require(try await store.loadEngineSnapshot())
+        let snapshot = try JSONDecoder().decode(StoredEngineSnapshot.self, from: saved.data).snapshot
+        try await store.saveEngineSnapshot(
+            try JSONEncoder().encode(snapshot), engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 9, hour: 23)
+        )
+
+        // Nothing changed: the newest checkpoint before the last processed row (8) matches, two days are recomputed.
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: false)
+        #expect(engine.calls.suffix(2) == [.advance(at: 9), .advance(at: 10)])
+        let summary = try #require(try await replayEvents(in: store).last)
+        #expect(summary.reason == .processedRowsChanged && summary.resumedFromCheckpoint == 8)
+        let rewritten = try #require(try await store.loadEngineSnapshot())
+        #expect(try JSONDecoder().decode(StoredEngineSnapshot.self, from: rewritten.data).observationsDigest != nil)
+
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 11), into: store)
+        _ = try await service.run(upTo: CycleID("12"), forceReplay: false)
+        #expect(engine.calls.last == .advance(at: 11))
+    }
+
     @Test("旧相位规则（2.12.0，T12 未采纳时的生产）：锚点变了，检查点的锚点对不上，全量重放（锚点变化只在增量路径上不触发重放）")
     func anchorChangeFallsBackToReplay() async throws {
         let (store, _) = try makeStore()

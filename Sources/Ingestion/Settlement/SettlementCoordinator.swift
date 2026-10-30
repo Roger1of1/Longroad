@@ -108,6 +108,10 @@ public extension HealthSummarising {
 /// 重放信号只在 ingest 那一刻出现一次（下次再拉就是 `.unchanged`）。不跑引擎到目标周期的两条路径
 /// （PENDING 等重试、找不到主睡眠）若丢掉它，之后的增量会在已变的历史上推进（前置条件 iii 静默失效），
 /// 而且日日重复——所以这两条路径在历史已变时先把引擎重放到**上一周期**，目标周期留给之后的增量。
+/// Since 30 October 2026 the engine no longer depends on the signal for correctness: it compares the processed rows with the
+/// digest its snapshot stored (`EngineService` type doc, "The snapshot's digest of the processed rows"), so a signal lost with the
+/// process, or with a request that threw after the cycle page was saved, costs a resume instead of a wrong increment. The signal
+/// still decides how early to resume, and keeps the normal day from checking checkpoints it does not need.
 ///
 /// # 阶段 3 Task 11 加的四件事
 ///
