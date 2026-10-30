@@ -87,7 +87,7 @@
     forehead: { space: 'head', head: 'brow', x: 0.03, y: 0.0, dir: 120, fold: 'back' },
     head_top: { space: 'head', head: 'crown', x: 0.08, y: 0.0, dir: 105, fold: 'back' },
     head_back: { space: 'head', head: 'headBack', x: -0.04, y: -0.04, dir: 150, fold: 'back' },
-    neck_back: { space: 'head', head: 'nape', x: -0.18, y: 0.12, dir: 200, fold: 'forward' },
+    neck_back: { space: 'head', head: 'nape', x: -0.2, y: 0.18, dir: 200, fold: 'forward' },
     ear: { space: 'head', head: 'center', x: -0.06, y: -0.06, dir: 185, fold: 'forward' },
     pocket: { space: 'pelvis', x: 0.22, y: -0.02, dir: 10, fold: 'forward' },
     // The other hand (hands clasped): the hand's end over the other hand's middle, along it
@@ -433,14 +433,13 @@
       rw.reset(); rw.step(n, 3 * T / n);
       const frames = [], m = Math.round(T * 240);
       for (let k = 0; k <= m; k++) { const J = rw.step(1, T / m); frames.push({ phase: J.phase, J: JSON.parse(JSON.stringify(J)), hipX: rw.getGait().hipX }); }
-      // Contact: the near heel strikes (phase 0); down: the hip lowest after it; passing: the far foot passes the near; up: highest
-      const half = frames.filter(f => f.phase < 0.5 && f.phase > 0.002);
+      // The animator's four keys of a step: contact (the near heel strikes, phase 0), passing (the far foot passes the near one), and
+      // down and up halfway between them and the next contact (this walk's hip is lowest at the contact itself, as in real gait)
       const by = (fn, list) => list.reduce((a, f) => fn(f) < fn(a) ? f : a, list[0]);
+      const at = ph => by(f => Math.abs(f.phase - ph), frames);
       const contact = by(f => Math.min(f.phase, 1 - f.phase), frames);
-      const downF = by(f => f.J.hip.y, half.filter(f => f.phase < 0.3));
-      const passing = by(f => Math.abs(f.J.leg[1].ankle.x - f.J.leg[0].ankle.x), half.filter(f => f.phase > downF.phase && f.phase < 0.45));
-      const upF = by(f => -f.J.hip.y, half.filter(f => f.phase > passing.phase - 0.05));
-      walkCache[slope] = { frames, keys: { contact, down: downF, passing, up: upF } };
+      const passing = by(f => Math.abs(f.J.leg[1].ankle.x - f.J.leg[0].ankle.x), frames.filter(f => f.phase > 0.12 && f.phase < 0.42));
+      walkCache[slope] = { frames, keys: { contact, down: at(passing.phase / 2), passing, up: at((passing.phase + 0.5) / 2) } };
       return walkCache[slope];
     }
     function walkBase(b, out) {
@@ -497,7 +496,8 @@
         }
         const res = { name: recipe.name, title: recipe.title, posture: r.posture || B.posture, P: Pout, J, seat: B.seat, slope, lying: B.lying, walk: B.walk || null,
           swaps: r.swaps || null, order, props: r.props || null, waits: r.waits || null };
-        res.report = check(Pout, { seat: B.seat, lying: B.lying, order, swaps: r.swaps, posture: res.posture, allow: r.allow || [], kneel: !!B.kneel, slope });
+        res.report = check(Pout, { seat: B.seat, lying: B.lying, order, swaps: r.swaps, posture: res.posture, allow: r.allow || [], kneel: !!B.kneel, slope,
+          dynamic: !!B.walk || (r.allow || []).includes('dynamic') });
         res.report.errors.unshift(...errors); res.report.warnings.unshift(...warnings); res.report.notes.unshift(...notes);
         res.report.ok = res.report.errors.length === 0;
         return res;
@@ -767,8 +767,9 @@
         if (sup.length) {
           const x0 = Math.min(...sup.map(s => s.x0)), x1 = Math.max(...sup.map(s => s.x1)), margin = Math.min(cm.x - x0, x1 - cm.x);
           balance = { com: { x: r4(cm.x), y: r4(cm.y) }, support: [r4(x0), r4(x1)], margin: r4(margin), on: sup.map(s => s.what) };
-          if (margin < -0.02) errors.push(`out of balance: the centre of mass is ${Math.round(-margin * U)} px outside the support (${sup.map(s => s.what).join(', ')})`);
-          else if (margin < 0.02 && !ctx.lying) warnings.push(`balance on the edge: the centre of mass ${Math.round(margin * U)} px inside the support`);
+          // (a moment of a motion, such as a walk's key poses, is out of balance by nature: the next step catches it)
+          if (margin < -0.02) (ctx.dynamic ? notes : errors).push(`${ctx.dynamic ? 'a moment of motion, ' : ''}out of balance: the centre of mass is ${Math.round(-margin * U)} px outside the support (${sup.map(s => s.what).join(', ')})`);
+          else if (margin < 0.02 && !ctx.lying && !ctx.dynamic) warnings.push(`balance on the edge: the centre of mass ${Math.round(margin * U)} px inside the support`);
         } else errors.push('no support: nothing touches the ground or the seat');
         // Ground and seat
         const contact = { lowest: null, seat: null };
@@ -939,7 +940,7 @@
     function classify(J) {
       const hy = J.hip.y, th = Math.max(angDownV(sub(J.leg[0].knee, J.hip)), angDownV(sub(J.leg[1].knee, J.hip)));
       if (hy > 1.55) return 'stand';
-      if (hy < 0.55) return 'ground';
+      if (hy < 0.55 || Math.min(J.leg[0].knee.y, J.leg[1].knee.y) < GEOM.kneeR + 0.1) return 'ground';   // sitting on it, or kneeling
       if (th > 65 && Math.min(J.leg[0].ankle.y, J.leg[1].ankle.y) < 0.35 && hy > 0.85) return 'seated';
       return 'crouch';
     }

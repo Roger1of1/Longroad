@@ -70,6 +70,12 @@ function installPosePage(chars, WALKS) {
     const v = { s, ox: ox - x, oy: oy - y };
     if (it.seat) seatShape(og, v, it.seat, it.slope);
     ground(og, v, 0, w, it.slope);
+    // A cane the art does not have yet: a dashed grey stand-in from the near hand to the ground, behind the figure
+    if ((it.props || []).includes('cane')) {
+      const w = J.arm[0].wrist, h = J.arm[0].hand, top = { x: w.x + (h.x - w.x) * 0.9, y: w.y + (h.y - w.y) * 0.9 }, tan = Math.tan((it.slope || 0) * Math.PI / 180);
+      og.save(); og.strokeStyle = 'rgba(120,96,70,0.75)'; og.lineWidth = Math.max(2, s * 0.07); og.setLineDash([6, 4]); og.lineCap = 'round';
+      og.beginPath(); og.moveTo(v.ox + top.x * s, v.oy - top.y * s); og.lineTo(v.ox + (top.x + 0.06) * s, v.oy - (top.x + 0.06) * tan * s); og.stroke(); og.restore();
+    }
     figure(og, c, J, v, it);
     if (sheet.skeleton || it.skeleton) skeleton(og, J, v, { alpha: 0.75, width: 1.6 });
     g.drawImage(off, x, y);

@@ -52,7 +52,7 @@ function itemOf(e, report) {
   if (report && report.warnings.length) flagsOf.push({ text: `! ${report.warnings.length}` });
   if (e.waits) flagsOf.push({ text: '等画', color: '#7A6A2E' });
   if (e.source && e.source !== 'recipe') flagsOf.push({ text: e.source === 'captured' ? '原有' : '描摹', color: '#5B6170' });
-  return { P: e.P, seat: e.seat, slope: e.slope, swaps: e.swaps, order: e.order, title: e.title, name: e.name, flags: flagsOf };
+  return { P: e.P, seat: e.seat, slope: e.slope, swaps: e.swaps, order: e.order, props: e.props, title: e.title, name: e.name, flags: flagsOf };
 }
 async function pictures(chars, fn) { const { withPage } = require('./pose/render.js'); return withPage(chars.map(c => ({ id: c.id, ART: L.loadArtFrom(c.artDir, { src: 'data' }) })), fn); }
 const mulberry32 = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
