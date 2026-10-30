@@ -68,6 +68,7 @@ public struct ModelConfiguration: Hashable, @unchecked Sendable {
     public init(_ name: String? = nil, schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true, groupContainer: GroupContainer = .automatic, cloudKitDatabase: CloudKitDatabase = .automatic) {}
     public init(schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true) {}
     public var url: URL { URL(fileURLWithPath: "/") }
+    public var isStoredInMemoryOnly: Bool { false }
     public struct CloudKitDatabase: Hashable, Sendable {
         public static let automatic = CloudKitDatabase()
         public static let none = CloudKitDatabase()
