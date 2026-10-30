@@ -8,7 +8,7 @@ looks at it, measures it, shows him variants and records the result. Two request
 - 30 October 2026, round 4: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台
   生成" (build the platform so that any drawing of a new age or pose fits the skeleton, the poses are complete, and one sentence makes
   the action). This lane (`claude/motion-compose`) added new actions from a sentence (beat sheets → `compose`), ages and moods
-  (`style`), the one command `make`, and side-view checks; the pose and character lanes of round 4 add the tools flows (d) to (f) use.
+  (`style`), the one command `make`, and side-view checks; the pose and character lanes of round 4 added the tools flows (d) to (f) use (merged 30 October).
 
 The step-by-step skill is [`.claude/skills/figure-motion/SKILL.md`](../../.claude/skills/figure-motion/SKILL.md); this file is the
 reference behind it: the flows, the formats, the vocabulary, the checks. The clip format is
@@ -28,9 +28,9 @@ variant, a recommendation, one question.
 | 坐下再慢一点，手扶一下膝盖 · 挠头太机械了 · 伸懒腰幅度大一点 | (a) tune an existing action | `node tools/motion.js tune` / `apply` |
 | 抬头看到一只鸟飞过，用手指着它 · 做一个喝水的动作 | (b) a new action from one sentence | `node tools/motion.js make <beats.json>` |
 | 老人版的伸懒腰 · 累一点地坐下 · 开心地挥手 | (c) an age, energy or mood variant | `node tools/motion.js make <clip> --style old` |
-| 摆一个双手抱胸的姿势 · 加一个叉腰的姿势 | (d) a new pose from words | `node tools/pose.js make` (round 4, pose lane) |
-| (a drawing) 照这张图的姿势 | (e) a pose from a drawing | `node tools/pose.js fit` (round 4, pose lane) |
-| (a PSD) 这是中年版的人物 | (f) a new figure or age from the illustrator's PSD | `/usr/bin/python3 tools/character.py add` (round 4, character lane) |
+| 摆一个双手抱胸的姿势 · 加一个叉腰的姿势 | (d) a new pose from words | `node tools/pose.js make` ([POSES.md](../../examples/character-parts-lab/clips/POSES.md)) |
+| (a drawing) 照这张图的姿势 | (e) a pose from a drawing | `node tools/pose.js grid`, `fit` ([POSES.md](../../examples/character-parts-lab/clips/POSES.md)) |
+| (a PSD) 这是中年版的人物 | (f) a new figure or age from the illustrator's PSD | `/usr/bin/python3 tools/character.py add` ([characters.md](characters.md)) |
 
 A sentence often needs two flows: "老人慢慢坐下捶腿" is (b) with the style of (c); "像这张图一样坐着，然后站起来" is (e), then (b).
 
@@ -88,31 +88,41 @@ A sentence often needs two flows: "老人慢慢坐下捶腿" is (b) with the sty
    to replace the original.
 5. A whole older figure (its walk, stand and art) is flow (f) plus this style on each clip: `make <clip> --style old --character <id>`.
 
-### (d) A new pose from words (round 4, pose lane)
+### (d) A new pose from words
 
-1. `node tools/pose.js make "<words>" [--from <pose>]` proposes the pose's channels from words; `node tools/pose.js grid <pose>` draws
-   it with neighbours to choose from; `node tools/pose.js overlay <pose> --on <pose>` compares two.
-2. Check it as a beat: a one-beat sheet `{ "beats": [{ "pose": "<new>", "hold": 0.5 }] }` through `make` runs the side-view checks on it.
-3. `node tools/pose.js save <pose>` adds it to `clips/poses.json` (the pose lane's file); compose and `motion.js poses` then know it.
-4. Show Roger the pose drawn with her parts (the grid image), and the action that uses it.
+1. Find the closest catalogue pose (`node tools/pose.js list`; families and sheets in
+   [POSES.md](../../examples/character-parts-lab/clips/POSES.md), its vocabulary maps Roger's words to recipe keys).
+2. Write a recipe that changes only what the sentence changes (`from` inherits the rest) and make it:
+   `node tools/pose.js make --inline '{ "name": "sit_think_low", "title": "低头托腮", "from": "sit_chin_hand", "head": { "look": -14 } }'`.
+   The report's errors must go (unreachable hand, joint past its limit, out of balance, under the ground, an arm over the face, an
+   overhead arm that reads as broken); then look at `build/poses/<name>.png`. Two or three readings side by side:
+   `node tools/pose.js sheet --names a,b,c`.
+3. `node tools/pose.js save build/poses/<name>.pose.json --family <family> --title 中文 --tags a,b` adds the recipe to
+   `clips/pose-recipes/<family>.json` and recompiles `clips/poses.json`; compose and `motion.js poses` then know it. Rebuild the pages
+   that embed the catalogue (`/usr/bin/python3 lab/build.py --actions`).
+4. Show Roger the pose drawn with her parts, and an action that uses it if he asked for one.
 
-### (e) A pose from a drawing Roger sends (round 4, pose lane)
+### (e) A pose from a drawing Roger sends
 
-1. `node tools/pose.js fit <drawing.png>` fits the skeleton to the drawing's limbs and writes the pose's channels; `overlay` draws the
-   fitted figure over the drawing so you can check it joint by joint.
-2. Adjust what the fit misses (a hand's angle, the head's tilt), then `save`, then use it in a beat sheet as in (b).
-3. Show Roger the drawing and the fitted pose side by side. Never trace or generate the art itself: only the skeleton is fitted.
+1. `node tools/pose.js grid drawing.png` writes the drawing with a labelled pixel grid; read the joint centres off it (not the clothes'
+   outline) and write `drawing.landmarks.json` (format `longroad-pose-landmarks`; names and an example in POSES.md, "From a drawing").
+   Or open `build/pose-fit.html`, click the joints and export the file.
+2. `node tools/pose.js fit drawing.png drawing.landmarks.json --name <n>` fits the skeleton and writes `<n>.pose.json` and
+   `<n>-overlay.png` (the drawing beside the fitted figure over it). Read the report and the overlay; move a point that is off and fit
+   again.
+3. `node tools/pose.js save build/poses/<n>.pose.json --family <family> --title 中文`, then use it in a beat sheet as in (b).
+4. Show Roger the drawing and the fitted pose side by side. Never trace or generate the art itself: only the skeleton is fitted.
 
-### (f) A new figure or age from the illustrator's PSD (round 4, character lane)
+### (f) A new figure or age from the illustrator's PSD
 
-1. `/usr/bin/python3 tools/character.py add <file.psd> --name <id>` cuts the illustrator's layers into parts and landmarks;
-   `/usr/bin/python3 tools/character.py check <id>` reports what is missing or misplaced.
-2. Every motion command takes `--character <id>` (passed to `tools/motion/context.js` `lab({ character })`): `make <clip> --character
-   <id>` replays a clip on the new figure; with `--style middle` or `old` it also moves like that age.
+1. `/usr/bin/python3 tools/character.py add <file.psd ...| folder of PNGs> --name <id> --title 中文 --age young|middle|old` reads the
+   layers by name (no psd-tools needed), the `pivots` dots, makes stand-ins for missing pieces, and registers the body in
+   `characters/index.json`; `/usr/bin/python3 tools/character.py check <id>` reports what is missing or misplaced and draws
+   `characters/<id>/check.jpg`. Details and the delivery contract: [characters.md](characters.md).
+2. Every motion and pose command takes `--character <id>`: `node tools/motion.js make <clip> --character <id>` replays a clip on the
+   new body (retargeted, FORMAT.md "Characters and retargeting"); `--style middle` or `old` also moves like that age; its walk comes
+   from `character.json` (`walk-variants.json` `byAge`).
 3. Show Roger the walk and two or three actions on the new figure, beside the young one.
-
-Until the pose and character lanes land, their commands above are the planned names; `motion.js` accepts `--character` and says
-when it ignored it.
 
 ## The kit
 

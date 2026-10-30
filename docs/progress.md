@@ -6,6 +6,45 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Animation round 4: the one-sentence platform (30 October 2026, merged into `claude/animation`)
+
+Roger: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成".
+Four lanes, merged into `claude/animation`:
+- **Feet** (`claude/feet-relative`):
+  - Clip format version 3: feet by stance (`footFront`/`footBack`) and relative foot targets. The older Swift reader refuses version 3.
+  - Fixed in both players: the additive-exit root jump, and a hand-over that moved the stand one step late.
+  - New clips: `kick_stone`, `step_forward`, `step_back`, `shift_weight`, `sit_stretch_legs`.
+  - 13 Swift golden sequences within 0.001 px.
+- **One sentence** (`claude/motion-compose`):
+  - Beat sheets (`longroad-motion-beats`) compile into clips (`compose`). `style` covers ages and moods.
+  - `motion.js make` runs compose, style, check, stats and preview in one command, with variants.
+  - `audit` adds side-view checks: the broken-looking overhead arm, a backward elbow, the arm across the face, a hand inside the head.
+  - Four worked sentences are in `docs/specs/ui-mocks/actions/compose-examples/`. The skill and the procedure doc cover flows (a)–(f).
+- **Characters** (`claude/character-rig`):
+  - `tools/psd_read.py` reads PSD with no dependency. `tools/character.py add|check|list` imports a figure by layer names and its `pivots` layer.
+  - Retargeting by body proportions is in FORMAT.md, "Characters and retargeting"; her figure plays bit-identically.
+  - Walks by age (`middle`, `older`, `child`; C untouched).
+  - TEST-ONLY bodies `test_elder` and `test_child`, made from her parts, with sheets in `docs/specs/ui-mocks/characters/`.
+  - Character pickers in the lab and the editor. Handoff: [handoffs/characters.md](handoffs/characters.md).
+- **Poses** (`claude/pose-maker`):
+  - `lab/pose-maker.js` compiles pose recipes on any body, with balance, contact, limits and the side-view checks.
+  - `tools/pose.js` has make, check, compile, sheet, list, grid, fit, overlay and save, plus the annotation page `build/pose-fit.html`.
+  - The catalogue grows from 35 to 133 poses in 9 families: 105 from recipes, 28 captured; 8 wait for props.
+  - Fitter round trips: 1.9 px mean exact, 8.1 px with 3 px noise.
+  - The docs are in `clips/POSES.md`.
+- **Integration:**
+  - `rig.js` conflicts were resolved: `evalStatic` retargets, then resolves stance names.
+  - Generated pages were rebuilt.
+  - The skill and the procedure doc now name the shipped commands.
+  - LIBRARY.md's pose table now points to POSES.md.
+  - The handoff lists the loose ends (backlog 10).
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 284 passed. `sync_clips.py`: 25 clips.
+  - `test_player.js` 36, `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12, `test_characters.js` 8, `test_pose_map.js` 9.
+  - `test_character.py` and `test_psd_read.py` OK.
+  - `clip_check.js`: exit 0. `pose.js check`: 133 poses, 0 failing. `editor_check.js`: all passed. `make_standins.py --check`: up to date.
+- **Next:** show Roger the pose catalogue, the sentence examples and the test elder. Then the Mac round on this branch before any merge.
+
 ## Roger's first tuning picks (30 October 2026, `claude/animation`)
 
 Roger: "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as B for the first two comparisons as his app listed them, and a fix

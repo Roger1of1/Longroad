@@ -35,7 +35,7 @@ sessions (the default `python3` has a broken Pillow).
 
 If the drawing is **flat** (one layer, or layers not named as parts): it cannot be animated. The importer says so ("no layer is
 named like a part ... a flat drawing cannot be animated; it can only be a pose reference"). A flat drawing can still be a **pose
-reference**: the pose lane's fitter (`tools/pose.js`, `clips/pose-recipes.json`) fits the skeleton to a picture of a pose and
+reference**: the pose lane's fitter (`tools/pose.js`, `clips/pose-recipes/`) fits the skeleton to a picture of a pose and
 writes a pose into `clips/poses.json`, which then plays on every body. Tell Roger plainly: to move, the figure has to be painted
 in parts.
 

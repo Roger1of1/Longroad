@@ -3,7 +3,7 @@
 // tools/actions_review_media.js.
 //   await render(items, { out: dir, base: 'sit_down', gif: 'scene' | 'plain' | 'none', sheet: true, paths: true })
 //   items: [{ clips (name -> raw clip), name, label, play? (the clip the scene GIF starts: a seated clip's chain head) }]; opts.character:
-//   the figure (round 4, character lane); returns the written files.
+//   the figure (characters/<id>/, docs/handoffs/characters.md); returns the written files.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
@@ -36,7 +36,7 @@ figcaption { font-size: 19px; font-weight: 700; color: #34498A; text-align: cent
 async function openPage(browser, character) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
   await page.setContent(PAGE);
-  // character: the figure to draw (round 4, character lane); load_art.js ignores the option until that lane adds it
+  // character: the figure to draw (characters/<id>/, through load_art.js)
   const ART = loadArt({ src: 'data', ...(character ? { character } : {}) }), WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
   const BACK = Object.fromEntries(Object.entries(BACKDROP).map(([k, p]) => [k, 'data:image/png;base64,' + fs.readFileSync(path.join(REPO, p)).toString('base64')]));
   const own = name => { const t = fs.readFileSync(path.join(__dirname, name), 'utf8'), cut = t.indexOf("if (typeof module !== 'undefined')"); return cut < 0 ? t : t.slice(0, cut); };

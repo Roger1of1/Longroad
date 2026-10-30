@@ -13,7 +13,7 @@ the uses below are suggestions.
 | File | What |
 | --- | --- |
 | `clips/<name>.json` | The clips ([FORMAT.md](FORMAT.md); versions 1 to 3). |
-| [`clips/poses.json`](poses.json) | The pose library, format `longroad-poses`: 35 named key poses with every channel but `root`, solved as the action editor stores a pose. The editor's 「姿势库」 starts from it (import and export use the same format). |
+| [`clips/poses.json`](poses.json) | The compiled pose library, format `longroad-poses` ([POSES.md](POSES.md)): every channel but `root`, solved as the action editor stores a pose. The editor's 「姿势库」 starts from it (import and export use the same format). |
 | [`docs/specs/ui-mocks/actions/library.html`](../../../docs/specs/ui-mocks/actions/library.html) | Review page for Roger: each action in the app's picture, the list by kind, the poses drawn with her parts (Chinese). |
 | `docs/specs/ui-mocks/actions/library/<name>.gif`, `<name>-sheet.png` | Per clip: a GIF from just before to just after the clip, and a contact sheet of ten frames over it. |
 
@@ -153,48 +153,10 @@ with no change to the clips. By clip:
 
 ## Poses
 
-35 poses in [`poses.json`](poses.json). `swaps` and `order`, where a pose has them, are the hands, eyes and draw order it is meant
-with (for pictures; the editor applies the channels only). Seated poses sit on `sit_down`'s stone (`seat` x −0.45, height 0.75).
-
-| Pose | 中文 | Posture | Tags | Used by |
-| --- | --- | --- | --- | --- |
-| `stand` | 站着 | stand | stand, neutral | every standing clip |
-| `sit` | 坐着 | seated | seated, rest | sit_idle |
-| `hand_head` | 手扶头 | stand | head, hand, puzzled | scratch_head |
-| `arms_up` | 双手举起 | stand | arms, stretch | stretch |
-| `stand_relaxed` | 放松站着 | stand | idle, relaxed | idle_breathe |
-| `stand_tired` | 累了 | stand | tired, low energy | |
-| `stand_alert` | 精神 | stand | alert, high energy | idle_breathe |
-| `hands_behind` | 背着手 | stand | idle, arms, look | |
-| `hands_on_hips` | 叉腰 | stand | arms, proud, rest | |
-| `hands_clasped` | 手在前面 | stand | idle, arms, shy | |
-| `shade_eyes` | 手搭凉棚 | stand | look, hand, far | shade_eyes |
-| `point_ahead` | 指着前面 | stand | arm, look | |
-| `wave_high` | 高高挥手 | stand | arm, greet | wave |
-| `wave_low` | 小幅挥手 | stand | arm, greet | |
-| `nod_down` | 点头 | stand | head, yes | nod |
-| `look_down` | 看脚下 | stand | head, look | look_around, crouch_tie_shoe, pick_up |
-| `look_up_sky` | 抬头看天 | stand | head, look, sky | look_up_sky |
-| `look_back` | 回头望 | stand | head, look, behind | look_around |
-| `shrug` | 耸肩 | stand | shoulders, arms, dunno | shrug |
-| `deep_breath_in` | 吸气 | stand | breath, chest | deep_breath |
-| `wipe_brow` | 擦汗 | stand | hand, head, hot | wipe_sweat |
-| `yawn_peak` | 打哈欠 | stand | tired, head, hand | yawn |
-| `cheer` | 欢呼 | stand | arms, joy, summit | cheer |
-| `hands_on_knees` | 弯腰扶膝 | stand | bend, tired, breath | hands_on_knees |
-| `bend_forward` | 弯腰 | stand | bend | |
-| `reach_ground` | 伸手够地 | crouch | bend, hand, pick | pick_up |
-| `crouch` | 蹲下 | crouch | low, rest | |
-| `squat_tie` | 蹲着系鞋带 | crouch | hands, shoe, look | crouch_tie_shoe |
-| `sit_upright` | 坐直 | seated | alert | |
-| `sit_lean_back` | 坐着往后撑 | seated | rest, relaxed, sky | |
-| `sit_elbows_on_knees` | 手肘撑膝 | seated | rest, tired | |
-| `sit_legs_out` | 坐着伸腿 | seated | legs, rest, stretch | |
-| `sit_look_up` | 坐着看天 | seated | head, look, sky | sit_look_around |
-| `sit_look_down` | 坐着低头 | seated | head, look, tired | sit_look_around |
-| `ground_hug_knees` | 坐地抱膝 | ground | rest, legs, arms | (its thighs pass the lint's 125° limit; a pose for later) |
-
-The editor's four original starters (`stand`, `sit`, `hand_head`, `arms_up`) are the first four, taken from the clips as before.
+133 poses in [`poses.json`](poses.json), compiled from the family files in [`pose-recipes/`](pose-recipes/) by
+`node tools/pose.js compile`; the families, the recipe format, the coverage table and the sheets are in [POSES.md](POSES.md). The
+names the clips above pass through are unchanged (28 captured exactly; `stand`, `arms_up`, `cheer`, `wipe_brow`, `reach_ground`,
+`squat_tie` and `crouch` were rebuilt from recipes because they failed the pose checks).
 
 ## Proposed state-table additions
 
@@ -217,7 +179,7 @@ Not wired into [`states.json`](states.json): when actions play is Roger's decisi
   the stand put it (either foot can be in front, and foot targets were absolute, so a target ramping in pulled the foot across).
   **Done in round 4** with format version 3 ([FORMAT.md](FORMAT.md#feet-by-stance-and-relative-foot-targets-v3)): feet named by
   stance (`footFront`, `footBack`) and foot targets `relative` to the captured contact; the same change made `step_forward`,
-  `step_back` and `shift_weight` possible. The pose `ground_hug_knees` still waits (its thighs pass the lint's 125° limit).
+  `step_back` and `shift_weight` possible. (The pose `ground_hug_knees` and the thigh limit: POSES.md, "Notes on rig.js".)
 
 ## Notes for the next agent
 

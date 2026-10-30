@@ -25,7 +25,7 @@
 // print the result to stdout unless --out is given, and a one-line summary per operation to stderr. make writes into build/motion/<name>/
 // by default: the clip(s), <name>.gif and <name>-sheet.png (with variants or --against: <name>-compare.gif and -sheet.png), and prints one
 // paragraph per clip ending in a verdict (ready to show, look closely, fix first). --character <id> picks the figure
-// (tools/motion/context.js lab({ character }), round 4, character lane; until it lands the flag is accepted and ignored with a note).
+// (tools/motion/context.js lab({ character }); docs/handoffs/characters.md).
 // Needs Node; preview, compare and make's pictures also Playwright with Chromium, and ffmpeg.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -344,7 +344,7 @@ async function cmdMake(L, argv, character) {
       `Verdict: ${m.verdict}${{ 'ready to show': ': read the contact sheet yourself, then show Roger the GIF', 'look closely': ': read the warnings and the contact sheet before showing Roger', 'fix first': ': fix the errors and the side-view, joint or foot warnings, then make it again' }[m.verdict]}.`,
     ].join(' ') + '\n');
   }
-  if (character && !L.character) console.log(`Note: --character ${character} was ignored: tools/motion/context.js has no character option yet (round 4, character lane); the clips were made and drawn on the default figure.\n`);
+  if (character && !L.character) console.log(`Note: --character ${character} was ignored: tools/motion/context.js did not load that figure; the clips were made and drawn on the default figure.\n`);
   console.log(`Files:\n${files.map(f => `  ${path.relative(process.cwd(), f)}`).join('\n')}`);
 }
 // audit: the side-view checks on many clips at once (a seated clip with the clips beside it that chain into it)
@@ -366,7 +366,7 @@ function cmdAudit(L, argv) {
 
 async function main() {
   const [cmd, ...argv] = process.argv.slice(2);
-  // --character <id> (round 4, character lane): the figure the tools load; passed to lab(), which ignores it until that lane adds it
+  // --character <id>: the figure the tools load (characters/index.json), passed to lab()
   const ci = argv.indexOf('--character'), character = ci >= 0 ? argv[ci + 1] : null;
   if (ci >= 0) argv.splice(ci, 2);
   const L = lab(character ? { character } : undefined);

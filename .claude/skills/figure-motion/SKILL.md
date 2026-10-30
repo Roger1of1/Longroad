@@ -21,9 +21,9 @@ the checks); for the clip format `examples/character-parts-lab/clips/FORMAT.md`;
 | changes an action that exists (慢一点, 幅度大一点, 自然一点, 手再高一点) | (a) tune |
 | asks for an action the library lacks (做一个…, 看到…指着它, 扶膝喘气) | (b) new action from a sentence |
 | names an age, energy or mood (老人, 中年, 累, 开心, 难过, 害羞) | (c) style, often with (a) or (b) |
-| asks for a still pose (摆一个…的姿势) | (d) pose from words (round 4, pose lane) |
-| comes with a drawing of a pose | (e) pose from a drawing (round 4, pose lane) |
-| comes with the illustrator's PSD of a new figure or age | (f) new figure (round 4, character lane) |
+| asks for a still pose (摆一个…的姿势) | (d) pose from words |
+| comes with a drawing of a pose | (e) pose from a drawing |
+| comes with the illustrator's PSD of a new figure or age | (f) new figure |
 
 ## (a) Tune an existing action
 
@@ -57,16 +57,22 @@ the checks); for the clip format `examples/character-parts-lab/clips/FORMAT.md`;
    `--against <clip>` for the original beside it.
 3. Look as in (b): a style can expose a problem the original did not have; fix it with tune operations on the styled clip.
 
-## (d) to (f): poses and figures (the other round 4 lanes)
+## (d) to (f): poses and figures
 
-- (d) **Pose from words**: `node tools/pose.js make "<words>"`, `grid`, `overlay`, then `save` into `clips/poses.json`; check it as a
-  one-beat sheet through `make`. (round 4, pose lane)
-- (e) **Pose from a drawing**: `node tools/pose.js fit <drawing.png>`, `overlay` to check joint by joint, adjust, `save`. Only the
-  skeleton is fitted; never trace or generate the art. (round 4, pose lane)
-- (f) **New figure or age**: `/usr/bin/python3 tools/character.py add <file.psd> --name <id>`, then `check <id>`; every motion command
-  takes `--character <id>` (`make <clip> --character <id> --style old`). (round 4, character lane)
+The full procedures are in `clips/POSES.md` ("From one sentence", "From a drawing") and `docs/handoffs/characters.md`.
 
-Until those lanes land, the commands are the planned names; `motion.js` accepts `--character` and says when it ignored it.
+- (d) **Pose from words**: start from the closest catalogue pose (`node tools/pose.js list`); write a recipe that changes only what the
+  sentence changes and make it: `node tools/pose.js make --inline '{ "name": "…", "title": "中文", "from": "<pose>", … }'` (report plus
+  `build/poses/<name>.png`). Errors must go; then look at the picture. Keep it with
+  `node tools/pose.js save build/poses/<name>.pose.json --family <family> --title 中文`, which recompiles `clips/poses.json` from
+  `clips/pose-recipes/`; redraw the family sheet (`node tools/pose.js sheet --family <family>`) and show Roger.
+- (e) **Pose from a drawing**: `node tools/pose.js grid <drawing.png>`, read the joint centres off the grid (the Read tool shows it),
+  write `<drawing>.landmarks.json`, then `node tools/pose.js fit <drawing.png> <drawing>.landmarks.json --name <n>` and read
+  `<n>-overlay.png`; move a point that is off and fit again; `save`. Only the skeleton is fitted; never trace or generate the art.
+- (f) **New figure or age**: `/usr/bin/python3 tools/character.py add <file.psd | PNG folder> --name <id> --title 中文 --age old`, then
+  `/usr/bin/python3 tools/character.py check <id>` (report plus `characters/<id>/check.jpg`). Every motion and pose command then takes
+  `--character <id>` (`node tools/motion.js make <clip> --character <id> --style old`, `node tools/pose.js sheet --character <id>`).
+  A flat, unlayered drawing cannot become a figure; it is a pose reference for (e).
 
 ## Show Roger
 

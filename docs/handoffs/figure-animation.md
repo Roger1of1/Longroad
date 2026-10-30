@@ -22,10 +22,10 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
-| Motion library | **Drafts** (30 October, `claude/motion-library`): 35 named key poses (`clips/poses.json`, the editor's pose panel loads them) and 15 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, …), each with its use, key poses and the art it waits for; plus 5 that move a foot from where it stands (format version 3, `claude/feet-relative`): kick a stone, step forward, step back, shift the weight, stretch the legs seated; not shown to Roger yet | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), page and GIFs in `docs/specs/ui-mocks/actions/library*` |
+| Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
 | Actions in the app | Swift clip player on format version 2 and the director table (`FigureStates`, `FigureDirector`) **done** (below); triggers and the renderer's use of it not started (backlog item 4) | `Sources/FigureRig/FigureActionPlayer.swift`, `FigureDirector.swift` |
-| Changing an action from Roger's words | **Kit done** (30 October, `claude/motion-prompt`): clip operations, `tools/motion.js` (tune, apply, stats, check, preview, compare), the vocabulary, the repo skill `.claude/skills/figure-motion/`, the tuning log; three worked examples not yet shown to Roger | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
+| Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
 
@@ -197,7 +197,19 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    still reads.
 9. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
    warm-up, as `bake_loop.js` does.
-10. **Later:**
+10. **Round 4 loose ends:**
+   - `rig.js` (POSES.md "Notes on rig.js"): `JOINT_LIMITS` measures the thigh and the pelvis against the world, so lying and
+     hugging-the-knees poses trip the clip lint; `createRig` starts on its 5° slope (`solve('standing')` without `setSlope(0)` leans
+     1.5°); `armReach`'s `hand` option lands 0.2 past the wrist while the drawn hands reach about 0.47; the far arm is drawn 26 %
+     shorter, so the far hand misses the knees when seated upright.
+   - The editor reads and exports version 3 clips but cannot author stance names or relative foot targets yet; it edits on her body
+     only (other bodies preview in 场景预览 and 状态机).
+   - On the test elder, `stand_up` jumps 6 px at the wrist (its near-hand target has no `fold`); on the test child, hands on the ground
+     or the knees reach full stretch. The test bodies are made from her parts and are not art.
+   - Swift plays one body: a new figure needs per-character art tables (`gen_art.py`) and retargeting in `FigureRig`
+     ([characters.md](characters.md)).
+   - The audit flags `wipe_sweat` (the arm crosses the face); the age figures behind the styles and walks come from abstracts only.
+11. **Later:**
    - middle-aged and older bodies and the cane (P3 in the brief);
    - running, reading and resting;
    - the timer-font widget loops (D-UI-13 item 4 on the old branch; [widget-animation.md](widget-animation.md));
