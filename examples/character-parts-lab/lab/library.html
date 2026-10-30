@@ -1,0 +1,328 @@
+<title>动作库</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* The motion library for Roger (built by examples/character-parts-lab/lab/build.py --actions; captions in Chinese, code in English).
+   One notebook page: a picture that plays the chosen action in context, the list of actions by kind, and the pose library drawn with
+   the illustrator's parts. The clips are clips/*.json, the poses clips/poses.json; clips/LIBRARY.md is the index for people and agents.
+   A deliberately light page: it shows the app's light-mode picture. */
+:root {
+  --pad: #F2EBDA; --sheet: #F8F4EA; --ink: #262C38; --ink-2: #5B6170; --pen: #34498A; --rule: #DED5BF; --rim: #968A7E; --leaf: #6E7F5A;
+  --f: "Alegreya Sans", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Zen Hei", "Noto Sans CJK SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+body { background: var(--pad); color: var(--ink); font: 16px/1.55 var(--f); margin: 0; }
+main { max-width: 900px; margin: 0 auto; padding-block: 20px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+header h1 { font-size: 25px; line-height: 1.25; margin: 0; font-weight: 700; letter-spacing: .02em; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; max-width: 46em; }
+h2 { font-size: 18px; line-height: 1.3; margin: 0; font-weight: 700; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.group > .lab { font-size: 13px; color: var(--ink-2); letter-spacing: .06em; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 18px; padding: 2px; background: var(--sheet); }
+.seg button, .play { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink); padding: 5px 12px; border-radius: 16px; min-height: 34px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.seg button:disabled { color: var(--rule); cursor: default; }
+.play { border: 1px solid var(--rule); background: var(--sheet); }
+button:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.pic { position: relative; width: 100%; aspect-ratio: 300 / 333; }
+.pic.wide { aspect-ratio: 386 / 204; }
+.pic canvas, .pic .rim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pic .rim { background: var(--rim); mix-blend-mode: multiply; -webkit-mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; }
+.pic.wash { -webkit-mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; mask: var(--edge-mask) 0 0 / 100% 100% no-repeat; }
+.pic.plain { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.pic.plain .rim { display: none; }
+figcaption h2 .now { color: var(--pen); font-weight: 500; font-size: 15px; margin-left: 8px; }
+figcaption p { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+figcaption .meta { font-size: 13px; color: var(--ink-2); }
+.kinds { display: grid; gap: 14px; }
+.kind h3 { font-size: 14px; margin: 0 0 6px; color: var(--ink-2); font-weight: 500; letter-spacing: .06em; }
+.clips { display: flex; flex-wrap: wrap; gap: 8px; }
+.clips button { font: inherit; font-size: 15px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); border-radius: 18px; padding: 6px 14px; min-height: 40px; cursor: pointer; }
+.clips button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.clips button small { color: var(--ink-2); font-size: 12px; margin-left: 6px; }
+.clips button[aria-pressed="true"] small { color: var(--rule); }
+.box { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px; }
+.box h2 { font-size: 16px; margin: 0 0 6px; }
+.box ol, .box ul { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; max-width: 48em; }
+.poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.pose { margin: 0; display: grid; gap: 2px; justify-items: center; text-align: center; }
+.pose img { width: 100%; aspect-ratio: 104 / 150; object-fit: contain; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
+.pose b { font-size: 14px; font-weight: 500; }
+.pose span { font-size: 11px; color: var(--ink-2); word-break: break-all; }
+.note { font-size: 13px; color: var(--ink-2); margin: 0; }
+#single { position: absolute; left: 0; top: 0; }
+#single figure { width: var(--single-w, 360px); background: var(--pad); padding: 10px; }
+</style>
+
+<main>
+  <header>
+    <h1>动作库</h1>
+    <p>你说的“储存一些通用动作与相对应的骨架动作”：这里是第一批。上面的画里放选中的动作（人走过来、停下、做动作、再走），下面按种类列出所有动作，最后是它们经过的“关键姿势”。都是草稿，用画师现在的零件做的；什么时候放哪个动作，还等你定。</p>
+  </header>
+
+  <section class="stage" aria-label="正在放的动作">
+    <figure id="main"></figure>
+    <div class="controls">
+      <div class="group"><span class="lab">怎么放</span><div class="seg" id="c-mode"></div></div>
+      <div class="group"><span class="lab">背景</span><div class="seg" id="c-back"></div></div>
+      <div class="group"><span class="lab">速度</span><div class="seg" id="c-speed"></div><button type="button" class="play" id="c-play">暂停</button></div>
+    </div>
+  </section>
+
+  <section class="kinds" id="kinds" aria-label="动作"></section>
+
+  <section class="box">
+    <h2>怎么看</h2>
+    <ol>
+      <li>点一个动作，上面的画就换成它。「停下来做」：人走过来停下再做；有些小动作（点头、挥手、擦汗……）也能「边走边做」。</li>
+      <li>坐着的动作（坐着张望）先坐到石头上，做完回到“坐着歇”，再站起来。</li>
+      <li>想看细节，选「慢一半」或「慢四倍」。呼吸、眨眼、围巾和头发跟着晃，是一直都有的。</li>
+      <li>每个动作的分镜（什么时候到哪个姿势）写在 examples/character-parts-lab/clips/LIBRARY.md，可以用动作编辑器打开修改。</li>
+    </ol>
+  </section>
+
+  <section class="box">
+    <h2>关键姿势（姿势库）</h2>
+    <p class="note">动作编辑器的「姿势库」里也是这些，可以一键套用、镜像、两个姿势之间混合。坐着的姿势画在石头上。</p>
+    <div id="poses"></div>
+  </section>
+
+  <section class="box">
+    <h2>等画师补的画</h2>
+    <ul id="missing"></ul>
+  </section>
+  <section class="box">
+    <h2>这一批没做的</h2>
+    <ul id="dropped"></ul>
+  </section>
+  <p class="note">人：画师 PSD 里的零件，程序只动关节；张开的手、握拳、闭眼、半闭眼、张嘴等还是用她原画裁出来的“替身”，等她的新画到了只换图，动作文件不用改。石头是占位。每秒 30 帧。</p>
+  <div id="single" hidden></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const ART = /*ART_JSON*/null;
+const WALKS = /*WALKS_JSON*/null;
+const BACK = /*BACKDROP_JSON*/null;
+const CLIPS = /*CLIPS_JSON*/null;
+const POSES = /*POSES_JSON*/null;
+/*RIG_JS*/
+/*FIGURE_GL_JS*/
+/*SCENE_JS*/
+
+const clips = {}; for (const c of CLIPS) clips[c.name] = parseClip(c);
+// The library by kind, with what each shows and a suggested use (when actions play is Roger's decision: these are suggestions)
+const KINDS = [
+  ['站着的小动作', [
+    { clip: 'idle_breathe', note: '站着歇：重心慢慢移到脚跟、肩膀放松，再往前一点、抬一点下巴，一直循环。', use: '首页没事的时候' },
+    { clip: 'nod', note: '先微微抬下巴，再点两下头，第二下小一点。', use: '你完成了一件事、确认的时候' },
+    { clip: 'shrug', note: '肩膀一耸，两只前臂摊开、手心朝上，再一下子放下。', use: '数据不够、不知道的时候' },
+    { clip: 'wave', note: '手先往后带一下，再往前上方举起，前臂挥三下（一秒两下左右），放下时荡过头一点。', use: '打开 App 时打招呼' },
+    { clip: 'wipe_sweat', note: '低头，手抬到额头前，从前往后抹一下，甩开，肩膀一松（呼）。', use: '爬坡、天热、运动之后' },
+    { clip: 'yawn', note: '慢慢吸气仰头，远处那只手捂住嘴，闭眼，停一秒微微发抖，再放下、头往前一垂、慢慢眨眼。', use: '晚上、该睡觉了' },
+    { clip: 'scratch_head', note: '手绕上去搭在头顶，很快地挠四下，眯眼。（第一批的动作）', use: '想不明白、数据奇怪的时候' },
+  ]],
+  ['看', [
+    { clip: 'look_up_sky', note: '先一顿，头先抬起来，胸口、重心跟着往后；看一会儿云，眯一下眼，再低下来。', use: '天气变化、晴天' },
+    { clip: 'shade_eyes', note: '远处那只手抬到额前搭凉棚，重心往前、踮一点脚，慢慢看远处，再放下。App 图标就是这个姿势。', use: '看前面的路、新的一周开始' },
+    { clip: 'look_around', note: '伸脖子往前看，踮脚看远处，低头看路，扭身回头看一眼，再转回来，点一下头。侧面的人头转不过去，只能用抬头低头和肩膀的扭来表示。', use: '走走停停、看风景' },
+  ]],
+  ['全身', [
+    { clip: 'deep_breath', note: '先呼一点气，再长长地吸：胸口挺起、肩膀抬起往后、下巴抬起、闭眼；停一下，长长地呼出去，身体比原来还松一点。', use: '专注结束、放松一下' },
+    { clip: 'stretch', note: '两手举过头顶，踮脚、仰头、闭眼，再落下来叹口气。（第一批的动作）', use: '早上、坐久了' },
+    { clip: 'hands_on_knees', note: '弯腰两手撑在膝盖上，抬头看前面，大口喘两口气（可以一直喘），再撑一下站直。', use: '爬完一个陡坡、运动之后' },
+    { clip: 'cheer', note: '先往下一蹲、手往后甩，再一下子踮脚、两手握拳举起，挥两下，落下来。', use: '到达山顶、完成目标' },
+    { clip: 'crouch_tie_shoe', note: '低头看鞋，蹲下，两手去系鞋带（绕两圈、一拉），站起来再看一眼鞋。', use: '出发之前、休息够了' },
+    { clip: 'pick_up', note: '低头看见什么，弯腰伸手去捡，起身拿到胸前看一看，放进口袋。手里的小东西还没画。', use: '捡到一个小收获（一天里的小成就）' },
+  ]],
+  ['坐着', [
+    { clip: 'sit_down', note: '低头看一眼，膝盖先软，往后坐到石头上，歇一会儿，再站起来。（第一批的动作）', use: '休息、睡眠不足' },
+    { clip: 'sit_look_around', note: '坐着往前探身看，抬头看远处，低头看脚，扭身回头看，再转回来。做完回到“坐着歇”。', use: '坐着歇的时候偶尔做' },
+  ]],
+];
+const ITEMS = KINDS.flatMap(([kind, list]) => list.map(x => ({ ...x, kind }))).filter(x => clips[x.clip]);
+const MISSING = [
+  '张开的手、握拳、手心朝上、拿东西的手（挥手、欢呼、耸肩、捡东西）：现在都是原来那只放松的手。',
+  '闭眼、半闭眼、往上看的眼、笑眼（打哈欠、深呼吸、看天、欢呼）：闭眼和半闭眼是用她的眼线挪出来的替身，往上看和笑眼还没有。',
+  '张开的嘴（打哈欠）：现在被手挡住，看不出来；画了就能用。',
+  '一个三分之二侧面的头（左右张望、回头看、摇头）：侧面的人头转不过去。',
+  '手里的小东西（捡东西：一块小石头或一朵花）和地上的小石子（踢石子）。',
+  '肩头、上身分成胸和腰（举手、弯腰时用）：现在是从原画裁的替身。',
+  '一块石头或长凳：现在的灰色石头是占位。',
+];
+const DROPPED = [
+  '摇头：侧面看不出左右转头，要等三分之二侧面的头。',
+  '踢石子、坐着伸腿：要把脚从站着的位置挪开再放回去。现在站着时哪只脚在前面不一定，动作文件没法说“从它原来的地方开始”，脚会滑一下；要先给格式加一个这样的写法（已经写进 LIBRARY.md）。',
+];
+document.getElementById('missing').append(...MISSING.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+document.getElementById('dropped').append(...DROPPED.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opts = { clip: 'idle_breathe', mode: 'stop', back: 'wash', speed: 1, playing: !reduce };
+const FRAME = 1 / 30;
+const isGesture = n => clips[n].entry.locomotion === 'any';
+const isSeated = n => clips[n].entry.posture === 'seated' && n !== 'sit_down';
+// A seated clip plays over the seated loop it returns to (sit_idle), reached by sitting down
+const seatedLoop = Object.keys(clips).find(n => clips[n].loop && clips[n].entry.posture === 'seated' && clips[n].exit.posture === 'seated');
+
+// How long the scene holds a looping clip before releasing it: one full pass of a whole-clip loop (idle_breathe), else the default
+const holdFor = n => { const c = clips[n]; return c.loop && c.loop.start === 0 ? c.loop.end + 0.05 : 2.4; };
+// One picture: the scene of lab/scene.js, plus a small script on top of it for the library's three ways of playing a clip
+function makeStage(host, extra) {
+  const pic = document.createElement('div'), cap = document.createElement('figcaption');
+  host.replaceChildren(pic, cap);
+  cap.innerHTML = '<h2><span class="t"></span><span class="now"></span></h2><p class="d"></p><p class="meta"></p>';
+  const st = { scene: null, clip: null, mode: 'stop', did: false, seatedAt: null, extra: extra || {}, repeat: true };
+  st.set = (clip, mode) => {
+    st.clip = clip; st.mode = mode; st.did = false; st.seatedAt = null;
+    const seated = isSeated(clip), base = seated ? 'sit_down' : mode === 'stop' && !isGesture(clip) ? clip : null;
+    pic.replaceChildren(); pic.className = '';
+    st.scene = createActionScene(pic, ART, WALKS, BACK, Object.assign({ clips, clip: base, slope: 5, wash: opts.back === 'wash', figFrac: 0.6, ground: 0.8, parts: 'v2', hold: holdFor(clip),
+      seat: seated ? clips.sit_down.stage.seat : null }, st.extra));
+    st.scene.restart(); st.scene.render();
+    const it = ITEMS.find(x => x.clip === clip), c = clips[clip];
+    cap.querySelector('.t').textContent = c.title;
+    cap.querySelector('.d').textContent = it ? it.note : '';
+    cap.querySelector('.meta').textContent = `${clip} · ${c.duration.toFixed(1)} 秒${c.loop ? '（可以一直循环）' : ''} · 建议用在：${it ? it.use : ''}（什么时候放还等你定）· 草稿`;
+  };
+  // The script: a gesture over a stop plays once the figure stands; over the walk, while it walks in; a seated clip plays over the
+  // seated loop after a moment, and the loop is then held a while before the figure stands up
+  st.step = dt => {
+    const sc = st.scene, S = sc.state, P = sc.player;
+    if (st.mode === 'walk' && isGesture(st.clip) && !st.did && S.phase === 'walkIn' && S.t >= Math.max(0.3, S.walkIn - clips[st.clip].duration - 0.6)) { P.play(st.clip); st.did = true; }
+    sc.advance(dt);
+    if (st.mode === 'stop' && isGesture(st.clip) && !st.did && S.phase === 'act' && P.loco === 'stand') { P.play(st.clip); st.did = true; S.pauseAt = null; }
+    if (isSeated(st.clip) && !st.did) {
+      if (S.clip === seatedLoop && st.seatedAt === null) { st.seatedAt = S.t; S.releaseAt = null; }
+      if (st.seatedAt !== null && S.t >= st.seatedAt + 0.8) { P.play(st.clip); st.did = true; }
+    }
+    if (S.done && st.repeat) { sc.restart(); st.did = false; st.seatedAt = null; }
+  };
+  st.caption = () => {
+    const S = st.scene.state, c = S.clip && clips[S.clip];
+    cap.querySelector('.now').textContent = S.phase === 'walkIn' ? '· 走过来' : S.phase === 'walkOut' ? '· 接着走' : c && S.clip !== st.clip ? `· ${c.title}` : '';
+  };
+  return st;
+}
+const stage = makeStage(document.getElementById('main'));
+
+// Controls
+function seg(id, items2, get, set) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))); });
+  for (const [v, label] of items2) { const b = document.createElement('button'); b.type = 'button'; b.id = `${id}-${v}`; b.dataset.v = v; b.textContent = label; b.addEventListener('click', () => { set(v); sync(); }); el.append(b); }
+  sync(); return { el, sync };
+}
+const modeSeg = seg('c-mode', [['stop', '停下来做'], ['walk', '边走边做']], () => opts.mode, v => { opts.mode = v; stage.set(opts.clip, v); });
+const syncMode = () => { const w = modeSeg.el.querySelector('[data-v="walk"]'); w.disabled = !isGesture(opts.clip); if (w.disabled && opts.mode === 'walk') opts.mode = 'stop'; modeSeg.sync(); };
+seg('c-back', [['wash', '水彩'], ['plain', '素色']], () => opts.back, v => { opts.back = v; stage.set(opts.clip, opts.mode); });
+seg('c-speed', [['1', '正常'], ['0.5', '慢一半'], ['0.25', '慢四倍']], () => opts.speed, v => { opts.speed = +v; });
+const play = document.getElementById('c-play');
+const syncPlay = () => { play.textContent = opts.playing ? '暂停' : '播放'; };
+play.addEventListener('click', () => { opts.playing = !opts.playing; syncPlay(); }); syncPlay();
+
+// The list of clips by kind
+const kinds = document.getElementById('kinds');
+const clipButtons = [];
+for (const [kind, list] of KINDS) {
+  const items = list.filter(x => clips[x.clip]); if (!items.length) continue;
+  const sec = document.createElement('div'); sec.className = 'kind';
+  const h = document.createElement('h3'); h.textContent = kind;
+  const row = document.createElement('div'); row.className = 'clips';
+  for (const it of items) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.clip = it.clip;
+    b.innerHTML = `${clips[it.clip].title}<small>${clips[it.clip].duration.toFixed(1)} 秒</small>`;
+    b.addEventListener('click', () => { opts.clip = it.clip; syncMode(); clipButtons.forEach(x => x.setAttribute('aria-pressed', String(x === b))); stage.set(it.clip, opts.mode); window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); });
+    b.setAttribute('aria-pressed', String(it.clip === opts.clip));
+    clipButtons.push(b); row.append(b);
+  }
+  sec.append(h, row); kinds.append(sec);
+}
+
+// The pose library, drawn once each with the parts (one hidden WebGL canvas)
+function drawPoses() {
+  const host = document.getElementById('poses');
+  if (!POSES) { host.textContent = '（没有 clips/poses.json）'; return; }
+  const W = 208, H = 300, scale = 40;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const rig = createRig(ART, WALKS, { parts: 'v2', posture: 'standing', walk: WALKS.chosen });
+  const gl = createFigureGL(cv, ART, rig.meshes, { preserve: true }), K = rig.kin;
+  const groups = [['stand', '站着'], ['crouch', '弯腰 · 蹲'], ['seated', '坐着'], ['ground', '地上']];
+  const imgs = [];
+  for (const [posture, label] of groups) {
+    const list = POSES.poses.filter(p => p.posture === posture); if (!list.length) continue;
+    const h = document.createElement('h3'); h.textContent = label; h.style.cssText = 'font-size:14px;margin:12px 0 6px;color:var(--ink-2);font-weight:500';
+    const grid = document.createElement('div'); grid.className = 'poses';
+    for (const p of list) {
+      const f = document.createElement('figure'); f.className = 'pose'; f.title = p.note;
+      const img = document.createElement('img'); img.alt = p.title; f.append(img);
+      f.insertAdjacentHTML('beforeend', `<b>${p.title}</b><span>${p.name}</span>`);
+      grid.append(f); imgs.push([img, p]);
+    }
+    host.append(h, grid);
+  }
+  const render = () => {
+    if (!gl.ready()) { requestAnimationFrame(render); return; }
+    for (const [img, p] of imgs) {
+      const J = K.fk(Object.assign({ 'root.x': 0, 'root.y': 0 }, p.P));
+      K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+      const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g = c2.getContext('2d');
+      const ox = W * 0.42, oy = H - 14;
+      g.strokeStyle = 'rgba(58,44,38,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, oy); g.lineTo(W - 8, oy); g.stroke();
+      if (p.posture === 'seated') { const st = clips.sit_down.stage.seat; g.fillStyle = 'rgba(140,130,118,0.85)'; g.fillRect(ox + (st.x - st.depth) * scale, oy - st.height * scale, st.depth * scale, st.height * scale); }
+      gl.draw(scale, ox, oy, 0, null, { swaps: p.swaps ? swapsFor(p.swaps, 'v2') : {}, order: p.order ? gl.orderFor(p.order) : null, bones: rig.pose(J) });
+      g.drawImage(cv, 0, 0);
+      img.src = c2.toDataURL('image/png');
+    }
+    window.__posesDrawn = true;
+  };
+  render();
+}
+drawPoses();
+
+// The clock: 30 fps, at the chosen speed
+let last = null, acc = 0, manual = false;
+function tick(now) {
+  if (!manual) {
+    if (last === null) last = now;
+    acc += Math.min(0.25, (now - last) / 1000); last = now;
+    if (acc >= FRAME) {
+      acc = acc >= 2 * FRAME ? 0 : acc - FRAME;
+      if (opts.playing) stage.step(FRAME * opts.speed);
+      stage.scene.render(); stage.caption();
+    }
+  }
+  requestAnimationFrame(tick);
+}
+syncMode();
+stage.set(opts.clip, opts.mode);
+requestAnimationFrame(tick);
+
+// Capture hooks for tools/actions_review_media.js --library: one clip's run in a small picture on a fixed clock, with the clip's own
+// time per frame (null outside it) for trimming the GIF and picking the contact sheet's frames
+let capture = null;
+window.__library = {
+  clips, items: ITEMS, opts,
+  manual() { manual = true; },
+  single(clip, w) {
+    const host = document.getElementById('single'); host.hidden = false; host.style.setProperty('--single-w', `${w}px`);
+    const fig = document.createElement('figure'); host.replaceChildren(fig);
+    capture = makeStage(fig, { wide: false, wash: true, figFrac: 0.7, ground: 0.88 });
+    capture.repeat = false; capture.set(clip, 'stop'); capture.scene.render();
+    fig.querySelector('figcaption').hidden = true;
+  },
+  ready() { return capture && capture.scene.ready(); },
+  advance(dt) { capture.step(dt); capture.scene.render(); },
+  // The time in the clip (null when it is not playing), and whether the run is over
+  info() {
+    const P = capture.scene.player, c = clips[capture.clip], inst = P.tracks()[c.layer.track].find(x => x.name === capture.clip);
+    return { t: inst ? inst.t : null, phase: capture.scene.state.phase, done: capture.scene.state.done, busy: P.busy(), loco: P.loco };
+  },
+};
+})();
+</script>
