@@ -139,9 +139,10 @@ struct DailyReportBuilderTests {
         #expect(try encoder.encode(first) == encoder.encode(second))
     }
 
-    @Test("唯一来源的不变式（性质测试）：显示档为 nil ⇔ haze 全 ⇔ 置信 nil；持续档 nil 时 haze 必有一个「全」的原因")
+    @Test("唯一来源的不变式（性质测试）：显示档为 nil ⇔ haze 全 ⇔ 置信 nil；持续档 nil 时 haze 必有一个「全」的原因，带位置不可用而急性或 likely 定了 Recover 的夜除外（1.3.0）")
     func displayTierNilIffHazeFull() {
         var generator = SplitMix(seed: 20260925)
+        var bandless = 0
         for _ in 0..<2_000 {
             let bands: [BandPosition] = [.above, .within, .below, .unavailable]
             let labels: Set<ContextLabel> = generator.next() % 5 == 0 ? [.travel] : (generator.next() % 4 == 0 ? [.weekend] : [])
@@ -155,15 +156,169 @@ struct DailyReportBuilderTests {
                 kind: kind, output: output, recovery: F.recovery(scored: generator.next() % 6 != 0, calibrating: generator.next() % 8 == 0),
                 mainSleep: generator.next() % 10 == 0 ? nil : F.sleep(slowWave: generator.next() % 3 == 0 ? 600 : 5_400),
                 apple: generator.next() % 5 == 0 ? nil : F.apple(buckets: Int(generator.next() % 200)),
-                calibrating: generator.next() % 6 == 0, hrvNights: Int(generator.next() % 60), weekNights: Int(generator.next() % 8)
+                calibrating: generator.next() % 6 == 0, hrvNights: Int(generator.next() % 60), weekNights: Int(generator.next() % 8),
+                offSignal: generator.next() % 7 == 0 ? Self.likely : .none
             )
             let report = DailyReportBuilder.build(inputs)
             #expect((report.readiness == nil) == report.haze.isFull)
             #expect((report.confidence == nil) == report.haze.isFull)
             if DailyReportBuilder.sustainedTier(output: output, row: inputs.row) == nil {
-                #expect(report.haze.isFull)
+                if let readiness = report.readiness {
+                    // The one exception (1.3.0): the band reason moved into the readiness, Recover, low confidence.
+                    bandless += 1
+                    #expect(readiness.bandUnavailable != nil && readiness.displayTier == .recover && report.confidence == .low)
+                    #expect(
+                        DailyReportBuilder.bandUnavailableTier(output: output, row: inputs.row, offSignal: inputs.offSignal.grade) != nil
+                    )
+                    #expect(report.haze.reasons.allSatisfy { !$0.isFull })
+                } else {
+                    #expect(report.haze.isFull)
+                }
+            } else {
+                #expect(report.readiness?.bandUnavailable == nil)
             }
         }
+        #expect(bandless > 0, "the generator reaches the 1.3.0 exception")
+    }
+
+    // MARK: - Band position unavailable, acute layer set (Insights 1.3.0, Roger's decision of 29 October 2026)
+
+    /// "Something's off" likely: a confirmed red in the past 7 days.
+    static let likely = OffSignalSummary(
+        grade: .likely, channelsOutOfRange: [.restingHeartRateUp], consecutiveNights: 2, everydayReasons: [], showsGenericReasons: false,
+        userMarkedUnwell: false, alignedWithAlert: true
+    )
+
+    /// The two band-unavailable nights: the 7-night window too thin (a sick user tagging feeling unwell, so fewer than 3 valid
+    /// nights) and the band not set up yet (weeks 5–8: the acute rules count days, the band counts scored nights).
+    static func bandless(_ reason: HazeReason, yellow: Bool, red: Bool) -> DailyEngineOutput {
+        reason == .weekWindowThin
+            ? F.output(band: .unavailable, rolling: nil, labels: [.feelingUnwell], yellow: yellow, red: red)
+            : F.output(band: .unavailable, swcBand: false, rolling: nil, yellow: yellow, red: red)
+    }
+
+    static let bandReasons: [HazeReason] = [.weekWindowThin, .bandNotEstablished]
+
+    @Test("Band unavailable + acute yellow → Recover (sustained Recover, no adjustment); the haze gives up the band reason; confidence low",
+          arguments: DailyReportBuilderTests.bandReasons)
+    func bandUnavailableYellowIsRecover(reason: HazeReason) throws {
+        let output = Self.bandless(reason, yellow: true, red: false)
+        let inputs = F.inputs(output: output, weekNights: 2)
+        let report = DailyReportBuilder.build(inputs)
+        #expect(report.haze == .clear)
+        #expect(report.confidence == .low)
+        let readiness = try #require(report.readiness)
+        #expect(readiness.displayTier == .recover && readiness.sustainedTier == .recover && readiness.rawTier == .recover)
+        #expect(readiness.displayAdjustment == nil)
+        #expect(readiness.bandUnavailable == reason)
+        #expect(readiness.rolling7LnRMSSD == nil && readiness.band == nil && readiness.bandPosition == nil)
+        #expect(report.displayTier == .recover)
+        #expect(report.baseline.bandEstablished == (reason == .weekWindowThin))
+        // The engine's tier is untouched: the settlement's status item still has none.
+        #expect(DailyReportBuilder.sustainedTier(output: output, row: inputs.row) == nil)
+        #expect(DailyReportBuilder.bandUnavailableTier(output: output, row: inputs.row, offSignal: .none) == .recover)
+    }
+
+    @Test("Band unavailable + confirmed red → Recover", arguments: DailyReportBuilderTests.bandReasons)
+    func bandUnavailableRedIsRecover(reason: HazeReason) throws {
+        for offSignal in [OffSignalSummary.none, Self.likely] {
+            let report = DailyReportBuilder.build(F.inputs(output: Self.bandless(reason, yellow: false, red: true), offSignal: offSignal))
+            let readiness = try #require(report.readiness)
+            #expect(readiness.displayTier == .recover && readiness.sustainedTier == .recover && readiness.displayAdjustment == nil)
+            #expect(readiness.bandUnavailable == reason)
+            #expect(report.haze == .clear && report.confidence == .low)
+        }
+    }
+
+    @Test("Band unavailable + likely only → Recover by the display rule (sustained Steady stand-in, possibleOffSignal)",
+          arguments: DailyReportBuilderTests.bandReasons)
+    func bandUnavailableLikelyIsRecover(reason: HazeReason) throws {
+        let report = DailyReportBuilder.build(F.inputs(output: Self.bandless(reason, yellow: false, red: false), offSignal: Self.likely))
+        let readiness = try #require(report.readiness)
+        #expect(readiness.displayTier == .recover)
+        #expect(readiness.sustainedTier == .steady && readiness.rawTier == .steady)
+        #expect(readiness.displayAdjustment == .possibleOffSignal)
+        #expect(readiness.bandUnavailable == reason)
+        #expect(report.haze == .clear && report.confidence == .low)
+    }
+
+    @Test("Band unavailable + nothing acute (possible at most) → still no readiness: haze full, dashed Steady, as before",
+          arguments: DailyReportBuilderTests.bandReasons)
+    func bandUnavailableQuietIsUnchanged(reason: HazeReason) {
+        let possible = OffSignalSummary(
+            grade: .possible, channelsOutOfRange: [.restingHeartRateUp], consecutiveNights: 1, everydayReasons: [],
+            showsGenericReasons: true, userMarkedUnwell: true, alignedWithAlert: true
+        )
+        for offSignal in [OffSignalSummary.none, possible] {
+            let output = Self.bandless(reason, yellow: false, red: false)
+            let report = DailyReportBuilder.build(F.inputs(output: output, weekNights: 2, offSignal: offSignal))
+            #expect(report.haze == .full([reason]), "\(offSignal.grade)")
+            #expect(report.readiness == nil && report.confidence == nil && report.displayTier == nil)
+        }
+    }
+
+    @Test("Band unavailable + acute, but TRAVEL, unscored, provisional or no sleep record → unchanged (haze full, no readiness)",
+          arguments: DailyReportBuilderTests.bandReasons)
+    func bandUnavailableOtherFullReasonsUnchanged(reason: HazeReason) {
+        let acute = Self.bandless(reason, yellow: true, red: true)
+        let travel = F.output(band: .unavailable, swcBand: reason == .weekWindowThin, rolling: nil, labels: [.travel], yellow: true, red: true)
+        let cases: [(String, ReportInputs)] = [
+            ("travel", F.inputs(output: travel, offSignal: Self.likely)),
+            ("unscored", F.inputs(output: acute, recovery: F.recovery(scored: false), offSignal: Self.likely)),
+            ("provisional", F.inputs(kind: .provisional, output: acute, recovery: F.recovery(scored: false), offSignal: Self.likely)),
+            ("no sleep record", F.inputs(output: acute, mainSleep: nil, offSignal: Self.likely)),
+        ]
+        for (name, inputs) in cases {
+            let report = DailyReportBuilder.build(inputs)
+            #expect(report.haze.isFull && report.haze.reasons.contains(reason), "\(name)")
+            #expect(report.readiness == nil && report.confidence == nil, "\(name)")
+        }
+        #expect(DailyReportBuilder.bandUnavailableTier(output: travel, row: F.inputs(output: travel).row, offSignal: .likely) == nil)
+        let unscored = F.inputs(output: acute, recovery: F.recovery(scored: false))
+        #expect(DailyReportBuilder.bandUnavailableTier(output: acute, row: unscored.row, offSignal: .likely) == nil)
+    }
+
+    @Test("Band unavailable + acute keeps the partial reasons (the figure's line art) and drops only the band reason")
+    func bandUnavailableKeepsPartialReasons() {
+        let output = Self.bandless(.weekWindowThin, yellow: true, red: false)
+        let report = DailyReportBuilder.build(F.inputs(output: output, apple: F.apple(buckets: 100), calibrating: true, weekNights: 1))
+        #expect(report.haze == .partial([.watchWearLow, .bodyAgeCalibrating]))
+        #expect(report.confidence == .low && report.readiness?.displayTier == .recover)
+        #expect(report.readiness?.bandUnavailable == .weekWindowThin)
+    }
+
+    @Test("A night with a band is unchanged by 1.3.0: same tiers and adjustments, no bandUnavailable, no new key in the encoding")
+    func bandNightsUnchanged() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        for band in [BandPosition.above, .within, .below] {
+            for (yellow, red) in [(false, false), (true, false), (false, true)] {
+                for offSignal in [OffSignalSummary.none, Self.likely] {
+                    let output = F.output(band: band, yellow: yellow, red: red)
+                    let report = DailyReportBuilder.build(F.inputs(output: output, offSignal: offSignal))
+                    let readiness = try #require(report.readiness)
+                    #expect(report.haze == .clear && report.confidence == .high)
+                    #expect(readiness.bandUnavailable == nil)
+                    let acute = yellow || red
+                    let sustained: StatusTier = acute ? .recover : (band == .above ? .go : band == .below ? .care : .steady)
+                    let likely = offSignal.grade == .likely
+                    #expect(readiness.sustainedTier == sustained)
+                    #expect(readiness.displayTier == (acute || likely ? .recover : sustained))
+                    #expect(readiness.displayAdjustment == (likely && !acute ? .possibleOffSignal : nil))
+                    #expect(!String(decoding: try encoder.encode(report), as: UTF8.self).contains("bandUnavailable"))
+                }
+            }
+        }
+    }
+
+    @Test("Renderer: a Recover night without a band says why there is no band reading, where the haze reason used to be")
+    func bandUnavailableRendersReason() {
+        let shown = DailyReportBuilder.build(F.inputs(output: Self.bandless(.weekWindowThin, yellow: true, red: false), weekNights: 2))
+        let lines = ReportRenderer.lines(for: shown, language: .en)
+        #expect(lines.first == ReportCopy.hazeWeekWindowThin.text(.en))
+        #expect(lines.contains(ReportCopy.confidenceLow.text(.en)))
+        let quiet = DailyReportBuilder.build(F.inputs(output: Self.bandless(.weekWindowThin, yellow: false, red: false), weekNights: 2))
+        #expect(ReportRenderer.lines(for: quiet, language: .en) == [ReportCopy.hazeWeekWindowThin.text(.en)])
     }
 
     @Test("夜数：7 日窗只数最后 7 行里检测器可用、有 ln rMSSD、标签不在带的排除集里的夜；累计有效 HRV 夜不看标签")

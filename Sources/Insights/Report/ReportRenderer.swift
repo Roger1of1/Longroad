@@ -13,10 +13,15 @@ public enum ReportRenderer {
 
     /// 一份报告的句子，按固定顺序：haze 原因、置信、基线暂定、有点不对劲（Task 21）、身体不适、测到或记下的日常原因（Task 21）、
     /// 常见的日常原因、感觉与今晨判断的对照（Task 22）、修订（Task 19）。
+    /// A night that shows Recover without a band (`ReadinessSummary.bandUnavailable`, Insights 1.3.0) says why there is no band
+    /// reading right after the haze reasons, in the haze's own sentence for that reason.
     ///
     /// 「今天没有明显原因」不在这里：它与贡献因素一起由 `contributorLines` 渲染（裁定 R-P7-E1——没排过贡献因素的报告说它就是没看就下结论）。
     public static func lines(for report: DailyReport, language: CopyLanguage) -> [String] {
         var lines = report.haze.reasons.map { ReportCopy.haze($0).text(language) }
+        if let reason = report.readiness?.bandUnavailable {
+            lines.append(ReportCopy.haze(reason).text(language))
+        }
         if let confidence = report.confidence {
             lines.append(ReportCopy.confidence(confidence).text(language))
         }

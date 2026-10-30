@@ -13,6 +13,14 @@ import VitalsCore
 /// - 带位置 `.unavailable` → 7 日均值缺失（`weekWindowThin`），或有均值却没有带（`bandNotEstablished`）；带层未激活也是未建立。
 /// 反过来 haze 为全（含睡眠记录缺失）时报告不给准备度与置信。于是场景只按报告取档、按 haze 取线稿，两边不会矛盾（R-P7-3）。
 ///
+/// One exception to the third case (Insights 1.3.0, Roger's decision of 29 October 2026): when the band reason is the only full
+/// reason and the acute layer is yellow or confirmed red, or "something's off" is likely, the slope is assessed after all
+/// (`bandUnavailableTier`): the haze gives up the band reason, the readiness shows Recover and carries that reason in
+/// `ReadinessSummary.bandUnavailable`, and the confidence is low. The invariant holds as stated (display tier nil ⇔ haze
+/// full ⇔ confidence nil); only "sustained tier nil ⇒ haze full" gains this exception. Display only: `StatusItem` (the
+/// settlement's age status item and its fallback tier) and the engines are unchanged, and nothing here pushes; what reads the
+/// display tier (the settlement's `statusTier` column, the scene, the focus rhythm) follows it, as on every other night.
+///
 /// 置信按 `readinessHaze`（裁定 R-P7-E4）：只关小人的部分 haze 不压低准备度的置信。
 ///
 /// 准备度的带位置、带、贡献因素、档位变化（T20，`ContributorRanker`）只在 `ReportInputs.readiness` 给了时有；没给时照 T19
@@ -27,12 +35,21 @@ public enum DailyReportBuilder {
         )
         let facts = hazeFacts(for: inputs, coverage: coverage)
         let baseline = BaselineDepth(validHRVNights: inputs.validHRVNights, bandEstablished: facts.bandEstablished)
-        let haze = HazeResolver.haze(from: facts)
-        let confidence = ConfidenceAssessor.level(
-            coverage: coverage, baseline: baseline, validNightsInWeek: weekNights(inputs, weekWindowEvaluable: facts.weekWindowEvaluable),
-            settlementKind: inputs.settlementKind, haze: readinessHaze(haze)
-        )
-        let readiness = readinessSummary(inputs, haze: haze, confidence: confidence)
+        let resolved = HazeResolver.haze(from: facts)
+        let bandless = bandUnavailableOverride(inputs, haze: resolved)
+        let haze = bandless.map { assessedHaze(resolved, without: $0.reason) } ?? resolved
+        let confidence: ConfidenceLevel?
+        if bandless != nil {
+            // No band behind the reading: the thinnest level, which still leaves Recover where it is (R-P7-6).
+            confidence = .low
+        } else {
+            confidence = ConfidenceAssessor.level(
+                coverage: coverage, baseline: baseline,
+                validNightsInWeek: weekNights(inputs, weekWindowEvaluable: facts.weekWindowEvaluable),
+                settlementKind: inputs.settlementKind, haze: readinessHaze(haze)
+            )
+        }
+        let readiness = readinessSummary(inputs, haze: haze, confidence: confidence, bandless: bandless)
         return DailyReport(
             cycleID: output.cycleID,
             day: day(of: row),
@@ -55,9 +72,28 @@ public enum DailyReportBuilder {
     }
 
     /// 持续档（引擎的持续带 + 急性，`StatusItem.tier(output:isScored:)`：阶段 7 Task 16 起读 `sustainedBand`（坡度档滞回），旧输出退回
-    /// 逐日带；与结算里 `AgeService` 的状态项同一个函数）。TRAVEL、未打分、带位置不可用 → nil。
+    /// 逐日带；与结算里 `AgeService` 的状态项同一个函数）。TRAVEL、未打分、带位置不可用 → nil（带位置不可用的夜另见 `bandUnavailableTier`）。
     public static func sustainedTier(output: DailyEngineOutput, row: FeatureRow) -> StatusTier? {
         StatusItem.tier(output: output, isScored: row.isScored)
+    }
+
+    /// The tier that takes the sustained tier's place on a night whose band position alone is unavailable (Insights 1.3.0,
+    /// Roger's decision of 29 October 2026). `StatusItem.tier` returns nil on such a night before it reaches its acute rule, so
+    /// the picture used to show dashed Steady on exactly the nights the acute layer said yellow or red (for example a user who
+    /// tags feeling unwell for five nights, so the 7-night window has fewer than 3 valid nights, or an R2 yellow in weeks 5–8
+    /// before the band is set up). Spec 6.5: the acute layer fixes the lowest tier; spec 10.1: likely → Recover.
+    /// - Scored, no TRAVEL-type label (`AgeParameters.Status.unavailableLabels`), band position unavailable (the one
+    ///   `StatusItem.tier` reads), and the acute layer yellow or confirmed red → Recover: `StatusItem`'s acute rule, which does
+    ///   not read the band.
+    /// - The same night with "something's off" likely instead → Steady, a stand-in for "no sustained tier" (the tier the
+    ///   picture uses when it has none, spec 10.6); the display rule then sets Recover (`ReadinessPolicy`, `possibleOffSignal`).
+    /// - Otherwise nil: no tier, as before (and always nil when `sustainedTier(output:row:)` has one).
+    /// The report uses it only when the band reason is the haze's only full reason (`build`).
+    public static func bandUnavailableTier(output: DailyEngineOutput, row: FeatureRow, offSignal: OffSignalGrade) -> StatusTier? {
+        guard row.isScored, output.labels.isDisjoint(with: AgeParameters.Status.unavailableLabels),
+              (output.sustainedBand ?? output.band) == .unavailable else { return nil }
+        if output.acuteIsYellow || output.cusumIsRed { return .recover }
+        return offSignal == .likely ? .steady : nil
     }
 
     /// 逐日档（没有滞回，`StatusItem.rawTier`；审计用）。与持续档同时为 nil 或同时有值（持续带与逐日带同一天可评估）。
@@ -108,8 +144,29 @@ public enum DailyReportBuilder {
         weekWindowEvaluable ? max(inputs.validNightsInWeek, InsightsConstants.Confidence.minimumWeekNights) : inputs.validNightsInWeek
     }
 
-    private static func readinessSummary(_ inputs: ReportInputs, haze: Haze, confidence: ConfidenceLevel?) -> ReadinessSummary? {
-        guard !haze.isFull, let sustained = sustainedTier(output: inputs.output, row: inputs.row) else { return nil }
+    /// The haze reasons that only say the band position is unavailable.
+    private static let bandReasons: Set<HazeReason> = [.weekWindowThin, .bandNotEstablished]
+
+    /// The night's tier without a band (`bandUnavailableTier`) and the band reason the haze gives up; nil when the haze is not
+    /// full, when a reason other than the band one leaves the slope unassessed, or when nothing acute set Recover.
+    private static func bandUnavailableOverride(_ inputs: ReportInputs, haze: Haze) -> (tier: StatusTier, reason: HazeReason)? {
+        guard haze.isFull,
+              let tier = bandUnavailableTier(output: inputs.output, row: inputs.row, offSignal: inputs.offSignal.grade) else { return nil }
+        let full = haze.reasons.filter(\.isFull)
+        guard full.count == 1, let reason = full.first, bandReasons.contains(reason) else { return nil }
+        return (tier, reason)
+    }
+
+    /// `haze` without `reason`, its only full reason: the partial reasons that remain (the figure's line art), or clear.
+    private static func assessedHaze(_ haze: Haze, without reason: HazeReason) -> Haze {
+        let rest = haze.reasons.filter { $0 != reason }
+        return rest.isEmpty ? .clear : .partial(rest)
+    }
+
+    private static func readinessSummary(
+        _ inputs: ReportInputs, haze: Haze, confidence: ConfidenceLevel?, bandless: (tier: StatusTier, reason: HazeReason)?
+    ) -> ReadinessSummary? {
+        guard !haze.isFull, let sustained = sustainedTier(output: inputs.output, row: inputs.row) ?? bandless?.tier else { return nil }
         let display = ReadinessPolicy.displayTier(sustained: sustained, confidence: confidence, offSignal: inputs.offSignal.grade)
         // T20：有解释输入时给带位置、带、贡献因素与档位变化；没有时照 T19。
         return ReadinessSummary(
@@ -122,7 +179,8 @@ public enum DailyReportBuilder {
             band: nil,
             contributors: [],
             driver: .noClearDriver,
-            tierChange: nil
+            tierChange: nil,
+            bandUnavailable: bandless?.reason
         ).explained(by: inputs.readiness)
     }
 }

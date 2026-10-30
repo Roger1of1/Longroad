@@ -319,6 +319,25 @@ struct MetricSeriesTests {
         #expect(BandCalculator.circularMedian([1_410, 30, 1_410, 30, 1_420]) == 1_420)
     }
 
+    @Test("Clock minutes wrap into [0, 1440) (Insights 1.3.0): a tiny negative remainder gives 0, not 1440; bedtimes on both sides of midnight average to about 0")
+    func clockMinutesWrapBelow1440() {
+        // −1e-14 + 1440 rounds to 1440 itself (the spacing of doubles near 1440 is about 2.3e-13).
+        #expect(-1e-14 + BandCalculator.minutesPerDay == BandCalculator.minutesPerDay)
+        #expect(BandCalculator.wrap(-1e-14) == 0)
+        #expect(BandCalculator.wrap(-1e-10) == 1_440 - 1e-10)
+        #expect(BandCalculator.wrap(-0.5) == 1_439.5 && BandCalculator.wrap(1_440) == 0 && BandCalculator.wrap(2_880.25) == 0.25)
+        #expect(BandCalculator.wrap(0) == 0 && BandCalculator.wrap(1_439.75) == 1_439.75)
+        // 23:50 and 00:10: the resultant angle is a rounding error either side of 0 (the 1.2.0 mean was 1440 on Linux).
+        for minutes in [[1_430.0, 10], [1_435.5, 4.5], [1_420.3, 19.7], [1_410, 30, 1_410, 30]] {
+            let mean = BandCalculator.circularMean(minutes) ?? -1
+            let median = BandCalculator.circularMedian(minutes) ?? -1
+            for value in [mean, median] {
+                #expect(value >= 0 && value < 1_440, "\(minutes)")
+                #expect(min(value, 1_440 - value) < 1e-9, "\(minutes)")
+            }
+        }
+    }
+
     // MARK: - 摘要
 
     @Test("摘要：|差| 在噪声内 → notEnoughChangeToCall；清楚的变化 → higher")
