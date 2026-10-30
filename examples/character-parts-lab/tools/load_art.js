@@ -7,13 +7,16 @@
 //   slots:       rig v2 slot manifests (default, attachments), the step 2 art's over the stand-ins'
 // With { src: 'data' } every image also gets a data URL (src), for pages built in a browser.
 //   const ART = require('./load_art.js').loadArt();
+// With { character: id } it loads that body from characters/<id>/ (characters/index.json; docs/handoffs/characters.md) the same way,
+// plus `character`: its character.json with `reference: { landmarks }`, the first PSD's landmarks, which the rig measures it against
+// and the player retargets the clips by. The reference body itself ('young', in art/) loads exactly as without the option.
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
+const CHARACTERS = path.join(ROOT, 'characters');
 
-function loadArt(opts) {
-  const o = opts || {}, art = path.join(ROOT, 'art');
-  const read = p => JSON.parse(fs.readFileSync(p, 'utf8'));
+const read = p => JSON.parse(fs.readFileSync(p, 'utf8'));
+function loadDir(art, o) {
   const src = p => o.src === 'data' ? { src: 'data:image/png;base64,' + fs.readFileSync(p).toString('base64') } : {};
   const meta = read(path.join(art, 'parts.json'));
   const out = { parts: {}, landmarks: read(path.join(art, 'landmarks.json')), attachments: {}, images: {}, slots: {} };
@@ -35,4 +38,24 @@ function loadArt(opts) {
   }
   return out;
 }
-module.exports = { loadArt, ROOT };
+// The registry (characters/index.json): { default, characters: [{ id, title, age, dir, testOnly? }] }; dir is relative to the lab
+function characters() {
+  const f = path.join(CHARACTERS, 'index.json');
+  return fs.existsSync(f) ? read(f) : { default: 'young', characters: [{ id: 'young', dir: 'characters/young' }] };
+}
+function characterInfo(id) {
+  const reg = characters(), e = reg.characters.find(c => c.id === id);
+  if (!e) throw new Error(`no character "${id}" (characters/index.json lists ${reg.characters.map(c => c.id).join(', ')})`);
+  const dir = path.join(ROOT, e.dir), info = read(path.join(dir, 'character.json'));
+  return { entry: e, dir, info, art: path.resolve(dir, info.art || '.'), reference: id === reg.default };
+}
+function loadArt(opts) {
+  const o = opts || {};
+  if (!o.character) return loadDir(path.join(ROOT, 'art'), o);
+  const c = characterInfo(o.character);
+  const out = loadDir(c.art, o);
+  if (c.reference) return out;
+  out.character = Object.assign({}, c.info, { reference: { landmarks: read(path.join(ROOT, 'art', 'landmarks.json')) } });
+  return out;
+}
+module.exports = { loadArt, characters, characterInfo, ROOT, CHARACTERS };

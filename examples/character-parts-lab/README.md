@@ -19,7 +19,10 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `lab/actions-review.html` | The actions review page for Roger; `build.py --actions` writes it, and a copy of the editor, to [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/). |
 | `lab/template.html`, `lab/build.py` | The lab page. `build.py` inlines the art, `walk-variants.json`, `rig.js` and `figure-gl.js` and writes `build/parts-lab.html` (ignored by git), one self-contained file that runs in Safari. |
 | `lab/review.html` | The walk review page for Roger; `build.py --review` writes it, self-contained, to [`docs/specs/ui-mocks/walk/walk-review.html`](../../docs/specs/ui-mocks/walk/). |
-| `tools/extract_psd.py` | PSD → `art/`. Layers are unnamed, so parts are picked by layer index; re-check for a new PSD. |
+| `tools/extract_psd.py`, `tools/psd_read.py` | Layered art → parts, by layer name as the delivery contract says (`slot`, `slot.attachment`, groups, the `pivots` dots → landmarks; validation; [parts-v2-spec.md](../../docs/ui-artist/parts-v2-spec.md) sections 7 and 8); `--v1` picks the first PSD's unnamed layers by index. `psd_read.py` reads PSDs with the standard library and NumPy (no psd-tools). |
+| `characters/`, `tools/character.py` | Other bodies (ages, builds) for the same rig, clips and poses ([Characters](#characters-30-october-2026)): `add` imports a PSD or a folder of PNGs in one command, `check` validates, measures, lints every clip and pose on the body and draws `characters/<id>/check.jpg`, `list`. The registry is `characters/index.json`; the reference figure (`young`) keeps its art in `art/`. |
+| `tools/make_test_bodies.py`, `tools/character_check.js`, `tools/character_page.js` | TEST-ONLY bodies made by transforms of her parts (never shipped); a body's measures, lints and images (contact images, the review sheets in [`docs/specs/ui-mocks/characters/`](../../docs/specs/ui-mocks/characters/)). |
+| `tools/test_psd_read.py`, `tools/test_character.py`, `tools/test_characters.js` | The PSD reader on PSDs the tests write; the importer on a test body as PNGs and as PSDs; retargeting, contacts, the test bodies' lints and the walks by age. |
 | `tools/bake_loop.js`, `tools/banks.json` | Exports 30-frame, one-second loops (510 px, opaque) per bank, in the layout `../widget-animation-mvp/Tools/bake_runner_fonts.py --banks` reads. A bank may name a `walk` (default A). |
 | `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser; then the rig v2 waist in a render (the chest's overlap on the pelvis stays closed when bending). |
 | `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
@@ -48,6 +51,11 @@ node examples/character-parts-lab/tools/motion.js stats sit_down  # a clip measu
 node examples/character-parts-lab/tools/rig_hash.js              # the walk's and the player's fingerprints (test_player.js checks them)
 python3 examples/character-parts-lab/tools/make_standins.py      # the rig v2 stand-ins (--check to compare)
 node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html
+/usr/bin/python3 examples/character-parts-lab/tools/character.py list                      # the bodies (characters/index.json)
+/usr/bin/python3 examples/character-parts-lab/tools/character.py add new.psd --name old --title 老人 --age old   # a new body
+/usr/bin/python3 examples/character-parts-lab/tools/character.py check old                 # its report and characters/old/check.jpg
+node examples/character-parts-lab/tools/test_characters.js && /usr/bin/python3 examples/character-parts-lab/tools/test_character.py
+node examples/character-parts-lab/tools/character_check.js sheets docs/specs/ui-mocks/characters   # the review sheets and GIFs
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
 node examples/character-parts-lab/tools/check_motion.js examples/character-parts-lab/build/parts-lab.html
@@ -58,7 +66,7 @@ cd examples/widget-animation-mvp && python3 Tools/bake_runner_fonts.py --banks .
      --frames ../character-parts-lab/build/banks --out ../character-parts-lab/build/fonts
 ```
 
-`walk_metrics.js`, `clip_check.js`, `test_player.js`, `test_pose_map.js`, `test_motion_tune.js` and `motion.js` (except `preview` and `compare`) need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
+`walk_metrics.js`, `clip_check.js`, `test_player.js`, `test_pose_map.js`, `test_motion_tune.js`, `test_characters.js` and `motion.js` (except `preview` and `compare`) need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` and `character_check.js sheets` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, NumPy for extraction and the characters; `build.py` needs only the standard library). In the cloud sessions run Python as `/usr/bin/python3`. All are build-time tools, never shipped. The pages use WebGL and no libraries.
 
 ## How the figure moves
 
@@ -330,12 +338,93 @@ rig v2 stand-ins, are in [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mo
 - Fonts baked with the existing `bake_runner_fonts.py --banks`: 595,448–616,220 bytes per 30-frame bank (four banks plus the shared shutter font: 2,431,496 bytes), in line with the 0.55–0.68 MB per loop in the feasibility report. Its memory, energy and Home Screen frame-rate open items apply unchanged.
 - Placeholder backdrop: sky and grass are flat colours. No device test has been run.
 
+## Characters (30 October 2026)
+
+Roger: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成" (build
+the platform so that any drawing of the figure at another age or build fits the skeleton and plays every pose and action, from one
+sentence). Branch `claude/character-rig`. The handoff for agents is [`docs/handoffs/characters.md`](../../docs/handoffs/characters.md);
+the retargeting rules are in [`clips/FORMAT.md`](clips/FORMAT.md), "Characters and retargeting".
+
+- **One command per step.** `tools/character.py add <PSD(s) or folder of PNGs> --name <id> --title <中文> --age child|young|middle|old`
+  reads the layers by name (the delivery contract, [parts-v2-spec.md](../../docs/ui-artist/parts-v2-spec.md) sections 3–8; PSDs read
+  by `tools/psd_read.py` without psd-tools), composites groups, turns the `pivots` dots into landmarks (matched by least total
+  distance to where the first PSD has them, scaled to the new figure's box; touching dots, such as the shared shoulder, are split),
+  carries the points that are not dots over from the first PSD by each part's centroid, axis and size (heel, toe, scarf tip,
+  crown, eye, hair pivot), cuts the parts, validates (section 7), makes stand-ins for the step 2 images it lacks
+  (`make_standins.py --dir`), measures the body with the rig, and writes `characters/<id>/` and the registry. `check <id>` repeats
+  the validation, plays every clip and pose on the body with the lints, and draws `characters/<id>/check.jpg`; `list` lists.
+- **The rig measures every body from its art** (`createRig` with `ART.character`): its thigh against the reference's, its legs'
+  ratio `KB` (the stand's feet, the walk's lengths, the hand, the small offsets in units), its drawn lean against the reference's
+  (a body drawn stooped stands and walks stooped), its waist, crown, eye and hair pivot. The reference figure's numbers are as they
+  were: the walk, the player and the Swift goldens are bit for bit unchanged.
+- **The clips are retargeted** to each body when the player adds them (positions by the legs' ratio, the hip's height by the
+  stands', rotations against the stand, IK targets by their space's scale), and the feet and the hands near the ground follow where
+  the reference's would be, scaled, so contacts hold on other proportions (FORMAT.md). Characters' clips can also play at their own
+  tempo (`style.tempo`).
+- **Pickers.** The lab page has a 人物 row (the body and its walk); the action editor's header has 人物 for 「场景预览」 and 「状态机」
+  (editing stays on the reference body, the clips' units). `tools/motion/context.js` takes `lab({ character })` for the motion tools.
+- **TEST-ONLY bodies.** No second illustration exists yet, so `tools/make_test_bodies.py` makes two from her own parts by
+  deterministic transforms (never shipped, not art, no AI imagery), writes each as a layered delivery with a `pivots` layer, and
+  imports it with `character.py add`: `test_elder` (legs 0.95, torso 1.05, arms 0.97, the chest turned 14° forward at the waist,
+  knees a little bent when standing; the `older` walk, clips at tempo 1.15) and `test_child` (legs 0.64, torso 0.70, arms 0.66,
+  head 0.88, about 4.5 heads tall against her 5.6; the `child` walk). Every clip and every pose plays on both with no lint error of
+  their own; their sheets and GIFs are in [`docs/specs/ui-mocks/characters/`](../../docs/specs/ui-mocks/characters/).
+
+### Walks by age
+
+`walk-variants.json` adds three walks (A, B and C, Roger's chosen walk, and their fingerprints are untouched): `middle`, `older` and
+`child`, with `byAge` naming the default walk of each age (`young` → C). Their lengths are in the reference figure's units, and the
+rig scales them to each body's legs, so a set describes the gait's shape against the leg; cadence is as written.
+
+| Key | C (young, chosen) | `middle` | `older` | `child` |
+| --- | --- | --- | --- | --- |
+| `cycle` (s) / cadence | 1.08 / 111 steps/min | 1.12 / 107 | 1.16 / 103 | 0.84 / 143 |
+| `stride` | 2.47 | 2.40 | 2.17 | 2.47 |
+| `beta` (stance share; double support 2 × (β − 0.5)) | 0.6 (20 %) | 0.61 (22 %) | 0.63 (26 %) | 0.59 |
+| `strike` / `push` (heel strike toe-up, push-off) | 20 / −60° | 18 / −54° | 12 / −42° | 18 / −55° |
+| `hipReach` / `footReach` / `ikSoft` (stance knee) | 0.99 / 0.996 / 0.997 | 0.985 / 0.993 / 0.994 | 0.965 / 0.984 / 0.984 | as C |
+| `lift`, `bobAmp` | 0.26, 0.048 | 0.24, 0.045 | 0.18, 0.034 | 0.28, 0.05 |
+| `lean` (walking, °) | 2 | 3 | 6 | 1 |
+| `armAmp` / `elbow` | 26 / 14° | 23 / 16° | 15 / 22° | 28 / 12° |
+| Measured (`walk_metrics.js`, young body, Steady, 5°): stride / hip height; speed at a 0.85 m leg; knee at mid-stance; arm swing | 1.67; 1.32 m/s; 14°; 48° | 1.63; 1.24 m/s; 17°; 43° | 1.50; 1.10 m/s; 24°; 28° | 1.67 (on the child's legs, about 1.1 m/s); 14°; 49° |
+
+No variant has a foot miss over 0.6 px or a velocity kink over the existing ones in `walk_metrics.js --matrix` (5 bodies × 4
+spirits × 4 slopes). What the numbers follow:
+
+- **Speed.** Comfortable walking speed holds through middle age and falls after 60: means from about 1.43 m/s (men in their 40s) to
+  0.94 m/s (women aged 80–99), 23,111 adults in 41 studies (Bohannon RW, Andrews AW, "Normal walking speed: a descriptive
+  meta-analysis", *Physiotherapy* 97(3):182–189, 2011). The decade means as tabulated there, about 1.36/1.34 m/s (men/women) in the
+  20s, 1.43/1.31–1.39 in the 40s and 50s, 1.34/1.24 in the 60s, 1.26/1.13 in the 70s, are from that table as summarised secondarily;
+  only the two extremes were checked against the paper's abstract in this session. `middle` is 6 % slower than C (a calmer
+  walk, not an older one); `older`, 17 %, a walker in their mid-70s.
+- **Shorter steps, the cadence kept, longer double support, a flatter landing and less push-off** with age: Winter DA, Patla AE,
+  Frank JS, Walt SE, "Biomechanical walking pattern changes in the fit and healthy elderly", *Physical Therapy* 70(6):340–347, 1990;
+  in the Baltimore Longitudinal Study of Aging, older age went with slower speed, shorter strides and more flat-footed landing
+  (Ko and colleagues, 2009; PubMed Central PMC2725196). `older` shortens the stride by 12 %, keeps most of the
+  cadence (−7 %), stands 63 % of the cycle, lands with the toes up 12° instead of 20° and pushes off to −42° instead of −60°.
+- **Less hip extension and ankle push-off, more forward tilt, independent of speed**: Kerrigan DC et al., "Biomechanical gait
+  alterations independent of speed in the healthy elderly: evidence for specific limiting impairments", *Archives of Physical
+  Medicine and Rehabilitation* 79(3):317–322, 1998. `older` leans 6° and keeps the stance knee bent (24° at mid-stance against
+  14°), the "more knee flex" Roger's brief asks for; a stooped body adds its own drawn lean on top (`test_elder`).
+- **Less arm swing and a more bent elbow** in older men: Murray MP, Kory RC, Clarkson BH, "Walking patterns in healthy old men",
+  *Journal of Gerontology* 24(2):169–178, 1969. `older` swings 28° in all against C's 48°, the elbow at 22° against 14°.
+- **Thoracic kyphosis grows with age** (Fon GT, Pitt MJ, Thies AC, "Thoracic kyphosis: range in normal subjects", *American Journal
+  of Roentgenology* 134(5):979–983, 1980): the stoop belongs to the body's drawing (its `REST_LEAN`), not to the walk.
+- **Children**: cadence falls as they grow, to about 140–145 steps a minute at 7, with mature step lengths for their legs (Sutherland
+  DH, Olshen R, Cooper L, Woo SL, "The development of mature gait", *Journal of Bone and Joint Surgery* 62-A(3):336–353, 1980).
+  `child` is C at 143 steps a minute; on `test_child`'s legs (0.64) that is about 1.1 m/s.
+
+The full texts were not reachable from this session (the network allows search only), so the numbers are from the papers'
+abstracts and summaries; check them against the papers before tuning further. Roger has not reviewed any of these walks.
+
 ## Known gaps
 
 The step 2 parts brief for the illustrator ([`docs/ui-artist/step2-parts-v2.html`](../../docs/ui-artist/step2-parts-v2.html),
 with its technical counterpart [`parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)) asks for the art that closes the gaps
 below and adds the hands, faces and pieces the first actions need.
 
+- Characters (another age or build): the limits are in [`docs/handoffs/characters.md`](../../docs/handoffs/characters.md), "Known
+  limits"; the two bodies registered besides hers are TEST-ONLY transforms of her parts.
 - The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; running works but was not reviewed (it keeps version 5's values).
 - With the first PSD's parts (the default), the torso is one part and bends by mesh only. Rig v2 splits it into chest and pelvis,
   but only as stand-ins cut from that torso at an estimated waist (0.47 of hip to neck); the real split, the waist dot and the hem

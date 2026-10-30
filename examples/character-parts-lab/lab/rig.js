@@ -171,9 +171,33 @@ const L = ART.landmarks;
 const U = 240;
 const R = k => ({ x: L[k][0] / U, y: -L[k][1] / U });
 const dist = (a, b) => len(sub(R(a), R(b)));
-const THIGH = 1.0;
-const SHIN = (dist('kneeN', 'ankleN') + dist('kneeF', 'ankleF')) / 2;
+// Characters (characters/<id>/; clips/FORMAT.md, "Characters and retargeting"): another body's art carries `character`, with the
+// reference figure's landmarks (the first PSD's: the body the clips and walk-variants.json are written for). Its thigh is then the
+// reference's (1 unit) times the ratio of the drawn thighs, KB (its leg over the reference's) scales the stand's feet, the walk's
+// lengths and the hand, and REST_LEAN keeps the lean it is drawn with (a stoop) against the reference's drawing. The reference's own
+// art has no `character`, and every number below stays as it was.
+const CHAR = ART.character && ART.character.reference ? ART.character : null;
+const shinOf = M => { const P = k => ({ x: M[k][0] / U, y: -M[k][1] / U }); return (len(sub(P('kneeN'), P('ankleN'))) + len(sub(P('kneeF'), P('ankleF')))) / 2; };
+const thighPx = M => (Math.hypot(M.kneeN[0] - M.hip[0], M.kneeN[1] - M.hip[1]) + Math.hypot(M.kneeF[0] - M.hip[0], M.kneeF[1] - M.hip[1])) / 2;
+const THIGH = CHAR ? thighPx(L) / thighPx(CHAR.reference.landmarks) : 1.0;
+const SHIN = shinOf(L);
 const LEG = THIGH + SHIN;
+const KB = CHAR ? LEG / (1.0 + shinOf(CHAR.reference.landmarks)) : 1;
+// The walk's lengths (walk-variants.json, in the reference's units) on this body's legs
+const WALK_LENGTHS = ['stepLen', 'bias', 'biasSlope', 'lift', 'liftBase', 'bobAmp', 'hipSoft'];
+const scaleWalk = W => Object.assign({}, W, Object.fromEntries(WALK_LENGTHS.filter(k => k in W).map(k => [k, W[k] * KB])));
+const WALK_SETS = CHAR ? Object.fromEntries(Object.entries(VARIANTS).map(([k, W]) => [k, scaleWalk(W)])) : VARIANTS;
+// The lean the body is drawn with against the reference's drawing, per spine bone (pelvis: hip -> waist, chest: waist -> neck base,
+// neck: neck base -> head base; degrees, + forward): the stand and the walk keep it, so a body drawn stooped stands stooped.
+// character.json's `stand.lean` ([pelvis, chest, neck]) replaces it.
+const drawnLean = M => {
+  const P = k => ({ x: M[k][0], y: -M[k][1] }), hip = P('hip'), neck = P('neckBase'), head = P('headBase');
+  const mid = M.waist ? P('waist') : add(hip, mul(sub(neck, hip), 0.47)), a = (p, q) => Math.atan2(q.x - p.x, q.y - p.y) / D2R;
+  return [a(hip, mid), a(mid, neck) - a(hip, mid), a(neck, head) - a(mid, neck)];
+};
+const REST_LEAN = !CHAR ? null : CHAR.stand && CHAR.stand.lean ? CHAR.stand.lean.slice() : drawnLean(L).map((v, i) => v - drawnLean(CHAR.reference.landmarks)[i]);
+// The stand's hip height as a share of the leg (character.json `stand.hipHeight`; straighter knees towards 1)
+const STAND_HIP = CHAR && CHAR.stand && CHAR.stand.hipHeight !== undefined ? CHAR.stand.hipHeight : 0.975;
 // Foot: measured on the near shoe (the heel-strike one) in its own sole frame
 const footDir = norm(sub(R('toeN'), R('heelN'))), footUp = { x: -footDir.y, y: footDir.x };
 const footLen = len(sub(R('toeN'), R('heelN')));
@@ -183,10 +207,13 @@ const ANK = dot2(sub(R('ankleN'), R('heelN')), footUp);
 const BALL = L.ballN ? dot2(sub(R('ballN'), R('heelN')), footDir) - HEEL : 0.75 * footLen - HEEL, TOE = L.ballN ? footLen - HEEL - BALL : 0.25 * footLen;
 const restHip = R('hip'), restNeck = R('neckBase'), restHeadBase = R('headBase');
 const torsoLen = len(sub(restNeck, restHip));
-const PELVIS = 0.47 * torsoLen, CHEST = 0.53 * torsoLen;
-const restMid = add(restHip, mul(norm(sub(restNeck, restHip)), PELVIS));
+// The waist: the step 2 `waist` landmark (a character's pivots) or 0.47 of hip -> neck base
+const PELVIS = L.waist ? len(sub(R('waist'), restHip)) : 0.47 * torsoLen, CHEST = L.waist ? len(sub(restNeck, R('waist'))) : 0.53 * torsoLen;
+const restMid = L.waist ? R('waist') : add(restHip, mul(norm(sub(restNeck, restHip)), PELVIS));
 const NECK = len(sub(restHeadBase, restNeck));
 const HEADL = 0.25;
+// The hand: from the wrist to the hand's end (a hand target with reach 'hand' lands it), 0.2 units on the reference
+const HAND = CHAR ? 0.2 * KB : 0.2;
 const ARM = [
   { s: R('shoulderN'), e: R('elbowN'), w: R('wristN') },
   { s: R('shoulderF'), e: R('elbowF'), w: R('wristF') },
@@ -197,13 +224,17 @@ const restChestF = frame(restMid, restNeck);
 const toLocal = (F, p) => { const d = sub(p, F.o); return { a: dot2(d, F.e1), b: dot2(d, F.e2) }; };
 const fromLocal = (F, l) => add(F.o, add(mul(F.e1, l.a), mul(F.e2, l.b)));
 // Round 3: the art draws the far shoulder forward and low (that pose's perspective); in side view both shoulders share one point, otherwise the far hand always seems to reach forward
-const shoulderLocal = [toLocal(restChestF, ARM[0].s), (l => ({ a: l.a, b: l.b - 0.04 }))(toLocal(restChestF, ARM[0].s))];
+const shoulderLocal = [toLocal(restChestF, ARM[0].s), (l => ({ a: l.a, b: l.b - (CHAR ? 0.04 * KB : 0.04) }))(toLocal(restChestF, ARM[0].s))];
 const knotLocal = toLocal(restChestF, R('scarfKnot'));
 const restTailDir = norm(sub(R('scarfTip'), R('scarfKnot')));
 const tailLen = len(sub(R('scarfTip'), R('scarfKnot')));
 // The art's head is the head at 'level body, Steady, walking'
 const REST_HEAD = (0.15 * SPINE_MAX + 2 + 5 * 0.3 + ART_LEAN) * HEAD_KEEP - 3;
-const FIG_H = (1456 - 288) / U;   // figure height in the art, sole to crown
+// The crown (the hair's top, landmark `crown`; PSD px 288 on the first PSD) and the figure's height in the art, sole to crown
+const CROWN_Y = L.crown ? L.crown[1] : 288;
+const FIG_H = (Math.max(L.heelN[1], L.toeN[1], L.heelF[1], L.toeF[1]) - CROWN_Y) / U;
+// The head's size (head base to crown), which a hand target in the head's space scales by on another body
+const HEAD_SIZE = (L.headBase[1] - CROWN_Y) / U;
 // Rig v2 rest values. The waist is the joint between pelvis and chest (spineMid): the walk's lean splits hip / waist / neck.
 const REST_CHEST = Math.atan2(restNeck.x - restMid.x, restNeck.y - restMid.y) / D2R;          // the chest's axis from straight up
 const REST_UARM0 = Math.atan2(ARM[0].e.x - ARM[0].s.x, ARM[0].s.y - ARM[0].e.y) / D2R + REST_CHEST;   // the near upper arm against the chest
@@ -225,6 +256,7 @@ const bump = u => 16 * u * u * (1 - u) * (1 - u);   // foot lift: zero height an
 // Running keeps the lab's version-5 values (not reviewed by Roger), in the walk parameter set's keys (README, "Walk variants")
 const RUN = { cycle: 0.70, stepLen: 1.25, stride: 1.9, beta: 0.36, bias: 0.10, biasSlope: 0, lift: 0.42, liftBase: 0.03, rollIn: 0.14, heelRise: 0.6, strike: 14, push: -32,
   bobAmp: 0.07, bobPhase: 0.18, hipReach: 0.93, footReach: 0.955, hipSoft: 0.045, hipTrack: false, ikSoft: 0.965, lean: 9, leanSway: 1.5, armAmp: 38 };
+const RUN_SET = CHAR ? scaleWalk(RUN) : RUN;
 // Stance: heel strike rolls onto the flat foot, then the heel rises and the foot pivots on the ball; returns ankle, foot pitch and toe bend
 function stance(p, hipX, cfg) {
   const th = slopeShown, { D, beta } = cfg;
@@ -264,7 +296,7 @@ function legFoot(p, hipX, cfg) {
 }
 
 // Standing: the flat-heel points of the front and the back foot, from the hip (the action player pins standing feet exactly there)
-const STAND_FEET = [0.08, -0.22];
+const STAND_FEET = CHAR ? [0.08 * KB, -0.22 * KB] : [0.08, -0.22];
 const S = { arm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], elbow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], head: { x: 0, v: 0 },
   wrist: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };
 let hipX = 0, phase = 0, simT = 0;
@@ -279,7 +311,7 @@ function solve(posture, dt, still) {
   let extraLean = 0, headDown = 0, legs, ikSoft = 0.965;
   if (posture === 'walking' || posture === 'running') {
     const run = posture === 'running';
-    const W = run ? RUN : VARIANTS[state.walk];   // the walk parameter set (walk-variants.json)
+    const W = run ? RUN_SET : WALK_SETS[state.walk];   // the walk parameter set (walk-variants.json; scaled to a character's legs)
     const T = state.loopT || W.cycle / P.cad;
     const stepLen = W.stepLen * W.stride * B.s;
     const cfg = { D: 2 * stepLen * Math.cos(th * D2R), beta: W.beta, lift: W.lift * P.lift + W.liftBase, bias: W.bias + W.biasSlope * Math.tan(th * D2R),
@@ -308,10 +340,10 @@ function solve(posture, dt, still) {
                   : [W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pA)), W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pB))];
   } else {
     phase = 0;
-    const hx = hipX + (still ? 0 : 0.03 * Math.sin(simT * 2 * Math.PI / 7));
+    const hx = hipX + (still ? 0 : (CHAR ? 0.03 * KB : 0.03) * Math.sin(simT * 2 * Math.PI / 7));
     const mk = x => { const h = { x, y: groundY(x) }; return { ankle: add(h, rot({ x: HEEL, y: ANK }, th)), pitch: th }; };
     const fA = mk(hipX + (state.standFront ? STAND_FEET[1] : STAND_FEET[0])), fB = mk(hipX + (state.standFront ? STAND_FEET[0] : STAND_FEET[1]));
-    let hy = groundY(hx) + ANK + LEG * 0.975 + 0.008 * breath;
+    let hy = groundY(hx) + ANK + LEG * STAND_HIP + (CHAR ? 0.008 * KB : 0.008) * breath;
     for (const f of [fA, fB]) { const dx = f.ankle.x - hx, r = LEG * 0.995; hy = Math.min(hy, f.ankle.y + Math.sqrt(Math.max(0, r*r - dx*dx))); }
     J.hip = { x: hx, y: hy };
     legs = [fA, fB];
@@ -322,7 +354,8 @@ function solve(posture, dt, still) {
   }
   J.phase = phase;
   const total = kLean + extraLean + ART_LEAN;
-  const lean1 = total * SPLIT[0], lean2 = lean1 + total * SPLIT[1], lean3 = lean2 + total * SPLIT[2];
+  let lean1 = total * SPLIT[0], lean2 = lean1 + total * SPLIT[1], lean3 = lean2 + total * SPLIT[2];
+  if (REST_LEAN) { lean1 += REST_LEAN[0]; lean2 += REST_LEAN[0] + REST_LEAN[1]; lean3 += REST_LEAN[0] + REST_LEAN[1] + REST_LEAN[2]; }
   J.spineMid = add(J.hip, up(lean1, PELVIS));
   J.neck = add(J.spineMid, up(lean2 + 0.6 * breath, CHEST));
   let headA = lean3 * HEAD_KEEP - P.pitch + headDown;
@@ -351,14 +384,14 @@ function solve(posture, dt, still) {
       const s = ik2(shoulder, top, A.UARM, A.FARM, 1);
       let elb = s.mid; const alt = ik2(shoulder, top, A.UARM, A.FARM, -1).mid; if (alt.x < elb.x) elb = alt;
       J.cane = { tip, top: s.end };
-      return { shoulder, elbow: elb, wrist: s.end, hand: add(s.end, mul(norm(sub(s.end, elb)), 0.2)) };
+      return { shoulder, elbow: elb, wrist: s.end, hand: add(s.end, mul(norm(sub(s.end, elb)), HAND)) };
     }
     let ua, el;
     if (state.secondary && !still) { ua = spring(S.arm[i], J._armT[i], 0.07, dt); el = spring(S.elbow[i], J._elbT[i], 0.09, dt); }
     else { ua = S.arm[i].x = J._armT[i]; el = S.elbow[i].x = J._elbT[i]; }
     // Round 4: livelier joints: the shoulder follows the arm a little; forearm and wrist trail (follow-through) and flick at the end of the swing
     const av = state.secondary && !still ? S.arm[i].v : 0;
-    if (posture !== 'running') shoulder = fromLocal(chestF, { a: shoulderLocal[i].a, b: shoulderLocal[i].b - 0.0012 * ua });
+    if (posture !== 'running') shoulder = fromLocal(chestF, { a: shoulderLocal[i].a, b: shoulderLocal[i].b - (CHAR ? 0.0012 * KB : 0.0012) * ua });
     el = Math.max(2, el - clamp(av * 0.06, -10, 10));
     const wl = state.secondary && !still ? spring(S.wrist[i], clamp(-av * 0.1, -18, 18), 0.05, dt) : 0;
     const a0 = ua + lean2 * 0.2;
@@ -366,7 +399,7 @@ function solve(posture, dt, still) {
     const wrist = add(elbow, down(a0 + el, A.FARM));
     // Round 5: while swinging, the whole arm bows back into an arc (air drag) and springs back at the end of the swing
     const bow = state.secondary && !still ? spring(S.bow[i], clamp(-av * 0.0006, -0.065, 0.065), 0.06, dt) : 0;
-    return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, 0.2)), bow };
+    return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, HAND)), bow };
   });
   if (!B.cane || posture === 'running') J.cane = null;
   scarf(J, chestF, dt, state.secondary && !still, S, simT);
@@ -514,7 +547,8 @@ function chainParam(chain, k, v) {
 // Suffix 0 = near side, 1 = far side
 const along = (p, s, e) => dot2(sub(p, s), norm(sub(e, s)));   // distance along the bone from its start
 const Z_KNEE = 0.22, Z_ELB = 0.16, Z_SPINE = 0.45, Z_TAIL = 0.12;
-const HAIR_PIVOT = { x: 940 / U, y: -330 / U };   // inside the top of the head (PSD px 940, 330): where the hair's follow-through turns
+// Inside the top of the head (landmark `hairPivot`; PSD px 940, 330 on the first PSD): where the hair's follow-through turns
+const HAIR_PIVOT = L.hairPivot ? R('hairPivot') : { x: 940 / U, y: -330 / U };
 const PARTS = [
   // Draw order: far side first
   ['hand_far', { rigid: 'hand1' }],
@@ -653,7 +687,7 @@ function fk(P) {
     const shoulder = fromLocal(chestF, { a: sl.a + P[`shoulder${i}.y`], b: sl.b - P[`shoulder${i}.x`] });
     const a0 = P[`uarm${i}.rot`] - l2, a1 = a0 + P[`farm${i}.rot`], a2 = a1 + P[`hand${i}.rot`];
     const elbow = add(shoulder, down(a0, A.UARM)), wrist = add(elbow, down(a1, A.FARM));
-    return { shoulder, elbow, wrist, hand: add(wrist, down(a2, 0.2)), bow: 0 };
+    return { shoulder, elbow, wrist, hand: add(wrist, down(a2, HAND)), bow: 0 };
   });
   J.cane = null;
   return J;
@@ -715,7 +749,7 @@ function armTo(J, i, target, w, soft, fold) {
   const a00 = angDown(A.shoulder, A.elbow), a10 = angDown(A.elbow, A.wrist), a20 = angDown(A.wrist, A.hand);
   const a0 = a00 + wrapD(angDown(A.shoulder, s.mid) - a00) * w, a1 = a10 + wrapD(angDown(s.mid, s.end) - a10) * w;
   const elbow = add(A.shoulder, down(a0, ARM[i].UARM)), wrist = add(elbow, down(a1, ARM[i].FARM));
-  J.arm[i] = { ...A, elbow, wrist, hand: add(wrist, down(a1 + wrapD(a20 - a10), 0.2)) };
+  J.arm[i] = { ...A, elbow, wrist, hand: add(wrist, down(a1 + wrapD(a20 - a10), HAND)) };
 }
 // Frames for IK target spaces: origin, up axis u and forward axis f (u turned 90 degrees clockwise; forward = +x when upright)
 const axes = (o, a) => { const u = up(a, 1); return { o, u, f: { x: u.y, y: -u.x } }; };
@@ -744,7 +778,7 @@ function boneEnds(name, J) {
   return null;
 }
 const REST_BONE_J = { hip: restHip, spineMid: restMid, neck: restNeck, headBase: restHeadBase, head: add(restHeadBase, up(REST_HEAD, HEADL)),
-  leg: restLeg.map(l => ({ knee: l.k, ankle: l.a })), arm: ARM.map(a => ({ shoulder: a.s, elbow: a.e, wrist: a.w, hand: add(a.w, mul(norm(sub(a.w, a.e)), 0.2)) })) };
+  leg: restLeg.map(l => ({ knee: l.k, ankle: l.a })), arm: ARM.map(a => ({ shoulder: a.s, elbow: a.e, wrist: a.w, hand: add(a.w, mul(norm(sub(a.w, a.e)), HAND)) })) };
 function boneFrame(name, J) {
   const [s, e] = boneEnds(name, J), u = norm(sub(e, s));
   return { o: s, u, f: UPRIGHT[name] ? { x: u.y, y: -u.x } : { x: -u.y, y: u.x } };
@@ -753,13 +787,13 @@ function boneTurn(name, J) {
   const [s, e] = boneEnds(name, J), [rs, re] = boneEnds(name, REST_BONE_J);
   return wrapD(Math.atan2(e.y - s.y, e.x - s.x) / D2R - Math.atan2(re.y - rs.y, re.x - rs.x) / D2R);
 }
-// Arm i towards a target with weight w, generalising armTo: opt.hand lands the hand's end (0.2 past the wrist) instead of the wrist;
+// Arm i towards a target with weight w, generalising armTo: opt.hand lands the hand's end (HAND past the wrist) instead of the wrist;
 // opt.rot (degrees from straight down, + forward, in the world) sets the hand's angle, blended by w; without it the hand keeps its
 // angle to the forearm, as in armTo; opt.fold ('forward' or 'back') fixes the elbow's side.
 function armReach(J, i, target, w, soft, opt) {
   const A = J.arm[i], a20 = angDown(A.wrist, A.hand), a10 = angDown(A.elbow, A.wrist);
   let wristT = target;
-  if (opt.hand && opt.rot !== null && opt.rot !== undefined) wristT = sub(target, down(opt.rot, 0.2));
+  if (opt.hand && opt.rot !== null && opt.rot !== undefined) wristT = sub(target, down(opt.rot, HAND));
   else if (opt.hand) for (let k = 0; k < 4; k++) {   // the hand turns with the forearm, so find the wrist whose hand lands on the target
     const T = { arm: J.arm.slice() }; armTo(T, i, wristT, 1, soft, opt.fold);
     wristT = sub(target, sub(T.arm[i].hand, T.arm[i].wrist));
@@ -767,7 +801,7 @@ function armReach(J, i, target, w, soft, opt) {
   armTo(J, i, wristT, w, soft, opt.fold);
   if (opt.rot !== null && opt.rot !== undefined) {
     const B = J.arm[i], h0 = angDown(B.elbow, B.wrist) + wrapD(a20 - a10), h = h0 + wrapD(opt.rot - h0) * w;
-    J.arm[i] = { ...B, hand: add(B.wrist, down(h, 0.2)) };
+    J.arm[i] = { ...B, hand: add(B.wrist, down(h, HAND)) };
   }
 }
 // The eye in a pose of the head (head base, head axis angle), and the elevation its gaze has there (degrees, + up)
@@ -800,7 +834,7 @@ function headFromChannels(J, P) {
 // The walk's step geometry for the current variant, body, spirit and slope (solve's cfg): cycle T, hip travel D per cycle, stance share
 // beta, and c0, how far ahead of the hip the flat-heel point lands
 function gaitInfo() {
-  const W = VARIANTS[state.walk], B = BODY[state.body], P = SPIRIT[state.spirit], th = slopeShown;
+  const W = WALK_SETS[state.walk], B = BODY[state.body], P = SPIRIT[state.spirit], th = slopeShown;
   const T = state.loopT || W.cycle / P.cad, D = 2 * W.stepLen * W.stride * B.s * Math.cos(th * D2R);
   return { T, D, beta: W.beta, c0: 0.5 * D * W.beta + W.bias + W.biasSlope * Math.tan(th * D2R), rollIn: W.rollIn, heelRise: W.heelRise, strike: W.strike };
 }
@@ -841,7 +875,11 @@ return {
   groundY, slopeShown: () => slopeShown,
   consts: { U, THIGH, SHIN, LEG, HEEL, ANK, BALL, TOE, FIG_H, footLen, REST_FOOT, REST_HEAD, PELVIS, CHEST, NECK, HEADL,
     // Rig v2: the waist (rest point and blend), the drawn chest and near upper arm angles, the eye, the look-at's range, tuft roots
-    WAIST: restMid, Z_WAIST, REST_CHEST, REST_UARM0, REST_EYE, LOOK, TUFT_ROOT, STAND_FEET },
+    WAIST: restMid, Z_WAIST, REST_CHEST, REST_UARM0, REST_EYE, LOOK, TUFT_ROOT, STAND_FEET,
+    // Characters: the hand's length, the head's size (head base to crown), the leg against the reference's, the drawn lean kept
+    HAND, HEAD_SIZE, KB, REST_LEAN, STAND_HIP },
+  // Characters: the art's `character` (characters/<id>/character.json, with the reference's landmarks), or null for the reference
+  character: CHAR,
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT }),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
@@ -995,6 +1033,51 @@ function clipMinVersion(c) {
   if (c.exit && c.exit.posture !== undefined) v2.push('exit.posture');
   const u2 = [...new Set(v2)], u3 = [...new Set(v3)];
   return { version: u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3], byVersion: { 2: u2, 3: u3 } };
+}
+
+// ---------- Characters: clips on another body (clips/FORMAT.md, "Characters and retargeting") ----------
+// Clips are written for the reference figure. On another body (a rig whose art has `character`) the player retargets each clip when
+// it is added (retargetClip, with retargetMap's numbers), and keeps the feet of the legs a clip moves where the reference's would be
+// (the player's keepContacts):
+// - positions on the ground, the seat or the root, and root and hip.x, scale by k, the body's leg over the reference's;
+// - hip.y (and a hip target's height in root or ground space) scales by the ratio of the two still stands' hip heights, so the
+//   reference's stand is the body's own stand and the ground stays the ground;
+// - the spine's, the head's and the arms' rotations keep their difference from the still stand (offset by the body's stand minus the
+//   reference's: a body drawn stooped stays stooped and keeps its gaze); the legs keep their angles;
+// - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the head's size, in a bone's space by
+//   that bone's length; the stage's seat by k;
+// - additive clips without a reference keep their rotations and scale their translations by k.
+// On the reference (no `character`) nothing changes.
+const RETARGET_KEEP = ['pelvis', 'chest', 'neck', 'head', 'uarm0', 'farm0', 'hand0', 'uarm1', 'farm1', 'hand1'];   // rotations kept against the stand
+function retargetMap(rig, ref, S, S2) {
+  const C = rig.consts, Q = ref.consts, A = rig.kin.ARM, B = ref.kin.ARM, k = C.LEG / Q.LEG;
+  const space = { ground: k, root: k, seat: k, head: C.HEAD_SIZE / Q.HEAD_SIZE, chest: C.CHEST / Q.CHEST, pelvis: C.PELVIS / Q.PELVIS, neck: C.NECK / Q.NECK };
+  for (const i of [0, 1]) Object.assign(space, { ['thigh' + i]: C.THIGH / Q.THIGH, ['shin' + i]: C.SHIN / Q.SHIN, ['uarm' + i]: A[i].UARM / B[i].UARM,
+    ['farm' + i]: A[i].FARM / B[i].FARM, ['hand' + i]: C.HAND / Q.HAND });
+  const offset = Object.fromEntries(RETARGET_KEEP.map(b => [`${b}.rot`, S2[`${b}.rot`] - S[`${b}.rot`]]));
+  const scale = { 'root.x': k, 'root.y': k, 'hip.x': k, 'hip.y': S2['hip.y'] / S['hip.y'], 'shoulder0.x': space.chest, 'shoulder0.y': space.chest,
+    'shoulder1.x': space.chest, 'shoulder1.y': space.chest };
+  // A pose of this body as the reference's channels (the inverse of the map), for keepContacts
+  const toReference = P => { const out = { ...P }; for (const [c, d] of Object.entries(offset)) out[c] -= d; for (const [c, f] of Object.entries(scale)) out[c] /= f; return out; };
+  return { k, S, S2, space, offset, scale, ref, toReference };
+}
+function retargetClip(c, M) {
+  const out = JSON.parse(JSON.stringify(c));
+  const map = (keys, f, slope) => { for (const key of keys || []) { key.v = f(key.v); if (key.tin !== undefined) key.tin *= slope; if (key.tout !== undefined) key.tout *= slope; } };
+  const delta = out.layer.mode === 'additive' && !out.layer.reference;
+  for (const [b, chans] of Object.entries(out.bones)) for (const [ch, keys] of Object.entries(chans)) {
+    const n = `${b}.${ch}`, d = M.offset[n], f = M.scale[n] !== undefined ? M.scale[n] : 1;
+    if (ch === 'rot') { if (!delta && d) map(keys, v => v + d, 1); }
+    else map(keys, v => v * f, f);
+  }
+  for (const [e, t] of Object.entries(out.ik)) {
+    const f = M.space[t.space] !== undefined ? M.space[t.space] : M.k;
+    map(t.x, v => v * f, f);
+    const g = e === 'hip' && t.space !== 'seat' ? M.scale['hip.y'] : f;   // a hip's height above the ground, as hip.y
+    map(t.y, v => v * g, g);
+  }
+  if (out.stage.seat) for (const key of ['x', 'height', 'depth']) out.stage.seat[key] *= M.k;
+  return out;
 }
 
 // Cubic Bézier easing (CSS): solve x(s) = u for s (Newton, then bisection if Newton strays), return y(s)
@@ -1212,7 +1295,7 @@ function dampedSpring(s, target, f, z, dt) { const w = 2 * Math.PI * f; s.v += (
 
 // The player's tunable numbers (FORMAT.md, "Player"): fades, the stop step, breathing, blinks, follow-through
 const PLAYER_DEFAULTS = {
-  stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22,
+  stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22, tempo: 1,
   breathPeriod: 4, breathJitter: 0.1, breathChest: -1.6, breathShoulder: 0.03, breathHead: 1.2, breathWalking: 0.3,
   blinkFirst: [1.5, 3.5], blinkGap: [3, 6], blinkDur: [0.1, 0.15], blinkDouble: 0.15, blinkDoubleGap: 0.15,
   legSoft: 0.997, armSoft: 0.99,
@@ -1232,10 +1315,52 @@ function createActionPlayer(ART, WALKS, opts) {
   for (const n of SPRING_NAMES) springBase[n] = Object.assign({}, SPRING_DEFAULTS[n], o.springs[n] || {});
   const rigStill = createRig(ART, WALKS, { ...common, posture: 'standing' });               // the still stand under evalStatic
   const K = rig.kin, DT = 1 / 240;
+  // Characters (FORMAT.md, "Characters and retargeting"): the reference body's rig from its landmarks, both still stands, and the map
+  // of every clip onto this body; the stand's feet, the stop's step and the clips' tempo (character.json `style.tempo`) are its own
+  let RT = null;
+  const retargeted = new WeakSet();
+  if (rig.character) {
+    const ref = createRig({ parts: {}, landmarks: rig.character.reference.landmarks }, WALKS, { ...common, posture: 'standing' });
+    ref.state.standFront = 0; rigStill.state.standFront = 0;
+    RT = retargetMap(rig, ref, ref.kin.decompose(ref.solve('standing', 0, true), 0), K.decompose(rigStill.solve('standing', 0, true), 0));
+    const given = opts || {}, C = rig.consts, style = rig.character.style || {};
+    if (given.standFront === undefined) o.standFront = C.STAND_FEET[0];
+    if (given.standBack === undefined) o.standBack = C.STAND_FEET[1];
+    if (given.stepLift === undefined) o.stepLift = PLAYER_DEFAULTS.stepLift * C.KB;
+    if (given.breathShoulder === undefined) o.breathShoulder = PLAYER_DEFAULTS.breathShoulder * C.KB;
+    if (given.tempo === undefined && style.tempo) o.tempo = style.tempo;
+  }
+  const retarget = c => { if (!RT || retargeted.has(c)) return c; const r = retargetClip(c, RT); retargeted.add(r); return r; };
+  // Characters: each leg a clip moves (its thigh or shin owned, weight w) puts its foot where the reference's foot would be for this
+  // pose, scaled by k from the hip and from the ground, so ground contacts hold on a body with other proportions or another stand;
+  // an arm a clip moves does the same with its hand's end while the reference's is near the ground (fully within 0.08 units, not
+  // at all from 0.35), so a hand that reaches the ground on the reference reaches it, and does not go through it, on the body
+  function keepContacts(P, J, own) {
+    let Jr = null;
+    const ref = () => Jr || (Jr = RT.ref.kin.fk(RT.toReference(P)));
+    for (const i of [0, 1]) {
+      const w = Math.max(own[`thigh${i}`] || 0, own[`shin${i}`] || 0);
+      if (!(w > 0)) continue;
+      const c = RT.ref.kin.contactOf(ref().leg[i], slope), x = J.hip.x + (c.x - ref().hip.x) * RT.k;
+      K.legTo(J, i, K.footFromContact({ x, y: groundY(x) + (c.y - RT.ref.groundY(c.x)) * RT.k, roll: c.roll }, slope), w, o.legSoft);
+    }
+    for (const i of [0, 1]) {
+      const w = Math.max(own[`uarm${i}`] || 0, own[`farm${i}`] || 0);
+      if (!(w > 0)) continue;
+      const h = ref().arm[i].hand, up = h.y - RT.ref.groundY(h.x), near = 1 - smoother((up - 0.08) / 0.27);
+      if (!(near > 0)) continue;
+      // the hand at the reference's angle, the elbow on the reference's side (its forearm turned counter-clockwise from the upper
+      // arm: 'forward'), so it never flips
+      const A = ref().arm[i], ccw = (A.elbow.x - A.shoulder.x) * (A.wrist.y - A.elbow.y) - (A.elbow.y - A.shoulder.y) * (A.wrist.x - A.elbow.x) > 0;
+      const x = J.hip.x + (h.x - ref().hip.x) * RT.k;
+      K.armReach(J, i, { x, y: groundY(x) + up * RT.k }, w * near, o.armSoft, { hand: true, rot: K.angDown(A.wrist, A.hand), fold: ccw ? 'forward' : 'back' });
+    }
+  }
   const clips = {};
-  for (const [k, v] of Object.entries(o.clips)) clips[k] = parseClip(v);
+  for (const [k, v] of Object.entries(o.clips)) clips[k] = retarget(parseClip(v));
   let slope = 0, seat = null, time = 0, userSeat = null;
-  const setSlope = d => { slope = d; for (const r of [rigWalk, rigStand, rig, rigStill]) r.setSlope(d); };
+  const rigsOnSlope = [rigWalk, rigStand, rig, rigStill, ...(RT ? [RT.ref] : [])];   // (a character: the reference body's rig too)
+  const setSlope = d => { slope = d; for (const r of rigsOnSlope) r.setSlope(d); };
   setSlope(o.slope);
   const groundY = x => rig.groundY(x);
   const smoother = x => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
@@ -1460,7 +1585,7 @@ function createActionPlayer(ART, WALKS, opts) {
     for (const tr of CLIP_TRACKS) {
       for (const inst of tracks[tr]) {
         const c = inst.clip, t0 = inst.t;
-        let t1 = t0 + DT;
+        let t1 = t0 + DT / o.tempo;   // clip time: tempo 1 plays as written (a character's style may play slower)
         const cross = (a, b) => { for (const e of c.events) if (e.t > a && e.t <= b) events.push({ t: time, name: e.name, source: inst.name, data: e.data }); };
         if (inst.held && c.loop && t1 >= c.loop.end) {
           cross(t0, c.loop.end); t1 = c.loop.start + (t1 - c.loop.end);
@@ -1615,6 +1740,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const foot = K.footFromContact({ x: f.x, y: groundY(f.x) + f.lift, roll: f.roll }, slope);
       K.legTo(J, f.i, foot, f.w, o.legSoft);
     }
+    if (RT) keepContacts(P, J, own);
     for (const f of effs) if (f.e.startsWith('foot') && f.w > 0) {
       const tg = target(f.e, f.inst, f.s, P, J);
       if (!tg) continue;
@@ -1713,6 +1839,8 @@ function createActionPlayer(ART, WALKS, opts) {
 
   return {
     rig, clips, options: o,
+    // Characters: the map of the clips onto this body (null on the reference figure), and a clip as this player plays it
+    retargetMap: RT, retarget,
     get time() { return time; },
     get seat() { return seat; },
     get slope() { return slope; },
@@ -1722,7 +1850,7 @@ function createActionPlayer(ART, WALKS, opts) {
     // front (version 3): the side a clip that names its feet by stance took as the front foot, else null
     tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held, front: i.front }))])),
     busy: () => CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length > 0,
-    addClip(c) { const p = parseClip(c); clips[p.name] = p; return p; },
+    addClip(c) { const p = retarget(parseClip(c)); clips[p.name] = p; return p; },
     setSeat(s) { seat = s ? { ...s } : null; userSeat = seat ? { ...seat } : null; },
     setSlope,
     // Rig v2: the art set the final rig draws ('v1' or 'v2'), and the spring settings in force without clips (SPRING_DEFAULTS and
@@ -1768,7 +1896,8 @@ function createActionPlayer(ART, WALKS, opts) {
     // no breathing; unkeyed IK channels capture the clip's own pose where their activation began
     evalStatic(clip, t, s) {
       const st = s || {};
-      const c = stanceClip(clip.layer ? clip : parseClip(clip), st.front || 0);   // version 3: footFront is the still stand's front foot
+      // a character's player shows the clip retargeted; version 3: footFront is the still stand's front foot
+      const c = stanceClip(retarget(clip.layer ? clip : parseClip(clip)), st.front || 0);
       const saveSeat = seat; seat = st.seat || (c.stage.seat ? { ...c.stage.seat } : null);
       rigStill.state.standFront = st.front || 0;
       const SJ = rigStill.solve('standing', 0, true), base = K.decompose(SJ, 0);
@@ -1801,6 +1930,7 @@ function createActionPlayer(ART, WALKS, opts) {
         const J = K.fk(P);
         const pins = smp.pins ? standPins(SC, ownMask, Object.entries(smp.pins).map(([f, v]) => ({ i: +f[4], v, w: 1 }))) : pins0;
         for (const f of pins) K.legTo(J, f.i, K.footFromContact({ x: f.x, y: groundY(f.x) + f.lift, roll: f.roll }, slope), f.w, o.legSoft);
+        if (RT) keepContacts(P, J, ownMask);
         for (const [e, sp] of ik) if (e.startsWith('foot') && (sp.weight > 0 || upto === e)) {
           if (upto === e) return capture(e, sp, J);
           const tg = resolve(e, sp, J); if (!tg) continue;
@@ -1860,5 +1990,5 @@ function createActionPlayer(ART, WALKS, opts) {
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
   // Rig v2 and format version 2
-  sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
+  sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, retargetMap, retargetClip, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
   CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };

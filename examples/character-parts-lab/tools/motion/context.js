@@ -1,6 +1,8 @@
 // The lab's data for the motion tools (tools/motion.js): the art, the walks, the canonical clips, the poses, the still stand's channels,
 // and clip arguments resolved to clips. Pure Node, no packages.
 //   const L = require('./context.js').lab();   // { ART, WALKS, clips, R, MT, ctx }
+//   const L = require('./context.js').lab({ character: 'test_elder' });   // ART: that body (characters/index.json; the player
+//                                                                         // retargets the clips to it); poses stay in the clips' units
 //   const { clip, file } = L.resolve('sit_down');   // or a path to a clip file
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -20,17 +22,18 @@ const STARTER_POSES = [
   { name: 'arms_up', title: '双手举起', clip: 'stretch', t: 1.4 },
 ];
 
-let cached = null;
-function lab() {
-  if (cached) return cached;
-  const ART = loadArt(), WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
+const cached = {};
+function lab(opts) {
+  const character = (opts && opts.character) || null;
+  if (cached[character || '']) return cached[character || ''];
+  const REF = loadArt(), ART = character ? loadArt({ character }) : REF, WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
   const clips = {};
   for (const f of fs.readdirSync(CLIPS_DIR).sort()) {
     if (!f.endsWith('.json') || NOT_CLIPS.has(f)) continue;
     const c = JSON.parse(fs.readFileSync(path.join(CLIPS_DIR, f), 'utf8'));
     if (c.format === R.CLIP_FORMAT) clips[c.name] = c;
   }
-  const player = R.createActionPlayer(ART, WALKS, { clips: {} });
+  const player = R.createActionPlayer(REF, WALKS, { clips: {} });   // the reference body: poses in the clips' own units
   const K = player.rig.kin;
   const STILL = { format: R.CLIP_FORMAT, version: 1, name: 'stand', duration: 1 };
   // The solved pose (after IK) of a clip at a time, as channels without the root: what the editor's pose library stores
@@ -64,7 +67,7 @@ function lab() {
   }
   // The clips a variant plays with: the canonical ones, with the variant (and any others given) in place of the same name
   const setWith = (...extra) => { const s = { ...clips }; for (const c of extra) s[c.name] = c; return s; };
-  cached = { ART, WALKS, clips, R, MT, ctx, resolve, setWith, poseAt, ROOT, REPO, CLIPS_DIR };
-  return cached;
+  cached[character || ''] = { ART, WALKS, clips, R, MT, ctx, resolve, setWith, poseAt, ROOT, REPO, CLIPS_DIR, character };
+  return cached[character || ''];
 }
 module.exports = { lab, ROOT, REPO };

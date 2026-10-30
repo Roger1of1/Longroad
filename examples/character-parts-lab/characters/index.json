@@ -1,0 +1,27 @@
+{
+ "format": "longroad-characters",
+ "version": 1,
+ "default": "young",
+ "characters": [
+  {
+   "id": "young",
+   "title": "年轻",
+   "age": "young",
+   "dir": "characters/young"
+  },
+  {
+   "id": "test_child",
+   "title": "测试：儿童",
+   "age": "child",
+   "dir": "characters/test_child",
+   "testOnly": true
+  },
+  {
+   "id": "test_elder",
+   "title": "测试：老人",
+   "age": "old",
+   "dir": "characters/test_elder",
+   "testOnly": true
+  }
+ ]
+}

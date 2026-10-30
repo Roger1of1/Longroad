@@ -35,17 +35,17 @@ def data_url(path):
     return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
 
 
-def art_json():
+def art_json(art=ROOT / "art"):
     """The parts (bounding boxes and PNG data URLs) and the landmarks, as the rig and the pages read them; plus any part swaps
     (attachments) in art/attachments/ named part@attachment.png, drawn in the part's box unless parts.json gives their own."""
-    meta = json.loads((ROOT / "art" / "parts.json").read_text())
-    parts = {name: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{name}.png")} for name, m in meta.get("parts", {}).items()}
+    meta = json.loads((art / "parts.json").read_text())
+    parts = {name: {"bbox": m["bbox"], "src": data_url(art / f"{name}.png")} for name, m in meta.get("parts", {}).items()}
     attachments = {}
-    for png in sorted((ROOT / "art" / "attachments").glob("*@*.png")) if (ROOT / "art" / "attachments").is_dir() else []:
+    for png in sorted((art / "attachments").glob("*@*.png")) if (art / "attachments").is_dir() else []:
         part, name = png.stem.split("@", 1)
         box = meta.get("attachments", {}).get(f"{part}@{name}", {}).get("bbox")
         attachments[f"{part}:{name}"] = {"src": data_url(png), **({"bbox": box} if box else {})}
-    return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments}
+    return {"parts": parts, "landmarks": json.loads((art / "landmarks.json").read_text()), "attachments": attachments}
 
 
 # Files in clips/ that are not clips: the clip schema, the state machine (FORMAT.md, appendix "State machine") and the pose library
@@ -96,21 +96,51 @@ def inline(template, extra=None):
     return template
 
 
-def art_v2_json():
+def art_v2_json(art=ROOT / "art"):
     """Rig v2's art (tools/load_art.js does the same for the Node tools): `images`, the step 2 images by key (`slot` or
     `slot.attachment`), the illustrator's (art/parts.json version 2, art/<key>.png) over the stand-ins (art/standins/, flagged
     standIn), and `slots`, their manifests. A first-PSD part of a slot's name needs no entry: the rig finds it in `parts`."""
-    meta = json.loads((ROOT / "art" / "parts.json").read_text())
-    images = {k: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{k}.png")} for k, m in meta.get("images", {}).items()
-              if meta.get("version") == 2 and (ROOT / "art" / f"{k}.png").exists()}
+    meta = json.loads((art / "parts.json").read_text())
+    images = {k: {"bbox": m["bbox"], "src": data_url(art / f"{k}.png")} for k, m in meta.get("images", {}).items()
+              if meta.get("version") == 2 and (art / f"{k}.png").exists()}
     slots = {}
-    standins = ROOT / "art" / "standins" / "parts.json"
+    standins = art / "standins" / "parts.json"
     if standins.exists():
         s = json.loads(standins.read_text())
         for k, m in s["images"].items():
-            images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "src": data_url(ROOT / "art" / "standins" / f"{k}.png")})
+            images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "src": data_url(art / "standins" / f"{k}.png")})
         slots = {**s.get("slots", {}), **meta.get("slots", {})}
     return {"images": images, "slots": slots}
+
+
+def characters_json():
+    """The bodies of characters/index.json for the pickers (tools/load_art.js does the same for the Node tools): the list, and each
+    body's art but the reference's (the page's ART) with its character.json and the reference's landmarks. Images that are the
+    same picture (stand-ins copied from a default) are sent once: `srcs` holds the data URLs, an image's `srcRef` its index; the
+    page puts `src` back (resolveCharacters in the pages)."""
+    reg = json.loads((ROOT / "characters" / "index.json").read_text())
+    ref_lm = json.loads((ROOT / "art" / "landmarks.json").read_text())
+    srcs, index, arts, listed = [], {}, {}, []
+    for c in reg["characters"]:
+        d = ROOT / c["dir"]
+        info = json.loads((d / "character.json").read_text())
+        listed.append({"id": c["id"], "title": info["title"], "age": info["age"], "walk": info.get("walk"), "testOnly": bool(info.get("testOnly"))})
+        if c["id"] == reg["default"]:
+            continue
+        art = (d / info.get("art", ".")).resolve()
+        meta = json.loads((art / "parts.json").read_text())
+        A = art_json(art) if meta.get("parts") else {"parts": {}, "landmarks": json.loads((art / "landmarks.json").read_text()), "attachments": {}}
+        A.update(art_v2_json(art))
+        for group in ("parts", "images"):
+            for m in A[group].values():
+                src = m.pop("src")
+                if src not in index:
+                    index[src] = len(srcs)
+                    srcs.append(src)
+                m["srcRef"] = index[src]
+        A["character"] = {**{k: v for k, v in info.items() if k != "measured"}, "reference": {"landmarks": ref_lm}}
+        arts[c["id"]] = A
+    return json.dumps({"default": reg["default"], "list": listed, "arts": arts, "srcs": srcs}, ensure_ascii=False)
 
 
 def page(body, title_lang="zh-Hans"):
@@ -133,11 +163,12 @@ def main():
     ap.add_argument("--fragment", type=Path, help="also write the walk review page without the document skeleton here")
     a = ap.parse_args()
 
-    write(ROOT / "build" / "parts-lab.html", inline((ROOT / "lab" / "template.html").read_text()))
+    chars = {"/*CHARACTERS_JSON*/null": characters_json()}
+    write(ROOT / "build" / "parts-lab.html", inline((ROOT / "lab" / "template.html").read_text(), chars))
     backdrop = json.dumps({k: data_url(REPO / p) for k, p in BACKDROP.items()})
     clips = json.dumps(clips_json(), ensure_ascii=False)
     actions = {"/*BACKDROP_JSON*/null": backdrop, "/*CLIPS_JSON*/null": clips, "/*SCENE_JS*/": js("scene.js")}
-    editor = inline((ROOT / "lab" / "editor.html").read_text(), {**actions, **editor_extra()})
+    editor = inline((ROOT / "lab" / "editor.html").read_text(), {**actions, **editor_extra(), **chars})
     write(ROOT / "build" / "action-editor.html", editor)
 
     if a.review or a.fragment:

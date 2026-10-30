@@ -1,0 +1,227 @@
+{
+ "version": 2,
+ "canvas": [
+  2571,
+  1668
+ ],
+ "images": {
+  "chest": {
+   "bbox": [
+    767,
+    837,
+    923,
+    1037
+   ]
+  },
+  "eye.closed": {
+   "bbox": [
+    928,
+    712,
+    972,
+    775
+   ]
+  },
+  "eye.half": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ]
+  },
+  "eye.open": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ]
+  },
+  "face": {
+   "bbox": [
+    844,
+    694,
+    1006,
+    841
+   ]
+  },
+  "farm_far": {
+   "bbox": [
+    897,
+    1001,
+    1007,
+    1128
+   ]
+  },
+  "farm_near": {
+   "bbox": [
+    680,
+    954,
+    814,
+    1137
+   ]
+  },
+  "hair": {
+   "bbox": [
+    800,
+    628,
+    1011,
+    826
+   ]
+  },
+  "hand_far.relaxed": {
+   "bbox": [
+    969,
+    1087,
+    1036,
+    1159
+   ]
+  },
+  "hand_near.relaxed": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ]
+  },
+  "mouth.smile": {
+   "bbox": [
+    954,
+    805,
+    986,
+    819
+   ]
+  },
+  "neck": {
+   "bbox": [
+    868,
+    802,
+    918,
+    860
+   ]
+  },
+  "pelvis": {
+   "bbox": [
+    743,
+    972,
+    907,
+    1219
+   ]
+  },
+  "scarf_collar": {
+   "bbox": [
+    804,
+    802,
+    938,
+    888
+   ]
+  },
+  "scarf_tail.blown": {
+   "bbox": [
+    634,
+    851,
+    863,
+    1009
+   ]
+  },
+  "shin_far": {
+   "bbox": [
+    672,
+    1269,
+    815,
+    1390
+   ]
+  },
+  "shin_near": {
+   "bbox": [
+    871,
+    1273,
+    1001,
+    1429
+   ]
+  },
+  "shoe_far": {
+   "bbox": [
+    653,
+    1364,
+    699,
+    1442
+   ]
+  },
+  "shoe_near": {
+   "bbox": [
+    972,
+    1407,
+    1061,
+    1456
+   ]
+  },
+  "thigh_far": {
+   "bbox": [
+    756,
+    1160,
+    885,
+    1321
+   ]
+  },
+  "thigh_near": {
+   "bbox": [
+    774,
+    1118,
+    948,
+    1337
+   ]
+  },
+  "uarm_far": {
+   "bbox": [
+    870,
+    898,
+    950,
+    1056
+   ]
+  },
+  "uarm_near": {
+   "bbox": [
+    745,
+    859,
+    893,
+    1024
+   ]
+  }
+ },
+ "slots": {
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open",
+    "half",
+    "closed"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile"
+   ]
+  },
+  "scarf_tail": {
+   "default": "blown",
+   "attachments": [
+    "blown"
+   ]
+  }
+ }
+}

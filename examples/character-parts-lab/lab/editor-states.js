@@ -306,11 +306,11 @@ function createStatesMode(E, opts) {
   function restart() {
     recheck();
     const clips = validClips();
-    const player = createActionPlayer(E.ART, E.WALKS, { slope, seed: 7, clips });
+    const player = createActionPlayer(E.previewArt || E.ART, E.WALKS, { slope, seed: 7, clips });   // the body picked in the header
     let d = def;
     try { d = parseStates(raw, clips); } catch (e) { /* run the last good table */ }
     const P = buildPic();
-    scene = { ...P, player, fig: createFigureGL(P.gc, E.ART, player.rig.meshes, { preserve: true }), camX: 0, dirty: true, cw: 0, ch: 0, F: null, seatKey: '' };
+    scene = { ...P, player, fig: createFigureGL(P.gc, E.previewArt || E.ART, player.rig.meshes, { preserve: true }), camX: 0, dirty: true, cw: 0, ch: 0, F: null, seatKey: '' };
     resize();
     const L0 = layout(), startX = S0(d) === 'walk' ? -(L0.w / 2 / L0.s + 0.6) : 0;   // a walk comes in from the left edge
     dir = createDirector(player, d, { clips: player.clips, x: startX });
