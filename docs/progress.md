@@ -128,6 +128,16 @@ docs) were traced through their callers; each fix below was checked against the 
   - The Live Activity's cost sentence (read from heart rate) is `privacySensitive` on the Lock Screen and in the Dynamic Island
     (`FocusActivityPresentation.sayIsHealthData`), as the app's session-end sheet is; the rating question and the session's lines
     are not. Mac: `FocusActivityPresentationTests`, the widget's zero-warning build; device: a locked phone shows it redacted.
+- **Roger's open decision 1, following the recommendation: Insights 1.3.0 (`8cc6b42`).** On a scored, non-TRAVEL night whose band
+  position alone is unavailable, an acute yellow or confirmed red, or a likely off-signal, now shows Recover instead of dashed
+  Steady (spec 10.1 and the haze table carry the exception). The haze drops the band reason, the new optional
+  `ReadinessSummary.bandUnavailable` keeps it, and confidence is low. `AgeEngine.StatusItem`, the engines and every push are
+  unchanged; the replay lab does not read the report builder, so no replay number moves. Knock-on effects: the settlement's
+  `statusTier` column and an experiment unit's tier follow the display tier, so on red-only or likely-only nights they read Recover
+  (yellow nights are never randomized). The same bump makes `BandCalculator.wrap` return 0 instead of 1440 for bedtimes on both
+  sides of midnight. On the first launch after the update every stored report is rebuilt once with an `engineUpgraded` revision.
+  Linux: 799 Insights, AgeEngine, replay-lab and VitalsCore tests pass. Mac: the full suite, especially `ReportSceneConsistencyTests`,
+  `Phase7EndToEndTests`, `InsightsServiceTests` and `DailyReportSettlementTests`.
 - **Not done in this round, by choice:**
   - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
     (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a
@@ -136,12 +146,9 @@ docs) were traced through their callers; each fix below was checked against the 
   - The engine's one-shot "history changed" signal (`IngestChanges`) can be lost if the process dies between the ingest and the
     engine run; an incremental run then differs from a full replay. Mostly the WHOOP path (internal build). Fix when needed: keep a
     `FeatureRowDigest` of the processed rows in the snapshot and resume from a checkpoint when it differs.
-  - `BandCalculator.wrap` can return 1440 instead of 0 for bedtimes on both sides of midnight (edge values in the bedtime 7-night
-    line, summaries and the export). The fix is one line but bumps Insights, which rebuilds every stored report with an
-    `engineUpgraded` revision; fold it into the next Insights change.
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
-- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them):
+- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above):
   1. When a sick user's slope band is unavailable (five or more nights tagged unwell), a yellow or red acute night shows dashed
      Steady instead of Recover (`AgeEngine.StatusItem` returns nil before the recover check; spec 6.5 and 10.1 say R2 forces the
      lowest tier and likely means Recover). [Show Recover on the display tier only, in `DailyReportBuilder`, with an Insights bump
