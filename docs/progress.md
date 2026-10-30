@@ -223,6 +223,19 @@ docs) were traced through their callers; each fix below was checked against the 
     needed to recompute bit for bit), roughly 35–45 MB a year at 20 records a day. Before a trial: LP2's typed energy record still
     lacks the question id and version, the exposure (the sky shown when answering) and the surface; enrolment and consent; the
     analysis scripts.
+  - **LP4 Steps A and B: a current-energy axis (`0ff1cfa`–`aed5882`), no visible change.** Spirit gets its own axis behind
+    `SpiritPolicy.morningTier` (the default, today's tier-coupled spirit; a pre-change golden of 90 compositions pins it, so SceneEngine
+    stays 3.8.0). `CurrentEnergyPolicy` uses a valid explicit energy answer (3 h, cut by a recorded sleep that starts after it and by
+    04:00, 5-minute corrections); without one, **Roger's LP4-D10 change (30 October 2026): a prediction from the two-process forecast
+    with the person's parameters**, on the sky's 5-minute grid, low exactly when the sky rains and high whenever it is clear (marked
+    "predicted"); else unknown. One constant (`CurrentEnergyPolicy.fallback`) switches the fallback to unknown. The "drained" line at
+    θ + 0.08 is the lane's own provisional value (confidence low). With the initial parameters an 8 h night reads high until 12:55,
+    steady through the dip, low from 20:00, drained from 21:15; a 3 h night reads drained all day. AppCore threads the inputs into
+    `SceneInputs` and keeps a shadow reading (`SceneService.shadowSpiritReading()`); lr-inspect section 6e prints the Step B freshness
+    table (`CurrentEnergyFreshness`, rules fixed in code). **Step C** (switch the policy, a predicted spirit timeline in the snapshot
+    so widgets change on time, the "Energy" readout marked "estimated", `ReloadBudget.Reason.checkIn`, spec, methods page, version and
+    fingerprints) waits for Roger's go after a Mac round. Linux: the full suite (2,329, only the known fingerprint tests fail). Mac:
+    the AppCore, InspectCore and WidgetCore tests, the golden on macOS's math library.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
