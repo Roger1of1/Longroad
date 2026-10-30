@@ -67,9 +67,10 @@ no-op reloads had used up its 24 slots. Naps, a wake before scoring and check-in
 5. **Check-ins** refreshed nothing.
 6. **Observer refreshes in the foreground** did not tell Home (no `sceneRevision` bump).
 
-## 5. Changes (commit `537454d`)
+## 5. Changes
 
-No engine output changes: SceneEngine stays 3.8.0. Every rule below is a ruled value with its reason in `AppCoreConstants`.
+Items 1–7 (commit `537454d`) change no engine output. Item 8 is an engine output change: SceneEngine 3.9.0. Every new number is
+a ruled value with its reason next to it (`AppCoreConstants`, `SceneConstants`).
 
 1. **The last hour is read again** (`ActivityRecognitionSnapshot`, `SceneService.advanceRecognition`). Buckets that ended at least
    `Intraday.recognitionRereadWindow` (60 min, the spec's worst Watch sync) ago are final and advanced once, as before; on every
@@ -100,6 +101,15 @@ No engine output changes: SceneEngine stays 3.8.0. Every rule below is a ruled v
 7. **Check-ins refresh** (`TriggerHub.checkInRecorded()`, `AppEnvironment+CheckInPort`): at once, from a fresh read (a refresh
    already in flight that read before the check-in is followed by another). Today the check-in changes no picture input, so the
    widget's no-op rule sends nothing; the current-energy axis will show without further wiring.
+8. **Poses that change with time are timeline entries** (SceneEngine 3.9.0, `BasePostureSchedule`,
+   `SceneSnapshot.basePostureTimeline`). While the user sits, the pose changes with time alone: reading 10 minutes into sitting,
+   resting from habitual bedtime − 30 minutes, reading again when E(t) falls to 0.1 after a long workout. Each snapshot now
+   carries these instants to the end of the widget's timeline (04:00), computed with `PostureMapper` and the inputs the composer
+   gives it; `SceneTimelineBuilder` applies them where no session interval does, so the widget's timeline and Home's schedule
+   change the pose on time with no refresh and no reload. The version is bumped because new snapshots expand differently; a
+   snapshot without the field (older ones, every snapshot whose pose holds: walking, exercising, unknown, sessions) expands
+   bitwise as 3.8.0, and the composer, the forecast and the recognizer are unchanged. `SceneSnapshot.replacing(base:ageLineUntil:)`
+   carries every field for the widget's age-line copies.
 
 The daily caps keep their spec values; with no-ops and foreground reloads out of them, the 24 background slots go to visible
 changes only (at most two deliveries an hour reach a refresh, so a day with the figure on the move all the time is the only case
@@ -110,7 +120,7 @@ that can still use them up).
 | Signal | App picture (foreground) | App picture (after returning) | Widget |
 |---|---|---|---|
 | Step burst, starting a walk | Position: as soon as the samples reach the phone (redraw at once). Walking pose: by the live refresh 20 s after the first bucket with ≥ 100 steps ends (≤ 5 min 20 s + sync), or when late samples arrive (re-read for an hour) | at once, late samples included | Foreground: with the app. Background: next delivery (≤ 60 min), 10-min spacing, slots spent on visible changes only |
-| Stopping to sit | Reading pose within one bucket of its due time (10 min after the sitting state starts) | at once | Background: next delivery after it is due (the time rule is not yet a timeline entry, section 7) |
+| Stopping to sit | Sitting is recognized after 2 buckets (by the live refresh); the reading pose then comes on time, 10 min after the sitting state starts (timeline entry) | at once | Once a delivery has seen the sitting state: reading on time (timeline entry) |
 | Workout start / heart-rate rise | Exercise after 2 buckets: ≤ 10 min 20 s + sync | at once | ≤ 60 min (background) |
 | Workout end | At once after the delivery | at once | At once |
 | Nap end | At once after the delivery (sky recomputed) | at once | At once when the sky changes (gated, 10-min spacing) |
@@ -118,20 +128,20 @@ that can still use them up).
 | Check-in | At once | — | At once, when the picture changes |
 | Focus session start / end | At once | at once | At once (unchanged) |
 | Time: sky transitions, 20:00 | On time | on time | On time (unchanged) |
-| Time: posture rules, dashed projection | Within one bucket (≤ 5 min 20 s) | at once | Next delivery (section 7) |
+| Time: posture rules (reading after 10 min, bedtime − 30 min, E(t) falling) | On time (timeline entries) | on time | On time (timeline entries) |
+| Time: dashed projection | Within one bucket (≤ 5 min 20 s) | at once | Next delivery |
 
 Headline: in the foreground the picture now follows within one 5-minute bucket of the data reaching the phone, and a late Watch
 sync corrects it instead of being lost; the widget never spends its budget on a picture it already shows, opening the app spends
-none, and naps, a pending wake and check-ins refresh at once. What remains is the system: the Watch-to-iPhone sync and hourly
-background deliveries for steps and heart rate.
+none, the pose's time rules change on the minute in both, and naps, a pending wake and check-ins refresh at once. What remains
+is the system: the Watch-to-iPhone sync and hourly background deliveries for steps and heart rate.
 
 ## 7. Not done here
 
-- **Time-driven pose changes as timeline entries.** With the app closed, the pose's time rules (reading 10 minutes into sitting,
-  resting from habitual bedtime − 30 minutes, back to reading when E(t) falls below 0.1) change at the next delivery, up to an
-  hour late. Precomputing them at snapshot time (PostureMapper over the rest of the day while the recognized state holds) needs a
-  new optional `SceneSnapshot` field and `SceneTimelineBuilder` support: an engine output change (SceneEngine minor bump,
-  fingerprints), best taken together with the current-energy axis lane's bump.
+- **The dashed projection** still moves only on a refresh (it depends on the step rate, which only new data changes); with the
+  app closed that is the next delivery.
+- **Version numbering.** The current-energy axis lane changes the composer and will bump SceneEngine too; whichever lands second
+  renumbers (3.9.0 / 3.10.0), as LP1 did after LP2.
 - **Partial buckets.** Walking could show before its bucket ends once a partial bucket already has ≥ 100 steps (steps only grow);
   it changes the recognizer's input contract and is left for a ruling.
 - **Device measurements** (spec 18): how fast observer queries fire in the foreground for Watch samples, WidgetKit's real delay

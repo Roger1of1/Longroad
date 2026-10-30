@@ -135,6 +135,33 @@ struct UpdateLatencyTests {
         #expect(await budget.countsToday() == [.foreground: 40, .postureOrPosition: 1])
     }
 
+    // MARK: - Poses that change with time (SceneEngine 3.9.0)
+
+    @Test("A snapshot carries the pose's own changes: sitting all morning, resting from bedtime − 30 minutes to the widget's horizon")
+    func snapshotCarriesBasePostureTimeline() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await Self.sitting(harness)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+
+        let (_, snapshot) = try await harness.latestSnapshot()
+        #expect(snapshot.base.posture == .reading)
+        #expect(snapshot.basePostureTimeline == [
+            PostureInterval(start: Fixture.at(day: 0, hour: 22.5), end: Fixture.at(day: 1, hour: 4), posture: .resting, positionDelta: 0),
+        ])
+        #expect(SceneTimelineBuilder.parameters(at: Fixture.at(day: 0, hour: 22.5), snapshot: snapshot).posture == .resting)
+        #expect(SceneTimelineBuilder.parameters(at: Fixture.at(day: 0, hour: 22), snapshot: snapshot).posture == .reading)
+    }
+
+    @Test("A session snapshot carries no pose schedule: the session's timeline is the pose")
+    func sessionSnapshotHasNoSchedule() async throws {
+        let harness = try await FocusSessionServiceTests.Harness()
+        _ = try await harness.service.start(kind: .reading)
+        let (_, snapshot) = try await harness.scene.latestSnapshot()
+        #expect(!snapshot.postureTimeline.isEmpty)
+        #expect(snapshot.basePostureTimeline == nil)
+    }
+
     // MARK: - Live refresh
 
     @Test("Live refresh schedule: 20 s after each 5-minute bucket ends; due when no refresh started since")

@@ -41,6 +41,9 @@ import VitalsCore
 /// - **Recognition re-reads the last hour** (same date): complete buckets that ended within
 ///   `AppCoreConstants.Intraday.recognitionRereadWindow` are advanced again on every refresh from the state through the older,
 ///   final ones (`ActivityRecognitionSnapshot`), so heart rate and steps the Watch syncs late correct the posture.
+/// - **Poses that change with time** (SceneEngine 3.9.0, same date): each snapshot carries the pose's own changes while the user
+///   sits, to the end of the widget's timeline (`SceneSnapshot.basePostureTimeline`), so the widget and Home change the pose on
+///   time with no refresh.
 public actor SceneService {
     private let store: VitalsStore
     private let health: HealthKitSource
@@ -665,7 +668,14 @@ public actor SceneService {
             ),
             eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
             ageLineUntil: ageLineUntil,
-            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil
+            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil,
+            // SceneEngine 3.9.0: the pose's own changes while the user sits, to the end of the widget's timeline (type doc
+            // "Widget reloads"; `BasePostureSchedule`), with the inputs the composer gave the pose now.
+            basePostureTimeline: BasePostureSchedule.intervals(
+                activity: context.activity, statusTier: context.facts.effectiveStatusTier, habitualBedtime: context.habitualBedtime,
+                session: override, exerciseRecovery: { exerciseRecovery(context, at: $0) },
+                from: now, until: WidgetReloadRecord.widgetHorizon(after: now, calendar: calendar)
+            )
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,

@@ -980,7 +980,9 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
   (a move of the figure or the dashed path counts from 0.02 of the road); reloads while the app is in the foreground, which
   WidgetKit does not count, do not spend the daily caps. While the app is open the picture is recomposed after every 5-minute
   bucket, and the last hour of buckets is re-read on every refresh so that late Watch syncs correct the posture (10.4). A sleep
-  write without a new settlement (a nap, a wake before its score) and a check-in refresh the scene at once.
+  write without a new settlement (a nap, a wake before its score) and a check-in refresh the scene at once. SceneEngine 3.9.0:
+  the snapshot also carries the pose's own changes while the user sits (10.4: reading after 10 minutes, resting from bedtime − 30
+  minutes or while E(t) > 0.1) as timeline entries, so they cost no reload.
 - 写 SwiftData 后必须 `modelContext.save()` 再 reload。
 - 全组件只放一个 `widgetURL`，目标是 app 屏；不再有指向各指标的深链。
 

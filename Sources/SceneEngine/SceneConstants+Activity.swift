@@ -100,6 +100,9 @@ extension SceneConstants {
             public static let restingRecoveryThreshold: Double = 0.1
             /// 已过 28 日中位入睡时刻 − 30 分钟时静坐画歇着。
             public static let restingBeforeBedtime: TimeInterval = 30 * 60
+            /// Ruled value, the spec gives none (3.9.0, `BasePostureSchedule`): the step at which the schedule looks for E(t)
+            /// falling to `restingRecoveryThreshold`. A minute, the resolution of the app's schedule (`SceneSchedule`).
+            public static let recoveryScanStep: TimeInterval = 60
         }
     }
 }
