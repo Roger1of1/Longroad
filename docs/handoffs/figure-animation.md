@@ -1,6 +1,6 @@
 # Figure animation: handoff
 
-Updated 29 October 2026. **Branch: `claude/animation`.** It holds all of this work and is not merged into `main`. Start here
+Updated 30 October 2026. **Branch: `claude/animation`.** It holds all of this work and is not merged into `main`. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
 
@@ -17,11 +17,11 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Normal walk | Roger chose **variant C** (+30 % stride, a quicker beat, a straighter stance leg) on 28 October | `examples/character-parts-lab/walk-variants.json` (`chosen: "C"`); README "Walk variants" |
 | Swift rig `FigureRig` | Done: a pure port of the lab's walk, matching it within 0.01 px; Linux-tested | `Sources/FigureRig/`, `Tests/FigureRigTests/`, `tools/figure-rig/` |
 | App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png` |
-| **Mac validation of the walk** | **Not run yet.** The `.copy` seam fix, zero-warning builds, UI tests and the tour need a Mac round; frame rate and battery need a device | command below |
-| Actions: clip format and player | Done in **JS only** (`createActionPlayer` in `rig.js`): crossfades, foot-plant stop and start, IK targets, part swaps, breathing, blinks | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
-| Action editor | Done; driven in Chromium only, not yet tried in Safari or on an iPad | `lab/editor.html` → `build/action-editor.html`; copy in `docs/specs/ui-mocks/actions/` |
+| **Mac validation of the walk** | Done on `claude/walk` (29 October): 0 warnings in four configurations, 63/63 UI tests; the seam suite passes after its bound was split (progress). Frame rate and battery still need a device | command below |
+| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. Swift: **version 1** (frozen copies in `tools/fixtures/clips-v1/`) | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
+| Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
-| First clips | Prototypes with the existing parts: `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
+| First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
 | Actions in the app | Swift clip player **done** on `claude/clip-player-swift` (below); triggers and the renderer's use of it not started | `Sources/FigureRig/FigureActionPlayer.swift` |
 
@@ -126,8 +126,7 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    soles. Give the drawn pose the rig's origin, or crossfade.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
    come from the lab's skinning; fix them in `rig.js` and port to Swift.
-4. **Port the clip player to Swift** (`FORMAT.md` is the contract; the JS tests and clips are the goldens, as the walk's
-   were). Then add triggers, the stop-and-start transitions from the walk, and stills of actions for widgets.
+4. **Bring the Swift clip player up to format version 2 and rig v2** (it plays version 1 today, from the frozen copies; `sync_clips.py` bundles those): the stand-foot fix, the waist, look-at, the new IK spaces, `tin`/`tout`, springs, the v2 slots (`FigurePart` gains `pelvis`, `chest`, `shoulderNear`, `eye`, `mouth`), with new goldens from `export_clip_poses.js`. Then the renderer draws attachments (`PartPose.attachment`), places the figure at the player's `distance`, and the app gets triggers from Roger's decision (the director table `clips/states.json` is the contract).
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
    step 2 parts arrive. Re-extract with `tools/extract_psd.py` by layer name (spec section 8), regenerate both tables, and
    re-check the goldens.

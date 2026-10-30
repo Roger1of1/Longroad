@@ -6,6 +6,32 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Animation bench, round 2 (30 October 2026, merged into `claude/animation`)
+
+Roger: "在获得素材之前继续搭建动画骨架创造台，可以参考github一些已有项目，继续完善动作骨架". Four lanes, merged cleanly:
+- **Research** (`claude/anim-research`): `docs/research/2026-10-30-animation-tools-survey.md`.
+  - It surveys DragonBones, Spine (concepts only), Rive, Godot, three.js, Theatre.js (its editor package is AGPL-3.0, so concepts only), Blender, Live2D, IK and springs, and video pose.
+  - Main advice: keep our track player and add a small director table.
+- **Rig v2** (`claude/rig-v2`):
+  - Slots and attachments under the step 2 names, with stand-ins cut from her parts (`tools/make_standins.py`).
+  - A waist joint (chest over pelvis), a shoulder cap, look-at, more IK spaces, per-bone springs.
+  - Clip format version 2 with motion lints.
+  - Stand feet pinned exactly (no drift, no hand-over jump).
+  - The walk is bit-identical.
+- **Editor v2** (`claude/editor-v2`):
+  - Graph editor, motion paths, pose library with mirror, auto-key and dopesheet tools, ghosts.
+  - A state-machine preview whose table, `clips/states.json`, is the contract for app triggers.
+  - A checker, iPad touch and Chinese help; tour GIF `docs/specs/ui-mocks/actions/editor-v2-tour.gif`.
+- **Swift clip player** (`claude/clip-player-swift`): `FigureActionPlayer` in `FigureRig` plays format version 1 over the walk, matching the lab within 0.01 px on five sequences. `PartPose` gains an additive `attachment`.
+- **Integration:** the lab's clips are now version 2, so `tools/figure-rig/sync_clips.py` bundles the frozen version 1 copies (`tools/fixtures/clips-v1/`) until the Swift player reads version 2. The copies differ from the bundled ones only in their `$schema` path. The editor copy is rebuilt on the merged rig.
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 267 passed (with `gen_art.py` and `sync_clips.py --check`).
+  - `test_player.js`: 31 passed.
+  - `clip_check.js`: all clips play, 0 errors.
+  - `make_standins.py --check`: up to date.
+  - `editor_check.js` on the rebuilt editor: 135 passed.
+- **Next** (handoff backlog): the Swift player on version 2 and rig v2, the renderer drawing attachments, triggers once Roger decides when actions play, and the editor tried in Safari and on an iPad.
+
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
 Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).

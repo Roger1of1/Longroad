@@ -1,5 +1,5 @@
 {
-  "$schema": "./clip.schema.json",
+  "$schema": "../../../clips/clip.schema.json",
   "format": "longroad-clip",
   "version": 1,
   "name": "sit_idle",

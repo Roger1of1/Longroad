@@ -4,9 +4,12 @@
     python3 -I tools/figure-rig/sync_clips.py [--lab DIR]           # copy the clips
     python3 -I tools/figure-rig/sync_clips.py [--lab DIR] --check   # compare byte for byte, change nothing
 
-DIR is the parts lab (default examples/character-parts-lab); every clips/*.json except clip.schema.json is a clip
-(clips/FORMAT.md), copied byte for byte. FigureClipLibrary.bundled reads the copies through Bundle.module. A clip in the
-resources that the lab no longer has is removed (--check reports it), so the bundle cannot drift from the lab.
+DIR is the parts lab (default examples/character-parts-lab). The Swift player reads clip format version 1, and rig v2
+(30 October 2026) moved the lab's own clips/ to version 2, so the bundle follows the lab's frozen version 1 copies in
+tools/fixtures/clips-v1/ until the Swift player reads version 2 (docs/handoffs/figure-animation.md). Every *.json there
+whose format is longroad-clip is a clip (clips/FORMAT.md), copied byte for byte; other JSON (the state table, the schema)
+is skipped. FigureClipLibrary.bundled reads the copies through Bundle.module. A clip in the resources that the source no
+longer has is removed (--check reports it), so the bundle cannot drift from it.
 
 Standard library only, compatible with Python 3.9.
 """
@@ -23,18 +26,20 @@ FORMAT = 'longroad-clip'
 
 
 def lab_clips(lab):
-    """{file name: bytes} for the lab's clips; each must name itself after its file."""
-    folder = os.path.join(lab, 'clips')
+    """{file name: bytes} for the lab's frozen version 1 clips; each must name itself after its file."""
+    folder = os.path.join(lab, 'tools', 'fixtures', 'clips-v1')
     if not os.path.isdir(folder):
-        sys.exit('no clips/ in %s: pass --lab <the parts lab>' % lab)
+        sys.exit('no tools/fixtures/clips-v1/ in %s: pass --lab <the parts lab>' % lab)
     clips = {}
     for name in sorted(os.listdir(folder)):
         if not name.endswith('.json') or name == SCHEMA:
             continue
         data = open(os.path.join(folder, name), 'rb').read()
         clip = json.loads(data.decode('utf-8'))
-        if clip.get('format') != FORMAT or clip.get('name') + '.json' != name:
-            sys.exit('clips/%s: not a %s file named after its clip' % (name, FORMAT))
+        if clip.get('format') != FORMAT:
+            continue
+        if clip.get('name') + '.json' != name:
+            sys.exit('%s: not named after its clip' % name)
         clips[name] = data
     if not clips:
         sys.exit('no clips in %s' % folder)
