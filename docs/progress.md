@@ -857,7 +857,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    checklist items 43–55 (item 52 must pass before release), store screenshots.
 4. **Waiting for Roger:**
    - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
-   - The parts brief's three answers and when actions play ([figure-animation.md](handoffs/figure-animation.md), open questions).
+   - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
+     a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
    - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).

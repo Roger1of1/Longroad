@@ -289,7 +289,9 @@ python3 examples/character-parts-lab/tools/parts_audit.py figures $W        # do
 
 Python needs Pillow and NumPy; Node needs Playwright with Chromium (preinstalled in the cloud sessions). Build-time tools only.
 
-## 10. To confirm with Roger before sending
+## 10. Confirmed with Roger (30 October 2026: the recommendations stand)
+
+The brief can go to the illustrator as it is; `step2-parts-v2.html` already follows these answers.
 
 1. Which hand scratches the head: the near hand reads the action more strongly but covers the ear and hair (`05` A); the far hand
    keeps the face and head clear (`05` B). Recommendation: draw the claw for both (near in 1B, far in P2) and choose in the clip.

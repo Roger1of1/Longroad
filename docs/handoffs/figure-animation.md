@@ -72,12 +72,12 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
 
 ## Open questions for Roger
 
-1. **Parts brief** (three answers before it goes to the illustrator; recommendations in brackets):
-   - which hand scratches the head (the near one);
-   - a shoulder cap first, raised sleeves only if needed (yes);
-   - the far limbs keep their drawn angles and only change length (yes).
-2. **When actions play:** for example a stretch when a focus session ends and a head scratch on a long sitting stretch. Propose
-   options; this is Roger's call.
+1. **Parts brief: answered** (30 October 2026, the recommendations stand): the near hand scratches the head (the far one later,
+   if a clip wants it); a shoulder cap first, raised sleeves only if needed; the far limbs keep their drawn angles and only change
+   length. `docs/ui-artist/step2-parts-v2.html` is ready for Roger to forward.
+2. **When actions play: answered for now** (30 October 2026, the recommendation stands): a stretch when a focus session ends.
+   Sitting down to read waits for a seated-with-book drawing, and a head scratch during long reading for a rig-based reading
+   pose; both come with the illustrator's step 2 parts.
 3. **How the figure travels in the picture:** left for later ("画里走的形式不要管先"). The options were:
    - a. walk across and re-enter;
    - b. walk, stop to look, walk on (natural once the actions exist);
