@@ -151,13 +151,20 @@ enum SceneFixtures {
         session: SessionOverride? = nil,
         subtitle: String = "",
         now: Date = now,
-        habitualBedtime: Date? = bedtime
+        habitualBedtime: Date? = bedtime,
+        spiritPolicy: SpiritPolicy = .morningTier,
+        currentEnergy: [CurrentEnergyReport] = [],
+        knownSleepStarts: [Date] = [],
+        spiritHorizon: Date? = nil,
+        predictedSpirit: [SpiritTransition] = []
     ) -> SceneInputs {
         SceneInputs(
             facts: facts, ladder: ladder, stepsNow: stepsNow, stepRatePerMinute120: stepRatePerMinute120,
             activity: activity,
             exerciseRecovery: exerciseRecovery, weather: weather, body: body, session: session,
-            subtitle: subtitle, now: now, habitualBedtime: habitualBedtime
+            subtitle: subtitle, now: now, habitualBedtime: habitualBedtime,
+            spiritPolicy: spiritPolicy, currentEnergy: currentEnergy, knownSleepStarts: knownSleepStarts,
+            spiritHorizon: spiritHorizon, predictedSpirit: predictedSpirit
         )
     }
 }

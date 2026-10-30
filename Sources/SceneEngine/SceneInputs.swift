@@ -27,6 +27,22 @@ public struct SceneInputs: Sendable, Equatable, Codable {
     /// 虚线投影的剩余清醒分钟由它与 `now` 现算，不另存一份。
     public let habitualBedtime: Date?
 
+    // MARK: Current energy (LP4 Steps A–B; read only under `spiritPolicy == .currentEnergy`)
+
+    /// How spirit is chosen. Default `.morningTier`: today's coupled mapping, bit-identical output; the fields below are then ignored.
+    public let spiritPolicy: SpiritPolicy
+    /// Candidate energy answers of the current scene day, in any order (`CurrentEnergyPolicy`; AppCore reads them from stored
+    /// check-ins observed in `[SceneHorizon.dayStart(containing: now), now]`). Expired ones stay in, so the reading can say "expired".
+    public let currentEnergy: [CurrentEnergyReport]
+    /// Starts of recorded sleep episodes (main sleep or nap, `end <= now`) that may cut a report (LP4-D4).
+    public let knownSleepStarts: [Date]
+    /// The end of the current scene day (`SceneHorizon.after(now, calendar:)`); nil = no horizon cut.
+    public let spiritHorizon: Date?
+    /// The predicted spirit timeline (`CurrentEnergyPolicy.predictedTimeline`) from the same forecast inputs, personal parameters
+    /// and window as the sky's timeline; empty without forecast inputs. The composer uses it only when the sky is drawn
+    /// (`facts.hasSleepRecord`), so spirit is predicted exactly when the sky is.
+    public let predictedSpirit: [SpiritTransition]
+
     public init(
         facts: SettlementFacts,
         ladder: MicrolifeLadder,
@@ -39,7 +55,12 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         session: SessionOverride?,
         subtitle: String,
         now: Date,
-        habitualBedtime: Date?
+        habitualBedtime: Date?,
+        spiritPolicy: SpiritPolicy = .morningTier,
+        currentEnergy: [CurrentEnergyReport] = [],
+        knownSleepStarts: [Date] = [],
+        spiritHorizon: Date? = nil,
+        predictedSpirit: [SpiritTransition] = []
     ) {
         self.facts = facts
         self.ladder = ladder
@@ -53,5 +74,61 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         self.subtitle = subtitle
         self.now = now
         self.habitualBedtime = habitualBedtime
+        self.spiritPolicy = spiritPolicy
+        self.currentEnergy = currentEnergy
+        self.knownSleepStarts = knownSleepStarts
+        self.spiritHorizon = spiritHorizon
+        self.predictedSpirit = predictedSpirit
+    }
+
+    // MARK: - Codable (additive: encodings without the LP4 keys decode with the defaults; defaults are not encoded)
+
+    private enum CodingKeys: String, CodingKey {
+        case facts, ladder, stepsNow, stepRatePerMinute120, activity, exerciseRecovery, weather, body, session, subtitle, now
+        case habitualBedtime
+        case spiritPolicy, currentEnergy, knownSleepStarts, spiritHorizon, predictedSpirit
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        facts = try container.decode(SettlementFacts.self, forKey: .facts)
+        ladder = try container.decode(MicrolifeLadder.self, forKey: .ladder)
+        stepsNow = try container.decodeIfPresent(Double.self, forKey: .stepsNow)
+        stepRatePerMinute120 = try container.decodeIfPresent(Double.self, forKey: .stepRatePerMinute120)
+        activity = try container.decode(ActivityRecognizerState.self, forKey: .activity)
+        exerciseRecovery = try container.decode(Double.self, forKey: .exerciseRecovery)
+        weather = try container.decodeIfPresent(Weather.self, forKey: .weather)
+        body = try container.decode(BodyShapeState.self, forKey: .body)
+        session = try container.decodeIfPresent(SessionOverride.self, forKey: .session)
+        subtitle = try container.decode(String.self, forKey: .subtitle)
+        now = try container.decode(Date.self, forKey: .now)
+        habitualBedtime = try container.decodeIfPresent(Date.self, forKey: .habitualBedtime)
+        spiritPolicy = try container.decodeIfPresent(SpiritPolicy.self, forKey: .spiritPolicy) ?? .morningTier
+        currentEnergy = try container.decodeIfPresent([CurrentEnergyReport].self, forKey: .currentEnergy) ?? []
+        knownSleepStarts = try container.decodeIfPresent([Date].self, forKey: .knownSleepStarts) ?? []
+        spiritHorizon = try container.decodeIfPresent(Date.self, forKey: .spiritHorizon)
+        predictedSpirit = try container.decodeIfPresent([SpiritTransition].self, forKey: .predictedSpirit) ?? []
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(facts, forKey: .facts)
+        try container.encode(ladder, forKey: .ladder)
+        try container.encodeIfPresent(stepsNow, forKey: .stepsNow)
+        try container.encodeIfPresent(stepRatePerMinute120, forKey: .stepRatePerMinute120)
+        try container.encode(activity, forKey: .activity)
+        try container.encode(exerciseRecovery, forKey: .exerciseRecovery)
+        try container.encodeIfPresent(weather, forKey: .weather)
+        try container.encode(body, forKey: .body)
+        try container.encodeIfPresent(session, forKey: .session)
+        try container.encode(subtitle, forKey: .subtitle)
+        try container.encode(now, forKey: .now)
+        try container.encodeIfPresent(habitualBedtime, forKey: .habitualBedtime)
+        // The LP4 fields at their defaults are not encoded: such inputs encode exactly as before the fields existed.
+        if spiritPolicy != .morningTier { try container.encode(spiritPolicy, forKey: .spiritPolicy) }
+        if !currentEnergy.isEmpty { try container.encode(currentEnergy, forKey: .currentEnergy) }
+        if !knownSleepStarts.isEmpty { try container.encode(knownSleepStarts, forKey: .knownSleepStarts) }
+        try container.encodeIfPresent(spiritHorizon, forKey: .spiritHorizon)
+        if !predictedSpirit.isEmpty { try container.encode(predictedSpirit, forKey: .predictedSpirit) }
     }
 }

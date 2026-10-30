@@ -96,4 +96,72 @@ struct MorningTierGoldenTests {
             #expect(composed.slopeTier == SlopeTier(tier: tier), "\(name)")
         }
     }
+
+    // MARK: - LP4 Steps A–B: populated current-energy inputs change nothing under the default policy
+
+    /// The same case with every LP4 input populated (a fresh answer that would read drained, a recorded nap, the horizon and a
+    /// predicted timeline) and the policy left at its default.
+    static func withCurrentEnergy(_ inputs: SceneInputs, policy: SpiritPolicy = .morningTier) -> SceneInputs {
+        let now = inputs.now
+        return SceneInputs(
+            facts: inputs.facts, ladder: inputs.ladder, stepsNow: inputs.stepsNow, stepRatePerMinute120: inputs.stepRatePerMinute120,
+            activity: inputs.activity, exerciseRecovery: inputs.exerciseRecovery, weather: inputs.weather, body: inputs.body,
+            session: inputs.session, subtitle: inputs.subtitle, now: now, habitualBedtime: inputs.habitualBedtime,
+            spiritPolicy: policy,
+            currentEnergy: [
+                CurrentEnergyReport(
+                    value: 1, observedAt: now.addingTimeInterval(-600), availableAt: now.addingTimeInterval(-600), surface: "app",
+                    questionVersion: 1, recordID: "feel.golden"
+                ),
+            ],
+            knownSleepStarts: [now.addingTimeInterval(-7_200)],
+            spiritHorizon: now.addingTimeInterval(18 * 3_600),
+            predictedSpirit: [
+                SpiritTransition(at: now.addingTimeInterval(-3 * 3_600), band: .high),
+                SpiritTransition(at: now.addingTimeInterval(-3_600), band: .low),
+            ]
+        )
+    }
+
+    @Test("Default policy with every LP4 input populated: the same bytes as before LP4 (snapshot byte-identical)")
+    func populatedInputsUnchanged() throws {
+        let cases = Self.grid().map { ($0.name, Self.withCurrentEnergy($0.inputs)) }
+        #expect(cases.allSatisfy { $0.1.spiritPolicy == .morningTier && !$0.1.currentEnergy.isEmpty })
+        #expect(try Self.hash(cases) == Self.goldenHash)
+        // Case by case as well, so a failure names the case.
+        for (name, inputs) in Self.grid() {
+            let legacy = try Self.bytes(SceneComposer.compose(inputs), at: inputs.now)
+            let populated = try Self.bytes(SceneComposer.compose(Self.withCurrentEnergy(inputs)), at: inputs.now)
+            #expect(legacy == populated, "\(name)")
+        }
+    }
+
+    @Test("Under .currentEnergy the same grid draws the answer (drained) and keeps every other field")
+    func currentEnergyChangesOnlySpirit() {
+        for (name, inputs) in Self.grid() {
+            let legacy = SceneComposer.compose(inputs)
+            let switched = SceneComposer.compose(Self.withCurrentEnergy(inputs, policy: .currentEnergy))
+            #expect(switched.spirit == SceneConstants.Scene.SpiritByTier.recover, "\(name)")
+            #expect(switched.slopeTier == legacy.slopeTier && switched.sketch == legacy.sketch, "\(name)")
+            #expect(switched.posture == legacy.posture && switched.weather == legacy.weather, "\(name)")
+            #expect(switched.body == legacy.body && switched.position == legacy.position, "\(name)")
+            #expect(switched.figureOpacity == legacy.figureOpacity && switched.ageLine == legacy.ageLine, "\(name)")
+            #expect(switched.sceneVersion == legacy.sceneVersion, "\(name)")
+        }
+    }
+
+    @Test("SceneInputs encoding: defaults add no keys (old encodings decode with the defaults); populated fields round-trip")
+    func inputsCodecIsAdditive() throws {
+        let plain = SceneFixtures.inputs()
+        let plainBytes = try CanonicalJSON.encode(plain)
+        let text = String(decoding: plainBytes, as: UTF8.self)
+        for key in ["spiritPolicy", "currentEnergy", "knownSleepStarts", "spiritHorizon", "predictedSpirit"] {
+            #expect(!text.contains("\"\(key)\""), "\(key)")
+        }
+        let decoded = try CanonicalJSON.decode(SceneInputs.self, from: plainBytes)
+        #expect(decoded == plain)
+        #expect(decoded.spiritPolicy == .morningTier && decoded.currentEnergy.isEmpty && decoded.spiritHorizon == nil)
+        let populated = Self.withCurrentEnergy(plain, policy: .currentEnergy)
+        #expect(try CanonicalJSON.decode(SceneInputs.self, from: CanonicalJSON.encode(populated)) == populated)
+    }
 }
