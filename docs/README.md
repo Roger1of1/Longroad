@@ -84,6 +84,7 @@
 | [2026-09-26-apple-watch-only.md](research/2026-09-26-apple-watch-only.md) | 车道 I 动工前的调研（HealthKit、数据层、引擎、Apple Watch 夜间数据） |
 | [2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/) | Field Notebook UI 实施前的逐屏调研：五份样稿、现有代码、端口数据、图标与字体、文档改动，加完整性批评 |
 | [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
+| [2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) | Open animation tools (DragonBones, Spine concepts, Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK, secondary motion, video pose) for the action bench: what to adopt, ranked editor work, clip format v1.1 additions, licence limits |
 
 ## history/：已结束的记录
 
