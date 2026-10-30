@@ -11,6 +11,14 @@ const EXAMPLES = path.resolve(ROOT, '..', '..', 'docs', 'specs', 'ui-mocks', 'ac
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 const near = (a, b, eps, what) => assert(Math.abs(a - b) <= eps, `${what}: ${a} vs ${b}`);
+// Equal except key slopes (tin, tout), which may differ in the fourth decimal: a retime scales them and the writer rounds to four
+const sameUpToSlopes = (a, b, what) => {
+  const strip = (o, slopes) => JSON.parse(JSON.stringify(o, (k, v) => { if (k === 'tin' || k === 'tout') { slopes.push(v); return undefined; } return v; }));
+  const sa = [], sb = [];
+  assert.deepStrictEqual(strip(a, sa), strip(b, sb), what);
+  assert.strictEqual(sa.length, sb.length, `${what}: slope count`);
+  sa.forEach((v, i) => near(v, sb[i], 2e-4, `${what}: slope ${i}`));
+};
 const clips = L.clips, names = Object.keys(clips);
 // Every operation with arguments that change something on most clips
 const CHANGING = [
@@ -33,7 +41,13 @@ const IDENTITY = [
 
 // An operation may refuse a clip it cannot apply to (a move too short for a wind-up); it must say why and never return a broken clip
 const refused = [];
-const tryApply = (name, e) => { try { return MT.apply(clips[name], e, L.ctx); } catch (err) { assert(!/would not be a valid clip/.test(err.message), `${name} ${JSON.stringify(e)}: ${err.message}`); refused.push(`${name} ${e.op}: ${err.message}`); return null; } };
+// (a plain Error with a reason, not a TypeError from a crash)
+const tryApply = (name, e) => {
+  try { return MT.apply(clips[name], e, L.ctx); } catch (err) {
+    assert(err.name === 'Error' && !/would not be a valid clip/.test(err.message), `${name} ${JSON.stringify(e)}: ${err.name}: ${err.message}`);
+    refused.push(`${name} ${e.op}: ${err.message}`); return null;
+  }
+};
 
 test('every operation keeps every clip valid (the parser and the JSON Schema)', () => {
   for (const name of names) for (const e of CHANGING) {
@@ -51,7 +65,11 @@ test('every operation keeps every clip valid (the parser and the JSON Schema)', 
       assert(k.t <= c.duration + 1e-9, `${name} ${e.op}: key past the end`);
     }
   }
-  assert(refused.length <= 3, `too many refusals:\n${refused.join('\n')}`);
+  // Each operation applies to most clips (the library's subtle ones, such as idle_breathe, may have no move to wind up)
+  for (const e of CHANGING) {
+    const mine = refused.filter(x => x.split(' ')[1] === `${e.op}:`).length;
+    assert(mine <= names.length / 4, `${e.op} refused ${mine} of ${names.length} clips:\n${refused.join('\n')}`);
+  }
   for (const x of refused) console.log(`   refused, as it should: ${x}`);
 });
 
@@ -90,12 +108,12 @@ test('mirror twice is the identity; mirror once swaps the sides', () => {
   assert(s.ik.hand1 && !s.ik.hand0 && s.swaps.hand_far && s.order.some(k => k.v === 'farHandFront'), 'the scratch moves to the far hand');
 });
 
-test('retime: by 1 exact, by 2 then 0.5 restores every key, durations scale on the grid', () => {
+test('retime: by 1 exact, by 2 then 0.5 restores every key (slopes to 2e-4), durations scale on the grid', () => {
   for (const name of names) {
     const c = clips[name];
     assert.deepStrictEqual(MT.apply(c, { op: 'retime', factor: 1 }, L.ctx).clip, c);
     const back = MT.apply(MT.apply(c, { op: 'retime', factor: 2 }, L.ctx).clip, { op: 'retime', factor: 0.5 }, L.ctx).clip;
-    assert.deepStrictEqual(back, c, `${name} x2 x0.5`);
+    sameUpToSlopes(back, c, `${name} x2 x0.5`);
     const r = MT.apply(c, { op: 'retime', factor: 1.5 }, L.ctx).clip;
     near(r.duration, Math.round(c.duration * 1.5 * 30) / 30, 1e-4, `${name} duration`);
     for (const tr of MT.numericTracks(c)) { const k0 = tr.keys[0]; const k1 = MT.numericTracks(r).find(t => t.path.join() === tr.path.join()).keys[0]; near(k1.t, Math.round(k0.t * 1.5 * 30) / 30, 1e-4, `${name} ${tr.path.join('.')} first key`); }

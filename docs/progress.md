@@ -6,6 +6,42 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Animation round 3: player, tuning by words, motion library (30 October 2026, merged into `claude/animation`)
+
+Roger: "继续做播放器，我需要那个调试根据我的prompt而非我自己来。储存一些通用动作与相对应的骨架动作". Three lanes, merged cleanly:
+- **Swift player v2** (`claude/player-v2`):
+  - `FigureActionPlayer` reads clip format version 2 and runs rig v2: look-at, the new hand spaces, springs, pins, weighted exits.
+  - Stand feet are pinned exactly, so they no longer drift or jump.
+  - The step 2 slots (`FigureSlot`, `slotPose()`) and the director table (`FigureStates`, `FigureDirector`) are ported.
+  - `sync_clips.py` bundles the lab's own `clips/` again.
+  - 10 golden sequences match the lab within 0.001 px. The walk is bit-identical.
+  - `FigurePart` gained no cases (the app's art generator owns that switch). The renderer and triggers remain (handoff backlog 4).
+- **Tuning from Roger's words** (`claude/motion-prompt`):
+  - `lab/motion-tune.js`: 15 clip operations, including retime, amplitude, hold, anticipate, overshoot, delay, pose, touch, look, mirror and vary.
+  - `tools/motion.js`: tune, apply edit lists, stats (plain-word motion checks), check, preview (GIF, contact sheet, motion paths), compare.
+  - The vocabulary and procedure in [handoffs/prompt-to-motion.md](handoffs/prompt-to-motion.md), and the repo skill `.claude/skills/figure-motion/`.
+  - `clips/TUNING-LOG.md`, with three worked examples in `docs/specs/ui-mocks/actions/tuning-examples/`.
+- **Motion library** (`claude/motion-library`):
+  - 35 key poses in `clips/poses.json`, loaded by the editor's pose panel.
+  - 15 new draft clips, indexed in `clips/LIBRARY.md` (use, timing, key poses, art each waits for).
+  - The page `docs/specs/ui-mocks/actions/library.html`, with a GIF and a contact sheet per clip.
+  - Dropped: `shake_head` (a side view can't show it), `kick_stone` and `sit_stretch_legs` (a foot can't move from where it stands; backlog 8).
+- **Integration:**
+  - Swift bundles all 20 clips.
+  - Editor and library pages rebuilt.
+  - `motion-tune.js` fixes found once the library's clips met the tuning tests:
+    - a touch that emptied a hand's weight track crashed;
+    - an operation's result now takes the version its keys need, so mirroring twice gives version 1 back.
+  - The test now fails on a crash rather than counting it as a refusal; refusals are budgeted per operation; slopes are compared to 2e-4 after a retime round trip.
+  - The editor's export keeps `pins` and `springs`.
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 282 passed, with `sync_clips.py --check` matching 20 clips.
+  - `test_player.js`: 31 passed.
+  - `test_motion_tune.js`: 13 passed.
+  - `clip_check.js`: 20 clips, 0 errors.
+  - `editor_check.js`: all checks passed.
+- **Next:** show Roger the library and the three tuning examples. Then the renderer and triggers in the app, relative foot targets, and the Mac round on this branch before any merge.
+
 ## Animation bench, round 2 (30 October 2026, merged into `claude/animation`)
 
 Roger: "在获得素材之前继续搭建动画骨架创造台，可以参考github一些已有项目，继续完善动作骨架". Four lanes, merged cleanly:

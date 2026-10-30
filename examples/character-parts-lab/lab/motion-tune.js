@@ -11,8 +11,8 @@
 // A clip here is the file's JSON object (versions 1 and 2), not parseClip's filled-in copy, so a written file keeps only the keys it
 // had. Every result is checked with rig.js parseClip; an operation that would make an invalid clip throws. Times that change land on
 // the clip's fps grid and values are rounded to four decimals, as the editor writes them; keys an operation does not touch keep their
-// exact times and values, so an operation without effect (factor 1, amount 0) returns an identical clip. A clip gets version 2 when an
-// operation needs a version 2 key (key slopes, a bone-space hand target, a look-at).
+// exact times and values, so an operation without effect (factor 1, amount 0) returns an identical clip. A clip's version follows the
+// keys it uses (version 2 for key slopes, a bone-space hand target, a look-at), unless its author set a higher one.
 // ctx (optional): { stand: the still stand's channels (amplitude about 'stand'; a pose or an offset on a bone without keys), poses:
 // { name: { title, P } } and poseAt(clip, t) (the pose operation; tools/motion.js gives all three) }.
 'use strict';
@@ -124,6 +124,7 @@ function createMotionTune(R) {
   // slopes, and the motion changes a little around it (what a hold or a pose wants).
   function insertKey(keys, t, preserve) {
     const n = keys.length;
+    if (!n) { const key = { t, v: 0 }; return { keys: [key], key, index: 0, added: true }; } // an emptied track: the caller sets the value
     const at = keys.findIndex(k => Math.abs(k.t - t) < 1e-6);
     if (at >= 0) return { keys, key: keys[at], index: at, added: false };
     if (t < keys[0].t) { const key = { t, v: keys[0].v }; return { keys: [key, ...keys], key, index: 0, added: true }; }
@@ -754,8 +755,10 @@ function createMotionTune(R) {
     const c = clone(clip);
     const summary = op.run(c, edit, ctx || {});
     if (/^no change/.test(summary)) return { clip: clone(clip), summary, changed: false };
-    const need = R.clipMinVersion(c).version;
-    if (need > (c.version || 1)) c.version = need;
+    // The version follows the keys the result uses (FORMAT.md), so mirroring twice gives version 1 back; a file whose author set
+    // a higher version than its keys need keeps it
+    const need = R.clipMinVersion(c).version, had = clip.version || 1;
+    c.version = had > R.clipMinVersion(clip).version ? Math.max(had, need) : need;
     try { parseClip(c); } catch (e) { throw new Error(`${edit.op}: the result would not be a valid clip (${e.message})`); }
     return { clip: c, summary, changed: true };
   }

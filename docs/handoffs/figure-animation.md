@@ -22,6 +22,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
+| Motion library | **Drafts** (30 October, `claude/motion-library`): 35 named key poses (`clips/poses.json`, the editor's pose panel loads them) and 15 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, …), each with its use, key poses and the art it waits for; not shown to Roger yet | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), page and GIFs in `docs/specs/ui-mocks/actions/library*` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
 | Actions in the app | Swift clip player on format version 2 and the director table (`FigureStates`, `FigureDirector`) **done** (below); triggers and the renderer's use of it not started (backlog item 4) | `Sources/FigureRig/FigureActionPlayer.swift`, `FigureDirector.swift` |
 | Changing an action from Roger's words | **Kit done** (30 October, `claude/motion-prompt`): clip operations, `tools/motion.js` (tune, apply, stats, check, preview, compare), the vocabulary, the repo skill `.claude/skills/figure-motion/`, the tuning log; three worked examples not yet shown to Roger | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
@@ -176,9 +177,14 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    pelvis are stand-ins (rig v2); a seated hem and a stone or bench are missing. The step 2 art goes in `art/` by layer name
    (`hand_near.open.png`, `eye.closed.png`); the clips need no change.
 7. **Try the editor in Safari on a Mac and on an iPad**, and the Vision tool on a real video, then fix what breaks.
-8. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
+8. **A foot can't move from where it stands.** The stand puts either foot in front (whichever struck last), and a foot target's
+   keys are absolute in their space, so a kick or a seated leg stretch pulls the foot across first. This blocked `kick_stone` and
+   `sit_stretch_legs` (LIBRARY.md). Proposal: a `relative` foot target whose keys are offsets from the captured contact, or a
+   front/back foot alias; a format change for both players. Also: `docs/specs/ui-mocks/walk/walk-review.html` is stale (a rebuild
+   embeds the rig v2 art and changes about 1,500 lines); rebuild it on purpose, after checking the walk page still reads.
+9. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
    warm-up, as `bake_loop.js` does.
-9. **Later:**
+10. **Later:**
    - middle-aged and older bodies and the cane (P3 in the brief);
    - running, reading and resting;
    - the timer-font widget loops (D-UI-13 item 4 on the old branch; [widget-animation.md](widget-animation.md));
