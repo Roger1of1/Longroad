@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FigureRig
 
-/// The clip format's reader and sampling (clips/FORMAT.md versions 1 and 2; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
+/// The clip format's reader and sampling (clips/FORMAT.md versions 1 to 3; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
 /// and the bundled clips.
 @Suite("FigureClip")
 struct FigureClipTests {
@@ -169,13 +169,62 @@ struct FigureClipTests {
     @Test("another version is refused, clearly")
     func versions() throws {
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 2"#)).version == 2)
-        for version in ["3", "0", "\"1\""] {
+        #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 3"#)).version == 3)
+        for version in ["4", "0", "\"1\""] {
             let json = Self.minimal.replacingOccurrences(of: #""version": 1"#, with: "\"version\": \(version)")
             do {
                 _ = try Self.clip(json)
                 Issue.record("version \(version) was read")
             } catch let error as FigureClip.FormatError {
-                #expect(error.problems.contains { $0.contains("this reader reads versions 1 and 2") }, "\(error)")
+                #expect(error.problems.contains { $0.contains("this reader reads versions 1 to 3") }, "\(error)")
+            }
+        }
+    }
+
+    @Test("version 3 keys: feet by stance and relative foot targets read in a version 3 file, refused in older ones")
+    func versionThreeKeys() throws {
+        let json = #"""
+        { "format": "longroad-clip", "version": 3, "name": "kick", "duration": 2,
+          "ik": { "footBack": { "space": "ground", "relative": true, "x": [ { "t": 0, "v": 0 }, { "t": 1, "v": 0.5, "tout": 0 } ],
+                                "weight": [ { "t": 0, "v": 1 } ] },
+                  "footFront": { "space": "root", "weight": [ { "t": 0, "v": 1 } ] } },
+          "pins": { "footFront": [ { "t": 0, "v": 1 } ] } }
+        """#
+        let c = try Self.clip(json)
+        #expect(c.version == 3 && c.minimumVersion == 3 && c.feetByStance && c.movesFeetByStanceOrContact)
+        #expect(c.ik[.footBack]?.relative == true && c.ik[.footFront]?.relative == nil && c.ik[.footFront]?.space == .root)
+        #expect(c.pins?.footFront?.count == 1 && c.pins?.keys(1, front: 1) != nil && c.pins?.keys(0, front: 1) == nil)
+        #expect(Set(c.versionThreeUses) == ["ik.footBack", "ik.footBack.relative", "ik.footFront", "pins.footFront"])
+        #expect(Set(c.versionTwoUses) == ["tin/tout", "pins"])
+        #expect(c.ikOrder == [.footFront, .footBack])
+        #expect(FigureClip.Effector.footFront.bySide(front: 1) == .foot1 && FigureClip.Effector.footBack.bySide(front: 1) == .foot0)
+        // Written back and read again, the same clip.
+        #expect(try FigureClip(parsing: c.tree) == c)
+        // As version 2 or 1 it is refused, naming what needs version 3.
+        for older in ["2", "1"] {
+            do {
+                _ = try Self.clip(json.replacingOccurrences(of: #""version": 3"#, with: "\"version\": \(older)"))
+                Issue.record("a version \(older) file with version 3 keys was read")
+            } catch let error as FigureClip.FormatError {
+                #expect(error.description.contains("version \(older) cannot use") && error.description.contains("set version 3"), "\(error)")
+            }
+        }
+        // A relative target by side is version 3 too; feet by side and by stance do not mix; relative is a boolean.
+        let side = try Self.clip(#"""
+        { "format": "longroad-clip", "version": 3, "name": "x", "duration": 1,
+          "ik": { "foot0": { "space": "ground", "relative": true, "weight": [ { "t": 0, "v": 1 } ] } } }
+        """#)
+        #expect(side.versionThreeUses == ["ik.foot0.relative"] && !side.feetByStance && side.movesFeetByStanceOrContact)
+        let weight = #""weight": [ { "t": 0, "v": 1 } ]"#
+        let bad = [
+            #""ik": { "foot0": { "space": "ground", \#(weight) }, "footBack": { "space": "ground", \#(weight) } }"#,
+            #""ik": { "footFront": { "space": "ground", \#(weight) } }, "pins": { "foot1": [ { "t": 0, "v": 1 } ] }"#,
+            #""ik": { "foot1": { "space": "ground", "relative": "yes", \#(weight) } }"#,
+            #""ik": { "footFront": { "space": "head", \#(weight) } }"#,
+        ]
+        for keys in bad {
+            #expect(throws: FigureClip.FormatError.self, "\(keys)") {
+                _ = try Self.clip(#"{ "format": "longroad-clip", "version": 3, "name": "x", "duration": 1, "# + keys + " }")
             }
         }
     }

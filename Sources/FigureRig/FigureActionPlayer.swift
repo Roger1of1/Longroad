@@ -1,8 +1,8 @@
 import Foundation
 
-/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 and 2) over the walk and the stand: sit down, sit idle, stand
-/// up, scratch the head, stretch. A port of the parts lab's `createActionPlayer` (`lab/rig.js`, rig v2), matching it within
-/// 0.01 px.
+/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 3) over the walk and the stand: sit down, sit idle, stand
+/// up, scratch the head, stretch, kick a stone, step forward or back. A port of the parts lab's `createActionPlayer`
+/// (`lab/rig.js`, rig v2), matching it within 0.01 px.
 ///
 /// Each 1/240 s step, in the lab's order: the clock, breathing and the blink schedule; pending requests (a clip that needs the
 /// stand stops the walk on the next foot plant first); the locomotion (the walk, the stand, or a foot-plant transition between
@@ -134,6 +134,9 @@ public struct FigureActionPlayer: Sendable {
     var tracks: [[Instance]] = [[], []]
     var queue: [Request] = []
     var lastPose: ChannelPose?
+    /// The last step's joints (the lab's `frame.J`): nil before the first step and after a placement or `reset`. Version 3
+    /// reads which foot is in front from it.
+    var lastJoints: LabJoints?
     var auto: Automatic
     /// The spring settings without clips: the defaults and `options.springs`.
     let springBase: SpringTable
@@ -179,12 +182,14 @@ public struct FigureActionPlayer: Sendable {
     /// keep playing.
     public mutating func placeStanding(at x: Double = 0, front: Int = 0) {
         startStanding(x: x, front: front == 0 ? 0 : 1)
+        lastJoints = nil
         peek()
     }
 
     /// Puts the figure in the walk at once, its hip at `x`, at gait `phase` (0: the near heel strikes). Clips keep playing.
     public mutating func placeWalking(at x: Double = 0, phase: Double = 0) {
         startWalking(x: x, phase: phase)
+        lastJoints = nil
         peek()
     }
 
@@ -306,6 +311,7 @@ public struct FigureActionPlayer: Sendable {
         var frame = compose()
         secondary(&frame)
         lastPose = frame.channels
+        lastJoints = frame.joints
         current = frame
     }
 

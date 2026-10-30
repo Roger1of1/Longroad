@@ -114,11 +114,42 @@ const TEST_CLIPS = [
     exit: { next: null, posture: 'stand' }, bones: { chest: { rot: K([0, 0], [0.4, 8], [0.8, 0]) } } },
   { format: 'longroad-clip', version: 2, name: 't_rest_b', duration: 1, layer: { track: 'body', mask: { neck: 1 } }, fade: { in: 0.25, out: 0.25 },
     exit: { next: [{ name: 't_rest_a', weight: 1 }] }, bones: { neck: { rot: K([0, 0], [0.5, -10], [1, 0]) } } },
+  // Version 3: the feet by stance (footFront, footBack in ik and pins) and foot targets relative to the foot's contact
+  {
+    format: 'longroad-clip', version: 3, name: 't_step', title: '上一步',
+    note: 'Test clip: the back foot (footBack, relative) steps 0.6 forward and the root 0.3, so the stand hands over with the other foot in front.',
+    duration: 1.7, fade: { in: 0.2, out: 0.3 }, layer: { track: 'body', mask: { root: 1 } },
+    bones: { root: { x: K([0, 0], [0.25, 0], [0.4, -0.02], [1.1, 0.3]) } },
+    ik: {
+      footBack: { space: 'ground', relative: true, x: K([0, 0], [0.4, 0], [0.9, 0.6]), y: K([0, 0], [0.4, 0], [0.65, 0.08], [0.95, 0]),
+        roll: K([0, 0], [0.25, 0], [0.4, -15], [0.7, 5, { tout: 0 }], [0.95, 0]), weight: K([0, 1]) },
+    },
+    pins: { footFront: K([0, 1]) },
+  },
+  {
+    format: 'longroad-clip', version: 3, name: 't_tap', title: '点脚',
+    note: 'Test clip: a relative target by side (foot0) in root space while the root sways, the other foot locked by side.',
+    duration: 2, fade: { in: 0.2, out: 0.3 }, layer: { track: 'body', mask: { root: 1, hip: 1 } },
+    bones: { root: { x: K([0, 0], [0.8, 0.06], [2, 0]) }, hip: { y: K([0, 2.08], [0.8, 2.05], [2, 2.08]) } },
+    ik: {
+      foot0: { space: 'root', relative: true, x: K([0, 0], [0.3, 0], [0.8, 0.25], [1.4, 0]), y: K([0, 0], [0.3, 0], [0.55, 0.12], [1.4, 0]),
+        roll: K([0, 0], [0.8, 18], [1.4, 0]), weight: K([0, 1]) },
+    },
+    pins: { foot1: K([0, 1]) },
+  },
+  {
+    format: 'longroad-clip', version: 3, name: 't_lift', title: '抬脚',
+    note: 'Test clip: the front foot lifted by stance (footFront, relative: y and roll only), the back foot partly freed by a stance pin; cut before its end.',
+    duration: 3, fade: { in: 0.25, out: 0.3 }, layer: { track: 'body', mask: { hip: 1, pelvis: 1 } },
+    bones: { hip: { x: K([0, 0], [1, -0.08]), y: K([0, 2.08], [1, 2.04]) }, pelvis: { rot: K([0, 0], [1, -4]) } },
+    ik: { footFront: { space: 'ground', relative: true, y: K([0, 0], [0.4, 0], [1.2, 0.2]), roll: K([0, 0], [1.2, 25]), weight: K([0, 1], [2.6, 1], [3, 0]) } },
+    pins: { footBack: K([0, 1], [0.8, 1], [1.4, 0.5]) },
+  },
 ];
 const TEST = {};
 for (const c of TEST_CLIPS) {
   R.parseClip(c);
-  if (R.clipMinVersion(c).version !== 2) throw new Error(`${c.name} does not need version 2`);
+  if (R.clipMinVersion(c).version !== c.version || c.version < 2) throw new Error(`${c.name} does not need version ${c.version}`);
   TEST[c.name] = c;
 }
 const LIBRARIES = { lab: { ...LAB_CLIPS, ...TEST }, v1: V1_CLIPS };
@@ -279,6 +310,63 @@ const SEQUENCES = [
         if (restAt !== null && step === restAt + 30) { cmd('cut', { track: 'body', fade: 0.25 }); cmd('walk'); }
         if (walkAt === null && restAt !== null && p.loco === 'walk') walkAt = step;
         return walkAt !== null && step >= walkAt + 240;
+      };
+    },
+  },
+  {
+    name: 'v3_steps', clips: 'lab', slope: 5, seed: 8, start: { op: 'startStanding', x: 0.1, front: 1 },
+    note: 'version 3 on 5°, standing with the far foot in front: t_step (the back foot steps; the stand hands over with the other foot in front), then the library\'s kick_stone, step_back, step_forward and shift_weight, each from the stand the last one left; then walk on from it',
+    meshAt: [600],
+    driver() {
+      const order = ['t_step', 'kick_stone', 'step_back', 'step_forward', 'shift_weight'];
+      let k = 0, quietSince = null, walking = false, walkAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 30) { cmd('play', { clip: order[k++] }); return false; }
+        if (step < 30) return false;
+        if (walkAt !== null) return step >= walkAt + 360;
+        if (walking) { if (p.loco === 'walk') walkAt = step; return false; }
+        if (p.busy()) { quietSince = null; return false; }
+        if (quietSince === null) quietSince = step;
+        if (step === quietSince + 60) {
+          quietSince = null;
+          if (k < order.length) cmd('play', { clip: order[k++] }); else { cmd('walk'); walking = true; }
+        }
+        return false;
+      };
+    },
+  },
+  {
+    name: 'v3_seated', clips: 'lab', slope: 0, seed: 12, start: { op: 'startStanding', x: 0, front: 0 },
+    note: 'sit_down, sit_idle, then sit_stretch_legs over it (both feet by stance, relative), chained back to sit_idle; release: stand_up',
+    driver() {
+      let loops = 0, stretched = false, doneAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 1) cmd('play', { clip: 'sit_down' });
+        for (const e of events) {
+          if (e.name === 'clipStart' && e.source === 'sit_stretch_legs') stretched = true;
+          if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1) cmd('play', { clip: 'sit_stretch_legs' });
+          else if (e.name === 'loopStart' && e.source === 'sit_idle' && stretched && loops === 2) cmd('release', { track: 'body' });
+        }
+        if (doneAt === null && stretched && !p.busy()) doneAt = step;
+        return doneAt !== null && step >= doneAt + 240;
+      };
+    },
+  },
+  {
+    name: 'v3_side_cut', clips: 'lab', slope: 0, seed: 3, start: { op: 'startWalking', x: 0, phase: 0.4 },
+    note: 'walking: t_tap (a relative target by side in root space; the walk stops first), then t_lift (the front foot by stance, a stance pin), cut before its end; walk on',
+    driver() {
+      let tapEnd = null, liftAt = null, walkAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 100) cmd('play', { clip: 't_tap' });
+        for (const e of events) {
+          if (e.name === 'clipEnd' && e.source === 't_tap') tapEnd = step;
+          if (e.name === 'clipStart' && e.source === 't_lift') liftAt = step;
+        }
+        if (tapEnd !== null && step === tapEnd + 120) cmd('play', { clip: 't_lift' });
+        if (liftAt !== null && step === liftAt + 400) { cmd('cut', { track: 'body', fade: 0.3 }); cmd('walk'); }
+        if (walkAt === null && liftAt !== null && step > liftAt + 400 && p.loco === 'walk') walkAt = step;
+        return walkAt !== null && step >= walkAt + 300;
       };
     },
   },
