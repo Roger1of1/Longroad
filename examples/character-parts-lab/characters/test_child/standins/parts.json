@@ -1,0 +1,158 @@
+{
+ "version": 2,
+ "standIns": true,
+ "note": "Stand-ins made by tools/make_standins.py from this character's own parts for what its delivery lacks. Not final art.",
+ "canvas": [
+  2571,
+  1668
+ ],
+ "images": {
+  "eye.smile": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.up": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ],
+   "from": "copy of eye.open"
+  },
+  "hand_far.fist": {
+   "bbox": [
+    969,
+    1087,
+    1036,
+    1159
+   ],
+   "from": "copy of hand_far.relaxed"
+  },
+  "hand_far.open": {
+   "bbox": [
+    969,
+    1087,
+    1036,
+    1159
+   ],
+   "from": "copy of hand_far.relaxed"
+  },
+  "hand_near.fist": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.hold": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.open": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.palm_up": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.scratch": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "mouth.content": {
+   "bbox": [
+    954,
+    805,
+    986,
+    819
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "mouth.yawn": {
+   "bbox": [
+    954,
+    805,
+    986,
+    819
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "shoulder_near": {
+   "bbox": [
+    810,
+    840,
+    907,
+    937
+   ],
+   "from": "soft round cap of the paint at the near shoulder (uarm_near over chest)"
+  }
+ },
+ "slots": {
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist",
+    "scratch",
+    "hold",
+    "palm_up"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist"
+   ]
+  },
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open",
+    "half",
+    "closed",
+    "up",
+    "smile"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile",
+    "yawn",
+    "content"
+   ]
+  }
+ }
+}

@@ -1,0 +1,145 @@
+// Tests for characters (another body on the same rig; clips/FORMAT.md, "Characters and retargeting"): the reference figure loads
+// and plays as before, a body that is the reference scaled plays every clip and pose and walks as the reference scaled (the
+// retargeting is exact there), a body with another stand keeps its feet and hands on the ground, and the registered test bodies
+// pass the lints. Pure Node, no packages.
+//   node examples/character-parts-lab/tools/test_characters.js
+'use strict';
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const ROOT = path.resolve(__dirname, '..');
+const R = require(path.join(ROOT, 'lab', 'rig.js'));
+const { loadArt, characters } = require('./load_art.js');
+const CC = require('./character_check.js');
+const WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
+const CLIPS = {};
+for (const f of fs.readdirSync(path.join(ROOT, 'clips')).sort()) if (f.endsWith('.json') && !['clip.schema.json', 'states.json', 'poses.json'].includes(f)) { const c = JSON.parse(fs.readFileSync(path.join(ROOT, 'clips', f), 'utf8')); CLIPS[c.name] = c; }
+const POSES = JSON.parse(fs.readFileSync(path.join(ROOT, 'clips', 'poses.json'), 'utf8')).poses;
+let n = 0;
+const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
+const REF = loadArt();
+
+// The reference figure scaled by s about the ground point under its hip (PSD px), with a crown landmark (the hair's top)
+function scaledBody(s, extra) {
+  const L = REF.landmarks, hx = L.hip[0], gy = 1456, out = {};
+  // (and the points the rig otherwise takes from the first PSD: the crown, the eye, the hair's pivot and the tufts' roots)
+  const more = { crown: [L.headBase[0], 288], eye: [1000, 441], hairPivot: [940, 330], tuftBack: [850, 372], tuftFront: [1030, 330] };
+  for (const [k, [x, y]] of Object.entries({ ...L, ...more })) out[k] = [hx + (x - hx) * s, gy + (y - gy) * s];
+  return { parts: {}, images: {}, attachments: {}, slots: {}, landmarks: out, character: Object.assign({ id: 'scaled', reference: { landmarks: L } }, extra || {}) };
+}
+// The joints that scale with the body (the head's own point and the scarf follow springs and are left out)
+const pts = J => [J.hip, J.spineMid, J.neck, J.headBase, ...J.leg.flatMap(l => [l.knee, l.ankle]), ...J.arm.flatMap(a => [a.shoulder, a.elbow, a.wrist, a.hand])];
+const worst = (A, B, s) => Math.max(...pts(A).map((p, k) => Math.hypot(p.x - pts(B)[k].x * s, p.y - pts(B)[k].y * s)));
+
+test('the reference figure loads as before and its player does not retarget', () => {
+  assert.deepStrictEqual(loadArt({ character: characters().default }), REF);
+  const p = R.createActionPlayer(REF, WALKS, { clips: CLIPS });
+  assert.strictEqual(p.retargetMap, null);
+  assert.strictEqual(p.rig.character, null);
+  for (const c of Object.values(CLIPS)) { const parsed = R.parseClip(c); assert.strictEqual(p.retarget(parsed), parsed); }
+});
+
+test('a body that is the reference scaled: every clip and every pose is the reference scaled (static evaluation)', () => {
+  for (const s of [0.7, 1.2]) {
+    const a = R.createActionPlayer(scaledBody(s), WALKS, { clips: {} }), b = R.createActionPlayer(REF, WALKS, { clips: {} });
+    assert(Math.abs(a.retargetMap.k - s) < 1e-9, `k ${a.retargetMap.k}`);
+    let w = 0;
+    for (const c of Object.values(CLIPS)) {
+      const parsed = R.parseClip(c);
+      for (let t = 0; t <= parsed.duration + 1e-9; t += parsed.duration / 8) {
+        a.setSlope(parsed.stage.slope); b.setSlope(parsed.stage.slope);
+        w = Math.max(w, worst(a.evalStatic(parsed, t).J, b.evalStatic(parsed, t).J, s));
+      }
+    }
+    for (const p of POSES) w = Math.max(w, worst(a.evalStatic(CC.poseClip(p), 0.5).J, b.evalStatic(CC.poseClip(p), 0.5).J, s));
+    assert(w < 1e-4, `scaled ${s}: joints off by ${w} units`);   // 0.03 px: rounding, near a straight arm
+  }
+});
+
+test('a body that is the reference scaled plays clips and walks as the reference scaled (the player, 240 Hz)', () => {
+  const s = 0.8;
+  for (const name of ['sit_down', 'scratch_head', 'pick_up', 'stretch']) {
+    const a = R.createActionPlayer(scaledBody(s), WALKS, { clips: CLIPS, seed: 3 }), b = R.createActionPlayer(REF, WALKS, { clips: CLIPS, seed: 3 });
+    a.startStanding(0); b.startStanding(0); a.play(name); b.play(name);
+    let w = 0;
+    for (let i = 0; i < 30 * 6; i++) { const A = a.update(1 / 30), B = b.update(1 / 30); w = Math.max(w, worst(A.J, B.J, s)); if (i === 90) { a.release(); b.release(); } }
+    assert(w < 1e-3, `${name}: joints off by ${w} units`);   // 0.24 px: the head and hair springs follow accelerations, which do not scale
+  }
+  const ra = R.createRig(scaledBody(s), WALKS, { walk: 'C', posture: 'walking' }), rb = R.createRig(REF, WALKS, { walk: 'C', posture: 'walking' });
+  ra.setSlope(5); rb.setSlope(5); ra.reset(); rb.reset();
+  assert(Math.abs(ra.gaitInfo().D - s * rb.gaitInfo().D) < 1e-12 && ra.gaitInfo().T === rb.gaitInfo().T, 'gait');
+  let w = 0;
+  for (let i = 0; i < 120; i++) { const A = ra.step(4, 1 / 240), B = rb.step(4, 1 / 240); w = Math.max(w, worst(A, B, s)); }
+  assert(w < 1e-6, `walk: joints off by ${w} units`);
+});
+
+test('the rig measures a body against the reference: legs, the stand, the drawn lean, the hand', () => {
+  const r = R.createRig(scaledBody(0.8), WALKS, { posture: 'standing' }), q = R.createRig(REF, WALKS, { posture: 'standing' });
+  const C = r.consts, Q = q.consts;
+  for (const [k, v] of [['LEG', C.LEG / Q.LEG], ['KB', C.KB], ['FIG_H', C.FIG_H / Q.FIG_H], ['HEAD_SIZE', C.HEAD_SIZE / Q.HEAD_SIZE], ['HAND', C.HAND / Q.HAND], ['STAND_FEET', C.STAND_FEET[1] / Q.STAND_FEET[1]]])
+    assert(Math.abs(v - 0.8) < 1e-9, `${k}: ${v}`);
+  assert(C.REST_LEAN.every(x => Math.abs(x) < 1e-9), 'no lean of its own');
+  // A body drawn with its chest turned 12 degrees forward at the waist stands with that lean
+  const L = JSON.parse(JSON.stringify(REF.landmarks)), hip = L.hip, neck = L.neckBase, w0 = [hip[0] + 0.47 * (neck[0] - hip[0]), hip[1] + 0.47 * (neck[1] - hip[1])];
+  const turn = ([x, y]) => { const a = 12 * Math.PI / 180, dx = x - w0[0], dy = y - w0[1]; return [w0[0] + dx * Math.cos(a) - dy * Math.sin(a), w0[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
+  for (const k of ['neckBase', 'headBase', 'shoulderN', 'shoulderF', 'scarfKnot']) L[k] = turn(L[k]);
+  L.waist = w0;
+  const art = { parts: {}, images: {}, landmarks: L, character: { reference: { landmarks: REF.landmarks } } };
+  const st = R.createRig(art, WALKS, { posture: 'standing' });
+  assert(Math.abs(st.consts.REST_LEAN[1] - 12) < 1e-9 && Math.abs(st.consts.REST_LEAN[0]) < 1e-9, JSON.stringify(st.consts.REST_LEAN));
+  const P = st.kin.decompose(st.solve('standing', 0, true), 0), P0 = q.kin.decompose(q.solve('standing', 0, true), 0);
+  assert(Math.abs(P['chest.rot'] - P0['chest.rot'] - 12) < 1e-9, 'the stand keeps the stoop');
+  // character.json's stand.lean replaces the drawn lean
+  const art2 = { ...art, character: { ...art.character, stand: { lean: [0, 5, 0] } } };
+  assert.deepStrictEqual(R.createRig(art2, WALKS, { posture: 'standing' }).consts.REST_LEAN, [0, 5, 0]);
+});
+
+test('retargetClip: translations scale, rotations keep their difference from the stand, IK spaces by their own scale', () => {
+  const S = Object.fromEntries(R.RIG_CHANNELS.map(c => [c, 1])), S2 = { ...S, 'chest.rot': 6, 'hip.y': 1.8 };
+  S['hip.y'] = 2;
+  const M = { k: 0.5, S, S2, space: { ground: 0.5, root: 0.5, seat: 0.5, head: 2, thigh0: 0.25 }, offset: { 'chest.rot': 5 },
+    scale: { 'root.x': 0.5, 'hip.x': 0.5, 'hip.y': 0.9, 'shoulder0.y': 0.75 } };
+  const c = R.parseClip({ format: 'longroad-clip', version: 2, name: 'x', duration: 1, stage: { slope: 0, seat: { x: -0.4, height: 0.8, depth: 1 } },
+    bones: { chest: { rot: [{ t: 0, v: 10, tout: 4 }] }, thigh0: { rot: [{ t: 0, v: 30 }] }, hip: { y: [{ t: 0, v: 1, tout: 2 }] }, root: { x: [{ t: 0, v: 2 }] }, shoulder0: { y: [{ t: 0, v: 0.04 }] } },
+    ik: { hand0: { space: 'head', x: [{ t: 0, v: 0.3 }], y: [{ t: 0, v: 0.1 }], weight: [{ t: 0, v: 1 }] }, hip: { space: 'root', y: [{ t: 0, v: 2 }], weight: [{ t: 0, v: 1 }] },
+      foot0: { space: 'ground', x: [{ t: 0, v: 0.2 }], weight: [{ t: 0, v: 1 }] }, hand1: { space: 'thigh0', y: [{ t: 0, v: 1 }], weight: [{ t: 0, v: 1 }] } } });
+  const r = R.retargetClip(c, M);
+  assert.strictEqual(r.bones.chest.rot[0].v, 15); assert.strictEqual(r.bones.chest.rot[0].tout, 4);
+  assert.strictEqual(r.bones.thigh0.rot[0].v, 30, 'legs keep their angles');
+  assert(Math.abs(r.bones.hip.y[0].v - 0.9) < 1e-12 && Math.abs(r.bones.hip.y[0].tout - 1.8) < 1e-12, 'hip.y by the stands');
+  assert.strictEqual(r.bones.root.x[0].v, 1); assert(Math.abs(r.bones.shoulder0.y[0].v - 0.03) < 1e-12);
+  assert.strictEqual(r.ik.hand0.x[0].v, 0.6, 'head space by the head'); assert.strictEqual(r.ik.hand1.y[0].v, 0.25, 'a bone space by its bone');
+  assert(Math.abs(r.ik.hip.y[0].v - 1.8) < 1e-12, 'a hip height as hip.y'); assert.strictEqual(r.ik.foot0.x[0].v, 0.1);
+  assert.deepStrictEqual(r.stage.seat, { x: -0.2, height: 0.4, depth: 0.5 });
+  assert.strictEqual(c.bones.chest.rot[0].v, 10, 'the clip itself is unchanged');
+});
+
+test('a body with a bent-knee stand and a stoop keeps its feet and hands on the ground in every pose (keepContacts)', () => {
+  const a = R.createActionPlayer(scaledBody(0.9, { stand: { hipHeight: 0.94, lean: [0, 14, 0] } }), WALKS, { clips: {} });
+  const C = a.rig.consts, U = 240;
+  for (const p of POSES) {
+    const J = a.evalStatic(CC.poseClip(p), 0.5).J;
+    for (const L of J.leg) { const h = Math.min(L.ankle.y - C.ANK, L.ankle.y); assert(h > -2 / U, `${p.name}: a foot ${(-h * U).toFixed(1)} px under the ground`); }
+    for (const A of J.arm) assert(A.hand.y > -2 / U, `${p.name}: a hand under the ground`);
+  }
+});
+
+test('the test bodies are registered TEST-ONLY and pass the lints on every clip and pose', () => {
+  const reg = characters();
+  for (const c of reg.characters.filter(x => x.id !== reg.default)) {
+    const info = JSON.parse(fs.readFileSync(path.join(ROOT, c.dir, 'character.json'), 'utf8'));
+    if (c.id.startsWith('test_')) assert(info.testOnly && c.testOnly && /TEST-ONLY/.test(info.note), `${c.id} is marked TEST-ONLY`);
+    assert(WALKS.variants[info.walk], `${c.id}: walk ${info.walk}`);
+    const L = CC.lint(c.id, true);
+    assert.strictEqual(L.bad, 0, `${c.id}:\n${L.text}`);
+  }
+});
+
+test('walk variants by age: C is untouched, each age has a walk, the older walk is shorter, slower and swings less', () => {
+  const V = WALKS.variants;
+  assert.deepStrictEqual(Object.keys(V).slice(0, 3), ['A', 'B', 'C']);
+  for (const age of ['child', 'young', 'middle', 'old']) assert(V[WALKS.byAge[age]], age);
+  assert.strictEqual(WALKS.byAge.young, WALKS.chosen);
+  const o = V.older, c = V.C;
+  assert(o.stride < c.stride && o.cycle > c.cycle && o.armAmp < c.armAmp && o.lean > c.lean && o.footReach < c.footReach && o.beta > c.beta && o.push > c.push);
+});
+
+console.log(`${n} tests passed`);

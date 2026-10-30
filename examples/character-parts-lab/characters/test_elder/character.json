@@ -1,0 +1,76 @@
+{
+ "format": "longroad-character",
+ "version": 1,
+ "id": "test_elder",
+ "title": "测试：老人",
+ "age": "old",
+ "testOnly": true,
+ "note": "TEST-ONLY body made by tools/make_test_bodies.py from the first PSD's parts (scaled, the chest turned 14° forward at the waist). Proves the character pipeline; never shipped, not art.",
+ "art": ".",
+ "walk": "older",
+ "style": {
+  "spirit": 1,
+  "tempo": 1.15
+ },
+ "stand": {
+  "hipHeight": 0.955
+ },
+ "source": {
+  "files": [
+   "test_elder"
+  ],
+  "imported": "2026-10-30",
+  "warnings": 5,
+  "standIns": [
+   "eye.smile",
+   "eye.up",
+   "hand_far.fist",
+   "hand_far.open",
+   "hand_near.fist",
+   "hand_near.hold",
+   "hand_near.open",
+   "hand_near.palm_up",
+   "hand_near.scratch",
+   "mouth.content",
+   "mouth.yawn",
+   "shoulder_near"
+  ]
+ },
+ "measured": {
+  "heightPx": 1145,
+  "headPx": 208,
+  "headsTall": 5.52,
+  "units": {
+   "thigh": 0.95,
+   "shin": 0.881,
+   "leg": 1.83,
+   "pelvis": 0.925,
+   "chest": 1.043,
+   "neck": 0.266,
+   "arm": [
+    1.691,
+    1.239
+   ],
+   "hand": 0.19,
+   "standHip": 1.94
+  },
+  "ratios": {
+   "height": 0.98,
+   "leg": 0.95,
+   "torso": 1.05,
+   "arm": 0.97,
+   "head": 1.003,
+   "legShareOfHeight": 0.969
+  },
+  "restLeanDeg": [
+   0,
+   14,
+   0
+  ],
+  "standFeet": [
+   0.076,
+   -0.209
+  ],
+  "standHipShare": 0.955
+ }
+}
