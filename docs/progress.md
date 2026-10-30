@@ -210,6 +210,19 @@ docs) were traced through their callers; each fix below was checked against the 
     optimized). Review media: `docs/specs/ui-mocks/actions/app-focus-end-stretch.gif`, the three clips rendered from the Swift player
     (`swift-*.gif`), and the walk GIF and `render-rest.png` re-rendered with the eye order and the shared origin. Mac:
     `RigPoseSourceStretchTests`; device: the stretch on Home after a session.
+  - **LP6 shadow groundwork (`6df8ce9`, `1beb7af`).** Roger let the LP6 protocol's §15 recommendations stand (30 October 2026).
+    Issued-forecast records now carry, additively, the full issue-time `ForecastInputs` with their availability, F0-fixed under the
+    reference parameters, the issue trigger and a shadow block of five C1 entries (`C1-λ0.25` … `C1-λ4`). `PersonalOffsetCalibration`
+    (SceneEngine, pure) implements protocol §3 and §6: the weekly Monday 00:00 cutoff, 5-minute corrections, 45–75 min matching, the δ
+    grid −0.08…+0.12, Σ|error| + λk² with the protocol's ties, δ = 0 without data. `IssuedForecastRecorder` writes the block through
+    `PersonalOffsetShadow`; nothing that draws reads it (a source guard and byte-identical snapshot tests). Stored F0 bands and C1
+    entries recompute bit for bit, also from a restored encrypted backup; lr-inspect 6d reports this with operations-only lines (no
+    outcome scores). No version bumps; the display is unchanged. Linux: 781 SceneEngine, Insights, Ingestion and VitalsCore tests.
+    Mac: `PersonalOffsetShadowTests`, `ShadowForecastLinesTests`, the AppCore, InspectCore and Storage suites; device: the first
+    issue's cost (expected under 0.3 s). **Open for Roger:** a record grows from about 0.9 KB to 4.4–6 KB (the full sleep history is
+    needed to recompute bit for bit), roughly 35–45 MB a year at 20 records a day. Before a trial: LP2's typed energy record still
+    lacks the question id and version, the exposure (the sky shown when answering) and the surface; enrolment and consent; the
+    analysis scripts.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
