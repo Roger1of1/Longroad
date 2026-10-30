@@ -37,6 +37,11 @@ public enum EngineReplayReason: String, Sendable, Codable {
     /// 身体不适标签（用户标的、导入 journal 的「生病」）的变化改到了已处理过的夜（阶段 7 Task 15，裁定 R-P7-25）：补标过去、改了结束日、删掉。
     /// 与 `menstrualAnchorChanged` 同一机制：从最早受影响行之前的检查点续跑（没有就全量重放），为重算过的每一天重写 engineRun。
     case userStateTagsChanged
+    /// The processed rows' observations no longer match the digest the snapshot stored with them, or the snapshot has none (written
+    /// before 30 October 2026): a change the caller did not report, for instance because the process died between the ingest and
+    /// the run (`EngineService` type doc, "The snapshot's digest of the processed rows"). Resumes from the latest checkpoint whose
+    /// own digest still matches, or replays in full; an observation change, so events are written as for `forced`.
+    case processedRowsChanged
 
     /// 语义性重放（阶段 4 收口裁定）：引擎版本、档案、种子、换设备日期、假日表——计算的**口径**变了，已处理过的每一天按新口径的输出
     /// 都可能与上次不同，所以这次为全部天重写 `engineRun`（`EngineService` 类型注释「事件」）。月经周期变化（阶段 7 Task 12）与身体不适标签的变化（Task 15）同此，
@@ -47,7 +52,7 @@ public enum EngineReplayReason: String, Sendable, Codable {
         case .versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged, .menstrualAnchorChanged,
              .userStateTagsChanged:
             true
-        case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
+        case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed, .processedRowsChanged:
             false
         }
     }

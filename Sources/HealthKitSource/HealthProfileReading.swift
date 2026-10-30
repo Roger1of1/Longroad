@@ -18,4 +18,11 @@ public protocol HealthProfileReading: Sendable {
     func menstrualCycleLengthDays(lookbackDays: Int) async throws -> Double?
     /// 健康 app「健康详细信息」里的轮椅使用：是 → true、否 → false、未设置 → nil。未授权时抛（与性别、生日同一处理）。
     func wheelchairUse() throws -> Bool?
+    /// The same reader with its local days in `calendar` (30 October 2026: the composition root rebuilds the reader when the
+    /// device's time zone changes). The default returns the reader unchanged, for readers that keep no calendar.
+    func adopting(calendar: Calendar) -> any HealthProfileReading
+}
+
+extension HealthProfileReading {
+    public func adopting(calendar: Calendar) -> any HealthProfileReading { self }
 }

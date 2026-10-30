@@ -23,7 +23,8 @@ public actor FeelCheckInService {
 
     private let store: VitalsStore
     private let labels: ForecastLabelRecorder?
-    private let calendar: Calendar
+    /// Swapped when the device's time zone changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     /// 每次打卡时现取的数据产品服务（组合根随档案重建它，`InsightsServiceSlot`）。
     private let insightsProvider: @Sendable () -> InsightsService?
     private let logger = Logger(subsystem: "com.longroad.app", category: "insights")
@@ -44,6 +45,12 @@ public actor FeelCheckInService {
         self.labels = labels
         self.calendar = calendar
         self.insightsProvider = insightsProvider
+    }
+
+    /// The device's time zone changed (30 October 2026, composition root `adoptCalendar`): check-ins recorded from now on take
+    /// their slot and zone offset from `calendar`. Stored check-ins keep the offset they recorded (their local day follows it).
+    public func adopt(calendar: Calendar) {
+        self.calendar = calendar
     }
 
     // MARK: - 写

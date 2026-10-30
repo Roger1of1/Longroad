@@ -215,7 +215,8 @@ final class AppEnvironment {
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     /// WHOOP 的退避闸与轮询节制（阶段 5 C 线）：结算编排器（每一代）与首次回填共用一个；nil = 不节制（预览、测试组合）。
     @ObservationIgnored let whoopTraffic: WhoopTrafficGovernor?
-    @ObservationIgnored let profileReader: any HealthProfileReading
+    /// Rebuilt with the new calendar when the device's time zone changes (`adoptCalendar`).
+    @ObservationIgnored private(set) var profileReader: any HealthProfileReading
     @ObservationIgnored let healthStore: HKHealthStore?
     @ObservationIgnored let defaults: SharedDefaults
     @ObservationIgnored let notifications: any NotificationScheduling & NotificationAuthorizing
@@ -956,10 +957,11 @@ final class AppEnvironment {
     }
 
     /// The device's time zone changed (29 October 2026; `adoptTimeZoneIfChanged` calls this inside the pipeline gate's exclusive
-    /// section, so no pipeline is in flight and none starts): every calendar holder the pipelines use takes `fresh`. The holders
-    /// built once are swapped in place (HealthKit, the scene and its reload budget, the action lines) or rebuilt (acute daily cap,
-    /// weekly jobs); the per-profile side (settlement with its 14:00 cutoff, age, actions, notifications, hub, background refresh)
-    /// is rebuilt through the usual path, a new generation.
+    /// section, so no pipeline is in flight and none starts): every calendar holder takes `fresh`. The holders built once are
+    /// swapped in place (HealthKit, the scene and its reload budget, the action lines, and since 30 October 2026 the experiment
+    /// unit service, the check-in and unwell-tag services and the WHOOP traffic governor) or rebuilt (acute daily cap, weekly jobs,
+    /// the profile reader); the per-profile side (settlement with its 14:00 cutoff, age, actions, notifications, hub, background
+    /// refresh) is rebuilt through the usual path, a new generation.
     func adoptCalendar(_ fresh: Calendar) async {
         calendar = fresh
         await health.adopt(calendar: fresh)
@@ -968,6 +970,13 @@ final class AppEnvironment {
         actionLineReader.set(ActionWiring.lineReader(store: store, calendar: fresh, language: AppLanguage.current))
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: fresh)
         weeklyJobs = Self.makeWeeklyJobs(store: store, defaults: defaults, now: now, calendar: fresh, insightsSlot: insightsSlot)
+        // The user's own entries (30 October 2026): a session's rest day and zone offset, a check-in's slot and offset, an unwell
+        // tag's local day, the 429 day count and the profile reader's local days follow the zone from now on.
+        await ExperimentWiring.adopt(calendar: fresh, in: experiments, defaults: defaults, locale: .current)
+        await feelCheckIns.adopt(calendar: fresh)
+        await userStateTags.adopt(calendar: fresh)
+        whoopTraffic?.adopt(calendar: fresh)
+        profileReader = profileReader.adopting(calendar: fresh)
         if let healthFacts {
             rebuildEngine(facts: healthFacts, force: true)
         }

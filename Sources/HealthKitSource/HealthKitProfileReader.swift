@@ -22,6 +22,12 @@ public struct HealthKitProfileReader: HealthProfileReading {
         self.calendar = calendar
     }
 
+    /// The device's time zone changed (30 October 2026): the menstrual look-back window and the local days of the cycle starts
+    /// follow `calendar` (the composition root replaces its reader with this one).
+    public func adopting(calendar: Calendar) -> any HealthProfileReading {
+        HealthKitProfileReader(store: store, now: now, calendar: calendar)
+    }
+
     // 读权限不在这里申请：授权页的全部读项在 `HealthReadItem`（阶段 7 Task 4，裁定 R-P7-G1），app 的授权器一次申请。
     // HealthKit 对特征类型不隐藏「拒绝」——之后读性别 / 生日会抛授权错误，组合根把它当「档案缺失」处理。
 

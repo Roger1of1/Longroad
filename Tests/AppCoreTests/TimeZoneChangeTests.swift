@@ -1,13 +1,16 @@
+import Experiment
 import Foundation
 import Ingestion
+import Insights
 import Storage
 import Testing
 import VitalsCore
 @testable import AppCore
 
 /// A time-zone change with the process alive (29 October 2026): the composition root adopts the new calendar inside the pipeline
-/// gate's exclusive section (`AppEnvironment+TimeZone.swift`); the scene and its reload budget follow it from then on.
-@Suite("Time-zone change: the scene and the reload budget adopt the new calendar", .serialized)
+/// gate's exclusive section (`AppEnvironment+TimeZone.swift`); the scene and its reload budget follow it from then on, and since
+/// 30 October 2026 the services of the user's own entries (experiment units, check-ins, unwell tags).
+@Suite("Time-zone change: the scene, the reload budget and the user's entries adopt the new calendar", .serialized)
 struct TimeZoneChangeTests {
 
     /// Five hours west of UTC: day 0 10:00 at +08:00 (02:00Z on 1 March) is 21:00 on 28 February there.
@@ -60,5 +63,46 @@ struct TimeZoneChangeTests {
         scene.clock.advance(by: 60)
         await hub.protectedDataAvailable()
         #expect(try await scene.latestSnapshot().snapshot.eveningEntryAt == Fixture.at(day: 0, hour: 9))
+    }
+
+    @Test("A check-in after adopt(calendar:) takes its slot and zone offset from the new zone; earlier ones keep theirs")
+    func checkInFollowsTheAdoptedCalendar() async throws {
+        let store = try Fixture.makeStore()
+        let service = FeelCheckInService(store: store, labels: nil, calendar: Fixture.calendar)
+        // 21:00 at +08:00 is the evening; the same instant is 08:00 at −05:00, the morning.
+        let before = try await service.record(feel: 3, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21))
+        #expect(before.slot == .evening && before.timezoneOffset == Fixture.offset)
+
+        await service.adopt(calendar: Self.west)
+        let after = try await service.record(feel: 4, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21.5))
+        #expect(after.slot == .morning && after.timezoneOffset == -5 * 3_600)
+        let stored = try await store.events(kind: FeelCheckIn.eventKind).map { try CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+        #expect(stored == [before, after])
+    }
+
+    @Test("An unwell tag begun or ended after adopt(calendar:) is dated by the new zone's local day")
+    func unwellTagFollowsTheAdoptedCalendar() async throws {
+        let store = try Fixture.makeStore()
+        let service = UserStateTagService(store: store, calendar: Fixture.calendar, now: { Fixture.at(day: 3, hour: 9) })
+        // Day 2 03:00 at +08:00 is 14:00 the day before at −05:00, whose local midnight is day 1 13:00 at +08:00.
+        await service.adopt(calendar: Self.west)
+        let tag = try await service.begin(kind: .feelingUnwell, on: Fixture.at(day: 2, hour: 3))
+        #expect(tag.firstDay == Fixture.at(day: 1, hour: 13))
+        let ended = try await service.end(id: tag.id, on: Fixture.at(day: 3, hour: 3))
+        #expect(ended.lastDay == Fixture.at(day: 2, hour: 13))
+    }
+
+    @Test("A session planned after ExperimentWiring.adopt records the new zone's offset and rest day in its units")
+    func experimentUnitsFollowTheAdoptedCalendar() async throws {
+        let harness = try await ExperimentUnitServiceTests.Harness()
+        await ExperimentWiring.adopt(
+            calendar: Self.west, in: harness.experiment, defaults: harness.scene.defaults, locale: Locale(identifier: "en_US_POSIX")
+        )
+        _ = try await harness.service.start(kind: .reading)
+        let units = try await harness.units()
+        #expect(!units.isEmpty)
+        #expect(units.allSatisfy { $0.timezoneOffset == -5 * 3_600 }, "the offset of the zone in use when the session started")
+        // Day 0 10:00 at +08:00 is Saturday 21:00 at −05:00: a rest day by the weekday rule (the harness's own closure says no).
+        #expect(units.allSatisfy { $0.isRestDay == true })
     }
 }

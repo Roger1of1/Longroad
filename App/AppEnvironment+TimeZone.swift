@@ -18,10 +18,12 @@ import UIKit
 /// hand back its pass and admits none meanwhile, so no pipeline run mixes two zones (`adoptCalendar`). `.autoupdatingCurrent` was
 /// not used: it changes under a run that is already going, and nothing shows when Foundation drops its cached zone.
 ///
-/// The notification scheduler reads the device's zone at each call (`UserNotificationScheduler.schedule`). Not swapped, so on the
-/// launch zone until relaunch: the experiment unit service (a session's rest day and zone offset), the check-in and unwell-tag
-/// services (the local day of a user's entry), the profile reader (age in whole years) and the WHOOP traffic governor (its
-/// request day; internal build only). They serve the user's own actions or are not split by a swap.
+/// The notification scheduler reads the device's zone at each call (`UserNotificationScheduler.schedule`). Since 30 October 2026
+/// the same swap also reaches the holders that serve the user's own entries and were on the launch zone until relaunch: the
+/// experiment unit service (a session's rest day and zone offset), the check-in and unwell-tag services (the local day of an
+/// entry), the WHOOP traffic governor (the local day of a 429; internal build only), all swapped in place, and the profile reader
+/// (the menstrual look-back and the local days of cycle starts), rebuilt. Age in whole years already followed: `rebuildEngine`
+/// computes it with the swapped calendar. Entries already stored keep the zone they were recorded in.
 extension AppEnvironment {
 
     /// The weekly jobs with `calendar`: at launch and after a time-zone change (`adoptCalendar`).

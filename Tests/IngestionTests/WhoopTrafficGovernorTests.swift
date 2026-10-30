@@ -41,6 +41,21 @@ struct WhoopTrafficGovernorTests {
         #expect(state.rateLimitedDays == ["2026-09-21"])
     }
 
+    @Test("A time-zone change (adopt(calendar:)): a 429 at the same instant counts on the new zone's local day; recorded days keep their keys")
+    func adoptedCalendarDatesLaterRateLimits() {
+        let clock = WhoopTrafficFixtures.Clock(start)
+        let governor = WhoopTrafficFixtures.governor(clock: clock)
+        governor.noteRateLimited(serverWait: 120)
+        #expect(governor.snapshot().rateLimitedDays == ["2026-09-21"])
+
+        // 14:13 UTC on 21 September is 02:13 on 22 September at +12:00.
+        var east = Calendar(identifier: .gregorian)
+        east.timeZone = TimeZone(secondsFromGMT: 12 * 3_600) ?? .gmt
+        governor.adopt(calendar: east)
+        governor.noteRateLimited(serverWait: 120)
+        #expect(governor.snapshot().rateLimitedDays == ["2026-09-21", "2026-09-22"])
+    }
+
     /// 阶段 5 收口闸：闸的截止是持久化的绝对时刻（App Group，跨进程）。设备时钟曾经拨快、在那时收到 429，之后时钟拨回来——截止离
     /// 此刻远远超过闸可能关的最长时长（服务端等待上限 24 h + 抖动上限），原先照样按它关着：WHOOP 拉取、追赶与回填停上拨回的那么多天，
     /// 引擎一天也结算不出来，没有任何提示。轮询记号那边已经按「时钟倒退当作隔了很久」处理，闸也要有同样的底线。

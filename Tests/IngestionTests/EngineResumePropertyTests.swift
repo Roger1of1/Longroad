@@ -263,8 +263,8 @@ struct EngineResumePropertyTests {
         // 快照：逐字节（EngineSnapshot 里没有集合，sortedKeys 的 JSON 是规范的）。
         let saved = try #require(try await world.store.loadEngineSnapshot())
         let savedSnapshot = try JSONDecoder().decode(EngineSnapshot.self, from: saved.data)
-        let referenceBytes = try Self.encoder.encode(reference.snapshot)
-        #expect(saved.data == referenceBytes, "快照与全量重放逐字节不同")
+        // The payload carries the service's digest of the processed rows besides the engine's keys (`StoredEngineSnapshot`).
+        #expect(try EngineFixtures.storedPayload(saved.data, isByteForByte: reference.snapshot), "快照与全量重放逐字节不同")
         #expect(savedSnapshot == reference.snapshot)
 
         // 这一步逐日算出的每一天。

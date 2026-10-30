@@ -21,6 +21,19 @@ public actor VitalsStore {
     /// `nightSourceTimeline()` 的记忆（nil = 还没读过）。失效点与上面同理：写事件表时有 `nightSourceSwitch` 条目、导入、两种删除
     ///（`forgetNightSourceTimeline()`）。
     var nightSourceTimelineMemo: NightSourceTimeline?
+    /// Moves on every write that can change what `cycles`, `sleeps`, `recoveries(forCycles:)` or `appleDailies` return
+    /// (30 October 2026), so a reader that keeps decoded observations between calls compares it instead of reading the tables
+    /// again (`EngineService`'s inputs). It moves when a raw observation is written (`upsertObservation`: inserted or replaced) or
+    /// removed (`removeAppleNights`), and in `forgetNightSourceTimeline()`, which every other such path goes through: a
+    /// night-source switch (the timeline filters cycles and sleeps), the import and both deletions. A new write path for raw
+    /// observations must move it too. Counted in memory, per instance: the app has one writer (this actor, type doc), and a new
+    /// instance starts again at 0.
+    public private(set) var observationRevision: UInt64 = 0
+
+    /// Moves `observationRevision`.
+    func noteObservationsChanged() {
+        observationRevision &+= 1
+    }
 
     // MARK: - Ingest
 
@@ -714,6 +727,9 @@ public actor VitalsStore {
     /// 两种删除调它。
     func forgetNightSourceTimeline() {
         nightSourceTimelineMemo = nil
+        // The timeline filters `cycles` and `sleeps`, and the import and both deletions that also call this change the raw
+        // observations: readers that keep them read again (`observationRevision`).
+        noteObservationsChanged()
     }
 
     /// 库里全部周期按时间线取舍、接上（换过来源时 `cycles` 与 `latestCycle` 用）。
@@ -1003,9 +1019,12 @@ public actor VitalsStore {
         ).write
         switch write {
         case .inserted:
+            // Before the save: a save that throws leaves the change in the context, where the next read sees it.
+            noteObservationsChanged()
             try modelContext.save()
             return .inserted
         case .replaced(let previous):
+            noteObservationsChanged()
             try modelContext.save()
             logger.info("\(kind.rawValue, privacy: .public) \(externalID, privacy: .private(mask: .hash)) 被来源重算，已覆盖")
             return .replaced(previousUpdatedAt: previous)
