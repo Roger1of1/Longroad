@@ -3,6 +3,7 @@
 
     python3 examples/character-parts-lab/tools/make_standins.py            # write art/standins/ and evidence/standins.png
     python3 examples/character-parts-lab/tools/make_standins.py --check    # rebuild in memory; exit 1 if a committed image differs
+    python3 examples/character-parts-lab/tools/make_standins.py --dir characters/test_elder   # a character's (tools/character.py)
 
 The step 2 parts (docs/ui-artist/parts-v2-spec.md, section 4) give the rig new slots and attachments: the torso as `chest` over
 `pelvis`, a shoulder cap `shoulder_near`, hands with several shapes, and eyes and mouths apart from the face. Until the illustrator
@@ -18,6 +19,11 @@ stand-ins, never final art: no AI and no new painting, only her paint moved, mas
 - eye.*, mouth.*: the features layer split above and below row 90 (the brow stays with the eye). eye.open adds the eye white
   (eye_hi); eye.half and eye.closed move her upper-lid stroke down over the eye, as the action editor's in-page stand-ins do
   (makeEyeStandIns in lab/figure-gl.js); the other eyes and mouths are copies.
+
+A character (`--dir`, art in parts.json version 2 from tools/extract_psd.py) gets stand-ins only for the step 2 images its delivery
+lacks: chest and pelvis from a `torso` layer (split at its `waist` landmark), the shoulder cap from its upper arm and chest, and the
+missing hand, eye and mouth attachments as copies of the default (eye and mouth from the first PSD's `features` and `eye_hi` by the
+method above when the delivery has those instead). They go to `<dir>/standins/`.
 
 Deterministic: the same parts give the same pixels. A real image in art/ (named as in the spec, art/<slot>.<attachment>.png) wins
 over its stand-in when the pages and tools load the art. Needs Pillow and NumPy (build-time only).
@@ -57,17 +63,17 @@ class Canvas:
     """The part of the PSD canvas round the figure, as premultiplied float RGBA, for compositing parts in place. Arrays are
     indexed [y - oy, x - ox]; grid() gives the PSD coordinates of pixel centres."""
 
-    def __init__(self, meta):
-        boxes = [p["bbox"] for p in meta["parts"].values()]
+    def __init__(self, meta, art=ART, key="parts"):
+        boxes = [p["bbox"] for p in meta[key].values()]
         self.ox, self.oy = min(b[0] for b in boxes) - 16, min(b[1] for b in boxes) - 16
         self.w, self.h = max(b[2] for b in boxes) + 16 - self.ox, max(b[3] for b in boxes) + 16 - self.oy
-        self.meta = meta
+        self.meta, self.art, self.key = meta, art, key
 
     def part(self, name):
         """A part on the canvas window."""
         a = np.zeros((self.h, self.w, 4), np.float64)
-        x0, y0, x1, y1 = self.meta["parts"][name]["bbox"]
-        im = np.asarray(Image.open(ART / f"{name}.png").convert("RGBA"), np.float64) / 255.0
+        x0, y0, x1, y1 = self.meta[self.key][name]["bbox"]
+        im = np.asarray(Image.open(self.art / f"{name}.png").convert("RGBA"), np.float64) / 255.0
         im[..., :3] *= im[..., 3:4]
         a[y0 - self.oy:y1 - self.oy, x0 - self.ox:x1 - self.ox] = im
         return a
@@ -102,15 +108,15 @@ def to_image(cv, a):
     return Image.fromarray(np.round(np.clip(out, 0, 1) * 255).astype(np.uint8), "RGBA"), [x0 + cv.ox, y0 + cv.oy, x1 + cv.ox, y1 + cv.oy]
 
 
-def torso_split(cv, L):
-    """chest and pelvis from the torso, with the seat from the near thigh's paint."""
+def torso_split(cv, L, scale=1.0):
+    """chest and pelvis from the torso, with the seat from the near thigh's paint (a character: at its waist landmark, sizes by scale)."""
     torso = cv.part("torso")
     hip, neck = np.array(L["hip"], float), np.array(L["neckBase"], float)
     axis = (neck - hip) / np.linalg.norm(neck - hip)
-    waist = hip + PELVIS_SHARE * (neck - hip)
+    waist = np.array(L["waist"], float) if "waist" in L else hip + PELVIS_SHARE * (neck - hip)
     X, Y = cv.grid()
     d = (X - waist[0]) * axis[0] + (Y - waist[1]) * axis[1]          # px along the spine from the waist, + towards the neck
-    band = Z_WAIST * U
+    band = Z_WAIST * U * scale
     chest = masked(torso, smoothstep((d + band) / (2 * band)))
     # The pelvis stays opaque under the whole band and a little past it, then ends softly under the chest
     top = 2 * band + 8
@@ -123,7 +129,7 @@ def torso_split(cv, L):
         back = -back
     s = (X - hip[0]) * back[0] + (Y - hip[1]) * back[1]              # px behind the thigh's axis
     r = np.hypot(X - hip[0], Y - hip[1])
-    seat_mask = smoothstep((84 - r) / 6) * smoothstep((s + 20) / 20) * (d < 0)
+    seat_mask = smoothstep((84 * scale - r) / 6) * smoothstep((s + 20 * scale) / (20 * scale)) * (d < 0)
     seat = masked(cv.part("thigh_near"), seat_mask)
     return chest, over(pelvis_top, seat), waist
 
@@ -137,14 +143,15 @@ def blur(a, sigma):
     return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, out)
 
 
-def shoulder_cap(cv, L):
+def shoulder_cap(cv, L, body="torso", scale=1.0):
     """A soft round cap of the paint at the near shoulder: the sleeve over the torso, as drawn, without the sleeve's contour (its
     dark line is filled from the paint round it), so turning it does not move a line across the chest."""
-    paint = over(cv.part("uarm_near"), cv.part("torso"))
+    paint = over(cv.part("uarm_near"), cv.part(body))
     X, Y = cv.grid()
     sx, sy = L["shoulderN"]
     r = np.hypot(X - sx, Y - sy)
-    win = (slice(int(sy - CAP_R - 20 - cv.oy), int(sy + CAP_R + 20 - cv.oy)), slice(int(sx - CAP_R - 20 - cv.ox), int(sx + CAP_R + 20 - cv.ox)))
+    R = CAP_R * scale
+    win = (slice(max(0, int(sy - R - 20 - cv.oy)), int(sy + R + 20 - cv.oy)), slice(max(0, int(sx - R - 20 - cv.ox)), int(sx + R + 20 - cv.ox)))
     p = paint[win]
     al = p[..., 3:4]
     rgb = np.where(al > 0, p[..., :3] / np.maximum(al, 1e-12), 0)
@@ -155,7 +162,7 @@ def shoulder_cap(cv, L):
     rgb = np.where(light > 0, rgb, filled)
     clean = paint.copy()
     clean[win] = np.concatenate([rgb * al, al], axis=2)
-    return masked(clean, smoothstep((CAP_R - r) / CAP_SOFT))
+    return masked(clean, smoothstep((R - r) / (CAP_SOFT * scale)))
 
 
 def resample_rows(strip, height):
@@ -265,6 +272,81 @@ def build():
     return out, manifest, meta
 
 
+def build_character(art):
+    """Stand-ins for what a character's delivery (parts.json version 2) lacks; see the module's docstring."""
+    meta = json.loads((art / "parts.json").read_text())
+    L = json.loads((art / "landmarks.json").read_text())
+    ref = json.loads((ART / "landmarks.json").read_text())
+    span = lambda M: float(np.hypot(M["shoulderN"][0] - M["elbowN"][0], M["shoulderN"][1] - M["elbowN"][1]))
+    scale = span(L) / span(ref)          # the upper arm against the first PSD's: sizes the cap and the waist band
+    have = set(meta["images"])
+    cv = Canvas(meta, art, "images")
+    images, notes = {}, {}
+    if not {"chest", "pelvis"} <= have and "torso" in have:
+        chest, pelvis, waist = torso_split(cv, L, scale)
+        images["chest"], notes["chest"] = chest, "torso above the waist, fading out across the waist band"
+        images["pelvis"], notes["pelvis"] = pelvis, "torso below the waist, plus the seat from thigh_near's paint"
+    if "shoulder_near" not in have and "uarm_near" in have:
+        body = "chest" if "chest" in have else "torso"
+        if body in have:
+            images["shoulder_near"] = shoulder_cap(cv, L, body, scale)
+            notes["shoulder_near"] = f"soft round cap of the paint at the near shoulder (uarm_near over {body})"
+    slots = {}
+    for slot, names in {**HANDS, "eye": EYES, "mouth": MOUTHS}.items():
+        default = f"{slot}.{names[0]}"
+        if default not in have:
+            continue
+        slots[slot] = {"default": names[0], "attachments": names}
+        for n in names[1:]:
+            k = f"{slot}.{n}"
+            if k not in have:
+                images[k], notes[k] = cv.part(default), f"copy of {default}"
+    if "features" in have and "eye_hi" in have and not any(k.startswith(("eye.", "mouth.")) for k in have):
+        eyes, mouths, _ = face_parts(cv)
+        for n, a in eyes.items():
+            images[f"eye.{n}"], notes[f"eye.{n}"] = a, "from the features layer (the first PSD's method)"
+        for n, a in mouths.items():
+            images[f"mouth.{n}"], notes[f"mouth.{n}"] = a, "features below row 90"
+        slots["eye"] = {"default": "open", "attachments": EYES}
+        slots["mouth"] = {"default": "smile", "attachments": MOUTHS}
+    out = {}
+    for key, a in images.items():
+        im, box = to_image(cv, a)
+        if im is not None:
+            out[key] = (im, box)
+    manifest = {
+        "version": 2,
+        "standIns": True,
+        "note": "Stand-ins made by tools/make_standins.py from this character's own parts for what its delivery lacks. Not final art.",
+        "canvas": meta["canvas"],
+        "images": {k: {"bbox": box, "from": notes[k]} for k, (im, box) in sorted(out.items())},
+        "slots": slots,
+    }
+    return out, manifest
+
+
+def write_standins(out_dir, out, manifest):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("*.png"):
+        old.unlink()
+    for key, (im, box) in out.items():
+        im.save(out_dir / f"{key}.png", optimize=False, compress_level=9)
+    (out_dir / "parts.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
+
+
+def check_standins(out_dir, out, manifest):
+    """The committed stand-ins against a rebuild: the names of what differs."""
+    bad = []
+    old = json.loads((out_dir / "parts.json").read_text()) if (out_dir / "parts.json").exists() else None
+    if old != manifest:
+        bad.append("parts.json")
+    for key, (im, box) in out.items():
+        p = out_dir / f"{key}.png"
+        if not p.exists() or np.any(np.asarray(Image.open(p).convert("RGBA")) != np.asarray(im)):
+            bad.append(p.name)
+    return bad
+
+
 def preview(out, meta):
     """A contact sheet: the drawn figure, then each new slot, each on the paper colour, at half size."""
     order = ["chest", "pelvis", "shoulder_near", "hand_near.relaxed", "hand_far.relaxed", "eye.open", "eye.half", "eye.closed",
@@ -287,7 +369,17 @@ def preview(out, meta):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="compare with the committed stand-ins instead of writing them")
+    ap.add_argument("--dir", type=Path, help="a character's folder (characters/<id>/) instead of the first PSD's art/")
     a = ap.parse_args()
+    if a.dir:
+        out, manifest = build_character(a.dir)
+        if a.check:
+            bad = check_standins(a.dir / "standins", out, manifest)
+            print("stand-ins up to date" if not bad else "stand-ins differ: " + ", ".join(bad))
+            sys.exit(1 if bad else 0)
+        write_standins(a.dir / "standins", out, manifest)
+        print(f"{len(out)} stand-ins -> {a.dir / 'standins'}")
+        return
     out, manifest, meta = build()
     if a.check:
         bad = []
