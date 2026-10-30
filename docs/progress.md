@@ -185,6 +185,13 @@ docs) were traced through their callers; each fix below was checked against the 
     `ObservationRevisionTests`, three new `TimeZoneChangeTests` cases, `WhoopTrafficGovernorTests.adoptedCalendarDatesLaterRateLimits`)
     and the full suites; tests whose stored history changes without a forced replay now resume instead of advancing, so a replay
     count may need updating. Device: a manual time-zone change, then a check-in and a focus session.
+- **Mac round on `e36257e` (30 October 2026, `43189ae`), wave 3:** Debug, Release, Internal and Beta built with 0 warnings; 67 of
+  67 UI tests passed; 144 shots. The unit suite ran **4,035 tests with 1 failing**: `EngineInputsCacheTests.everyWritePathInvalidates`
+  (5 issues, one cascade). Cause: the test's "changed Apple daily" kept the fixture's fixed `fetchedAt`, so the store refused it as
+  stale (`applyObservation` keeps a changed row only under a newer stamp) and nothing was written; the cache was right not to read
+  again, and every later expectation was one read ahead. Production stamps each re-read daily with the time of that read. Fix: the
+  test's changed daily carries a later stamp. Linux: IngestionTests type-check clean against the stubs. Wave 3 otherwise meets the
+  merge bar once this test passes on the Mac.
 - **Wave 4, 30 October 2026 (backend first; Roger: predictions that fit the body, a picture that follows it fast):**
   - **The walk pauses while it cannot be seen (`169542b`).** Both figure layers share one clock (`SceneAnimationClock`, a
     `TimelineView(.animation(minimumInterval:paused:))` that holds its last frame); the walk resumes from the clock's time. It pauses

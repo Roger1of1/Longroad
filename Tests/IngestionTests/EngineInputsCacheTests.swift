@@ -84,7 +84,15 @@ struct EngineInputsCacheTests {
             _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: 4), fetchedAt: later)
         }
         try await expectReadAgain("a changed Apple daily") {
-            _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: 4, steps: 9_500), fetchedAt: later)
+            // A re-read daily carries the time of that read (`AppleDailyRecord.fetchedAt`), and the store keeps a changed one only
+            // under a newer stamp (`applyObservation`): the fixture's fixed stamp would be refused as stale, with nothing written.
+            let first = EngineFixtures.appleDaily(day: 4)
+            let changed = AppleDailyRecord(
+                cycleID: first.cycleID, windowStart: first.windowStart, windowEnd: first.windowEnd,
+                steps: 9_500, walkingSpeed: first.walkingSpeed, vo2Max: first.vo2Max, standHours: first.standHours,
+                heartSampleCount: first.heartSampleCount, fetchedAt: later
+            )
+            _ = try await store.ingest(appleDaily: changed, fetchedAt: later)
         }
         try await expectReadAgain("a night-source switch (the timeline filters cycles and sleeps)") {
             _ = try await store.recordNightSourceSwitch(to: .appleWatch, at: later)
