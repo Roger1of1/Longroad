@@ -1,0 +1,22 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "伸懒腰幅度大一点，结尾放松一点 / 第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。",
+  "source": "stretch",
+  "name": "stretch_big_b2",
+  "title": "伸懒腰（幅度大一点，结尾更松）B 修",
+  "note": "Variant B fixed after Roger saw the arms fold the wrong way: as B, but overhead the arms stop about 15 degrees past vertical instead of 30, the shoulders lift and draw back a little (so the near arm passes beside the head, not across the face), the wrists stay nearly straight instead of bending back about 33 degrees, and the hands no longer flop back as the arms settle.",
+  "edits": [
+    { "op": "amplitude", "bones": "body", "scale": 1.25 },
+    { "op": "offset", "channels": ["hip.x"], "by": 0.15, "from": 0.8, "to": 1.7, "ramp": 0.3 },
+    { "op": "offset", "channels": ["uarm0.rot", "uarm1.rot"], "by": -15, "from": 0.7, "to": 1.8, "ramp": 0.2 },
+    { "op": "offset", "channels": ["shoulder0.x", "shoulder1.x"], "by": -0.03, "from": 0.7, "to": 1.8, "ramp": 0.25 },
+    { "op": "offset", "channels": ["shoulder0.y", "shoulder1.y"], "by": 0.03, "from": 0.7, "to": 1.8, "ramp": 0.25 },
+    { "op": "offset", "channels": ["hand0.rot", "hand1.rot"], "by": 30, "from": 0.5, "to": 1.7, "ramp": 0.15 },
+    { "op": "retime", "from": 1.6, "to": 2.5333, "factor": 1.45 },
+    { "op": "ease", "bones": "body", "amount": -0.6, "from": 1.6, "to": 2.9667 },
+    { "op": "delay", "bones": "farm0,farm1,hand0,hand1", "frames": 2, "ik": false, "swaps": false },
+    { "op": "offset", "bones": "head", "by": 4, "from": 2.7, "to": 3.4333, "ramp": 0.3 },
+    { "op": "offset", "channels": ["hand0.rot", "hand1.rot"], "by": 12, "from": 2.5, "to": 2.8, "ramp": 0.15 }
+  ]
+}

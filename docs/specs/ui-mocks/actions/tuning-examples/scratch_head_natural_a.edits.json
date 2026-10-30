@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "挠头自然一点，不要那么机械",
-  "source": "scratch_head",
+  "source": "sources/scratch_head.before-2026-10-30.json",
   "name": "scratch_head_natural_a",
   "title": "挠头（自然一点）A",
   "note": "Variant A of scratch_head for the prompt above. stats: the scratches went back and forth every 4 frames, the hand target's y the same size each time. Here the scratching keys of the near arm, its hand target and the head differ in timing by up to a frame and in size by up to 30 % of their swing (seeded).",

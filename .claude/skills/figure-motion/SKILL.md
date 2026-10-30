@@ -59,12 +59,17 @@ Python with Pillow use `/usr/bin/python3`.
 - **The walk stays bit-identical** unless Roger asks for a walk change: never edit `lab/rig.js`'s walk or `walk-variants.json` from
   this loop; `node tools/test_player.js` checks the walk's fingerprints.
 - **Never overwrite a canonical clip in `clips/` before Roger has chosen**; variants live outside `clips/` until then.
-- **Swift goldens when a bundled clip changes.** FigureRig bundles the lab's clips (`python3 -I tools/figure-rig/sync_clips.py`, today
-  from the frozen version 1 copies in `tools/fixtures/clips-v1/`) and its tests replay goldens from
-  `node tools/figure-rig/export_clip_poses.js`. When a clip the app bundles changes, run both (from the repo root), commit the new
-  resources and fixture, and run the FigureRig tests (`tools/linux-check/run.sh --filter FigureRigTests`, Swift on Linux). As of
-  30 October 2026 the bundle is the frozen version 1 set, so a change to `clips/*.json` alone does not reach Swift; say so in the
-  report rather than touching the frozen copies.
+- **Swift goldens when a bundled clip changes.** FigureRig bundles every clip in the lab's `clips/`
+  (`/usr/bin/python3 -I tools/figure-rig/sync_clips.py`) and its tests replay goldens from
+  `node tools/figure-rig/export_clip_poses.js`. When a canonical clip changes, run both from the repo root, then the FigureRig tests
+  (`export PATH=/opt/swift-root/usr/bin:$PATH; tools/linux-check/run.sh --filter FigureRigTests`), and commit the resources and
+  fixtures with the clip. A test that pins a clip's old timing may need the clip's name added to its list of retuned clips.
+- **Keep the examples reproducible.** Before overwriting a canonical clip, copy the old file to
+  `docs/specs/ui-mocks/actions/tuning-examples/sources/<name>.before-<date>.json` and point the earlier examples' edit lists at it
+  (`"source": "sources/…"`), or `test_motion_tune.js` stops reproducing them.
+- **Joint by joint is not enough.** Each joint can be within its limits while the arm still reads broken from the side: arms more than
+  about 15 degrees past vertical overhead together with wrists bent back. Look at the raised frames large (`preview --gif plain`,
+  then ffmpeg) whenever an arm goes overhead or behind the body.
 - **No AI imagery.** The figure is the illustrator's art; the tools only move it. Do not generate images of the figure.
 - **English in the repository** (code, comments, clip notes, logs, commits); **Chinese to Roger**, plain and short. Clip `title`s and
   GIF labels are Chinese (they are for Roger).

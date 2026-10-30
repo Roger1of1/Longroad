@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "挠头自然一点，不要那么机械",
-  "source": "scratch_head",
+  "source": "sources/scratch_head.before-2026-10-30.json",
   "name": "scratch_head_natural_b",
   "title": "挠头（自然一点，中间停一下）B",
   "note": "Variant B of scratch_head for the prompt above: as A irregular scratches, plus a short pause after the second scratch (a moving hold), the head following the hand 2 frames late, a slow sway of the chest and neck while the hand is on the head, and the arm's rise and its drop from the head 25 and 30 % slower: stats showed the hand moving at about 6,100 PSD px/s (9 m/s at life size).",

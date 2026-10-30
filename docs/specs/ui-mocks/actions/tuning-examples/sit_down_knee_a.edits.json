@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "坐下再慢一点，坐稳前手扶一下膝盖",
-  "source": "sit_down",
+  "source": "sources/sit_down.before-2026-10-30.json",
   "name": "sit_down_knee_a",
   "title": "坐下（慢一点，先扶膝）A",
   "note": "Variant A of sit_down for the prompt above: the descent (move 2, 0.17-0.93 s) 30 % slower, the near hand reaching the near knee 0.17 s before the hips touch and staying there; the far hand lands after contact as before.",

@@ -6,6 +6,28 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Roger's first tuning picks (30 October 2026, `claude/animation`)
+
+Roger: "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as B for the first two comparisons as his app listed them, and a fix
+for the third (the log quotes it, so he can correct the reading):
+- `scratch_head` and `sit_down` are now their B variants.
+  - The earlier examples rebuild from frozen copies in `tuning-examples/sources/`.
+  - Swift resources and goldens were regenerated; `FigureClipTests` no longer pins the two clips' old durations.
+  - The two review GIFs were redrawn.
+- `stretch_big_b2` fixes the stretch, shown to Roger, not yet canonical.
+  - The arms had stood 30 degrees past vertical with the wrists bent back 33 degrees.
+  - Now they stand 15 degrees past vertical, the shoulders lift and draw back so the arm passes beside the face, and the wrists are nearly straight.
+- The skill `figure-motion` gains three rules:
+  - the current bundling;
+  - freeze a canonical clip before overwriting it;
+  - look at overhead arms large.
+- Checks:
+  - FigureRigTests|VitalsCoreTests: 282 passed;
+  - test_player: 31;
+  - test_motion_tune: 13;
+  - clip_check: 20 clips, 0 errors;
+  - editor_check: all passed.
+
 ## Animation round 3: player, tuning by words, motion library (30 October 2026, merged into `claude/animation`)
 
 Roger: "继续做播放器，我需要那个调试根据我的prompt而非我自己来。储存一些通用动作与相对应的骨架动作". Three lanes, merged cleanly:

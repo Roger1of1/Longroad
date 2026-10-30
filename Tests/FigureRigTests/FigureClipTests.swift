@@ -36,6 +36,9 @@ struct FigureClipTests {
         }
     }
 
+    /// Clips whose timing changed after the move to version 2.
+    static let retuned: Set<String> = ["sit_down", "scratch_head"]
+
     @Test("the frozen version 1 clips read as version 1, as before (the lab's tools/fixtures/clips-v1)")
     func frozenVersion1() throws {
         let v1 = try ClipFixture.frozenVersion1(), v2 = try FigureClipLibrary.loadBundled()
@@ -43,9 +46,11 @@ struct FigureClipTests {
         for clip in v1.clips.values {
             #expect(clip.version == 1 && clip.minimumVersion == 1 && clip.versionTwoUses.isEmpty, "\(clip.name)")
             #expect(clip.ik.values.allSatisfy { $0.fold == nil && $0.rot == nil && $0.reach == nil })
-            // Version 2 kept each clip's timing, layering and chain.
+            // Version 2 kept each clip's layering and chain, and its timing until Roger had sit_down and scratch_head retuned
+            // (30 October 2026, the lab's clips/TUNING-LOG.md).
             let now = try #require(v2[clip.name])
-            #expect(now.duration == clip.duration && now.track == clip.track && now.next == clip.next && now.loop == clip.loop)
+            #expect(now.track == clip.track && now.next == clip.next && now.loop == clip.loop)
+            if !Self.retuned.contains(clip.name) { #expect(now.duration == clip.duration, "\(clip.name)") }
         }
         #expect(v1["scratch_head"]?.swaps["features"]?.first?.v == "eyesHalf")
     }

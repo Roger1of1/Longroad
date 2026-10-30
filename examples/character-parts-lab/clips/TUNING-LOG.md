@@ -20,9 +20,25 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-10-30 · stretch · "第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。"
+
+- Status: shown to Roger
+- Read as: in `stretch_big_b` (the stretch prompt below) the raised arms look broken. Measured as played, the arms stood about 30
+  degrees past vertical, behind the head, with the wrists bent back about 33 degrees; together they read as an arm folding against
+  its joints. (The original stands 13 degrees past vertical with the wrists back 26 degrees, which reads as a reach.)
+- Before: `stats` gave no joint-limit warning: each joint alone is within its limits; the fault is the combination, seen from the side.
+- Variants: `stretch_big_b2` (`stretch_big_b2.edits.json`): B's edits plus, over the reach, the upper arms 15 degrees lower (about 15
+  degrees past vertical), the shoulders lifted and drawn back 0.03 units (a first try at 7 degrees put the near arm across the face),
+  the wrists 30 degrees straighter, and the hands kept from flopping back as the arms settle.
+- Checks: `check` 0 errors, 0 warnings; `stats` as B (the weight note on tiptoe, 44 px behind the feet, against 69 in the original).
+- Judgement: the arms now go straight up beside the head and the face stays visible; it reads as a big, relaxed stretch.
+- Roger: not yet
+- Media: [`stretch_fix.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/stretch_fix.gif),
+  [`stretch_fix-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/stretch_fix-sheet.png)
+
 ## 2026-10-30 · scratch_head · "挠头自然一点，不要那么机械"
 
-- Status: example (a worked example for the kit; not shown to Roger)
+- Status: chosen: B (now the canonical `clips/scratch_head.json`; the variants' edit lists start from the frozen `tuning-examples/sources/scratch_head.before-2026-10-30.json`)
 - Read as: the scratching reads mechanical. Natural here: irregular scratches, a pause, the head answering the hand, the body not
   frozen, and moves at a human speed.
 - Before: four `asymmetry` warnings: head.rot, the hand's angle and the hand target's x and y go back and forth every 4 frames (the y
@@ -38,14 +54,14 @@ Each entry:
   30 fps; in stills it looks like the original. B is visibly calmer and less machine-like (the pause and the slower arm do most of it),
   but part of that is simply "slower". Recommend B; if Roger finds it too slow, keep its pause and head lag and drop the two retimes.
   Lesson for the vocabulary: for 机械, irregularity alone is not enough on small, fast motions; a pause and human speeds matter more.
-- Roger: not yet
+- Roger (30 October 2026): "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as: B for the first two comparisons as his app listed them (scratch_head, sit_down) and a fix for the third, stretch.
 - Media: [`scratch_head_natural.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_natural.gif),
   [`scratch_head_natural-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_natural-sheet.png),
   [`scratch_head_natural-paths.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_natural-paths.png)
 
 ## 2026-10-30 · stretch · "伸懒腰幅度大一点，结尾放松一点"
 
-- Status: example (not shown to Roger)
+- Status: shown to Roger; B flagged (arms folded the wrong way), fixed as `stretch_big_b2` in the entry above
 - Read as: a bigger stretch (deeper sink, more arch and shrug, higher on the toes, arms fully up) and a looser, slower release.
 - Before: moves 1 (sink, 0–0.27 s), 2 (rise, 0.27–1.07 s), 3 (release, 1.6–2.53 s); a `weight` warning at 1.33 s: on tiptoe the
   centre of mass is 69 PSD px behind the balls of the feet; `timing` notes: the hands drop at about 6 m/s; the hold's tremble is
@@ -60,13 +76,13 @@ Each entry:
   fall. B's ending is the more relaxed one (the trailing hands and the lowered head read as 放松), but its forward weight shift, though
   physically right, makes the figure lean visibly on tiptoe, which Roger did not ask for. Recommend A, with B's ending as an option
   (A's body + B's release and head) if he wants it looser still.
-- Roger: not yet
+- Roger (30 October 2026): "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as: B for the first two comparisons as his app listed them (scratch_head, sit_down) and a fix for the third, stretch.
 - Media: [`stretch_big.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/stretch_big.gif),
   [`stretch_big-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/stretch_big-sheet.png)
 
 ## 2026-10-30 · sit_down · "坐下再慢一点，坐稳前手扶一下膝盖"
 
-- Status: example (not shown to Roger)
+- Status: chosen: B (now the canonical `clips/sit_down.json`; the variants' edit lists start from the frozen `tuning-examples/sources/sit_down.before-2026-10-30.json`)
 - Read as: the descent (move 2, 0.17–0.93 s) slower; before the hips settle, a hand braces on a knee. The near hand, since it is in
   front; the far hand lands after contact as before, which keeps the two hands apart in time.
 - Before: no warnings; moves 1 (glance and knees give), 2 (the descent), 3 (contact and settle); the hands land on the knees only after
@@ -81,6 +97,6 @@ Each entry:
   body. Fixed in the tool (knee and thigh touches now fix the elbow's side, `fold: forward`); both variants: no warnings, 0 errors.
 - Judgement: A reads as asked: a slower sit with the hand guiding the weight down onto the stone, then the far hand joins. B is more
   careful and reads older; for this young figure A is the better answer. Recommend A.
-- Roger: not yet
+- Roger (30 October 2026): "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as: B for the first two comparisons as his app listed them (scratch_head, sit_down) and a fix for the third, stretch.
 - Media: [`sit_down_knee.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/sit_down_knee.gif),
   [`sit_down_knee-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/sit_down_knee-sheet.png)
