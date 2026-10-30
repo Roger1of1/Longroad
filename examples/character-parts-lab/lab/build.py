@@ -3,7 +3,7 @@
 
     python3 examples/character-parts-lab/lab/build.py            # the lab and the action editor, in examples/character-parts-lab/build/
     python3 examples/character-parts-lab/lab/build.py --review   # also the walk review page: docs/specs/ui-mocks/walk/walk-review.html
-    python3 examples/character-parts-lab/lab/build.py --actions  # also the actions review page and the editor in docs/specs/ui-mocks/actions/
+    python3 examples/character-parts-lab/lab/build.py --actions  # also the actions review page, the motion library page and the editor in docs/specs/ui-mocks/actions/
 
 The build folder is ignored by git (build/); the review pages are committed with their media. `--fragment PATH` also writes the
 walk review page without the document skeleton (for hosts that add their own). Standard library only.
@@ -48,8 +48,9 @@ def art_json():
     return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments}
 
 
-# Files in clips/ that are not clips: the clip schema and the state machine (FORMAT.md, appendix "State machine")
-NOT_CLIPS = {"clip.schema.json", "states.json"}
+# Files in clips/ that are not clips: the clip schema, the state machine (FORMAT.md, appendix "State machine") and the pose library
+# (poses.json, format longroad-poses; clips/LIBRARY.md)
+NOT_CLIPS = {"clip.schema.json", "states.json", "poses.json"}
 # The action editor's own scripts, inlined in this order after the rig, the renderer and the scene (lab/editor-*.js)
 EDITOR_MODULES = ["editor-common.js", "editor-touch.js", "editor-graph.js", "editor-overlays.js", "editor-poses.js", "editor-check.js",
                   "editor-states.js"]
@@ -60,13 +61,20 @@ def clips_json():
     return [json.loads(p.read_text()) for p in sorted((ROOT / "clips").glob("*.json")) if p.name not in NOT_CLIPS]
 
 
+def poses_json():
+    """The pose library (clips/poses.json) as the pages embed it, or null."""
+    poses = ROOT / "clips" / "poses.json"
+    return json.dumps(json.loads(poses.read_text()), ensure_ascii=False) if poses.exists() else "null"
+
+
 def editor_extra():
-    """The editor's modules and the state machine (clips/states.json)."""
+    """The editor's modules, the state machine (clips/states.json) and the pose library (clips/poses.json, read by editor-poses.js)."""
     found = sorted(p.name for p in (ROOT / "lab").glob("editor-*.js"))
     assert sorted(EDITOR_MODULES) == found, f"EDITOR_MODULES does not list every lab/editor-*.js: {found}"
     states = ROOT / "clips" / "states.json"
     return {"/*EDITOR_MODULES_JS*/": "\n".join(js(name) for name in EDITOR_MODULES),
-            "/*STATES_JSON*/null": json.dumps(json.loads(states.read_text()), ensure_ascii=False) if states.exists() else "null"}
+            "/*STATES_JSON*/null": json.dumps(json.loads(states.read_text()), ensure_ascii=False) if states.exists() else "null",
+            "/*POSES_JSON*/null": poses_json()}
 
 
 def js(name):
@@ -121,7 +129,7 @@ def write(path, text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--review", action="store_true", help="also build the walk review page")
-    ap.add_argument("--actions", action="store_true", help="also build the actions review page and a copy of the editor beside it")
+    ap.add_argument("--actions", action="store_true", help="also build the actions review page, the motion library page and a copy of the editor beside them")
     ap.add_argument("--fragment", type=Path, help="also write the walk review page without the document skeleton here")
     a = ap.parse_args()
 
@@ -140,6 +148,8 @@ def main():
     if a.actions:
         write(ACTIONS_DIR / "actions-review.html", page(inline((ROOT / "lab" / "actions-review.html").read_text(), actions)))
         write(ACTIONS_DIR / "action-editor.html", editor)
+        library = inline((ROOT / "lab" / "library.html").read_text(), {**actions, "/*POSES_JSON*/null": poses_json()})
+        write(ACTIONS_DIR / "library.html", page(library))
 
 
 if __name__ == "__main__":

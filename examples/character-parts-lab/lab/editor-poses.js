@@ -1,11 +1,16 @@
 // Action editor, the pose library: named poses saved from a frame, applied to the selected bones (or a body part) at the playhead,
 // mirrored near <-> far, and blended between two poses with a slider; plus the breakdown slider (a new key part-way between the
-// neighbouring keys). Starter poses come from the existing clips. Poses are kept in this device's browser with the editor's save,
-// and can be exported and imported as JSON. A pose stores the solved pose (after IK) as channel values, without the root.
+// neighbouring keys). Starter poses come from the pose library clips/poses.json (build.py embeds it; clips/LIBRARY.md lists them),
+// grouped by posture. Poses are kept in this device's browser with the editor's save, and can be exported and imported as JSON in
+// the same format. A pose stores the solved pose (after IK) as channel values, without the root.
 'use strict';
 
 const POSES_FORMAT = 'longroad-poses';
-// Starter poses: a clip and a time in it (skipped if the clip is missing)
+// The pose library (clips/poses.json), filled in by build.py; null in a page built without it
+const LIBRARY_POSES = /*POSES_JSON*/null;
+// The panel's groups, by a pose's posture; poses without one (saved or imported) are the user's own
+const POSE_GROUPS = [['stand', '站着'], ['crouch', '弯腰 · 蹲'], ['seated', '坐着'], ['ground', '地上'], [null, '自己存的']];
+// Without the library: a clip and a time in it (skipped if the clip is missing). The library starts with these four.
 const STARTER_POSES = [
   { name: 'stand', title: '站着', clip: null, t: 0 },
   { name: 'sit', title: '坐着', clip: 'sit_idle', t: 0.4 },
@@ -19,10 +24,12 @@ function createPoseLibrary(E, savedPoses) {
   const channelsOf = P => { const out = {}; for (const b of RIG_BONES) if (b !== 'root') for (const ch of E.chansOf(b)) out[`${b}.${ch}`] = E.round4(P[`${b}.${ch}`]); return out; };
   // The solved pose of a clip at a time, as channels (IK and pins included)
   const solvedAt = (c, t) => { const o = E.evalClip(c, t); return channelsOf(K.decompose(o.J, o.P['root.x'])); };
-  for (const s of STARTER_POSES) {
+  if (LIBRARY_POSES && LIBRARY_POSES.format === POSES_FORMAT) {
+    for (const p of LIBRARY_POSES.poses) lib.poses.push({ name: p.name, title: p.title, posture: p.posture, note: p.note, P: p.P, builtin: true });
+  } else for (const s of STARTER_POSES) {
     const c = s.clip ? E.builtin[s.clip] : null;
     if (s.clip && !c) continue;
-    try { lib.poses.push({ name: s.name, title: s.title, P: solvedAt(c || { ...Object.values(E.builtin)[0], bones: {}, ik: {}, layer: { track: 'body', mode: 'override', mask: {} } }, s.t), builtin: true }); } catch (e) { /* a clip the rig no longer reads */ }
+    try { lib.poses.push({ name: s.name, title: s.title, posture: s.clip === 'sit_idle' ? 'seated' : 'stand', P: solvedAt(c || { ...Object.values(E.builtin)[0], bones: {}, ik: {}, layer: { track: 'body', mode: 'override', mask: {} } }, s.t), builtin: true }); } catch (e) { /* a clip the rig no longer reads */ }
   }
   for (const p of (savedPoses || [])) if (p && p.name && p.P && !lib.poses.some(q => q.name === p.name)) lib.poses.push({ name: p.name, title: p.title || p.name, P: p.P });
   lib.a = lib.poses[0] ? lib.poses[0].name : null; lib.b = lib.poses[1] ? lib.poses[1].name : lib.a;
@@ -99,13 +106,18 @@ function createPoseLibrary(E, savedPoses) {
     P.replaceChildren();
     P.append(h('h3', {}, '姿势库'));
     P.append(h('p', { class: 'hint' }, '点一个姿势选中它（作为「姿势 A」）；「套用」把它放到播放头这一帧，只改下面选的身体部位。'));
-    const grid = h('div', { class: 'poses' });
-    for (const p of lib.poses) {
-      const b = h('button', { type: 'button', class: 'pose', 'aria-pressed': String(lib.a === p.name), title: p.title, onclick: () => { lib.a = p.name; panel(P); },
-        ondblclick: () => apply(p.name) }, thumb(p.P), p.title);
-      grid.append(b);
+    for (const [posture, label] of POSE_GROUPS) {
+      const group = lib.poses.filter(p => (POSE_GROUPS.some(g => g[0] === p.posture) ? p.posture : null) === posture);
+      if (!group.length) continue;
+      if (lib.poses.length > 6) P.append(h('p', { class: 'hint' }, label));
+      const grid = h('div', { class: 'poses' });
+      for (const p of group) {
+        const b = h('button', { type: 'button', class: 'pose', 'aria-pressed': String(lib.a === p.name), title: p.note ? `${p.title}：${p.note}` : p.title, onclick: () => { lib.a = p.name; panel(P); },
+          ondblclick: () => apply(p.name) }, thumb(p.P), p.title);
+        grid.append(b);
+      }
+      P.append(grid);
     }
-    P.append(grid);
     const chip = (label, on, fn, title) => h('button', { type: 'button', 'aria-pressed': on === null ? null : String(!!on), onclick: fn, title }, label);
     P.append(h('div', { class: 'chips' }, h('span', { class: 'hint' }, '套用到'), ...['全身', '上半身', '手臂', '腿', '头', '选中的'].map(t => chip(t, lib.target === t, () => { lib.target = t; panel(P); }))));
     P.append(h('div', { class: 'row' },
@@ -153,7 +165,7 @@ function createPoseLibrary(E, savedPoses) {
     });
     P.append(h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => E.download('poses.json', E.prettyJSON({ format: POSES_FORMAT, version: 1, poses: lib.poses.filter(p => !p.builtin).map(p => ({ name: p.name, title: p.title, P: p.P })) })) }, '导出姿势库'),
       h('button', { type: 'button', onclick: () => fileIn.click() }, '导入'), fileIn));
-    P.append(h('p', { class: 'hint' }, '自己存的姿势留在这台设备的浏览器里；换设备时用「导出」「导入」。前四个是从现有片段里取的。'));
+    P.append(h('p', { class: 'hint' }, '自己存的姿势留在这台设备的浏览器里；换设备时用「导出」「导入」。自带的姿势来自 clips/poses.json，清单和说明在 clips/LIBRARY.md。'));
   }
   return {
     panel, apply, mirrorCurrent, saveCurrent, breakdown, blendPose, writePose,

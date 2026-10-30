@@ -1,0 +1,200 @@
+{
+  "format": "longroad-poses",
+  "version": 1,
+  "title": "姿势库",
+  "note": "Named key poses of the walking figure for the action editor (姿势库) and for authoring clips; clips/LIBRARY.md lists them with the clips that pass through them. Each P holds every channel but root, solved (IK applied) as the editor stores a pose, in the rig's units and degrees (clips/FORMAT.md, \"Skeleton\"). posture: stand, seated (on the stone of clips/sit_down.json, seat x -0.45, height 0.75), crouch or ground. swaps and order, where given, are the hands, eyes and draw order the pose is meant with (for pictures; the editor applies the channels only).",
+  "poses": [
+    {
+      "name": "stand", "title": "站着", "posture": "stand", "tags": ["stand", "neutral"],
+      "note": "The still stand: the drawn pose, feet at the stand's contacts. The base every clip starts from.",
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit", "title": "坐着", "posture": "seated", "tags": ["seated", "rest"],
+      "note": "Seated on the stone, hands on the knees (sit_idle at 0.4 s).",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 10.6368, "chest.rot": 8.3137, "neck.rot": -6.5712, "head.rot": -18.3563, "shoulder0.x": 0.0048, "shoulder0.y": -0.0069, "uarm0.rot": 12.7462, "farm0.rot": 60.4249, "hand0.rot": 18, "shoulder1.x": -0.0036, "shoulder1.y": -0.0072, "uarm1.rot": 35.5204, "farm1.rot": 0.0103, "hand1.rot": 16, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0 }
+    },
+    {
+      "name": "hand_head", "title": "手扶头", "posture": "stand", "tags": ["stand", "head", "hand", "puzzled"],
+      "note": "The near hand on the top of the head, elbow back (scratch_head at 1.0 s).",
+      "swaps": { "hand_near": "scratch", "eye": "half" },
+      "order": "nearHandFront",
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 2.5, "neck.rot": 1.1366, "head.rot": 4.8589, "shoulder0.x": 0.02, "shoulder0.y": 0.0397, "uarm0.rot": -136.3564, "farm0.rot": -78.4275, "hand0.rot": -78.5671, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "arms_up", "title": "双手举起", "posture": "stand", "tags": ["stand", "arms", "stretch"],
+      "note": "Both arms overhead, chest arched back, up on the toes (stretch at 1.4 s).",
+      "swaps": { "hand_near": "open", "hand_far": "open", "eye": "closed" },
+      "order": "nearArmFront",
+      "P": { "hip.x": 0.02, "hip.y": 2.1339, "pelvis.rot": -2.4, "chest.rot": -7.6, "neck.rot": -3.5, "head.rot": -17.784, "shoulder0.x": -0.01, "shoulder0.y": 0.0497, "uarm0.rot": -176.64, "farm0.rot": 4, "hand0.rot": -25.872, "shoulder1.x": -0.012, "shoulder1.y": 0.0495, "uarm1.rot": -182.021, "farm1.rot": 5, "hand1.rot": -23.75, "thigh0.rot": 19.3797, "shin0.rot": 24.4306, "foot0.rot": -8.9492, "toe0.rot": 14, "thigh1.rot": 10.8938, "shin1.rot": 26.4105, "foot1.rot": 3.5166, "toe1.rot": 12 }
+    },
+    {
+      "name": "stand_relaxed", "title": "放松站着", "posture": "stand", "tags": ["stand", "idle", "relaxed"],
+      "note": "Weight settled back onto the heels, shoulders let down, elbows soft. The idle's centre.",
+      "P": { "hip.x": -0.04, "hip.y": 2.07, "pelvis.rot": -1.5, "chest.rot": 2, "neck.rot": 1, "head.rot": -2, "shoulder0.x": 0.0048, "shoulder0.y": -0.012, "uarm0.rot": 2, "farm0.rot": 14, "hand0.rot": 10, "shoulder1.x": -0.0036, "shoulder1.y": -0.012, "uarm1.rot": -5, "farm1.rot": 12, "hand1.rot": 9, "thigh0.rot": 19.1965, "shin0.rot": 23.9121, "foot0.rot": 4.7156, "toe0.rot": 0, "thigh1.rot": 12.1208, "shin1.rot": 28.2423, "foot1.rot": 16.1215, "toe1.rot": 0 }
+    },
+    {
+      "name": "stand_tired", "title": "累了", "posture": "stand", "tags": ["stand", "tired", "low energy"],
+      "note": "Knees a little soft, chest rounded, shoulders forward and down, head hanging, arms dead weight. For low energy.",
+      "P": { "hip.x": -0.03, "hip.y": 2.03, "pelvis.rot": 3, "chest.rot": 9, "neck.rot": 7, "head.rot": 5, "shoulder0.x": 0.03, "shoulder0.y": -0.025, "uarm0.rot": 9, "farm0.rot": 6, "hand0.rot": 4, "shoulder1.x": 0.025, "shoulder1.y": -0.025, "uarm1.rot": 3, "farm1.rot": 5, "hand1.rot": 4, "thigh0.rot": 23.7616, "shin0.rot": 33.7224, "foot0.rot": 9.9608, "toe0.rot": 0, "thigh1.rot": 15.8311, "shin1.rot": 36.7015, "foot1.rot": 20.8703, "toe1.rot": 0 }
+    },
+    {
+      "name": "stand_alert", "title": "精神", "posture": "stand", "tags": ["stand", "alert", "high energy"],
+      "note": "Weight on the balls of the feet, chest open, chin up a little, elbows ready. For good energy.",
+      "P": { "hip.x": 0.03, "hip.y": 2.085, "pelvis.rot": -0.5, "chest.rot": -3.5, "neck.rot": -2, "head.rot": -7, "shoulder0.x": -0.01, "shoulder0.y": 0.012, "uarm0.rot": 1, "farm0.rot": 20, "hand0.rot": 4, "shoulder1.x": -0.01, "shoulder1.y": 0.012, "uarm1.rot": -6, "farm1.rot": 18, "hand1.rot": 4, "thigh0.rot": 16.0495, "shin0.rot": 21.8613, "foot0.rot": 5.8119, "toe0.rot": 0, "thigh1.rot": 7.6979, "shin1.rot": 23.4322, "foot1.rot": 15.7343, "toe1.rot": 0 }
+    },
+    {
+      "name": "hands_behind", "title": "背着手", "posture": "stand", "tags": ["stand", "idle", "arms", "look"],
+      "note": "Hands clasped behind the back, chest easy: looking at the view, an old hiker's habit.",
+      "P": { "hip.x": -0.02, "hip.y": 2.0806, "pelvis.rot": 1, "chest.rot": -1, "neck.rot": 1, "head.rot": -4, "shoulder0.x": -0.015, "shoulder0.y": 0, "uarm0.rot": -49.588, "farm0.rot": 80.2053, "hand0.rot": 6, "shoulder1.x": -0.02, "shoulder1.y": 0, "uarm1.rot": -9.5237, "farm1.rot": 0.8547, "hand1.rot": 6, "thigh0.rot": 17.4043, "shin0.rot": 21.5188, "foot0.rot": 4.1144, "toe0.rot": 0, "thigh1.rot": 10.1412, "shin1.rot": 25.3704, "foot1.rot": 15.2291, "toe1.rot": 0 }
+    },
+    {
+      "name": "hands_on_hips", "title": "叉腰", "posture": "stand", "tags": ["stand", "arms", "proud", "rest"],
+      "note": "Hands on the hips, elbows out and back, chest open: catching breath at a view, or satisfied.",
+      "swaps": { "hand_near": "fist", "hand_far": "fist" },
+      "P": { "hip.x": 0.01, "hip.y": 2.0806, "pelvis.rot": -1, "chest.rot": -2.5, "neck.rot": -1, "head.rot": -5, "shoulder0.x": 0.0048, "shoulder0.y": 0.008, "uarm0.rot": -39.8994, "farm0.rot": 80.1933, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0.008, "uarm1.rot": -1.3155, "farm1.rot": 2.4299, "hand1.rot": 6, "thigh0.rot": 17.0177, "shin0.rot": 22.5935, "foot0.rot": 5.5758, "toe0.rot": 0, "thigh1.rot": 9.0557, "shin1.rot": 25.0114, "foot1.rot": 15.9557, "toe1.rot": 0 }
+    },
+    {
+      "name": "hands_clasped", "title": "手在前面", "posture": "stand", "tags": ["stand", "idle", "arms", "shy"],
+      "note": "Hands loosely together in front of the hips, shoulders a touch forward. Polite, a little shy.",
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0.5, "chest.rot": 2, "neck.rot": 2, "head.rot": 0, "shoulder0.x": 0.015, "shoulder0.y": 0, "uarm0.rot": -6.6904, "farm0.rot": 42.4783, "hand0.rot": 6, "shoulder1.x": 0.015, "shoulder1.y": 0, "uarm1.rot": 14.0433, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "shade_eyes", "title": "手搭凉棚", "posture": "stand", "tags": ["stand", "look", "hand", "far"],
+      "note": "The far hand flat over the brow, weight forward, peering into the distance (the app icon's pose).",
+      "swaps": { "hand_far": "open" },
+      "order": "farHandFront",
+      "P": { "hip.x": 0.04, "hip.y": 2.0806, "pelvis.rot": 1.5, "chest.rot": 2, "neck.rot": 3, "head.rot": -6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0.02, "uarm1.rot": -164.0371, "farm1.rot": -76.4019, "hand1.rot": -26.1361, "thigh0.rot": 16.5388, "shin0.rot": 23.4826, "foot0.rot": 6.9438, "toe0.rot": 0, "thigh1.rot": 7.9052, "shin1.rot": 24.5138, "foot1.rot": 16.6086, "toe1.rot": 0 }
+    },
+    {
+      "name": "point_ahead", "title": "指着前面", "posture": "stand", "tags": ["stand", "arm", "look"],
+      "note": "The near arm out ahead, a little above level: \"look, over there\".",
+      "P": { "hip.x": 0.04, "hip.y": 2.0806, "pelvis.rot": 1, "chest.rot": 1, "neck.rot": 1, "head.rot": -6, "shoulder0.x": 0.03, "shoulder0.y": 0.01, "uarm0.rot": 100, "farm0.rot": 6, "hand0.rot": -6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 16.5388, "shin0.rot": 23.4826, "foot0.rot": 6.9438, "toe0.rot": 0, "thigh1.rot": 7.9052, "shin1.rot": 24.5138, "foot1.rot": 16.6086, "toe1.rot": 0 }
+    },
+    {
+      "name": "wave_high", "title": "高高挥手", "posture": "stand", "tags": ["stand", "arm", "greet"],
+      "note": "The near arm high over the head, open hand, chest lifted: hailing someone far off.",
+      "swaps": { "hand_near": "open" },
+      "order": "nearArmFront",
+      "P": { "hip.x": 0.02, "hip.y": 2.0806, "pelvis.rot": -1, "chest.rot": -3, "neck.rot": -1, "head.rot": -7, "shoulder0.x": 0.0048, "shoulder0.y": 0.04, "uarm0.rot": 124, "farm0.rot": 40, "hand0.rot": -10, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -6, "farm1.rot": 14, "hand1.rot": 6, "thigh0.rot": 16.8678, "shin0.rot": 22.9094, "foot0.rot": 6.0416, "toe0.rot": 0, "thigh1.rot": 8.6796, "shin1.rot": 24.8613, "foot1.rot": 16.1817, "toe1.rot": 0 }
+    },
+    {
+      "name": "wave_low", "title": "小幅挥手", "posture": "stand", "tags": ["stand", "arm", "greet"],
+      "note": "Elbow low, forearm up, open hand at shoulder height: a small hello.",
+      "swaps": { "hand_near": "open" },
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 0, "head.rot": -4, "shoulder0.x": 0.0048, "shoulder0.y": 0.01, "uarm0.rot": 30, "farm0.rot": 108, "hand0.rot": -12, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "nod_down", "title": "点头", "posture": "stand", "tags": ["stand", "head", "yes"],
+      "note": "The bottom of a nod: neck and head down together, chest a touch forward.",
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 1.5, "neck.rot": 9, "head.rot": 13, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "look_down", "title": "看脚下", "posture": "stand", "tags": ["stand", "head", "look"],
+      "note": "Looking at the path or the feet.",
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 1, "chest.rot": 5, "neck.rot": 14, "head.rot": 20, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "look_up_sky", "title": "抬头看天", "posture": "stand", "tags": ["stand", "head", "look", "sky"],
+      "note": "Head tipped back to the sky, the chest following, weight back on the heels, arms hanging.",
+      "P": { "hip.x": -0.035, "hip.y": 2.0806, "pelvis.rot": -2, "chest.rot": -7, "neck.rot": -16, "head.rot": -30, "shoulder0.x": 0.0048, "shoulder0.y": -0.01, "uarm0.rot": 0, "farm0.rot": 12, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": -0.01, "uarm1.rot": -7, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 17.5588, "shin0.rot": 20.9034, "foot0.rot": 3.3445, "toe0.rot": 0, "thigh1.rot": 10.6603, "shin1.rot": 25.4996, "foot1.rot": 14.8394, "toe1.rot": 0 }
+    },
+    {
+      "name": "look_back", "title": "回头望", "posture": "stand", "tags": ["stand", "head", "look", "behind"],
+      "note": "As far as a side view allows: the near shoulder forward and the far one back (a twist), the chest and chin lifted back. A real look back needs a three-quarter head.",
+      "P": { "hip.x": -0.02, "hip.y": 2.0806, "pelvis.rot": -1, "chest.rot": -4, "neck.rot": -6, "head.rot": -10, "shoulder0.x": 0.05, "shoulder0.y": 0.01, "uarm0.rot": 14, "farm0.rot": 16, "hand0.rot": 6, "shoulder1.x": -0.05, "shoulder1.y": 0, "uarm1.rot": -14, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 17.4043, "shin0.rot": 21.5188, "foot0.rot": 4.1144, "toe0.rot": 0, "thigh1.rot": 10.1412, "shin1.rot": 25.3704, "foot1.rot": 15.2291, "toe1.rot": 0 }
+    },
+    {
+      "name": "shrug", "title": "耸肩", "posture": "stand", "tags": ["stand", "shoulders", "arms", "dunno"],
+      "note": "Shoulders up to the ears, forearms out with the palms up, head tipped: \"who knows\".",
+      "swaps": { "hand_near": "palm_up" },
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": -3, "neck.rot": -5, "head.rot": 9, "shoulder0.x": -0.012, "shoulder0.y": 0.12, "uarm0.rot": -7, "farm0.rot": 94, "hand0.rot": -30, "shoulder1.x": -0.018, "shoulder1.y": 0.112, "uarm1.rot": -11, "farm1.rot": 86, "hand1.rot": -26, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "deep_breath_in", "title": "吸气", "posture": "stand", "tags": ["stand", "breath", "chest"],
+      "note": "The top of a deep breath: chest up and open, shoulders up and back, chin raised, eyes closed.",
+      "swaps": { "eye": "closed" },
+      "P": { "hip.x": -0.01, "hip.y": 2.09, "pelvis.rot": -1.5, "chest.rot": -7, "neck.rot": -3, "head.rot": -12, "shoulder0.x": -0.02, "shoulder0.y": 0.05, "uarm0.rot": -9, "farm0.rot": 16, "hand0.rot": -6, "shoulder1.x": -0.02, "shoulder1.y": 0.05, "uarm1.rot": -14, "farm1.rot": 14, "hand1.rot": -6, "thigh0.rot": 15.7338, "shin0.rot": 18.7368, "foot0.rot": 3.003, "toe0.rot": 0, "thigh1.rot": 8.4974, "shin1.rot": 22.5567, "foot1.rot": 14.0592, "toe1.rot": 0 }
+    },
+    {
+      "name": "wipe_brow", "title": "擦汗", "posture": "stand", "tags": ["stand", "hand", "head", "hot"],
+      "note": "The back of the near wrist across the forehead, head bowed into it.",
+      "order": "nearHandFront",
+      "P": { "hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 2, "neck.rot": 4, "head.rot": 2, "shoulder0.x": 0.0048, "shoulder0.y": 0.03, "uarm0.rot": -148.7187, "farm0.rot": -116.2842, "hand0.rot": -2.5721, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0 }
+    },
+    {
+      "name": "yawn_peak", "title": "打哈欠", "posture": "stand", "tags": ["stand", "tired", "head", "hand"],
+      "note": "Head back, chest up, eyes shut, the far hand over the open mouth.",
+      "swaps": { "eye": "closed", "mouth": "yawn", "hand_far": "open" },
+      "order": "farHandFront",
+      "P": { "hip.x": -0.02, "hip.y": 2.0806, "pelvis.rot": -1.5, "chest.rot": -6, "neck.rot": -8, "head.rot": -18, "shoulder0.x": 0.0048, "shoulder0.y": 0.04, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0.03, "uarm1.rot": 78.4946, "farm1.rot": 116.8246, "hand1.rot": -5.8942, "thigh0.rot": 17.4043, "shin0.rot": 21.5188, "foot0.rot": 4.1144, "toe0.rot": 0, "thigh1.rot": 10.1412, "shin1.rot": 25.3704, "foot1.rot": 15.2291, "toe1.rot": 0 }
+    },
+    {
+      "name": "cheer", "title": "欢呼", "posture": "stand", "tags": ["stand", "arms", "joy", "summit"],
+      "note": "Both fists up in a V, chest and chin up, on the toes: reaching the top.",
+      "swaps": { "hand_near": "fist", "hand_far": "fist", "eye": "smile" },
+      "order": "nearArmFront",
+      "P": { "hip.x": 0, "hip.y": 2.1, "pelvis.rot": -2, "chest.rot": -6, "neck.rot": -4, "head.rot": -14, "shoulder0.x": 0.0048, "shoulder0.y": 0.05, "uarm0.rot": 118, "farm0.rot": 46, "hand0.rot": -6, "shoulder1.x": -0.0036, "shoulder1.y": 0.05, "uarm1.rot": 165, "farm1.rot": 14, "hand1.rot": -4, "thigh0.rot": 23.7466, "shin0.rot": 31.9634, "foot0.rot": -5.7832, "toe0.rot": 14, "thigh1.rot": 15.2434, "shin1.rot": 34.2517, "foot1.rot": 7.0083, "toe1.rot": 12 }
+    },
+    {
+      "name": "hands_on_knees", "title": "弯腰扶膝", "posture": "stand", "tags": ["stand", "bend", "tired", "breath"],
+      "note": "Bent over, hands braced on the knees, knees soft, head up to look ahead: out of breath after a climb.",
+      "P": { "hip.x": -0.24, "hip.y": 1.82, "pelvis.rot": 40, "chest.rot": 14, "neck.rot": -18, "head.rot": -26, "shoulder0.x": 0.01, "shoulder0.y": 0.022, "uarm0.rot": 5.9488, "farm0.rot": 45.4984, "hand0.rot": 6, "shoulder1.x": 0.004, "shoulder1.y": 0.022, "uarm1.rot": 39, "farm1.rot": 1, "hand1.rot": 6, "thigh0.rot": 43.7362, "shin0.rot": 58.6621, "foot0.rot": 14.9259, "toe0.rot": 0, "thigh1.rot": 36.5168, "shin1.rot": 65.0306, "foot1.rot": 28.5138, "toe1.rot": 0 }
+    },
+    {
+      "name": "bend_forward", "title": "弯腰", "posture": "stand", "tags": ["stand", "bend"],
+      "note": "Bent at the hips with the knees almost straight, arms hanging: looking at something on the ground.",
+      "P": { "hip.x": -0.22, "hip.y": 2, "pelvis.rot": 52, "chest.rot": 18, "neck.rot": -2, "head.rot": 6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 70, "farm0.rot": 12, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 64, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 29.2016, "shin0.rot": 32.6204, "foot0.rot": 3.4188, "toe0.rot": 0, "thigh1.rot": 24.0681, "shin1.rot": 41.3416, "foot1.rot": 17.2735, "toe1.rot": 0 }
+    },
+    {
+      "name": "reach_ground", "title": "伸手够地", "posture": "crouch", "tags": ["crouch", "bend", "hand", "pick"],
+      "note": "Knees bent and the back bent over them, the near hand down to the ground in front of the feet.",
+      "P": { "hip.x": -0.34, "hip.y": 1.08, "pelvis.rot": 52, "chest.rot": 29, "neck.rot": -8, "head.rot": 10, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 41.207, "farm0.rot": 27.4778, "hand0.rot": 28.3151, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 56, "farm1.rot": 34, "hand1.rot": 6, "thigh0.rot": 86.2607, "shin0.rot": 114.9725, "foot0.rot": 28.7118, "toe0.rot": 0, "thigh1.rot": 73.7737, "shin1.rot": 123.5388, "foot1.rot": 49.7652, "toe1.rot": 0 }
+    },
+    {
+      "name": "crouch", "title": "蹲下", "posture": "crouch", "tags": ["crouch", "low", "rest"],
+      "note": "A deep squat with the feet flat, forearms resting over the knees, looking ahead.",
+      "P": { "hip.x": -0.36, "hip.y": 0.92, "pelvis.rot": 38, "chest.rot": 14, "neck.rot": -10, "head.rot": -6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -10.9649, "farm0.rot": 106.0766, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 32.4859, "farm1.rot": 23.1627, "hand1.rot": 6, "thigh0.rot": 96.1593, "shin0.rot": 123.2175, "foot0.rot": 27.0582, "toe0.rot": 0, "thigh1.rot": 82.3759, "shin1.rot": 133.205, "foot1.rot": 50.8291, "toe1.rot": 0 }
+    },
+    {
+      "name": "squat_tie", "title": "蹲着系鞋带", "posture": "crouch", "tags": ["crouch", "hands", "shoe", "look"],
+      "note": "Squatting with the feet flat, the head down, both hands at the front shoe's laces.",
+      "P": { "hip.x": -0.26, "hip.y": 0.81, "pelvis.rot": 50, "chest.rot": 26.5, "neck.rot": 6, "head.rot": 16, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 21.6986, "farm0.rot": 47.1847, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 41, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 99.3908, "shin0.rot": 133.071, "foot0.rot": 33.6802, "toe0.rot": 0, "thigh1.rot": 80.5338, "shin1.rot": 141.9365, "foot1.rot": 61.4027, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit_upright", "title": "坐直", "posture": "seated", "tags": ["seated", "alert"],
+      "note": "Sitting up straight on the stone, hands on the thighs, looking ahead.",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 4, "chest.rot": 0, "neck.rot": 0, "head.rot": -5, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 13.7666, "farm0.rot": 35.88, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 30.2959, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit_lean_back", "title": "坐着往后撑", "posture": "seated", "tags": ["seated", "rest", "relaxed", "sky"],
+      "note": "Leaning back on the hands planted on the stone behind, chin up: resting in the sun.",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": -8, "chest.rot": -6, "neck.rot": -6, "head.rot": -14, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -18.4343, "farm0.rot": 0.4069, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -20.0616, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit_elbows_on_knees", "title": "手肘撑膝", "posture": "seated", "tags": ["seated", "rest", "tired"],
+      "note": "Leaning forward with the forearms on the thighs, hands hanging loose between the knees, looking ahead.",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 30, "chest.rot": 18, "neck.rot": -12, "head.rot": -14, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 32, "farm0.rot": 38, "hand0.rot": 30, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 28, "farm1.rot": 40, "hand1.rot": 30, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit_legs_out", "title": "坐着伸腿", "posture": "seated", "tags": ["seated", "legs", "rest", "stretch"],
+      "note": "Legs stretched out on the heels, toes up, leaning back on the hands.",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": -4, "chest.rot": -4, "neck.rot": -4, "head.rot": -6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -11.4981, "farm0.rot": 0.1658, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -13.5549, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 90.8849, "shin0.rot": 65.1513, "foot0.rot": 2.2663, "toe0.rot": 0, "thigh1.rot": 93.8775, "shin1.rot": 77.5012, "foot1.rot": 7.6238, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit_look_up", "title": "坐着看天", "posture": "seated", "tags": ["seated", "head", "look", "sky"],
+      "note": "Seated, the head tipped back to watch the sky, hands on the thighs.",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 4, "chest.rot": -4, "neck.rot": -14, "head.rot": -28, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 15.6403, "farm0.rot": 28.9825, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 28.5115, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0 }
+    },
+    {
+      "name": "sit_look_down", "title": "坐着低头", "posture": "seated", "tags": ["seated", "head", "look", "tired"],
+      "note": "Seated, looking down at the feet, shoulders rounded.",
+      "P": { "hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 16, "chest.rot": 14, "neck.rot": 10, "head.rot": 14, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 6.078, "farm0.rot": 71.7951, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 41.7321, "farm1.rot": 0.0109, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0 }
+    },
+    {
+      "name": "ground_hug_knees", "title": "坐地抱膝", "posture": "ground", "tags": ["ground", "rest", "legs", "arms"],
+      "note": "Sitting on the ground with the knees up and the arms round the shins, looking out.",
+      "P": { "hip.x": -0.5, "hip.y": 0.3, "pelvis.rot": 14, "chest.rot": 12, "neck.rot": -8, "head.rot": -8, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -5.7966, "farm0.rot": 100.4146, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 10.4864, "farm1.rot": 66.1525, "hand1.rot": 6, "thigh0.rot": 141.0361, "shin0.rot": 121.9031, "foot0.rot": -19.133, "toe0.rot": 0, "thigh1.rot": 143.4225, "shin1.rot": 129.901, "foot1.rot": -13.5214, "toe1.rot": 0 }
+    }
+  ]
+}

@@ -32,7 +32,7 @@ function nodeChecks() {
   const read = (...p) => JSON.parse(fs.readFileSync(path.join(ROOT, ...p), 'utf8'));
   const ART = { parts: read('art', 'parts.json').parts, landmarks: read('art', 'landmarks.json') }, WALKS = read('walk-variants.json');
   const clips = {};
-  for (const f of fs.readdirSync(path.join(ROOT, 'clips'))) if (f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json') { const c = R.parseClip(read('clips', f)); clips[c.name] = c; }
+  for (const f of fs.readdirSync(path.join(ROOT, 'clips'))) if (f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json' && f !== 'poses.json') { const c = R.parseClip(read('clips', f)); clips[c.name] = c; }
   const raw = read('clips', 'states.json');
   let def = null;
   try { def = S.parseStates(raw, clips); check(true, `states.json parses against the clips (${Object.keys(def.states).length} states, ${def.transitions.length} transitions)`); }
@@ -194,7 +194,7 @@ async function desktop(b, tmp, video) {
   await p.waitForFunction(() => window.__editor && window.__editor.ready());
   check(await E(() => !!window.__editor.lib.reimported && window.__editor.clip.name === 'reimported'), 'autosave restores the library after a reload');
   // Every built-in clip opens and its JSON is byte for byte the file in clips/
-  const files = Object.fromEntries(fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json').map(f => [f.slice(0, -5), fs.readFileSync(path.join(ROOT, 'clips', f), 'utf8')]));
+  const files = Object.fromEntries(fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json' && f !== 'poses.json').map(f => [f.slice(0, -5), fs.readFileSync(path.join(ROOT, 'clips', f), 'utf8')]));
   const out = await E(() => Object.fromEntries(Object.keys(window.__editor.builtin).map(n => [n, window.__editor.clipJSON(window.__editor.builtin[n])])));
   check(Object.keys(files).every(n => out[n] === files[n]), `built-in clips export exactly as their files (${Object.keys(files).filter(n => out[n] !== files[n]).join(', ') || 'all equal'})`);
   await E(() => window.__editor.open('stretch'));

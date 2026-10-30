@@ -1,6 +1,7 @@
 // Checks every clip in clips/ against the format: the player's own parser (lab/rig.js parseClip) and the JSON Schema
 // (clips/clip.schema.json, with the small validator below), plays each one through the player to catch runtime errors, and lints
-// its motion (lintClip, below: planted feet, the ground and the seat, reach, joint limits, kinks, loop and chain seams, attachments).
+// its motion (lintClip, below: planted feet, the ground and the seat, reach, joint limits, kinks, loop and chain seams, attachments);
+// and the pose library clips/poses.json (format, names, postures, channels).
 //   node examples/character-parts-lab/tools/clip_check.js [--quiet] [clip.json ...]
 // Exit status 1 on any problem (a lint error counts; warnings are printed). Pure Node, no packages.
 'use strict';
@@ -117,11 +118,20 @@ function lintClip(name, clips, ART, WALKS, opts) {
   // Played: from a stand, or a clip that starts seated from the head of its chain (the clip whose exit.next leads to it), until
   // the next clip starts or this one has faded out; held loops are released after one pass
   const nextsOf = x => Array.isArray(x.exit.next) ? x.exit.next.map(n => n.name) : x.exit.next ? [x.exit.next] : [];
-  let head = name;
-  for (let k = 0; k < 8 && clips[head].entry.posture === 'seated'; k++) {
-    const pred = Object.keys(clips).find(n => nextsOf(clips[n]).includes(head));
-    if (!pred) break;
-    head = pred;
+  const headOf = n0 => {
+    let h = n0;
+    for (let k = 0; k < 8 && clips[h].entry.posture === 'seated'; k++) {
+      const pred = Object.keys(clips).find(n => nextsOf(clips[n]).includes(h));
+      if (!pred) break;
+      h = pred;
+    }
+    return h;
+  };
+  let head = headOf(name), over = null;
+  // A seated clip no chain leads to (the library's seated gestures) plays over a seated loop (sit_idle), reached by its own chain
+  if (clips[head].entry.posture === 'seated') {
+    over = Object.keys(clips).find(n => n !== name && clips[n].loop && clips[n].entry.posture === 'seated' && clips[n].exit.posture === 'seated');
+    if (over) head = headOf(over);
   }
   player.startStanding(0); player.play(head);
   const legOwned = i => (c.layer.mask[`thigh${i}`] > 0 || c.layer.mask[`shin${i}`] > 0);
@@ -131,7 +141,9 @@ function lintClip(name, clips, ART, WALKS, opts) {
   let prevV = null, prevP = null, worstKink = 0, kinkAt = null, started = false, seen = 0;
   for (let step = 0; step < 240 * 40; step++) {
     const F = player.update(1 / 240), tr = player.tracks()[c.layer.track], inst = tr.find(x => x.name === name);
-    for (const e of F.events) if (e.name === 'loopStart') player.release(clips[e.source].layer.track);
+    for (const e of F.events) if (e.name === 'loopStart') {
+      if (over && e.source === over) { player.play(name); over = null; } else player.release(clips[e.source].layer.track);
+    }
     if (F.events.some(e => e.name === 'clipStart' && e.source === name)) started = true;
     if (!started) continue;
     if (!inst || F.events.some(e => e.name === 'clipStart' && e.source !== name)) break;
@@ -199,7 +211,7 @@ if (require.main === module) {
   const schemaPath = path.join(ROOT, 'clips', 'clip.schema.json');
   const schema = fs.existsSync(schemaPath) ? JSON.parse(fs.readFileSync(schemaPath, 'utf8')) : null;
   const files = process.argv.slice(2).length ? process.argv.slice(2)
-    : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json').map(f => path.join(ROOT, 'clips', f));
+    : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json' && f !== 'poses.json').map(f => path.join(ROOT, 'clips', f));
   const { ART, WALKS } = load();
   let bad = 0;
   const clips = {};
@@ -209,6 +221,22 @@ if (require.main === module) {
     try { clips[raw.name] = R.parseClip(raw); } catch (e) { errs.push(e.message); }
     if (path.basename(f, '.json') !== raw.name) errs.push(`file name ${path.basename(f)} does not match name "${raw.name}"`);
     console.log(`${errs.length ? 'FAIL' : 'ok  '} ${path.basename(f)}${errs.length ? '\n  ' + errs.join('\n  ') : ''}`);
+    bad += errs.length ? 1 : 0;
+  }
+  // The pose library (clips/poses.json, clips/LIBRARY.md): its format, unique names and postures, every channel but root's
+  const posesPath = path.join(ROOT, 'clips', 'poses.json');
+  if (!process.argv.slice(2).length && fs.existsSync(posesPath)) {
+    const d = JSON.parse(fs.readFileSync(posesPath, 'utf8')), errs = [], chans = R.RIG_CHANNELS.filter(c => !c.startsWith('root.'));
+    if (d.format !== 'longroad-poses' || d.version !== 1) errs.push('format must be longroad-poses, version 1');
+    const names = new Set();
+    for (const p of d.poses || []) {
+      if (!/^[a-z][a-z0-9_]*$/.test(p.name || '') || names.has(p.name)) errs.push(`pose name "${p.name}" is not a new lower_snake_case name`);
+      names.add(p.name);
+      if (!['stand', 'seated', 'crouch', 'ground'].includes(p.posture)) errs.push(`${p.name}: posture "${p.posture}"`);
+      const keys = Object.keys(p.P || {});
+      if (keys.length !== chans.length || chans.some(c => !Number.isFinite(p.P[c]))) errs.push(`${p.name}: P needs every channel but root's, as numbers`);
+    }
+    console.log(`${errs.length ? 'FAIL' : 'ok  '} poses.json (${names.size} poses)${errs.length ? '\n  ' + errs.join('\n  ') : ''}`);
     bad += errs.length ? 1 : 0;
   }
   // Every clip through the player: from a stand, with its chain (exit.next) and loop releases, until the actions finish

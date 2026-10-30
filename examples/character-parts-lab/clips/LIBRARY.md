@@ -1,0 +1,203 @@
+# Motion library
+
+The figure's common actions and the key poses they pass through, so that an agent can pick, combine and tune them from Roger's
+words. Roger's request of 30 October 2026: "储存一些通用动作与相对应的骨架动作" (store a set of common actions with their skeleton
+motion). His taste for motion: natural before striking ("要自然传神"; [working-with-roger.md](../../../docs/working-with-roger.md),
+"Product taste").
+
+Status: **draft** (round 3, branch `claude/motion-library`, 30 October 2026). Everything here is in the parts lab; nothing plays in the
+app yet. **When an action plays is Roger's open decision** ([handoff](../../../docs/handoffs/figure-animation.md), open question 2):
+the uses below are suggestions.
+
+| File | What |
+| --- | --- |
+| `clips/<name>.json` | The clips ([FORMAT.md](FORMAT.md); versions 1 and 2). |
+| [`clips/poses.json`](poses.json) | The pose library, format `longroad-poses`: 35 named key poses with every channel but `root`, solved as the action editor stores a pose. The editor's 「姿势库」 starts from it (import and export use the same format). |
+| [`docs/specs/ui-mocks/actions/library.html`](../../../docs/specs/ui-mocks/actions/library.html) | Review page for Roger: each action in the app's picture, the list by kind, the poses drawn with her parts (Chinese). |
+| `docs/specs/ui-mocks/actions/library/<name>.gif`, `<name>-sheet.png` | Per clip: a GIF from just before to just after the clip, and a contact sheet of ten frames over it. |
+
+## Using it
+
+- **Pick** by the 中文 column or by the suggested use. A clip's `title` is its Chinese name; its `note` lists the beats.
+- **Combine.** Body clips (`track: body`) start from the stand: the player stops the walk on a foot plant first. Gesture clips
+  (`track: gesture`, `entry.locomotion: any`: nod, shrug, wave, wipe_sweat, yawn, and the older scratch_head after a stop) play
+  over whatever the body does: the walk, the stand, a body clip, or the seated loop `sit_idle`. Seated clips
+  (`entry.posture: seated`) play over `sit_idle` and chain back to it (`exit.next`); `sit_down` and `stand_up` get in and out.
+  Loops (`idle_breathe` whole, `hands_on_knees` inside) are held until the app calls `release()`.
+- **Tune** in the action editor (`build/action-editor.html`, or the copy in `docs/specs/ui-mocks/actions/`): open the clip, move or
+  retime keys, apply a pose from 「姿势库」 to a body part; export writes the same file. Timings below come from real-world
+  references (a nod 0.3-0.5 s a dip, a wave about 2 Hz, a yawn 3-6 s, a breath 4-6 s) and were judged on contact sheets.
+- **Check**: `node tools/clip_check.js && node tools/test_player.js` (the lints: planted feet, ground, reach, joint limits, kinks,
+  seams); `python3 lab/build.py --actions` and `node tools/actions_review_media.js --library docs/specs/ui-mocks/actions/library.html
+  docs/specs/ui-mocks/actions/library` for the page and the media.
+
+## Clips
+
+Quality is an honest rating on the contact sheets (good: reads at a glance and moves naturally; fair: reads, but limited by the side
+view or by stand-in art). Times are seconds into the clip. Mask "upper body" = hip, pelvis, chest, neck, head, both shoulders and arms.
+
+| Clip | 中文 | Suggested use | Length | Track / mode / mask | Posture in → out | Quality | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle_breathe` | 站着呼吸 | Idle on Home | 6.4 s loop | body / override / upper body | stand → stand | good (subtle by design) | draft |
+| `nod` | 点头 | Acknowledging a finished task or a confirmed setting | 1.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good | draft |
+| `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.5 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | draft |
+| `wave` | 挥手 | Greeting when the app opens | 2.5 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | draft |
+| `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 2.2 s | gesture / override / near arm, chest 0.6, neck, head | any | fair (the raised sleeve shows behind the head) | draft |
+| `yawn` | 打哈欠 | Evening, time to sleep | 4.4 s | gesture / override / both arms, chest 0.8, neck, head | any | good | draft |
+| `look_up_sky` | 抬头看天 | Weather changes; a clear day | 3.8 s | body / override / upper body | stand → stand | good | draft |
+| `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 3.8 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | draft |
+| `look_around` | 左右张望 | Stopping on the way to look at the view | 4.6 s | body / override / upper body | stand → stand | fair (pitch and shoulders only) | draft |
+| `deep_breath` | 深呼吸 | The end of a focus session; calming down | 6.0 s | body / override / upper body | stand → stand | good | draft |
+| `hands_on_knees` | 弯腰扶膝喘气 | After a steep climb or hard exercise | 4.5 s, inner loop 0.9-3.1 s | body / override / upper body | stand → stand | good | draft |
+| `cheer` | 欢呼 | Reaching the top; a goal met | 2.9 s | body / override / upper body | stand → stand | good | draft |
+| `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | draft |
+| `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | draft |
+| `sit_look_around` | 坐着张望 | Now and then while sitting | 4.4 s | body / override / upper body | seated → seated, then `sit_idle` | fair | draft |
+| `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
+| `scratch_head` | 挠头 | Puzzled: odd data | 2.3 s | gesture / override / chest, neck, head, near arm | stand | round 1 prototype | prototype |
+| `stretch` | 伸懒腰 | Morning; after sitting long | 3.0 s | body / override / upper body | stand | round 1 prototype | prototype |
+
+### Skeleton motion
+
+The key poses (names from [`poses.json`](poses.json)) each clip passes through, and when. "Leads" and "behind" are the overlap
+between parts; "past" is an overshoot that settles.
+
+- **`idle_breathe`**: 0 `stand` → 2.1 `stand_relaxed` (weight back on the heels, shoulders let down; the pelvis leads, the chest 6
+  frames and the head 16 frames behind; the arms trail) → 3.8 centre → 5.0 towards `stand_alert` (weight forward, chin up 3°) → 6.4
+  `stand`. The channels share their slope across the seam, so the loop never stops dead. The player adds the breath and the blinks.
+- **`nod`**: 0.1 chin up (anticipation) → 0.3 `nod_down` (the neck leads the head by a frame) → 0.5 up a little past level → 0.73 a
+  second, smaller nod → 0.93 up → 1.2 rest. Additive, so it nods on top of the walk's own head motion.
+- **`shrug`**: 0.13 a small dip → 0.4 `shrug` (shoulders up 0.12, elbows tucked back, forearms out palms up, chin tucked; a touch
+  past at 0.5) → 0.9 moving hold → 1.1 everything drops past rest → 1.5 rest. The far side a frame or two behind.
+- **`wave`**: 0.13 the arm draws back → 0.45 `wave_high` on an arc (the forearm lagging; open hand) → 0.57-1.73 three waves of the
+  forearm (13° ↔ 46°, 0.47 s each), the upper arm giving 5° and the hand trailing two frames → 2.13 the arm drops past rest → 2.5 rest.
+- **`wipe_sweat`**: 0.2 the head dips → 0.63 `wipe_brow` (contact; the elbow back, only the hand in front of the hair) → 1.0 the
+  wrist up and back across the forehead, the head pressing into it → 1.17 flick forward as the chin comes up → 1.57 the arm past
+  rest, the shoulders drop ("phew") → 2.2 rest.
+- **`yawn`**: 0-0.7 a slow breath in, the head tipping back, eyes heavy → 1.27 `yawn_peak` (the far hand over the mouth, eyes
+  closed) → 1.3-2.5 the peak with a small tremble, the near wrist bent back in a stretch → 2.9 the hand drops, the head sinks past
+  level → 3.5-3.9 a slow drowsy blink → 4.4 rest.
+- **`look_up_sky`**: 0.2 a small dip (something caught the eye) → 1.0 `look_up_sky` (the head first, the neck, chest and weight on the
+  heels 2-6 frames behind; a little past and back at 1.27) → 1.3-2.7 moving hold, the head drifting as if following a cloud, a squint
+  at 1.73-2.13 → 3.1 the head leads the way down → 3.37 a dip just past level → 3.8 `stand`.
+- **`shade_eyes`**: 0.2 the chin lifts → 0.37 the far arm swings up past the head → 0.63 `shade_eyes` (contact: the elbow up behind
+  the head, the flat hand over the brow, drawn in front; weight forward) → 1.2 up on the balls of the feet → to 2.8 a moving hold,
+  the head scanning slowly, a squint at 1.6-2.33 → 3.17 the hand drops on an arc → 3.47 the arm past rest, heels down → 3.8 `stand`.
+- **`look_around`**: 0.4 peer ahead with the neck forward → 1.0-1.33 up on the toes, scanning from far to near → 1.87 `look_down`
+  (heels down) → 2.27 `look_back` (the near shoulder forward, the far one back, chest and chin lifted), held to 2.93 → 3.47 front
+  again → 3.73 a small nod → 4.6 `stand`.
+- **`deep_breath`**: 0.33 a little breath out → 2.5 `deep_breath_in` (chest up and open, shoulders up and back, chin up, arms a
+  touch open, eyes closed from 1.3) → 2.6-3.27 a moving hold → 5.1 a long breath out that sinks a little past rest (chest forward
+  2.6°, head down 3°), eyes open at 4.5 → 6.0 `stand`.
+- **`hands_on_knees`**: 0.13 a small rise → 0.73 `hands_on_knees` (contact: hips back and down, the pelvis tipping, the chest two
+  frames behind, the head coming up to look ahead) → 0.9-3.1 the loop: two heavy breaths (a 0.2 s lift of the chest and shoulders,
+  a 0.5 s sag), held while the app wants → 3.3 push off the knee → 3.93 upright, a little past → 4.5 `stand`.
+- **`cheer`**: 0.27 the knees dip and both arms swing back → 0.5 `cheer` (onto the toes, fists up; the near arm up and forward, the
+  far arm straight up two frames later) → 0.73-1.33 two pumps with a bounce on the toes → 1.77 the arms down past rest, the heels
+  land with a small give → 2.9 `stand`.
+- **`crouch_tie_shoe`**: 0.2 `look_down` → 1.0 `squat_tie` (contact at 1.03: hips back and down, the chest over the knees, the near
+  hand at the front shoe, the far hand holding) → 1.07-2.7 two loops of the lace → 2.87-3.13 a tug, hands apart → 3.4 a pat → 3.6-4.6
+  stand up, the hips first, the chest late and a little past upright → 5.07 a glance down at the shoe → 5.6 `stand`.
+- **`pick_up`**: 0.2 `look_down` → 0.93 `reach_ground` (contact; `hand_near: hold`) → 1.27 the hand rises with the body → 1.93-2.8
+  a look at the find (the hand at the chest, the head bowed over it, a small turn of the hand) → 3.07 into the front pocket → 3.8
+  `stand`.
+- **`sit_look_around`**: from `sit_idle` → 0.47 peer ahead → 1.0 `sit_look_up` → 1.8 `sit_look_down` → 2.3-2.8 a glance back (the
+  shoulders' twist) → 3.3-3.7 front → 4.4 `sit_idle`'s first frame (it chains there).
+- **`sit_down` / `sit_idle` / `stand_up`, `scratch_head`, `stretch`** (round 1): `sit` is `sit_idle` at 0.4 s, `hand_head` is
+  `scratch_head` at 1.0 s, `arms_up` is `stretch` at 1.4 s; their beats are in each file's `note` and in the
+  [lab README](../README.md#actions-28-october-2026).
+
+### Art the library is waiting for
+
+The clips use the rig v2 stand-ins ([`art/standins/`](../art/standins/), cut from her own pixels); her step 2 parts replace them
+with no change to the clips. By clip:
+
+- **Hands**: `hand_near.open` (wave), `hand_near.palm_up` (shrug), `hand_near.fist` and `hand_far.fist` (cheer), `hand_near.hold`
+  (pick_up), `hand_far.open` (shade_eyes, yawn): all copies of the relaxed hand now. The flat far hand over the brow matters most:
+  it is the app icon's pose.
+- **Eyes and mouth**: `eye.closed` and `eye.half` (yawn, deep_breath, look_up_sky, shade_eyes, hands_on_knees, look_around, the
+  blinks) are lid stand-ins; `eye.up` (look_up_sky) and `eye.smile` (cheer, pick_up) are copies of the open eye; `mouth.yawn` is a
+  copy of the smile, hidden by the hand anyway.
+- **The shoulder cap and the chest over the pelvis** (every raised arm and every bend): stand-ins; the far sleeve shows as a
+  rounded shape behind the head when the far or near arm is raised with the elbow back (shade_eyes, wipe_sweat).
+- **Props**: a pebble or a flower for `pick_up` (a `cup`/`book`-like prop slot); a stone or bench for the seated clips (the grey
+  stone is a placeholder).
+- **A three-quarter head** for `look_around`, `look_back`, `sit_look_around` and a head shake.
+
+## Poses
+
+35 poses in [`poses.json`](poses.json). `swaps` and `order`, where a pose has them, are the hands, eyes and draw order it is meant
+with (for pictures; the editor applies the channels only). Seated poses sit on `sit_down`'s stone (`seat` x −0.45, height 0.75).
+
+| Pose | 中文 | Posture | Tags | Used by |
+| --- | --- | --- | --- | --- |
+| `stand` | 站着 | stand | stand, neutral | every standing clip |
+| `sit` | 坐着 | seated | seated, rest | sit_idle |
+| `hand_head` | 手扶头 | stand | head, hand, puzzled | scratch_head |
+| `arms_up` | 双手举起 | stand | arms, stretch | stretch |
+| `stand_relaxed` | 放松站着 | stand | idle, relaxed | idle_breathe |
+| `stand_tired` | 累了 | stand | tired, low energy | |
+| `stand_alert` | 精神 | stand | alert, high energy | idle_breathe |
+| `hands_behind` | 背着手 | stand | idle, arms, look | |
+| `hands_on_hips` | 叉腰 | stand | arms, proud, rest | |
+| `hands_clasped` | 手在前面 | stand | idle, arms, shy | |
+| `shade_eyes` | 手搭凉棚 | stand | look, hand, far | shade_eyes |
+| `point_ahead` | 指着前面 | stand | arm, look | |
+| `wave_high` | 高高挥手 | stand | arm, greet | wave |
+| `wave_low` | 小幅挥手 | stand | arm, greet | |
+| `nod_down` | 点头 | stand | head, yes | nod |
+| `look_down` | 看脚下 | stand | head, look | look_around, crouch_tie_shoe, pick_up |
+| `look_up_sky` | 抬头看天 | stand | head, look, sky | look_up_sky |
+| `look_back` | 回头望 | stand | head, look, behind | look_around |
+| `shrug` | 耸肩 | stand | shoulders, arms, dunno | shrug |
+| `deep_breath_in` | 吸气 | stand | breath, chest | deep_breath |
+| `wipe_brow` | 擦汗 | stand | hand, head, hot | wipe_sweat |
+| `yawn_peak` | 打哈欠 | stand | tired, head, hand | yawn |
+| `cheer` | 欢呼 | stand | arms, joy, summit | cheer |
+| `hands_on_knees` | 弯腰扶膝 | stand | bend, tired, breath | hands_on_knees |
+| `bend_forward` | 弯腰 | stand | bend | |
+| `reach_ground` | 伸手够地 | crouch | bend, hand, pick | pick_up |
+| `crouch` | 蹲下 | crouch | low, rest | |
+| `squat_tie` | 蹲着系鞋带 | crouch | hands, shoe, look | crouch_tie_shoe |
+| `sit_upright` | 坐直 | seated | alert | |
+| `sit_lean_back` | 坐着往后撑 | seated | rest, relaxed, sky | |
+| `sit_elbows_on_knees` | 手肘撑膝 | seated | rest, tired | |
+| `sit_legs_out` | 坐着伸腿 | seated | legs, rest, stretch | |
+| `sit_look_up` | 坐着看天 | seated | head, look, sky | sit_look_around |
+| `sit_look_down` | 坐着低头 | seated | head, look, tired | sit_look_around |
+| `ground_hug_knees` | 坐地抱膝 | ground | rest, legs, arms | (its thighs pass the lint's 125° limit; a pose for later) |
+
+The editor's four original starters (`stand`, `sit`, `hand_head`, `arms_up`) are the first four, taken from the clips as before.
+
+## Proposed state-table additions
+
+Not wired into [`states.json`](states.json): when actions play is Roger's decision. A sketch for the director (FORMAT.md, appendix
+"State machine"), using its existing rules:
+
+- `idle` from `stand`: weighted over `idle_breathe` (3), `look_around` (1), `look_up_sky` (1), `shade_eyes` (1), `scratch_head` (1),
+  `stretch` (1); each back to `stand` when it finishes; `idle_breathe` released by any other trigger.
+- `greet` from `stand` or `walk`: `wave` (a gesture: no stop needed). `done` (a goal or a focus session ends): `nod`, or `cheer` for
+  a big one; `deep_breath` after a long focus session.
+- `climb` while walking uphill: `wipe_sweat` over the walk; `summit` at the top: `hands_on_knees`, then `cheer`.
+- `tired` (low energy, late evening): `yawn`; `sit` then, from `sit_idle`, `idle` → `sit_look_around` (back to `sit_idle`), with
+  `nod` and `yawn` as gestures over the seat.
+- `set_off` from `stand`: `crouch_tie_shoe`, then `go`. `find` (a small achievement): `pick_up`.
+
+## Not in this round
+
+- **`shake_head` (摇头)**: a side view cannot show a turn of the head about the vertical; it waits for a three-quarter head.
+- **`kick_stone` (踢石子), `sit_stretch_legs` (坐着伸腿)**: they move a foot away from where the stand put it and back. The stand
+  puts either foot in front (whichever struck when the walk stopped), and a foot target with keyed `x`/`y` is absolute in its space,
+  so a clip cannot say "from where the foot is now": a lock or a target ramping in pulls the foot across (the lints' "short of its
+  target"; `test_player.js` refuses any miss over 2 px). Both were keyed and rejected for this reason. **Format gap**: a foot (and
+  hand) target whose keys are offsets from the captured contact (for example `ik.foot0.relative: true`), or a `front`/`back` foot
+  alias, would make them possible. The poses `sit_legs_out` and `ground_hug_knees` are kept for that day.
+
+## Notes for the next agent
+
+- The editor's writer (`clipJSON` in `lab/editor.html`) does not list the version 2 top-level keys `pins` and `springs`, so a clip
+  using them loses them when exported from the editor. No clip uses them now.
+- `sit_idle`'s far-hand target is out of reach (its own lint warning), and a seated clip crossfading from it inherits the warning for
+  its fade (`sit_look_around`).
+- `tools/clip_check.js` plays a seated clip that nothing chains into over the seated loop (`sit_down` → `sit_idle` → the clip), as
+  the app would; `tools/actions_review_media.js --library` and the library page do the same.
