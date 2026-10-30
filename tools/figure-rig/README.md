@@ -149,9 +149,10 @@ player.reset()                                 // rig v2: back to the state it w
   routes (`travel(to:)`), automatic transitions, foot-plant and end-of-clip waits, weighted choices from mulberry32 seeded with
   the table's seed; it drives the player only through its public calls. The triggers stay unwired (when actions play is
   Roger's decision), so the table is not bundled; the tests read the lab's file.
-- **Cost** (Linux, x86-64, a debug build): a step 110–160 µs while sitting down with every IK target, a pose 2–4 ms. A
-  seated pose needs more strips than the walk (fully bent knees): about 410 at the app's 3 px tolerance and 575 at 2 px,
-  against about 184 and 250 walking.
+- **Cost** (Linux, x86-64, a shared machine, so ranges): optimized, a step 10–17 µs while sitting down with every IK target
+  and 4–6 µs walking (the version 1 player measured 9 µs and 3 µs on the same machine), a pose 0.15–0.4 ms and a slot pose
+  about the same; a debug build 110–160 µs a step and 2–4 ms a pose. A seated pose needs more strips than the walk (fully
+  bent knees): about 410 at the app's 3 px tolerance and 575 at 2 px, against about 184 and 250 walking.
 - **The lab's own behaviour, ported as it is** (worth fixing in `rig.js` first, then here): an additive clip with
   `layer.reference` that keys `root.x` still hands its root to the stand when it ends (`beginExit` adds the anchor, which such
   a clip does not use), so the stand, and its pinned feet, move by the clip's last `root.x` offset in one step.

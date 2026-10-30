@@ -33,25 +33,52 @@ struct DampedSpring: Sendable, Equatable {
 
 /// One spring's settings (FORMAT.md, "Springs (v2)"; the fields a spring does not have stay 0, `mix` 1).
 struct SpringSettings: Sendable, Equatable {
-    var values = [Double](repeating: 0, count: FigureClip.SpringField.allCases.count)
+    // Plain stored values: the player reads them about twenty times a step.
+    var stiffness = 0.0
+    var damping = 0.0
+    var gain = 0.0
+    var turn = 0.0
+    var limit = 0.0
+    var gravity = 0.0
+    var wind = 0.0
+    var windFrequency = 0.0
+    var windLag = 0.0
+    var halfLife = 0.0
+    var gainX = 0.0
     var mix = 1.0
 
     subscript(_ field: FigureClip.SpringField) -> Double {
-        get { values[field.index] }
-        set { values[field.index] = newValue }
+        get {
+            switch field {
+            case .stiffness: stiffness
+            case .damping: damping
+            case .gain: gain
+            case .turn: turn
+            case .limit: limit
+            case .gravity: gravity
+            case .wind: wind
+            case .windFreq: windFrequency
+            case .windLag: windLag
+            case .halfLife: halfLife
+            case .gainX: gainX
+            }
+        }
+        set {
+            switch field {
+            case .stiffness: stiffness = newValue
+            case .damping: damping = newValue
+            case .gain: gain = newValue
+            case .turn: turn = newValue
+            case .limit: limit = newValue
+            case .gravity: gravity = newValue
+            case .wind: wind = newValue
+            case .windFreq: windFrequency = newValue
+            case .windLag: windLag = newValue
+            case .halfLife: halfLife = newValue
+            case .gainX: gainX = newValue
+            }
+        }
     }
-
-    var stiffness: Double { self[.stiffness] }
-    var damping: Double { self[.damping] }
-    var gain: Double { self[.gain] }
-    var turn: Double { self[.turn] }
-    var limit: Double { self[.limit] }
-    var gravity: Double { self[.gravity] }
-    var wind: Double { self[.wind] }
-    var windFrequency: Double { self[.windFreq] }
-    var windLag: Double { self[.windLag] }
-    var halfLife: Double { self[.halfLife] }
-    var gainX: Double { self[.gainX] }
 
     init(_ fields: [FigureClip.SpringField: Double]) {
         for (field, value) in fields { self[field] = value }
@@ -115,14 +142,23 @@ struct SpringTable: Sendable, Equatable {
     }
 }
 
-extension FigureClip.SpringField {
-    var index: Int { Self.indices[self]! }
-    private static let indices: [Self: Int] = Dictionary(uniqueKeysWithValues: allCases.enumerated().map { ($1, $0) })
-}
-
 extension FigureClip.SpringName {
-    var index: Int { Self.indices[self]! }
-    private static let indices: [Self: Int] = Dictionary(uniqueKeysWithValues: allCases.enumerated().map { ($1, $0) })
+    /// The spring's place in `allCases` (a switch: the player looks springs up every step).
+    var index: Int {
+        switch self {
+        case .farm0: 0
+        case .farm1: 1
+        case .hand0: 2
+        case .hand1: 3
+        case .bow0: 4
+        case .bow1: 5
+        case .head: 6
+        case .hair: 7
+        case .scarf: 8
+        case .tuft0: 9
+        case .tuft1: 10
+        }
+    }
 
     static func forearm(_ side: Int) -> Self { side == 0 ? .farm0 : .farm1 }
     static func hand(_ side: Int) -> Self { side == 0 ? .hand0 : .hand1 }
