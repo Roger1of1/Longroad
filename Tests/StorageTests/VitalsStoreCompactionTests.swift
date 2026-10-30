@@ -198,7 +198,7 @@ struct VitalsStoreCompactionTests {
         }
 
         #expect(attempts.allSatisfy { $0.outcome == .timedOut(.vacuum) })
-        #expect(attempts.dropLast().allSatisfy(\.stillPending))
+        #expect(attempts.dropLast().allSatisfy { $0.stillPending })
         #expect(attempts.last?.stillPending == false && !pending(storeURL))
         let store = VitalsStore(modelContainer: try VitalsSchema.container(at: storeURL))
         #expect(try await store.latestSceneSnapshot()?.payload == Data("after".utf8))
