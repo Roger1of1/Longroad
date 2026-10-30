@@ -37,6 +37,13 @@ async function openRigPage(browser, opts) {
       ART, WALKS,
       ready() { return Object.values(cache).every(x => x.fig.ready()); },
       prepare(list) { for (const [p, s] of list) setup(p, s); },
+      // A clip's pose at time t (the player's static evaluation, the editor's) drawn with its swaps and draw order:
+      // spec.clip (a clip object), spec.t, spec.parts, spec.view, spec.png
+      renderClip(spec) {
+        const parts = spec.parts || 'v1', player = createActionPlayer(ART, WALKS, { clips: {}, parts, slope: spec.clip.stage ? spec.clip.stage.slope || 0 : 0 });
+        const o = player.evalStatic(spec.clip, spec.t), { rig } = setup(parts, 'mesh');
+        return this.render({ ...spec, J: o.J, swaps: o.swaps, order: o.order ? rig.orderFor(o.order) : null });
+      },
       render(spec) {
         const { rig, c, fig } = setup(spec.parts || 'v1', spec.skin || 'mesh'), K = rig.kin;
         let J = spec.J;

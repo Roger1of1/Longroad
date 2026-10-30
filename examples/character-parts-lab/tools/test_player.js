@@ -314,11 +314,18 @@ test('look-at: the gaze reaches a target within the head\'s range; above it the 
   assert(Math.abs(gazeErr(KIN, F.J, F.look.target)) < 0.3 && F.look.weight === 1, `player gaze error ${gazeErr(KIN, F.J, F.look.target)}`);
 });
 
-test('hand IK in bone spaces: the hand lands at an offset on another bone (reach: hand), and rot sets its angle there', () => {
+test('hand IK in bone spaces: the hand lands at an offset on another bone (reach: hand); rot sets its angle there; fold its elbow', () => {
   for (const [space, x, y] of [['thigh0', 0.18, 0.15], ['head', -0.1, 0.95], ['pelvis', 0.3, 0.4]]) {
     const c = clipOf('reach', { ik: { hand0: { space, reach: 'hand', x: [{ t: 0, v: x }], y: [{ t: 0, v: y }], weight: [{ t: 0, v: 1 }] } } });
     const o = still(c, 1), T = KIN.inFrame(KIN.boneFrame(space, o.J), x, y), h = o.J.arm[0].hand;
     assert(Math.hypot(h.x - T.x, h.y - T.y) * 240 < 1, `${space}: the hand misses by ${(Math.hypot(h.x - T.x, h.y - T.y) * 240).toFixed(2)} px`);
+  }
+  // fold fixes the elbow's side, whatever the FK pose suggests
+  for (const fold of ['forward', 'back']) for (const farm of [-40, 40]) {
+    const c = clipOf('fold', { bones: { uarm0: { rot: [{ t: 0, v: 180 }] }, farm0: { rot: [{ t: 0, v: farm }] } }, layer: { track: 'gesture', mask: { uarm0: 1, farm0: 1 } },
+      ik: { hand0: { space: 'head', fold, x: [{ t: 0, v: -0.3 }], y: [{ t: 0, v: 0.9 }], weight: [{ t: 0, v: 1 }] } } });
+    const A = still(c, 1).J.arm[0], cr = (A.elbow.x - A.shoulder.x) * (A.wrist.y - A.elbow.y) - (A.elbow.y - A.shoulder.y) * (A.wrist.x - A.elbow.x);
+    assert.strictEqual(cr > 0, fold === 'forward', `fold ${fold} with the FK forearm at ${farm}`);
   }
   for (const thigh of [18, 90]) {
     const c = clipOf('rot', { bones: { thigh0: { rot: [{ t: 0, v: thigh }] } }, layer: { track: 'gesture', mask: { thigh0: 1 } },
@@ -381,6 +388,32 @@ test('the clips play to the end on both art sets with no foot slip while standin
     assert(!p.busy(), `${name} (${parts}) never finished`);
     for (const k of [0, 1]) near((Math.max(...xs[k]) - Math.min(...xs[k])) * 240, 0, 0.5, `${name} (${parts}): foot ${k} slides while standing (px)`);
   }
+});
+
+test('the motion lints catch what they look for (clip_check.js lintClip)', () => {
+  const { lintClip } = require('./clip_check.js');
+  const k = (t, v, e) => Object.assign({ t, v }, e ? { ease: e } : {});
+  const base = { format: 'longroad-clip', version: 2, duration: 2, fade: { in: 0.2, out: 0.2 } };
+  const bad = {
+    attach: { ...base, name: 'attach', layer: { track: 'gesture' }, entry: { locomotion: 'any' }, swaps: { eye: [k(0.5, 'wink')] } },
+    sink: { ...base, name: 'sink', bones: { hip: { y: [k(0, 2.08), k(1, 1.5)] }, thigh0: { rot: [k(0, 18)] }, shin0: { rot: [k(0, 24)] }, thigh1: { rot: [k(0, 10)] }, shin1: { rot: [k(0, 26)] } } },
+    lunge: { ...base, name: 'lunge', bones: { hip: { x: [k(0, 0), k(1, 0.9)] } } },
+    seam: { ...base, name: 'seam', exit: { next: 'stood', posture: 'seated' } },
+    stood: { ...base, name: 'stood', entry: { locomotion: 'stand', posture: 'stand' } },
+    looped: { ...base, name: 'looped', loop: { start: 0, end: 2 }, bones: { head: { rot: [k(0, -3), k(2, 12)] } } },
+    jolt: { ...base, name: 'jolt', bones: { head: { rot: [k(0, -3, 'hold'), k(1, 70)] } } },
+  };
+  const clips = Object.fromEntries(Object.entries(bad).map(([n, c]) => [n, R.parseClip(c)]));
+  const L = n => lintClip(n, clips, ART, WALKS);
+  assert(L('attach').errors.some(e => /unknown attachment eye: "wink"/.test(e)), 'unknown attachment');
+  assert(L('sink').errors.some(e => /below the ground/.test(e)), 'feet below the ground');
+  const lunge = L('lunge');
+  assert(lunge.errors.some(e => /short of its target/.test(e)) && lunge.errors.some(e => /planted foot \d slides/.test(e)), `reach and slide: ${lunge.errors}`);
+  assert(L('seam').errors.some(e => /ends seated but stood starts stand/.test(e)), 'posture seam');
+  assert(L('looped').warnings.some(e => /loop seam: head.rot/.test(e)), 'loop seam');
+  const jolt = L('jolt');
+  assert(jolt.warnings.some(e => /velocity kink/.test(e)) && jolt.warnings.some(e => /head.rot reaches 70°/.test(e)), `kink and joint limit: ${jolt.warnings}`);
+  for (const n of ['sit_down', 'sit_idle', 'stand_up', 'scratch_head', 'stretch']) assert.deepStrictEqual(lintClip(n, Object.fromEntries(Object.entries(CLIPS).map(([a, c]) => [a, R.parseClip(c)])), ART, WALKS).errors, [], n);
 });
 
 console.log(`${n} tests passed`);

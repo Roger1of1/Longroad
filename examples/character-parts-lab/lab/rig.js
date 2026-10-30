@@ -656,6 +656,12 @@ function ikNear(root, target, a, b, pole, soft) {
   const s1 = ik2(root, target, a, b, 1, soft), s2 = ik2(root, target, a, b, -1, soft);
   return len(sub(s1.mid, pole)) <= len(sub(s2.mid, pole)) ? s1 : s2;
 }
+// Two-bone IK with the middle joint on a chosen side: the end segment turned counter-clockwise from the first ('forward', as a
+// positive farm.rot) or clockwise ('back'); no flip when the FK pose is ambiguous
+function ikFold(root, target, a, b, fold, soft) {
+  const s1 = ik2(root, target, a, b, 1, soft), m = sub(s1.mid, root), e = sub(s1.end, s1.mid), ccw = m.x * e.y - m.y * e.x > 0;
+  return ccw === (fold === 'forward') ? s1 : ik2(root, target, a, b, -1, soft);
+}
 // Leg i towards a foot (ankle, pitch, toe) with weight w: the IK's thigh and shin angles blend with the FK ones. The knee always
 // bends forward (the solution counter-clockwise of hip -> ankle, as the walk's), whatever the FK pose
 function legTo(J, i, foot, w, soft) {
@@ -665,9 +671,10 @@ function legTo(J, i, foot, w, soft) {
   const knee = add(J.hip, down(th, THIGH)), ankle = add(knee, down(sh, SHIN));
   J.leg[i] = { knee, ankle, pitch: lerp(L.pitch, foot.pitch, w), toe: lerp(L.toe || 0, foot.toe, w), miss: len(sub(ankle, foot.ankle)) * w };
 }
-// Arm i's wrist towards target with weight w; the hand keeps its angle to the forearm
-function armTo(J, i, target, w, soft) {
-  const A = J.arm[i], s = ikNear(A.shoulder, target, ARM[i].UARM, ARM[i].FARM, A.elbow, soft);
+// Arm i's wrist towards target with weight w; the hand keeps its angle to the forearm. The elbow takes the solution nearer the FK
+// elbow, or (version 2, fold) the one whose forearm folds 'forward' (as a positive farm.rot) or 'back'
+function armTo(J, i, target, w, soft, fold) {
+  const A = J.arm[i], s = fold ? ikFold(A.shoulder, target, ARM[i].UARM, ARM[i].FARM, fold, soft) : ikNear(A.shoulder, target, ARM[i].UARM, ARM[i].FARM, A.elbow, soft);
   const a00 = angDown(A.shoulder, A.elbow), a10 = angDown(A.elbow, A.wrist), a20 = angDown(A.wrist, A.hand);
   const a0 = a00 + wrapD(angDown(A.shoulder, s.mid) - a00) * w, a1 = a10 + wrapD(angDown(s.mid, s.end) - a10) * w;
   const elbow = add(A.shoulder, down(a0, ARM[i].UARM)), wrist = add(elbow, down(a1, ARM[i].FARM));
@@ -711,16 +718,16 @@ function boneTurn(name, J) {
 }
 // Arm i towards a target with weight w, generalising armTo: opt.hand lands the hand's end (0.2 past the wrist) instead of the wrist;
 // opt.rot (degrees from straight down, + forward, in the world) sets the hand's angle, blended by w; without it the hand keeps its
-// angle to the forearm, as in armTo.
+// angle to the forearm, as in armTo; opt.fold ('forward' or 'back') fixes the elbow's side.
 function armReach(J, i, target, w, soft, opt) {
   const A = J.arm[i], a20 = angDown(A.wrist, A.hand), a10 = angDown(A.elbow, A.wrist);
   let wristT = target;
   if (opt.hand && opt.rot !== null && opt.rot !== undefined) wristT = sub(target, down(opt.rot, 0.2));
   else if (opt.hand) for (let k = 0; k < 4; k++) {   // the hand turns with the forearm, so find the wrist whose hand lands on the target
-    const T = { arm: J.arm.slice() }; armTo(T, i, wristT, 1, soft);
+    const T = { arm: J.arm.slice() }; armTo(T, i, wristT, 1, soft, opt.fold);
     wristT = sub(target, sub(T.arm[i].hand, T.arm[i].wrist));
   }
-  armTo(J, i, wristT, w, soft);
+  armTo(J, i, wristT, w, soft, opt.fold);
   if (opt.rot !== null && opt.rot !== undefined) {
     const B = J.arm[i], h0 = angDown(B.elbow, B.wrist) + wrapD(a20 - a10), h = h0 + wrapD(opt.rot - h0) * w;
     J.arm[i] = { ...B, hand: add(B.wrist, down(h, 0.2)) };
@@ -867,9 +874,9 @@ const CLIP_ORDERS_V2 = Object.assign({}, CLIP_ORDERS, { farHandFront: { move: ['
 // their end instead of the wrist (reach: 'hand'); `look` aims the head. capture: the channels a pin captures when unkeyed.
 const BONE_SPACES_TRUNK_LEGS = ['pelvis', 'neck', 'thigh0', 'thigh1', 'shin0', 'shin1'];
 const CLIP_EFFECTORS_V2 = {
-  hand0: { channels: ['x', 'y', 'rot', 'weight'], capture: ['x', 'y'], options: { reach: ['wrist', 'hand'] },
+  hand0: { channels: ['x', 'y', 'rot', 'weight'], capture: ['x', 'y'], options: { reach: ['wrist', 'hand'], fold: ['forward', 'back'] },
     spaces: ['head', 'chest', 'root', 'ground', 'seat', ...BONE_SPACES_TRUNK_LEGS, 'uarm1', 'farm1', 'hand1'] },
-  hand1: { channels: ['x', 'y', 'rot', 'weight'], capture: ['x', 'y'], options: { reach: ['wrist', 'hand'] },
+  hand1: { channels: ['x', 'y', 'rot', 'weight'], capture: ['x', 'y'], options: { reach: ['wrist', 'hand'], fold: ['forward', 'back'] },
     spaces: ['head', 'chest', 'root', 'ground', 'seat', ...BONE_SPACES_TRUNK_LEGS, 'uarm0', 'farm0', 'hand0'] },
   foot0: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: {}, spaces: ['ground', 'root', 'seat'] },
   foot1: { channels: ['x', 'y', 'roll', 'weight'], capture: ['x', 'y', 'roll'], options: {}, spaces: ['ground', 'root', 'seat'] },
@@ -902,7 +909,7 @@ function clipMinVersion(c) {
   for (const chans of keysOf(c.bones)) for (const keys of keysOf(chans)) if (keys.some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   for (const [e, s] of Object.entries(c.ik || {})) {
     if (!CLIP_EFFECTORS[e]) v2.push(`ik.${e}`);
-    else if (!CLIP_EFFECTORS[e].spaces.includes(s.space) || s.rot !== undefined || s.reach !== undefined) v2.push(`ik.${e}`);
+    else if (!CLIP_EFFECTORS[e].spaces.includes(s.space) || s.rot !== undefined || s.reach !== undefined || s.fold !== undefined) v2.push(`ik.${e}`);
     for (const ch of ['x', 'y', 'roll', 'rot', 'weight']) if (Array.isArray(s[ch]) && s[ch].some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   }
   if (c.layer && c.layer.reference !== undefined) v2.push('layer.reference');
@@ -1386,13 +1393,13 @@ function createActionPlayer(ART, WALKS, opts) {
     const need = CLIP_EFFECTORS_V2[e].capture.filter(k => s[k] === undefined);
     if (need.length && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J, s);
     const v = k => s[k] !== undefined ? s[k] : inst.cap[e][k];
-    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, eyes: s.eyes };
+    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes };
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
   function reachHand(J, e, tg, w) {
     const p = toWorld(tg.org, tg.x, tg.y), i = +e[4];
-    if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft);
-    else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0) });
+    if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
+    else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
   }
 
   // ---------- Automatic secondary motion ----------
