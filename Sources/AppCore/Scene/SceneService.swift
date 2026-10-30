@@ -582,7 +582,7 @@ public actor SceneService {
             checkIns = try await store.events(kind: FeelCheckIn.eventKind, from: dayStart, to: now.addingTimeInterval(1))
                 .compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
         } catch {
-            logger.error("读打卡（精神头的精力回答）失败，按没有：\(String(describing: error), privacy: .public)")
+            logger.error("Reading check-ins for the spirit reading failed, using none: \(String(describing: error), privacy: .public)")
         }
         return (
             SceneInputsBuilder.currentEnergyReports(checkIns: checkIns, dayStart: dayStart, now: now),
