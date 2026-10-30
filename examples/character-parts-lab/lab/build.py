@@ -170,6 +170,8 @@ def main():
     actions = {"/*BACKDROP_JSON*/null": backdrop, "/*CLIPS_JSON*/null": clips, "/*SCENE_JS*/": js("scene.js")}
     editor = inline((ROOT / "lab" / "editor.html").read_text(), {**actions, **editor_extra(), **chars})
     write(ROOT / "build" / "action-editor.html", editor)
+    # The pose maker's annotation page (clips/POSES.md, "From a drawing"): her art, the rig and lab/pose-maker.js
+    write(ROOT / "build" / "pose-fit.html", page(inline((ROOT / "lab" / "pose-fit.html").read_text(), {"/*POSE_MAKER_JS*/": js("pose-maker.js")})))
 
     if a.review or a.fragment:
         body = inline((ROOT / "lab" / "review.html").read_text(), {"/*BACKDROP_JSON*/null": backdrop})
