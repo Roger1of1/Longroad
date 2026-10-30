@@ -198,6 +198,14 @@ additive (new tables, new columns with defaults); V4's layout never changes and 
 `EngineStateRecord` and `DailySettlement` stay nested in the `V2` / `V3` namespaces, so that their identity in the store never moves
 (see `VitalsSchema`).
 
+**Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
+overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
+(`VitalsStore.scheduleCompaction()`). The next launch, in `VitalsSchema.container(at:)` before the container opens, runs
+`wal_checkpoint(TRUNCATE)`, `VACUUM` and `wal_checkpoint(TRUNCATE)` on a plain SQLite connection (`VitalsStoreCompaction`) within
+0.5 s, and clears the marker only when all three succeed. A failure (the widget in the middle of a read, an I/O error) is logged and
+leaves the marker for the next launch; a VACUUM that runs out of time on three launches is given up; the container opens as before
+in every case. The widget's read-only path never compacts.
+
 ## 6. 版本与确定性
 
 | 包 | 版本 | 升版的后果 |
