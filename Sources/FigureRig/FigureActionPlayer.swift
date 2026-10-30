@@ -399,7 +399,9 @@ public struct FigureActionPlayer: Sendable {
     /// The final joints and hair turn as shown: the current step's, or between the last two steps for `advance(to:)`.
     func displayed() -> Frame {
         guard let start = clockStart, let clock = clockTime, steps > 0 else { return current }
-        let t = (clock - start) * Self.stepRate - Double(steps - 1)
+        var target = (clock - start) * Self.stepRate
+        if abs(target - target.rounded()) < 1e-6 { target = target.rounded() }
+        let t = target - Double(steps - 1)
         if t >= 1 { return current }
         if t <= 0 { return previous }
         var frame = current
