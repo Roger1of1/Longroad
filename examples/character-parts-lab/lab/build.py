@@ -37,15 +37,31 @@ def data_url(path):
 
 def art_json():
     """The parts (bounding boxes and PNG data URLs) and the landmarks, as the rig and the pages read them; plus any part swaps
-    (attachments) in art/attachments/ named part@attachment.png, drawn in the part's box unless parts.json gives their own."""
+    (attachments) in art/attachments/ named part@attachment.png, drawn in the part's box unless parts.json gives their own.
+    Rig v2 (tools/load_art.js does the same for the Node tools): `images`, the step 2 images by key (`slot` or `slot.attachment`),
+    the illustrator's (art/parts.json version 2) over the stand-ins (art/standins/, flagged standIn), and `slots`, their manifests.
+    A first-PSD part of a slot's name needs no entry: the rig finds it in `parts`."""
     meta = json.loads((ROOT / "art" / "parts.json").read_text())
-    parts = {name: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{name}.png")} for name, m in meta["parts"].items()}
+    parts, images = {}, {}
+    if meta.get("version") == 2:
+        images = {k: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{k}.png")} for k, m in meta.get("images", {}).items()
+                  if (ROOT / "art" / f"{k}.png").exists()}
+    else:
+        parts = {name: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{name}.png")} for name, m in meta["parts"].items()}
+    slots = {}
+    standins = ROOT / "art" / "standins" / "parts.json"
+    if standins.exists():
+        s = json.loads(standins.read_text())
+        for k, m in s["images"].items():
+            images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "src": data_url(ROOT / "art" / "standins" / f"{k}.png")})
+        slots = {**s.get("slots", {}), **meta.get("slots", {})}
     attachments = {}
     for png in sorted((ROOT / "art" / "attachments").glob("*@*.png")) if (ROOT / "art" / "attachments").is_dir() else []:
         part, name = png.stem.split("@", 1)
         box = meta.get("attachments", {}).get(f"{part}@{name}", {}).get("bbox")
         attachments[f"{part}:{name}"] = {"src": data_url(png), **({"bbox": box} if box else {})}
-    return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments}
+    return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments,
+            "images": images, "slots": slots}
 
 
 def clips_json():
