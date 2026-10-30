@@ -11,6 +11,13 @@ import Foundation
 /// **Immutability:** the app appends one `issuedForecast` event per 30-minute slot and never rewrites it (`EventLogEntry` is
 /// append-only). Later imports, recalibration, or engine upgrades issue new records for later slots; they never change this one.
 /// **Encoding:** synthesized `Codable`; fields added later must be optional so that old payloads still decode.
+///
+/// **LP6 fields** (30 October 2026; docs/plans/2026-10-22-lp6-calibration-trial-protocol.md section 11, "LP3 must provide"): the full
+/// issue-time `forecastInputs` and when they were available, the F0-fixed forecast under the reference parameters
+/// (`referenceForecast`), the issue trigger, and the shadow block (`shadowForecasts`, five C1 entries per record). All are optional
+/// and absent from records written before them: a missing key means "not recorded", never a default. Nothing that draws reads them:
+/// the app, the widget, the Live Activity, the readouts and notifications draw from the scene snapshot, which is written before the
+/// record and does not depend on it (`ShadowForecastGuardTests` in VitalsCoreTests checks the sources).
 public struct IssuedForecast: Sendable, Equatable, Codable {
     /// Event kind (`EventLogEntry.kind`). The detail is `CanonicalJSON` of this type.
     public static let eventKind = "issuedForecast"
@@ -101,14 +108,33 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
     public let resistanceAtIssue: Double
     public let resistanceAtTarget: Double
     public let sceneVersion: String
-    /// The personal forecast parameters the snapshot used.
+    /// The personal forecast parameters the snapshot used (the production parameter snapshot behind F0-display).
     public let parameters: ForecastParameters
     public let inputs: Inputs
+    /// LP6: the complete `ForecastInputs` the snapshot's timeline was computed with, so every band in this record can be recomputed
+    /// bit for bit (`weather(at:inputs:parameters:)`). nil in records written before LP6.
+    public let forecastInputs: ForecastInputs?
+    /// LP6: an upper bound on when every input in `forecastInputs` was available. The refresh that wrote the snapshot read them all
+    /// (store, live HealthKit queries, saved app state; LP3 plan section 2), so on the data path this is `issuedAt`, the read time;
+    /// daytime-sleep episodes also carry their own `availableAt` (LP1). nil in records written before LP6.
+    public let inputsAvailableAt: Date?
+    /// LP6 F0-fixed: the same trajectory and classifier under the reference parameters (protocol section 5). nil in records written
+    /// before LP6.
+    public let referenceForecast: ReferenceForecast?
+    /// LP6: what made the app write the snapshot that issued this record: the snapshot row's `reason` ("settlement",
+    /// "postureOrPosition", "session", "exerciseEnd", "ageLine"; protocol section 11, LP3 item 3). nil in records written before LP6.
+    public let issueTrigger: String?
+    /// LP6 shadow block: predictions of candidates that are never shown, saved at issue time (protocol sections 6 and 10). Several
+    /// entries per record; in this trial the five C1 entries, in `SceneConstants.Forecast.PersonalOffset.candidates` order. nil when
+    /// none was computed: records written before LP6, or a record without `forecastInputs`.
+    public let shadowForecasts: [ShadowForecast]?
 
     public init(
         issuedAt: Date, issueSlot: Int, targetTime: Date, horizon: TimeInterval, responseWindow: TimeInterval, outcome: Outcome,
         predictedWeather: Weather, predictedBand: ForecastRatingBand, shownWeather: Weather, resistanceAtIssue: Double,
-        resistanceAtTarget: Double, sceneVersion: String, parameters: ForecastParameters, inputs: Inputs
+        resistanceAtTarget: Double, sceneVersion: String, parameters: ForecastParameters, inputs: Inputs,
+        forecastInputs: ForecastInputs? = nil, inputsAvailableAt: Date? = nil, referenceForecast: ReferenceForecast? = nil,
+        issueTrigger: String? = nil, shadowForecasts: [ShadowForecast]? = nil
     ) {
         self.issuedAt = issuedAt
         self.issueSlot = issueSlot
@@ -124,5 +150,106 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
         self.sceneVersion = sceneVersion
         self.parameters = parameters
         self.inputs = inputs
+        self.forecastInputs = forecastInputs
+        self.inputsAvailableAt = inputsAvailableAt
+        self.referenceForecast = referenceForecast
+        self.issueTrigger = issueTrigger
+        self.shadowForecasts = shadowForecasts
+    }
+}
+
+extension IssuedForecast {
+
+    /// F0-fixed (LP6 protocol section 4): the weather the production trajectory and classifier give at `targetTime` with every
+    /// parameter at the reference (section 5), and R(target) under those parameters. The parameters are stored so that the record
+    /// names the reference it was computed with.
+    public struct ReferenceForecast: Sendable, Equatable, Codable {
+        /// The reference parameters (`IssuedForecast.referenceParameters`: the specification's initial values).
+        public let parameters: ForecastParameters
+        public let weather: Weather
+        /// `ForecastRatingBand(weather: weather)`.
+        public let band: ForecastRatingBand
+        /// R(target) under `parameters` (a diagnostic; the band is what is scored).
+        public let resistanceAtTarget: Double
+
+        public init(parameters: ForecastParameters, weather: Weather, band: ForecastRatingBand, resistanceAtTarget: Double) {
+            self.parameters = parameters
+            self.weather = weather
+            self.band = band
+            self.resistanceAtTarget = resistanceAtTarget
+        }
+    }
+
+    /// One entry of the shadow block, `[candidateID, version, band, auxiliary]` (LP6 protocol section 11, LP3 item 1): a candidate's
+    /// prediction for `targetTime`, made at issue time from inputs available then. Never shown; display code never reads it.
+    public struct ShadowForecast: Sendable, Equatable, Codable {
+        /// For example "C1-λ0.25".
+        public let candidateID: String
+        /// The candidate implementation's version (`SceneConstants.Forecast.PersonalOffset.candidateVersion` for C1).
+        public let version: String
+        public let weather: Weather
+        /// `ForecastRatingBand(weather: weather)`: the prediction that is scored.
+        public let band: ForecastRatingBand
+        public let auxiliary: Auxiliary
+
+        public init(candidateID: String, version: String, weather: Weather, band: ForecastRatingBand, auxiliary: Auxiliary) {
+            self.candidateID = candidateID
+            self.version = version
+            self.weather = weather
+            self.band = band
+            self.auxiliary = auxiliary
+        }
+
+        /// Candidate-specific values, one optional member per candidate family. A family added later adds its own optional member;
+        /// a build that does not know it decodes the entry without it.
+        public struct Auxiliary: Sendable, Equatable, Codable {
+            /// C1 (`PersonalOffsetCalibration`).
+            public let personalOffset: PersonalOffset?
+
+            public init(personalOffset: PersonalOffset?) {
+                self.personalOffset = personalOffset
+            }
+        }
+
+        /// What a C1 entry was computed with (protocol section 6: band, δ, λ, training count and fallback reason).
+        public struct PersonalOffset: Sendable, Equatable, Codable {
+            /// The penalty weight λ, in errors per grid step squared.
+            public let lambda: Double
+            /// k, with δ = k · 0.02.
+            public let deltaSteps: Int
+            /// δ, quantized like the calibrator's grid points (k = 3 gives the literal 0.06).
+            public let delta: Double
+            /// θ₀ + δ, the threshold the band was classified with.
+            public let theta: Double
+            /// The week's estimation cutoff (Monday 00:00 local under the issue-time UTC offset): only answers available before it
+            /// trained this δ.
+            public let estimationCutoff: Date
+            /// Matched pairs the objective summed over.
+            public let trainingCount: Int
+            /// Matched pairs left out because their record has no stored issue-time inputs (written before LP6).
+            public let pairsWithoutInputs: Int
+            /// Why this entry fell back to F0-fixed (δ = 0); nil when δ was estimated, including δ = 0 for lack of data.
+            public let fallback: Fallback?
+
+            public init(
+                lambda: Double, deltaSteps: Int, delta: Double, theta: Double, estimationCutoff: Date, trainingCount: Int,
+                pairsWithoutInputs: Int, fallback: Fallback?
+            ) {
+                self.lambda = lambda
+                self.deltaSteps = deltaSteps
+                self.delta = delta
+                self.theta = theta
+                self.estimationCutoff = estimationCutoff
+                self.trainingCount = trainingCount
+                self.pairsWithoutInputs = pairsWithoutInputs
+                self.fallback = fallback
+            }
+        }
+
+        /// Fallback reasons (protocol section 14). Cases are only ever added.
+        public enum Fallback: String, Sendable, Codable, CaseIterable {
+            /// The stored answers or records could not be read, so no δ was estimated: δ = 0 and the F0-fixed band.
+            case trainingDataUnavailable
+        }
     }
 }

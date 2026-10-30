@@ -624,20 +624,22 @@ public actor SceneService {
             logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
             throw AppCoreError.erasureFenced
         }
-        await recordIssuedForecast(context, snapshot: snapshot, ticket: ticket)
+        await recordIssuedForecast(context, snapshot: snapshot, reason: reason, ticket: ticket)
         await markReportShown(context)
     }
 
     /// LP3 (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md): the forecast this just-written snapshot issues, saved before its
     /// outcome exists. At most one per 30-minute slot and cycle (evaluation keeps the earliest per slot), never rewritten
     /// (`IssuedForecastRecorder`); behind the same erasure fence as the snapshot. Nothing is issued without forecast inputs, with a
-    /// blank sky, or past the timeline end (`IssuedForecast.issue`).
+    /// blank sky, or past the timeline end (`IssuedForecast.issue`). The snapshot row's `reason` is recorded as the issue trigger (LP6).
     /// Failures only log: this never changes the snapshot, the reload, or what anyone sees.
-    private func recordIssuedForecast(_ context: Context, snapshot: SceneSnapshot, ticket: ErasureWriteFence.Ticket) async {
+    private func recordIssuedForecast(
+        _ context: Context, snapshot: SceneSnapshot, reason: String, ticket: ErasureWriteFence.Ticket
+    ) async {
         guard let end = context.forecastTimelineEnd else { return }
         let issued: IssuedForecast? = IssuedForecast.issue(
             snapshot: snapshot, inputs: context.forecast, parameters: context.forecastParameters,
-            timelineEnd: end, wakeSource: context.forecastWakeSource
+            timelineEnd: end, wakeSource: context.forecastWakeSource, trigger: reason
         )
         guard let issued else { return }
         let fence = writeFence
