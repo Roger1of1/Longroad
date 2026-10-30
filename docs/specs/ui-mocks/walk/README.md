@@ -44,8 +44,8 @@ rim and recess on the pad.
 
 | File | What | Size |
 | --- | --- | --- |
-| `app-walk-C.gif` | Home's normal state (young body, Steady, the gentle 5° slope) at 1.5× app scale, the figure walking in place at u = 0.62 as on Home (Home keeps the figure at its place on the hill; only a focus walk moves it along). 65 frames at 30 fps, two cycles of C; the secondary motion's beat does not repeat exactly, so the loop's seam may show a small jump. | 0.65 MB |
-| `render-rest.png` | The illustrator's drawn pose (`RestPoseProvider`, which the app still draws for standing, running, reading and resting) on Home's picture, light and dark, @2x. | 0.7 MB |
+| `app-walk-C.gif` | Home's normal state (young body, Steady, the gentle 5° slope) at 1.5× app scale, the figure walking in place at u = 0.62 as on Home (Home keeps the figure at its place on the hill; only a focus walk moves it along). 65 frames at 30 fps, two cycles of C; the secondary motion's beat does not repeat exactly, so the loop's seam may show a small jump. Re-rendered on 30 October 2026 from the current code (the eye white under the features while walking). | 0.65 MB |
+| `render-rest.png` | The illustrator's drawn pose (`RestPoseProvider`, which the app still draws for standing, running, reading and resting) on Home's picture, light and dark, @2x. Re-rendered on 30 October 2026: the drawn pose now stands with its hip over the ground point, as the walk does (`FigureOrigin`), 4 pt further back than before. | 0.7 MB |
 
 ```sh
 tools/figure-rig/app-probe/run.sh export /tmp/walk-poses.json 65
