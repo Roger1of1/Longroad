@@ -92,8 +92,7 @@ docs) were traced through their callers; each fix below was checked against the 
   deadline from the handler's entry: each step gets the time left, late fill, weekly jobs and backfill start only with at least
   5 s left, and a skipped or overrun step leaves the cycle for the next trigger (the follow-up record above). A time-zone change
   is adopted inside the pipeline gate's exclusive section (no run mixes two zones), then a new generation; the notification
-  scheduler reads the device's zone at each call. Still on the launch zone until relaunch: the experiment unit service, the
-  check-in and unwell-tag services, the profile reader and the WHOOP traffic governor. Linux: `HealthKitSourceTests` and
+  scheduler reads the device's zone at each call (the remaining services followed in wave 3, below). Linux: `HealthKitSourceTests` and
   `IngestionTests` (270). Mac: `TriggerHubTests` (`settlementsRefreshSourceLists`, `shortBudgetSkipsOptionalStepsWithoutRecording`,
   `budgetBoundsTheSettlement`), `BackgroundRefreshTests.handlerDeadlineReachesHub`, `TimeZoneChangeTests`; device: a second Watch
   paired while suspended, a manual time-zone change, a simulated background task, several nights of sleep deliveries.
@@ -167,10 +166,20 @@ docs) were traced through their callers; each fix below was checked against the 
     wired into the app yet: when actions play is Roger's open question; `RigPoseSource` wiring and the attachment art come next.
     Linux: 275 FigureRig and source-guard tests after the merge, the app probe, the lab's player. Mac: the FigureRig tests against
     macOS's math library; device: the per-frame cost (2–4 ms a 30 fps frame in a Linux debug build, about 500 strips while sitting).
+  - **Backend follow-ups (`d5852ec`, `d085c73`, `f2ea7e6`).** A time-zone change now also reaches the experiment unit service, the
+    check-in and unwell-tag services and the WHOOP traffic governor (updated in place) and the profile reader (rebuilt); age in
+    whole years already followed. The engine no longer relies on the coordinator's one-shot history signal: each stored snapshot
+    carries a digest of the unlabeled rows it processed (`_observationsDigest` in `StoredEngineSnapshot`, additive; a snapshot
+    without one is checked once), and a mismatch resumes from the newest checkpoint whose digest still matches (reason
+    `processedRowsChanged`), so a signal lost to a crash or a failed WHOOP call gives the same result as a full replay
+    (`SettlementCoordinatorTests.lostSignalAfterFailedSleepsEqualsFullReplay`, byte for byte). `EngineService.loadInputs` keeps its
+    decoded records until `VitalsStore.observationRevision` moves (raw observation writes, Apple-night removal, and
+    `forgetNightSourceTimeline()`, which the source switch, the import and both deletions call). No engine output changed. Mac: the
+    new Storage, Ingestion and AppCore tests (`StoredEngineSnapshotTests`, `EngineCheckpointTests`, `EngineInputsCacheTests`,
+    `ObservationRevisionTests`, three new `TimeZoneChangeTests` cases, `WhoopTrafficGovernorTests.adoptedCalendarDatesLaterRateLimits`)
+    and the full suites; tests whose stored history changes without a forced replay now resume instead of advancing, so a replay
+    count may need updating. Device: a manual time-zone change, then a check-in and a focus session.
 - **Not done in this round, by choice:**
-  - The engine's one-shot "history changed" signal (`IngestChanges`) can be lost if the process dies between the ingest and the
-    engine run; an incremental run then differs from a full replay. Mostly the WHOOP path (internal build). Fix when needed: keep a
-    `FeatureRowDigest` of the processed rows in the snapshot and resume from a checkpoint when it differs.
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
 - **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above):
