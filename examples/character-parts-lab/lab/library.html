@@ -170,6 +170,8 @@ const isSeated = n => clips[n].entry.posture === 'seated' && n !== 'sit_down';
 // A seated clip plays over the seated loop it returns to (sit_idle), reached by sitting down
 const seatedLoop = Object.keys(clips).find(n => clips[n].loop && clips[n].entry.posture === 'seated' && clips[n].exit.posture === 'seated');
 
+// How long the scene holds a looping clip before releasing it: one full pass of a whole-clip loop (idle_breathe), else the default
+const holdFor = n => { const c = clips[n]; return c.loop && c.loop.start === 0 ? c.loop.end + 0.05 : 2.4; };
 // One picture: the scene of lab/scene.js, plus a small script on top of it for the library's three ways of playing a clip
 function makeStage(host, extra) {
   const pic = document.createElement('div'), cap = document.createElement('figcaption');
@@ -180,7 +182,7 @@ function makeStage(host, extra) {
     st.clip = clip; st.mode = mode; st.did = false; st.seatedAt = null;
     const seated = isSeated(clip), base = seated ? 'sit_down' : mode === 'stop' && !isGesture(clip) ? clip : null;
     pic.replaceChildren(); pic.className = '';
-    st.scene = createActionScene(pic, ART, WALKS, BACK, Object.assign({ clips, clip: base, slope: 5, wash: opts.back === 'wash', figFrac: 0.6, ground: 0.8, parts: 'v2',
+    st.scene = createActionScene(pic, ART, WALKS, BACK, Object.assign({ clips, clip: base, slope: 5, wash: opts.back === 'wash', figFrac: 0.6, ground: 0.8, parts: 'v2', hold: holdFor(clip),
       seat: seated ? clips.sit_down.stage.seat : null }, st.extra));
     st.scene.restart(); st.scene.render();
     const it = ITEMS.find(x => x.clip === clip), c = clips[clip];

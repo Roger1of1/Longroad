@@ -70,12 +70,12 @@ between parts; "past" is an overshoot that settles.
 - **`shrug`**: 0.13 a small dip → 0.4 `shrug` (shoulders up 0.12, elbows tucked back, forearms out palms up, chin tucked; a touch
   past at 0.5) → 0.9 moving hold → 1.1 everything drops past rest → 1.5 rest. The far side a frame or two behind.
 - **`wave`**: 0.13 the arm draws back → 0.45 `wave_high` on an arc (the forearm lagging; open hand) → 0.57-1.73 three waves of the
-  forearm (13° ↔ 46°, 0.47 s each), the upper arm giving 5° and the hand trailing two frames → 2.13 the arm drops past rest → 2.5 rest.
+  forearm (13° ↔ 46°, 0.47 s each), the upper arm giving 5° and the hand trailing two frames → 2.23 the arm drops past rest → 2.5 rest.
 - **`wipe_sweat`**: 0.2 the head dips → 0.63 `wipe_brow` (contact; the elbow back, only the hand in front of the hair) → 1.0 the
   wrist up and back across the forehead, the head pressing into it → 1.17 flick forward as the chin comes up → 1.57 the arm past
   rest, the shoulders drop ("phew") → 2.2 rest.
 - **`yawn`**: 0-0.7 a slow breath in, the head tipping back, eyes heavy → 1.27 `yawn_peak` (the far hand over the mouth, eyes
-  closed) → 1.3-2.5 the peak with a small tremble, the near wrist bent back in a stretch → 2.9 the hand drops, the head sinks past
+  closed) → 1.3-2.5 the peak with a small tremble, the near wrist bent back in a stretch → 3.0 the hand drops, the head sinks past
   level → 3.5-3.9 a slow drowsy blink → 4.4 rest.
 - **`look_up_sky`**: 0.2 a small dip (something caught the eye) → 1.0 `look_up_sky` (the head first, the neck, chest and weight on the
   heels 2-6 frames behind; a little past and back at 1.27) → 1.3-2.7 moving hold, the head drifting as if following a cloud, a squint

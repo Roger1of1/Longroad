@@ -19,7 +19,7 @@ const [page, outDir, ...only] = args;
 const FPS = 30, WIDTH = 640, DPR = 1.5;
 const CLIPS = only.length ? only : ['sit_down', 'scratch_head', 'stretch'];
 // The library's capture: a picture this wide (CSS px), the frames kept before and after the clip, the frames in a contact sheet
-const LIB = { width: 340, dpr: 1.25, before: 8, after: 12, sheet: 10, sheetHeight: 320, crop: 0.72, withGif: ['sit_down', 'scratch_head', 'stretch'] };
+const LIB = { width: 340, dpr: 1.25, before: 8, after: 12, sheet: 10, sheetHeight: 320, crop: 0.86, withGif: ['sit_down', 'scratch_head', 'stretch'] };
 
 // One palette for the run; ordered dithering keeps the still backdrop identical between frames, so each frame stores only the
 // rectangle where the figure moved

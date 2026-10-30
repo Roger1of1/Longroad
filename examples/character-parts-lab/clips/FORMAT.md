@@ -397,7 +397,8 @@ app's picture); `node tools/editor_check.js` checks the file and runs the direct
 Status: prototype, 30 October 2026, branch `claude/editor-v2`. **The triggers are placeholders:** when actions play in the app is
 Roger's decision (handoff, open question 2). This appendix belongs to the editor lane; the rest of this file to the rig lane.
 
-`states.json` is not a clip: clip readers skip it (and `clip.schema.json`), and no clip may be named `states`.
+`states.json` is not a clip: clip readers skip it (and `clip.schema.json`), and no clip may be named `states`. Nor is `poses.json`, the
+pose library (format `longroad-poses`, [LIBRARY.md](LIBRARY.md)); no clip may be named `poses`.
 
 ### The file
 

@@ -24,9 +24,9 @@ scratch no longer stalls as the arm drops and its elbow no longer flips for a st
 
 | File | What | Size |
 | --- | --- | --- |
-| `actions-review.html` | Self-contained page: the three actions in context, one under another or one at a time; watercolor or plain background; normal, half or quarter speed. Captions in Chinese. | 1.8 MB |
+| `actions-review.html` | Self-contained page: the three actions in context, one under another or one at a time; watercolor or plain background; normal, half or quarter speed. Captions in Chinese. | 2.2 MB |
 | `action-sit_down.gif`, `action-scratch_head.gif`, `action-stretch.gif` | One full run each (walk in, the action, walk on), 30 fps, 1002 × 624 px; 11.9 s, 9.1 s, 9.8 s. | 2.0–2.4 MB each |
-| `action-editor.html` | A copy of the action editor v2 (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`. Press 「?」 for help. | 2.1 MB |
+| `action-editor.html` | A copy of the action editor v2 (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`. Press 「?」 for help. | 2.4 MB |
 | `editor-v2-tour.gif` | A 54-second tour of the editor v2 with Chinese captions: posing, the pose library, ghosts, motion paths, the graph, the timeline tools, the checker, the state machine, touch, help. 1024 × 720 px, 8 fps. | 1.6 MB |
 
 What is stand-in for now, and the art that would fix it (also listed on the page, in Chinese):
@@ -41,11 +41,24 @@ What is stand-in for now, and the art that would fix it (also listed on the page
    seat from the near thigh's paint.
 6. **A stone or bench** to sit on, in her style; the grey stone is a placeholder.
 
+## Motion library (30 October 2026)
+
+Roger's request "储存一些通用动作与相对应的骨架动作": fifteen more clips and a library of 35 key poses, indexed for people and
+agents in [`examples/character-parts-lab/clips/LIBRARY.md`](../../../../examples/character-parts-lab/clips/LIBRARY.md) (use, timing,
+layering, the key poses each clip passes through, the art it waits for). Drafts; when they play is Roger's decision.
+
+| File | What | Size |
+| --- | --- | --- |
+| `library.html` | Self-contained page (Chinese): the chosen action in the app's picture (stopped, or over the walk for the small gestures; seated ones on the stone), the actions by kind with a suggested use, the 35 poses drawn with her parts, the art it waits for and what was left out. | 2.2 MB |
+| `library/<clip>.gif` | Per new clip: from just before it to just after it, standing (or seated) at both ends, so it loops on the same pose (`idle_breathe`: one full pass of its loop); the Home picture, 30 fps, 450 × 498 px. | 0.3–1.2 MB each |
+| `library/<clip>-sheet.png` | Per new clip: ten frames evenly over it in a row, 320 px high, the contact sheet it was judged by. | 0.25–0.3 MB each |
+
 ## Rebuild
 
 ```sh
 python3 examples/character-parts-lab/lab/build.py --actions
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
+node examples/character-parts-lab/tools/actions_review_media.js --library docs/specs/ui-mocks/actions/library.html docs/specs/ui-mocks/actions/library
 node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v2-tour.gif
 ```
 
