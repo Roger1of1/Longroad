@@ -121,6 +121,13 @@ docs) were traced through their callers; each fix below was checked against the 
   saw a flip that was not one and logged again. Fix: back to the ascending read's last row (a few dozen rows a year), and
   `latestEvent(kind:)` with its test removed (nothing else used it). Linux: Ingestion's bodies and IngestionTests type-check
   clean against the stubs. The SwiftData "permission" lines in the log are the known Mac environment noise.
+- **Roger's open decisions 2 and 3, following the recommendations (unanswered by 30 October 2026):**
+  - A new backup's passphrase needs at least 8 characters (`BackupModel.minimumNewPassphraseLength`); the sheet says "Use at
+    least 8 characters." (`settings.data.passphrase.tooShort`). Imports take any non-empty passphrase, so older backups still open.
+    Mac: `BackupModelTests`.
+  - The Live Activity's cost sentence (read from heart rate) is `privacySensitive` on the Lock Screen and in the Dynamic Island
+    (`FocusActivityPresentation.sayIsHealthData`), as the app's session-end sheet is; the rating question and the session's lines
+    are not. Mac: `FocusActivityPresentationTests`, the widget's zero-warning build; device: a locked phone shows it redacted.
 - **Not done in this round, by choice:**
   - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
     (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a

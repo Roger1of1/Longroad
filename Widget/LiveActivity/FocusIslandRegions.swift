@@ -49,6 +49,7 @@ struct FocusIslandCaption: View {
                     .minimumScaleFactor(0.8)
                     // 成本句未到、等自评时这一句就是评分小人那一组的组名：读屏只在组上读一次。
                     .accessibilityHidden(presentation.sayRepeatsRatingQuestion)
+                    .privacySensitive(presentation.sayIsHealthData)
             }
         }
         .frame(maxWidth: .infinity)

@@ -138,6 +138,12 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
+    /// `say` is the session's cost sentence, which is read from the person's heart rate: the views mark it `privacySensitive`, as
+    /// the app's session-end sheet is, so a locked phone shows it redacted (Roger, 29 October 2026).
+    public var sayIsHealthData: Bool {
+        ending?.sentence != nil
+    }
+
     /// 那一句就是评分小人那一组的组名（收尾、成本句未到、等自评：`say` 给的是 `WidgetCopy.rateSession`）。读屏在评分组上念一次就够，
     /// 视图把这一句从读屏里藏掉（字照样画着）；成本句、进行中的那一句照常读。
     public var sayRepeatsRatingQuestion: Bool {

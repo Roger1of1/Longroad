@@ -11453,6 +11453,24 @@
         }
       }
     },
+    "settings.data.passphrase.tooShort" : {
+      "comment" : "口令页：导出时口令太短",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use at least 8 characters."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "口令至少要 8 个字符。"
+          }
+        }
+      }
+    },
     "settings.data.passphrase.working" : {
       "comment" : "口令页的提交按钮：进行中",
       "extractionState" : "manual",

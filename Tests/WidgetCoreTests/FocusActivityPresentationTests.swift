@@ -126,9 +126,13 @@ struct FocusActivityPresentationTests {
         #expect(!quiet.sayRepeatsRatingQuestion && !quiet.showsRatingFigures)
         let sentenceOnly = ended("Sat 95 min", false)
         #expect(!sentenceOnly.sayRepeatsRatingQuestion && !sentenceOnly.showsRatingFigures)
+        // Only the cost sentence (heart-rate data) is privacy-sensitive; the rating question and the session's lines are not.
+        #expect(rated.sayIsHealthData && sentenceOnly.sayIsHealthData)
+        #expect(!pending.sayIsHealthData && !quiet.sayIsHealthData)
 
         let reading = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false, now: Self.start)
         #expect(!reading.sayRepeatsRatingQuestion && !reading.showsRatingFigures)
+        #expect(!reading.sayIsHealthData)
         let walking = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: true, now: Self.start)
         #expect(!walking.sayRepeatsRatingQuestion && walking.showsRatingFigures)
         let walkingQuiet = FocusActivityPresentation(
