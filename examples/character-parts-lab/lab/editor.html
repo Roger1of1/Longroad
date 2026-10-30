@@ -179,6 +179,7 @@ html:not(.touch) .chips button { min-height: 28px; }
   <header id="top">
     <h1>动作编辑器</h1>
     <div class="grp"><label for="clipSel">片段</label><select id="clipSel"></select></div>
+    <div class="grp" id="charGrp"><label for="charSel">人物</label><select id="charSel" title="「场景预览」和「状态机」里用哪个人物。编辑总在「年轻」身上：片段按她的尺寸写，换到别的人物时自动按他的身材套用。"></select></div>
     <div class="grp">
       <button type="button" id="bNew" title="新建一个空片段">新建</button>
       <button type="button" id="bOpen" title="打开片段 JSON 文件">打开</button>
@@ -326,6 +327,11 @@ html:not(.touch) .chips button { min-height: 28px; }
 (() => {
 'use strict';
 const ART = /*ART_JSON*/null;
+// Other bodies (characters/index.json, build.py): { default, list, arts: { id: ART }, srcs }; an image's srcRef indexes srcs. The
+// clip is edited on the reference body (its units); 「场景预览」 and 「状态机」 play it on the body picked here, retargeted
+const CHARS = /*CHARACTERS_JSON*/null;
+if (CHARS) for (const A of Object.values(CHARS.arts)) for (const g of ['parts', 'images']) for (const m of Object.values(A[g] || {})) if (m.srcRef !== undefined) m.src = CHARS.srcs[m.srcRef];
+const artOf = id => !CHARS || !CHARS.arts[id] ? ART : CHARS.arts[id];
 const WALKS = /*WALKS_JSON*/null;
 const BACK = /*BACKDROP_JSON*/null;
 const CLIPS = /*CLIPS_JSON*/null;    // clips/*.json (build.py)
@@ -1640,7 +1646,9 @@ function setMode(m) {
     const holder = $('previewpic'); holder.replaceChildren();
     const pic = h('div', {}); holder.append(pic);
     const clips = {}; for (const [n, c] of Object.entries(lib)) if (!clipError(c)) clips[n] = c;
-    scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: clip.name, slope: clip.stage.slope, seat: clip.stage.seat });
+    // another body: the clip's own seat, retargeted with it (the 场景 panel's seat is in the reference's units)
+    const other = artOf(ui.character) !== ART;
+    scene = createActionScene(pic, artOf(ui.character), WALKS, BACK, { clips, clip: clip.name, slope: clip.stage.slope, seat: other ? null : clip.stage.seat });
     scene.restart(); scene.render();
     ui.playing = true; $('tPlay').textContent = '暂停';
   }
@@ -1694,6 +1702,17 @@ function openClip(name) {
 }
 const exportBlocked = () => { const e = clipError(); if (e) { toast('片段有问题，先看「检查」（比如帧超出结尾）'); openTab('check'); } return !!e; };
 $('clipSel').addEventListener('change', e => openClip(e.target.value));
+// The body for 场景预览 and 状态机 (remembered in this browser); switching restarts the mode that shows it
+ui.character = (() => { const v = store.get('longroad-editor-character'); return CHARS && CHARS.arts[v] ? v : CHARS ? CHARS.default : null; })();
+if (CHARS && CHARS.list.length > 1) {
+  $('charSel').replaceChildren(...CHARS.list.map(c => h('option', { value: c.id, selected: c.id === ui.character }, c.title)));
+  $('charSel').addEventListener('change', e => {
+    ui.character = e.target.value; store.set('longroad-editor-character', ui.character);
+    const m = ui.mode;
+    if (m !== 'edit') { setMode('edit'); setMode(m); }
+    toast(m === 'edit' ? '换好了：在「场景预览」或「状态机」里看这个人物' : '换好了');
+  });
+} else $('charGrp').hidden = true;
 $('bNew').addEventListener('click', () => { let n = 'new_clip', i = 2; while (lib[n]) n = `new_clip_${i++}`; lib[n] = blankClip(n); openClip(n); });
 $('bOpen').addEventListener('click', () => $('fileIn').click());
 $('fileIn').addEventListener('change', async e => {
@@ -1775,7 +1794,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 // The modules (lab/editor-*.js) get the editor through E
 // ======================================================================================================================
 const E = {
-  ART, WALKS, BACK, FPS, COARSE, lib, builtin, ui, player, rig, K,
+  ART, WALKS, BACK, FPS, COARSE, lib, builtin, ui, player, rig, K, get previewArt() { return artOf(ui.character); },
   get clip() { return clip; }, get dpr() { return dpr; }, get layoutRows() { return layoutRows; },
   snap, frameOf, round4, sameFrame, chansOf, trackOf, setKey, writeChannel, keyAt, resortTracks, extendToFit, pathOfKey, allKeys, allKeyTimes, lastKeyTime,
   beginEdit, commit, cancelEdit, edit, clipError, evalAt, evalClip, current, standPose, stageSeat, toScreen, view, handles: () => handles,

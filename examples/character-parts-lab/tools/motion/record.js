@@ -23,7 +23,7 @@ function recordClip(R, ART, WALKS, clips, name, opts) {
     if (!pred) break;
     head = pred; chain.unshift(pred);
   }
-  const seatClip = chain.map(n => parsed[n]).find(x => x.stage.seat && Object.values(x.ik).some(s => s.space === 'seat'));
+  const seatClip = chain.map(n => player.clips[n]).find(x => x.stage.seat && Object.values(x.ik).some(s => s.space === 'seat'));   // (a character's: retargeted)
   if (seatClip) player.setSeat({ ...seatClip.stage.seat });
   player.startStanding(0);
   player.play(head);
