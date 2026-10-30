@@ -18,7 +18,8 @@ import VitalsCore
 public actor UserStateTagService {
 
     private let store: VitalsStore
-    private let calendar: Calendar
+    /// Swapped when the device's time zone changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     private let now: @Sendable () -> Date
     private let onChange: (@Sendable () async -> Void)?
     private let logger = Logger(subsystem: "com.longroad.app", category: "insights")
@@ -33,6 +34,12 @@ public actor UserStateTagService {
         self.calendar = calendar
         self.now = now
         self.onChange = onChange
+    }
+
+    /// The device's time zone changed (30 October 2026, composition root `adoptCalendar`): tags begun or ended from now on take
+    /// their local day from `calendar`. Stored tags keep the days they were given.
+    public func adopt(calendar: Calendar) {
+        self.calendar = calendar
     }
 
     // MARK: - 写
