@@ -124,20 +124,6 @@ struct EventLogTests {
         #expect(!all.contains { $0.cycleID == "c3" || $0.recordedAt < since })
     }
 
-    @Test("latestEvent(kind:): the latest of the kind by recording time, whatever the write order; nil when there is none (29 October 2026)")
-    func latestEventOfKind() async throws {
-        let store = try makeStore()
-        #expect(try await store.latestEvent(kind: "crossSourceRHR") == nil)
-        try await store.appendEvents([
-            (cycleID: "c1", kind: "crossSourceRHR", detail: Data("late".utf8), at: Date(timeIntervalSince1970: 300)),
-            (cycleID: "c2", kind: "crossSourceRHR", detail: Data("early".utf8), at: Date(timeIntervalSince1970: 100)),
-            (cycleID: "c3", kind: "finding", detail: Data("other".utf8), at: Date(timeIntervalSince1970: 900)),
-        ])
-        let latest = try await store.latestEvent(kind: "crossSourceRHR")
-        #expect(latest?.detail == Data("late".utf8))
-        #expect(latest == (try await store.events(kind: "crossSourceRHR")).last)
-    }
-
     @Test("events(kind:from:to:) 只取 recordedAt 落在 [from, to) 的同 kind 事件，按记录时刻升序（阶段 3 Task 11）")
     func eventsInRangeFiltersByKindAndRecordedAt() async throws {
         let store = try makeStore()

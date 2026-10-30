@@ -642,9 +642,11 @@ public actor EngineService: EngineRunning {
     }
 
     /// 库里最近一条 `crossSourceRHR` 事件（`recordedAt` 最晚）的状态与记录时刻；没有这种事件时 nil。读库或解码失败照抛。
-    /// One row is fetched (`latestEvent(kind:)`), not every check ever logged.
+    /// The whole kind is read (a flip or one row a week, a few dozen a year): of two checks logged at the same instant, the
+    /// ascending read's last is the one written last, which a newest-first single-row fetch does not promise (it returned the
+    /// earlier one on the Mac round of 29 October 2026, and the service logged a flip that was not one).
     private func lastLoggedCrossSource() async throws -> (status: CrossSourceRHRStatus, recordedAt: Date)? {
-        guard let last = try await store.latestEvent(kind: CrossSourceRHRCheck.eventKind) else { return nil }
+        guard let last = try await store.events(kind: CrossSourceRHRCheck.eventKind).last else { return nil }
         return (try Self.decoder.decode(CrossSourceRHRStatus.self, from: last.detail), last.recordedAt)
     }
 

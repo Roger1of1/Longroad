@@ -639,17 +639,6 @@ public actor VitalsStore {
     /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限；更多时整种读出再筛（不让一条查询带上千个参数）。
     static let eventCycleFilterLimit = 200
 
-    /// The latest event of one kind by recording time (one row fetched, not the whole kind); nil when there is none.
-    /// Of two events recorded at the same instant either may come back.
-    public func latestEvent(kind: String) throws -> EventLogSnapshot? {
-        var descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.kind == kind },
-            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        return try modelContext.fetch(descriptor).first.map { EventLogSnapshot($0) }
-    }
-
     /// 最近 `limit` 条事件（不分种类），按记录时刻**降序**（最新在前）。阶段 3 Task 15 调试页用（实机验证第 0 项）：
     /// 只取前 `limit` 行，不整表读。`limit ≤ 0` 返回空数组。
     public func recentEvents(limit: Int) throws -> [EventLogSnapshot] {

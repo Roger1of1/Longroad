@@ -113,6 +113,14 @@ docs) were traced through their callers; each fix below was checked against the 
   `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0 warnings; UITests only the 5 known
   Linux gaps); `app-probe/run.sh check` passed with no holes and 51 doubled outline pixels over 70 poses; the lab's player (10)
   and clip checks; `strings.py check` and `build.py --check` (61 marks, 32 colour sets) clean.
+- **Mac round on `e9ba22c` (29 October 2026, `da01348`):** Debug, Release, Internal and Beta built with **0 warnings**; **67 of 67 UI
+  tests** passed (the new `PublicBuildTests` sweeps and `FreeBuildTests` among them); 144 shots. The unit suite ran **3,976 tests
+  with 1 failing**, named in the message this time (the failing-test-first listing works): `EngineServiceCrossSourceTests
+  .statusEveryRunEventsOnFlipAndWeekly`. Cause: the data-hygiene lane read the last cross-source check with a newest-first
+  single-row fetch (`latestEvent(kind:)`); of two checks logged at the same instant it returned the earlier one, so the service
+  saw a flip that was not one and logged again. Fix: back to the ascending read's last row (a few dozen rows a year), and
+  `latestEvent(kind:)` with its test removed (nothing else used it). Linux: Ingestion's bodies and IngestionTests type-check
+  clean against the stubs. The SwiftData "permission" lines in the log are the known Mac environment noise.
 - **Not done in this round, by choice:**
   - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
     (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a
