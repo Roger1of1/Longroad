@@ -28,7 +28,12 @@ public enum SceneComposer {
             sketch.insert(.dashedGround)
         }
         let slopeTier = SlopeTier(tier: tier)
-        let spirit = SpiritMapper.spirit(for: tier)
+        // Spirit (LP4): `.morningTier` (the default) keeps the coupled mapping above, bit-identical; `.currentEnergy` (Step C, not yet
+        // switched on) draws the current-energy reading and never reads the slope's tier. A missing spirit sets no sketch flag.
+        let spirit: Spirit = switch inputs.spiritPolicy {
+        case .morningTier: SpiritMapper.spirit(for: tier)
+        case .currentEnergy: spiritReading(inputs).spirit
+        }
 
         // 睡眠记录缺失：虚线 + 天空空白，睡眠项从 0 出发。
         var ladder = inputs.ladder
@@ -93,6 +98,21 @@ public enum SceneComposer {
             subtitle: inputs.subtitle,
             ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
             sceneVersion: SceneEngine.version
+        )
+    }
+
+    // MARK: - Current energy (LP4)
+
+    /// The current-energy reading these inputs give (`CurrentEnergyPolicy.reading` with the build's fallback): what `.currentEnergy`
+    /// draws, and what AppCore shows as the shadow reading under `.morningTier` (LP4 Step B). The prediction is used only when the
+    /// sky is drawn (`facts.hasSleepRecord`, the same gate that blanks the weather), so spirit is predicted exactly when the sky is.
+    public static func spiritReading(_ inputs: SceneInputs) -> SpiritReading {
+        CurrentEnergyPolicy.reading(
+            reports: inputs.currentEnergy,
+            knownSleepStarts: inputs.knownSleepStarts,
+            horizon: inputs.spiritHorizon,
+            predicted: inputs.facts.hasSleepRecord ? inputs.predictedSpirit : [],
+            now: inputs.now
         )
     }
 

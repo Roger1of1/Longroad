@@ -58,6 +58,12 @@ public actor SceneService {
     private let defaults: SharedDefaults
     /// LP3: saves the forecast each written snapshot issues (`recordIssuedForecast`).
     private let issuedForecasts: IssuedForecastRecorder
+    /// LP4: how the figure's spirit is chosen (`SceneInputs.spiritPolicy`). `.morningTier` (the default) keeps today's coupled
+    /// picture; `.currentEnergy` is Step C and waits for Roger's go.
+    private let spiritPolicy: SpiritPolicy
+    /// LP4 Step B: the current-energy reading of the last written snapshot's inputs (`SceneComposer.spiritReading`), computed under
+    /// every policy and never drawn under `.morningTier`. In memory only; nil before the first write.
+    private var lastShadowSpiritReading: SpiritReading?
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -70,6 +76,7 @@ public actor SceneService {
     ///   nil 时字幕只有系统状态句（`eveningSubtitle` 恒 nil）。
     /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
+    /// - `spiritPolicy` (LP4): how spirit is chosen; default `.morningTier`, the picture as before. Step C passes `.currentEnergy`.
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
@@ -77,7 +84,8 @@ public actor SceneService {
         forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial },
         actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
         writeFence: ErasureWriteFence = ErasureWriteFence(),
-        language: CopyLanguage
+        language: CopyLanguage,
+        spiritPolicy: SpiritPolicy = .morningTier
     ) {
         self.store = store
         self.health = health
@@ -94,6 +102,7 @@ public actor SceneService {
         self.language = language
         self.defaults = defaults
         self.issuedForecasts = IssuedForecastRecorder(store: store)
+        self.spiritPolicy = spiritPolicy
     }
 
     /// The device's time zone changed (29 October 2026): the composition root swaps the calendar while no pipeline runs
@@ -193,6 +202,14 @@ public actor SceneService {
         } catch {
             logger.error("sceneReload 事件写入失败：\(String(describing: error), privacy: .public)")
         }
+    }
+
+    /// LP4 Step B (shadow): the current-energy reading of the last written snapshot's inputs — what the figure's spirit would show
+    /// under `.currentEnergy` (a valid energy answer, else the prediction from the body marked `.predicted`, else unknown). It
+    /// writes nothing, requests no reload and reads no store; the snapshot itself is unchanged under `.morningTier`. nil before the
+    /// first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
+    public func shadowSpiritReading() -> SpiritReading? {
+        lastShadowSpiritReading
     }
 
     /// 当前持久化的识别状态（会话服务判运动收尾用）。
@@ -333,6 +350,12 @@ public actor SceneService {
         /// LP3: where `forecast.wakeTime` came from (main sleep, first heart-rate sample, or the 06:00 clock fallback).
         var forecastWakeSource: IssuedForecast.WakeSource
         var habitualBedtime: Date?
+        /// LP4: the scene day's energy answers, recorded sleep starts, its 04:00 end and the predicted spirit timeline
+        /// (`SceneInputsBuilder+CurrentEnergy`).
+        var currentEnergy: [CurrentEnergyReport]
+        var knownSleepStarts: [Date]
+        var spiritHorizon: Date
+        var predictedSpirit: [SpiritTransition]
         var buckets: [ActivityBucket]
         var activity: ActivityRecognizerState
         var body: BodyShapeState
@@ -444,6 +467,9 @@ public actor SceneService {
             timelineEnd = end
         }
         let wakeSource: IssuedForecast.WakeSource = Self.forecastWakeSource(mainSleep: wakeSleep, buckets: buckets)
+        // LP4: spirit's inputs from the same forecast, parameters and window as the sky, and the scene day's answers.
+        let predictedSpirit = SceneInputsBuilder.predictedSpirit(forecast: forecast, timelineEnd: timelineEnd, parameters: parameters)
+        let energy = await currentEnergyInputs(sleeps: sleeps, at: now)
 
         let body = try await loadBodyShape()
         // O(1) 读标志行（审查第三步 S1 第 4 条）；旧库没有这一行时 store 回退扫描一次并写回。
@@ -460,7 +486,10 @@ public actor SceneService {
             weatherTimeline: timeline,
             forecastTimelineEnd: timelineEnd,
             forecastWakeSource: wakeSource,
-            habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
+            habitualBedtime: habitualBedtime,
+            currentEnergy: energy.reports, knownSleepStarts: energy.sleepStarts, spiritHorizon: energy.horizon,
+            predictedSpirit: predictedSpirit,
+            buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
     }
@@ -540,6 +569,28 @@ public actor SceneService {
             ?? TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600
     }
 
+    /// LP4: the current-energy inputs of a refresh (`SceneInputsBuilder+CurrentEnergy`): the scene day's stored check-ins with an
+    /// energy answer, the recorded sleep starts that can cut them, and the day's 04:00 end, all with the service's calendar. A failed
+    /// read gives no answers and only logs: under `.morningTier` nothing is drawn from them, and under `.currentEnergy` the
+    /// prediction stands in.
+    private func currentEnergyInputs(
+        sleeps: [SleepRecord], at now: Date
+    ) async -> (reports: [CurrentEnergyReport], sleepStarts: [Date], horizon: Date) {
+        let dayStart = SceneHorizon.dayStart(containing: now, calendar: calendar)
+        var checkIns: [FeelCheckIn] = []
+        do {
+            checkIns = try await store.events(kind: FeelCheckIn.eventKind, from: dayStart, to: now.addingTimeInterval(1))
+                .compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+        } catch {
+            logger.error("Reading check-ins for the spirit reading failed, using none: \(String(describing: error), privacy: .public)")
+        }
+        return (
+            SceneInputsBuilder.currentEnergyReports(checkIns: checkIns, dayStart: dayStart, now: now),
+            SceneInputsBuilder.knownSleepStarts(sleeps: sleeps, dayStart: dayStart, now: now),
+            SceneHorizon.after(now, calendar: calendar)
+        )
+    }
+
     /// 35 日睡眠 + 最近周期 → 新鲜度 → 改写后的事实位（`loadContext` 与 `currentFacts` 共用）。阶段 7 Task 19：档位与线稿态按这行结算
     /// 自己的报告取（`DailyReportLog.current`、`SceneInputsBuilder.facts(settlement:report:…)`，裁定 R-P7-3），没有报告照旧按结算。
     private func settlementFacts(
@@ -601,7 +652,12 @@ public actor SceneService {
                 action: lines?.now, language: language
             ),
             now: now,
-            habitualBedtime: context.habitualBedtime
+            habitualBedtime: context.habitualBedtime,
+            spiritPolicy: spiritPolicy,
+            currentEnergy: context.currentEnergy,
+            knownSleepStarts: context.knownSleepStarts,
+            spiritHorizon: context.spiritHorizon,
+            predictedSpirit: context.predictedSpirit
         )
         let base = SceneComposer.compose(inputs)
         let snapshot = SceneSnapshot(
@@ -624,6 +680,7 @@ public actor SceneService {
             logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
             throw AppCoreError.erasureFenced
         }
+        lastShadowSpiritReading = SceneComposer.spiritReading(inputs)
         await recordIssuedForecast(context, snapshot: snapshot, reason: reason, ticket: ticket)
         await markReportShown(context)
     }
