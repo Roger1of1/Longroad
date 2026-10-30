@@ -139,8 +139,10 @@ docs) were traced through their callers; each fix below was checked against the 
   `Phase7EndToEndTests`, `InsightsServiceTests` and `DailyReportSettlementTests`.
 - **Mac round on `cf43ec0` (30 October 2026, `9144b34`): all green.** 3,986 unit tests passed (`DV_SLOW_TESTS=1`), the
   cross-source fix and decisions 1–3 included; Debug, Release, Internal and Beta built with 0 warnings; 67 of 67 UI tests passed;
-  144 shots. `cf43ec0` (`main` + the animation + the takeover fixes up to Insights 1.3.0) meets the merge bar for `main`; merging
-  needs Roger's approval. Wave 3 below sits on top of it and needs its own round.
+  144 shots. `cf43ec0` (`main` + the animation + the takeover fixes up to Insights 1.3.0) meets the merge bar for `main`. **Roger
+  approved the merge on 30 October 2026 ("合并")**: `main` is fast-forwarded to `cf43ec0` from Roger's Mac
+  (`git push origin cf43ec07:refs/heads/main`; this session can push only its own branch). Wave 3 below sits on top of it and
+  needs its own round before it follows.
 - **Wave 3, started 30 October 2026 while Roger's Mac round on `cf43ec0` ran** (not in that round; the next one validates it):
   - **Figure origin (`27c8a7b`, `cfa0bfa`).** The drawn pose (standing, reading, resting, running) now uses the walk's origin, the
     ground under the hip (`FigureRig.FigureOrigin`, one rule for every pose source). This removes the 43.25 PSD px (about 4 pt)
@@ -846,10 +848,11 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 
 ## 5. Next steps (rewritten 29 October 2026; the earlier list is in git history)
 
-1. **Now:** a Mac round on `claude/sleepy-meitner-fcf9up` (the figure animation from `claude/animation` plus the takeover fixes;
-   section 6), then the device check of the walk (30 fps, CPU and battery). Merging into `main` needs Roger's approval after a green round.
-2. **TestFlight:** Roger archives the **Longroad Beta** scheme and uploads it as "TestFlight Internal Only" (release doc section 8,
-   item 14). The App Store submission stays on the **Longroad** scheme.
+1. **Now:** `main` is at `cf43ec0` (the animation and the takeover fixes, green on the Mac, merged with Roger's approval on
+   30 October 2026). Next: a Mac round on wave 3 (section 6), then its merge with Roger's approval; the device check of the walk
+   (30 fps, CPU and battery).
+2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
+   doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
 3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
    checklist items 43–55 (item 52 must pass before release), store screenshots.
 4. **Waiting for Roger:**
