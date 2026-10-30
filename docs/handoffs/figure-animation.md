@@ -46,26 +46,6 @@ clips/*.json ─▶ createActionPlayer (JS)                    (Swift clip playe
   reference date); stills come from `settledPose` and are cached. Postures other than walking still draw the PSD's own pose.
 - **Determinism.** No clock or randomness inside the rig; the JS player's randomness (blinks) is seeded.
 
-## Rig v2 (30 October 2026, `claude/rig-v2`)
-
-The lab rig is ready for the illustrator's step 2 parts before they arrive; only the images will change.
-
-- **Slots and attachments**: `createRig(ART, WALKS, { parts: 'v2' })` and the player's `parts` option draw the spec's slots (chest,
-  pelvis, shoulder cap, six near hands, three far hands, five eyes, three mouths; later the toes, cup, book, hair tufts and the
-  hanging scarf). Real art in `art/<slot>.<attachment>.png` wins over the stand-ins in `art/standins/`, which
-  `tools/make_standins.py` cuts from her own pixels (never final art). Version 1 stays the default while the first PSD is in.
-- **Joints**: the waist (chest rigid over pelvis, a ±0.06-unit blend), the shoulder cap (the chest's turn plus half the upper arm's),
-  toes at the ball once they are parts, a head look-at (pitch, `eye: up` past its range), hands landing on other bones (a hand on
-  the head or a knee) with their angle and elbow side, foot locks per clip, per-bone springs per clip or global.
-- **Format version 2** ([`FORMAT.md`](../../examples/character-parts-lab/clips/FORMAT.md)): additive; untouched files stay version 1.
-  The three clips now use it (the chest leaning over the pelvis in the sit, `eye: half` and `hand_near: scratch` in the scratch,
-  `eye: closed` and open hands in the stretch); the version 1 originals are frozen in `tools/fixtures/clips-v1/`.
-- **Checks**: the walk, its meshes and its metrics are bit for bit as before (`tools/rig_hash.js`, golden in `test_player.js`);
-  `check_motion.js` renders the waist bent ±45° and finds no gap; `clip_check.js` lints the clips' motion.
-- **For the Swift port**: two player changes apply to version 1 clips too: standing feet are pinned at the stand's own foot points
-  (`rig.consts.STAND_FEET`, hip + 0.08 / − 0.22, flat), which removes the 0.5 px drift and the 0.8–1.9 px hand-over jumps; and a hand
-  target may set `fold`. The rest is version 2 and can follow when the art lands.
-
 ## Commands
 
 ```sh
@@ -90,6 +70,26 @@ cd ~/Longroad && git stash -u; LONGROAD_BRANCH=claude/animation caffeinate -i to
 # Roger's Mac: a reference video → a draft clip
 swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --name sit_down_draft
 ```
+
+## Rig v2 (30 October 2026, `claude/rig-v2`)
+
+The lab rig is ready for the illustrator's step 2 parts before they arrive; only the images will change.
+
+- **Slots and attachments**: `createRig(ART, WALKS, { parts: 'v2' })` and the player's `parts` option draw the spec's slots (chest,
+  pelvis, shoulder cap, six near hands, three far hands, five eyes, three mouths; later the toes, cup, book, hair tufts and the
+  hanging scarf). Real art in `art/<slot>.<attachment>.png` wins over the stand-ins in `art/standins/`, which
+  `tools/make_standins.py` cuts from her own pixels (never final art). Version 1 stays the default while the first PSD is in.
+- **Joints**: the waist (chest rigid over pelvis, a ±0.06-unit blend), the shoulder cap (the chest's turn plus half the upper arm's),
+  toes at the ball once they are parts, a head look-at (pitch, `eye: up` past its range), hands landing on other bones (a hand on
+  the head or a knee) with their angle and elbow side, foot locks per clip, per-bone springs per clip or global.
+- **Format version 2** ([`FORMAT.md`](../../examples/character-parts-lab/clips/FORMAT.md)): additive; untouched files stay version 1.
+  The three clips now use it (the chest leaning over the pelvis in the sit, `eye: half` and `hand_near: scratch` in the scratch,
+  `eye: closed` and open hands in the stretch); the version 1 originals are frozen in `tools/fixtures/clips-v1/`.
+- **Checks**: the walk, its meshes and its metrics are bit for bit as before (`tools/rig_hash.js`, golden in `test_player.js`);
+  `check_motion.js` renders the waist bent ±45° and finds no gap; `clip_check.js` lints the clips' motion.
+- **For the Swift port**: two player changes apply to version 1 clips too: standing feet are pinned at the stand's own foot points
+  (`rig.consts.STAND_FEET`, hip + 0.08 / − 0.22, flat), which removes the 0.5 px drift and the 0.8–1.9 px hand-over jumps; and a hand
+  target may set `fold`. The rest is version 2 and can follow when the art lands.
 
 ## Open questions for Roger
 

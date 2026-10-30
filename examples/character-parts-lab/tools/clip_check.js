@@ -194,10 +194,11 @@ function lintClip(name, clips, ART, WALKS, opts) {
 
 
 if (require.main === module) {
+  const quiet = process.argv.includes('--quiet');
+  if (quiet) process.argv.splice(process.argv.indexOf('--quiet'), 1);
   const schemaPath = path.join(ROOT, 'clips', 'clip.schema.json');
   const schema = fs.existsSync(schemaPath) ? JSON.parse(fs.readFileSync(schemaPath, 'utf8')) : null;
-  const argv = process.argv.slice(2), quiet = argv.includes('--quiet'), args = argv.filter(a => a !== '--quiet');
-  const files = args.length ? args
+  const files = process.argv.slice(2).length ? process.argv.slice(2)
     : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json').map(f => path.join(ROOT, 'clips', f));
   const { ART, WALKS } = load();
   let bad = 0;
