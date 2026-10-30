@@ -203,6 +203,12 @@ docs) were traced through their callers; each fix below was checked against the 
   5. Two engine improvements that would change behaviour-layer output and need a preregistration: the weekly sleep-midpoint SD
      test leaves out the finished week's Sunday night, and the SWC band's "≥ 5 nights in the first 8 weeks" rule uses the row index,
      so it is not applied again after a cold-start reset. [Leave both for a preregistered round after launch.]
+     Drafted on 30 October 2026, awaiting Roger's approval (nothing runs before it):
+     [behaviour week's Sunday night](plans/2026-10-30-behavior-week-sunday-night-preregistration.md) (the night is not lost: the
+     newest week is judged on ≤ 6 nights only until the next week counts it with 7) and
+     [SWC early phase after a cold-start reset](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) (the rule never
+     applies after any reset; untested by the standard populations, which hardly ever have a 61-night gap). Each would bump
+     ModelEngine only on adoption. Mac rounds keep `--skip-replay`: the close-out's replay step rewrites section 37.
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
