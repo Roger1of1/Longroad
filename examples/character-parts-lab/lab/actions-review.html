@@ -71,7 +71,7 @@ figcaption p { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
     <h2>现在用原画凑出来的地方（画师补了就更好）</h2>
     <ul id="missing"></ul>
   </section>
-  <p class="note">人：画师 PSD 里的 20 块零件，程序只动关节。闭眼和半闭眼是用她画的眼线临时挪出来的；石头是占位。每秒 30 帧。动作文件在 examples/character-parts-lab/clips/，可以用动作编辑器打开修改。</p>
+  <p class="note">人：画师 PSD 里的零件，程序只动关节。为了等她画第二批零件，这里先用她原画裁出来的“替身”：上身分成胸和腰两块（腰可以弯），肩膀加一块圆形的肩头，闭眼、半闭眼用她的眼线挪下来；手还是原来那只。这些都不是成品，等她的新画到了，只换图。石头是占位。每秒 30 帧。动作文件在 examples/character-parts-lab/clips/，可以用动作编辑器打开修改。</p>
   <div id="single" hidden></div>
 </main>
 
@@ -93,11 +93,12 @@ const SHOW = [
   { clip: 'stretch', title: '伸懒腰', note: '先一缩，两手举过头顶，踮脚、仰头、闭眼，停住时微微发抖，再放下来叹口气。' },
 ];
 const MISSING = [
-  '闭眼、半闭眼（五官换一张，眼白那块也要对应）：眨眼、眯眼和伸懒腰闭眼现在是临时拼的。',
+  '闭眼、半闭眼（眼睛单独一层）：眨眼、眯眼和伸懒腰闭眼现在是用她的眼线临时挪出来的。',
   '张开的手（手指分开）：伸懒腰举手时用；现在是原来那只放松的手。',
   '挠头的手（手指弯着搭在头上）：挠头时用；现在是原来那只手，看起来像在拍头。',
-  '举起手臂时的袖子和腋下：手臂举过头时，上臂根部现在会露出袖口的圆头，躯干侧面也空着。',
-  '坐着时的大腿和屁股：大腿抬平时，大腿根在外套下面，现在靠外套盖住，后面会露一点。',
+  '肩头（圆形，盖住肩膀）：手臂举过头时用；现在是从她画的袖子和上身裁出来的一块，肩膀那里还会有一点线。',
+  '上身分成胸和腰两块（中间重叠一段）：现在是把原来的上身从腰那里切开，弯腰时转在腰上；坐着时屁股那块是从大腿颜色借来的。',
+  '一块石头或长凳：现在的灰色石头是占位。',
 ];
 document.getElementById('missing').append(...MISSING.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
 
@@ -109,7 +110,7 @@ function makeFigure(host, s, extra) {
   const fig = document.createElement('figure'), pic = document.createElement('div'), cap = document.createElement('figcaption');
   fig.append(pic, cap); host.append(fig);
   cap.innerHTML = `<h2>${s.title}<span class="now"></span></h2><p>${s.note}</p>`;
-  const scene = createActionScene(pic, ART, WALKS, BACK, Object.assign({ clips, clip: s.clip, slope: 5, wash: opts.back === 'wash', figFrac: 0.6, ground: 0.8 }, extra || {}));
+  const scene = createActionScene(pic, ART, WALKS, BACK, Object.assign({ clips, clip: s.clip, slope: 5, wash: opts.back === 'wash', figFrac: 0.6, ground: 0.8, parts: 'v2' }, extra || {}));
   return { fig, pic, cap, scene, s, now: cap.querySelector('.now') };
 }
 const items = SHOW.map(s => makeFigure(list, s));

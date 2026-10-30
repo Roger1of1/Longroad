@@ -37,31 +37,15 @@ def data_url(path):
 
 def art_json():
     """The parts (bounding boxes and PNG data URLs) and the landmarks, as the rig and the pages read them; plus any part swaps
-    (attachments) in art/attachments/ named part@attachment.png, drawn in the part's box unless parts.json gives their own.
-    Rig v2 (tools/load_art.js does the same for the Node tools): `images`, the step 2 images by key (`slot` or `slot.attachment`),
-    the illustrator's (art/parts.json version 2) over the stand-ins (art/standins/, flagged standIn), and `slots`, their manifests.
-    A first-PSD part of a slot's name needs no entry: the rig finds it in `parts`."""
+    (attachments) in art/attachments/ named part@attachment.png, drawn in the part's box unless parts.json gives their own."""
     meta = json.loads((ROOT / "art" / "parts.json").read_text())
-    parts, images = {}, {}
-    if meta.get("version") == 2:
-        images = {k: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{k}.png")} for k, m in meta.get("images", {}).items()
-                  if (ROOT / "art" / f"{k}.png").exists()}
-    else:
-        parts = {name: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{name}.png")} for name, m in meta["parts"].items()}
-    slots = {}
-    standins = ROOT / "art" / "standins" / "parts.json"
-    if standins.exists():
-        s = json.loads(standins.read_text())
-        for k, m in s["images"].items():
-            images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "src": data_url(ROOT / "art" / "standins" / f"{k}.png")})
-        slots = {**s.get("slots", {}), **meta.get("slots", {})}
+    parts = {name: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{name}.png")} for name, m in meta.get("parts", {}).items()}
     attachments = {}
     for png in sorted((ROOT / "art" / "attachments").glob("*@*.png")) if (ROOT / "art" / "attachments").is_dir() else []:
         part, name = png.stem.split("@", 1)
         box = meta.get("attachments", {}).get(f"{part}@{name}", {}).get("bbox")
         attachments[f"{part}:{name}"] = {"src": data_url(png), **({"bbox": box} if box else {})}
-    return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments,
-            "images": images, "slots": slots}
+    return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments}
 
 
 def clips_json():
@@ -80,12 +64,29 @@ def inline(template, extra=None):
     """Fill the placeholders: art, walk parameter sets (walk-variants.json), the rig (lab/rig.js), the renderer (lab/figure-gl.js),
     and the page's own (extra)."""
     walks = json.loads((ROOT / "walk-variants.json").read_text())
-    values = {"/*ART_JSON*/null": json.dumps(art_json()), "/*WALKS_JSON*/null": json.dumps(walks, ensure_ascii=False),
+    values = {"/*ART_JSON*/null": json.dumps({**art_json(), **art_v2_json()}), "/*WALKS_JSON*/null": json.dumps(walks, ensure_ascii=False),
               "/*RIG_JS*/": js("rig.js"), "/*FIGURE_GL_JS*/": js("figure-gl.js"), **(extra or {})}
     for marker, value in values.items():
         assert marker in template, marker
         template = template.replace(marker, value)
     return template
+
+
+def art_v2_json():
+    """Rig v2's art (tools/load_art.js does the same for the Node tools): `images`, the step 2 images by key (`slot` or
+    `slot.attachment`), the illustrator's (art/parts.json version 2, art/<key>.png) over the stand-ins (art/standins/, flagged
+    standIn), and `slots`, their manifests. A first-PSD part of a slot's name needs no entry: the rig finds it in `parts`."""
+    meta = json.loads((ROOT / "art" / "parts.json").read_text())
+    images = {k: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{k}.png")} for k, m in meta.get("images", {}).items()
+              if meta.get("version") == 2 and (ROOT / "art" / f"{k}.png").exists()}
+    slots = {}
+    standins = ROOT / "art" / "standins" / "parts.json"
+    if standins.exists():
+        s = json.loads(standins.read_text())
+        for k, m in s["images"].items():
+            images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "src": data_url(ROOT / "art" / "standins" / f"{k}.png")})
+        slots = {**s.get("slots", {}), **meta.get("slots", {})}
+    return {"images": images, "slots": slots}
 
 
 def page(body, title_lang="zh-Hans"):

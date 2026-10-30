@@ -10,7 +10,7 @@ const H = require('./rig_hash.js');
 const ART = loadArt();   // the first PSD's parts (v1, the default) and the step 2 images (stand-ins) for rig v2
 const WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
 const CLIPS = {};
-for (const f of fs.readdirSync(path.join(ROOT, 'clips'))) if (f.endsWith('.json') && f !== 'clip.schema.json') { const c = JSON.parse(fs.readFileSync(path.join(ROOT, 'clips', f), 'utf8')); CLIPS[c.name] = c; }
+for (const f of fs.readdirSync(path.join(ROOT, 'clips'))) if (f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json') { const c = JSON.parse(fs.readFileSync(path.join(ROOT, 'clips', f), 'utf8')); CLIPS[c.name] = c; }
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 const near = (a, b, eps, what) => assert(Math.abs(a - b) <= eps, `${what}: ${a} vs ${b}`);
@@ -414,6 +414,50 @@ test('the motion lints catch what they look for (clip_check.js lintClip)', () =>
   const jolt = L('jolt');
   assert(jolt.warnings.some(e => /velocity kink/.test(e)) && jolt.warnings.some(e => /head.rot reaches 70°/.test(e)), `kink and joint limit: ${jolt.warnings}`);
   for (const n of ['sit_down', 'sit_idle', 'stand_up', 'scratch_head', 'stretch']) assert.deepStrictEqual(lintClip(n, Object.fromEntries(Object.entries(CLIPS).map(([a, c]) => [a, R.parseClip(c)])), ART, WALKS).errors, [], n);
+});
+
+test('cut fades a track out now, even a clip without a loop before its canInterrupt; play(..., { cut }) ends a gesture', () => {
+  const long = clipOf('long', { duration: 6, layer: { track: 'body' }, entry: { locomotion: 'stand' }, fade: { in: 0.2, out: 0.2 },
+    exit: { next: 'after' }, bones: { head: { rot: [{ t: 0, v: 10 }] } }, events: [{ t: 5, name: 'canInterrupt' }] });
+  const after = clipOf('after', { layer: { track: 'body' } });
+  const wave = clipOf('wave', { duration: 6, bones: { uarm0: { rot: [{ t: 0, v: 120 }] } } });
+  const p = R.createActionPlayer(ART, WALKS, { clips: { long, after, wave } });
+  p.startStanding(0); p.play('long');
+  for (let i = 0; i < 30; i++) p.update(1 / 30);
+  p.cut('body', 0.25);
+  const ev = p.update(1 / 30).events;
+  assert(ev.some(e => e.name === 'clipEnd' && e.source === 'long' && e.data && e.data.cut), 'a clipEnd for the cut');
+  for (let i = 0; i < 12; i++) p.update(1 / 30);
+  assert(!p.busy(), `still playing: ${JSON.stringify(p.tracks())}`);
+  // A body clip with cut: ['gesture'] fades the gesture out as it fades in
+  p.play('wave');
+  for (let i = 0; i < 15; i++) p.update(1 / 30);
+  assert.strictEqual(p.tracks().gesture.length, 1);
+  p.play('long', { cut: ['gesture'] });
+  let F; for (let i = 0; i < 15; i++) F = p.update(1 / 30);
+  assert.strictEqual(p.tracks().gesture.length, 0, 'the gesture was not cut');
+  assert.strictEqual(p.tracks().body[0].name, 'long');
+});
+
+test('reset returns the player to its first state: the same frames as a new player', () => {
+  const go = p => { p.startWalking(-4); p.play('scratch_head'); const out = []; for (let i = 0; i < 30 * 5; i++) { const F = p.update(1 / 30); out.push(JSON.stringify([H.jointsV1(F.J), F.swaps, F.events])); } return out; };
+  const fresh = go(R.createActionPlayer(ART, WALKS, { slope: 5, clips: CLIPS, seed: 4 }));
+  const p = R.createActionPlayer(ART, WALKS, { slope: 5, clips: CLIPS, seed: 4 });
+  go(p); p.play('stretch'); for (let i = 0; i < 20; i++) p.update(1 / 30);
+  p.reset();
+  assert.deepStrictEqual(go(p), fresh);
+});
+
+test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
+  const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
+  for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);
+  for (const b of ['waist', 'cap0', 'tuft0', 'tuft1', 'toe0', 'toe1']) assert(v2.boneInfo[b] && ['身体', '头', '手臂', '腿', '围巾'].includes(v2.boneInfo[b].group), b);
+  assert.strictEqual(v2.boneInfo.waist.label, '腰'); assert.strictEqual(v2.boneInfo.toe0.label, '近脚尖');
+  assert.deepStrictEqual(v1.limits.uarm0, { min: -70, max: 235 }); assert(v1.limits.shin0.min < 0 && v1.limits.shin0.max > 140);
+  const j1 = Object.fromEntries(v1.joints.map(j => [j.joint, j])), j2 = Object.fromEntries(v2.joints.map(j => [j.joint, j]));
+  assert(!j1.waist && j2.waist && j2.waist.covered === 'pelvis' && j2.waist.top === 'chest');
+  assert.strictEqual(j1.knee0.covered, 'shin_near'); assert.strictEqual(j1.hip0.covered, 'thigh_near'); assert.strictEqual(j2.hip0.top, 'pelvis');
+  near(j1.knee0.at.x * 240, 971, 1e-9, 'knee pivot'); near(j1.knee0.radius * 240, 34, 1e-9, 'knee half width');
 });
 
 console.log(`${n} tests passed`);

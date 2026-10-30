@@ -6,6 +6,8 @@
 //   const J = rig.update(1 / 30);         // advance and solve one frame: joints in art units (240 PSD px), y up
 //   rig.pose(J);                          // skin every part: rig.meshes[i].pos holds its vertices in art units
 //
+//   const rig2 = createRig(ART, WALKS, { parts: 'v2' });   // rig v2: the step 2 slots (RIG_SLOTS) from ART.images, real art or stand-ins;
+//                                                         // rig2.meshes[i].attachments: a mesh per attachment; rig2.orderFor(arrangement)
 //   const player = createActionPlayer(ART, WALKS, { clips });   // keyframed actions over the walk (clips/FORMAT.md)
 //   player.startWalking(0); player.play('sit_down');
 //   const F = player.update(1 / 30);      // F.J: the final joints; F.swaps: part swaps; F.events
@@ -44,6 +46,41 @@ const JOINT_LIMITS = {
   'hand0.rot': [-90, 90], 'hand1.rot': [-90, 90], 'thigh0.rot': [-45, 125], 'thigh1.rot': [-45, 125],
   'shin0.rot': [-5, 155], 'shin1.rot': [-5, 155], 'foot0.rot': [-55, 45], 'foot1.rot': [-55, 45], 'toe0.rot': [-15, 75], 'toe1.rot': [-15, 75],
 };
+// Bones for people (the editor): a Chinese label and a group (身体 / 头 / 手臂 / 腿 / 围巾); keyable: a clip channel bone (RIG_BONES),
+// otherwise a joint or a bone the rig derives (the waist joint, the shoulder cap, the hair tufts, the scarf's segments)
+const BONE_INFO = {
+  root: { label: '位置', group: '身体', keyable: true }, hip: { label: '胯', group: '身体', keyable: true },
+  pelvis: { label: '骨盆', group: '身体', keyable: true }, waist: { label: '腰', group: '身体', keyable: false },
+  chest: { label: '胸', group: '身体', keyable: true }, neck: { label: '脖子', group: '头', keyable: true }, head: { label: '头', group: '头', keyable: true },
+  tuft0: { label: '后发梢', group: '头', keyable: false }, tuft1: { label: '前发梢', group: '头', keyable: false },
+  shoulder0: { label: '近肩', group: '手臂', keyable: true }, cap0: { label: '近肩头', group: '手臂', keyable: false },
+  uarm0: { label: '近上臂', group: '手臂', keyable: true }, farm0: { label: '近前臂', group: '手臂', keyable: true }, hand0: { label: '近手', group: '手臂', keyable: true },
+  shoulder1: { label: '远肩', group: '手臂', keyable: true }, uarm1: { label: '远上臂', group: '手臂', keyable: true },
+  farm1: { label: '远前臂', group: '手臂', keyable: true }, hand1: { label: '远手', group: '手臂', keyable: true },
+  thigh0: { label: '近大腿', group: '腿', keyable: true }, shin0: { label: '近小腿', group: '腿', keyable: true }, foot0: { label: '近脚', group: '腿', keyable: true },
+  toe0: { label: '近脚尖', group: '腿', keyable: true }, thigh1: { label: '远大腿', group: '腿', keyable: true }, shin1: { label: '远小腿', group: '腿', keyable: true },
+  foot1: { label: '远脚', group: '腿', keyable: true }, toe1: { label: '远脚尖', group: '腿', keyable: true },
+  tail0: { label: '围巾尾巴一', group: '围巾', keyable: false }, tail1: { label: '围巾尾巴二', group: '围巾', keyable: false }, tail2: { label: '围巾尾巴三', group: '围巾', keyable: false },
+};
+// The joints where two parts meet (docs/ui-artist/parts-v2-spec.md, section 2, "Joints"): the parent and child parts (the first PSD's
+// names; `v2` the step 2 slots where they differ), the part drawn on top, the pivot (a landmark, or `waist`, `shoulderF` as the rig
+// places them) and the limb's half width there (PSD px): the covered part's end is a cut edge hidden under the top part
+const JOINT_EDGES = [
+  { joint: 'hip0', label: '近髋', parent: 'torso', v2: 'pelvis', child: 'thigh_near', top: 'parent', at: 'hip', half: 72 },
+  { joint: 'hip1', label: '远髋', parent: 'torso', v2: 'pelvis', child: 'thigh_far', top: 'parent', at: 'hip', half: 44 },
+  { joint: 'knee0', label: '近膝', parent: 'thigh_near', child: 'shin_near', top: 'parent', at: 'kneeN', half: 34 },
+  { joint: 'knee1', label: '远膝', parent: 'thigh_far', child: 'shin_far', top: 'parent', at: 'kneeF', half: 29 },
+  { joint: 'ankle0', label: '近脚踝', parent: 'shin_near', child: 'shoe_near', top: 'child', at: 'ankleN', half: 11 },
+  { joint: 'ankle1', label: '远脚踝', parent: 'shin_far', child: 'shoe_far', top: 'child', at: 'ankleF', half: 11 },
+  { joint: 'waist', label: '腰', parent: 'torso', v2: 'pelvis', child: 'torso', v2child: 'chest', top: 'child', at: 'waist', half: 120, v2only: true },
+  { joint: 'shoulder0', label: '近肩', parent: 'torso', v2: 'chest', child: 'uarm_near', top: 'child', at: 'shoulderN', half: 41 },
+  { joint: 'shoulder1', label: '远肩', parent: 'torso', v2: 'chest', child: 'uarm_far', top: 'parent', at: 'shoulderF', half: 34 },
+  { joint: 'elbow0', label: '近肘', parent: 'uarm_near', child: 'farm_near', top: 'child', at: 'elbowN', half: 45 },
+  { joint: 'elbow1', label: '远肘', parent: 'uarm_far', child: 'farm_far', top: 'parent', at: 'elbowF', half: 36 },
+  { joint: 'wrist0', label: '近手腕', parent: 'farm_near', child: 'hand_near', top: 'parent', at: 'wristN', half: 24 },
+  { joint: 'wrist1', label: '远手腕', parent: 'farm_far', child: 'hand_far', top: 'parent', at: 'wristF', half: 23 },
+  { joint: 'neckBase', label: '脖子根', parent: 'torso', v2: 'chest', child: 'neck', top: 'parent', at: 'neckBase', half: 20 },
+];
 // Back-to-front names after a draw-order change: arr is null (the base order), an arrangement { move: [names], after: name } or
 // { move, before }, or a list of them applied in turn. Moved names keep the order they are listed in; names not drawn are skipped;
 // `after` an absent name moves them to the back (version 1's rule).
@@ -814,6 +851,17 @@ return {
   // Rig v2: which parts this rig draws ('v1' or 'v2'); the v2 slots with their attachments and images (null for v1); the base
   // back-to-front names and the order after a draw-order change (orderParts); an image's box and source by key
   partSet: PART_SET, slots: SLOTS,
+  // Rig data for people and tools: bones' Chinese labels and groups (BONE_INFO; `bones` above is the posing function), the rotation
+  // limits per bone ({ bone: { min, max } }, degrees, JOINT_LIMITS), and the joints where two parts meet: each with its parts in
+  // this rig's art set, the part on top and the covered part (whose end is a cut edge), the rest pivot (rig units) and the half width
+  boneInfo: BONE_INFO,
+  limits: Object.fromEntries(Object.entries(JOINT_LIMITS).map(([c, [min, max]]) => [c.slice(0, c.indexOf('.')), { min, max }])),
+  joints: JOINT_EDGES.filter(j => !j.v2only || PART_SET === 'v2').map(j => {
+    const parent = PART_SET === 'v2' && j.v2 ? j.v2 : j.parent, child = PART_SET === 'v2' && j.v2child ? j.v2child : j.child;
+    const at = j.at === 'waist' ? restMid : j.at === 'shoulderF' ? fromLocal(restChestF, shoulderLocal[1]) : R(j.at);
+    const top = j.top === 'parent' ? parent : child;
+    return { joint: j.joint, label: j.label, parent, child, top, covered: top === parent ? child : parent, at, radius: j.half / U };
+  }),
   baseOrder: () => meshes.map(m => m.name),
   orderFor: arr => orderParts(meshes.map(m => m.name), typeof arr === 'string' ? CLIP_ORDERS_V2[arr] : arr),
   imageOf,
@@ -1150,7 +1198,7 @@ function createActionPlayer(ART, WALKS, opts) {
   const K = rig.kin, DT = 1 / 240;
   const clips = {};
   for (const [k, v] of Object.entries(o.clips)) clips[k] = parseClip(v);
-  let slope = 0, seat = null, time = 0;
+  let slope = 0, seat = null, time = 0, userSeat = null;
   const setSlope = d => { slope = d; for (const r of [rigWalk, rigStand, rig, rigStill]) r.setSlope(d); };
   setSlope(o.slope);
   const groundY = x => rig.groundY(x);
@@ -1279,7 +1327,7 @@ function createActionPlayer(ART, WALKS, opts) {
   const interruptible = inst => inst.exiting || inst.clip.events.every(e => e.name !== 'canInterrupt') || inst.clip.events.some(e => e.name === 'canInterrupt' && inst.t >= e.t);
   const usesSeat = c => Object.values(c.ik).some(s => s.space === 'seat');
   // Version 2: a weighted exit.next is drawn when the instance starts, from its own seeded generator (seed ^ 0x85EBCA6B)
-  const rngExit = mulberry32((o.seed ^ 0x85EBCA6B) >>> 0);
+  let rngExit;   // made by initAuto, below
   function pickNext(clip) {
     const n = clip.exit.next;
     if (!Array.isArray(n)) return n;
@@ -1310,12 +1358,25 @@ function createActionPlayer(ART, WALKS, opts) {
   function beginExit(inst, events) {
     inst.exiting = true;
     const next = inst.next && clips[inst.next];
-    if (next) { queue.unshift({ name: inst.next, fade: next.fade.in }); return; }
+    if (next) { queue.unshift({ name: inst.next, fade: next.fade.in, chain: inst.clip.layer.track }); return; }
     inst.fadeOut = { t: 0, dur: inst.clip.fade.out };
     // Root hand-off: a clip that moved the figure leaves the stand where it ends
     if (inst.clip.layer.mask.root > 0 && inst.clip.bones.root && inst.clip.bones.root.x && loco.mode === 'stand')
       rigStand.setGait({ hipX: inst.anchorX + sampleKeys(inst.clip.bones.root.x, inst.clip.duration) });
     events.push({ t: time, name: 'clipEnd', source: inst.name });
+  }
+  // Fades out every clip on a track now, looping or not, past canInterrupt or not, without starting its exit.next (a chained clip
+  // not yet started is dropped); a clip that moved the figure leaves the stand where it is
+  function cutTrack(track, fade, events) {
+    for (let k = queue.length - 1; k >= 0; k--) if (queue[k].chain === track) queue.splice(k, 1);
+    for (const inst of tracks[track]) {
+      if (inst.fadeOut) continue;
+      inst.held = false; inst.exiting = true;
+      inst.fadeOut = { t: 0, dur: fade === undefined || fade === null ? inst.clip.fade.out : fade };
+      if (inst === topOf(track) && inst.clip.layer.mask.root > 0 && inst.clip.bones.root && inst.clip.bones.root.x && loco.mode === 'stand' && lastP)
+        rigStand.setGait({ hipX: lastP['root.x'] });
+      events.push({ t: time, name: 'clipEnd', source: inst.name, data: { cut: true } });
+    }
   }
   function processQueue(events) {
     for (let k = 0; k < queue.length; k++) {
@@ -1325,6 +1386,8 @@ function createActionPlayer(ART, WALKS, opts) {
       if (top && !interruptible(top)) continue;
       queue.splice(k--, 1);
       startInstance(q.name, q.fade, events);
+      // play(name, { cut }): the clip fades out the clips on the other tracks as it fades in
+      if (q.cut) for (const tr of q.cut === true ? CLIP_TRACKS : q.cut) if (tr !== clip.layer.track) cutTrack(tr, q.fade === undefined ? clip.fade.in : q.fade, events);
     }
     const busy = CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length;
     if (loco.walkReq && loco.mode === 'stand' && !busy) beginWalk();
@@ -1403,13 +1466,18 @@ function createActionPlayer(ART, WALKS, opts) {
   }
 
   // ---------- Automatic secondary motion ----------
-  const rngBlink = mulberry32(o.seed), rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0);
+  // (Re)started by reset(): the generators, the breath and blink schedules, the follow-through springs and the final pose's scarf
+  let rngBlink, rngBreath, breath, blink, FT, S2;
   const uni = (rng, [a, b]) => a + (b - a) * rng();
-  const breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
-  const blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
-  const FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
-    head: { x: 0, v: 0 }, hair: { x: 0, v: 0 }, tuft: [{ x: 0, v: 0 }, { x: 0, v: 0 }] };
-  const S2 = { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };   // the final pose's scarf
+  function initAuto() {
+    rngBlink = mulberry32(o.seed); rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0); rngExit = mulberry32((o.seed ^ 0x85EBCA6B) >>> 0);
+    breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
+    blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
+    FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
+      head: { x: 0, v: 0 }, hair: { x: 0, v: 0 }, tuft: [{ x: 0, v: 0 }, { x: 0, v: 0 }] };
+    S2 = { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };
+  }
+  initAuto();
   function stepAuto() {
     breath.phase += DT / breath.period;
     if (breath.phase >= 1) { breath.phase -= 1; breath.period = o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()); }
@@ -1565,6 +1633,7 @@ function createActionPlayer(ART, WALKS, opts) {
   }
 
   let frame = null;
+  const pendingEvents = [];   // events raised between updates (cut), returned with the next
   function substep(events) {
     time += DT;
     stepAuto();
@@ -1588,7 +1657,7 @@ function createActionPlayer(ART, WALKS, opts) {
     tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held }))])),
     busy: () => CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length > 0,
     addClip(c) { const p = parseClip(c); clips[p.name] = p; return p; },
-    setSeat(s) { seat = s ? { ...s } : null; },
+    setSeat(s) { seat = s ? { ...s } : null; userSeat = seat ? { ...seat } : null; },
     setSlope,
     // Rig v2: the art set the final rig draws ('v1' or 'v2'), and the spring settings in force without clips (SPRING_DEFAULTS and
     // the springs option)
@@ -1598,7 +1667,21 @@ function createActionPlayer(ART, WALKS, opts) {
     startStanding(x, front) { startStanding(x || 0, front); frame = null; },
     stop() { if (loco.mode === 'walk') loco.stopReq = true; },
     walk() { loco.walkReq = true; },
-    play(name, p) { if (!clips[name]) throw new Error(`no clip "${name}"`); queue.push({ name, fade: p && p.fade }); },
+    // p: { fade } (seconds, instead of the clip's fade.in), and (rig v2) { cut: [tracks] or true }: when the clip starts it fades out
+    // the clips on those tracks (true: every other track) over its fade, as a body clip that must end a gesture
+    play(name, p) { if (!clips[name]) throw new Error(`no clip "${name}"`); queue.push({ name, fade: p && p.fade, cut: p && p.cut }); },
+    // Rig v2: fades out a track's clips now (default 'body'; fade: seconds, default each clip's fade.out), even a clip that does not
+    // loop or has not reached its canInterrupt; its exit.next does not start. The events of the cut come with the next update.
+    cut(track, fade) { const ev = []; cutTrack(track || 'body', fade, ev); pendingEvents.push(...ev); },
+    // Rig v2: back to the state the player was made in (no clips playing or queued, the clock at 0, the generators and springs
+    // restarted), keeping its clips, options, slope and the seat given with setSeat; call startWalking or startStanding next
+    reset() {
+      time = 0; seat = userSeat ? { ...userSeat } : null; lastP = null; frame = null; pendingEvents.length = 0;
+      Object.assign(loco, { mode: 'stand', fade: null, pins: [null, null], stopReq: false, walkReq: false, walkJ: null, standJ: null });
+      for (const tr of CLIP_TRACKS) tracks[tr] = [];
+      queue.length = 0;
+      initAuto();
+    },
     // Ends a held loop: a clip whose loop is the whole clip leaves at once (to exit.next or fading out); otherwise it plays on to its end
     release(track) {
       const top = topOf(track || 'body');
@@ -1608,7 +1691,7 @@ function createActionPlayer(ART, WALKS, opts) {
     },
     // Advance by dt seconds in 1/240 s steps; returns the last pose with the events of the interval
     update(dt) {
-      const events = [];
+      const events = pendingEvents.splice(0);
       const n = Math.max(1, Math.round(dt * 240));
       for (let k = 0; k < n; k++) substep(events);
       // Version 2 adds look (the look-at's world target, weight used, elevation still missing in degrees and eye choice; null when
@@ -1711,5 +1794,5 @@ function createActionPlayer(ART, WALKS, opts) {
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
   // Rig v2 and format version 2
-  sampleStep, orderParts, swapsFor, clipMinVersion, RIG_SLOTS, JOINT_LIMITS, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
+  sampleStep, orderParts, swapsFor, clipMinVersion, RIG_SLOTS, JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
   CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };

@@ -300,6 +300,10 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **v2 foot locks** (`pins`): while a clip plays, a foot's lock (0..1, a key track) replaces the stand's automatic pin weight
   `1 − max(owned thigh, owned shin)` for that foot, blended by the clip's weight in the order clips started: 0 frees the foot to
   follow the pose, 1 holds it on the stand's contact.
+- **Cutting** (player calls, 30 October 2026): `cut(track, fade)` fades out every clip on a track now (a loop or not, before its
+  `canInterrupt` or not), without starting its `exit.next` (a chained clip not yet started is dropped), with a `clipEnd` event
+  carrying `data.cut`; `play(name, { cut: [tracks] })` (or `cut: true`, every other track) does the same to other tracks when the
+  clip starts, over its fade in: a body clip that must end a gesture. `reset()` returns the player to the state it was made in.
 - **v2 weighted exits**: a weighted `exit.next` is drawn once when the instance starts, from a mulberry32 seeded with
   `seed ^ 0x85EBCA6B` (one draw `r`; the first entry whose running sum of weights exceeds `r × total`).
 

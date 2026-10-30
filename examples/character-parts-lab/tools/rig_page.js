@@ -5,7 +5,8 @@
 // render(spec): spec.parts ('v1' or 'v2'), spec.skin ('mesh' or 'rigid'), spec.P (channels; the still stand's where absent), spec.J
 // (joints instead of P), spec.order (names drawn, back to front; default the rig's), spec.swaps, spec.view { scale: device px per
 // rig unit, ox, oy: the screen position of the rig's origin }, spec.png (return a PNG data URL too). Returns { w, h, alpha } with
-// alpha a plain array (0..255, rows top to bottom) and joints in screen px.
+// alpha a plain array (0..255, rows top to bottom) and joints in screen px. renderClip({ clip, t, parts, view, png }): a clip's pose
+// at time t (the player's static evaluation) with its swaps and draw order.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { loadArt, ROOT } = require('./load_art.js');

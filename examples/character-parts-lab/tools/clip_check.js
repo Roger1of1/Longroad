@@ -198,7 +198,7 @@ if (require.main === module) {
   const schema = fs.existsSync(schemaPath) ? JSON.parse(fs.readFileSync(schemaPath, 'utf8')) : null;
   const argv = process.argv.slice(2), quiet = argv.includes('--quiet'), args = argv.filter(a => a !== '--quiet');
   const files = args.length ? args
-    : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json').map(f => path.join(ROOT, 'clips', f));
+    : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json').map(f => path.join(ROOT, 'clips', f));
   const { ART, WALKS } = load();
   let bad = 0;
   const clips = {};
