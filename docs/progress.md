@@ -146,11 +146,17 @@ docs) were traced through their callers; each fix below was checked against the 
     before, level and old bodies line up better), which a transition from the clip player will smooth. Linux: the app probe and
     `FigureOriginTests`. Mac: `RigPoseSourceTests.postureChangeKeepsTheHip`, `RestPoseTests`; device: a real posture change.
     `docs/specs/ui-mocks/walk/render-rest.png` still shows the old origin.
+  - **Store compaction after "Delete All Data" (`62c9456`, `470ff3b`, `6f7d715`).** The erasure service leaves a `compact-pending`
+    marker file beside `default.store` (not in App Group defaults, which the deletion wipes). The next launch, before the app's
+    writable container opens (never the widget's read-only one), runs `PRAGMA wal_checkpoint(TRUNCATE)`, `VACUUM` and the
+    checkpoint again on a plain SQLite connection within 0.5 s (VACUUM is interrupted past the budget and rolled back), and clears
+    the marker only when all three succeed. Busy, I/O errors and timeouts are logged, keep the marker and never block the launch;
+    a VACUUM that times out on three launches is given up. A Linux proof against libsqlite3 (45 checks) shows the deleted bytes
+    leave both the file and the WAL (426 KB → 16 KB). Mac: `VitalsStoreCompactionTests` (6) and the new `DataErasureTests` case;
+    device: time it on an iPhone, and check that Core Data's history tables (keys and timestamps only) are not left behind.
+    Not done: compaction after "Disconnect WHOOP and delete its data" (one line, but it would VACUUM a full store at launch; time
+    it on a device first).
 - **Not done in this round, by choice:**
-  - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
-    (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a
-    device to prove; plan in the lane's notes: `wal_checkpoint(TRUNCATE)`, `VACUUM`, `wal_checkpoint(TRUNCATE)` at the next launch,
-    never from the widget's read-only container.
   - The engine's one-shot "history changed" signal (`IngestChanges`) can be lost if the process dies between the ingest and the
     engine run; an incremental run then differs from a full replay. Mostly the WHOOP path (internal build). Fix when needed: keep a
     `FeatureRowDigest` of the processed rows in the snapshot and resume from a checkpoint when it differs.
