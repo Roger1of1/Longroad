@@ -18,7 +18,9 @@ import VitalsCore
 /// 今天的年龄与状态项立刻用上回填后的历史。
 ///
 /// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
-/// → 位置 / 姿态刷新。`restingHeartRate`、`vo2Max`、`walkingSpeed` 2026-10-08 起不再开后台交付（`BackgroundDeliveryPlan.retiredIdentifiers`：
+/// → 位置 / 姿态刷新。A `sleepAnalysis` delivery that brings no new settlement refreshes the position too (30 October 2026): a nap,
+/// or a wake whose night still waits for its score, was just stored by the settlement's re-read and changes the day's start and
+/// the sky. `restingHeartRate`、`vo2Max`、`walkingSpeed` 2026-10-08 起不再开后台交付（`BackgroundDeliveryPlan.retiredIdentifiers`：
 /// 都只在结算或年龄周更时现读，交付到了这里也没事可做）；万一还有交付到达，照旧不动。
 /// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers`）: once, when the delivery's
 /// pipeline here returns or after `ObserverCompletion.limit` seconds, whichever comes first; the pipeline runs on in its pass.
@@ -30,6 +32,18 @@ import VitalsCore
 /// 落库前就读完了上下文。同一个结算结果再次出现（并发触发拿到编排器合并后的同一个 `.settled`、连续的 `.needsReauthorization`）
 /// 降为位置刷新，不重复扣结算预算。
 /// 运动会话的自动收尾只走会话兜底检查（它读识别状态的 `lastExerciseEnd`，带「晚于会话开始」守卫），与每次场景刷新合在同一个任务里。
+/// A refresh that must read what its trigger has just stored (a check-in, a sleep write) does not settle for an in-flight one that
+/// may have read before: it waits for it and refreshes again (`refreshScene(settlementChanged:freshRead:)`).
+///
+/// **Live refresh while the app is open** (30 October 2026, `docs/research/2026-10-30-update-latency.md`): HealthKit observers fire
+/// on every new sample while the app runs, but the recognizer only takes complete 5-minute buckets, and the pose's time rules
+/// (10 minutes of sitting, bedtime − 30 minutes, E(t) falling) only change on a refresh. So while the app is in the foreground the
+/// composition root calls `liveRefresh()` after each bucket ends (`LiveSceneRefresh.nextDue(after:)`): a position / posture
+/// refresh when none ran since that bucket ended (`LiveSceneRefresh.isDue`). Local HealthKit and store reads only; the widget
+/// reloads only on a visible change, free of WidgetKit's budget in the foreground (`SceneService` type doc "Widget reloads").
+///
+/// **Check-ins** (same date): `checkInRecorded()` refreshes the scene at once from a fresh read, so whatever the picture takes
+/// from a check-in (the current-energy axis planned for the spirit) shows without waiting for another trigger.
 ///
 /// **实验单元的迟到补填**（阶段 4 Task 8，规格 18「手表心率同步延迟」）：每次结算成功（`settled` / `provisional` / `corrected`）后、
 /// 场景刷新之后调一次 `lateOutcomes`（组合根接 `ExperimentUnitService.fillLateOutcomes()`）。结算成功说明设备已解锁、HealthKit 可读，
@@ -131,6 +145,8 @@ public actor TriggerHub {
 
     private var sceneRefresh: SceneRefresh?
     private var nextSceneRefreshID: UInt64 = 0
+    /// When the latest scene refresh of this hub started (type doc "Live refresh while the app is open").
+    private var lastSceneRefreshAt: Date?
     /// 最近一次按「新结算」刷新场景所用的结算结果。
     private var lastSceneSettlement: SettlementResult?
     /// Cycles whose post-settlement steps a trigger in this hub is running now: an `.alreadySettled` for one of them meanwhile does
@@ -238,6 +254,22 @@ public actor TriggerHub {
         _ = await gated("身体不适标签") { _ in await self.coordinator.rerunEngineForLatestSettlement() }
     }
 
+    // MARK: - Check-ins and the live refresh (type doc)
+
+    /// A check-in was recorded (type doc "Check-ins"): a position / posture refresh that reads it, through the gate.
+    public func checkInRecorded() async {
+        _ = await gated("check-in") { _ in await self.refreshScene(settlementChanged: false, freshRead: true) }
+    }
+
+    /// The live refresh while the app is in the foreground (type doc "Live refresh while the app is open"): a position / posture
+    /// refresh through the gate when no scene refresh started since the latest bucket ended (`LiveSceneRefresh.isDue`). Returns
+    /// whether one ran.
+    @discardableResult
+    public func liveRefresh() async -> Bool {
+        guard LiveSceneRefresh.isDue(lastRefreshAt: lastSceneRefreshAt, now: now()) else { return false }
+        return await gated("live refresh") { _ in await self.refreshScene(settlementChanged: false) } != nil
+    }
+
     // MARK: - 触发 1 与其它观察者
 
     /// 接了代际闸时经闸（阶段 5 R-P5-B5：权益锁定或数据删除进行中，只刷场景的步数 / 心率 / 锻炼也不跑；本代被取代同样不跑）。
@@ -278,9 +310,10 @@ public actor TriggerHub {
             let result = await self.settle(.healthKitSleepObserver)
             await self.decideActions(after: result, pass: pass)
             await self.assembleReport(after: result, pass: pass)
-            if self.takeNewSettlement(result) {
-                await self.refreshScene(settlementChanged: true)
-            }
+            // No new settlement (a nap, a wake still waiting for its score): the settlement's re-read stored the sleep, which moves
+            // the day's start and the sky, so the position is refreshed from a fresh read (type doc).
+            let changed = self.takeNewSettlement(result)
+            await self.refreshScene(settlementChanged: changed, freshRead: !changed)
             await self.afterSuccessfulSettlement(result)
         }
     }
@@ -595,14 +628,21 @@ public actor TriggerHub {
         }
     }
 
-    /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它。
-    private func refreshScene(settlementChanged: Bool) async {
+    /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它; with `freshRead` (the
+    /// trigger has just stored something the picture reads: a check-in, a sleep) it refreshes again after it.
+    private func refreshScene(settlementChanged: Bool, freshRead: Bool = false) async {
         if let inFlight = sceneRefresh {
             await inFlight.task.value
-            if !settlementChanged { return }
+            if !settlementChanged && !freshRead { return }
+            if !settlementChanged, let newer = sceneRefresh, newer.id != inFlight.id {
+                // A fresh read: a refresh that started after this trigger stored its data reads it; wait for that one instead.
+                await newer.task.value
+                return
+            }
             // 这次带来了新结算（`takeNewSettlement` 已保证与上一次按结算刷新的结果不同）：在飞的刷新——位置刷新，或按上一个结算结果
-            // 的刷新——可能在这次的结算落库之前就读完了上下文，按结算再刷一次。
+            // 的刷新——可能在这次的结算落库之前就读完了上下文，按结算再刷一次。The same for a fresh read.
         }
+        lastSceneRefreshAt = now()
         nextSceneRefreshID &+= 1
         let id = nextSceneRefreshID
         let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, id: id) }

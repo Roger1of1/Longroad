@@ -188,7 +188,7 @@ struct SceneServiceRobustnessTests {
 
         #expect(await harness.service.recognitionState().lastExerciseEnd == end, "运动结束不被位置刷新挂起前读到的旧状态覆盖")
         let stored = ActivityRecognitionStore(defaults: harness.defaults).load()
-        #expect(stored.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300))
+        #expect(stored.recentThrough == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300))
         #expect(await harness.querying.workoutsCallCount == 2, "两次刷新各查一次锻炼（断续与最近结束共用一次查询）")
     }
 
@@ -244,8 +244,10 @@ struct SceneServiceRobustnessTests {
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
 
         try await harness.service.refreshPosition(reason: .postureOrPosition)   // 放行
-        for _ in 0..<3 {
+        for round in 1...3 {
             harness.clock.advance(by: 120)
+            // Each round the figure moves visibly (40 steps more per bucket), so only the 10-minute spacing stops the reload.
+            await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50 + 40 * Double(round), heartRate: 60)
             try await harness.service.refreshPosition(reason: .postureOrPosition)   // 10 分钟内：被挡
         }
         #expect(await harness.reloader.reloadCount == 1)

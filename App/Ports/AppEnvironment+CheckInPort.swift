@@ -5,7 +5,8 @@ import Insights
 import VitalsCore
 
 /// 「我的感觉」（2026-10-08）：组合根遵守 `CheckInPort`，转给只建一次的两个服务（`feelCheckIns`、`userStateTags`）。入口只有 app 场景屏的
-/// 底部「我的感觉」（`CheckInEntry.app`）；「今天」按此刻的当地日（与打卡自己记的时区同一口径）。
+/// 底部「我的感觉」（`CheckInEntry.app`）；「今天」按此刻的当地日（与打卡自己记的时区同一口径）。A recorded check-in refreshes the
+/// scene at once through the current hub (`TriggerHub.checkInRecorded()`, 30 October 2026) and Home redraws.
 extension AppEnvironment: CheckInPort {
 
     /// 组合根日历的时区（`FeelCheckInService.record` 记时段用的就是它；启动时取的快照，进程活着时换时区不跟）。
@@ -13,6 +14,11 @@ extension AppEnvironment: CheckInPort {
 
     func recordFeelCheckIn(feel: Int, energy: Int?) async throws {
         _ = try await feelCheckIns.record(feel: feel, energy: energy, entry: .app, at: now())
+        // The refresh does not hold up the sheet: it closes on the answer.
+        Task {
+            await self.hub?.checkInRecorded()
+            self.sceneRefreshed()
+        }
     }
 
     func latestCheckInToday() async -> FeelCheckIn? {

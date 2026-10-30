@@ -148,8 +148,12 @@ final class AppEnvironment {
     private(set) var whoopState: WhoopConnectionState = .notConfigured
     /// HealthKit 里检测到 WHOOP 来源的步数写入（规格 4.4、10.7 第四步）；来源缓存刷上之后才知道。
     private(set) var hasWhoopStepWrites = false
-    /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。
+    /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。Since 30 October 2026 also after every scene refresh while
+    /// the app is in the foreground (HealthKit deliveries, the live refresh, a check-in), so Home redraws at once
+    /// (`docs/research/2026-10-30-update-latency.md`).
     private(set) var sceneRevision = 0
+    /// The live refresh loop while the app is in the foreground (`startLiveRefresh()`).
+    @ObservationIgnored private var liveRefreshTask: Task<Void, Never>?
     /// 这个进程里「删除全部数据」没做完（阶段 6 收口跟进）：删除抛错之前组合根已回到首启状态，根路由同一进程切回引导——
     /// 不说的话本人会以为删干净了。根视图据此弹一次说明（墓碑还在，下次启动续删，在那之前流水线都被拒）；本人点「好」清掉。只在内存里。
     private(set) var erasureIncomplete = false
@@ -161,6 +165,11 @@ final class AppEnvironment {
 
     func acknowledgeErasureIncomplete() {
         erasureIncomplete = false
+    }
+
+    /// A scene refresh outside the triggers above wrote a new snapshot (a check-in, `AppEnvironment+CheckInPort`): Home re-reads it.
+    func sceneRefreshed() {
+        sceneRevision += 1
     }
 
     /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
@@ -209,8 +218,9 @@ final class AppEnvironment {
     /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
     @ObservationIgnored let exportDirectory: URL
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
-    /// app 此刻是否在前台（通知协调器选横幅通道）。
-    @ObservationIgnored let foreground = ForegroundFlag()
+    /// app 此刻是否在前台（通知协调器选横幅通道; the scene service sends widget reloads as foreground ones, which WidgetKit does
+    /// not count).
+    @ObservationIgnored let foreground: ForegroundFlag
 
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     /// WHOOP 的退避闸与轮询节制（阶段 5 C 线）：结算编排器（每一代）与首次回填共用一个；nil = 不节制（预览、测试组合）。
@@ -314,6 +324,8 @@ final class AppEnvironment {
         // 字幕行上的动作（阶段 4b Task 16）：只读最新结算周期的决定，不依赖档案，随场景服务建一次。
         let actionLines = ValueSlot(ActionWiring.lineReader(store: store, calendar: calendar, language: AppLanguage.current))
         actionLineReader = actionLines
+        let foreground = ForegroundFlag()
+        self.foreground = foreground
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
             defaults: defaults, now: now, calendar: calendar,
@@ -322,7 +334,9 @@ final class AppEnvironment {
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
             actionLines: { await actionLines.current.lines(at: $0) },
             writeFence: writeFence,
-            language: AppLanguage.current
+            language: AppLanguage.current,
+            // WidgetKit does not count reloads while the app is in the foreground (`ReloadBudget`, reason `.foreground`).
+            appInForeground: { foreground.isActive }
         )
         self.scene = scene
         let experiments = ExperimentWiring.unitService(
@@ -519,6 +533,26 @@ final class AppEnvironment {
         signpost.end()
         sceneRevision += 1
         startBackfill()
+        startLiveRefresh()
+    }
+
+    /// The live refresh while the app is in the foreground (`TriggerHub` type doc "Live refresh while the app is open"): after each
+    /// 5-minute bucket ends (`LiveSceneRefresh.nextDue(after:)`) the current hub refreshes the position and posture when nothing
+    /// else did, and Home redraws. One loop at a time; it ends when the app leaves the foreground (the flag is checked on every
+    /// wake; a suspended process does not run it) and the next foreground trigger starts it again.
+    private func startLiveRefresh() {
+        liveRefreshTask?.cancel()
+        let now = self.now
+        liveRefreshTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let wait = LiveSceneRefresh.nextDue(after: now()).timeIntervalSince(now())
+                try? await Task.sleep(for: .seconds(max(1, wait)))
+                guard !Task.isCancelled, let self, self.foreground.isActive else { return }
+                if await self.hub?.liveRefresh() == true {
+                    self.sceneRevision += 1
+                }
+            }
+        }
     }
 
     /// BGTask 处理器入口（`LongroadApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
@@ -1023,6 +1057,10 @@ final class AppEnvironment {
         let signpost = WorkSignpost.begin("healthObserver")
         await hub?.healthObserverFired(identifier: identifier)
         signpost.end()
+        // In the foreground the delivery's refresh redraws Home at once (it used to wait for Home's minute reload).
+        if foreground.isActive {
+            sceneRevision += 1
+        }
     }
 
     /// 首屏之后的一次性工作：后台刷新提交（14 天睡眠 fetch + submit），以及——只在没有记录本人选择时（这版之前走完的引导）——
