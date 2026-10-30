@@ -1660,7 +1660,7 @@ $('mStates').addEventListener('click', () => setMode('states'));
 // ======================================================================================================================
 // One key per line, numbers to four decimals: readable diffs
 function clipJSON(c) {
-  const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events'];
+  const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
   const o = {}; for (const k of order) if (c[k] !== undefined) o[k] = c[k];
   o.$schema = './clip.schema.json';
   return prettyJSON(o);
