@@ -177,7 +177,7 @@ function lintClip(name, clips, ART, WALKS, opts) {
       const h = J.arm[i].hand, floor = overSeat(h.x) ? seatTop : gY(h.x);
       if ((floor - h.y) * U > LINT.belowPx) errors.push(`hand ${i} goes below the ${overSeat(h.x) ? 'seat' : 'ground'} (first at ${fmt(t)} s)`);
     }
-    if (seat && overSeat(J.hip.x) && J.hip.y < seatTop + LINT.hipInSeat) errors.push(`the hips sink into the seat (first at ${fmt(t)} s)`);
+    if (seat && overSeat(J.hip.x) && J.hip.y < seatTop + LINT.hipInSeat * (C.KB || 1)) errors.push(`the hips sink into the seat (first at ${fmt(t)} s)`);
     // Reach: a leg short of its target, a hand target at full reach
     for (const i of [0, 1]) {
       miss[i] = J.leg[i].miss * U > LINT.missPx ? miss[i] + 1 : 0;
