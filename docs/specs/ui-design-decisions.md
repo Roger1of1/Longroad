@@ -221,6 +221,12 @@
   - **The approach:** crossfades, IK targets, automatic secondary motion (scarf and hair follow-through, breathing, blinks) and part swaps for hands and faces.
   - **Tools:** an action editor in the lab, and a Mac tool that drafts clips from reference video with Apple's Vision framework. No third-party SDK in the app.
   - **Art:** the illustrator's step 2 parts brief (`docs/ui-artist/step2-parts-v2.html`) lists the parts these actions need.
+- **When actions play (Roger, 30 October 2026, the recommendation he let stand):** a **stretch when a focus session ends**, then
+  the figure walks on.
+  - Sitting down to read waits for a new seated drawing with the book from the illustrator; the head scratch during long reading
+    waits for a reading pose on the skeleton. Neither is wired.
+  - In the app (SceneRendering's `RigPoseSource`, the handoff `docs/handoffs/figure-animation.md`): on the app screen only, and
+    only when the scene draws walking after the session; widgets and Reduce Motion keep their stills.
 
 ## 附：美术路线调研（2026-10-07）
 

@@ -350,6 +350,21 @@ public struct FigureActionPlayer: Sendable {
         return Self.arranged(layout.pose(skin), current.order)
     }
 
+    /// The figure `weight` of the way from this player's pose to `rig`'s (0: the player's, 1: the rig's), joint by joint, each
+    /// skeleton taken about its own figure-space origin: a walk that takes over from the player after an action blends in over a
+    /// moment instead of cutting (SceneRendering's `RigPoseSource`, after the stretch at a focus session's end). Their bodies
+    /// agree within a fraction of a pixel once the player walks; the scarf, the breath and the arms' follow-through are each
+    /// simulated on their own (up to 20 px apart at the scarf's tip). The hair's turn fades out (the walk's hair is rigid), the
+    /// draw order is this frame's. A weight that is not finite counts as 1.
+    public func pose(handingOverTo rig: FigureRig, weight: Double) -> FigurePose {
+        let w = weight.isFinite ? min(max(weight, 0), 1) : 1
+        let frame = displayed()
+        let joints = LabJoints.interpolate(frame.joints.aboutOrigin, rig.skeleton().aboutOrigin, w)
+        let skin = FigureSkin(joints: joints, flex: RigMath.lerp(parameters.flex, rig.parameters.flex, w),
+                              hairRotation: frame.hairRotation * (1 - w))
+        return Self.arranged(layout.pose(skin), current.order)
+    }
+
     /// The skeleton at the current time, in figure space.
     public func joints() -> FigureJoints { FigureJoints(displayed().joints) }
 

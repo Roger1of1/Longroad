@@ -12,6 +12,9 @@ struct FigurePoseRequest: Sendable, Equatable {
     /// Seconds on the renderer's clock (`Date.timeIntervalSinceReferenceDate`) while the figure moves; nil asks for the settled
     /// still pose: widgets, Reduce Motion and the onboarding example (spec 10.2, no limb animation outside the app screen).
     var time: TimeInterval?
+    /// When the focus session shown last ended, on the same clock (`SceneRenderContext.focusEnd`); nil while one runs or when
+    /// none has ended. A moving walk stretches from that moment, then walks on (`RigPoseSource`); a still ignores it.
+    var focusEnd: TimeInterval? = nil
 }
 
 /// Where the watercolor figure's pose comes from (D-UI-13, the parts lab): the code skeleton (`RigPoseSource`, over `FigureRig`)
@@ -21,7 +24,9 @@ struct FigurePoseRequest: Sendable, Equatable {
 /// point); the renderer only scales it and puts that origin on the scene's ground line (`FigurePlacement`).
 ///
 /// A still (`time` nil) is a function of the request alone. A moving pose also follows from the frames asked before (the
-/// skeleton integrates its springs as time moves forward), so the app screen asks every frame and a widget once.
+/// skeleton integrates its springs as time moves forward), so the app screen asks every frame and a widget once. The stretch at
+/// a focus session's end is the exception that holds strictly: its frames are a function of the request (the session's end
+/// included), whatever was asked before.
 protocol FigurePoseSource: Sendable {
     func pose(for request: FigurePoseRequest) -> FigurePose
 }

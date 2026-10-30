@@ -14,6 +14,8 @@ struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
     let drivesLimbClock: Bool
     let travel: SceneFocusTimer.Travel?
+    /// When the focus session shown last ended (`SceneRenderContext.focusEnd`): the moving figure stretches from then.
+    let focusEnd: Date?
     let layout: PlaceholderLayout
     let theme: SceneTheme
     let silhouette: SceneColor?
@@ -43,7 +45,10 @@ struct WatercolorFigureLayer: View {
     /// own bounds, the figure's anchor (the widget's tap target, `.sceneFigureOverlay`).
     private func figure(at position: Double, time: TimeInterval?) -> some View {
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
-        let request = FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time)
+        let request = FigurePoseRequest(
+            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
+            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate
+        )
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
         return WatercolorFigure(

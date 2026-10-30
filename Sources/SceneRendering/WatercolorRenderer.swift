@@ -11,7 +11,8 @@ import SwiftUI
 ///   the PSD's drawn pose for the other postures), drawn strip by strip (`WatercolorFigure`); the source reads posture, body
 ///   and spirit.
 /// - Limb animation (ruling R-P6-6): with `context.animatesLimbs` the figure layer drives its own clock and asks the pose source
-///   for every frame, and a walking segment travels along the line. Widgets and Reduce Motion draw the settled still pose.
+///   for every frame, and a walking segment travels along the line; after a focus session's end (`context.focusEnd`) the
+///   walking figure stretches first. Widgets and Reduce Motion draw the settled still pose.
 /// - When the art cannot be read (`WatercolorArt.isAvailable`), `SceneRendererRegistry` draws the placeholder instead.
 struct WatercolorRenderer: SceneRenderer {
     var kind: SceneRendererKind { .watercolor }
@@ -57,6 +58,7 @@ struct WatercolorSceneView: View {
                         parameters: parameters,
                         drivesLimbClock: WatercolorRenderer.drivesLimbClock(in: context),
                         travel: context.focusTimer?.travel,
+                        focusEnd: context.focusEnd,
                         layout: layout,
                         theme: theme,
                         silhouette: context.drawsMonochrome ? palette.figure : nil,
