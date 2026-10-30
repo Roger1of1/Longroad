@@ -56,6 +56,181 @@ public enum FigureSlot: String, CaseIterable, Sendable {
     }
 }
 
+/// The figure in the step 2 slots for one frame (rig v2): the slots that have art, back to front (a clip's draw order
+/// applied), each with the image it shows. Coordinates as in `FigurePose`.
+public struct FigureSlotPose: Sendable, Equatable {
+    public var slots: [SlotPose]
+
+    public init(slots: [SlotPose]) {
+        self.slots = slots
+    }
+}
+
+/// One step 2 slot in a frame.
+public struct SlotPose: Sendable, Equatable {
+    public var slot: FigureSlot
+    /// The image drawn: a key of the art (`slot` or `slot.attachment`, or a first-PSD part's name), whose box the strips'
+    /// source rects are in. A swap to an attachment the art lacks draws the slot's default image.
+    public var image: String
+    /// The swap in force (an attachment name, "none" for hidden), or nil: the slot's default.
+    public var attachment: String?
+    /// Whether the image is a stand-in cut from the first PSD (art/standins), not the illustrator's step 2 art.
+    public var isStandIn: Bool
+    public var strips: [StripPose]
+
+    public init(slot: FigureSlot, image: String, attachment: String?, isStandIn: Bool, strips: [StripPose]) {
+        self.slot = slot
+        self.image = image
+        self.attachment = attachment
+        self.isStandIn = isStandIn
+        self.strips = strips
+    }
+
+    public var isHidden: Bool { attachment == PartPose.hidden }
+}
+
+extension FigureSlot {
+    /// The image's box in the PSD (px) for a key of the art (`slot`, `slot.attachment`, or a first-PSD part's name), or nil.
+    public static func imageBox(_ key: String) -> RigRect? {
+        FigureRigArt.slotImage(key)?.box ?? FigurePart(rawValue: key).map(FigureRigArt.box)
+    }
+}
+
+/// How the step 2 slots follow the skeleton (the lab's `V2_RULES` over `V1_RULES`), and their lattices.
+enum SlotSkin {
+    /// How a slot's image deforms: rigid on a bone, as the first PSD's part of the same name, the waist's blend, or the hair.
+    enum Rule {
+        case rigid(BoneID)
+        case part(FigurePart)
+        /// Pelvis and chest: rigid on their bones with a blend of ±`RigSkeleton.waistZone` across the waist (no limb curve).
+        case waist(BoneID)
+        case hair
+    }
+
+    /// The image keys of the art: the step 2 images, then the first PSD's parts (`imageOf` in the lab).
+    static func image(_ key: String) -> (box: RigRect, standIn: Bool, paint: () -> PaintMask)? {
+        if let image = FigureRigArt.slotImage(key) { return (image.box, image.standIn, { image.paint }) }
+        if let part = FigurePart(rawValue: key) { return (FigureRigArt.box(part), false, { FigureRigArt.paint(part) }) }
+        return nil
+    }
+
+    static func rule(_ slot: FigureSlot, hairBends: Bool) -> Rule {
+        let toe = Sides(image(FigureSlot.toeNear.rawValue) != nil, image(FigureSlot.toeFar.rawValue) != nil)
+        switch slot {
+        case .shoeFar: return toe.far ? .rigid(.footFar) : .part(.shoeFar)
+        case .shoeNear: return toe.near ? .rigid(.footNear) : .part(.shoeNear)
+        case .toeFar: return .rigid(.toeFar)
+        case .toeNear: return .rigid(.toeNear)
+        case .pelvis: return .waist(.pelvis)
+        case .chest: return .waist(.chest)
+        case .cup, .book: return .rigid(.handNear)
+        case .shoulderNear: return .rigid(.shoulderCap)
+        case .eye, .mouth: return .rigid(.head)
+        case .hairTuftBack: return .rigid(.tuftBack)
+        case .hairTuftFront: return .rigid(.tuftFront)
+        case .hair: return hairBends ? .hair : .part(.hair)
+        default: return .part(FigurePart(rawValue: slot.rawValue)!)
+        }
+    }
+
+    /// The waist's mesh weights (the lab's `waistMesh`): pelvis below the waist, chest above, blended across it.
+    static func waistBinding(at p: Vec2) -> FigureSkin.Binding {
+        typealias K = RigSkeleton
+        let d = (p - K.restHip).dot((K.restNeck - K.restHip).normalized) - K.pelvis
+        let w = RigMath.ramp(d, -K.waistZone, K.waistZone)
+        var binding = FigureSkin.Binding()
+        binding.add(.pelvis, 1 - w)
+        binding.add(.chest, w)
+        return binding
+    }
+
+    /// A slot's images and their lattices.
+    struct Slot: Sendable {
+        struct Image: Sendable {
+            let key: String
+            let standIn: Bool
+            let lattice: StripLayout.Part
+        }
+
+        let slot: FigureSlot
+        /// The default attachment, or nil for a slot with one image.
+        let defaultAttachment: String?
+        /// By attachment name ("" for a slot with one image).
+        let images: [String: Image]
+
+        var defaultImage: Image { images[defaultAttachment ?? ""]! }
+    }
+
+    /// The slots this art draws (the lab's `slotSet`): each attachment's image, the real art winning over a stand-in (the
+    /// default may also be the bare `slot` image); a slot without its default's art (the toes, the props, the tufts) is left out.
+    static func layOut(levels: Int, hairBends: Bool) -> [Slot] {
+        FigureSlot.allCases.compactMap { slot -> Slot? in
+            let manifest = FigureRigArt.slotManifest(slot.rawValue)
+            let defaultAttachment = manifest?.default ?? slot.attachments.first
+            var attachments = slot.attachments
+            for a in manifest?.attachments ?? [] where !attachments.contains(a) { attachments.append(a) }
+            func pick(_ attachment: String?) -> String? {
+                let keys = attachment.map { a in ["\(slot.rawValue).\(a)"] + (a == defaultAttachment ? [slot.rawValue] : []) } ?? [slot.rawValue]
+                let found = keys.filter { image($0) != nil }
+                return found.first { image($0)?.standIn == false } ?? found.first
+            }
+            var keys: [String: String] = [:]
+            if attachments.isEmpty {
+                if let k = pick(nil) { keys[""] = k }
+            } else {
+                for a in attachments { if let k = pick(a) { keys[a] = k } }
+            }
+            let defaultName = attachments.isEmpty ? nil : defaultAttachment
+            guard keys[defaultName ?? ""] != nil else { return nil }
+            let rule = rule(slot, hairBends: hairBends)
+            var images: [String: Slot.Image] = [:]
+            for (name, key) in keys {
+                let art = image(key)!
+                let lattice: StripLayout.Part
+                switch rule {
+                case .rigid(let bone):
+                    lattice = StripLayout.layOut(.slotImage(slot, key), rigid: bone, box: art.box, axis: nil, levels: levels,
+                                                 mask: art.paint, binding: { _ in FigureSkin.Binding() })
+                case .part(let part):
+                    let bone = FigureSkin.bends(part) ? FigureSkin.restAxis(part) : nil
+                    lattice = StripLayout.layOut(.slotImage(slot, key), rigid: FigureSkin.rigidBone(part), box: art.box, axis: bone,
+                                                 levels: levels, mask: art.paint, binding: { FigureSkin.binding(part, at: $0) })
+                case .waist(let bone):
+                    let axis = (from: FigureRigArt.Landmark.hip, to: FigureRigArt.Landmark.neckBase)
+                    lattice = StripLayout.layOut(.slotImage(slot, key), rigid: bone, box: art.box, axis: axis, levels: levels,
+                                                 mask: art.paint, binding: waistBinding(at:))
+                case .hair:
+                    lattice = StripLayout.layOut(.slotImage(slot, key), rigid: .head, box: art.box, axis: FigureSkin.hairAxis,
+                                                 levels: levels, mask: art.paint, binding: FigureSkin.hairBinding(at:))
+                }
+                images[name] = Slot.Image(key: key, standIn: art.standIn, lattice: lattice)
+            }
+            return Slot(slot: slot, defaultAttachment: defaultName, images: images)
+        }
+    }
+
+    /// The default layout's slots, built once.
+    static let defaultSlots = layOut(levels: StripLayout.defaultLevels, hairBends: true)
+}
+
+extension StripLayout {
+    /// The frame in the step 2 slots: every slot with art, its attachment's image (`attachments` in the slots' names), its
+    /// strips, then `order`'s moves.
+    func slotPose(_ skin: FigureSkin, attachments: [String: String], order: FigureClip.DrawOrder?) -> FigureSlotPose {
+        let slots = levels == Self.defaultLevels && hairBends ? SlotSkin.defaultSlots : SlotSkin.layOut(levels: levels, hairBends: hairBends)
+        var out = slots.map { s -> SlotPose in
+            let attachment = attachments[s.slot.rawValue]
+            let image = attachment.flatMap { s.images[$0] } ?? s.defaultImage
+            return SlotPose(slot: s.slot, image: image.key, attachment: attachment, isStandIn: image.standIn, strips: placed(image.lattice, skin))
+        }
+        if let order {
+            let names = ArtSet.order(out.map(\.slot.rawValue), order.moves)
+            out = names.compactMap { name in out.first { $0.slot.rawValue == name } }
+        }
+        return FigureSlotPose(slots: out)
+    }
+}
+
 /// The two art sets a pose can be drawn with (the lab's `parts` option), and the names a clip's swaps take in each (the lab's
 /// `SWAP_ALIASES` and `swapsFor`).
 enum ArtSet: Sendable {

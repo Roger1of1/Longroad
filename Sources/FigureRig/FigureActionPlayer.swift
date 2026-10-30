@@ -327,7 +327,7 @@ public struct FigureActionPlayer: Sendable {
     /// attachment.
     public func pose() -> FigurePose {
         let frame = interpolated()
-        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation)
+        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
         var pose = layout.pose(skin)
         let attachments = frame.attachments(.firstPSD)
         for k in pose.parts.indices { pose.parts[k].attachment = attachments[pose.parts[k].part.rawValue] }
@@ -336,6 +336,16 @@ public struct FigureActionPlayer: Sendable {
             pose.parts = names.compactMap { name in pose.parts.first { $0.part.rawValue == name } }
         }
         return pose
+    }
+
+    /// The figure now in the step 2 slots (rig v2): the slots with art (the illustrator's step 2 parts, or stand-ins cut from
+    /// the first PSD until they arrive), back to front with the clip's draw order applied, each with its attachment's image:
+    /// the pelvis and the chest rigid with a blend across the waist, the shoulder cap turning with the chest and the arm, the
+    /// eyes and mouth on the head.
+    public func slotPose() -> FigureSlotPose {
+        let frame = interpolated()
+        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        return layout.slotPose(skin, attachments: frame.attachments(.slots), order: frame.drawOrder)
     }
 
     /// The skeleton's joints now, in figure space.

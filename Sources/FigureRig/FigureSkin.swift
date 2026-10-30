@@ -9,6 +9,10 @@ enum BoneID: Int, CaseIterable, Sendable {
     /// The hair's follow-through: the head's map turned about the crown (`FigureSkin.hairPivot`) by the action player's
     /// hair rotation; the head's own map without it.
     case hair
+    /// Rig v2: the shoulder cap (the lab's `cap0`), at the near shoulder, turned with the chest plus `RigSkeleton.capGain` of
+    /// the upper arm's turn against the chest; and the hair tufts (`tuft0` back, `tuft1` front), the head's map turned about
+    /// each tuft's root by the action player's tuft rotation.
+    case shoulderCap, tuftBack, tuftFront
 
     static func thigh(_ side: Int) -> BoneID { side == 0 ? .thighNear : .thighFar }
     static func shin(_ side: Int) -> BoneID { side == 0 ? .shinNear : .shinFar }
@@ -282,8 +286,9 @@ struct FigureSkin {
     private(set) var curves: [LimbCurve] = []
 
     /// The posed bones and curves for `joints` (the lab's `bones(J)` and `chains(J)`). `hairRotation`: the action player's
-    /// hair follow-through, degrees counterclockwise about the crown (the lab's `J.hairRot`).
-    init(joints j: LabJoints, flex: Double, hairRotation: Double = 0) {
+    /// hair follow-through, degrees counterclockwise about the crown (the lab's `J.hairRot`); `tuftRotation` the same for
+    /// the hair tufts (back, front; the lab's `J.tuftRot`).
+    init(joints j: LabJoints, flex: Double, hairRotation: Double = 0, tuftRotation: Sides<Double> = Sides(0, 0)) {
         typealias K = RigSkeleton
         joints = j
         self.flex = flex
@@ -302,6 +307,23 @@ struct FigureSkin {
             b[BoneID.hair.rawValue] = head.then(RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y))
         } else {
             b[BoneID.hair.rawValue] = head
+        }
+        // Rig v2: the shoulder cap, from the drawn pose (the arm's angle read in [−100°, 260°), so an arm overhead does not
+        // wrap), and the hair tufts.
+        let chestAngle = ClipKinematics.angleUp(j.spineMid, j.neck), near = j.arms.near
+        let upperArm = ((ClipKinematics.angleDown(near.shoulder, near.elbow) + chestAngle + 100).truncatingRemainder(dividingBy: 360) + 360)
+            .truncatingRemainder(dividingBy: 360) - 100
+        let capTurn = -(chestAngle - K.restChestAngle) + K.capGain * (upperArm - K.restUpperArmNear)
+        let restShoulder = K.arms.near.shoulder, across = Vec2(x: 1, y: 0)
+        b[BoneID.shoulderCap.rawValue] = bone(restShoulder, restShoulder + across, near.shoulder, near.shoulder + RigMath.rotate(across, capTurn), stretch: false)
+        for (side, id) in [(0, BoneID.tuftBack), (1, BoneID.tuftFront)] {
+            let turn = tuftRotation[side]
+            if turn != 0 {
+                let c = head.apply(K.tuftRoots[side]), k = cos(turn * RigMath.degree), s = sin(turn * RigMath.degree)
+                b[id.rawValue] = head.then(RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y))
+            } else {
+                b[id.rawValue] = head
+            }
         }
         for side in 0...1 {
             let leg = j.legs[side], knee = K.restKnees[side], ankle = K.restAnkles[side], foot = K.restFootAngle[side]

@@ -298,6 +298,74 @@ struct ActionPlayerTests {
     }
 }
 
+@Suite("FigureActionPlayer rig v2 commands")
+struct ActionPlayerCommandTests {
+    @Test("reset returns to the state the player was made in: the same calls then give the same frames")
+    func reset() throws {
+        let fixture = try ClipFixture.load()
+        let clips = try fixture.labLibrary()
+        var player = FigureActionPlayer(parameters: ActionPlayerTests.walk(5), clips: clips, seed: 4)
+        player.seat = FigureClip.Seat(x: 0.3, height: 0.8, depth: 1)
+        func run(_ p: inout FigureActionPlayer, from start: Int) -> [(LabJoints, [String: String])] {
+            p.play(clip: "t_lunge")
+            p.play(clip: "t_look")
+            var frames: [(LabJoints, [String: String])] = []
+            for k in 1...240 {
+                p.advance(to: Double(start + 4 * k) / FigureActionPlayer.stepRate)
+                if k % 20 == 0 { frames.append((p.current.joints, p.slotAttachments)) }
+            }
+            return frames
+        }
+        let first = run(&player, from: 0)
+        player.reset()
+        #expect(!player.isBusy && player.locomotion == .standing && player.seat == FigureClip.Seat(x: 0.3, height: 0.8, depth: 1))
+        let second = run(&player, from: 960)
+        // The same clips and calls from the restarted clock: the same steps, bit for bit.
+        #expect(first.count == second.count)
+        for (a, b) in zip(first, second) { #expect(a.0 == b.0 && a.1 == b.1) }
+    }
+
+    @Test("cut fades a track's clips now, drops its chain, reports clipEnd with data.cut")
+    func cut() throws {
+        let clips = try ClipFixture.load().labLibrary()
+        var player = FigureActionPlayer(parameters: ActionPlayerTests.walk(0), clips: clips, seed: 2)
+        player.play(clip: "sit_down")
+        player.advance(to: 1)
+        #expect(player.playing.map(\.clip) == ["sit_down"])
+        player.cut(track: .body, fade: 0.2)
+        let events = player.advance(to: 1 + 1.0 / 240)
+        #expect(events.contains { $0.name == "clipEnd" && $0.source == "sit_down" && $0.data == .object(["cut": .bool(true)]) })
+        player.advance(to: 2)
+        #expect(!player.isBusy, "sit_idle must not follow a cut sit_down: \(player.playing)")
+        // play(cut:) ends the other tracks' clips as the new one fades in.
+        player.play(clip: "t_look")
+        player.advance(to: 2.5)
+        player.play(clip: "t_lunge", cut: [.gesture])
+        let later = player.advance(to: 3)
+        #expect(later.contains { $0.name == "clipEnd" && $0.source == "t_look" && $0.data == .object(["cut": .bool(true)]) })
+        player.advance(to: 3.6)
+        #expect(player.playing.allSatisfy { $0.track == .body })
+    }
+
+    @Test("the player's spring settings change the follow-through; the defaults are the version 1 numbers")
+    func springs() throws {
+        let clips = try FigureClipLibrary.loadBundled()
+        func hair(_ options: FigureActionPlayer.Options) -> [Double] {
+            var player = FigureActionPlayer(parameters: ActionPlayerTests.walk(0), clips: clips, seed: 1, options: options)
+            player.play(clip: "sit_down")
+            return (1...120).map { k in
+                player.advance(to: Double(k) / 30)
+                return player.hairRotation
+            }
+        }
+        let plain = hair(.init()), same = hair(.init(springs: [.hair: [.stiffness: 2.2, .damping: 0.3]]))
+        let loose = hair(.init(springs: [.hair: [.damping: 0.1, .gain: 0.4]]))
+        #expect(plain == same)
+        #expect(loose.map(abs).max()! > plain.map(abs).max()! * 1.2)
+        #expect(SpringTable.defaults[.scarf].windFrequency == 1.4 && SpringTable.defaults[.tuft1].windLag == 0.7)
+    }
+}
+
 @Suite("FigureActionPlayer performance")
 struct ActionPlayerPerformanceTests {
     @Test("a step takes under 0.5 ms in a debug build (0.1 ms optimized); a pose under 8 ms (1 ms)")
