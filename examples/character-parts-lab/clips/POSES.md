@@ -134,7 +134,7 @@ Arms crossed and waiting, the weight back (`stand_arms_crossed` in [`standing.js
   "arms": { "near": { "raise": 18, "elbow": 120, "wrist": -6 }, "far": { "raise": 14, "elbow": 118, "wrist": -6 } } }
 ```
 
-An elder on a bench resting both hands on a cane (`elder_sit_cane` in [`age.json`](pose-recipes/age.json)), waiting for the cane's art:
+An elder on a bench with the near hand on a cane, the far hand on the thigh (`elder_sit_cane` in [`age.json`](pose-recipes/age.json)), waiting for the cane's art:
 
 ```json
 { "name": "elder_sit_cane", "title": "坐着拄拐", "base": { "type": "seated", "height": 0.9 },
