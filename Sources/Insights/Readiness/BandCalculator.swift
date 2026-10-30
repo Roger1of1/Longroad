@@ -197,9 +197,12 @@ public enum BandCalculator {
         }
     }
 
+    /// Clock minutes into [0, 1440). A tiny negative remainder (a bedtime median of about −1e-14 from minutes on both sides of
+    /// midnight) plus 1440 rounds to 1440 itself, so a result of 1440 or more is 0 (Insights 1.3.0).
     static func wrap(_ minute: Double) -> Double {
         let value = minute.truncatingRemainder(dividingBy: minutesPerDay)
-        return value < 0 ? value + minutesPerDay : value
+        let wrapped = value < 0 ? value + minutesPerDay : value
+        return wrapped >= minutesPerDay ? 0 : wrapped
     }
 
     static let minutesPerDay = 1_440.0

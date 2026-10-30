@@ -6,6 +6,7 @@ import Foundation
 /// - medium：7 日窗 3–4 夜，或昨夜 HRV 质量不是「好」（慢波 < 30 分、校准夜；昨夜没有 HRV 也不够「好」），或结算为临时。
 /// - high：其余——7 日窗 ≥ 5 夜、昨夜 HRV 好、累计 ≥ 21、结算不是临时。
 /// 依据：Plews 2014「一周至少 3 天、理想 5 天」；规格 5.5 的 ≥ 3 夜门。纯函数。
+/// A night that shows Recover without a band (Insights 1.3.0) does not come here: `DailyReportBuilder` gives it low.
 public enum ConfidenceAssessor {
 
     public static func level(

@@ -207,7 +207,7 @@ additive (new tables, new columns with defaults); V4's layout never changes and 
 | SceneEngine | 3.8.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep) |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
-| Insights | 1.2.0 | 历史报告重算一次. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
+| Insights | 1.3.0 | 历史报告重算一次; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
 
 - 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。

@@ -3,8 +3,8 @@ import VitalsCore
 
 extension ReadinessSummary {
 
-    /// 按 `inputs` 重给解释的五样（计划 Task 20）：带位置、带、贡献因素、`driver`、档位变化；档（显示、持续、逐日）、显示调整与 7 日均值原样。
-    /// 贡献因素按**这一份**的显示档排——`ReportStickiness` 粘住的档也照它排，方向与画面一致。nil = 照 T19（五样全清）。
+    /// 按 `inputs` 重给解释的五样（计划 Task 20）：带位置、带、贡献因素、`driver`、档位变化；档（显示、持续、逐日）、显示调整、7 日均值与
+    /// `bandUnavailable` 原样。贡献因素按**这一份**的显示档排——`ReportStickiness` 粘住的档也照它排，方向与画面一致。nil = 照 T19（五样全清）。
     public func explained(by inputs: ReadinessInputs?) -> ReadinessSummary {
         let ranked = inputs.map { ContributorRanker.rank(displayTier: displayTier, inputs: $0) }
         return ReadinessSummary(
@@ -17,7 +17,8 @@ extension ReadinessSummary {
             band: inputs?.hrvBand,
             contributors: ranked?.contributors ?? [],
             driver: ranked?.driver ?? .noClearDriver,
-            tierChange: inputs.flatMap { ContributorRanker.tierChange(today: displayTier, previous: $0.previousDisplayTiers) }
+            tierChange: inputs.flatMap { ContributorRanker.tierChange(today: displayTier, previous: $0.previousDisplayTiers) },
+            bandUnavailable: bandUnavailable
         )
     }
 }

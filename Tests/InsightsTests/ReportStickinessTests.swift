@@ -113,6 +113,23 @@ struct ReportStickinessTests {
         #expect(!ReportStickiness.versionsDiffer(F.versions, actionOnly))
     }
 
+    @Test("Sticky (1.3.0): a shown Go, then a recompute that shows Recover without a band → Go stays, the revision records Recover, bandUnavailable goes with the recomputed sustained tier; the explanation keeps it")
+    func bandlessRecomputeSticks() throws {
+        let bandless = DailyReportBuilder.build(F.inputs(
+            kind: .corrected, output: F.output(band: .unavailable, rolling: nil, yellow: true), weekNights: 2, generatedAt: later
+        ))
+        #expect(bandless.readiness?.bandUnavailable == .weekWindowThin)
+        let resolved = ReportStickiness.resolve(new: bandless, previous: [first], shown: shown)
+        let readiness = try #require(resolved.readiness)
+        #expect(readiness.displayTier == .go && readiness.sustainedTier == .recover && readiness.bandUnavailable == .weekWindowThin)
+        #expect(resolved.revision == ReportRevision(shownTier: .go, recomputedTier: .recover, reason: .whoopRescored, at: later))
+        #expect(resolved.haze == .clear && resolved.confidence == .low)
+        let inputs = ReadinessInputs(hrvBand: nil, measured: [], logged: [], previousDisplayTiers: [.steady])
+        let explained = try #require(bandless.explained(by: inputs).readiness)
+        #expect(explained.bandUnavailable == .weekWindowThin && explained.displayTier == .recover)
+        #expect(explained.tierChange?.to == .recover)
+    }
+
     @Test("粘性：「身体不适」标签的有无变了 → userTagged")
     func userTagged() {
         let unwell = OffSignalSummary(
