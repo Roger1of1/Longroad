@@ -57,10 +57,21 @@ struct MorningTierGoldenTests {
         return cases
     }
 
-    /// The snapshot bytes the app would write for this composition (no timelines; generated at `now`).
+    /// The version the golden was recorded under. Every composition carries `SceneEngine.version` (`SceneParameters.sceneVersion`),
+    /// so a bump for an unrelated change (3.9.0, the pose's time changes on the snapshot timeline) would move the hash without any
+    /// change in the picture: the bytes are taken with the version string pinned, and the composition itself is what is compared.
+    static let recordedVersion = "3.8.0"
+
+    /// The snapshot bytes the app would write for this composition (no timelines; generated at `now`), under `recordedVersion`.
     static func bytes(_ parameters: SceneParameters, at now: Date) throws -> Data {
-        try SceneSnapshotCodec.encode(SceneSnapshot(
-            base: parameters, generatedAt: now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
+        let pinned = SceneParameters(
+            slopeTier: parameters.slopeTier, position: parameters.position, projectedPosition: parameters.projectedPosition,
+            weather: parameters.weather, body: parameters.body, spirit: parameters.spirit, posture: parameters.posture,
+            keyframePhase: parameters.keyframePhase, sketch: parameters.sketch, figureOpacity: parameters.figureOpacity,
+            subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: recordedVersion
+        )
+        return try SceneSnapshotCodec.encode(SceneSnapshot(
+            base: pinned, generatedAt: now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
             eveningSubtitle: nil
         ))
     }

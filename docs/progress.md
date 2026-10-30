@@ -248,6 +248,10 @@ docs) were traced through their callers; each fix below was checked against the 
     Watch-to-iPhone sync and the hourly background deliveries for steps and heart rate. Mac: `UpdateLatencyTests` (13), the AppCore,
     WidgetCore and AppPresentation suites; device: a walk with the app open, the widget on returning Home, 15 minutes sitting with the
     app closed.
+  - **Merged-head check (Linux):** the LP4 golden (`MorningTierGoldenTests`) hashed the composition with `SceneParameters.sceneVersion`
+    in it, so the update-latency lane's bump to 3.9.0 moved the hash with no change in the picture (confirmed by reverting that lane's
+    engine files: the golden passed). The golden now pins the version string it was recorded under and compares the composition
+    itself. Full suite: only the known bitwise-fingerprint tests fail; `app-typecheck/run-all.sh` exit 0.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
