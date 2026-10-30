@@ -67,7 +67,7 @@ struct FigurePhasePreview: View {
         let phase: Double
 
         func pose(for request: FigurePoseRequest) -> FigurePose {
-            guard let walk = RigPoseSource.walk(for: request) else { return RestPoseProvider.pose }
+            guard let walk = RigPoseSource.walk(for: request) else { return RestPoseProvider().pose(for: request) }
             return FigureRig.settledPose(phase: phase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
         }
     }

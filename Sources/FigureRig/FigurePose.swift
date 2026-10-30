@@ -6,9 +6,9 @@ import Foundation
 /// Coordinates are in art units, the PSD's pixels:
 /// - **Part space:** a part image's pixels, origin at its top-left, at the PSD's scale (the bundled images may be smaller; the
 ///   renderer scales).
-/// - **Figure space:** origin at the ground point under the figure, the point the renderer puts on the scene's ground line;
-///   x points the way the figure walks (to the right on screen), y points down. The ground through the origin is tilted by the
-///   slope the rig was given.
+/// - **Figure space:** origin at the ground point under the figure's hip, for every pose source (`FigureOrigin`), the point the
+///   renderer puts on the scene's ground line; x points the way the figure walks (to the right on screen), y points down. The
+///   ground through the origin is tilted by the slope the pose was made for.
 public struct FigurePose: Sendable, Equatable {
     /// Back to front: the renderer draws them in this order.
     public var parts: [PartPose]

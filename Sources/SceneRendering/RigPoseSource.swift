@@ -14,7 +14,8 @@ import Synchronization
 ///   (`SceneTheme.Placeholder.leanPerSpineDegree`) and spirit as a head turn, a bob and a breath; the rig spreads κ over hip,
 ///   mid-spine and neck and walks the spirit in its gait, so none of those placeholder factors applies.
 /// - **Other postures** (standing, running, reading, resting): the skeleton walks only, so they keep the PSD's drawn pose
-///   (`RestPoseProvider`), the reading book included, until the illustrator paints them and the rig learns them.
+///   (`RestPoseProvider`), the reading book included, until the illustrator paints them and the rig learns them. Its origin is
+///   the walk's, the ground under the hip (`FigureOrigin`), so a posture change does not move the figure along the ground.
 /// - **Moving** (`time` set): one rig per walk, advanced to the request's time (seconds since the reference date, the same
 ///   clock for every view, so a walk shared by two views is one figure). A new rig starts `FigureRig.warmUpCycles` cycles before
 ///   its first request, so the figure is already walking, springs settled, when it first shows, at the phase the walk shown
@@ -39,7 +40,7 @@ final class RigPoseSource: FigurePoseSource {
     private let caches = Mutex(Caches())
 
     func pose(for request: FigurePoseRequest) -> FigurePose {
-        guard let walk = Self.walk(for: request) else { return RestPoseProvider.pose }
+        guard let walk = Self.walk(for: request) else { return RestPoseProvider().pose(for: request) }
         if let time = request.time, time.isFinite {
             return caches.withLock { $0.walkingPose(walk, at: time) }
         }
@@ -58,8 +59,14 @@ final class RigPoseSource: FigurePoseSource {
             headPitchDegrees: clamp(parameters.spirit.headPitchDegrees, to: -15...15, otherwise: steady.headPitchDegrees),
             footLift: clamp(parameters.spirit.footLift, to: 0...1, otherwise: steady.footLift),
             cadenceScale: clamp(parameters.spirit.cadenceScale, to: 0.5...1.5, otherwise: steady.cadenceScale),
-            slopeDegrees: clamp(request.slopeDegrees, to: -30...30, otherwise: 0)
+            slopeDegrees: slopeDegrees(for: request)
         )
+    }
+
+    /// The ground's slope a pose stands on (degrees): the layout's, clamped to a range the walk is made for, level when it is not
+    /// finite. The drawn pose reads it too (`RestPoseProvider`), so both stand on the same ground.
+    static func slopeDegrees(for request: FigurePoseRequest) -> Double {
+        clamp(request.slopeDegrees, to: -30...30, otherwise: 0)
     }
 
     private static func clamp(_ value: Double, to range: ClosedRange<Double>, otherwise fallback: Double) -> Double {
