@@ -18,12 +18,13 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Swift rig `FigureRig` | Done: a pure port of the lab's walk, matching it within 0.01 px; Linux-tested | `Sources/FigureRig/`, `Tests/FigureRigTests/`, `tools/figure-rig/` |
 | App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png` |
 | **Mac validation of the walk** | Done on `claude/walk` (29 October): 0 warnings in four configurations, 63/63 UI tests; the seam suite passes after its bound was split (progress). Frame rate and battery still need a device | command below |
-| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. Swift: **version 1** (frozen copies in `tools/fixtures/clips-v1/`) | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
+| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. Swift: **version 2** and rig v2 (30 October, `claude/player-v2`), matching the lab within 0.001 px on 10 sequences; the frozen version 1 copies in `tools/fixtures/clips-v1/` stay as a back-compat test | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
 | Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | Swift clip player **done** on `claude/clip-player-swift` (below); triggers and the renderer's use of it not started | `Sources/FigureRig/FigureActionPlayer.swift` |
+| Actions in the app | Swift clip player on format version 2 and the director table (`FigureStates`, `FigureDirector`) **done** (below); triggers and the renderer's use of it not started (backlog item 4) | `Sources/FigureRig/FigureActionPlayer.swift`, `FigureDirector.swift` |
+| Changing an action from Roger's words | **Kit done** (30 October, `claude/motion-prompt`): clip operations, `tools/motion.js` (tune, apply, stats, check, preview, compare), the vocabulary, the repo skill `.claude/skills/figure-motion/`, the tuning log; three worked examples not yet shown to Roger | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
 
@@ -120,9 +121,9 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
   `eye: closed` and open hands in the stretch); the version 1 originals are frozen in `tools/fixtures/clips-v1/`.
 - **Checks**: the walk, its meshes and its metrics are bit for bit as before (`tools/rig_hash.js`, golden in `test_player.js`);
   `check_motion.js` renders the waist bent ±45° and finds no gap; `clip_check.js` lints the clips' motion.
-- **For the Swift port**: two player changes apply to version 1 clips too: standing feet are pinned at the stand's own foot points
-  (`rig.consts.STAND_FEET`, hip + 0.08 / − 0.22, flat), which removes the 0.5 px drift and the 0.8–1.9 px hand-over jumps; and a hand
-  target may set `fold`. The rest is version 2 and can follow when the art lands.
+- **For the Swift port** (done on `claude/player-v2`, 30 October): standing feet are pinned at the stand's own foot points
+  (`rig.consts.STAND_FEET`, hip + 0.08 / − 0.22, flat) for version 1 clips too, which removes the 0.5 px drift and the 0.8–1.9 px
+  hand-over jumps; the rest of version 2 is ported as well ("Clip player in Swift").
 
 ## Open questions for Roger
 
@@ -145,7 +146,10 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 2. **A 4 pt jump** between walking and the other postures: the rig's origin is under the hip and the drawn pose's is between the
    soles. Give the drawn pose the rig's origin, or crossfade.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
-   come from the lab's skinning; fix them in `rig.js` and port to Swift.
+   come from the lab's skinning; fix them in `rig.js` and port to Swift. Also in both players: an additive clip with
+   `layer.reference` that keys `root.x` hands `anchorX + root.x(end)` to the stand at its exit (`beginExit`, `cutTrack`), so the
+   stand and its pinned feet jump by the last root offset in one step (12 px in the `t_nod` test clip). No shipped clip does this
+   yet; fix it in `rig.js` and Swift together and regenerate the goldens.
 4. **Actions in the app.** The Swift player reads format version 2 and rig v2 (`claude/player-v2`, "Clip player in Swift"
    above); what remains is the renderer and the triggers, all in macOS-only code (SceneRendering, App), checked on Linux only
    by `tools/linux-check/app-typecheck/run-all.sh` and `tools/figure-rig/app-probe/run.sh check`:

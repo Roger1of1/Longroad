@@ -7,8 +7,8 @@ read), layered over the procedural walk and stand. This file is the contract: `l
 checks every clip against the schema and the player's own parser and plays it to the end.
 
 Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additive, "v1.1": every version 1 file reads as before)
-with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)). Nothing here is in the app yet; the Swift player
-on `claude/clip-player-swift` reads version 1.
+with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)). The Swift player (`FigureRig`) reads
+both versions since `claude/player-v2`, 30 October 2026; nothing in the app plays clips yet.
 
 ## Units and coordinates
 
