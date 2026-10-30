@@ -6,6 +6,8 @@ enum BoneID: Int, CaseIterable, Sendable {
     case thighNear, thighFar, shinNear, shinFar, footNear, footFar, toeNear, toeFar
     case upperArmNear, upperArmFar, forearmNear, forearmFar, handNear, handFar
     case tail0, tail1, tail2, tailRigid
+    /// The head's map turned about the crown by the hair's follow-through (the action player's; the walk's hair is the head's).
+    case hair
 
     static func thigh(_ side: Int) -> BoneID { side == 0 ? .thighNear : .thighFar }
     static func shin(_ side: Int) -> BoneID { side == 0 ? .shinNear : .shinFar }
@@ -182,6 +184,15 @@ struct FigureSkin {
         }
     }
 
+    /// Whether the part bends when the hair follows through (`hairBends`, the action player's figure: the lab's `hairMesh`).
+    static func bends(_ part: FigurePart, hairBends: Bool) -> Bool { bends(part) || (hairBends && part == .hair) }
+
+    /// Where the hair turns (PSD px 940, 330: inside the top of the head; the lab's `HAIR_PIVOT`), in lab space.
+    static let hairPivot = RigSkeleton.rest(Vec2(x: 940, y: 330))
+    /// The hair's follow-through: points nearer the crown than `hairZone.lowerBound` follow the head, points further than
+    /// `upperBound` the hair's turn (lab units).
+    static let hairZone = (lowerBound: 0.15, upperBound: 0.75)
+
     /// The rest bone of a bending part's own segment, PSD px (y down): its tiles are laid along it.
     static func restAxis(_ part: FigurePart) -> (from: Vec2, to: Vec2)? {
         typealias M = FigureRigArt.Landmark
@@ -198,6 +209,7 @@ struct FigureSkin {
         case .shoeNear: return (M.heelN, M.toeN)
         case .shoeFar: return (M.heelF, M.toeF)
         case .scarfTail: return (M.scarfKnot, M.scarfTip)
+        case .hair: return (M.headBase, Vec2(x: 940, y: 330))   // when it bends (`bends(_:hairBends:)`): the head's axis
         default: return nil
         }
     }
@@ -245,6 +257,10 @@ struct FigureSkin {
         case .torso:
             let w = RigMath.ramp(along(p, K.restHip, K.restNeck) - K.pelvis, -spineZone, spineZone)
             return pair(.pelvis, .chest, w, curve: onCurve(.torso, along(p, K.restHip, K.restNeck) < K.pelvis ? 0 : 1))
+        case .hair:
+            // Only when the hair bends (the action player): points far from the crown follow the hair's turn.
+            let w = RigMath.ramp((p - hairPivot).length, hairZone.lowerBound, hairZone.upperBound)
+            return pair(.head, .hair, w, curve: nil)
         case .scarfTail:
             let t = along(p, K.restTailPoints[0], K.restTailPoints[3]) / K.tailLength * 3   // 0…3
             var binding = Binding()
@@ -268,8 +284,9 @@ struct FigureSkin {
     private(set) var bones: [RigAffine] = []
     private(set) var curves: [LimbCurve] = []
 
-    /// The posed bones and curves for `joints` (the lab's `bones(J)` and `chains(J)`).
-    init(joints j: LabJoints, flex: Double) {
+    /// The posed bones and curves for `joints` (the lab's `bones(J)` and `chains(J)`). `hairRotation`: the hair's
+    /// follow-through, degrees counterclockwise about `hairPivot` (the lab's `J.hairRot`; 0 for the walk).
+    init(joints j: LabJoints, flex: Double, hairRotation: Double = 0) {
         typealias K = RigSkeleton
         joints = j
         self.flex = flex
@@ -282,6 +299,13 @@ struct FigureSkin {
         b[BoneID.torso.rawValue] = bone(K.restHip, K.restNeck, j.hip, j.neck, stretch: true)
         b[BoneID.neck.rawValue] = bone(K.restNeck, K.restHeadBase, j.neck, j.headBase, stretch: false)
         b[BoneID.head.rawValue] = bone(K.restHeadBase, K.restHeadBase + RigMath.up(K.restHeadAngle, K.headLength), j.headBase, j.head, stretch: false)
+        b[BoneID.hair.rawValue] = b[BoneID.head.rawValue]
+        if hairRotation != 0 && !hairRotation.isNaN {
+            let head = b[BoneID.head.rawValue], c = head.apply(Self.hairPivot)
+            let k = cos(hairRotation * RigMath.degree), s = sin(hairRotation * RigMath.degree)
+            let turn = RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y)
+            b[BoneID.hair.rawValue] = head.then(turn)
+        }
         for side in 0...1 {
             let leg = j.legs[side], knee = K.restKnees[side], ankle = K.restAnkles[side], foot = K.restFootAngle[side]
             b[BoneID.thigh(side).rawValue] = bone(K.restHip, knee, j.hip, leg.knee, stretch: true)
