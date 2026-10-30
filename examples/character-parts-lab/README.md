@@ -204,7 +204,7 @@ on foot plants, IK targets (feet pinned to the ground or a seat, a hand reaching
 hair follow-through, breathing, blinks) and part swaps for hands and faces. Review media: [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/).
 
 **The clip format** ([`clips/FORMAT.md`](clips/FORMAT.md), version 1, with [`clips/clip.schema.json`](clips/clip.schema.json)) is
-the contract a Swift player in `FigureRig` will implement. In short: per-bone channels in the rig's bone names, each absolute in
+the contract the Swift player in `FigureRig` (`FigureActionPlayer`, 30 October 2026) implements. In short: per-bone channels in the rig's bone names, each absolute in
 its parent's frame, so the walk and the stand decompose exactly into the same channels; keys with smooth (monotone Hermite),
 linear, hold or Bézier easing; IK targets for the hands, feet and hip in head, chest, root, ground or seat space, with weights,
 and pins that capture where an effector is; part swaps and draw-order arrangements as step keys; events (`footPlant`,

@@ -18,12 +18,12 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Swift rig `FigureRig` | Done: a pure port of the lab's walk, matching it within 0.01 px; Linux-tested | `Sources/FigureRig/`, `Tests/FigureRigTests/`, `tools/figure-rig/` |
 | App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png` |
 | **Mac validation of the walk** | **Not run yet.** The `.copy` seam fix, zero-warning builds, UI tests and the tour need a Mac round; frame rate and battery need a device | command below |
-| Actions: clip format and player | Done in **JS only** (`createActionPlayer` in `rig.js`): crossfades, foot-plant stop and start, IK targets, part swaps, breathing, blinks | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
+| Actions: clip format and player | Done in JS (`createActionPlayer` in `rig.js`): crossfades, foot-plant stop and start, IK targets, part swaps, breathing, blinks; **ported to Swift** on 30 October (`FigureClip`, `FigureActionPlayer`, stills), matching the JS player within 0.01 px on golden frames; Linux-tested | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json`; `Sources/FigureRig/`, `tools/figure-rig/README.md` ("Actions") |
 | Action editor | Done; driven in Chromium only, not yet tried in Safari or on an iPad | `lab/editor.html` → `build/action-editor.html`; copy in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes with the existing parts: `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Not started**: the Swift clip player, triggers, transitions from the walk | — |
+| Actions in the app | **Not started**: triggers, wiring the player into `RigPoseSource`, the attachments' art | — |
 
 ## How it fits together
 
@@ -33,7 +33,7 @@ PSD (Procreate) ──extract_psd.py──▶ lab art (PSD px) ──build_figur
                                         └──gen_art.py──▶ FigureRigArt.swift (boxes, landmarks)
 
 walk-variants.json ─▶ rig.js (lab, JS)  ══ same maths ══  FigureRig (Swift) ─▶ FigurePose ─▶ RigPoseSource ─▶ Canvas
-clips/*.json ─▶ createActionPlayer (JS)                    (Swift clip player: to do, FORMAT.md is the contract)
+clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureActionPlayer (Swift) ─▶ FigurePose (not wired in yet)
 ```
 
 - **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the figure; x points the
@@ -99,8 +99,9 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
    `tools/watercolor-art/check_figure_seams.py`; the eye white now draws under the features while walking, as in the PSD; a gait
    that divides by zero is refused; a new body, spirit or slope keeps the walk's step; a clock set back no longer freezes it.
    The fold itself is still there.)
-4. **Port the clip player to Swift** (`FORMAT.md` is the contract; the JS tests and clips are the goldens, as the walk's
-   were). Then add triggers, the stop-and-start transitions from the walk, and stills of actions for widgets.
+4. **The clip player in Swift** is ported (30 October: `FigureActionPlayer`, its goldens from `export_lab_clips.js`). Next: the
+   triggers (Roger's question 2), wiring it into `RigPoseSource` (figure space under the root, `rootX`), a renderer that applies
+   `swaps` once attachments exist, and stills of actions for widgets (`FigureActionPlayer.still`).
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
    step 2 parts arrive. Re-extract with `tools/extract_psd.py` by layer name (spec section 8), regenerate both tables, and
    re-check the goldens.
