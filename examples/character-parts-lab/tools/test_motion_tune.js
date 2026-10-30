@@ -180,4 +180,11 @@ test('edit lists in the tuning examples reproduce their variants', () => {
   console.log(`   (${files.length} edit lists)`);
 });
 
+test('in a page: inlined after rig.js in one scope (as lab/build.py inlines scripts), createMotionTune() finds the rig', () => {
+  const vm = require('vm'), cut = f => { const t = fs.readFileSync(path.join(ROOT, 'lab', f), 'utf8'), i = t.indexOf("if (typeof module !== 'undefined')"); return i < 0 ? t : t.slice(0, i); };
+  const ctx = vm.createContext({ clip: clips.stretch, out: null });
+  vm.runInContext(`(() => { ${cut('rig.js')}\n${cut('motion-tune.js')}\nconst MT = createMotionTune(); out = MT.clipJSON(MT.apply(clip, { op: 'retime', factor: 1.2 }).clip); })();`, ctx);
+  assert.strictEqual(ctx.out, MT.clipJSON(MT.apply(clips.stretch, { op: 'retime', factor: 1.2 }).clip));
+});
+
 console.log(`${n} tests passed`);

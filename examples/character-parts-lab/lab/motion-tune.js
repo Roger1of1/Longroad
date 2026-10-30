@@ -16,8 +16,10 @@
 // ctx (optional): { stand: the still stand's channels (amplitude about 'stand'; a pose or an offset on a bone without keys), poses:
 // { name: { title, P } } and poseAt(clip, t) (the pose operation; tools/motion.js gives all three) }.
 'use strict';
+// rig.js's names as a page that inlines it has them (outside createMotionTune, whose own names would shadow them)
+function motionTuneRig() { return { parseClip, sampleKeys, clipMinVersion, mulberry32, RIG_BONES, JOINT_LIMITS: RIG_JOINT_LIMITS, CLIP_EFFECTORS_V2 }; }
 function createMotionTune(R) {
-  R = R || { parseClip, sampleKeys, clipMinVersion, mulberry32, RIG_BONES, JOINT_LIMITS: RIG_JOINT_LIMITS, CLIP_EFFECTORS_V2 };
+  R = R || motionTuneRig();
   const { parseClip, sampleKeys } = R;
   const BONES = R.RIG_BONES, LIMITS = R.JOINT_LIMITS;
   const MOVES = b => b === 'root' || b === 'hip' || b === 'shoulder0' || b === 'shoulder1';
