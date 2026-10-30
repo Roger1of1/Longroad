@@ -64,8 +64,8 @@ struct ActionPlayerTests {
     @Test("deterministic: the same calls and frame times give the same poses, bit for bit; fixed steps at any frame rate")
     func deterministic() throws {
         let fixture = try ClipFixture.load()
-        let clips = try FigureClipLibrary.loadBundled()
-        for sequence in [fixture.sequences[0], fixture.sequences[3]] {
+        let clips = try fixture.labLibrary()
+        for sequence in [fixture.sequences[0], fixture.sequences[3], fixture.sequences[6], fixture.sequences[9]] {
             var stepped = ClipReplay(sequence, clips: clips), framed = ClipReplay(sequence, clips: clips)
             var again = ClipReplay(sequence, clips: clips)
             let times = Self.frameTimes(until: Double(sequence.steps) / FigureActionPlayer.stepRate)
@@ -83,7 +83,8 @@ struct ActionPlayerTests {
     }
 
     /// What holds foot `i` in place now, or nil: a stop's or a start's planted foot, a clip's foot target at full weight
-    /// (captured where the foot was), or the stand's own feet while no clip targets that foot.
+    /// (captured where the foot was), or the stand's own foot point at full weight (no clip owns the leg, or a clip's foot
+    /// lock holds it; FORMAT.md, "Standing feet" and "v2 foot locks").
     static func pin(_ p: FigureActionPlayer, _ i: Int) -> String? {
         switch p.loco.mode {
         case .walk:
@@ -93,30 +94,41 @@ struct ActionPlayerTests {
             return nil
         case .stand:
             let effector: FigureClip.Effector = i == 0 ? .foot0 : .foot1
-            var w = 0.0
+            var target = 0.0, thigh = 0.0, shin = 0.0
+            var locks: [(value: Double, weight: Double)] = []
             for instance in p.tracks.joined() {
-                guard let target = instance.clip.clip.ik[effector] else { continue }
-                w = max(w, min(1, max(0, FigureClip.value(of: target.weight, at: instance.t))) * instance.weight)
+                let clip = instance.clip.clip, w = instance.weight
+                if let t = clip.ik[effector] { target = max(target, min(1, max(0, FigureClip.value(of: t.weight, at: instance.t))) * w) }
+                if clip.mode == .override {
+                    thigh = 1 - (1 - thigh) * (1 - w * (clip.mask[.thigh(i)] ?? 0))
+                    shin = 1 - (1 - shin) * (1 - w * (clip.mask[.shin(i)] ?? 0))
+                }
+                if let keys = clip.pins?.keys(i) { locks.append((min(1, max(0, FigureClip.value(of: keys, at: instance.t))), w)) }
             }
-            return w >= 1 ? "a clip's foot target" : w == 0 ? "the stand" : nil
+            var stand = 1 - max(thigh, shin)
+            for lock in locks { stand = RigMath.lerp(stand, lock.value, lock.weight) }
+            if target >= 1 { return "a clip's foot target" }
+            return target == 0 && stand >= 1 ? "the stand" : nil
         }
     }
 
-    /// The stand's own feet are not pinned in the lab: the stand solver's soft knee IK lets them drift with the hip's 7 s
-    /// sway, up to 0.52 px peak to peak (`createRig`'s standing posture), and the player pins the legs to them.
-    static let standDrift = 0.6
-
-    @Test("planted feet hold: no slip over 0.5 px while pinned (a stop's or start's planted foot, a clip's foot target)")
+    @Test("planted feet hold exactly: a stop's or start's planted foot, a clip's foot target, the stand's feet; no jump at hand-overs")
     func footPins() throws {
         let fixture = try ClipFixture.load()
-        let clips = try FigureClipLibrary.loadBundled()
-        var worst: [String: Double] = [:], pinnedSteps: [String: Int] = [:]
+        var worst: [String: Double] = [:], pinnedSteps: [String: Int] = [:], handOvers = 0
+        let flat: Set<String> = ["planted in a stop", "planted in a start", "the stand"]
         for sequence in fixture.sequences {
-            var replay = ClipReplay(sequence, clips: clips)
+            var replay = ClipReplay(sequence, clips: try fixture.library(sequence))
             var anchor: [(contact: FootContact, pin: String)?] = [nil, nil]
             let th = sequence.slopeDegrees
+            var standX = replay.player.loco.stand.hipX
             for step in 1...sequence.steps {
                 replay.step(to: step)
+                // A clip that moved the root hands its end to the stand (FORMAT.md, "Ending"): the stand's feet move with it.
+                if replay.player.loco.stand.hipX != standX {
+                    standX = replay.player.loco.stand.hipX
+                    anchor = [nil, nil]
+                }
                 for i in 0...1 {
                     guard let pin = Self.pin(replay.player, i) else {
                         anchor[i] = nil
@@ -124,23 +136,27 @@ struct ActionPlayerTests {
                     }
                     let c = ClipKinematics.contact(replay.player.current.joints.legs[i], support: th)
                     pinnedSteps[pin, default: 0] += 1
-                    if let a = anchor[i], a.pin == pin {
+                    if let a = anchor[i] {
                         let slip = hypot(c.x - a.contact.x, c.y - a.contact.y) * RigSkeleton.unit
-                        worst[pin] = max(worst[pin] ?? 0, slip)
-                        let limit = pin == "the stand" ? Self.standDrift : 0.5
-                        #expect(slip < limit, "\(sequence.name): foot \(i) slips \(slip) px at step \(step), \(pin)")
-                    } else {
-                        anchor[i] = (c, pin)
+                        if a.pin == pin {
+                            worst[pin] = max(worst[pin] ?? 0, slip)
+                            #expect(slip < 1e-6, "\(sequence.name): foot \(i) slips \(slip) px at step \(step), \(pin)")
+                        } else if flat.contains(a.pin) && flat.contains(pin) {
+                            // The stop's planted foot becomes the stand's, the stand's becomes the start's: no jump (rig v2).
+                            handOvers += 1
+                            worst["hand-over"] = max(worst["hand-over"] ?? 0, slip)
+                            #expect(slip < 1e-6, "\(sequence.name): foot \(i) jumps \(slip) px at step \(step), \(a.pin) → \(pin)")
+                        }
                     }
+                    anchor[i] = (c, pin)
                 }
             }
         }
-        print("FOOTPINS \(worst.sorted { $0.key < $1.key })")
-        // The real pins hold exactly; the stand drifts as in the lab.
-        for pin in ["planted in a stop", "planted in a start", "a clip's foot target"] { #expect((worst[pin] ?? 1) < 1e-6, "\(pin)") }
+        print("FOOTPINS \(worst.sorted { $0.key < $1.key }), \(handOvers) hand-overs")
         for pin in ["planted in a stop", "planted in a start", "a clip's foot target", "the stand"] {
             #expect((pinnedSteps[pin] ?? 0) > 100, "\(pin): \(pinnedSteps[pin] ?? 0) steps")
         }
+        #expect(handOvers >= 8)
     }
 
     @Test("every clip plays to its end from a walk, with its chain, on 0° and 5° (the lab's test)", arguments: [0.0, 5])

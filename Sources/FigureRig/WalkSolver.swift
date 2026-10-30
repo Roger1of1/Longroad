@@ -412,4 +412,48 @@ enum ScarfModel {
         }
         return (points, angles)
     }
+
+    /// The action player's scarf (the lab's `scarf` with the player's `scarf` spring settings, rig v2): the sway's spring is
+    /// `gain` × the chest's vertical plus `gainX` × its horizontal acceleration within ±`limit`, with `halfLife`; the flutter
+    /// is `wind × sin(2π windFreq t − windLag × segment)`; `gravity` turns each segment's rest direction towards straight down
+    /// by `gravity × (segment + 1) / 3`; `mix` scales the sway and the flutter. With the defaults it is the walk's scarf.
+    static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
+                     clock: Double, settings c: SpringSettings) -> (points: [Vec2], angles: [Double]) {
+        typealias K = RigSkeleton
+        let chestMid = (spineMid + neck) * 0.5
+        if let last = s.lastChest, dt > 0 {
+            let velocity = (chestMid - last) * (1 / dt)
+            s.chestAcceleration = (velocity - s.chestVelocity) * (1 / dt)
+            s.chestVelocity = velocity
+        }
+        s.lastChest = chestMid
+        var sway = 0.0
+        if live {
+            let drive = s.chestAcceleration.y * c.gain + s.chestAcceleration.x * c.gainX
+            sway = s.tail.step(to: RigMath.clamp(drive, -c.limit, c.limit), halfLife: c.halfLife, dt: dt)
+        }
+        let chestTurn = atan2(chest.e1.y, chest.e1.x) - atan2(K.restChest.e1.y, K.restChest.e1.x)
+        let base = atan2(K.restTailDirection.y, K.restTailDirection.x) + chestTurn
+        var points = [chest.point(a: K.knotLocal.x, b: K.knotLocal.y)]
+        var angles: [Double] = []
+        points.reserveCapacity(4)
+        angles.reserveCapacity(3)
+        for i in 0..<3 {
+            let flutter = live ? c.wind * sin(clock * 2 * Double.pi * c.windFrequency - Double(i) * c.windLag) : 0
+            var a0 = base
+            if c.gravity != 0 {
+                let g = min(1, c.gravity * Double(i + 1) / 3)
+                a0 = base + wrapRadians(-Double.pi / 2 - base) * g
+            }
+            let a = a0 + ((c.mix != 1 ? (sway + flutter) * c.mix : sway + flutter) * Double(i + 1) / 3) * RigMath.degree
+            angles.append(a)
+            points.append(points[i] + Vec2(x: cos(a) * K.tailLength / 3, y: sin(a) * K.tailLength / 3))
+        }
+        return (points, angles)
+    }
+
+    /// A turn in radians, in [−π, π) (the lab's `wrapR`).
+    static func wrapRadians(_ d: Double) -> Double {
+        (d.truncatingRemainder(dividingBy: 2 * Double.pi) + 3 * Double.pi).truncatingRemainder(dividingBy: 2 * Double.pi) - Double.pi
+    }
 }

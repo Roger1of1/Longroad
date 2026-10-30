@@ -2,10 +2,11 @@ import Foundation
 @testable import FigureRig
 
 /// The parts lab's action player frames (`tools/figure-rig/fixtures/lab-clip-poses.json`, written by
-/// `tools/figure-rig/export_clip_poses.js` from `lab/rig.js` on `claude/animation`): five sequences of 1/240 s steps (walk, stop,
-/// sit down, sit idle twice, stand up, walk on, on 0° and 5°; scratch head standing and seated; stretch), each with the calls
-/// that drove it, the joints every 24 steps (world PSD px: x along the level from where the player started, y down), and every
-/// step's events, attachment changes and locomotion changes.
+/// `tools/figure-rig/export_clip_poses.js` from `lab/rig.js` on `claude/animation`): sequences of 1/240 s steps over the lab's
+/// clips (walk, stop, sit down, sit idle twice, stand up, walk on, on 0° and 5°; scratch head standing and seated; stretch),
+/// the frozen version 1 clips, and test clips that use every version 2 key; each with the calls that drove it, the joints every
+/// 24 steps (world PSD px: x along the level from where the player started, y down), every step's events, attachment changes
+/// (in both art sets' names) and locomotion changes, and the step 2 slots' meshes at a few steps.
 struct ClipFixture: Decodable {
     struct Command: Decodable {
         let step: Int
@@ -15,6 +16,8 @@ struct ClipFixture: Decodable {
         let x: Double?
         let phase: Double?
         let front: Int?
+        let cut: [String]?
+        let fade: Double?
     }
 
     struct Leg: Decodable {
@@ -33,11 +36,19 @@ struct ClipFixture: Decodable {
         let bowUnits: Double
     }
 
+    struct Look: Decodable {
+        let target: [Double]
+        let weight: Double
+        let errorDeg: Double
+        let eye: String?
+    }
+
     struct Sample: Decodable {
         let step: Int
         let root: Double
         let walkShare: Double
         let hairRotDeg: Double
+        let tuftRotDeg: [Double]
         let headAngleDeg: Double
         let hip: [Double]
         let spineMid: [Double]
@@ -47,6 +58,7 @@ struct ClipFixture: Decodable {
         let legs: [Leg]
         let arms: [Arm]
         let tail: [[Double]]
+        let look: Look?
     }
 
     struct EventRecord: Decodable, Equatable, CustomStringConvertible {
@@ -61,7 +73,28 @@ struct ClipFixture: Decodable {
     struct Attachments: Decodable, Equatable {
         let step: Int
         let swaps: [String: String]
-        let order: String?
+        /// The draw order as the lab gives it: a name, a move, a list of moves, or null.
+        let order: FigureClip.Value?
+
+        init(step: Int, swaps: [String: String], order: FigureClip.Value?) {
+            self.step = step
+            self.swaps = swaps
+            self.order = order
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            step = try c.decode(Int.self, forKey: .step)
+            swaps = try c.decode([String: String].self, forKey: .swaps)
+            order = try c.decodeIfPresent(FigureClip.Value.self, forKey: .order).flatMap { $0 == .null ? nil : $0 }
+        }
+
+        enum CodingKeys: String, CodingKey { case step, swaps, order }
+    }
+
+    struct SlotAttachments: Decodable, Equatable {
+        let step: Int
+        let swaps: [String: String]
     }
 
     struct Locomotion: Decodable, Equatable {
@@ -69,8 +102,23 @@ struct ClipFixture: Decodable {
         let loco: String
     }
 
+    /// A slot's (or an attachment's) skinned mesh: the lab's grid over its image's box, positions in world PSD px.
+    struct MeshPart: Decodable {
+        let image: String
+        let box: [Double]
+        let vertices: Int
+        let positions: [Double]
+    }
+
+    struct Mesh: Decodable {
+        let step: Int
+        let parts: [String: MeshPart]
+    }
+
     struct Sequence: Decodable {
         let name: String
+        /// "lab": the lab's clips/ and the test clips; "v1": the frozen version 1 copies.
+        let clips: String
         let slopeDegrees: Double
         let seed: UInt32
         let steps: Int
@@ -78,18 +126,44 @@ struct ClipFixture: Decodable {
         let samples: [Sample]
         let events: [EventRecord]
         let attachments: [Attachments]
+        let slotAttachments: [SlotAttachments]
         let locomotion: [Locomotion]
+        let slotMeshes: [Mesh]
     }
 
     let stepHz: Double
     let sampleEvery: Int
+    /// The test clips' JSON text, by name.
+    let testClips: [String: String]
     let sequences: [Sequence]
+
+    static var repository: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    }
 
     /// The repository's copy (found from this file's path, so it works in the checkout and in the Linux check's worktree).
     static func load() throws -> ClipFixture {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let url = root.appendingPathComponent("tools/figure-rig/fixtures/lab-clip-poses.json")
+        let url = repository.appendingPathComponent("tools/figure-rig/fixtures/lab-clip-poses.json")
         return try JSONDecoder().decode(ClipFixture.self, from: Data(contentsOf: url))
+    }
+
+    /// The parts lab's frozen version 1 clips (`examples/character-parts-lab/tools/fixtures/clips-v1/`).
+    static func frozenVersion1() throws -> FigureClipLibrary {
+        let folder = repository.appendingPathComponent("examples/character-parts-lab/tools/fixtures/clips-v1")
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".json") }
+        return try FigureClipLibrary.load(urls: names.map { folder.appendingPathComponent($0) })
+    }
+
+    /// The bundled clips and the test clips.
+    func labLibrary() throws -> FigureClipLibrary {
+        var library = try FigureClipLibrary.loadBundled()
+        for text in testClips.values { library.add(try FigureClip(json: Data(text.utf8))) }
+        return library
+    }
+
+    /// The clips a sequence plays.
+    func library(_ sequence: Sequence) throws -> FigureClipLibrary {
+        sequence.clips == "v1" ? try Self.frozenVersion1() : try labLibrary()
     }
 
     /// The lab's name for a locomotion.
@@ -99,6 +173,22 @@ struct ClipFixture: Decodable {
         case .walking: "walk"
         case .stopping: "toStand"
         case .starting: "toWalk"
+        }
+    }
+
+    /// A draw order as the lab writes it.
+    static func value(_ order: FigureClip.DrawOrder?) -> FigureClip.Value? {
+        func move(_ m: FigureClip.Move) -> FigureClip.Value {
+            var o: [String: FigureClip.Value] = ["move": .array(m.move.map(FigureClip.Value.string))]
+            if let after = m.after { o["after"] = .string(after) }
+            if let before = m.before { o["before"] = .string(before) }
+            return .object(o)
+        }
+        switch order {
+        case nil: return nil
+        case .named(let a)?: return .string(a.rawValue)
+        case .move(let m)?: return move(m)
+        case .moves(let list)?: return .array(list.map(move))
         }
     }
 }
@@ -123,6 +213,8 @@ struct ClipReplay {
         }
     }
 
+    static func track(_ name: String?) -> FigureClip.Track { name == "gesture" ? .gesture : .body }
+
     /// Advances to the end of `step` (the lab's `step` updates of 1/240 s), then issues that step's calls. Returns the events.
     @discardableResult
     mutating func step(to step: Int) -> [FigureActionPlayer.Event] {
@@ -131,10 +223,11 @@ struct ClipReplay {
         while next < sequence.script.count && sequence.script[next].step == step {
             let c = sequence.script[next]
             switch c.op {
-            case "play": player.play(clip: c.clip!)
-            case "release": player.release(track: c.track == "gesture" ? .gesture : .body)
+            case "play": player.play(clip: c.clip!, cut: (c.cut ?? []).map(Self.track))
+            case "release": player.release(track: Self.track(c.track))
             case "stop": player.stopWalking()
             case "walk": player.startWalking()
+            case "cut": player.cut(track: Self.track(c.track), fade: c.fade)
             default: fatalError("unknown command \(c.op)")
             }
             next += 1

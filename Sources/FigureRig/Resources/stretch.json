@@ -1,10 +1,10 @@
 {
-  "$schema": "../../../clips/clip.schema.json",
+  "$schema": "./clip.schema.json",
   "format": "longroad-clip",
-  "version": 1,
+  "version": 2,
   "name": "stretch",
   "title": "伸懒腰",
-  "note": "Sink and curl, sweep both arms up overhead (far arm trailing), arch, rise on the balls of the feet, eyes closed; hold about 0.6 s with a small tremble; release with the arms falling past rest, a sigh, heels down, settle.",
+  "note": "Sink and curl, sweep both arms up overhead (far arm trailing), arch the chest back over the pelvis, rise on the balls of the feet, eyes closed (eye: closed), open hands; hold about 0.6 s with a small tremble; release with the arms falling past rest, a sigh, heels down, settle.",
   "duration": 3,
   "fps": 30,
   "loop": null,
@@ -41,41 +41,51 @@
     "pelvis": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.2667, "v": 3 },
-        { "t": 1, "v": -3 },
-        { "t": 1.6667, "v": -3 },
-        { "t": 2, "v": 3 },
-        { "t": 2.5333, "v": 0 }
+        { "t": 0.2667, "v": 2.4 },
+        { "t": 0.6, "v": 0.3 },
+        { "t": 1, "v": -2.4 },
+        { "t": 1.6667, "v": -2.4 },
+        { "t": 1.8667, "v": 0.7 },
+        { "t": 2, "v": 2.4 },
+        { "t": 2.0667, "v": 2.3 },
+        { "t": 2.5333, "v": 0 },
+        { "t": 2.6667, "v": 0 }
       ]
     },
     "chest": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.2667, "v": 5 },
-        { "t": 0.6, "v": 0 },
-        { "t": 1, "v": -7 },
-        { "t": 1.0667, "v": -7.6 },
-        { "t": 1.1333, "v": -6.418 },
-        { "t": 1.2, "v": -7.564 },
-        { "t": 1.2667, "v": -6.454 },
-        { "t": 1.3333, "v": -7.528 },
-        { "t": 1.4, "v": -6.49 },
-        { "t": 1.4667, "v": -7.492 },
-        { "t": 1.5333, "v": -6.526 },
-        { "t": 1.6, "v": -7.456 },
-        { "t": 1.6667, "v": -6.562 },
-        { "t": 1.8667, "v": -1 },
-        { "t": 2.0667, "v": 4 },
+        { "t": 0.2667, "v": 6.1 },
+        { "t": 0.6, "v": 0.2 },
+        { "t": 1, "v": -8.1 },
+        { "t": 1.0667, "v": -8.7 },
+        { "t": 1.1333, "v": -7.6 },
+        { "t": 1.2, "v": -8.7 },
+        { "t": 1.2667, "v": -7.6 },
+        { "t": 1.3333, "v": -8.7 },
+        { "t": 1.4, "v": -7.6 },
+        { "t": 1.4667, "v": -8.6 },
+        { "t": 1.5333, "v": -7.7 },
+        { "t": 1.6, "v": -8.6 },
+        { "t": 1.6667, "v": -7.7 },
+        { "t": 1.8667, "v": -0.7 },
+        { "t": 2, "v": 4.2 },
+        { "t": 2.0667, "v": 5.1 },
+        { "t": 2.5333, "v": 0.5 },
         { "t": 2.6667, "v": 0 }
       ]
     },
     "neck": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.2667, "v": 3 },
-        { "t": 1, "v": -4 },
-        { "t": 1.6667, "v": -4 },
-        { "t": 2, "v": 3 },
+        { "t": 0.2667, "v": 2.5 },
+        { "t": 0.6, "v": -0.1 },
+        { "t": 1, "v": -3.5 },
+        { "t": 1.6667, "v": -3.5 },
+        { "t": 1.8667, "v": 0.4 },
+        { "t": 2, "v": 2.5 },
+        { "t": 2.0667, "v": 2.4 },
+        { "t": 2.5333, "v": 0.3 },
         { "t": 2.6667, "v": 0 }
       ]
     },
@@ -265,16 +275,10 @@
     }
   },
   "swaps": {
-    "features": [
-      { "t": 0.9, "v": "eyesHalf" },
-      { "t": 0.9667, "v": "eyesClosed" },
-      { "t": 1.8333, "v": "eyesHalf" },
-      { "t": 1.9, "v": null }
-    ],
-    "eye_hi": [
-      { "t": 0.9, "v": "eyesHalf" },
-      { "t": 0.9667, "v": "none" },
-      { "t": 1.8333, "v": "eyesHalf" },
+    "eye": [
+      { "t": 0.9, "v": "half" },
+      { "t": 0.9667, "v": "closed" },
+      { "t": 1.8333, "v": "half" },
       { "t": 1.9, "v": null }
     ],
     "hand_near": [

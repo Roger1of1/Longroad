@@ -2,39 +2,82 @@ import Foundation
 import Testing
 @testable import FigureRig
 
-/// The clip format's reader and sampling (clips/FORMAT.md; the lab's `parseClip`, `sampleKeys`, `bezierEase`), and the
-/// bundled clips.
+/// The clip format's reader and sampling (clips/FORMAT.md versions 1 and 2; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
+/// and the bundled clips.
 @Suite("FigureClip")
 struct FigureClipTests {
     static func clip(_ json: String) throws -> FigureClip { try FigureClip(json: Data(json.utf8)) }
 
     static let minimal = #"{ "format": "longroad-clip", "version": 1, "name": "x", "duration": 1 }"#
 
-    @Test("the bundled clips are the lab's five, read and checked")
+    @Test("the bundled clips are the lab's, read and checked")
     func bundled() throws {
         let library = try FigureClipLibrary.loadBundled()
-        #expect(library.names == ["scratch_head", "sit_down", "sit_idle", "stand_up", "stretch"])
+        #expect(Set(library.names).isSuperset(of: ["scratch_head", "sit_down", "sit_idle", "stand_up", "stretch"]))
         #expect(FigureClipLibrary.bundled == library)
         let sitDown = try #require(library["sit_down"])
         #expect(sitDown.next == "sit_idle" && sitDown.track == .body && sitDown.mode == .override)
         #expect(sitDown.fadeIn == 0.2 && sitDown.fadeOut == 0.3 && sitDown.entry == .stand)
+        #expect(sitDown.version == 2 && sitDown.entryPosture == .stand && sitDown.exitPosture == .seated)
         #expect(sitDown.stageSeat == FigureClip.Seat(x: -0.45, height: 0.75, depth: 1))
         #expect(sitDown.ik[.hip]?.space == .seat && sitDown.ik[.foot0]?.x == nil)
+        #expect(sitDown.ikOrder == [.hip, .foot0, .foot1, .hand0, .hand1])
         #expect(library["sit_idle"]?.loop == FigureClip.Loop(start: 0, end: 3.2))
         let scratch = try #require(library["scratch_head"])
         #expect(scratch.track == .gesture && scratch.swaps["hand_near"]?.first?.v == "scratch")
-        #expect(scratch.order.first?.v == FigureClip.Arrangement.nearHandFront.rawValue)
-        #expect(scratch.ik[.hand0]?.space == .head)
+        #expect(scratch.swaps["eye"]?.first?.v == "half")
+        #expect(scratch.order.first?.v == .named(.nearHandFront))
+        #expect(scratch.ik[.hand0]?.space == .head && scratch.ik[.hand0]?.fold == .back)
         // Every clip's chain is in the library.
-        for clip in library.clips.values { if let next = clip.next { #expect(library[next] != nil, "\(clip.name) → \(next)") } }
+        for clip in library.clips.values {
+            for next in [clip.next].compactMap({ $0 }) + (clip.nextChoices ?? []).map(\.name) {
+                #expect(library[next] != nil, "\(clip.name) → \(next)")
+            }
+        }
+    }
+
+    @Test("the frozen version 1 clips read as version 1, as before (the lab's tools/fixtures/clips-v1)")
+    func frozenVersion1() throws {
+        let v1 = try ClipFixture.frozenVersion1(), v2 = try FigureClipLibrary.loadBundled()
+        #expect(v1.names == ["scratch_head", "sit_down", "sit_idle", "stand_up", "stretch"])
+        for clip in v1.clips.values {
+            #expect(clip.version == 1 && clip.minimumVersion == 1 && clip.versionTwoUses.isEmpty, "\(clip.name)")
+            #expect(clip.ik.values.allSatisfy { $0.fold == nil && $0.rot == nil && $0.reach == nil })
+            // Version 2 kept each clip's timing, layering and chain.
+            let now = try #require(v2[clip.name])
+            #expect(now.duration == clip.duration && now.track == clip.track && now.next == clip.next && now.loop == clip.loop)
+        }
+        #expect(v1["scratch_head"]?.swaps["features"]?.first?.v == "eyesHalf")
     }
 
     @Test("a clip written out reads back the same")
     func roundTrip() throws {
-        for clip in try FigureClipLibrary.loadBundled().clips.values {
-            let data = try JSONEncoder().encode(clip)
-            #expect(try FigureClip(json: data) == clip, "\(clip.name)")
+        let fixture = try ClipFixture.load()
+        var clips = Array(try FigureClipLibrary.loadBundled().clips.values) + Array(try ClipFixture.frozenVersion1().clips.values)
+        clips += try fixture.testClips.values.map { try FigureClip(json: Data($0.utf8)) }
+        for clip in clips {
+            // A tree keeps no key order: the hands' listing order goes beside it.
+            #expect(try FigureClip(parsing: clip.tree, ikListing: clip.ikOrder.map(\.rawValue)) == clip, "\(clip.name)")
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            var reread = try FigureClip(json: try encoder.encode(clip))
+            reread.ikOrder = clip.ikOrder
+            #expect(reread == clip, "\(clip.name)")
         }
+    }
+
+    @Test("the IK targets keep the order the file lists them in (the hands solve in that order)")
+    func listingOrder() throws {
+        let json = #"""
+        { "format": "longroad-clip", "version": 2, "name": "x", "duration": 1,
+          "ik": { "hand1": { "space": "farm0", "x": [ { "t": 0, "v": 0.1 } ], "weight": [ { "t": 0, "v": 1 } ] },
+                  "look": { "space": "root", "weight": [ { "t": 0, "v": 1 } ] },
+                  "hand0": { "space": "head", "weight": [ { "t": 0, "v": 1 } ] },
+                  "hip": { "space": "root", "weight": [ { "t": 0, "v": 1 } ] } } }
+        """#
+        let c = try Self.clip(json)
+        #expect(c.ikOrder == [.hip, .hand1, .hand0, .look])
+        #expect(try FigureClip(parsing: c.tree).ikOrder == [.hip, .hand0, .hand1, .look])
     }
 
     @Test("defaults: body track, override, fades 0.3, stand entry, no loop, the mask is every keyed bone")
@@ -43,22 +86,23 @@ struct FigureClipTests {
         #expect(c.track == .body && c.mode == .override && c.fadeIn == 0.3 && c.fadeOut == 0.3 && c.entry == .stand)
         #expect(c.loop == nil && c.next == nil && c.fps == 30 && c.stageSlope == 0 && c.stageSeat == nil)
         #expect(c.mask == [.uarm0: 1, .head: 1])
+        #expect(c.reference == nil && c.entryPosture == nil && c.nextChoices == nil && c.pins == nil && c.springs == nil)
     }
 
     @Test("unknown keys are skipped at every level; part-swap slots are kept as names")
     func unknownKeys() throws {
         let json = #"""
         { "format": "longroad-clip", "version": 1, "name": "wave", "duration": 1.5, "physics": { "hair": 1 },
-          "layer": { "track": "gesture", "mask": { "uarm0": 1, "spine2": 0.5 }, "reference": "stand" },
+          "layer": { "track": "gesture", "mask": { "uarm0": 1, "spine2": 0.5 } },
           "fade": { "in": 0.2, "out": 0.4, "curve": "smooth" },
           "exit": { "next": null, "weights": [] },
           "bones": {
-            "uarm0": { "rot": [ { "t": 0, "v": 4, "tin": 1 }, { "t": 0.5, "v": 150, "ease": "out", "tout": 0 } ], "scale": [ { "t": 0, "v": 1 } ] },
+            "uarm0": { "rot": [ { "t": 0, "v": 4 }, { "t": 0.5, "v": 150, "ease": "out" } ], "scale": [ { "t": 0, "v": 1 } ] },
             "jaw": { "rot": [ { "t": 0, "v": 3 } ] }
           },
           "ik": { "hand0": { "space": "head", "x": [ { "t": 0, "v": 0.1 } ], "weight": [ { "t": 0, "v": 1 } ], "pole": [] },
-                  "look": { "space": "head", "weight": [ { "t": 0, "v": 1 } ] } },
-          "swaps": { "hand_near": [ { "t": 0.5, "v": "open" } ], "hand_near.open": [ { "t": 0, "v": "wave" } ] },
+                  "elbow0": { "space": "head", "weight": [ { "t": 0, "v": 1 } ] } },
+          "swaps": { "hand_near": [ { "t": 0.5, "v": "open" } ] },
           "events": [ { "t": 1.1, "name": "canInterrupt", "extra": true } ] }
         """#
         let c = try Self.clip(json)
@@ -68,21 +112,65 @@ struct FigureClipTests {
         #expect(c.bones[.uarm0] == [.rot: [FigureClip.Key(t: 0, v: 4), FigureClip.Key(t: 0.5, v: 150, ease: .named(.out))]])
         #expect(Set(c.ik.keys) == [.hand0])
         #expect(c.ik[.hand0]?.x?.count == 1 && c.ik[.hand0]?.y == nil)
-        #expect(Set(c.swaps.keys) == ["hand_near", "hand_near.open"])
+        #expect(Set(c.swaps.keys) == ["hand_near"])
         #expect(c.events == [FigureClip.Event(t: 1.1, name: "canInterrupt")])
+        #expect(c.version == 1 && c.minimumVersion == 1)
         // A version 1.1 file that only adds keys reads too.
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 1.1"#)).version == 1.1)
     }
 
+    @Test("version 2 keys: read in a version 2 file, refused in a version 1 file (FORMAT.md, Versioning)")
+    func versionTwoKeys() throws {
+        let json = #"""
+        { "format": "longroad-clip", "version": 2, "name": "wave", "duration": 2,
+          "layer": { "track": "gesture", "mode": "additive", "reference": "stand" },
+          "entry": { "locomotion": "any", "posture": "seated" },
+          "exit": { "next": [ { "name": "a", "weight": 1 }, { "name": "b", "weight": 2.5 } ], "posture": "stand" },
+          "bones": { "uarm0": { "rot": [ { "t": 0, "v": 4, "tout": 30 }, { "t": 0.5, "v": 150, "tin": -2, "tout": 5 } ] } },
+          "ik": { "hand0": { "space": "thigh0", "reach": "hand", "fold": "back", "rot": [ { "t": 0, "v": 20 } ], "weight": [ { "t": 0, "v": 1 } ] },
+                  "look": { "space": "chest", "eyes": false, "y": [ { "t": 0, "v": 2 } ], "weight": [ { "t": 0, "v": 1 } ] } },
+          "swaps": { "eye": [ { "t": 0, "v": "up" } ], "mouth": [ { "t": 1, "v": "yawn" } ] },
+          "order": [ { "t": 0, "v": "farHandFront" }, { "t": 0.5, "v": { "move": [ "hand_far" ], "before": "face" } },
+                     { "t": 1, "v": [ { "move": [ "eye" ], "after": "hair" } ] }, { "t": 1.5, "v": null } ],
+          "pins": { "foot0": [ { "t": 0, "v": 1 }, { "t": 1, "v": 0 } ] },
+          "springs": { "head": { "stiffness": 1.5, "mix": [ { "t": 0, "v": 2 } ] }, "scarf": { "gravity": 0.5 } } }
+        """#
+        let c = try Self.clip(json)
+        #expect(c.version == 2 && c.mode == .additive && c.reference == .stand)
+        #expect(c.entryPosture == .seated && c.exitPosture == .stand && c.next == nil)
+        #expect(c.nextChoices == [FigureClip.NextChoice(name: "a", weight: 1), FigureClip.NextChoice(name: "b", weight: 2.5)])
+        #expect(c.bones[.uarm0]?[.rot]?[1] == FigureClip.Key(t: 0.5, v: 150, tin: -2, tout: 5))
+        let hand = try #require(c.ik[.hand0])
+        #expect(hand.space == .thigh0 && hand.reach == .hand && hand.fold == .back && hand.rot?.first?.v == 20)
+        #expect(c.ik[.look]?.space == .chest && c.ik[.look]?.eyes == false && c.ik[.look]?.x == nil)
+        let order: [FigureClip.DrawOrder?] = [.named(.farHandFront), .move(FigureClip.Move(move: ["hand_far"], before: "face")),
+                                              .moves([FigureClip.Move(move: ["eye"], after: "hair")]), nil]
+        #expect(c.order.map(\.v) == order)
+        #expect(c.pins?.foot0?.count == 2 && c.pins?.foot1 == nil)
+        #expect(c.springs?[.head] == FigureClip.SpringSetting(fields: [.stiffness: 1.5], mix: [FigureClip.Key(t: 0, v: 2)]))
+        #expect(c.springs?[.scarf]?.fields == [.gravity: 0.5])
+        let uses: Set<String> = ["tin/tout", "ik.hand0", "ik.look", "layer.reference", "swaps.eye", "swaps.mouth", "order", "pins",
+                                 "springs", "exit.next", "entry.posture", "exit.posture"]
+        #expect(Set(c.versionTwoUses) == uses)
+        // The same file as version 1 is refused, naming what needs version 2.
+        do {
+            _ = try Self.clip(json.replacingOccurrences(of: #""version": 2"#, with: #""version": 1"#))
+            Issue.record("a version 1 file with version 2 keys was read")
+        } catch let error as FigureClip.FormatError {
+            #expect(error.description.contains("version 1 cannot use") && error.description.contains("set version 2"), "\(error)")
+        }
+    }
+
     @Test("another version is refused, clearly")
     func versions() throws {
-        for version in ["2", "0", "\"1\""] {
+        #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 2"#)).version == 2)
+        for version in ["3", "0", "\"1\""] {
             let json = Self.minimal.replacingOccurrences(of: #""version": 1"#, with: "\"version\": \(version)")
             do {
                 _ = try Self.clip(json)
                 Issue.record("version \(version) was read")
             } catch let error as FigureClip.FormatError {
-                #expect(error.problems.contains { $0.contains("this reader reads version 1") }, "\(error)")
+                #expect(error.problems.contains { $0.contains("this reader reads versions 1 and 2") }, "\(error)")
             }
         }
     }
@@ -109,8 +197,28 @@ struct FigureClipTests {
             (#""events": [ { "t": 0.5, "name": "a" }, { "t": 0.2, "name": "b" } ]"#, "decrease"),
             (#""swaps": { "hand_near": [ { "t": 0 } ] }"#, "name or null"),
         ]
-        for (fragment, expected) in bad {
-            var json = Self.minimal
+        // Version 2 files (the lab's version 2 cases).
+        let bad2: [(String, String)] = [
+            (#""layer": { "reference": "stand" }"#, "only for an additive clip"),
+            (#""layer": { "mode": "additive", "reference": "pose" }"#, "layer.reference"),
+            (#""entry": { "posture": "lying" }"#, "entry.posture"),
+            (#""exit": { "next": [] }"#, "at least one clip"),
+            (#""exit": { "next": [ { "name": "a", "weight": 0 } ] }"#, "weight > 0"),
+            (#""bones": { "uarm0": { "rot": [ { "t": 0, "v": 0, "tin": "x" } ] } }"#, "tin is a slope"),
+            (#""ik": { "hand0": { "space": "farm0", "weight": [ { "t": 0, "v": 1 } ] } }"#, "space"),
+            (#""ik": { "hand0": { "space": "head", "fold": "up", "weight": [ { "t": 0, "v": 1 } ] } }"#, "fold"),
+            (#""ik": { "look": { "space": "head", "weight": [ { "t": 0, "v": 1 } ] } }"#, "space"),
+            (#""ik": { "look": { "space": "root", "eyes": "no", "weight": [ { "t": 0, "v": 1 } ] } }"#, "eyes"),
+            (#""order": [ { "t": 0, "v": { "move": [ "hand_far" ] } } ]"#, "arrangement"),
+            (#""order": [ { "t": 0, "v": { "move": [ "hand_far" ], "after": "hair", "before": "face" } } ]"#, "arrangement"),
+            (#""pins": { "foot0": [ { "t": 0, "v": 1.5 } ] }"#, "0..1"),
+            (#""springs": { "head": { "stiffness": 0 } }"#, "out of range"),
+            (#""springs": { "scarf": { "gravity": 2 } }"#, "out of range"),
+            (#""springs": { "farm0": { "mix": [ { "t": 0, "v": 3 } ] } }"#, "0..2"),
+        ]
+        let minimal2 = Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 2"#)
+        for (fragment, expected, base) in bad.map({ ($0.0, $0.1, Self.minimal) }) + bad2.map({ ($0.0, $0.1, minimal2) }) {
+            var json = base
             if fragment.hasPrefix(#""name""#) || fragment.hasPrefix(#""format""#) {
                 let key = fragment.hasPrefix(#""name""#) ? #""name": "x""# : #""format": "longroad-clip""#
                 json = json.replacingOccurrences(of: key, with: fragment)
@@ -126,7 +234,7 @@ struct FigureClipTests {
         }
     }
 
-    @Test("easing: keys, smooth tangents without overshoot, Béziers, hold, linear (the lab's test_player cases)")
+    @Test("easing: keys, smooth tangents without overshoot, Béziers, hold, linear, key slopes (the lab's test_player cases)")
     func easing() {
         typealias Key = FigureClip.Key
         let keys = [Key(t: 0, v: 0), Key(t: 1, v: 10), Key(t: 2, v: 10.5), Key(t: 3, v: 0)]
@@ -148,10 +256,32 @@ struct FigureClipTests {
         #expect(abs(FigureClip.value(of: [Key(t: 0, v: 1, ease: .linear), Key(t: 1, v: 2)], at: 0.25) - 1.25) < 1e-12)
         let cubic = [Key(t: 0, v: 0, ease: .cubicBezier(x1: 0.42, y1: 0, x2: 0.58, y2: 1)), Key(t: 2, v: 4)]
         #expect(abs(FigureClip.value(of: cubic, at: 1) - 2) < 1e-6)
+        // Version 2: a key's own slopes replace the automatic tangent of a smooth segment (and may overshoot).
+        let u = 0.25
+        let expected: Double = (u * u * u - 2 * u * u + u) * 30 + (-2 * u * u * u + 3 * u * u) * 10
+        #expect(abs(FigureClip.value(of: [Key(t: 0, v: 0, tout: 30), Key(t: 1, v: 10, tin: 0)], at: u) - expected) < 1e-12)
+        let steep = FigureClip.value(of: [Key(t: 0, v: 0, tout: 60), Key(t: 1, v: 10, tin: 60)], at: 0.25)
+        #expect(steep > FigureClip.value(of: [Key(t: 0, v: 0), Key(t: 1, v: 10)], at: 0.25))
+        let broken = [Key(t: 0, v: 0), Key(t: 1, v: 5, tin: 0, tout: 20), Key(t: 2, v: 10)]
+        #expect(FigureClip.value(of: broken, at: 0.99) - FigureClip.value(of: broken, at: 0.98) < 0.01, "slow arriving")
+        #expect(FigureClip.value(of: broken, at: 1.02) - FigureClip.value(of: broken, at: 1.01) > 0.15, "fast leaving")
+        // Other easings ignore the slopes.
+        #expect(FigureClip.value(of: [Key(t: 0, v: 1, ease: .linear, tout: 50), Key(t: 1, v: 2)], at: 0.25) == 1.25)
         // Step tracks: nil before the first key, then the last key at or before t.
         let steps = [FigureClip.StepKey(t: 0.5, v: "open"), FigureClip.StepKey(t: 1, v: nil)]
         #expect(FigureClip.value(of: steps, at: 0.4) == nil)
         #expect(FigureClip.value(of: steps, at: 0.5) == "open")
         #expect(FigureClip.value(of: steps, at: 2) == nil)
+    }
+
+    @Test("the order-keeping JSON reader reads what JSONDecoder reads")
+    func json() throws {
+        let text = #"{ "a": [1, -2.5e-3, 0, 1E2, true, false, null], "b": { "z": "x\"\\\/\b\f\n\r\t\u00e9\ud83d\ude00", "y": {} }, "c": [] }"#
+        let parsed = try ClipJSON(Data(text.utf8))
+        #expect(parsed.tree == (try JSONDecoder().decode(FigureClip.Value.self, from: Data(text.utf8))))
+        #expect(parsed.listing["b"] == ["z", "y"])
+        for bad in ["{", "[1,]", "{\"a\" 1}", "01", "\"\\x\"", "1 2", "{\"a\":1,}", "nul"] {
+            #expect(throws: (any Error).self, "\(bad)") { try ClipJSON(Data(bad.utf8)) }
+        }
     }
 }
