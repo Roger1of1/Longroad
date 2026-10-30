@@ -39,8 +39,8 @@ struct StripTests {
         #expect(count(coarse) < count(fine))
         for part in coarse.parts where part.bends {
             let m = StripMeasure.measure(part, coarse.strips(for: part, skin).strips, coarse.leaves(for: part, skin), skin)
-            #expect(m.gap <= 0, "\(part.part): \(m.gap)")
-            #expect(m.fitError < 8, "\(part.part): \(m.fitError)")
+            #expect(m.gap <= 0, "\(part.part!): \(m.gap)")
+            #expect(m.fitError < 8, "\(part.part!): \(m.fitError)")
         }
     }
 

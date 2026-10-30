@@ -7,7 +7,9 @@
 DIR is the parts lab (default examples/character-parts-lab); it reads art/parts.json (each part's box in PSD pixels),
 art/landmarks.json (the joints, measured by hand on the PSD) and art/<part>.png (only the alpha: which 4-pixel cells
 hold paint, so the rig fits each strip where the paint is). The Swift names of the parts come from the `FigurePart`
-enum in Sources/FigureRig/FigurePose.swift, and every part in parts.json must have one.
+enum in Sources/FigureRig/FigurePose.swift, and every part in parts.json must have one. Rig v2's step 2 images come the
+same way from the illustrator's step 2 art (art/parts.json version 2, once it arrives) over the stand-ins
+(art/standins/parts.json and its PNGs), as tools/load_art.js gathers them for the lab.
 
 Standard library only (the PNGs are read with zlib), compatible with Python 3.9. Deterministic: the same art gives the
 same file on any machine.
@@ -110,6 +112,75 @@ def number(value):
     return ('%d' % value) if value == int(value) else repr(float(value))
 
 
+def slot_images(lab, meta):
+    """Rig v2's images by key (`slot` or `slot.attachment`), as tools/load_art.js gathers them: the illustrator's step 2 art
+    (art/parts.json version 2, art/<key>.png) over the stand-ins (art/standins/parts.json, art/standins/<key>.png).
+    Returns ({key: (bbox, stand_in, png path)}, {slot: (default, [attachments])})."""
+    images, slots = {}, {}
+    if meta.get('version') == 2:
+        for key, m in (meta.get('images') or {}).items():
+            path = os.path.join(lab, 'art', key + '.png')
+            if os.path.exists(path):
+                images[key] = (m['bbox'], False, path)
+    standins = os.path.join(lab, 'art', 'standins', 'parts.json')
+    if os.path.exists(standins):
+        s = json.load(open(standins, encoding='utf-8'))
+        for key, m in s['images'].items():
+            if key not in images:
+                images[key] = (m['bbox'], True, os.path.join(lab, 'art', 'standins', key + '.png'))
+        merged = dict(s.get('slots') or {})
+        merged.update(meta.get('slots') or {})
+        for slot, m in merged.items():
+            slots[slot] = (m.get('default'), list(m.get('attachments') or []))
+    return images, slots
+
+
+def render_slots(lab, meta, w):
+    """The FigureRigArt members for rig v2's images: their boxes, whether each is a stand-in, their painted cells."""
+    images, slots = slot_images(lab, meta)
+    w('')
+    w('    /// Rig v2: an image of a step 2 slot (`slot` or `slot.attachment`; FORMAT.md, "v2 slots"): its box in the PSD (px),')
+    w('    /// whether it is a stand-in cut from the first PSD (art/standins, never final art), and its painted cells.')
+    w('    struct SlotImage: Sendable {')
+    w('        let box: RigRect')
+    w('        let standIn: Bool')
+    w('        let paint: PaintMask')
+    w('    }')
+    w('')
+    w('    /// The step 2 images by key: the illustrator\'s step 2 art (art/parts.json version 2) over the stand-ins (art/standins).')
+    w('    /// A key not here may still be a first-PSD part of that name (`FigurePart`).')
+    w('    static let slotImageKeys: [String] = [%s]' % ', '.join('"%s"' % k for k in sorted(images)))
+    w('')
+    w('    static func slotImage(_ key: String) -> SlotImage? {')
+    w('        switch key {')
+    for key in sorted(images):
+        (x0, y0, x1, y1), stand_in, path = images[key]
+        width, height, alpha = png_alpha(path)
+        if (width, height) != (x1 - x0, y1 - y0):
+            sys.exit('%s is %dx%d, its box %dx%d' % (path, width, height, x1 - x0, y1 - y0))
+        columns, rows, digits = painted_cells(width, height, alpha)
+        w('        case "%s":' % key)
+        w('            SlotImage(box: RigRect(x: %d, y: %d, width: %d, height: %d), standIn: %s, paint: PaintMask(columns: %d, rows: %d, hex: """'
+          % (x0, y0, x1 - x0, y1 - y0, 'true' if stand_in else 'false', columns, rows))
+        chunks = [digits[i:i + WRAP] for i in range(0, len(digits), WRAP)]
+        for i, chunk in enumerate(chunks):
+            w('                %s%s' % (chunk, '\\' if i < len(chunks) - 1 else ''))
+        w('                """))')
+    w('        default: nil')
+    w('        }')
+    w('    }')
+    w('')
+    w('    /// The slots\' manifests from the art (default attachment, attachments), over `FigureSlot`\'s own lists.')
+    w('    static func slotManifest(_ slot: String) -> (default: String?, attachments: [String])? {')
+    w('        switch slot {')
+    for slot in sorted(slots):
+        default, attachments = slots[slot]
+        w('        case "%s": (%s, [%s])' % (slot, '"%s"' % default if default else 'nil', ', '.join('"%s"' % a for a in attachments)))
+    w('        default: nil')
+    w('        }')
+    w('    }')
+
+
 def render(lab):
     meta = json.load(open(os.path.join(lab, 'art', 'parts.json'), encoding='utf-8'))
     parts, canvas = meta['parts'], meta['canvas']
@@ -167,6 +238,7 @@ def render(lab):
         w('                """)')
     w('        }')
     w('    }')
+    render_slots(lab, meta, w)
     w('}')
     return '\n'.join(out) + '\n'
 

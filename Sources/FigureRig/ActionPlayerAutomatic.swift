@@ -31,13 +31,150 @@ struct DampedSpring: Sendable, Equatable {
     }
 }
 
-/// The player's automatic motion: breathing, blinks, follow-through, the hair and the final pose's scarf.
+/// One spring's settings (FORMAT.md, "Springs (v2)"; the fields a spring does not have stay 0, `mix` 1).
+struct SpringSettings: Sendable, Equatable {
+    // Plain stored values: the player reads them about twenty times a step.
+    var stiffness = 0.0
+    var damping = 0.0
+    var gain = 0.0
+    var turn = 0.0
+    var limit = 0.0
+    var gravity = 0.0
+    var wind = 0.0
+    var windFrequency = 0.0
+    var windLag = 0.0
+    var halfLife = 0.0
+    var gainX = 0.0
+    var mix = 1.0
+
+    subscript(_ field: FigureClip.SpringField) -> Double {
+        get {
+            switch field {
+            case .stiffness: stiffness
+            case .damping: damping
+            case .gain: gain
+            case .turn: turn
+            case .limit: limit
+            case .gravity: gravity
+            case .wind: wind
+            case .windFreq: windFrequency
+            case .windLag: windLag
+            case .halfLife: halfLife
+            case .gainX: gainX
+            }
+        }
+        set {
+            switch field {
+            case .stiffness: stiffness = newValue
+            case .damping: damping = newValue
+            case .gain: gain = newValue
+            case .turn: turn = newValue
+            case .limit: limit = newValue
+            case .gravity: gravity = newValue
+            case .wind: wind = newValue
+            case .windFreq: windFrequency = newValue
+            case .windLag: windLag = newValue
+            case .halfLife: halfLife = newValue
+            case .gainX: gainX = newValue
+            }
+        }
+    }
+
+    init(_ fields: [FigureClip.SpringField: Double]) {
+        for (field, value) in fields { self[field] = value }
+    }
+}
+
+/// The player's springs, one settings per `FigureClip.SpringName` (the lab's `SPRING_DEFAULTS`, the version 1 numbers, so a
+/// version 1 clip plays as before).
+struct SpringTable: Sendable, Equatable {
+    var springs: [SpringSettings]
+
+    subscript(_ name: FigureClip.SpringName) -> SpringSettings {
+        get { springs[name.index] }
+        set { springs[name.index] = newValue }
+    }
+
+    static let defaults = SpringTable(springs: FigureClip.SpringName.allCases.map { name in
+        switch name {
+        case .farm0, .farm1: SpringSettings([.stiffness: 2.5, .damping: 0.55, .gain: -0.05, .limit: 12])
+        case .hand0, .hand1: SpringSettings([.stiffness: 3, .damping: 0.45, .gain: -0.07, .limit: 22])
+        case .bow0, .bow1: SpringSettings([.stiffness: 3, .damping: 0.6, .gain: -0.0005, .limit: 0.06])
+        case .head: SpringSettings([.stiffness: 2.5, .damping: 0.5, .gain: 0.3, .turn: -0.03, .limit: 6])
+        case .hair: SpringSettings([.stiffness: 2.2, .damping: 0.3, .gain: 0.2, .turn: 0.025, .limit: 6])
+        case .scarf:
+            SpringSettings([.halfLife: 0.18, .gain: 0.9, .gainX: -0.5, .limit: 10, .gravity: 0, .wind: 4, .windFreq: 1.4, .windLag: 0.9])
+        case .tuft0:
+            SpringSettings([.stiffness: 2.8, .damping: 0.25, .gain: 0.25, .turn: 0.04, .limit: 14, .gravity: 0.3, .wind: 1.5,
+                            .windFreq: 1.1, .windLag: 0])
+        case .tuft1:
+            SpringSettings([.stiffness: 3.2, .damping: 0.3, .gain: 0.2, .turn: 0.03, .limit: 10, .gravity: 0.2, .wind: 1,
+                            .windFreq: 1.3, .windLag: 0.7])
+        }
+    })
+
+    /// The defaults with a player's changes (the lab's `springs` option).
+    static func base(_ changes: [FigureClip.SpringName: [FigureClip.SpringField: Double]]) -> SpringTable {
+        var table = defaults
+        for (name, fields) in changes {
+            for (field, value) in fields where name.fields.contains(field) { table[name][field] = value }
+        }
+        return table
+    }
+
+    /// The settings for a substep (the lab's `springsFrom`): each clip's sampled settings lerped in by its weight, in the
+    /// order the clips started.
+    func blended(_ list: [(settings: [(FigureClip.SpringName, [(FigureClip.SpringField?, Double)])], weight: Double)]) -> SpringTable {
+        guard !list.isEmpty else { return self }
+        var out = self
+        for (settings, w) in list {
+            for (name, fields) in settings {
+                for (field, value) in fields {
+                    if let field {
+                        out[name][field] = RigMath.lerp(out[name][field], value, w)
+                    } else {
+                        out[name].mix = RigMath.lerp(out[name].mix, value, w)
+                    }
+                }
+            }
+        }
+        return out
+    }
+}
+
+extension FigureClip.SpringName {
+    /// The spring's place in `allCases` (a switch: the player looks springs up every step).
+    var index: Int {
+        switch self {
+        case .farm0: 0
+        case .farm1: 1
+        case .hand0: 2
+        case .hand1: 3
+        case .bow0: 4
+        case .bow1: 5
+        case .head: 6
+        case .hair: 7
+        case .scarf: 8
+        case .tuft0: 9
+        case .tuft1: 10
+        }
+    }
+
+    static func forearm(_ side: Int) -> Self { side == 0 ? .farm0 : .farm1 }
+    static func hand(_ side: Int) -> Self { side == 0 ? .hand0 : .hand1 }
+    static func bow(_ side: Int) -> Self { side == 0 ? .bow0 : .bow1 }
+    static func tuft(_ side: Int) -> Self { side == 0 ? .tuft0 : .tuft1 }
+}
+
+/// The player's automatic motion: breathing, blinks, follow-through, the hair, the tufts and the final pose's scarf, with
+/// its seeded generators (blinks, breaths and, version 2, weighted exits).
 struct Automatic: Sendable {
     static let eyesHalf = "eyesHalf"
     static let eyesClosed = "eyesClosed"
 
     var blinkRandom: Mulberry32
     var breathRandom: Mulberry32
+    var exitRandom: Mulberry32
     var breathPhase = 0.0
     var breathPeriod: Double
     /// The next blink's start; the current blink's start (−1 between blinks), length and whether a second follows.
@@ -50,6 +187,7 @@ struct Automatic: Sendable {
     var bow = Sides(DampedSpring(), DampedSpring())
     var head = DampedSpring()
     var hair = DampedSpring()
+    var tuft = Sides(DampedSpring(), DampedSpring())
     var previous: Reading?
     var scarf = ScarfModel.State()
 
@@ -65,10 +203,11 @@ struct Automatic: Sendable {
         var headVelocity: Double?
     }
 
-    /// The draws the lab makes when the player is created: the first breath's length, then the first blink's time.
+    /// The draws the lab makes when the player is created (or reset): the first breath's length, then the first blink's time.
     init(seed: UInt32) {
         blinkRandom = Mulberry32(seed: seed)
         breathRandom = Mulberry32(seed: seed ^ 0x9E37_79B9)
+        exitRandom = Mulberry32(seed: seed ^ 0x85EB_CA6B)
         breathPeriod = 0
         blinkNext = 0
         breathPeriod = nextBreathPeriod()
@@ -113,24 +252,27 @@ extension FigureActionPlayer {
         }
     }
 
-    /// Secondary motion on the final pose (the lab's `secondary`): the follow-through springs read its velocities, then the
-    /// hair turns and the scarf hangs.
+    /// Secondary motion on the final pose (the lab's `secondary`), with the step's spring settings: the follow-through
+    /// springs read its velocities, then the hair and the tufts turn and the scarf hangs.
     mutating func secondary(_ frame: inout PlayerFrame) {
         let dt = Self.dt
-        let j = frame.joints
+        let j = frame.joints, s = frame.springs
         var reading = Automatic.Reading(
             upperArm: j.arms.map { ClipKinematics.angleDown($0.shoulder, $0.elbow) },
             forearm: j.arms.map { ClipKinematics.angleDown($0.elbow, $0.wrist) },
             chest: ClipKinematics.angleUp(j.spineMid, j.neck), head: j.headAngle, neckY: j.neck.y, headY: j.head.y
         )
         let live = parameters.secondary
+        func follow(_ spring: inout DampedSpring, _ settings: SpringSettings, _ drive: Double) {
+            spring.step(to: max(-settings.limit, min(settings.limit, drive)), frequency: settings.stiffness, damping: settings.damping, dt: dt)
+        }
         if let p = auto.previous, live {
             func rate(_ a: Double, _ b: Double) -> Double { ClipKinematics.wrap(a - b) / dt }
             for i in 0...1 {
                 let w0 = rate(reading.upperArm[i], p.upperArm[i]), w1 = rate(reading.forearm[i], p.forearm[i])
-                auto.farm[i].step(to: max(-12, min(12, -0.05 * w0)), frequency: 2.5, damping: 0.55, dt: dt)
-                auto.hand[i].step(to: max(-22, min(22, -0.07 * w1)), frequency: 3, damping: 0.45, dt: dt)
-                auto.bow[i].step(to: max(-0.06, min(0.06, -0.0005 * w0)), frequency: 3, damping: 0.6, dt: dt)
+                follow(&auto.farm[i], s[.forearm(i)], s[.forearm(i)].gain * w0)
+                follow(&auto.hand[i], s[.hand(i)], s[.hand(i)].gain * w1)
+                follow(&auto.bow[i], s[.bow(i)], s[.bow(i)].gain * w0)
             }
             let vN = (reading.neckY - p.neckY) / dt, aN = p.neckVelocity.map { (vN - $0) / dt } ?? 0
             let vH = (reading.headY - p.headY) / dt, aH = p.headVelocity.map { (vH - $0) / dt } ?? 0
@@ -138,14 +280,23 @@ extension FigureActionPlayer {
             reading.headVelocity = vH
             // The head nods with the neck's vertical acceleration (heavier as a descent is braked) and lags the chest's turn;
             // the hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward.
-            auto.head.step(to: max(-6, min(6, 0.3 * aN - 0.03 * rate(reading.chest, p.chest))), frequency: 2.5, damping: 0.5, dt: dt)
-            auto.hair.step(to: max(-6, min(6, 0.2 * aH + 0.025 * rate(reading.head, p.head))), frequency: 2.2, damping: 0.3, dt: dt)
+            follow(&auto.head, s[.head], s[.head].gain * aN + s[.head].turn * rate(reading.chest, p.chest))
+            follow(&auto.hair, s[.hair], s[.hair].gain * aH + s[.hair].turn * rate(reading.head, p.head))
+            // The hair tufts (P2): the same drive, plus gravity holding their world direction as the head turns, plus wind.
+            for i in 0...1 {
+                let t = s[.tuft(i)]
+                let hang = t.gravity * (reading.head - RigSkeleton.restHeadAngle)
+                let wind = t.wind * sin(2 * Double.pi * t.windFrequency * clock - t.windLag)
+                let drive = max(-t.limit, min(t.limit, t.gain * aH + t.turn * rate(reading.head, p.head)))
+                auto.tuft[i].step(to: hang + wind + drive, frequency: t.stiffness, damping: t.damping, dt: dt)
+            }
         }
         auto.previous = reading
-        frame.hairRotation = live ? auto.hair.x : 0
+        frame.hairRotation = live ? auto.hair.x * s[.hair].mix : 0
+        frame.tuftRotation = live ? Sides(auto.tuft.near.x * s[.tuft0].mix, auto.tuft.far.x * s[.tuft1].mix) : Sides(0, 0)
         let chest = RigSkeleton.Frame(origin: j.spineMid, tip: j.neck)
-        let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: chest, dt: dt, live: live, keep: live,
-                                   state: &auto.scarf, clock: clock, flutterRate: 1.4)
+        let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: chest, dt: dt, live: live, state: &auto.scarf,
+                                   clock: clock, settings: s[.scarf])
         frame.joints.tail = tail.points
         frame.joints.tailAngles = tail.angles
     }

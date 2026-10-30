@@ -28,7 +28,7 @@ struct StripMeasure {
         var result: [FigurePart: StripMeasure] = [:]
         for part in layout.parts where part.bends {
             let placed = layout.strips(for: part, skin).strips
-            result[part.part] = measure(part, placed, layout.leaves(for: part, skin), skin, cellStep: cellStep)
+            result[part.part!] = measure(part, placed, layout.leaves(for: part, skin), skin, cellStep: cellStep)
         }
         return result
     }
@@ -60,7 +60,7 @@ struct StripMeasure {
         }
 
         // Fit: painted cells' centres under their own tile.
-        let mask = FigureRigArt.paint(part.part), cell = FigureRigArt.paintCell
+        let mask = FigureRigArt.paint(part.part!), cell = FigureRigArt.paintCell
         var counter = 0
         for row in 0..<mask.rows {
             for column in 0..<mask.columns where mask.isPainted(column: column, row: row) {
@@ -70,7 +70,7 @@ struct StripMeasure {
                 let (i, j) = lattice(q)
                 guard i >= 0, i < part.along, j >= 0, j < part.across, owner[i * part.across + j] >= 0 else { continue }
                 let rest = StripLayout.rest(q, box: part.box)
-                let truth = toFigure.apply(skin.deform(rest, FigureSkin.binding(part.part, at: rest)))
+                let truth = toFigure.apply(skin.deform(rest, FigureSkin.binding(part.part!, at: rest)))
                 m.fitError = max(m.fitError, (placed[owner[i * part.across + j]].transform.apply(q) - truth).length)
             }
         }

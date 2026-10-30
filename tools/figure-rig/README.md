@@ -63,30 +63,43 @@ tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 
 
 ## Action clips: the clip player
 
-`FigureActionPlayer` plays the lab's action clips (`examples/character-parts-lab/clips/`, format version 1; `FORMAT.md` is the
-contract) over the walk and the stand: a port of the lab's `createActionPlayer` in `lab/rig.js`, matching it within 0.01 px.
+`FigureActionPlayer` plays the lab's action clips (`examples/character-parts-lab/clips/`, format versions 1 and 2; `FORMAT.md`
+is the contract) over the walk and the stand: a port of the lab's `createActionPlayer` in `lab/rig.js` with rig v2 (30 October
+2026), matching it within 0.01 px (in fact within the fixture's 0.001 px rounding).
 
 ```swift
 var player = FigureActionPlayer(parameters: WalkParameters())   // standing at x = 0, the bundled clips, seed 1
 player.placeWalking()                          // or placeStanding(at:front:): at once, no transition
 player.play(clip: "sit_down")                  // stops on the next foot plant, sits, then sits idle (its `next`)
 let events = player.advance(to: seconds)       // clipStart, clipEnd, loopStart, footPlant, stopped, walking, contact, …
-let pose = player.pose()                       // FigurePose: parts in the clip's draw order, each with its attachment
+let pose = player.pose()                       // FigurePose: the first PSD's 20 parts in the clip's draw order, with attachments
+let slots = player.slotPose()                  // FigureSlotPose: the step 2 slots (stand-ins until the art arrives)
 player.release()                               // ends sit_idle's loop: stand_up follows
 player.startWalking()                          // one step into the walk once no clip plays or waits; stopWalking() stops
+player.play(clip: "stand_up", cut: [.gesture]) // rig v2: ends the gesture track's clips as it fades in; cut(track:) cuts now
+player.reset()                                 // rig v2: back to the state it was made in (clips, options, slope kept)
 ```
 
 - **Clips** (`FigureClip`, `Codable`): bone channels and keys with every easing (smooth, linear, hold, cubic Bézier and the
   named presets `in`, `out`, `inOut`, `backIn`, `backOut`, `backInOut`); IK targets for the hip, feet and hands with weights
-  and spaces (head, chest, root, ground, seat), unkeyed channels captured when the weight rises; part swaps by slot name and
-  draw-order tracks (step keys); events; layering (`body` and `gesture` tracks, masks, override or additive, fades, loops,
-  `next` chains, `entry`). Reading checks what `parseClip` checks and lists every problem (`FigureClip.FormatError`); it skips
-  keys it does not know at any level (bones, channels, effectors too), so a 1.x file that only adds keys reads. Swaps are
-  kept as slot name → attachment name strings, so new slots pass through. **Version 2 and later is refused** with a clear
-  error rather than read loosely (it may change what existing keys mean, such as key slopes); a newer reader brings it in.
+  and spaces, unkeyed channels captured when the weight rises; part swaps by slot name and draw-order tracks (step keys);
+  events; layering (`body` and `gesture` tracks, masks, override or additive, fades, loops, `next` chains, `entry`).
+  **Version 2** (FORMAT.md, "Version 2: what it adds"): key slopes `tin`/`tout`; `layer.reference` (`stand`, `start`); entry
+  and exit postures (read, not played); a weighted `exit.next` (`nextChoices`); `ik.look`; the hands' bone spaces (pelvis,
+  neck, thighs, shins, the other arm's bones) with `rot`, `reach` and `fold`; the step 2 slots' swaps; draw-order moves
+  (`{ move, after | before }` and lists, `FigureClip.DrawOrder`); `pins`; `springs`. Reading checks what `parseClip` checks and
+  lists every problem (`FigureClip.FormatError`); a version 1 file that uses a version 2 key is refused (`versionTwoUses`,
+  the lab's `clipMinVersion`), versions 3 and later too. Keys it does not know at all are skipped at any level, so a file
+  that only adds keys reads. Swaps are kept as slot name → attachment name strings, so new slots pass through. The order a
+  clip lists its IK targets in matters (hands solve in that order; a hand in the other arm's space reads that arm as solved
+  so far), and `JSONDecoder` drops it, so `FigureClip(json:)` and the library read clip files with a small order-keeping JSON
+  reader (`ClipJSON`) into `ikOrder`; a tree (`FigureClip(parsing:)`, `Codable`) has no order and lists `hand0` first.
 - **Bundled clips** (`FigureClipLibrary.bundled`): `Sources/FigureRig/Resources/*.json`, the target's only resources
-  (`resources: [.process("Resources")]` in both package manifests), byte-for-byte copies of the lab's clips written by
-  `tools/figure-rig/sync_clips.py`; `tools/linux-check/run.sh` runs its `--check`, so the bundle cannot drift from the lab:
+  (`resources: [.process("Resources")]` in both package manifests), byte-for-byte copies of the lab's `clips/` (whichever
+  version each file is) written by `tools/figure-rig/sync_clips.py`, which skips JSON of other formats (the schema,
+  `states.json`, the pose library `poses.json`); `tools/linux-check/run.sh` runs its `--check`, so the bundle cannot drift from
+  the lab. A bundled file that does not read is left out of `bundled` (`loadBundled()` reports it). The frozen version 1
+  copies in the lab's `tools/fixtures/clips-v1/` are not bundled; the tests read them from there and play them against the lab:
 
   ```sh
   python3 -I tools/figure-rig/sync_clips.py            # copy the lab's clips into the resources
@@ -94,42 +107,73 @@ player.startWalking()                          // one step into the walk once no
   ```
 
 - **Behaviour** (the lab's, rule for rule; `FORMAT.md`, "Player"): each 1/240 s step runs the clock, breathing and the blink
-  schedule; the queue (a clip with `entry: stand` first stops the walk; a clip with `canInterrupt` events waits for the first);
-  the locomotion; the clips (events, loops, fades, chains); then the pose: the locomotion as channels, the tracks over it,
-  follow-through on what the clips own, breathing, the hip targets, forward kinematics, the feet, the hands, the blink; then
-  the secondary motion on the final pose (follow-through springs, the hair, the scarf).
+  schedule; the queue (a clip with `entry: stand` first stops the walk; a clip with `canInterrupt` events waits for the first;
+  `play(cut:)` cuts the other tracks); the locomotion; the clips (events, loops, fades, chains); then the pose: the locomotion
+  as channels, the tracks over it (additive clips with a reference add their difference from it), follow-through on what the
+  clips own, breathing, the hip targets, forward kinematics, the feet (the stand's feet, then the clips' targets), the hands
+  outside the head and the neck, the look-at, the hands on the head and the neck, the blink; then the secondary motion on the
+  final pose (follow-through springs, the hair, the hair tufts, the scarf).
   - *Stop*: at the next heel strike the struck foot is pinned and rolls flat, the other steps up beside it, the hip brakes
     on a cubic (τ = clamp(2d / v, 0.35, 0.8) s). *Start*: one step that hands over to the walk at its heel strike.
-  - *Breathing* about 0.25 Hz (4 s ± 10 %); *blinks* from the lab's seeded mulberry32, the same numbers in the same order
-    (seed for the blinks, seed ^ 0x9E3779B9 for the breaths). No clock and no system randomness: the same calls and times
-    give the same poses, bit for bit.
+  - *Standing feet* (rig v2, version 1 clips too): pinned exactly at the stand's own foot points (`RigSkeleton.standFeet`, flat
+    at the hip + 0.08 and − 0.22), so they no longer drift with the stand's sway nor jump at the stop's and the start's
+    hand-overs; a clip that owns a thigh or a shin frees that foot, unless its `pins` lock it.
+  - *Look-at* (`ik.look`): the neck takes 0.4 of the turn, the head the rest, within 55° up and 45° down of the chest; past the
+    upper limit by 8° the slots' `eye` shows `up`; a target behind the face fades out.
+  - *Springs*: the per-bone settings table (`SpringTable.defaults`, the lab's `SPRING_DEFAULTS`: the version 1 numbers),
+    changed by `Options.springs` and, while a clip plays, by its `springs` lerped in by its weight; `mix` scales a spring.
+  - *Breathing* about 0.25 Hz (4 s ± 10 %); *blinks* and *weighted exits* from the lab's seeded mulberry32, the same numbers in
+    the same order (seed for the blinks, seed ^ 0x9E3779B9 for the breaths, seed ^ 0x85EBCA6B for the exits, one draw when a
+    clip with a weighted list starts). No clock and no system randomness: the same calls and times give the same poses, bit
+    for bit.
   - The walk and the stand are `WalkSolver`'s, with breathing off (the player breathes); the walk itself is unchanged, and
-    `FigureRig` is bit-identical to before the player.
+    `FigureRig` is bit-identical to before the player (the player's scarf has a path of its own for the spring settings).
 - **Output.** Figure space has its origin on the ground under the root (the figure's ground point; while walking, the hip, as
   in `FigureRig`). `distance` is the root's place (PSD px) from where the player started: a scene places the figure there to
-  keep planted feet planted. `PartPose.attachment` (additive, nil by default and always nil from `FigureRig`) carries the
-  swap: nil is the part's own image, `"none"` (`PartPose.hidden`) hides the part, any other name is
-  `art/attachments/<part>@<name>.png`; the parts come in the clip's draw-order arrangement (`nearArmFront`, `nearHandFront`).
-  The hair follows through (the lab's `hairMesh`): the player's strips bend it between the head and a hair bone turned about
-  the crown, so it is 4 strips there and stays 1 in `FigureRig`.
-- **Cost** (Linux, x86-64): a step about 3.5 µs optimized while sitting (1.3 µs walking), 75 µs in a debug build; a pose
-  0.3 ms optimized, 2–3 ms debug. A seated pose needs more strips than the walk (fully bent knees): about 410 at the app's
-  3 px tolerance and 575 at 2 px, against about 184 and 250 walking.
-- **The lab's own behaviour, ported as it is** (worth fixing in `rig.js` first, then here): the stand pins the legs to the
-  stand solver's own feet, which its soft knee IK lets drift up to 0.52 px with the hip's 7 s sway; and at the stop → stand
-  and stand → start hand-overs the feet jump 0.8–1.9 px in one step (the stand's soft-IK feet against the transition's exact
-  pins). A stop's or start's planted foot and a clip's foot target hold exactly (within 1e-9 px).
+  keep planted feet planted.
+  - `pose()`: the first PSD's 20 parts. `PartPose.attachment` (additive, nil by default and always nil from `FigureRig`)
+    carries the swap in the first PSD's names (`attachments`; a clip's slot swaps show through the lab's aliases, `eye: half`
+    as `features: eyesHalf` and `eye_hi: eyesHalf`): nil is the part's own image, `"none"` (`PartPose.hidden`) hides the part,
+    any other name is `art/attachments/<part>@<name>.png`. The hair follows through (the lab's `hairMesh`): 4 strips there,
+    1 in `FigureRig`.
+  - `slotPose()` (rig v2): the step 2 slots (`FigureSlot`, the lab's `RIG_SLOTS`) that have art, from the illustrator's step 2
+    parts over the stand-ins in `art/standins` (`FigureRigArt.slotImage`, generated by `gen_art.py`); each `SlotPose` names the
+    image it shows (the attachment's own, else the slot's default) and its strips in that image's box. The pelvis and the
+    chest are rigid on their bones with a blend of ±0.06 units across the waist; the shoulder cap turns with the chest plus
+    half the upper arm's turn; the eyes and the mouth ride on the head; the tufts on their springs once they have art.
+    `slotAttachments` gives the swaps in the slots' names, with the blink and the look-at's eyes as the `eye` slot's.
+  - Both come in the clip's draw order (`drawOrder`; `arrangement` is its name when it is a named one).
+  - `look` (the look-at's world target, the weight it took, the elevation it missed, its eyes) and `tuftRotation`.
+- **The director** (`FigureStates`, `FigureDirector`; the lab's `parseStates` and `createDirector` in `lab/editor-states.js`):
+  reads `clips/states.json` (format `longroad-states`) against a clip library and runs it on a player: triggers (`fire`),
+  routes (`travel(to:)`), automatic transitions, foot-plant and end-of-clip waits, weighted choices from mulberry32 seeded with
+  the table's seed; it drives the player only through its public calls. The triggers stay unwired (when actions play is
+  Roger's decision), so the table is not bundled; the tests read the lab's file.
+- **Cost** (Linux, x86-64, a shared machine, so ranges): optimized, a step 10–17 µs while sitting down with every IK target
+  and 4–6 µs walking (the version 1 player measured 9 µs and 3 µs on the same machine), a pose 0.15–0.4 ms and a slot pose
+  about the same; a debug build 110–160 µs a step and 2–4 ms a pose. A seated pose needs more strips than the walk (fully
+  bent knees): about 410 at the app's 3 px tolerance and 575 at 2 px, against about 184 and 250 walking.
+- **The lab's own behaviour, ported as it is** (worth fixing in `rig.js` first, then here): an additive clip with
+  `layer.reference` that keys `root.x` still hands its root to the stand when it ends (`beginExit` adds the anchor, which such
+  a clip does not use), so the stand, and its pinned feet, move by the clip's last `root.x` offset in one step.
+- **Where it differs from the lab**: a gap over `maxCatchUp` (2 s; the app was away) is not simulated, so a replay must step
+  through a long stretch (`ClipReplay.advance(everyStep:)`); within one clip, swaps are composed in slot-name order rather
+  than the file's key order, which changes nothing unless one clip swaps two names that alias to the same slot.
 - **Not ported**: the editor's `evalStatic`, `effectorIn` and `toWorld` (posing without the clock), and the old body's cane.
 
 ## Checks and data
 
 - `Tests/FigureRigTests`: the golden match (`LabGoldenTests`: the Swift presets equal the lab's sets; joints within 1e-6 px of the lab page for 4 s from rest for C and A on 0° and 5° and B on 5°; every skinned mesh point within 0.01 px for C on both slopes and A), the lab's motion check (`WalkMotionTests`: the velocity-kink ratios and foot miss of every set and case in the lab README's table), periodicity, determinism, every part once per pose, strip fit, seams and folds, the distance walked, and a performance guard (a pose of the normal walk: about 1.5 ms in a Linux debug build, 0.3 ms optimized). Run on Linux: `tools/linux-check/run.sh --filter FigureRigTests`.
-- `Tests/FigureRigTests` for the clips: the golden match (`ClipGoldenTests`: five sequences replayed step for step; joints
-  within 0.01 px, in fact within the fixture's 0.001 px rounding, and the same events, attachments, draw order and locomotion
-  at every step), determinism (bit for bit, and one frame against every step), planted feet, every clip to its end with its
-  chain on 0° and 5°, the seat, blinks, the pose handed to the renderer, the reader (`FigureClipTests`: the bundled clips,
-  round trip, defaults, unknown keys, versions, rejections, easing, mulberry32) and a performance guard.
-- `FigureRigArt.swift` is generated by `tools/figure-rig/gen_art.py` from the lab's `art/` (boxes, landmarks and the images' painted 4-px cells; standard library only):
+- `Tests/FigureRigTests` for the clips: the golden match (`ClipGoldenTests`: ten sequences replayed step for step; joints
+  within 0.01 px, in fact within the fixture's 0.001 px rounding, and the same events, attachments in both art sets' names,
+  draw order, look-at and locomotion at every step), the slots' meshes (`SlotPoseTests`: the waist, the shoulder cap, the
+  eyes, the mouth and the hands' attachments within 0.02 px of the lab's), determinism (bit for bit, one frame against
+  every step, and `reset`), planted feet (exact, and no jump at the stand's hand-overs), every clip to its end with its chain
+  on 0° and 5°, the seat, blinks, `cut`, the springs option, the pose handed to the renderer, the reader (`FigureClipTests`:
+  the bundled clips, the frozen version 1 clips, round trip, listing order, defaults, unknown keys, version 2 keys, versions,
+  rejections, easing with key slopes, the JSON reader), the director (`DirectorTests`: five runs step for step, the table's
+  checks, seeded picks) and a performance guard.
+- `FigureRigArt.swift` is generated by `tools/figure-rig/gen_art.py` from the lab's `art/` (boxes, landmarks and the images' painted 4-px cells; rig v2's step 2 images too, the stand-ins in `art/standins` until the illustrator's arrive; standard library only):
 
   ```sh
   python3 -I tools/figure-rig/gen_art.py --lab examples/character-parts-lab           # write
@@ -142,12 +186,19 @@ player.startWalking()                          // one step into the walk once no
   node tools/figure-rig/export_lab_poses.js --lab examples/character-parts-lab
   ```
 
-- `tools/figure-rig/fixtures/lab-clip-poses.json` is exported by `tools/figure-rig/export_clip_poses.js`, which loads
-  `lab/rig.js` straight into Node (it has no DOM; the lab page runs the same file in Chromium's V8) and drives
-  `createActionPlayer` in 1/240 s steps through five sequences: walk → stop → `sit_down` → `sit_idle` (two loops) →
-  `stand_up` → walk on, on 0° and on 5° from another phase; `scratch_head` standing; `scratch_head` over `sit_idle`;
-  `stretch` from a walk. It records the calls with their steps (the Swift test replays them), the joints every 24 steps
-  and every step's events, attachments and locomotion, and the hashes of its sources:
+- `tools/figure-rig/fixtures/lab-clip-poses.json` and `lab-director.json` are exported by `tools/figure-rig/export_clip_poses.js`,
+  which loads `lab/rig.js` and `lab/editor-states.js` straight into Node (they have no DOM; the lab page runs the same files in
+  Chromium's V8) and drives `createActionPlayer` in 1/240 s steps through ten sequences: walk → stop → `sit_down` →
+  `sit_idle` (two loops) → `stand_up` → walk on, on 0° and on 5° from another phase; `scratch_head` standing; `scratch_head`
+  over `sit_idle`; `stretch` from a walk; the frozen version 1 clips (back-compatibility); and four over test clips defined in
+  the script (their JSON text goes into the fixture) that use every version 2 key the lab's clips do not yet: the look-at
+  with hands on the head, key slopes and springs; a hand in the other arm's space listed first, reach, rot, fold, slot swaps
+  and draw-order moves; additive references; foot locks and weighted exits; `cut`. A second player with the step 2 slots
+  (`parts: 'v2'`, the stand-ins from `tools/load_art.js`) runs each script in lockstep (its joints must be the first's) for the
+  slots' attachments and meshes. It records the calls with their steps (the Swift test replays them), the joints every 24
+  steps, every step's events, attachments and locomotion, and the hashes of its sources; then five runs of `createDirector`
+  over `clips/states.json`. Clip files are any JSON in `clips/` whose `format` is `longroad-clip` (`states.json` and
+  `poses.json` are skipped):
 
   ```sh
   node tools/figure-rig/export_clip_poses.js --lab examples/character-parts-lab

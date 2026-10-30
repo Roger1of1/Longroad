@@ -114,4 +114,34 @@ enum RigSkeleton {
     static let restTailPoints: [Vec2] = (0...3).map { rest(Mark.scarfKnot) + restTailDirection * (tailLength * Double($0) / 3) }
 
     static func angle(_ v: Vec2) -> Double { atan2(v.y, v.x) / RigMath.degree }
+
+    // MARK: Rig v2 (the lab's `claude/rig-v2`, 30 October 2026)
+
+    /// The standing feet's flat-heel points from the hip: the front foot, the back foot (the lab's `STAND_FEET`; the action
+    /// player pins standing feet exactly there).
+    static let standFeet = (front: 0.08, back: -0.22)
+    /// The chest's axis as drawn, degrees from straight up (the lab's `REST_CHEST`): the waist (mid-spine) to the neck base.
+    static let restChestAngle = atan2(restNeck.x - restMid.x, restNeck.y - restMid.y) / RigMath.degree
+    /// The near upper arm as drawn against the chest (the lab's `REST_UARM0`): what the shoulder cap's turn is measured from.
+    static let restUpperArmNear = atan2(arms.near.elbow.x - arms.near.shoulder.x, arms.near.shoulder.y - arms.near.elbow.y) / RigMath.degree
+        + restChestAngle
+    /// The shoulder cap follows this share of the upper arm's turn against the chest (the lab's `capGain`).
+    static let capGain = 0.5
+    /// The eye: the pupil in the first PSD (PSD px 1000, 441), whose gaze is level when the head is at `restHeadAngle`.
+    static let restEye = rest(Vec2(x: 1000, y: 441))
+    /// The eye in the head's frame at rest (the lab's `EYE_LOCAL`).
+    static let eyeLocal: (x: Double, y: Double) = ClipKinematics.Axes(restHeadBase, angle: restHeadAngle).local(restEye)
+    /// The head look-at (the lab's `LOOK`): the neck's share of the turn, the head's range against the chest (degrees up,
+    /// down), how far past the upper limit the eyes look up, and the angles from the face over which a target behind it fades.
+    static let look = (neck: 0.4, up: -55.0, down: 45.0, eyeUp: 8.0, behind: (100.0, 140.0))
+    /// The hair tufts' roots (step 2 landmarks `tuftBack`, `tuftFront`; until then points at the back and the front of the hair).
+    static let tuftRoots = Sides(rest(Vec2(x: 850, y: 372)), rest(Vec2(x: 1030, y: 330)))
+    /// The waist's blend half-width (lab units): the step 2 pelvis and chest are rigid on their bones and blend across it.
+    static let waistZone = 0.06
+    /// The bones as drawn (the lab's `REST_BONE_J`), for the bone spaces' turns: the arms from their own drawn shoulders.
+    static let restHead = restHeadBase + RigMath.up(restHeadAngle, headLength)
+    static func restHandEnd(_ side: Int) -> Vec2 {
+        let arm = arms[side]
+        return arm.wrist + (arm.wrist - arm.elbow).normalized * 0.2
+    }
 }

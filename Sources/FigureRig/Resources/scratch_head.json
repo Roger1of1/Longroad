@@ -1,10 +1,10 @@
 {
-  "$schema": "../../../clips/clip.schema.json",
+  "$schema": "./clip.schema.json",
   "format": "longroad-clip",
-  "version": 1,
+  "version": 2,
   "name": "scratch_head",
   "title": "挠头",
-  "note": "Puzzled dip, the near hand rises in an arc to the top of the head, four quick scratches (about 4 Hz) with a squint, release with a small overswing.",
+  "note": "Puzzled dip, the near hand rises in an arc to the top of the head, four quick scratches (about 4 Hz) with the scratching hand (hand_near: scratch) and a squint (eye: half), release with a small overswing.",
   "duration": 2.3,
   "fps": 30,
   "loop": null,
@@ -84,7 +84,7 @@
         { "t": 1.7, "v": 205 },
         { "t": 1.8333, "v": 178 },
         { "t": 1.9333, "v": 115 },
-        { "t": 2.0333, "v": 35, "ease": "in" },
+        { "t": 2.0333, "v": 35 },
         { "t": 2.1333, "v": -8 },
         { "t": 2.3, "v": 4 }
       ]
@@ -99,7 +99,7 @@
         { "t": 1.7, "v": -40 },
         { "t": 1.8333, "v": 10 },
         { "t": 1.9333, "v": 55 },
-        { "t": 2.0333, "v": 40, "ease": "in" },
+        { "t": 2.0333, "v": 40 },
         { "t": 2.1333, "v": 12 },
         { "t": 2.3, "v": 10 }
       ]
@@ -131,6 +131,7 @@
   "ik": {
     "hand0": {
       "space": "head",
+      "fold": "back",
       "x": [
         { "t": 0.6333, "v": -0.27 },
         { "t": 0.7, "v": -0.26 },
@@ -166,17 +167,13 @@
     }
   },
   "swaps": {
+    "eye": [
+      { "t": 0.7333, "v": "half" },
+      { "t": 1.6667, "v": null }
+    ],
     "hand_near": [
       { "t": 0.5333, "v": "scratch" },
       { "t": 1.8333, "v": null }
-    ],
-    "features": [
-      { "t": 0.7333, "v": "eyesHalf" },
-      { "t": 1.6667, "v": null }
-    ],
-    "eye_hi": [
-      { "t": 0.7333, "v": "eyesHalf" },
-      { "t": 1.6667, "v": null }
     ]
   },
   "order": [

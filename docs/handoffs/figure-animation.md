@@ -48,16 +48,36 @@ clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureAct
 
 ## Clip player in Swift
 
-`FigureActionPlayer` (branch `claude/clip-player-swift`, from `claude/animation`) ports `createActionPlayer` rule for rule:
-stop on a foot plant, the one-step start, crossfades, IK after FK, breathing, seeded blinks, follow-through, hair and scarf.
-It matches the lab within 0.01 px on five replayed sequences (in fact within the fixture's 0.001 px rounding), with the same
-events, attachments and locomotion at every step. The five clips ship as FigureRig resources, kept equal to the lab's by
-`tools/figure-rig/sync_clips.py --check` in the Linux check. `PartPose` gained an additive `attachment` (nil, `"none"` or a
-name); the walk is bit-identical. Details, costs and the lab behaviours it reproduces (the stand's feet drift up to 0.5 px;
-the feet jump 1–2 px at the stop's and start's hand-overs): `tools/figure-rig/README.md`, "Action clips". Next: the
-renderer draws attachments, hidden parts, the new draw order and ~400 strips when seated, and places the figure at
-`distance`; triggers call `play`, `release`, `stopWalking` and `startWalking`. Version 2 clips are refused until the rig v2
-format is brought in.
+`FigureActionPlayer` (branch `claude/player-v2`, from `claude/animation`, 30 October 2026) ports `createActionPlayer` with rig v2
+rule for rule and reads clip format **versions 1 and 2**: stop on a foot plant, the one-step start, crossfades, IK after FK,
+breathing, seeded blinks, follow-through, hair and scarf, and version 2's key slopes, additive references, weighted exits
+(the same mulberry32 draws), the look-at, the hands' bone spaces with `rot`, `reach` and `fold`, the step 2 slots' swaps,
+draw-order moves, foot locks (`pins`), per-bone springs (clips and `Options.springs`), the hair tufts' springs, `cut`,
+`play(cut:)` and `reset`. Standing feet are pinned exactly at the stand's own foot points (version 1 clips too): no drift, no
+jump at the hand-overs. A version 1 file that uses a version 2 key is refused, as the lab refuses it.
+
+- **Matches the lab** within 0.01 px (in fact within the fixture's 0.001 px rounding) on ten sequences replayed step for step:
+  the lab's five clips (sit → idle → stand up on 0° and 5°, scratch standing and seated, stretch), the frozen version 1 copies
+  (`tools/fixtures/clips-v1/`, the back-compatibility check), and four sequences over test clips in `export_clip_poses.js`
+  that use every version 2 key; with the same events, attachments in both art sets' names, draw order, look-at and locomotion
+  at every step.
+- **Two art sets**: `pose()` draws the first PSD's 20 parts (what the app has; a clip's slot swaps show through the lab's
+  aliases, `eye: half` as `features: eyesHalf`), and `slotPose()` the step 2 slots (`FigureSlot`) from the stand-ins until the
+  illustrator's step 2 parts arrive: the pelvis and the chest rigid with a blend across the waist, the shoulder cap, the eyes
+  and the mouth, each attachment's own image. `FigurePart` keeps its 20 cases: adding the slots to it would break SceneRendering's
+  generated `FigurePartArt` switch and the renderer's resource check, so the slots are a type of their own until the art
+  and `build_figure_parts.py` carry them. The slots' meshes match the lab's within 0.001 px.
+- **Director**: `FigureStates` reads `clips/states.json` and `FigureDirector` runs it on a player as `createDirector` does
+  (triggers, routes, automatic transitions, waits, seeded weighted picks); five runs match the lab's step for step. The
+  triggers stay unwired and the table is not bundled (`sync_clips.py` bundles clips only).
+- **Bundle**: `sync_clips.py` copies the lab's `clips/` again (both versions; other formats, `states.json` and `poses.json`,
+  skipped), checked in the Linux check. `gen_art.py` also writes the step 2 images (boxes, painted cells) into `FigureRigArt`.
+- **Engine output**: the player's output changed for version 1 clips too (the standing feet, up to 1.9 px at the ankles and
+  6.4 px at the knees, as in the lab); nothing in the app plays clips yet, so SceneRendering's output and version are
+  unchanged. The walk (`FigureRig`) is bit-identical: its scarf and bones keep their own paths.
+
+Details, numbers and the lab's quirks: `tools/figure-rig/README.md`, "Action clips". **Not done yet** (backlog item 4): the
+renderer and triggers, below.
 
 ## Commands
 
@@ -126,7 +146,25 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    soles. Give the drawn pose the rig's origin, or crossfade.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
    come from the lab's skinning; fix them in `rig.js` and port to Swift.
-4. **Bring the Swift clip player up to format version 2 and rig v2** (it plays version 1 today, from the frozen copies; `sync_clips.py` bundles those): the stand-foot fix, the waist, look-at, the new IK spaces, `tin`/`tout`, springs, the v2 slots (`FigurePart` gains `pelvis`, `chest`, `shoulderNear`, `eye`, `mouth`), with new goldens from `export_clip_poses.js`. Then the renderer draws attachments (`PartPose.attachment`), places the figure at the player's `distance`, and the app gets triggers from Roger's decision (the director table `clips/states.json` is the contract).
+4. **Actions in the app.** The Swift player reads format version 2 and rig v2 (`claude/player-v2`, "Clip player in Swift"
+   above); what remains is the renderer and the triggers, all in macOS-only code (SceneRendering, App), checked on Linux only
+   by `tools/linux-check/app-typecheck/run-all.sh` and `tools/figure-rig/app-probe/run.sh check`:
+   - **Drive the player**: `RigPoseSource` holds one `FigureRig` per walk and draws the PSD's drawn pose for the other
+     postures. To play actions it would hold a `FigureActionPlayer` (or a `FigureDirector` over it) per figure, advance it on
+     the screen's clock and draw `pose()`; widgets and Reduce Motion keep their stills.
+   - **Draw attachments**: `WatercolorFigure.draw` draws `images[part.part]` for every part. It must skip `PartPose.isHidden`
+     and, for a named attachment, draw that attachment's image if the bundle has one (resources such as
+     `figure-part-hand_near@scratch`, which `tools/watercolor-art/build_figure_parts.py` would cut from `art/attachments/`;
+     none exist yet), in its own image rect (`FigurePartArt` needs the attachment's box; today's stand-ins share their part's),
+     falling back to the part's own image as FORMAT.md says. The parts already come in the clip's draw order.
+   - **Place the figure at `distance`**: the player's figure space has its origin on the ground under the root, and
+     `distance` (PSD px) is the root's place from where the player started; the scene must move the figure by it along the
+     ground (or scroll the ground), as it would with the walk's `distanceWalked`, or planted feet slide.
+   - **Cost**: a seated pose needs about 410 strips at the app's 3 px tolerance against 184 walking; measure on a device.
+   - **Triggers**: from Roger's decision (open question 2), fired through `FigureDirector`; bundle `clips/states.json` then
+     (today `sync_clips.py` copies clips only).
+   - **The step 2 art**: when it arrives, the slots get images in the app (`build_figure_parts.py`) and `FigurePart` (or the
+     renderer) learns the slots; then draw `slotPose()`, whose geometry is ready and matches the lab.
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
    step 2 parts arrive. Re-extract with `tools/extract_psd.py` by layer name (spec section 8), regenerate both tables, and
    re-check the goldens.

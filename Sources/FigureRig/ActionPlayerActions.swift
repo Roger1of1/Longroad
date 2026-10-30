@@ -1,7 +1,7 @@
 import Foundation
 
 /// A clip prepared for playing: its keyed channels of masked bones, its mask per channel and per bone, its targets in
-/// solving order.
+/// solving order, and (version 2) its foot locks and spring settings.
 struct PlayableClip: Sendable {
     let clip: FigureClip
     /// (channel index, keys) for each keyed channel of a bone whose mask weight is above 0.
@@ -10,9 +10,13 @@ struct PlayableClip: Sendable {
     let channelMask: [Double]
     /// (bone index, mask weight) for every bone in the mask.
     let maskBones: [(bone: Int, weight: Double)]
+    /// The targets in the clip's solving order (`FigureClip.ikOrder`: hip, feet, the hands as listed, look).
     let targets: [(effector: FigureClip.Effector, target: FigureClip.Target)]
     let swaps: [(slot: String, keys: [FigureClip.StepKey])]
     let canInterruptTimes: [Double]
+    /// Version 2: the foot locks by side, and the springs (fields, then the mix track) by name.
+    let pins: [(side: Int, keys: [FigureClip.Key])]
+    let springs: [(name: FigureClip.SpringName, fields: [(FigureClip.SpringField, Double)], mix: [FigureClip.Key]?)]
 
     init(_ clip: FigureClip) {
         self.clip = clip
@@ -29,13 +33,22 @@ struct PlayableClip: Sendable {
         self.channels = channels
         self.channelMask = channelMask
         maskBones = FigureClip.Bone.allCases.compactMap { b in clip.mask[b].map { (b.index, $0) } }
-        targets = FigureClip.Effector.allCases.compactMap { e in clip.ik[e].map { (e, $0) } }
+        targets = clip.ikOrder.compactMap { e in clip.ik[e].map { (e, $0) } }
         swaps = clip.swaps.keys.sorted().map { ($0, clip.swaps[$0]!) }
         canInterruptTimes = clip.events.filter { $0.name == "canInterrupt" }.map(\.t)
+        pins = (0...1).compactMap { side in clip.pins?.keys(side).map { (side, $0) } }
+        springs = FigureClip.SpringName.allCases.compactMap { name in
+            guard let setting = clip.springs?[name] else { return nil }
+            let fields = FigureClip.SpringField.allCases.compactMap { f in setting.fields[f].map { (f, $0) } }
+            return (name, fields, setting.mix)
+        }
     }
 
     /// The clip's root x at time 0 (its anchor is the pose's root minus this), or 0 without root x keys.
     var rootStart: Double { clip.bones[.root]?[.x].map { FigureClip.value(of: $0, at: 0) } ?? 0 }
+
+    /// Whether the clip moves the figure (owns `root` and keys `root.x`): it hands its final root to the stand.
+    var movesRoot: Bool { (clip.mask[.root] ?? 0) > 0 && clip.bones[.root]?[.x] != nil }
 }
 
 /// A clip on a track (the lab's instance).
@@ -63,6 +76,10 @@ struct Instance: Sendable {
     var held: Bool
     var exiting = false
     var captures = [Capture?](repeating: nil, count: FigureClip.Effector.allCases.count)
+    /// The clip that follows: its `next`, or (version 2) the one drawn from its weighted list when it started.
+    let next: String?
+    /// Version 2, an additive clip with `layer.reference`: each channel's reference value (the others are unused).
+    let reference: [Double]?
 
     /// smoother(fade-in progress) × (1 − smoother(fade-out progress)).
     var weight: Double {
@@ -75,10 +92,12 @@ struct Instance: Sendable {
     }
 }
 
-/// A queued `play`.
+/// A queued `play`, or a chained clip (`chain`: the track whose clip's exit queued it).
 struct Request: Sendable {
     let name: String
     let fade: Double?
+    var cut: [FigureClip.Track] = []
+    var chain: Int?
 }
 
 /// A target sampled at the instance's time.
@@ -90,18 +109,48 @@ struct TargetSample: Sendable {
     let x: Double?
     let y: Double?
     let roll: Double?
+    let rot: Double?
+    let reach: FigureClip.Reach?
+    let fold: FigureClip.Fold?
+    let eyes: Bool?
     /// The instance's track and position, and the effective weight (the clip's weight × the instance's).
     let track: Int
     let instance: Int
     let weight: Double
+
+    /// Whether the target follows the head (a hand in the head's or the neck's space): solved after a look-at turns it.
+    var onHead: Bool { space == .head || space == .neck }
 }
 
 /// Where a target space's origin is: a point along the level (ground and root: y above the ground there), the seat's top
-/// corner, or a frame on the head or the chest.
+/// corner, or a frame on a bone with the bone's turn from the drawn pose (degrees, counterclockwise +).
 enum SpaceOrigin {
     case level(x: Double)
     case seatTop(x: Double, y: Double)
-    case frame(ClipKinematics.Axes)
+    case frame(ClipKinematics.Axes, turn: Double)
+
+    var turn: Double { if case .frame(_, let turn) = self { turn } else { 0 } }
+}
+
+/// The swaps of a step, in the order they were first set (a later instance replaces a value in place, as a JS object does).
+struct SwapList: Sendable, Equatable {
+    private(set) var keys: [String] = []
+    private(set) var values: [String: String] = [:]
+
+    mutating func set(_ key: String, _ value: String) {
+        if values.updateValue(value, forKey: key) == nil { keys.append(key) }
+    }
+
+    var pairs: [(String, String)] { keys.map { ($0, values[$0]!) } }
+}
+
+/// The look-at of a step (the lab's `look`): the world target (lab space), the weight it took (lower for a target behind the
+/// face), the elevation still missing at full weight (degrees, + higher), and the eyes it asks for ("up") or nil.
+struct LookResult: Sendable, Equatable {
+    var target: Vec2
+    var weight: Double
+    var error: Double
+    var eyes: String?
 }
 
 extension FigureClip.Bone {
@@ -146,6 +195,10 @@ extension FigureActionPlayer {
             }
             queue.remove(at: k)
             startInstance(clip, fade: request.fade, &events)
+            // play(clip:cut:): the clip fades out the clips on the other tracks as it fades in.
+            for other in request.cut where other != clip.clip.track {
+                cutTrack(other == .body ? 0 : 1, fade: request.fade ?? clip.clip.fadeIn, &events)
+            }
         }
         if loco.walkRequested && loco.mode == .stand && !isBusy { beginWalk() }
     }
@@ -153,13 +206,43 @@ extension FigureActionPlayer {
     mutating func startInstance(_ clip: PlayableClip, fade: Double?, _ events: inout [Event]) {
         let p = lastPose ?? locomotionPose().channels
         let anchorX = p[ChannelPose.rootX] - clip.rootStart
+        let next = pickNext(clip.clip), reference = reference(clip)
         let instance = Instance(clip: clip, fadeIn: Instance.Fade(t: 0, duration: fade ?? clip.clip.fadeIn), anchorX: anchorX,
-                                held: clip.clip.loop != nil)
+                                held: clip.clip.loop != nil, next: next, reference: reference)
         if seatPlace == nil && clip.clip.usesSeat, let s = clip.clip.stageSeat {
             seatPlace = FigureClip.Seat(x: anchorX + s.x, height: s.height, depth: s.depth)
         }
         tracks[clip.clip.track == .body ? 0 : 1].append(instance)
         events.append(Event(time: stepTime, name: "clipStart", source: clip.clip.name))
+    }
+
+    /// The clip that follows (the lab's `pickNext`): `next`, or one drawn from the weighted list (version 2): the first whose
+    /// running sum of weights exceeds `r` × the total, `r` from the exits' own generator.
+    mutating func pickNext(_ clip: FigureClip) -> String? {
+        guard let choices = clip.nextChoices, let last = choices.last else { return clip.next }
+        let total = choices.reduce(0) { $0 + $1.weight }
+        var r = auto.exitRandom.next() * total
+        for choice in choices {
+            r -= choice.weight
+            if r < 0 { return choice.name }
+        }
+        return last.name
+    }
+
+    /// An additive clip's reference values (version 2, `layer.reference`, the lab's `referenceOf`): the still stand's channels
+    /// (computed once, on the slope of the time), or the clip's own at time 0.
+    mutating func reference(_ clip: PlayableClip) -> [Double]? {
+        guard clip.clip.mode == .additive, let kind = clip.clip.reference else { return nil }
+        if kind == .stand && standReference == nil {
+            var still = WalkState(slopeDegrees: parameters.slopeDegrees)
+            var p = parameters
+            p.secondary = false
+            let j = WalkSolver.step(&still, parameters: p, dt: 0, posture: .standing(front: 0), breathing: false)
+            standReference = ClipKinematics.decompose(j, rootX: 0, tangent: tangent)
+        }
+        var reference = [Double](repeating: 0, count: ChannelPose.count)
+        for (c, keys) in clip.channels { reference[c] = kind == .stand ? standReference![c] : FigureClip.value(of: keys, at: 0) }
+        return reference
     }
 
     /// The top instance of track `tr` leaves: into its `next` (queued first), or fading out; a clip that moved the root hands
@@ -168,15 +251,32 @@ extension FigureActionPlayer {
         let last = tracks[tr].count - 1
         tracks[tr][last].exiting = true
         let instance = tracks[tr][last], clip = instance.clip.clip
-        if let name = clip.next, let next = playable[name] {
-            queue.insert(Request(name: name, fade: next.clip.fadeIn), at: 0)
+        if let name = instance.next, let next = playable[name] {
+            queue.insert(Request(name: name, fade: next.clip.fadeIn, chain: tr), at: 0)
             return
         }
         tracks[tr][last].fadeOut = Instance.Fade(t: 0, duration: clip.fadeOut)
-        if (clip.mask[.root] ?? 0) > 0, let keys = clip.bones[.root]?[.x], loco.mode == .stand {
+        if instance.clip.movesRoot, let keys = clip.bones[.root]?[.x], loco.mode == .stand {
             WalkSolver.move(&loco.stand, toHipX: instance.anchorX + FigureClip.value(of: keys, at: clip.duration))
         }
         events.append(Event(time: stepTime, name: "clipEnd", source: clip.name))
+    }
+
+    /// Fades out every clip on track `tr` now (the lab's `cutTrack`), held or not, past its `canInterrupt` or not, without
+    /// starting its `next` (a chained clip not yet started is dropped); a clip that moved the figure leaves the stand where the
+    /// figure is.
+    mutating func cutTrack(_ tr: Int, fade: Double?, _ events: inout [Event]) {
+        queue.removeAll { $0.chain == tr }
+        for k in tracks[tr].indices where tracks[tr][k].fadeOut == nil {
+            tracks[tr][k].held = false
+            tracks[tr][k].exiting = true
+            let instance = tracks[tr][k]
+            tracks[tr][k].fadeOut = Instance.Fade(t: 0, duration: fade ?? instance.clip.clip.fadeOut)
+            if k == tracks[tr].count - 1 && instance.clip.movesRoot && loco.mode == .stand, let p = lastPose {
+                WalkSolver.move(&loco.stand, toHipX: p[ChannelPose.rootX])
+            }
+            events.append(Event(time: stepTime, name: "clipEnd", source: instance.clip.clip.name, data: .object(["cut": .bool(true)])))
+        }
     }
 
     /// Advances every instance: events, loops, fades; drops covered and faded-out instances; starts the top one's exit.
@@ -217,7 +317,7 @@ extension FigureActionPlayer {
             list.removeAll { $0.fadeOut.map { $0.t >= $0.duration } ?? false }
             tracks[tr] = list
             if let top = list.last, !top.exiting, !top.held {
-                let lead = top.clip.clip.next.flatMap { playable[$0] }?.clip.fadeIn ?? top.clip.clip.fadeOut
+                let lead = top.next.flatMap { playable[$0] }?.clip.fadeIn ?? top.clip.clip.fadeOut
                 if top.t >= top.clip.clip.duration - lead - 1e-9 { beginExit(track: tr, &events) }
             }
         }
@@ -230,15 +330,24 @@ extension FigureActionPlayer {
         case .ground: return .level(x: anchorX)
         case .root: return .level(x: p[ChannelPose.rootX])
         case .seat: return seatPlace.map { .seatTop(x: $0.x, y: groundY($0.x) + $0.height) }
-        case .head: return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle)) }
-        case .chest: return j.map { .frame(ClipKinematics.Axes($0.spineMid, angle: ClipKinematics.angleUp($0.spineMid, $0.neck))) }
+        case .head:
+            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - RigSkeleton.restHeadAngle)) }
+        case .chest:
+            return j.map { j in
+                let a = ClipKinematics.angleUp(j.spineMid, j.neck)
+                return .frame(ClipKinematics.Axes(j.spineMid, angle: a), turn: -(a - RigSkeleton.restChestAngle))
+            }
+        default:
+            // Version 2 bone spaces: origin at the bone's start, y along it, x to its front.
+            guard let j, let axes = ClipKinematics.boneFrame(space, j) else { return nil }
+            return .frame(axes, turn: ClipKinematics.boneTurn(space, j))
         }
     }
 
     /// A point given in a space, in the world. Ground and root: x along the level from the origin, y above the ground there.
     func world(_ origin: SpaceOrigin, _ x: Double, _ y: Double) -> Vec2 {
         switch origin {
-        case .frame(let axes): return axes.point(x: x, y: y)
+        case .frame(let axes, _): return axes.point(x: x, y: y)
         case .level(let ox):
             let wx = ox + x
             return Vec2(x: wx, y: groundY(wx) + y)
@@ -248,7 +357,7 @@ extension FigureActionPlayer {
 
     func local(_ origin: SpaceOrigin, _ p: Vec2) -> (x: Double, y: Double) {
         switch origin {
-        case .frame(let axes): return axes.local(p)
+        case .frame(let axes, _): return axes.local(p)
         case .level(let ox): return (p.x - ox, p.y - groundY(p.x))
         case .seatTop(let ox, let oy): return (p.x - ox, p.y - oy)
         }
@@ -256,19 +365,28 @@ extension FigureActionPlayer {
 
     func supportAngle(_ space: FigureClip.Space) -> Double { space == .seat ? 0 : parameters.slopeDegrees }
 
-    /// The effector's current position in its space (captured when an activation starts).
-    func capture(_ e: FigureClip.Effector, _ space: FigureClip.Space, _ origin: SpaceOrigin, _ p: ChannelPose, _ j: LabJoints?) -> Instance.Capture {
+    /// The effector's current position in its space (captured when an activation starts): the hip, a foot's contact, a
+    /// hand's wrist (or, with `reach: hand`, its end), or (version 2) the point one unit along the gaze.
+    func capture(_ s: TargetSample, _ origin: SpaceOrigin, _ p: ChannelPose, _ j: LabJoints?) -> Instance.Capture {
+        let e = s.effector
         if e == .hip {
             let rootX = p[ChannelPose.rootX]
             let q = local(origin, Vec2(x: rootX + p[ChannelPose.hipX], y: groundY(rootX) + p[ChannelPose.rootY] + p[ChannelPose.hipY]))
             return Instance.Capture(x: q.x, y: q.y, roll: 0)
         }
         if e.isFoot {
-            let c = ClipKinematics.contact(j!.legs[e.side], support: supportAngle(space))
+            let c = ClipKinematics.contact(j!.legs[e.side], support: supportAngle(s.space))
             let q = local(origin, Vec2(x: c.x, y: c.y))
             return Instance.Capture(x: q.x, y: q.y, roll: c.roll)
         }
-        let q = local(origin, j!.arms[e.side].wrist)
+        if e == .look {
+            let eye = ClipKinematics.eye(headBase: j!.headBase, headAngle: j!.headAngle)
+            let g = ClipKinematics.gaze(j!.headAngle) * Double.pi / 180
+            let q = local(origin, Vec2(x: eye.x + cos(g), y: eye.y + sin(g)))
+            return Instance.Capture(x: q.x, y: q.y, roll: 0)
+        }
+        let arm = j!.arms[e.side]
+        let q = local(origin, s.reach == .hand ? arm.hand : arm.wrist)
         return Instance.Capture(x: q.x, y: q.y, roll: 0)
     }
 
@@ -279,38 +397,59 @@ extension FigureActionPlayer {
         let needed = s.x == nil || s.y == nil || (s.effector.isFoot && s.roll == nil)
         var held = instance.captures[s.effector.index]
         if needed && held == nil {
-            held = capture(s.effector, s.space, origin, p, j)
+            held = capture(s, origin, p, j)
             tracks[s.track][s.instance].captures[s.effector.index] = held
         }
         return (origin, s.x ?? held!.x, s.y ?? held!.y, s.effector.isFoot ? (s.roll ?? held!.roll) : 0)
     }
 
+    /// A hand towards its target (the lab's `reachHand`): version 1's wrist IK, or (version 2) with the hand's angle set (its
+    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side.
+    mutating func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ p: ChannelPose) {
+        guard let tg = resolve(s, p, j) else { return }
+        let point = world(tg.origin, tg.x, tg.y), side = s.effector.side
+        if s.rot == nil && s.reach != .hand {
+            ClipKinematics.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
+        } else {
+            ClipKinematics.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: s.reach == .hand,
+                                 rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold)
+        }
+    }
+
     // MARK: - One step's pose
 
     /// The lab's `compose`: the locomotion, the tracks layered over it, follow-through on what the clips own, breathing, the
-    /// hip targets, forward kinematics, the feet (the transition's or the stand's, then the clips'), the hands, the blink.
+    /// hip targets, forward kinematics, the feet (the transition's or the stand's, then the clips'), the hands and the look-at,
+    /// then the swaps, the draw order and the blink.
     mutating func compose() -> PlayerFrame {
         typealias C = ChannelPose
         let base = locomotionPose()
         var p = base.channels
         var own = [Double](repeating: 0, count: FigureClip.Bone.allCases.count)
         var targets: [TargetSample] = []
-        var attachments: [String: String] = [:]
-        var arrangement: String?
+        var swaps = SwapList()
+        var drawOrder: FigureClip.DrawOrder?
+        var locks: [(side: Int, value: Double, weight: Double)] = []
+        var springList: [(settings: [(FigureClip.SpringName, [(FigureClip.SpringField?, Double)])], weight: Double)] = []
         for tr in 0..<2 {
             let below = p
             for k in tracks[tr].indices {
-                let instance = tracks[tr][k], clip = instance.clip, w = instance.weight
+                let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t
                 if clip.clip.mode == .additive {
-                    for (c, keys) in clip.channels {
-                        var v = FigureClip.value(of: keys, at: instance.t)
-                        if c == C.rootX { v += instance.anchorX }
-                        p[c] += v * w * clip.channelMask[c]
+                    if let reference = instance.reference {
+                        // Version 2: the keys are absolute; the clip adds its difference from the reference (no anchor).
+                        for (c, keys) in clip.channels { p[c] += (FigureClip.value(of: keys, at: t) - reference[c]) * w * clip.channelMask[c] }
+                    } else {
+                        for (c, keys) in clip.channels {
+                            var v = FigureClip.value(of: keys, at: t)
+                            if c == C.rootX { v += instance.anchorX }
+                            p[c] += v * w * clip.channelMask[c]
+                        }
                     }
                 } else {
                     var full = below
                     for (c, keys) in clip.channels {
-                        var v = FigureClip.value(of: keys, at: instance.t)
+                        var v = FigureClip.value(of: keys, at: t)
                         if c == C.rootX { v += instance.anchorX }
                         full[c] = RigMath.lerp(below[c], v, clip.channelMask[c])
                     }
@@ -318,34 +457,45 @@ extension FigureActionPlayer {
                     for (b, m) in clip.maskBones { own[b] = 1 - (1 - own[b]) * (1 - w * m) }
                 }
                 for (e, target) in clip.targets {
-                    let t = instance.t
                     let clipWeight = min(1, max(0, FigureClip.value(of: target.weight, at: t)))
                     targets.append(TargetSample(
                         effector: e, space: target.space, clipWeight: clipWeight,
                         x: target.x.map { FigureClip.value(of: $0, at: t) }, y: target.y.map { FigureClip.value(of: $0, at: t) },
-                        roll: target.roll.map { FigureClip.value(of: $0, at: t) }, track: tr, instance: k, weight: clipWeight * w
+                        roll: target.roll.map { FigureClip.value(of: $0, at: t) }, rot: target.rot.map { FigureClip.value(of: $0, at: t) },
+                        reach: target.reach, fold: target.fold, eyes: target.eyes, track: tr, instance: k, weight: clipWeight * w
                     ))
                     // Activation edges: an unkeyed channel is captured afresh each time the weight rises from zero.
                     if clipWeight <= 0 { tracks[tr][k].captures[e.index] = nil }
                 }
                 if w >= 0.5 {
                     for (slot, keys) in clip.swaps {
-                        if let v = FigureClip.value(of: keys, at: instance.t) { attachments[slot] = v }
+                        if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
                     }
-                    if !clip.clip.order.isEmpty, let v = FigureClip.value(of: clip.clip.order, at: instance.t) { arrangement = v }
+                    if !clip.clip.order.isEmpty, let v = FigureClip.value(of: clip.clip.order, at: t) { drawOrder = v }
+                }
+                // Version 2: the stand's foot locks and the spring settings, blended in the order the instances started.
+                for (side, keys) in clip.pins { locks.append((side, min(1, max(0, FigureClip.value(of: keys, at: t))), w)) }
+                if !clip.springs.isEmpty {
+                    let settings = clip.springs.map { spring -> (FigureClip.SpringName, [(FigureClip.SpringField?, Double)]) in
+                        var fields: [(FigureClip.SpringField?, Double)] = spring.fields.map { ($0.0, $0.1) }
+                        if let mix = spring.mix { fields.append((nil, FigureClip.value(of: mix, at: t))) }
+                        return (spring.name, fields)
+                    }
+                    springList.append((settings, w))
                 }
             }
         }
+        let springs = springBase.blended(springList)
         let secondary = parameters.secondary
         // Follow-through of what the clips move (the walk and the stand bring their own): forearm and hand trail, the head
         // lags the chest.
         if secondary {
             for i in 0...1 {
                 let a = own[FigureClip.Bone.upperArm(i).index], h = own[FigureClip.Bone.hand(i).index]
-                p[C.forearm(i)] += a * auto.farm[i].x
-                p[C.hand(i)] += (h != 0 ? h : a) * auto.hand[i].x
+                p[C.forearm(i)] += a * (auto.farm[i].x * springs[.forearm(i)].mix)
+                p[C.hand(i)] += (h != 0 ? h : a) * (auto.hand[i].x * springs[.hand(i)].mix)
             }
-            p[C.head] += own[FigureClip.Bone.head.index] * auto.head.x
+            p[C.head] += own[FigureClip.Bone.head.index] * (auto.head.x * springs[.head].mix)
         }
         // Breathing: the chest lifts and opens, the shoulders rise, the head keeps its gaze; less while walking.
         if options.breathing {
@@ -364,12 +514,13 @@ extension FigureActionPlayer {
         }
         var j = ClipKinematics.forward(p, tangent: tangent)
         for i in 0...1 {
-            j.arms[i].bow = RigMath.lerp(base.bow[i], secondary ? auto.bow[i].x : 0, own[FigureClip.Bone.upperArm(i).index])
+            let bow = secondary ? auto.bow[i].x * springs[.bow(i)].mix : 0
+            j.arms[i].bow = RigMath.lerp(base.bow[i], bow, own[FigureClip.Bone.upperArm(i).index])
         }
-        // Feet: the transition's pins and steps (standing: the stand's planted feet, unless a clip takes the legs), then the
-        // clips' targets; then the hands.
+        // Feet: the transition's pins and steps (standing: the stand's planted feet, unless a clip takes the legs or locks
+        // them), then the clips' targets.
         let th = parameters.slopeDegrees
-        let feet = loco.mode == .stand ? loco.standJoints.map { standPins($0, own: own) } ?? [] : base.feet
+        let feet = loco.mode == .stand ? standPins(own: own, locks: locks) : base.feet
         for f in feet {
             let foot = ClipKinematics.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th)
             ClipKinematics.leg(&j, f.i, to: foot, weight: f.w, soft: Tuning.legSoft)
@@ -380,19 +531,26 @@ extension FigureActionPlayer {
             let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: supportAngle(s.space))
             ClipKinematics.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: Tuning.legSoft)
         }
-        for s in targets where s.effector.isHand && s.weight > 0 {
-            guard let tg = resolve(s, p, j) else { continue }
-            ClipKinematics.arm(&j, s.effector.side, to: world(tg.origin, tg.x, tg.y), weight: s.weight, soft: Tuning.armSoft)
-        }
-        // The blink, unless a clip shows its own eyes.
-        if let blink = auto.blinkState(clock: clock), attachments[FigurePart.features.rawValue] == nil {
-            attachments[FigurePart.features.rawValue] = blink
-            if attachments[FigurePart.eyeHighlight.rawValue] == nil {
-                attachments[FigurePart.eyeHighlight.rawValue] = blink == Automatic.eyesHalf ? Automatic.eyesHalf : PartPose.hidden
+        // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.
+        let looks = targets.filter { $0.effector == .look && $0.weight > 0 }
+        var look: LookResult?
+        if looks.isEmpty {
+            for s in targets where s.effector.isHand && s.weight > 0 { reachHand(&j, s, p) }
+        } else {
+            for s in targets where s.effector.isHand && s.weight > 0 && !s.onHead { reachHand(&j, s, p) }
+            for s in looks {
+                guard let tg = resolve(s, p, j) else { continue }
+                let point = world(tg.origin, tg.x, tg.y)
+                let r = ClipKinematics.look(&p, neck: j.neck, at: point, weight: s.weight)
+                look = LookResult(target: point, weight: r.weight, error: r.error,
+                                  eyes: s.eyes == false || r.weight < 0.5 || !r.eyesUp ? nil : "up")
             }
+            ClipKinematics.headFromChannels(&j, p)
+            for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
-        return PlayerFrame(joints: j, hairRotation: 0, channels: p, attachments: attachments, arrangement: arrangement,
-                     walkShare: base.walkShare)
+        return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
+                           blink: auto.blinkState(clock: clock), look: look, drawOrder: drawOrder, walkShare: base.walkShare,
+                           springs: springs)
     }
 }

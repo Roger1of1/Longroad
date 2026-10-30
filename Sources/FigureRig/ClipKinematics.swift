@@ -157,18 +157,156 @@ enum ClipKinematics {
                                   toe: RigMath.lerp(leg.toe, foot.toe, w), miss: (ankle - foot.ankle).length * w)
     }
 
-    /// Arm `i`'s wrist towards `target` with weight `w` (the lab's `armTo`): the elbow takes the solution nearer the FK elbow;
-    /// the hand keeps its angle to the forearm.
-    static func arm(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double) {
+    /// Arm `i`'s wrist towards `target` with weight `w` (the lab's `armTo`): the elbow takes the solution nearer the FK elbow,
+    /// or (version 2, `fold`) the one whose forearm folds forward (as a positive `farm.rot`) or back; the hand keeps its angle
+    /// to the forearm.
+    static func arm(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double, fold: FigureClip.Fold? = nil) {
         let arm = j.arms[i], drawn = K.arms[i]
-        let s1 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: 1, soft: soft)
-        let s2 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: -1, soft: soft)
-        let s = (s1.mid - arm.elbow).length <= (s2.mid - arm.elbow).length ? s1 : s2
+        let s: (mid: Vec2, end: Vec2)
+        if let fold {
+            let s1 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: 1, soft: soft)
+            let m = s1.mid - arm.shoulder, e = s1.end - s1.mid
+            let counterclockwise = m.x * e.y - m.y * e.x > 0
+            s = counterclockwise == (fold == .forward)
+                ? s1 : RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: -1, soft: soft)
+        } else {
+            let s1 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: 1, soft: soft)
+            let s2 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: -1, soft: soft)
+            s = (s1.mid - arm.elbow).length <= (s2.mid - arm.elbow).length ? s1 : s2
+        }
         let a00 = angleDown(arm.shoulder, arm.elbow), a10 = angleDown(arm.elbow, arm.wrist), a20 = angleDown(arm.wrist, arm.hand)
         let a0 = a00 + wrap(angleDown(arm.shoulder, s.mid) - a00) * w, a1 = a10 + wrap(angleDown(s.mid, s.end) - a10) * w
         let elbow = arm.shoulder + RigMath.down(a0, drawn.upperArm), wrist = elbow + RigMath.down(a1, drawn.forearm)
         j.arms[i] = LabJoints.Arm(shoulder: arm.shoulder, elbow: elbow, wrist: wrist,
                                   hand: wrist + RigMath.down(a1 + wrap(a20 - a10), 0.2), bow: arm.bow)
+    }
+
+    /// Version 2 (the lab's `armReach`): arm `i` towards `target` with weight `w`, generalising `arm`: `hand` lands the hand's
+    /// end (0.2 past the wrist) instead of the wrist; `rot` (degrees from straight down, + forward, in the world) sets the
+    /// hand's angle, blended by `w`; without it the hand keeps its angle to the forearm; `fold` fixes the elbow's side.
+    static func reach(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double, hand: Bool, rot: Double?,
+                      fold: FigureClip.Fold?) {
+        let start = j.arms[i]
+        let a20 = angleDown(start.wrist, start.hand), a10 = angleDown(start.elbow, start.wrist)
+        var wristTarget = target
+        if hand, let rot {
+            wristTarget = target - RigMath.down(rot, 0.2)
+        } else if hand {
+            // The hand turns with the forearm, so find the wrist whose hand lands on the target.
+            for _ in 0..<4 {
+                var trial = j
+                arm(&trial, i, to: wristTarget, weight: 1, soft: soft, fold: fold)
+                wristTarget = target - (trial.arms[i].hand - trial.arms[i].wrist)
+            }
+        }
+        arm(&j, i, to: wristTarget, weight: w, soft: soft, fold: fold)
+        if let rot {
+            let b = j.arms[i], h0 = angleDown(b.elbow, b.wrist) + wrap(a20 - a10), h = h0 + wrap(rot - h0) * w
+            j.arms[i].hand = b.wrist + RigMath.down(h, 0.2)
+        }
+    }
+
+    // MARK: Rig v2: bone spaces and the look-at
+
+    /// A bone's start and end joints (the lab's `boneEnds`), for the version 2 bone spaces.
+    static func boneEnds(_ space: FigureClip.Space, _ j: LabJoints) -> (Vec2, Vec2)? {
+        switch space {
+        case .pelvis: (j.hip, j.spineMid)
+        case .chest: (j.spineMid, j.neck)
+        case .neck: (j.neck, j.headBase)
+        case .head: (j.headBase, j.head)
+        case .thigh0: (j.hip, j.legs.near.knee)
+        case .thigh1: (j.hip, j.legs.far.knee)
+        case .shin0: (j.legs.near.knee, j.legs.near.ankle)
+        case .shin1: (j.legs.far.knee, j.legs.far.ankle)
+        case .uarm0: (j.arms.near.shoulder, j.arms.near.elbow)
+        case .uarm1: (j.arms.far.shoulder, j.arms.far.elbow)
+        case .farm0: (j.arms.near.elbow, j.arms.near.wrist)
+        case .farm1: (j.arms.far.elbow, j.arms.far.wrist)
+        case .hand0: (j.arms.near.wrist, j.arms.near.hand)
+        case .hand1: (j.arms.far.wrist, j.arms.far.hand)
+        case .root, .ground, .seat: nil
+        }
+    }
+
+    /// The same bone as drawn (the lab's `REST_BONE_J`).
+    static func restBoneEnds(_ space: FigureClip.Space) -> (Vec2, Vec2)? {
+        switch space {
+        case .pelvis: (K.restHip, K.restMid)
+        case .chest: (K.restMid, K.restNeck)
+        case .neck: (K.restNeck, K.restHeadBase)
+        case .head: (K.restHeadBase, K.restHead)
+        case .thigh0: (K.restHip, K.restKnees.near)
+        case .thigh1: (K.restHip, K.restKnees.far)
+        case .shin0: (K.restKnees.near, K.restAnkles.near)
+        case .shin1: (K.restKnees.far, K.restAnkles.far)
+        case .uarm0: (K.arms.near.shoulder, K.arms.near.elbow)
+        case .uarm1: (K.arms.far.shoulder, K.arms.far.elbow)
+        case .farm0: (K.arms.near.elbow, K.arms.near.wrist)
+        case .farm1: (K.arms.far.elbow, K.arms.far.wrist)
+        case .hand0: (K.arms.near.wrist, K.restHandEnd(0))
+        case .hand1: (K.arms.far.wrist, K.restHandEnd(1))
+        case .root, .ground, .seat: nil
+        }
+    }
+
+    /// A bone space's frame (the lab's `boneFrame`): origin at the bone's start, y along it, x square to it towards its front
+    /// (forward for the spine and the head when upright, forward for a limb hanging down).
+    static func boneFrame(_ space: FigureClip.Space, _ j: LabJoints) -> Axes? {
+        guard let (s, e) = boneEnds(space, j) else { return nil }
+        let u = (e - s).normalized
+        let upright = space == .pelvis || space == .chest || space == .neck || space == .head
+        return Axes(origin: s, u: u, f: upright ? Vec2(x: u.y, y: -u.x) : Vec2(x: -u.y, y: u.x))
+    }
+
+    /// The bone's world rotation from the drawn pose (degrees, counterclockwise +; the lab's `boneTurn`).
+    static func boneTurn(_ space: FigureClip.Space, _ j: LabJoints) -> Double {
+        guard let (s, e) = boneEnds(space, j), let (rs, re) = restBoneEnds(space) else { return 0 }
+        return wrap(atan2(e.y - s.y, e.x - s.x) / RigMath.degree - atan2(re.y - rs.y, re.x - rs.x) / RigMath.degree)
+    }
+
+    /// The eye for a pose of the head (the lab's `eyeAt`).
+    static func eye(headBase: Vec2, headAngle: Double) -> Vec2 {
+        Axes(headBase, angle: headAngle).point(x: K.eyeLocal.x, y: K.eyeLocal.y)
+    }
+
+    /// The gaze's elevation for a head angle, degrees, + up (the lab's `gazeOf`).
+    static func gaze(_ headAngle: Double) -> Double { K.restHeadAngle - headAngle }
+
+    /// The head look-at on the channels `p` (the lab's `lookAt`; pitch only, a side view cannot turn the head): the neck and
+    /// the head turn so the gaze from the eye passes through the world point `target`, the head's axis kept within the look's
+    /// range of the chest's, the neck taking its share of the turn; then the turn is applied with weight `w`. Returns the weight
+    /// used (lower for a target behind the face), the elevation still missing at full weight (degrees, + the target is higher)
+    /// and whether the eyes look up.
+    static func look(_ p: inout ChannelPose, neck neckPoint: Vec2, at target: Vec2, weight w: Double) -> (weight: Double, error: Double, eyesUp: Bool) {
+        typealias C = ChannelPose
+        let range = K.look
+        let l2 = p[C.pelvis] + p[C.chest]
+        var n = p[C.neck], h = p[C.head], used = w, error = 0.0
+        for k in 0..<3 {
+            let l3 = l2 + n, headAngle = l3 + h, e = eye(headBase: neckPoint + RigMath.up(l3, K.neck), headAngle: headAngle)
+            let phi = atan2(target.y - e.y, target.x - e.x) / RigMath.degree
+            if k == 0 { used = w * (1 - RigMath.smoother((abs(phi) - range.behind.0) / (range.behind.1 - range.behind.0))) }
+            let q = RigMath.clamp(phi, -range.behind.0, range.behind.0)
+            let want = RigMath.clamp(K.restHeadAngle - q, l2 + range.up, l2 + range.down), d = want - headAngle
+            n += range.neck * d
+            h += (1 - range.neck) * d
+            error = q - gaze(want)
+        }
+        if used > 0 {
+            p[C.neck] += (n - p[C.neck]) * used
+            p[C.head] += (h - p[C.head]) * used
+        }
+        return (used, error, error > range.eyeUp)
+    }
+
+    /// The head's joints from the channels after a change to `neck.rot` or `head.rot` (the lab's `headFromChannels`).
+    static func headFromChannels(_ j: inout LabJoints, _ p: ChannelPose) {
+        typealias C = ChannelPose
+        let l1 = p[C.pelvis], l2 = l1 + p[C.chest], l3 = l2 + p[C.neck], headAngle = l3 + p[C.head]
+        j.headBase = j.neck + RigMath.up(l3, K.neck)
+        j.head = j.headBase + RigMath.up(headAngle, K.headLength)
+        j.headAngle = headAngle
     }
 
     /// A frame for IK target spaces (the lab's `axes`): origin, up axis `u` at `angle` from straight up, forward axis `f`
@@ -182,6 +320,12 @@ enum ClipKinematics {
             o = origin
             u = RigMath.up(angle, 1)
             f = Vec2(x: u.y, y: -u.x)
+        }
+
+        init(origin: Vec2, u: Vec2, f: Vec2) {
+            o = origin
+            self.u = u
+            self.f = f
         }
 
         func point(x: Double, y: Double) -> Vec2 { o + (f * x + u * y) }

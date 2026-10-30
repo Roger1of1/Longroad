@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import FigureRig
 
-/// The Swift action player against the JS one it ports (`createActionPlayer` in `lab/rig.js` on `claude/animation`), step for
-/// step: joints within 0.01 px, and the same events, attachments, draw order and locomotion at the same steps.
+/// The Swift action player against the JS one it ports (`createActionPlayer` in `lab/rig.js` on `claude/animation`, rig v2),
+/// step for step: joints within 0.01 px, and the same events, attachments (in both art sets' names), draw order, look-at and
+/// locomotion at the same steps.
 @Suite("FigureActionPlayer matches the parts lab")
 struct ClipGoldenTests {
     /// Joints may differ from the lab's by this much (PSD px): the libraries' last bits, and the fixture's rounding (0.001 px).
@@ -17,13 +18,16 @@ struct ClipGoldenTests {
         return hypot(w[0] - q[0], w[1] - q[1])
     }
 
-    @Test("joints, events, attachments and locomotion follow the lab, step for step", arguments: 0..<5)
+    static let sequenceCount = 10
+
+    @Test("joints, events, attachments, look-at and locomotion follow the lab, step for step", arguments: 0..<sequenceCount)
     func sequence(_ index: Int) throws {
         let fixture = try ClipFixture.load()
         let sequence = fixture.sequences[index]
-        var replay = ClipReplay(sequence, clips: try FigureClipLibrary.loadBundled())
+        var replay = ClipReplay(sequence, clips: try fixture.library(sequence))
         var events: [ClipFixture.EventRecord] = []
         var attachments: [ClipFixture.Attachments] = []
+        var slotAttachments: [ClipFixture.SlotAttachments] = []
         var locomotion: [ClipFixture.Locomotion] = []
         var samples = sequence.samples[...]
         var worstPoint = 0.0, worstAngle = 0.0, worstOther = 0.0
@@ -31,8 +35,10 @@ struct ClipGoldenTests {
             let fired = replay.step(to: step)
             let player = replay.player
             events += fired.map { ClipFixture.EventRecord(step: step, name: $0.name, source: $0.source, data: $0.data) }
-            let now = ClipFixture.Attachments(step: step, swaps: player.attachments, order: player.arrangement)
+            let now = ClipFixture.Attachments(step: step, swaps: player.attachments, order: ClipFixture.value(player.drawOrder))
             if attachments.last.map({ $0.swaps != now.swaps || $0.order != now.order }) ?? true { attachments.append(now) }
+            let slots = ClipFixture.SlotAttachments(step: step, swaps: player.slotAttachments)
+            if slotAttachments.last.map({ $0.swaps != slots.swaps }) ?? true { slotAttachments.append(slots) }
             let loco = ClipFixture.labName(player.locomotion)
             if locomotion.last?.loco != loco { locomotion.append(ClipFixture.Locomotion(step: step, loco: loco)) }
             guard let sample = samples.first, sample.step == step else { continue }
@@ -43,7 +49,8 @@ struct ClipGoldenTests {
                 Self.distance(j.headBase, sample.headBase), Self.distance(j.head, sample.head),
                 abs(frame.channels[ChannelPose.rootX] * RigSkeleton.unit - sample.root),
             ]
-            var angles = [abs(j.headAngle - sample.headAngleDeg), abs(frame.hairRotation - sample.hairRotDeg)]
+            var angles = [abs(j.headAngle - sample.headAngleDeg), abs(frame.hairRotation - sample.hairRotDeg),
+                          abs(frame.tuftRotation.near - sample.tuftRotDeg[0]), abs(frame.tuftRotation.far - sample.tuftRotDeg[1])]
             var others = [abs(frame.walkShare - sample.walkShare)]
             for side in 0...1 {
                 let leg = j.legs[side], labLeg = sample.legs[side], arm = j.arms[side], labArm = sample.arms[side]
@@ -55,6 +62,13 @@ struct ClipGoldenTests {
                 others.append(abs(arm.bow - labArm.bowUnits))
             }
             points += zip(j.tail, sample.tail).map { Self.distance($0, $1) }
+            #expect((frame.look == nil) == (sample.look == nil), "\(sequence.name): look-at at step \(step)")
+            if let look = frame.look, let lab = sample.look {
+                points.append(Self.distance(look.target, lab.target))
+                angles += [abs(look.error - lab.errorDeg)]
+                others.append(abs(look.weight - lab.weight))
+                #expect(look.eyes == lab.eye, "\(sequence.name): the look's eyes at step \(step)")
+            }
             worstPoint = max(worstPoint, points.max()!)
             worstAngle = max(worstAngle, angles.max()!)
             worstOther = max(worstOther, others.max()!)
@@ -63,7 +77,7 @@ struct ClipGoldenTests {
         #expect(samples.isEmpty, "\(name): \(samples.count) samples not reached")
         #expect(worstPoint < Self.pointTolerance, "\(name): largest joint difference \(worstPoint) px")
         #expect(worstAngle < Self.angleTolerance, "\(name): largest angle difference \(worstAngle)°")
-        #expect(worstOther < 1e-4, "\(name): largest difference in the walk's share or the arms' bow \(worstOther)")
+        #expect(worstOther < 1e-4, "\(name): largest difference in the walk's share, the arms' bow or the look's weight \(worstOther)")
         #expect(events == sequence.events, "\(name): events differ")
         if events != sequence.events {
             for (a, b) in zip(events, sequence.events) where a != b {
@@ -72,19 +86,51 @@ struct ClipGoldenTests {
             }
         }
         #expect(attachments == sequence.attachments, "\(name): attachments differ")
+        if attachments != sequence.attachments {
+            for (a, b) in zip(attachments, sequence.attachments) where a != b {
+                Issue.record("\(name): first differing attachments \(a), lab \(b)")
+                break
+            }
+        }
+        #expect(slotAttachments == sequence.slotAttachments, "\(name): slot attachments differ")
+        if slotAttachments != sequence.slotAttachments {
+            for (a, b) in zip(slotAttachments, sequence.slotAttachments) where a != b {
+                Issue.record("\(name): first differing slot attachments \(a), lab \(b)")
+                break
+            }
+        }
         #expect(locomotion == sequence.locomotion, "\(name): locomotion differs: \(locomotion) vs \(sequence.locomotion)")
         print("CLIPGOLDEN \(name): joints \(worstPoint) px, angles \(worstAngle)°, other \(worstOther)")
     }
 
-    @Test("the fixture covers the five clips, the stop and the start, both slopes and both stand feet")
+    @Test("the fixture covers the lab's clips, the frozen version 1 clips, every version 2 key, both slopes and both stand feet")
     func coverage() throws {
         let fixture = try ClipFixture.load()
+        #expect(fixture.sequences.count == Self.sequenceCount)
         let started = Set(fixture.sequences.flatMap { $0.events.filter { $0.name == "clipStart" }.map(\.source) })
-        #expect(started == ["sit_down", "sit_idle", "stand_up", "scratch_head", "stretch"])
+        #expect(started.isSuperset(of: ["sit_down", "sit_idle", "stand_up", "scratch_head", "stretch"]))
+        #expect(started.isSuperset(of: ["t_look", "t_reach", "t_sway", "t_nod", "t_lunge", "t_rest_a", "t_rest_b"]))
+        #expect(fixture.sequences.contains { $0.clips == "v1" })
         let names = Set(fixture.sequences.flatMap { $0.events.map(\.name) })
-        #expect(names.isSuperset(of: ["stopped", "walking", "loopStart", "clipEnd", "contact", "canInterrupt", "footPlant"]))
+        #expect(names.isSuperset(of: ["stopped", "walking", "loopStart", "clipEnd", "contact", "canInterrupt", "footPlant", "xGaze"]))
+        #expect(fixture.sequences.contains { $0.events.contains { $0.data == .object(["cut": .bool(true)]) } })
         #expect(Set(fixture.sequences.map(\.slopeDegrees)) == [0, 5])
         let loopStarts = fixture.sequences[0].events.filter { $0.name == "loopStart" && $0.source == "sit_idle" }
         #expect(loopStarts.count == 2)
+        // The test clips use every version 2 key between them, and each needs version 2.
+        var uses = Set<String>()
+        for text in fixture.testClips.values {
+            let clip = try FigureClip(json: Data(text.utf8))
+            #expect(clip.minimumVersion == 2, "\(clip.name)")
+            uses.formUnion(clip.versionTwoUses.map { $0.hasPrefix("swaps.") ? "swaps" : $0.hasPrefix("ik.") ? "ik" : $0 })
+        }
+        let lab = try FigureClipLibrary.loadBundled()
+        for clip in lab.clips.values { uses.formUnion(clip.versionTwoUses.map { $0.hasPrefix("swaps.") ? "swaps" : $0.hasPrefix("ik.") ? "ik" : $0 }) }
+        #expect(uses.isSuperset(of: ["tin/tout", "ik", "layer.reference", "swaps", "order", "pins", "springs", "exit.next", "entry.posture", "exit.posture"]),
+                "\(uses.sorted())")
+        // Weighted exits drew both of t_lunge's next clips; the look-at asked for the eyes up.
+        let rests = Set(fixture.sequences.flatMap { $0.events.filter { $0.name == "clipStart" && $0.source.hasPrefix("t_rest") }.map(\.source) })
+        #expect(rests == ["t_rest_a", "t_rest_b"])
+        #expect(fixture.sequences.contains { $0.slotAttachments.contains { $0.swaps["eye"] == "up" } })
     }
 }

@@ -1,18 +1,21 @@
 import Foundation
 
-/// Plays action clips (`FigureClip`, clips/FORMAT.md version 1) over the walk and the stand: sit down, sit idle, stand up,
-/// scratch the head, stretch. A port of the parts lab's `createActionPlayer` (`lab/rig.js`), matching it within 0.01 px.
+/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 and 2) over the walk and the stand: sit down, sit idle, stand
+/// up, scratch the head, stretch. A port of the parts lab's `createActionPlayer` (`lab/rig.js`, rig v2), matching it within
+/// 0.01 px.
 ///
 /// Each 1/240 s step, in the lab's order: the clock, breathing and the blink schedule; pending requests (a clip that needs the
 /// stand stops the walk on the next foot plant first); the locomotion (the walk, the stand, or a foot-plant transition between
 /// them); the clips' time, events, loops, fades and chains; then the pose: the locomotion as channels, the tracks (`body`, then
 /// `gesture`) layered over it, follow-through on what the clips move, breathing, the IK targets after the forward kinematics
-/// (hip, then feet, then hands), and the secondary motion on the final pose (follow-through springs, hair, scarf).
+/// (hip, then feet, then hands and the look-at), and the secondary motion on the final pose (follow-through springs, hair,
+/// hair tufts, scarf), with the per-bone spring settings of the player and of the clips playing.
 ///
 /// Time and determinism: as `FigureRig`, it integrates whole steps up to `advance(to:)`'s time and `pose()` interpolates the
-/// skeleton between the last two steps. Nothing reads a clock or a system random source: blinks and breaths come from the
-/// lab's seeded mulberry32 (the same numbers, in the same order), so the same clips, seed and calls give the same poses, bit
-/// for bit. A gap over `maxCatchUp` (the app was away) is not simulated: the player carries on from where it was.
+/// skeleton between the last two steps. Nothing reads a clock or a system random source: blinks, breaths and weighted exits
+/// come from the lab's seeded mulberry32 (the same numbers, in the same order), so the same clips, seed and calls give the
+/// same poses, bit for bit. A gap over `maxCatchUp` (the app was away) is not simulated: the player carries on from where it
+/// was.
 ///
 /// ```swift
 /// var player = FigureActionPlayer(parameters: WalkParameters())   // standing at x = 0, the bundled clips
@@ -33,15 +36,18 @@ public struct FigureActionPlayer: Sendable {
     /// The longest stretch (s) that is simulated; the rest of a longer gap is skipped.
     public static let maxCatchUp = 2.0
 
-    /// The automatic motion that can be switched off (the lab player's `breathing` and `blinks`). Follow-through and the
-    /// scarf follow `WalkParameters.secondary`.
+    /// The automatic motion that can be switched off (the lab player's `breathing` and `blinks`), and (rig v2) the player's
+    /// spring settings over the defaults (the lab's `springs` option). Follow-through and the scarf follow
+    /// `WalkParameters.secondary`.
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
+        public var springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]]
 
-        public init(breathing: Bool = true, blinks: Bool = true) {
+        public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:]) {
             self.breathing = breathing
             self.blinks = blinks
+            self.springs = springs
         }
     }
 
@@ -60,7 +66,7 @@ public struct FigureActionPlayer: Sendable {
         /// The animation time of the step it happened in.
         public var time: Double
         /// A clip's own event (`footPlant`, `loopStart`, `canInterrupt`, `contact`, `x…`), or the player's: `clipStart`,
-        /// `clipEnd`, `loopStart`, `footPlant` (the walk's, `data.foot`), `stopped`, `walking`.
+        /// `clipEnd` (`data.cut` when cut short), `loopStart`, `footPlant` (the walk's, `data.foot`), `stopped`, `walking`.
         public var name: String
         /// The clip's name, "walk" or "locomotion".
         public var source: String
@@ -86,6 +92,19 @@ public struct FigureActionPlayer: Sendable {
         public var held: Bool
     }
 
+    /// The head's look-at now (version 2, `ik.look`).
+    public struct Look: Sendable, Equatable {
+        /// The point looked at, in world PSD px (x along the level from where the player started, y down).
+        public var x: Double
+        public var y: Double
+        /// The weight it took: lower for a target behind the face.
+        public var weight: Double
+        /// The elevation (degrees, + higher) the head could not reach.
+        public var error: Double
+        /// The eyes it asks for: "up" past the head's range, or nil.
+        public var eyes: String?
+    }
+
     /// The walk: body, spirit, gait, flex, secondary motion and the slope (`loopSeconds` does not apply).
     public internal(set) var parameters: WalkParameters
     public let seed: UInt32
@@ -108,18 +127,26 @@ public struct FigureActionPlayer: Sendable {
     var clock = 0.0
     var tangent: Double
     var seatPlace: FigureClip.Seat?
+    /// The seat set from outside (the lab's `userSeat`): `reset()` goes back to it.
+    var userSeat: FigureClip.Seat?
     var loco: Loco
     var playable: [String: PlayableClip] = [:]
     var tracks: [[Instance]] = [[], []]
     var queue: [Request] = []
     var lastPose: ChannelPose?
     var auto: Automatic
+    /// The spring settings without clips: the defaults and `options.springs`.
+    let springBase: SpringTable
+    /// The still stand's channels, the reference of `layer.reference: stand` (computed once, as the lab does).
+    var standReference: ChannelPose?
+    /// Events raised between steps (`cut`), returned with the next `advance`.
+    var pendingEvents: [Event] = []
 
     static let dt = 1 / stepRate
     private static let defaultLayout = StripLayout(tolerance: FigureRig.defaultStripTolerance, hairBends: true)
 
     /// A player standing at x = 0 (its near foot in front) at animation time `time`, with `clips` (default: the bundled
-    /// ones). `seed` drives the blinks and the breaths.
+    /// ones). `seed` drives the blinks, the breaths and the weighted exits.
     public init(
         parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, seed: UInt32 = 1,
         options: Options = Options(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0
@@ -138,6 +165,7 @@ public struct FigureActionPlayer: Sendable {
         tangent = tan(walk.slopeDegrees * RigMath.degree)
         loco = Loco(slope: walk.slopeDegrees)
         auto = Automatic(seed: seed)
+        springBase = SpringTable.base(options.springs)
         let empty = PlayerFrame.empty
         previous = empty
         current = empty
@@ -171,21 +199,22 @@ public struct FigureActionPlayer: Sendable {
     }
 
     /// Queues the clip named `name`, crossfading in over `fade` seconds (default: its own `fadeIn`). It starts when its entry
-    /// allows (a clip that needs the stand first stops the walk) and its track's current clip may be interrupted. Returns
-    /// false, and does nothing, when the library has no such clip.
+    /// allows (a clip that needs the stand first stops the walk) and its track's current clip may be interrupted. When it
+    /// starts, it fades out the clips on the tracks in `cut` other than its own over its fade (rig v2: a body clip that must
+    /// end a gesture; all tracks: every other one). Returns false, and does nothing, when the library has no such clip.
     @discardableResult
-    public mutating func play(clip name: String, fade: Double? = nil) -> Bool {
+    public mutating func play(clip name: String, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         guard playable[name] != nil else { return false }
-        queue.append(Request(name: name, fade: fade))
+        queue.append(Request(name: name, fade: fade, cut: cut))
         return true
     }
 
     /// Adds `clip` to the library (replacing one of the same name) and queues it.
     @discardableResult
-    public mutating func play(clip: FigureClip, fade: Double? = nil) -> Bool {
+    public mutating func play(clip: FigureClip, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         library.add(clip)
         playable[clip.name] = PlayableClip(clip)
-        return play(clip: clip.name, fade: fade)
+        return play(clip: clip.name, fade: fade, cut: cut)
     }
 
     /// Ends the hold of the clip on top of `track`, if it is held in its loop: a loop that spans the whole clip leaves at once
@@ -199,11 +228,38 @@ public struct FigureActionPlayer: Sendable {
         if let loop = top.clip.clip.loop, loop.end >= top.clip.clip.duration - 1e-9, !top.exiting { beginExit(track: tr, &dropped) }
     }
 
+    /// Rig v2: fades out the clips on `track` now (over `fade` seconds, default each clip's `fadeOut`), even one that does not
+    /// loop or has not reached its `canInterrupt`; its `next` does not start (the lab's `cut`). The `clipEnd` events (with
+    /// `data.cut`) come with the next `advance`.
+    public mutating func cut(track: FigureClip.Track = .body, fade: Double? = nil) {
+        var events: [Event] = []
+        cutTrack(track == .body ? 0 : 1, fade: fade, &events)
+        pendingEvents += events
+    }
+
+    /// Rig v2: back to the state the player was made in (the lab's `reset`): no clips playing or queued, the clock, the
+    /// generators and the springs restarted, the seat set from outside, standing at x = 0; it keeps its clips, options, slope
+    /// and the animation time. Place the figure next as wanted.
+    public mutating func reset() {
+        clock = 0
+        seatPlace = userSeat
+        lastPose = nil
+        pendingEvents = []
+        loco = Loco(slope: parameters.slopeDegrees)
+        tracks = [[], []]
+        queue = []
+        auto = Automatic(seed: seed)
+        placeStanding()
+    }
+
     /// The seat in the scene (lab units: the front top corner's x along the level, its height, its depth). A clip with seat
-    /// targets that starts without one places its own (`stageSeat`, relative to where it starts), and it stays.
+    /// targets that starts without one places its own (`stageSeat`, relative to where it starts), and it stays until set.
     public var seat: FigureClip.Seat? {
         get { seatPlace }
-        set { seatPlace = newValue }
+        set {
+            seatPlace = newValue
+            userSeat = newValue
+        }
     }
 
     /// The ground's slope (degrees), at once for the walk, the stand and the clips (the lab's `setSlope`).
@@ -230,7 +286,8 @@ public struct FigureActionPlayer: Sendable {
         let needed = Int(target.rounded(.up))
         let catchUp = Int(Self.maxCatchUp * Self.stepRate)
         if needed - steps > catchUp { steps = needed - catchUp }
-        var events: [Event] = []
+        var events = pendingEvents
+        pendingEvents = []
         while steps < needed {
             steps += 1
             previous = current
@@ -266,19 +323,29 @@ public struct FigureActionPlayer: Sendable {
 
     // MARK: - Output
 
-    /// The figure now: every part once, back to front (a clip's draw-order arrangement applied), each with its attachment.
+    /// The figure now in the first PSD's 20 parts: every part once, back to front (a clip's draw order applied), each with its
+    /// attachment.
     public func pose() -> FigurePose {
         let frame = interpolated()
-        var pose = layout.pose(FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation))
-        for k in pose.parts.indices { pose.parts[k].attachment = frame.attachments[pose.parts[k].part.rawValue] }
-        if let name = frame.arrangement, let arrangement = FigureClip.Arrangement(rawValue: name) {
-            let moved = arrangement.moved
-            var rest = pose.parts.filter { !moved.contains($0.part) }
-            let at = (rest.firstIndex { $0.part == arrangement.after } ?? rest.count - 1) + 1
-            rest.insert(contentsOf: moved.compactMap { part in pose.parts.first { $0.part == part } }, at: at)
-            pose.parts = rest
+        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        var pose = layout.pose(skin)
+        let attachments = frame.attachments(.firstPSD)
+        for k in pose.parts.indices { pose.parts[k].attachment = attachments[pose.parts[k].part.rawValue] }
+        if let order = frame.drawOrder {
+            let names = ArtSet.order(pose.parts.map(\.part.rawValue), order.moves)
+            pose.parts = names.compactMap { name in pose.parts.first { $0.part.rawValue == name } }
         }
         return pose
+    }
+
+    /// The figure now in the step 2 slots (rig v2): the slots with art (the illustrator's step 2 parts, or stand-ins cut from
+    /// the first PSD until they arrive), back to front with the clip's draw order applied, each with its attachment's image:
+    /// the pelvis and the chest rigid with a blend across the waist, the shoulder cap turning with the chest and the arm, the
+    /// eyes and mouth on the head.
+    public func slotPose() -> FigureSlotPose {
+        let frame = interpolated()
+        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        return layout.slotPose(skin, attachments: frame.attachments(.slots), order: frame.drawOrder)
     }
 
     /// The skeleton's joints now, in figure space.
@@ -287,14 +354,36 @@ public struct FigureActionPlayer: Sendable {
     /// Where the root is (PSD px along the horizontal) from where the player started: figure space's origin.
     public var distance: Double { interpolated().joints.originX * RigSkeleton.unit }
 
-    /// The attachments by slot now (part swaps and blinks): a part's file name to an attachment name, "none" for hidden.
-    public var attachments: [String: String] { current.attachments }
+    /// The attachments by part now (part swaps and blinks) in the first PSD's names: a part's file name to an attachment name,
+    /// "none" for hidden. A clip's step 2 slot swaps show through their aliases (`eye: half` as `features: eyesHalf`).
+    public var attachments: [String: String] { current.attachments(.firstPSD) }
 
-    /// The draw-order arrangement now (`FigureClip.Arrangement`'s raw value), or nil for the rig's order.
-    public var arrangement: String? { current.arrangement }
+    /// The attachments by step 2 slot now (rig v2): a slot's name (`FigureSlot.rawValue`) to an attachment name, "none" for
+    /// hidden; first-PSD swaps show through their aliases, the blink and the look-at's eyes as the `eye` slot's.
+    public var slotAttachments: [String: String] { current.attachments(.slots) }
+
+    /// The draw order now, or nil for the rig's order.
+    public var drawOrder: FigureClip.DrawOrder? { current.drawOrder }
+
+    /// The draw order's name now when it is a named arrangement (`FigureClip.Arrangement`'s raw value), or nil.
+    public var arrangement: String? {
+        if case .named(let a)? = current.drawOrder { a.rawValue } else { nil }
+    }
 
     /// The hair's follow-through now, degrees counterclockwise about the crown.
     public var hairRotation: Double { interpolated().hairRotation }
+
+    /// The hair tufts' follow-through now (back, front), degrees counterclockwise about their roots (drawn once the step 2
+    /// tufts exist).
+    public var tuftRotation: (back: Double, front: Double) {
+        let t = interpolated().tuftRotation
+        return (t.near, t.far)
+    }
+
+    /// The head's look-at now, or nil when no clip aims it.
+    public var look: Look? {
+        current.look.map { Look(x: $0.target.x * RigSkeleton.unit, y: -$0.target.y * RigSkeleton.unit, weight: $0.weight, error: $0.error, eyes: $0.eyes) }
+    }
 
     /// How much of the pose is the walk (1 walking, 0 standing).
     public var walkShare: Double { current.walkShare }
@@ -329,6 +418,8 @@ public struct FigureActionPlayer: Sendable {
         var frame = current
         frame.joints = LabJoints.interpolate(previous.joints, current.joints, t)
         frame.hairRotation = RigMath.lerp(previous.hairRotation, current.hairRotation, t)
+        frame.tuftRotation = Sides(RigMath.lerp(previous.tuftRotation.near, current.tuftRotation.near, t),
+                                   RigMath.lerp(previous.tuftRotation.far, current.tuftRotation.far, t))
         return frame
     }
 }
@@ -339,14 +430,27 @@ struct PlayerFrame: Sendable {
     /// origin under the root.
     var joints: LabJoints
     var hairRotation: Double
-    /// The composed channels (before IK): the next clip's anchor reads its root.
+    var tuftRotation: Sides<Double>
+    /// The composed channels (the look-at's turn included, before the other IK): the next clip's anchor reads its root.
     var channels: ChannelPose
-    var attachments: [String: String]
-    var arrangement: String?
+    /// The clips' swaps (their own names), the blink and the look-at: `attachments(_:)` names them for an art set.
+    var swaps: SwapList
+    var blink: String?
+    var look: LookResult?
+    var drawOrder: FigureClip.DrawOrder?
     var walkShare: Double
+    /// The step's spring settings.
+    var springs: SpringTable
+
+    /// The attachments in an art set's names (the lab's `swapsFor`, then the blink, then the look-at's eyes).
+    func attachments(_ set: ArtSet) -> [String: String] {
+        var out = set.names(swaps.pairs)
+        set.addEyes(&out, blink: blink, lookEyes: look?.eyes)
+        return out
+    }
 
     static let empty = PlayerFrame(
-        joints: ClipKinematics.forward(ChannelPose(), tangent: 0), hairRotation: 0, channels: ChannelPose(), attachments: [:],
-        arrangement: nil, walkShare: 0
+        joints: ClipKinematics.forward(ChannelPose(), tangent: 0), hairRotation: 0, tuftRotation: Sides(0, 0), channels: ChannelPose(),
+        swaps: SwapList(), blink: nil, look: nil, drawOrder: nil, walkShare: 0, springs: .defaults
     )
 }
