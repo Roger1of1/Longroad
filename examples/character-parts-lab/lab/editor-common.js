@@ -83,7 +83,7 @@ const pathId = p => p.join('.');
 function clipTracks(clip) {
   const out = [];
   for (const [b, chans] of Object.entries(clip.bones)) for (const [ch, keys] of Object.entries(chans)) out.push([['bones', b, ch], keys]);
-  for (const [e, s] of Object.entries(clip.ik)) for (const ch of CLIP_EFFECTORS[e].channels) if (s[ch]) out.push([['ik', e, ch], s[ch]]);
+  for (const [e, s] of Object.entries(clip.ik)) for (const ch of (CLIP_EFFECTORS[e] || CLIP_EFFECTORS_V2[e]).channels) if (s[ch]) out.push([['ik', e, ch], s[ch]]);
   for (const [p, keys] of Object.entries(clip.swaps)) out.push([['swaps', p], keys]);
   if (clip.order.length) out.push([['order'], clip.order]);
   if (clip.events.length) out.push([['events'], clip.events]);

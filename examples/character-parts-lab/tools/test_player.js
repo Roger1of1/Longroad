@@ -556,6 +556,44 @@ test('an additive clip hands nothing to the stand: its root offset fades out ove
   }
 });
 
+test('the version 3 clips move a foot from either stand, on 0° and 5°: no miss, no foot gliding on the ground, steps hand over', () => {
+  // kick_stone, step_back, step_forward, shift_weight from a stand; sit_stretch_legs from sit_idle (sit_down first), as the app plays them
+  const V3 = Object.keys(CLIPS).filter(n => R.clipMinVersion(CLIPS[n]).version === 3);
+  assert.deepStrictEqual(V3.sort(), ['kick_stone', 'shift_weight', 'sit_stretch_legs', 'step_back', 'step_forward']);
+  for (const name of V3) for (const slope of [0, 5]) for (const front of [0, 1]) {
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 5 }), seated = CLIPS[name].entry.posture === 'seated';
+    p.startStanding(0, front);
+    p.play(seated ? 'sit_down' : name);
+    const tan = Math.tan(slope * Math.PI / 180), what = `${name} ${slope}° front ${front}`;
+    let prev = null, glide = [0, 0], worstMiss = 0, played = false, loops = 0;
+    for (let i = 0; i < 240 * 16 && !(played && !p.busy()); i++) {
+      const F = p.update(1 / 240), c = feetOf(F, slope);
+      for (const e of F.events) {
+        if (e.name === 'clipStart' && e.source === name) played = true;
+        if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1 && !played) p.play(name);
+        if (e.name === 'loopStart' && e.source === 'sit_idle' && played) p.release();
+      }
+      worstMiss = Math.max(worstMiss, ...F.J.leg.map(l => l.miss * 240));
+      // A foot touching the ground (its flat-heel point on it) must not move along it
+      if (prev) for (const k of [0, 1]) {
+        const on = q => Math.abs(q.y - q.x * tan) * 240 < 0.25;
+        glide[k] = on(c[k]) && on(prev[k]) ? glide[k] + Math.abs(c[k].x - prev[k].x) * 240 : 0;
+        assert(glide[k] < 0.5, `${what}: foot ${k} glides ${glide[k].toFixed(2)} px along the ground`);
+      }
+      prev = c;
+    }
+    assert(played && !p.busy(), `${what}: did not play to the end`);
+    assert(worstMiss < 2, `${what}: a foot misses by ${worstMiss.toFixed(2)} px`);
+    // After a step the stand stands under the feet: the stepped foot in front (forward) or behind (back), 0.30 apart
+    const c = prev;
+    if (name.startsWith('step_')) {
+      const stepped = name === 'step_forward' ? 1 - front : front, other = 1 - stepped, sign = name === 'step_forward' ? 1 : -1;
+      near(sign * (c[stepped].x - c[other].x), 0.3, 1e-9, `${what}: feet 0.30 apart, the stepped foot ${name === 'step_forward' ? 'in front' : 'behind'}`);
+      near(p.root, sign * 0.5, 1e-9, `${what}: the root`);
+    } else near(Math.abs(c[0].x - c[1].x), 0.3, 1e-9, `${what}: the feet back where they stood`);
+  }
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

@@ -267,8 +267,9 @@ on the head while the arm passes behind it). The topmost instance with weight �
 ## Events, entry, exit, loops
 
 - Events fire when the instance's time passes them (`t_prev < t ≤ t_now`; across a loop wrap, both ends). Names: `footPlant`
-  (`data.foot`), `loopStart` (the player also emits it at each wrap), `canInterrupt`, `contact` (`data.part`: a hand on the
-  head, the hips on the seat), and custom names starting with `x` (`xSound`).
+  (`data.foot`, the side, as the walk gives it; a clip that steps by stance gives `data.stance`, `front` or `back`, the foot as it
+  was named when the clip started), `loopStart` (the player also emits it at each wrap), `canInterrupt`, `contact` (`data.part`: a
+  hand on the head, the hips on the seat, a foot on a stone), and custom names starting with `x` (`xSound`).
 - **Interrupting**: a new clip on a track waits while the current one has `canInterrupt` events and has not reached the first.
 - **Ending**: when the top instance reaches `duration − fade` (the next clip's `fade.in`, or its own `fade.out`), the next clip
   starts crossfading in, or the instance fades out. An `override` clip owning `root` with `root.x` keys hands its final root to the
@@ -335,8 +336,9 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **Hand-over** (as a clip fades out to the stand, at its exit or when cut, while standing): an `override` clip that owns `root` and
   keys `root.x` places the stand at its final root (`anchor + root.x(duration)`; cut: the root of the last pose). **v3**: a clip that
   names a foot by stance or has a relative foot target also makes the foot further forward in the last pose the stand's front foot
-  (as `footFront` is resolved). An `additive` clip hands nothing over, whatever its version: what it adds, its root offset too, fades
-  out with it over the planted feet. (Until 30 October 2026 the players moved the stand to `anchor + root.x(duration)` for additive
+  (as `footFront` is resolved). The stand moves at the start of the next step, before the stand's own step, so that its pose and its
+  pinned feet move together (moved at once, its hip stayed behind for one step: a 3.4 px miss of a stepped foot). An `additive` clip
+  hands nothing over, whatever its version: what it adds, its root offset too, fades out with it over the planted feet. (Until 30 October 2026 the players moved the stand to `anchor + root.x(duration)` for additive
   clips too, so an additive clip with `layer.reference` keying `root.x` made the stand and its pinned feet jump by its last root
   offset in one step: 12 px for the test clip `t_nod`. No shipped clip did that.)
 - **Cutting** (player calls, 30 October 2026): `cut(track, fade)` fades out every clip on a track now (a loop or not, before its

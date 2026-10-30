@@ -5,13 +5,14 @@ words. Roger's request of 30 October 2026: "储存一些通用动作与相对应
 motion). His taste for motion: natural before striking ("要自然传神"; [working-with-roger.md](../../../docs/working-with-roger.md),
 "Product taste").
 
-Status: **draft** (round 3, branch `claude/motion-library`, 30 October 2026). Everything here is in the parts lab; nothing plays in the
+Status: **draft** (round 3, branch `claude/motion-library`, 30 October 2026; the five clips that move a foot from where it stands,
+format version 3, round 4, branch `claude/feet-relative`). Everything here is in the parts lab; nothing plays in the
 app yet. **When an action plays is Roger's open decision** ([handoff](../../../docs/handoffs/figure-animation.md), open question 2):
 the uses below are suggestions.
 
 | File | What |
 | --- | --- |
-| `clips/<name>.json` | The clips ([FORMAT.md](FORMAT.md); versions 1 and 2). |
+| `clips/<name>.json` | The clips ([FORMAT.md](FORMAT.md); versions 1 to 3). |
 | [`clips/poses.json`](poses.json) | The pose library, format `longroad-poses`: 35 named key poses with every channel but `root`, solved as the action editor stores a pose. The editor's 「姿势库」 starts from it (import and export use the same format). |
 | [`docs/specs/ui-mocks/actions/library.html`](../../../docs/specs/ui-mocks/actions/library.html) | Review page for Roger: each action in the app's picture, the list by kind, the poses drawn with her parts (Chinese). |
 | `docs/specs/ui-mocks/actions/library/<name>.gif`, `<name>-sheet.png` | Per clip: a GIF from just before to just after the clip, and a contact sheet of ten frames over it. |
@@ -53,6 +54,11 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | draft |
 | `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | draft |
 | `sit_look_around` | 坐着张望 | Now and then while sitting | 4.4 s | body / override / upper body | seated → seated, then `sit_idle` | fair | draft |
+| `shift_weight` | 换重心 | Idle on Home, in turn with `idle_breathe` | 5.4 s | body / additive (`reference: stand`) / upper body; both feet by stance, relative (rolls only) | stand → stand | fair (subtle by design: 17 px of hip travel and a heel that peels) | draft |
+| `kick_stone` | 踢石子 | Stopping on the way; idling | 2.6 s | body / override / upper body; the back foot (`footBack`, relative) | stand → stand | fair (reads as a kick; when the far foot kicks it is half hidden behind the near leg, and the stone is not drawn) | draft |
+| `step_forward` | 上前一步 | Moving closer to look at something; called back | 2.2 s | body / override / root and upper body; `footBack` steps 0.8, `footFront` follows 0.2 | stand → stand (the stand 0.5 ahead, the other foot in front) | good | draft |
+| `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | draft |
+| `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | draft |
 | `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
 | `scratch_head` | 挠头 | Puzzled: odd data | 2.3 s | gesture / override / chest, neck, head, near arm | stand | round 1 prototype | prototype |
 | `stretch` | 伸懒腰 | Morning; after sitting long | 3.0 s | body / override / upper body | stand | round 1 prototype | prototype |
@@ -103,6 +109,27 @@ between parts; "past" is an overshoot that settles.
   `stand`.
 - **`sit_look_around`**: from `sit_idle` → 0.47 peer ahead → 1.0 `sit_look_up` → 1.8 `sit_look_down` → 2.3-2.8 a glance back (the
   shoulders' twist) → 3.3-3.7 front → 4.4 `sit_idle`'s first frame (it chains there).
+- **`shift_weight`** (additive over the stand, so the stand's sway and breath go on underneath): 0.2 a small lean back → 1.27 the
+  weight over the front foot (hip 0.07 forward, the pelvis leading, the chest and arms a few frames behind), the back heel peeling 11°
+  → to 2.6 a moving hold → 3.13 the heel down, 3.67 the weight over the back foot (hip 0.055 back, a slightly softer stance), the front
+  toes lifting 4.5° → to 4.6 a moving hold → 5.4 the middle. The head keeps the gaze level throughout.
+- **`kick_stone`** (`footBack`, relative): 0.3 the eyes find the stone (`look_down`-like), the weight onto the front foot → 0.47 the
+  back heel peels → 0.7 the wind-up: the foot lifts 0.2 behind, the knee bent, the arms drawing back → 0.8 a quick low flick past the
+  standing foot (contact at 0.8 s) → 0.9-1.03 the follow-through, the toes up, the pelvis leaning back, the arms balancing → 1.5 the
+  foot swings back and is set down where it stood → to 2.6 the head follows the stone away, the body settles.
+- **`step_forward`** (`footBack` steps 0.8, `footFront` follows 0.2, the root 0.5): 0.3 the weight leans onto the front foot as the
+  back heel peels (roll −22°) → 0.77 the foot swings through low and lands on its heel → 0.93 flat as the body comes over it, the
+  knees giving a little, the arms swinging against the step → 1.2 the foot behind follows up a short way into the stand → to 2.2 the
+  chest settles a little after the hips. The stand ends 0.5 ahead with the stepped foot in front.
+- **`step_back`** (`footFront` steps 0.8 back, `footBack` follows 0.2, the root 0.5 back): 0.3 the chest and chin draw back, the
+  weight onto the back foot → 0.83 the front foot lifts, reaches back past the other and lands on its ball → 1.03 the heel lowers as
+  the body follows, the arms swinging a little forward → 1.5 the foot now in front shuffles back a short way → to 2.4 a settling sway,
+  the head coming up to look ahead. The stand ends 0.5 behind with the other foot in front.
+- **`sit_stretch_legs`** (both feet by stance, relative; over and back to `sit_idle`): 0.4 a small gather (the chest forward, the eyes
+  on the feet) → 1.1 the feet lift a little and slide out until the legs are nearly straight (the back foot 0.3 further, so they end
+  side by side), heels down, while the body leans back and the hands slide along the thighs (`sit_legs_out`-like) → 1.5-2.0 the
+  ankles flex, toes pulled back, with a small tremble, the eyes closed and a sigh in the shoulders → 3.4 the feet lift and come back
+  to where they were as the body comes forward → 4.6 `sit_idle`'s first frame (it chains there).
 - **`sit_down` / `sit_idle` / `stand_up`, `scratch_head`, `stretch`** (round 1): `sit` is `sit_idle` at 0.4 s, `hand_head` is
   `scratch_head` at 1.0 s, `arms_up` is `stretch` at 1.4 s; their beats are in each file's `note` and in the
   [lab README](../README.md#actions-28-october-2026).
@@ -186,14 +213,20 @@ Not wired into [`states.json`](states.json): when actions play is Roger's decisi
 ## Not in this round
 
 - **`shake_head` (摇头)**: a side view cannot show a turn of the head about the vertical; it waits for a three-quarter head.
-- **`kick_stone` (踢石子), `sit_stretch_legs` (坐着伸腿)**: they move a foot away from where the stand put it and back. The stand
-  puts either foot in front (whichever struck when the walk stopped), and a foot target with keyed `x`/`y` is absolute in its space,
-  so a clip cannot say "from where the foot is now": a lock or a target ramping in pulls the foot across (the lints' "short of its
-  target"; `test_player.js` refuses any miss over 2 px). Both were keyed and rejected for this reason. **Format gap**: a foot (and
-  hand) target whose keys are offsets from the captured contact (for example `ik.foot0.relative: true`), or a `front`/`back` foot
-  alias, would make them possible. The poses `sit_legs_out` and `ground_hug_knees` are kept for that day.
+- **`kick_stone` (踢石子), `sit_stretch_legs` (坐着伸腿)**: dropped in round 3 because a clip could not move a foot from where
+  the stand put it (either foot can be in front, and foot targets were absolute, so a target ramping in pulled the foot across).
+  **Done in round 4** with format version 3 ([FORMAT.md](FORMAT.md#feet-by-stance-and-relative-foot-targets-v3)): feet named by
+  stance (`footFront`, `footBack`) and foot targets `relative` to the captured contact; the same change made `step_forward`,
+  `step_back` and `shift_weight` possible. The pose `ground_hug_knees` still waits (its thighs pass the lint's 125° limit).
 
 ## Notes for the next agent
+
+- Version 3 clips (`kick_stone`, `step_forward`, `step_back`, `shift_weight`, `sit_stretch_legs`) open and export in the editor, but
+  the editor does not author stance names or relative targets yet: its IK handles show a relative target's offsets as positions, and
+  its effector panel lists `foot0`/`foot1` only. Edit them as JSON (or with `tools/motion.js`), and check them with `clip_check.js`.
+- A step must end with the feet where the stand holds them (0.08 ahead of the hip and 0.22 behind, 0.30 apart) and the root moved to
+  match ([FORMAT.md](FORMAT.md#feet-by-stance-and-relative-foot-targets-v3)); otherwise the feet glide during the fade out, which
+  `clip_check.js` fails ("slides along the ground").
 
 - The editor's writer (`clipJSON` in `lab/editor.html`) does not list the version 2 top-level keys `pins` and `springs`, so a clip
   using them loses them when exported from the editor. No clip uses them now.

@@ -24,7 +24,7 @@ function checkClip(clip, ctx) {
   const names = ctx.names || {}, bn = b => (names.bone && names.bone[b]) || b, pn = p => (names.part && names.part[p]) || p, an = a => (names.att && names.att[a]) || a;
   const tracks = [];
   for (const [b, chans] of Object.entries(clip.bones)) for (const [ch, keys] of Object.entries(chans)) tracks.push({ path: ['bones', b, ch], keys, num: true });
-  for (const [e, s] of Object.entries(clip.ik)) for (const ch of R.CLIP_EFFECTORS[e].channels) if (s[ch]) tracks.push({ path: ['ik', e, ch], keys: s[ch], num: true });
+  for (const [e, s] of Object.entries(clip.ik)) for (const ch of (R.CLIP_EFFECTORS[e] || R.CLIP_EFFECTORS_V2[e]).channels) if (s[ch]) tracks.push({ path: ['ik', e, ch], keys: s[ch], num: true });
   for (const [p, keys] of Object.entries(clip.swaps)) tracks.push({ path: ['swaps', p], keys });
   if (clip.order.length) tracks.push({ path: ['order'], keys: clip.order });
   if (clip.events.length) tracks.push({ path: ['events'], keys: clip.events });
@@ -159,7 +159,7 @@ function checkClip(clip, ctx) {
 // ---------- In the editor: run after edits, show in the 检查 tab, mark the ruler ----------
 function createChecker(E) {
   let issues = [], key = null;
-  const ctx = () => ({ R: { parseClip, sampleKeys, CLIP_EFFECTORS, RIG_BONES }, player: E.player, lib: E.lib,
+  const ctx = () => ({ R: { parseClip, sampleKeys, CLIP_EFFECTORS, CLIP_EFFECTORS_V2, RIG_BONES }, player: E.player, lib: E.lib,
     attachments: new Set(Object.entries(E.ART.attachments || {}).filter(([, a]) => !a.standIn).map(([k]) => k)),
     standIns: new Set(Object.entries(E.ART.attachments || {}).filter(([, a]) => a.standIn).map(([k]) => k)),
     names: { bone: BONE_NAMES, part: PART_NAMES, att: ATT_NAMES } });
