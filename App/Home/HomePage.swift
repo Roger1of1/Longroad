@@ -153,7 +153,8 @@ struct HomeActions {
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
-/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:layoutInsets:sketchesOnPage:))`；肢体动画由渲染器自己驱动。
+/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:focusEnd:layoutInsets:sketchesOnPage:))`；肢体动画由渲染器自己驱动
+/// (`focusEnd`: the session's end, kept through its 15-minute retention, so the figure stretches after a focus session).
 /// 时刻表的身份随画的快照与会话变，会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
 ///
 /// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
@@ -187,7 +188,10 @@ struct HomePicture: View {
             WashFrame(masks: .home, isPainted: parameters.paintsWash) {
                 SceneView(
                     parameters: parameters,
-                    context: .appScreen(focusTimer: focusTimer, layoutInsets: WashMasks.home.sceneInsets, sketchesOnPage: true)
+                    context: .appScreen(
+                        focusTimer: focusTimer, focusEnd: model.session?.end, layoutInsets: WashMasks.home.sceneInsets,
+                        sketchesOnPage: true
+                    )
                 )
             }
         }

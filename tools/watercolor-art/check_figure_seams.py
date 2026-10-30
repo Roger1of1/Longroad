@@ -6,8 +6,9 @@ Usage (a Python with Pillow; run with -I):
     tools/figure-rig/app-probe/run.sh export /tmp/walk-poses.json 66      # the app's own poses, from Swift
     python3 -I tools/watercolor-art/check_figure_seams.py --poses /tmp/walk-poses.json
 
-`tools/figure-rig/app-probe/run.sh check` runs both. Every part in several strips, in every frame and still of the export (the
-app's normal walk, already settled), is drawn alone at @3x on Home (a 402-pt iPhone), twice: as `WatercolorFigure` draws it
+`tools/figure-rig/app-probe/run.sh check` runs both, and again on `export-focus-end` (the stretch at a focus session's end,
+whose hair bends in strips too). Every part in several strips, in every frame and still of the export (the app's normal walk,
+already settled), is drawn alone at @3x on Home (a 402-pt iPhone), twice: as `WatercolorFigure` draws it
 (figure_parts.draw_pose: each strip replacing what lies under its aliased clip, in one layer, or in two where the part folds),
 and each strip on its own, composited normally (the reference). It fails on
 
@@ -65,11 +66,14 @@ def measure(part, scale: float, size, origin):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--poses", type=Path, required=True, help="tools/figure-rig/app-probe/run.sh export's JSON")
+    parser.add_argument("--poses", type=Path, required=True,
+                        help="tools/figure-rig/app-probe/run.sh export's (or export-focus-end's) JSON")
     args = parser.parse_args()
 
     document = json.loads(args.poses.read_text())
-    poses = [(f"frame {index}", pose) for index, pose in enumerate(document["frames"])]
+    # A frame is a pose, or (export-focus-end) a record holding one under "pose".
+    poses = [(f"frame {index}", frame["pose"] if isinstance(frame, dict) else frame)
+             for index, frame in enumerate(document["frames"])]
     poses += [(f"still {phase}", pose) for phase, pose in sorted(document.get("stills", {}).items())]
     height = figure_parts.TABLE["figureHeight"]
     scale = POINTS_PER_UNIT * K

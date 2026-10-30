@@ -11,6 +11,12 @@ public struct SceneRenderContext: Sendable, Equatable {
     public var animatesLimbs: Bool
     /// 专注中此刻所在段的计时区间（`SceneFocusTimer.current(in:at:)`）；不在会话里为 nil。
     public var focusTimer: SceneFocusTimer?
+    /// When the focus session shown last ended (`FocusSessionState.end`); nil while one runs or when none has ended. With limb
+    /// animation (the app screen), a walking figure stretches from that moment and then walks on (Roger, 30 October 2026; the
+    /// watercolor renderer's `RigPoseSource`): the frames follow from this moment and the clock alone, so every view of the
+    /// scene shows the same stretch. A moment long past is harmless (the figure only walks). Widgets and Reduce Motion draw the
+    /// still and ignore it.
+    public var focusEnd: Date?
     /// 着色模式（accented）或其它只允许单色的场合由调用方置 true；锁屏家族无论如何都单色。
     public var monochrome: Bool
     /// 画哪几层（默认全部）；见 `SceneLayers`。
@@ -28,6 +34,7 @@ public struct SceneRenderContext: Sendable, Equatable {
         canvas: SceneCanvas,
         animatesLimbs: Bool,
         focusTimer: SceneFocusTimer? = nil,
+        focusEnd: Date? = nil,
         monochrome: Bool = false,
         layers: SceneLayers = .all,
         layoutInsets: SceneLayoutInsets = .zero,
@@ -36,6 +43,7 @@ public struct SceneRenderContext: Sendable, Equatable {
         self.canvas = canvas
         self.animatesLimbs = animatesLimbs
         self.focusTimer = focusTimer
+        self.focusEnd = focusEnd
         self.monochrome = monochrome
         self.layers = layers
         self.layoutInsets = layoutInsets
@@ -52,13 +60,16 @@ public struct SceneRenderContext: Sendable, Equatable {
         SceneRenderContext(canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers)
     }
 
-    /// app 满屏：允许肢体动画（Reduce Motion 仍会关掉）。`layoutInsets`: where the scene sits inside the picture's frame (Home's
-    /// picture painted on the page, D-UI-14 P1). `sketchesOnPage`: a full sketch is drawn on the page behind the picture (Home).
+    /// app 满屏：允许肢体动画（Reduce Motion 仍会关掉）。`focusEnd`: when the focus session shown last ended, for the stretch
+    /// that follows it (`focusEnd`). `layoutInsets`: where the scene sits inside the picture's frame (Home's picture painted on
+    /// the page, D-UI-14 P1). `sketchesOnPage`: a full sketch is drawn on the page behind the picture (Home).
     public static func appScreen(
-        focusTimer: SceneFocusTimer? = nil, layoutInsets: SceneLayoutInsets = .zero, sketchesOnPage: Bool = false
+        focusTimer: SceneFocusTimer? = nil, focusEnd: Date? = nil, layoutInsets: SceneLayoutInsets = .zero,
+        sketchesOnPage: Bool = false
     ) -> SceneRenderContext {
         SceneRenderContext(
-            canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, layoutInsets: layoutInsets, sketchesOnPage: sketchesOnPage
+            canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, focusEnd: focusEnd, layoutInsets: layoutInsets,
+            sketchesOnPage: sketchesOnPage
         )
     }
 

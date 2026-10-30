@@ -23,7 +23,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes with the existing parts: `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Not started**: triggers, wiring the player into `RigPoseSource`, the attachments' art | — |
+| Actions in the app | **The stretch at a focus session's end** (Roger, 30 October), wired into `RigPoseSource` and tested on Linux; Home still has to pass the session's end (one line in `HomePicture`, App/). Sitting to read and the head scratch wait for art | `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 
 ## How it fits together
 
@@ -33,7 +33,7 @@ PSD (Procreate) ──extract_psd.py──▶ lab art (PSD px) ──build_figur
                                         └──gen_art.py──▶ FigureRigArt.swift (boxes, landmarks)
 
 walk-variants.json ─▶ rig.js (lab, JS)  ══ same maths ══  FigureRig (Swift) ─▶ FigurePose ─▶ RigPoseSource ─▶ Canvas
-clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureActionPlayer (Swift) ─▶ FigurePose (not wired in yet)
+clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureActionPlayer (Swift) ─▶ FigurePose ─▶ RigPoseSource (the stretch)
 ```
 
 - **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the hip, for the walk and
@@ -75,9 +75,11 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
 1. **Parts brief: answered** (30 October 2026, the recommendations stand): the near hand scratches the head (the far one later,
    if a clip wants it); a shoulder cap first, raised sleeves only if needed; the far limbs keep their drawn angles and only change
    length. `docs/ui-artist/step2-parts-v2.html` is ready for Roger to forward.
-2. **When actions play: answered for now** (30 October 2026, the recommendation stands): a stretch when a focus session ends.
-   Sitting down to read waits for a seated-with-book drawing, and a head scratch during long reading for a rig-based reading
-   pose; both come with the illustrator's step 2 parts.
+2. **When actions play:** decided on 30 October 2026 (the recommendation Roger let stand, D-UI-16): a stretch when a focus
+   session ends, then the figure walks on (`RigPoseSource`, from `SceneRenderContext.focusEnd`). Sitting down to read needs a
+   seated drawing with the book from the illustrator, the head scratch during long reading a reading pose on the skeleton; both
+   wait for the art. Open: the stretch plays only when the scene draws walking after the session (after a reading session at a
+   desk the recognizer usually gives sitting, so it does not show then); playing it into the drawn pose would end in a cut.
 3. **How the figure travels in the picture:** left for later ("画里走的形式不要管先"). The options were:
    - a. walk across and re-enter;
    - b. walk, stop to look, walk on (natural once the actions exist);
@@ -104,9 +106,11 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
    `tools/watercolor-art/check_figure_seams.py`; the eye white now draws under the features while walking, as in the PSD; a gait
    that divides by zero is refused; a new body, spirit or slope keeps the walk's step; a clock set back no longer freezes it.
    The fold itself is still there.)
-4. **The clip player in Swift** is ported (30 October: `FigureActionPlayer`, its goldens from `export_lab_clips.js`). Next: the
-   triggers (Roger's question 2), wiring it into `RigPoseSource` (figure space under the root, `rootX`), a renderer that applies
-   `swaps` once attachments exist, and stills of actions for widgets (`FigureActionPlayer.still`).
+4. **The clip player in Swift** is ported (30 October: `FigureActionPlayer`, its goldens from `export_lab_clips.js`) and plays
+   the stretch at a focus session's end (`RigPoseSource`, 30 October; `SceneRenderContext.focusEnd`). Next: Home passing
+   `model.session?.end` (App/), a look at it on a device, a start that stops on a foot plant when the session ends mid-walk
+   (the scene would have to say so), a renderer that applies `swaps` once attachments exist, and stills of actions for widgets
+   (`FigureActionPlayer.still`).
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
    step 2 parts arrive. Re-extract with `tools/extract_psd.py` by layer name (spec section 8), regenerate both tables, and
    re-check the goldens.

@@ -46,6 +46,25 @@ struct LabJoints: Sendable, Equatable {
         RigAffine(a: RigSkeleton.unit, b: 0, c: 0, d: -RigSkeleton.unit, tx: -(originX ?? hip.x) * RigSkeleton.unit, ty: groundY * RigSkeleton.unit)
     }
 
+    /// The same skeleton moved so that figure space's origin is lab space's: the origin at (0, 0) and `originX` 0. Two
+    /// skeletons from different simulations (the walk's world and the action player's) can then be blended joint by joint.
+    var aboutOrigin: LabJoints {
+        let shift = Vec2(x: -(originX ?? hip.x), y: -groundY)
+        func move(_ p: Vec2) -> Vec2 { p + shift }
+        var j = self
+        j.hip = move(hip)
+        j.spineMid = move(spineMid)
+        j.neck = move(neck)
+        j.headBase = move(headBase)
+        j.head = move(head)
+        j.legs = legs.map { Leg(knee: move($0.knee), ankle: move($0.ankle), pitch: $0.pitch, toe: $0.toe, miss: $0.miss) }
+        j.arms = arms.map { Arm(shoulder: move($0.shoulder), elbow: move($0.elbow), wrist: move($0.wrist), hand: move($0.hand), bow: $0.bow) }
+        j.tail = tail.map(move)
+        j.groundY = 0
+        j.originX = 0
+        return j
+    }
+
     /// The joints between two steps, `t` of the way from `a` to `b`.
     static func interpolate(_ a: LabJoints, _ b: LabJoints, _ t: Double) -> LabJoints {
         func mix(_ p: Vec2, _ q: Vec2) -> Vec2 { RigMath.lerp(p, q, t) }

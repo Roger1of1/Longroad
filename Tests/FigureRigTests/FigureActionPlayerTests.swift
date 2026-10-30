@@ -225,6 +225,79 @@ struct FigureActionPlayerTests {
         }
     }
 
+    /// The farthest any point of `a`'s skeleton lies from `b`'s (PSD px).
+    static func apart(_ a: FigureJoints, _ b: FigureJoints) -> Double {
+        func d(_ p: FigureJoints.Point, _ q: FigureJoints.Point) -> Double { hypot(p.x - q.x, p.y - q.y) }
+        var points = [(a.hip, b.hip), (a.spineMid, b.spineMid), (a.neck, b.neck), (a.headBase, b.headBase), (a.head, b.head)]
+        for side in 0...1 {
+            points += [(a.legs[side].knee, b.legs[side].knee), (a.legs[side].ankle, b.legs[side].ankle)]
+            points += [(a.arms[side].elbow, b.arms[side].elbow), (a.arms[side].hand, b.arms[side].hand)]
+        }
+        points += zip(a.scarf, b.scarf).map { ($0, $1) }
+        return points.map { d($0.0, $0.1) }.max() ?? 0
+    }
+
+    /// The hand-over SceneRendering's `RigPoseSource` makes after the stretch at a focus session's end: the player, walking, and
+    /// a rig started at its phase, each about its own origin (the two walks are in different worlds).
+    @Test("a walk taking over from the player blends joint by joint: the player's pose at 0, the rig's at 1, the bodies agree")
+    func handingOver() throws {
+        var p = try Self.player()
+        p.startStanding()
+        p.play("stretch")
+        p.walk()
+        var walking: Double?
+        for step in 1...(240 * 8) where walking == nil {
+            let events = p.advance(to: Double(step) / 240)
+            if events.contains(where: { $0.name == "walking" }) { walking = Double(step) / 240 }
+        }
+        let at = try #require(walking, "the stretch ends and the player walks on")
+        let phase = p.joints().phase
+        var rig = FigureRig(parameters: p.parameters, stripTolerance: p.stripTolerance,
+                            time: at - (Double(FigureRig.warmUpCycles) + phase) * p.parameters.cycleDuration)
+        rig.advance(to: at)
+        #expect(abs(rig.phase - phase) < 0.005, "the rig at the player's phase: \(rig.phase) vs \(phase)")
+        // The player walks on from where it stood (its root ahead of 0); the rig's world is its own. About their origins the
+        // bodies are the same walk: hip and legs within a pixel; the scarf, breath and follow-through apart.
+        #expect(p.rootX > 50)
+        let player = p.joints(), walk = rig.joints()
+        #expect(hypot(player.hip.x - walk.hip.x, player.hip.y - walk.hip.y) < 1)
+        for side in 0...1 {
+            #expect(hypot(player.legs[side].ankle.x - walk.legs[side].ankle.x, player.legs[side].ankle.y - walk.legs[side].ankle.y) < 1)
+        }
+        // The strips are tiled adaptively (a tile splits where its fit strays), so compare where the poses put each part's art:
+        // the centre of every strip of `a`, mapped by the strip of `b` that holds it. The player bends the hair in strips.
+        func farthest(_ a: FigurePose, _ b: FigurePose) -> Double {
+            var worst = 0.0
+            for (x, y) in zip(a.parts, b.parts) {
+                guard x.part == y.part else { return .infinity }
+                for strip in x.strips {
+                    let cx = strip.source.x + strip.source.width / 2, cy = strip.source.y + strip.source.height / 2
+                    let here = strip.transform.apply(x: cx, y: cy)
+                    let holder = y.strips.first {
+                        cx >= $0.source.x && cx <= $0.source.x + $0.source.width && cy >= $0.source.y && cy <= $0.source.y + $0.source.height
+                    }
+                    guard let there = holder?.transform.apply(x: cx, y: cy) else { return .infinity }
+                    worst = max(worst, hypot(here.x - there.x, here.y - there.y))
+                }
+            }
+            return worst
+        }
+        // Within the strips' tolerance: the same deformation, cut into tiles a little differently where a fit is near the limit.
+        let tolerance = p.stripTolerance
+        #expect(farthest(p.pose(handingOverTo: rig, weight: 0), p.pose()) <= tolerance, "weight 0: the player's pose")
+        #expect(farthest(p.pose(handingOverTo: rig, weight: 1), rig.pose()) <= tolerance, "weight 1: the rig's pose")
+        #expect(farthest(p.pose(handingOverTo: rig, weight: .nan), rig.pose()) <= tolerance, "not finite: the rig's")
+        let half = p.pose(handingOverTo: rig, weight: 0.5)
+        #expect(half.parts.count == 20 && Self.finite(half))
+        #expect(farthest(half, p.pose()) > 0.5 && farthest(half, rig.pose()) > 0.5, "halfway is neither")
+        // Joint by joint: halfway, each joint halfway (the aligned skeletons, through `aboutOrigin`).
+        let mine = p.displayed().joints.aboutOrigin, theirs = rig.skeleton().aboutOrigin
+        let mid = FigureJoints(LabJoints.interpolate(mine, theirs, 0.5))
+        #expect(Self.apart(mid, FigureJoints(mine)) <= Self.apart(FigureJoints(mine), FigureJoints(theirs)) / 2 + 1e-9)
+        #expect(Self.apart(FigureJoints(mine), player) < 1e-6 && Self.apart(FigureJoints(theirs), walk) < 1e-6,
+                "moving a skeleton to the origin keeps it in figure space")
+    }
+
     @Test("a 30 fps frame of an action costs little: eight steps and a pose")
     func performance() throws {
         var p = try Self.player()
