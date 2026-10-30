@@ -194,6 +194,15 @@ docs) were traced through their callers; each fix below was checked against the 
     the stretch plays then); dragged to full height it pauses. A paused walk also stops `WashFrame`'s per-frame offscreen pass. Mac:
     `HomeSheetCoverTests`, `SceneViewportTests`; device: an Instruments energy check with Notes scrolled and a sheet open, and the
     figure after a sheet is swiped away.
+  - **The stretch after a focus session (`584ac13`, `1e5abb6`, Home's `focusEnd` in the merge `e5a29ef`).** Following Roger's decision
+    (D-UI-16), `RigPoseSource` plays the clip player's `stretch` from `SceneRenderContext.focusEnd` (Home passes the session's end,
+    kept through its 15-minute retention), then one step, then blends the walk in over 0.5 s (the bodies agree within 0.1 px, the
+    scarf tip by up to 20 px). Frames depend only on the walk and the time since the end. Only the walking posture stretches (after
+    a reading session at a desk the recognizer usually gives sitting, so it does not show then); the switch into the stand at the end
+    is still a cut; widgets and Reduce Motion keep their stills. The first frame costs about 12 ms, later ones 0.13 ms (Linux,
+    optimized). Review media: `docs/specs/ui-mocks/actions/app-focus-end-stretch.gif`, the three clips rendered from the Swift player
+    (`swift-*.gif`), and the walk GIF and `render-rest.png` re-rendered with the eye order and the shared origin. Mac:
+    `RigPoseSourceStretchTests`; device: the stretch on Home after a session.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
