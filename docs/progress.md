@@ -156,6 +156,17 @@ docs) were traced through their callers; each fix below was checked against the 
     device: time it on an iPhone, and check that Core Data's history tables (keys and timestamps only) are not left behind.
     Not done: compaction after "Disconnect WHOOP and delete its data" (one line, but it would VACUUM a full store at launch; time
     it on a device first).
+  - **The action-clip player in Swift (`6e191f4`, `eeea075`, `c7045c8`, `02088f9`).** `FigureClip` (the lab's `parseClip` rules, plus
+    non-finite and out-of-range values refused with every problem listed), `FigureActionPlayer` (the foot-plant stop and start,
+    crossfades, held loops, IK pins such as a seat, part swaps, draw-order arrangements, breathing, seeded `mulberry32` blinks,
+    follow-through; `update(by:)` as the lab's `update(dt)`, `advance(to:)` for a clock) and `FigureActionPlayer.still(of:at:)`
+    for widgets. Golden frames from the lab's own player (`tools/figure-rig/export_lab_clips.js` → `fixtures/lab-clip-frames.json`:
+    17 scenarios, 2 meshes, 42 stills) match frame for frame: identical events, swaps, draw order and locomotion, joints within
+    2.2e-6 px on Linux (tolerance 0.01 px). The walk's output is bitwise unchanged (2,165 poses hashed). An action's origin is the
+    ground under its root (`FigureOrigin`'s doc): the hip while walking, the planted feet's ground once it stands or sits. Not
+    wired into the app yet: when actions play is Roger's open question; `RigPoseSource` wiring and the attachment art come next.
+    Linux: 275 FigureRig and source-guard tests after the merge, the app probe, the lab's player. Mac: the FigureRig tests against
+    macOS's math library; device: the per-frame cost (2–4 ms a 30 fps frame in a Linux debug build, about 500 strips while sitting).
 - **Not done in this round, by choice:**
   - The engine's one-shot "history changed" signal (`IngestChanges`) can be lost if the process dies between the ingest and the
     engine run; an incremental run then differs from a full replay. Mostly the WHOOP path (internal build). Fix when needed: keep a

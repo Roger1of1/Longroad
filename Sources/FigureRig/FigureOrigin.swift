@@ -11,6 +11,9 @@ import Foundation
 ///   `drawnHip`, the skeleton's root at rest; the ground is the line the drawn soles stand on, through a point the caller
 ///   measures from their ink, tilted by the slope (`drawnMap`). The drawn soles cannot follow a slope, so the line stays
 ///   balanced between them.
+/// - **An action** (`FigureActionPlayer`): the ground under its root, `rootX` — the hip while it walks, so a walk handed over to
+///   an action starts where the walk's origin was. Once the feet are planted (standing, sitting, a gesture) the origin stays at
+///   that ground point while the hip moves over the planted feet, as the lab's player keeps it.
 ///
 /// Until 30 October 2026 the drawn pose's origin was midway between its soles, 43 PSD px ahead of its hip: a posture change
 /// moved the figure about 4 pt on Home.
