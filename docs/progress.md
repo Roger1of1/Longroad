@@ -138,6 +138,14 @@ docs) were traced through their callers; each fix below was checked against the 
   sides of midnight. On the first launch after the update every stored report is rebuilt once with an `engineUpgraded` revision.
   Linux: 799 Insights, AgeEngine, replay-lab and VitalsCore tests pass. Mac: the full suite, especially `ReportSceneConsistencyTests`,
   `Phase7EndToEndTests`, `InsightsServiceTests` and `DailyReportSettlementTests`.
+- **Wave 3, started 30 October 2026 while Roger's Mac round on `cf43ec0` ran** (not in that round; the next one validates it):
+  - **Figure origin (`27c8a7b`, `cfa0bfa`).** The drawn pose (standing, reading, resting, running) now uses the walk's origin, the
+    ground under the hip (`FigureRig.FigureOrigin`, one rule for every pose source). This removes the 43.25 PSD px (about 4 pt)
+    slide along the ground at every posture change; the soles stand where they did. What remains is the poses themselves: the
+    drawn hip is 16–48 px lower and the lean differs (for the young body on 0–5° the head lands about 5 pt further ahead than
+    before, level and old bodies line up better), which a transition from the clip player will smooth. Linux: the app probe and
+    `FigureOriginTests`. Mac: `RigPoseSourceTests.postureChangeKeepsTheHip`, `RestPoseTests`; device: a real posture change.
+    `docs/specs/ui-mocks/walk/render-rest.png` still shows the old origin.
 - **Not done in this round, by choice:**
   - Shrinking the store file after "Delete All Data" (deleted rows can linger in SQLite's free pages and WAL). The safe route
     (compact with the system SQLite before the container opens, behind a marker) sits on the launch path and needs the Mac and a
