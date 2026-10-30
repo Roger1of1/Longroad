@@ -92,3 +92,30 @@ extension Image {
     public func interpolation(_ interpolation: Image.Interpolation) -> Image { self }
     public func antialiased(_ isAntialiased: Bool) -> Image { self }
 }
+
+// Home's walk holds while out of sight (30 October 2026): the figure's clock reads the scroll view's bounds, and the session-end
+// sheet reports its height.
+public protocol CoordinateSpaceProtocol {}
+public struct NamedCoordinateSpace: CoordinateSpaceProtocol, Equatable {
+    public static func == (a: Self, b: Self) -> Bool { true }
+}
+public struct GlobalCoordinateSpace: CoordinateSpaceProtocol {}
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+    public static var scrollView: NamedCoordinateSpace { NamedCoordinateSpace() }
+}
+extension CoordinateSpaceProtocol where Self == GlobalCoordinateSpace {
+    public static var global: GlobalCoordinateSpace { GlobalCoordinateSpace() }
+}
+extension GeometryProxy {
+    public func frame(in coordinateSpace: some CoordinateSpaceProtocol) -> CGRect { .zero }
+    public func bounds(of coordinateSpace: NamedCoordinateSpace) -> CGRect? { nil }
+}
+extension View {
+    /// The strictest reading of the SDK's signature: a `@Sendable` transform and a `Sendable` value.
+    public func onGeometryChange<T: Equatable & Sendable>(
+        for type: T.Type, of transform: @escaping @Sendable (GeometryProxy) -> T, action: @escaping (_ newValue: T) -> Void
+    ) -> some View { _Modified<Self>() }
+    public func presentationDetents(_ detents: Set<PresentationDetent>, selection: Binding<PresentationDetent>) -> some View {
+        _Modified<Self>()
+    }
+}

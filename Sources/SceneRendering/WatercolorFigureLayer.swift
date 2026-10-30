@@ -6,10 +6,11 @@ import SwiftUI
 /// pose source (`FigurePlacement`). Where there is no ground (the circular family) the drawn figure stands centred in the
 /// layout's figure box.
 ///
-/// On the app screen (`drivesLimbClock`, ruling R-P6-6) this layer drives its own clock: `TimelineView(.animation)` at 30 frames
-/// a second at most (`SceneRenderingConstants.Animation.minimumFrameInterval`, Roger's cap) asks the pose source for each frame,
-/// and a walking segment moves on along the line (`Travel.position(at:)`); the clock pauses while the app is not active. Widgets,
-/// the onboarding example and Reduce Motion (the context has already turned the clock off) ask once, for the settled still pose.
+/// On the app screen (`drivesLimbClock`, ruling R-P6-6) this layer drives its own clock (`SceneAnimationClock`, 30 frames a second
+/// at most, Roger's cap): it asks the pose source for each frame, and a walking segment moves on along the line
+/// (`Travel.position(at:)`). The clock holds while the app is not active, while the host hides the picture, and while everywhere
+/// the figure can draw (`PlaceholderLayout.figureReach`) is scrolled out of sight. Widgets, the onboarding example and Reduce
+/// Motion (the context has already turned the clock off) ask once, for the settled still pose.
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
     let drivesLimbClock: Bool
@@ -19,14 +20,10 @@ struct WatercolorFigureLayer: View {
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
 
-    @Environment(\.scenePhase) private var scenePhase
-
     var body: some View {
         if drivesLimbClock {
-            TimelineView(
-                .animation(minimumInterval: SceneRenderingConstants.Animation.minimumFrameInterval, paused: scenePhase != .active)
-            ) { timeline in
-                figure(at: position(at: timeline.date), time: timeline.date.timeIntervalSinceReferenceDate)
+            SceneAnimationClock(reach: layout.figureReach(at: parameters.position, travel: travel)) { date in
+                figure(at: position(at: date), time: date.timeIntervalSinceReferenceDate)
             }
         } else {
             figure(at: parameters.position, time: nil)
@@ -90,5 +87,13 @@ extension PlaceholderLayout {
     /// The slope the pose source stands the figure on (degrees, rising to the right); level where there is no ground.
     var figureSlopeDegrees: Double {
         showsGround ? slopeRadians * 180 / .pi : 0
+    }
+
+    /// Everywhere the watercolor figure can draw while it stands at `position` or walks `travel` (this layout's coordinates): its
+    /// canvas (`WatercolorArt.figureCanvas`, which the drawing never leaves) where it stands, or at the segment's two ends. The
+    /// ground is a straight line, so every canvas on the way lies inside those two. Where there is no ground it does not travel.
+    func figureReach(at position: Double, travel: SceneFocusTimer.Travel?) -> CGRect {
+        let ends: [Double] = showsGround ? travel.map { [$0.from, $0.to] } ?? [position] : [position]
+        return SceneViewport.enclosing(ends.map { FigurePlacement.scene(self, at: $0).rect(WatercolorArt.figureCanvas) })
     }
 }
