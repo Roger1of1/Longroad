@@ -165,12 +165,104 @@ function clipStats(L, clip, opts) {
   }
   if (worst) add('warning', 'weight', `at ${fmt(worst.t)} s the weight (centre of mass) is ${Math.round(Math.abs(worst.out) * U)} px ${worst.out > 0 ? 'ahead of the frontmost' : 'behind the rearmost'} point of the feet on the ground: the figure would tip ${worst.out > 0 ? 'forward' : 'back'}; shift the hip ${worst.out > 0 ? 'back' : 'forward'} over the feet (on tiptoe: over the balls)`);
 
+  // ---------- Side view: poses whose joints are each within limits but read broken from the side ----------
+  for (const f of sideView(L, rec, F)) add(f.level, f.check, f.text);
+
   // ---------- The format's lints (tools/clip_check.js), on the same clip set ----------
   let lint = { errors: [], warnings: [] };
   try { lint = lintClip(clip.name, parsed, ART, WALKS); } catch (e) { lint = { errors: [`lint failed: ${e.message}`], warnings: [] }; }
   const info = { name: clip.name, title: c.title || '', duration: D, fps, track: c.layer.track, mode: c.layer.mode, version: clip.version, chain: rec.chain,
     next: c.exit.next, loop: c.loop, keys: tracks.reduce((s, tr) => s + tr.keys.length, 0), events: c.events.map(e => `${e.name}@${fmt(e.t)}`) };
   return { info, moves, holds, channels, findings, lint };
+}
+
+// The side-view checks (30 October 2026: the stretch whose arms stood 30 degrees past vertical with the wrists bent back read as a
+// broken arm to Roger, though every joint was within its limits). On the played frames (F: recordClip's frames while the clip plays),
+// sampled at 30 fps. Returns findings [{ level, check, text, t, value }]; SIDE holds the thresholds.
+const SIDE = {
+  pastVertical: 17,     // degrees: an arm (shoulder -> wrist) this far behind straight up ...
+  wristBack: 15,        // ... with the wrist bent back this far (hand.rot below -15) reads as an arm folding against its joints
+  behindHead: 25,       // degrees past vertical with a straight wrist: a note (the arm swings behind the head)
+  elbowBack: [-30, -8], // a forearm angle in this window reads as an elbow bent backwards (below it: an elbow pointing back by design)
+  elbowFrames: 4,       // ... for at least this many frames
+  faceCover: 0.08,      // units (19 PSD px): how far the near upper arm or forearm may cover the front of the face (nose to brow) ...
+  faceFrames: 10,       // ... for this many frames (an arm sweeping past the face on its way up is fine; a held one is not)
+  handInHead: 0.3,      // units from the head's middle: a hand this deep inside the head, drawn behind it, disappears into it
+  frames: 2,            // a finding needs this many frames in a row (30 fps)
+};
+function sideView(L, rec, frames) {
+  const C = rec.player.rig.consts, ART = L.ART, U = 240, D2R = Math.PI / 180, out = [];
+  const dt = frames.length > 1 ? frames[1].T - frames[0].T : 1 / 30, step = Math.max(1, Math.round(1 / 30 / dt));
+  const F = frames.filter((f, i) => i % step === 0);
+  const fmt2 = (x, d = 0) => (+x).toFixed(d);
+  const angUp = (a, b) => Math.atan2(b.x - a.x, b.y - a.y) / D2R;
+  const wrapD = d => ((d % 360) + 540) % 360 - 180;
+  // The face's front half and the head's middle, in the rest head frame (origin: the head base; y along the head's axis, x forward), from
+  // the art: the face part's box from its middle to its front edge (the eye, nose and mouth), the hair's box for the head's middle
+  const lm = ART.landmarks, hb = lm.headBase || [928, 495];
+  const box = name => (ART.parts && ART.parts[name] && ART.parts[name].bbox) || (ART.images && ART.images[name] && ART.images[name].bbox) || null;
+  const fb = box('face') || [871, 362, 1054, 528], hr = box('hair') || [821, 288, 1060, 512];
+  const toLoc = (px, py) => ({ x: (px - hb[0]) / U, y: -(py - hb[1]) / U });
+  // (the band from the nose to the brow: an arm in front of the chin or the neck, as in a wave, reads fine)
+  const eye = lm.eye ? toLoc(lm.eye[0], lm.eye[1]) : toLoc(1000, 441);
+  const face = { x0: toLoc((fb[0] + fb[2]) / 2, 0).x, x1: toLoc(fb[2], 0).x, y0: eye.y - 0.15, y1: Math.min(toLoc(0, fb[1]).y, eye.y + 0.18) };
+  const mid = toLoc((hr[0] + hr[2]) / 2, (hr[1] + hr[3]) / 2);
+  const frameOf = J => { const d = (angUp(J.headBase, J.head) - C.REST_HEAD) * D2R; return { o: J.headBase, c: Math.cos(d), s: Math.sin(d) }; };
+  // world -> rest head frame (the frame turns clockwise, forward, by d)
+  const local = (H, p) => { const x = p.x - H.o.x, y = p.y - H.o.y; return { x: x * H.c - y * H.s, y: x * H.s + y * H.c }; };
+  const boxDist = (q, b) => { const dx = Math.max(b.x0 - q.x, 0, q.x - b.x1), dy = Math.max(b.y0 - q.y, 0, q.y - b.y1); if (dx || dy) return Math.hypot(dx, dy); return -Math.min(q.x - b.x0, b.x1 - q.x, q.y - b.y0, b.y1 - q.y); };
+  const inFront = (i, order) => { const s = JSON.stringify(order || null); return i ? /farHandFront|hand_far/.test(s) : /nearHandFront|nearArmFront|hand_near/.test(s); };
+  const armFront = order => /nearArmFront|uarm_near/.test(JSON.stringify(order || null));
+  // Runs of frames where a test holds: the worst frame of the longest qualifying run
+  function runs(test, minLen) {
+    let best = null, cur = null;
+    F.forEach(f => {
+      const v = test(f);
+      if (v === null || v === undefined) { cur = null; return; }
+      if (!cur) cur = { n: 0, worst: null };
+      cur.n++; if (!cur.worst || v.score > cur.worst.score) cur.worst = { ...v, t: f.t };
+      if (cur.n >= minLen && (!best || cur.n > best.n || (cur.n === best.n && cur.worst.score > best.worst.score))) best = { n: cur.n, worst: cur.worst };
+    });
+    return best;
+  }
+  const NAME = ['near', 'far'];
+  for (const i of [0, 1]) {
+    const pastOf = J => { const A = J.arm[i]; return A.wrist.y > A.shoulder.y ? -angUp(A.shoulder, A.wrist) : null; };
+    const broken = runs(f => { const p = pastOf(f.J), back = -f.P[`hand${i}.rot`]; return p !== null && p > SIDE.pastVertical && back > SIDE.wristBack ? { score: Math.min(p - SIDE.pastVertical, back - SIDE.wristBack), p, back } : null; }, SIDE.frames);
+    if (broken) out.push({ level: 'warning', check: 'side view', t: broken.worst.t, value: broken.worst.p,
+      text: `at ${fmt2(broken.worst.t, 2)} s the ${NAME[i]} arm stands ${fmt2(broken.worst.p)}° past vertical, behind the head, with the wrist bent back ${fmt2(broken.worst.back)}°: from the side this reads as an arm folding the wrong way (a broken arm), though each joint is within its limits; keep raised arms within about ${SIDE.pastVertical}° of vertical and the wrists nearly straight` });
+    else {
+      const behind = runs(f => { const p = pastOf(f.J); return p !== null && p > SIDE.behindHead ? { score: p, p } : null; }, SIDE.frames);
+      if (behind) out.push({ level: 'note', check: 'side view', t: behind.worst.t, value: behind.worst.p, text: `at ${fmt2(behind.worst.t, 2)} s the ${NAME[i]} arm swings ${fmt2(behind.worst.p)}° past vertical, behind the head; look at the raised frames large` });
+    }
+    const elbow = runs(f => { const a = f.P[`farm${i}.rot`]; return a > SIDE.elbowBack[0] && a < SIDE.elbowBack[1] ? { score: -a, a } : null; }, SIDE.elbowFrames);
+    if (elbow) out.push({ level: 'warning', check: 'side view', t: elbow.worst.t, value: elbow.worst.a,
+      text: `at ${fmt2(elbow.worst.t, 2)} s the ${NAME[i]} elbow bends ${fmt2(-elbow.worst.a)}° backwards for ${elbow.n} frames: a hyperextended elbow reads as broken; keep it straight or bent forward (or clearly pointing back, past ${-SIDE.elbowBack[0]}°, with fold: back)` });
+  }
+  // The near upper arm or forearm over the front half of the face (the eye, nose, mouth): hidden behind the face by the draw order, or
+  // covering it with nearArmFront. A hand at the face (a touch) is fine and not checked here.
+  const cover = runs(f => {
+    const J = f.J, A = J.arm[0], H = frameOf(J);
+    let worst = 0;
+    for (const [a, b, half] of [[A.shoulder, A.elbow, 0.15], [A.elbow, A.wrist, 0.11]]) for (let k = 0; k <= 10; k++) {
+      const q = local(H, { x: a.x + (b.x - a.x) * k / 10, y: a.y + (b.y - a.y) * k / 10 });
+      worst = Math.max(worst, half - boxDist(q, face));
+    }
+    return worst > SIDE.faceCover ? { score: worst, front: armFront(f.order) } : null;
+  }, SIDE.faceFrames);
+  if (cover) out.push({ level: 'warning', check: 'side view', t: cover.worst.t, value: cover.worst.score * U,
+    text: `at ${fmt2(cover.worst.t, 2)} s the near arm ${cover.worst.front ? 'covers' : 'runs behind'} the front of the face by ${fmt2(cover.worst.score * U)} px (eye, nose, mouth) for ${cover.n} frames${cover.worst.front ? '' : ', so the face cuts through it'}: move the arm beside the head (shoulder back, upper arm lower) or in front of the forehead only` });
+  // A hand inside the head while drawn behind it: it disappears into the head
+  for (const i of [0, 1]) {
+    const inside = runs(f => {
+      if (inFront(i, f.order)) return null;
+      const A = f.J.arm[i], H = frameOf(f.J), q = local(H, { x: (A.wrist.x + A.hand.x) / 2, y: (A.wrist.y + A.hand.y) / 2 }), d = Math.hypot(q.x - mid.x, q.y - mid.y);
+      return d < SIDE.handInHead ? { score: SIDE.handInHead - d, d } : null;
+    }, SIDE.frames);
+    if (inside) out.push({ level: 'warning', check: 'side view', t: inside.worst.t, value: inside.worst.d * U,
+      text: `at ${fmt2(inside.worst.t, 2)} s the ${NAME[i]} hand is ${fmt2(inside.worst.d * U)} px from the middle of the head and drawn behind it: it disappears into the head (draw it in front: order ${i ? 'farHandFront' : 'nearHandFront'}, or keep it outside the head)` });
+  }
+  return out;
 }
 
 function formatStats(S) {
@@ -191,4 +283,10 @@ function formatStats(S) {
   for (const w of S.lint.warnings) out.push(`  warning: ${w}`);
   return out.join('\n');
 }
-module.exports = { clipStats, formatStats };
+// The side-view checks alone (tools/motion.js audit): the clip played as stats plays it, at 30 fps
+function sideViewOf(L, clip, opts) {
+  const clips = (opts && opts.clips) || L.setWith(clip);
+  const rec = recordClip(L.R, L.ART, L.WALKS, clips, clip.name, { step: 8 });
+  return sideView(L, rec, rec.frames.slice(rec.start, rec.end + 1));
+}
+module.exports = { clipStats, formatStats, sideView, sideViewOf, SIDE };

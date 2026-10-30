@@ -1,0 +1,20 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "开心地挥挥手打招呼",
+  "name": "happy_wave_hello",
+  "title": "开心地挥手打招呼",
+  "reference": "wave", "labels": ["库里的挥手", "开心地挥手"],
+  "note": "A happy hello: the chin lifts and the chest opens as the near arm swings up to wave_high (open hand, in front of the head, 16 degrees lower so the forearm stays clear of the face), three waves of the forearm, each flicking out quicker than it comes back and each a little different, then the arm drops past rest and settles. A gesture over the walk or the stand; style happy (quicker, bigger, chin up, smiling eyes).",
+  "start": "stand",
+  "end": "stand",
+  "style": ["happy"],
+  "beats": [
+    { "pose": "wave_high", "on": "arm0", "adjust": { "uarm0.rot": -16, "farm0.rot": 8, "head.rot": -4, "chest.rot": -2 }, "after": 0.6, "hold": 0.05 },
+    { "repeat": 3, "vary": 0.3, "beats": [
+      { "adjust": { "farm0.rot": -30, "hand0.rot": 10, "uarm0.rot": 3 }, "after": 0.17 },
+      { "adjust": { "farm0.rot": 30, "hand0.rot": -10, "uarm0.rot": -3 }, "after": 0.27 }
+    ] },
+    { "pose": "rest", "after": 0.55 }
+  ]
+}

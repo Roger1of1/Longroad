@@ -2,7 +2,8 @@
 // paths and GIF frames (tools/motion/page.js); ffmpeg makes the GIFs. Build-time only: Playwright with Chromium and ffmpeg, as
 // tools/actions_review_media.js.
 //   await render(items, { out: dir, base: 'sit_down', gif: 'scene' | 'plain' | 'none', sheet: true, paths: true })
-//   items: [{ clips (name -> raw clip), name, label }]; returns the written files.
+//   items: [{ clips (name -> raw clip), name, label, play? (the clip the scene GIF starts: a seated clip's chain head) }]; opts.character:
+//   the figure (round 4, character lane); returns the written files.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
@@ -32,10 +33,11 @@ figcaption { font-size: 19px; font-weight: 700; color: #34498A; text-align: cent
 .pic.plain .rim { display: none; }
 </style></head><body><div id="row"></div></body></html>`;
 
-async function openPage(browser) {
+async function openPage(browser, character) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
   await page.setContent(PAGE);
-  const ART = loadArt({ src: 'data' }), WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
+  // character: the figure to draw (round 4, character lane); load_art.js ignores the option until that lane adds it
+  const ART = loadArt({ src: 'data', ...(character ? { character } : {}) }), WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
   const BACK = Object.fromEntries(Object.entries(BACKDROP).map(([k, p]) => [k, 'data:image/png;base64,' + fs.readFileSync(path.join(REPO, p)).toString('base64')]));
   const own = name => { const t = fs.readFileSync(path.join(__dirname, name), 'utf8'), cut = t.indexOf("if (typeof module !== 'undefined')"); return cut < 0 ? t : t.slice(0, cut); };
   await page.addScriptTag({ content: [labScript('rig.js'), labScript('figure-gl.js'), labScript('scene.js'), own('record.js'), own('page.js')].join('\n') });
@@ -59,7 +61,7 @@ async function render(items, opts) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const written = [];
   try {
-    const page = await openPage(browser);
+    const page = await openPage(browser, o.character);
     const info = await page.evaluate(([its, p]) => window.__motion.prepare(its, p), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label })), { pre: 0.4, post: 0.6 }]);
     await page.waitForFunction(() => window.__motion.ready());
     if (o.moves) await page.evaluate(m => window.__motion.setMoves(m), o.moves);
@@ -80,7 +82,7 @@ async function render(items, opts) {
         for (let k = 0; k < n; k++) writePNG(path.join(dir, `f${String(k).padStart(4, '0')}.png`), await page.evaluate(i => window.__motion.stripFrame(i), k));
       } else {
         const width = o.tall ? (items.length > 2 ? 330 : 380) : items.length > 1 ? 470 : 600;
-        const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label })), { width, slope: o.slope, wide: !o.tall }]);
+        const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, play: i.play })), { width, slope: o.slope, wide: !o.tall }]);
         await page.waitForFunction(() => window.__motion.sceneReady());
         await page.evaluate(() => window.__motion.sceneAdvance(0));
         const row = page.locator('#row');

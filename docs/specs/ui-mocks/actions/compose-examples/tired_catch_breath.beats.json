@@ -1,0 +1,17 @@
+{
+  "format": "longroad-motion-beats", "version": 1,
+  "prompt": "累了，弯腰扶膝喘两口气，再直起身继续走",
+  "name": "tired_catch_breath", "title": "累了扶膝喘气",
+  "reference": "hands_on_knees", "labels": ["库里的弯腰扶膝", "一句话做的"],
+  "start": "stand",
+  "beats": [
+    { "pose": "stand_tired", "after": 0.5, "hold": 0.2 },
+    { "pose": "hands_on_knees", "after": 0.6, "hold": 0.25, "contacts": [{ "hand": 0, "on": "knee0" }], "eye": "half" },
+    { "repeat": 2, "beats": [
+      { "adjust": { "chest.rot": -5, "shoulder0.y": 0.03, "shoulder1.y": 0.03, "head.rot": -4 }, "after": 0.25, "contacts": [{ "hand": 0, "on": "knee0" }] },
+      { "adjust": { "chest.rot": 5, "shoulder0.y": -0.03, "shoulder1.y": -0.03, "head.rot": 4 }, "after": 0.5, "hold": 0.1, "contacts": [{ "hand": 0, "on": "knee0" }] }
+    ] },
+    { "pose": "stand_relaxed", "after": 0.8, "hold": 0.2, "eye": null },
+    { "pose": "rest", "after": 0.5 }
+  ]
+}
