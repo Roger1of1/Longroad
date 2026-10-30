@@ -198,6 +198,160 @@ test('edit lists in the tuning examples reproduce their variants', () => {
   console.log(`   (${files.length} edit lists)`);
 });
 
+// ---------- Compose (beat sheets) and styles ----------
+const { composeCtx } = require('./motion.js');
+const CTX = composeCtx(L);
+const COMPOSE_EXAMPLES = path.resolve(ROOT, '..', '..', 'docs', 'specs', 'ui-mocks', 'actions', 'compose-examples');
+const sheetOf = (name, beats, extra) => ({ format: MT.BEATS_FORMAT, version: 1, name, beats, ...(extra || {}) });
+// A compiled clip and its chain: valid for the parser and the schema, on the fps grid, deterministic
+function validComposed(r, what) {
+  for (const c of [r.clip, ...r.extras]) {
+    R.parseClip(c);
+    const errs = validate(SCHEMA, JSON.parse(MT.clipJSON(c)));
+    assert.deepStrictEqual(errs, [], `${what} ${c.name}: ${errs.join('; ')}`);
+    for (const tr of MT.numericTracks(c)) {
+      for (let j = 1; j < tr.keys.length; j++) assert(tr.keys[j].t > tr.keys[j - 1].t, `${what}: ${tr.path.join('.')} keys not increasing`);
+      for (const k of tr.keys) { assert(Math.abs(k.t * 30 - Math.round(k.t * 30)) < 0.01, `${what}: ${tr.path.join('.')} key at ${k.t} off the grid`); assert(k.t <= c.duration + 1e-9, `${what}: key past the end`); }
+    }
+  }
+}
+const poseNames = Object.keys(L.ctx.poses);
+const seatedPoses = new Set(Object.entries(CTX.poseExtras).filter(([, p]) => p.posture === 'seated').map(([n]) => n));
+
+test('compose: every catalogue pose, on the body and on a part, compiles into a valid, deterministic clip', () => {
+  for (const p of poseNames) {
+    const seated = seatedPoses.has(p) || p === 'sit';
+    for (const on of ['body', seated ? 'head' : 'arm0']) {
+      const sheet = sheetOf(`t_${p}`, [{ pose: p, on, after: 0.6, hold: 0.4 }], seated ? { start: 'seated' } : {});
+      const a = MT.compose(sheet, CTX), b = MT.compose(JSON.parse(JSON.stringify(sheet)), CTX);
+      validComposed(a, `${p} on ${on}`);
+      assert.strictEqual(MT.clipJSON(a.clip), MT.clipJSON(b.clip), `${p} on ${on} is not deterministic`);
+      assert.strictEqual(a.clip.version, 2);
+      if (seated) assert(a.extras.length === 1 && a.extras[0].exit.next === `t_${p}` && a.clip.exit.next === 'sit_idle', `${p}: the seated chain`);
+    }
+  }
+  console.log(`   (${poseNames.length} poses)`);
+});
+
+test('compose: track, mask, mode and chain are inferred from what moves', () => {
+  const wave = MT.compose(sheetOf('t_wave', [{ pose: 'wave_high', on: 'arm0', after: 0.4 }]), CTX).clip;
+  assert.strictEqual(wave.layer.track, 'gesture'); assert.strictEqual(wave.layer.mode, 'override'); assert.strictEqual(wave.entry.locomotion, 'any');
+  assert(wave.layer.mask.uarm0 === 1 && !('hip' in wave.layer.mask) && !('uarm1' in wave.layer.mask), 'only the waving arm');
+  assert(wave.order.some(k => k.v === 'nearArmFront') && wave.swaps.hand_near, 'the pose library\'s draw order and hand come along');
+  const nod = MT.compose(sheetOf('t_nod', [{ pose: 'nod_down', on: 'head', after: 0.3 }]), CTX).clip;
+  assert.strictEqual(nod.layer.mode, 'additive'); assert.strictEqual(nod.layer.reference, 'stand');
+  const bend = MT.compose(sheetOf('t_bend', [{ pose: 'hands_on_knees', after: 0.6, hold: 0.5, contacts: [{ hand: 0, on: 'knee0' }] }]), CTX);
+  const c = bend.clip;
+  assert.strictEqual(c.layer.track, 'body'); assert.strictEqual(c.entry.posture, 'stand');
+  assert(!c.bones.thigh0 && !c.pins, 'legs stay with the stand unless named');
+  assert.strictEqual(c.ik.hand0.space, 'thigh0'); assert(c.events.some(e => e.name === 'contact'));
+  // anticipation: the hip rises a little before it sinks; follow-through: the head passes its pose and settles
+  const hipY = c.bones.hip.y, stand = L.ctx.stand['hip.y'];
+  assert(hipY.some(k => k.v > stand + 1e-3), 'a rise before the bend');
+  // overlap: the head's keys trail the chest's
+  assert(c.bones.head.rot[1].t > c.bones.chest.rot[1].t, 'the head after the chest');
+  const legs = MT.compose(sheetOf('t_legs', [{ pose: 'crouch', on: 'legs,torso', after: 0.6, contacts: [{ foot: 0, planted: false }] }]), CTX).clip;
+  assert(legs.layer.mask.thigh0 === 1 && legs.pins && legs.pins.foot0.some(k => k.v === 0), 'named legs are keyed and their feet locked unless lifted');
+});
+
+test('compose: every beat field (at, after, repeat, layers, inline channels, clip@t, adjust, contacts, look, swaps, order, events, ease)', () => {
+  const sheet = sheetOf('t_all', [
+    { pose: [{ pose: 'look_up_sky', on: 'spine', blend: 0.5 }, { 'head.rot': -12 }], look: 'sky', at: 0.5, hold: 0.2, eye: 'half', event: 'xLook' },
+    { pose: 'stretch@1.4', on: 'arm1', after: 0.5, ease: 'soft', order: 'farHandFront', look: { x: 2, y: 5 } },
+    { repeat: 2, beats: [{ adjust: { 'farm1.rot': 20 }, after: 0.2 }, { adjust: { 'farm1.rot': -20 }, after: 0.2, ease: 'snappy' }] },
+    { pose: 'stand', on: 'arm1', after: 0.5, look: null, swaps: { eye: null } },
+    { contacts: [{ hand: 0, on: 'hip' }], after: 0.5, hold: 0.3 },
+    { pose: 'rest', after: 0.6 },
+  ], { title: '全部', options: { anticipation: 0.15, overlap: 2, seed: 4 }, edits: [{ op: 'retime', factor: 1.1 }] });
+  const r = MT.compose(sheet, CTX);
+  validComposed(r, 't_all');
+  const c = r.clip;
+  assert(c.ik.look && c.ik.look.weight.some(k => k.v === 1), 'look');
+  assert(c.swaps.eye[0].v === 'half' && c.swaps.eye.some(k => k.v === null), 'swaps set and reset');
+  assert(c.events.some(e => e.name === 'xLook') && c.events.some(e => e.name === 'canInterrupt'), 'events');
+  assert(c.ik.hand0.space === 'pelvis', 'a hand on the hip');
+  assert.strictEqual(MT.compose(sheet, CTX).clip.duration, c.duration);
+  // the same sheet with another seed differs only where the seed acts (the repeat, the drift of still parts)
+  assert.notStrictEqual(MT.clipJSON(MT.compose({ ...sheet, options: { ...sheet.options, seed: 5 } }, CTX).clip), MT.clipJSON(c));
+});
+
+test('compose: refuses what it cannot make, with a reason', () => {
+  const bad = [
+    [sheetOf('t', [{ pose: 'stand', after: 0.5 }], { colour: 'red' }), /unknown key/],
+    [sheetOf('t', [{ pose: 'no_such_pose' }]), /unknown pose/],
+    [sheetOf('t', [{ pose: 'wave_high', at: 0.5 }, { pose: 'stand', at: 0.5 }]), /arrives/],
+    [sheetOf('t', [{ contacts: [{ hand: 0, on: 'knee0' }], after: 0.5 }, { contacts: [{ hand: 0, on: 'head' }], after: 0.5 }]), /two spaces/],
+    [sheetOf('t', [{ adjust: { 'elbow.rot': 3 } }]), /unknown channel/],
+    [sheetOf('t', [{ repeat: 2, beats: [{ pose: 'stand', at: 1 }] }]), /repeat/],
+    [{ ...sheetOf('t', []), format: 'nope' }, /format/],
+  ];
+  for (const [s, re] of bad) assert.throws(() => MT.compose(s, CTX), e => e.name === 'Error' && re.test(e.message), JSON.stringify(s).slice(0, 80));
+});
+
+test('style: every style keeps every clip valid and is deterministic; young and amount 0 change nothing', () => {
+  const styles = Object.keys(MT.STYLES);
+  for (const name of names) {
+    for (const s of styles) {
+      const a = MT.apply(clips[name], { op: 'style', style: s }, CTX), b = MT.apply(clips[name], { op: 'style', style: s }, CTX);
+      R.parseClip(a.clip);
+      assert.deepStrictEqual(validate(SCHEMA, JSON.parse(MT.clipJSON(a.clip))), [], `${name} ${s}`);
+      assert.strictEqual(MT.clipJSON(a.clip), MT.clipJSON(b.clip), `${name} ${s} is not deterministic`);
+      assert(!/\n/.test(a.summary));
+    }
+    assert.deepStrictEqual(MT.apply(clips[name], { op: 'style', style: 'young' }, CTX).clip, clips[name], `${name} young`);
+    assert.deepStrictEqual(MT.apply(clips[name], { op: 'style', style: 'old', amount: 0 }, CTX).clip, clips[name], `${name} amount 0`);
+    MT.apply(clips[name], { op: 'style', style: 'old,tired,sad' }, CTX);
+  }
+  const old = MT.apply(clips.stretch, { op: 'style', style: 'old' }, CTX).clip;
+  assert(old.duration > clips.stretch.duration * 1.35, 'old is slower');
+  for (const b of ['uarm0', 'uarm1']) for (const k of old.bones[b].rot) assert(k.v <= MT.STYLES.old.armCap + 1e-6, `old raises ${b} only to ${MT.STYLES.old.armCap}° (${k.v})`);
+  assert(MT.apply(clips.wave, { op: 'style', style: 'lively' }, CTX).clip.duration < clips.wave.duration, 'lively is quicker');
+  assert.throws(() => MT.apply(clips.wave, { op: 'style', style: 'grumpy' }, CTX), /unknown style/);
+  console.log(`   (${names.length} clips x ${styles.length} styles)`);
+});
+
+test('the worked beat sheets reproduce their clips byte for byte (and their variants)', () => {
+  const { sheetVariant, SHEET_VARIANTS } = require('./motion.js');
+  const files = fs.existsSync(COMPOSE_EXAMPLES) ? fs.readdirSync(COMPOSE_EXAMPLES).filter(f => f.endsWith('.beats.json')) : [];
+  let n = 0;
+  for (const f of files) {
+    const sheet = JSON.parse(fs.readFileSync(path.join(COMPOSE_EXAMPLES, f), 'utf8'));
+    const runs = [{ name: sheet.name, sheet }];
+    for (const v of SHEET_VARIANTS) runs.push({ name: `${sheet.name}_${v.label.toLowerCase()}`, sheet: { ...sheetVariant(MT, sheet, v), name: `${sheet.name}_${v.label.toLowerCase()}` } });
+    for (const run of runs) {
+      const want = path.join(COMPOSE_EXAMPLES, `${run.name}.json`);
+      if (!fs.existsSync(want)) continue;
+      const r = MT.compose(run.sheet, CTX);
+      for (const c of [r.clip, ...r.extras]) {
+        const file = path.join(COMPOSE_EXAMPLES, `${c.name}.json`);
+        assert(fs.existsSync(file), `${f}: no ${c.name}.json beside it`);
+        assert.strictEqual(MT.clipJSON(c), fs.readFileSync(file, 'utf8'), `${f} no longer gives ${c.name}.json (re-run motion.js make)`);
+        n++;
+      }
+    }
+  }
+  assert(files.length >= 4, 'the four worked sentences');
+  console.log(`   (${files.length} beat sheets, ${n} clips)`);
+});
+
+test('side view: the broken-looking stretch is flagged and its fix is not; elbows and a hand inside the head are caught', () => {
+  const { sideViewOf } = require('./motion/stats.js');
+  const ex = n => JSON.parse(fs.readFileSync(path.join(EXAMPLES, `${n}.json`), 'utf8'));
+  const flags = c => sideViewOf(L, c).filter(f => f.level === 'warning').map(f => f.text);
+  assert(flags(ex('stretch_big_b')).some(t => /past vertical/.test(t) && /wrist bent back/.test(t)), 'stretch_big_b must flag');
+  assert.deepStrictEqual(flags(ex('stretch_big_b2')), [], 'stretch_big_b2 must not flag');
+  for (const name of names.filter(n => n !== 'wipe_sweat')) assert.deepStrictEqual(flags(clips[name]), [], `${name} is clean`);
+  const elbow = MT.apply(clips.stretch, { op: 'offset', channels: ['farm0.rot'], by: -22, from: 1.0, to: 1.6 }, L.ctx).clip;
+  assert(flags(elbow).some(t => /elbow bends/.test(t)), 'a backwards elbow');
+  const s = JSON.parse(JSON.stringify(clips.scratch_head));
+  s.order = []; s.ik.hand0.y = s.ik.hand0.y.map(k => ({ ...k, v: k.v - 0.45 })); s.ik.hand0.x = s.ik.hand0.x.map(k => ({ ...k, v: k.v + 0.35 }));
+  assert(flags(s).some(t => /disappears into the head/.test(t)), 'a hand inside the head');
+  s.order = [{ t: 0, v: 'nearHandFront' }];
+  assert(!flags(s).some(t => /disappears into the head/.test(t)), 'drawn in front, it is a touch');
+  const wave = MT.apply(clips.wave, { op: 'offset', channels: ['uarm0.rot'], by: 25, from: 0.6, to: 1.7 }, L.ctx).clip;
+  assert(flags(wave).some(t => /front of the face/.test(t)), 'an arm held across the face');
+});
+
 test('in a page: inlined after rig.js in one scope (as lab/build.py inlines scripts), createMotionTune() finds the rig', () => {
   const vm = require('vm'), cut = f => { const t = fs.readFileSync(path.join(ROOT, 'lab', f), 'utf8'), i = t.indexOf("if (typeof module !== 'undefined')"); return i < 0 ? t : t.slice(0, i); };
   const ctx = vm.createContext({ clip: clips.stretch, out: null });

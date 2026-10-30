@@ -207,7 +207,7 @@ function installMotionPage(ART, WALKS, BACK) {
       const fig = document.createElement('figure'), pic = document.createElement('div'), cap = document.createElement('figcaption');
       fig.style.width = `${o.width}px`; cap.textContent = it.label || it.name; fig.append(pic, cap); host.append(fig);
       const clips = {}; for (const [k, v] of Object.entries(it.clips)) clips[k] = parseClip(v);
-      const scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2' });
+      const scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2' });
       scene.restart(); scene.render(); scenes.push(scene);
     }
     return Math.max(...scenes.map(s => s.frames(30)));
