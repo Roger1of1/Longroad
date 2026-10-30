@@ -7,10 +7,11 @@ Usage (a Python with Pillow; run with -I):
 It mirrors the app's drawing from the app's own files: the watercolor renderer (`WatercolorSceneView`: `PlaceholderLayout` with
 the app-screen metrics inside Home's scene insets, the sky and hill washes filled to the frame, the hill under the ground line,
 the pencil line, the projection's dashes, the sun at the weather place) and the figure in the PSD's drawn pose
-(`RestPoseProvider`: the 20 parts composed in the PSD's layer order by figure_parts.py) with its ground point on the line at u
-and the height `WatercolorArt.figureHeightShare` of the layout's figure box. Then Home's frame (`WashFrame`): the rim's warm grey
-multiplied, the ragged edge, the recess's shadow and lip, on the aged pad. Drawn at @3x with the app's @3x masks and reduced to
-@2x. The state: a gentle slope (5 degrees), a clear sky, u = 0.62, projected 0.86.
+(`RestPoseProvider`: the 20 parts composed in the PSD's layer order by figure_parts.py) with its ground point (under the hip,
+`figure_parts.drawn_origin`) on the line at u and the height `WatercolorArt.figureHeightShare` of the layout's figure box.
+Then Home's frame (`WashFrame`): the rim's warm grey multiplied, the ragged edge, the recess's shadow and lip, on the aged pad.
+Drawn at @3x with the app's @3x masks and reduced to @2x. The state: a gentle slope (5 degrees), a clear sky, u = 0.62,
+projected 0.86.
 
 Not drawn: the pad's grid, grain and margin rule, and the text around the picture. Deterministic.
 """
@@ -149,7 +150,7 @@ def finish(pic: Image.Image, dark: bool) -> Image.Image:
 def picture(dark: bool, u: float, u_projected: float) -> Image.Image:
     """The picture with the figure in the PSD's drawn pose (`RestPoseProvider`), its ground point on the line at u, at @2x."""
     pic, foot, height_pt = backdrop(dark, u, u_projected)
-    figure, (gx, gy) = figure_parts.rest_figure(height_pt * K / figure_parts.TABLE["figureHeight"])
+    figure, (gx, gy) = figure_parts.rest_figure(height_pt * K / figure_parts.TABLE["figureHeight"], SLOPE_DEG)
     pic.alpha_composite(figure, (round(foot[0] * K - gx), round(foot[1] * K - gy)))
     return finish(pic, dark).resize((FRAME_PT[0] * 2, FRAME_PT[1] * 2), Image.LANCZOS)
 

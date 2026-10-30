@@ -43,6 +43,13 @@ func expect(_ condition: Bool, _ message: @autoclosure () -> String) {
 
 func close(_ a: Double, _ b: Double, _ tolerance: Double = 1e-9) -> Bool { abs(a - b) <= tolerance }
 
+/// A point of the PSD's canvas (px) where `pose` puts it, through `part`'s first strip (one strip, a move, in the drawn pose).
+func placed(_ point: FigureJoints.Point, by pose: FigurePose, part: FigurePart) -> (x: Double, y: Double) {
+    guard let strip = pose.parts.first(where: { $0.part == part })?.strips.first else { return (.nan, .nan) }
+    let box = part.artBox
+    return strip.transform.apply(x: point.x - box.x, y: point.y - box.y)
+}
+
 func check() -> Int32 {
     // The mapping: the tiers' own values, the layout's slope, walk set C.
     for tier in 0..<5 {
@@ -67,7 +74,8 @@ func check() -> Int32 {
     expect(normal == WalkParameters(), "young, Steady, 5° is WalkParameters()")
     for posture in [Posture.standing, .running, .reading, .resting] {
         expect(RigPoseSource.walk(for: request(sceneParameters(posture: posture), time: 3)) == nil, "\(posture) keeps the drawn pose")
-        expect(RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: 3)) == RestPoseProvider.pose, "\(posture) draws the rest pose")
+        expect(RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: 3)) == RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees),
+               "\(posture) draws the rest pose")
     }
     // Clamping: out of range to the range, not finite to the level body's or Steady's.
     let wild = Spirit(eyeBrightness: 1, headPitchDegrees: 90, footLift: .nan, cadenceScale: 7)
@@ -124,6 +132,32 @@ func check() -> Int32 {
     let back = setBack.walkingPose(WalkParameters(), at: t0)
     expect(apart(setBack.walks.last!.phase(at: t0), before) < 0.01, "the clock set back keeps the phase")
     expect(setBack.walkingPose(WalkParameters(), at: t0 + 1.0 / 30) != back, "the clock set back: moving at once")
+
+    // A posture change (walking to the drawn pose) keeps the hip over the ground point and the drawn soles balanced on the
+    // ground (FigureOrigin): the walk's still against the drawn pose, on every slope and body. Until 30 October 2026 the drawn
+    // hip stood 43.25 px behind the walk's. Its height is the art's: the drawn hip stands 16–48 px lower than the walk's still
+    // (RestPoseProvider).
+    let soles = FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
+    var drops: [Double] = []
+    for slope in SlopeTier.allCases {
+        let tangent = tan(slope.degrees * .pi / 180)
+        for tier in 0..<5 {
+            let walk = RigPoseSource.walk(for: request(sceneParameters(slope: slope, bodyTier: tier), time: nil))!
+            var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
+            rig.advance(to: (Double(FigureRig.warmUpCycles) + RigPoseSource.stillPhase) * walk.cycleDuration)
+            let walkHip = rig.joints().hip
+            let drawn = RigPoseSource().pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: .standing), time: nil))
+            let hip = placed(FigureOrigin.drawnHip, by: drawn, part: .torso)
+            let ground = placed(soles, by: drawn, part: .shoeNear)
+            expect(abs(walkHip.x) < 1e-9, "\(slope) tier \(tier): the walk's hip over its origin, \(walkHip.x)")
+            expect(abs(hip.x - walkHip.x) <= 1, "\(slope) tier \(tier): the drawn hip at x \(hip.x), the walk's at \(walkHip.x)")
+            expect(abs(ground.y + ground.x * tangent) < 1e-9, "\(slope) tier \(tier): the soles' line through the origin, \(ground)")
+            drops.append(hip.y - walkHip.y)
+        }
+    }
+    expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "the drawn hip's drop below the walk's still: \(drops)")
+    print(String(format: "app-probe check: across a posture change the hip stays over the ground point; it drops %.1f–%.1f px",
+                 drops.min() ?? 0, drops.max() ?? 0))
 
     var caches = RigPoseSource.Caches()
     for (index, slope) in [0.0, 5, 11, 18, 3, 7].enumerated() {
@@ -248,7 +282,7 @@ func export(_ path: String, frames: Int) -> Int32 {
         "state": "young body, Steady, gentle slope (5°), walk set C, strip tolerance \(RigPoseSource.stripTolerance) px",
         "slopeDegrees": parameters.slopeTier.degrees, "fps": 30, "stillPhase": RigPoseSource.stillPhase,
         "frames": poses, "stills": stills,
-        "rest": json(RestPoseProvider.pose),
+        "rest": json(RestPoseProvider.pose(slopeDegrees: parameters.slopeTier.degrees)),
     ]
     do {
         let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])

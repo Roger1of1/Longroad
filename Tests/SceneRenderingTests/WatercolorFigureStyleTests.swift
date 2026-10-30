@@ -57,7 +57,7 @@ struct WatercolorArtTests {
             let slack: Double = 2 / FigurePartArt.imageScale + 1e-9
             #expect(-image.x <= slack && image.x + image.width - box.width <= slack, "\(part)")
         }
-        // The drawn figure: hair to soles, its ground point between the soles.
+        // The drawn figure: hair to soles, its ground point under the hip, on the ground between the soles.
         #expect(FigurePartArt.restBounds.height == FigurePartArt.figureHeight)
         #expect(FigurePartArt.restBounds.y < -FigurePartArt.figureHeight * 0.95)
         #expect(FigurePartArt.restBounds.y + FigurePartArt.restBounds.height >= 0)
@@ -76,9 +76,10 @@ struct WatercolorArtTests {
 @Suite("Rest pose")
 struct RestPoseTests {
 
-    @Test("Every part as drawn: in the PSD's layer order, one strip over the whole part, at its box less the ground point")
+    @Test("Every part as drawn: in the PSD's layer order, one strip over the whole part, at its box less the ground under the hip")
     func restPose() {
-        let pose = RestPoseProvider().pose(for: Self.request(time: nil))
+        let pose = RestPoseProvider().pose(for: Self.request(time: nil, slope: 0))
+        #expect(pose == RestPoseProvider.pose)
         #expect(pose.parts.map(\.part) == FigurePartArt.layerOrder)
         for part in pose.parts {
             let box = FigurePartArt.entry(part.part).box
@@ -86,17 +87,37 @@ struct RestPoseTests {
             let strip = part.strips[0]
             #expect(strip.source == RigRect(x: 0, y: 0, width: box.width, height: box.height), "\(part.part)")
             let corner = strip.transform.apply(x: 0, y: 0)
-            #expect(corner.x == box.x - FigurePartArt.groundX && corner.y == box.y - FigurePartArt.groundY, "\(part.part)")
+            #expect(corner.x == box.x - FigureOrigin.drawnHip.x && corner.y == box.y - FigurePartArt.groundY, "\(part.part)")
             #expect(strip.transform.linearScale == 1, "\(part.part)")
         }
     }
 
-    @Test("The drawn pose is the same for every request: a still, a walking frame, any slope")
-    func ignoresTheRequest() {
+    @Test("On a slope the soles' line tilts through the ground point under the hip; the hip stays over it")
+    func onASlope() {
+        for slope in [5.0, 11, 18, -7] {
+            let pose = RestPoseProvider().pose(for: Self.request(time: nil, slope: slope))
+            let shoe: RigRect = FigurePartArt.entry(.shoeNear).box
+            let torso: RigRect = FigurePartArt.entry(.torso).box
+            let shoeMap: RigAffine = pose.parts.first { $0.part == .shoeNear }?.strips.first?.transform ?? .identity
+            let torsoMap: RigAffine = pose.parts.first { $0.part == .torso }?.strips.first?.transform ?? .identity
+            let soles = shoeMap.apply(x: FigurePartArt.groundX - shoe.x, y: FigurePartArt.groundY - shoe.y)
+            let hip = torsoMap.apply(x: FigureOrigin.drawnHip.x - torso.x, y: FigureOrigin.drawnHip.y - torso.y)
+            let tangent: Double = tan(slope * .pi / 180)
+            #expect(isApproximatelyEqual(soles.y, -soles.x * tangent, tolerance: 1e-9), "\(slope)")
+            #expect(isApproximatelyEqual(hip.x, 0, tolerance: 1e-9), "\(slope)")
+        }
+    }
+
+    @Test("The drawn pose reads only the slope, clamped as the walk's: the same for a still, a walking frame and every posture")
+    func readsOnlyTheSlope() {
         let source = RestPoseProvider()
         let still = source.pose(for: Self.request(time: nil))
-        #expect(source.pose(for: Self.request(time: 1_000.4, slope: 18)) == still)
+        #expect(still == RestPoseProvider.pose(slopeDegrees: 5))
+        #expect(source.pose(for: Self.request(time: 1_000.4)) == still)
         #expect(source.pose(for: Self.request(time: 7.25, posture: .reading)) == still)
+        #expect(source.pose(for: Self.request(time: nil, slope: 18)) != still)
+        #expect(source.pose(for: Self.request(time: nil, slope: .nan)) == RestPoseProvider.pose)
+        #expect(source.pose(for: Self.request(time: nil, slope: 80)) == RestPoseProvider.pose(slopeDegrees: 30))
     }
 
     private static func request(time: TimeInterval?, slope: Double = 5, posture: Posture = .walking) -> FigurePoseRequest {
