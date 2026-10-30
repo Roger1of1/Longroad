@@ -24,6 +24,27 @@ public enum AppCoreConstants {
         public static let dailyTotalTarget = 30
         /// App Group UserDefaults 里预算计数的键。
         public static let defaultsKey = "scene.reloadBudget"
+        /// Ruled value, the spec gives none (30 October 2026, `docs/research/2026-10-30-update-latency.md`): a posture or position
+        /// refresh reloads the widget only when the picture differs from the one of the last reload; position and the dashed
+        /// projection count as changed from this share of the road (`u ∈ [0, 1]`, about 200 steps in the middle of the ladder,
+        /// a few points along the widget's path). Smaller moves add up against the last reload until they reach it.
+        public static let visiblePositionChange = 0.02
+        /// The local hour at which the widget's timeline ends (the stale placeholder after it): the same value as
+        /// `WidgetCoreConstants.horizonHour` (AppCore does not link WidgetCore; `WidgetCoreTests` checks the two). A widget last
+        /// reloaded before the latest such hour shows the placeholder, so the next refresh reloads whatever it draws.
+        public static let widgetHorizonHour = 4
+        /// App Group UserDefaults key of the snapshot the widget was last reloaded with (`WidgetReloadRecord`).
+        public static let lastReloadDefaultsKey = "scene.widgetLastReload"
+    }
+
+    // MARK: - Live refresh while the app is open (30 October 2026, update latency)
+
+    /// `docs/research/2026-10-30-update-latency.md`: while the app is in the foreground the composition root asks for one
+    /// position / posture refresh after each completed 5-minute bucket (`TriggerHub.liveRefresh()`, `LiveSceneRefresh`).
+    public enum Live {
+        /// Ruled value, the spec gives none: how long after a bucket's end the live refresh runs, so the samples written at
+        /// the end of the bucket are in (the Watch's later syncs are re-read anyway, `Intraday.recognitionRereadWindow`).
+        public static let delayAfterBucket: TimeInterval = 20
     }
 
     // MARK: - 规格 11.4 触发 4、11.5：BGAppRefreshTask
@@ -72,6 +93,11 @@ public enum AppCoreConstants {
         public static let workoutDeliveryLookback: TimeInterval = 3_600
         /// App Group UserDefaults 里识别状态的键（`ActivityRecognitionStore`）。
         public static let recognitionDefaultsKey = "scene.activityRecognition"
+        /// Ruled value, the spec gives none (30 October 2026, update latency): complete buckets that ended within this window are
+        /// read again on every refresh, so samples the Watch syncs late (spec 11.5: up to about an hour) correct the posture;
+        /// older buckets are final (`ActivityRecognitionSnapshot`). Twelve buckets of a pure state machine: no extra queries,
+        /// the day's buckets are read anyway.
+        public static let recognitionRereadWindow: TimeInterval = 60 * 60
     }
 
     // MARK: - 规格 10.6「字幕行」：系统状态句

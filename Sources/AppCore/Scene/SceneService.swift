@@ -32,6 +32,18 @@ import VitalsCore
 /// - 数据删除的写入栅栏（阶段 5 收尾，R-P5-B16，`ErasureWriteFence`）：每个会写的入口在读任何东西之前取票，场景快照与 HR_base 缓存
 ///   只在票还有效时写——读过删除之前的库、删除开始之后才写的那一次丢掉（抛 `AppCoreError.erasureFenced`，不 reload）。专注会话的写入
 ///   不经代际闸，删除的排空等不到它们，靠这一道。没注入时的栅栏没人推进，恒放行。
+/// - **Widget reloads** (30 October 2026, `docs/research/2026-10-30-update-latency.md`): a posture or position refresh reloads the
+///   widget only when it would draw something other than at the last reload (`WidgetReloadRecord`; position moves below
+///   `AppCoreConstants.Reload.visiblePositionChange` add up until visible), so no reload is spent on a refresh nobody can see.
+///   Settlements, sessions, exercise ends and the age line always reload: each marks an event. While the app is in the foreground
+///   (`appInForeground`) a settlement or posture / position reload goes as `ReloadBudget.Reason.foreground`, which WidgetKit does not
+///   count either (`ReloadBudget`). Every reload sent records the latest written snapshot as the last reload's.
+/// - **Recognition re-reads the last hour** (same date): complete buckets that ended within
+///   `AppCoreConstants.Intraday.recognitionRereadWindow` are advanced again on every refresh from the state through the older,
+///   final ones (`ActivityRecognitionSnapshot`), so heart rate and steps the Watch syncs late correct the posture.
+/// - **Poses that change with time** (SceneEngine 3.9.0, same date): each snapshot carries the pose's own changes while the user
+///   sits, to the end of the widget's timeline (`SceneSnapshot.basePostureTimeline`), so the widget and Home change the pose on
+///   time with no refresh.
 public actor SceneService {
     private let store: VitalsStore
     private let health: HealthKitSource
@@ -64,6 +76,12 @@ public actor SceneService {
     /// LP4 Step B: the current-energy reading of the last written snapshot's inputs (`SceneComposer.spiritReading`), computed under
     /// every policy and never drawn under `.morningTier`. In memory only; nil before the first write.
     private var lastShadowSpiritReading: SpiritReading?
+    /// Whether the app is in the foreground now (type doc "Widget reloads").
+    private let appInForeground: @Sendable () -> Bool
+    /// The snapshot of the last widget reload (type doc "Widget reloads").
+    private let lastReload: WidgetReloadRecord
+    /// The latest snapshot this service wrote: what the widget reads after a reload.
+    private var latestWritten: SceneSnapshot?
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -77,6 +95,8 @@ public actor SceneService {
     /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
     /// - `spiritPolicy` (LP4): how spirit is chosen; default `.morningTier`, the picture as before. Step C passes `.currentEnergy`.
+    /// - `appInForeground`: whether the app is in the foreground (type doc "Widget reloads"); production passes the composition
+    ///   root's foreground flag. Default false (every reload counted as in the background).
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
@@ -85,7 +105,8 @@ public actor SceneService {
         actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
         writeFence: ErasureWriteFence = ErasureWriteFence(),
         language: CopyLanguage,
-        spiritPolicy: SpiritPolicy = .morningTier
+        spiritPolicy: SpiritPolicy = .morningTier,
+        appInForeground: @escaping @Sendable () -> Bool = { false }
     ) {
         self.store = store
         self.health = health
@@ -103,6 +124,8 @@ public actor SceneService {
         self.defaults = defaults
         self.issuedForecasts = IssuedForecastRecorder(store: store)
         self.spiritPolicy = spiritPolicy
+        self.appInForeground = appInForeground
+        self.lastReload = WidgetReloadRecord(defaults: defaults)
     }
 
     /// The device's time zone changed (29 October 2026): the composition root swaps the calendar while no pipeline runs
@@ -122,13 +145,18 @@ public actor SceneService {
         await reload(.settlement, cycleID: context.cycleID)
     }
 
-    /// 位置 / 姿态刷新：查日内桶、推进识别状态（只处理新桶、存回）、合成、写快照、按预算 reload。
+    /// 位置 / 姿态刷新：查日内桶、推进识别状态（final buckets once, the last hour again, type doc）、合成、写快照、按预算 reload,
+    /// for `postureOrPosition` only when the widget would draw something else (type doc "Widget reloads").
     /// 识别判定的运动结束记在识别状态的 `lastExerciseEnd` 里（`ActivityRecognizer.advance`），会话服务的兜底检查读它收尾，
     /// 这里不另设返回值——两条收尾路径只剩一条，且那一条带「晚于会话开始」守卫。
     public func refreshPosition(reason: ReloadBudget.Reason) async throws {
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
-        try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
+        let snapshot = try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
+        if reason == .postureOrPosition, !lastReload.changes(to: snapshot, at: context.now, calendar: calendar) {
+            logger.debug("Posture / position refresh: the widget would draw the same picture, no reload")
+            return
+        }
         await reload(reason, cycleID: context.cycleID)
     }
 
@@ -146,8 +174,17 @@ public actor SceneService {
     public func exerciseEnded(at end: Date) async throws {
         let ticket = writeFence.ticket()
         var snapshot = recognition.load()
+        var changed = false
         if snapshot.state.lastExerciseEnd.map({ end > $0 }) ?? true {
             snapshot.state.lastExerciseEnd = end
+            changed = true
+        }
+        if var recent = snapshot.recent, recent.lastExerciseEnd.map({ end > $0 }) ?? true {
+            recent.lastExerciseEnd = end
+            snapshot.recent = recent
+            changed = true
+        }
+        if changed {
             recognition.save(snapshot)
         }
         let context = try await loadContext(at: now(), ticket: ticket)
@@ -164,10 +201,13 @@ public actor SceneService {
     }
 
     /// 经预算的 reload：放行 → 真 reload + `sceneReload` 事件（当日各原因计数取放行那一刻的）；超预算 → 跳过 + `degraded` 事件
-    ///（每个原因每个当地日一行）。`cycleID` 是事件挂的周期号（调用方手里的结算）。
+    ///（每个原因每个当地日一行）。`cycleID` 是事件挂的周期号（调用方手里的结算）。While the app is in the foreground a settlement or
+    /// posture / position reload is permitted as `.foreground` (type doc "Widget reloads"; the event's reason gets a `.foreground`
+    /// suffix).
     public func reload(_ reason: ReloadBudget.Reason, cycleID: String) async {
         let at = now()
-        guard let countsToday = await budget.permit(reason) else {
+        let budgeted = Self.budgetReason(for: reason, appInForeground: appInForeground())
+        guard let countsToday = await budget.permit(budgeted) else {
             logger.notice("reload(\(reason.rawValue, privacy: .public)) 超预算，跳过")
             try? await recordDegradationOncePerDay(
                 cycleID: cycleID, key: AppCoreConstants.Events.reloadBudgetExceededKey,
@@ -177,7 +217,24 @@ public actor SceneService {
             return
         }
         await reloader.reloadAll()
-        await recordReloadEvent(reason: reason.rawValue, countsToday: countsToday, cycleID: cycleID, at: at)
+        recordReloadedSnapshot()
+        let eventReason = budgeted == reason ? reason.rawValue : reason.rawValue + "." + budgeted.rawValue
+        await recordReloadEvent(reason: eventReason, countsToday: countsToday, cycleID: cycleID, at: at)
+    }
+
+    /// The budget reason a reload for `reason` goes through: a settlement or posture / position reload while the app is in the
+    /// foreground goes as `.foreground` (type doc "Widget reloads"); every other one as itself.
+    static func budgetReason(for reason: ReloadBudget.Reason, appInForeground: Bool) -> ReloadBudget.Reason {
+        switch reason {
+        case .settlement, .postureOrPosition: appInForeground ? .foreground : reason
+        case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine, .foreground: reason
+        }
+    }
+
+    /// A reload was sent: the widget now reads the latest written snapshot (type doc "Widget reloads").
+    private func recordReloadedSnapshot() {
+        guard let latestWritten else { return }
+        lastReload.save(latestWritten)
     }
 
     /// 组件按钮（`Button(intent:)`）路径的 reload：WidgetKit 不把按钮 intent 带来的刷新计入它的预算（规格 10.6），所以**不经
@@ -187,6 +244,7 @@ public actor SceneService {
     public func reloadForWidgetButton(_ reason: ReloadBudget.Reason, cycleID: String) async {
         let at = now()
         await reloader.reloadAll()
+        recordReloadedSnapshot()
         let countsToday = await budget.countsToday()
         await recordReloadEvent(reason: reason.rawValue + ".widgetButton", countsToday: countsToday, cycleID: cycleID, at: at)
     }
@@ -212,9 +270,9 @@ public actor SceneService {
         lastShadowSpiritReading
     }
 
-    /// 当前持久化的识别状态（会话服务判运动收尾用）。
+    /// 当前持久化的识别状态（会话服务判运动收尾用）: through the latest complete bucket (`ActivityRecognitionSnapshot.current`).
     public func recognitionState() -> ActivityRecognizerState {
-        recognition.load().state
+        recognition.load().current
     }
 
     /// 设备此刻是否已解锁（受保护数据可读）：场景刷新开头的同一个判定。触发中枢的 BG 入口与会话服务的收尾据此在锁屏时
@@ -272,7 +330,7 @@ public actor SceneService {
                 workouts = (try? await health.appleWorkouts(from: min(intradayStart, lookback), to: at)) ?? []
             }
             let lastWorkoutEnd = Self.lastWorkoutEnd(
-                workouts, since: intradayStart, until: at, recognized: recognition.load().state.lastExerciseEnd
+                workouts, since: intradayStart, until: at, recognized: recognition.load().current.lastExerciseEnd
             )
             let whoop = await whoopWorkouts(since: min(intradayStart, lookback), until: at)
             return SceneInputsBuilder.forecastInputs(
@@ -410,28 +468,22 @@ public actor SceneService {
         }
 
         // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
-        // 不会被旧快照覆盖，也不会重复推进同一批桶。没有新桶时不写。
+        // 不会被旧快照覆盖。Final buckets are advanced once, the last hour's again on every refresh (type doc); 没有变化时不写。
         var activity = recognition.load()
         if let baseline {
-            let intermittent = Self.isIntermittent(workouts, since: lookback)
-            var state = activity.state
-            let completeBuckets = buckets.filter { bucket in
-                bucket.start.addingTimeInterval(HealthBuckets.length) <= now
-                    && (activity.lastProcessedBucketStart.map { bucket.start > $0 } ?? true)
-            }
-            for bucket in completeBuckets {
-                let result = ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent)
-                if result.exerciseEnded {
-                    logger.info("识别判定运动结束于 \(bucket.start, privacy: .private)")
+            let advanced = Self.advanceRecognition(
+                activity, buckets: buckets, now: now, baseline: baseline.value,
+                isIntermittentWorkout: Self.isIntermittent(workouts, since: lookback)
+            )
+            if advanced != activity {
+                if let end = advanced.current.lastExerciseEnd, end != activity.current.lastExerciseEnd {
+                    logger.info("识别判定运动结束于 \(end, privacy: .private)")
                 }
-                activity.lastProcessedBucketStart = bucket.start
-            }
-            if !completeBuckets.isEmpty {
-                activity.state = state
+                activity = advanced
                 recognition.save(activity)
             }
         }
-        let lastWorkoutEnd = Self.lastWorkoutEnd(workouts, since: intradayStart, until: now, recognized: activity.state.lastExerciseEnd)
+        let lastWorkoutEnd = Self.lastWorkoutEnd(workouts, since: intradayStart, until: now, recognized: activity.current.lastExerciseEnd)
         if baseline == nil {
             logger.notice("HR_base 三级回退都不可得，识别状态不推进")
             try await recordDegradationOncePerDay(
@@ -489,7 +541,7 @@ public actor SceneService {
             habitualBedtime: habitualBedtime,
             currentEnergy: energy.reports, knownSleepStarts: energy.sleepStarts, spiritHorizon: energy.horizon,
             predictedSpirit: predictedSpirit,
-            buckets: buckets, activity: activity.state,
+            buckets: buckets, activity: activity.current,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
     }
@@ -625,8 +677,11 @@ public actor SceneService {
 
     // MARK: - 合成与写入
 
-    /// 写入栅栏（类型注释）：票已失效就不写、抛 `AppCoreError.erasureFenced`（调用方不 reload）。
-    private func writeSnapshot(_ context: Context, reason: String, ageLineUntil: Date?, ticket: ErasureWriteFence.Ticket) async throws {
+    /// 写入栅栏（类型注释）：票已失效就不写、抛 `AppCoreError.erasureFenced`（调用方不 reload）。Returns the snapshot written.
+    @discardableResult
+    private func writeSnapshot(
+        _ context: Context, reason: String, ageLineUntil: Date?, ticket: ErasureWriteFence.Ticket
+    ) async throws -> SceneSnapshot {
         let now = context.now
         let stepsNow = SceneInputsBuilder.stepsNow(buckets: context.buckets)
         let sessionPhase = context.session.map { FocusSessionMachine.phase(of: $0, at: now) }
@@ -669,7 +724,14 @@ public actor SceneService {
             ),
             eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
             ageLineUntil: ageLineUntil,
-            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil
+            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil,
+            // SceneEngine 3.9.0: the pose's own changes while the user sits, to the end of the widget's timeline (type doc
+            // "Widget reloads"; `BasePostureSchedule`), with the inputs the composer gave the pose now.
+            basePostureTimeline: BasePostureSchedule.intervals(
+                activity: context.activity, statusTier: context.facts.effectiveStatusTier, habitualBedtime: context.habitualBedtime,
+                session: override, exerciseRecovery: { exerciseRecovery(context, at: $0) },
+                from: now, until: WidgetReloadRecord.widgetHorizon(after: now, calendar: calendar)
+            )
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,
@@ -681,8 +743,14 @@ public actor SceneService {
             throw AppCoreError.erasureFenced
         }
         lastShadowSpiritReading = SceneComposer.spiritReading(inputs)
+        // The latest row is the one generated last (`VitalsStore.latestSceneSnapshot`): a refresh that finishes after a later one
+        // does not replace it here.
+        if latestWritten.map({ $0.generatedAt <= now }) ?? true {
+            latestWritten = snapshot
+        }
         await recordIssuedForecast(context, snapshot: snapshot, reason: reason, ticket: ticket)
         await markReportShown(context)
+        return snapshot
     }
 
     /// LP3 (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md): the forecast this just-written snapshot issues, saved before its
@@ -842,6 +910,41 @@ public actor SceneService {
             }
         }
         return nil
+    }
+
+    /// The recognition after this refresh's buckets (type doc "Recognition re-reads the last hour"; `ActivityRecognitionSnapshot`):
+    /// `state` advances over the complete buckets after `lastProcessedBucketStart` that ended at least
+    /// `AppCoreConstants.Intraday.recognitionRereadWindow` before `now` (final, never read again); `recent` is `state` advanced
+    /// over the newer complete buckets as they are now, recomputed on every refresh (nil when there are none). Without late data
+    /// the passes see the same buckets in the same order as a single pass. `buckets` in ascending order (the bucket grid).
+    static func advanceRecognition(
+        _ snapshot: ActivityRecognitionSnapshot, buckets: [ActivityBucket], now: Date, baseline: Double, isIntermittentWorkout: Bool
+    ) -> ActivityRecognitionSnapshot {
+        let finalBy = now.addingTimeInterval(-AppCoreConstants.Intraday.recognitionRereadWindow)
+        var state = snapshot.state
+        var finalThrough = snapshot.lastProcessedBucketStart
+        var recentBuckets: [ActivityBucket] = []
+        for bucket in buckets {
+            let end = bucket.start.addingTimeInterval(HealthBuckets.length)
+            guard end <= now, snapshot.lastProcessedBucketStart.map({ bucket.start > $0 }) ?? true else { continue }
+            if end <= finalBy {
+                _ = ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline, isIntermittentWorkout: isIntermittentWorkout)
+                finalThrough = bucket.start
+            } else {
+                recentBuckets.append(bucket)
+            }
+        }
+        var recent: ActivityRecognizerState?
+        if !recentBuckets.isEmpty {
+            var advanced = state
+            for bucket in recentBuckets {
+                _ = ActivityRecognizer.advance(&advanced, bucket: bucket, baseline: baseline, isIntermittentWorkout: isIntermittentWorkout)
+            }
+            recent = advanced
+        }
+        return ActivityRecognitionSnapshot(
+            state: state, lastProcessedBucketStart: finalThrough, recent: recent, recentThrough: recentBuckets.last?.start
+        )
     }
 
     /// 最近 20 分钟内结束（或仍在进行）的 Apple 锻炼里有断续活动（高尔夫、网球、球类）。

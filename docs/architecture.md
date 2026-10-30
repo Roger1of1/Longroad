@@ -172,7 +172,8 @@ flowchart LR
   DS --> Notify["通知（急性红、周报）"]
 ```
 
-- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化）。同一时刻只有一条流水线在跑（代际闸
+- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化; since 30 October 2026 also the live
+  refresh after each 5-minute bucket while the app is in the foreground and a recorded check-in, [update latency](research/2026-10-30-update-latency.md)）。同一时刻只有一条流水线在跑（代际闸
   `PipelinePass`），删除与导入期间整条流水线停下（墓碑 + 写入栅栏）。
 - **结算**：按周期幂等；WHOOP 打分前先做临时结算，打分后重算并标 `rescored` / `corrected`。没有结算时场景照样画线稿态（T36）。
 - **引擎运行**：平日只推进新的天，从检查点续跑；口径变化（引擎版本、档案、换设备日期、假日表、身体不适标签）从受影响的那天续跑或整段重放。
@@ -212,7 +213,7 @@ in every case. The widget's read-only path never compacts.
 |---|---|---|
 | ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
 | AgeEngine | 3.6.0 | 年龄账本重算 |
-| SceneEngine | 3.8.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep) |
+| SceneEngine | 3.9.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them) |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
 | Insights | 1.3.0 | 历史报告重算一次; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |

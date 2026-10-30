@@ -123,15 +123,7 @@ public enum SceneWidgetPlanner {
 
     private static func withAgeLine(_ snapshot: SceneSnapshot, until: Date?) -> SceneSnapshot {
         guard until != snapshot.ageLineUntil else { return snapshot }
-        return SceneSnapshot(
-            base: snapshot.base,
-            generatedAt: snapshot.generatedAt,
-            weatherTimeline: snapshot.weatherTimeline,
-            postureTimeline: snapshot.postureTimeline,
-            eveningEntryAt: snapshot.eveningEntryAt,
-            ageLineUntil: until,
-            eveningSubtitle: snapshot.eveningSubtitle
-        )
+        return snapshot.replacing(base: snapshot.base, ageLineUntil: until)
     }
 
     /// 占位线稿换一个姿态（其余逐字段不变）。
@@ -157,7 +149,7 @@ public enum SceneWidgetPlanner {
     /// 设置里隐藏了年龄行：不显示到任何时刻，文案清空（条目不再允许点小人）。
     private static func withoutAgeLine(_ snapshot: SceneSnapshot) -> SceneSnapshot {
         let base = snapshot.base
-        return SceneSnapshot(
+        return snapshot.replacing(
             base: SceneParameters(
                 slopeTier: base.slopeTier,
                 position: base.position,
@@ -173,12 +165,7 @@ public enum SceneWidgetPlanner {
                 ageLine: "",
                 sceneVersion: base.sceneVersion
             ),
-            generatedAt: snapshot.generatedAt,
-            weatherTimeline: snapshot.weatherTimeline,
-            postureTimeline: snapshot.postureTimeline,
-            eveningEntryAt: snapshot.eveningEntryAt,
-            ageLineUntil: nil,
-            eveningSubtitle: snapshot.eveningSubtitle
+            ageLineUntil: nil
         )
     }
 
