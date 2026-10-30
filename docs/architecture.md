@@ -172,7 +172,8 @@ flowchart LR
   DS --> Notify["通知（急性红、周报）"]
 ```
 
-- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化）。同一时刻只有一条流水线在跑（代际闸
+- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化; since 30 October 2026 also the live
+  refresh after each 5-minute bucket while the app is in the foreground and a recorded check-in, [update latency](research/2026-10-30-update-latency.md)）。同一时刻只有一条流水线在跑（代际闸
   `PipelinePass`），删除与导入期间整条流水线停下（墓碑 + 写入栅栏）。
 - **结算**：按周期幂等；WHOOP 打分前先做临时结算，打分后重算并标 `rescored` / `corrected`。没有结算时场景照样画线稿态（T36）。
 - **引擎运行**：平日只推进新的天，从检查点续跑；口径变化（引擎版本、档案、换设备日期、假日表、身体不适标签）从受影响的那天续跑或整段重放。

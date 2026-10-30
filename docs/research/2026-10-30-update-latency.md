@@ -67,6 +67,72 @@ no-op reloads had used up its 24 slots. Naps, a wake before scoring and check-in
 5. **Check-ins** refreshed nothing.
 6. **Observer refreshes in the foreground** did not tell Home (no `sceneRevision` bump).
 
-## 5. Changes
+## 5. Changes (commit `537454d`)
 
-Filled in with the implementation (section 6 has the table after).
+No engine output changes: SceneEngine stays 3.8.0. Every rule below is a ruled value with its reason in `AppCoreConstants`.
+
+1. **The last hour is read again** (`ActivityRecognitionSnapshot`, `SceneService.advanceRecognition`). Buckets that ended at least
+   `Intraday.recognitionRereadWindow` (60 min, the spec's worst Watch sync) ago are final and advanced once, as before; on every
+   refresh a copy of that state is advanced over the newer complete buckets as HealthKit has them then. A walk whose samples
+   arrive late now shows as soon as they arrive. Without late data both passes see the same buckets in the same order as the
+   single pass did, so the state is the same (`splitRecognitionMatchesOnePass`). Twelve buckets of a pure state machine; no extra
+   queries.
+2. **Live refresh while the app is in the foreground** (`TriggerHub.liveRefresh()`, `LiveSceneRefresh`, the composition root's
+   loop): one position / posture refresh 20 s after each 5-minute bucket ends, skipped when an observer delivery or the foreground
+   trigger already refreshed since. It reads the local HealthKit store and the database (the usual refresh: about eight queries
+   and a snapshot row), at most twelve times an hour while the app is open. The pose's time rules and the dashed projection follow
+   within a bucket.
+3. **Home redraws at once** after every refresh in the foreground (HealthKit deliveries, the live refresh, a check-in bump
+   `sceneRevision`); it used to wait for its minute reload.
+4. **No reload without a visible change** (`WidgetReloadRecord`, `SceneTimelineComparison`). A posture or position refresh
+   reloads the widget only when the picture the widget would draw from now to the end of its timeline differs from the one of the
+   last reload: any pose, sky, slope, spirit, line, sketch or entry-time change, or a move of the figure or the dashed path of at
+   least `Reload.visiblePositionChange` (0.02 of the road, about 200 steps mid-ladder; smaller moves add up against the last
+   reload). A last reload whose timeline has ended (past 04:00) always counts as changed. A no-op neither reloads nor spends a slot
+   nor records a degradation. Settlements, sessions, exercise ends and the age line reload as before: each marks an event.
+5. **Foreground reloads are free** (`ReloadBudget.Reason.foreground`). WidgetKit does not count reloads while the containing app is
+   in the foreground, so a settlement or posture / position reload made then is not held by the 10-minute spacing and does not
+   spend the background caps (24 posture / position, 3 settlement), which stay for the hours the app is closed. Opening the app no
+   longer spends a background slot. The widget is current when the user goes back to the Home Screen.
+6. **Sleep writes refresh** (`TriggerHub`, sleep observer). A `sleepAnalysis` delivery that brings no new settlement (a nap; a wake
+   whose night still waits for its data or score) refreshes the position from a fresh read: the settlement's 72-hour re-read has
+   just stored the sleep, so the day's start and the nap-aware sky (LP1) change at once.
+7. **Check-ins refresh** (`TriggerHub.checkInRecorded()`, `AppEnvironment+CheckInPort`): at once, from a fresh read (a refresh
+   already in flight that read before the check-in is followed by another). Today the check-in changes no picture input, so the
+   widget's no-op rule sends nothing; the current-energy axis will show without further wiring.
+
+The daily caps keep their spec values; with no-ops and foreground reloads out of them, the 24 background slots go to visible
+changes only (at most two deliveries an hour reach a refresh, so a day with the figure on the move all the time is the only case
+that can still use them up).
+
+## 6. Latency after this change
+
+| Signal | App picture (foreground) | App picture (after returning) | Widget |
+|---|---|---|---|
+| Step burst, starting a walk | Position: as soon as the samples reach the phone (redraw at once). Walking pose: by the live refresh 20 s after the first bucket with ≥ 100 steps ends (≤ 5 min 20 s + sync), or when late samples arrive (re-read for an hour) | at once, late samples included | Foreground: with the app. Background: next delivery (≤ 60 min), 10-min spacing, slots spent on visible changes only |
+| Stopping to sit | Reading pose within one bucket of its due time (10 min after the sitting state starts) | at once | Background: next delivery after it is due (the time rule is not yet a timeline entry, section 7) |
+| Workout start / heart-rate rise | Exercise after 2 buckets: ≤ 10 min 20 s + sync | at once | ≤ 60 min (background) |
+| Workout end | At once after the delivery | at once | At once |
+| Nap end | At once after the delivery (sky recomputed) | at once | At once when the sky changes (gated, 10-min spacing) |
+| Main sleep end | At once, settled or still pending | at once | At once (the first refresh after 04:00 always reloads) |
+| Check-in | At once | — | At once, when the picture changes |
+| Focus session start / end | At once | at once | At once (unchanged) |
+| Time: sky transitions, 20:00 | On time | on time | On time (unchanged) |
+| Time: posture rules, dashed projection | Within one bucket (≤ 5 min 20 s) | at once | Next delivery (section 7) |
+
+Headline: in the foreground the picture now follows within one 5-minute bucket of the data reaching the phone, and a late Watch
+sync corrects it instead of being lost; the widget never spends its budget on a picture it already shows, opening the app spends
+none, and naps, a pending wake and check-ins refresh at once. What remains is the system: the Watch-to-iPhone sync and hourly
+background deliveries for steps and heart rate.
+
+## 7. Not done here
+
+- **Time-driven pose changes as timeline entries.** With the app closed, the pose's time rules (reading 10 minutes into sitting,
+  resting from habitual bedtime − 30 minutes, back to reading when E(t) falls below 0.1) change at the next delivery, up to an
+  hour late. Precomputing them at snapshot time (PostureMapper over the rest of the day while the recognized state holds) needs a
+  new optional `SceneSnapshot` field and `SceneTimelineBuilder` support: an engine output change (SceneEngine minor bump,
+  fingerprints), best taken together with the current-energy axis lane's bump.
+- **Partial buckets.** Walking could show before its bucket ends once a partial bucket already has ≥ 100 steps (steps only grow);
+  it changes the recognizer's input contract and is left for a ruling.
+- **Device measurements** (spec 18): how fast observer queries fire in the foreground for Watch samples, WidgetKit's real delay
+  after a reload, and whether foreground reloads are really free in practice.

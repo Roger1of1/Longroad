@@ -975,6 +975,12 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 - `Timeline` 条目预先算好：结算时放入当天所有天气转换时刻（10.3）与 20:00 晚间动作条目；会话开始时放入整段会话的读 / 走交替条目；年龄行的 3 秒收回条目。这些不消耗 reload 预算。20:00 条目按当地钟面取（跨夏令时不是「零点 + 20 小时」）；它起的字幕行由快照另记的晚间行给出（2026-09-24，阶段 4b Task 16，SceneEngine 3.3.0）：B / C 换成晚间动作、A / D / E 清空；此刻有系统状态句（等待打分、需要重连）时系统状态句优先，20:00 沿用它。旧快照没有晚间行，展开与之前逐位相同。
 - 显式 `reloadTimelines`：结算（1–3 次/日）、姿态或位置变化（≥ 10 分钟一次，≤ 24 次/日）、会话开始 / 结束、运动结束重算 E。合计 ≤ 30 次/日，在 WidgetKit 40–70 次/日预算内；`Button(intent:)` 触发的 reload 不计预算。
+- Implementation note (30 October 2026, [update latency](../research/2026-10-30-update-latency.md); the budgets above are
+  unchanged): a posture or position reload is sent only when the widget would draw a different picture from the last reload's
+  (a move of the figure or the dashed path counts from 0.02 of the road); reloads while the app is in the foreground, which
+  WidgetKit does not count, do not spend the daily caps. While the app is open the picture is recomposed after every 5-minute
+  bucket, and the last hour of buckets is re-read on every refresh so that late Watch syncs correct the posture (10.4). A sleep
+  write without a new settlement (a nap, a wake before its score) and a check-in refresh the scene at once.
 - 写 SwiftData 后必须 `modelContext.save()` 再 reload。
 - 全组件只放一个 `widgetURL`，目标是 app 屏；不再有指向各指标的深链。
 
