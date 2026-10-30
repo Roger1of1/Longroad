@@ -32,7 +32,7 @@ let package = Package(
     targets: [
         .target(name: "VitalsCore", resources: [.process("Resources")]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
-        .target(name: "FigureRig"),
+        .target(name: "FigureRig", resources: [.process("Resources")]),
         .executableTarget(name: "Probe", dependencies: ["SceneEngine", "FigureRig"]),
     ]
 )
