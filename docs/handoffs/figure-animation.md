@@ -89,8 +89,10 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
    battery cost of ~184 draws and ~12 layers a frame. If it is too costly, in this order: `.medium` interpolation for the strips,
    a smaller `WatercolorArt.figureCanvas` (about 2.5 × the figure's area), `Canvas(rendersAsynchronously:)`, the head's four
    parts pre-composited, a 4 px strip tolerance (~150 strips); then per-part layer caches or a Metal mesh. Home's `WashFrame`
-   also re-composites the whole masked picture every frame while the figure walks, and nothing pauses the walk when the
-   picture is scrolled off or under a sheet (only `scenePhase` does).
+   also re-composites the whole masked picture every frame while the figure walks. (30 October: the walk now holds, on its
+   last frame, while the figure's canvas is scrolled out of sight or a full-height sheet covers Home, as it already did while the
+   app is not active; it walks on from the clock's time after. `SceneAnimationClock`, `HomeSheetCover`. The session-end sheet
+   at 72 % keeps it walking, since the figure's head can show above it. Check on a device that a held walk costs nothing.)
 2. **A 4 pt jump** between walking and the other postures: the rig's origin is under the hip and the drawn pose's is between the
    soles. (Fixed on 30 October: the drawn pose's origin is now under its hip too, `FigureOrigin`; the hip no longer moves
    along the ground, 43.25 PSD px before. What remains is the pose change itself: the drawn hip stands 16–48 px (1.5–4.5 pt)

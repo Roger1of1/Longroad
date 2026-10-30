@@ -19,6 +19,8 @@ import SwiftUI
 /// - 没有成本句（心率覆盖不够的运动会话、刚开始就结束）时不画标题与「这不是打分」那一句，页眉照样说「Focus ended」。
 /// - 字号不设上限：正文在 `DetailSheetFrame` 的滚动区里，中号与整页两档；无障碍字号（或 DEBUG 的 `-DVEndSheetLarge`）只开整页。
 ///   整张弹层 `privacySensitive`（成本句与心率都是本人的健康数据）。
+/// - **Height and Home's figure** (D-UI-16): `atFullHeight` tells the screen whether the sheet stands at full height, dragged up
+///   or opened there. Under it Home's figure stops walking; above the partial height it walks on (`HomeSheetCover`).
 /// - DEBUG 的 `-DVEndSheetSample reading|exercise`：成本句、事实行与时刻戳改画样例会话（`DebugLaunchScreen.sampleEndedSession`，
 ///   截图巡览与审计对照样稿 p5）；自评、Skip 与收起照旧走真结束的那一场。
 struct SessionEndSheet: View {
@@ -37,10 +39,18 @@ struct SessionEndSheet: View {
     @State private var loadedSession: FocusSessionState?
     /// 点了的那个小人（点了之后不能再改）。
     @State private var picked: SelfRating?
+    /// The height the person dragged the sheet to; nil until they do.
+    @State private var draggedDetent: PresentationDetent?
+    /// Set to whether the sheet stands at full height (`HomeSheetCover`).
+    @Binding private var atFullHeight: Bool
 
-    init(summary: SessionEndSummary, session: FocusSessionState? = nil, onRate: @escaping (SelfRating) -> Void) {
+    init(
+        summary: SessionEndSummary, session: FocusSessionState? = nil, atFullHeight: Binding<Bool> = .constant(false),
+        onRate: @escaping (SelfRating) -> Void
+    ) {
         self.summary = summary
         self.session = session
+        _atFullHeight = atFullHeight
         self.onRate = onRate
     }
 
@@ -52,8 +62,11 @@ struct SessionEndSheet: View {
             sheetContent
         }
         .privacySensitive()
-        .presentationDetents(detents)
+        .presentationDetents(detents, selection: detentSelection)
         .presentationContentInteraction(.scrolls)
+        .onChange(of: shownDetent == .large, initial: true) { _, full in
+            atFullHeight = full
+        }
         .task { await loadSessionIfNeeded() }
         .task(id: picked) { await commit(picked) }
     }
@@ -103,6 +116,21 @@ struct SessionEndSheet: View {
 
     private var detents: Set<PresentationDetent> {
         dynamicTypeSize.isAccessibilitySize || DebugLaunchScreen.forcesLargeEndSheet ? [.large] : [Self.partialDetent, .large]
+    }
+
+    /// The height the sheet stands at, always one it offers: where the person dragged it, else where it opens (the partial
+    /// height, or full height where that is the only one).
+    private var shownDetent: PresentationDetent {
+        if let draggedDetent, detents.contains(draggedDetent) { return draggedDetent }
+        return detents.contains(Self.partialDetent) ? Self.partialDetent : .large
+    }
+
+    private var detentSelection: Binding<PresentationDetent> {
+        Binding {
+            shownDetent
+        } set: { detent in
+            draggedDetent = detent
+        }
     }
 
     // MARK: - 正文

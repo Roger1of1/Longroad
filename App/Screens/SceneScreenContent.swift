@@ -1,6 +1,7 @@
 import AppCore
 import AppPresentation
 import os
+import SceneRendering
 import SwiftUI
 import VitalsCore
 
@@ -21,6 +22,10 @@ import VitalsCore
 ///   改的是同一个状态。不存盘。
 /// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load()`）；详情页打开时读它的序列。
 /// - **落点卡片**（裁定 R-P6-12）：点开急性 / 周报通知后放在页眉下面，有用 / 无关记一次反馈后收起，关闭不记。
+/// - **The figure under a sheet** (D-UI-16): SwiftUI keeps Home on screen under its sheets, so the picture's figure would walk on
+///   unseen. While a full-height sheet hides it (`HomeSheetCover`) the page sets `sceneAnimationPaused`, once the sheet has risen
+///   over the picture (`pictureCoverDelay`), and clears it the moment SwiftUI reports the sheet closed. The renderer holds the walk
+///   by itself while the app is not active and while the figure is scrolled out of sight (`SceneAnimationClock`).
 struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
@@ -37,6 +42,10 @@ struct SceneScreenContent: View {
     @State private var notesExpanded = false
     /// 这一段走动里点过的分段自评（只为画「Noted …」那一行）。
     @State private var notedSegment: NotedSegment?
+    /// The session-end sheet stands at full height (`SessionEndSheet` keeps it current).
+    @State private var endSheetAtFullHeight = false
+    /// A sheet hides Home's picture, its figure holds still (`sceneAnimationPaused`).
+    @State private var pictureCovered = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -56,12 +65,14 @@ struct SceneScreenContent: View {
 
     var body: some View {
         page
+            // Only the page's picture: the sheets below are presented from outside this modifier.
+            .environment(\.sceneAnimationPaused, pictureCovered)
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
             .sheet(isPresented: paywallPresented, onDismiss: { model.otherSheetDismissed() }) {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
-            .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
-                SessionEndSheet(summary: summary) { rating in
+            .sheet(item: $model.endSheet, onDismiss: { endSheetDismissed() }) { summary in
+                SessionEndSheet(summary: summary, atFullHeight: $endSheetAtFullHeight) { rating in
                     Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }
@@ -79,6 +90,9 @@ struct SceneScreenContent: View {
             // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` above opens it after.
             .onChange(of: otherSheetPresented) { _, presented in
                 model.otherSheetPresented = presented
+            }
+            .task(id: sheetCover.hidesPicture) {
+                await coverPicture(sheetCover.hidesPicture)
             }
             .task {
                 #if DEBUG
@@ -224,6 +238,38 @@ struct SceneScreenContent: View {
     /// A sheet other than the session-end sheet is up or on its way.
     private var otherSheetPresented: Bool {
         paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil
+    }
+
+    /// What Home's sheets leave of its picture.
+    private var sheetCover: HomeSheetCover {
+        HomeSheetCover.resolve(
+            otherSheetPresented: otherSheetPresented, endSheetPresented: model.endSheet != nil,
+            endSheetAtFullHeight: endSheetAtFullHeight
+        )
+    }
+
+    /// How long a sheet takes to rise over the picture. Until then the figure walks on, so that it does not stop in sight.
+    // Ruled value, the spec gives none (30 October 2026): a little longer than the system's sheet presentation, about half a second.
+    private static let pictureCoverDelay: Duration = .milliseconds(600)
+
+    /// Holds the figure once a full-height sheet has risen over the picture, and lets it walk on the moment the cover lifts. One
+    /// task per change of cover (`task(id:)`), so a sheet closed before it has risen never stops the figure.
+    private func coverPicture(_ hides: Bool) async {
+        guard hides else {
+            pictureCovered = false
+            return
+        }
+        do {
+            try await Task.sleep(for: Self.pictureCoverDelay)
+        } catch {
+            return
+        }
+        pictureCovered = true
+    }
+
+    private func endSheetDismissed() {
+        endSheetAtFullHeight = false
+        model.endSheetDismissed()
     }
 
     private func access(under chrome: SceneChromeState) -> HomeLayout.Access {
