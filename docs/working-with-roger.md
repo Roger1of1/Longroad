@@ -43,6 +43,9 @@ preference.
 - After a usage limit, continue on your own where the session allows it (Roger asked for this on 9 October 2026).
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
+- 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the
+  app feels uncannily right ("就算有些预判的属性也要贴合用户的身体情况要用了觉得神奇"); and the picture must follow the body
+  quickly, not hours later ("更新要快不要几个小时动画还没变"); the backend is to be ready before the UI is finished.
 
 ## The Mac rounds
 
