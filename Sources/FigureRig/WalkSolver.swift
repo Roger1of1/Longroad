@@ -24,6 +24,21 @@ struct WalkState: Sendable, Equatable {
     init(slopeDegrees: Double) {
         slopeShown = slopeDegrees
     }
+
+    /// Moves the figure along the ground to `hipX` (the lab's `setGait`), carrying the springs' memory with it so nothing
+    /// jolts.
+    mutating func move(toHipX x: Double) {
+        let tangent = tan(slopeShown * RigMath.degree)
+        let dx = x - hipX, dy = x * tangent - hipX * tangent
+        hipX = x
+        if let last = lastChest { lastChest = Vec2(x: last.x + dx, y: last.y + dy) }
+        if var spring = hipY {
+            spring.x += dy
+            if let target = spring.target { spring.target = target + dy }
+            hipY = spring
+        }
+        if let last = lastHipY { lastHipY = last + dy }
+    }
 }
 
 /// The walk (the lab's `solve` for the walking posture, `lab/rig.js` on `claude/walk-lab`, driven by a `WalkGait` set): gait,
@@ -134,8 +149,9 @@ enum WalkSolver {
     }
 
     /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put). The gait's
-    /// divisors are read in range (`WalkParameters.walkable`), so no set built in code divides by zero.
-    static func step(_ s: inout WalkState, parameters: WalkParameters, dt: Double) -> LabJoints {
+    /// divisors are read in range (`WalkParameters.walkable`), so no set built in code divides by zero. `breathing` off: the
+    /// chest does not breathe (the action player breathes itself, the lab's `breath: false`).
+    static func step(_ s: inout WalkState, parameters: WalkParameters, dt: Double, breathing: Bool = true) -> LabJoints {
         typealias K = RigSkeleton
         let p = parameters.walkable
         if dt > 0 {
@@ -145,7 +161,7 @@ enum WalkSolver {
         let th = s.slopeShown
         let looping = p.loopSeconds.map { $0 > 0 } ?? false
         // Widget loop: every period must divide the loop, so breathing is off while walking.
-        let breath = looping ? 0 : sin(s.simT * 2 * Double.pi / 3.6)
+        let breath = looping || !breathing ? 0 : sin(s.simT * 2 * Double.pi / 3.6)
         let kLean = p.spineCurvature * K.spineMax
 
         let cycle = p.cycleDuration

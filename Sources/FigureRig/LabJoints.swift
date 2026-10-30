@@ -37,10 +37,13 @@ struct LabJoints: Sendable, Equatable {
     var groundY: Double
     /// The gait phase in [0, 1): 0 when the near heel strikes.
     var phase: Double
+    /// Figure space's origin along the ground (lab x), with `groundY` the ground's height there; nil: under the hip, as the
+    /// walk has it. The action player puts it under the figure's root (`FigureActionPlayer`).
+    var originX: Double? = nil
 
-    /// Lab space to figure space: PSD px, origin at the ground under the hip, x forward, y down.
+    /// Lab space to figure space: PSD px, origin at the ground under the hip (or `originX`), x forward, y down.
     var toFigure: RigAffine {
-        RigAffine(a: RigSkeleton.unit, b: 0, c: 0, d: -RigSkeleton.unit, tx: -hip.x * RigSkeleton.unit, ty: groundY * RigSkeleton.unit)
+        RigAffine(a: RigSkeleton.unit, b: 0, c: 0, d: -RigSkeleton.unit, tx: -(originX ?? hip.x) * RigSkeleton.unit, ty: groundY * RigSkeleton.unit)
     }
 
     /// The joints between two steps, `t` of the way from `a` to `b`.
@@ -66,7 +69,8 @@ struct LabJoints: Sendable, Equatable {
             headBase: mix(a.headBase, b.headBase), head: mix(a.head, b.head), headAngle: mix(a.headAngle, b.headAngle),
             legs: legs, arms: arms,
             tail: zip(a.tail, b.tail).map { mix($0, $1) }, tailAngles: zip(a.tailAngles, b.tailAngles).map { mix($0, $1) },
-            groundY: mix(a.groundY, b.groundY), phase: phase
+            groundY: mix(a.groundY, b.groundY), phase: phase,
+            originX: a.originX.flatMap { x in b.originX.map { mix(x, $0) } }
         )
     }
 }
