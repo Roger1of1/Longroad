@@ -236,6 +236,18 @@ docs) were traced through their callers; each fix below was checked against the 
     so widgets change on time, the "Energy" readout marked "estimated", `ReloadBudget.Reason.checkIn`, spec, methods page, version and
     fingerprints) waits for Roger's go after a Mac round. Linux: the full suite (2,329, only the known fingerprint tests fail). Mac:
     the AppCore, InspectCore and WidgetCore tests, the golden on macOS's math library.
+  - **Update latency (`86c791b`, `537454d`, `50815e9`, `163b690`; SceneEngine 3.9.0).** The picture now follows the body within one
+    5-minute bucket while the app is open (`docs/research/2026-10-30-update-latency.md` has the before/after table). Recognition
+    re-reads the last hour of buckets, so a late Watch sync corrects the posture; a live refresh runs 20 s after each bucket while the
+    app is open (`TriggerHub.liveRefresh()`), and Home redraws after every refresh (it used to wait up to 60 s). The widget reloads for
+    posture and position only when its picture changes (moves under 0.02 of the road add up until they show); reloads while the app
+    is in the foreground go as `.foreground`, which WidgetKit does not count, and spend no daily cap (the spec's caps are unchanged).
+    Sleep writes without a new settlement and check-ins refresh at once. SceneEngine 3.9.0 puts the pose's own time changes on the
+    timeline (`basePostureTimeline`: reading 10 minutes into sitting, resting from habitual bedtime − 30 min), so the app and the
+    widget change the pose on the minute; older snapshots and any pose that holds expand as 3.8.0. What remains is the system's:
+    Watch-to-iPhone sync and the hourly background deliveries for steps and heart rate. Mac: `UpdateLatencyTests` (13), the AppCore,
+    WidgetCore and AppPresentation suites; device: a walk with the app open, the widget on returning Home, 15 minutes sitting with the
+    app closed.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
