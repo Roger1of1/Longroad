@@ -1,0 +1,234 @@
+{
+ "version": 2,
+ "standIns": true,
+ "note": "Stand-ins made by tools/make_standins.py from the first PSD's parts until the illustrator's step 2 parts arrive. Not final art.",
+ "canvas": [
+  2571,
+  1668
+ ],
+ "waist": [
+  863.94,
+  787.14
+ ],
+ "images": {
+  "chest": {
+   "bbox": [
+    746,
+    533,
+    969,
+    818
+   ],
+   "from": "torso above the waist, fading out across the waist band"
+  },
+  "eye.closed": {
+   "bbox": [
+    967,
+    383,
+    1016,
+    453
+   ],
+   "from": "the upper-lid stroke at the bottom of the eye"
+  },
+  "eye.half": {
+   "bbox": [
+    967,
+    383,
+    1018,
+    461
+   ],
+   "from": "the upper-lid stroke moved down halfway, the lower half of the eye white kept"
+  },
+  "eye.open": {
+   "bbox": [
+    967,
+    383,
+    1018,
+    461
+   ],
+   "from": "features above row 90 (brow, eye) with the eye white"
+  },
+  "eye.smile": {
+   "bbox": [
+    967,
+    383,
+    1018,
+    461
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.up": {
+   "bbox": [
+    967,
+    383,
+    1018,
+    461
+   ],
+   "from": "copy of eye.open"
+  },
+  "hand_far.fist": {
+   "bbox": [
+    1042,
+    903,
+    1143,
+    1012
+   ],
+   "from": "copy of hand_far"
+  },
+  "hand_far.open": {
+   "bbox": [
+    1042,
+    903,
+    1143,
+    1012
+   ],
+   "from": "copy of hand_far"
+  },
+  "hand_far.relaxed": {
+   "bbox": [
+    1042,
+    903,
+    1143,
+    1012
+   ],
+   "from": "copy of hand_far (the drawn hand)"
+  },
+  "hand_near.fist": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "from": "copy of hand_near"
+  },
+  "hand_near.hold": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "from": "copy of hand_near"
+  },
+  "hand_near.open": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "from": "copy of hand_near"
+  },
+  "hand_near.palm_up": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "from": "copy of hand_near"
+  },
+  "hand_near.relaxed": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "from": "copy of hand_near (the drawn hand)"
+  },
+  "hand_near.scratch": {
+   "bbox": [
+    587,
+    936,
+    680,
+    1063
+   ],
+   "from": "copy of hand_near"
+  },
+  "mouth.content": {
+   "bbox": [
+    996,
+    488,
+    1032,
+    503
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "mouth.smile": {
+   "bbox": [
+    996,
+    488,
+    1032,
+    503
+   ],
+   "from": "features below row 90"
+  },
+  "mouth.yawn": {
+   "bbox": [
+    996,
+    488,
+    1032,
+    503
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "pelvis": {
+   "bbox": [
+    712,
+    726,
+    946,
+    1077
+   ],
+   "from": "torso below the waist, opaque under the band, plus the seat from thigh_near's paint"
+  },
+  "shoulder_near": {
+   "bbox": [
+    804,
+    533,
+    951,
+    680
+   ],
+   "from": "soft round cap of the paint at the near shoulder"
+  }
+ },
+ "slots": {
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist",
+    "scratch",
+    "hold",
+    "palm_up"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist"
+   ]
+  },
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open",
+    "half",
+    "closed",
+    "up",
+    "smile"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile",
+    "yawn",
+    "content"
+   ]
+  }
+ }
+}

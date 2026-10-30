@@ -1,10 +1,10 @@
 {
   "$schema": "./clip.schema.json",
   "format": "longroad-clip",
-  "version": 1,
+  "version": 2,
   "name": "sit_down",
   "title": "坐下",
-  "note": "Glance down, knees give, hips back and down on an arc with the chest pitched forward and the arms reaching forward for balance; contact at 0.93 s with a small give; the torso and arms settle late, hands land on the knees.",
+  "note": "Glance down, knees give, hips back and down on an arc with the chest leaning forward over the pelvis at the waist and the arms reaching forward for balance; contact at 0.93 s with a small give; the torso and arms settle late, hands land on the knees.",
   "duration": 1.4,
   "fps": 30,
   "loop": null,
@@ -14,8 +14,8 @@
     "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
   },
   "fade": { "in": 0.2, "out": 0.3 },
-  "entry": { "locomotion": "stand" },
-  "exit": { "next": "sit_idle" },
+  "entry": { "locomotion": "stand", "posture": "stand" },
+  "exit": { "next": "sit_idle", "posture": "seated" },
   "stage": {
     "slope": 0,
     "seat": { "x": -0.45, "height": 0.75, "depth": 1 }
@@ -42,32 +42,52 @@
     "pelvis": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.2667, "v": 5 },
-        { "t": 0.5333, "v": 20 },
-        { "t": 0.7333, "v": 27 },
-        { "t": 0.9333, "v": 24 },
-        { "t": 1.1, "v": 18 },
-        { "t": 1.4, "v": 14 }
+        { "t": 0.1667, "v": 1.6 },
+        { "t": 0.2667, "v": 4 },
+        { "t": 0.4, "v": 9.7 },
+        { "t": 0.5333, "v": 16 },
+        { "t": 0.6, "v": 18.6 },
+        { "t": 0.7333, "v": 21.6 },
+        { "t": 0.8, "v": 21.3 },
+        { "t": 0.9333, "v": 19.2 },
+        { "t": 1.0667, "v": 15.2 },
+        { "t": 1.1, "v": 14.4 },
+        { "t": 1.1667, "v": 13.3 },
+        { "t": 1.4, "v": 11.2 }
       ]
     },
     "chest": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.2667, "v": 3 },
-        { "t": 0.6, "v": 7 },
-        { "t": 0.9333, "v": 8 },
-        { "t": 1.1667, "v": 3 },
-        { "t": 1.4, "v": 4 }
+        { "t": 0.1667, "v": 2.3 },
+        { "t": 0.2667, "v": 4.9 },
+        { "t": 0.4, "v": 9.4 },
+        { "t": 0.5333, "v": 14.2 },
+        { "t": 0.6, "v": 16.2 },
+        { "t": 0.7333, "v": 18.6 },
+        { "t": 0.8, "v": 18.6 },
+        { "t": 0.9333, "v": 17.6 },
+        { "t": 1.0667, "v": 12.3 },
+        { "t": 1.1, "v": 10.9 },
+        { "t": 1.1667, "v": 9.4 },
+        { "t": 1.4, "v": 9.4 }
       ]
     },
     "neck": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.1667, "v": 4 },
-        { "t": 0.4, "v": 3 },
-        { "t": 0.8, "v": -3 },
-        { "t": 1.0667, "v": 0 },
-        { "t": 1.4, "v": -2 }
+        { "t": 0.1667, "v": 3.7 },
+        { "t": 0.2667, "v": 3 },
+        { "t": 0.4, "v": 0.8 },
+        { "t": 0.5333, "v": -3 },
+        { "t": 0.6, "v": -5.1 },
+        { "t": 0.7333, "v": -8.2 },
+        { "t": 0.8, "v": -8.4 },
+        { "t": 0.9333, "v": -6.3 },
+        { "t": 1.0667, "v": -3.6 },
+        { "t": 1.1, "v": -3.4 },
+        { "t": 1.1667, "v": -3.5 },
+        { "t": 1.4, "v": -4.6 }
       ]
     },
     "head": {

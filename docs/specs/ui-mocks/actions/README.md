@@ -14,6 +14,12 @@ clips, their format and the editor they were made in are described in
 
 Always on, from the player: breathing (about 0.25 Hz), blinks every 3–6 s, the scarf and the hair following the motion.
 
+Regenerated on 30 October 2026 with rig v2 (`claude/rig-v2`): the figure is drawn from the step 2 slots, with stand-ins cut from the
+illustrator's own painting until her new parts arrive: the torso as a chest over a pelvis that turns at the waist (the sit leans
+the chest over the pelvis), a round shoulder cap over the raised sleeve, the closed and half-closed eyes made from her upper-lid
+stroke (the squint, the stretch's closed eyes, the blinks), and the open and scratching hands as copies of her relaxed hand. The
+scratch no longer stalls as the arm drops and its elbow no longer flips for a step; standing feet stay exactly in place.
+
 ## Files
 
 | File | What | Size |
@@ -24,14 +30,14 @@ Always on, from the player: breathing (about 0.25 Hz), blinks every 3–6 s, the
 
 What is stand-in for now, and the art that would fix it (also listed on the page, in Chinese):
 
-1. **Closed and half-closed eyes** (`features` and `eye_hi` swaps `eyesClosed`, `eyesHalf`): blinks, the squint while scratching,
-   the closed eyes of the stretch. Now made in the page by moving her own upper-lid stroke down over the eye.
-2. **An open hand with spread fingers** (`hand_near@open`, `hand_far@open`): the stretch's raised hands.
-3. **A scratching hand, fingers curled on the head** (`hand_near@scratch`): now the relaxed hand, which reads more as a pat.
-4. **Sleeves and the torso's side for raised arms**: with an arm overhead, the rounded top of the upper arm shows at the shoulder
-   and the torso's side is empty.
-5. **Thighs seen from the side while sitting** (or a jacket hem that sits on them): with the thighs level, their tops sit under
-   the jacket and a little shows behind it.
+1. **Closed and half-closed eyes** (`eye.closed`, `eye.half`): blinks, the squint while scratching, the closed eyes of the
+   stretch. Now stand-ins made from her own upper-lid stroke (`art/standins/eye.*.png`).
+2. **An open hand with spread fingers** (`hand_near.open`, `hand_far.open`): the stretch's raised hands; now a copy of the relaxed hand.
+3. **A scratching hand, fingers curled on the head** (`hand_near.scratch`): now a copy of the relaxed hand, which reads more as a pat.
+4. **A shoulder cap** (`shoulder_near`) for raised arms: now a soft disc cut from her sleeve and sweater, which hides most of the
+   sleeve's rounded top but leaves a faint arc.
+5. **The torso as chest and pelvis** (`chest`, `pelvis`), with the trousers' seat: now her torso cut at an estimated waist, the
+   seat from the near thigh's paint.
 6. **A stone or bench** to sit on, in her style; the grey stone is a placeholder.
 
 ## Rebuild

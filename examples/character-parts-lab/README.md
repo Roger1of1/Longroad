@@ -10,6 +10,7 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | --- | --- |
 | `art/*.png`, `art/parts.json` | 20 parts cut from the PSD (bounding boxes in PSD pixels). The PSD itself is not committed: it also holds third-party reference images. |
 | `art/landmarks.json` | Joint positions measured by hand on the PSD (PSD pixels). `evidence/landmarks.png` shows them on the art. |
+| `art/standins/` | Rig v2 stand-ins for the step 2 parts, cut from her own pixels by `tools/make_standins.py` (`parts.json` there lists them; `evidence/standins.png` shows them). Real art in `art/` named `<slot>.<attachment>.png` wins over them. Never final art. |
 | `walk-variants.json` | The walk parameter sets A, B and C ([Walk variants](#walk-variants-28-october-2026)); the lab, the review page and the Swift port read the same keys. |
 | `lab/rig.js` | The rig: skeleton from the landmarks, gait, springs, bones and skinning; and the action player (clip format, kinematics, transitions, IK, breathing, blinks, follow-through). Pure JavaScript without the DOM: the pages inline it and the Node tools `require` it. |
 | `lab/figure-gl.js` | Draws the posed parts with WebGL (one textured mesh per part), with part swaps, draw-order arrangements and onion-skin ghosts; makes the eye stand-ins. |
@@ -20,12 +21,15 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `lab/review.html` | The walk review page for Roger; `build.py --review` writes it, self-contained, to [`docs/specs/ui-mocks/walk/walk-review.html`](../../docs/specs/ui-mocks/walk/). |
 | `tools/extract_psd.py` | PSD → `art/`. Layers are unnamed, so parts are picked by layer index; re-check for a new PSD. |
 | `tools/bake_loop.js`, `tools/banks.json` | Exports 30-frame, one-second loops (510 px, opaque) per bank, in the layout `../widget-animation-mvp/Tools/bake_runner_fonts.py --banks` reads. A bank may name a `walk` (default A). |
-| `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser. |
+| `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser; then the rig v2 waist in a render (the chest's overlap on the pelvis stays closed when bending). |
 | `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
 | `tools/walk_review_media.js` | The review GIFs, from the built review page. |
 | `tools/actions_review_media.js` | The actions review GIFs, from the built actions review page. |
-| `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end; tests of the player; the editor driven in Chromium. |
+| `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end and linted (planted feet, ground and seat, reach, joint limits, kinks, seams, attachments); tests of the player and rig v2; the editor driven in Chromium. |
 | `tools/extract_pose.swift`, `tools/pose_map.js`, `tools/test_pose_map.js`, `tools/typecheck_extract_pose.sh` | Reference video → draft clip on a Mac (Vision); the mapping in JavaScript, its tests, and a Linux type-check of the Swift script against stand-ins. |
+| `tools/make_standins.py` | Makes `art/standins/` from the first PSD's parts (Pillow, NumPy); `--check` compares with the committed ones. |
+| `tools/load_art.js`, `tools/rig_page.js` | The art as the pages embed it (v1 parts, v2 images and slots) for the Node tools; a Chromium page with the rig and renderer for render checks and stills. |
+| `tools/rig_hash.js`, `tools/fixtures/clips-v1/` | Fingerprints of the walk, its meshes, its metrics and the player on the frozen version 1 clips; `test_player.js` holds the goldens. |
 | `tools/pose_extremes.js` | Poses the rig joint by joint in the extreme poses of the first actions (seated, seat-off, arms overhead, a hand on the head, bending forward and back) and renders them with the lab's renderer; `--tex` swaps in other part images. |
 | `tools/parts_audit.py` | Measures the parts (sizes, overlaps past each joint, contours on covered ends, the range each joint closes rigidly, areas hidden in the drawn pose) and draws the evidence images of the step 2 parts brief ([`docs/ui-artist/parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)). |
 | `evidence/` | Version 5: rigid vs mesh, one walk cycle, the 30 frames of the 5° loop, landmarks. `walk-variants.png`: A, B and C at eight phases of the cycle (young, Steady, 5°; joints in blue). |
@@ -38,6 +42,8 @@ open examples/character-parts-lab/build/parts-lab.html          # or AirDrop it 
 open examples/character-parts-lab/build/action-editor.html      # the action editor
 python3 examples/character-parts-lab/lab/build.py --actions    # the actions review page and a copy of the editor in docs/specs/ui-mocks/actions/
 node examples/character-parts-lab/tools/clip_check.js && node examples/character-parts-lab/tools/test_player.js && node examples/character-parts-lab/tools/test_pose_map.js
+node examples/character-parts-lab/tools/rig_hash.js              # the walk's and the player's fingerprints (test_player.js checks them)
+python3 examples/character-parts-lab/tools/make_standins.py      # the rig v2 stand-ins (--check to compare)
 node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
@@ -211,12 +217,31 @@ and pins that capture where an effector is; part swaps and draw-order arrangemen
 `loopStart`, `canInterrupt`, `contact`); tracks (`body`, `gesture`), masks, override or additive layering, fades, loops held until
 released, and chaining (`exit.next`).
 
+**Format version 2** (30 October 2026, `claude/rig-v2`): additive; a clip that uses a new key says version 2 and one that uses
+none stays version 1. It adds per-key tangent slopes, additive clips over a reference pose, postures on entry and exit, weighted
+exits, a head look-at, hand targets in bone spaces (a hand on the head or a knee, landing its end, with its angle and elbow side),
+swaps on the step 2 slots, draw-order arrangements as data, foot locks and per-bone springs ([`FORMAT.md`](clips/FORMAT.md),
+"Version 2: what it adds").
+
+**Rig v2** (the same day): the rig is ready for the illustrator's step 2 parts ([`parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)).
+`createRig(ART, WALKS, { parts: 'v2' })` (and the player's `parts` option) draws the spec's slots, each showing one attachment
+(`hand_near.scratch`, `eye.closed`); real art in `art/` wins, else the stand-ins in `art/standins/`; slots without art (the toe split,
+the props, the hair tufts) are not drawn. The torso is a chest over a pelvis, turning at the waist with a short blend instead of
+bending as one sweater; a shoulder cap turns with half the upper arm; the toes bend at the ball once they are parts. Version 1 (the
+first PSD's 20 parts) stays the default while that art is in, so the walk, its meshes and its metrics are unchanged bit for bit
+(`tools/rig_hash.js`). The stand-ins are cut from her own pixels, not painted: the torso split at the waist with a feathered band and
+a seat from the near thigh's paint, a soft shoulder cap from the sleeve and the sweater, copies of the hands, and the eyes and mouth
+split from her features with the closed and half-closed eyes made from her upper-lid stroke. When the step 2 PSD arrives, only the
+images change.
+
 **The player** (`createActionPlayer` in `lab/rig.js`) steps at 240 Hz and is deterministic with a seed. It stops the walk on the
 next foot plant (the planted foot pinned and rolling flat, the other stepping up beside it, the hip braking at a constant rate)
 and starts it with one step that hands over to the walk at a heel strike; composites the clips by mask; solves the hip, feet and
 hands after forward kinematics; and adds breathing (about 0.25 Hz), blinks every 3–6 s for 100–150 ms (a part swap), forearm, hand
-and head follow-through where clips move them, and hair and scarf motion on the final pose. The walk itself is unchanged, bit for
-bit.
+and head follow-through where clips move them, and hair and scarf motion on the final pose (rig v2: from a table of per-bone springs,
+set globally or per clip). The walk itself is unchanged, bit for bit. Standing feet are pinned exactly where the stand means them
+(30 October 2026, found by the Swift port): they no longer drift up to 0.5 px with the stand's sway or jump 0.8–1.9 px when a stop or
+a start hands over.
 
 **The action editor** (`lab/editor.html` → `build/action-editor.html`, and a copy in `docs/specs/ui-mocks/actions/`): one
 self-contained page for Safari on a Mac and on an iPad, labels in Chinese. Open the file in Safari; on an iPad, AirDrop it, save it
@@ -255,14 +280,13 @@ written in the editor's own format (each file is exactly what 导出 writes):
 
 | Clip | Length | What reads | What the missing parts limit |
 | --- | --- | --- | --- |
-| `sit_down` → `sit_idle` → `stand_up` | 1.4 s, 3.2 s loop, 1.4 s | The glance and the knees giving before the sit, the hips going back on an arc with the chest forward, the contact and the late settle; a stone of another height still works (seat-space hip target). | The thighs' tops sit under the jacket when level; the stone is a placeholder. |
-| `scratch_head` (gesture track) | 2.3 s | The arc up, four scratches at about 4 Hz with a squint and the head leaning in, the overswing; the face stays clear (the elbow out behind, only the hand in front of the hair). | The relaxed hand reads as a pat; the squint is a stand-in. |
-| `stretch` | 3.0 s | The sink, the far arm a beat behind, the hold with a tremble, the fall of the arms past rest and the sigh. | No open hands; the raised arm shows the sleeve's rounded top; the closed eyes are a stand-in. |
+| `sit_down` → `sit_idle` → `stand_up` | 1.4 s, 3.2 s loop, 1.4 s | The glance and the knees giving before the sit, the hips going back on an arc with the chest leaning forward over the pelvis at the waist (rig v2: the pelvis keeps 0.8 of the old lean, the chest takes the rest with the neck where it was), the contact and the late settle; a stone of another height still works (seat-space hip target). Postures: stand → seated → seated → stand. | The seat is the near thigh's paint, a stand-in; the stone is a placeholder. |
+| `scratch_head` (gesture track) | 2.3 s | The arc up, four scratches at about 4 Hz with the scratching hand (`hand_near: scratch`) and a squint (`eye: half`), the head leaning in, the overswing; the face stays clear (the elbow kept back with `fold: back`, only the hand in front of the hair). The drop no longer stalls at 2.03 s. | The scratching hand is a copy of the relaxed one; the squint is a stand-in. |
+| `stretch` | 3.0 s | The sink, the far arm a beat behind, the chest arching back over the pelvis, the hold with a tremble and closed eyes (`eye: closed`), open hands, the fall of the arms past rest and the sigh. | The open hands are copies of the relaxed ones; the shoulder cap is a stand-in; the closed eyes are a stand-in. |
 
-Parts that would most improve them, in order: closed and half-closed eyes (`features`, `eye_hi`); an open hand and a scratching
-hand (`hand_near`, `hand_far`); sleeves and the torso's side for raised arms; the thighs seen from the side while sitting (or a
-jacket hem over them); a stone or bench in her style. Drawn on the same PSD canvas and saved as
-`art/attachments/<part>@<name>.png`, they replace the stand-ins without any change to the clips.
+The clips use the step 2 names; on the first PSD's parts the player shows them through aliases (`eye: closed` as `features:
+eyesClosed`). The illustrator's step 2 parts replace the stand-ins with no change to the clips. Their GIFs, regenerated with the
+rig v2 stand-ins, are in [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/).
 
 ## Widget loops (timer-font technique, ≤ 30 fps)
 
@@ -278,7 +302,17 @@ with its technical counterpart [`parts-v2-spec.md`](../../docs/ui-artist/parts-v
 below and adds the hands, faces and pieces the first actions need.
 
 - The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; running works but was not reviewed (it keeps version 5's values).
-- The torso is one part: the waist bends by mesh only; no pelvis or chest rotation. Shoes are one part each, with a mesh crease at the ball.
+- With the first PSD's parts (the default), the torso is one part and bends by mesh only. Rig v2 splits it into chest and pelvis,
+  but only as stand-ins cut from that torso at an estimated waist (0.47 of hip to neck); the real split, the waist dot and the hem
+  wait for step 2. Shoes are one part each, with a mesh crease at the ball, until the optional toe split arrives.
+- Rig v2 stand-ins: the shoulder cap hides most of the sleeve's U-shaped top when an arm is overhead but leaves a faint arc, and
+  hides the sleeve's own outline within about 55 px of the shoulder; the seat is the near thigh's paint with a soft lower edge; the
+  hands and the extra eyes and mouths are copies. No stand-ins for the toes, the cup, the book, the hair tufts or the hanging scarf:
+  their slots draw nothing until the art arrives (the tufts' springs and the scarf's gravity already run). A hanging scarf drawn on
+  the blown scarf's bones needs its own tip dot.
+- A hand target without `fold` takes the elbow solution nearer the FK elbow, as in version 1; with an arm overhead that choice can
+  flip in one step (it did in the scratch). Clips with an arm overhead should set `fold`.
+- The lints warn that the hands pressing on the knees in `sit_idle` and `stand_up` are at full reach; that is by design.
 - The far leg is stretched (above); the far shoulder point is moved (above).
 - B and C land with the knee bent 19–20° (the drawing: 3°; people: about 5°): straighter would need the knee IK to ease closer to full extension, where it starts to snap.
 - Just after toe-off the swinging foot of B and C points down to −71° … −74° (ankle −30°; people about −20°), a quick flick of the toe that follows from the −60° push.

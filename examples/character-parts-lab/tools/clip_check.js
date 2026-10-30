@@ -1,7 +1,8 @@
 // Checks every clip in clips/ against the format: the player's own parser (lab/rig.js parseClip) and the JSON Schema
-// (clips/clip.schema.json, with the small validator below), then plays each one through the player to catch runtime errors.
-//   node examples/character-parts-lab/tools/clip_check.js [clip.json ...]
-// Exit status 1 on any problem. Pure Node, no packages.
+// (clips/clip.schema.json, with the small validator below), plays each one through the player to catch runtime errors, and lints
+// its motion (lintClip, below: planted feet, the ground and the seat, reach, joint limits, kinks, loop and chain seams, attachments).
+//   node examples/character-parts-lab/tools/clip_check.js [--quiet] [clip.json ...]
+// Exit status 1 on any problem (a lint error counts; warnings are printed). Pure Node, no packages.
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -9,7 +10,7 @@ const R = require(path.join(ROOT, 'lab', 'rig.js'));
 let timers = [];
 
 // The JSON Schema keywords clip.schema.json uses: type, enum, const, properties, required, additionalProperties, items,
-// minItems, maxItems, minProperties, minimum, maximum, exclusiveMinimum, pattern, patternProperties, oneOf, allOf, $ref (#/$defs/...)
+// minItems, maxItems, minProperties, maxProperties, minimum, maximum, exclusiveMinimum, pattern, patternProperties, oneOf, allOf, $ref (#/$defs/...)
 function validate(schema, value, root, at, errs) {
   root = root || schema; at = at || '$'; errs = errs || [];
   if (schema.$ref) return validate(schema.$ref.split('/').slice(1).reduce((o, k) => o[k], root), value, root, at, errs);
@@ -40,6 +41,7 @@ function validate(schema, value, root, at, errs) {
   if (type === 'object') {
     for (const k of schema.required || []) if (!(k in value)) errs.push(`${at}: missing "${k}"`);
     if (schema.minProperties !== undefined && Object.keys(value).length < schema.minProperties) errs.push(`${at}: needs at least ${schema.minProperties} keys`);
+    if (schema.maxProperties !== undefined && Object.keys(value).length > schema.maxProperties) errs.push(`${at}: has more than ${schema.maxProperties} keys`);
     for (const [k, v] of Object.entries(value)) {
       if (schema.properties && schema.properties[k]) validate(schema.properties[k], v, root, `${at}.${k}`, errs);
       else if (schema.patternProperties && Object.keys(schema.patternProperties).some(p => new RegExp(p).test(k))) {
@@ -53,17 +55,151 @@ function validate(schema, value, root, at, errs) {
 }
 
 function load() {
-  const parts = JSON.parse(fs.readFileSync(path.join(ROOT, 'art', 'parts.json'), 'utf8')).parts;
-  const landmarks = JSON.parse(fs.readFileSync(path.join(ROOT, 'art', 'landmarks.json'), 'utf8'));
   const walks = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
-  return { ART: { parts, landmarks }, WALKS: walks };
+  return { ART: require('./load_art.js').loadArt(), WALKS: walks };
 }
 
+// ---------- Motion lints: what a clip does when it plays, beyond the format ----------
+// lintClip(name, clips, ART, WALKS, opts) plays the clip at 240 Hz from a stand (a clip that starts seated, after the clips that
+// lead to it; a loop is released after one pass) and returns
+// { errors, warnings, stats }, each a list of strings. Errors: unknown swap attachments, a planted foot that slides over 0.5 px,
+// a foot or hand below the ground or a seat (or the hips sunk into the seat) by over 2 px, a leg target out of reach for more than
+// three 30 fps frames, a chain whose postures do not meet. Warnings: joint angles outside rig JOINT_LIMITS, velocity kinks (a
+// joint's speed jumping over LINT.kink in one 1/240 s step), a loop seam (value or slope at loop.end against loop.start), a chain
+// seam (the last pose against the next clip's first), a hand target at full reach, a fade longer than half the clip, a long clip
+// without canInterrupt, keys off the clip's fps grid.
+const LINT = { slidePx: 0.5, belowPx: 2, missPx: 1, missFrames: 24, reach: 0.99, kink: 2.5, loopValue: 0.5, loopSlope: 20, chainDeg: 5, chainUnits: 0.02,
+  longClip: 2.5, hipInSeat: 0.2 };
+function lintClip(name, clips, ART, WALKS, opts) {
+  const o = Object.assign({ slope: null, parts: 'v2' }, opts || {}), c = clips[name], errors = [], warnings = [];
+  const slope = o.slope === null ? c.stage.slope : o.slope;
+  const player = R.createActionPlayer(ART, WALKS, { slope, clips, seed: 1, parts: o.parts });
+  const rig = player.rig, K = rig.kin, C = rig.consts, U = 240, tan = Math.tan(slope * Math.PI / 180), gY = x => x * tan;
+  const fmt = x => +x.toFixed(2);
+  // Static: attachments, joint limits, loop seam, chain, fades, interrupts, the grid
+  const known = (part, v) => {
+    if (v === 'none') return true;
+    const slot = rig.slots && rig.slots.find(s => s.slot === part), def = R.RIG_SLOTS.find(s => s.slot === part);
+    if (slot && slot.attachments.includes(v)) return true;
+    if (def && (def.attachments || []).includes(v)) return true;
+    if (ART.attachments && ART.attachments[`${part}:${v}`]) return true;
+    return (part === 'features' && ['eyesHalf', 'eyesClosed'].includes(v)) || (part === 'eye_hi' && v === 'eyesHalf');   // the editor's in-page stand-ins
+  };
+  for (const [part, keys] of Object.entries(c.swaps)) for (const k of keys) if (k.v !== null && !known(part, k.v)) errors.push(`unknown attachment ${part}: "${k.v}" at ${k.t} s`);
+  const chans = [];
+  for (const [b, ch] of Object.entries(c.bones)) for (const [k, keys] of Object.entries(ch)) chans.push([`${b}.${k}`, keys]);
+  for (const [ch, keys] of chans) {
+    const lim = R.JOINT_LIMITS[ch];
+    if (lim) { let lo = Infinity, hi = -Infinity; for (let t = 0; t <= c.duration + 1e-9; t += 1 / 120) { const v = R.sampleKeys(keys, t); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (lo < lim[0] || hi > lim[1]) warnings.push(`${ch} reaches ${fmt(lo < lim[0] ? lo : hi)}°, outside the joint's ${lim[0]}..${lim[1]}°`); }
+    for (const k of keys) if (Math.abs(k.t * c.fps - Math.round(k.t * c.fps)) > 0.01) { warnings.push(`${ch}: key at ${k.t} s is off the ${c.fps} fps grid`); break; }
+  }
+  if (c.loop) for (const [ch, keys] of chans) {
+    const a = c.loop.start, b = c.loop.end, h = 1e-3, rotCh = ch.endsWith('.rot');
+    const dv = R.sampleKeys(keys, b) - R.sampleKeys(keys, a), ds = (R.sampleKeys(keys, b) - R.sampleKeys(keys, b - h)) / h - (R.sampleKeys(keys, a + h) - R.sampleKeys(keys, a)) / h;
+    if (Math.abs(dv) > (rotCh ? LINT.loopValue : LINT.loopValue / U)) warnings.push(`loop seam: ${ch} is ${fmt(dv)} ${rotCh ? '°' : 'units'} apart at the loop's ends`);
+    else if (Math.abs(ds) > (rotCh ? LINT.loopSlope : LINT.loopSlope / U)) warnings.push(`loop seam: ${ch}'s speed jumps by ${fmt(ds)} ${rotCh ? '°' : 'units'}/s at the wrap`);
+  }
+  const nexts = Array.isArray(c.exit.next) ? c.exit.next.map(n => n.name) : c.exit.next ? [c.exit.next] : [];
+  for (const nn of nexts) {
+    const n = clips[nn];
+    if (!n) { errors.push(`exit.next "${nn}" is not a clip`); continue; }
+    if (c.exit.posture && n.entry.posture && c.exit.posture !== n.entry.posture) errors.push(`chain: ends ${c.exit.posture} but ${nn} starts ${n.entry.posture}`);
+    for (const [ch, keys] of chans) {
+      const [b, k] = ch.split('.'), nk = n.bones[b] && n.bones[b][k];
+      if (!nk || !(n.layer.mask[b] > 0) || ch === 'root.x') continue;
+      const d = R.sampleKeys(nk, 0) - R.sampleKeys(keys, c.duration);
+      if (Math.abs(d) > (k === 'rot' ? LINT.chainDeg : LINT.chainUnits)) warnings.push(`chain seam: ${ch} ends ${fmt(d)} ${k === 'rot' ? '°' : 'units'} away from ${nn}'s first key`);
+    }
+  }
+  if (Math.max(c.fade.in, c.fade.out) > c.duration / 2) warnings.push(`a fade (${c.fade.in} / ${c.fade.out} s) is longer than half the clip`);
+  if (c.duration > LINT.longClip && !c.loop && !c.events.some(e => e.name === 'canInterrupt')) warnings.push(`${c.duration} s without a canInterrupt event`);
+  // Played: from a stand, or a clip that starts seated from the head of its chain (the clip whose exit.next leads to it), until
+  // the next clip starts or this one has faded out; held loops are released after one pass
+  const nextsOf = x => Array.isArray(x.exit.next) ? x.exit.next.map(n => n.name) : x.exit.next ? [x.exit.next] : [];
+  let head = name;
+  for (let k = 0; k < 8 && clips[head].entry.posture === 'seated'; k++) {
+    const pred = Object.keys(clips).find(n => nextsOf(clips[n]).includes(head));
+    if (!pred) break;
+    head = pred;
+  }
+  player.startStanding(0); player.play(head);
+  const legOwned = i => (c.layer.mask[`thigh${i}`] > 0 || c.layer.mask[`shin${i}`] > 0);
+  const footKeyed = i => { const s = c.ik[`foot${i}`]; return s && (s.x || s.y); };
+  const runs = [null, null], miss = [0, 0], reach = [0, 0];
+  let worstSlide = 0;
+  let prevV = null, prevP = null, worstKink = 0, kinkAt = null, started = false, seen = 0;
+  for (let step = 0; step < 240 * 40; step++) {
+    const F = player.update(1 / 240), tr = player.tracks()[c.layer.track], inst = tr.find(x => x.name === name);
+    for (const e of F.events) if (e.name === 'loopStart') player.release(clips[e.source].layer.track);
+    if (F.events.some(e => e.name === 'clipStart' && e.source === name)) started = true;
+    if (!started) continue;
+    if (!inst || F.events.some(e => e.name === 'clipStart' && e.source !== name)) break;
+    seen++;
+    const t = inst.t, J = F.J;
+    // Planted feet: standing, the leg not the clip's, no keyed foot target, no lock below 1
+    for (const i of [0, 1]) {
+      const lock = c.pins && c.pins[`foot${i}`] ? R.sampleKeys(c.pins[`foot${i}`], t) : 1;
+      const planted = F.loco === 'stand' && !legOwned(i) && !footKeyed(i) && lock >= 0.999;
+      const q = K.contactOf(J.leg[i], slope);
+      if (!planted) { runs[i] = null; continue; }
+      if (!runs[i]) runs[i] = { x: q.x, y: q.y, worst: 0 };
+      const d = Math.hypot(q.x - runs[i].x, q.y - runs[i].y) * U;
+      worstSlide = Math.max(worstSlide, d);
+      if (d > runs[i].worst) { runs[i].worst = d; if (d > LINT.slidePx && !runs[i].told) { errors.push(`planted foot ${i} slides ${fmt(d)} px at ${fmt(t)} s`); runs[i].told = true; } }
+    }
+    // Below the ground or the seat
+    const seat = player.seat, seatTop = seat ? gY(seat.x) + seat.height : null, overSeat = x => seat && x >= seat.x - seat.depth && x <= seat.x;
+    for (const i of [0, 1]) {
+      // The heel and the toe tip (the rig's foot: heel, ankle, ball, toe; FORMAT.md "Skeleton")
+      const L = J.leg[i], r = (v, a) => { a *= Math.PI / 180; return { x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) }; };
+      const hv = r({ x: C.HEEL, y: C.ANK }, L.pitch), heel = { x: L.ankle.x - hv.x, y: L.ankle.y - hv.y };
+      const bv = r({ x: C.BALL, y: -C.ANK }, L.pitch), ball = { x: L.ankle.x + bv.x, y: L.ankle.y + bv.y }, tv = r({ x: C.TOE, y: 0 }, L.pitch + (L.toe || 0));
+      const tip = { x: ball.x + tv.x, y: ball.y + tv.y };
+      for (const [what, q] of [['heel', heel], ['toe', tip]]) {
+        const below = (gY(q.x) - q.y) * U;
+        if (below > LINT.belowPx) errors.push(`foot ${i}'s ${what} goes ${fmt(below)} px below the ground (first at ${fmt(t)} s)`);
+      }
+    }
+    for (const i of [0, 1]) {
+      const h = J.arm[i].hand, floor = overSeat(h.x) ? seatTop : gY(h.x);
+      if ((floor - h.y) * U > LINT.belowPx) errors.push(`hand ${i} goes below the ${overSeat(h.x) ? 'seat' : 'ground'} (first at ${fmt(t)} s)`);
+    }
+    if (seat && overSeat(J.hip.x) && J.hip.y < seatTop + LINT.hipInSeat) errors.push(`the hips sink into the seat (first at ${fmt(t)} s)`);
+    // Reach: a leg short of its target, a hand target at full reach
+    for (const i of [0, 1]) {
+      miss[i] = J.leg[i].miss * U > LINT.missPx ? miss[i] + 1 : 0;
+      if (miss[i] === LINT.missFrames + 1) errors.push(`foot ${i} stays ${fmt(J.leg[i].miss * U)} px short of its target from ${fmt(t - LINT.missFrames / 240)} s`);
+      const s = c.ik[`hand${i}`], A = J.arm[i], L = K.ARM[i].UARM + K.ARM[i].FARM;
+      const active = s && R.sampleKeys(s.weight, t) > 0, ext = Math.hypot(A.wrist.x - A.shoulder.x, A.wrist.y - A.shoulder.y) / L;
+      reach[i] = active && ext >= LINT.reach ? reach[i] + 1 : 0;
+      if (reach[i] === LINT.missFrames + 1) warnings.push(`hand ${i}'s target is at full reach from ${fmt(t - LINT.missFrames / 240)} s`);
+    }
+    // Kinks: a joint's speed jumping in one step
+    const P = [J.hip, J.neck, J.head, J.arm[0].wrist, J.arm[1].wrist, J.leg[0].ankle, J.leg[1].ankle];
+    if (prevP) {
+      const V = P.map((p, k) => ({ x: (p.x - prevP[k].x) * 240, y: (p.y - prevP[k].y) * 240 }));
+      if (prevV) V.forEach((v, k) => { const d = Math.hypot(v.x - prevV[k].x, v.y - prevV[k].y); if (d > worstKink) { worstKink = d; kinkAt = [k, t]; } });
+      prevV = V;
+    }
+    prevP = P;
+  }
+  const JN = ['hip', 'neck', 'head', 'near wrist', 'far wrist', 'near ankle', 'far ankle'];
+  if (worstKink > LINT.kink) warnings.push(`velocity kink: the ${JN[kinkAt[0]]}'s speed jumps by ${fmt(worstKink * U)} px/s in one 1/240 s step at ${fmt(kinkAt[1])} s`);
+  if (!seen) errors.push('never played');
+  // Repeated findings are reported once (the first time)
+  const once = list => { const seen2 = new Set(); return list.filter(m => { const k = m.replace(/[-0-9.]+/g, '#'); if (seen2.has(k)) return false; seen2.add(k); return true; }); };
+  return { errors: once(errors), warnings: once(warnings), stats: { slidePx: fmt(worstSlide), kinkPxPerS: fmt(worstKink * U) } };
+}
+
+
 if (require.main === module) {
+  const quiet = process.argv.includes('--quiet');
+  if (quiet) process.argv.splice(process.argv.indexOf('--quiet'), 1);
   const schemaPath = path.join(ROOT, 'clips', 'clip.schema.json');
   const schema = fs.existsSync(schemaPath) ? JSON.parse(fs.readFileSync(schemaPath, 'utf8')) : null;
   const files = process.argv.slice(2).length ? process.argv.slice(2)
-    : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json').map(f => path.join(ROOT, 'clips', f));
+    : fs.readdirSync(path.join(ROOT, 'clips')).filter(f => f.endsWith('.json') && f !== 'clip.schema.json' && f !== 'states.json').map(f => path.join(ROOT, 'clips', f));
   const { ART, WALKS } = load();
   let bad = 0;
   const clips = {};
@@ -77,7 +213,7 @@ if (require.main === module) {
   }
   // Every clip through the player: from a stand, with its chain (exit.next) and loop releases, until the actions finish
   for (const [name, c] of Object.entries(clips)) {
-    for (const n of [c.exit.next].filter(Boolean)) if (!clips[n]) { console.log(`FAIL ${name}: exit.next "${n}" is not a clip`); bad++; }
+    for (const n of (Array.isArray(c.exit.next) ? c.exit.next.map(x => x.name) : [c.exit.next]).filter(Boolean)) if (!clips[n]) { console.log(`FAIL ${name}: exit.next "${n}" is not a clip`); bad++; }
     try {
       const p = R.createActionPlayer(ART, WALKS, { slope: c.stage.slope, clips });
       p.startStanding(0); p.play(name);
@@ -93,9 +229,18 @@ if (require.main === module) {
       else console.log(`ok   ${name} plays to the end in ${t.toFixed(2)} s (worst foot miss ${(worstMiss * 240).toFixed(1)} px)`);
     } catch (e) { console.log(`FAIL ${name}: ${e.stack}`); bad++; }
   }
+  // Motion lints, with the step 2 slots (stand-ins until the art arrives)
+  for (const name of Object.keys(clips)) {
+    if (clips[name].exit.next && [].concat(clips[name].exit.next).some(n => !clips[typeof n === 'string' ? n : n.name])) continue;
+    const L = lintClip(name, clips, ART, WALKS);
+    console.log(`${L.errors.length ? 'FAIL' : 'ok  '} ${name} lints: ${L.errors.length} errors, ${L.warnings.length} warnings (planted feet slide ${L.stats.slidePx} px; largest speed jump ${L.stats.kinkPxPerS} px/s per step)`);
+    for (const e of L.errors) console.log(`  error: ${e}`);
+    if (!quiet) for (const w of L.warnings) console.log(`  warning: ${w}`);
+    bad += L.errors.length ? 1 : 0;
+  }
   process.exit(bad ? 1 : 0);
 }
 // A held loop is released 2 s after it starts (frame-counted, so the check is deterministic)
 function setTimeoutLike(fn) { timers.push({ n: 60, fn }); }
 function tickTimers() { timers = timers.filter(x => { if (--x.n <= 0) { x.fn(); return false; } return true; }); }
-module.exports = { validate };
+module.exports = { validate, lintClip, LINT };

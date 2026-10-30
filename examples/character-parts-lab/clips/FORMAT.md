@@ -1,4 +1,4 @@
-# Action clip format, version 1
+# Action clip format, versions 1 and 2
 
 Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
 read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
@@ -6,7 +6,9 @@ read), layered over the procedural walk and stand. This file is the contract: `l
 `FigureRig` will implement the same rules. [`clip.schema.json`](clip.schema.json) is the JSON Schema; `node tools/clip_check.js`
 checks every clip against the schema and the player's own parser and plays it to the end.
 
-Status: prototype on `claude/action-editor`, 28 October 2026. Nothing here is in the app yet.
+Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additive, "v1.1": every version 1 file reads as before)
+with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)). Nothing here is in the app yet; the Swift player
+on `claude/clip-player-swift` reads version 1.
 
 ## Units and coordinates
 
@@ -22,21 +24,25 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `format`, `version` | required | `"longroad-clip"`, `1`. A reader refuses any other version. |
+| `format`, `version` | required | `"longroad-clip"`, and `1` or `2`: 2 when the file uses a version 2 key (marked **v2** below), else 1 ([Versioning](#versioning)). |
 | `name` | required | `lower_snake_case`; the file name. |
 | `title`, `note` | | Chinese title for people; a note for the next animator. |
 | `duration` | required | Seconds. |
 | `fps` | 30 | The authoring grid. |
 | `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. |
-| `layer` | | `track` (`body` or `gesture`, default `body`), `mode` (`override` or `additive`, default `override`), `mask` (bone → weight 0..1; default every bone with keys, at 1). |
+| `layer` | | `track` (`body` or `gesture`, default `body`), `mode` (`override` or `additive`, default `override`), `mask` (bone → weight 0..1; default every bone with keys, at 1); **v2** `reference` (additive clips: `stand` or `start`, [Layering](#layering)). |
 | `fade` | `{ in: 0.3, out: 0.3 }` | Crossfade seconds into the clip and out of it. |
-| `entry` | `{ locomotion: "stand" }` | `stand`: the player stops the walk on a foot plant before the clip starts. `any`: it may start over the walk. |
-| `exit` | `{ next: null }` | The clip that follows (crossfaded with its `fade.in`), or `null` to fade back to the stand. |
+| `entry` | `{ locomotion: "stand" }` | `stand`: the player stops the walk on a foot plant before the clip starts. `any`: it may start over the walk. **v2** `posture`: `stand` or `seated`, the posture the clip starts from (for routes and the chain-seam lint; the player does not read it). |
+| `exit` | `{ next: null }` | The clip that follows (crossfaded with its `fade.in`), or `null` to fade back to the stand. **v2**: `next` may be a weighted list `[{ name, weight > 0 }]`, drawn when the clip starts ([Player](#player)); `posture` as in `entry`, the posture it ends in. |
 | `stage` | `{ slope: 0, seat: null }` | The ground and seat the clip was authored on (editor, previews). `seat` = `{ x, height, depth }` relative to where the clip starts; a player whose scene has no seat uses it. |
 | `bones` | `{}` | Bone channels (below). |
 | `ik` | `{}` | IK targets (below). |
 | `swaps`, `order` | `{}`, `[]` | Part swaps and draw order (below). |
 | `events` | `[]` | `{ t, name, data? }`, times not decreasing. |
+| `pins` | none | **v2**: foot locks, `{ foot0?, foot1? }`, key tracks 0..1 ([Player](#player)). |
+| `springs` | none | **v2**: spring settings while the clip plays, `{ <spring>: { field: number, mix?: keys } }` ([Springs](#springs-v2)). |
+
+A reader fills in the version 1 defaults; it does not add version 2 keys, so a version 1 file stays version 1 when written back.
 
 ## Skeleton: bones and channels
 
@@ -75,6 +81,18 @@ a0 = uarm_i - l2; elbow_i = shoulder_i + down(a0, UARM_i); wrist_i = elbow_i + d
 The lengths are measured on the art (`rig.consts`, `kin.ARM`): PELVIS 0.881, CHEST 0.993, NECK 0.253, HEADL 0.25, THIGH 1, SHIN
 0.927, near arm 0.838 + 0.906, far arm 0.646 + 0.631 (the far arm is drawn foreshortened).
 
+**Rig v2 joints** (no new channels; the step 2 parts, [`parts-v2-spec.md`](../../../docs/ui-artist/parts-v2-spec.md) section 5):
+
+- **Waist**: `spineMid` is the joint between `pelvis` and `chest`; the lean splits hip / waist / neck (35 / 45 / 20 %). With the v2
+  parts, `pelvis` and `chest` are drawn rigid on their bones with a blend of ±0.06 units across the waist, so `chest.rot` turns the
+  chest over the pelvis. PELVIS is 0.47 of hip → neck base until a `waist` landmark arrives with the step 2 art.
+- **Shoulder cap** `cap0` (derived, not keyable): at the near shoulder, turned by the chest's turn plus `capGain` (0.5) of the upper
+  arm's turn against the chest, both from the drawn pose: `turn = −(chestAxis − REST_CHEST) + 0.5 · (uarm0.rot − REST_UARM0)`, the
+  arm's angle read in [−100°, 260°).
+- **Toes**: `toe0/1.rot` bends the toe part (`toe_near`, `toe_far`) at the ball once the toe split exists (the ball at the
+  `ballN`/`ballF` landmarks, else 0.75 of the foot); without it the shoe creases there, as in version 1.
+- **Hair tufts** `tuft0` (back), `tuft1` (front) (derived): the head's frame, then a spring's turn about each tuft's root.
+
 ## Keys and easing
 
 A numeric channel is an array of keys `{ t, v, ease? }`, `t` strictly increasing within `0..duration`. Its value at time `t`:
@@ -86,6 +104,9 @@ the first key's value before it, the last key's after it, and between keys `a` a
   slopes `d_l = (v_j − v_{j−1}) / (t_j − t_{j−1})` and `d_r` have opposite signs or one is zero (a turning point: slow in and slow
   out); otherwise `(v_{j+1} − v_{j−1}) / (t_{j+1} − t_{j−1})`, limited to `3 · min(|d_l|, |d_r|)`, so a segment never overshoots
   its keys. Motion passes smoothly through a breakdown key.
+- **v2**: a key's own slopes `tin` and `tout` (value per second) replace the automatic tangent: a `smooth` segment from key `a` to
+  key `b` uses `m_a = a.tout` and `m_b = b.tin` where given, the automatic tangents otherwise. `tin` ≠ `tout` is a broken tangent; a
+  key with neither behaves as in version 1. Other easings ignore them. A user's slopes may overshoot.
 - `linear`, `hold` (the value stays until the next key).
 - A cubic Bézier `[x1, y1, x2, y2]` in the CSS convention (x1 and x2 in 0..1; y may leave 0..1 to overshoot):
   `v = a.v + (b.v − a.v) · y(s)` where `x(s) = u`. Solve by up to 8 Newton steps from `s = u` (clamped to 0..1, stopping when
@@ -108,7 +129,9 @@ The pose is built from the bottom up:
      `lerp(below[c], clip[c], mask[bone])`; then `pose = lerp(pose, full, w)` for every channel, `w` the instance's weight.
      A new instance crossfading in over an old one is therefore `(1 − w) · old + w · new`, and bones only the old one owned fade
      back to the pose below.
-   - `additive`: `pose[c] += clip[c] · w · mask[bone]` for each keyed channel of a masked bone.
+   - `additive`: `pose[c] += clip[c] · w · mask[bone]` for each keyed channel of a masked bone. **v2** with `layer.reference`, the
+     keys are absolute values and the clip adds its difference: `pose[c] += (clip[c] − ref[c]) · w · mask[bone]`, `ref` the still
+     stand's channel (`stand`) or the channel's value at time 0 (`start`); `root.x` then gets no anchor.
    - A channel is applied only if its bone is in the mask and it has keys; a masked bone without keys for a channel leaves that
      channel to the pose below.
 3. Breathing, then the IK targets, then the secondary motion (Player).
@@ -127,6 +150,17 @@ keep the figure where it is.
 | `hand0`, `hand1` | The wrist. The hand keeps its angle to the forearm. | `x`, `y`, `weight` | `head`, `chest`, `root`, `ground`, `seat` |
 | `foot0`, `foot1` | The **flat-heel point** (where the heel would touch if the sole were flat) and the `roll`: + toes up, turning about the heel; − heel up, turning about the ball with the toe staying flat. This is the walk's own stance model. | `x`, `y` (lift), `roll`, `weight` | `ground`, `root`, `seat` |
 | `hip` | The hip joint. | `x`, `y`, `weight` | `seat`, `root`, `ground` |
+| **v2** `look` | The head's gaze ([Look-at](#look-at-v2)). | `x`, `y`, `weight`; option `eyes` | `ground`, `root`, `seat`, `chest`, `pelvis`, `thigh0/1`, `shin0/1`, `farm0/1`, `hand0/1` |
+
+**v2 hand targets**: the spaces also include the bone spaces `pelvis`, `neck`, `thigh0/1`, `shin0/1` and the other arm's `uarm`,
+`farm` and `hand` (`hand0` may use `uarm1`, `farm1`, `hand1`; `hand1` the near ones); a channel `rot`, the hand's angle from
+straight down (+ forward) as it would be with the space in its rest orientation (the drawn pose for bones and the head, level for
+ground, root and seat), so the hand turns with the space; and an option `reach`: `wrist` (version 1: the wrist lands on the target)
+or `hand` (the hand's end, 0.2 units past the wrist, lands on it; with `rot` the wrist is placed from it, without it the wrist is
+found in four passes as the hand keeps its angle to the forearm); and an option `fold`: `forward` or `back`, the elbow's side (the
+forearm turned counter-clockwise from the upper arm, as a positive `farm.rot`, or clockwise), instead of the solution nearer the
+FK elbow, which can flip in one step while the FK pose is ambiguous (an arm overhead). A hand target on a knee: `space: "thigh0"`, `y` 1.0. Hands are
+solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far.
 
 Spaces (`x` forward, `y` up):
 
@@ -136,6 +170,10 @@ Spaces (`x` forward, `y` up):
   in seat space keeps a sit working when the seat is higher or lower than authored.
 - `head`: origin at the head base; y along the head's axis, x square to it towards the face. `chest`: origin at the mid-spine,
   y along the chest.
+- **v2** bone spaces (`rig.kin.boneFrame`): origin at the bone's start joint, y along the bone (start → end), x square to it towards
+  the bone's front: forward for the spine and the head when upright, forward for a limb hanging down. `pelvis` hip → waist, `neck`
+  neck base → head base, `thigh` hip → knee, `shin` knee → ankle, `uarm` shoulder → elbow, `farm` elbow → wrist, `hand` wrist → the
+  hand's end. A space's turn (`rig.kin.boneTurn`) is the bone's world rotation from the drawn pose, counter-clockwise +.
 
 **Pins**: a target channel without keys is *captured*: its value is the effector's current position in the space, taken from
 the pose (before that effector's IK) at the first substep whose effective weight is above 0, and held until the weight channel
@@ -143,12 +181,22 @@ falls to 0 again. A `foot` target with only `weight` keys is the classic foot lo
 the start time of the activation.
 
 **Solving** (each substep, after layering and breathing): `hip` targets move `hip.x`/`hip.y` (`lerp` by weight) before FK; then
-FK; then the feet, then the hands. Each target solves two-bone IK with soft reach (legs 0.997, arms 0.99 of full length, the
+FK; then the feet, then the hands (**v2**: with a `look` active, the hands outside the head's and the neck's spaces, then the look,
+then the hands in those spaces, so a hand on the head follows the turned head). Each target solves two-bone IK with soft reach (legs 0.997, arms 0.99 of full length, the
 rig's `ik2`) and blends the **angles** with the FK pose by its weight, so bone lengths never change; several targets on one
 effector apply in order (locomotion pins first, then the tracks' instances). Knees always bend forward; an elbow takes the
 solution nearer the FK elbow, so the animator chooses its side by the FK pose. A target's effective weight is its `weight`
 channel times the instance's weight. A foot target also sets the foot's pitch (support angle + roll) and the toe (−roll when
 negative).
+
+### Look-at (v2)
+
+`ik.look` aims the head at a point: pitch only, since a side view cannot turn the head. The neck takes 0.4 of the turn and the head
+the rest, so that the gaze from the eye (the pupil in the first PSD, PSD px 1000, 441, or a step 2 landmark `eye`; level when the
+head is at REST_HEAD) passes through the target, the head's axis kept within 55° up and 45° down of the chest's; then the turn is
+applied with the target's weight. Past the upper limit by more than 8°, the eyes look up: the swap `eye: up` (unless a clip shows
+its own eyes, a blink is on, or `eyes: false`). A target more than 100° from the face's forward direction fades out by 140°. An
+unkeyed `x`/`y` captures the point one unit along the current gaze (a held gaze). Numbers: `rig.consts.LOOK`.
 
 ## Part swaps and draw order
 
@@ -162,6 +210,23 @@ stroke (`makeEyeStandIns` in `lab/figure-gl.js`).
 
 The topmost instance whose weight is at least 0.5 decides each part it swaps to a non-null value; the automatic blink (Player)
 applies to `features` and `eye_hi` only when no clip shows its own eyes.
+
+**v2 slots.** `swaps` may also key the step 2 slots (`lab/rig.js` `RIG_SLOTS`, in the base draw order): `hand_far` (relaxed, open,
+fist), `farm_far`, `uarm_far`, `shin_far`, `thigh_far`, `shoe_far`, `toe_far`, `shin_near`, `thigh_near`, `shoe_near`, `toe_near`,
+`neck`, `pelvis`, `chest`, `cup`, `book` (open, closed), `hand_near` (relaxed, open, fist, scratch, hold, palm_up), `uarm_near`,
+`shoulder_near`, `farm_near`, `face`, `eye` (open, half, closed, up, smile), `mouth` (smile, yawn, content), `hair_tuft_back`,
+`hair`, `hair_tuft_front`, `scarf_tail` (blown, hang), `scarf_collar`; the first attachment is the default. The image of an
+attachment is `art/<slot>.<attachment>.png` (the default may be `art/<slot>.png`), with stand-ins in `art/standins/` until the art
+arrives; a slot without art (the toes, the props, the tufts) is not drawn. A player draws one art set, the first PSD's parts (v1)
+or the slots (v2), and shows a swap in the other set's names through aliases (`SWAP_ALIASES`): `features: eyesHalf` = `eye: half`,
+`features: eyesClosed` = `eye: closed`, `features: none` = `eye: none` and `mouth: none`, `torso: x` = `chest: x` and `pelvis: x`;
+`eye: half` = `features: eyesHalf` and `eye_hi: eyesHalf`, `eye: closed` = `features: eyesClosed` and `eye_hi: none`; a default
+(`relaxed`, `blown`) and the slots the first PSD lacks have no v1 swap. With the slots, the blink swaps `eye` (half, closed, half).
+
+**v2 draw order.** Besides a name, an `order` key's value may be an arrangement `{ move: [parts], after: part }` or `{ move,
+before: part }` (exactly one of `after` and `before`), or a list of them applied in turn; moved parts keep their listed order and
+parts not drawn are skipped. Names: `nearArmFront` (with the slots it also moves `shoulder_near`, after `uarm_near`),
+`nearHandFront`, **v2** `farHandFront` (`hand_far` after `hair`, scratching with the far hand).
 
 `order`: step keys naming a draw-order arrangement, or `null` for the rig's order (far side back, then the torso, the near arm,
 the face, the hair, the scarf). Arrangements move parts to just after another part: `nearArmFront` puts `uarm_near`,
@@ -226,15 +291,87 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **Hair**: the hair turns about a point inside the top of the head with the head's vertical acceleration and turn
   (`0.2 · a + 0.025 · ω`, ±6°, 2.2 Hz, damping 0.3); points far from the crown follow it.
 - **Scarf**: the walk's scarf model run on the final pose (chest acceleration plus the wind flutter).
+- **v2**: these numbers are the `SPRING_DEFAULTS` table ([Springs](#springs-v2)); the hair tufts follow the same way when they exist.
+- **Standing feet** (30 October 2026, for version 1 too): the stand's feet are pinned exactly where the stand means them, flat on
+  the ground at its hip + 0.08 (front) and − 0.22 (back) (`rig.consts.STAND_FEET`), not where the stand solver's soft knee IK
+  leaves them. They no longer drift with the stand's sway (up to 0.5 px before) and no planted foot jumps at the stop → stand and
+  stand → start hand-overs (0.8–1.9 px before); the start's planted foot is pinned at the same point. Ankles of standing poses
+  move by up to 1.9 px from the first version, knees by up to 6.4 px.
+- **v2 foot locks** (`pins`): while a clip plays, a foot's lock (0..1, a key track) replaces the stand's automatic pin weight
+  `1 − max(owned thigh, owned shin)` for that foot, blended by the clip's weight in the order clips started: 0 frees the foot to
+  follow the pose, 1 holds it on the stand's contact.
+- **Cutting** (player calls, 30 October 2026): `cut(track, fade)` fades out every clip on a track now (a loop or not, before its
+  `canInterrupt` or not), without starting its `exit.next` (a chained clip not yet started is dropped), with a `clipEnd` event
+  carrying `data.cut`; `play(name, { cut: [tracks] })` (or `cut: true`, every other track) does the same to other tracks when the
+  clip starts, over its fade in: a body clip that must end a gesture. `reset()` returns the player to the state it was made in.
+- **v2 weighted exits**: a weighted `exit.next` is drawn once when the instance starts, from a mulberry32 seeded with
+  `seed ^ 0x85EBCA6B` (one draw `r`; the first entry whose running sum of weights exceeds `r × total`).
 
-The player returns per `update`: the final joints `J` (the rig's joint structure, plus `hairRot`), `swaps`, `order`, `events`,
-the locomotion mode and the walk's share.
+### Springs (v2)
+
+The player's secondary motion is a table of per-bone springs, `SPRING_DEFAULTS` in `lab/rig.js` (the version 1 numbers above, so a
+version 1 clip plays as before). `createActionPlayer`'s `springs` option changes the defaults for a player; a clip's `springs`
+changes them while it plays, each field lerped from the value below by the clip's weight, in the order clips started. Fields:
+
+| Field | Meaning |
+| --- | --- |
+| `stiffness` | The spring's natural frequency in Hz (ω = 2π · stiffness). |
+| `damping` | The damping ratio ζ (1 = critically damped). |
+| `gain`, `turn` | The drive: `gain` × the driving rate (angular velocity of the upper arm or forearm, vertical acceleration of the neck or head) plus `turn` × the turn rate (chest or head, °/s); the target is clamped to ±`limit`. |
+| `limit` | The largest target, degrees (units for `bow`). |
+| `gravity` | 0..1. Tufts: the share of the head's turn from its drawn angle the tuft resists (it keeps hanging). Scarf: each segment's rest direction turns towards straight down by `gravity × (segment + 1) / 3`. |
+| `wind`, `windFreq`, `windLag` | A flutter `wind × sin(2π windFreq t − windLag × segment)` (degrees; the scarf's three segments, a tuft's one). |
+| `halfLife` | Scarf only: the walk's critically damped spring, by its half-life in seconds; `gainX` × the chest's horizontal acceleration joins `gain` × its vertical one. |
+| `mix` | A key track (0..2) in a clip, a number in the option: scales the spring's motion. |
+
+| Spring | Drives | Default |
+| --- | --- | --- |
+| `farm0`, `farm1` | the forearm trailing the upper arm | stiffness 2.5, damping 0.55, gain −0.05, limit 12 |
+| `hand0`, `hand1` | the hand trailing the forearm | 3, 0.45, −0.07, 22 |
+| `bow0`, `bow1` | the arm bowing | 3, 0.6, −0.0005, 0.06 |
+| `head` | the head nodding | 2.5, 0.5, gain 0.3, turn −0.03, 6 |
+| `hair` | the hair about the crown | 2.2, 0.3, gain 0.2, turn 0.025, 6 |
+| `scarf` | the scarf tail | halfLife 0.18, gain 0.9, gainX −0.5, limit 10, gravity 0, wind 4, windFreq 1.4, windLag 0.9 |
+| `tuft0`, `tuft1` | the hair tufts (P2) | 2.8 / 3.2, 0.25 / 0.3, gain 0.25 / 0.2, turn 0.04 / 0.03, limit 14 / 10, gravity 0.3 / 0.2, wind 1.5 / 1, windFreq 1.1 / 1.3, windLag 0 / 0.7 |
+
+Deterministic: no clock or randomness besides the player's time.
+
+The player returns per `update`: the final joints `J` (the rig's joint structure, plus `hairRot`; **v2** `tuftRot`), `swaps` (in
+the art set's names), `order`, `events`, the locomotion mode and the walk's share; **v2** `look` (`{ target, weight, error, eye }`
+or null) and `springs` (the substep's settings). Option **v2** `parts` (`v1` or `v2`) picks the art set the final rig draws.
 
 ## Versioning
 
-`version` changes when a reader of the old version would misread a new file. New optional keys with a default that keeps old
-clips unchanged may be added within a version only if every reader accepts them; since readers reject unknown keys, in practice
-any new key means version 2, and readers then accept 1 and 2.
+`version` changes when a reader of the old version would misread a new file. Readers reject unknown keys, so **any new key means a
+new version**, and readers then accept that version and every earlier one. The rule, as applied for version 2:
+
+1. A file says the lowest version that has every key it uses: a file using no version 2 key stays `1` (and stays byte-identical
+   when written back; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which keys need it).
+2. A reader accepts 1 and 2, and rejects a version 1 file that uses a version 2 key (it would be misread by a version 1 reader).
+3. A reader of version 2 reads version 1 files exactly as before: their keys keep their meaning and the player plays them as
+   version 1 did (the walk is unchanged bit for bit; the standing feet's fix above is the one change, for every version).
+4. Additions within a version are not allowed; a later addition is version 3.
+
+## Version 2: what it adds
+
+The complete list (each optional; absent, version 1's behaviour):
+
+| Where | Key | Values |
+| --- | --- | --- |
+| a numeric key | `tin`, `tout` | slopes, value per second (smooth segments) |
+| `layer` | `reference` | `stand` or `start` (additive clips) |
+| `entry`, `exit` | `posture` | `stand` or `seated` |
+| `exit` | `next` | also `[{ name, weight }]` |
+| `ik` | `look` | `{ space, x?, y?, weight, eyes? }` |
+| `ik.hand0`, `ik.hand1` | `space` | also `pelvis`, `neck`, `thigh0/1`, `shin0/1`, the other arm's `uarm`, `farm`, `hand` |
+| `ik.hand0`, `ik.hand1` | `rot`, `reach`, `fold` | keys (degrees); `wrist` or `hand`; `forward` or `back` |
+| `swaps` | keys | the step 2 slots and their attachments |
+| `order` | values | `farHandFront`; `{ move, after \| before }` or a list of them |
+| top level | `pins` | `{ foot0?, foot1? }`, keys 0..1 |
+| top level | `springs` | `{ <farm0/1, hand0/1, bow0/1, head, hair, scarf, tuft0/1>: { fields, mix? } }` |
+
+Not taken: per-clip control of which swaps a layer owns (the survey's `layer.swaps`): a clip already owns only the slots it keys
+with a non-null value.
 
 ## Example
 

@@ -58,9 +58,10 @@ tools/figure-rig/app-probe/run.sh check                               # RigPoseS
 
 # The lab (Node with Playwright and Chromium; Python with Pillow)
 python3 examples/character-parts-lab/lab/build.py --review --actions  # lab and editor → build/; review pages → docs/specs/ui-mocks/
+python3 examples/character-parts-lab/tools/make_standins.py --check   # the rig v2 stand-ins are up to date
 cd examples/character-parts-lab
 node tools/check_motion.js build/parts-lab.html                       # velocity kinks per variant
-node tools/test_player.js && node tools/clip_check.js                 # the clip player and the clips
+node tools/test_player.js && node tools/clip_check.js                 # the player, rig v2 and the walk's fingerprints; the clips, linted
 node tools/editor_check.js                                            # the editor, driven in Chromium
 
 # Roger's Mac: the validation round for this branch (about 50 minutes)
@@ -69,6 +70,26 @@ cd ~/Longroad && git stash -u; LONGROAD_BRANCH=claude/animation caffeinate -i to
 # Roger's Mac: a reference video → a draft clip
 swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --name sit_down_draft
 ```
+
+## Rig v2 (30 October 2026, `claude/rig-v2`)
+
+The lab rig is ready for the illustrator's step 2 parts before they arrive; only the images will change.
+
+- **Slots and attachments**: `createRig(ART, WALKS, { parts: 'v2' })` and the player's `parts` option draw the spec's slots (chest,
+  pelvis, shoulder cap, six near hands, three far hands, five eyes, three mouths; later the toes, cup, book, hair tufts and the
+  hanging scarf). Real art in `art/<slot>.<attachment>.png` wins over the stand-ins in `art/standins/`, which
+  `tools/make_standins.py` cuts from her own pixels (never final art). Version 1 stays the default while the first PSD is in.
+- **Joints**: the waist (chest rigid over pelvis, a ±0.06-unit blend), the shoulder cap (the chest's turn plus half the upper arm's),
+  toes at the ball once they are parts, a head look-at (pitch, `eye: up` past its range), hands landing on other bones (a hand on
+  the head or a knee) with their angle and elbow side, foot locks per clip, per-bone springs per clip or global.
+- **Format version 2** ([`FORMAT.md`](../../examples/character-parts-lab/clips/FORMAT.md)): additive; untouched files stay version 1.
+  The three clips now use it (the chest leaning over the pelvis in the sit, `eye: half` and `hand_near: scratch` in the scratch,
+  `eye: closed` and open hands in the stretch); the version 1 originals are frozen in `tools/fixtures/clips-v1/`.
+- **Checks**: the walk, its meshes and its metrics are bit for bit as before (`tools/rig_hash.js`, golden in `test_player.js`);
+  `check_motion.js` renders the waist bent ±45° and finds no gap; `clip_check.js` lints the clips' motion.
+- **For the Swift port**: two player changes apply to version 1 clips too: standing feet are pinned at the stand's own foot points
+  (`rig.consts.STAND_FEET`, hip + 0.08 / − 0.22, flat), which removes the 0.5 px drift and the 0.8–1.9 px hand-over jumps; and a hand
+  target may set `fold`. The rest is version 2 and can follow when the art lands.
 
 ## Open questions for Roger
 
@@ -97,8 +118,9 @@ swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --n
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
    step 2 parts arrive. Re-extract with `tools/extract_psd.py` by layer name (spec section 8), regenerate both tables, and
    re-check the goldens.
-6. **Clips limited by missing art:** open and scratching hands, closed and half-closed eyes, raised sleeves, a seated thigh
-   and hem, a stone or bench. Attachments go in `art/attachments/<part>@<name>.png`; the clips need no change.
+6. **Clips limited by missing art:** open and scratching hands, closed and half-closed eyes, the shoulder cap, the chest and
+   pelvis are stand-ins (rig v2); a seated hem and a stone or bench are missing. The step 2 art goes in `art/` by layer name
+   (`hand_near.open.png`, `eye.closed.png`); the clips need no change.
 7. **Try the editor in Safari on a Mac and on an iPad**, and the Vision tool on a real video, then fix what breaks.
 8. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
    warm-up, as `bake_loop.js` does.
