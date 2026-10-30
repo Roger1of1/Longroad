@@ -1,0 +1,45 @@
+{
+  "format": "longroad-states",
+  "version": 1,
+  "title": "小人的动作怎么接",
+  "note": "Placeholder triggers: when actions play in the app is still Roger's decision (docs/handoffs/figure-animation.md, open question 2). Format: FORMAT.md, appendix \"State machine\".",
+  "seed": 7,
+  "initial": "walk",
+  "triggers": {
+    "stop": { "title": "停下" },
+    "go": { "title": "走" },
+    "sit": { "title": "坐下" },
+    "rise": { "title": "站起来" },
+    "scratch": { "title": "挠头" },
+    "stretch": { "title": "伸懒腰" },
+    "idle": { "title": "发呆" }
+  },
+  "states": {
+    "walk": { "title": "走路", "locomotion": "walk", "at": [100, 40] },
+    "stand": { "title": "站着", "locomotion": "stand", "at": [340, 200] },
+    "scratch": { "title": "挠头", "clip": "scratch_head", "at": [540, 30] },
+    "stretch": { "title": "伸懒腰", "clip": "stretch", "at": [880, 170] },
+    "sit_down": { "title": "坐下", "clip": "sit_down", "at": [170, 380] },
+    "sit_idle": { "title": "坐着歇", "clip": "sit_idle", "at": [520, 400] },
+    "stand_up": { "title": "站起来", "clip": "stand_up", "at": [820, 300] }
+  },
+  "transitions": [
+    { "from": "walk", "to": "stand", "trigger": "stop", "footPlant": true },
+    { "from": "stand", "to": "walk", "trigger": "go" },
+    { "from": "walk", "to": "sit_down", "trigger": "sit" },
+    { "from": "stand", "to": "sit_down", "trigger": "sit" },
+    { "from": "sit_down", "to": "sit_idle" },
+    { "from": "sit_idle", "to": "stand_up", "trigger": "rise" },
+    { "from": "stand_up", "to": "stand" },
+    { "from": "stand_up", "to": "sit_down", "trigger": "sit", "crossfade": 0.35 },
+    { "from": "walk", "to": "scratch", "trigger": "scratch" },
+    { "from": "stand", "to": "scratch", "trigger": "scratch" },
+    { "from": "scratch", "to": "stand" },
+    { "from": "walk", "to": "stretch", "trigger": "stretch" },
+    { "from": "stand", "to": "stretch", "trigger": "stretch" },
+    { "from": "stretch", "to": "stand" },
+    { "from": "stretch", "to": "walk", "trigger": "go", "canInterrupt": false },
+    { "from": "stand", "to": "scratch", "trigger": "idle", "weight": 2 },
+    { "from": "stand", "to": "stretch", "trigger": "idle" }
+  ]
+}
