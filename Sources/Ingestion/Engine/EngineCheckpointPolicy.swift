@@ -18,7 +18,8 @@ import Foundation
 /// 稀疏段在日常续跑里不额外计算：第 i 行（i mod 7 = 0）当初作为某次运行的 T−1 被密集段记下，离开密集段时因为 i mod 7 = 0
 /// 而留下。全量重放一次记齐整个保留集（`replayCaptureIndices`）：重放断在最早的保留下标（T−28 附近）、其后逐日单独推进。
 /// 实测（三年数据、release、M 系列 Mac）比只记密集段多约 3 ms（暖备忘全量重放 0.232 → 0.235 s），换来重放之后立刻有完整的
-/// 稀疏段——否则重放后一周内 5 天以前的修改都只能再全量一次。
+/// 稀疏段——否则重放后一周内 5 天以前的修改都只能再全量一次。Since 31 October 2026 the replay does not stop: one loop copies
+/// the snapshot at each retained index (`EngineRunner.replay(…capturingAt:)`), so the capture costs only the copies.
 enum EngineCheckpointPolicy {
     /// 检查点行 `featureKey` 的前缀；完整键 = 前缀 + 十进制下标。
     static let featureKeyPrefix = "_checkpoint."

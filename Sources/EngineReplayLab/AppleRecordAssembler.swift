@@ -17,6 +17,9 @@ public enum AppleRecordAssembler {
         public let records: SyntheticRecords
         public let readings: [AppleNightReading?]
         public let profile: AppleDeviceProfile
+        /// The nights handed to `AppleNightAssembler`, as the store holds them (the two-year benchmark times the reader's
+        /// re-assembly on them, `TwoYearPerformanceTests`).
+        public let nights: [AppleNightRecord]
     }
 
     /// `ablation`：测量层的消融（车道 I T33c 诊断）；缺省原 Apple 口径。
@@ -79,6 +82,6 @@ public enum AppleRecordAssembler {
             cycles: assembled.cycles, sleeps: assembled.sleeps, recoveries: assembled.recoveries,
             appleDailies: dailies, nightByCycle: nightByCycle
         )
-        return Output(records: records, readings: readings, profile: profile)
+        return Output(records: records, readings: readings, profile: profile, nights: nights)
     }
 }

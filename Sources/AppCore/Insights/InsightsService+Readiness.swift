@@ -25,6 +25,9 @@ extension InsightsService {
     struct ReadinessContext: Sendable {
         /// 夜序列（`SeriesInputsAssembler`），窗 = 请求的日加上引导期。
         let nights: [SeriesInputs.Night]
+        /// The same nights prepared once for measuring at any of them (31 October 2026, `ReadinessInputsBuilder.NightHistory`):
+        /// a history rebuild measures every report's night on it instead of on a copy of the nights up to it.
+        let history: ReadinessInputsBuilder.NightHistory
         /// 每个周期最后一份报告（之前的显示档从这里取）；升版重算历史时逐份换成新写的。
         var reports: [CycleID: DailyReport]
         /// 导入的 journal：饮酒、晚间咖啡因（cycleID → 是否答「是」）。
@@ -44,6 +47,7 @@ extension InsightsService {
         let tags = try await store.journalTags(from: from, to: to)
         return ReadinessContext(
             nights: series.nights,
+            history: ReadinessInputsBuilder.NightHistory(nights: series.nights),
             reports: Dictionary(reports.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later }),
             alcohol: ExperimentAnalysisInputsBuilder.journalAnswers(.alcohol, tags: tags, cycles: cycles),
             lateCaffeine: ExperimentAnalysisInputsBuilder.journalAnswers(.caffeineLate, tags: tags, cycles: cycles),
@@ -65,7 +69,8 @@ extension InsightsService {
     static func readinessInputs(for report: DailyReport, context: ReadinessContext, options: BaselineOptions) -> ReadinessInputs? {
         guard report.readiness != nil,
               let index = context.nights.lastIndex(where: { $0.row.cycleID == report.cycleID }) else { return nil }
-        let measured = ReadinessInputsBuilder.measured(nights: Array(context.nights[...index]), options: options)
+        // Bit for bit `measured(nights: Array(context.nights[...index]), options:)` (`ReadinessInputsBuilder.measured(history:at:)`).
+        let measured = ReadinessInputsBuilder.measured(history: context.history, at: index, options: options)
         let previousCycle = index > 0 ? context.nights[index - 1].row.cycleID.rawValue : nil
         let checkIn = FeelCheckInRules.effective(FeelCheckInRules.checkIns(for: report, in: context.checkIns)).last
         let logged = ReadinessInputsBuilder.logged(

@@ -98,9 +98,10 @@ public struct EngineRunnerDriver: EngineDriving, Equatable {
         EngineRunner.advance(&snapshot, rows: rows, at: t, menstrual: menstrual)
     }
 
-    /// 有要记的检查点时把重放断在最早的那个下标 k：`EngineRunner.replay(rows[0...k])` 得到第 k 天的快照（`advance` 只读
-    /// `rows[0...t]`，前缀重放与整段重放的前 k+1 天逐位相同），之后逐日 `advance` 到末行，经过要记的下标时拷一份。
-    /// 断点之后每天是一次单日推进（运行内缓存 `EngineRunContext` 每天现建），与整段重放逐位相同（`EngineRunner.advance` 的契约）。
+    /// 一次整段重放，经过要记的下标时拷一份快照（`EngineRunner.replay(…capturingAt:)`）。Until 31 October 2026 the replay
+    /// stopped at the earliest such index and advanced each later day on its own, with a fresh run context each day (about 5 ms
+    /// of a two-year replay, docs/research/2026-10-31-two-year-performance.md); one loop gives the same snapshots, outputs and
+    /// checkpoints, bit for bit (`EngineRunner.advance`'s contract: the context only memoizes).
     public func replay(
         rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?,
         memo: inout CalibrationMemo, capturingAt indices: Set<Int>
@@ -112,27 +113,10 @@ public struct EngineRunnerDriver: EngineDriving, Equatable {
         rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?, cycle: CycleModel?,
         memo: inout CalibrationMemo, capturingAt indices: Set<Int>
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
-        let wanted = indices.filter { $0 >= 0 && $0 < rows.count - 1 }
-        guard let first = wanted.min() else {
-            let result = EngineRunner.replay(
-                rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-                cycle: cycle, memo: &memo, menstrual: menstrual
-            )
-            return (snapshot: result.snapshot, outputs: result.outputs, checkpoints: [:])
-        }
-        let head = EngineRunner.replay(
-            rows: Array(rows[...first]), profile: profile, seed: seed, calibrationSimulations: calibrationSimulations,
-            anchor: anchor, cycle: cycle, memo: &memo, menstrual: menstrual
+        EngineRunner.replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
+            cycle: cycle, memo: &memo, capturingAt: indices, menstrual: menstrual
         )
-        var snapshot = head.snapshot
-        var outputs = head.outputs
-        outputs.reserveCapacity(rows.count)
-        var checkpoints = [first: snapshot]
-        for t in (first + 1)..<rows.count {
-            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo, menstrual: menstrual))
-            if wanted.contains(t) { checkpoints[t] = snapshot }
-        }
-        return (snapshot: snapshot, outputs: outputs, checkpoints: checkpoints)
     }
 
     public func advance(
