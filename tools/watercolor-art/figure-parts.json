@@ -323,5 +323,58 @@
     228
    ]
   }
+ },
+ "attachments": {
+  "eye_hi@eyesHalf": {
+   "part": "eye_hi",
+   "box": [
+    985,
+    421,
+    1016,
+    461
+   ],
+   "image": [
+    368,
+    156,
+    382,
+    174
+   ],
+   "standIn": true,
+   "from": "the eye white below the half-closed lid (makeEyeStandIns)"
+  },
+  "features@eyesClosed": {
+   "part": "features",
+   "box": [
+    967,
+    383,
+    1032,
+    503
+   ],
+   "image": [
+    361,
+    142,
+    388,
+    190
+   ],
+   "standIn": true,
+   "from": "the upper-lid stroke at the bottom of the eye (makeEyeStandIns)"
+  },
+  "features@eyesHalf": {
+   "part": "features",
+   "box": [
+    967,
+    383,
+    1032,
+    503
+   ],
+   "image": [
+    361,
+    142,
+    388,
+    190
+   ],
+   "standIn": true,
+   "from": "the upper-lid stroke moved down halfway (makeEyeStandIns)"
+  }
  }
 }

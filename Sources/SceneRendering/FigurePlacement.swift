@@ -135,6 +135,37 @@ extension FigurePartArt {
         )
     }
 
+    /// The attachment a part draws this frame (31 October 2026, the action player's part swaps and blinks): its key
+    /// (`PartPose.attachmentKey`) when the table has it and its image is `available`, or nil for the part's own image (also
+    /// for a hidden part, which the renderer skips).
+    static func drawnAttachment(_ part: PartPose, available: Set<String>) -> String? {
+        guard let key = part.attachmentKey, available.contains(key), let attachment = attachment(key), attachment.part == part.part else {
+            return nil
+        }
+        return key
+    }
+
+    /// Where the image a part draws lies in the part's space (PSD pixels): its own (`imageRect(_:)`), or an attachment's, whose
+    /// box may differ from the part's: its cells of the scaled grid measured from the part's box, so the part's strips carry it.
+    static func imageRect(_ part: FigurePart, attachment key: String?) -> RigRect {
+        guard let key, let attachment = attachment(key), attachment.part == part else { return imageRect(part) }
+        let box: RigRect = entry(part).box
+        let image: PixelRect = attachment.entry.image
+        return RigRect(
+            x: Double(image.x) / imageScale - box.x,
+            y: Double(image.y) / imageScale - box.y,
+            width: Double(image.width) / imageScale,
+            height: Double(image.height) / imageScale
+        )
+    }
+
+    /// The smallest rectangle holding both.
+    static func union(_ a: RigRect, _ b: RigRect) -> RigRect {
+        let x0: Double = min(a.x, b.x), y0: Double = min(a.y, b.y)
+        let x1: Double = max(a.x + a.width, b.x + b.width), y1: Double = max(a.y + a.height, b.y + b.height)
+        return RigRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    }
+
     /// The drawn figure's bounds in figure space with the PSD's ground point as origin: the union of the parts' boxes.
     static let restBounds: RigRect = {
         let boxes: [RigRect] = layerOrder.map { entry($0).box }

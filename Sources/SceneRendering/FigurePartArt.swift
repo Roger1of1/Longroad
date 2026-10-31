@@ -108,4 +108,44 @@ enum FigurePartArt {
             Entry(box: RigRect(x: 800, y: 482, width: 190, height: 123), image: PixelRect(x: 299, y: 179, width: 74, height: 49))
         }
     }
+
+    /// An attachment with a bundled image (`Resources/figure-part-<part>@<attachment>.png`): what a clip's part swap or a blink
+    /// draws instead of the part (`PartPose.attachment`; clips/FORMAT.md, "Part swaps").
+    struct Attachment: Sendable, Equatable {
+        let part: FigurePart
+        /// Cut from the first PSD until the illustrator paints it (the script's header says how), not her own art.
+        let isStandIn: Bool
+        /// Its box on the PSD canvas (the part's, or its own) and its image's pixels on the scaled grid, as a part's.
+        let entry: Entry
+    }
+
+    /// The attachments with a bundled image, by key (`PartPose.attachmentKey`, `<part>@<attachment>`). An attachment without
+    /// one draws its part's own image.
+    static let attachmentKeys: [String] = [
+        "eye_hi@eyesHalf",
+        "features@eyesClosed",
+        "features@eyesHalf",
+    ]
+
+    static func attachment(_ key: String) -> Attachment? {
+        switch key {
+        case "eye_hi@eyesHalf":
+            Attachment(
+                part: .eyeHighlight, isStandIn: true,
+                entry: Entry(box: RigRect(x: 985, y: 421, width: 31, height: 40), image: PixelRect(x: 368, y: 156, width: 14, height: 18))
+            )
+        case "features@eyesClosed":
+            Attachment(
+                part: .features, isStandIn: true,
+                entry: Entry(box: RigRect(x: 967, y: 383, width: 65, height: 120), image: PixelRect(x: 361, y: 142, width: 27, height: 48))
+            )
+        case "features@eyesHalf":
+            Attachment(
+                part: .features, isStandIn: true,
+                entry: Entry(box: RigRect(x: 967, y: 383, width: 65, height: 120), image: PixelRect(x: 361, y: 142, width: 27, height: 48))
+            )
+        default:
+            nil
+        }
+    }
 }
