@@ -10,7 +10,7 @@ Roger, 31 October 2026: "播放器你能调用就行，推到一个分支并告�
 motion (an action, a pose, a trigger in the app, a new figure or age), **call what is on this branch; do not build another player**.
 `main` has an older, separate Swift player (`FigureActionPlayer` for clip format version 1, wired for the stretch after a focus
 session, takeover branch `claude/sleepy-meitner-fcf9up`). Bringing the two together is open: this branch is 119 commits behind `main`
-and 23 files conflict (31 October 2026). Until that is done, branch from `claude/animation` for motion work. **Do not delete this
+and 23 files conflict (31 October 2026). They are resolved on `claude/animation-main` (one player, `main`'s walk and focus-end stretch kept; waiting for Roger's Mac round); until it merges, branch from `claude/animation` for motion work. **Do not delete this
 branch**: a cleanup of stale branches removed it once (31 October 2026) and it was pushed back.
 
 | To | Call | Where |
