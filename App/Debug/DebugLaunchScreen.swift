@@ -65,6 +65,10 @@ enum DebugLaunchScreen: String {
     /// The audit lab (`AuditLabScreen`, DEBUG only): captions in paired layout variants, so `UITests/AuditLabTests` can learn
     /// when the accessibility audit's "Text clipped" check fires for the Field Notebook layouts. Not part of the app; no tour stop.
     case auditLab
+    /// "See an example" opened over Home, as after a tap on Home's link: the calm day (`example`) or the steep, rainy one
+    /// (`exampleRain`, `ExampleHomeScreen` starts on it). For the screenshot tour; the example itself is in every build.
+    case example
+    case exampleRain
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {

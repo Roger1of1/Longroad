@@ -6,14 +6,56 @@ import SceneRendering
 import SwiftUI
 
 /// 首页此刻画什么（`SceneScreenContent` 每秒或每分钟按时刻算一次，交给版面）：哪几条读数、出不出数、会话条目、哪颗主按钮
-/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, the verdict line (`HomeVerdictLine`, nil when Home draws none)
-/// and the summary line under it (`HomeSummary`).
+/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, the verdict line (`HomeVerdictLine`, nil when Home draws none),
+/// the summary line under it (`HomeSummary`) and whether Home offers "See an example" (`ExampleEntry`: on the verdict's card, or
+/// under the lock card).
 struct HomeFrame {
     let layout: HomeLayout.Layout
     let panel: FocusPanelState?
     let readouts: HomeReadouts
     let summary: HomeSummary
     let verdict: HomeVerdictLine?
+    let offersExample: Bool
+
+    /// The frame at `date` from Home's two models (`SceneScreenContent`, and `ExampleHomeScreen` on sample data). `chrome` is the
+    /// scene model's, resolved once by the caller for the whole frame; `access` and `panel` are the caller's (Home knows DEBUG's
+    /// sample sessions and lock, the example has neither).
+    @MainActor
+    static func make(
+        scene: SceneScreenModel, readouts: HomeReadoutsModel, chrome: SceneChromeState, access: HomeLayout.Access,
+        panel: FocusPanelState?, calendar: Calendar, at date: Date, offersExample: Bool
+    ) -> HomeFrame {
+        let layout: HomeLayout.Layout = Self.layout(readouts: readouts, access: access, panel: panel)
+        let values: HomeReadouts = HomeReadouts.make(
+            scene: scene, chrome: chrome, readouts: readouts, calendar: calendar, at: date, slopeSeries: nil
+        )
+        let summary: HomeSummary = HomeSummary.make(
+            access: access, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
+            entries: layout.entries
+        )
+        return HomeFrame(
+            layout: layout, panel: panel, readouts: values, summary: summary, verdict: scene.verdictLine(under: chrome),
+            offersExample: offersExample
+        )
+    }
+
+    /// The layout alone (the footer, redrawn every second in a session, reads only this).
+    @MainActor
+    static func layout(readouts: HomeReadoutsModel, access: HomeLayout.Access, panel: FocusPanelState?) -> HomeLayout.Layout {
+        HomeLayout.layout(
+            access: access, stage: stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+        )
+    }
+
+    /// The session's stage on Home (no panel: idle).
+    static func stage(of panel: FocusPanelState?) -> HomeLayout.SessionStage {
+        switch panel?.progress.stage {
+        case .reading?: .reading
+        case .walking?: .walking
+        case .exercising?: .exercising
+        case nil: .idle
+        }
+    }
 }
 
 /// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、画、今天一行（首跑带回填细线）、会话条目（专注时）；
@@ -39,6 +81,9 @@ struct HomePage: View {
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// The example's marker and way out in place of Settings and Home's actions (`ExampleHomeScreen`); nil on the person's own
+    /// Home.
+    var example: HomeExampleChrome? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -77,8 +122,12 @@ struct HomePage: View {
     private var page: some View {
         VStack(spacing: 0) {
             scroll
-            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                HomeFooter(layout: homeLayout(context.date), actions: actions)
+            if let example {
+                ExampleHomeFooter(chrome: example)
+            } else {
+                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                    HomeFooter(layout: homeLayout(context.date), actions: actions)
+                }
             }
         }
     }
@@ -87,7 +136,11 @@ struct HomePage: View {
         let landing: NotificationLanding? = model.landing
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HomeHeader(onSettings: actions.openSettings)
+                if let example {
+                    ExampleHomeHeader(time: example.time)
+                } else {
+                    HomeHeader(onSettings: actions.openSettings)
+                }
                 if let landing {
                     NotificationLandingCard(
                         landing: landing,
@@ -98,7 +151,7 @@ struct HomePage: View {
                     .padding(.bottom, 12)
                     .transition(.opacity)
                 }
-                HomePicture(model: model)
+                HomePicture(model: model, fixedTime: example?.time)
                     .padding(.horizontal, HomePicture.horizontalInset)
                 // The verdict on its paper piece 12 pt under the picture, then the Notes entries (D-UI-14 mock A2, D-UI-15).
                 entriesTimeline
@@ -150,6 +203,8 @@ struct HomeActions {
     let openDetail: (HomeLayout.Entry) -> Void
     /// 分段自评：交回画这一条时的读段与这一段走动（「Noted …」那一行按它认）。
     let rateSegment: (SegmentRatingPrompt, SelfRating, ClosedRange<Date>) -> Void
+    /// Opens "See an example" (`HomeFrame.offersExample`).
+    let seeExample: () -> Void
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
@@ -172,6 +227,9 @@ struct HomeActions {
 /// - Widgets and the Lock Screen keep their own full-bleed pictures.
 struct HomePicture: View {
     let model: SceneScreenModel
+    /// The moment the picture stands at, instead of the schedule's (the example, which is one moment of a day; only the figure's
+    /// own animation moves). Nil on Home.
+    var fixedTime: Date? = nil
 
     /// The space either side of the picture's frame (the frame is the page's width less twice this).
     static let horizontalInset: CGFloat = 8
@@ -180,10 +238,11 @@ struct HomePicture: View {
     var body: some View {
         let drawn: SceneSnapshot? = model.drawnSnapshot
         TimelineView(SceneSchedule(snapshot: drawn)) { context in
+            let date: Date = fixedTime ?? context.date
             let chrome: SceneChromeState = model.chrome
-            let parameters: SceneParameters = model.parameters(at: context.date, under: chrome)
+            let parameters: SceneParameters = model.parameters(at: date, under: chrome)
             let focusTimer: SceneFocusTimer? = model.drawnSnapshot(under: chrome).flatMap {
-                SceneFocusTimer.current(in: $0, at: context.date)
+                SceneFocusTimer.current(in: $0, at: date)
             }
             WashFrame(masks: .home, isPainted: parameters.paintsWash) {
                 SceneView(
@@ -234,7 +293,9 @@ private struct HomeBody: View {
 
     private var showsSummary: Bool { state.layout.showsSummary && !state.summary.isEmpty }
     private var sessionPanel: FocusPanelState? { state.layout.showsSessionEntry ? state.panel : nil }
-    private var hasVerdictBlock: Bool { state.verdict != nil || showsSummary || sessionPanel != nil || state.layout.showsNotes }
+    private var hasVerdictBlock: Bool {
+        state.verdict != nil || state.offersExample || showsSummary || sessionPanel != nil || state.layout.showsNotes
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -254,12 +315,19 @@ private struct HomeBody: View {
         }
     }
 
-    /// The verdict's card and what is on it (15 pt of card above the verdict, 4 under the toggle).
+    /// The verdict's card and what is on it (15 pt of card above the verdict, 4 under the toggle). Until the first settled picture
+    /// "See an example ›" follows the verdict, which then says there is nothing to see yet (`ExampleEntry`): the answer comes
+    /// right after the sentence, high enough on the card to be on screen without scrolling.
     private var verdictBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let verdict = state.verdict {
                 TodayLine(state: verdict.state, label: verdict.label, backfillFill: verdict.backfillFill, onSetup: actions.openSetup,
                           onTrialEndingSoon: actions.openTrialPaywall)
+            }
+            if state.offersExample {
+                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
+                    .padding(.leading, NotebookMetrics.textLeading - 6)
+                    .padding(.top, 4)
             }
             if showsSummary {
                 HomeSummaryLine(summary: state.summary)
@@ -317,26 +385,11 @@ struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
 
-    /// The actions strip's card.
-    private static let stripSeed: Int = 4
-    /// The strip around the buttons, 8 pt on every side.
-    private static let stripOutset = EdgeInsets(
-        top: NotebookMetrics.actionStripPadding, leading: NotebookMetrics.actionStripPadding,
-        bottom: NotebookMetrics.actionStripPadding, trailing: NotebookMetrics.actionStripPadding
-    )
-
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
-            PageFooter(leading: NotebookMetrics.actionStripContentInset, trailing: NotebookMetrics.actionStripContentInset) {
-                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
-                    buttons
-                }
-                .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
-                .notebookPiece(seed: Self.stripSeed, outset: Self.stripOutset)
-                .padding(.vertical, NotebookMetrics.actionStripPadding)
+            HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
+                buttons
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(AccessibilityID.Scene.bottomLinks)
         }
     }
 
@@ -356,6 +409,43 @@ struct HomeFooter: View {
             .buttonStyle(.notebookSecondary)
             .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
         }
+    }
+}
+
+/// Home's actions strip (D-UI-15 v3): one card (seed 4) at the foot of the page, between the edges of Home's other cards and 8 pt
+/// beyond the buttons on every side, the buttons side by side and spread, or stacked when the line is too narrow
+/// (`RowOrColumnLayout`). It grows with the buttons. A container with the caller's identifier (`scene.bottomLinks` on Home,
+/// `example.actions` in the example).
+struct HomeActionStrip<Buttons: View>: View {
+    let identifier: String
+    let buttons: Buttons
+
+    init(identifier: String, @ViewBuilder buttons: () -> Buttons) {
+        self.identifier = identifier
+        self.buttons = buttons()
+    }
+
+    /// The actions strip's card.
+    private static var stripSeed: Int { 4 }
+    /// The strip around the buttons, 8 pt on every side.
+    private static var stripOutset: EdgeInsets {
+        EdgeInsets(
+            top: NotebookMetrics.actionStripPadding, leading: NotebookMetrics.actionStripPadding,
+            bottom: NotebookMetrics.actionStripPadding, trailing: NotebookMetrics.actionStripPadding
+        )
+    }
+
+    var body: some View {
+        PageFooter(leading: NotebookMetrics.actionStripContentInset, trailing: NotebookMetrics.actionStripContentInset) {
+            RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
+                buttons
+            }
+            .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
+            .notebookPiece(seed: Self.stripSeed, outset: Self.stripOutset)
+            .padding(.vertical, NotebookMetrics.actionStripPadding)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -410,6 +500,15 @@ struct LockedHomePage: View {
                 )
                 // 12 pt under the picture's frame (or the session's card), as Home's cards keep (D-UI-15 v3).
                 .padding(.top, NotebookMetrics.pieceSpacing)
+                // A locked Home that never had a picture (the trial skipped in onboarding) still offers the example, on the pad
+                // under the lock card (`ExampleEntry`).
+                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                    if homeFrame(context.date).offersExample {
+                        ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
+                            .padding(.leading, NotebookMetrics.textLeading - 6)
+                            .padding(.top, NotebookMetrics.pieceSpacing)
+                    }
+                }
             }
             .padding(.bottom, 24)
         }

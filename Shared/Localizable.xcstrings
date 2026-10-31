@@ -9484,6 +9484,150 @@
         }
       }
     },
+    "scene.example.close.home" : {
+      "comment" : "Button that closes the example opened from Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to my data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到我的数据"
+          }
+        }
+      }
+    },
+    "scene.example.close.onboarding" : {
+      "comment" : "Button that closes the example opened from onboarding.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭示例"
+          }
+        }
+      }
+    },
+    "scene.example.day.calm" : {
+      "comment" : "Example Home: switch back to the calm sample day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calm day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平缓的一天"
+          }
+        }
+      }
+    },
+    "scene.example.day.hint" : {
+      "comment" : "VoiceOver hint of the example's day switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the example on another kind of day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把示例换成另一种日子。"
+          }
+        }
+      }
+    },
+    "scene.example.day.steepRain" : {
+      "comment" : "Example Home: switch to the steep, rainy sample day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steep, rainy day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陡坡雨天"
+          }
+        }
+      }
+    },
+    "scene.example.link" : {
+      "comment" : "Pen link on the onboarding night-data page and on Home before the first picture: opens Home on sample data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See an example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先看示例"
+          }
+        }
+      }
+    },
+    "scene.example.link.hint" : {
+      "comment" : "VoiceOver hint of the See an example link.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows Home with sample data. Nothing of yours is read or saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用示例数据看看首页，不读取也不保存你的任何数据。"
+          }
+        }
+      }
+    },
+    "scene.example.marker" : {
+      "comment" : "Mark in the example Home's header margin and in the stamp of its detail sheets.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例"
+          }
+        }
+      }
+    },
     "scene.firstRun.fetchingHistory" : {
       "comment" : "Today line on Home (and a section heading on the first-run detail page) while the first import of past nights runs. Doesn't name a device; a thin line under it fills with the import, no numbers (A11).",
       "extractionState" : "manual",
