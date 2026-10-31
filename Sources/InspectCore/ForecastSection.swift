@@ -45,6 +45,8 @@ enum ForecastSection {
         lines.append("")
         lines.append(contentsOf: SpiritFreshnessLines.lines(analysis.dataset, offset: analysis.rows.last?.timezoneOffset ?? 0))
         lines.append("")
+        lines.append(contentsOf: SpiritShadowLines.lines(analysis.dataset))
+        lines.append("")
         lines.append(contentsOf: activityRecognitionLines())
         return lines.joined(separator: "\n")
     }
