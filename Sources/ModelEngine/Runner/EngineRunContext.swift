@@ -25,6 +25,10 @@ struct EngineRunContext {
     /// 基线从 s 往回读到的最远滞后夜（`AcuteTuning.baselineReach`：现行 max(49, 21) = 49；Qn 干净窗 67 + 红事件期 6 = 73）。
     /// 改标作废备忘的范围按它算。
     private let baselineReach: Int
+    /// The level interval's t quantiles by exact df (`EngineRunner.finiteOutput`, 31 October 2026). Every caller asks for
+    /// `studentTQuantile` at the same p, a pure function of df, so a value kept from an earlier day of the run is the value the
+    /// day would compute, bit for bit; nothing invalidates it. About 600 entries for two years (one per distinct n_t).
+    private var levelQuantiles: [Double: Double] = [:]
 
     /// `discountSelection` 为 nil 时全部键按 δ_level = 0.97 建（与 2.5.0 相同，测试用）。引擎按快照的选择状态建：
     /// 已选定的键用选定的 δ，收集期的影子各建一份。`longTermTrendDiscount`：专用趋势滤波器的首块折扣（`LongTermTrendSettings`）。
@@ -103,6 +107,20 @@ struct EngineRunContext {
                 )
             }
         }
+    }
+
+    // MARK: - Level interval quantiles
+
+    /// Hands the run's quantile table to one day's step 6 (`EngineRunner.advance`), which fills it and gives it back with
+    /// `keepLevelQuantiles(_:)`. Moved out rather than copied, so the day's inserts do not copy the table.
+    mutating func takeLevelQuantiles() -> [Double: Double] {
+        defer { levelQuantiles = [:] }
+        return levelQuantiles
+    }
+
+    /// Keeps the table the day filled for the rest of the run.
+    mutating func keepLevelQuantiles(_ table: [Double: Double]) {
+        levelQuantiles = table
     }
 
     // MARK: - 校准残差备忘

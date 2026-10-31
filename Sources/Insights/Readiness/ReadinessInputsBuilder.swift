@@ -17,18 +17,45 @@ import VitalsCore
 public enum ReadinessInputsBuilder {
 
     public static func measured(nights: [SeriesInputs.Night], options: BaselineOptions) -> (hrvBand: ClosedRange<Double>?, measured: [ReadinessInputs.Measured]) {
-        guard let today = nights.last else { return (hrvBand: nil, measured: []) }
-        let t = nights.count - 1
-        let rows = nights.map(\.row)
+        guard !nights.isEmpty else { return (hrvBand: nil, measured: []) }
+        return measured(history: NightHistory(nights: nights), at: nights.count - 1, options: options)
+    }
+
+    /// A night sequence prepared once for measuring at any of its nights (31 October 2026): the rows and the SWC band of every
+    /// night (`BandCalculator.swc28`). Rebuilding a history of reports used to measure each one on a copy of the nights up to it,
+    /// so a two-year history stepped the SWC band about 270,000 times instead of 730 (O(n²), about 1 s on Linux,
+    /// docs/research/2026-10-31-two-year-performance.md).
+    public struct NightHistory: Sendable {
+        public let nights: [SeriesInputs.Night]
+        let rows: [FeatureRow]
+        let hrvBands: [ClosedRange<Double>?]
+
+        public init(nights: [SeriesInputs.Night]) {
+            self.nights = nights
+            rows = nights.map(\.row)
+            hrvBands = BandCalculator.swc28(nights: nights)
+        }
+    }
+
+    /// `measured(nights: Array(history.nights[...t]), options:)`, bit for bit: every value and range reads the nights up to `t`
+    /// only (the SWC band steps forward and each band depends on the nights before it; the rolling ranges and the acute
+    /// baseline look back from `t`, `RobustBaseline.assess`), and the bedtime band reads the 28 days before night `t`'s day.
+    public static func measured(
+        history: NightHistory, at t: Int, options: BaselineOptions
+    ) -> (hrvBand: ClosedRange<Double>?, measured: [ReadinessInputs.Measured]) {
+        let nights = history.nights
+        let today = nights[t]
+        let rows = history.rows
         let row = today.row
         var measured: [ReadinessInputs.Measured] = []
 
-        let hrvBand = BandCalculator.swc28(nights: nights).last ?? nil
+        let hrvBand = history.hrvBands[t]
         if let band = hrvBand, let rolling = today.output?.swcRolling7Mean {
+            let week = rows[max(0, t + 1 - EngineParameters.SWC.rollingWindowCycles)...t]
             measured.append(ReadinessInputs.Measured(
                 signal: .hrvWeek, value: rolling, range: band, unit: .milliseconds, restWhenHigh: false,
                 displayValue: exp(rolling), displayRange: exp(band.lowerBound)...exp(band.upperBound),
-                hrvMeasure: rows.suffix(EngineParameters.SWC.rollingWindowCycles).last { $0.swcHRV != nil }.flatMap(HRVMeasure.of)
+                hrvMeasure: week.last { $0.swcHRV != nil }.flatMap(HRVMeasure.of)
             ))
         }
 
@@ -41,8 +68,10 @@ public enum ReadinessInputsBuilder {
         }
 
         if let bedtime = today.bedtimeMinute {
+            // Only the days `circularMedian28` reads (the 28 before today's); a later night of the same day still wins.
+            let earliest = today.day.adding(days: -InsightsConstants.Series.bedtimeBandDays)
             var minutes: [LocalDay: Double] = [:]
-            for night in nights.dropLast() {
+            for night in nights[..<t] where night.day >= earliest && night.day < today.day {
                 if let minute = night.bedtimeMinute { minutes[night.day] = minute }
             }
             if let range = BandCalculator.circularMedian28(minutes: minutes, day: today.day) {

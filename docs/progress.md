@@ -457,6 +457,28 @@ docs) were traced through their callers; each fix below was checked against the 
   IngestionTests and AppCoreTests bodies type-check clean against the stubs; `CatchUpDaytimesTests` (2) pass (`run.sh --filter
   IngestionTests` runs 164 tests and passes, but skips that suite and `AppleNightAssemblerTests`: filter them by name). Mac: the new test (expected a
   few seconds), `SettlementAgeAndCatchUpTests.catchUpStoresTheDaysItBringsBack`, and the Ingestion and AppCore suites.
+- **Two-year performance (31 October 2026; no output changed, no version bump).** A benchmark, `TwoYearPerformanceTests`
+  (EngineReplayLab, off unless `DV_PERF_BENCH=1`), times what a phone computes on 730 synthetic nights for an Apple Watch and a
+  WHOOP user (rows, cold and warm full replays, the morning, reports, readiness, charts, the weekly digest, the Apple night
+  reader's assembly and decodes, the report decode) and digests every output; numbers, hot spots and what was left in
+  [research/2026-10-31-two-year-performance.md](research/2026-10-31-two-year-performance.md). Three changes, each leaving every
+  byte as it was: (1) the engine keeps the level interval's t quantiles for the whole run (`EngineRunContext`; a two-year
+  replay asked about 6,000 bisections of about 600 distinct df): warm full replay 146 → 70 ms (Apple Watch) and 184 → 80 ms
+  (WHOOP) on Linux; (2) full replays capture their checkpoints in one loop (`EngineRunner.replay(…capturingAt:)`,
+  `EngineRunnerDriver`); (3) a report-history rebuild after a version bump explains each report on one prepared night history
+  (`ReadinessInputsBuilder.NightHistory`, `InsightsService`'s `ReadinessContext`): it was O(n²), 0.81 s / 1.18 s at two years
+  and 3.3 s / 4.6 s at four inside the 5-second report step, now 76 / 91 ms and linear. The morning's pure work stays under
+  7 ms at two years. Evidence: identical digests of every step before and after; the 16 known Linux fingerprint tests report the
+  same 30 issues, values included (and `AcuteTuningParityTests`' three fingerprints, printed in a scratch copy);
+  `ReadinessNightHistoryTests` (new, bites when mutated). Apple night reader, per trigger at two years: assembly 0.7 ms, decoding
+  every night 7.9 ms and every cycle 2.7 ms before the SQLite fetch; a revision-keyed cache and a stamp-filtered
+  `reclosedSinceStored` are described there, not made (Storage changes, invalidation risk). Left, with gains in the note: the
+  cold replay (backup import, version bump) regenerates the calibration's 4.8 million normals about 25 times (−50 % for 38.5 MB
+  held); the calibration memo is dropped on every ModelEngine bump; the behaviour layer's calendar lookups; whole-table decodes
+  on the morning path (engine inputs, the Apple night reader, every report for the readiness context). Linux: full `run.sh`
+  2,422 tests, exit 0, only the 16 known fingerprint failures; `app-typecheck/run-all.sh` status 0, 0 errors and 0 warnings
+  (only the known Linux-only UITests errors it ignores). Mac, next round: the bitwise fingerprint tests (macOS constants),
+  `EngineCheckpointTests`, `InsightsServiceTests`, and optionally the benchmark for device-class numbers.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
