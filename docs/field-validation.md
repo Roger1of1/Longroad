@@ -780,12 +780,16 @@ a check says so. Each line has a pass condition.
 - In the Health app, delete last night's sleep (or a nap added by hand for the test), then open Longroad: at the next settlement the
   night is gone from `lr-inspect` and an `engineReplay` event follows: □ yes　□ no
 - With sleep access turned off in Settings → Health → Longroad, opening the app removes nothing: □ yes　□ removed
+- The night is removed only while Health keeps the Watch's heart rate from it (31 October 2026): deleting the sleep leaves the heart
+  rate in Health → Heart Rate → Show All Data for those hours: □ yes　□ deleted with it
 
 ### 64. A second Watch and a time-zone change
 - Pair a second Apple Watch (or change the paired one) with Longroad suspended: at the next foreground, the debug page's source report
   lists it, and that night has heart rate, HRV, SpO₂, respiratory rate and wrist temperature: □ yes　□ missing
 - Change the time zone by hand (Settings → General → Date & Time) with Longroad in the background, return: the weather timeline and the
   20:00 evening line follow the new zone; the log shows "Time zone changed: calendar swapped": □ yes　□ no
+- In Health → Sleep → Show All Data, open one of the Watch's sleep samples: its details list a time zone (without one, a time-zone
+  change can move a near-noon sleep to another anchor day and re-create that night under a new cycle ID): □ yes　□ none
 
 ### 65. Background work stays within its time
 - In Xcode, simulate the background refresh (`e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"<task id>"]`
@@ -797,6 +801,8 @@ a check says so. Each line has a pass condition.
 - Export a backup on the phone (an 8-character passphrase or longer; a shorter one is refused with "Use at least 8 characters."),
   restore it on a second device or after deleting the app: Home draws today's picture (no frozen sketch), body age and its history
   are there, a focus session that had ended stays ended: □ yes　□ no
+- Restored on a device whose Health holds none of the backup's last nights (Health not synced from iCloud): after the next settlement
+  those nights and their days are still in `lr-inspect` section 1: □ yes　□ removed
 - Delete All Data, quit, relaunch: the app opens normally; the store file in the container (Xcode → Devices → Download Container) is
   small and contains no earlier health values: □ yes　□ no
 

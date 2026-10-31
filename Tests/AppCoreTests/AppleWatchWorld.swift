@@ -7,8 +7,9 @@ import VitalsCore
 ///
 /// - **Nights** answer as `HealthKitSource.appleNightRead` does: the nights whose main sleep starts in `[from, to)` and has
 ///   ended by `now`, each read at `now` (`fetchedAt`), with the coverage that lets `AppleNightlyReader` see a night deleted in
-///   Health (the samples formed every night present from `appleNightLookback` before the window up to `min(to, now)`). A night
-///   is present from `visibleAt` (the Watch synced its sleep) until `deletedAt`; it reads as synced after the wake
+///   Health (the samples formed every night present from `appleNightLookback` before the window up to `min(to, now)`; Watch
+///   heart rate is held through every night that has reached HealthKit, deleted or not, as deleting a sleep in Health keeps
+///   it). A night is present from `visibleAt` (the Watch synced its sleep) until `deletedAt`; it reads as synced after the wake
 ///   (`isSyncedAfterWake`) from `syncedAt`.
 /// - **Days**: each cycle's Apple daily depends only on its night and window and is stamped with the time of the read, as
 ///   `HealthKitSummaryAdapter` stamps it, so a re-read of the same day is `.unchanged` in the store. Its daytime load is the
@@ -99,8 +100,10 @@ actor AppleWatchWorld: AppleNightFetching, HealthSummarising {
         let returned = present.filter { $0.onset >= from && $0.onset < to && $0.wake <= now }.map { record($0, readAt: now) }
         let samplesTo = min(to, now)
         let formed = present.filter { $0.onset >= from.addingTimeInterval(-HealthKitSource.appleNightLookback) && $0.onset < samplesTo }
+        let heartRate = nights.values.filter { $0.visibleAt <= now }.sorted { $0.onset < $1.onset }.map { $0.onset..<$0.wake }
         return AppleNightRead(nights: returned, coverage: AppleNightRead.Coverage(
-            onsetsFrom: from, onsetsTo: to, samplesTo: samplesTo, formedCycleIDs: Set(formed.map(\.cycleID))
+            onsetsFrom: from, onsetsTo: to, samplesTo: samplesTo, formedCycleIDs: Set(formed.map(\.cycleID)),
+            heartRateSpans: heartRate
         ))
     }
 

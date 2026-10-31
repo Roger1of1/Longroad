@@ -402,6 +402,32 @@ docs) were traced through their callers; each fix below was checked against the 
     export, due-date, B-freq and exact-R tests were seen to fail with their fix reverted. AppCore, AppCoreTests, InspectCore and InspectCoreTests type-check clean against
     the stub SDK (not run). Mac, next round: `TrialStoreReadingTests`, `ShadowForecastLinesTests`, `PersonalOffsetShadowTests` (new
     `cutoffInTheIssueZone`).
+  - **Apple nights: a restored night is not a deleted one, and a restamped cycle is not lost (`2ed54f1`, `82430a5`).** Since 29 October a
+    stored night the read no longer formed counted as deleted in Apple Health once any Watch sleep source existed, while the backup
+    import restores every Apple night. On a new iPhone whose Health has no copy of the last days (Watch paired again, Health not
+    synced from iCloud), the next settlement removed the restored nights in its 72-hour read with their cycles, recoveries, sleeps,
+    dailies and settlements, and each catch-up then reached further back. A night now counts as deleted only while HealthKit
+    still holds the Watch's heart rate in its first and its last hour (`AppleNightRead.Coverage.heartRateSpans`, one more
+    5-minute bucket query per read): deleting a sleep in Health keeps that heart rate; a night this HealthKit never had, or had
+    only up to an older device backup made mid-night, has none and stays (at worst a deletion is not mirrored). Rejected: the
+    earliest Watch sleep sample as the bound (fails when an older device backup is restored) and a per-install "seen" marker (new
+    storage and import handling for little more). Left open: a Health sync that delivers a night's heart rate before its sleep;
+    and after a time-zone change, samples without `HKMetadataKeyTimeZone` can move a near-noon sleep to another anchor day, so
+    the night is removed and formed again under a new cycle ID in the same read (measurements kept, that day's settlement row
+    gone), a night-identity question worth fixing only if device check 64 finds Watch sleep samples without a zone. Second:
+    the cycle a removal restamps reached the store only through an in-memory set that the next daily page cleared when it was
+    handed out, so a settlement that threw before storing it, a relaunch or a removal by the backfill's reader left it closed at
+    the removed night's start wherever catch-up did not close the gap. The daily page now carries each earlier cycle the store
+    holds closed at another start or end than the nights give, asked of the store each time (`2ed54f1` added every cycle newer
+    than the stored one; narrowed after the merge with the end-to-end lane, whose morning 8 expects the catch-up read: a cycle
+    stored open, put in the page, hid the gap the catch-up pages from, and with it the days `CatchUpDaytimes` brings back). `AppleWatchWorld` now reports
+    the heart rate of every night that reached its HealthKit, deleted or not, so morning 16 still removes night 13. No engine
+    output, schema or storage change. Linux (merged head): `run.sh` 2,415 tests, exit 0, only the 16 known fingerprint tests fail
+    (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe type-checked Ingestion's bodies, all of IngestionTests and
+    AppCoreTests against its stub modules, 0 errors and 0 warnings (`AppleNightlyReader`, its tests and the end-to-end test are
+    Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`,
+    `restampSurvivesAFailedSettlement`, `openCycleIsLeftToTheCatchUp` and the earlier deletion cases), `AppleWatchMorningsTests`;
+    device: checks 63, 64 and 66 (new lines).
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records

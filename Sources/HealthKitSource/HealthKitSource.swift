@@ -620,10 +620,11 @@ public actor HealthKitSource {
     }
 
     /// `appleNights(from:to:now:)` together with what the read covered (`AppleNightRead.Coverage`, 29 October 2026): the
-    /// onsets it could see (the limited-history bound applied), how far the samples reach, and every night the samples
-    /// formed. The reader deletes a stored night only when this coverage shows it gone (`AppleNightlyReader`). No coverage
-    /// without an Apple Watch sleep source, when the limited-history bound could not be queried (the nights read as full
-    /// history then could be missing only because the bound hides them), or for a window wholly before the bound.
+    /// onsets it could see (the limited-history bound applied), how far the samples reach, every night the samples
+    /// formed, and where HealthKit holds Watch heart rate in that span (one more bucket query, 31 October 2026). The reader
+    /// deletes a stored night only when this coverage shows it gone (`AppleNightlyReader`). No coverage without an Apple
+    /// Watch sleep source, when the limited-history bound could not be queried (the nights read as full history then could
+    /// be missing only because the bound hides them), or for a window wholly before the bound.
     public func appleNightRead(from: Date, to: Date, now: Date) async throws -> AppleNightRead {
         let sleepSources = try await querying.sources(forCategory: .sleepAnalysis)
             .filter { SourceAllowlist.classify($0) == .appleWatch }
@@ -643,13 +644,20 @@ public actor HealthKitSource {
         for night in nights {
             records.append(try await appleNight(night, samples: samples, now: now))
         }
-        let coverage = bound.known
-            ? AppleNightRead.Coverage(
-                onsetsFrom: earliestOnset, onsetsTo: to, samplesTo: samplesTo,
-                formedCycleIDs: Set(formed.map { AppleNightRecord.cycleID(anchorDay: $0.anchorDay) })
-            )
-            : nil
+        guard bound.known else { return AppleNightRead(nights: records, coverage: nil) }
+        let coverage = AppleNightRead.Coverage(
+            onsetsFrom: earliestOnset, onsetsTo: to, samplesTo: samplesTo,
+            formedCycleIDs: Set(formed.map { AppleNightRecord.cycleID(anchorDay: $0.anchorDay) }),
+            heartRateSpans: try await heartRateSpans(from: earliestOnset, to: samplesTo)
+        )
         return AppleNightRead(nights: records, coverage: coverage)
+    }
+
+    /// Where HealthKit holds Apple Watch heart rate in `[from, to)` (`AppleNightRead.Coverage.heartRateSpans`): the 5-minute
+    /// buckets with samples, joined. None without a Watch heart-rate source, so nothing then looks deleted.
+    private func heartRateSpans(from: Date, to: Date) async throws -> [Range<Date>] {
+        guard from < to, let buckets = try await heartRateBucketTable(from: from, to: to) else { return [] }
+        return AppleNightRead.Coverage.spans(bucketStarts: buckets.keys, length: Self.heartRateBucketLength)
     }
 
     /// 一夜的汇总：主睡眠区间内的心率桶 → 睡眠 RHR；SDNN、RMSSD（有类型才有）、呼吸率、SpO2 取区间内样本，腕温前后放宽；
