@@ -19,7 +19,7 @@ enum ScreenshotTour {
         var whoopConnect: String?
         /// 在 `tapRoot` 那一页上依次点的元素（每个先滑到可点）：设置的行、首页的「Tap to show」、详情页的 Show、引导页脚的按钮、选地区一行。
         var taps: [String] = []
-        /// 点行之前先等这一页出现（锚点，等不到就记「没打开」；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
+        /// 点行之前先等这一页出现（锚点，等不到就记 "did not open"，`captureStop`；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
         var tapRoot: String = AccessibilityID.Settings.screen
         /// 这一站打开了的标志（屏级标识符，或只在那一状态出现的元素，如 `oneTapButton`、`bodyAgeHide`）。
         let anchor: String
