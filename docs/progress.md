@@ -334,7 +334,8 @@ docs) were traced through their callers; each fix below was checked against the 
   by the settlement that had it as "yesterday", so after a day without a successful settlement the catch-up closed the cycle but its
   row kept no steps and no daytime load for good. The catch-up now aggregates the days of the cycles it brings back
   (`CatchUpDaytimes`, the backfill's rule; a locked device keeps the gap for the next trigger). No engine changed. Linux: the
-  IngestionTests and AppCoreTests bodies type-check clean against the stubs. Mac: the new test (expected a
+  IngestionTests and AppCoreTests bodies type-check clean against the stubs; `CatchUpDaytimesTests` (2) pass (`run.sh --filter
+  IngestionTests` runs 164 tests and passes, but skips that suite and `AppleNightAssemblerTests`: filter them by name). Mac: the new test (expected a
   few seconds), `SettlementAgeAndCatchUpTests.catchUpStoresTheDaysItBringsBack`, and the Ingestion and AppCore suites.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
