@@ -314,6 +314,41 @@ struct SettlementAgeAndCatchUpTests {
         #expect(events.first?.cycleID == "10")
     }
 
+    @Test("Catch-up stores the Apple days of the cycles it brings back, which no settlement had as yesterday; a locked device keeps the gap for the next trigger (31 October 2026)")
+    func catchUpStoresTheDaysItBringsBack() async throws {
+        let store = try makeStore()
+        try await ingest(days: 0..<5, recoveries: true, into: store)
+        let whoop = await whoop(day: 9)
+        // Days 5–7 were never pulled (no settlement on those mornings).
+        await whoop.setHistoryCycles((5..<8).map { EngineFixtures.cycle(day: $0) })
+        await whoop.setSleeps((5..<10).map { EngineFixtures.sleep(day: $0) })
+        for day in 5..<9 { await whoop.setRecovery(EngineFixtures.recovery(day: day), for: CycleID("\(day + 1)")) }
+        let health = LockableHealthSummary(locked: true)
+        let engine = FakeEngine()
+        let now = morning(day: 9)
+        let coordinator = SettlementCoordinator(
+            whoop: whoop, store: store, health: health, engine: engine, age: FakeAge(), now: { now }, calendar: calendar
+        )
+
+        // Locked: the catch-up stores nothing (the days could not be read), so the gap is still there.
+        #expect(await coordinator.settle(trigger: .backgroundRefresh) == .noData)
+        let afterLock = try await store.cycles(from: .distantPast, to: .distantFuture).map(\.cycleID.rawValue)
+        #expect(afterLock == ["1", "2", "3", "4", "5", "9", "10"])
+        #expect(try await store.appleDailies(from: .distantPast, to: .distantFuture).isEmpty)
+
+        // Unlocked: the next trigger catches up with the days of the cycles it brings back, and yesterday's ("9").
+        await health.setLocked(false)
+        #expect(await coordinator.settle(trigger: .protectedDataAvailable) == .settled(CycleID("10")))
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(cycles.map(\.cycleID.rawValue) == (1...10).map(String.init))
+        let dailies = try await store.appleDailies(from: .distantPast, to: .distantFuture)
+        #expect(dailies.map(\.cycleID.rawValue) == ["6", "7", "8", "9"])
+        let expectedWindows = (5..<9).map { EngineFixtures.appleDaily(day: $0) }.map { $0.windowStart..<$0.windowEnd }
+        #expect(dailies.map { $0.windowStart..<$0.windowEnd } == expectedWindows)
+        #expect(await engine.calls.last == FakeEngine.Call(cycleID: CycleID("10"), forceReplay: true))
+        #expect(await engine.earliestChanges.last == EngineFixtures.sleep(day: 5).start.addingTimeInterval(-DayBoundary.onsetTolerance))
+    }
+
     @Test("追赶：睡眠分页瞬时失败时周期也不落库——缺口还在，下一次触发整段重拉；这段睡眠不会因缺口按周期已闭合而永久缺失")
     func catchUpSleepFailureKeepsGapForRetry() async throws {
         let store = try makeStore()
