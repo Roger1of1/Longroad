@@ -35,7 +35,7 @@ function drawGhosts(E, fig, gl, V) {
   const one = (o, col, alpha, dx) => {
     const Bn = rig.pose(o.J), sx = (dx || 0) * V.s * E.dpr, sy = -(dx || 0) * Math.tan(E.clip.stage.slope * Math.PI / 180) * V.s * E.dpr;
     if (G.style === 'lines') { drawStick(E, o.J, V, `rgba(${col.map(c => Math.round(c * 255)).join(',')},${Math.min(1, alpha * 2.2)})`, dx || 0); n++; return; }
-    fig.draw(gl.scale, gl.ox + sx, gl.oy + sy, 2, col, { clear: !cleared, alpha, swaps: o.swaps, order: o.order ? fig.orderFor(CLIP_ORDERS[o.order]) : null, bones: Bn });
+    fig.draw(gl.scale, gl.ox + sx, gl.oy + sy, 2, col, { clear: !cleared, alpha, swaps: o.swaps, order: o.order ? fig.orderFor(o.order) : null, bones: Bn });
     cleared = true; n++;
   };
   if (G.stand) one(E.evalClip({ ...E.clip, bones: {}, ik: {}, swaps: {}, order: [] }, 0), standCol, G.opacity * 0.7);

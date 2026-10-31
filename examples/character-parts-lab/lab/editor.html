@@ -76,6 +76,26 @@ html.touch input[type=checkbox] { width: 22px; height: 22px; }
 #checkPill.bad { color: var(--bad); border-color: var(--bad); }
 #checkPill.warn { color: var(--warn); border-color: var(--warn); }
 #checkPill.ok { color: var(--ok); }
+#frontPill { position: absolute; right: 10px; top: 44px; border-radius: 16px; font-size: 12.5px; min-height: 30px; padding: 3px 11px; }
+html.touch #frontPill { top: 58px; }
+#frontPill[aria-pressed="true"] { font-weight: 600; }
+.notice { border: 1px solid var(--warn); border-radius: 10px; padding: 8px 10px; background: var(--paper); display: grid; gap: 6px; font-size: 13px; }
+.notice p { margin: 0; color: var(--ink); }
+.feetbox { border: 1px solid var(--rule); border-radius: 10px; padding: 6px 8px; display: grid; gap: 6px; background: var(--paper); }
+.feetbox .row > label { min-width: 0; }
+.ik { display: grid; gap: 4px; }
+.ik .row:first-child > label { min-width: 70px; color: var(--ink); }
+.vals { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 4px 6px; align-items: end; }
+.vals label { display: grid; gap: 1px; font-size: 12px; min-width: 0; }
+.vals input[type=number] { width: 100%; }
+.poseFind { width: 100%; }
+.famHead { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 2px; min-height: 30px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.famHead .n { color: var(--ink-3); font-weight: 400; }
+.poses.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.poses.small .pose { font-size: 11px; padding: 3px 1px 4px; line-height: 1.25; }
+.poses.small .pose canvas { width: 46px; height: 55px; }
+.pose { position: relative; }
+.pose .wait { position: absolute; top: 2px; right: 2px; font-size: 10px; line-height: 15px; padding: 0 4px; border-radius: 7px; background: var(--warn); color: #fff; font-weight: 600; }
 #previewwrap, #smpicwrap { position: absolute; inset: 0; display: grid; place-items: center; background: var(--paper); padding: 12px; }
 #previewwrap .holder, #smpicwrap .holder { width: 100%; max-width: 1100px; display: grid; gap: 8px; }
 #smpicwrap .holder { max-height: 100%; }
@@ -179,7 +199,7 @@ html:not(.touch) .chips button { min-height: 28px; }
   <header id="top">
     <h1>动作编辑器</h1>
     <div class="grp"><label for="clipSel">片段</label><select id="clipSel"></select></div>
-    <div class="grp" id="charGrp"><label for="charSel">人物</label><select id="charSel" title="「场景预览」和「状态机」里用哪个人物。编辑总在「年轻」身上：片段按她的尺寸写，换到别的人物时自动按他的身材套用。"></select></div>
+    <div class="grp" id="charGrp"><label for="charSel">人物</label><select id="charSel" title="换一个人物：编辑时他并排站在她旁边做同一帧，「场景预览」「状态机」里也用他。片段只有一份，按「年轻」的尺寸写，在她身上改；别的人物自动按自己的身材套用。"></select></div>
     <div class="grp">
       <button type="button" id="bNew" title="新建一个空片段">新建</button>
       <button type="button" id="bOpen" title="打开片段 JSON 文件">打开</button>
@@ -197,10 +217,11 @@ html:not(.touch) .chips button { min-height: 28px; }
   <section id="stagewrap" aria-label="舞台">
     <div id="stage">
       <video id="refvid" muted playsinline preload="auto"></video>
-      <canvas id="cBg"></canvas><canvas id="cGl"></canvas><canvas id="cFg"></canvas>
+      <canvas id="cBg"></canvas><canvas id="cGl"></canvas><canvas id="cGl2" hidden></canvas><canvas id="cFg"></canvas>
     </div>
     <div id="hud"></div>
     <button type="button" id="checkPill" title="检查：脚滑、关节扭过头、缺图……">检查</button>
+    <button type="button" id="frontPill" hidden title="站停时哪只脚在前都有可能：按前后叫的脚、相对当前位置的目标，两种站姿都要看一看">前脚：近侧</button>
     <div id="warn"></div>
     <div id="previewwrap" hidden><div class="holder"><div id="previewpic"></div><div id="previewcap"></div></div></div>
     <div id="smpicwrap" hidden><div class="holder"><div id="smpic"></div><div id="smcap"></div></div></div>
@@ -287,6 +308,27 @@ html:not(.touch) .chips button { min-height: 28px; }
       <li><b>调快慢。</b>切到「曲线图」：选关键帧，点「缓入缓出」「预备」「冲过」「回弹」「定格」，或拖小把手。打开「看速度」，找红点（速度突然跳变的地方）。整段太快或太慢，用「拉长」「压短」。</li>
       <li><b>检查，再看场景。</b>看右上角「检查」：脚在地上滑、关节扭过头、缺图、帧超出结尾。没问题了去「场景预览」看它接在走路里的样子，在「状态机」里试它和别的动作怎么接，最后「导出」。</li>
     </ol>
+    <div class="cols" id="helpFeet">
+      <div>
+        <h3>脚：按前后叫、相对当前位置</h3>
+        <p>走路停下时，哪只脚在前都有可能。踢石子、迈一步这样的动作，要从脚原来站的地方动起来，不管是哪只脚：</p>
+        <dl>
+          <dt>前脚 · 后脚</dt><dd>在「姿势」的 IK 里，「脚按」选「前脚 · 后脚」：开始时在前面的那只叫前脚，另一只叫后脚。比如「后脚钉」踢出去，站着时哪只在后就踢哪只。</dd>
+          <dt>相对当前位置</dt><dd>勾上以后，目标从脚原来站的地方算起：舞台上的小菱形是起点，线是挪了多少，圆圈是现在的目标。拖圆圈就是改「挪了多少」。</dd>
+          <dt>站姿</dt><dd>舞台右上角「前脚：近侧」，点一下换成远侧：两种站姿都看一看，动作都要对。</dd>
+          <dt>脚锁</dt><dd>「锁住」让脚贴在站姿原来的地方，「放开」让脚跟着姿势走。</dd>
+          <dt>只能一种</dt><dd>一个片段里的脚，要么都按近远叫，要么都按前后叫。混着用时，编辑器会说明，并帮你全部改过来。</dd>
+          <dt>版本</dt><dd>片段文件写着第几版，跟着用到的写法自动改（按前后叫、相对当前位置是第 3 版）。打开的文件版本不对，「检查」里会说清楚，一点就改好。</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>换人物</h3>
+        <p>上面「人物」选别的人物（比如老人、小孩）时，他会并排站在她右边，做同一帧。片段只有一份，所有人物共用：按她的尺寸写，在她身上改；别的人物自动按自己的身材套用（腿长按比例、站姿按他自己的）。</p>
+        <p>为什么不在他身上直接拖？片段的数字是她的尺寸，在他身上拖要再换算回去；腿还会被重新算过，让脚踩在地上，所以拖膝盖时膝盖不会正好跟着手指走。并排看，改一次就能同时看到两个人都对不对。「场景与显示」里可以关掉并排。</p>
+        <h3>姿势库</h3>
+        <p>一百多个姿势按种类放（站、走、坐、蹲……），点标题展开或收起。上面的框可以找：打中文或英文名，比如「坐」「挥手」「kneel」。带「等画」的姿势要等画师画好道具或手（比如拐杖、书）才完整。</p>
+      </div>
+    </div>
     <div class="cols">
       <div>
         <h3>键盘</h3>
@@ -359,7 +401,10 @@ const ui = { name: CLIPS.length ? CLIPS[0].name : null, t: 0, playing: false, sp
   ghost: { on: false, mode: 'keys', before: 1, after: 1, step: 3, style: 'fill', opacity: 0.32, seams: true, stand: false },
   paths: { on: false, joints: ['sel'], ticks: true },
   cam: { x: -0.2, y: 0, zoom: 1, panX: 0, panY: 0 }, video: { opacity: 0.5, scale: 1, x: 0, y: 0, offset: 0, flip: false, show: true, sync: true },
-  joints: true, poseClipboard: null, keyClipboard: null, lastCopy: null, tlH: null };
+  joints: true, poseClipboard: null, keyClipboard: null, lastCopy: null, tlH: null,
+  // Version 3: the still stand's front foot while editing (0 near, 1 far; the 前脚 toggle), how new foot targets are named ('side'
+  // or 'stance', for a clip that names none), a pending offer to convert the feet's naming; the other body beside her
+  front: 0, feet: 'side', feetNotice: null, companion: true };
 let clip = null;                          // the clip being edited (lib[ui.name])
 const undoStack = [], redoStack = [];
 let saved = null;
@@ -369,19 +414,29 @@ function lastKeyTime(c) {
   let m = 0;
   const scan = keys => { if (Array.isArray(keys)) for (const k of keys) if (k && typeof k.t === 'number') m = Math.max(m, k.t); };
   for (const ch of Object.values(c.bones || {})) for (const keys of Object.values(ch || {})) scan(keys);
-  for (const s of Object.values(c.ik || {})) for (const k of ['x', 'y', 'roll', 'weight']) scan(s && s[k]);
+  for (const s of Object.values(c.ik || {})) for (const k of ['x', 'y', 'rot', 'roll', 'weight']) scan(s && s[k]);
+  for (const keys of Object.values(c.pins || {})) scan(keys);
   for (const keys of Object.values(c.swaps || {})) scan(keys);
   scan(c.order); scan(c.events);
   return m;
 }
+// Also kept: a version lower than the keys need (the 检查 panel explains it and offers the fix; export waits for it)
 function lenientParse(raw) {
   try { return parseClip(raw); } catch (e) {
-    const src = typeof raw === 'string' ? JSON.parse(raw) : raw, end = lastKeyTime(src);
-    if (!(end > src.duration)) throw e;
-    const c = parseClip({ ...src, duration: end });
-    c.duration = src.duration;
+    const src = typeof raw === 'string' ? JSON.parse(raw) : raw, end = lastKeyTime(src), need = clipMinVersion(src).version;
+    const known = CLIP_VERSIONS.includes(src.version);
+    if (!(end > src.duration) && !(known && need > src.version)) throw e;
+    const c = parseClip({ ...src, duration: Math.max(src.duration, end), version: known ? Math.max(src.version, need) : src.version });
+    c.duration = src.duration; c.version = src.version;
     return c;
   }
+}
+// A file the editor cannot open, in words
+function openError(err) {
+  const m = err.message || String(err);
+  if (/name the feet by side/.test(m)) return '这个文件里的脚既按近远叫（foot0、foot1），又按前后叫（footFront、footBack）。一个片段只能用一种叫法：在文件里统一一下再打开。';
+  if (/version must be/.test(m)) return `这个文件的版本编辑器读不了（编辑器读第 1 到 ${CLIP_VERSION_MAX} 版）。`;
+  return `打不开：${m}`;
 }
 // Restore the autosave (the library, where the editor was, the poses, the state machine and the preferences)
 (() => {
@@ -395,7 +450,7 @@ function lenientParse(raw) {
     if (s.cam) Object.assign(ui.cam, s.cam);
     const p = s.prefs || {};
     for (const k of ['ghost', 'paths', 'fold', 'keyKinds']) if (p[k]) Object.assign(ui[k], p[k]);
-    for (const k of ['autoKey', 'filter', 'view', 'tlH']) if (p[k] !== undefined) ui[k] = p[k];
+    for (const k of ['autoKey', 'filter', 'view', 'tlH', 'front', 'feet', 'companion']) if (p[k] !== undefined) ui[k] = p[k];
     saved = s;
     ui.restored = true;
   } catch (e) { /* ignore a broken save */ }
@@ -408,7 +463,8 @@ function autosave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => store.set(SAVE_KEY, JSON.stringify({ lib, name: ui.name, video: ui.video, cam: ui.cam,
     poses: poseLib.saveData(), states: statesMode.saveData(),
-    prefs: { ghost: ui.ghost, paths: ui.paths, fold: ui.fold, keyKinds: ui.keyKinds, autoKey: ui.autoKey, filter: ui.filter, view: ui.view, tlH: ui.tlH } })), 400);
+    prefs: { ghost: ui.ghost, paths: ui.paths, fold: ui.fold, keyKinds: ui.keyKinds, autoKey: ui.autoKey, filter: ui.filter, view: ui.view, tlH: ui.tlH,
+      front: ui.front, feet: ui.feet, companion: ui.companion } })), 400);
 }
 function blankClip(name) {
   return parseClip({ format: CLIP_FORMAT, version: CLIP_VERSION, name, title: '新片段', duration: 1.5, fps: FPS,
@@ -438,9 +494,13 @@ function trackOf(path, create) {
   const [kind, a, b] = path;
   if (kind === 'bones') { if (!clip.bones[a]) { if (!create) return null; clip.bones[a] = {}; } if (!clip.bones[a][b] && create) clip.bones[a][b] = []; return clip.bones[a][b] || null; }
   if (kind === 'ik') {
-    if (!clip.ik[a]) { if (!create) return null; clip.ik[a] = { space: CLIP_EFFECTORS[a].spaces[0], weight: [{ t: 0, v: 1 }] }; }
+    if (!clip.ik[a]) { if (!create) return null; clip.ik[a] = { space: CLIP_EFFECTORS_V2[a].spaces[0], weight: [{ t: 0, v: 1 }] }; }
     if (!clip.ik[a][b] && create) clip.ik[a][b] = [];
     return clip.ik[a][b] || null;
+  }
+  if (kind === 'pins') {   // foot locks (version 2; by stance, version 3)
+    if (!(clip.pins && clip.pins[a])) { if (!create) return null; clip.pins = clip.pins || {}; clip.pins[a] = []; }
+    return clip.pins[a];
   }
   if (kind === 'swaps') { if (!clip.swaps[a] && create) clip.swaps[a] = []; return clip.swaps[a] || null; }
   if (kind === 'order') return clip.order;
@@ -449,7 +509,8 @@ function trackOf(path, create) {
 }
 function dropEmpty() {
   for (const [b, ch] of Object.entries(clip.bones)) { for (const [k, keys] of Object.entries(ch)) if (!keys.length) delete ch[k]; if (!Object.keys(ch).length) delete clip.bones[b]; }
-  for (const [e, s] of Object.entries(clip.ik)) { for (const k of (CLIP_EFFECTORS[e] || CLIP_EFFECTORS_V2[e]).channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
+  for (const [e, s] of Object.entries(clip.ik)) { for (const k of CLIP_EFFECTORS_V2[e].channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
+  if (clip.pins) { for (const [f, keys] of Object.entries(clip.pins)) if (!keys.length) delete clip.pins[f]; if (!Object.keys(clip.pins).length) delete clip.pins; }
   for (const [p, keys] of Object.entries(clip.swaps)) if (!keys.length) delete clip.swaps[p];
 }
 function setKey(path, t, v) {
@@ -521,9 +582,11 @@ function allKeyTimes() {
 // ======================================================================================================================
 const snapshot = () => JSON.stringify(clip);
 function beginEdit() { undoStack.push(snapshot()); if (undoStack.length > 200) undoStack.shift(); redoStack.length = 0; }
-// Keep the clip the same object (selected keys stay selected); an edit that changed nothing leaves no undo step
+// Keep the clip the same object (selected keys stay selected); an edit that changed nothing leaves no undo step. The format version
+// follows the keys: the lowest that has every key the clip uses (clipMinVersion; FORMAT.md, "Versioning")
 function commit() {
   dropEmpty();
+  clip.version = clipMinVersion(clip).version;
   lib[ui.name] = clip;
   if (undoStack.length && undoStack[undoStack.length - 1] === snapshot()) undoStack.pop();
   autosave(); refreshAll(); scheduleCheck();
@@ -541,14 +604,53 @@ function clipError(c) { try { parseClip(c || clip); return null; } catch (e) { r
 // ======================================================================================================================
 let cache = { t: null, key: null, out: null };
 function stageSeat() { return clip.stage.seat ? { ...clip.stage.seat } : null; }
-function evalClip(c, t) { player.setSlope(c.stage.slope); return player.evalStatic(c, t, { seat: c.stage.seat ? { ...c.stage.seat } : null }); }
+// Over the still stand with the near or the far foot in front (ui.front): version 3's footFront and footBack resolve against it
+function evalClip(c, t) { player.setSlope(c.stage.slope); return player.evalStatic(c, t, { seat: c.stage.seat ? { ...c.stage.seat } : null, front: ui.front }); }
 function evalAt(t) { return evalClip(sameFrame(t, ui.t) ? withPending(clip) : clip, t); }
 function current() {
-  const key = snapshot() + (ui.pending.size ? JSON.stringify([...ui.pending.values()]) : '');
+  const key = snapshot() + (ui.pending.size ? JSON.stringify([...ui.pending.values()]) : '') + ui.front;
   if (cache.t !== ui.t || cache.key !== key) cache = { t: ui.t, key, out: evalAt(ui.t) };
   return cache.out;
 }
-const standPose = () => player.evalStatic({ ...clip, bones: {}, ik: {} }, 0, { seat: stageSeat() }).P;
+const standPose = () => player.evalStatic({ ...clip, bones: {}, ik: {} }, 0, { seat: stageSeat(), front: ui.front }).P;
+
+// ---------- Feet (version 3): which leg a foot name means now, the clip's target on a side, and a relative target's start ----------
+// The side a foot or hand target moves (0 near, 1 far) with the stand being previewed; the name the player's spaces know it by
+const sideOf = e => isFoot(e) ? footSide(e, ui.front) : +e[4];
+const sideName = e => isFoot(e) ? `foot${sideOf(e)}` : e;
+// The bone whose handle stands for an effector (selection, the graph's channels)
+const limbBone = e => !e ? null : e === 'hip' ? 'hip' : e === 'look' ? 'head' : e.startsWith('hand') ? `farm${e[4]}` : isFoot(e) ? `shin${sideOf(e)}` : null;
+// The clip's target on a side (hand0, foot1, …): a foot may be named by stance
+function effectorOnSide(eff) {
+  if (!/^foot[01]$/.test(eff)) return eff;
+  return Object.keys(clip.ik).find(e => isFoot(e) && sideOf(e) === +eff[4]) || eff;
+}
+// The time the weight last rose from 0 at or before t (rig.js's activationStart): where a pin or a relative target captures
+function activationStartOf(keys, t) {
+  if (sampleKeys(keys, t) <= 0) return null;
+  let ta = 0;
+  for (let i = 0; i < keys.length && keys[i].t <= t; i++) if (keys[i].v <= 0) ta = keys[i].ease === 'hold' && i + 1 < keys.length ? keys[i + 1].t : keys[i].t;
+  return Math.min(ta, t);
+}
+// A relative foot target's start: the foot's contact (x, y in the target's space, roll from the support) where its weight last rose,
+// on the stand being previewed, as the player captures it (before the target's own IK, so the pose is solved without the target);
+// null while the target is off. Cached: it does not depend on the target's own keys, so dragging the target reuses it.
+const captures = new Map();
+function captureAt(e, t) {
+  const s = clip.ik[e];
+  if (!s || !isFoot(e)) return null;
+  const ta = activationStartOf(s.weight, t);
+  if (ta === null) return null;
+  const src = sameFrame(ta, ui.t) ? withPending(clip) : clip, ik = { ...src.ik };
+  delete ik[e];
+  const c = { ...src, ik }, id = `${JSON.stringify(c)}|${ui.front}|${e}|${s.space}|${ta}`;
+  if (!captures.has(id)) {
+    if (captures.size > 200) captures.clear();
+    const o = evalClip(c, ta);
+    captures.set(id, player.effectorIn(sideName(e), s.space, o.P, o.J, 0, stageSeat()));
+  }
+  return captures.get(id);
+}
 
 // ======================================================================================================================
 // Stage: camera, drawing, posing
@@ -559,13 +661,59 @@ let W = 0, H = 0, dpr = 1;
 function resize() {
   dpr = Math.min(3, window.devicePixelRatio || 1);
   W = stageWrap.clientWidth; H = stageWrap.clientHeight;
-  for (const c of [cBg, cGl, cFg]) { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
+  for (const c of [cBg, cGl, cGl2(), cFg]) { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
   layoutVideo(); sizeTimeline(); graph.resize(); statesMode.resize(); requestDraw();
 }
-const view = () => { const s = H * 0.66 / FIG_H * ui.cam.zoom; return { s, ox: W / 2 - ui.cam.x * s + ui.cam.panX, oy: H * 0.88 + ui.cam.panY }; };
+// The camera: with another body beside her, the view centres between the two
+const view = () => { const s = H * 0.66 / FIG_H * ui.cam.zoom, cx = ui.cam.x + (companionOn() ? COMP_GAP / 2 : 0); return { s, ox: W / 2 - cx * s + ui.cam.panX, oy: H * 0.88 + ui.cam.panY }; };
 const toScreen = (p, V) => ({ x: V.ox + p.x * V.s, y: V.oy - p.y * V.s });
 const toWorld = (x, y, V) => ({ x: (x - V.ox) / V.s, y: (V.oy - y) / V.s });
-const drawStats = { ghosts: 0, pathDots: 0 };
+const drawStats = { ghosts: 0, pathDots: 0, companion: null };
+
+// ---------- Another body beside her (the 人物 picker) ----------
+// The clip is written in her units and edited on her (handles, ghosts, paths and the checker are hers); the body picked in the header
+// stands COMP_GAP units to her right, on the same ground and at the same scale, doing the same frame as its own player retargets it
+// (FORMAT.md, "Characters and retargeting"), so a fix can be judged on both at once. Handles on the other body would have to be mapped
+// back through the retargeting, and the legs a clip moves are re-solved there to keep their contacts, so a dragged knee would not
+// follow the pointer: editing stays on her.
+const COMP_GAP = 2.6;
+let comp = null;   // { id, title, player, fig, canvas, k }
+const cGl2 = () => document.getElementById('cGl2');
+const charTitle = id => (CHARS && (CHARS.list.find(c => c.id === id) || {}).title) || id;
+function companionOn() { return ui.mode === 'edit' && ui.companion && !!CHARS && !!ui.character && artOf(ui.character) !== ART; }
+function companion() {
+  if (!companionOn()) return null;
+  if (comp && comp.id === ui.character) return comp;
+  // A body's renderer keeps its WebGL context: a fresh canvas for each body
+  const fresh = document.createElement('canvas'); fresh.id = 'cGl2'; fresh.width = cGl.width; fresh.height = cGl.height;
+  cGl2().replaceWith(fresh);
+  const A = artOf(ui.character), pl = createActionPlayer(A, WALKS, { slope: clip.stage.slope, clips: {} });
+  comp = { id: ui.character, title: charTitle(ui.character), player: pl, fig: createFigureGL(fresh, A, pl.rig.meshes), canvas: fresh, k: pl.rig.consts.LEG / rig.consts.LEG };
+  makeEyeStandIns(A).then(requestDraw);
+  return comp;
+}
+// Her figure's order of parts for a frame: an arrangement's name or (format version 2) the arrangement itself
+const orderOf = (f, o) => o.order ? f.orderFor(o.order) : null;
+function drawCompanion(V) {
+  const C2 = companion(), cv = cGl2();
+  cv.hidden = !C2;
+  drawStats.companion = null;
+  if (!C2) return;
+  const pl = C2.player, tan = Math.tan(clip.stage.slope * Math.PI / 180), seat = clip.stage.seat;
+  // the stone as the body's player retargets the clip's own (her units, scaled by the legs)
+  const seat2 = seat ? { x: seat.x * C2.k, height: seat.height * C2.k, depth: seat.depth * C2.k } : null;
+  pl.setSlope(clip.stage.slope);
+  const o = pl.evalStatic(withPending(clip), ui.t, { seat: seat2, front: ui.front });
+  const ox = V.ox + COMP_GAP * V.s, oy = V.oy - COMP_GAP * V.s * tan;
+  if (seat2) drawStone(bx, { s: V.s, y0: oy, tan }, seat2, ox);
+  C2.fig.draw(V.s * dpr, ox * dpr, oy * dpr, 0, null, { clear: true, swaps: o.swaps, order: orderOf(C2.fig, o), bones: pl.rig.pose(o.J) });
+  // Names under the feet: hers, where the editing happens, and the other body's
+  fx.font = `12px ${css('--f')}`; fx.textAlign = 'center'; fx.fillStyle = css('--ink-2');
+  fx.fillText(`${charTitle(CHARS.default)}（在这里改）`, V.ox, V.oy + 22);
+  fx.fillText(`${C2.title}（跟着做）`, ox, oy + 22);
+  fx.textAlign = 'start';
+  drawStats.companion = { id: C2.id, x: ox, y: oy, hip: o.J.hip };
+}
 
 function drawStage() {
   if (ui.mode !== 'edit') return;
@@ -585,12 +733,16 @@ function drawStage() {
   const gl = { scale: V.s * dpr, ox: V.ox * dpr, oy: V.oy * dpr };
   const cleared = ui.ghost.on && !ui.playing ? drawGhosts(E, fig, gl, V) : false;
   const Bn = rig.pose(J);
-  fig.draw(gl.scale, gl.ox, gl.oy, 0, null, { clear: !cleared, swaps: out.swaps, order: out.order ? fig.orderFor(CLIP_ORDERS[out.order]) : null, bones: Bn });
-  // Overlay: motion paths, bones, joints, IK handles
+  fig.draw(gl.scale, gl.ox, gl.oy, 0, null, { clear: !cleared, swaps: out.swaps, order: orderOf(fig, out), bones: Bn });
+  // Overlay: the other body beside her, motion paths, bones, joints, IK handles
   handles = [];
+  drawCompanion(V);
   if (ui.paths.on) drawMotionPaths(E, fx, V);
   if (ui.joints) drawJoints(J, out, V);
-  // HUD and warnings
+  // HUD and warnings; the stand toggle shows where the stand matters (feet by stance or relative) or is not the usual one
+  const v3 = movesFeetV3(clip), pill = $('frontPill');
+  pill.hidden = !(v3 || ui.front === 1);
+  pill.textContent = `前脚：${ui.front ? '远侧' : '近侧'}`;
   const pend = [...ui.pending.values()].map(p => p.path[0] === 'bones' ? boneName(p.path[1]) : EFF_NAMES[p.path[1]]);
   hud.replaceChildren(`${clip.title || clip.name} · ${ui.t.toFixed(2)} s · 第 ${frameOf(ui.t)} 帧${ui.pose === 'ik' ? ' · 拉手脚' : ''}${ui.autoKey ? '' : ' · 自动打帧关'}`,
     ...(pend.length ? [h('div', { class: 'pending' }, `没打关键帧：${[...new Set(pend)].join('、')}（按 K 存下）`)] : []));
@@ -600,7 +752,8 @@ function drawStage() {
     pinned ? `「${boneName(ui.bone)}」这一帧被${EFF_NAMES[pinned]}拉着（权重 > 0），转关节不起作用；去改目标，或把权重降到 0。` : ''].filter(Boolean).join('　');
 }
 function pinnedBy(bone) {
-  const eff = { thigh0: 'foot0', shin0: 'foot0', foot0: 'foot0', thigh1: 'foot1', shin1: 'foot1', foot1: 'foot1', uarm0: 'hand0', farm0: 'hand0', uarm1: 'hand1', farm1: 'hand1', hip: 'hip' }[bone];
+  const side = { thigh0: 'foot0', shin0: 'foot0', foot0: 'foot0', thigh1: 'foot1', shin1: 'foot1', foot1: 'foot1', uarm0: 'hand0', farm0: 'hand0', uarm1: 'hand1', farm1: 'hand1', hip: 'hip' }[bone];
+  const eff = side && effectorOnSide(side);
   return eff && clip.ik[eff] && sampleKeys(clip.ik[eff].weight, ui.t) > 0.01 ? eff : null;
 }
 
@@ -637,17 +790,32 @@ function drawJoints(J, out, V) {
     H2.push({ bone: `shin${i}`, kind: ui.pose === 'ik' ? 'ik' : 'rot', eff: `foot${i}`, p: L.ankle, base: L.knee, col: ui.pose === 'ik' ? ikc : col, shape: ui.pose === 'ik' ? 'sq' : null });
     H2.push({ bone: `foot${i}`, kind: 'rot', p: toeTipOf(J, i), base: L.ankle, col, small: true });
   }
-  // Active IK targets: a ring where the target is, joined to its effector
+  // Active IK targets: a ring where the target is, joined to its effector. A relative foot target (version 3) also shows where its
+  // offsets start, the foot's contact when its weight rose (a small diamond), and the offset as a line from there to the ring; a
+  // foot named by stance is labelled 前脚 or 后脚
+  fx.font = `11px ${css('--f')}`;
   for (const [e, s] of Object.entries(clip.ik)) {
     const w = sampleKeys(s.weight, ui.t);
     if (w <= 0) continue;
-    const pos = effectorTarget(e, s, out);
-    if (!pos) continue;
-    const from = e === 'hip' ? J.hip : e.startsWith('hand') ? J.arm[+e[4]].wrist : J.leg[+e[4]].ankle;
-    const a = S(from), b = S(pos);
+    const tg = effectorTarget(e, s, out);
+    if (!tg) continue;
+    const i = e === 'hip' || e === 'look' ? 0 : sideOf(e);
+    const from = e === 'hip' ? J.hip : e === 'look' ? J.headBase : e.startsWith('hand') ? J.arm[i].wrist : J.leg[i].ankle;
+    const a = S(from), b = S(tg.pos);
     fx.setLineDash([3, 3]); fx.strokeStyle = ikc; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke(); fx.setLineDash([]);
     fx.beginPath(); fx.arc(b.x, b.y, 7, 0, Math.PI * 2); fx.stroke();
-    H2.push({ bone: e === 'hip' ? 'hip' : e.startsWith('hand') ? `farm${e[4]}` : `shin${e[4]}`, kind: 'target', eff: e, p: pos, col: ikc, shape: 'ring' });
+    if (tg.cap) {
+      const c = S(tg.cap), r = 4.5;
+      fx.lineWidth = 1.5; fx.beginPath(); fx.moveTo(c.x, c.y); fx.lineTo(b.x, b.y); fx.stroke();
+      fx.beginPath(); fx.moveTo(c.x, c.y - r); fx.lineTo(c.x + r, c.y); fx.lineTo(c.x, c.y + r); fx.lineTo(c.x - r, c.y); fx.closePath();
+      fx.fillStyle = css('--sheet'); fx.fill(); fx.stroke(); fx.lineWidth = 1;
+    }
+    if (FEET_BY.stance.includes(e) || tg.cap) {   // the foot's name, haloed so it reads over the figure
+      const label = `${FOOT_LABELS[e]}${tg.cap ? ' · 相对' : ''}`;
+      fx.lineJoin = 'round'; fx.strokeStyle = css('--stage'); fx.lineWidth = 3; fx.strokeText(label, b.x + 9, b.y - 8); fx.lineWidth = 1;
+      fx.fillStyle = ikc; fx.fillText(label, b.x + 9, b.y - 8);
+    }
+    H2.push({ bone: limbBone(e), kind: 'target', eff: e, p: tg.pos, col: ikc, shape: 'ring', rel: !!tg.cap });
   }
   const pendBones = new Set([...ui.pending.values()].filter(p => p.path[0] === 'bones').map(p => p.path[1]));
   const grow = COARSE ? 2.5 : 0;
@@ -663,13 +831,23 @@ function drawJoints(J, out, V) {
     handles.push({ ...hd, sx: p.x, sy: p.y });
   }
 }
-// Where an active IK target sits in the world (for drawing and dragging)
+// Where an active IK target sits in the world (for drawing and dragging): { pos }, and for a relative foot target (version 3) cap,
+// the contact its offsets start from (an unkeyed offset is 0: the target sits on it). An absolute target with neither x nor y keyed
+// is a pin where the effector is: no ring.
 function effectorTarget(e, s, out) {
-  const cap = player.effectorIn(e, s.space, out.P, out.J, 0, stageSeat());
-  if (!cap) return null;
-  const x = s.x ? sampleKeys(s.x, ui.t) : cap.x, y = s.y ? sampleKeys(s.y, ui.t) : cap.y;
-  if (!s.x && !s.y) return null;
-  return player.toWorld(s.space, x, y, out.P, out.J, 0, stageSeat());
+  const seat = stageSeat();
+  if (isFoot(e) && s.relative) {
+    const cap = captureAt(e, ui.t);
+    if (!cap) return null;
+    const off = ch => s[ch] ? sampleKeys(s[ch], ui.t) : 0;
+    const pos = player.toWorld(s.space, cap.x + off('x'), cap.y + off('y'), out.P, out.J, 0, seat);
+    return pos && { pos, cap: player.toWorld(s.space, cap.x, cap.y, out.P, out.J, 0, seat) };
+  }
+  const now = player.effectorIn(sideName(e), s.space, out.P, out.J, 0, seat, s);
+  if (!now || (!s.x && !s.y)) return null;
+  const x = s.x ? sampleKeys(s.x, ui.t) : now.x, y = s.y ? sampleKeys(s.y, ui.t) : now.y;
+  const pos = player.toWorld(s.space, x, y, out.P, out.J, 0, seat);
+  return pos && { pos };
 }
 function hitHandle(x, y) {
   let best = null, bd = COARSE ? 30 : 20;
@@ -774,13 +952,15 @@ function poseTo(hd, p) {
     }
     return;
   }
-  if (hd.kind === 'target') {   // move an active IK target in its space
-    const s = clip.ik[hd.eff], loc = player.effectorIn(hd.eff, s.space, P, J, 0, stageSeat());
-    const org = player.toWorld(s.space, 0, 0, P, J, 0, stageSeat()), ex = player.toWorld(s.space, 1, 0, P, J, 0, stageSeat()), ey = player.toWorld(s.space, 0, 1, P, J, 0, stageSeat());
+  if (hd.kind === 'target') {   // move an active IK target in its space; a relative one keys its offset from where it started
+    const s = clip.ik[hd.eff], seat = stageSeat(), loc = player.effectorIn(sideName(hd.eff), s.space, P, J, 0, seat, s);
+    const org = player.toWorld(s.space, 0, 0, P, J, 0, seat), ex = player.toWorld(s.space, 1, 0, P, J, 0, seat), ey = player.toWorld(s.space, 0, 1, P, J, 0, seat);
     // Solve p = org + x ex' + y ey' (the space's axes) for x, y
     const ax = { x: ex.x - org.x, y: ex.y - org.y }, ay = { x: ey.x - org.x, y: ey.y - org.y }, d = { x: p.x - org.x, y: p.y - org.y };
     const det = ax.x * ay.y - ax.y * ay.x; if (Math.abs(det) < 1e-9 || !loc) return;
-    writeChannel(['ik', hd.eff, 'x'], t, round4((d.x * ay.y - d.y * ay.x) / det)); writeChannel(['ik', hd.eff, 'y'], t, round4((ax.x * d.y - ax.y * d.x) / det));
+    let x = (d.x * ay.y - d.y * ay.x) / det, y = (ax.x * d.y - ax.y * d.x) / det;
+    if (isFoot(hd.eff) && s.relative) { const cap = captureAt(hd.eff, t); if (!cap) return; x -= cap.x; y -= cap.y; }
+    writeChannel(['ik', hd.eff, 'x'], t, round4(x)); writeChannel(['ik', hd.eff, 'y'], t, round4(y));
     return;
   }
   if (hd.kind === 'ik') {     // two-bone IK, written as rotations
@@ -830,11 +1010,11 @@ function rowPasses(r) {
   if (f === 'keyed') return keysOf(r).length > 0;
   if (f === 'rot' || f === 'move' || f === 'ik') return r.kind === f;
   if (f === 'swap') return r.kind === 'swap' || r.kind === 'event';
-  return r.kind !== 'ik' || !!clip.ik[r.eff];   // all: IK rows of the effectors the clip uses
+  return r.kind !== 'ik' || (r.pin ? !!(clip.pins && clip.pins[r.pin]) : !!clip.ik[r.eff]);   // all: the targets and locks the clip uses
 }
 function buildRows() {
   layoutRows = [];
-  const all = channelRows(clip, K.MOVES);
+  const all = channelRows(clip, K.MOVES, ui.feet);
   layoutRows.push({ group: { id: 'all', label: '全部', rows: all.filter(rowPasses) } });   // the clip's summary row
   for (const g of BODY_PARTS) {
     const rows = all.filter(r => r.part === g.id && rowPasses(r));
@@ -1133,21 +1313,26 @@ function rowsMenu(p) {
     ], `第 ${frameOf(t)} 帧`);
   }
 }
-function keyRowAt(row, t) {
-  beginEdit();
-  const out = evalAt(t);
-  if (row.path[0] === 'bones') setKey(row.path, t, round4(out.P[`${row.path[1]}.${row.path[2]}`]));
-  else if (row.path[0] === 'ik') {
-    const [, e, ch] = row.path, s = clip.ik[e];
-    if (ch === 'weight') setKey(row.path, t, s ? round4(sampleKeys(s.weight, t)) : 1);
-    else { const space = s ? s.space : CLIP_EFFECTORS[e].spaces[0], cap = player.effectorIn(e, space, out.P, out.J, 0, stageSeat()); setKey(row.path, t, round4(cap ? cap[ch] || 0 : 0)); }
-  } else if (row.path[0] === 'swaps') setKey(row.path, t, null);
-  else if (row.path[0] === 'order') setKey(row.path, t, null);
-  else if (row.path[0] === 'events') { clip.events.push({ t, name: 'contact' }); clip.events.sort((a, b) => a.t - b.t); }
-  commit();
+function keyRowAt(row, t) { beginEdit(); keyValue(row.path, t, evalAt(t)); commit(); }
+// A key at t holding the channel's value in the pose `out` (inside an edit): a bone's channel; an IK target where its effector is
+// now (a relative foot target: how far it is from where it started); a lock as it is (or 1); a swap or the draw order back to the art
+function keyValue(path, t, out) {
+  const [kind, e, ch] = path;
+  if (kind === 'bones') setKey(path, t, round4(out.P[`${e}.${ch}`]));
+  else if (kind === 'ik') {
+    const s = clip.ik[e];
+    if (ch === 'weight') { setKey(path, t, s ? round4(sampleKeys(s.weight, t)) : 1); return; }
+    const space = s ? s.space : CLIP_EFFECTORS_V2[e].spaces[0], now = player.effectorIn(sideName(e), space, out.P, out.J, 0, stageSeat(), s);
+    let v = now ? now[ch] || 0 : 0;
+    if (s && s.relative) { const cap = captureAt(e, t); v = cap ? v - (cap[ch] || 0) : 0; }
+    setKey(path, t, round4(v));
+  } else if (kind === 'pins') { const keys = trackOf(path, false); setKey(path, t, keys && keys.length ? round4(sampleKeys(keys, t)) : 1); }
+  else if (kind === 'swaps' || kind === 'order') setKey(path, t, null);
+  else if (kind === 'events') { clip.events.push({ t, name: 'contact' }); clip.events.sort((a, b) => a.t - b.t); }
 }
 function defaultRow(bone, eff) {
-  if (eff && clip.ik[eff] && sampleKeys(clip.ik[eff].weight, ui.t) > 0) return ['ik', eff, 'x'];
+  const e = eff && effectorOnSide(eff);
+  if (e && clip.ik[e] && sampleKeys(clip.ik[e].weight, ui.t) > 0) return ['ik', e, 'x'];
   return ['bones', bone, K.MOVES(bone) ? 'x' : 'rot'];
 }
 function deleteSelected() {
@@ -1340,18 +1525,11 @@ function panelPose() {
   P.append(grid);
   P.append(h('div', { class: 'chips' }, Object.entries({ 全身: RIG_BONES, 上半身: BONE_SETS.上半身(), 手臂: BONE_SETS.手臂(), 腿: BONE_SETS.腿() }).map(([n, list]) => h('button', { type: 'button', onclick: () => edit(() => { clip.layer.mask = Object.fromEntries(list.map(x => [x, 1])); }) }, n))));
   // IK
-  P.append(h('h3', {}, 'IK：手够到哪里、脚钉在哪里'));
-  for (const e of Object.keys(CLIP_EFFECTORS)) {
-    const s = clip.ik[e], w = s ? sampleKeys(s.weight, ui.t) : 0;
-    const sel = h('select', {}, CLIP_EFFECTORS[e].spaces.map(sp => h('option', { value: sp, selected: s && s.space === sp }, SPACE_NAMES[sp])));
-    sel.addEventListener('change', () => edit(() => { trackOf(['ik', e, 'weight'], true); clip.ik[e].space = sel.value; }));
-    P.append(h('div', { class: 'row' }, h('label', {}, EFF_NAMES[e]), sel,
-      h('span', { class: 'hint' }, s ? `权重 ${w.toFixed(2)}` : '未用'),
-      h('button', { type: 'button', title: '权重 1，目标就是它现在的位置（不打 x、y 关键帧时，从这一刻起钉住不动）', onclick: () => edit(() => { setKey(['ik', e, 'weight'], ui.t, 1); }) }, '钉住'),
-      h('button', { type: 'button', title: '在这一帧把目标打成关键帧（之后可以拖目标）', onclick: () => { keyRowAt({ path: ['ik', e, 'x'] }, ui.t); keyRowAt({ path: ['ik', e, 'y'] }, ui.t); if (e.startsWith('foot')) keyRowAt({ path: ['ik', e, 'roll'] }, ui.t); } }, '打目标'),
-      h('button', { type: 'button', title: '这一帧权重 0：松开', onclick: () => edit(() => setKey(['ik', e, 'weight'], ui.t, 0)) }, '松开'),
-      s ? h('button', { type: 'button', title: '删掉这个 IK', onclick: () => edit(() => { delete clip.ik[e]; }) }, '×') : null));
-  }
+  P.append(h('h3', {}, 'IK：手够到哪里、脚踩在哪里'));
+  for (const e of ['hand0', 'hand1']) P.append(ikRow(e));
+  panelFeet(P);
+  P.append(ikRow('hip'));
+  if (clip.ik.look) P.append(ikRow('look'));
   P.append(h('p', { class: 'hint' }, '「跟着头」：手的位置跟着头走（挠头）。「地面」：脚踩住地面不动。「座位」：坐点跟着石头的高度走。'));
   // Swaps and draw order
   P.append(h('h3', {}, '换图（从这一帧起）'));
@@ -1368,13 +1546,132 @@ function panelPose() {
   P.append(h('p', { class: 'hint' }, '缺的画（比如挠头的手、闭眼）先用原画或替身顶着，画好后放进 art/ 就会换上。'));
 }
 
+// ---------- IK targets in the 姿势 panel ----------
+// One target: what it follows (its space), its weight now, and pin / key / release / remove at the playhead
+function ikRow(e, label) {
+  const s = clip.ik[e], w = s ? sampleKeys(s.weight, ui.t) : 0;
+  const sel = h('select', { 'aria-label': `${EFF_NAMES[e]}跟着什么` }, CLIP_EFFECTORS_V2[e].spaces.map(sp => h('option', { value: sp, selected: s && s.space === sp }, SPACE_NAMES[sp] || sp)));
+  sel.addEventListener('change', () => edit(() => { trackOf(['ik', e, 'weight'], true); clip.ik[e].space = sel.value; }));
+  return h('div', { class: 'ik', 'data-eff': e },
+    h('div', { class: 'row' }, h('label', {}, label || EFF_NAMES[e]), sel, h('span', { class: 'hint' }, s ? `权重 ${w.toFixed(2)}` : '未用')),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', 'data-act': 'pin', title: '权重 1，目标就是它现在的位置（不打 x、y 关键帧时，从这一刻起钉住不动）', onclick: () => edit(() => { setKey(['ik', e, 'weight'], ui.t, 1); }) }, '钉住'),
+      h('button', { type: 'button', 'data-act': 'key', title: '在这一帧把目标打成关键帧（之后可以拖目标）', onclick: () => keyTarget(e) }, '打目标'),
+      h('button', { type: 'button', 'data-act': 'free', title: '这一帧权重 0：松开', onclick: () => edit(() => setKey(['ik', e, 'weight'], ui.t, 0)) }, '松开'),
+      s ? h('button', { type: 'button', 'data-act': 'del', title: '删掉这个 IK', onclick: () => edit(() => { delete clip.ik[e]; }) }, '×') : null));
+}
+function keyTarget(e) {
+  beginEdit();
+  const out = evalAt(ui.t);
+  for (const ch of ['x', 'y', ...(isFoot(e) ? ['roll'] : [])]) keyValue(['ik', e, ch], ui.t, out);
+  commit();
+}
+// The feet (format version 3): named by side or by stance, the stand they are seen from, a target relative to where the foot stood,
+// the values at this frame, and the foot locks
+function panelFeet(P) {
+  const naming = feetNaming(clip), by = naming === 'side' || naming === 'stance' ? naming : ui.feet;
+  const box = h('div', { class: 'feetbox', id: 'feetBox' });
+  const chip = (to, label, title) => h('button', { type: 'button', 'data-feet': to, 'aria-pressed': String(by === to), title, onclick: () => setFeetNaming(to) }, label);
+  box.append(h('div', { class: 'row' }, h('label', {}, '脚按'), h('span', { class: 'chips' },
+    chip('side', '近侧 · 远侧', '按近远叫：近脚是靠近我们的那只，远脚是另一只。不管哪只脚在前，动的总是同一条腿。'),
+    chip('stance', '前脚 · 后脚', '按前后叫（第 3 版）：开始时在前面的那只叫前脚。站停时哪只脚在前都有可能：踢石子、迈一步，就按前后叫。'))));
+  box.append(h('div', { class: 'row' }, h('label', {}, '站姿'), h('span', { class: 'chips' },
+    ...[0, 1].map(f => h('button', { type: 'button', 'data-front': f, 'aria-pressed': String(ui.front === f), title: '编辑时的站姿：哪只脚在前。两种都看一看', onclick: () => setFront(f) }, `前脚是${f ? '远侧' : '近侧'}`)))));
+  if (ui.feetNotice) box.append(feetNoticeEl());
+  for (const e of FEET_BY[by]) for (const el of footRows(e, by)) box.append(el);
+  for (const f of FEET_BY[by]) box.append(pinRow(f));
+  box.append(h('p', { class: 'hint' }, '「相对当前位置」：目标从脚原来站的地方算起（菱形是起点，线是挪了多少），所以哪只脚在前、站在哪里都能用。「脚锁」：1 是脚贴住站姿原来的地方，0 是脚跟着姿势走；不设时，片段管的那条腿自动放开。'));
+  P.append(box);
+}
+function footRows(e, by) {
+  const s = clip.ik[e];
+  const rows = [ikRow(e, by === 'stance' ? `${EFF_NAMES[e]}（现在是${sideOf(e) ? '远' : '近'}脚）` : EFF_NAMES[e])];
+  if (!s) return rows;
+  const rel = h('input', { type: 'checkbox', checked: !!s.relative, 'data-rel': e });
+  rel.addEventListener('change', () => setRelative(e, rel.checked));
+  const which = h('select', { 'aria-label': '换成哪只脚', 'data-which': e }, Object.keys(FOOT_LABELS).map(f => h('option', { value: f, selected: f === e }, `是${FOOT_LABELS[f]}`)));
+  which.addEventListener('change', () => switchFoot(e, which.value));
+  rows.push(h('div', { class: 'row' }, h('label', { title: '目标从脚原来站的地方算起：关键帧是「挪了多少」，不是「在哪里」（第 3 版）' }, rel, '相对当前位置'), which));
+  // The values at this frame: how far from where it started (relative) or where it is, in its space; typing one keys it
+  const out = current(), now = player.effectorIn(sideName(e), s.space, out.P, out.J, 0, stageSeat());
+  const val = ch => s[ch] ? sampleKeys(s[ch], ui.t) : s.relative ? 0 : now ? now[ch] : 0;
+  rows.push(h('div', { class: 'vals', 'data-vals': e }, h('span', { class: 'hint' }, s.relative ? '这一帧挪了' : '这一帧在'),
+    ...['x', 'y', 'roll'].map(ch => h('label', {}, CH_NAMES[ch] + (ch === 'roll' ? '（度）' : ''), numIn(round4(val(ch)), v => edit(() => setKey(['ik', e, ch], ui.t, round4(v))), ch === 'roll' ? 1 : 0.01)))));
+  return rows;
+}
+function pinRow(f) {
+  const keys = clip.pins && clip.pins[f], v = keys ? sampleKeys(keys, ui.t) : null;
+  return h('div', { class: 'row', 'data-pin': f }, h('label', {}, PIN_NAMES[f]), h('span', { class: 'hint' }, v === null ? '自动' : v.toFixed(2)),
+    h('button', { type: 'button', 'data-act': 'lock', title: '这一帧锁住：脚贴在站姿原来的地方（1）', onclick: () => edit(() => setKey(['pins', f], ui.t, 1)) }, '锁住'),
+    h('button', { type: 'button', 'data-act': 'unlock', title: '这一帧放开：脚跟着姿势走（0）', onclick: () => edit(() => setKey(['pins', f], ui.t, 0)) }, '放开'),
+    keys ? h('button', { type: 'button', 'data-act': 'del', title: '删掉这个脚锁（回到自动）', onclick: () => edit(() => { delete clip.pins[f]; }) }, '×') : null);
+}
+const feetWord = by => by === 'stance' ? '按前后（前脚、后脚）' : '按近侧远侧（近脚、远脚）';
+// A clip names its feet one way (FORMAT.md, "Feet by stance"): asking for the other way while it names some offers to convert them all
+function setFeetNaming(to) {
+  const naming = feetNaming(clip);
+  if (naming && naming !== to) { ui.feetNotice = { to }; refreshPanels(); return; }
+  ui.feet = to; ui.feetNotice = null; autosave(); sizeTimeline(); refreshPanels();
+}
+function feetNoticeEl() {
+  const N = ui.feetNotice, naming = feetNaming(clip), to = N.to;
+  const named = [...new Set([...Object.keys(clip.ik), ...Object.keys(clip.pins || {})].filter(f => isFoot(f) && !FEET_BY[to].includes(f)))];
+  const map = named.map(f => `${FOOT_LABELS[f]} → ${FOOT_LABELS[footRename(f, ui.front)]}`).join('，');
+  return h('div', { class: 'notice', id: 'feetNotice' },
+    h('p', {}, `一个片段里的脚只能用一种叫法：${feetWord('side')}，或者${feetWord('stance')}。这个片段现在${feetWord(naming)}叫${N.from ? `，所以「${FOOT_LABELS[N.from]}」不能单独改成「${FOOT_LABELS[N.want]}」` : ''}。`),
+    h('p', {}, `要把脚钉和脚锁全部改成${feetWord(to)}吗？按现在的站姿（前脚是${ui.front ? '远侧' : '近侧'}）：${map}。`),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', 'data-act': 'convert', onclick: () => convertFeet(to) }, `全部改成${to === 'stance' ? '按前后' : '按近远'}`),
+      h('button', { type: 'button', 'data-act': 'keep', onclick: () => { ui.feetNotice = null; refreshPanels(); } }, '不改')));
+}
+const renameFoot = (e, to) => { clip.ik = Object.fromEntries(Object.entries(clip.ik).map(([k, v]) => [k === e ? to : k === to ? e : k, v])); };
+// Every foot target and lock to the other naming, for the stand being previewed (the near foot in front: foot0 -> footFront)
+function convertFeet(to) {
+  const N = ui.feetNotice || {}, map = f => isFoot(f) && !FEET_BY[to].includes(f) ? footRename(f, ui.front) : f;
+  beginEdit();
+  clip.ik = Object.fromEntries(Object.entries(clip.ik).map(([k, v]) => [map(k), v]));
+  if (clip.pins) clip.pins = Object.fromEntries(Object.entries(clip.pins).map(([k, v]) => [map(k), v]));
+  if (N.from && N.want && map(N.from) !== N.want) renameFoot(map(N.from), N.want);   // the target being changed goes where it was asked
+  ui.feet = to; ui.feetNotice = null; ui.row = null;
+  commit();
+  toast(`脚改成${to === 'stance' ? '按前后叫了（第 3 版）' : '按近远叫了'}；撤销可以改回`);
+}
+// One foot target to another foot: within a naming, the two swap; across, only when nothing else names a foot the old way
+function switchFoot(e, to) {
+  if (to === e) return;
+  const kind = f => FEET_BY.side.includes(f) ? 'side' : 'stance';
+  const others = [...Object.keys(clip.ik).filter(f => f !== e), ...Object.keys(clip.pins || {})].filter(f => isFoot(f) && kind(f) === kind(e));
+  if (kind(to) !== kind(e) && others.length) { ui.feetNotice = { to: kind(to), from: e, want: to }; refreshPanels(); return; }
+  if (kind(to) !== kind(e)) ui.feet = kind(to);
+  edit(() => renameFoot(e, to));
+  toast(`${EFF_NAMES[e]} → ${EFF_NAMES[to]}`);
+}
+// A foot target relative to where the foot stood (version 3), or back to positions: the keys move by the captured contact, so the
+// motion stays as it is on the stand being previewed
+function setRelative(e, on) {
+  const s = clip.ik[e];
+  if (!s || !!s.relative === on) return;
+  const chans = ['x', 'y', 'roll'], caps = chans.map(ch => (s[ch] || []).map(k => captureAt(e, k.t)));
+  beginEdit();
+  chans.forEach((ch, j) => (s[ch] || []).forEach((k, i) => { const c = caps[j][i]; if (c) k.v = round4(on ? k.v - c[ch] : k.v + c[ch]); }));
+  if (on) s.relative = true; else delete s.relative;
+  commit();
+  toast(on ? '相对当前位置：从脚原来站的地方算起，换个站姿也跟着脚走' : `改成固定位置：按现在的站姿（前脚是${ui.front ? '远侧' : '近侧'}）换算`);
+}
+// The stand the clip is seen from while editing (the near or the far foot in front)
+function setFront(f) {
+  if (ui.front === f) return;
+  ui.front = f; cache.t = null;
+  autosave(); scheduleCheck(); refreshPanels(); requestDraw(); graph.draw();
+  toast(`站姿：前脚是${f ? '远侧' : '近侧'}${movesFeetV3(clip) ? '。前脚、后脚和相对的目标跟着换' : ''}`);
+}
+
 // The selected keys' easing (the outgoing segment) and, for one key, its curve
 function selectedKey() {
   if (ui.sel.size !== 1) return null;
   const k = [...ui.sel][0], p = pathOfKey(k);
   if (!p || p[0] === 'swaps' || p[0] === 'order' || p[0] === 'events') return null;
   const keys = trackOf(p, false);
-  return { k, keys, i: keys.indexOf(k), row: channelRows(clip, K.MOVES).find(r => pathId(r.path) === pathId(p)) || { label: pathId(p) } };
+  return { k, keys, i: keys.indexOf(k), row: channelRows(clip, K.MOVES, ui.feet).find(r => pathId(r.path) === pathId(p)) || { label: pathId(p) } };
 }
 function panelCurve() {
   const P = $('panel-curve'); P.replaceChildren();
@@ -1443,6 +1740,11 @@ function panelClip() {
   P.append(h('h3', {}, '片段'));
   P.append(field('名字', text(clip.name, v => { v = v.trim(); if (!/^[a-z][a-z0-9_]*$/.test(v) || v === 'states') { toast('名字只能用小写英文、数字和下划线（states 留给状态机）'); refreshPanels(); return; } if (v !== clip.name && lib[v]) { toast('已经有这个名字了'); refreshPanels(); return; } edit(() => { delete lib[ui.name]; clip.name = v; ui.name = v; lib[v] = clip; }); fillClipSel(); })));
   P.append(field('标题', text(clip.title, v => edit(() => { clip.title = v; }))));
+  // The format version follows the keys (commit); a file opened with another one is explained in 检查
+  const need = clipMinVersion(clip), uses = need.byVersion[2].concat(need.byVersion[3]);
+  const names = { bone: BONE_NAMES, part: PART_NAMES, eff: EFF_NAMES, pin: PIN_NAMES };
+  P.append(field('格式', h('span', { id: 'clipVersion' }, `第 ${clip.version} 版`,
+    h('span', { class: 'hint' }, need.version !== clip.version ? `（按用到的写法应该是第 ${need.version} 版，见「检查」）` : uses.length ? `（用到：${[...new Set(uses.map(u => versionUseText(u, names)))].join('、')}）` : '（最早的写法，所有播放器都能读）'))));
   const stretchCb = h('input', { type: 'checkbox', checked: !!ui.stretchKeys, title: '改时长时，所有关键帧按比例一起拉伸或压缩' });
   stretchCb.addEventListener('change', () => { ui.stretchKeys = stretchCb.checked; });
   P.append(field('时长（秒）', h('span', { class: 'row' }, numIn(clip.duration, v => edit(() => {
@@ -1504,6 +1806,16 @@ function panelStage() {
       P.append(field(`${label} ${s[k].toFixed(2)}`, r));
     }
     P.append(h('p', { class: 'hint' }, '单位：大腿长（约 240 像素）。坐点用「座位」空间时，换高度也能坐上去。'));
+  }
+  P.append(h('h3', {}, '站姿'));
+  P.append(h('div', { class: 'chips' }, ...[0, 1].map(f => h('button', { type: 'button', 'data-front': f, 'aria-pressed': String(ui.front === f), onclick: () => setFront(f) }, `前脚是${f ? '远侧' : '近侧'}`))));
+  P.append(h('p', { class: 'hint' }, '走路停下时，哪只脚在前都有可能。按前后叫的脚、相对当前位置的目标，两种站姿都要看一看。'));
+  if (CHARS && CHARS.list.length > 1) {
+    P.append(h('h3', {}, '另一个人物'));
+    const other = artOf(ui.character) !== ART;
+    P.append(h('div', { class: 'chips' }, h('button', { type: 'button', id: 'compToggle', 'aria-pressed': String(ui.companion), disabled: !other,
+      onclick: () => { ui.companion = !ui.companion; autosave(); refreshPanels(); requestDraw(); } }, other ? `并排看「${charTitle(ui.character)}」` : '并排看')));
+    P.append(h('p', { class: 'hint' }, other ? '他站在她右边，做同一帧。片段在她身上改，他自动按自己的身材套用。' : '在上面「人物」里选别的人物，他就并排站在她旁边，做同一帧。'));
   }
   P.append(h('h3', {}, '显示'));
   const tog = (label, key) => h('button', { type: 'button', 'aria-pressed': ui[key] ? 'true' : 'false', onclick: () => { ui[key] = !ui[key]; refreshPanels(); requestDraw(); } }, label);
@@ -1587,6 +1899,7 @@ function showCheckCount() {
   pill.className = c.error ? 'bad' : c.warn ? 'warn' : 'ok';
 }
 $('checkPill').addEventListener('click', () => openTab('check'));
+$('frontPill').addEventListener('click', () => setFront(1 - ui.front));
 
 // ======================================================================================================================
 // Playback: 30 frames a second, at 1, 1/2 or 1/4 speed, in the loop range
@@ -1667,10 +1980,14 @@ $('mStates').addEventListener('click', () => setMode('states'));
 // Files: open, export, copy; the clip list
 // ======================================================================================================================
 // One key per line, numbers to four decimals: readable diffs
+// An IK target's keys in one order (the shipped clips' own): the space, the options, the channels, the weight
+const IK_KEY_ORDER = ['space', 'relative', 'reach', 'fold', 'eyes', 'x', 'y', 'rot', 'roll', 'weight'];
 function clipJSON(c) {
   const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
   const o = {}; for (const k of order) if (c[k] !== undefined) o[k] = c[k];
   o.$schema = './clip.schema.json';
+  o.ik = Object.fromEntries(Object.entries(o.ik || {}).map(([e, s]) => [e, Object.fromEntries([...IK_KEY_ORDER.filter(k => s[k] !== undefined),
+    ...Object.keys(s).filter(k => !IK_KEY_ORDER.includes(k))].map(k => [k, s[k]]))]));
   return prettyJSON(o);
 }
 function prettyJSON(o) {
@@ -1697,20 +2014,21 @@ function fillClipSel() {
 }
 function openClip(name) {
   pause(); dropPending(); ui.name = name; clip = lib[name]; ui.t = 0; ui.sel.clear(); ui.loopIn = 0; ui.loopOut = null; undoStack.length = 0; redoStack.length = 0; ui.bone = null; ui.boneSel.clear(); ui.row = null;
-  ui.tl.fit = true;
+  ui.tl.fit = true; ui.feetNotice = null;
   player.setSlope(clip.stage.slope); fillClipSel(); autosave(); if (ui.mode === 'preview') { ui.mode = 'edit'; setMode('preview'); } refreshAll(); scheduleCheck();
 }
 const exportBlocked = () => { const e = clipError(); if (e) { toast('片段有问题，先看「检查」（比如帧超出结尾）'); openTab('check'); } return !!e; };
 $('clipSel').addEventListener('change', e => openClip(e.target.value));
-// The body for 场景预览 and 状态机 (remembered in this browser); switching restarts the mode that shows it
+// The body for 场景预览 and 状态机, and beside her while editing (remembered in this browser); switching restarts the mode that shows it
 ui.character = (() => { const v = store.get('longroad-editor-character'); return CHARS && CHARS.arts[v] ? v : CHARS ? CHARS.default : null; })();
 if (CHARS && CHARS.list.length > 1) {
   $('charSel').replaceChildren(...CHARS.list.map(c => h('option', { value: c.id, selected: c.id === ui.character }, c.title)));
   $('charSel').addEventListener('change', e => {
     ui.character = e.target.value; store.set('longroad-editor-character', ui.character);
-    const m = ui.mode;
+    const m = ui.mode, other = artOf(ui.character) !== ART;
     if (m !== 'edit') { setMode('edit'); setMode(m); }
-    toast(m === 'edit' ? '换好了：在「场景预览」或「状态机」里看这个人物' : '换好了');
+    else { if (other) ui.companion = true; autosave(); refreshPanels(); requestDraw(); }
+    toast(m !== 'edit' ? '换好了' : other ? `「${charTitle(ui.character)}」并排站在她旁边，做同一帧；片段还是在她身上改` : '换回她了');
   });
 } else $('charGrp').hidden = true;
 $('bNew').addEventListener('click', () => { let n = 'new_clip', i = 2; while (lib[n]) n = `new_clip_${i++}`; lib[n] = blankClip(n); openClip(n); });
@@ -1720,8 +2038,12 @@ $('fileIn').addEventListener('change', async e => {
   try {
     const text = await f.text(), raw = JSON.parse(text);
     if (raw && raw.format === STATES_FORMAT) { statesMode.load(raw); toast('已打开状态机'); }
-    else { const c = parseClip(raw); lib[c.name] = c; openClip(c.name); toast(`已打开 ${c.name}`); }
-  } catch (err) { toast(`打不开：${err.message}`); }
+    else {
+      const c = lenientParse(raw); lib[c.name] = c; openClip(c.name);
+      toast(clipError(c) ? `已打开 ${c.name}：有问题，看「检查」` : `已打开 ${c.name}`);
+      if (clipError(c)) openTab('check');
+    }
+  } catch (err) { toast(openError(err)); }
   e.target.value = '';
 });
 $('bExport').addEventListener('click', () => { if (ui.mode === 'states') { statesMode.exportFile(); return; } if (!exportBlocked()) download(`${clip.name}.json`, clipJSON(clip)); });
@@ -1800,7 +2122,8 @@ const E = {
   beginEdit, commit, cancelEdit, edit, clipError, evalAt, evalClip, current, standPose, stageSeat, toScreen, view, handles: () => handles,
   seek, pause, play, requestDraw, drawTimeline, refreshPanels, refreshAll, openTab, toast, autosave, scheduleCheck, setEase, setView, selectBone,
   keyBone, deleteSelected, nudge, retime, copyKeys, pasteKeys, dropPastEnd, lengthenToKeys, prettyJSON, download, wrapNear, toeTipOf,
-  twoFingerTime, tlZoom, drawStats, setAutoKey, ripple, stagger,
+  twoFingerTime, tlZoom, drawStats, setAutoKey, ripple, stagger, limbBone, movesFeetV3,
+  fixVersion: () => edit(() => { clip.version = clipMinVersion(clip).version; }),
 };
 const graph = createGraphEditor(E, $('gcanvas'), $('gchan'), $('gbar'));
 const poseLib = createPoseLibrary(E, saved && saved.poses);
@@ -1824,7 +2147,16 @@ window.__editor = {
   get scene() { return scene; },
   ready: () => fig.ready(),
   builtin, graph, poseLib, checker, statesMode, drawStats, pathHits: () => pathHits.map(q => ({ f: q.f, x: q.x, y: q.y })), coarse: COARSE,
-  handles: () => { drawStage(); return handles.map(hd => ({ bone: hd.bone, kind: hd.kind, sx: hd.sx, sy: hd.sy })); },
+  handles: () => { drawStage(); return handles.map(hd => ({ bone: hd.bone, kind: hd.kind, eff: hd.eff, rel: hd.rel, sx: hd.sx, sy: hd.sy })); },
+  // Version 3: the preview stand, a foot target's ring (world units: where it is, and a relative one's start), its capture
+  front(f) { setFront(f); drawStage(); },
+  target(e) { const s = clip.ik[e]; return s ? effectorTarget(e, s, current()) : null; },
+  capture: (e, t) => captureAt(e, t === undefined ? ui.t : t),
+  feetNaming: () => feetNaming(clip),
+  // The other body beside her: what was drawn last (null when none)
+  companion: () => { drawStage(); return drawStats.companion; },
+  // Open a clip as a file from disk would be (leniently: a wrong version is kept for 检查 to explain)
+  openRaw(raw) { const c = lenientParse(raw); lib[c.name] = c; openClip(c.name); return c.name; },
   // A row's vertical centre in the rows canvas (scrolled into view first) and a time's x, in CSS px
   rowY(path) { const i = layoutRows.findIndex(L => L.row && pathId(L.row.path) === pathId(path)); if (i < 0) return null; rowsScroll.scrollTop = Math.max(0, i * ROW_H - 60); return i * ROW_H + ROW_H / 2; },
   groupY(id) { const i = layoutRows.findIndex(L => L.group && L.group.id === id); if (i < 0) return null; rowsScroll.scrollTop = Math.max(0, i * ROW_H - 60); return i * ROW_H + ROW_H / 2; },
