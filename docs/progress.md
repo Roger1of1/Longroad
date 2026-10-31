@@ -332,6 +332,13 @@ docs) were traced through their callers; each fix below was checked against the 
     model in the same turn (`SceneScreenContent.openSheet`), not at the next view update, so a summary a reload presents in
     between is held instead of reaching SwiftUI with the new sheet. Mac: `SceneScreenFocusTests`
     (`otherSheetDismissalReadsTheSessionFirst`); device: check 67 in `docs/field-validation.md`.
+  - **A stale Live Activity names no weather change.** Going stale is a content's last drawing until the app sends a new one: an
+    exercise card stale at its first change (14:40) still said "Rain at 16:00" at 17:30. `FocusActivityPresentation` now shows no
+    upcoming change on a stale content (a reading card's stale drawing, the walk, too); each clock check while the app runs still
+    sends the changes ahead, with an exercise card's `staleDate` at the next one. The cost: from going stale until the app next runs
+    the card names no change (an exercise session's compact Dynamic Island trailing is then empty). Unchanged: a reading card can
+    show a passed change until its segment ends (moving its `staleDate` would switch the segment early). Mac:
+    `FocusActivityPresentationTests` (`staleExerciseNamesNoLaterChange`; two stale expectations are now nil); device: check 67.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

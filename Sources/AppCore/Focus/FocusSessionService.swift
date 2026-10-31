@@ -400,9 +400,11 @@ public actor FocusSessionService {
 
     /// An exercise session is one segment up to its timeout, so nothing redraws its Live Activity while the app sleeps, and a
     /// weather change that has passed would keep reading as upcoming. Its `staleDate` (the timeout) moves to the first change
-    /// ahead when that is earlier: the system redraws the activity then, and `WidgetCore.FocusActivityPresentation` drops the
-    /// change that has just passed. Reading and walking content keep `staleDate` at the segment's end, where the view switches to
-    /// the next segment (`isStale`), which a content goes through only once.
+    /// ahead when that is earlier: the system redraws the activity then, and `WidgetCore.FocusActivityPresentation` names no
+    /// change on a stale content (going stale happens once, so a second change it named could pass unseen). Each clock check
+    /// while the app runs rebuilds the content with the changes still ahead (`upcomingWeather(at:)`), so `staleDate` moves on to
+    /// the next one and the change is named again until then. Reading and walking content keep `staleDate` at the segment's end,
+    /// where the view switches to the next segment (`isStale`), which a content goes through only once.
     static func redrawingAtWeatherChange(_ content: LiveActivityContent) -> LiveActivityContent {
         guard !content.isEnded, content.current?.kind == .exercising,
               let change = content.upcomingWeather.map(\.at).min(),

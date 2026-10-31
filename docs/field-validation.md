@@ -803,6 +803,8 @@ a check says so. Each line has a pass condition.
 ### 67. The Live Activity
 - Lock the phone during an exercise session that crosses a forecast weather change: the Lock Screen stops showing that change as
   upcoming once it has passed: □ yes　□ no
+- An exercise session that crosses two forecast changes, the app not opened: after the first change the card names no change, and
+  never the second after it has passed; opening the app between the two brings the second back until it passes: □ yes　□ no
 - End a session, start and end another within 15 minutes: only the newest card is on the Lock Screen, and tapping a rating figure rates
   that session: □ yes　□ no
 - With Settings open, end a session from the widget, rate it on the Lock Screen, and close Settings within the minute: no rating
