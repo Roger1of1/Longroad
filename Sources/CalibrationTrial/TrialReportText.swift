@@ -62,11 +62,22 @@ public enum TrialReportText {
             "Analysis `\(report.version)`, block `\(report.blockID)`, as of \(TrialCalendar.timestamp(report.asOf)), "
                 + "D_dev \(TrialCalendar.timestamp(report.developmentCutoff))."
         )
-        let due = report.dueAt.map { TrialCalendar.timestamp($0) } ?? "— (no cohort participant has a matched response yet)"
+        let due = report.awaitingFirstResponse > 0
+            ? "not before \(TrialCalendar.timestamp(report.dueAt)): a cohort participant without a matched response by D_dev + 28 days leaves the cohort then"
+            : TrialCalendar.timestamp(report.dueAt)
+        var open: [String] = []
+        if report.openPeriods > 0 {
+            open.append(
+                "\(report.openPeriods) cohort development period(s) still open"
+                    + (report.awaitingFirstResponse > 0 ? " (\(report.awaitingFirstResponse) not begun: no matched response yet)" : "")
+            )
+        }
+        if report.asOf < report.developmentCutoff { open.append("the cohort enrols until D_dev") }
+        if open.isEmpty { open.append("the registered date has not come") }
         lines.append(
             "Registered run: the first day after every cohort participant's development period has ended (\(due)), no later than "
                 + "\(TrialCalendar.timestamp(report.latestAt)). "
-                + (report.isDue ? "This run is due." : "**Provisional:** \(report.openPeriods) cohort development period(s) still open; this is not the registered run.")
+                + (report.isDue ? "This run is due." : "**Provisional:** \(open.joined(separator: "; ")); this is not the registered run.")
         )
         lines.append("")
         lines.append("## Participants")
@@ -122,7 +133,7 @@ public enum TrialReportText {
             ["Records without a shadow block", "\(missing.recordsWithoutShadowBlock)"],
             ["Fallback C1 entries (\(TrialText.counts(missing.fallbackEntries)))", "\(missing.fallbackEntries.values.reduce(0, +))"],
             ["Answers dropped: energy outside 1–5 / duplicate id / corrected", "\(missing.invalidAnswers) / \(missing.duplicateAnswers) / \(missing.correctedAnswers)"],
-            ["Stored events that could not be decoded", "\(missing.decodingFailures)"],
+            ["Stored events that could not be decoded (recorded in the period)", "\(missing.decodingFailures)"],
         ])
         lines += notes(report.notes)
         lines.append("")

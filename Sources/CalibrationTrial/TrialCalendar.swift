@@ -16,12 +16,32 @@ enum TrialCalendar {
         Date(timeIntervalSince1970: Double(day) * secondsPerDay - offset)
     }
 
-    /// The latest Monday 00:00 at or before `date`, local under `offset` (the same instant as the device's C1 weekly cutoff in
-    /// SceneEngine; `TrialEndToEndTests.adapters` checks it against a stored entry).
+    /// The latest Monday 00:00 at or before `date`, local under `offset` (the device's C1 weekly cutoff in SceneEngine under a
+    /// fixed offset; `TrialEndToEndTests.adapters` checks it against a stored entry). The device takes the cutoff in its zone, so
+    /// in a week with a daylight-saving change a stored cutoff can differ from this by the shift; the analysis reads the stored one.
     static func weekCutoff(_ date: Date, offset: TimeInterval) -> Date {
         let local = day(date, offset: offset)
         let sinceMonday = ((local - TrialConstants.epochMondayDay) % 7 + 7) % 7
         return start(ofDay: local - sinceMonday, offset: offset)
+    }
+
+    /// The week of `date` under `offset`: 0 is the week of Monday 1970-01-05.
+    static func week(_ date: Date, offset: TimeInterval) -> Int {
+        weekOfDay(day(date, offset: offset))
+    }
+
+    /// The week a stored weekly cutoff opens, read under a record's issue-time `offset`: the week of the local midnight nearest to
+    /// it. A stored cutoff is Monday 00:00 in the device's zone; under the issue-time offset that is Monday 00:00, or a daylight-
+    /// saving shift (one or two hours) off it when the week holds a change, or a record written with candidate version 1.0.0 (which
+    /// took the cutoff under the issue-time offset) on the far side of one. The nearest midnight is that Monday in every case, and
+    /// after a flight the new zone's Monday 00:00 is Monday 00:00 under the new offset too.
+    static func week(ofCutoff cutoff: Date, offset: TimeInterval) -> Int {
+        weekOfDay(Int(((cutoff.timeIntervalSince1970 + offset) / secondsPerDay).rounded()))
+    }
+
+    private static func weekOfDay(_ day: Int) -> Int {
+        let sinceEpochMonday = day - TrialConstants.epochMondayDay
+        return sinceEpochMonday >= 0 ? sinceEpochMonday / 7 : -((-sinceEpochMonday + 6) / 7)
     }
 
     enum Slot: Int, CaseIterable, Comparable {

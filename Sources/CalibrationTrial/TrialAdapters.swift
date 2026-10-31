@@ -74,8 +74,10 @@ public enum TrialAdapters {
         public var checkIns: [FeelCheckIn] = []
         public var calibratorRuns: [ForecastCalibrationRun] = []
         public var nightSourceSwitches: [NightSourceSwitch] = []
-        /// Issued-forecast records and check-ins that could not be decoded.
-        public var decodingFailures = 0
+        /// When each issued-forecast record and check-in that could not be decoded was recorded (the event table's time).
+        public var decodingFailureTimes: [Date] = []
+
+        public var decodingFailures: Int { decodingFailureTimes.count }
 
         public init() {}
     }
@@ -86,8 +88,9 @@ public enum TrialAdapters {
     /// Decodes the events the analysis needs, in the given order: issued forecasts and check-ins (`CanonicalJSON`), calibrator runs
     /// (`CanonicalJSON`) and night-source switches (plain `JSONDecoder`, as `VitalsStore` writes them). Records stored with a shared
     /// sleep history (`IssuedForecast.SleepHistory`, 31 October 2026) are made whole first, as the device reads them, so their inputs
-    /// and their tie key are the record as issued.
-    public static func decode(events: [(kind: String, detail: Data)]) -> Payloads {
+    /// and their tie key are the record as issued. `recordedAt` is the event table's time; it is kept for the events that cannot be
+    /// decoded, which the development report counts by period.
+    public static func decode(events: [(kind: String, detail: Data, recordedAt: Date)]) -> Payloads {
         var payloads = Payloads()
         var histories: [IssuedForecast.SleepHistory] = []
         for event in events {
@@ -98,13 +101,13 @@ public enum TrialAdapters {
                 if let forecast = try? CanonicalJSON.decode(IssuedForecast.self, from: event.detail) {
                     payloads.forecasts.append(forecast)
                 } else {
-                    payloads.decodingFailures += 1
+                    payloads.decodingFailureTimes.append(event.recordedAt)
                 }
             case FeelCheckIn.eventKind:
                 if let checkIn = try? CanonicalJSON.decode(FeelCheckIn.self, from: event.detail) {
                     payloads.checkIns.append(checkIn)
                 } else {
-                    payloads.decodingFailures += 1
+                    payloads.decodingFailureTimes.append(event.recordedAt)
                 }
             case ForecastCalibrationRun.eventKind:
                 if let run = try? CanonicalJSON.decode(ForecastCalibrationRun.self, from: event.detail) { payloads.calibratorRuns.append(run) }
@@ -138,7 +141,7 @@ public enum TrialAdapters {
             studyID: studyID, enrolledAt: enrolledAt,
             records: payloads.forecasts.map { record($0, nightSource: nightSource($0.issuedAt)?.rawValue) },
             answers: payloads.checkIns.compactMap(answer), calibratorRuns: payloads.calibratorRuns.map(calibratorRun),
-            decodingFailures: payloads.decodingFailures, source: source
+            decodingFailureTimes: payloads.decodingFailureTimes, source: source
         )
     }
 }

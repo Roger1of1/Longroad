@@ -105,6 +105,13 @@ extension IssuedForecast {
         return Self.referenceForecast(inputs: inputs, targetTime: targetTime, reference: stored.parameters)
     }
 
+    /// Whether the stored F0-fixed recomputes from the stored record (`ReferenceForecast.isReproduced(by:)`); nil without stored
+    /// inputs or F0-fixed.
+    public var reproducesReferenceForecast: Bool? {
+        guard forecastInputs != nil, let stored = referenceForecast else { return nil }
+        return stored.isReproduced(by: recomputedReferenceForecast)
+    }
+
     /// This record with its shadow block (nil leaves it without one). Used once, before the record is first stored.
     public func withShadowForecasts(_ entries: [ShadowForecast]?) -> IssuedForecast {
         IssuedForecast(
@@ -116,6 +123,16 @@ extension IssuedForecast {
             sharedSleepInputs: sharedSleepInputs
         )
     }
+
+    /// How far a recomputed R(target) of F0-fixed may lie from the stored one and still reproduce it (LP6 protocol section 11, LP3
+    /// item 5). The stored value was computed at issue from the instants in memory; the record keeps them as seconds since 1970
+    /// (`CanonicalJSON`), and an instant with a sub-second part (every real snapshot time, and wake times read from the devices)
+    /// comes back from that round trip one ulp off for about half of them: about 1.2e-7 s for an instant in 2026. R(target) is of
+    /// order 1 and moves by much less than 1e-4 per second (its processes have time constants of hours), so the shift moves it by
+    /// less than 1e-11 (at most 1.4e-12 over the 3,600 records of `IssuedForecastReproducibilityTests.f0Reproducible`, 31 October
+    /// 2026); 1e-9 leaves a wide margin, while a real difference (another parameter, input or target) moves R by far more. Weather
+    /// and band, which are what is scored, are still compared exactly.
+    public static let referenceResistanceTolerance: Double = 1e-9
 
     /// The record's id (LP6 protocol section 11): "issued." followed by the Unix seconds of `issuedAt` (Swift's shortest round-trip
     /// form, the same on every platform). Derived, not stored: `issuedAt` never changes.

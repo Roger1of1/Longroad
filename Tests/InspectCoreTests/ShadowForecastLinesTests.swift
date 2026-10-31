@@ -115,6 +115,23 @@ struct ShadowForecastLinesTests {
         #expect(checked.mismatched == [last.recordID])
     }
 
+    @Test("Sub-second issue times: F0-fixed still reproduces after the JSON round trip (bands exactly, R within its tolerance)")
+    func subSecondIssueTimes() throws {
+        var records: [IssuedForecast] = []
+        for day in 0..<4 {
+            for hour in stride(from: 8.0, through: 20.0, by: 0.5) {
+                // About 0.44 s per day past the half hour, as real snapshot times have.
+                let issued = try Self.issue(day: day, hour: hour + 0.000_123_4 * Double(day + 1), lastNightHours: 7, trigger: nil)
+                records.append(try CanonicalJSON.decode(IssuedForecast.self, from: CanonicalJSON.encode(issued)))
+            }
+        }
+        let summary = ShadowForecastLines.summary(records: records, responses: [])
+        #expect(summary.referenceChecked == records.count && summary.referenceReproduced == records.count)
+        #expect(summary.displayChecked == records.count && summary.displayReproduced == records.count)
+        #expect(summary.mismatched.isEmpty)
+        #expect(records.contains { $0.recomputedReferenceForecast != $0.referenceForecast }, "premise: some round trips move R by ulps")
+    }
+
     @Test("Lines: counts, the reproducibility line and the candidate table; no outcome scores; nothing stored yet")
     func lines() throws {
         let (records, responses) = try Self.history()
@@ -123,7 +140,7 @@ struct ShadowForecastLinesTests {
         #expect(text.contains("Records 28: with issue-time inputs 27, with F0-fixed 27, with a shadow block 27 (earlier records: not recorded)."))
         #expect(text.contains("Issue triggers: postureOrPosition 14, settlement 13, not recorded 1."))
         #expect(text.contains("F0-display ≠ F0-fixed at issue: 0 of 27 (0%)."))
-        #expect(text.contains("Recomputed from the stored data, bit for bit: F0-display 27 / 27, F0-fixed 27 / 27, C1 entries 135 / 135."))
+        #expect(text.contains("Recomputed from the stored data, bit for bit (F0-fixed's R(target) within 1e-9): F0-display 27 / 27, F0-fixed 27 / 27, C1 entries 135 / 135."))
         #expect(text.contains("| Candidate | Entries | Fallbacks | Band ≠ F0-fixed | Weeks | δ changes | Weeks at a grid edge | Latest δ | Latest training pairs | Pairs without inputs |"))
         #expect(text.contains("| C1-λ0.25 | 27 | 0 |"))
         #expect(text.contains("Latest estimation cutoff \(InspectFormat.timestamp(Self.at(day: 7, hour: 0), offset: 0))"))

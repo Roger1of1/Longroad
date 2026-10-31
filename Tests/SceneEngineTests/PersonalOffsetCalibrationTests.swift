@@ -52,6 +52,65 @@ struct PersonalOffsetCalibrationTests {
         #expect(Calibration.weekCutoff(at: Date(timeIntervalSince1970: 86_400), timezoneOffset: 0) == Date(timeIntervalSince1970: -3 * 86_400))
     }
 
+    /// 2026-10-18 00:00 UTC, a Sunday.
+    static let sunday18October = Date(timeIntervalSince1970: 1_792_281_600)
+
+    static func october(day: Int, hourUTC: Double) -> Date {
+        sunday18October.addingTimeInterval(Double(day - 18) * 86_400 + hourUTC * 3_600)
+    }
+
+    @Test("In the device's zone a week with a daylight-saving change has one cutoff; a fixed-offset zone gives the fixed-offset cutoff")
+    func weekCutoffInTheZone() throws {
+        let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+        // Berlin leaves summer time on Sunday 25 October 2026 at 01:00 UTC. Monday 19 October 00:00 CEST is 18 October 22:00 UTC.
+        let monday = Self.october(day: 18, hourUTC: 22)
+        let saturday = Self.october(day: 24, hourUTC: 10)    // 12:00 CEST, +2 h
+        let sunday = Self.october(day: 25, hourUTC: 11)      // 12:00 CET, +1 h
+        #expect(Calibration.weekCutoff(at: saturday, timeZone: berlin) == monday)
+        #expect(Calibration.weekCutoff(at: sunday, timeZone: berlin) == monday)
+        #expect(Calibration.weekCutoff(at: sunday, timezoneOffset: 3_600) == monday.addingTimeInterval(3_600), "1.0.0: a second cutoff")
+        #expect(Calibration.weekCutoff(at: sunday, timezoneOffset: 3_600, timeZone: berlin) == monday)
+        #expect(Calibration.weekCutoff(at: Self.october(day: 25, hourUTC: 23.5), timeZone: berlin) == Self.october(day: 25, hourUTC: 23))
+        #expect(Calibration.weekCutoff(at: Self.october(day: 25, hourUTC: 22.5), timeZone: berlin) == monday, "Sunday 23:30 CET")
+        // Into summer time (Sunday 29 March 2026, 01:00 UTC): Monday 23 March 00:00 CET is 22 March 23:00 UTC.
+        let march = Date(timeIntervalSince1970: 1_774_699_200)   // 2026-03-28 12:00 UTC, Saturday
+        #expect(Calibration.weekCutoff(at: march.addingTimeInterval(86_400), timeZone: berlin) == march.addingTimeInterval(-6 * 86_400 + 11 * 3_600))
+        #expect(Calibration.weekCutoff(at: march.addingTimeInterval(86_400), timezoneOffset: 7_200) == march.addingTimeInterval(-6 * 86_400 + 10 * 3_600))
+        // New York leaves daylight time on Sunday 1 November 2026: Monday 26 October 00:00 EDT is 04:00 UTC.
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        #expect(Calibration.weekCutoff(at: Self.october(day: 32, hourUTC: 17), timeZone: newYork) == Self.october(day: 26, hourUTC: 4))
+
+        // A zone whose offset at the issue is not the record's falls back to the record's offset.
+        #expect(Calibration.weekCutoff(at: sunday, timezoneOffset: 7_200, timeZone: berlin) == Calibration.weekCutoff(at: sunday, timezoneOffset: 7_200))
+        #expect(Calibration.weekCutoff(at: sunday, timezoneOffset: 3_600, timeZone: nil) == monday.addingTimeInterval(3_600))
+        // A fixed-offset zone is the fixed-offset arithmetic.
+        for offsetHours in [-12.0, -8, -3.5, 0, 5.75, 8, 14] {
+            let offset = offsetHours * 3_600
+            let zone = try #require(TimeZone(secondsFromGMT: Int(offset)))
+            for step in 0..<60 {
+                let date = Date(timeIntervalSince1970: 1_772_000_000 + Double(step) * 37_013.25)
+                #expect(Calibration.weekCutoff(at: date, timeZone: zone) == Calibration.weekCutoff(at: date, timezoneOffset: offset))
+            }
+        }
+    }
+
+    @Test("Offline, a record's week cutoff is the one its entries store when it is that week's Monday 00:00 within a daylight-saving shift")
+    func estimationCutoffReadsTheStoredOne() throws {
+        let record = try Self.record(day: 0, hour: 14, lastNightHours: 6)
+        let inputs = try #require(record.forecastInputs)
+        let reference = try #require(record.referenceForecast)
+        let fixed = Calibration.weekCutoff(at: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
+        #expect(Calibration.estimationCutoff(of: record) == fixed, "no entries: under the issue-time offset")
+        func stored(_ cutoff: Date) -> IssuedForecast {
+            record.withShadowForecasts(Calibration.fallbackShadowForecasts(reference: reference, cutoff: cutoff, reason: .trainingDataUnavailable))
+        }
+        #expect(Calibration.estimationCutoff(of: stored(fixed.addingTimeInterval(-3_600))) == fixed.addingTimeInterval(-3_600))
+        #expect(Calibration.estimationCutoff(of: stored(fixed.addingTimeInterval(3_600))) == fixed.addingTimeInterval(3_600))
+        #expect(Calibration.estimationCutoff(of: stored(fixed.addingTimeInterval(-86_400))) == fixed, "another day is not this week's")
+        #expect(Calibration.estimationCutoff(of: stored(record.issuedAt.addingTimeInterval(60))) == fixed, "after the issue")
+        #expect(Calibration.estimationCutoff(of: IssuedForecastReproducibilityTests.legacy(record)) == nil)
+    }
+
     // MARK: - Training answers
 
     @Test("Training answers: available before the cutoff, energy 1…5, one per id, corrections within 5 minutes dropped (a chain keeps its last)")

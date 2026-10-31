@@ -190,7 +190,7 @@ public enum InspectStoreLoader {
         let sessionLabels = sessionLabelEvents.count
         let checkInLabels = checkInLabelEvents.count
         let checkInEvents = try await store.events(kind: FeelCheckIn.eventKind)
-        let checkIns = checkInEvents.compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+        let (checkIns, undecodableCheckInTimes) = Self.decoded(FeelCheckIn.self, from: checkInEvents)
         // LP2: labels by outcome, legacy meaning recovered from the retained check-ins as in `ForecastCalibrationJob`.
         let checkInAnswers = checkIns.map { checkIn -> ForecastLabelRecovery.CheckInAnswers in
             ForecastLabelRecovery.CheckInAnswers(recordedAt: checkIn.recordedAt, feel: checkIn.feel, energy: checkIn.energy)
@@ -203,7 +203,7 @@ public enum InspectStoreLoader {
         let issuedEvents = try await store.events(kind: IssuedForecast.eventKind)
         let historyEvents = try await store.events(kind: IssuedForecast.SleepHistory.eventKind)
         let histories = historyEvents.compactMap { try? CanonicalJSON.decode(IssuedForecast.SleepHistory.self, from: $0.detail) }
-        let decodedForecasts = issuedEvents.compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        let (decodedForecasts, undecodableForecastTimes) = Self.decoded(IssuedForecast.self, from: issuedEvents)
         let issuedForecasts = IssuedForecast.resolvingSleepHistories(decodedForecasts, histories: histories)
             .sorted { $0.issuedAt < $1.issuedAt }
         let issuedStorage = IssuedForecastStorage.measure(records: issuedEvents.map(\.detail), histories: historyEvents.map(\.detail))
@@ -247,8 +247,23 @@ public enum InspectStoreLoader {
             issuedForecastStorage: issuedStorage,
             feelCheckIns: checkIns,
             linkedCheckInLabelCount: linkedLabels,
-            undecodableTrialEvents: (issuedEvents.count - decodedForecasts.count) + (checkInEvents.count - checkIns.count)
+            undecodableTrialEventTimes: undecodableForecastTimes + undecodableCheckInTimes
         )
+    }
+
+    /// The payloads of `events` that decode as `Value` (`CanonicalJSON`, in order), and when each of the others was recorded (the
+    /// LP6 analysis counts undecodable records and check-ins by period, protocol section 14).
+    static func decoded<Value: Decodable>(_ type: Value.Type, from events: [EventLogSnapshot]) -> (values: [Value], undecodable: [Date]) {
+        var values: [Value] = []
+        var undecodable: [Date] = []
+        for event in events {
+            if let value = try? CanonicalJSON.decode(Value.self, from: event.detail) {
+                values.append(value)
+            } else {
+                undecodable.append(event.recordedAt)
+            }
+        }
+        return (values, undecodable)
     }
 
     /// 每周实验分析的事件种类（= `AppCoreConstants.ExperimentData.analysisEventKind`）。

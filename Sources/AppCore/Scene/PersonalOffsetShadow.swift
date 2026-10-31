@@ -38,9 +38,12 @@ actor PersonalOffsetShadow {
     }
 
     /// The shadow block for `forecast`; nil when it has no stored inputs or F0-fixed (then nothing can be computed or reproduced).
-    func shadowForecasts(for forecast: IssuedForecast) async -> [IssuedForecast.ShadowForecast]? {
+    /// `timeZone` is the zone the forecast was issued in (the scene service's calendar): the week's cutoff is Monday 00:00 there,
+    /// so a week with a daylight-saving change keeps one cutoff (`PersonalOffsetCalibration.weekCutoff(at:timezoneOffset:timeZone:)`;
+    /// nil, or a zone whose offset at the issue is not the record's, uses the issue-time offset).
+    func shadowForecasts(for forecast: IssuedForecast, timeZone: TimeZone?) async -> [IssuedForecast.ShadowForecast]? {
         guard let inputs = forecast.forecastInputs, let reference = forecast.referenceForecast else { return nil }
-        let cutoff = PersonalOffsetCalibration.weekCutoff(at: forecast.issuedAt, timezoneOffset: inputs.timezoneOffset)
+        let cutoff = PersonalOffsetCalibration.weekCutoff(at: forecast.issuedAt, timezoneOffset: inputs.timezoneOffset, timeZone: timeZone)
         let estimates: [PersonalOffsetCalibration.Estimate]
         do {
             estimates = try await weeklyEstimates(cutoff: cutoff, reference: reference.parameters)

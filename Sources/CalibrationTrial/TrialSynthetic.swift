@@ -87,19 +87,8 @@ public enum TrialSynthetic {
             )
             for hour in issueHours {
                 let issuedAt = at(day: day, hour: hour)
-                let base = SceneParameters(
-                    slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: timeline.last { $0.at <= issuedAt }?.weather,
-                    body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [],
-                    figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
-                )
-                let snapshot = SceneSnapshot(
-                    base: base, generatedAt: issuedAt, weatherTimeline: timeline, postureTimeline: [], eveningEntryAt: nil,
-                    ageLineUntil: nil, eveningSubtitle: nil
-                )
-                guard var record = IssuedForecast.issue(
-                    snapshot: snapshot, inputs: inputs, parameters: display, timelineEnd: timelineEnd, wakeSource: .mainSleep,
-                    trigger: "postureOrPosition"
-                ), let reference = record.referenceForecast else { continue }
+                guard var record = issue(at: issuedAt, inputs: inputs, parameters: display, timeline: timeline),
+                      let reference = record.referenceForecast else { continue }
                 let cutoff = PersonalOffsetCalibration.weekCutoff(at: issuedAt, timezoneOffset: offset)
                 let estimates: [PersonalOffsetCalibration.Estimate]
                 if let known = weekly[cutoff] {
@@ -141,10 +130,31 @@ public enum TrialSynthetic {
         let participant = TrialParticipantData(
             studyID: person.studyID, enrolledAt: person.enrolledAt,
             records: records.map { TrialAdapters.record($0, nightSource: person.nightSource.rawValue) },
-            answers: checkIns.compactMap(TrialAdapters.answer), calibratorRuns: runs, decodingFailures: 0,
+            answers: checkIns.compactMap(TrialAdapters.answer), calibratorRuns: runs,
             source: "synthetic (shift \(person.bandShift), display θ \(person.displayTheta))"
         )
         return Output(records: records, checkIns: checkIns, participant: participant)
+    }
+
+    /// The record a scene snapshot written at `issuedAt` issues (no shadow block yet), as SceneService issues it: the day's
+    /// `timeline` from the wake to wake + 16 h under `parameters`, the base sky the one in effect at `issuedAt`.
+    static func issue(
+        at issuedAt: Date, inputs: ForecastInputs, parameters: ForecastParameters, timeline: [WeatherTransition],
+        trigger: String = "postureOrPosition"
+    ) -> IssuedForecast? {
+        let base = SceneParameters(
+            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: timeline.last { $0.at <= issuedAt }?.weather,
+            body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [],
+            figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: issuedAt, weatherTimeline: timeline, postureTimeline: [], eveningEntryAt: nil,
+            ageLineUntil: nil, eveningSubtitle: nil
+        )
+        return IssuedForecast.issue(
+            snapshot: snapshot, inputs: inputs, parameters: parameters, timelineEnd: inputs.wakeTime.addingTimeInterval(16 * 3_600),
+            wakeSource: .mainSleep, trigger: trigger
+        )
     }
 
     /// A small population for the command's synthetic run: two thirds answer one band above F0-fixed, one third match it; every
