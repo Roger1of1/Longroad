@@ -2,7 +2,8 @@
 // checks and stills from Node. Build-time tool: Playwright with Chromium (preinstalled in the cloud sessions).
 //   const page = await openRigPage(browser, { w: 900, h: 1300 });
 //   const px = await page.evaluate(spec => window.__rig.render(spec), { parts: 'v2', P: {...}, view: { scale: 240, ox: 450, oy: 1250 } });
-// render(spec): spec.parts ('v1' or 'v2'), spec.skin ('mesh' or 'rigid'), spec.P (channels; the still stand's where absent), spec.J
+// render(spec): spec.parts ('v1' or 'v2'), spec.skin ('mesh' or 'rigid'), spec.P (channels; the still stand's on level ground where
+// absent), spec.J
 // (joints instead of P), spec.order (names drawn, back to front; default the rig's), spec.swaps, spec.view { scale: device px per
 // rig unit, ox, oy: the screen position of the rig's origin }, spec.png (return a PNG data URL too). Returns { w, h, alpha } with
 // alpha a plain array (0..255, rows top to bottom) and joints in screen px. renderClip({ clip, t, parts, view, png }): a clip's pose
@@ -29,6 +30,7 @@ async function openRigPage(browser, opts) {
       const key = `${parts}:${skin}`;
       if (!cache[key]) {
         const rig = createRig(ART, WALKS, { parts, skin, posture: 'standing', walk: WALKS.chosen });
+        rig.setSlope(0);   // the still stand on level ground (createRig starts on its 5° slope, which leans the stand 1.5°)
         const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
         cache[key] = { rig, c, fig: createFigureGL(c, ART, rig.meshes, { preserve: true }) };
       }

@@ -418,6 +418,42 @@ test('the motion lints catch what they look for (clip_check.js lintClip)', () =>
   for (const n of ['sit_down', 'sit_idle', 'stand_up', 'scratch_head', 'stretch']) assert.deepStrictEqual(lintClip(n, Object.fromEntries(Object.entries(CLIPS).map(([a, c]) => [a, R.parseClip(c)])), ART, WALKS).errors, [], n);
 });
 
+test('joint limits: a thigh is limited as the hip (against the pelvis), so lying and hugging the knees lint clean', () => {
+  const { lintClip } = require('./clip_check.js');
+  near(R.jointAngle({ 'thigh0.rot': 88, 'pelvis.rot': -88 }, 'thigh0.rot'), 0, 1e-12, 'lying on the back: the hip straight');
+  near(R.jointAngle({ 'thigh1.rot': 141, 'pelvis.rot': 14 }, 'thigh1.rot'), 155, 1e-12, 'hugging the knees');
+  near(R.jointAngle({ 'chest.rot': 12, 'pelvis.rot': 30 }, 'chest.rot'), 12, 1e-12, 'other joints are their own channel');
+  // Every catalogue pose held as a one-second clip (as the editor's pose library or motion.js pose key it) is within the limits
+  const poses = JSON.parse(fs.readFileSync(path.join(ROOT, 'clips', 'poses.json'), 'utf8')).poses;
+  const hold = (name, P) => {
+    const bones = {};
+    for (const [ch, v] of Object.entries(P)) { const [b, k] = ch.split('.'); if (b !== 'root') (bones[b] = bones[b] || {})[k] = [{ t: 0, v }]; }
+    return R.parseClip({ format: 'longroad-clip', version: 1, name, duration: 1, bones });
+  };
+  const limitWarnings = (name, P) => lintClip(name, { [name]: hold(name, P) }, ART, WALKS).warnings.filter(w => /outside the joint/.test(w));
+  for (const p of poses.filter(q => /lie_|hug_knees|sit_ground/.test(q.name))) assert.deepStrictEqual(limitWarnings(p.name, p.P), [], p.name);
+  // A hip folded past 160 degrees warns, with the thigh named as the hip
+  const ground = poses.find(q => q.name === 'ground_hug_knees').P, folded = limitWarnings('folded', { ...ground, 'pelvis.rot': ground['pelvis.rot'] + 30 });
+  assert(folded.some(w => /thigh0\.rot \(the hip: the thigh against the pelvis\) reaches 18\d/.test(w)), `a hip past its limit: ${folded}`);
+});
+
+test('a hand target lands the palm (reach "hand", 0.2 past the wrist); the lints see the drawn fingers, which reach HAND_TIP', () => {
+  const { lintClip } = require('./clip_check.js');
+  const rig = R.createRig(ART, WALKS), C = rig.consts;
+  near(C.HAND, 0.2, 1e-12, 'the hand point'); near(C.HAND_TIP[0], 0.468, 0.001, 'the drawn near hand'); near(C.HAND_TIP[1], 0.438, 0.001, 'the drawn far hand');
+  const J = rig.kin.fk(rig.kin.decompose(rig.solve('standing', 0, true), 0)), tip = rig.kin.handTip(J, 0), A = J.arm[0];
+  near(Math.hypot(tip.x - A.wrist.x, tip.y - A.wrist.y), C.HAND_TIP[0], 1e-12, 'the fingertips along the hand');
+  // A palm put on the ground leaves the drawn fingers in it: a warning (an error is the palm itself under the ground)
+  const k = (t, v) => ({ t, v });
+  const reach = y => R.parseClip({ format: 'longroad-clip', version: 2, name: 'reach', duration: 2.4, fade: { in: 0.2, out: 0.2 },
+    layer: { track: 'body', mask: { hip: 1, pelvis: 1, chest: 1, neck: 1, head: 1, uarm0: 1, farm0: 1, hand0: 1 } },
+    bones: { hip: { y: [k(0, 2.08), k(0.8, 1), k(1.6, 1), k(2.4, 2.08)] }, pelvis: { rot: [k(0, 0), k(0.8, 60), k(1.6, 60), k(2.4, 0)] }, chest: { rot: [k(0, 0), k(0.8, 20), k(1.6, 20), k(2.4, 0)] } },
+    ik: { hand0: { space: 'root', reach: 'hand', fold: 'forward', x: [k(0, 0.55)], y: [k(0, y)], weight: [k(0, 0), k(0.8, 1), k(1.6, 1), k(2.4, 0)] } } });
+  const fingers = y => lintClip('reach', { reach: reach(y) }, ART, WALKS).warnings.filter(w => /drawn fingers/.test(w));
+  assert(fingers(0.05).some(w => /hand 0's drawn fingers go [4-6]\d\.\d+ px into the ground/.test(w)), `the palm on the ground: ${fingers(0.05)}`);
+  assert.deepStrictEqual(fingers(0.05 + C.HAND_TIP[0] - C.HAND), [], 'the fingertips on the ground');
+});
+
 test('cut fades a track out now, even a clip without a loop before its canInterrupt; play(..., { cut }) ends a gesture', () => {
   const long = clipOf('long', { duration: 6, layer: { track: 'body' }, entry: { locomotion: 'stand' }, fade: { in: 0.2, out: 0.2 },
     exit: { next: 'after' }, bones: { head: { rot: [{ t: 0, v: 10 }] } }, events: [{ t: 5, name: 'canInterrupt' }] });
@@ -600,6 +636,7 @@ test('rig data: bone labels and groups, rotation limits, joints with their cover
   for (const b of ['waist', 'cap0', 'tuft0', 'tuft1', 'toe0', 'toe1']) assert(v2.boneInfo[b] && ['身体', '头', '手臂', '腿', '围巾'].includes(v2.boneInfo[b].group), b);
   assert.strictEqual(v2.boneInfo.waist.label, '腰'); assert.strictEqual(v2.boneInfo.toe0.label, '近脚尖');
   assert.deepStrictEqual(v1.limits.uarm0, { min: -70, max: 235 }); assert(v1.limits.shin0.min < 0 && v1.limits.shin0.max > 140);
+  assert.deepStrictEqual(v1.limits.thigh1, { min: -40, max: 160, against: 'pelvis' });
   const j1 = Object.fromEntries(v1.joints.map(j => [j.joint, j])), j2 = Object.fromEntries(v2.joints.map(j => [j.joint, j]));
   assert(!j1.waist && j2.waist && j2.waist.covered === 'pelvis' && j2.waist.top === 'chest');
   assert.strictEqual(j1.knee0.covered, 'shin_near'); assert.strictEqual(j1.hip0.covered, 'thigh_near'); assert.strictEqual(j2.hip0.top, 'pelvis');

@@ -153,8 +153,8 @@ kept within ±80°). Lying poses then settle onto the ground. The result is deco
 
 Checks (`pm.check(P, ctx)`, also run on captured and fitted poses):
 
-- **Joint limits**: the rig's `JOINT_LIMITS`, except that the thighs are checked against the pelvis (the hip joint, −40..160°) and the pelvis
-  against the body's orientation (lying), because `rig.js` keeps those two in world terms ([rig.js notes](#notes-on-rigjs)). An elbow folded
+- **Joint limits**: the rig's `JOINT_LIMITS`, the thighs checked against the pelvis (the hip joint, −40..160°) and the pelvis against the
+  body's orientation (lying); since 31 October `rig.js` measures them the same way ([rig.js notes](#notes-on-rigjs)). An elbow folded
   back past −50° is allowed with the hand at the head (the drawn projection of an elbow raised out to the side, as in the scratch).
 - **Balance**: the centre of mass (Dempster's segment masses) over the support: feet, knees, the seat or the buttocks, planted hands.
 - **Contact**: with the masks (points inside each part's paint, carried through the skinned meshes) no painted point more than 17 px under
@@ -269,16 +269,22 @@ Roger's words, and the recipe keys to start from (then look and adjust; "一点"
 
 ## Notes on rig.js
 
-For the rig lane; nothing here changes `lab/rig.js`:
+For the rig lane (the first three were settled on `claude/rig-fixes`, 31 October 2026):
 
-1. **World-frame limits.** `JOINT_LIMITS` has `thigh0/1.rot` in [−45, 125] and `pelvis.rot` in [−35, 70], both measured against the world,
-   so `clip_check.js` warns on any lying or deeply seated pose although the hip is fine: lying on the back needs `pelvis.rot` −88, hugging
-   the knees on the ground a thigh of 141°. The pose maker checks the thigh against the pelvis (the hip, −40..160) and the pelvis against
-   the body's orientation; `report.rigLint` lists what the clip lint would say.
+1. **World-frame limits: fixed.** `JOINT_LIMITS` had `thigh0/1.rot` in [−45, 125] and `pelvis.rot` in [−35, 70], both measured against
+   the world, so `clip_check.js` warned on any lying or deeply seated pose although the hip was fine (13 of the 133 poses held as clips;
+   lying on the back needs `pelvis.rot` −88, hugging the knees on the ground a thigh of 141°). Now a thigh's limit is the hip's, the
+   thigh against the pelvis (−40..160, `rigJointAngle`), and the pelvis keeps only a range past lying flat (−100..100); the clip lint
+   and `tools/motion/stats.js` read them so, and no catalogue pose trips them. `report.rigLint` still compares the raw channels (a
+   false note on `lie_front_chin`); `rigLimits` should read `R.jointAngle` (the pose maker's lane).
 2. **`createRig` starts on its 5° slope** (`state.slope` 1): a tool that calls `solve('standing')` without `setSlope(0)` gets the stand
-   leaning 1.5° with its feet moved. `tools/rig_page.js` renders the stand of body 2 with that slope.
-3. **`armReach`'s `hand` option lands a point 0.2 past the wrist**, while the drawn hands reach 0.48 (near) past it, so a hand "on the
-   ground" sinks 20–40 px into it; the pose maker places the wrist itself from the drawn hand's length.
+   leaning 1.5° with its feet moved. `tools/rig_page.js` and the player's retarget map now set level ground; the default stays (the lab
+   page opens on the gentle slope, and every fingerprint sets its slope).
+3. **`armReach`'s `hand` option lands a point 0.2 past the wrist**, while the drawn hands reach 0.47 (near) and 0.44 (far) past it. That
+   point is the palm, the right contact for a hand on a knee or the head (`sit_down`, the motion tools' `touch`); for fingertips on the
+   ground a target wants to be about 0.27 higher. The lints now warn when the drawn fingers (`rig.consts.HAND_TIP`) go into the
+   ground: `pick_up` (about 30 px painted) and `crouch_tie_shoe` (about 50 px). The pose maker places the wrist itself from the drawn
+   hand's length.
 4. **The far arm is 26 % shorter** than the near one (the drawn foreshortening), so the far hand cannot reach the far knee or thigh while
    seated upright; this goes away with the step 2 parts.
 5. **Static poses on the toes** fall backwards unless the hip moves forward over the balls of the feet (the captured `arms_up` and `cheer`

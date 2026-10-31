@@ -67,12 +67,14 @@ function load() {
 // other foot that slides over 0.5 px while it touches the ground (within 0.25 px: a step, a kick or a stretch must lift the foot
 // to move it, or set it down where it ends),
 // a foot or hand below the ground or a seat (or the hips sunk into the seat) by over 2 px, a leg target out of reach for more than
-// three 30 fps frames, a chain whose postures do not meet. Warnings: joint angles outside rig JOINT_LIMITS, velocity kinks (a
+// three 30 fps frames, a chain whose postures do not meet. Warnings: keyed joint angles outside rig JOINT_LIMITS (a thigh's as
+// the hip's, against the pelvis), velocity kinks (a
 // joint's speed jumping over LINT.kink in one 1/240 s step), a loop seam (value or slope at loop.end against loop.start), a chain
-// seam (the last pose against the next clip's first), a hand target at full reach, a fade longer than half the clip, a long clip
-// without canInterrupt, keys off the clip's fps grid.
+// seam (the last pose against the next clip's first), a hand target at full reach, the drawn fingers more than LINT.fingersPx in the
+// ground or the seat (the hand point the errors check is the palm, 0.2 units past the wrist; the drawn hand reaches rig.consts.HAND_TIP),
+// a fade longer than half the clip, a long clip without canInterrupt, keys off the clip's fps grid.
 const LINT = { slidePx: 0.5, groundPx: 0.25, belowPx: 2, missPx: 1, missFrames: 24, reach: 0.99, kink: 2.5, loopValue: 0.5, loopSlope: 20, chainDeg: 5, chainUnits: 0.02,
-  longClip: 2.5, hipInSeat: 0.2 };
+  longClip: 2.5, hipInSeat: 0.2, fingersPx: 12 };
 function lintClip(name, clips, ART, WALKS, opts) {
   const o = Object.assign({ slope: null, parts: 'v2' }, opts || {}), c = clips[name], errors = [], warnings = [];
   const slope = o.slope === null ? c.stage.slope : o.slope;
@@ -93,8 +95,11 @@ function lintClip(name, clips, ART, WALKS, opts) {
   for (const [b, ch] of Object.entries(c.bones)) for (const [k, keys] of Object.entries(ch)) chans.push([`${b}.${k}`, keys]);
   for (const [ch, keys] of chans) {
     const lim = R.JOINT_LIMITS[ch];
-    if (lim) { let lo = Infinity, hi = -Infinity; for (let t = 0; t <= c.duration + 1e-9; t += 1 / 120) { const v = R.sampleKeys(keys, t); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-      if (lo < lim[0] || hi > lim[1]) warnings.push(`${ch} reaches ${fmt(lo < lim[0] ? lo : hi)}°, outside the joint's ${lim[0]}..${lim[1]}°`); }
+    // A thigh's limit is the hip's (rig.js rigJointAngle: the thigh against the pelvis), so its keys are read with the pelvis the
+    // clip poses at that time (its own keys, or the stand's under the clip's layer)
+    const hip = /^thigh[01]\.rot$/.test(ch), angle = t => hip ? R.jointAngle({ [ch]: R.sampleKeys(keys, t), 'pelvis.rot': player.evalStatic(c, t).P['pelvis.rot'] }, ch) : R.sampleKeys(keys, t);
+    if (lim) { let lo = Infinity, hi = -Infinity; for (let t = 0; t <= c.duration + 1e-9; t += 1 / 120) { const v = angle(t); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (lo < lim[0] || hi > lim[1]) warnings.push(`${ch}${hip ? ' (the hip: the thigh against the pelvis)' : ''} reaches ${fmt(lo < lim[0] ? lo : hi)}°, outside the joint's ${lim[0]}..${lim[1]}°`); }
     for (const k of keys) if (Math.abs(k.t * c.fps - Math.round(k.t * c.fps)) > 0.01) { warnings.push(`${ch}: key at ${k.t} s is off the ${c.fps} fps grid`); break; }
   }
   if (c.loop) for (const [ch, keys] of chans) {
@@ -140,7 +145,7 @@ function lintClip(name, clips, ART, WALKS, opts) {
   // Version 3: a clip that names its feet by stance is linted with them named by side, as the player resolved them when it started
   let cs = c;
   const footKeyed = i => { const s = cs.ik[`foot${i}`]; return s && (s.x || s.y); };
-  const runs = [null, null], miss = [0, 0], reach = [0, 0], glides = [null, null];
+  const runs = [null, null], miss = [0, 0], reach = [0, 0], glides = [null, null], fingers = [{ px: 0 }, { px: 0 }];
   let worstSlide = 0;
   let prevV = null, prevP = null, worstKink = 0, kinkAt = null, started = false, seen = 0;
   for (let step = 0; step < 240 * 40; step++) {
@@ -191,6 +196,9 @@ function lintClip(name, clips, ART, WALKS, opts) {
     for (const i of [0, 1]) {
       const h = J.arm[i].hand, floor = overSeat(h.x) ? seatTop : gY(h.x);
       if ((floor - h.y) * U > LINT.belowPx) errors.push(`hand ${i} goes below the ${overSeat(h.x) ? 'seat' : 'ground'} (first at ${fmt(t)} s)`);
+      // The hand point above is the palm (0.2 units past the wrist); the drawn fingers reach further (rig.consts.HAND_TIP)
+      const tip = K.handTip(J, i), deep = ((overSeat(tip.x) ? seatTop : gY(tip.x)) - tip.y) * U;
+      if (deep > fingers[i].px) fingers[i] = { px: deep, t, on: overSeat(tip.x) ? 'seat' : 'ground' };
     }
     if (seat && overSeat(J.hip.x) && J.hip.y < seatTop + LINT.hipInSeat * (C.KB || 1)) errors.push(`the hips sink into the seat (first at ${fmt(t)} s)`);
     // Reach: a leg short of its target, a hand target at full reach
@@ -210,6 +218,11 @@ function lintClip(name, clips, ART, WALKS, opts) {
       prevV = V;
     }
     prevP = P;
+  }
+  for (const i of [0, 1]) if (fingers[i].px > LINT.fingersPx) {
+    warnings.push(`hand ${i}'s drawn fingers go ${fmt(fingers[i].px)} px into the ${fingers[i].on} (deepest at ${fmt(fingers[i].t)} s): a hand target ` +
+      `lands the palm (reach "hand", 0.2 units past the wrist) or the wrist, and the drawn hand reaches ${fmt(C.HAND_TIP[i])} units past the wrist; ` +
+      `raise the target about ${fmt(fingers[i].px / U)} units to rest the fingertips on it`);
   }
   const JN = ['hip', 'neck', 'head', 'near wrist', 'far wrist', 'near ankle', 'far ankle'];
   if (worstKink > LINT.kink) warnings.push(`velocity kink: the ${JN[kinkAt[0]]}'s speed jumps by ${fmt(worstKink * U)} px/s in one 1/240 s step at ${fmt(kinkAt[1])} s`);
