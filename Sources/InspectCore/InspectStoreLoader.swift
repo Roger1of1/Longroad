@@ -198,11 +198,19 @@ public enum InspectStoreLoader {
         let labelOutcomeCounts = Self.forecastLabelOutcomeCounts(
             sessionPayloads: sessionLabelEvents.map(\.detail), checkInPayloads: checkInLabelEvents.map(\.detail), checkIns: checkInAnswers
         )
-        // LP3: issued forecasts and the explicit energy answers they are scored against (section 6d).
-        let issuedForecasts = try await store.events(kind: IssuedForecast.eventKind)
-            .compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        // LP3: issued forecasts and the explicit energy answers they are scored against (section 6d). Records stored without their
+        // sleep episodes are made whole with the histories (31 October 2026); the storage summary measures the raw payloads.
+        let issuedEvents = try await store.events(kind: IssuedForecast.eventKind)
+        let historyEvents = try await store.events(kind: IssuedForecast.SleepHistory.eventKind)
+        let histories = historyEvents.compactMap { try? CanonicalJSON.decode(IssuedForecast.SleepHistory.self, from: $0.detail) }
+        let decodedForecasts = issuedEvents.compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        let issuedForecasts = IssuedForecast.resolvingSleepHistories(decodedForecasts, histories: histories)
             .sorted { $0.issuedAt < $1.issuedAt }
+        let issuedStorage = IssuedForecastStorage.measure(records: issuedEvents.map(\.detail), histories: historyEvents.map(\.detail))
         let energyResponses = checkIns.compactMap { EnergyResponse(checkIn: $0) }
+        let linkedLabels = checkInLabelEvents.filter { event in
+            (try? CanonicalJSON.decode(ForecastLabel.self, from: event.detail))?.checkInID != nil
+        }.count
 
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
@@ -235,7 +243,10 @@ public enum InspectStoreLoader {
             experimentAnalyses: experimentAnalyses,
             nightSourceTimeline: try await store.nightSourceTimeline(),
             issuedForecasts: issuedForecasts,
-            energyResponses: energyResponses
+            energyResponses: energyResponses,
+            issuedForecastStorage: issuedStorage,
+            feelCheckIns: checkIns,
+            linkedCheckInLabelCount: linkedLabels
         )
     }
 

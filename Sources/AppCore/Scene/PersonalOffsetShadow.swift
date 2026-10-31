@@ -80,6 +80,7 @@ actor PersonalOffsetShadow {
 
     /// The stored records that can be matched to `answers`: those recorded inside some answer's candidate window. The windows are
     /// merged first (including ones less than a second apart), so each record is read once; the matcher applies the exact window.
+    /// Records are made whole with their sleep histories (`IssuedForecastLog`), so a pair's bands recompute from the inputs as issued.
     private func candidateRecords(for answers: [PersonalOffsetCalibration.Response]) async throws -> [IssuedForecast] {
         let windows = answers.map { PersonalOffsetCalibration.candidateWindow(for: $0) }.sorted { $0.lowerBound < $1.lowerBound }
         var merged: [ClosedRange<Date>] = []
@@ -90,14 +91,13 @@ actor PersonalOffsetShadow {
                 merged.append(window)
             }
         }
-        var records: [IssuedForecast] = []
+        var events: [EventLogSnapshot] = []
         for window in merged {
             // `events(kind:from:to:)` is half-open; one second past the inclusive upper end keeps it.
-            let events = try await store.events(
+            events += try await store.events(
                 kind: IssuedForecast.eventKind, from: window.lowerBound, to: window.upperBound.addingTimeInterval(1)
             )
-            records.append(contentsOf: events.compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) })
         }
-        return records
+        return try await IssuedForecastLog.records(events, store: store)
     }
 }

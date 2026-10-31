@@ -75,8 +75,9 @@ struct PersonalOffsetShadowTests {
         try await append(Self.checkIn(day: -8, hour: 20, energy: nil), to: store)
     }
 
+    /// The stored records as readers see them: made whole with their sleep histories (31 October 2026, `IssuedForecastLog`).
     static func stored(_ store: VitalsStore) async throws -> [IssuedForecast] {
-        try await store.events(kind: IssuedForecast.eventKind).map { try CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        try await IssuedForecastLog.all(store: store)
     }
 
     static func answers(_ store: VitalsStore) async throws -> [PersonalOffsetCalibration.Response] {
