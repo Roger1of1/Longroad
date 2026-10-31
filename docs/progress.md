@@ -269,6 +269,16 @@ docs) were traced through their callers; each fix below was checked against the 
   work. `main` now has a Swift clip player (`FigureActionPlayer`, golden-matched to the lab), the stretch after a focus session, the
   shared origin rule (`FigureOrigin`) and the paused walk; those branches overlap part of it (a Swift player, actions in the app, the
   posture jump) and must reconcile with `main` before they merge. From here this session keeps to the backend.
+- **LP2 typed energy record and smaller shadow records (`5973bea`, `ca5f65c`).** Check-ins now store, additively, the feel and energy
+  questions (id and version, v1) and the exposure: the sky and spirit Home drew when the check-in opened, taken from the drawn snapshot
+  (`SceneScreenModel.checkInExposure(at:)`; captured when the sheet opens, because the full-height sheet covers the picture). Check-in
+  labels link back by `checkInID`; the app sheet is the only entry point today, and any future one must pass its exposure. Issued
+  forecasts store each distinct sleep history once per cycle (`issuedForecastSleepHistory`, SHA-256 addressed); readers rejoin it, so
+  every F0 band and C1 entry still recomputes bit for bit and records stored whole before still read. A record falls from 4.7–4.9 KB to
+  about 2.9 KB (35 → 21.5 MB a year), not the tenfold first hoped for: the rest is mostly the five C1 entries and the two parameter
+  sets, which only a change to the protocol's §11 record shape would move (Roger's call). lr-inspect 6d reports both. Mac:
+  `IssuedForecastStorageTests`, `FeelCheckInServiceTests`, `PersonalOffsetShadowTests`, `SceneServiceForecastTests`,
+  `CheckInModelTests`, `SceneScreenModelTests`, `EnergyRecordLinesTests`, the `CheckInTests` UI test.
 - **Launch preparation (31 October 2026; Roger: "可以去做"):**
   - **App Store screenshot pipeline (`28d1b71`, `ad35c95`, `1f55f7d`).** `tools/store-screenshots.sh` takes eight store stops
     (`UITests/Support/StoreScreenshots.swift`; public build, light, default size; en-US, zh-Hans optional) on iPhone 17 Pro Max
