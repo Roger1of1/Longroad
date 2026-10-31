@@ -160,7 +160,11 @@ keep the figure where it is.
 straight down (+ forward) as it would be with the space in its rest orientation (the drawn pose for bones and the head, level for
 ground, root and seat), so the hand turns with the space; and an option `reach`: `wrist` (version 1: the wrist lands on the target)
 or `hand` (the hand's end, 0.2 units past the wrist, lands on it; with `rot` the wrist is placed from it, without it the wrist is
-found in four passes as the hand keeps its angle to the forearm); and an option `fold`: `forward` or `back`, the elbow's side (the
+found in four passes as the hand keeps its angle to the forearm). The hand's end is about the middle of the drawn hand, its palm:
+the contact for a hand on a knee, the thigh, the head or the mouth. The drawn fingers reach further (`rig.consts.HAND_TIP`: 0.47
+units past the wrist for the near hand, 0.44 for the far), so a hand meant to touch the ground or a seat with its fingertips wants
+its target about 0.27 units higher than the surface; the lints warn when the drawn fingers go more than 12 PSD px into the ground
+or the seat (`tools/clip_check.js`). And an option `fold`: `forward` or `back`, the elbow's side (the
 forearm turned counter-clockwise from the upper arm, as a positive `farm.rot`, or clockwise), instead of the solution nearer the
 FK elbow, which can flip in one step while the FK pose is ambiguous (an arm overhead). A hand target on a knee: `space: "thigh0"`, `y` 1.0. Hands are
 solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far.
@@ -431,7 +435,8 @@ clip is not retargeted again).
 clip moves (its thigh or shin owned, at that weight), the player puts the foot where the reference's foot would be for this pose,
 scaled by `k` from the hip and from the ground (the composed pose mapped back to the reference's channels, forward kinematics on the
 reference's skeleton); for each arm a clip moves, its hand's end likewise while the reference's is near the ground (fully within
-0.08 units, not at all from 0.35), at the reference's hand angle, the elbow on the reference's side. So a body with other
+0.08 units, not at all from 0.35), at the reference's hand angle, the elbow on the reference's side. Their IK's soft reach starts no
+nearer than the reference limb's own extension in that pose, so a leg or an arm the reference holds straight stays straight. So a body with other
 proportions or another stand keeps its feet on the ground and its hands off it; on a body that is the reference scaled, every
 clip and pose is the reference's scaled (`tools/test_characters.js`). A clip's own targets still win.
 
@@ -445,7 +450,8 @@ by dt / tempo; fades stay in seconds); `style.spirit` is the spirit its pages wa
 **Limits.** A body drawn in another pose than the first PSD's is measured from its pivots, but the head's axis is assumed drawn as
 on the reference (no pivot gives it). The follow-through springs work on angles and units the same on every body (an arm's bow, the
 hair and the scarf respond to accelerations, which do not scale). Hand targets in `ground` or `root` space scale by the legs, so
-on a body whose arms are relatively shorter they can reach full stretch (a lint warning). Joint limits are angles and the same for
+on a body whose arms are relatively shorter they can reach full stretch (a lint warning). Joint limits (`rig.JOINT_LIMITS`, each joint
+against its parent; a thigh's as the hip's, `thigh.rot + pelvis.rot`, since the thigh channel is a world angle) are angles and the same for
 every body.
 
 ## Versioning

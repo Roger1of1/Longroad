@@ -217,6 +217,7 @@
     },
     "hand0": {
       "space": "root",
+      "fold": "forward",
       "x": [
         { "t": 0, "v": 0.22 }
       ],

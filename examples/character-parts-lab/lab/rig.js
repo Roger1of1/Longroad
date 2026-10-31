@@ -39,13 +39,21 @@ const RIG_SLOTS = [
   { slot: 'scarf_tail', attachments: ['blown', 'hang'], default: 'blown' }, { slot: 'scarf_collar' },
 ];
 // Joint limits (degrees, the clip channels' own convention, clips/FORMAT.md): typical adult ranges widened to what the first
-// actions use. Lints (tools/clip_check.js) and the editor read them; the look-at has its own range (LOOK in createRig).
+// actions use, each a joint's angle against its parent bone. Two channels are world angles (the clip format's), so their limits
+// read them through rigJointAngle: a thigh's is the hip's flexion, the thigh against the pelvis (thigh.rot + pelvis.rot, + forward;
+// as the pose maker checks it), and the pelvis, the root of the body with no joint above it, keeps only a range that rules out a
+// body turned past lying on its back or its front (lying and hugging the knees are within every limit). Lints
+// (tools/clip_check.js, tools/motion/stats.js) and the pose maker read them; the look-at has its own range (LOOK in createRig).
 const RIG_JOINT_LIMITS = {   // (RIG_ prefix: the pages inline every script in one scope)
-  'pelvis.rot': [-35, 70], 'chest.rot': [-30, 45], 'neck.rot': [-40, 45], 'head.rot': [-50, 45],
+  'pelvis.rot': [-100, 100], 'chest.rot': [-30, 45], 'neck.rot': [-40, 45], 'head.rot': [-50, 45],
   'uarm0.rot': [-70, 235], 'uarm1.rot': [-70, 235], 'farm0.rot': [-50, 155], 'farm1.rot': [-50, 155],
-  'hand0.rot': [-90, 90], 'hand1.rot': [-90, 90], 'thigh0.rot': [-45, 125], 'thigh1.rot': [-45, 125],
+  'hand0.rot': [-90, 90], 'hand1.rot': [-90, 90], 'thigh0.rot': [-40, 160], 'thigh1.rot': [-40, 160],
   'shin0.rot': [-5, 155], 'shin1.rot': [-5, 155], 'foot0.rot': [-55, 45], 'foot1.rot': [-55, 45], 'toe0.rot': [-15, 75], 'toe1.rot': [-15, 75],
 };
+// The channel a limit is measured against (added to the channel's value), where it is not the bone's parent's own angle
+const RIG_LIMIT_AGAINST = { 'thigh0.rot': 'pelvis.rot', 'thigh1.rot': 'pelvis.rot' };
+// The angle JOINT_LIMITS[ch] applies to in a pose P (channels): the channel itself, or for a thigh the hip's flexion
+function rigJointAngle(P, ch) { const a = RIG_LIMIT_AGAINST[ch]; return a ? P[ch] + (P[a] || 0) : P[ch]; }
 // Bones for people (the editor): a Chinese label and a group (身体 / 头 / 手臂 / 腿 / 围巾); keyable: a clip channel bone (RIG_BONES),
 // otherwise a joint or a bone the rig derives (the waist joint, the shoulder cap, the hair tufts, the scarf's segments)
 const BONE_INFO = {
@@ -212,12 +220,21 @@ const PELVIS = L.waist ? len(sub(R('waist'), restHip)) : 0.47 * torsoLen, CHEST 
 const restMid = L.waist ? R('waist') : add(restHip, mul(norm(sub(restNeck, restHip)), PELVIS));
 const NECK = len(sub(restHeadBase, restNeck));
 const HEADL = 0.25;
-// The hand: from the wrist to the hand's end (a hand target with reach 'hand' lands it), 0.2 units on the reference
+// The hand: from the wrist to the hand's end (a hand target with reach 'hand' lands it), 0.2 units on the reference: about the
+// middle of the drawn hand, its palm (a hand on a knee or the head lands there)
 const HAND = CHAR ? 0.2 * KB : 0.2;
 const ARM = [
   { s: R('shoulderN'), e: R('elbowN'), w: R('wristN') },
   { s: R('shoulderF'), e: R('elbowF'), w: R('wristF') },
 ].map(a => ({ ...a, UARM: len(sub(a.e, a.s)), FARM: len(sub(a.w, a.e)) }));
+// How far the drawn hand reaches past the wrist along the hand (its fingertips: 0.9 of its box's far corner along the forearm, as
+// the pose maker measures it; 0.47 near and 0.44 far on the reference), per side; the lints find fingers in the ground with it
+const HAND_TIP = [0, 1].map(i => {
+  const name = i ? 'hand_far' : 'hand_near', im = (ART.parts && ART.parts[name]) || (ART.images && (ART.images[name] || ART.images[`${name}.relaxed`]));
+  if (!im || !im.bbox) return 2.2 * HAND;
+  const dir = norm(sub(ARM[i].w, ARM[i].e)), [x0, y0, x1, y1] = im.bbox;
+  return 0.9 * Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => dot2(sub({ x: x / U, y: -y / U }, ARM[i].w), dir)));
+});
 // Attachment points in the chest frame (shoulders, scarf knot)
 const frame = (o, tip) => { const e1 = norm(sub(tip, o)); return { o, e1, e2: { x: -e1.y, y: e1.x } }; };
 const restChestF = frame(restMid, restNeck);
@@ -787,7 +804,9 @@ function boneTurn(name, J) {
   const [s, e] = boneEnds(name, J), [rs, re] = boneEnds(name, REST_BONE_J);
   return wrapD(Math.atan2(e.y - s.y, e.x - s.x) / D2R - Math.atan2(re.y - rs.y, re.x - rs.x) / D2R);
 }
-// Arm i towards a target with weight w, generalising armTo: opt.hand lands the hand's end (HAND past the wrist) instead of the wrist;
+// Arm i towards a target with weight w, generalising armTo: opt.hand lands the hand's end (HAND past the wrist: the middle of the
+// drawn hand, the palm, which is the contact for a hand on the body; the drawn fingertips reach HAND_TIP, so a hand meant to touch the
+// ground with its fingers needs its target HAND_TIP - HAND higher, and the lints warn when the fingers go into the ground) instead of the wrist;
 // opt.rot (degrees from straight down, + forward, in the world) sets the hand's angle, blended by w; without it the hand keeps its
 // angle to the forearm, as in armTo; opt.fold ('forward' or 'back') fixes the elbow's side.
 function armReach(J, i, target, w, soft, opt) {
@@ -877,7 +896,9 @@ return {
     // Rig v2: the waist (rest point and blend), the drawn chest and near upper arm angles, the eye, the look-at's range, tuft roots
     WAIST: restMid, Z_WAIST, REST_CHEST, REST_UARM0, REST_EYE, LOOK, TUFT_ROOT, STAND_FEET,
     // Characters: the hand's length, the head's size (head base to crown), the leg against the reference's, the drawn lean kept
-    HAND, HEAD_SIZE, KB, REST_LEAN, STAND_HIP },
+    HAND, HEAD_SIZE, KB, REST_LEAN, STAND_HIP,
+    // The drawn hands' reach past the wrist (near, far): the fingertips (`hand` above is the palm)
+    HAND_TIP },
   // Characters: the art's `character` (characters/<id>/character.json, with the reference's landmarks), or null for the reference
   character: CHAR,
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT }),
@@ -885,15 +906,20 @@ return {
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
     scarf, ARM, shoulderLocal,
     // Rig v2
-    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS },
+    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
+    jointAngle: rigJointAngle,
+    // The drawn fingertips of arm i in a pose J: HAND_TIP past the wrist along the hand
+    handTip: (J, i) => { const A = J.arm[i]; return add(A.wrist, mul(norm(sub(A.hand, A.wrist)), HAND_TIP[i])); } },
   // Rig v2: which parts this rig draws ('v1' or 'v2'); the v2 slots with their attachments and images (null for v1); the base
   // back-to-front names and the order after a draw-order change (orderParts); an image's box and source by key
   partSet: PART_SET, slots: SLOTS,
   // Rig data for people and tools: bones' Chinese labels and groups (BONE_INFO; `bones` above is the posing function), the rotation
-  // limits per bone ({ bone: { min, max } }, degrees, JOINT_LIMITS), and the joints where two parts meet: each with its parts in
-  // this rig's art set, the part on top and the covered part (whose end is a cut edge), the rest pivot (rig units) and the half width
+  // limits per bone ({ bone: { min, max } }, degrees, JOINT_LIMITS; a thigh's with `against: 'pelvis'`: the hip, rigJointAngle), and
+  // the joints where two parts meet: each with its parts in this rig's art set, the part on top and the covered part (whose end is a
+  // cut edge), the rest pivot (rig units) and the half width
   boneInfo: BONE_INFO,
-  limits: Object.fromEntries(Object.entries(RIG_JOINT_LIMITS).map(([c, [min, max]]) => [c.slice(0, c.indexOf('.')), { min, max }])),
+  limits: Object.fromEntries(Object.entries(RIG_JOINT_LIMITS).map(([c, [min, max]]) => [c.slice(0, c.indexOf('.')),
+    RIG_LIMIT_AGAINST[c] ? { min, max, against: RIG_LIMIT_AGAINST[c].slice(0, RIG_LIMIT_AGAINST[c].indexOf('.')) } : { min, max }])),
   joints: JOINT_EDGES.filter(j => !j.v2only || PART_SET === 'v2').map(j => {
     const parent = PART_SET === 'v2' && j.v2 ? j.v2 : j.parent, child = PART_SET === 'v2' && j.v2child ? j.v2child : j.child;
     const at = j.at === 'waist' ? restMid : j.at === 'shoulderF' ? fromLocal(restChestF, shoulderLocal[1]) : R(j.at);
@@ -1322,6 +1348,7 @@ function createActionPlayer(ART, WALKS, opts) {
   if (rig.character) {
     const ref = createRig({ parts: {}, landmarks: rig.character.reference.landmarks }, WALKS, { ...common, posture: 'standing' });
     ref.state.standFront = 0; rigStill.state.standFront = 0;
+    ref.setSlope(0); rigStill.setSlope(0);   // both stands on level ground (createRig starts on its 5° slope; setSlope below sets the player's)
     RT = retargetMap(rig, ref, ref.kin.decompose(ref.solve('standing', 0, true), 0), K.decompose(rigStill.solve('standing', 0, true), 0));
     const given = opts || {}, C = rig.consts, style = rig.character.style || {};
     if (given.standFront === undefined) o.standFront = C.STAND_FEET[0];
@@ -1335,14 +1362,18 @@ function createActionPlayer(ART, WALKS, opts) {
   // pose, scaled by k from the hip and from the ground, so ground contacts hold on a body with other proportions or another stand;
   // an arm a clip moves does the same with its hand's end while the reference's is near the ground (fully within 0.08 units, not
   // at all from 0.35), so a hand that reaches the ground on the reference reaches it, and does not go through it, on the body
+  // The IK's soft reach starts no nearer than the reference's own reach (its limb's extension in this pose), so a limb the reference
+  // holds straight, or nearly, is not bent by the softening: on a body that is the reference scaled the limb is the reference's scaled
   function keepContacts(P, J, own) {
     let Jr = null;
     const ref = () => Jr || (Jr = RT.ref.kin.fk(RT.toReference(P)));
+    const RC = RT.ref.consts, RA = RT.ref.kin.ARM, extension = (a, b, L) => Math.min(1, Math.hypot(b.x - a.x, b.y - a.y) / L);
     for (const i of [0, 1]) {
       const w = Math.max(own[`thigh${i}`] || 0, own[`shin${i}`] || 0);
       if (!(w > 0)) continue;
       const c = RT.ref.kin.contactOf(ref().leg[i], slope), x = J.hip.x + (c.x - ref().hip.x) * RT.k;
-      K.legTo(J, i, K.footFromContact({ x, y: groundY(x) + (c.y - RT.ref.groundY(c.x)) * RT.k, roll: c.roll }, slope), w, o.legSoft);
+      const soft = Math.max(o.legSoft, extension(ref().hip, ref().leg[i].ankle, RC.THIGH + RC.SHIN));
+      K.legTo(J, i, K.footFromContact({ x, y: groundY(x) + (c.y - RT.ref.groundY(c.x)) * RT.k, roll: c.roll }, slope), w, soft);
     }
     for (const i of [0, 1]) {
       const w = Math.max(own[`uarm${i}`] || 0, own[`farm${i}`] || 0);
@@ -1353,7 +1384,8 @@ function createActionPlayer(ART, WALKS, opts) {
       // arm: 'forward'), so it never flips
       const A = ref().arm[i], ccw = (A.elbow.x - A.shoulder.x) * (A.wrist.y - A.elbow.y) - (A.elbow.y - A.shoulder.y) * (A.wrist.x - A.elbow.x) > 0;
       const x = J.hip.x + (h.x - ref().hip.x) * RT.k;
-      K.armReach(J, i, { x, y: groundY(x) + up * RT.k }, w * near, o.armSoft, { hand: true, rot: K.angDown(A.wrist, A.hand), fold: ccw ? 'forward' : 'back' });
+      const soft = Math.max(o.armSoft, extension(A.shoulder, A.wrist, RA[i].UARM + RA[i].FARM));
+      K.armReach(J, i, { x, y: groundY(x) + up * RT.k }, w * near, soft, { hand: true, rot: K.angDown(A.wrist, A.hand), fold: ccw ? 'forward' : 'back' });
     }
   }
   const clips = {};
@@ -1990,5 +2022,6 @@ function createActionPlayer(ART, WALKS, opts) {
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
   // Rig v2 and format version 2
-  sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, retargetMap, retargetClip, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
+  sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, retargetMap, retargetClip, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS,
+  jointAngle: rigJointAngle, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
   CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };

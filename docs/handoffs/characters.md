@@ -170,8 +170,8 @@ Out of scope this round; nothing in `Sources/` changed. What it will need:
   and `character.json` `stand`.
 - Hand targets in ground or root space scale with the legs; a body whose arms are relatively shorter reaches full stretch there (a
   lint warning on the child: `crouch_tie_shoe`, `hands_on_knees`, `pick_up`).
-- `stand_up` on the elder: its near-hand target has no `fold`, and the elbow's solution flips while that target fades out (a 6 px
-  wrist jump, a lint warning). Adding `fold` to the clip fixes it on every body (the clips belong to the feet lane this round).
+- `stand_up` on the elder: its near-hand target had no `fold`, and the elbow's solution flipped while that target faded out (a 6 px
+  wrist jump, a lint warning). Fixed on `claude/rig-fixes` (31 October 2026): `fold: forward`, bit-identical on the reference.
 - The follow-through springs respond to accelerations, which do not scale with the body (an arm's bow, the hair, the scarf).
 - The editor edits clips on the reference body (the clips' units); its 人物 picker shows the chosen body in 「场景预览」 and 「状态机」.
 - `tools/motion/render.js` loads its own art: pass `loadArt({ src: 'data', character })` there for the motion tools' GIFs on a body

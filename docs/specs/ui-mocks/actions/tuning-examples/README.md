@@ -10,6 +10,7 @@ unchanged. Judgements and recommendations are in [`clips/TUNING-LOG.md`](../../.
 | 坐下再慢一点，坐稳前手扶一下膝盖 | `sit_down_knee_a.json`, `sit_down_knee_b.json` | `sit_down_knee.gif`, `sit_down_knee-sheet.png` |
 | 伸懒腰幅度大一点，结尾放松一点 | `stretch_big_a.json`, `stretch_big_b.json` | `stretch_big.gif`, `stretch_big-sheet.png` |
 | 挠头自然一点，不要那么机械 | `scratch_head_natural_a.json`, `scratch_head_natural_b.json` | `scratch_head_natural.gif`, `scratch_head_natural-sheet.png`, `scratch_head_natural-paths.png` |
+| (31 October, no prompt: the audit found `wipe_sweat`'s forearm crossing the face) | `wipe_sweat_face_a.json`, `wipe_sweat_face_b.json` | `wipe_sweat_face.gif`, `wipe_sweat_face-sheet.png` |
 
 Rebuild (in `examples/character-parts-lab/`; `node tools/test_motion_tune.js` checks that every edit list still gives its variant):
 

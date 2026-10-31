@@ -42,11 +42,13 @@ function clipStats(L, clip, opts) {
     const pv = vel.reduce((m, q) => Math.abs(q.v) > Math.abs(m.v) ? q : m, { v: 0, t: 0 }), pa = acc.reduce((m, q) => Math.abs(q.a) > Math.abs(m.a) ? q : m, { a: 0, t: 0 });
     if (hi - lo < (rotCh ? 1 : 1) && !keyed) continue;
     channels.push({ ch, unit: rotCh ? 'deg' : 'px', keyed, played: [lo, hi], peakSpeed: pv, peakAccel: pa, owned: owned.has(b) });
-    // Joint limits as played (after IK). An elbow solved with fold: back reads as a negative forearm angle by design (FORMAT.md)
+    // Joint limits as played (after IK). An elbow solved with fold: back reads as a negative forearm angle by design (FORMAT.md); a
+    // thigh's limit is the hip's, the thigh against the pelvis (rig.js rigJointAngle)
     const lim = R.JOINT_LIMITS[ch], eff = /^farm[01]/.test(ch) ? c.ik[`hand${ch[4]}`] : null, lo2 = eff && eff.fold === 'back' ? -180 : lim && lim[0];
-    if (lim && (lo < lo2 - 2 || hi > lim[1] + 2)) {
-      const j = vals.findIndex(v => v < lo2 - 2 || v > lim[1] + 2);
-      add('warning', 'joint limits', `${ch} plays to ${fmt(lo < lo2 - 2 ? lo : hi, 1)}° after IK, past its limit ${lim[0]}..${lim[1]}° (first at ${fmt(F[j].t)} s): the joint bends further than a body does`);
+    const hip = /^thigh[01]\.rot$/.test(ch), jv = hip ? F.map((f, j) => vals[j] + f.P['pelvis.rot']) : vals, jlo = hip ? Math.min(...jv) : lo, jhi = hip ? Math.max(...jv) : hi;
+    if (lim && (jlo < lo2 - 2 || jhi > lim[1] + 2)) {
+      const j = jv.findIndex(v => v < lo2 - 2 || v > lim[1] + 2);
+      add('warning', 'joint limits', `${ch}${hip ? ' (the hip: the thigh against the pelvis)' : ''} plays to ${fmt(jlo < lo2 - 2 ? jlo : jhi, 1)}° after IK, past its limit ${lim[0]}..${lim[1]}° (first at ${fmt(F[j].t)} s): the joint bends further than a body does`);
     }
   }
 
