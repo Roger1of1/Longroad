@@ -1,5 +1,6 @@
 import AppCore
 import AppPresentation
+import Insights
 import os
 import SceneRendering
 import SwiftUI
@@ -33,6 +34,8 @@ struct SceneScreenContent: View {
     @State private var showsSettings = false
     /// 「How do you feel?」（感觉打卡与身体不适）。
     @State private var showsCheckIn = false
+    /// What the picture showed when the check-in opened (`openCheckIn()`), stored with the check-in (LP6 protocol section 3).
+    @State private var checkInExposure: CheckInExposure?
     /// 打开设置时直达的子页（今天一行「需要本人处理」的链接）；页眉的设置按钮打开首页（nil）。
     @State private var settingsRoute: SettingsRoute?
     @State private var detail: HomeDetailRoute?
@@ -80,7 +83,7 @@ struct SceneScreenContent: View {
                 SettingsScreen(route: settingsRoute)
             }
             .sheet(isPresented: $showsCheckIn, onDismiss: { model.otherSheetDismissed() }) {
-                CheckInSheet(port: environment)
+                CheckInSheet(port: environment, exposure: checkInExposure)
             }
             .sheet(item: $detail, onDismiss: { model.otherSheetDismissed() }) { route in
                 HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
@@ -235,6 +238,12 @@ struct SceneScreenContent: View {
         }
     }
 
+    /// Opens the check-in with the picture Home draws at this moment as its exposure: the full-height sheet then covers it.
+    private func openCheckIn() {
+        checkInExposure = model.checkInExposure(at: environment.now())
+        showsCheckIn = true
+    }
+
     /// A sheet other than the session-end sheet is up or on its way.
     private var otherSheetPresented: Bool {
         paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil
@@ -314,7 +323,7 @@ struct SceneScreenContent: View {
             openTrialPaywall: { model.requestPaywall(from: .settings) },
             startFocus: { Task { await model.startFocus() } },
             endFocus: { Task { await model.endFocus() } },
-            checkIn: { showsCheckIn = true },
+            checkIn: { openCheckIn() },
             revealBodyAge: { bodyAgeRevealed = true },
             toggleNotes: {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
@@ -367,7 +376,7 @@ struct SceneScreenContent: View {
         case let screen? where screen.opensSettings:
             showsSettings = true
         case .checkIn:
-            showsCheckIn = true
+            openCheckIn()
         case .focus:
             if !model.isSessionActive { await model.startFocus() }
         case .sessionEnd:

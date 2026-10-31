@@ -70,11 +70,11 @@ struct TimeZoneChangeTests {
         let store = try Fixture.makeStore()
         let service = FeelCheckInService(store: store, labels: nil, calendar: Fixture.calendar)
         // 21:00 at +08:00 is the evening; the same instant is 08:00 at −05:00, the morning.
-        let before = try await service.record(feel: 3, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21))
+        let before = try await service.record(feel: 3, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 21))
         #expect(before.slot == .evening && before.timezoneOffset == Fixture.offset)
 
         await service.adopt(calendar: Self.west)
-        let after = try await service.record(feel: 4, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21.5))
+        let after = try await service.record(feel: 4, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 21.5))
         #expect(after.slot == .morning && after.timezoneOffset == -5 * 3_600)
         let stored = try await store.events(kind: FeelCheckIn.eventKind).map { try CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
         #expect(stored == [before, after])

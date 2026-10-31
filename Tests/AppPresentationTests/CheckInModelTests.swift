@@ -15,7 +15,7 @@ struct CheckInModelTests {
         port.tag = UserStateTag(
             id: "state.9", kind: .feelingUnwell, firstDay: port.now, lastDay: nil, createdAt: port.now, source: .userTag
         )
-        let model = CheckInModel(port: port)
+        let model = CheckInModel(port: port, exposure: nil)
         await model.load()
         #expect(model.unwell?.id == "state.9")
         #expect(model.latestToday == nil)
@@ -27,7 +27,7 @@ struct CheckInModelTests {
     @Test("选了感觉与精力 → 记一次、换成刚记的那条；失败 → 说一句、不算记下")
     func recordCheckIn() async {
         let port = FakeCheckInPort()
-        let model = CheckInModel(port: port)
+        let model = CheckInModel(port: port, exposure: nil)
         model.feel = 4
         model.energy = 2
         #expect(model.canRecord)
@@ -39,17 +39,41 @@ struct CheckInModelTests {
 
         let failing = FakeCheckInPort()
         failing.recordError = CocoaError(.fileWriteUnknown)
-        let other = CheckInModel(port: failing)
+        let other = CheckInModel(port: failing, exposure: nil)
         other.feel = 1
         #expect(await other.record() == false)
         #expect(other.failure == .recordFailed)
         #expect(!other.isWorking)
     }
 
+    @Test("LP6 exposure: the picture's exposure given when the sheet opens goes with every check-in recorded from it")
+    func recordCarriesExposure() async {
+        let port = FakeCheckInPort()
+        let exposure = CheckInExposure(
+            shownAt: port.now.addingTimeInterval(-20), sky: .cloudy, spirit: .steady, snapshotGeneratedAt: port.now.addingTimeInterval(-300),
+            sceneVersion: "3.9.0"
+        )
+        let model = CheckInModel(port: port, exposure: exposure)
+        #expect(model.exposure == exposure)
+        model.feel = 3
+        #expect(await model.record())
+        model.feel = 2
+        model.energy = 1
+        #expect(await model.record())
+        #expect(port.recorded.map(\.exposure) == [exposure, exposure])
+        #expect(model.latestToday?.exposure == exposure)
+
+        let unknown = FakeCheckInPort()
+        let blank = CheckInModel(port: unknown, exposure: nil)
+        blank.feel = 5
+        #expect(await blank.record())
+        #expect(unknown.recorded.count == 1 && unknown.recorded.first?.exposure == nil)
+    }
+
     @Test("身体不适：开始一段（已有就不重复开）、好些了结束在今天、删掉；没改成说一句，状态照端口重读")
     func unwellTag() async {
         let port = FakeCheckInPort()
-        let model = CheckInModel(port: port)
+        let model = CheckInModel(port: port, exposure: nil)
         await model.load()
         await model.markUnwell()
         #expect(model.unwell?.id == "state.1")
@@ -80,7 +104,7 @@ struct CheckInModelTests {
     func timeZoneFollowsPort() {
         let port = FakeCheckInPort()
         port.timeZone = TimeZone(secondsFromGMT: 9 * 3_600)!
-        let model = CheckInModel(port: port)
+        let model = CheckInModel(port: port, exposure: nil)
         #expect(model.timeZone.secondsFromGMT(for: port.now) == 9 * 3_600)
         port.timeZone = TimeZone(secondsFromGMT: -10 * 3_600)!
         #expect(model.timeZone.secondsFromGMT(for: port.now) == -10 * 3_600)

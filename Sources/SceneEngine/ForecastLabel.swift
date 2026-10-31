@@ -14,6 +14,10 @@ import Foundation
 /// and decode as `.legacyUnknown`; `ForecastLabelRecovery` recovers their meaning from the event kind and the retained check-ins.
 /// A payload whose `outcome` value this build does not know (written by a newer build) decodes as `.unrecognized` and is never
 /// recovered or treated as energy.
+///
+/// Check-in labels written since 31 October 2026 carry `checkInID`, the id of the `feelCheckIn` event they come from (LP6 protocol
+/// section 11, LP2 item 1: the typed energy record links to its check-in). Optional and additive: older labels and session ratings
+/// decode it as nil, and nil is not encoded.
 public struct ForecastLabel: Sendable, Equatable, Codable {
     /// 会话自评标签的事件种类（`AppCoreConstants.ForecastCalibration.labelEventKind` 取它；`lr-inspect` 不依赖 AppCore 也要数）。
     public static let sessionEventKind = "forecastLabel"
@@ -29,29 +33,38 @@ public struct ForecastLabel: Sendable, Equatable, Codable {
     public let rating: Int
     /// 当时场景用的预报输入（起床时刻、睡眠段、习惯起床、最近运动结束、时区）。
     public let inputs: ForecastInputs
+    /// The `feelCheckIn` event this check-in label comes from (`FeelCheckIn.id`, `feel.<seconds>`); nil for session ratings and for
+    /// check-in labels written before 31 October 2026.
+    public let checkInID: String?
 
-    public init(outcome: ForecastLabelOutcome, referenceTime: Date, rating: Int, inputs: ForecastInputs) {
+    public init(outcome: ForecastLabelOutcome, referenceTime: Date, rating: Int, inputs: ForecastInputs, checkInID: String? = nil) {
         self.outcome = outcome
         self.referenceTime = referenceTime
         self.rating = rating
         self.inputs = inputs
+        self.checkInID = checkInID
     }
 
     /// The same label with another outcome (used when recovering the meaning of a legacy payload).
     public func with(outcome: ForecastLabelOutcome) -> ForecastLabel {
-        ForecastLabel(outcome: outcome, referenceTime: referenceTime, rating: rating, inputs: inputs)
+        ForecastLabel(outcome: outcome, referenceTime: referenceTime, rating: rating, inputs: inputs, checkInID: checkInID)
     }
 
     // MARK: - Write path
 
     /// The labels for one feel check-in: one `.energy` label when the energy question was answered, then one `.feeling` label for
-    /// the feel answer. There is no fallback from energy to feel: a check-in without energy produces no energy label.
-    public static func checkInLabels(feel: Int, energy: Int?, referenceTime: Date, inputs: ForecastInputs) -> [ForecastLabel] {
+    /// the feel answer. There is no fallback from energy to feel: a check-in without energy produces no energy label. Both carry
+    /// `checkInID` (the check-in's id; nil leaves the link out).
+    public static func checkInLabels(
+        feel: Int, energy: Int?, referenceTime: Date, inputs: ForecastInputs, checkInID: String? = nil
+    ) -> [ForecastLabel] {
         var labels: [ForecastLabel] = []
         if let energy {
-            labels.append(ForecastLabel(outcome: .energy, referenceTime: referenceTime, rating: energy, inputs: inputs))
+            labels.append(ForecastLabel(
+                outcome: .energy, referenceTime: referenceTime, rating: energy, inputs: inputs, checkInID: checkInID
+            ))
         }
-        labels.append(ForecastLabel(outcome: .feeling, referenceTime: referenceTime, rating: feel, inputs: inputs))
+        labels.append(ForecastLabel(outcome: .feeling, referenceTime: referenceTime, rating: feel, inputs: inputs, checkInID: checkInID))
         return labels
     }
 
@@ -60,10 +73,10 @@ public struct ForecastLabel: Sendable, Equatable, Codable {
         ForecastLabel(outcome: .sessionRating, referenceTime: referenceTime, rating: rating, inputs: inputs)
     }
 
-    // MARK: - Codable (additive: payloads before 3.7.0 have no `outcome`)
+    // MARK: - Codable (additive: payloads before 3.7.0 have no `outcome`, payloads before 31 October 2026 no `checkInID`)
 
     private enum CodingKeys: String, CodingKey {
-        case outcome, referenceTime, rating, inputs
+        case outcome, referenceTime, rating, inputs, checkInID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -78,6 +91,7 @@ public struct ForecastLabel: Sendable, Equatable, Codable {
         referenceTime = try container.decode(Date.self, forKey: .referenceTime)
         rating = try container.decode(Int.self, forKey: .rating)
         inputs = try container.decode(ForecastInputs.self, forKey: .inputs)
+        checkInID = try container.decodeIfPresent(String.self, forKey: .checkInID)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -86,6 +100,7 @@ public struct ForecastLabel: Sendable, Equatable, Codable {
         try container.encode(referenceTime, forKey: .referenceTime)
         try container.encode(rating, forKey: .rating)
         try container.encode(inputs, forKey: .inputs)
+        try container.encodeIfPresent(checkInID, forKey: .checkInID)
     }
 }
 

@@ -13,14 +13,15 @@ final class FakeCheckInPort: CheckInPort {
     var now = Date(timeIntervalSince1970: 1_790_000_000)
     var timeZone = TimeZone(secondsFromGMT: 0)!
     private(set) var calls: [String] = []
-    private(set) var recorded: [(feel: Int, energy: Int?)] = []
+    private(set) var recorded: [(feel: Int, energy: Int?, exposure: CheckInExposure?)] = []
 
-    func recordFeelCheckIn(feel: Int, energy: Int?) async throws {
+    func recordFeelCheckIn(feel: Int, energy: Int?, exposure: CheckInExposure?) async throws {
         calls.append("record")
         if let recordError { throw recordError }
-        recorded.append((feel: feel, energy: energy))
+        recorded.append((feel: feel, energy: energy, exposure: exposure))
         latest = FeelCheckIn(
-            id: "feel.\(recorded.count)", recordedAt: now, timezoneOffset: 0, slot: .morning, feel: feel, energy: energy, entry: .app
+            id: "feel.\(recorded.count)", recordedAt: now, timezoneOffset: 0, slot: .morning, feel: feel, energy: energy, entry: .app,
+            exposure: exposure
         )
     }
 

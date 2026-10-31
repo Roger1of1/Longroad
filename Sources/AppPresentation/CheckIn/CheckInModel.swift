@@ -5,7 +5,8 @@ import VitalsCore
 
 /// 「我的感觉」那一页（2026-10-08）：一键感觉打卡（1–5，精力可选 1–5；裁定 R-P7-40）与「身体不适」的开始 / 好些了 / 删掉（裁定 R-P7-25）。
 /// 判定都在这里（有单测），视图只排版。打开时读今天最后一条打卡与进行中的那段不适；同一时刻只做一件事（做的时候再点不调端口）。
-/// 失败只在页面上说一句（`failure`），下一次操作开始时清掉。
+/// 失败只在页面上说一句（`failure`），下一次操作开始时清掉。The exposure (what Home's picture showed when the sheet opened, LP6
+/// protocol section 3) is given at creation and stored with every check-in recorded from this sheet.
 @Observable @MainActor
 public final class CheckInModel {
 
@@ -21,9 +22,12 @@ public final class CheckInModel {
     public private(set) var failure: CheckInFailure?
 
     @ObservationIgnored private let port: any CheckInPort
+    /// What Home's picture showed when this sheet opened (`SceneScreenModel.checkInExposure(at:)`); nil = not known.
+    @ObservationIgnored public let exposure: CheckInExposure?
 
-    public init(port: any CheckInPort) {
+    public init(port: any CheckInPort, exposure: CheckInExposure?) {
         self.port = port
+        self.exposure = exposure
     }
 
     /// 打开时读一次。
@@ -46,7 +50,7 @@ public final class CheckInModel {
         failure = nil
         defer { isWorking = false }
         do {
-            try await port.recordFeelCheckIn(feel: feel, energy: energy)
+            try await port.recordFeelCheckIn(feel: feel, energy: energy, exposure: exposure)
         } catch {
             failure = .recordFailed
             return false

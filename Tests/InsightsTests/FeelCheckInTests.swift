@@ -169,6 +169,60 @@ struct FeelCheckInTests {
         }
     }
 
+    // MARK: - Typed energy record (31 October 2026, LP6 protocol section 11)
+
+    /// A check-in as the service records it now: both questions (v1), the surface, the exposure.
+    static func typed(exposure: CheckInExposure?, energy: Int? = 2, entry: CheckInEntry = .app) -> FeelCheckIn {
+        let recordedAt = at(hour: 10)
+        return FeelCheckIn(
+            id: "feel.\(Int(recordedAt.timeIntervalSince1970))", recordedAt: recordedAt, timezoneOffset: 8 * 3_600, slot: .morning, feel: 4,
+            energy: energy, entry: entry, feelQuestion: InsightsConstants.CheckIn.feelQuestion,
+            energyQuestion: InsightsConstants.CheckIn.energyQuestion, exposure: exposure
+        )
+    }
+
+    static let exposure = CheckInExposure(
+        shownAt: at(hour: 10).addingTimeInterval(-31.5), sky: .rain, spirit: .drained, snapshotGeneratedAt: at(hour: 9.9),
+        sceneVersion: "3.9.0"
+    )
+
+    @Test("Typed record: questions, surface and exposure round-trip; a blank sky, line art and every surface too")
+    func typedRecordRoundTrips() throws {
+        let lineArt = CheckInExposure(shownAt: Self.at(hour: 10), sky: nil, spirit: .steady, snapshotGeneratedAt: nil, sceneVersion: "3.9.0")
+        var variants: [FeelCheckIn] = [Self.typed(exposure: Self.exposure), Self.typed(exposure: lineArt), Self.typed(exposure: nil, energy: nil)]
+        variants += CheckInEntry.allCases.map { Self.typed(exposure: Self.exposure, entry: $0) }
+        for checkIn in variants {
+            let data = try CanonicalJSON.encode(checkIn)
+            #expect(try CanonicalJSON.decode(FeelCheckIn.self, from: data) == checkIn)
+        }
+        let text = String(decoding: try CanonicalJSON.encode(Self.typed(exposure: Self.exposure)), as: UTF8.self)
+        #expect(text.contains(#""energyQuestion":{"id":"checkIn.energy","version":1}"#))
+        #expect(text.contains(#""feelQuestion":{"id":"checkIn.feel","version":1}"#))
+        #expect(text.contains(#""sky":"rain""#) && text.contains(#""spirit":"drained""#))
+        // A blank sky and line art leave their keys out (nil), the exposure itself stays.
+        let blank = String(decoding: try CanonicalJSON.encode(Self.typed(exposure: lineArt)), as: UTF8.self)
+        #expect(blank.contains(#""exposure":{"#) && !blank.contains(#""sky""#) && !blank.contains("snapshotGeneratedAt"))
+        #expect(CheckInExposure.Sky.allCases.map(\.rawValue) == ["clear", "cloudy", "rain"])
+        #expect(CheckInExposure.Spirit.allCases.map(\.rawValue) == ["high", "steady", "low", "drained"])
+        #expect(InsightsConstants.CheckIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 1))
+        #expect(InsightsConstants.CheckIn.feelQuestion == CheckInQuestion(id: "checkIn.feel", version: 1))
+    }
+
+    @Test("Old payloads: a check-in stored before 31 October 2026 decodes with questions and exposure not recorded, and keeps its bytes")
+    func oldPayloadsDecode() throws {
+        // The exact bytes the service wrote before (synthesized Codable, sorted keys).
+        let old = #"{"energy":3,"entry":"widget","feel":4,"id":"feel.1790000000","recordedAt":1790000000,"slot":"morning","timezoneOffset":-28800}"#
+        let decoded = try CanonicalJSON.decode(FeelCheckIn.self, from: Data(old.utf8))
+        #expect(decoded.feelQuestion == nil && decoded.energyQuestion == nil && decoded.exposure == nil)
+        #expect(decoded.energy == 3 && decoded.entry == .widget)
+        #expect(String(decoding: try CanonicalJSON.encode(decoded), as: UTF8.self) == old, "nil adds no key: old bytes unchanged")
+        // A daily report embedding a check-in keeps its bytes too; with the new fields it round-trips.
+        let summary = FeelSummary(latest: decoded, agreement: .agrees)
+        #expect(!String(decoding: try CanonicalJSON.encode(summary), as: UTF8.self).contains("exposure"))
+        let typedSummary = FeelSummary(latest: Self.typed(exposure: Self.exposure), agreement: .agrees)
+        #expect(try CanonicalJSON.decode(FeelSummary.self, from: CanonicalJSON.encode(typedSummary)) == typedSummary)
+    }
+
     @Test("确定性与编码：同一组打卡两次整理逐位相同；FeelCheckIn 事件 CanonicalJSON 往返")
     func determinismAndCoding() throws {
         let list = [Self.checkIn(hour: 9, feel: 4), Self.checkIn(hour: 7, feel: 2, energy: 3), Self.checkIn(hour: 21)]
