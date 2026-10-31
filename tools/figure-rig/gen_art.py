@@ -114,7 +114,8 @@ def number(value):
 
 def slot_images(lab, meta):
     """Rig v2's images by key (`slot` or `slot.attachment`), as tools/load_art.js gathers them: the illustrator's step 2 art
-    (art/parts.json version 2, art/<key>.png) over the stand-ins (art/standins/parts.json, art/standins/<key>.png).
+    (art/parts.json version 2, art/<key>.png) over the stand-ins (art/standins/parts.json, art/standins/<key>.png) and their joint
+    fills (`fills`: her limbs with their covered ends filled, which rig v2 draws instead of the first PSD's part of that name).
     Returns ({key: (bbox, stand_in, png path)}, {slot: (default, [attachments])})."""
     images, slots = {}, {}
     if meta.get('version') == 2:
@@ -125,7 +126,7 @@ def slot_images(lab, meta):
     standins = os.path.join(lab, 'art', 'standins', 'parts.json')
     if os.path.exists(standins):
         s = json.load(open(standins, encoding='utf-8'))
-        for key, m in s['images'].items():
+        for key, m in list(s['images'].items()) + list((s.get('fills') or {}).items()):
             if key not in images:
                 images[key] = (m['bbox'], True, os.path.join(lab, 'art', 'standins', key + '.png'))
         merged = dict(s.get('slots') or {})

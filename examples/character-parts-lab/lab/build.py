@@ -99,7 +99,8 @@ def inline(template, extra=None):
 def art_v2_json(art=ROOT / "art"):
     """Rig v2's art (tools/load_art.js does the same for the Node tools): `images`, the step 2 images by key (`slot` or
     `slot.attachment`), the illustrator's (art/parts.json version 2, art/<key>.png) over the stand-ins (art/standins/, flagged
-    standIn), and `slots`, their manifests. A first-PSD part of a slot's name needs no entry: the rig finds it in `parts`."""
+    standIn) and the joint fills (the stand-ins' `fills`, flagged fill: rig v2 draws them instead of the first PSD's part of the same
+    name), and `slots`, their manifests. A first-PSD part of a slot's name needs no entry: the rig finds it in `parts`."""
     meta = json.loads((art / "parts.json").read_text())
     images = {k: {"bbox": m["bbox"], "src": data_url(art / f"{k}.png")} for k, m in meta.get("images", {}).items()
               if meta.get("version") == 2 and (art / f"{k}.png").exists()}
@@ -109,6 +110,8 @@ def art_v2_json(art=ROOT / "art"):
         s = json.loads(standins.read_text())
         for k, m in s["images"].items():
             images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "src": data_url(art / "standins" / f"{k}.png")})
+        for k, m in s.get("fills", {}).items():
+            images.setdefault(k, {"bbox": m["bbox"], "standIn": True, "fill": True, "src": data_url(art / "standins" / f"{k}.png")})
         slots = {**s.get("slots", {}), **meta.get("slots", {})}
     return {"images": images, "slots": slots}
 

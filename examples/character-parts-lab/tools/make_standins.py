@@ -13,12 +13,22 @@ stand-ins, never final art: no AI and no new painting, only her paint moved, mas
 - chest, pelvis: the torso split at the rig's waist (0.47 of the way from the hip to the neck base, the same point as
   lab/rig.js's PELVIS) with a feathered overlap band of +-0.06 rig units (the rig's waist blend). The chest fades out across the
   band; the pelvis stays opaque under it and is extended down by a seat: the near thigh's own paint around the hip, behind the
-  thigh's axis, so the trousers' seat stays covered when the thighs turn up to sit.
+  thigh's axis, so the trousers' seat stays covered when the thighs turn up to sit. (Round 6 checked the waist in the catalogue's
+  deepest bends, 45 degrees forward and 30 back: the blend leaves no seam, so the spec's 70 px overlap is left to her chest and
+  pelvis.)
 - shoulder_near: a soft round cap (radius 60 px round the near shoulder) of the paint drawn there, the sleeve over the torso.
-- hand_near.*, hand_far.*: copies of the one hand per side (relaxed = the drawn hand).
+- hand_near.*, hand_far.*: relaxed is the drawn hand. The other shapes are derived from it by tools/art_fill.py (round 6, 31 October
+  2026): her hand cut, bent, turned and laid over itself by warps, her outline carried along, the wrist end continued into the cuff
+  (no painting, no generative model). A shape art_fill.py does not make, or one rated for the illustrator, stays a copy of the
+  drawn hand.
+- Joint fills (`fills` in parts.json): her limbs with their covered ends continued past the pivot to the spec's lengths and their
+  outline there lifted (tools/art_fill.py). They are rig v2's images of those slots (the lab's art loader and gen_art.py read
+  them over the first PSD's part of the same name for rig v2 only; the version 1 parts and the pose maker's contact masks keep
+  her drawing).
 - eye.*, mouth.*: the features layer split above and below row 90 (the brow stays with the eye). eye.open adds the eye white
   (eye_hi); eye.half and eye.closed move her upper-lid stroke down over the eye, as the action editor's in-page stand-ins do
-  (makeEyeStandIns in lab/figure-gl.js); the other eyes and mouths are copies.
+  (makeEyeStandIns in lab/figure-gl.js); eye.up, eye.smile and mouth.yawn are derived by tools/art_fill.py; mouth.content is a
+  copy.
 
 A character (`--dir`, art in parts.json version 2 from tools/extract_psd.py) gets stand-ins only for the step 2 images its delivery
 lacks: chest and pelvis from a `torso` layer (split at its `waist` landmark), the shoulder cap from its upper arm and chest, and the
@@ -36,6 +46,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import art_fill  # noqa: E402  (the derived hands and the joint fills)
+
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "art"
 OUT = ART / "standins"
@@ -50,6 +63,9 @@ EYE_SPLIT = 90          # features rows above: brow and eye; below: mouth
 LID = {"x0": 12, "x1": 56, "top": 30, "bottom": 77, "lid0": 31, "lid1": 45}
 
 HANDS = {"hand_near": ["relaxed", "open", "fist", "scratch", "hold", "palm_up"], "hand_far": ["relaxed", "open", "fist"]}
+# The reference figure's hands: the spec's list plus hand_far.scratch, which scratch_head_far_hand names (Roger's far-hand variant,
+# 31 October 2026); art_fill.SHIP says which art_fill.py derives, the others stay copies of the drawn hand
+HANDS_REF = {"hand_near": HANDS["hand_near"], "hand_far": HANDS["hand_far"] + ["scratch"]}
 EYES = ["open", "half", "closed", "up", "smile"]
 MOUTHS = ["smile", "yawn", "content"]
 
@@ -143,9 +159,11 @@ def blur(a, sigma):
     return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, out)
 
 
-def shoulder_cap(cv, L, body="torso", scale=1.0):
+def shoulder_cap(cv, L, body="torso", scale=1.0, faint=False):
     """A soft round cap of the paint at the near shoulder: the sleeve over the torso, as drawn, without the sleeve's contour (its
-    dark line is filled from the paint round it), so turning it does not move a line across the chest."""
+    dark line is filled from the paint round it), so turning it does not move a line across the chest. faint (the reference
+    figure, round 6): also the line's faint antialiased fringe, any pixel darker than 0.85 of the paint round it and its
+    neighbours, which otherwise showed as a dashed oval inside the cap when the arm is raised."""
     paint = over(cv.part("uarm_near"), cv.part(body))
     X, Y = cv.grid()
     sx, sy = L["shoulderN"]
@@ -157,6 +175,12 @@ def shoulder_cap(cv, L, body="torso", scale=1.0):
     rgb = np.where(al > 0, p[..., :3] / np.maximum(al, 1e-12), 0)
     lum = rgb @ np.array([0.299, 0.587, 0.114])
     light = ((lum > 0.55) & (al[..., 0] > 0.98)).astype(np.float64)[..., None]          # the paint, not the contour or the edge
+    if faint:
+        ref = blur(np.concatenate([lum[..., None] * light, light], axis=2), 6)
+        ref_l = np.where(ref[..., 1] > 1e-3, ref[..., 0] / np.maximum(ref[..., 1], 1e-6), 1.0)
+        line = (lum < 0.85 * ref_l) & (al[..., 0] > 0.98)
+        line = line | np.roll(line, 1, 0) | np.roll(line, -1, 0) | np.roll(line, 1, 1) | np.roll(line, -1, 1)
+        light = light * (~line)[..., None]
     fill = blur(np.concatenate([rgb * light, light], axis=2), 3)
     filled = np.where(fill[..., 3:4] > 1e-3, fill[..., :3] / np.maximum(fill[..., 3:4], 1e-6), rgb)
     rgb = np.where(light > 0, rgb, filled)
@@ -237,11 +261,14 @@ def build():
     chest, pelvis, waist = torso_split(cv, L)
     images["chest"], notes["chest"] = chest, "torso above the waist, fading out across the waist band"
     images["pelvis"], notes["pelvis"] = pelvis, "torso below the waist, opaque under the band, plus the seat from thigh_near's paint"
-    images["shoulder_near"], notes["shoulder_near"] = shoulder_cap(cv, L), "soft round cap of the paint at the near shoulder"
-    for slot, names in HANDS.items():
+    images["shoulder_near"], notes["shoulder_near"] = shoulder_cap(cv, L, faint=True), "soft round cap of the paint at the near shoulder"
+    Lnp = art_fill.landmarks()
+    derived = art_fill.hand_pieces(meta, Lnp, {slot: [n for n in names if n in art_fill.SHIP.get(slot, ())] for slot, names in HANDS_REF.items()})
+    for slot, names in HANDS_REF.items():
         hand = cv.part(slot)
         for n in names:
-            images[f"{slot}.{n}"], notes[f"{slot}.{n}"] = hand, f"copy of {slot}" + (" (the drawn hand)" if n == "relaxed" else "")
+            if f"{slot}.{n}" not in derived:
+                images[f"{slot}.{n}"], notes[f"{slot}.{n}"] = hand, f"copy of {slot}" + (" (the drawn hand)" if n == "relaxed" else "")
     eyes, mouths, _ = face_parts(cv)
     for n, a in eyes.items():
         images[f"eye.{n}"] = a
@@ -254,17 +281,36 @@ def build():
     for key, a in images.items():
         im, box = to_image(cv, a)
         out[key] = (im, box)
+    # The derived pieces (tools/art_fill.py): each marked interim, with its sources, method and the step 2 layer that replaces it
+    interim = {}
+    for key, (layer, rec) in derived.items():
+        out[key] = layer.image()
+        notes[key] = "derived from " + key.split(".")[0] + " (tools/art_fill.py)"
+        interim[key] = art_fill.interim_entry(key, [key.split(".")[0]], rec)
+    face = art_fill.face_pieces(meta, {k: art_fill.layer_from(*out[k]) for k in ("eye.closed", "mouth.smile")})
+    for key, (layer, rec) in face.items():
+        out[key] = layer.image()
+        notes[key] = "derived from her features (tools/art_fill.py)"
+        interim[key] = art_fill.interim_entry(key, rec.pop("sources"), rec)
+    fills = {}
+    for part, (layer, recs) in art_fill.joint_ends(meta, Lnp).items():
+        out[part] = layer.image()
+        fills[part] = {"bbox": out[part][1], "from": f"{part} with its covered ends continued (tools/art_fill.py)",
+                       "interim": art_fill.interim_entry(part, [part], {"method": art_fill.FILL_METHOD, "ends": recs})}
+    entry = lambda k, box: dict({"bbox": box, "from": notes[k]}, **({"interim": interim[k]} if k in interim else {}))
     manifest = {
         "version": 2,
         "standIns": True,
         "note": "Stand-ins made by tools/make_standins.py from the first PSD's parts until the illustrator's step 2 parts arrive. "
-                "Not final art.",
+                "Not final art. Entries with `interim` are derived by tools/art_fill.py; `fills` are rig v2's limbs with their "
+                "joint ends filled.",
         "canvas": meta["canvas"],
         "waist": [round(float(waist[0]), 2), round(float(waist[1]), 2)],
-        "images": {k: {"bbox": box, "from": notes[k]} for k, (im, box) in sorted(out.items())},
+        "images": {k: entry(k, box) for k, (im, box) in sorted(out.items()) if k not in fills},
+        "fills": {k: fills[k] for k in sorted(fills)},
         "slots": {
-            "hand_near": {"default": "relaxed", "attachments": HANDS["hand_near"]},
-            "hand_far": {"default": "relaxed", "attachments": HANDS["hand_far"]},
+            "hand_near": {"default": "relaxed", "attachments": HANDS_REF["hand_near"]},
+            "hand_far": {"default": "relaxed", "attachments": HANDS_REF["hand_far"]},
             "eye": {"default": "open", "attachments": EYES},
             "mouth": {"default": "smile", "attachments": MOUTHS},
         },

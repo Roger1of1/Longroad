@@ -23,7 +23,10 @@ What it writes:
   she paints them, stand-ins cut from her first PSD: the half-closed and closed eyes the lab draws over the first PSD's parts
   (`features@eyesHalf`, `features@eyesClosed`, `eye_hi@eyesHalf`: makeEyeStandIns in lab/figure-gl.js, cut here with
   make_standins.py's own `lid_eye`), and the rig v2 hand stand-ins (`art/standins/hand_near.<name>.png` as `hand_near@<name>`)
-  unless they are the part's own pixels, as every hand stand-in is today: an attachment without an image draws the part's own.
+  unless they are the part's own pixels: since round 6 (31 October 2026) tools/art_fill.py derives hand_near open, fist, scratch
+  and hold and hand_far fist and scratch from her hands (interim; art/standins/parts.json lists how), and the other shapes stay
+  copies, which are skipped: an attachment without an image draws the part's own. The rig v2 joint fills (`fills`) are not
+  bundled: the app draws her 20 parts.
 - `Sources/SceneRendering/FigurePartArt.swift`: the table the renderer reads (the scale, each part's PSD box and its image's
   pixels on the scaled grid, the PSD's layer order, the drawn figure's height and its ground point, and the attachments' boxes).
 - `tools/watercolor-art/figure-parts.json`: the same table for the Python tools (render_figure_still.py, the mock-ups).

@@ -43,8 +43,9 @@ void main(){ vec4 c = texture2D(t, v);
     img.src = src;
     return t;
   };
-  // A mesh's image: rig v2 meshes name theirs (ART.images), version 1 meshes are the parts
-  const srcOf = geo => ((geo.image && ART.images && ART.images[geo.image]) || ART.parts[geo.image || geo.name]).src;
+  // A mesh's image: rig v2 meshes (geo.slot) name theirs (ART.images), version 1 meshes are the parts (a rig v2 joint fill of the same
+  // name, tools/art_fill.py, is not theirs)
+  const srcOf = geo => ((!geo.slot && ART.parts && ART.parts[geo.name]) || (geo.image && ART.images && ART.images[geo.image]) || ART.parts[geo.image || geo.name]).src;
   const glMesh = geo => {
     const m = { geo, tx: texture(srcOf(geo)), pbuf: gl.createBuffer(), ubuf: gl.createBuffer(), ibuf: gl.createBuffer(), count: geo.idx.length };
     gl.bindBuffer(gl.ARRAY_BUFFER, m.ubuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.uvs), gl.STATIC_DRAW);
