@@ -269,6 +269,10 @@ docs) were traced through their callers; each fix below was checked against the 
   work. `main` now has a Swift clip player (`FigureActionPlayer`, golden-matched to the lab), the stretch after a focus session, the
   shared origin rule (`FigureOrigin`) and the paused walk; those branches overlap part of it (a Swift player, actions in the app, the
   posture jump) and must reconcile with `main` before they merge. From here this session keeps to the backend.
+- **Linux check of the launch-preparation head (`80a6dc0`, 31 October 2026):** `run.sh` 2,400 tests, exit 0, only the 16 known
+  bitwise-fingerprint tests fail; `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0
+  warnings; UITests only the 5 known Linux gaps); `strings.py check` clean. Device checks for everything since 29 October are items
+  57–69 of `docs/field-validation.md`.
 - **LP2 typed energy record and smaller shadow records (`5973bea`, `ca5f65c`).** Check-ins now store, additively, the feel and energy
   questions (id and version, v1) and the exposure: the sky and spirit Home drew when the check-in opened, taken from the drawn snapshot
   (`SceneScreenModel.checkInExposure(at:)`; captured when the sheet opens, because the full-height sheet covers the picture). Check-in
