@@ -331,6 +331,29 @@ docs) were traced through their callers; each fix below was checked against the 
     check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
     `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
     be marked ready.
+  - **Apple nights: a restored night is not a deleted one, and a restamped cycle is not lost.** Since 29 October a stored night
+    the read no longer formed counted as deleted in Apple Health once any Watch sleep source existed, while the backup import
+    restores every Apple night. On a new iPhone whose Health has no copy of the last days (Watch paired again, Health not synced
+    from iCloud), the next settlement removed the restored nights in its 72-hour read with their cycles, recoveries, sleeps,
+    dailies and settlements, and each catch-up then reached further back. A night now counts as deleted only while HealthKit
+    still holds the Watch's heart rate in its first and its last hour (`AppleNightRead.Coverage.heartRateSpans`, one more
+    5-minute bucket query per read): deleting a sleep in Health keeps that heart rate; a night this HealthKit never had, or had
+    only up to an older device backup made mid-night, has none and stays (at worst a deletion is not mirrored). Rejected: the
+    earliest Watch sleep sample as the bound (fails when an older device backup is restored) and a per-install "seen" marker (new
+    storage and import handling for little more). Left open: a Health sync that delivers a night's heart rate before its sleep;
+    and after a time-zone change, samples without `HKMetadataKeyTimeZone` can move a near-noon sleep to another anchor day, so
+    the night is removed and formed again under a new cycle ID in the same read (measurements kept, that day's settlement row
+    gone), a night-identity question worth fixing only if device check 64 finds Watch sleep samples without a zone. Second:
+    the cycle a removal restamps reached the store only through an in-memory set that the next daily page cleared when it was
+    handed out, so a settlement that threw before storing it, a relaunch or a removal by the backfill's reader left it closed at
+    the removed night's start wherever catch-up did not close the gap. The daily page now carries every earlier assembled cycle
+    newer than the stored one, asked of the store each time; a store with older cycles left open before the 29 October stamp fix
+    has them stored once, with one replay. No engine output, schema or storage change. Linux: `run.sh` 2,402 tests, exit 0, only
+    the 16 known fingerprint tests fail (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe
+    type-checked Ingestion's bodies and all of IngestionTests against its stub modules, 0 errors and 0 warnings
+    (`AppleNightlyReader` and its tests are Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`,
+    `restampedCycleStaysInThePage`, `restampSurvivesAFailedSettlement` and the earlier deletion cases); device: checks 63, 64 and
+    66 (new lines).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

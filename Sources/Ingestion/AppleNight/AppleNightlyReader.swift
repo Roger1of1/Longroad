@@ -20,12 +20,14 @@ import WhoopClient
 ///   the in-memory budget either (`countsAgainstRequestBudget`, 29 October 2026).
 /// - **Nights deleted in Apple Health** (29 October 2026): after a read whose coverage vouches for it
 ///   (`AppleNightRead.Coverage`: inside the onsets it saw, the limited-history bound applied; ended before the samples it
-///   read; and no night the samples formed has its cycle ID, so a night still in progress is never one), a stored night the
-///   read did not return is removed with what the settlement stored from it (`VitalsStore.removeAppleNights`). A failed read
-///   throws before this, and a read without coverage (no Apple Watch sleep source, which is also what HealthKit answers when
-///   sleep access is off) removes nothing. The night before each removed one is restamped, so its cycle (closed by the next
-///   night now, or open again) is newer than the stored one; the next daily page carries that cycle too, the settlement
-///   stores it `.replaced`, and the engine replays from it (`SettlementCoordinator`'s replay signal).
+///   read; no night the samples formed has its cycle ID, so a night still in progress is never one; and, since 31 October
+///   2026, HealthKit still holds the Watch's heart rate at both ends of it, so a night restored from a backup that this
+///   HealthKit never held is never one), a stored night the read did not return is removed with what the settlement stored
+///   from it (`VitalsStore.removeAppleNights`). A failed read throws before this, and a read without coverage (no Apple
+///   Watch sleep source, which is also what HealthKit answers when sleep access is off) removes nothing. The night before
+///   each removed one is restamped, so its cycle (closed by the next night now, or open again) is newer than the stored
+///   one; every daily page carries such a cycle until the store has it (`recentCycles()`), the settlement stores it
+///   `.replaced`, and the engine replays from it (`SettlementCoordinator`'s replay signal).
 public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     /// 日常读取往回重读的窗。
@@ -38,8 +40,6 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     private var assembled = AssembledNights.empty
     /// 本实例已经从 HealthKit 读过的回填窗（开始 → 结束）。
     private var readWindows: [Range<Date>] = []
-    /// Cycles restamped by a removal since the last daily page; the next `recentCycles()` adds them (type comment).
-    private var restampedCycles: Set<CycleID> = []
 
     public init(health: any AppleNightFetching, store: VitalsStore, now: @escaping @Sendable () -> Date) {
         self.health = health
@@ -49,16 +49,16 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     // MARK: - WhoopReading（日常结算与追赶）
 
-    /// After a removal the page also carries each restamped cycle that is not one of the two (once): the settlement stores the
-    /// whole page and selects by start (`CycleSelection`), so an older cycle only adds a `.replaced` history change.
+    /// The page also carries every earlier assembled cycle that is newer than the one stored (31 October 2026), such as the
+    /// cycle a removal restamped (type comment). It is found by asking the store on every call, not remembered from the
+    /// removal, so it stays in the page until a settlement has stored it: through a settlement that throws after this read,
+    /// a relaunch, or a removal by the backfill's own reader. The settlement stores the whole page and selects by start
+    /// (`CycleSelection`), so an older cycle only adds a `.replaced` history change.
     public func recentCycles() async throws -> [CycleRecord] {
         let current = now()
         try await read(from: current.addingTimeInterval(-Self.recentWindow), to: current, force: true)
         let latest = Array(assembled.cycles.suffix(2))
-        let latestIDs = Set(latest.map(\.cycleID))
-        let restamped = assembled.cycles.filter { restampedCycles.contains($0.cycleID) && !latestIDs.contains($0.cycleID) }
-        restampedCycles = []
-        return restamped + latest
+        return try await newerThanStored(assembled.cycles.dropLast(latest.count)) + latest
     }
 
     public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
@@ -138,15 +138,26 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     }
 
     /// The stored nights this read shows deleted in Apple Health leave the store (type comment, "Nights deleted in Apple
-    /// Health"); the cycles of the nights before them are restamped and wait for the next daily page.
+    /// Health"); the cycles of the nights before them are restamped, and the daily pages carry them until they are stored
+    /// (`recentCycles()`).
     private func removeDeletedNights(_ coverage: AppleNightRead.Coverage, at current: Date) async throws {
         let deleted = try await store.appleNights(from: coverage.onsetsFrom, to: coverage.onsetsTo).filter(coverage.showsDeleted)
         guard !deleted.isEmpty else { return }
         let restamped = try await store.removeAppleNights(Set(deleted.map(\.cycleID)), restampingPredecessorsAt: current)
-        restampedCycles.formUnion(restamped)
         logger.notice(
             "Removed \(deleted.count, privacy: .public) Apple night(s) no longer in Apple Health; \(restamped.count, privacy: .public) earlier cycle(s) restamped"
         )
+    }
+
+    /// The cycles in `cycles` that the store holds with an older stamp (`recentCycles()`). One the store does not hold yet is
+    /// left out, as before: the backfill and catch-up store those.
+    private func newerThanStored(_ cycles: ArraySlice<CycleRecord>) async throws -> [CycleRecord] {
+        guard let first = cycles.first else { return [] }
+        var stored: [CycleID: Date] = [:]
+        for cycle in try await store.cycles(from: first.start, to: .distantFuture) {
+            stored[cycle.cycleID] = cycle.updatedAt
+        }
+        return cycles.filter { cycle in stored[cycle.cycleID].map { $0 < cycle.updatedAt } ?? false }
     }
 
     /// 库里全部 Apple 夜合成一遍；换过夜间来源时校准夜从每次换到 Apple 的那一刻起重新数（T32 缺口 ②）。周期与睡眠照旧全给——
