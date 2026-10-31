@@ -10,16 +10,21 @@ import SwiftUI
 /// a second at most (`SceneRenderingConstants.Animation.minimumFrameInterval`, Roger's cap) asks the pose source for each frame,
 /// and a walking segment moves on along the line (`Travel.position(at:)`); the clock pauses while the app is not active. Widgets,
 /// the onboarding example and Reduce Motion (the context has already turned the clock off) ask once, for the settled still pose.
+/// Each moving request says whether a focus session runs (the trigger table's cue) and carries the environment's figure
+/// preview (`SceneFigurePreview`: actions instead of the walk; only the app's DEBUG launch arguments set one).
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
     let drivesLimbClock: Bool
     let travel: SceneFocusTimer.Travel?
+    /// A focus session runs (the context has a focus timer).
+    var focusActive: Bool = false
     let layout: PlaceholderLayout
     let theme: SceneTheme
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.sceneFigurePreview) private var figurePreview
 
     var body: some View {
         if drivesLimbClock {
@@ -43,7 +48,9 @@ struct WatercolorFigureLayer: View {
     /// own bounds, the figure's anchor (the widget's tap target, `.sceneFigureOverlay`).
     private func figure(at position: Double, time: TimeInterval?) -> some View {
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
-        let request = FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time)
+        var request = FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time)
+        request.focusActive = focusActive
+        request.actions = figurePreview?.actions
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
         return WatercolorFigure(

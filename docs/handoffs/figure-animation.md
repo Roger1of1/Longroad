@@ -24,7 +24,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | Swift clip player on format version 2 and the director table (`FigureStates`, `FigureDirector`) **done** (below); triggers and the renderer's use of it not started (backlog item 4) | `Sources/FigureRig/FigureActionPlayer.swift`, `FigureDirector.swift` |
+| Actions in the app | Swift clip player and director **done** (below); the renderer plays them in a **DEBUG preview** on Home (`-DVFigureClip`, `-DVFigureDirector`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget; product triggers wait on Roger (backlog item 4) | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift` |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -84,9 +84,10 @@ jump at the hand-overs. A file that uses a key of a later version than it says i
   and `build_figure_parts.py` carry them. The slots' meshes match the lab's within 0.001 px.
 - **Director**: `FigureStates` reads `clips/states.json` and `FigureDirector` runs it on a player as `createDirector` does
   (triggers, routes, automatic transitions, waits, seeded weighted picks); five runs match the lab's step for step. The
-  triggers stay unwired and the table is not bundled (`sync_clips.py` bundles clips only).
-- **Bundle**: `sync_clips.py` copies the lab's `clips/` again (both versions; other formats, `states.json` and `poses.json`,
-  skipped), checked in the Linux check. `gen_art.py` also writes the step 2 images (boxes, painted cells) into `FigureRigArt`.
+  triggers stay unwired; since 31 October `sync_clips.py` bundles the table beside the clips (`FigureStates.bundled`, for the
+  app's DEBUG preview, backlog item 4).
+- **Bundle**: `sync_clips.py` copies the lab's `clips/` again (both versions, and since 31 October `states.json`; other
+  formats such as `poses.json` skipped), checked in the Linux check. `gen_art.py` also writes the step 2 images (boxes, painted cells) into `FigureRigArt`.
 - **Engine output**: the player's output changed for version 1 clips too (the standing feet, up to 1.9 px at the ankles and
   6.4 px at the knees, as in the lab); nothing in the app plays clips yet, so SceneRendering's output and version are
   unchanged. The walk (`FigureRig`) is bit-identical: its scarf and bones keep their own paths.
@@ -103,6 +104,7 @@ tools/linux-check/run.sh --filter "FigureRigTests|VitalsCoreTests"   # also runs
 python3 tools/watercolor-art/build_figure_parts.py --check            # needs numpy and Pillow
 tools/linux-check/app-typecheck/run-all.sh                            # App, Widget, SceneRendering on stub SDKs
 tools/figure-rig/app-probe/run.sh check                               # RigPoseSource's pure files in a scratch package
+tools/figure-rig/app-probe/run.sh clips --adaptive                    # each clip's strips and frame time as the app plays it
 
 # The lab (Node with Playwright and Chromium; Python with Pillow)
 python3 examples/character-parts-lab/lab/build.py --review --actions  # lab and editor → build/; review pages → docs/specs/ui-mocks/
@@ -175,25 +177,92 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
    come from the lab's skinning; fix them in `rig.js` and port to Swift. (The additive clip's root jump at its exit, also listed
    here, is fixed in both players with a golden: `claude/feet-relative`, "Clip player in Swift".)
-4. **Actions in the app.** The Swift player reads format version 2 and rig v2 (`claude/player-v2`, "Clip player in Swift"
-   above); what remains is the renderer and the triggers, all in macOS-only code (SceneRendering, App), checked on Linux only
-   by `tools/linux-check/app-typecheck/run-all.sh` and `tools/figure-rig/app-probe/run.sh check`:
-   - **Drive the player**: `RigPoseSource` holds one `FigureRig` per walk and draws the PSD's drawn pose for the other
-     postures. To play actions it would hold a `FigureActionPlayer` (or a `FigureDirector` over it) per figure, advance it on
-     the screen's clock and draw `pose()`; widgets and Reduce Motion keep their stills.
-   - **Draw attachments**: `WatercolorFigure.draw` draws `images[part.part]` for every part. It must skip `PartPose.isHidden`
-     and, for a named attachment, draw that attachment's image if the bundle has one (resources such as
-     `figure-part-hand_near@scratch`, which `tools/watercolor-art/build_figure_parts.py` would cut from `art/attachments/`;
-     none exist yet), in its own image rect (`FigurePartArt` needs the attachment's box; today's stand-ins share their part's),
-     falling back to the part's own image as FORMAT.md says. The parts already come in the clip's draw order.
-   - **Place the figure at `distance`**: the player's figure space has its origin on the ground under the root, and
-     `distance` (PSD px) is the root's place from where the player started; the scene must move the figure by it along the
-     ground (or scroll the ground), as it would with the walk's `distanceWalked`, or planted feet slide.
-   - **Cost**: a seated pose needs about 410 strips at the app's 3 px tolerance against 184 walking; measure on a device.
-   - **Triggers**: from Roger's decision (open question 2), fired through `FigureDirector`; bundle `clips/states.json` then
-     (today `sync_clips.py` copies clips only).
-   - **The step 2 art**: when it arrives, the slots get images in the app (`build_figure_parts.py`) and `FigurePart` (or the
-     renderer) learns the slots; then draw `slotPose()`, whose geometry is ready and matches the lab.
+4. **Actions in the app.** A DEBUG preview plays them on Home's picture (31 October 2026, `claude/app-actions`, round 5);
+   when they play in the product is still Roger's call (open question 2, "Triggers" below). Release builds behave as before:
+   nothing asks for actions there.
+   - **Drive the player** (done): `RigPoseSource` keeps a `FigureActionStage` (FigureRig, pure, Linux-tested) per figure that
+     plays actions: the action player, or a `FigureDirector` over it, advanced to the screen's clock and drawn with `pose()`.
+     Its decisions (play, release, fire) fall on a 1/30 s grid from its start and a frame's pose comes from a copy advanced
+     to the frame's time, so the pose at a time does not depend on how often frames were asked for (a test); `-DVFigureAt`
+     stills are the same on every run. Without actions, the walk, the drawn stand and every still take the old code paths,
+     bit for bit; widgets and Reduce Motion keep their stills whatever is asked. So the engine's output and SceneRendering's
+     are unchanged in every build that does not ask for actions: no version or fingerprint changes.
+   - **Place the figure at `distance`** (done): the stage follows the root at each tick (`groundDistance`) and moves the pose
+     there along the slope (`FigureGround.point`, `FigurePose.moved`), so planted feet stay put: during `step_forward`, which
+     moves the root 120 px, the foot it stands on moves under 1 px in the scene while the other swings through (a test). While
+     the figure walks, stops on a foot plant or starts with a step, it walks in place, as Home's walk does (open question 3):
+     counted as travel, the brake from the walk's speed alone would carry it about 215 PSD px. Meanwhile the offset eases back
+     to the picture's position at 60 PSD px a second; over 90 s of the director's tour it stays within 1 px. The clip preview
+     restarts each turn from a fresh player (`reset`), so a step does not walk the figure out of its picture.
+   - **Draw attachments** (done): `FigureDrawing` skips hidden parts and draws a named attachment's image in its own rect
+     (`FigurePartArt.imageRect(_:attachment:)`, measured from the part's box; a one-strip part's clip also holds it), else
+     the part's own image. `build_figure_parts.py` writes `Resources/figure-part-<part>@<attachment>.png` and the boxes
+     (`FigurePartArt.attachment`, `attachmentKeys`): the illustrator's `art/attachments/<part>@<name>.png` when they exist,
+     else stand-ins. Today three, 2,698 bytes: `features@eyesHalf`, `features@eyesClosed` and `eye_hi@eyesHalf`, cut from her
+     eye stroke as the lab's `makeEyeStandIns` cuts them (with `make_standins.py`'s own `lid_eye`), so the blink and the
+     half-closed eyes show. The rig v2 hand stand-ins (`hand_near.scratch`, `.open`, …) are copies of the drawn hand, so they
+     are skipped and the hand draws itself; her painted hands will be bundled by the same script with no code change.
+   - **The DEBUG switch** (`DebugLaunchScreen.figurePreview` → `.environment(\.sceneFigurePreview, …)` on `HomePicture` →
+     `FigurePoseRequest.actions`; the App's lines that read the arguments and set the environment are `#if DEBUG`, so Release
+     builds compile none of it; SceneRendering's `SceneFigurePreview` is inert data in every build, so the App's DEBUG code
+     does not depend on how Xcode configures the package):
+
+     ```sh
+     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureClip sit_look_around
+     -DVFigureClip <clip>     # one bundled clip again and again through its chain: a seated clip sits down first, a held
+                              # loop is held one turn, the figure stands up, rests 1.5 s and starts over
+     -DVFigureDirector YES    # clips/states.json (now bundled: Resources/states.json) touring stop, idle, idle, sit, rise,
+                              # idle, go after seeded 4–8 s waits; its idle trigger draws scratch (2) or stretch (1), seeded
+     -DVFigureTriggers YES    # the recommended trigger table below, as Home would play it on a standing figure
+     -DVFigureAt 3.4          # with any of them: the figure stops 3.4 s after it starts (screenshots)
+     ```
+
+     It applies to any posture and any Home state. `UITests/FigureActionsTests` launches it three times (`sit_down` at 3.4 s,
+     seated; `scratch_head` at 1.3 s; `step_forward` at 0.6 s, mid-step) and keeps `figure_<clip>` and
+     `figure_<clip>_picture` screenshots, about 40 seconds. Rendered off the Mac from the pose source's own frames
+     (`app-probe/run.sh export-actions`, then `tools/watercolor-art/render_figure_walk.py`, which now draws attachments and
+     skips hidden parts as the app does): [`actions/app/app-actions-preview.png`](../specs/ui-mocks/actions/app/app-actions-preview.png).
+     The seat is not drawn: the figure sits where the lab draws its placeholder stone, with no stone, until the art has one
+     (item 6).
+   - **Cost** (`tools/figure-rig/app-probe/run.sh clips [--adaptive]`, Linux x86-64, optimized, Home's normal state at
+     30 fps; strips mean / max per pose):
+
+     | | 3 px | 6 px | the app (budget) |
+     |---|---|---|---|
+     | the walk (`FigureRig`) | 183 / 219 | 121 / 142 | 183 / 219 (unchanged) |
+     | standing gestures (wave, nod, look_around, scratch_head) | 134–182 / 143–228 | 88–120 / 91–150 | as at 3 px |
+     | seated (sit_down, sit_idle, sit_look_around, sit_stretch_legs, stand_up) | 356–418 / 619–633 | 210–244 / 348–358 | 228–254 / 348–358 |
+     | crouch_tie_shoe, pick_up | 260–360 / 515–554 | 157–243 / 322–383 | 179–260 / 322–383 |
+
+     The extra strips sit in the far thigh (114 of 463 at 3 px in a seated frame) and the folded shins and forearms. So the
+     actions are cut within `RigPoseSource.stripBudget` (`FigureStripBudget`): 3 px, or 6 px for a pose that needs more than
+     260 strips at 3 px, back to 3 px when a pose at 6 px needs fewer than 150 (hysteresis: no flicker at the threshold). A
+     6 px strip strays at most 0.6 pt on Home from the lab's bend, only at the folded joints. A frame (the stage's ticks and
+     its pose) takes 0.2–0.32 ms on Linux, about the walk's. Device frame rate, CPU and battery: the Mac round, on a device.
+   - **Triggers** (for Roger to approve; `FigureActionTriggers.recommended`): small actions that keep the feet where they are,
+     never during the walk, one at a time, none in widgets or with Reduce Motion:
+
+     | When | What the figure does |
+     |---|---|
+     | Home open, the figure standing | every 20–40 s (seeded), one of `idle_breathe`, `look_around`, `nod`, `shift_weight`, equal weights |
+     | A focus session ends | `stretch` (cue `focusEnded`) |
+     | Seated (reading) for 25 minutes without a break | `scratch_head` (cue `longSeated`) |
+
+     **The one-place change** that turns them on: `FigurePoseSources.triggers` in
+     `Sources/SceneRendering/FigurePoseSource.swift`, `nil` → `.recommended` (or the table he approves). `RigPoseSource` then
+     plays the table whenever Home's figure stands (the player's stand with its breath and blinks instead of the PSD's
+     drawn stand, and the idle picks), and finds the cues in the requests it gets (`FigureCueDetector`: a focus timer that
+     goes away; a reading posture held for the table's time). A cue waits 10 s for a standing figure: while the seated
+     postures still draw the PSD's pose, `longSeated` shows only once the reading figure is rigged as seated (`sit_idle` with
+     the book), which is the next step after Roger's answer. `-DVFigureTriggers YES` previews the idle picks today.
+   - **What only the Mac can check**: the app, widget and UI-test builds with zero warnings (the stubs type-check them);
+     `FigureActionsTests`' screenshots; that `@` in the attachment resources' names survives SwiftPM's resource processing
+     (`Bundle.module.url(forResource: "figure-part-features@eyesHalf", withExtension: "png")`); SceneRenderingTests' new
+     cases (`FigureActionsRenderingTests`); and on a device, 30 fps while seated and the cost of the copy-blended part layers.
+   - **Left**: the step 2 art (the slots get images in the app with `build_figure_parts.py` and `FigurePart` or the renderer
+     learns them; then draw `slotPose()`, whose geometry is ready); seated postures as clips; how the figure travels (open
+     question 3); the jump where a posture's source changes (item 2), which the triggers would add between the walk and the
+     stage's stand.
 5. **The far limbs are stretched** (the far thigh ×1.21) and the far shoulder is moved: these go away when the illustrator's
    step 2 parts arrive. Re-extract with `tools/extract_psd.py` by layer name (spec section 8), regenerate both tables, and
    re-check the goldens.

@@ -184,6 +184,11 @@ struct HomePicture: View {
     /// The space either side of the picture's frame (the frame is the page's width less twice this).
     static let horizontalInset: CGFloat = 8
 
+    #if DEBUG
+    /// The launch arguments' figure preview, read once.
+    private static let figurePreview: SceneFigurePreview? = DebugLaunchScreen.figurePreview
+    #endif
+
     var body: some View {
         TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
             let parameters: SceneParameters = model.parameters(at: context.date)
@@ -195,6 +200,10 @@ struct HomePicture: View {
                 )
             }
         }
+        #if DEBUG
+        // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
+        .environment(\.sceneFigurePreview, Self.figurePreview)
+        #endif
         .id(model.sceneScheduleIdentity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)

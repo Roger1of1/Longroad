@@ -2,6 +2,7 @@ import AppCore
 import AppPresentation
 import FocusSession
 import Foundation
+import SceneRendering
 import SwiftUI
 
 /// 仅 DEBUG 构建：启动参数 `-DVScreen <名字>` 直达某一屏（模拟器上没有点按手段时截图核对、UI 测试与截图巡览用；Release 恒为 nil）。
@@ -22,6 +23,8 @@ import SwiftUI
 /// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
 /// 见 `sampleLanding`）。
 /// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
+/// The figure's actions on Home's picture (DEBUG only, 31 October 2026): `-DVFigureClip <clip>`, `-DVFigureDirector YES`,
+/// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`.
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -115,6 +118,36 @@ enum DebugLaunchScreen: String {
         )
         return state
     }
+
+    #if DEBUG
+    /// The figure's actions on Home's picture instead of its walk or drawn pose (the figure-animation handoff, backlog item 4),
+    /// before Roger decides when they play; any posture, any Home state:
+    ///
+    ///     -DVFigureClip sit_down            one bundled clip, again and again through its chain (a seated clip such as
+    ///                                       sit_look_around sits down first and stands up after); an unknown name is ignored
+    ///     -DVFigureDirector YES             the bundled state table (clips/states.json) touring its triggers, seeded
+    ///     -DVFigureTriggers YES             the recommended trigger table: a seeded idle pick every 20–40 s while standing
+    ///     -DVFigureAt 3.5                   with any of them: the figure stops 3.5 s after it starts (screenshots)
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureClip wave
+    ///
+    /// Release builds compile none of it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFigurePreview` is
+    /// inert data without them); widgets and Reduce Motion keep their stills.
+    static var figurePreview: SceneFigurePreview? {
+        let defaults: UserDefaults = .standard
+        let freezeAt: Double? = defaults.object(forKey: "DVFigureAt") == nil ? nil : defaults.double(forKey: "DVFigureAt")
+        if let name = defaults.string(forKey: "DVFigureClip") {
+            return SceneFigurePreview.clip(name, freezeAt: freezeAt)
+        }
+        if defaults.bool(forKey: "DVFigureDirector") {
+            return SceneFigurePreview.director(freezeAt: freezeAt)
+        }
+        if defaults.bool(forKey: "DVFigureTriggers") {
+            return SceneFigurePreview.triggers(freezeAt: freezeAt)
+        }
+        return nil
+    }
+    #endif
 
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {

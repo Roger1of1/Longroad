@@ -18,7 +18,9 @@ struct WatercolorFigure: View {
 
     var body: some View {
         let book: FigureDrawing.Book? = style.holdsBook ? FigureDrawing.Book(theme: theme) : nil
-        let drawing = FigureDrawing(pose: pose, images: Self.partImages(), placement: placement, book: book)
+        let drawing = FigureDrawing(
+            pose: pose, images: Self.partImages(), attachments: Self.attachmentImages(), placement: placement, book: book
+        )
         let canvas = Canvas { context, _ in
             drawing.draw(in: &context)
         }
@@ -45,6 +47,21 @@ struct WatercolorFigure: View {
         for part in FigurePart.allCases {
             if let cgImage = WatercolorArt.image(part) {
                 images[part] = Image(decorative: cgImage, scale: 1)
+                    .interpolation(.high)
+                    .antialiased(true)
+            }
+        }
+        return images
+    }
+
+    /// The attachments' images (a clip's part swap or a blink: `FigurePartArt.attachmentKeys`), as the parts'. An attachment
+    /// whose image is missing draws its part's own image.
+    @MainActor
+    static func attachmentImages() -> [String: Image] {
+        var images: [String: Image] = [:]
+        for key in FigurePartArt.attachmentKeys {
+            if let cgImage = WatercolorArt.image(attachment: key) {
+                images[key] = Image(decorative: cgImage, scale: 1)
                     .interpolation(.high)
                     .antialiased(true)
             }
@@ -79,6 +96,11 @@ struct WatercolorFigure: View {
 /// Draws a `FigurePose` into a graphics context: for each part, back to front, and each of its strips, the strip's slice of the
 /// part image is clipped out and drawn through the strip's map into figure space and the placement into points.
 ///
+/// Attachments (the action player's part swaps and blinks, 31 October 2026): a hidden part (`PartPose.isHidden`) is not drawn;
+/// a part showing a named attachment draws that attachment's image, where `FigurePartArt.imageRect(_:attachment:)` puts it in
+/// the part's space, when the bundle has it, and its own image otherwise (clips/FORMAT.md, "Part swaps"). A one-strip part's
+/// clip then also holds the attachment's image, which may have a box of its own.
+///
 /// Seams: every slice reaches `seamOverlap` points past its edges (`FigurePlacement.reach`), so neighbouring strips overlap on
 /// screen by more than a device pixel and no background shows through between them. A part cut into several strips is drawn
 /// in a transparency layer of its own, each strip replacing what lies under its clip (`.copy`, the clip aliased so that each
@@ -103,6 +125,8 @@ struct FigureDrawing {
 
     let pose: FigurePose
     let images: [FigurePart: Image]
+    /// By attachment key (`PartPose.attachmentKey`).
+    var attachments: [String: Image] = [:]
     let placement: FigurePlacement
     let book: Book?
 
@@ -111,14 +135,17 @@ struct FigureDrawing {
 
     func draw(in context: inout GraphicsContext) {
         var bookDrawn = false
+        let available: Set<String> = Set(attachments.keys)
         for part in pose.parts {
-            if let image = images[part.part] {
+            let key: String? = FigurePartArt.drawnAttachment(part, available: available)
+            if !part.isHidden, let image = key.flatMap({ attachments[$0] }) ?? images[part.part] {
                 let resolved: GraphicsContext.ResolvedImage = context.resolve(image)
-                let imageRect = CGRect(FigurePartArt.imageRect(part.part))
+                let imageRect = CGRect(FigurePartArt.imageRect(part.part, attachment: key))
                 if part.strips.count > 1 {
                     Self.drawJoined(part.strips, of: resolved, in: imageRect, placement: placement, context: context)
                 } else if let strip = part.strips.first {
-                    Self.draw(strip, of: resolved, in: imageRect, placement: placement, context: context)
+                    let clip: RigRect? = key == nil ? nil : FigurePartArt.union(strip.source, FigurePartArt.imageRect(part.part, attachment: key))
+                    Self.draw(strip, of: resolved, in: imageRect, placement: placement, context: context, clip: clip)
                 }
             }
             // The book is held in front of the coat, as the five-piece figure held it.
@@ -134,16 +161,18 @@ struct FigureDrawing {
 
     /// One strip: the context mapped into the part's space, clipped to the slice (grown by the seam's reach), the image drawn
     /// where it lies in that space. `joined`: inside a part's layer, replacing what is under the clip (aliased).
+    /// `clip`: the part-space rect to clip to instead of the strip's slice (a one-strip part's attachment with a box of its own).
     static func draw(
         _ strip: StripPose, of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
-        context: GraphicsContext, joined: Bool = false
+        context: GraphicsContext, joined: Bool = false, clip: RigRect? = nil
     ) {
         let map: RigAffine = placement.map(strip)
         guard map.isDrawable else { return }
         let reach: Double = FigurePlacement.reach(points: seamOverlap, under: map)
         var stripContext = context
         stripContext.concatenate(CGAffineTransform(map))
-        stripContext.clip(to: Path(CGRect(strip.source.expanded(by: reach))), style: FillStyle(antialiased: !joined))
+        let slice: RigRect = clip ?? strip.source
+        stripContext.clip(to: Path(CGRect(slice.expanded(by: reach))), style: FillStyle(antialiased: !joined))
         if joined {
             stripContext.blendMode = .copy
         }

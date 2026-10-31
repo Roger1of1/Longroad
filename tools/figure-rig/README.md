@@ -158,7 +158,8 @@ player.reset()                                 // rig v2: back to the state it w
   reads `clips/states.json` (format `longroad-states`) against a clip library and runs it on a player: triggers (`fire`),
   routes (`travel(to:)`), automatic transitions, foot-plant and end-of-clip waits, weighted choices from mulberry32 seeded with
   the table's seed; it drives the player only through its public calls. The triggers stay unwired (when actions play is
-  Roger's decision), so the table is not bundled; the tests read the lab's file.
+  Roger's decision). Since 31 October 2026 `sync_clips.py` bundles the table as `Resources/states.json`
+  (`FigureStates.bundled`) for the app's DEBUG preview (`FigureActionStage`); the director's tests read the lab's file.
 - **Cost** (Linux, x86-64, a shared machine, so ranges): optimized, a step 10–17 µs while sitting down with every IK target
   and 4–6 µs walking (the version 1 player measured 9 µs and 3 µs on the same machine), a pose 0.15–0.4 ms and a slot pose
   about the same; a debug build 110–160 µs a step and 2–4 ms a pose. A seated pose needs more strips than the walk (fully
