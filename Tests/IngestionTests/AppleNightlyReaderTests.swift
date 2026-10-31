@@ -437,6 +437,20 @@ struct AppleNightlyReaderTests {
         #expect(try await reader.recentCycles().map(\.cycleID.rawValue) == ["aw-1970-01-03", "aw-1970-01-04"])
     }
 
+    @Test("A cycle stored open is not added to the daily page: after a missed morning the catch-up still finds the gap from the last closed cycle and closes it (31 October 2026)")
+    func openCycleIsLeftToTheCatchUp() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights((0..<4).map { Self.night($0) }, vouches: true)
+        for hour in [32.0, 56] { _ = await settle(health, store: store, engine: FakeEngine(), at: hour) }
+        // No settlement on 01-04 (night 2): the 01-05 morning's page is the latest two; night 1's cycle, stored open, is not in it.
+        let page = try await AppleNightlyReader(health: health, store: store, now: { Self.h(104) }).recentCycles()
+        #expect(page.map(\.cycleID.rawValue) == ["aw-1970-01-03", "aw-1970-01-04"])
+        #expect(await settle(health, store: store, engine: FakeEngine(), at: 104) == .settled(CycleID("aw-1970-01-04")))
+        #expect(await health.calls.contains(Self.h(23)..<Self.h(104)), "the catch-up read from night 0's cycle")
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(cycles.map(\.end) == [Self.h(47), Self.h(71), Self.h(95), nil])
+    }
+
     /// The first backfill is still running, so the settlement does no catch-up (which could also restore the cycle).
     private struct BackfillStillRunning: BackfillGating {
         func blocksCatchUp() async -> Bool { true }

@@ -49,16 +49,16 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     // MARK: - WhoopReading（日常结算与追赶）
 
-    /// The page also carries every earlier assembled cycle that is newer than the one stored (31 October 2026), such as the
-    /// cycle a removal restamped (type comment). It is found by asking the store on every call, not remembered from the
-    /// removal, so it stays in the page until a settlement has stored it: through a settlement that throws after this read,
-    /// a relaunch, or a removal by the backfill's own reader. The settlement stores the whole page and selects by start
-    /// (`CycleSelection`), so an older cycle only adds a `.replaced` history change.
+    /// The page also carries each earlier cycle the store holds closed at another start or end than the nights now give
+    /// (31 October 2026), above all the cycle a removal restamped (type comment; `reclosedSinceStored`). It is found by asking
+    /// the store on every call, not remembered from the removal, so it stays in the page until a settlement has stored it:
+    /// through a settlement that throws after this read, a relaunch, or a removal by the backfill's own reader. The settlement
+    /// stores the whole page and selects by start (`CycleSelection`), so an older cycle only adds a `.replaced` history change.
     public func recentCycles() async throws -> [CycleRecord] {
         let current = now()
         try await read(from: current.addingTimeInterval(-Self.recentWindow), to: current, force: true)
         let latest = Array(assembled.cycles.suffix(2))
-        return try await newerThanStored(assembled.cycles.dropLast(latest.count)) + latest
+        return try await reclosedSinceStored(assembled.cycles.dropLast(latest.count)) + latest
     }
 
     public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
@@ -149,15 +149,21 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
         )
     }
 
-    /// The cycles in `cycles` that the store holds with an older stamp (`recentCycles()`). One the store does not hold yet is
-    /// left out, as before: the backfill and catch-up store those.
-    private func newerThanStored(_ cycles: ArraySlice<CycleRecord>) async throws -> [CycleRecord] {
+    /// The cycles in `cycles` that the store holds closed, with an older stamp and another start or end (`recentCycles()`): the
+    /// cycle before a removed night, or one whose own or next night moved its onset. A stored cycle that is still open, or one
+    /// the store does not hold, is left to the catch-up as before: an earlier cycle in the page would hide the gap it pages
+    /// from (the last closed cycle), and with it the days it brings back (`CatchUpDaytimes`). A cycle whose stamp alone moved
+    /// (the one before a restamped night) is left as it is.
+    private func reclosedSinceStored(_ cycles: ArraySlice<CycleRecord>) async throws -> [CycleRecord] {
         guard let first = cycles.first else { return [] }
-        var stored: [CycleID: Date] = [:]
+        var stored: [CycleID: CycleRecord] = [:]
         for cycle in try await store.cycles(from: first.start, to: .distantFuture) {
-            stored[cycle.cycleID] = cycle.updatedAt
+            stored[cycle.cycleID] = cycle
         }
-        return cycles.filter { cycle in stored[cycle.cycleID].map { $0 < cycle.updatedAt } ?? false }
+        return cycles.filter { cycle in
+            guard let old = stored[cycle.cycleID], old.end != nil, old.updatedAt < cycle.updatedAt else { return false }
+            return old.start != cycle.start || old.end != cycle.end
+        }
     }
 
     /// 库里全部 Apple 夜合成一遍；换过夜间来源时校准夜从每次换到 Apple 的那一刻起重新数（T32 缺口 ②）。周期与睡眠照旧全给——

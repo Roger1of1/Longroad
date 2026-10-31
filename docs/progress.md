@@ -395,15 +395,17 @@ docs) were traced through their callers; each fix below was checked against the 
     gone), a night-identity question worth fixing only if device check 64 finds Watch sleep samples without a zone. Second:
     the cycle a removal restamps reached the store only through an in-memory set that the next daily page cleared when it was
     handed out, so a settlement that threw before storing it, a relaunch or a removal by the backfill's reader left it closed at
-    the removed night's start wherever catch-up did not close the gap. The daily page now carries every earlier assembled cycle
-    newer than the stored one, asked of the store each time; a store with older cycles left open before the 29 October stamp fix
-    has them stored once, with one replay. After the merge with the end-to-end lane, `AppleWatchWorld` reports the heart rate of
-    every night that reached its HealthKit, deleted or not, so morning 16 still removes night 13. No engine output, schema or
-    storage change. Linux (before the merge): `run.sh` 2,402 tests, exit 0, only the 16 known fingerprint tests fail
-    (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe type-checked Ingestion's bodies and
-    all of IngestionTests against its stub modules, 0 errors and 0 warnings (`AppleNightlyReader` and its tests are Mac-only).
-    Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`, `restampSurvivesAFailedSettlement` and
-    the earlier deletion cases), `AppleWatchMorningsTests`; device: checks 63, 64 and 66 (new lines).
+    the removed night's start wherever catch-up did not close the gap. The daily page now carries each earlier cycle the store
+    holds closed at another start or end than the nights give, asked of the store each time (`2ed54f1` added every cycle newer
+    than the stored one; narrowed after the merge with the end-to-end lane, whose morning 8 expects the catch-up read: a cycle
+    stored open, put in the page, hid the gap the catch-up pages from, and with it the days `CatchUpDaytimes` brings back). `AppleWatchWorld` now reports
+    the heart rate of every night that reached its HealthKit, deleted or not, so morning 16 still removes night 13. No engine
+    output, schema or storage change. Linux (merged head): `run.sh` 2,415 tests, exit 0, only the 16 known fingerprint tests fail
+    (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe type-checked Ingestion's bodies, all of IngestionTests and
+    AppCoreTests against its stub modules, 0 errors and 0 warnings (`AppleNightlyReader`, its tests and the end-to-end test are
+    Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`,
+    `restampSurvivesAFailedSettlement`, `openCycleIsLeftToTheCatchUp` and the earlier deletion cases), `AppleWatchMorningsTests`;
+    device: checks 63, 64 and 66 (new lines).
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records
