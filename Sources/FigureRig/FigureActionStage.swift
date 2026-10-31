@@ -122,14 +122,15 @@ public struct FigureActionStage: Sendable {
     public var directorState: String? { director?.state }
 
     /// Moves the stage to `time` (s): ticks up to it, each advancing the engine and taking the program's decisions. An earlier
-    /// time is ignored; past `freezeAt` the stage stands still.
+    /// time is ignored, and so is one the tick count cannot hold; past `freezeAt` the stage stands still.
     public mutating func advance(to time: Double) {
         guard time.isFinite else { return }
         var t = time
         if let freezeAt { t = min(t, startTime + freezeAt) }
-        guard t > self.time else { return }
+        let grid = ((t - startTime) / Self.tick + 1e-9).rounded(.down)
+        guard t > self.time, grid < FigureActionPlayer.maxSteps else { return }
         self.time = t
-        let last = Int(((t - startTime) / Self.tick + 1e-9).rounded(.down))
+        let last = Int(grid)
         let catchUp = Int((FigureActionPlayer.maxCatchUp / Self.tick).rounded())
         if last - ticks > catchUp { ticks = last - catchUp }
         while ticks < last {
@@ -319,18 +320,8 @@ public struct FigureActionStage: Sendable {
 
 extension FigureActionPlayer {
     /// `pose()` cut by another strip layout (another tolerance), for `FigureActionStage.pose(stripTolerance:)`: the same parts,
-    /// attachments and draw order. It repeats `pose()`'s few lines so the player's file stays as it is; `ActionStageTests`
-    /// checks that the two agree on the player's own layout, so a change to `pose()` that is not made here fails there.
+    /// attachments and draw order (`ActionStageTests` checks that the two agree on the player's own layout).
     func pose(layout: StripLayout) -> FigurePose {
-        let frame = interpolated()
-        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
-        var pose = layout.pose(skin)
-        let attachments = frame.attachments(.firstPSD)
-        for k in pose.parts.indices { pose.parts[k].attachment = attachments[pose.parts[k].part.rawValue] }
-        if let order = frame.drawOrder {
-            let names = ArtSet.order(pose.parts.map(\.part.rawValue), order.moves)
-            pose.parts = names.compactMap { name in pose.parts.first { $0.part.rawValue == name } }
-        }
-        return pose
+        Self.pose(interpolated(), flex: parameters.flex, layout: layout)
     }
 }

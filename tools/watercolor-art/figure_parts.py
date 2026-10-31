@@ -19,6 +19,9 @@ ROOT = HERE.parents[1]
 RESOURCES = ROOT / "Sources" / "SceneRendering" / "Resources"
 TABLE = json.loads((HERE / "figure-parts.json").read_text())
 SCALE = TABLE["imageScale"]
+# The hip as drawn (PSD pixels; the lab's landmarks, FigureRig's `FigureOrigin.drawnHip`): the drawn pose's origin is the
+# ground point under it, as the walk's is.
+HIP = json.loads((ROOT / TABLE["source"] / "landmarks.json").read_text())["hip"]
 
 # The five pieces the figure was drawn in from 24 to 28 October 2026 (build_scene_art.py's groups), on their shared frame
 # (PSD pixels) at half the PSD's size: 321 x 584 px.
@@ -50,15 +53,24 @@ def compose(names=None):
     return sheet, (x0 / SCALE, y0 / SCALE)
 
 
-def rest_figure(pixels_per_unit: float):
-    """The PSD's drawn pose at `pixels_per_unit` image pixels per PSD pixel. Returns the image and its ground point (the
-    renderer's figure-space origin, `FigurePartArt.groundX`/`groundY`) in that image's pixels."""
+def drawn_origin(slope_degrees: float = 0.0):
+    """The drawn pose's figure-space origin on the PSD canvas (px), as `RestPoseProvider` places it (FigureRig's
+    `FigureOrigin.drawnMap`): the point under the hip of the ground line through the soles' midpoint (`TABLE["ground"]`), that
+    line rising `slope_degrees` to the right."""
+    ground = TABLE["ground"]
+    tangent = math.tan(math.radians(slope_degrees)) if math.isfinite(slope_degrees) else 0.0
+    return HIP[0], ground[1] + (ground[0] - HIP[0]) * tangent
+
+
+def rest_figure(pixels_per_unit: float, slope_degrees: float = 0.0):
+    """The PSD's drawn pose at `pixels_per_unit` image pixels per PSD pixel, standing on a ground of `slope_degrees`. Returns the
+    image and its ground point (the renderer's figure-space origin, under the hip: `drawn_origin`) in that image's pixels."""
     sheet, (left, top) = compose()
     size = (max(1, round(sheet.width * pixels_per_unit / SCALE)), max(1, round(sheet.height * pixels_per_unit / SCALE)))
     image = sheet.resize(size, Image.LANCZOS)
     sx, sy = size[0] / sheet.width * SCALE, size[1] / sheet.height * SCALE
-    ground = TABLE["ground"]
-    return image, ((ground[0] - left) * sx, (ground[1] - top) * sy)
+    origin = drawn_origin(slope_degrees)
+    return image, ((origin[0] - left) * sx, (origin[1] - top) * sy)
 
 
 def legacy_piece(name: str) -> Image.Image:
@@ -139,18 +151,35 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
             yield name, count, layer, clip, left, top
 
 
+CREASE_AREA = 0.3   # FigureDrawing.creaseArea
+
+
+def area_scale(strip) -> float:
+    """`StripPose.areaScale`: the share of its slice's area the strip's map keeps (negative where it folds the paint over)."""
+    a, b, c, d = strip[4:8]
+    return a * d - b * c
+
+
+def joined_layers(strips):
+    """`FigureDrawing.joinedLayers`: a part's strips in one layer, or, where the deformation folds over, the strips before the
+    first one squeezed under CREASE_AREA and the rest."""
+    crease = next((i for i, strip in enumerate(strips) if area_scale(strip) < CREASE_AREA), None)
+    return [strips[:crease], strips[crease:]] if crease else [strips]
+
+
 def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> None:
     """Draws a pose onto an RGBA sheet as `FigureDrawing` does: a part in one strip straight, its clip antialiased; a part in
-    several strips in a layer of its own, where each strip replaces what lies under its aliased clip (`.copy`), the layer then
-    composited over the sheet."""
+    several strips in a layer of its own (two where it folds, `joined_layers`), where each strip replaces what lies under its
+    aliased clip (`.copy`), each layer then composited over the sheet."""
     for part in pose:
-        joined = len(part["strips"]) > 1
-        part_layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0)) if joined else None
-        for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach, antialiased=not joined):
-            if part_layer is not None:
-                part_layer.paste(image, (left, top), clip)
-            else:
+        if len(part["strips"]) < 2:
+            for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach):
                 image.putalpha(ImageChops.multiply(image.getchannel("A"), clip))
                 sheet.alpha_composite(image, (left, top))
-        if part_layer is not None:
-            sheet.alpha_composite(part_layer)
+            continue
+        for strips in joined_layers(part["strips"]):
+            layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
+            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, reach,
+                                                             antialiased=False):
+                layer.paste(image, (left, top), clip)
+            sheet.alpha_composite(layer)

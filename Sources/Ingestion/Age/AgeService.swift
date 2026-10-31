@@ -297,9 +297,11 @@ public actor AgeService: AgeSettling {
 
     /// 近 `outputEventLookbackDays` 天的 `engineRun` 事件 → 每周期 `recordedAt` 最新的一份输出，本次的 `output` 覆盖同周期；
     /// 按 (dayIndex, cycleID) 升序。解不开的条目跳过并记日志（旧版本布局）。
+    /// Rows that start before the window are left out (`EngineRunWindow`), so the settlements after a full replay do not
+    /// decode the whole history.
     private func loadOutputs(at now: Date, todaysOutput: DailyEngineOutput?) async throws -> [DailyEngineOutput] {
         let since = now.addingTimeInterval(-TimeInterval(Self.outputEventLookbackDays) * 86_400)
-        let events = try await store.events(kind: EngineService.engineRunEventKind, from: since, to: .distantFuture)
+        let events = try await EngineRunWindow.events(in: store, since: since)
         var latest: [CycleID: DailyEngineOutput] = [:]
         var undecodable = 0
         for event in events {

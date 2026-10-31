@@ -166,13 +166,15 @@ extension FigurePartArt {
         return RigRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     }
 
-    /// The drawn figure's bounds in figure space with the PSD's ground point as origin: the union of the parts' boxes.
+    /// The drawn figure's bounds in figure space, as it stands on level ground (`RestPoseProvider`, the origin under its hip):
+    /// the union of the parts' boxes.
     static let restBounds: RigRect = {
         let boxes: [RigRect] = layerOrder.map { entry($0).box }
         let minX: Double = boxes.map(\.x).min() ?? 0
         let minY: Double = boxes.map(\.y).min() ?? 0
         let maxX: Double = boxes.map { $0.x + $0.width }.max() ?? 0
         let maxY: Double = boxes.map { $0.y + $0.height }.max() ?? 0
-        return RigRect(x: minX - groundX, y: minY - groundY, width: maxX - minX, height: maxY - minY)
+        let map: RigAffine = RestPoseProvider.map(slopeDegrees: 0)
+        return RigRect(x: minX + map.tx, y: minY + map.ty, width: maxX - minX, height: maxY - minY)
     }()
 }

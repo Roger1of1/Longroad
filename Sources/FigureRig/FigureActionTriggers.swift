@@ -110,23 +110,32 @@ public struct FigureIdleSchedule: Sendable, Equatable {
     }
 }
 
-/// Finds a trigger table's cues in what the scene draws, frame by frame: `focusEnded` when a focus session that was running is
-/// no longer, `longSeated` once per seated stretch that reaches the table's length. Pure; feed it every frame's flags.
+/// Finds a trigger table's cues in what the scene draws, frame by frame: `focusEnded` once for each focus session's end, read
+/// from the moment the session ended (SceneRendering's `SceneRenderContext.focusEnd`, the same moment the walk's stretch after
+/// a session starts from), and only within `focusEndWindow` seconds of it; `longSeated` once per seated stretch that reaches
+/// the table's length. Pure; feed it every frame's request.
 public struct FigureCueDetector: Sendable, Equatable {
     public let longSeatedSeconds: Double
-    var focusWasActive: Bool?
+    /// How long after a session's end (s) it is still cued: an end first seen later (Home opened minutes after the session
+    /// ended) is not, as the stretch it asks for would long be over.
+    public let focusEndWindow: Double
+    var lastFocusEnd: Double?
     var seatedSince: Double?
     var seatedCued = false
 
-    public init(longSeatedSeconds: Double) {
+    public init(longSeatedSeconds: Double, focusEndWindow: Double = 10) {
         self.longSeatedSeconds = longSeatedSeconds
+        self.focusEndWindow = focusEndWindow
     }
 
-    /// The cues at `time`, given whether a focus session runs and whether the figure is seated.
-    public mutating func observe(time: Double, focusActive: Bool, seated: Bool) -> [FigureActionTriggers.Cue] {
+    /// The cues at `time`, given when the focus session shown last ended (nil: none, or one still running) and whether the
+    /// figure is seated.
+    public mutating func observe(time: Double, focusEnd: Double?, seated: Bool) -> [FigureActionTriggers.Cue] {
         var cues: [FigureActionTriggers.Cue] = []
-        if focusWasActive == true && !focusActive { cues.append(.focusEnded) }
-        focusWasActive = focusActive
+        if let end = focusEnd, end.isFinite, end != lastFocusEnd, time >= end {
+            lastFocusEnd = end
+            if time - end <= focusEndWindow { cues.append(.focusEnded) }
+        }
         if seated {
             if seatedSince == nil || time < seatedSince! {
                 seatedSince = time

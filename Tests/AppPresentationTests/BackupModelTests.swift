@@ -24,7 +24,7 @@ struct BackupModelTests {
 
     // MARK: - 导出
 
-    @Test("导出：口令为空或两次不一致不可提交，也不调端口；一致才可提交")
+    @Test("导出：口令为空、短于 8 个字符或两次不一致不可提交，也不调端口；一致才可提交。导入任何非空口令都可提交")
     func mismatchedPassphraseCannotBeSubmitted() async {
         let rows: [(passphrase: String, confirmation: String?, submittable: Bool)] = [
             ("", "", false),
@@ -34,10 +34,18 @@ struct BackupModelTests {
             ("river stone", "River stone", false),
             ("river stone", "river stone", true),
             ("river stone", nil, true),
+            ("1234567", "1234567", false),
+            ("12345678", "12345678", true),
+            ("河边的石头小路很长", "河边的石头小路很长", true),
+            ("p", nil, true),
         ]
         for row in rows {
             #expect(BackupModel.canSubmit(passphrase: row.passphrase, confirmation: row.confirmation) == row.submittable, "\(row)")
         }
+        // "Too short" only once something is typed; eight characters (graphemes) are enough.
+        #expect(!BackupModel.isTooShort(passphrase: ""))
+        #expect(BackupModel.isTooShort(passphrase: "1234567"))
+        #expect(!BackupModel.isTooShort(passphrase: "12345678"))
         // 不一致的提示只在确认框已经输了之后出现。
         #expect(!BackupModel.isMismatched(passphrase: "river stone", confirmation: ""))
         #expect(BackupModel.isMismatched(passphrase: "river stone", confirmation: "river"))
@@ -81,9 +89,9 @@ struct BackupModelTests {
             let port = FakeDataRightsPort()
             port.exportResult = .success(Self.fileURL)
             let model = BackupModel(port: port)
-            #expect(await model.export(passphrase: "p", confirmation: "p"))
+            #expect(await model.export(passphrase: "river stone", confirmation: "river stone"))
             port.exportResult = .failure(row.error)
-            #expect(await model.export(passphrase: "p", confirmation: "p") == false)
+            #expect(await model.export(passphrase: "river stone", confirmation: "river stone") == false)
             #expect(model.failure == row.expected, "\(row.error)")
             #expect(model.exportedFile == nil, "\(row.error)：失败之后不留上一次的文件")
             #expect(!model.isWorking)
@@ -96,12 +104,12 @@ struct BackupModelTests {
         port.exportResult = .success(Self.fileURL)
         port.holdsExport = true
         let model = BackupModel(port: port)
-        let first = Task { await model.export(passphrase: "p", confirmation: "p") }
+        let first = Task { await model.export(passphrase: "river stone", confirmation: "river stone") }
         while port.calls.isEmpty {
             await Task.yield()
         }
         #expect(model.isWorking)
-        #expect(await model.export(passphrase: "p", confirmation: "p") == false)
+        #expect(await model.export(passphrase: "river stone", confirmation: "river stone") == false)
         #expect(await model.importBackup(from: Self.pickedURL, passphrase: "p") == false)
         #expect(port.calls == ["exportEncryptedBackup"])
 
@@ -189,7 +197,7 @@ struct BackupModelTests {
         #expect(model.importReport?.restoredSettings == nil)
 
         port.exportResult = .failure(FakePortError.scripted)
-        await model.export(passphrase: "p", confirmation: "p")
+        await model.export(passphrase: "river stone", confirmation: "river stone")
         #expect(model.failure == .other)
         #expect(model.importReport != nil, "导出失败不动上一次的导入结果")
         model.clearFailure()

@@ -1,6 +1,7 @@
 import AppCore
 import AppPresentation
 import os
+import SceneRendering
 import SwiftUI
 import VitalsCore
 
@@ -21,6 +22,10 @@ import VitalsCore
 ///   改的是同一个状态。不存盘。
 /// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load()`）；详情页打开时读它的序列。
 /// - **落点卡片**（裁定 R-P6-12）：点开急性 / 周报通知后放在页眉下面，有用 / 无关记一次反馈后收起，关闭不记。
+/// - **The figure under a sheet** (D-UI-16): SwiftUI keeps Home on screen under its sheets, so the picture's figure would walk on
+///   unseen. While a full-height sheet hides it (`HomeSheetCover`) the page sets `sceneAnimationPaused`, once the sheet has risen
+///   over the picture (`pictureCoverDelay`), and clears it the moment SwiftUI reports the sheet closed. The renderer holds the walk
+///   by itself while the app is not active and while the figure is scrolled out of sight (`SceneAnimationClock`).
 struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
@@ -37,6 +42,10 @@ struct SceneScreenContent: View {
     @State private var notesExpanded = false
     /// 这一段走动里点过的分段自评（只为画「Noted …」那一行）。
     @State private var notedSegment: NotedSegment?
+    /// The session-end sheet stands at full height (`SessionEndSheet` keeps it current).
+    @State private var endSheetAtFullHeight = false
+    /// A sheet hides Home's picture, its figure holds still (`sceneAnimationPaused`).
+    @State private var pictureCovered = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -56,25 +65,34 @@ struct SceneScreenContent: View {
 
     var body: some View {
         page
+            // Only the page's picture: the sheets below are presented from outside this modifier.
+            .environment(\.sceneAnimationPaused, pictureCovered)
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
-            .sheet(isPresented: paywallPresented) {
+            .sheet(isPresented: paywallPresented, onDismiss: { model.otherSheetDismissed() }) {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
-            .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
-                SessionEndSheet(summary: summary) { rating in
-                    Task { await model.rate(rating) }
+            .sheet(item: $model.endSheet, onDismiss: { endSheetDismissed() }) { summary in
+                SessionEndSheet(summary: summary, atFullHeight: $endSheetAtFullHeight) { rating in
+                    Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }
-            .sheet(isPresented: $showsSettings) {
+            .sheet(isPresented: $showsSettings, onDismiss: { model.otherSheetDismissed() }) {
                 SettingsScreen(route: settingsRoute)
             }
-            .sheet(isPresented: $showsCheckIn) {
+            .sheet(isPresented: $showsCheckIn, onDismiss: { model.otherSheetDismissed() }) {
                 CheckInSheet(port: environment)
             }
-            .sheet(item: $detail) { route in
+            .sheet(item: $detail, onDismiss: { model.otherSheetDismissed() }) { route in
                 HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
                     detail = nil
                 }
+            }
+            // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` above opens it after.
+            .onChange(of: otherSheetPresented) { _, presented in
+                model.otherSheetPresented = presented
+            }
+            .task(id: sheetCover.hidesPicture) {
+                await coverPicture(sheetCover.hidesPicture)
             }
             .task {
                 #if DEBUG
@@ -137,23 +155,29 @@ struct SceneScreenContent: View {
     private var page: some View {
         if let reason = lockReason {
             LockedHomePage(
-                model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval,
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, restore: { Task { await model.restorePurchases() } },
+                model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                refreshInterval: refreshInterval, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
+                restore: { Task { await model.restorePurchases() } },
                 openPaywallFromScene: { model.requestPaywall(from: .sceneTap) },
                 openPaywallFromCard: { model.requestPaywall(from: .locked) },
                 openIncludedFromCard: { model.requestPaywall(from: .lockedIncluded) }
             )
         } else {
             HomePage(
-                model: model, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval, notesExpanded: notesExpanded,
-                bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+                model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                refreshInterval: refreshInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
             )
         }
     }
 
-    /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。
     private var lockReason: LockReason? {
-        if case .locked(let reason) = model.chrome { return reason }
+        lockReason(under: model.chrome)
+    }
+
+    /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。
+    private func lockReason(under chrome: SceneChromeState) -> LockReason? {
+        if case .locked(let reason) = chrome { return reason }
         #if DEBUG
         if DebugLaunchScreen.current == .locked, environment.purchasesAvailable { return .trialEnded }
         #endif
@@ -171,20 +195,35 @@ struct SceneScreenContent: View {
     }
 
     /// 此刻首页画什么。时刻表的 `context.date` 是上一个排定时刻：空闲时每分钟排一次，刚按下「Start focus」的那一下它可能还在一分钟前
-    ///（会话还没开始），所以取它与时钟里较晚的那个，按钮与会话条目当场换过来。
+    ///（会话还没开始），所以取它与时钟里较晚的那个，按钮与会话条目当场换过来。The chrome is resolved once for the whole frame.
     private func homeFrame(at scheduled: Date) -> HomeFrame {
         let date: Date = max(scheduled, environment.now())
-        let panel: FocusPanelState? = panel(at: date)
-        let homeAccess: HomeLayout.Access = access
-        let layout = HomeLayout.layout(
-            access: homeAccess, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+        let chrome: SceneChromeState = model.chrome
+        let panel: FocusPanelState? = panel(at: date, under: chrome)
+        let homeAccess: HomeLayout.Access = access(under: chrome)
+        let layout: HomeLayout.Layout = homeLayout(access: homeAccess, panel: panel)
+        let values: HomeReadouts = HomeReadouts.make(
+            scene: model, chrome: chrome, readouts: readouts, calendar: calendar, at: date, slopeSeries: nil
         )
-        let values: HomeReadouts = HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date)
         let summary: HomeSummary = HomeSummary.make(
             access: homeAccess, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
             entries: layout.entries
         )
-        return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary)
+        return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary, verdict: model.verdictLine(under: chrome))
+    }
+
+    /// The footer's layout alone (`HomeFooter`, redrawn every second in a session): the access and the session's stage, without
+    /// the readouts and the summary the rest of the frame reads.
+    private func homeLayout(at scheduled: Date) -> HomeLayout.Layout {
+        let date: Date = max(scheduled, environment.now())
+        let chrome: SceneChromeState = model.chrome
+        return homeLayout(access: access(under: chrome), panel: panel(at: date, under: chrome))
+    }
+
+    private func homeLayout(access: HomeLayout.Access, panel: FocusPanelState?) -> HomeLayout.Layout {
+        HomeLayout.layout(
+            access: access, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+        )
     }
 
     /// The paywall sheet, as the model requests it. Never in the purchase-free build, where nothing locks and no trial ends.
@@ -196,22 +235,59 @@ struct SceneScreenContent: View {
         }
     }
 
-    private var access: HomeLayout.Access {
-        if lockReason != nil { return .locked }
-        return model.chrome.isPendingEntitlement ? .pendingEntitlement : .open
+    /// A sheet other than the session-end sheet is up or on its way.
+    private var otherSheetPresented: Bool {
+        paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil
     }
 
-    /// 会话条目（DEBUG 的 `-DVScreen segmentRating` 画一段样例走动）。
-    private func panel(at date: Date) -> FocusPanelState? {
+    /// What Home's sheets leave of its picture.
+    private var sheetCover: HomeSheetCover {
+        HomeSheetCover.resolve(
+            otherSheetPresented: otherSheetPresented, endSheetPresented: model.endSheet != nil,
+            endSheetAtFullHeight: endSheetAtFullHeight
+        )
+    }
+
+    /// How long a sheet takes to rise over the picture. Until then the figure walks on, so that it does not stop in sight.
+    // Ruled value, the spec gives none (30 October 2026): a little longer than the system's sheet presentation, about half a second.
+    private static let pictureCoverDelay: Duration = .milliseconds(600)
+
+    /// Holds the figure once a full-height sheet has risen over the picture, and lets it walk on the moment the cover lifts. One
+    /// task per change of cover (`task(id:)`), so a sheet closed before it has risen never stops the figure.
+    private func coverPicture(_ hides: Bool) async {
+        guard hides else {
+            pictureCovered = false
+            return
+        }
+        do {
+            try await Task.sleep(for: Self.pictureCoverDelay)
+        } catch {
+            return
+        }
+        pictureCovered = true
+    }
+
+    private func endSheetDismissed() {
+        endSheetAtFullHeight = false
+        model.endSheetDismissed()
+    }
+
+    private func access(under chrome: SceneChromeState) -> HomeLayout.Access {
+        if lockReason(under: chrome) != nil { return .locked }
+        return chrome.isPendingEntitlement ? .pendingEntitlement : .open
+    }
+
+    /// 会话条目（DEBUG 的 `-DVScreen segmentRating` 画一段样例走动，`exerciseSession` a sample exercise session）。
+    private func panel(at date: Date, under chrome: SceneChromeState) -> FocusPanelState? {
         #if DEBUG
-        if DebugLaunchScreen.current == .segmentRating { return DebugLaunchScreen.sampleWalkBreak(at: date) }
+        if let sample = DebugLaunchScreen.current?.samplePanel(at: date) { return sample }
         #endif
-        return model.panel(at: date)
+        return model.panel(at: date, under: chrome)
     }
 
     private var hasDebugSession: Bool {
         #if DEBUG
-        DebugLaunchScreen.current == .segmentRating
+        DebugLaunchScreen.current?.samplePanel(at: environment.now()) != nil
         #else
         false
         #endif

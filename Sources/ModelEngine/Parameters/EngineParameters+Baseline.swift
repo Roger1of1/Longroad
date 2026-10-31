@@ -23,8 +23,7 @@ extension EngineParameters.Baseline {
 
     /// 女性用户皮温通道 z 的分母下限（°C）：`z = (x − median) / max(1.4826 × MAD, 0.3)`。仅 `sex == .female`。
     /// 规格 7.1「女性用户皮温典型范围放宽到 ±0.3 °C」的可执行形式：把 ±0.3 °C 施加在 z 的尺度上，
-    /// 黄体期 +0.3–0.5 °C 的生理性升温在 MAD 极小的用户身上不再单独凑成 z ≥ 2 的次要通道。
-    /// 与 `femaleSkinTempMinimumHalfWidth`（`typicalRange` 的半宽下限，目前无消费方）同值、不同落点。录入 2026-09-18。
+    /// 黄体期 +0.3–0.5 °C 的生理性升温在 MAD 极小的用户身上不再单独凑成 z ≥ 2 的次要通道。录入 2026-09-18。
     public static let femaleSkinTempScaleFloor: Double = 0.3
 
     /// 黄体期分层基线的窗起点：`rows[max(0, t−49)...t−7]` 里同为 LUTEAL 的合格夜。

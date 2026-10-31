@@ -117,7 +117,8 @@ enum WalkSolver {
     /// Moves the gait `steps` steps of `dt` ahead without simulating them, after a long gap: the hip, phase and clock advance
     /// and the slope arrives; the limb springs keep their state, the hip starts afresh at its target and the chest's velocity
     /// memory is cleared, so the next steps start without a jolt.
-    static func fastForward(_ s: inout WalkState, parameters p: WalkParameters, steps: Int, dt: Double) {
+    static func fastForward(_ s: inout WalkState, parameters: WalkParameters, steps: Int, dt: Double) {
+        let p = parameters.walkable
         let seconds = Double(steps) * dt, cycle = p.cycleDuration
         s.slopeShown = p.slopeDegrees
         s.hipX += gait(p, slope: s.slopeShown).distance / cycle * seconds
@@ -152,14 +153,16 @@ enum WalkSolver {
         var groundY: Double
     }
 
-    /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put).
+    /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put). The gait's
+    /// divisors are read in range (`WalkParameters.walkable`), so no set built in code divides by zero.
     static func step(_ s: inout WalkState, parameters p: WalkParameters, dt: Double) -> LabJoints {
         step(&s, parameters: p, dt: dt, posture: .walking, breathing: true)
     }
 
     /// One step of a posture. `breathing` false is the lab's `breath: false`: the action player breathes for the figure itself.
-    static func step(_ s: inout WalkState, parameters p: WalkParameters, dt: Double, posture: Posture, breathing: Bool) -> LabJoints {
+    static func step(_ s: inout WalkState, parameters: WalkParameters, dt: Double, posture: Posture, breathing: Bool) -> LabJoints {
         typealias K = RigSkeleton
+        let p = parameters.walkable
         if dt > 0 {
             s.slopeShown = RigMath.lerp(s.slopeShown, p.slopeDegrees, 1 - exp(-dt * 3))
             s.simT += dt
@@ -348,7 +351,8 @@ enum WalkSolver {
         var speed: Double { distance / cycle }
     }
 
-    static func stepGeometry(_ p: WalkParameters, slope th: Double) -> StepGeometry {
+    static func stepGeometry(_ parameters: WalkParameters, slope th: Double) -> StepGeometry {
+        let p = parameters.walkable
         let w = p.gait
         let d = 2 * w.stepLen * w.stride * p.strideScale * cos(th * RigMath.degree)
         return StepGeometry(cycle: p.cycleDuration, distance: d, stance: w.beta,

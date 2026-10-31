@@ -6,8 +6,8 @@ import Storage
 
 /// 设置 › Data 的加密导出与导入（阶段 6 Task 8；规格 11.1「加密 JSON 导出为唯一备份路径」）。
 ///
-/// - 导出只在本人点按、交了口令之后生成（没有任何自动导出，隐私政策承诺）；口令非空且两次一致才可提交（`canSubmit`），不一致时
-///   连端口都不调。成功给出文件 URL（视图经 `ShareLink` 分享）。
+/// - 导出只在本人点按、交了口令之后生成（没有任何自动导出，隐私政策承诺）；口令至少 `minimumNewPassphraseLength` 个字符且两次一致
+///   才可提交（`canSubmit`），不然连端口都不调。成功给出文件 URL（视图经 `ShareLink` 分享）。
 /// - 导入：文件选择器给的 URL + 口令。成功给出 `ImportReport`；失败映射成 `BackupFailure`（每种都如实：什么都没有导入）。
 /// - 口令只在这一次调用里交给端口，模型不存。进行中重复提交不再调用端口（返回 false，状态不动）。
 /// - 锁定时照常可用（裁定 R-P6-9）：模型不看权益。
@@ -28,11 +28,22 @@ public final class BackupModel {
         self.port = port
     }
 
-    /// 口令可以提交：非空；要确认时（导出）两次一致。导入不要确认（`confirmation == nil`）。
+    /// The shortest passphrase a new backup takes (Roger, 29 October 2026): a backup holds years of health data and travels by
+    /// AirDrop or email, and a one-character passphrase falls to guessing in seconds even at 600,000 PBKDF2 rounds. Imports take
+    /// any non-empty passphrase, so a backup made before the rule still opens.
+    public static let minimumNewPassphraseLength = 8
+
+    /// 口令可以提交：非空；要确认时（导出）至少 `minimumNewPassphraseLength` 个字符且两次一致。导入不要确认（`confirmation == nil`）。
     public static func canSubmit(passphrase: String, confirmation: String?) -> Bool {
         guard !passphrase.isEmpty else { return false }
         guard let confirmation else { return true }
-        return passphrase == confirmation
+        return !isTooShort(passphrase: passphrase) && passphrase == confirmation
+    }
+
+    /// A new backup's passphrase has been typed but is shorter than `minimumNewPassphraseLength` (the sheet says so; an empty
+    /// field says nothing yet).
+    public static func isTooShort(passphrase: String) -> Bool {
+        !passphrase.isEmpty && passphrase.count < minimumNewPassphraseLength
     }
 
     /// 确认框已经输了、但与口令不一致（口令页据此提示；确认框还空着时不提示）。

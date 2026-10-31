@@ -43,10 +43,6 @@ struct ActivityConstantsTests {
 
         #expect(A.intermittentSports.contains("golf"))
         #expect(A.intermittentSports.contains("tennis"))
-
-        #expect(A.IntermittentDetection.stopMinimum == 3 * 60)
-        #expect(A.IntermittentDetection.stopsRequired == 2)
-        #expect(A.IntermittentDetection.window == 20 * 60)
     }
 }
 

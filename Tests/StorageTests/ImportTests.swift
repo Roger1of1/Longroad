@@ -264,6 +264,73 @@ struct ImportTests {
         )
     }
 
+    /// A settlement with every field set. `settledAt` drives only the 15 fields every backup carries, `age` only the 13 age and
+    /// microlife columns, so two rows of a cycle with the same `settledAt` and different `age` differ in the 13 columns alone.
+    /// A negative `age` gives a row with all 28 fields off their defaults; a positive one flips the four flags to their defaults,
+    /// so rows of opposite sign differ in each of the 13 columns (a merge that drops any one of them shows).
+    private func fullSettlement(cycle: String, settledAt: TimeInterval, age: Double) -> DailySettlementSnapshot {
+        let negative = age < 0
+        return DailySettlementSnapshot(
+            cycleID: cycle, sleepID: "sleep-\(cycle)",
+            sourceUpdatedAt: Date(timeIntervalSince1970: settledAt - 100),
+            settledAt: Date(timeIntervalSince1970: settledAt),
+            microlives: settledAt / 10_000, microlivesLower: settledAt / 10_000 - 1, microlivesUpper: settledAt / 10_000 + 1,
+            baselineAgeLower: settledAt / 3_000 - 1, baselineAgeUpper: settledAt / 3_000 + 1,
+            statusTier: 3, contextLabels: ["TRAVEL", "WEEKEND"],
+            headline: "标题-\(cycle)-\(Int(settledAt))", advice: "建议-\(cycle)",
+            dataQuality: .unavailable, isProvisional: true,
+            ageDelta: age, ageDisplayDelta: Int(age.rounded()), ageIsCalibrating: !negative,
+            ageLine: "比实际 \(age) 岁", ageWeekIndex: 140 + Int(age.rounded()),
+            statusAdjustmentYears: age / 10, microlivesSleepComponent: age / 4,
+            microlivesStepsComponent: age / 5, microlivesIsEvaluable: !negative,
+            ladderPayload: Data(#"{"stepKnots":[0,4000],"age":\#(age)}"#.utf8),
+            hasSleepRecord: negative, watchWornYesterday: negative, ageEngineVersion: negative ? "3.6.0" : "3.5.0"
+        )
+    }
+
+    /// `envelope` as an app from before 29 October 2026 wrote it: the same JSON without the settlements' `ageColumns` key
+    /// (the archive's date and data strategies, as in `experimentUnitsRoundTripAndOldExportsDecodeEmpty`).
+    private func withoutAgeColumns(_ envelope: ExportEnvelope) throws -> ExportEnvelope {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.dataEncodingStrategy = .base64
+        var object = try #require(try JSONSerialization.jsonObject(with: encoder.encode(envelope)) as? [String: Any])
+        let settlements = try #require(object["settlements"] as? [[String: Any]])
+        object["settlements"] = settlements.map { row -> [String: Any] in
+            var stripped = row
+            stripped.removeValue(forKey: "ageColumns")
+            return stripped
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        decoder.dataDecodingStrategy = .base64
+        return try decoder.decode(ExportEnvelope.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+
+    /// A focus session row at a step of its life, started at 96_000: `end` nil = running; a cost and a rating come after the end.
+    private func session(
+        _ id: String, end: TimeInterval?, costed: Bool = false, rating: Int? = nil, hrCoverage: Double = 0
+    ) -> FocusSessionSnapshot {
+        FocusSessionSnapshot(
+            sessionID: id, kind: "reading", start: Date(timeIntervalSince1970: 96_000),
+            end: end.map { Date(timeIntervalSince1970: $0) }, endReason: end == nil ? nil : "user", statusTier: 2,
+            readingMinutes: 25, walkingMinutes: 10, segmentsPayload: Data("segments-\(id)".utf8),
+            costPayload: costed ? Data("cost-\(id)".utf8) : nil, selfRating: rating,
+            experimentArm: "rhythm-2x2-v1", hrCoverage: hrCoverage
+        )
+    }
+
+    /// The backup's copy of a focus session row.
+    private func exported(_ session: FocusSessionSnapshot) -> ExportEnvelope.FocusSession {
+        ExportEnvelope.FocusSession(
+            sessionID: session.sessionID, kind: session.kind, start: session.start, end: session.end,
+            endReason: session.endReason, statusTier: session.statusTier,
+            readingMinutes: session.readingMinutes, walkingMinutes: session.walkingMinutes,
+            segmentsPayload: session.segmentsPayload, costPayload: session.costPayload,
+            selfRating: session.selfRating, experimentArm: session.experimentArm, hrCoverage: session.hrCoverage
+        )
+    }
+
     /// 两次导出的 `exportedAt` 必然不同（它是导出那一刻的 `Date()`），比对前统一钉成纪元零点。
     /// 其它字段一个都不动——这正是「除 exportedAt 外逐字段相等」要守的东西。
     private func stripTimestamps(_ envelope: ExportEnvelope) -> ExportEnvelope {
@@ -495,6 +562,86 @@ struct ImportTests {
         #expect(try await target.store.settlement(forCycle: CycleID("c1"))?.dataQuality == .partial)
     }
 
+    @Test("Settlements keep all 28 fields through a backup: into an empty store each row is inserted as it was, into its own store each is unchanged")
+    func settlementsKeepAllTwentyEightFields() async throws {
+        var calibrating = fullSettlement(cycle: "c2", settledAt: 96_000, age: -2.6)
+        calibrating.ageDisplayDelta = nil   // calibrating: the one optional among the 13 travels as an absent key
+        calibrating.ageIsCalibrating = true
+        let rows = [
+            fullSettlement(cycle: "c0", settledAt: 94_000, age: -3.2),
+            fullSettlement(cycle: "c1", settledAt: 95_000, age: -1.4),
+            calibrating,
+        ]
+        let source = try makeStore()
+        for row in rows {
+            try await source.store.upsertSettlement(row)
+        }
+        let exported = try await source.store.exportEnvelope()
+        #expect(exported.settlements.count == 3)
+        #expect(exported.settlements.allSatisfy { $0.ageColumns != nil })
+        // Through the encrypted file: the keys, the Data and the nested optional are part of what is checked.
+        let file = try VitalsExport.encrypt(exported, passphrase: "pw", iterations: 1_000)
+        let decrypted = try VitalsExport.decrypt(file, passphrase: "pw")
+
+        let fresh = try makeStore()
+        #expect(try await fresh.store.importEnvelope(decrypted) == ImportSummary(inserted: 3, updated: 0, unchanged: 0, skipped: 0))
+        for row in rows {
+            #expect(try await fresh.store.settlement(forCycle: CycleID(row.cycleID)) == row)
+        }
+
+        #expect(try await source.store.importEnvelope(decrypted) == ImportSummary(inserted: 0, updated: 0, unchanged: 3, skipped: 0))
+        for row in rows {
+            #expect(try await source.store.settlement(forCycle: CycleID(row.cycleID)) == row)
+        }
+    }
+
+    @Test("A backup from before the age columns merges its 15 fields into a local row and keeps the row's 13; a new row gets the defaults and exports without them; the same backup with the columns restores all 28")
+    func olderBackupKeepsLocalAgeColumns() async throws {
+        // The backup: two days as an app from before 29 October 2026 exported them, without the age columns.
+        let source = try makeStore()
+        let backedUp = [
+            fullSettlement(cycle: "c1", settledAt: 95_000, age: -3.2),
+            fullSettlement(cycle: "c2", settledAt: 95_500, age: -1.4),
+        ]
+        for row in backedUp {
+            try await source.store.upsertSettlement(row)
+        }
+        let current = try await source.store.exportEnvelope()
+        let old = try withoutAgeColumns(current)
+        #expect(current.settlements.allSatisfy { $0.ageColumns != nil })
+        #expect(old.settlements.count == 2 && old.settlements.allSatisfy { $0.ageColumns == nil })
+
+        // The store: c1 settled again since, with different age columns; no c2.
+        let target = try makeStore()
+        try await target.store.upsertSettlement(fullSettlement(cycle: "c1", settledAt: 96_000, age: 1.7))
+
+        #expect(try await target.store.importEnvelope(old) == ImportSummary(inserted: 1, updated: 1, unchanged: 0, skipped: 0))
+        // c1: the backup's 15 fields with the local row's 13 columns.
+        let merged = fullSettlement(cycle: "c1", settledAt: 95_000, age: 1.7)
+        #expect(try await target.store.settlement(forCycle: CycleID("c1")) == merged)
+        // c2: no local row to keep, so the 15 fields and the defaults, as before.
+        let inserted = try #require(try await target.store.settlement(forCycle: CycleID("c2")))
+        #expect(inserted.settledAt == Date(timeIntervalSince1970: 95_500))
+        #expect(inserted.ageColumns == ExportEnvelope.Settlement.AgeColumns.unset)
+        #expect(inserted.ladderPayload.isEmpty && inserted.ageIsCalibrating && inserted.ageEngineVersion.isEmpty)
+        // Exported again, the defaults stay out of the backup; the merged row carries its columns.
+        let reexported = try await target.store.exportEnvelope()
+        let reexportedC1 = try #require(reexported.settlements.first { $0.cycleID == "c1" })
+        let reexportedC2 = try #require(reexported.settlements.first { $0.cycleID == "c2" })
+        #expect(reexportedC1.ageColumns == merged.ageColumns)
+        #expect(reexportedC2.ageColumns == nil)
+
+        // Imported again: nothing changes.
+        #expect(try await target.store.importEnvelope(old) == ImportSummary(inserted: 0, updated: 0, unchanged: 2, skipped: 0))
+        #expect(try await target.store.settlement(forCycle: CycleID("c1")) == merged)
+
+        // The same backup with the columns restores all 28 fields of both rows.
+        #expect(try await target.store.importEnvelope(current) == ImportSummary(inserted: 0, updated: 2, unchanged: 0, skipped: 0))
+        for row in backedUp {
+            #expect(try await target.store.settlement(forCycle: CycleID(row.cycleID)) == row)
+        }
+    }
+
     // MARK: - 事件：追加写
 
     @Test("事件追加写：四个键字段（recordedAt, cycleID, kind, detail）任一漏比都会把对应那条错判成 unchanged")
@@ -648,6 +795,42 @@ struct ImportTests {
         let third = try await target.store.importEnvelope(updatedPayload)
         #expect(third == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
         #expect(try await target.store.exportEnvelope().focusSessions.count == 1)
+    }
+
+    @Test("An older backup does not move a focus session back: a local session that has ended, been costed or been rated stays (skipped); a backup at the same step or further along still overwrites")
+    func olderBackupKeepsLocalFocusSessionProgress() async throws {
+        let target = try makeStore()
+        let finished = session("S", end: 101_000, costed: true, rating: 4, hrCoverage: 0.7)
+        try await target.store.upsertFocusSession(finished)
+
+        // The backup's copy from each earlier step: running at export, ended before its cost, costed before its rating.
+        let earlier = [
+            session("S", end: nil),
+            session("S", end: 101_000),
+            session("S", end: 101_000, costed: true, hrCoverage: 0.7),
+        ]
+        for copy in earlier {
+            let summary = try await target.store.importEnvelope(envelope(focusSessions: [exported(copy)]))
+            #expect(summary == ImportSummary(inserted: 0, updated: 0, unchanged: 0, skipped: 1))
+        }
+        #expect(try await target.store.activeFocusSession() == nil)
+        #expect(try await target.store.focusSessions(from: .distantPast, to: .distantFuture) == [finished])
+
+        // A copy at the same step with other content still wins (no version stamp; content as for the other tables) ...
+        let sameStep = session("S", end: 101_000, costed: true, rating: 2, hrCoverage: 0.9)
+        let replaced = try await target.store.importEnvelope(envelope(focusSessions: [exported(sameStep)]))
+        #expect(replaced == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await target.store.focusSessions(from: .distantPast, to: .distantFuture) == [sameStep])
+
+        // ... and a copy further along than the local row brings its steps: running here, finished in the backup.
+        let other = try makeStore()
+        try await other.store.upsertFocusSession(session("T", end: nil))
+        #expect(try await other.store.activeFocusSession()?.sessionID == "T")
+        let finishedT = session("T", end: 101_500, costed: true, rating: 5, hrCoverage: 0.6)
+        let advanced = try await other.store.importEnvelope(envelope(focusSessions: [exported(finishedT)]))
+        #expect(advanced == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await other.store.activeFocusSession() == nil)
+        #expect(try await other.store.focusSessions(from: .distantPast, to: .distantFuture) == [finishedT])
     }
 
     @Test("导入场景快照后仍然只保留最近 keepSceneSnapshots 行——导入路径与实时写入路径共用同一条不变式")
@@ -817,7 +1000,8 @@ struct ImportTests {
                 journalTag(cycleStart: 200_000, question: "Feel sick?", answeredYes: true, notes: "新"),
             ],
             sceneSnapshots: [sceneSnapshot(cycle: "c9", generatedAt: 99_200)],
-            focusSessions: [focusSession(id: "S", start: 96_000, end: 102_000), focusSession(id: "T", start: 110_000, end: nil)],
+            // S is rated, so it is not behind the local row (ended, costed, rated) and rewrites it.
+            focusSessions: [exported(session("S", end: 102_000, costed: true, rating: 1)), focusSession(id: "T", start: 110_000, end: nil)],
             experimentUnits: [
                 experimentUnit("S", 1, start: 98_100, payload: "rated", updatedAt: 200_000),
                 experimentUnit("T", 0, start: 110_000, updatedAt: 110_000),

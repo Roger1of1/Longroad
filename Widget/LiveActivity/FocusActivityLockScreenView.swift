@@ -51,6 +51,7 @@ private struct FocusActivityText: View {
                     .padding(.top, 6)
                     // 成本句未到、等自评时这一句就是评分小人那一组的组名（`RatingButtonsView`）：读屏只在组上读一次。
                     .accessibilityHidden(presentation.sayRepeatsRatingQuestion)
+                    .privacySensitive(presentation.sayIsHealthData)
             }
             FocusActivityDetail(presentation: presentation, sessionID: sessionID)
         }

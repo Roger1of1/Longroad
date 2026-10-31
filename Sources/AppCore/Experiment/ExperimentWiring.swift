@@ -34,6 +34,12 @@ public enum ExperimentWiring {
         )
     }
 
+    /// The device's time zone changed (30 October 2026, composition root `adoptCalendar`): `service` takes the rest day and the zone
+    /// offset of the sessions it plans from now on from `calendar`, built as `unitService` built them at launch.
+    public static func adopt(calendar: Calendar, in service: ExperimentUnitService, defaults: SharedDefaults, locale: Locale) async {
+        await service.adopt(timeZone: calendar.timeZone, isRestDay: restDay(defaults: defaults, locale: locale, calendar: calendar))
+    }
+
     /// 各因子本场的处理方式（缺键 = 随机）：每次开会话读一次 App Group（周任务定了案，下一场就按赢家固定）。
     public static func lifecycle(defaults: SharedDefaults) -> @Sendable () -> [ExperimentFactor: FactorMode] {
         { ExperimentLifecycleState.load(from: defaults).modes }

@@ -7,21 +7,21 @@ import Testing
 /// The figure's actions in the renderer (31 October 2026; the figure-animation handoff, backlog item 4): the pose source plays a
 /// request's actions with a `FigureActionStage` and leaves every other request as it was; the trigger table plays on a standing
 /// figure only once it is on; the attachments' images and boxes. Pure logic; tools/figure-rig/app-probe runs the same checks off
-/// the Mac, and FigureRigTests the stage itself.
+/// the Mac, and FigureRigTests the stage itself. The stretch at a focus session's end is `RigPoseSourceStretchTests`'.
 @Suite("Figure actions in the renderer")
 struct FigureActionsRenderingTests {
 
     private static let t0 = 800_000_000.0
+    /// The drawn pose on the requests' ground.
+    private static let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
 
     private static func request(
-        posture: Posture = .walking, time: TimeInterval?, actions: FigureActions? = nil, focusActive: Bool = false
+        posture: Posture = .walking, time: TimeInterval?, actions: FigureActions? = nil, focusEnd: TimeInterval? = nil
     ) -> FigurePoseRequest {
-        var request = FigurePoseRequest(
-            parameters: SceneSamples.parameters(posture: posture), slopeDegrees: SlopeTier.gentle.degrees, time: time
+        FigurePoseRequest(
+            parameters: SceneSamples.parameters(posture: posture), slopeDegrees: SlopeTier.gentle.degrees, time: time,
+            focusEnd: focusEnd, actions: actions
         )
-        request.actions = actions
-        request.focusActive = focusActive
-        return request
     }
 
     @Test("A moving request with actions plays them from its first frame; a still stays the walk's still")
@@ -42,31 +42,57 @@ struct FigureActionsRenderingTests {
         #expect(seated == budget.pose { now.pose(stripTolerance: $0) }, "the stage's pose within the budget")
         #expect(source.pose(for: Self.request(time: nil, actions: actions)) == source.pose(for: Self.request(time: nil)), "still")
         for posture in [Posture.standing, .reading] {
-            #expect(source.pose(for: Self.request(posture: posture, time: Self.t0 + 4, actions: actions)) != RestPoseProvider.pose)
+            #expect(source.pose(for: Self.request(posture: posture, time: Self.t0 + 4, actions: actions)) != Self.drawn)
         }
+        // A preview plays over the stretch after a focus session too.
+        let previewed = RigPoseSource()
+        let stretching = previewed.pose(for: Self.request(time: Self.t0 + 3.5, actions: actions, focusEnd: Self.t0 + 2))
+        #expect(stretching == seated, "the preview's frame, not the stretch's")
     }
 
-    @Test("Without actions and without triggers, every request is answered as before")
+    @Test("Without actions and without triggers, every request is answered as before: the walk, its stretch, the drawn pose")
     func unchanged() {
         let plain = RigPoseSource()
         let reference = RigPoseSource()
         for k in 0..<30 {
             let time = Self.t0 + Double(k) / 30
-            #expect(plain.pose(for: Self.request(time: time, focusActive: k > 10)) == reference.pose(for: Self.request(time: time)))
+            #expect(plain.pose(for: Self.request(time: time)) == reference.pose(for: Self.request(time: time)))
         }
-        #expect(plain.pose(for: Self.request(posture: .standing, time: Self.t0 + 2)) == RestPoseProvider.pose)
+        for posture in [Posture.standing, .reading, .resting] {
+            #expect(plain.pose(for: Self.request(posture: posture, time: Self.t0 + 2, focusEnd: Self.t0 + 1.5)) == Self.drawn, "\(posture)")
+        }
         #expect(FigurePoseSources.triggers == nil, "no product triggers until Roger decides")
+    }
+
+    @Test("Triggers on: a session's end is one stretch, the walk's while it walks, the table's cue while it stands")
+    func oneStretchPerSession() {
+        let end = Self.t0 + 1
+        // Walking: the walk's stretch, with or without the table; and no cue left for a stage when the figure stops soon after.
+        let withTable = RigPoseSource(triggers: .recommended), without = RigPoseSource()
+        for k in 0...20 {
+            let time = end + Double(k) / 10
+            #expect(withTable.pose(for: Self.request(time: time, focusEnd: end)) == without.pose(for: Self.request(time: time, focusEnd: end)))
+        }
+        let quiet = RigPoseSource(triggers: .recommended)
+        let stood = Self.request(posture: .standing, time: end + 3, focusEnd: end)
+        #expect(withTable.pose(for: stood) == quiet.pose(for: Self.request(posture: .standing, time: end + 3)), "no second stretch")
+        // Standing: the table's focusEnded clip (the stretch) plays from the end, as the cue asks.
+        let standing = RigPoseSource(triggers: .recommended), idle = RigPoseSource(triggers: .recommended)
+        _ = standing.pose(for: Self.request(posture: .standing, time: end - 0.5))
+        _ = idle.pose(for: Self.request(posture: .standing, time: end - 0.5))
+        let stretched = standing.pose(for: Self.request(posture: .standing, time: end + 1.5, focusEnd: end))
+        #expect(stretched != idle.pose(for: Self.request(posture: .standing, time: end + 1.5)), "the stage stretches")
     }
 
     @Test("Triggers on: the standing figure is the player's stand, the walk is still the walk")
     func triggersOn() {
         let source = RigPoseSource(triggers: .recommended)
         let standing = source.pose(for: Self.request(posture: .standing, time: Self.t0))
-        #expect(standing != RestPoseProvider.pose)
+        #expect(standing != Self.drawn)
         #expect(source.actions(for: Self.request(posture: .standing, time: Self.t0))?.program == .triggers(.recommended))
         #expect(source.actions(for: Self.request(posture: .walking, time: Self.t0)) == nil)
         #expect(source.pose(for: Self.request(time: Self.t0 + 1)) == RigPoseSource().pose(for: Self.request(time: Self.t0 + 1)))
-        #expect(source.pose(for: Self.request(posture: .standing, time: nil)) == RestPoseProvider.pose, "a still stays a still")
+        #expect(source.pose(for: Self.request(posture: .standing, time: nil)) == Self.drawn, "a still stays a still")
     }
 
     @Test("Attachments: a hidden part draws nothing, a bundled attachment its own image and rect, any other its part's")
@@ -98,6 +124,6 @@ struct FigureActionsRenderingTests {
             let entry = try #require(FigurePartArt.attachment(key)?.entry)
             #expect(image.width == entry.image.width && image.height == entry.image.height, "\(key)")
         }
-        #expect(WatercolorFigure.attachmentImages().count == FigurePartArt.attachmentKeys.count)
+        #expect(WatercolorFigure.attachmentImages.count == FigurePartArt.attachmentKeys.count)
     }
 }

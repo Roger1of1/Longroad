@@ -236,16 +236,20 @@ extension VitalsStore {
         }
         let settlements = try modelContext.fetch(
             FetchDescriptor<DailySettlement>(sortBy: [SortDescriptor(\.settledAt)])
-        ).map {
-            ExportEnvelope.Settlement(
-                cycleID: $0.cycleID, sleepID: $0.sleepID,
-                sourceUpdatedAt: $0.sourceUpdatedAt, settledAt: $0.settledAt,
-                microlives: $0.microlives, microlivesLower: $0.microlivesLower,
-                microlivesUpper: $0.microlivesUpper,
-                baselineAgeLower: $0.baselineAgeLower, baselineAgeUpper: $0.baselineAgeUpper,
-                statusTier: $0.statusTier, contextLabels: $0.contextLabels,
-                headline: $0.headline, advice: $0.advice,
-                dataQuality: $0.dataQuality, isProvisional: $0.isProvisional
+        ).map { model -> ExportEnvelope.Settlement in
+            // All 28 fields. The 13 age and microlife columns go as one group, left out for a row whose columns are all at
+            // their defaults (`AgeColumns.unset`; see `ExportEnvelope.Settlement`). `dataQuality` stays the stored string.
+            let columns: ExportEnvelope.Settlement.AgeColumns = snapshot(of: model).ageColumns
+            return ExportEnvelope.Settlement(
+                cycleID: model.cycleID, sleepID: model.sleepID,
+                sourceUpdatedAt: model.sourceUpdatedAt, settledAt: model.settledAt,
+                microlives: model.microlives, microlivesLower: model.microlivesLower,
+                microlivesUpper: model.microlivesUpper,
+                baselineAgeLower: model.baselineAgeLower, baselineAgeUpper: model.baselineAgeUpper,
+                statusTier: model.statusTier, contextLabels: model.contextLabels,
+                headline: model.headline, advice: model.advice,
+                dataQuality: model.dataQuality, isProvisional: model.isProvisional,
+                ageColumns: columns == .unset ? nil : columns
             )
         }
         let events = try modelContext.fetch(

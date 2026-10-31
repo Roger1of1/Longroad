@@ -683,7 +683,7 @@ FDA 一般健康（general wellness）口径：产品只谈健康的生活方式
 
 **显示档**（2026-09-25，阶段 7 T19，裁定 R-P7-3、R-P7-4、R-P7-5、R-P7-6；Insights 的 `DailyReport` 是画面与详情的唯一来源）：
 - 档位 = 持续档（第 5.5、6.5 节）经两道**只朝 Steady 收**的规则：报告置信 low（基线暂定、或 haze 为部分）→ 向 Steady 收一档（Go → Steady、Care → Steady，Recover 不动）；「有点不对劲」possible → 上限 Steady（不给 Go）；likely（红事件期）→ Recover（第 7.1 节）。只动显示档，不动引擎档与动作来源。
-- 置信三档：high = 7 日窗有效 HRV 夜 ≥ 5、昨夜 HRV 质量好、累计有效夜 ≥ 21；medium = 7 日窗 3–4 夜，或昨夜 HRV 质量降低（WHOOP：慢波 < 30 分或校准夜；Apple：当夜 RMSSD 样本 < 3，R-P7-I25），或结算为部分；low = 基线暂定（累计有效 HRV 夜 < 21，与「临时结算」分开命名）或 haze 为部分。带未建立或 7 日窗 < 3 夜 → 没有档（haze 全）。
+- 置信三档：high = 7 日窗有效 HRV 夜 ≥ 5、昨夜 HRV 质量好、累计有效夜 ≥ 21；medium = 7 日窗 3–4 夜，或昨夜 HRV 质量降低（WHOOP：慢波 < 30 分或校准夜；Apple：当夜 RMSSD 样本 < 3，R-P7-I25），或结算为部分；low = 基线暂定（累计有效 HRV 夜 < 21，与「临时结算」分开命名）或 haze 为部分。带未建立或 7 日窗 < 3 夜 → 没有档（haze 全）。 Exception (Roger, 29 October 2026; Insights 1.3.0): on a scored night without TRAVEL whose band alone is unavailable, an acute yellow or confirmed red, or a likely off-signal, shows Recover (spec 6.5: the acute layer forces the lowest tier) with low confidence; the haze drops the band reason and `ReadinessSummary.bandUnavailable` keeps it. Display only: the settlement tier the engines and actions read (`AgeEngine.StatusItem`) and every push are unchanged.
 - **粘性与修订**：`DailySettlement.statusTier` 写的就是显示档；同一周期正式结算后首次上屏的显示档粘住（与动作决定的粘性同一判定，第 8.3 节），之后的修正结算、迟到的 Apple 数据与引擎升版只追加修订（原档、新档、原因），不改当天已显示的；引擎升版后的历史报告按新引擎重算、全部标「引擎升版」。不变式测试逐日断言快照档位 = 报告显示档、线稿态 = haze 的映射（第 10.6 节）。
 
 **天空**：平时空的。没有太阳位置（不表示时刻），没有海拔标签，没有云以外的任何装饰。三种天气的画法：晴 = 固定在右上角的太阳（不随时间移动）；多云 = 一朵云从右侧进入并遮住太阳的一半；雨 = 云 + 雨丝，坡面颜色略沉。
@@ -975,6 +975,14 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 - `Timeline` 条目预先算好：结算时放入当天所有天气转换时刻（10.3）与 20:00 晚间动作条目；会话开始时放入整段会话的读 / 走交替条目；年龄行的 3 秒收回条目。这些不消耗 reload 预算。20:00 条目按当地钟面取（跨夏令时不是「零点 + 20 小时」）；它起的字幕行由快照另记的晚间行给出（2026-09-24，阶段 4b Task 16，SceneEngine 3.3.0）：B / C 换成晚间动作、A / D / E 清空；此刻有系统状态句（等待打分、需要重连）时系统状态句优先，20:00 沿用它。旧快照没有晚间行，展开与之前逐位相同。
 - 显式 `reloadTimelines`：结算（1–3 次/日）、姿态或位置变化（≥ 10 分钟一次，≤ 24 次/日）、会话开始 / 结束、运动结束重算 E。合计 ≤ 30 次/日，在 WidgetKit 40–70 次/日预算内；`Button(intent:)` 触发的 reload 不计预算。
+- Implementation note (30 October 2026, [update latency](../research/2026-10-30-update-latency.md); the budgets above are
+  unchanged): a posture or position reload is sent only when the widget would draw a different picture from the last reload's
+  (a move of the figure or the dashed path counts from 0.02 of the road); reloads while the app is in the foreground, which
+  WidgetKit does not count, do not spend the daily caps. While the app is open the picture is recomposed after every 5-minute
+  bucket, and the last hour of buckets is re-read on every refresh so that late Watch syncs correct the posture (10.4). A sleep
+  write without a new settlement (a nap, a wake before its score) and a check-in refresh the scene at once. SceneEngine 3.9.0:
+  the snapshot also carries the pose's own changes while the user sits (10.4: reading after 10 minutes, resting from bedtime − 30
+  minutes or while E(t) > 0.1) as timeline entries, so they cost no reload.
 - 写 SwiftData 后必须 `modelContext.save()` 再 reload。
 - 全组件只放一个 `widgetURL`，目标是 app 屏；不再有指向各指标的深链。
 
@@ -983,7 +991,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | 情况 | 画面 | haze（详情层，阶段 7 T19） |
 |---|---|---|
 | recovery PENDING / UNSCORABLE / 临时结算，或 TRAVEL 期间状态项不评估（Apple 单持的 PENDING 同样，第 4.4 节） | 坡面画成虚线，坡角取 Steady，精神头取 Steady，天空照常（预报只需要睡眠记录） | 全：等待打分 / 无法评分 / 出行不评估 |
-| 7 日窗有效 HRV 夜 < 3，或 SWC 带未建立 | 同上一行（没有档位） | 全：7 日窗不足 / 带未建立 |
+| 7 日窗有效 HRV 夜 < 3，或 SWC 带未建立 | 同上一行（没有档位）; except an acute yellow or red, or a likely off-signal: Recover (Insights 1.3.0, section 10.1) | 全：7 日窗不足 / 带未建立 (that exception: clear, the reason kept in `ReadinessSummary.bandUnavailable`) |
 | 昨夜没有主睡眠记录（WHOOP 或 Apple） | 坡面虚线 + 天空空白 + 小人从起点出发（睡眠项按睡够计） | 全：没有睡眠记录 |
 | 快照超过 36 h | 坡面虚线 | 全：陈旧 |
 | Apple Watch 昨日佩戴不足 / HealthKit 读不到 / 无手表来源 | 小人线稿（只有描边、无填色、描完一半），位置停在起点 | 部分：佩戴不足 / Apple 数据读不到 |

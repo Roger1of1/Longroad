@@ -11,6 +11,7 @@ public enum ErasureStep: String, Sendable, CaseIterable {
     /// 删 Keychain 里的 WHOOP 令牌与 client ID / secret，清令牌 actor 的内存副本。
     case deleteWhoopCredentials
     /// 库：WHOOP 清除（`VitalsStore.purgeWhoopData`）或全部删除（`deleteAllRows`）。一次 save，原子。
+    /// Delete-all then asks the next launch to compact the file (`VitalsStore.scheduleCompaction()`).
     case purgeStore
     /// App Group：WHOOP 派生的键（`AppCoreConstants.DataRights.whoopDerivedDefaultsKeys`）或整个域。
     case purgeAppGroup

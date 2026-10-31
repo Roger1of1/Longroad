@@ -8,6 +8,13 @@ import os
 /// | `postureOrPosition` | 距上次放行 ≥ 10 分钟 **且** 当日 < 24 次才放行 |
 /// | `settlement` | 当日 < 3 次才放行（规格「结算 1–3 次/日」做成硬上限） |
 /// | `sessionStart` / `sessionEnd` / `exerciseEnd` / `ageLine` | 总放行，只计数 |
+/// | `foreground` | Always, counted; not in the daily total target |
+///
+/// **While the app is in the foreground** (30 October 2026, `docs/research/2026-10-30-update-latency.md`): WidgetKit does not count
+/// reloads against the widget's budget while its containing app is in the foreground (Apple, "Keeping a widget up to date"). So
+/// `SceneService` sends a settlement or a posture / position reload made then as `foreground`: it neither waits for the 10-minute
+/// spacing nor spends the daily caps above, which stay for the background, where WidgetKit counts every reload. Posture and
+/// position reloads are sent only when the picture changes (`WidgetReloadRecord`), in the foreground too.
 ///
 /// 计数按**当地日**重置（注入的日历）；状态持久化在 App Group UserDefaults，进程重启不清零。
 /// `Button(intent:)` 触发的 reload 不经这里：组件进程的 intent（点小人）根本不唤醒 app；在 app 进程执行的组件按钮 intent
@@ -21,11 +28,14 @@ public actor ReloadBudget {
         case sessionEnd
         case exerciseEnd
         case ageLine
+        /// A settlement or posture / position reload while the app is in the foreground (type doc).
+        case foreground
     }
 
     private let defaults: SharedDefaults
     private let now: @Sendable () -> Date
-    private let calendar: Calendar
+    /// Replaced when the device's time zone changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "reload-budget")
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -37,6 +47,12 @@ public actor ReloadBudget {
     public init(defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar) {
         self.defaults = defaults
         self.now = now
+        self.calendar = calendar
+    }
+
+    /// The device's time zone changed (29 October 2026, composition root): the day's counts follow the local day of `calendar`
+    /// from now on.
+    public func adopt(calendar: Calendar) {
         self.calendar = calendar
     }
 
@@ -62,11 +78,11 @@ public actor ReloadBudget {
                 logger.notice("结算 reload 当日已达 \(AppCoreConstants.Reload.dailySettlementCap) 次，跳过")
                 return nil
             }
-        case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine:
+        case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine, .foreground:
             break
         }
         state.counts[reason.rawValue, default: 0] += 1
-        let total = state.counts.values.reduce(0, +)
+        let total = state.counts.filter { $0.key != Reason.foreground.rawValue }.values.reduce(0, +)
         if total > AppCoreConstants.Reload.dailyTotalTarget {
             logger.notice("当日显式 reload 已 \(total) 次，超过合计目标 \(AppCoreConstants.Reload.dailyTotalTarget)")
         }

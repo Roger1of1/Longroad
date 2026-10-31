@@ -111,7 +111,9 @@ public struct ExperimentAnalysisJob: WeeklyJob {
         let from = earliest.addingTimeInterval(-AppCoreConstants.ExperimentData.analysisContextLookback)
         let cycles = try await Self.contextCycles(store: store, from: from)
         let needed = ExperimentAnalysisInputsBuilder.neededCycles(units: units, cycles: cycles)
-        let events = try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture)
+        // Only the needed rows' events (still those recorded since `from`): after a full replay every day's `engineRun` is
+        // recorded anew, and the recording time alone fetched the whole history.
+        let events = try await store.events(kind: EngineService.engineRunEventKind, cycleIDs: needed, recordedSince: from)
         let outputs = ExperimentAnalysisInputsBuilder.latestOutputs(events, cycles: needed)
         // journal 标签（规格 11.7，调节分析的 alcohol 一项）：与周期同一回看起点，再放宽对齐容差——起点最早的那个周期的标签
         // 可以比它早一点点。

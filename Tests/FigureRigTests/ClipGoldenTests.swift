@@ -143,4 +143,53 @@ struct ClipGoldenTests {
         #expect(rests == ["t_rest_a", "t_rest_b"])
         #expect(fixture.sequences.contains { $0.slotAttachments.contains { $0.swaps["eye"] == "up" } })
     }
+
+    /// `FigureActionPlayer.still(of:at:)` against the lab's `evalStatic` (the editor's pose): every bundled clip and every test
+    /// clip at three of its times, the version 3 clips also on 5° with the far foot in front, the seated clips also on a seat
+    /// given from outside. This replaces `main`'s 42 stills of the five clips from the lab before rig v2
+    /// (`lab-clip-frames.json`, retired on 31 October 2026 with `main`'s first player).
+    @Test("stills: the joints, attachments, draw order and look-at of the lab's evalStatic, for every clip")
+    func stills() throws {
+        let fixture = try ClipFixture.load()
+        let library = try fixture.labLibrary()
+        #expect(Set(fixture.stills.map(\.clip)) == Set(library.names), "every clip has stills")
+        #expect(fixture.stills.contains { $0.front == 1 } && fixture.stills.contains { $0.seat != nil })
+        var worstPoint = 0.0, worstAngle = 0.0
+        for lab in fixture.stills {
+            let clip = try #require(library[lab.clip])
+            let parameters = WalkParameters(labBody: 0, labSpirit: 1, gait: .c, slopeDegrees: lab.slopeDegrees)
+            let (frame, _) = FigureActionPlayer.stillFrame(of: clip, at: lab.t, parameters: parameters, seat: lab.seat, front: lab.front,
+                                                           stripTolerance: FigureRig.defaultStripTolerance)
+            let still = FigureActionPlayer.still(of: clip, at: lab.t, parameters: parameters, seat: lab.seat, front: lab.front)
+            let j = frame.joints, name = "\(lab.clip) at \(lab.t) s, \(lab.slopeDegrees)°, front \(lab.front)"
+            var points = [Self.distance(j.hip, lab.hip), Self.distance(j.spineMid, lab.spineMid), Self.distance(j.neck, lab.neck),
+                          Self.distance(j.headBase, lab.headBase), Self.distance(j.head, lab.head),
+                          abs(frame.channels[ChannelPose.rootX] * RigSkeleton.unit - lab.root)]
+            var angles = [abs(j.headAngle - lab.headAngleDeg)]
+            for side in 0...1 {
+                let leg = j.legs[side], labLeg = lab.legs[side], arm = j.arms[side], labArm = lab.arms[side]
+                points += [Self.distance(leg.knee, labLeg.knee), Self.distance(leg.ankle, labLeg.ankle),
+                           Self.distance(arm.shoulder, labArm.shoulder), Self.distance(arm.elbow, labArm.elbow),
+                           Self.distance(arm.wrist, labArm.wrist), Self.distance(arm.hand, labArm.hand)]
+                angles += [abs(leg.pitch - labLeg.pitchDeg), abs(leg.toe - labLeg.toeDeg)]
+            }
+            points += zip(j.tail, lab.tail).map { Self.distance($0, $1) }
+            #expect((frame.look == nil) == (lab.look == nil), "\(name): look-at")
+            if let look = frame.look, let labLook = lab.look {
+                points.append(Self.distance(look.target, labLook.target))
+                angles.append(abs(look.error - labLook.errorDeg))
+                #expect(abs(look.weight - labLook.weight) < 1e-4 && look.eyes == labLook.eye, "\(name): the look's weight and eyes")
+            }
+            let worst = points.max()!
+            #expect(worst < Self.pointTolerance, "\(name): a joint \(worst) px from the lab's")
+            worstPoint = max(worstPoint, worst)
+            worstAngle = max(worstAngle, angles.max()!)
+            #expect(still.attachments == lab.swaps, "\(name): attachments \(still.attachments), lab \(lab.swaps)")
+            #expect(still.slotAttachments == lab.slotSwaps, "\(name): slot attachments \(still.slotAttachments), lab \(lab.slotSwaps)")
+            #expect(ClipFixture.value(still.drawOrder) == lab.order, "\(name): draw order")
+            #expect(still.pose.parts.count == 20 && still.joints == FigureJoints(j), "\(name): the pose and the joints")
+        }
+        #expect(worstAngle < Self.angleTolerance, "largest angle difference \(worstAngle)°")
+        print("CLIPSTILLS \(fixture.stills.count) stills: joints \(worstPoint) px, angles \(worstAngle)°")
+    }
 }

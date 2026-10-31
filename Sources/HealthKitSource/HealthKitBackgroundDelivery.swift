@@ -7,7 +7,8 @@ import os
 ///
 /// 三条硬规则：
 /// 1. 每个 observer 的**所有分支**都必须调用 `completionHandler`，
-///    否则系统退避 3 次后永久停止向本 app 交付。
+///    否则系统退避 3 次后永久停止向本 app 交付。Called once, within `ObserverCompletion.limit` seconds of the delivery
+///    (`ObserverCompletion`), not after the whole pipeline.
 /// 2. 设备锁定时 HealthKit 存储加密，后台被唤醒也可能读不到，此时静默退出不重试。
 /// 3. 用户强杀 app 后系统不再后台唤醒，直到用户手动打开 app。
 public struct HealthKitBackgroundDelivery: Sendable {
@@ -63,15 +64,11 @@ public struct HealthKitBackgroundDelivery: Sendable {
                 // 系统只会在这一条 observer 回调里调用一次 completionHandler，
                 // 不存在真实的并发访问。
                 //
-                // 用 defer 而不是顺序调用：万一将来有人在 await onUpdate(...)
-                // 之后、调用 completionHandler 之前插入会抛错或提前 return 的逻辑，
-                // defer 是唯一还能保证 completionHandler 被调用的防线——漏调一次的
-                // 代价是系统退避 3 次后永久停止向本 app 交付，且这种故障事后极难诊断。
+                // The handler is called when `onUpdate` returns or after `ObserverCompletion.limit` seconds, whichever comes
+                // first, exactly once (29 October 2026): it used to wait for the whole pipeline with no limit, and an app
+                // suspended before calling it gets its deliveries backed off. `onUpdate` runs on in its own task.
                 let box = CompletionHandlerBox(completionHandler)
-                Task {
-                    defer { box.call() }
-                    await onUpdate(entry.identifier)
-                }
+                ObserverCompletion.run(work: { await onUpdate(entry.identifier) }, complete: { box.call() })
             }
         }
     }

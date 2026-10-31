@@ -7,6 +7,8 @@ import Foundation
 /// 每条的参数由 `base` 替换 weather / posture / position（+Δu）得到，`showsAgeLine` 只在 [from, ageLineUntil) 内为真。
 /// 3.3.0（阶段 4b Task 16）：≥ `eveningEntryAt` 的条目字幕行用 `eveningSubtitle ?? base.subtitle`（"" 即清空）；
 /// `eveningSubtitle` 为 nil（旧快照）时与 3.2.0 逐位相同。
+/// 3.9.0: the snapshot's `basePostureTimeline` gives the posture where no session interval applies (change points: the latest
+/// interval started), and its starts are entry times; without it (nil) the expansion is bitwise as 3.8.0.
 /// 相邻两条参数与标志都相同的后一条去掉（WidgetKit 重画同一张画没有意义），总数封顶 `SceneConstants.Scene.Timeline.maxEntries`。
 public enum SceneTimelineBuilder {
 
@@ -14,12 +16,13 @@ public enum SceneTimelineBuilder {
         guard until >= from else { return [] }
         let times = candidateTimes(snapshot: snapshot, from: from, until: until)
         let intervals = sortedIntervals(snapshot)   // 一次展开只排一次序，逐时刻复用
+        let baseIntervals = sortedBaseIntervals(snapshot)
         var entries: [SceneTimelineEntry] = []
         entries.reserveCapacity(times.count)
         for time in times {
             let entry = SceneTimelineEntry(
                 date: time,
-                parameters: parameters(at: time, snapshot: snapshot, sortedIntervals: intervals),
+                parameters: parameters(at: time, snapshot: snapshot, sortedIntervals: intervals, sortedBaseIntervals: baseIntervals),
                 showsAgeLine: showsAgeLine(at: time, from: from, until: snapshot.ageLineUntil)
             )
             if let last = entries.last, last.parameters == entry.parameters, last.showsAgeLine == entry.showsAgeLine {
@@ -33,16 +36,21 @@ public enum SceneTimelineBuilder {
 
     /// 时刻 `t` 的画面：基参数替换天气、姿态、位置（会话走动段的 Δu 累积）与 20:00 起的字幕行。
     public static func parameters(at time: Date, snapshot: SceneSnapshot) -> SceneParameters {
-        parameters(at: time, snapshot: snapshot, sortedIntervals: sortedIntervals(snapshot))
+        parameters(
+            at: time, snapshot: snapshot, sortedIntervals: sortedIntervals(snapshot), sortedBaseIntervals: sortedBaseIntervals(snapshot)
+        )
     }
 
-    /// `intervals` 必须已按起点升序（`sortedIntervals(_:)`）。
-    static func parameters(at time: Date, snapshot: SceneSnapshot, sortedIntervals intervals: [PostureInterval]) -> SceneParameters {
+    /// `intervals` 与 `baseIntervals` 必须已按起点升序（`sortedIntervals(_:)`、`sortedBaseIntervals(_:)`）。
+    static func parameters(
+        at time: Date, snapshot: SceneSnapshot, sortedIntervals intervals: [PostureInterval],
+        sortedBaseIntervals baseIntervals: [PostureInterval] = []
+    ) -> SceneParameters {
         let base = snapshot.base
         let position = position(at: time, base: base, intervals: intervals, origin: snapshot.generatedAt)
         return base.replacing(
             weather: weather(at: time, base: base, transitions: snapshot.weatherTimeline),
-            posture: posture(at: time, base: base, intervals: intervals),
+            posture: posture(at: time, base: base, intervals: intervals, baseIntervals: baseIntervals),
             position: position,
             projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position),
             subtitle: subtitle(at: time, snapshot: snapshot)
@@ -61,6 +69,10 @@ public enum SceneTimelineBuilder {
         snapshot.postureTimeline.sorted { $0.start < $1.start }
     }
 
+    static func sortedBaseIntervals(_ snapshot: SceneSnapshot) -> [PostureInterval] {
+        (snapshot.basePostureTimeline ?? []).sorted { $0.start < $1.start }
+    }
+
     // MARK: - 各字段的替换规则
 
     /// 天空空白（睡眠记录缺失 / 无天气）时时刻表不生效；否则取最后一个 `at ≤ t` 的转换，都在 t 之后则沿用基参数。
@@ -76,13 +88,19 @@ public enum SceneTimelineBuilder {
     }
 
     /// 落在某个姿态区间（左闭右开）→ 该区间的姿态；已过最后一个区间的终点（会话到了兜底时刻、app 还没醒来落库）→ 站着，
-    /// 与 Live Activity 收尾画面一致（`FocusConstants.Posture.standing`「结束后站着」）；其余（区间之前、没有区间）→ 基参数。
-    static func posture(at time: Date, base: SceneParameters, intervals: [PostureInterval]) -> Posture {
+    /// 与 Live Activity 收尾画面一致（`FocusConstants.Posture.standing`「结束后站着」）；其余（区间之前、没有区间）→ the latest base
+    /// posture interval started by `time` (3.9.0; the intervals are contiguous and the last one holds past its end), else 基参数.
+    static func posture(
+        at time: Date, base: SceneParameters, intervals: [PostureInterval], baseIntervals: [PostureInterval] = []
+    ) -> Posture {
         if let interval = intervals.first(where: { $0.start <= time && time < $0.end }) {
             return interval.posture
         }
         if let lastEnd = intervals.lazy.map(\.end).max(), time >= lastEnd {
             return .standing
+        }
+        if let interval = baseIntervals.last(where: { $0.start <= time }) {
+            return interval.posture
         }
         return base.posture
     }
@@ -131,6 +149,9 @@ public enum SceneTimelineBuilder {
         for interval in snapshot.postureTimeline {
             times.insert(interval.start)
             times.insert(interval.end)
+        }
+        for interval in snapshot.basePostureTimeline ?? [] {
+            times.insert(interval.start)
         }
         if let evening = snapshot.eveningEntryAt {
             times.insert(evening)

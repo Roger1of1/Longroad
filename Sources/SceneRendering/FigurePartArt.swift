@@ -36,7 +36,8 @@ enum FigurePartArt {
     /// The drawn figure's height (PSD pixels): the hair's top to the lowest sole.
     static let figureHeight: Double = 1168
 
-    /// The ground point under the drawn figure (PSD pixels): midway between the lowest ink of the two shoes.
+    /// A point of the ground the drawn soles stand on (PSD pixels): midway between the lowest ink of the two shoes. The drawn
+    /// pose's origin is the point of that ground under its hip (`RestPoseProvider`, FigureRig's `FigureOrigin`).
     static let groundX: Double = 859.25
     static let groundY: Double = 1445
 

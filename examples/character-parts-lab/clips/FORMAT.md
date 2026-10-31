@@ -2,15 +2,19 @@
 
 Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
 read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
-`createActionPlayer`) implements it in JavaScript for the lab, the editor and the review pages, and a Swift player in
-`FigureRig` will implement the same rules. [`clip.schema.json`](clip.schema.json) is the JSON Schema; `node tools/clip_check.js`
-checks every clip against the schema and the player's own parser and plays it to the end.
+`createActionPlayer`) implements it in JavaScript for the lab, the editor and the review pages, and `FigureRig`'s
+`FigureClip` and `FigureActionPlayer` implement the same rules in Swift. [`clip.schema.json`](clip.schema.json) is the JSON
+Schema; `node tools/clip_check.js` checks every clip against the schema and the player's own parser and plays it to the end.
 
 Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additive, "v1.1": every version 1 file reads as before)
 with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)); version 3 (feet by stance and relative foot
 targets, so a clip moves a foot from wherever it stands) on `claude/feet-relative`, 30 October 2026
-([Version 3](#version-3-what-it-adds)). The Swift player (`FigureRig`) reads versions 1 and 2 since `claude/player-v2` and version 3
-since `claude/feet-relative`; nothing in the app plays clips yet.
+([Version 3](#version-3-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
+`claude/player-v2` and version 3 since `claude/feet-relative`, matching the JS one within 0.01 px on golden frames and stills
+(`tools/figure-rig/export_clip_poses.js`, `Tests/FigureRigTests/ClipGoldenTests.swift`); since `claude/animation-main` (31 October
+2026) it is the app's only player. In the app, Release plays one clip: the stretch at a focus session's end, the version 1
+stretch Roger approved on `main` (`Sources/SceneRendering/Resources/figure-clip-stretch.json`, the frozen copy in
+`tools/fixtures/clips-v1/`); DEBUG launch arguments play any bundled clip.
 
 ## Units and coordinates
 
@@ -311,7 +315,7 @@ and is deterministic: the same clips, options, seed and calls give the same fram
 5. **Compose**: layering, then follow-through offsets on what the clips own, then breathing, then IK, then FK.
 6. **Secondary motion** on the final pose.
 
-Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `secondary`; a Swift player uses the same):
+Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `secondary`; the Swift player uses the same):
 
 - **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
   `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the

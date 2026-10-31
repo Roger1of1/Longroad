@@ -47,23 +47,4 @@ public struct BaselineAssessment: Sendable, Equatable {
         self.qnChannels = qnChannels
         self.floorBoundChannels = floorBoundChannels
     }
-
-    /// 规格 7.1：个人典型范围 = 中位数 ± 2 × MAD（近似 Alavi 2022 的 +3 bpm）。
-    ///
-    /// `minimumHalfWidth` 是半宽下限，取 `max(2 × MAD, minimumHalfWidth)`。规格 7.1「女性用户」要求皮温通道
-    /// 放宽到 ±0.3 °C，调用方按 `UserProfile.sex` 传 `EngineParameters.Baseline.femaleSkinTempMinimumHalfWidth`；
-    /// 其他情况传默认 0。皮温的范围与原始 skinTemp 同单位，可直接用 `contains(row.skinTemp)` 判是否在带内。
-    /// 与 Task 8 的 `inBandZ = 2 / 1.4826` 同一尺度：|z| < inBandZ ⟺ x 在不放宽的典型范围内。
-    ///
-    /// 现状（第二波优化核对）：引擎内没有生产调用方。R3 按 R-8-1 用 z 尺度的 `inBandZ` 判回带，不读这个方法；
-    /// 规格 307 行「女性用户皮温放宽 ±0.3 °C」已由阶段 3 Task 2 落在 z 的分母上（`BaselineOptions.skinTempScaleFloor`），
-    /// 不再经 `minimumHalfWidth`。本方法与 `Baseline.femaleSkinTempMinimumHalfWidth` 按计划 Task 7 接口表保留；
-    /// 数据产品的典型范围另由 `Insights.BandCalculator` 算，不经这里。
-    ///
-    /// 通道无基线时返回 nil。
-    public func typicalRange(for channel: AcuteChannel, minimumHalfWidth: Double = 0) -> ClosedRange<Double>? {
-        guard let center = median[channel], let scale = mad[channel] else { return nil }
-        let halfWidth = max(EngineParameters.Baseline.typicalRangeMADMultiplier * scale, minimumHalfWidth)
-        return (center - halfWidth)...(center + halfWidth)
-    }
 }

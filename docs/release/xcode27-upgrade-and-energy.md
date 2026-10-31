@@ -34,7 +34,7 @@
 ## 2. 升完第一次全量跑
 
 ```bash
-cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
 脚本会在推回的提交信息里写上 `macOS 26.x / Xcode 27.x`。预计会看到的：

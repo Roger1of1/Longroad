@@ -30,8 +30,18 @@ import Foundation
 /// is bitwise identical up to and including the first one's start; a timeline point t is identical only while its clear window
 /// [t, t + `sunnyMinimumWindow`] ends by that start, because the clear rule looks 90 minutes ahead into the nap and the post-nap
 /// inertia (LP1 review, 23 October 2026; preregistration addendum).
+/// 3.9.0 (30 October 2026, `docs/research/2026-10-30-update-latency.md`): snapshots carry the base posture's own changes over the
+/// rest of the day (`SceneSnapshot.basePostureTimeline`, `BasePostureSchedule`): while the user sits, reading 10 minutes in,
+/// resting from habitual bedtime − 30 minutes, reading again when E(t) falls to 0.1, so the widget and the app change the pose on
+/// time without a refresh. `SceneTimelineBuilder` applies them where no session interval does. Snapshots without the field (older
+/// ones, and every snapshot whose pose holds) expand bitwise as 3.8.0; the composer, the forecast and the recognizer are unchanged.
+/// LP4 Steps A–B (30 October 2026, with 3.9.0; design `docs/plans/2026-10-22-lp4-scene-axes-design.md`; no output change): the
+/// current-energy axis for spirit is added as API only — `CurrentEnergyPolicy` (explicit answers with validity and corrections, else a prediction
+/// from the forecast, LP4-D10 as changed by Roger), `SpiritReading`, `SpiritBand`, `SceneHorizon`, `CurrentEnergyFreshness`, and
+/// additive `SceneInputs` fields read only under `SpiritPolicy.currentEnergy`. The default `.morningTier` composes bit-identically to
+/// 3.8.0; switching the default (Step C) is an output change and takes the next version.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.8.0"
+    public static let version = "3.9.0"
 }

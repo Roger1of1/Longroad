@@ -142,16 +142,14 @@ final class FreeBuildTests: XCTestCase {
         "trial", "unlock", "purchase", "price", "subscription", "refund", "试用", "解锁", "购买", "价格", "订阅", "退款",
     ]
 
-    /// Fails when anything on screen names a purchase: labels, values and identifiers of the whole accessibility tree (one snapshot),
-    /// plus a dollar amount.
+    /// Fails when anything on screen names a purchase: labels, values and identifiers of the whole accessibility tree (one snapshot,
+    /// in lower case), plus a dollar amount.
     @MainActor
     private func assertNoPurchaseWording(
         in app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line
     ) {
-        let tree: String = app.debugDescription.lowercased()
-        for word in Self.purchaseWords {
-            XCTAssertFalse(tree.contains(word), "\(screen): \"\(word)\" on screen", file: file, line: line)
-        }
+        let tree: String = AppLaunch.accessibilityTree(of: app).lowercased()
+        AppLaunch.assertNoWords(Self.purchaseWords, in: tree, screen, file: file, line: line)
         XCTAssertNil(tree.range(of: #"\$[0-9]"#, options: .regularExpression), "\(screen): a price on screen", file: file, line: line)
     }
 

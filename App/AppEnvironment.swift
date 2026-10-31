@@ -148,8 +148,12 @@ final class AppEnvironment {
     private(set) var whoopState: WhoopConnectionState = .notConfigured
     /// HealthKit 里检测到 WHOOP 来源的步数写入（规格 4.4、10.7 第四步）；来源缓存刷上之后才知道。
     private(set) var hasWhoopStepWrites = false
-    /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。
+    /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。Since 30 October 2026 also after every scene refresh while
+    /// the app is in the foreground (HealthKit deliveries, the live refresh, a check-in), so Home redraws at once
+    /// (`docs/research/2026-10-30-update-latency.md`).
     private(set) var sceneRevision = 0
+    /// The live refresh loop while the app is in the foreground (`startLiveRefresh()`).
+    @ObservationIgnored private var liveRefreshTask: Task<Void, Never>?
     /// 这个进程里「删除全部数据」没做完（阶段 6 收口跟进）：删除抛错之前组合根已回到首启状态，根路由同一进程切回引导——
     /// 不说的话本人会以为删干净了。根视图据此弹一次说明（墓碑还在，下次启动续删，在那之前流水线都被拒）；本人点「好」清掉。只在内存里。
     private(set) var erasureIncomplete = false
@@ -161,6 +165,11 @@ final class AppEnvironment {
 
     func acknowledgeErasureIncomplete() {
         erasureIncomplete = false
+    }
+
+    /// A scene refresh outside the triggers above wrote a new snapshot (a check-in, `AppEnvironment+CheckInPort`): Home re-reads it.
+    func sceneRefreshed() {
+        sceneRevision += 1
     }
 
     /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
@@ -179,8 +188,9 @@ final class AppEnvironment {
     /// 进观察（阶段 6 裁定 R-P6-38）：设置页与场景屏的「连接 WHOOP」提示、底部入口随它变。
     private(set) var nightSource: NightSource
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
-    /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
-    @ObservationIgnored let weeklyJobs: WeeklyJobRunner
+    /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。Rebuilt with the new calendar when the device's time zone
+    /// changes (`adoptCalendar`).
+    @ObservationIgnored private(set) var weeklyJobs: WeeklyJobRunner
     /// 此刻这一代的数据产品服务（阶段 7 Task 24）：周报的周任务只建一次，从这里取随档案重建的服务。
     @ObservationIgnored let insightsSlot: InsightsServiceSlot
     /// 「我的感觉」的两个服务（2026-10-08：感觉打卡裁定 R-P7-40、身体不适裁定 R-P7-25；后端早就写好、之前组合根没建）：只建一次、
@@ -191,8 +201,9 @@ final class AppEnvironment {
     @ObservationIgnored let userStateTagChanges: UserStateTagChangeRelay
     /// 检测器通知的协调器（阶段 4 Task 12）：随引擎服务重建；档案缺失时 nil。
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
-    /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
-    @ObservationIgnored let acuteGate: AcuteNotificationGate
+    /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。Rebuilt with the new calendar when the device's time
+    /// zone changes (`adoptCalendar`).
+    @ObservationIgnored private(set) var acuteGate: AcuteNotificationGate
     /// 触发流水线的代际闸：只建一次，每一代触发中枢构造时在它上面签发新的一代（见类型注释）；准入见类型注释「阶段 5」。
     @ObservationIgnored let pipelineGate: PipelineGate
     /// 一次性购买的权益（阶段 5 B 线）：只建一次，StoreKit 的更新流在启动时开一次（`startEntitlementsAndDataRights`）。
@@ -207,13 +218,15 @@ final class AppEnvironment {
     /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
     @ObservationIgnored let exportDirectory: URL
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
-    /// app 此刻是否在前台（通知协调器选横幅通道）。
-    @ObservationIgnored let foreground = ForegroundFlag()
+    /// app 此刻是否在前台（通知协调器选横幅通道; the scene service sends widget reloads as foreground ones, which WidgetKit does
+    /// not count).
+    @ObservationIgnored let foreground: ForegroundFlag
 
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     /// WHOOP 的退避闸与轮询节制（阶段 5 C 线）：结算编排器（每一代）与首次回填共用一个；nil = 不节制（预览、测试组合）。
     @ObservationIgnored let whoopTraffic: WhoopTrafficGovernor?
-    @ObservationIgnored let profileReader: any HealthProfileReading
+    /// Rebuilt with the new calendar when the device's time zone changes (`adoptCalendar`).
+    @ObservationIgnored private(set) var profileReader: any HealthProfileReading
     @ObservationIgnored let healthStore: HKHealthStore?
     @ObservationIgnored let defaults: SharedDefaults
     @ObservationIgnored let notifications: any NotificationScheduling & NotificationAuthorizing
@@ -225,7 +238,15 @@ final class AppEnvironment {
     @ObservationIgnored let metricKitArchive: DiagnosticsArchive?
     @ObservationIgnored private let backgroundScheduler: any BackgroundTaskScheduling
     @ObservationIgnored let now: @Sendable () -> Date
-    @ObservationIgnored let calendar: Calendar
+    /// The backend calendar (`production`). Replaced, with every holder the pipelines use, when the device's time zone changes
+    /// (`AppEnvironment+TimeZone.swift`, `adoptCalendar`).
+    @ObservationIgnored private(set) var calendar: Calendar
+    /// The scene's action-line reader, rebuilt with the new calendar by `adoptCalendar` (the scene's closure reads it here).
+    @ObservationIgnored let actionLineReader: ValueSlot<ActionLineReader>
+    /// The time-zone swap in flight (`adoptTimeZoneIfChanged`); the notifications that may report a change
+    /// (`startTimeZoneObservation`).
+    @ObservationIgnored var timeZoneSwap: Task<Bool, Never>?
+    @ObservationIgnored var timeZoneObservation: [Task<Void, Never>] = []
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
@@ -296,32 +317,26 @@ final class AppEnvironment {
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
         let insightsSlot = InsightsServiceSlot()
         self.insightsSlot = insightsSlot
-        weeklyJobs = WeeklyJobRunner(
-            defaults: defaults, now: now, calendar: calendar,
-            jobs: [
-                ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now),
-                ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
-                // 阶段 7 Task 25：行为关联（上一周）；Task 24：周报 v2（上一周；排在实验周分析与行为关联之后，上一周的实验结论与关联已算好）。
-                BehaviorAssociationJob(insights: { insightsSlot.current }, calendar: calendar),
-                WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
-                // 2026-10-08：感觉打卡的一致率（裁定 R-P7-40：≥ 60 条后每 4 周一份，只记录）。
-                FeelAgreementJob(store: store, now: now),
-            ]
-        )
+        weeklyJobs = Self.makeWeeklyJobs(store: store, defaults: defaults, now: now, calendar: calendar, insightsSlot: insightsSlot)
         // 阶段 5 收尾（R-P5-B16）：数据删除的墓碑与写入栅栏先建——场景服务（不经闸的会话写入）与数据删除服务共用这一个栅栏。
         let tombstone = ErasureTombstone(defaults: privateDefaults)
         let writeFence = ErasureWriteFence { tombstone.pending?.purgesData ?? false }
         // 字幕行上的动作（阶段 4b Task 16）：只读最新结算周期的决定，不依赖档案，随场景服务建一次。
-        let actionLines = ActionWiring.lineReader(store: store, calendar: calendar, language: AppLanguage.current)
+        let actionLines = ValueSlot(ActionWiring.lineReader(store: store, calendar: calendar, language: AppLanguage.current))
+        actionLineReader = actionLines
+        let foreground = ForegroundFlag()
+        self.foreground = foreground
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
             defaults: defaults, now: now, calendar: calendar,
             protectedDataAvailable: { await MainActor.run { UIApplication.shared.isProtectedDataAvailable } },
             // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
-            actionLines: { await actionLines.lines(at: $0) },
+            actionLines: { await actionLines.current.lines(at: $0) },
             writeFence: writeFence,
-            language: AppLanguage.current
+            language: AppLanguage.current,
+            // WidgetKit does not count reloads while the app is in the foreground (`ReloadBudget`, reason `.foreground`).
+            appInForeground: { foreground.isActive }
         )
         self.scene = scene
         let experiments = ExperimentWiring.unitService(
@@ -501,6 +516,8 @@ final class AppEnvironment {
         foreground.set(true)
         // 阶段 5：回前台重读一次交易（在别处退款、别的设备上买了、家长批准），闸的准入与付费墙随之更新。本机缓存，很快。
         await entitlements.refresh()
+        // A time zone changed while suspended: swap the calendar before this trigger's pipeline (`AppEnvironment+TimeZone.swift`).
+        await adoptTimeZoneIfChanged()
         // 首启引导（规格 10.7）走完之前不自动弹 HealthKit 与通知授权：两张授权页由引导的第二、五步按顺序请求。
         guard preferences.onboardingCompleted else { return }
         await requestHealthAuthorizationOnce()
@@ -516,6 +533,26 @@ final class AppEnvironment {
         signpost.end()
         sceneRevision += 1
         startBackfill()
+        startLiveRefresh()
+    }
+
+    /// The live refresh while the app is in the foreground (`TriggerHub` type doc "Live refresh while the app is open"): after each
+    /// 5-minute bucket ends (`LiveSceneRefresh.nextDue(after:)`) the current hub refreshes the position and posture when nothing
+    /// else did, and Home redraws. One loop at a time; it ends when the app leaves the foreground (the flag is checked on every
+    /// wake; a suspended process does not run it) and the next foreground trigger starts it again.
+    private func startLiveRefresh() {
+        liveRefreshTask?.cancel()
+        let now = self.now
+        liveRefreshTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let wait = LiveSceneRefresh.nextDue(after: now()).timeIntervalSince(now())
+                try? await Task.sleep(for: .seconds(max(1, wait)))
+                guard !Task.isCancelled, let self, self.foreground.isActive else { return }
+                if await self.hub?.liveRefresh() == true {
+                    self.sceneRevision += 1
+                }
+            }
+        }
     }
 
     /// BGTask 处理器入口（`LongroadApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
@@ -523,7 +560,12 @@ final class AppEnvironment {
     /// 以闸门此刻是否就绪为准，不只看 `backgroundRefresh` 在不在：`prepareHealth` 可能已 `apply`（中枢与后台刷新都建好了）、
     /// 却在刷来源缓存时撞上锁屏而返回 false——带着空的来源缓存照跑结算，Apple 日聚合抛 `sourceCacheNotReady`，落下一条降级结算。
     /// 已就绪的热进程在锁屏时唤醒，由 `TriggerHub.backgroundRefresh` 静默退出。
-    func runBackgroundRefresh() async -> Bool {
+    ///
+    /// `spent`: seconds the task handler spent before this call (building the composition root). The task's one deadline
+    /// (`AppCoreConstants.Background.taskBudget` from the handler's entry, `TriggerHub` type doc "Background time budget") is set
+    /// here, so the wait for the authorization sheet and the readiness work below count against it.
+    func runBackgroundRefresh(spent: TimeInterval = 0) async -> Bool {
+        let deadline = now().addingTimeInterval(AppCoreConstants.Background.taskBudget - spent)
         // 阶段 5 R-P5-B5：锁定或删除进行中时不跑、也不续链（锁定转换已取消 BG 请求；放行时重新提交）。
         guard !erasure.isPending, await entitlements.admitsPipelines() else {
             logger.notice("权益锁定或删除进行中，后台刷新不跑、不续链")
@@ -532,13 +574,15 @@ final class AppEnvironment {
         // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
         if let authorization { await authorization.value }
         let ready = await ensureHealthReady()
+        // A warm process woken after a flight: the calendar follows the zone before the pipeline (`AppEnvironment+TimeZone.swift`).
+        await adoptTimeZoneIfChanged()
         guard ready, let backgroundRefresh else {
             logger.notice("依赖 HealthKit 的一半未就绪（档案缺失、锁屏冷启动或来源缓存没刷上），后台刷新跳过；重新提交下一次")
             await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
             return false
         }
         let signpost = WorkSignpost.begin("backgroundRefresh")
-        let succeeded = await backgroundRefresh.run()
+        let succeeded = await backgroundRefresh.run(deadline: deadline)
         signpost.end()
         return succeeded
     }
@@ -946,6 +990,40 @@ final class AppEnvironment {
         apply(built, settings: profileSettings, force: force)
     }
 
+    /// The device's time zone changed (29 October 2026; `adoptTimeZoneIfChanged` calls this inside the pipeline gate's exclusive
+    /// section, so no pipeline is in flight and none starts): every calendar holder takes `fresh`. The holders built once are
+    /// swapped in place (HealthKit, the scene and its reload budget, the action lines, and since 30 October 2026 the experiment
+    /// unit service, the check-in and unwell-tag services and the WHOOP traffic governor) or rebuilt (acute daily cap, weekly jobs,
+    /// the profile reader); the per-profile side (settlement with its 14:00 cutoff, age, actions, notifications, hub, background
+    /// refresh) is rebuilt through the usual path, a new generation.
+    func adoptCalendar(_ fresh: Calendar) async {
+        calendar = fresh
+        await health.adopt(calendar: fresh)
+        await reloadBudget.adopt(calendar: fresh)
+        await scene.adopt(calendar: fresh)
+        actionLineReader.set(ActionWiring.lineReader(store: store, calendar: fresh, language: AppLanguage.current))
+        acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: fresh)
+        weeklyJobs = Self.makeWeeklyJobs(store: store, defaults: defaults, now: now, calendar: fresh, insightsSlot: insightsSlot)
+        // The user's own entries (30 October 2026): a session's rest day and zone offset, a check-in's slot and offset, an unwell
+        // tag's local day, the 429 day count and the profile reader's local days follow the zone from now on.
+        await ExperimentWiring.adopt(calendar: fresh, in: experiments, defaults: defaults, locale: .current)
+        await feelCheckIns.adopt(calendar: fresh)
+        await userStateTags.adopt(calendar: fresh)
+        whoopTraffic?.adopt(calendar: fresh)
+        profileReader = profileReader.adopting(calendar: fresh)
+        if let healthFacts {
+            rebuildEngine(facts: healthFacts, force: true)
+        }
+    }
+
+    /// A notification reported a time-zone or significant time change (`startTimeZoneObservation`): swap the calendar when the
+    /// zone differs; with the app in front no foreground trigger follows, so run trigger 3 once more and re-read the scene.
+    func timeZoneMayHaveChanged() async {
+        guard await adoptTimeZoneIfChanged(), foreground.isActive else { return }
+        await hub?.protectedDataAvailable()
+        sceneRevision += 1
+    }
+
     /// 来源缓存刷上之后才读得出（`HealthKitSource.hasWhoopStepWrites` 读缓存，不查询）。
     func refreshWhoopStepWrites() async {
         // Public build: the duplicate-steps hint names WHOOP, so it is never shown (onboarding step and Apple Health page).
@@ -979,6 +1057,10 @@ final class AppEnvironment {
         let signpost = WorkSignpost.begin("healthObserver")
         await hub?.healthObserverFired(identifier: identifier)
         signpost.end()
+        // In the foreground the delivery's refresh redraws Home at once (it used to wait for Home's minute reload).
+        if foreground.isActive {
+            sceneRevision += 1
+        }
     }
 
     /// 首屏之后的一次性工作：后台刷新提交（14 天睡眠 fetch + submit），以及——只在没有记录本人选择时（这版之前走完的引导）——
@@ -1216,7 +1298,8 @@ final class AppEnvironment {
             actions: actions,
             insights: insights,
             gate: pipelineGate,
-            nightSource: nightSource
+            nightSource: nightSource,
+            followUps: defaults
         )
         self.hub = hub
         let runner = BackgroundRefreshRunner(
@@ -1251,6 +1334,7 @@ final class AppEnvironment {
                 self.startBackfill()
             }
         }
+        startTimeZoneObservation()
     }
 
     /// 月经周期来源（阶段 3 Task 2；阶段 7 Task 12 改为周期模型，裁定 R-P7-M3、R-P7-M4）：女性且有经期记录的档案才有——每次引擎运行前查

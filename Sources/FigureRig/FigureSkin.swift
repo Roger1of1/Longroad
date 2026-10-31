@@ -81,9 +81,11 @@ struct LimbCurve {
         return (0...last).map { (points[min(last, $0 + 1)] - points[max(0, $0 - 1)]).normalized }
     }
 
-    /// The posed point for a rest point on `segment` (0: root to middle joint, 1: middle to end).
+    /// The posed point for a rest point on `segment` (0: root to middle joint, 1: middle to end). Not finite when a joint is
+    /// not: no point, and the strip it would place is not drawn.
     func point(segment: Int, along: Double, offset: Double) -> Vec2 {
         let s = segment == 0 ? along / restLengths.0 * firstArc : firstArc + along / restLengths.1 * (totalArc - firstArc)
+        guard s.isFinite, totalArc.isFinite, offset.isFinite else { return Vec2(x: .nan, y: .nan) }
         let last = points.count - 1
         let base: Vec2, tangent: Vec2
         if s <= 0 {
@@ -107,10 +109,12 @@ struct LimbCurve {
 
 /// How each part follows the skeleton (the lab's `PARTS`) and the posed bones and curves for one frame.
 struct FigureSkin {
-    /// Back to front, as the lab draws them: far arm and leg, near leg, neck, torso, near hand and arm, head, scarf.
+    /// Back to front, as the lab draws them (`lab/rig.js`, `PARTS` and `CLIP_PARTS`): far arm and leg, near leg, neck, torso,
+    /// near hand and arm, head, scarf. The head's parts keep the PSD's order: the eye white under the features (pupils, lids
+    /// and brows); drawn over them until 29 October 2026, it covered most of the pupil while walking.
     static let drawOrder: [FigurePart] = [
         .handFar, .forearmFar, .upperArmFar, .shinFar, .thighFar, .shoeFar, .shinNear, .thighNear, .shoeNear, .neck, .torso,
-        .handNear, .upperArmNear, .forearmNear, .face, .features, .eyeHighlight, .hair, .scarfTail, .scarfCollar,
+        .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfTail, .scarfCollar,
     ]
 
     /// Bend zones, lab units: knee, elbow, waist and the scarf's joints (in tail segments).
@@ -302,7 +306,7 @@ struct FigureSkin {
         b[BoneID.neck.rawValue] = bone(K.restNeck, K.restHeadBase, j.neck, j.headBase, stretch: false)
         b[BoneID.head.rawValue] = bone(K.restHeadBase, K.restHeadBase + RigMath.up(K.restHeadAngle, K.headLength), j.headBase, j.head, stretch: false)
         let head = b[BoneID.head.rawValue]
-        if hairRotation != 0 {
+        if hairRotation != 0 && !hairRotation.isNaN {
             let c = head.apply(Self.hairPivot), k = cos(hairRotation * RigMath.degree), s = sin(hairRotation * RigMath.degree)
             b[BoneID.hair.rawValue] = head.then(RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y))
         } else {
@@ -318,7 +322,7 @@ struct FigureSkin {
         b[BoneID.shoulderCap.rawValue] = bone(restShoulder, restShoulder + across, near.shoulder, near.shoulder + RigMath.rotate(across, capTurn), stretch: false)
         for (side, id) in [(0, BoneID.tuftBack), (1, BoneID.tuftFront)] {
             let turn = tuftRotation[side]
-            if turn != 0 {
+            if turn != 0 && !turn.isNaN {
                 let c = head.apply(K.tuftRoots[side]), k = cos(turn * RigMath.degree), s = sin(turn * RigMath.degree)
                 b[id.rawValue] = head.then(RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y))
             } else {

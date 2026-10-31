@@ -1,6 +1,6 @@
 # Longroad
 
-**A private, on-device readiness app for iPhone. Works with Apple Watch alone or with WHOOP.**
+**A private, on-device readiness app for iPhone and Apple Watch.**
 
 ![Platform](https://img.shields.io/badge/platform-iOS%2026%2B-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-6.2-orange)
@@ -39,7 +39,7 @@ Everything is computed on the phone. There is no server, no account and no third
 | **Mental-energy forecast** | A two-process model of sleep pressure and circadian rhythm, scored against your own check-ins. |
 | **Focus sessions** | Reading sessions with walking breaks, paced by today's slope, plus a Live Activity. |
 | **Personal experiments** | Randomized N-of-1 experiments with honest statistics (Newey–West, confidence sequences). |
-| **Two kinds of users** | Apple Watch alone, or Apple Watch plus WHOOP 5.0 / MG (overnight data from WHOOP when both are worn). |
+| **Apple Watch is enough** | The App Store build reads Apple Watch only. WHOOP 5.0 / MG support stays in the code and in an internal build (see [the release scope](docs/plans/2026-10-22-public-release-apple-watch-only.md)). |
 
 | | |
 |---|---|
@@ -66,12 +66,13 @@ Everything is computed on the phone. There is no server, no account and no third
 | English copy, purchase and data rights, hardening (phase 5) | Done |
 | Algorithms and data products, Apple-Watch-only support (phase 7) | Done |
 | Gray-box UI: paywall, onboarding, settings, scene, focus, widget, methods (phase 6) | Done |
-| **Final UI in the "Field Notebook" style**: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | **Implemented; waiting for a full build and UI-test round on a Mac** |
-| Hand-drawn artwork and animation | In progress (separate track) |
-| On-device validation checklist and App Store submission | Not started |
+| Final UI in the "Field Notebook" style, cards on every screen: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | Done |
+| Hand-drawn artwork | The illustrator's watercolor figure and app icon are in; more poses and older figures to come |
+| Figure animation | The walk is in the app on `claude/animation`; actions are prototypes ([handoff](docs/handoffs/figure-animation.md)) |
+| TestFlight and App Store submission | First build (1.0.0) uploaded to App Store Connect on 27 October 2026; the on-device checklist is open |
 
-Latest full verification (2026-10-09, on macOS): 3,576 package tests pass with `DV_SLOW_TESTS=1`, the app and widget build with zero warnings,
-and all 24 UI tests pass. Engine versions and the full history are in [CHANGELOG.md](CHANGELOG.md).
+Latest full verification on `main` (28 October 2026, on macOS): 3,874 package tests pass with `DV_SLOW_TESTS=1`, the app and widget build with
+zero warnings in all four configurations, and all 63 UI tests pass. Engine versions and the full history are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Getting started
 
@@ -91,8 +92,8 @@ open Longroad.xcodeproj
 
 To run on a device, set your team first: `export DEVELOPMENT_TEAM=<your team ID>` before `tools/generate-project.sh`.
 
-WHOOP is optional. Without it, the app reads overnight data from Apple Watch. Connecting WHOOP currently requires the Client ID and Secret
-of a WHOOP developer app, which are stored only in the Keychain.
+The App Store (Release) and TestFlight Beta builds read overnight data from Apple Watch only. The Debug and Internal builds can also
+connect WHOOP, which requires the Client ID and Secret of a WHOOP developer app, stored only in the Keychain.
 
 ## Testing
 
@@ -154,7 +155,8 @@ project.yml     Xcode project definition (XcodeGen)
 
 ## Documentation
 
-- [Animation implementation handoff for Claude](docs/handoffs/widget-animation.md): timer/font playback, reproducible source, and the required slope, background, body and posture variations.
+- [Figure animation handoff](docs/handoffs/figure-animation.md): the walk, the action clips, the parts lab and its tools.
+- [Widget animation handoff](docs/handoffs/widget-animation.md): timer/font playback, reproducible source, and the required slope, background, body and posture variations.
 - [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example, artwork exporter, fonts and measured playback evidence.
 
 Most historical internal documentation is in Chinese. The animation handoff,

@@ -59,7 +59,7 @@ public enum ReportStickiness {
             displayTier: shownTier, sustainedTier: fresh.sustainedTier, rawTier: fresh.rawTier,
             displayAdjustment: anchor?.readiness?.displayAdjustment, bandPosition: fresh.bandPosition,
             rolling7LnRMSSD: fresh.rolling7LnRMSSD, band: fresh.band, contributors: fresh.contributors, driver: fresh.driver,
-            tierChange: fresh.tierChange
+            tierChange: fresh.tierChange, bandUnavailable: fresh.bandUnavailable
         )
         return new.revised(readiness: sticky, haze: new.haze, confidence: new.confidence, revision: revision)
     }

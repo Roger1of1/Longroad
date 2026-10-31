@@ -21,6 +21,11 @@
 // (tin/tout, layer.reference, weighted exit.next, ik.look, bone spaces, rot, reach, slot swaps, draw-order moves, pins,
 // springs); the fixture carries their JSON text, so the Swift test reads exactly these files.
 //
+// Stills (the player's `evalStatic`, the editor's pose, which the Swift player's `still(of:at:)` ports): every clip in clips/
+// and every test clip at three of its times over the still stand on level ground; the clips that name their feet by stance or
+// move a foot relative to its contact also on 5° with the far foot in front, and the seated clips on a higher seat given from
+// outside. Each still: its joints (as the samples'), its attachments in both art sets' names, its draw order and its look-at.
+//
 // The director (lab/editor-states.js, `createDirector`, over clips/states.json): a few scripts of triggers, stepped at 1/240 s,
 // recording the director's state changes and every step's player events.
 // Points are in world PSD px: x along the level from where the player started, y down (lab space × 240, y flipped).
@@ -372,9 +377,9 @@ const SEQUENCES = [
   },
 ];
 const MAX_STEPS = 240 * 40;
-// The slots whose meshes are recorded: the waist's two (rigid with a blend across it), the shoulder cap, the face's new slots
-// and the hands' attachments.
-const MESH_SLOTS = ['pelvis', 'chest', 'shoulder_near', 'eye', 'mouth', 'hand_near', 'hand_far'];
+// The slots whose meshes are recorded: the waist's two (rigid with a blend across it), the shoulder cap, the face's new slots,
+// the hands' attachments, and the hair bending with its follow-through (the player's `hairMesh`).
+const MESH_SLOTS = ['pelvis', 'chest', 'shoulder_near', 'eye', 'mouth', 'hand_near', 'hand_far', 'hair'];
 
 // Points to 0.001 px and angles to 1e-5°: ten times finer than the tests' tolerance, and the file stays small.
 const r3 = v => Math.round(v * 1e3) / 1e3;
@@ -477,18 +482,61 @@ function runDirector(d) {
   return { name: d.name, note: d.note, x: d.x, slopeDegrees: d.slope, seed: d.seed, steps, script, states, events, locomotion, samples };
 }
 
+// ---------- Stills ----------
+const STILL_TIMES = [0.25, 0.5, 1];
+const STILL_SEAT = { x: -0.5, height: 0.9, depth: 1 };
+const jointsOf = J => ({
+  headAngleDeg: r5(J.headAngle), hip: P(J.hip), spineMid: P(J.spineMid), neck: P(J.neck), headBase: P(J.headBase), head: P(J.head),
+  legs: J.leg.map(l => ({ knee: P(l.knee), ankle: P(l.ankle), pitchDeg: r5(l.pitch), toeDeg: r5(l.toe || 0), missPx: r3((l.miss || 0) * U) })),
+  arms: J.arm.map(a => ({ shoulder: P(a.shoulder), elbow: P(a.elbow), wrist: P(a.wrist), hand: P(a.hand), bowUnits: r5(a.bow || 0) })),
+  tail: J.tail.map(P),
+});
+function stills() {
+  const clips = LIBRARIES.lab, out = [];
+  const players = {};
+  for (const slope of [0, 5]) {
+    const opts = { ...PLAYER, slope, seed: 1, clips };
+    players[slope] = [R.createActionPlayer(ART, WALKS, opts), R.createActionPlayer(ART2, WALKS, { ...opts, parts: 'v2' })];
+  }
+  for (const name of Object.keys(clips).sort()) {
+    const c = R.parseClip(clips[name]);
+    const v3 = Object.keys(c.ik).some(e => e === 'footFront' || e === 'footBack' || c.ik[e].relative !== undefined)
+      || Object.keys(c.pins || {}).some(k => k === 'footFront' || k === 'footBack');
+    const seated = Object.values(c.ik).some(t => t.space === 'seat');
+    const cases = [{ slope: 0, front: 0, seat: null }];
+    if (v3) cases.push({ slope: 5, front: 1, seat: null });
+    if (seated) cases.push({ slope: 0, front: 0, seat: STILL_SEAT });
+    for (const k of cases) for (const share of STILL_TIMES) {
+      const t = Math.round(c.duration * share * 1e4) / 1e4;
+      const [p, p2] = players[k.slope];
+      const st = { front: k.front, ...(k.seat ? { seat: { ...k.seat } } : {}) };
+      const o = p.evalStatic(c, t, st), o2 = p2.evalStatic(c, t, { ...st, ...(k.seat ? { seat: { ...k.seat } } : {}) });
+      if (JSON.stringify(jointsOf(o.J)) !== JSON.stringify(jointsOf(o2.J))) throw new Error(`${name}: the two art sets' stills differ`);
+      out.push({
+        clip: name, t, slopeDegrees: k.slope, front: k.front, seat: k.seat, root: r3(o.P['root.x'] * U), ...jointsOf(o.J),
+        swaps: Object.fromEntries(Object.keys(o.swaps).sort().map(n => [n, o.swaps[n]])),
+        slotSwaps: Object.fromEntries(Object.keys(o2.swaps).sort().map(n => [n, o2.swaps[n]])), order: o.order || null,
+        look: o.look ? { target: P(o.look.target), weight: r5(o.look.weight), errorDeg: r5(o.look.error), eye: o.look.eye || null } : null,
+      });
+    }
+  }
+  return out;
+}
+
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(LAB, f))).digest('hex').slice(0, 16);
 const sequences = SEQUENCES.map(run);
+const stillList = stills();
 const fixture = {
   comment: 'Golden frames of the parts lab\'s action player (lab/rig.js createActionPlayer, clips/*.json, the frozen version 1 clips and the test clips below, walk set C) for Tests/FigureRigTests. Written by tools/figure-rig/export_clip_poses.js; do not edit.',
   sources: Object.fromEntries(['lab/rig.js', 'walk-variants.json', ...clipFiles.map(f => 'clips/' + f), ...v1Files.map(f => 'tools/fixtures/clips-v1/' + f)].map(f => [f, sha(f)])),
   stepHz: STEP_HZ, sampleEvery: SAMPLE_EVERY, player: PLAYER,
   units: 'points: world PSD px (x along the level from where the player started, y down); root: PSD px; *Deg: degrees (lab space, y up); missPx: PSD px; bowUnits: lab units',
   testClips: Object.fromEntries(TEST_CLIPS.map(c => [c.name, JSON.stringify(c)])),
-  sequences,
+  sequences, stills: stillList,
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(fixture) + '\n');
+console.log(`stills: ${stillList.length} (${new Set(stillList.map(s => s.clip)).size} clips)`);
 for (const s of sequences) console.log(`${s.name}: ${s.steps} steps (${(s.steps / STEP_HZ).toFixed(2)} s), ${s.samples.length} samples, ${s.events.length} events, ${s.attachments.length}/${s.slotAttachments.length} attachment changes, ${s.slotMeshes.length} meshes; script ${s.script.map(c => `${c.op}${c.clip ? ' ' + c.clip : ''}@${c.step}`).join(', ')}`);
 console.log(`${OUT} (${fs.statSync(OUT).size.toLocaleString()} bytes)`);
 

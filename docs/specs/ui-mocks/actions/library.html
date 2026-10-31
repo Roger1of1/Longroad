@@ -702,7 +702,8 @@ const PARTS = [
   ['hand_near', { rigid: 'hand0' }],
   ['uarm_near', { curve: ['arm0', 0], rigid: 'uarm0', mesh: p => { const d = along(p, ARM[0].s, ARM[0].e) - ARM[0].UARM; const w = ramp(d, -Z_ELB, Z_ELB); return [['uarm0', 1 - w], ['farm0', w]]; } }],
   ['farm_near', { curve: ['arm0', 1], rigid: 'farm0', mesh: p => { const d = along(p, ARM[0].e, ARM[0].w); const w = ramp(-d, -Z_ELB, Z_ELB); return [['farm0', 1 - w], ['uarm0', w]]; } }],
-  ['face', { rigid: 'head' }], ['features', { rigid: 'head' }], ['eye_hi', { rigid: 'head' }],
+  // The head in the PSD's order: the eye white under the features (pupils, lids and brows), not over them
+  ['face', { rigid: 'head' }], ['eye_hi', { rigid: 'head' }], ['features', { rigid: 'head' }],
   // hairMesh: points far from the crown follow the hair bone (follow-through), points at the crown the head
   ['hair', state.hairMesh ? { rigid: 'head', mesh: p => { const w = ramp(len(sub(p, HAIR_PIVOT)), 0.15, 0.75); return [['head', 1 - w], ['hair', w]]; } } : { rigid: 'head' }],
   ['scarf_tail', { rigid: 'tailRigid', mesh: p => {
@@ -1074,7 +1075,7 @@ const CLIP_EVENTS = ['footPlant', 'loopStart', 'canInterrupt', 'contact'];
 // parts the near arm takes its shoulder cap along (absent parts are skipped, so version 1 art draws as before).
 const CLIP_ORDERS = { nearArmFront: { move: ['uarm_near', 'shoulder_near', 'farm_near', 'hand_near'], after: 'hair' }, nearHandFront: { move: ['hand_near'], after: 'hair' } };
 const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far', 'shoe_far', 'shin_near', 'thigh_near', 'shoe_near', 'neck', 'torso',
-  'hand_near', 'uarm_near', 'farm_near', 'face', 'features', 'eye_hi', 'hair', 'scarf_tail', 'scarf_collar'];
+  'hand_near', 'uarm_near', 'farm_near', 'face', 'eye_hi', 'features', 'hair', 'scarf_tail', 'scarf_collar'];
 
 // ---------- Format version 2 (clips/FORMAT.md, "Version 2"): additive; a file that uses none of it stays version 1 ----------
 // CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs).

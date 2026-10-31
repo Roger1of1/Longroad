@@ -37,7 +37,7 @@ struct StripMeasure {
                         cellStep: Int = 1) -> StripMeasure {
         var m = StripMeasure()
         m.strips = placed.count
-        let isFolded = placed.map { $0.transform.a * $0.transform.d - $0.transform.b * $0.transform.c < StripLayout.foldArea }
+        let isFolded = placed.map { $0.areaScale < StripLayout.foldArea }
         m.folded = isFolded.filter { $0 }.count
         let toFigure = skin.joints.toFigure
         let rows = part.axis == .rows

@@ -40,6 +40,10 @@ struct UserNotificationScheduler: NotificationScheduling, NotificationAuthorizin
 
     func schedule(_ specs: [NotificationRequestSpec]) async {
         let center = UNUserNotificationCenter.current()
+        // The device's zone now, not the launch's (29 October 2026): the trigger's components are read in the zone the device has
+        // when it fires, and after a time-zone change the backend's `spec.at` follows the new zone (`AppEnvironment+TimeZone.swift`).
+        var calendar = self.calendar
+        calendar.timeZone = .current
         for spec in specs {
             let content = UNMutableNotificationContent()
             content.title = spec.title

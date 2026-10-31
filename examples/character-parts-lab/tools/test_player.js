@@ -137,10 +137,12 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // Fingerprints (tools/rig_hash.js). walk, meshes, metrics: claude/animation at 154e23a, before rig v2; the walk C (and A, B), its
 // skinned meshes and its metrics stay bit for bit. player: the version 1 clips (tools/fixtures/clips-v1/) with one change since
 // 154e23a, the stand-foot fix of 30 October 2026 (standing feet pinned where the stand means them, not where its soft knee IK
-// leaves them: no drift with the sway, no jump at the stop's and the start's hand-overs).
+// leaves them: no drift with the sway, no jump at the stop's and the start's hand-overs). meshes: one change since 154e23a,
+// main's eye order (c7d1fe6, merged on claude/animation-main, 31 October 2026): the eye white is drawn under the features, so
+// rig.meshes lists eye_hi before features; every mesh's points are as before (with the old order the hash is c546e7a3…).
 const GOLDEN = {
   walk: '561849b174d1067a441a0e5d5a82260d03c972cec643d93519f66b1a3cdfe88a',
-  meshes: 'c546e7a33a20bb745a8c0b04b7ce7e3cc79b5092232ebad4a9b915b22fc324ad',
+  meshes: '66227aed035bc26454bcfa21975f0cba4c76e93642d7bb3c5f95c029a5d38d06',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
   player: '2e559152c5fefaf3f2d0b6bfaf505a669078ed1c1b59026f7691bd45eb046488',
 };

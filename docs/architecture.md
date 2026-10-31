@@ -40,7 +40,7 @@ purchase-free build. Package code never reads the flags.
 | Beta | `LONGROAD_FREE` | no | no | `<commits>.2` | The public experience without any purchase, for TestFlight (scheme `Longroad Beta`; decision of 27 October 2026). Unlocked for good: no trial page, lock card, paywall, "Longroad Unlock" section, price or restore; the StoreKit purchase store is not constructed and `Transaction.updates` is not observed. Never added to an App Store version |
 | Internal | `LONGROAD_WHOOP LONGROAD_FREE` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only). Never submitted for App Store review |
 
-Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、18 个测试 target，另有只给测试用的 `TestSupport`。
+Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、19 个测试 target，另有只给测试用的 `TestSupport` 与 SceneRendering 带进来的 `FigureRig` target（不单独出库）。
 
 ## 3. 包的分层
 
@@ -172,7 +172,8 @@ flowchart LR
   DS --> Notify["通知（急性红、周报）"]
 ```
 
-- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化）。同一时刻只有一条流水线在跑（代际闸
+- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化; since 30 October 2026 also the live
+  refresh after each 5-minute bucket while the app is in the foreground and a recorded check-in, [update latency](research/2026-10-30-update-latency.md)）。同一时刻只有一条流水线在跑（代际闸
   `PipelinePass`），删除与导入期间整条流水线停下（墓碑 + 写入栅栏）。
 - **结算**：按周期幂等；WHOOP 打分前先做临时结算，打分后重算并标 `rescored` / `corrected`。没有结算时场景照样画线稿态（T36）。
 - **引擎运行**：平日只推进新的天，从检查点续跑；口径变化（引擎版本、档案、换设备日期、假日表、身体不适标签）从受影响的那天续跑或整段重放。
@@ -198,16 +199,24 @@ additive (new tables, new columns with defaults); V4's layout never changes and 
 `EngineStateRecord` and `DailySettlement` stay nested in the `V2` / `V3` namespaces, so that their identity in the store never moves
 (see `VitalsSchema`).
 
+**Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
+overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
+(`VitalsStore.scheduleCompaction()`). The next launch, in `VitalsSchema.container(at:)` before the container opens, runs
+`wal_checkpoint(TRUNCATE)`, `VACUUM` and `wal_checkpoint(TRUNCATE)` on a plain SQLite connection (`VitalsStoreCompaction`) within
+0.5 s, and clears the marker only when all three succeed. A failure (the widget in the middle of a read, an I/O error) is logged and
+leaves the marker for the next launch; a VACUUM that runs out of time on three launches is given up; the container opens as before
+in every case. The widget's read-only path never compacts.
+
 ## 6. 版本与确定性
 
 | 包 | 版本 | 升版的后果 |
 |---|---|---|
 | ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
 | AgeEngine | 3.6.0 | 年龄账本重算 |
-| SceneEngine | 3.8.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep) |
+| SceneEngine | 3.9.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them) |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
-| Insights | 1.2.0 | 历史报告重算一次. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
+| Insights | 1.3.0 | 历史报告重算一次; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
 
 - 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
@@ -219,7 +228,7 @@ additive (new tables, new columns with defaults); V4's layout never changes and 
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 

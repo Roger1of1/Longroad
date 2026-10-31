@@ -16,8 +16,18 @@ import Foundation
 /// is skipped rather than refused, so a file that only adds keys still reads; part swaps are kept by slot name as strings.
 /// That is why a new key raises the version: an older reader refuses the file instead of playing it without the key.
 /// Everything the reader does read is checked as `parseClip` checks it, and a problem throws `FormatError` listing every
-/// problem found.
+/// problem found. It also refuses, as `clip.schema.json` does, an event that is neither one of the format's
+/// (`footPlant`, `loopStart`, `canInterrupt`, `contact`) nor a custom one (`x`, a capital, letters and digits), an event's
+/// `data` that is not an object, and a title or a note that is not text; and what would only break the maths (`main`'s first
+/// port of the reader, merged on 31 October 2026): a number that is not finite or is larger than `maxMagnitude`, and a stage
+/// slope of 90° or more either way.
 public struct FigureClip: Sendable, Equatable {
+    /// The largest number a clip may hold (seconds, lab units, degrees, slopes): far beyond any pose, small enough that
+    /// nothing overflows.
+    public static let maxMagnitude = 1e6
+    /// The events the format names (FORMAT.md, "Events"); a custom event is `x`, a capital, then letters and digits.
+    public static let eventNames: Set<String> = ["footPlant", "loopStart", "canInterrupt", "contact"]
+
     /// The value of `format`.
     public static let format = "longroad-clip"
     /// The newest version this reader implements. It reads versions 1 to 3 (and 1.x, 2.x and 3.x).
@@ -809,10 +819,15 @@ private struct ClipReader {
         }
         if name.map(Self.isName) != true { problem("name must be lower_snake_case") }
         let duration = o["duration"]?.number ?? .nan
-        if !(duration > 0) { problem("duration must be a positive number of seconds") }
+        if !(duration > 0) {
+            problem("duration must be a positive number of seconds")
+        } else if !(duration <= FigureClip.maxMagnitude) {
+            problem("duration must be at most \(Self.text(FigureClip.maxMagnitude)) seconds")
+        }
         let span = duration.isFinite ? duration : 0
         let fps = number(o["fps"], default: 30, "fps")
         if !(fps > 0) { problem("fps must be positive") }
+        for key in ["title", "note"] where o[key] != nil && o[key]?.string == nil { problem("\(key) must be text") }
 
         var loop: FigureClip.Loop?
         if let l = o["loop"], l != .null {
@@ -843,7 +858,7 @@ private struct ClipReader {
                 if list.isEmpty { problem("exit.next: a weighted list needs at least one clip") }
                 nextChoices = list.map { item in
                     let entryName = item.object?["name"]?.string ?? "", weight = item.object?["weight"]?.number ?? .nan
-                    if !Self.isName(entryName) || !(weight > 0) || !weight.isFinite { problem("exit.next: each entry is { name, weight > 0 }") }
+                    if !Self.isName(entryName) || !(weight > 0) || !Self.inRange(weight) { problem("exit.next: each entry is { name, weight > 0 }") }
                     return FigureClip.NextChoice(name: entryName, weight: weight)
                 }
             } else if let s = n.string, Self.isName(s) {
@@ -854,10 +869,13 @@ private struct ClipReader {
         }
         let stage = o["stage"]?.object ?? [:]
         let stageSlope = number(stage["slope"], default: 0, "stage.slope")
+        if !(abs(stageSlope) < 90) { problem("stage.slope must be a number of degrees between -90 and 90") }
         var seat: FigureClip.Seat?
         if let s = stage["seat"], s != .null {
             let x = s.object?["x"]?.number ?? .nan, height = s.object?["height"]?.number ?? .nan, depth = s.object?["depth"]?.number ?? .nan
-            if !(x.isFinite && height >= 0 && depth > 0) { problem("stage.seat needs x, height >= 0 and depth > 0") }
+            if !(Self.inRange(x) && height >= 0 && depth > 0 && Self.inRange(height) && Self.inRange(depth)) {
+                problem("stage.seat needs x, height >= 0 and depth > 0")
+            }
             seat = FigureClip.Seat(x: x, height: height, depth: depth)
         }
 
@@ -956,7 +974,7 @@ private struct ClipReader {
                     }
                     guard let field = FigureClip.SpringField(rawValue: f), spring.fields.contains(field) else { continue }
                     let n = v.number ?? .nan
-                    let bad = !n.isFinite || ([.stiffness, .halfLife].contains(field) && n <= 0)
+                    let bad = !Self.inRange(n) || ([.stiffness, .halfLife].contains(field) && n <= 0)
                         || ([.damping, .limit, .windFreq].contains(field) && n < 0) || (field == .gravity && (n < 0 || n > 1))
                     if bad { problem("springs.\(key).\(f): out of range") }
                     setting.fields[field] = n
@@ -973,7 +991,15 @@ private struct ClipReader {
             if !(t >= 0 && t <= span + 1e-9) { problem("events: time \(t) outside 0..duration") }
             if t < lastEvent { problem("events: times must not decrease") }
             lastEvent = t
-            if eventName.isEmpty { problem("events: an event needs a name") }
+            if eventName.isEmpty {
+                problem("events: an event needs a name")
+            } else if !FigureClip.eventNames.contains(eventName) && !Self.isCustomEvent(eventName) {
+                problem("events: unknown event \"\(eventName)\" (custom events start with x and a capital, as xSound)")
+            }
+            switch e.object?["data"] {
+            case nil, .object?: break
+            default: problem("events: data must be an object")
+            }
             events.append(FigureClip.Event(t: t, name: eventName, data: e.object?["data"]))
         }
 
@@ -1003,7 +1029,18 @@ private struct ClipReader {
             problem("\(at) must be a number")
             return fallback
         }
+        if !Self.inRange(n) { problem("\(at) must be a finite number no larger than \(Self.text(FigureClip.maxMagnitude))") }
         return n
+    }
+
+    /// A finite number no larger than `FigureClip.maxMagnitude` either way.
+    static func inRange(_ x: Double) -> Bool { x.isFinite && abs(x) <= FigureClip.maxMagnitude }
+
+    /// `x`, a capital, then letters and digits (the schema's `x[A-Z][A-Za-z0-9]*`).
+    static func isCustomEvent(_ s: String) -> Bool {
+        let u = Array(s.unicodeScalars)
+        guard u.count >= 2, u[0] == "x", ("A"..."Z").contains(u[1]) else { return false }
+        return u.dropFirst(2).allSatisfy { ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ("0"..."9").contains($0) }
     }
 
     mutating func choice<T: RawRepresentable & CaseIterable>(_ value: FigureClip.Value?, default fallback: T, _ at: String) -> T
@@ -1051,6 +1088,8 @@ private struct ClipReader {
             last = t
             if !v.isFinite {
                 problem("\(at): key value must be a number")
+            } else if !Self.inRange(v) {
+                problem("\(at): key value \(v) is larger than \(Self.text(FigureClip.maxMagnitude))")
             } else if let range, v < range.0 || v > range.1 {
                 problem("\(at): values must be \(Self.text(range.0))..\(Self.text(range.1))")
             }
@@ -1067,7 +1106,7 @@ private struct ClipReader {
                 }
             case .array(let a)?:
                 let p = a.compactMap(\.number)
-                if p.count != 4 || a.count != 4 || !(p[0] >= 0 && p[0] <= 1 && p[2] >= 0 && p[2] <= 1) {
+                if p.count != 4 || a.count != 4 || !(p[0] >= 0 && p[0] <= 1 && p[2] >= 0 && p[2] <= 1) || !p.allSatisfy(Self.inRange) {
                     problem("\(at): a Bézier ease is [x1, y1, x2, y2] with x1, x2 in 0..1")
                 } else {
                     ease = .cubicBezier(x1: p[0], y1: p[1], x2: p[2], y2: p[3])
@@ -1077,7 +1116,7 @@ private struct ClipReader {
             var key = FigureClip.Key(t: t, v: v, ease: ease)
             for (slope, field) in [("tin", \FigureClip.Key.tin), ("tout", \FigureClip.Key.tout)] {
                 guard let s = k[slope] else { continue }
-                if let n = s.number, n.isFinite { key[keyPath: field] = n } else { problem("\(at): \(slope) is a slope in value per second") }
+                if let n = s.number, Self.inRange(n) { key[keyPath: field] = n } else { problem("\(at): \(slope) is a slope in value per second") }
             }
             out.append(key)
         }

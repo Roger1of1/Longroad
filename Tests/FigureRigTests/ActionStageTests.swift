@@ -242,18 +242,22 @@ struct ActionStageTests {
         #expect((counts["a"] ?? 0) > 2 * (counts["b"] ?? 0), "\(counts)")
     }
 
-    @Test("cues: a focus session's end once, a long seated stretch once per stretch")
+    @Test("cues: a focus session's end once, from its end and only soon after it; a long seated stretch once per stretch")
     func cues() {
         var d = FigureCueDetector(longSeatedSeconds: 60)
-        #expect(d.observe(time: 0, focusActive: false, seated: false).isEmpty, "no session yet: no end")
-        #expect(d.observe(time: 1, focusActive: true, seated: true).isEmpty)
-        #expect(d.observe(time: 30, focusActive: true, seated: true).isEmpty)
-        #expect(d.observe(time: 61, focusActive: true, seated: true) == [.longSeated])
-        #expect(d.observe(time: 90, focusActive: true, seated: true).isEmpty, "once per stretch")
-        #expect(d.observe(time: 91, focusActive: false, seated: false) == [.focusEnded])
-        #expect(d.observe(time: 92, focusActive: false, seated: false).isEmpty)
-        #expect(d.observe(time: 100, focusActive: false, seated: true).isEmpty)
-        #expect(d.observe(time: 161, focusActive: false, seated: true) == [.longSeated], "a new stretch")
+        #expect(d.observe(time: 0, focusEnd: nil, seated: false).isEmpty, "no session yet: no end")
+        #expect(d.observe(time: 1, focusEnd: nil, seated: true).isEmpty)
+        #expect(d.observe(time: 30, focusEnd: nil, seated: true).isEmpty)
+        #expect(d.observe(time: 61, focusEnd: nil, seated: true) == [.longSeated])
+        #expect(d.observe(time: 90, focusEnd: nil, seated: true).isEmpty, "once per stretch")
+        #expect(d.observe(time: 90.5, focusEnd: 91, seated: false).isEmpty, "before the end")
+        #expect(d.observe(time: 91, focusEnd: 91, seated: false) == [.focusEnded])
+        #expect(d.observe(time: 92, focusEnd: 91, seated: false).isEmpty, "once per end")
+        #expect(d.observe(time: 100, focusEnd: 91, seated: true).isEmpty)
+        #expect(d.observe(time: 161, focusEnd: 91, seated: true) == [.longSeated], "a new stretch")
+        #expect(d.observe(time: 300, focusEnd: 200, seated: false).isEmpty, "an end seen long after it is not cued")
+        #expect(d.observe(time: 405, focusEnd: 400, seated: false) == [.focusEnded], "a later session's end, within the window")
+        #expect(d.observe(time: 406, focusEnd: .nan, seated: false).isEmpty)
     }
 
     // MARK: - Cost

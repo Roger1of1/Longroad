@@ -14,11 +14,6 @@ struct UserStateTagResumeTests {
     private static let budget = 200
     private let seed: UInt64 = 20_261_002
     private let profile = UserProfile(sex: .male, ageYears: 38, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
-    private static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return encoder
-    }()
 
     /// 第 d 天那一夜的当地日零点（`SyntheticHistory` 的时区偏移在第 45–51 天之外为 0）。
     private static func night(_ day: Int) -> Date {
@@ -107,7 +102,8 @@ struct UserStateTagResumeTests {
             rows: world.engine.lastRows, profile: profile, seed: seed, calibrationSimulations: Self.budget
         )
         let saved = try #require(try await world.store.loadEngineSnapshot())
-        #expect(saved.data == (try Self.encoder.encode(reference.snapshot)), "快照与全量重放逐字节不同")
+        // The payload carries the service's digest of the processed rows besides the engine's keys (`StoredEngineSnapshot`).
+        #expect(try EngineFixtures.storedPayload(saved.data, isByteForByte: reference.snapshot), "快照与全量重放逐字节不同")
     }
 
     /// 这份行里夜锚点是第 `day` 天的那一行。

@@ -6,7 +6,8 @@ import Foundation
 /// clips (walk, stop, sit down, sit idle twice, stand up, walk on, on 0° and 5°; scratch head standing and seated; stretch),
 /// the frozen version 1 clips, and test clips that use every version 2 key; each with the calls that drove it, the joints every
 /// 24 steps (world PSD px: x along the level from where the player started, y down), every step's events, attachment changes
-/// (in both art sets' names) and locomotion changes, and the step 2 slots' meshes at a few steps.
+/// (in both art sets' names) and locomotion changes, and the step 2 slots' meshes at a few steps (the hair bending with its
+/// follow-through among them); and stills of every clip at three of its times (the lab's `evalStatic`).
 struct ClipFixture: Decodable {
     struct Command: Decodable {
         let step: Int
@@ -131,11 +132,66 @@ struct ClipFixture: Decodable {
         let slotMeshes: [Mesh]
     }
 
+    /// A clip's still (the lab's `evalStatic`) over the still stand: the joints as a sample's (world PSD px from the stand's
+    /// root), the attachments in both art sets' names, the draw order and the look-at.
+    struct Still: Decodable {
+        let clip: String
+        let t: Double
+        let slopeDegrees: Double
+        let front: Int
+        let seat: FigureClip.Seat?
+        let root: Double
+        let headAngleDeg: Double
+        let hip: [Double]
+        let spineMid: [Double]
+        let neck: [Double]
+        let headBase: [Double]
+        let head: [Double]
+        let legs: [Leg]
+        let arms: [Arm]
+        let tail: [[Double]]
+        let swaps: [String: String]
+        let slotSwaps: [String: String]
+        let order: FigureClip.Value?
+        let look: Look?
+
+        enum CodingKeys: String, CodingKey {
+            case clip, t, slopeDegrees, front, seat, root, headAngleDeg, hip, spineMid, neck, headBase, head, legs, arms, tail, swaps
+            case slotSwaps, order, look
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            clip = try c.decode(String.self, forKey: .clip)
+            t = try c.decode(Double.self, forKey: .t)
+            slopeDegrees = try c.decode(Double.self, forKey: .slopeDegrees)
+            front = try c.decode(Int.self, forKey: .front)
+            seat = try c.decodeIfPresent([String: Double].self, forKey: .seat).map {
+                FigureClip.Seat(x: $0["x"]!, height: $0["height"]!, depth: $0["depth"]!)
+            }
+            root = try c.decode(Double.self, forKey: .root)
+            headAngleDeg = try c.decode(Double.self, forKey: .headAngleDeg)
+            hip = try c.decode([Double].self, forKey: .hip)
+            spineMid = try c.decode([Double].self, forKey: .spineMid)
+            neck = try c.decode([Double].self, forKey: .neck)
+            headBase = try c.decode([Double].self, forKey: .headBase)
+            head = try c.decode([Double].self, forKey: .head)
+            legs = try c.decode([Leg].self, forKey: .legs)
+            arms = try c.decode([Arm].self, forKey: .arms)
+            tail = try c.decode([[Double]].self, forKey: .tail)
+            swaps = try c.decode([String: String].self, forKey: .swaps)
+            slotSwaps = try c.decode([String: String].self, forKey: .slotSwaps)
+            order = try c.decodeIfPresent(FigureClip.Value.self, forKey: .order).flatMap { $0 == .null ? nil : $0 }
+            look = try c.decodeIfPresent(Look.self, forKey: .look)
+        }
+    }
+
     let stepHz: Double
     let sampleEvery: Int
     /// The test clips' JSON text, by name.
     let testClips: [String: String]
     let sequences: [Sequence]
+    let stills: [Still]
 
     static var repository: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

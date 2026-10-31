@@ -55,6 +55,39 @@ layering, the key poses each clip passes through, the art it waits for). Drafts;
 | `library/<clip>.gif` | Per new clip: from just before it to just after it, standing (or seated) at both ends, so it loops on the same pose (`idle_breathe`: one full pass of its loop); the Home picture, 30 fps, 450 × 498 px. | 0.3–1.2 MB each |
 | `library/<clip>-sheet.png` | Per new clip: ten frames evenly over it in a row, 320 px high, the contact sheet it was judged by. | 0.25–0.3 MB each |
 
+## From the app's Swift code (30 October 2026)
+
+The same clips played by the Swift port (`FigureActionPlayer`), and the one action the app plays so far: Roger's decision of
+30 October 2026, a stretch when a focus session ends, then the figure walks on (D-UI-16). Drawn as the app draws Home
+(render_figure_still.py's picture, the figure strip by strip as `WatercolorFigure` draws it) by
+`tools/watercolor-art/render_figure_action.py`. The figure stays at its place on the hill, as on Home.
+
+| File | What | Size |
+| --- | --- | --- |
+| `swift-sit_down.gif`, `swift-scratch_head.gif`, `swift-stretch.gif` | The lab's scenes (`lab/scene.js`: walk, a stop on a foot plant, the clip and its chain, a 0.45 s pause, walk on; `sit_idle` held 2.4 s; seed 7, 5°) with the Swift player, at Home's scale (1 px a point, 386 × 428). Compare them with the lab's `action-*.gif` above (the port matches the lab's player within 0.01 px on its golden frames; here it walks in for 1.2 s, not across the picture). The world slides past the figure, so the placeholder stone comes in from the right. 9.1 s, 6.3 s, 7.0 s. | 1.0–1.5 MB each |
+| `app-focus-end-stretch.gif` | The wired moment, the app's own frames (`RigPoseSource`): half a second of the reading posture (the drawn pose with its book), the session ends, the figure stands and stretches (3 s), steps into the walk, the walk blends in (0.5 s) and walks on. 1.5× Home's scale (579 × 642), 6.2 s. | 1.6 MB |
+
+Stand-in for now, as in the lab: closed eyes and open hands have no art (the parts' own art is drawn). At the session's end the
+figure changes at once from the reading pose to the stretch's stand (the change every posture change has today).
+
+These five files were made on `main` with its first Swift player (format version 1, the lab before rig v2). Since
+`claude/animation-main` (31 October 2026) the app has one player, this branch's (versions 1 to 3, rig v2): the focus-end stretch
+is the same clip and the same hand-over (3.571 s), its standing feet now pinned exactly (the far knee up to 5.5 PSD px from
+these frames, the rest of the body unchanged); the `swift-sit_down` and `swift-scratch_head` scenes play the version 1 clips
+shown here, while the library's own `sit_down` and `scratch_head` are Roger's B picks. Re-render them with the commands below
+when they are next shown.
+
+```sh
+tools/figure-rig/app-probe/run.sh export-clips /tmp/clips.json
+for clip in sit_down scratch_head stretch; do
+    python3 -I tools/watercolor-art/render_figure_action.py --clips /tmp/clips.json --clip $clip
+done
+tools/figure-rig/app-probe/run.sh export-focus-end /tmp/focus-end.json
+python3 -I tools/watercolor-art/render_figure_action.py --focus-end /tmp/focus-end.json
+```
+
+Needs the Swift toolchain (Linux or a Mac) and a Python with Pillow.
+
 ## Rebuild
 
 ```sh

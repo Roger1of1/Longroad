@@ -44,6 +44,22 @@ if ! swift build --build-tests --manifest-cache none > build.log 2>&1; then
     grep -E "error:" build.log | sort -u | head -40
     exit 1
 fi
-swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1 || true
-grep -E "^✘ Test .* failed after" test.log | sed -E 's/ failed after.*//' | sort -u || true
+set +e
+swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1
+status=$?
+set -e
+failed=$( { grep -E "^✘ Test .* failed after" test.log | grep -v "^✘ Test run with" | sed -E 's/ failed after.*//'
+    grep -E "^Test Case .* failed" test.log; } | sort -u || true)
+[ -z "$failed" ] || echo "$failed"
 tail -1 test.log
+# Exit 1 on any failure other than the known bitwise-fingerprint tests (named with 指纹 or 逐位, see above), and on a run that
+# failed without naming a test (a crash): the full log is $CHECK/test.log.
+unexpected=$(grep -vE '指纹|逐位' <<<"$failed" || true)
+if [ -n "$unexpected" ]; then
+    echo "linux-check: failures beyond the known fingerprint tests (log: $CHECK/test.log)" >&2
+    exit 1
+fi
+if [ "$status" != 0 ] && [ -z "$failed" ]; then
+    echo "linux-check: swift test exited with status $status without naming a failed test (log: $CHECK/test.log)" >&2
+    exit 1
+fi

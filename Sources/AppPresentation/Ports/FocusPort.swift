@@ -14,7 +14,9 @@ public protocol FocusPort: AnyObject {
     func startFocus() async throws -> FocusSessionState
     /// 本人结束；没有进行中的会话为 nil。
     func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)?
-    func rateSession(_ rating: SelfRating) async throws
+    /// The end sheet's one-tap rating, for the session the sheet is about (`SessionEndSummary.sessionID`): it lands only while
+    /// that session is the current one and has ended (`FocusSessionService.rate(_:sessionID:)`), never on a newer session.
+    func rateSession(_ rating: SelfRating, sessionID: UUID) async throws
     /// 走动段对刚结束的读段自评（`ExperimentUnitService.segmentRated`，首击为准）。
     func rateSegment(sessionID: UUID, readingIndex: Int, rating: SelfRating) async
     /// 锁定或删除进行中时不能开新会话（R-P5-B6）；进行中的照样能结束、自评。

@@ -6,7 +6,7 @@ import os
 /// HealthKit 观察者与后台交付的注册（规格 11.5），每次交付交给 `onUpdate`（组合根把它送进**当前**的触发中枢）。
 ///
 /// 不直接捕获某个 `TriggerHub`：档案变化时组合根会重建中枢，捕获旧中枢会让交付继续进旧的编排器与会话服务、并发结算的合并失效。
-/// `HealthKitBackgroundDelivery.observers` 已保证每条路径都调 `completionHandler`（`defer`）；本类型只负责持有查询对象
+/// `HealthKitBackgroundDelivery.observers` 已保证每条路径都调 `completionHandler`（once, within `ObserverCompletion.limit` seconds）；本类型只负责持有查询对象
 ///（`HKObserverQuery` 不持有就会被释放、停止交付）。读权限由组合根按 `HealthReadItem` 一张授权页申请（`HealthKitAuthorizer`）。
 actor HealthObserverAdapter {
     private let store: HKHealthStore

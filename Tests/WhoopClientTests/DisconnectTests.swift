@@ -96,10 +96,14 @@ struct DisconnectTests {
     @Test("断开删掉令牌与 client ID / secret，清掉进程内副本与「需要重新授权」；之后取令牌是「未连接」，不打网络")
     func disconnectRemovesEverything() async throws {
         let keychain = MemoryKeychain(id: "client-1", tokens: tokens(access: "good", expiresAt: now.addingTimeInterval(3_600)))
-        let transport = GatedTransport(payload: Data())
+        let transport = GatedTransport(payload: Data(), status: 400)
         let session = WhoopSession(credentials: keychain, transport: transport, now: { [now] in now })
         #expect(try await session.validAccessToken() == "good")
-        await session.markNeedsReauthorization()
+        // A data endpoint rejected the token and the refresh is rejected too: "needs reauthorization".
+        let rejected = Task { try await session.refreshedAccessToken(rejecting: "good") }
+        await transport.waitForArrival()
+        await transport.release()
+        await #expect(throws: WhoopError.needsReauthorization) { _ = try await rejected.value }
         #expect(await session.needsReauthorization)
 
         try await session.disconnect()
@@ -112,7 +116,8 @@ struct DisconnectTests {
         }
         // 「未连接」不置「需要重新授权」：编排器据此不落标志行，组件字幕不误报。
         #expect(await session.needsReauthorization == false)
-        #expect(await transport.callCount == 0)
+        // Only the rejected refresh above went out; nothing after the disconnect.
+        #expect(await transport.callCount == 1)
     }
 
     @Test("进程内副本随断开清掉：Keychain 之外还缓存着的令牌不能在断开后继续被用")

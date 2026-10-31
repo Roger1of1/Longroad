@@ -38,8 +38,13 @@ final class ErasureRig: Sendable {
 
     static let at = Date(timeIntervalSince1970: 1_790_000_000)
 
-    init() async throws {
-        store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+    /// `storeURL`: an on-disk store at that URL (the compaction marker); nil = in memory.
+    init(storeURL: URL? = nil) async throws {
+        if let storeURL {
+            store = VitalsStore(modelContainer: try VitalsSchema.container(at: storeURL))
+        } else {
+            store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        }
         appGroupName = "DataErasureTests.group.\(UUID().uuidString)"
         let groupDefaults = UserDefaults(suiteName: appGroupName) ?? .standard
         appGroup = SharedDefaults(groupDefaults)
@@ -224,6 +229,23 @@ struct DataErasureTests {
         #expect(after.exportFiles == ["unrelated.txt"])
         #expect(!FileManager.default.fileExists(atPath: rig.diagnostics.directory.path), "诊断存档（R-P5-C2）整目录删掉")
         #expect(await rig.system.calls == ["pending", "delivered", "liveActivities", "bgTasks", "widgets"])
+        #expect(after.pending == nil)
+    }
+
+    @Test("Delete All Data on an on-disk store asks the next launch to compact the file (the marker beside the store)")
+    func deleteAllSchedulesCompaction() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("DataErasureTests-Store-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let rig = try await ErasureRig(storeURL: directory.appendingPathComponent(VitalsStoreLocation.storeFileName))
+        #expect(!VitalsStoreCompaction.isPending(inStoreDirectory: directory))
+
+        try await rig.service().perform(.deleteAllData)
+
+        #expect(VitalsStoreCompaction.isPending(inStoreDirectory: directory))
+        let after = try await rig.state()
+        #expect(after.rows.values.allSatisfy { $0 == 0 })
         #expect(after.pending == nil)
     }
 

@@ -76,6 +76,8 @@ struct PassphraseSheet: View {
     private var note: some View {
         if let failure = model.failure {
             StatusLine(Text(failure.messageKey(for: request)))
+        } else if request.requiresConfirmation && BackupModel.isTooShort(passphrase: passphrase) {
+            StatusLine(Text("settings.data.passphrase.tooShort"))
         } else if request.requiresConfirmation && BackupModel.isMismatched(passphrase: passphrase, confirmation: confirmation) {
             StatusLine(Text("settings.data.passphrase.mismatch"))
         } else if request.requiresConfirmation {

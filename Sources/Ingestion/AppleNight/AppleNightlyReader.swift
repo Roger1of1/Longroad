@@ -1,4 +1,6 @@
 import Foundation
+import HealthKitSource
+import os
 import Storage
 import VitalsCore
 import WhoopClient
@@ -14,7 +16,16 @@ import WhoopClient
 /// - 回填与追赶（`cyclePage` 等、`cycles(start:end:)`）按请求的窗读；同一个窗在本实例里只从 HealthKit 读一次（有限历史放开时作废，
 ///   `historyAccessWidened()`），同一批的睡眠与恢复页从已合成的结果里取。
 /// - 没有分页（HealthKit 在本机，没有限流）：每页一次给完，`nextToken` 恒 nil；锻炼恒空（Apple 锻炼用时现查，不落库）。
-/// - WHOOP 专有的请求预算、流量闸与重新授权在 Apple 来源下不接（组合根不传）。
+/// - WHOOP 专有的请求预算、流量闸与重新授权在 Apple 来源下不接（组合根不传）。The settlement does not count these reads against
+///   the in-memory budget either (`countsAgainstRequestBudget`, 29 October 2026).
+/// - **Nights deleted in Apple Health** (29 October 2026): after a read whose coverage vouches for it
+///   (`AppleNightRead.Coverage`: inside the onsets it saw, the limited-history bound applied; ended before the samples it
+///   read; and no night the samples formed has its cycle ID, so a night still in progress is never one), a stored night the
+///   read did not return is removed with what the settlement stored from it (`VitalsStore.removeAppleNights`). A failed read
+///   throws before this, and a read without coverage (no Apple Watch sleep source, which is also what HealthKit answers when
+///   sleep access is off) removes nothing. The night before each removed one is restamped, so its cycle (closed by the next
+///   night now, or open again) is newer than the stored one; the next daily page carries that cycle too, the settlement
+///   stores it `.replaced`, and the engine replays from it (`SettlementCoordinator`'s replay signal).
 public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     /// 日常读取往回重读的窗。
@@ -23,9 +34,12 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     private let health: any AppleNightFetching
     private let store: VitalsStore
     private let now: @Sendable () -> Date
+    private let logger = Logger(subsystem: "com.longroad.app", category: "apple-night")
     private var assembled = AssembledNights.empty
     /// 本实例已经从 HealthKit 读过的回填窗（开始 → 结束）。
     private var readWindows: [Range<Date>] = []
+    /// Cycles restamped by a removal since the last daily page; the next `recentCycles()` adds them (type comment).
+    private var restampedCycles: Set<CycleID> = []
 
     public init(health: any AppleNightFetching, store: VitalsStore, now: @escaping @Sendable () -> Date) {
         self.health = health
@@ -35,10 +49,16 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     // MARK: - WhoopReading（日常结算与追赶）
 
+    /// After a removal the page also carries each restamped cycle that is not one of the two (once): the settlement stores the
+    /// whole page and selects by start (`CycleSelection`), so an older cycle only adds a `.replaced` history change.
     public func recentCycles() async throws -> [CycleRecord] {
         let current = now()
         try await read(from: current.addingTimeInterval(-Self.recentWindow), to: current, force: true)
-        return Array(assembled.cycles.suffix(2))
+        let latest = Array(assembled.cycles.suffix(2))
+        let latestIDs = Set(latest.map(\.cycleID))
+        let restamped = assembled.cycles.filter { restampedCycles.contains($0.cycleID) && !latestIDs.contains($0.cycleID) }
+        restampedCycles = []
+        return restamped + latest
     }
 
     public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
@@ -55,6 +75,9 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     }
 
     public func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord] { [] }
+
+    /// HealthKit on the device, not WHOOP requests: the settlement does not count these reads against WHOOP's daily budget.
+    public nonisolated var countsAgainstRequestBudget: Bool { false }
 
     // MARK: - WhoopBackfillReading（首次回填）
 
@@ -102,12 +125,28 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
         let current = now()
         let upper = min(to, current)
         if from < upper {
-            for night in try await health.appleNights(from: from, to: upper, now: current) {
+            let read = try await health.appleNightRead(from: from, to: upper, now: current)
+            for night in read.nights {
                 _ = try await store.ingest(appleNight: night, fetchedAt: current)
+            }
+            if let coverage = read.coverage {
+                try await removeDeletedNights(coverage, at: current)
             }
             if !force { readWindows.append(from..<upper) }
         }
         assembled = try await assembleStored()
+    }
+
+    /// The stored nights this read shows deleted in Apple Health leave the store (type comment, "Nights deleted in Apple
+    /// Health"); the cycles of the nights before them are restamped and wait for the next daily page.
+    private func removeDeletedNights(_ coverage: AppleNightRead.Coverage, at current: Date) async throws {
+        let deleted = try await store.appleNights(from: coverage.onsetsFrom, to: coverage.onsetsTo).filter(coverage.showsDeleted)
+        guard !deleted.isEmpty else { return }
+        let restamped = try await store.removeAppleNights(Set(deleted.map(\.cycleID)), restampingPredecessorsAt: current)
+        restampedCycles.formUnion(restamped)
+        logger.notice(
+            "Removed \(deleted.count, privacy: .public) Apple night(s) no longer in Apple Health; \(restamped.count, privacy: .public) earlier cycle(s) restamped"
+        )
     }
 
     /// 库里全部 Apple 夜合成一遍；换过夜间来源时校准夜从每次换到 Apple 的那一刻起重新数（T32 缺口 ②）。周期与睡眠照旧全给——

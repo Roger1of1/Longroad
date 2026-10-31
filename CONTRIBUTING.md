@@ -5,7 +5,7 @@
 ## 分支与合入
 
 - GitHub 账号只有一个：`Roger1of1`，仓库 `Roger1of1/Longroad`。
-- 在工作分支上开发（现在是 `claude/gifted-ride-wodtmy`；`tools/mac-close-out.sh` 默认拉它，换分支时设 `LONGROAD_BRANCH`）。
+- Develop on a work branch (`claude/...`), never on `main`. `tools/mac-close-out.sh` validates the checked-out branch (or `LONGROAD_BRANCH`) and refuses `main`.
 - Publication, push and merge authorization, and the validation required before a merge into `main`: see [CLAUDE.md](CLAUDE.md) (the single source of working rules).
 - 不 rebase、不 force-push 已推送的分支。
 
@@ -31,7 +31,7 @@
 
 - 改了引擎输出就升该包的版本（`ModelEngine.version` 等），更新按位指纹测试，并在提交信息里写明升版的理由。
 - 存储与编码契约只追加：`FeatureKey` 追加在末尾、事件 detail 的 JSON 缺键按旧口径解、`lnRMSSD` 这类键名不改；回放实验室的随机流编号只追加。
-- 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights）不读时钟、不用系统随机源、
+- 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights、FigureRig）不读时钟、不用系统随机源、
   不 import SwiftData / HealthKit / os；时刻与种子从参数进来。
 - 新依赖写在 `Package.swift` 里，旁边一句理由；纯逻辑包同时更新 `tools/linux-check/Package.swift.linux`。不接任何第三方包、SDK 或预编译二进制
   （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。app 与组件里唯一的第三方素材是 Field Notebook 的四种字体（SIL OFL 1.1，D-UI-9）：
@@ -83,7 +83,7 @@
 | 在哪 | 怎么跑 | 什么时候 |
 |---|---|---|
 | 云端（Linux） | `tools/linux-check/setup-swift.sh` 一次，然后 `tools/linux-check/run.sh [--filter …]` | 每次提交前；按位指纹一类（约 16 条）在 Linux 上已知是红的，其余失败当真的看 |
-| owner 的 Mac | `cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | 合入 `main` 前、预注册选参时（要回放就去掉 `--skip-replay`） |
+| owner 的 Mac | `cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | 合入 `main` 前、预注册选参时（要回放就去掉 `--skip-replay`） |
 | GitHub Actions | `.github/workflows/macos-verify.yml`，只手动触发 | 备用：2026-10-02 起 macOS runner 不可用（阻断 B6） |
 
 Mac 的结果作为一条提交推回工作分支：测试摘要、失败行、编译错误与警告写在提交信息里，截图在 `docs/ui-screenshots/`。

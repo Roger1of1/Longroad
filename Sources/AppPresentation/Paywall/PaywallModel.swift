@@ -106,11 +106,6 @@ public final class PaywallModel {
         }
     }
 
-    /// 有没有「Not Now」（只有引导的试用步，见 `PaywallEntryPoint.offersNotNow`）。
-    public var offersNotNow: Bool {
-        entryPoint.offersNotNow
-    }
-
     // MARK: - 操作
 
     /// 读商品（首次出现与 Retry）。只在还没读、读失败或读到的不成报价时读；进行中与已就绪时什么也不做。

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Field Notebook 的颜色令牌（D-UI-9；D-UI-10 第 20 条）：浅色取样稿 `field-notebook.html` 的 `:root`，深色取 `night-and-home-states.html`
-/// 的 `.night`，样稿里没有深色的几个（锈红、`edge`、禁用的主按钮、索引卡横格……）在令牌表里写明了怎么推出来的。
+/// 的 `.night`，样稿里没有深色的几个（锈红、`edge`、索引卡横格……）在令牌表里写明了怎么推出来的。
 ///
 /// - 唯一来源是 `tools/notebook-icons/tokens.json`：生成器写出 `Shared/Notebook.xcassets/NotebookColor/<name>.colorset`（浅、深两种外观；
 ///   `ink-3` 与 `edge` 另有「增强对比度」的值），系统按外观自己切换，视图里不判 `colorScheme`。`-DVColorScheme` 照常生效（根上的
@@ -39,10 +39,6 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case recessShadow = "recess-shadow"
     case recessLip = "recess-lip"
 
-    // 画框（索引卡的细边与软影）。The tape that held the picture went with D-UI-14 P1 and the onboarding example (28 October 2026).
-    case sceneEdge = "scene-edge"
-    case liftShadow = "lift-shadow"
-
     // 数据色块、斜线阴影与虚线（取自画面：晴 = 杏、多云 = 淡紫、雨 = 灰蓝）。
     case washClear = "wash-clear"
     case washCloud = "wash-cloud"
@@ -57,17 +53,9 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case penWash = "pen-wash"
     case penWashStrong = "pen-wash-strong"
 
-    // 按钮。
-    case primaryPressed = "primary-pressed"
-    case primaryRing = "primary-ring"
-    case primaryDisabled = "primary-disabled"
+    // Buttons: the rust ink of "Delete everything" (A5) and the printed outline of controls.
     case rust
-    case rustPressed = "rust-pressed"
-    case rustRing = "rust-ring"
     case edge
-
-    // 自己画的覆盖层下面压暗页面（系统弹层用系统自己的压暗）。
-    case scrim
 
     /// 资产目录里的名字：文件夹 `NotebookColor` 带 provides-namespace，所以要带前缀。
     var assetName: String { "NotebookColor/" + rawValue }

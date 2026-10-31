@@ -25,7 +25,8 @@ What it writes:
   make_standins.py's own `lid_eye`), and the rig v2 hand stand-ins (`art/standins/hand_near.<name>.png` as `hand_near@<name>`)
   unless they are the part's own pixels, as every hand stand-in is today: an attachment without an image draws the part's own.
 - `Sources/SceneRendering/FigurePartArt.swift`: the table the renderer reads (the scale, each part's PSD box and its image's
-  pixels on the scaled grid, the PSD's layer order, the drawn figure's height and its ground point, and the attachments' boxes).
+  pixels on the scaled grid, the PSD's layer order, the drawn figure's height, a point of the ground its soles stand on, and
+  the attachments' boxes).
 - `tools/watercolor-art/figure-parts.json`: the same table for the Python tools (render_figure_still.py, the mock-ups).
 
 The scale: the figure is drawn largest on Home on a 440-pt-wide iPhone (Pro Max): the 386 : 428 frame is 424 pt wide there, the
@@ -34,8 +35,9 @@ scene inside its insets about 389 pt, so the layout's figure box is 0.26 x 389 =
 stretches the far leg up to about 13 % along its bone (the parts lab), so a part may need 0.35. IMAGE_SCALE 0.375 (3/8) covers
 both with a little to spare; widgets (about 61 pt) and the onboarding example (about 60 pt) need less.
 
-Feet: the lowest row of ink (alpha over 40) of each shoe, at the mean x of that row's ink; the figure's ground point in the
-PSD is midway between them, where the five-piece figure stood (its `feet`).
+Feet: the lowest row of ink (alpha over 40) of each shoe, at the mean x of that row's ink; the ground the drawn figure stands
+on passes midway between them, where the five-piece figure stood (its `feet`). The drawn pose's origin is the point of that
+ground under the hip, as the walk's is (FigureRig's `FigureOrigin`, 30 October 2026).
 
 Everything is deterministic: the same parts, numpy and Pillow give the same pixels. `--check` compares decoded pixels (so a
 different zlib does not matter) and the two text files byte for byte.
@@ -331,7 +333,8 @@ enum FigurePartArt {{
     /// The drawn figure's height (PSD pixels): the hair's top to the lowest sole.
     static let figureHeight: Double = {number(record["figureHeight"])}
 
-    /// The ground point under the drawn figure (PSD pixels): midway between the lowest ink of the two shoes.
+    /// A point of the ground the drawn soles stand on (PSD pixels): midway between the lowest ink of the two shoes. The drawn
+    /// pose's origin is the point of that ground under its hip (`RestPoseProvider`, FigureRig's `FigureOrigin`).
     static let groundX: Double = {number(ground[0])}
     static let groundY: Double = {number(ground[1])}
 

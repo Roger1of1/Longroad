@@ -1,5 +1,6 @@
 #!/bin/bash
-# Step 2: system framework stubs (os, Security, CryptoKit, CommonCrypto, UIKit, AuthenticationServices, HealthKit, SwiftData)
+# Step 2: system framework stubs (os, Security, CryptoKit, CommonCrypto, UIKit, AuthenticationServices, HealthKit, SwiftData,
+# SQLite3)
 # and the Mac-only lower packages from real sources (Storage, WhoopClient, HealthKitSource, Ingestion) with bodies skipped
 # (none of them changed since the last green Mac round; only their public API matters for the App/Widget check).
 set -euo pipefail
@@ -36,6 +37,7 @@ MODE=5 emit UIKit "$S/UIKit.swift"
 MODE=5 emit AuthenticationServices "$G/AuthenticationServices.swift"
 MODE=5 emit HealthKit "$S/HealthKit.swift"
 MODE=5 emit SwiftData "$S/SwiftData.swift"
+MODE=5 emit SQLite3 "$S/SQLite3.swift"
 rm -rf "$G/Storage"; mkdir -p "$G/Storage"
 for f in $(src Storage); do python3 "$HERE/prep-storage.py" "$f" "$G/Storage/$(basename "$f")"; done
 emit Storage "$G"/Storage/*.swift

@@ -141,6 +141,48 @@ struct AppleNightReadTests {
         }
     }
 
+    @Test("A Watch paired after the first refresh: the next refresh lets its heart rate, HRV, SpO₂, respiratory rate and temperature into the night (29 October 2026)")
+    func watchPairedAfterFirstRefresh() async throws {
+        // The new Watch has written its sleep (sleep sources are listed at every read), its other samples are not listed yet.
+        let fake = Self.fake()
+        await fake.setQuantitySources([Self.phone, Self.whoop])
+        let source = HealthKitSource(querying: fake)
+        #expect(try await source.refreshSourceCache() == false, "the first refresh has nothing to compare with")
+        let before = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(before.heartBucketCount == 0 && before.sleepRHR == nil && before.sdnnSampleCount == 0)
+        #expect(before.respiratoryRate == nil && before.spo2Percentage == nil && before.wristTemperatureCelsius == nil)
+
+        await fake.setQuantitySources([Self.watch, Self.phone, Self.whoop])
+        #expect(try await source.refreshSourceCache(), "the allowed lists changed")
+        let after = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(after.heartBucketCount == 20 && after.sleepRHR == 50.5)
+        #expect(after.hrvSDNN == 50 && after.respiratoryRate == 14.5)
+        #expect(after.spo2Percentage == 96 && after.wristTemperatureCelsius == 34.2)
+        #expect(try await source.refreshSourceCache() == false, "same lists")
+    }
+
+    @Test("A failed refresh keeps the old lists: a throw changes nothing; a tolerated failure keeps that quantity's last list (29 October 2026)")
+    func failedRefreshKeepsOldLists() async throws {
+        let fake = Self.fake()
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+
+        // The heart-rate list cannot be read (not tolerated): the refresh throws and every list stays.
+        await fake.setQuantitySources([Self.phone])
+        await fake.setSourcesError(FakeQueryFailure(message: "heartRate"), for: .heartRate)
+        await #expect(throws: FakeQueryFailure(message: "heartRate")) { try await source.refreshSourceCache() }
+        let afterThrow = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(afterThrow.heartBucketCount == 20 && afterThrow.respiratoryRate == 14.5)
+
+        // Only the respiratory-rate list fails (tolerated): that list stays, the others follow HealthKit.
+        await fake.setSourcesError(nil, for: .heartRate)
+        await fake.setSourcesError(FakeQueryFailure(message: "respiratoryRate"), for: .respiratoryRate)
+        #expect(try await source.refreshSourceCache())
+        let afterTolerated = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(afterTolerated.respiratoryRate == 14.5, "the last respiratory-rate list (the Watch) is kept")
+        #expect(afterTolerated.heartBucketCount == 0 && afterTolerated.hrvSDNN == nil, "the heart-rate and HRV lists follow HealthKit")
+    }
+
     @Test("设备型号取出现最多的；并列取字典序最小的；空为 nil")
     func mostCommonProductType() {
         #expect(HealthKitSource.mostCommon(["Watch8,1", "Watch7,1", "Watch8,1"]) == "Watch8,1")
@@ -151,7 +193,9 @@ struct AppleNightReadTests {
 
 /// 按量、按时间窗返回数据的假查询层（车道 I Task 30 专用）：`FakeHealthQuerying` 的 `samples` 对所有量返回同一份，测不出夜间汇总。
 actor NightFakeQuerying: HealthQuerying {
-    let quantitySources: [SourceDescriptor]
+    private(set) var quantitySources: [SourceDescriptor]
+    /// `sources(forQuantity:)` throws these, by quantity (a refresh that fails, 29 October 2026).
+    private var sourcesErrors: [HealthQuantity: any Error] = [:]
     let sleepSources: [SourceDescriptor]
     let stages: [SleepStageSample]
     let buckets: [Date: Double]
@@ -165,8 +209,15 @@ actor NightFakeQuerying: HealthQuerying {
     /// 最近一次分期查询的区间（起、止原样记下，不构造 Range：起点晚于终点也不崩）。
     private(set) var lastSleepRange: (from: Date, to: Date)?
 
+    /// When set, the limited-history query fails with it (not the locked-device error).
+    private(set) var earliestAuthorizedFailure: FakeQueryFailure?
+
     func setEarliestAuthorized(_ date: Date?) { earliestAuthorized = date }
-    func earliestAuthorizedDate() async throws -> Date? { earliestAuthorized }
+    func setEarliestAuthorizedFailure(_ failure: FakeQueryFailure?) { earliestAuthorizedFailure = failure }
+    func earliestAuthorizedDate() async throws -> Date? {
+        if let earliestAuthorizedFailure { throw earliestAuthorizedFailure }
+        return earliestAuthorized
+    }
 
     init(
         quantitySources: [SourceDescriptor], sleepSources: [SourceDescriptor], stages: [SleepStageSample],
@@ -181,7 +232,14 @@ actor NightFakeQuerying: HealthQuerying {
         self.rmssd = rmssd
     }
 
-    func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] { quantitySources }
+    /// A Watch paired (or unpaired) after launch: HealthKit lists other sources from now on.
+    func setQuantitySources(_ sources: [SourceDescriptor]) { quantitySources = sources }
+    func setSourcesError(_ error: (any Error)?, for quantity: HealthQuantity) { sourcesErrors[quantity] = error }
+
+    func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
+        if let error = sourcesErrors[quantity] { throw error }
+        return quantitySources
+    }
     func sum(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> Double? { nil }
     func latestSample(quantity: HealthQuantity, on day: Date, allowedSources: [SourceDescriptor]) async throws -> Double? { nil }
     func workouts(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [WorkoutRecord] { [] }

@@ -93,8 +93,8 @@ struct SceneScreenModelTests {
         #expect(!h.focus.calls.contains("allowsNewFocusSessions"))
         // 绝不画上次的场景（R-P5-B6）：快照读了也不画。
         #expect(h.model.snapshot != nil && h.model.drawnSnapshot == nil)
-        #expect(h.model.parameters(at: Self.start) == SceneScreenFrame.noData)
-        #expect(h.model.panel(at: Self.start) == nil, "没有进行中的会话：没有会话条目")
+        #expect(h.model.parameters(at: Self.start, under: h.model.chrome) == SceneScreenFrame.noData)
+        #expect(h.model.panel(at: Self.start, under: h.model.chrome) == nil, "没有进行中的会话：没有会话条目")
         #expect(h.model.lockedSince == endedAt)
     }
 
@@ -178,7 +178,7 @@ struct SceneScreenModelTests {
 
         h.entitlement.cached = .trialExpired(endedAt: Self.start)
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: false))
-        #expect(h.model.drawnSnapshot == nil && h.model.parameters(at: Self.start) == SceneScreenFrame.noData)
+        #expect(h.model.drawnSnapshot == nil && h.model.parameters(at: Self.start, under: h.model.chrome) == SceneScreenFrame.noData)
         h.entitlement.cached = nil
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: false))
 
@@ -335,13 +335,35 @@ struct SceneScreenModelTests {
         #expect(h.startCalls == ["startFocus"])
         #expect(h.model.isSessionActive)
         #expect(h.model.chrome == .subtitle("Walk 25 min today"), "开始不占今天一行")
-        #expect(h.model.panel(at: Self.start)?.progress.stage == .reading)
+        #expect(h.model.panel(at: Self.start, under: h.model.chrome)?.progress.stage == .reading)
 
         FocusSessionMachine.end(&session, at: Self.start.addingTimeInterval(600), reason: .user)
         h.focus.endResult = .success((state: session, cost: Self.cost))
         await h.model.endFocus()
         #expect(h.focus.calls.contains("endFocus"))
         #expect(h.model.endSheet?.sessionID == session.id)
+    }
+
+    @Test("The end sheet's rating names the sheet's session: it reaches the port with that ID even when another session is current")
+    func endSheetRatingNamesItsSession() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .success(Self.snapshot())
+        var session = Self.session(.reading)
+        h.focus.startResult = .success(session)
+        await h.model.load()
+        await h.model.startFocus()
+        FocusSessionMachine.end(&session, at: Self.start.addingTimeInterval(600), reason: .user)
+        h.focus.endResult = .success((state: session, cost: Self.cost))
+        await h.model.endFocus()
+        let summary = try #require(h.model.endSheet)
+
+        // Another session became the current one while the sheet was up (a widget button started one).
+        h.focus.session = Self.session(.reading)
+        let four = try #require(SelfRating(rawValue: 4))
+        await h.model.rate(four, sessionID: summary.sessionID)
+
+        #expect(h.model.endSheet?.sessionID == nil, "tapping closes the sheet")
+        #expect(h.focus.sessionRatings.map(\.sessionID) == [session.id] && h.focus.sessionRatings.map(\.rating) == [four])
     }
 
     // MARK: - 首跑与回填细线（例外 E3、A11）
@@ -364,9 +386,10 @@ struct SceneScreenModelTests {
         #expect(h.model.snapshot != nil && h.model.snapshotIsUnsettled && !h.model.hasSettledSnapshot)
         #expect(h.scene.calls.contains("latestSceneSnapshotIsUnsettled") && h.scene.calls.contains("backfillProgress"))
         #expect(h.model.chrome == .firstRun(.fetchingHistory))
-        let fill = try #require(h.model.backfillFill)
+        let fill = try #require(h.model.backfillFill(under: h.model.chrome))
         #expect(abs(fill - 0.7 * 0.25) < 1e-12, "四类里一类满窗")
-        #expect(h.model.todayLineLabel == .now)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.label == .now)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.backfillFill == fill, "Home's verdict carries the same fill")
 
         // 回填完了、还没结算：等明早第一张，不画线。
         var finished = Self.backfillInNightHistory()
@@ -374,7 +397,7 @@ struct SceneScreenModelTests {
         h.scene.progress = finished
         await h.model.load()
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
-        #expect(h.model.backfillFill == nil)
+        #expect(h.model.backfillFill(under: h.model.chrome) == nil)
     }
 
     @Test("有已结算的快照：不读回填进度、不出首跑、不画线；字幕是动作行时小标 today、系统状态句时 now")
@@ -386,13 +409,13 @@ struct SceneScreenModelTests {
 
         #expect(h.model.hasSettledSnapshot)
         #expect(!h.scene.calls.contains("backfillProgress"))
-        #expect(h.model.backfillProgress == nil && h.model.backfillFill == nil)
+        #expect(h.model.backfillProgress == nil && h.model.backfillFill(under: h.model.chrome) == nil)
         #expect(h.model.chrome == .subtitle("A 25-min walk will do"))
-        #expect(h.model.todayLineLabel == .today)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.label == .today)
 
         h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Awaiting WHOOP score"))
         await h.model.load()
-        #expect(h.model.todayLineLabel == .now)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.label == .now)
     }
 
     @Test("还没有快照：未结算为 false、照旧读回填进度（与改前一样）")

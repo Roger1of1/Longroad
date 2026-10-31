@@ -6,9 +6,9 @@ import Foundation
 /// Coordinates are in art units, the PSD's pixels:
 /// - **Part space:** a part image's pixels, origin at its top-left, at the PSD's scale (the bundled images may be smaller; the
 ///   renderer scales).
-/// - **Figure space:** origin at the ground point under the figure, the point the renderer puts on the scene's ground line;
-///   x points the way the figure walks (to the right on screen), y points down. The ground through the origin is tilted by the
-///   slope the rig was given.
+/// - **Figure space:** origin at the ground point under the figure's hip, for every pose source (`FigureOrigin`), the point the
+///   renderer puts on the scene's ground line; x points the way the figure walks (to the right on screen), y points down. The
+///   ground through the origin is tilted by the slope the pose was made for.
 public struct FigurePose: Sendable, Equatable {
     /// Back to front: the renderer draws them in this order.
     public var parts: [PartPose]
@@ -53,6 +53,14 @@ public struct StripPose: Sendable, Equatable {
     public init(source: RigRect, transform: RigAffine) {
         self.source = source
         self.transform = transform
+    }
+
+    /// The share of its slice's area the strip's map keeps (its determinant): 1 where the part only turns and moves, less where
+    /// the deformation squeezes the paint, negative where it folds it over (the shoe's crease at a 60° push-off, the back of a
+    /// fully bent knee; `StripLayout` counts a tile under 0.1 as folded). Where it is small, strips from either side of the
+    /// fold overlap on screen with different pixels, which neighbouring strips elsewhere never do.
+    public var areaScale: Double {
+        transform.a * transform.d - transform.b * transform.c
     }
 }
 

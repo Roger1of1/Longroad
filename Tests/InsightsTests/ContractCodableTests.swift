@@ -29,6 +29,7 @@ struct ContractCodableTests {
         #expect(try Self.roundTrip(F.coverageEmpty) == F.coverageEmpty)
         #expect(try Self.roundTrip(F.readiness) == F.readiness)
         #expect(try Self.roundTrip(F.readinessEmpty) == F.readinessEmpty)
+        #expect(try Self.roundTrip(F.readinessBandless) == F.readinessBandless)
         #expect(try Self.roundTrip(F.offSignal) == F.offSignal)
         #expect(try Self.roundTrip(OffSignalSummary.none) == .none)
         #expect(try Self.roundTrip(F.bodyAge) == F.bodyAge)
@@ -113,11 +114,30 @@ struct ContractCodableTests {
         #expect(AssociationLabel.allCases.map(\.rawValue) == ["associationNotProven"])
     }
 
-    @Test("DailyReport.schema == 1；新建的报告带 schemaVersion 1 与 Insights 1.0.0")
+    @Test("DailyReport.schema == 1；新建的报告带 schemaVersion 1；Insights 1.3.0")
     func dailyReportSchemaIsOne() {
         #expect(DailyReport.schema == 1)
         #expect(ContractFixtures.report.schemaVersion == 1)
-        #expect(Insights.version == "1.2.0")
+        #expect(Insights.version == "1.3.0")
+    }
+
+    @Test("ReadinessSummary.bandUnavailable (1.3.0) is additive: nil is not encoded and a report without the key decodes nil; a value encodes as the haze reason's rawValue")
+    func bandUnavailableIsAdditive() throws {
+        let plain = try Self.json(ContractFixtures.readiness)
+        #expect(!plain.contains("bandUnavailable"))
+        #expect(try JSONDecoder().decode(ReadinessSummary.self, from: Data(plain.utf8)).bandUnavailable == nil)
+        let bandless = try Self.json(ContractFixtures.readinessBandless)
+        #expect(bandless.contains(#""bandUnavailable":"weekWindowThin""#))
+        // The same keys as before plus the one new key: nothing renamed or dropped.
+        let keys = { (text: String) throws -> Set<String> in
+            Set(try (JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] ?? [:]).keys)
+        }
+        let full = ReadinessSummary(
+            displayTier: .recover, sustainedTier: .steady, rawTier: .steady, displayAdjustment: .possibleOffSignal, bandPosition: 0,
+            rolling7LnRMSSD: 4, band: 3.9...4.1, contributors: [], driver: .noClearDriver,
+            tierChange: TierChange(from: .care, to: .recover, evaluableDaysHeld: 1), bandUnavailable: .bandNotEstablished
+        )
+        #expect(try keys(Self.json(full)).subtracting(keys(plain)) == ["bandUnavailable"])
     }
 
     @Test("DisplayAdjustment 编码：rawValue 字符串（lowConfidence、possibleOffSignal）")

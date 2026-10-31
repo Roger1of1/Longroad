@@ -67,7 +67,7 @@ struct FigurePhasePreview: View {
         let phase: Double
 
         func pose(for request: FigurePoseRequest) -> FigurePose {
-            guard let walk = RigPoseSource.walk(for: request) else { return RestPoseProvider.pose }
+            guard let walk = RigPoseSource.walk(for: request) else { return RestPoseProvider().pose(for: request) }
             return FigureRig.settledPose(phase: phase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
         }
     }
@@ -101,7 +101,7 @@ struct FigureStripGrid: View {
     private static let placement = FigurePlacement(origin: CGPoint(x: 200, y: 380), pointsPerUnit: 0.3)
 
     var body: some View {
-        let drawing = FigureDrawing(pose: pose, images: WatercolorFigure.partImages(), placement: Self.placement, book: nil)
+        let drawing = FigureDrawing(pose: pose, images: WatercolorFigure.partImages, placement: Self.placement, book: nil)
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.caption)

@@ -1,6 +1,7 @@
 # Figure animation: handoff
 
-Updated 31 October 2026. **Branch: `claude/animation`.** It holds all of this work and is not merged into `main`. Start here
+Updated 31 October 2026. **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
+so it holds all of this work and everything `main` has, the takeover's figure fixes among them; not merged into `main` yet. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
 
@@ -8,17 +9,23 @@ tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进":
 
 Roger, 31 October 2026: "播放器你能调用就行，推到一个分支并告诉其他agent以后涉及动画可以调用". When a task touches the figure's
 motion (an action, a pose, a trigger in the app, a new figure or age), **call what is on this branch; do not build another player**.
-`main` has an older, separate Swift player (`FigureActionPlayer` for clip format version 1, wired for the stretch after a focus
-session, takeover branch `claude/sleepy-meitner-fcf9up`). Bringing the two together is open: this branch is 119 commits behind `main`
-and 23 files conflict (31 October 2026). Until that is done, branch from `claude/animation` for motion work. **Do not delete this
-branch**: a cleanup of stale branches removed it once (31 October 2026) and it was pushed back.
+`main` had a second, older Swift player (`FigureActionPlayer` for clip format version 1, wired for the stretch after a focus session,
+takeover branch `claude/sleepy-meitner-fcf9up`). `claude/animation-main` (31 October 2026) brought `main` in: it keeps this branch's
+player (versions 1 to 3) with `main`'s API ported into it (`update(by:)`, `still(of:at:)` for widgets, `pose(handingOverTo:weight:)`,
+the input checks) and `main`'s stretch after a focus session kept as Roger approved it. **Once `claude/animation-main` passes the
+Mac round and Roger merges it, `main` has one player: this one.** Until then `claude/animation` stays the animation's integration
+branch (its lanes merge there) and `claude/animation-main` takes it in by merges (the first merge commit lists how each of the
+23 conflicts was resolved, so it can be repeated); work that needs `main`'s code branches from `claude/animation-main`. **Do not
+delete `claude/animation`**: a cleanup of stale branches removed it once (31 October 2026) and it was pushed back.
 
 | To | Call | Where |
 | --- | --- | --- |
-| Play a clip in Swift | `var p = FigureActionPlayer()` (bundled clips: `FigureClipLibrary.bundled`), `p.play(clip: "wave")`, `p.advance(to: t)`, `p.pose()` (drawable parts) or `p.joints()` | `Sources/FigureRig/FigureActionPlayer.swift`; clip format versions 1–3 |
+| Play a clip in Swift | `var p = FigureActionPlayer()` (bundled clips: `FigureClipLibrary.bundled`), `p.play(clip: "wave")`, `p.advance(to: t)` (or `p.update(by: dt)`, the lab's steps), `p.pose()` (drawable parts) or `p.joints()` | `Sources/FigureRig/FigureActionPlayer.swift`; clip format versions 1–3 |
+| Pose a clip without a clock (widgets, Reduce Motion) | `FigureActionPlayer.still(of: clip, at: t)` (the lab's `evalStatic`) | `Sources/FigureRig/FigureActionStill.swift` |
+| Hand a walk over after an action | `p.pose(handingOverTo: rig, weight: w)`; the focus-end stretch does it | `Sources/SceneRendering/RigPoseSource.swift` (`Stretch`, `Handover`) |
 | Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(.recommended), states:, time:)`, `advance(to:)`, `cue(.focusEnded)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
 | Sequence actions by rules | `FigureDirector(states:, player:)`, `start()`, `fire("idle")`, `travel(to:)`; the table is `clips/states.json` (bundled) | `Sources/FigureRig/FigureDirector.swift` |
-| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>`; Release is unchanged | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
+| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>`; Release plays only the stretch after a focus session (`main`'s) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
 | Turn on product triggers (after Roger approves the table) | `FigurePoseSources.triggers` from `nil` to `.recommended` | `Sources/SceneRendering/FigurePoseSource.swift` |
 | Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
 | Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id>`; every tool then takes `--character <id>` | [characters.md](characters.md) |
@@ -40,14 +47,14 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Normal walk | Roger chose **variant C** (+30 % stride, a quicker beat, a straighter stance leg) on 28 October | `examples/character-parts-lab/walk-variants.json` (`chosen: "C"`); README "Walk variants" |
 | Swift rig `FigureRig` | Done: a pure port of the lab's walk, matching it within 0.01 px; Linux-tested | `Sources/FigureRig/`, `Tests/FigureRigTests/`, `tools/figure-rig/` |
 | App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png` |
-| **Mac validation of the walk** | Done on `claude/walk` (29 October): 0 warnings in four configurations, 63/63 UI tests; the seam suite passes after its bound was split (progress). Frame rate and battery still need a device | command below |
-| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. **Version 3** (30 October, `claude/feet-relative`): feet by stance and relative foot targets, in both players. Swift: **versions 1 to 3** and rig v2, matching the lab within 0.001 px on 13 sequences; the frozen version 1 copies in `tools/fixtures/clips-v1/` stay as a back-compat test | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json` |
+| **Mac validation of the walk** | Done on `claude/walk` (29 October): 0 warnings in four configurations, 63/63 UI tests; the seam suite passes after its bound was split (progress). `main`'s walk fixes (the folding part's split layer, the eye white under the features, the origin under the hip, the pause while unseen) passed `main`'s rounds (30–31 October). **`claude/animation-main` needs its own round** (`FigureActionsTests`, `RigPoseSourceStretchTests`, the zero-warning builds). Frame rate and battery still need a device | command below |
+| Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. **Version 3** (30 October, `claude/feet-relative`): feet by stance and relative foot targets, in both players. Swift: **versions 1 to 3** and rig v2, matching the lab within 0.001 px on 13 sequences and 144 stills; the frozen version 1 copies in `tools/fixtures/clips-v1/` stay as a back-compat test. Since `claude/animation-main` it is the app's **only** Swift player: `main`'s first port (version 1, 30 October) is retired, its API (`update(by:)`, `still(of:at:)`, `pose(handingOverTo:weight:)`) and input checks ported | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json`; `tools/figure-rig/README.md` ("Action clips") |
 | Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
 | Reference video → draft clip (Apple Vision) | Written; **never run on a Mac** | `tools/extract_pose.swift` + `tools/pose_map.js` |
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | Swift clip player and director **done** (below); the renderer plays them in a **DEBUG preview** on Home (`-DVFigureClip`, `-DVFigureDirector`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget; product triggers wait on Roger (backlog item 4) | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift` |
+| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **DEBUG preview** of any clip, the director or the trigger table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget; product triggers wait on Roger (backlog item 4) | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -58,12 +65,12 @@ PSD (Procreate) ──extract_psd.py──▶ lab art (PSD px) ──build_figur
                                         └──gen_art.py──▶ FigureRigArt.swift (boxes, landmarks)
 
 walk-variants.json ─▶ rig.js (lab, JS)  ══ same maths ══  FigureRig (Swift) ─▶ FigurePose ─▶ RigPoseSource ─▶ Canvas
-clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureActionPlayer (Swift) ─▶ FigurePose (+ attachments, order)
+clips/*.json ─▶ createActionPlayer (JS)  ══ same rules ══  FigureActionPlayer (Swift) ─▶ FigurePose (+ attachments, order) ─▶ RigPoseSource
 ```
 
-- **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the figure; x points the
-  walking direction; y points down. `FigurePose` → `PartPose` (a part, back to front) → `StripPose` (a slice of the part image
-  and its affine map into figure space).
+- **Coordinates.** Everything is in PSD pixels. Figure space has its origin at the ground point under the hip, for the walk and
+  the drawn pose alike (`FigureOrigin`); x points the walking direction; y points down. `FigurePose` → `PartPose` (a part, back
+  to front) → `StripPose` (a slice of the part image and its affine map into figure space).
 - **Strips.** Bending parts are tiled adaptively per frame: a tile splits while its best affine misses the lab's curve bending
   by more than the tolerance. A part with several strips is drawn into its own layer, each strip with `.copy` under an aliased
   clip, so the translucent outline is not drawn twice at the seams (verified in simulation only).
@@ -112,11 +119,18 @@ jump at the hand-overs. A file that uses a key of a later version than it says i
 - **Bundle**: `sync_clips.py` copies the lab's `clips/` again (both versions, and since 31 October `states.json`; other
   formats such as `poses.json` skipped), checked in the Linux check. `gen_art.py` also writes the step 2 images (boxes, painted cells) into `FigureRigArt`.
 - **Engine output**: the player's output changed for version 1 clips too (the standing feet, up to 1.9 px at the ankles and
-  6.4 px at the knees, as in the lab); nothing in the app plays clips yet, so SceneRendering's output and version are
-  unchanged. The walk (`FigureRig`) is bit-identical: its scarf and bones keep their own paths.
+  6.4 px at the knees, as in the lab). In the app it draws only `main`'s stretch after a focus session in Release, where that
+  shows as the far knee moving up to 5.5 PSD px against `main`'s first player (backlog item 4); no engine's output changes (the
+  figure is drawn, not computed by an engine), so no version or fingerprint moves. The walk (`FigureRig`) is bit-identical:
+  its scarf and bones keep their own paths.
+- **From `main`'s first port** (merged on `claude/animation-main`, 31 October 2026): `update(by:)`; `still(of:at:)`, ported anew
+  from the lab's rig v2 `evalStatic` and matched against it (144 stills); `pose(handingOverTo:weight:)` with
+  `LabJoints.aboutOrigin`; and its input checks (a slope, gait, position, phase, fade, seat or time it cannot use; a clip value
+  that is not finite or above 10⁶, a stage slope of 90° or more, an event the schema does not name). `main`'s goldens
+  (`lab-clip-frames.json`, from the lab before rig v2) and its own sampling, targeting and stand solvers are retired.
 
-Details, numbers and the lab's quirks: `tools/figure-rig/README.md`, "Action clips". **Not done yet** (backlog item 4): the
-renderer and triggers, below.
+Details, numbers and the lab's quirks: `tools/figure-rig/README.md`, "Action clips". The renderer and the triggers: backlog item
+4, below.
 
 ## Commands
 
@@ -135,10 +149,11 @@ python3 examples/character-parts-lab/tools/make_standins.py --check   # the rig 
 cd examples/character-parts-lab
 node tools/check_motion.js build/parts-lab.html                       # velocity kinks per variant
 node tools/test_player.js && node tools/clip_check.js                 # the player, rig v2 and the walk's fingerprints; the clips, linted
-node tools/editor_check.js                                            # the editor, driven in Chromium
+node tools/test_motion_tune.js && node tools/test_pose_maker.js --editor && node tools/test_characters.js
+node tools/editor_check.js build/action-editor.html                   # the editor, driven in Chromium (after build.py --actions)
 
-# Roger's Mac: the validation round for this branch (about 50 minutes)
-cd ~/Longroad && git stash -u; LONGROAD_BRANCH=claude/animation caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+# Roger's Mac: the validation round for this branch (about 50 minutes; CLAUDE.md's command)
+cd ~/Longroad && git fetch origin && git checkout claude/animation-main && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 
 # Roger's Mac: a reference video → a draft clip
 swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --name sit_down_draft
@@ -166,12 +181,14 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 
 ## Open questions for Roger
 
-1. **Parts brief** (three answers before it goes to the illustrator; recommendations in brackets):
-   - which hand scratches the head (the near one);
-   - a shoulder cap first, raised sleeves only if needed (yes);
-   - the far limbs keep their drawn angles and only change length (yes).
-2. **When actions play:** for example a stretch when a focus session ends and a head scratch on a long sitting stretch. Propose
-   options; this is Roger's call.
+1. **Parts brief: answered** (30 October 2026, the recommendations stand): the near hand scratches the head (the far one later,
+   if a clip wants it); a shoulder cap first, raised sleeves only if needed; the far limbs keep their drawn angles and only change
+   length. `docs/ui-artist/step2-parts-v2.html` is ready for Roger to forward.
+2. **When actions play:** decided on 30 October 2026 (the recommendation Roger let stand, D-UI-16): a stretch when a focus
+   session ends, then the figure walks on (`RigPoseSource`, from `SceneRenderContext.focusEnd`). Sitting down to read needs a
+   seated drawing with the book from the illustrator, the head scratch during long reading a reading pose on the skeleton; both
+   wait for the art. Open: the stretch plays only when the scene draws walking after the session (after a reading session at a
+   desk the recognizer usually gives sitting, so it does not show then); playing it into the drawn pose would end in a cut.
 3. **How the figure travels in the picture:** left for later ("画里走的形式不要管先"). The options were:
    - a. walk across and re-enter;
    - b. walk, stop to look, walk on (natural once the actions exist);
@@ -180,29 +197,48 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 ## Improvement backlog (known issues first)
 
 1. **Run the Mac round** on this branch and fix what it finds. Then check on a device: a steady 30 fps, and the CPU and
-   battery cost of ~184 draws and ~11 layers a frame. If it is too costly, raise the strip tolerance (4 px gives ~150 strips), cache
-   per-part layers, or move to a Metal mesh.
-2. **A 4 pt jump** between walking and the other postures. Measured on `claude/rig-fixes` (31 October 2026): it is in the app
-   renderer, not in the rig or the player (the walk's origin is the ground under the hip, the player's the ground under the root,
-   with the stand's hip over it). `RestPoseProvider` draws the PSD's own pose, a contact stride with bent knees, with its origin at
-   the soles' midpoint (`FigurePartArt.groundX/groundY`, 859.25, 1445). Against the walk (set C, level body, Steady, level ground),
-   its painted silhouette's centroid is 21 PSD px behind and 42 px lower than the walk's mean over a cycle, the head's top 53 px
-   lower, its lowest ink 11 px deeper: about 2 pt back and 4 to 5 pt down at Home's 0.1 pt per PSD px. The origin itself is not the
-   jump: putting the drawn pose's origin under its hip (PSD x 816) would move it 22 px ahead instead and its bounds 80 px.
-   - **Fix (SceneRendering, the app lane):** draw standing, and the other postures until they are painted, from the rig's still
-     stand (`FigureActionPlayer` standing, or `evalStatic` of an empty clip) with the same placement as the walk: its centroid is
-     4 px behind and 2 px below the walk's mean, its top 7 px higher (under 1 pt). This is backlog item 4's first step.
-   - **Interim, if the drawn pose stays:** in `RestPoseProvider.part` use the origin (838.25, 1455.7), that is
-     `tx: box.x - (FigurePartArt.groundX - 21)` and `ty: box.y - (FigurePartArt.groundY + 10.7)`, and shift
-     `FigurePartArt.restBounds` the same (`WatercolorFigureStyleTests` expects the corners at the box minus the ground point). That
-     removes the 2 pt step back and lifts the shoes onto the line; the rest of the drop (about 3 pt at the head) is the drawn pose's
-     own lower stance, which only a rig-drawn pose or a crossfade (about 0.3 s) hides.
+   battery cost of ~184 draws and ~12 layers a frame. If it is too costly, in this order (`main`'s list): `.medium` interpolation
+   for the strips, a smaller `WatercolorArt.figureCanvas` (about 2.5 × the figure's area), `Canvas(rendersAsynchronously:)`, the
+   head's four parts pre-composited, a 4 px strip tolerance (~150 strips); then per-part layer caches or a Metal mesh. Home's
+   `WashFrame` also re-composites the whole masked picture every frame while the figure walks. (`main`, 30 October: the walk
+   holds, on its last frame, while the figure's canvas is scrolled out of sight or a full-height sheet covers Home, as it already
+   did while the app is not active, and walks on from the clock's time after: `SceneAnimationClock`, `SceneViewport`,
+   `HomeSheetCover`. The session-end sheet at 72 % keeps it walking, since the figure's head can show above it. The actions'
+   stage is advanced from the same clock, so it holds too. Check on a device that a held walk costs nothing.)
+2. **A jump** between walking and the other postures. `main` fixed its slide along the ground on 30 October (`27c8a7b`, the
+   shared origin rule, `FigureOrigin`): the drawn pose's origin is under its hip, as the walk's is, so the hip no longer moves
+   43.25 PSD px along the ground at a posture change, and its soles stand on the line through their midpoint, tilted by the slope.
+   What remains is the pose itself: the drawn hip stands 16–48 px (1.5–4.5 pt) lower than the walk's still, its spine leans 13°
+   where the walk's leans 1–16°, and for the young body on 0–5° the head lands about 5 pt further ahead than before the rule.
+   The measurement on `claude/rig-fixes` (31 October 2026, before the rule reached this branch) agrees that it is the drawn pose,
+   not the rig or the player: against the walk (set C, level body, Steady, level ground) the drawn silhouette's centroid sat
+   21 PSD px behind and 42 px lower than the walk's mean over a cycle with the old origin between the soles.
+   - **Fix (SceneRendering):** draw standing, and the other postures until they are painted, from the rig's still stand
+     (`FigureActionPlayer.still(of:at:)` of an empty clip, or the player standing) under the same origin rule as the walk: its
+     centroid is 4 px behind and 2 px below the walk's mean, its top 7 px higher (under 1 pt). This is backlog item 4's first
+     step, and Roger's call, since every non-walking posture would change. The interim origin this item proposed before is
+     superseded by the origin rule.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
-   come from the lab's skinning; fix them in `rig.js` and port to Swift. (The additive clip's root jump at its exit, also listed
-   here, is fixed in both players with a golden: `claude/feet-relative`, "Clip player in Swift".)
-4. **Actions in the app.** A DEBUG preview plays them on Home's picture (31 October 2026, `claude/app-actions`, round 5);
-   when they play in the product is still Roger's call (open question 2, "Triggers" below). Release builds behave as before:
-   nothing asks for actions there.
+   come from the lab's skinning; fix them in `rig.js` and port to Swift. (Fixed in the renderer on `main`, 29 October: the slot
+   `.copy` used to cut through the folded shoe; a folding part is now two layers, `FigureDrawing.joinedLayers`, checked by
+   `tools/watercolor-art/check_figure_seams.py`. Also from `main`: the eye white draws under the features, as in the PSD, in
+   `rig.js` and Swift; a gait that divides by zero is refused when decoded and read in range when built in code
+   (`WalkParameters.walkable`, the player too); a new body, spirit or slope keeps the walk's step; a clock set back no longer
+   freezes it. The fold itself is still there. The additive clip's root jump at its exit, also listed here, is fixed in both
+   players with a golden: `claude/feet-relative`, "Clip player in Swift".)
+4. **Actions in the app.** Release plays one: **the stretch at a focus session's end** (Roger's decision of 30 October 2026,
+   D-UI-16, built on `main`: `584ac13`, Home's `focusEnd` in `e5a29ef`). `RigPoseSource` plays it on its own path, not on a
+   stage: a walking request at or after `SceneRenderContext.focusEnd` shows the clip player standing with the stretch queued and
+   the walk asked for after it; where its one step lands (3.571 s after the end for the normal walk, at phase 0.501) a rig starts
+   at the player's phase and blends in over 0.5 s (`pose(handingOverTo:weight:)`). Its frames are a function of the walk and
+   the time since the end; only the walking posture stretches; stills never do. Since `claude/animation-main` the merged player
+   plays it, the clip is the version 1 stretch Roger approved (`FigureActionClips`, the frozen `clips-v1/stretch.json`), and every
+   part draws its own art (`RigPoseSource.stretchAttachments`, false): against `main`'s frames only the far leg moves (the knee
+   up to 5.5 PSD px, the stand's feet pinned). The library's current stretch (version 2) and the eyes it closes wait on Roger.
+   Left from `main`'s list: a look at it on a device, and a start that stops on a foot plant when the session ends mid-walk (the
+   scene would have to say which segment it ended in). A DEBUG preview plays any action on Home's picture (31 October 2026,
+   `claude/app-actions`, round 5); when the others play in the product is still Roger's call (open question 2, "Triggers"
+   below). Release builds ask for no other action.
    - **Drive the player** (done): `RigPoseSource` keeps a `FigureActionStage` (FigureRig, pure, Linux-tested) per figure that
      plays actions: the action player, or a `FigureDirector` over it, advanced to the screen's clock and drawn with `pose()`.
      Its decisions (play, release, fire) fall on a 1/30 s grid from its start and a frame's pose comes from a copy advanced
@@ -274,12 +310,14 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      **The one-place change** that turns them on: `FigurePoseSources.triggers` in
      `Sources/SceneRendering/FigurePoseSource.swift`, `nil` → `.recommended` (or the table he approves). `RigPoseSource` then
      plays the table whenever Home's figure stands (the player's stand with its breath and blinks instead of the PSD's
-     drawn stand, and the idle picks), and finds the cues in the requests it gets (`FigureCueDetector`: a focus timer that
-     goes away; a reading posture held for the table's time). A cue waits 10 s for a standing figure: while the seated
+     drawn stand, and the idle picks), and finds the cues in the requests it gets (`FigureCueDetector`: a session's end,
+     `FigurePoseRequest.focusEnd`, seen within 10 s of it, the same moment the walk's stretch starts from; a reading posture
+     held for the table's time). The table's `focusEnded` defers to the walk's stretch: a session that ends while the figure
+     walks is that stretch, never a cue too, so a session stretches the figure once. A cue waits 10 s for a standing figure: while the seated
      postures still draw the PSD's pose, `longSeated` shows only once the reading figure is rigged as seated (`sit_idle` with
      the book), which is the next step after Roger's answer. `-DVFigureTriggers YES` previews the idle picks today.
    - **What only the Mac can check**: the app, widget and UI-test builds with zero warnings (the stubs type-check them);
-     `FigureActionsTests`' screenshots; that `@` in the attachment resources' names survives SwiftPM's resource processing
+     `FigureActionsTests`' screenshots; `RigPoseSourceStretchTests`, `HomeSheetCoverTests` and `SceneViewportTests` (from `main`); that `@` in the attachment resources' names survives SwiftPM's resource processing
      (`Bundle.module.url(forResource: "figure-part-features@eyesHalf", withExtension: "png")`); SceneRenderingTests' new
      cases (`FigureActionsRenderingTests`); and on a device, 30 fps while seated and the cost of the copy-blended part layers.
    - **Left**: the step 2 art (the slots get images in the app with `build_figure_parts.py` and `FigurePart` or the renderer
@@ -340,5 +378,9 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 
 `claude/character-parts-lab` (24 October, the lab) → `claude/walk-base` (FigureRig types) → `claude/walk-lab` (variants A–C),
 `claude/figure-rig` (Swift port), `claude/figure-render` (assets, renderer) → `claude/walk` (integration) → plus
-`claude/action-editor` and `claude/parts-spec` → **`claude/animation`**. Continue on `claude/animation`, or branch from it.
-The intermediate branches are kept on GitHub for reference only.
+`claude/action-editor` and `claude/parts-spec` → `claude/animation` (rounds 2–5, 30–31 October, each round's lanes merged in) →
+`claude/sleepy-meitner-fcf9up` (29–31 October: the takeover, started from `claude/animation` at `e16a630`; its figure fixes, `main`'s
+first clip player and the stretch after a focus session; merged into `main` by Roger) → **`claude/animation-main`** (31 October:
+`main` merged into `claude/animation`, one player). Animation lanes continue from `claude/animation`, which then merges into
+`claude/animation-main` ("For any agent"). The intermediate branches are all contained in `claude/animation-main`; deleting them
+from GitHub is listed in progress (section 5), except `claude/animation`, which stays.

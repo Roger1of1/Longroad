@@ -17,12 +17,10 @@ import SceneRendering
 public enum SceneWidgetPlanner {
 
     /// 快照的有效期终点：`date` 之后第一个当地 `WidgetCoreConstants.horizonHour` 点整（严格之后）。
+    /// LP4: the rule lives in SceneEngine (`SceneHorizon.after`, the same code) so the spirit reading's scene day and the widget's
+    /// snapshot validity end at the same instant.
     public static func horizon(after date: Date, calendar: Calendar) -> Date {
-        calendar.nextDate(
-            after: date,
-            matching: DateComponents(hour: WidgetCoreConstants.horizonHour, minute: 0, second: 0),
-            matchingPolicy: .nextTime
-        ) ?? date.addingTimeInterval(86_400)
+        SceneHorizon.after(date, calendar: calendar)
     }
 
     /// 有快照时的时间线。
@@ -125,15 +123,7 @@ public enum SceneWidgetPlanner {
 
     private static func withAgeLine(_ snapshot: SceneSnapshot, until: Date?) -> SceneSnapshot {
         guard until != snapshot.ageLineUntil else { return snapshot }
-        return SceneSnapshot(
-            base: snapshot.base,
-            generatedAt: snapshot.generatedAt,
-            weatherTimeline: snapshot.weatherTimeline,
-            postureTimeline: snapshot.postureTimeline,
-            eveningEntryAt: snapshot.eveningEntryAt,
-            ageLineUntil: until,
-            eveningSubtitle: snapshot.eveningSubtitle
-        )
+        return snapshot.replacing(base: snapshot.base, ageLineUntil: until)
     }
 
     /// 占位线稿换一个姿态（其余逐字段不变）。
@@ -159,7 +149,7 @@ public enum SceneWidgetPlanner {
     /// 设置里隐藏了年龄行：不显示到任何时刻，文案清空（条目不再允许点小人）。
     private static func withoutAgeLine(_ snapshot: SceneSnapshot) -> SceneSnapshot {
         let base = snapshot.base
-        return SceneSnapshot(
+        return snapshot.replacing(
             base: SceneParameters(
                 slopeTier: base.slopeTier,
                 position: base.position,
@@ -175,12 +165,7 @@ public enum SceneWidgetPlanner {
                 ageLine: "",
                 sceneVersion: base.sceneVersion
             ),
-            generatedAt: snapshot.generatedAt,
-            weatherTimeline: snapshot.weatherTimeline,
-            postureTimeline: snapshot.postureTimeline,
-            eveningEntryAt: snapshot.eveningEntryAt,
-            ageLineUntil: nil,
-            eveningSubtitle: snapshot.eveningSubtitle
+            ageLineUntil: nil
         )
     }
 

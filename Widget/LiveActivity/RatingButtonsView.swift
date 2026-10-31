@@ -8,12 +8,14 @@ import WidgetCore
 ///（D-UI-10 第 16 条），以首击为准。读屏把五个小人当一组，组名是那一问（「How did this session feel?」）；成本句未到时标签下那一句
 /// 也是这一问，那一句从读屏里藏掉（`FocusActivityPresentation.sayRepeatsRatingQuestion`），只读组名一次。
 struct RatingButtonsView: View {
+    /// The session this card belongs to (`context.attributes.sessionID`): the rating is written to that session only.
+    let sessionID: UUID
     /// 锁屏 `.compact`；灵动岛展开态 `.island`（小一号）。
     var style: RatingFigureStripStyle = .compact
 
     var body: some View {
         RatingFigureStrip(style: style) { rating, figure in
-            Button(intent: RateFocusIntent(rating: rating.rawValue)) {
+            Button(intent: RateFocusIntent(sessionID: sessionID, rating: rating.rawValue)) {
                 figure
             }
             .buttonStyle(RatingFigureButtonStyle())

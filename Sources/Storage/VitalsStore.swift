@@ -21,6 +21,19 @@ public actor VitalsStore {
     /// `nightSourceTimeline()` 的记忆（nil = 还没读过）。失效点与上面同理：写事件表时有 `nightSourceSwitch` 条目、导入、两种删除
     ///（`forgetNightSourceTimeline()`）。
     var nightSourceTimelineMemo: NightSourceTimeline?
+    /// Moves on every write that can change what `cycles`, `sleeps`, `recoveries(forCycles:)` or `appleDailies` return
+    /// (30 October 2026), so a reader that keeps decoded observations between calls compares it instead of reading the tables
+    /// again (`EngineService`'s inputs). It moves when a raw observation is written (`upsertObservation`: inserted or replaced) or
+    /// removed (`removeAppleNights`), and in `forgetNightSourceTimeline()`, which every other such path goes through: a
+    /// night-source switch (the timeline filters cycles and sleeps), the import and both deletions. A new write path for raw
+    /// observations must move it too. Counted in memory, per instance: the app has one writer (this actor, type doc), and a new
+    /// instance starts again at 0.
+    public private(set) var observationRevision: UInt64 = 0
+
+    /// Moves `observationRevision`.
+    func noteObservationsChanged() {
+        observationRevision &+= 1
+    }
 
     // MARK: - Ingest
 
@@ -484,7 +497,9 @@ public actor VitalsStore {
     /// `DailySettlement` → 值类型镜像。`latestSettlement()` 与 `settlement(forCycle:)` 共用，
     /// 28 个字段的映射只写一次；`SettlementLookupTests.roundTripIsFieldExact`（15 个原有字段）
     /// 与 `SettlementLookupTests.roundTripsAllTwentyEightFields`（28 字段全量）逐字守着它。
-    private func snapshot(of model: DailySettlement) -> DailySettlementSnapshot {
+    /// Internal, not private: the backup reads a row's 13 age columns through it (`exportEnvelope()`, and `importEnvelope` when
+    /// it keeps a local row's columns).
+    func snapshot(of model: DailySettlement) -> DailySettlementSnapshot {
         DailySettlementSnapshot(
             cycleID: model.cycleID, sleepID: model.sleepID,
             sourceUpdatedAt: model.sourceUpdatedAt, settledAt: model.settledAt,
@@ -617,6 +632,23 @@ public actor VitalsStore {
         return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
 
+    /// `events(kind:cycleIDs:)` limited to the events recorded at or after `since`, in recording order (29 October 2026).
+    /// A reader that wants "the events of a window" asks by the window's cycles: a full replay stamps every day's `engineRun`
+    /// with its own time, so a filter on the recording time alone returns the whole history for months afterwards. More
+    /// cycles than one query takes: the events recorded since `since`, filtered by cycle (the same result).
+    public func events(kind: String, cycleIDs: Set<String>, recordedSince since: Date) throws -> [EventLogSnapshot] {
+        guard !cycleIDs.isEmpty else { return [] }
+        guard cycleIDs.count <= Self.eventCycleFilterLimit else {
+            return try events(kind: kind, from: since, to: .distantFuture).filter { cycleIDs.contains($0.cycleID) }
+        }
+        let ids = cycleIDs.sorted()
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) && $0.recordedAt >= since },
+            sortBy: [SortDescriptor(\.recordedAt)]
+        )
+        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
+    }
+
     /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限；更多时整种读出再筛（不让一条查询带上千个参数）。
     static let eventCycleFilterLimit = 200
 
@@ -695,6 +727,9 @@ public actor VitalsStore {
     /// 两种删除调它。
     func forgetNightSourceTimeline() {
         nightSourceTimelineMemo = nil
+        // The timeline filters `cycles` and `sleeps`, and the import and both deletions that also call this change the raw
+        // observations: readers that keep them read again (`observationRevision`).
+        noteObservationsChanged()
     }
 
     /// 库里全部周期按时间线取舍、接上（换过来源时 `cycles` 与 `latestCycle` 用）。
@@ -711,6 +746,14 @@ public actor VitalsStore {
     /// 只取 `cycleID` 一列：`engineRun` 的 `detail` 是整份 `DailyEngineOutput`（约 10 KB），这里用不到。
     public func cycleIDs(withEventKind kind: String) throws -> Set<String> {
         var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })
+        descriptor.propertiesToFetch = [\.cycleID]
+        return Set(try modelContext.fetch(descriptor).map(\.cycleID))
+    }
+
+    /// The same, for the events recorded at or after `since` (29 October 2026; `EngineRunWindow`). Only the `cycleID` column
+    /// is fetched, so no `detail` is loaded.
+    public func cycleIDs(withEventKind kind: String, recordedSince since: Date) throws -> Set<String> {
+        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind && $0.recordedAt >= since })
         descriptor.propertiesToFetch = [\.cycleID]
         return Set(try modelContext.fetch(descriptor).map(\.cycleID))
     }
@@ -976,9 +1019,12 @@ public actor VitalsStore {
         ).write
         switch write {
         case .inserted:
+            // Before the save: a save that throws leaves the change in the context, where the next read sees it.
+            noteObservationsChanged()
             try modelContext.save()
             return .inserted
         case .replaced(let previous):
+            noteObservationsChanged()
             try modelContext.save()
             logger.info("\(kind.rawValue, privacy: .public) \(externalID, privacy: .private(mask: .hash)) 被来源重算，已覆盖")
             return .replaced(previousUpdatedAt: previous)

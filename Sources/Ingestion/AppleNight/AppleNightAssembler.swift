@@ -7,6 +7,8 @@ import VitalsCore
 ///
 /// - **周期**：`start` = 主睡眠入睡、`end` = 下一个主睡眠入睡（与 WHOOP 周期同义，规格 4.3），最新一条开放；时区取入睡时的偏移；
 ///   strain 恒 nil（Apple 的负荷不走 strain，裁定 R-P7-I14）；没戴的夜不出周期，下标由 `FeatureRowBuilder` 的占位行补（R-P7-I2）。
+///   `updatedAt` is the night's read time, and for a closed cycle the later of its night's and the next night's, so the store
+///   records the close (29 October 2026).
 /// - **睡眠**：主睡眠一条（`<周期号>-main`）+ 每个小睡一条（`<周期号>-nap-<开始时刻秒>`，重读时不因别的小睡增减而换号）；
 ///   `sleepNeeded` 恒 nil（Apple 没有，下游按 T35 的替代）；深睡进 `slowWaveTime`。
 /// - **恢复**：打分态与校准夜按 `AppleNightScoring`；只有 `SCORED` 带数值（WHOOP 的 score 对象也只在 SCORED 时有）；
@@ -48,10 +50,14 @@ public enum AppleNightAssembler {
             let isCalibrating = recoveryState.hasScore && scoredSinceReset < AppleNightScoring.calibratingNights
             if recoveryState.hasScore { scoredSinceReset += 1 }
 
-            let nextStart = index + 1 < ordered.count ? ordered[index + 1].main.start : nil
+            let next = index + 1 < ordered.count ? ordered[index + 1] : nil
+            // A cycle that closes carries the later of the two nights' read times, as a WHOOP cycle's `updated_at` moves when it
+            // closes: the store keeps a cycle only when its stamp is newer (`VitalsStore.ingest(cycle:)`), so a closing cycle
+            // stamped with its own night's unchanged read time stayed open in the store for good.
             cycles.append(CycleRecord(
-                cycleID: night.cycleID, start: night.main.start, end: nextStart,
-                timezoneOffset: night.main.timezoneOffset, strain: nil, scoreState: .scored, updatedAt: night.fetchedAt
+                cycleID: night.cycleID, start: night.main.start, end: next?.main.start,
+                timezoneOffset: night.main.timezoneOffset, strain: nil, scoreState: .scored,
+                updatedAt: next.map { max(night.fetchedAt, $0.fetchedAt) } ?? night.fetchedAt
             ))
 
             let mainID = mainSleepID(night.cycleID)

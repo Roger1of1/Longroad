@@ -54,6 +54,15 @@ extension VitalsStore {
         return deleted
     }
 
+    /// Asks the next launch to compact the store file (`VitalsStoreCompaction`): deleted rows stay in SQLite's free pages
+    /// and log until then. Called after `deleteAllRows()`; the compaction itself needs the store closed, so it runs before
+    /// the next launch opens the container (`VitalsSchema.container(at:)`). Writes a marker file beside the store;
+    /// idempotent; nothing for an in-memory store.
+    public func scheduleCompaction() throws {
+        guard let configuration = modelContainer.configurations.first, !configuration.isStoredInMemoryOnly else { return }
+        try VitalsStoreCompaction.markPending(inStoreDirectory: configuration.url.deletingLastPathComponent())
+    }
+
     /// 各表行数（删除的测试核对用），按表名。
     public func rowCounts() throws -> [String: Int] {
         [

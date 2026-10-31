@@ -12,10 +12,16 @@ import Foundation
 /// hair tufts, scarf), with the per-bone spring settings of the player and of the clips playing.
 ///
 /// Time and determinism: as `FigureRig`, it integrates whole steps up to `advance(to:)`'s time and `pose()` interpolates the
-/// skeleton between the last two steps. Nothing reads a clock or a system random source: blinks, breaths and weighted exits
-/// come from the lab's seeded mulberry32 (the same numbers, in the same order), so the same clips, seed and calls give the
-/// same poses, bit for bit. A gap over `maxCatchUp` (the app was away) is not simulated: the player carries on from where it
-/// was.
+/// skeleton between the last two steps; `update(by:)` is the lab's `update(dt)` (round(dt × 240) steps, at least one). Nothing
+/// reads a clock or a system random source: blinks, breaths and weighted exits come from the lab's seeded mulberry32 (the same
+/// numbers, in the same order), so the same clips, seed and calls give the same poses, bit for bit. A gap over `maxCatchUp`
+/// (the app was away) is not simulated: the player carries on from where it was.
+///
+/// Inputs a caller could get wrong are refused or held in range, as `main`'s first port of the player did (merged into this
+/// one on 31 October 2026, `claude/animation-main`): a slope that is not finite or is 89° or steeper reads as level, a gait
+/// that would divide by zero walks with the default set's values (`WalkParameters.walkable`), positions, phases and fades
+/// that are not finite read as 0, a seat with a negative height or no depth is ignored, and a time the step count cannot
+/// hold is ignored.
 ///
 /// ```swift
 /// var player = FigureActionPlayer(parameters: WalkParameters())   // standing at x = 0, the bundled clips
@@ -28,13 +34,17 @@ import Foundation
 /// ```
 ///
 /// Figure space here has its origin on the ground under the root (the figure's ground point, FORMAT.md's `root`), which
-/// while walking is the hip, as in `FigureRig`. `distance` is where the root is from where the player started, so a scene
-/// keeps the feet planted by placing the figure there.
+/// while walking is the hip, as in `FigureRig` (`FigureOrigin`, the rule every pose source follows). `distance` is where the
+/// root is from where the player started, so a scene keeps the feet planted by placing the figure there. Widgets and Reduce
+/// Motion take a clip's still without the clock: `still(of:at:)`.
 public struct FigureActionPlayer: Sendable {
     /// Simulation steps per second.
     public static let stepRate = 240.0
     /// The longest stretch (s) that is simulated; the rest of a longer gap is skipped.
     public static let maxCatchUp = 2.0
+    /// PSD px per lab unit: positions given to the player (`placeWalking(at:)`, `placeStanding(at:)`, `seat`) are in lab units,
+    /// those it gives (`distance`, `joints()`, `pose()`) in PSD px.
+    public static let pixelsPerUnit = RigSkeleton.unit
 
     /// The automatic motion that can be switched off (the lab player's `breathing` and `blinks`), and (rig v2) the player's
     /// spring settings over the defaults (the lab's `springs` option). Follow-through and the scarf follow
@@ -154,8 +164,10 @@ public struct FigureActionPlayer: Sendable {
         parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, seed: UInt32 = 1,
         options: Options = Options(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0
     ) {
-        var walk = parameters
+        var walk = parameters.walkable
         walk.loopSeconds = nil
+        walk.arms = .round2   // the lab's player walks with the round-2 arm swing
+        if !walk.slopeDegrees.isFinite || abs(walk.slopeDegrees) >= 89 { walk.slopeDegrees = 0 }
         self.parameters = walk
         self.seed = seed
         self.options = options
@@ -181,14 +193,14 @@ public struct FigureActionPlayer: Sendable {
     /// Puts the figure in the stand at once, at `x` (lab units along the level), `front` (0 near, 1 far) foot ahead. Clips
     /// keep playing.
     public mutating func placeStanding(at x: Double = 0, front: Int = 0) {
-        startStanding(x: x, front: front == 0 ? 0 : 1)
+        startStanding(x: x.isFinite ? x : 0, front: front == 0 ? 0 : 1)
         lastJoints = nil
         peek()
     }
 
     /// Puts the figure in the walk at once, its hip at `x`, at gait `phase` (0: the near heel strikes). Clips keep playing.
     public mutating func placeWalking(at x: Double = 0, phase: Double = 0) {
-        startWalking(x: x, phase: phase)
+        startWalking(x: x.isFinite ? x : 0, phase: phase.isFinite ? phase - phase.rounded(.down) : 0)
         lastJoints = nil
         peek()
     }
@@ -210,7 +222,7 @@ public struct FigureActionPlayer: Sendable {
     @discardableResult
     public mutating func play(clip name: String, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         guard playable[name] != nil else { return false }
-        queue.append(Request(name: name, fade: fade, cut: cut))
+        queue.append(Request(name: name, fade: Self.fade(fade), cut: cut))
         return true
     }
 
@@ -238,9 +250,12 @@ public struct FigureActionPlayer: Sendable {
     /// `data.cut`) come with the next `advance`.
     public mutating func cut(track: FigureClip.Track = .body, fade: Double? = nil) {
         var events: [Event] = []
-        cutTrack(track == .body ? 0 : 1, fade: fade, &events)
+        cutTrack(track == .body ? 0 : 1, fade: Self.fade(fade), &events)
         pendingEvents += events
     }
+
+    /// A fade given by a caller: at least 0, and 0 when it is not finite.
+    static func fade(_ fade: Double?) -> Double? { fade.map { $0.isFinite ? max(0, $0) : 0 } }
 
     /// Rig v2: back to the state the player was made in (the lab's `reset`): no clips playing or queued, the clock, the
     /// generators and the springs restarted, the seat set from outside, standing at x = 0; it keeps its clips, options, slope
@@ -258,20 +273,27 @@ public struct FigureActionPlayer: Sendable {
     }
 
     /// The seat in the scene (lab units: the front top corner's x along the level, its height, its depth). A clip with seat
-    /// targets that starts without one places its own (`stageSeat`, relative to where it starts), and it stays until set.
+    /// targets that starts without one places its own (`stageSeat`, relative to where it starts), and it stays until set. A
+    /// seat that is not finite, has a negative height or no depth is ignored.
     public var seat: FigureClip.Seat? {
         get { seatPlace }
         set {
+            if let s = newValue, !Self.isValid(s) { return }
             seatPlace = newValue
             userSeat = newValue
         }
     }
 
+    static func isValid(_ s: FigureClip.Seat) -> Bool {
+        s.x.isFinite && s.height.isFinite && s.depth.isFinite && s.height >= 0 && s.depth > 0
+    }
+
     /// The ground's slope (degrees), at once for the walk, the stand and the clips (the lab's `setSlope`).
     public var slopeDegrees: Double { parameters.slopeDegrees }
 
+    /// A slope that is not finite, or 89° or steeper either way, is ignored.
     public mutating func setSlope(_ degrees: Double) {
-        guard degrees.isFinite else { return }
+        guard degrees.isFinite, abs(degrees) < 89 else { return }
         parameters.slopeDegrees = degrees
         tangent = tan(degrees * RigMath.degree)
         loco.walk.slopeShown = degrees
@@ -281,13 +303,14 @@ public struct FigureActionPlayer: Sendable {
     // MARK: - Time
 
     /// Moves the animation to `time` (s), simulating the steps since the last time, and returns what happened. An earlier
-    /// time is ignored.
+    /// time is ignored, and so is one the step count cannot hold (some 600 million years after the start).
     @discardableResult
     public mutating func advance(to time: Double) -> [Event] {
         guard time.isFinite, time > self.time else { return [] }
-        self.time = time
         var target = (time - startTime) * Self.stepRate
         if abs(target - target.rounded()) < 1e-6 { target = target.rounded() }
+        guard target.isFinite, target < Self.maxSteps else { return [] }
+        self.time = time
         let needed = Int(target.rounded(.up))
         let catchUp = Int(Self.maxCatchUp * Self.stepRate)
         if needed - steps > catchUp { steps = needed - catchUp }
@@ -300,6 +323,27 @@ public struct FigureActionPlayer: Sendable {
         }
         return events
     }
+
+    /// Advances `seconds` in round(seconds × 240) whole steps, at least one (the lab's `update(dt)`), and returns what
+    /// happened; the pose is then the last step's. At most `maxCatchUp` seconds are simulated in one call.
+    @discardableResult
+    public mutating func update(by seconds: Double) -> [Event] {
+        let wanted = seconds.isFinite ? (seconds * Self.stepRate).rounded(.toNearestOrAwayFromZero) : 1
+        let n = Int(min(max(1, wanted), Self.maxCatchUp * Self.stepRate))
+        guard Double(steps) + Double(n) < Self.maxSteps else { return [] }
+        var events = pendingEvents
+        pendingEvents = []
+        for _ in 0..<n {
+            steps += 1
+            previous = current
+            substep(&events)
+        }
+        time = stepTime
+        return events
+    }
+
+    /// The most steps the player counts (2⁶², well inside `Int`), as `FigureRig`.
+    static let maxSteps = Double(1 << 62)
 
     /// One step of the lab's player (`substep`).
     mutating func substep(_ events: inout [Event]) {
@@ -332,8 +376,13 @@ public struct FigureActionPlayer: Sendable {
     /// The figure now in the first PSD's 20 parts: every part once, back to front (a clip's draw order applied), each with its
     /// attachment.
     public func pose() -> FigurePose {
-        let frame = interpolated()
-        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        Self.pose(interpolated(), flex: parameters.flex, layout: layout)
+    }
+
+    /// A frame drawn in the first PSD's parts: skinned and cut by `layout`, each part with its attachment, in the frame's draw
+    /// order. `pose()`, `pose(handingOverTo:weight:)`, `pose(layout:)` and the stills share it.
+    static func pose(_ frame: PlayerFrame, flex: Double, layout: StripLayout) -> FigurePose {
+        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
         var pose = layout.pose(skin)
         let attachments = frame.attachments(.firstPSD)
         for k in pose.parts.indices { pose.parts[k].attachment = attachments[pose.parts[k].part.rawValue] }
@@ -352,6 +401,21 @@ public struct FigureActionPlayer: Sendable {
         let frame = interpolated()
         let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
         return layout.slotPose(skin, attachments: frame.attachments(.slots), order: frame.drawOrder)
+    }
+
+    /// The figure `weight` of the way from this player's pose to `rig`'s walk (0: the player's, 1: the rig's), joint by joint,
+    /// each skeleton taken about its own figure-space origin: a walk that takes over from the player after an action blends in
+    /// over a moment instead of cutting (SceneRendering's `RigPoseSource`, after the stretch at a focus session's end). Their
+    /// bodies agree within a fraction of a pixel once the player walks; the scarf, the breath and the arms' follow-through are
+    /// each simulated on their own (up to 20 px apart at the scarf's tip). The hair's and the tufts' turns fade out (the walk's
+    /// hair is rigid); the attachments and the draw order are this frame's. A weight that is not finite counts as 1.
+    public func pose(handingOverTo rig: FigureRig, weight: Double) -> FigurePose {
+        let w = weight.isFinite ? min(max(weight, 0), 1) : 1
+        var frame = interpolated()
+        frame.joints = LabJoints.interpolate(frame.joints.aboutOrigin, rig.skeleton().aboutOrigin, w)
+        frame.hairRotation *= 1 - w
+        frame.tuftRotation = Sides(frame.tuftRotation.near * (1 - w), frame.tuftRotation.far * (1 - w))
+        return Self.pose(frame, flex: RigMath.lerp(parameters.flex, rig.parameters.flex, w), layout: layout)
     }
 
     /// The skeleton's joints now, in figure space.
@@ -418,7 +482,9 @@ public struct FigureActionPlayer: Sendable {
     /// The frame now: the last step's, or between the last two steps.
     func interpolated() -> PlayerFrame {
         guard steps > 0 else { return current }
-        let t = (time - startTime) * Self.stepRate - Double(steps - 1)
+        var target = (time - startTime) * Self.stepRate
+        if abs(target - target.rounded()) < 1e-6 { target = target.rounded() }
+        let t = target - Double(steps - 1)
         if t >= 1 { return current }
         if t <= 0 { return previous }
         var frame = current

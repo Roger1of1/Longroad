@@ -16,7 +16,7 @@ struct FocusActivityDetail: View {
     var body: some View {
         if let ending = presentation.ending {
             if ending.awaitingRating {
-                RatingButtonsView(style: stripStyle)
+                RatingButtonsView(sessionID: sessionID, style: stripStyle)
                     .padding(.top, inIsland ? 6 : 8)
                     .padding(.horizontal, -4)
                     .padding(.bottom, stripBottom)
