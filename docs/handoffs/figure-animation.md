@@ -157,8 +157,21 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 1. **Run the Mac round** on this branch and fix what it finds. Then check on a device: a steady 30 fps, and the CPU and
    battery cost of ~184 draws and ~11 layers a frame. If it is too costly, raise the strip tolerance (4 px gives ~150 strips), cache
    per-part layers, or move to a Metal mesh.
-2. **A 4 pt jump** between walking and the other postures: the rig's origin is under the hip and the drawn pose's is between the
-   soles. Give the drawn pose the rig's origin, or crossfade.
+2. **A 4 pt jump** between walking and the other postures. Measured on `claude/rig-fixes` (31 October 2026): it is in the app
+   renderer, not in the rig or the player (the walk's origin is the ground under the hip, the player's the ground under the root,
+   with the stand's hip over it). `RestPoseProvider` draws the PSD's own pose, a contact stride with bent knees, with its origin at
+   the soles' midpoint (`FigurePartArt.groundX/groundY`, 859.25, 1445). Against the walk (set C, level body, Steady, level ground),
+   its painted silhouette's centroid is 21 PSD px behind and 42 px lower than the walk's mean over a cycle, the head's top 53 px
+   lower, its lowest ink 11 px deeper: about 2 pt back and 4 to 5 pt down at Home's 0.1 pt per PSD px. The origin itself is not the
+   jump: putting the drawn pose's origin under its hip (PSD x 816) would move it 22 px ahead instead and its bounds 80 px.
+   - **Fix (SceneRendering, the app lane):** draw standing, and the other postures until they are painted, from the rig's still
+     stand (`FigureActionPlayer` standing, or `evalStatic` of an empty clip) with the same placement as the walk: its centroid is
+     4 px behind and 2 px below the walk's mean, its top 7 px higher (under 1 pt). This is backlog item 4's first step.
+   - **Interim, if the drawn pose stays:** in `RestPoseProvider.part` use the origin (838.25, 1455.7), that is
+     `tx: box.x - (FigurePartArt.groundX - 21)` and `ty: box.y - (FigurePartArt.groundY + 10.7)`, and shift
+     `FigurePartArt.restBounds` the same (`WatercolorFigureStyleTests` expects the corners at the box minus the ground point). That
+     removes the 2 pt step back and lifts the shoes onto the line; the rest of the drop (about 3 pt at the head) is the drawn pose's
+     own lower stance, which only a rig-drawn pose or a crossfade (about 0.3 s) hides.
 3. **The shoe folds inside out** for a few tiles at C's −60° push-off, and a fully bent knee squeezes the back of the thigh. Both
    come from the lab's skinning; fix them in `rig.js` and port to Swift. (The additive clip's root jump at its exit, also listed
    here, is fixed in both players with a golden: `claude/feet-relative`, "Clip player in Swift".)
@@ -197,18 +210,34 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    still reads.
 9. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
    warm-up, as `bake_loop.js` does.
-10. **Round 4 loose ends:**
-   - `rig.js` (POSES.md "Notes on rig.js"): `JOINT_LIMITS` measures the thigh and the pelvis against the world, so lying and
-     hugging-the-knees poses trip the clip lint; `createRig` starts on its 5° slope (`solve('standing')` without `setSlope(0)` leans
-     1.5°); `armReach`'s `hand` option lands 0.2 past the wrist while the drawn hands reach about 0.47; the far arm is drawn 26 %
-     shorter, so the far hand misses the knees when seated upright.
+10. **Round 4 loose ends** (round 5's rig lane, `claude/rig-fixes`, 31 October 2026, settled the ones marked done):
+   - `rig.js` (POSES.md "Notes on rig.js"):
+     - **Done:** `JOINT_LIMITS` measures a thigh as the hip, against the pelvis (−40..160, `rigJointAngle`), and the pelvis only past
+       lying (−100..100); the clip lint and `motion/stats.js` read them so. Held as clips, 13 of the 133 poses tripped the old table,
+       none trip the new one; no clip's output changed. Left: `lab/editor-check.js` keeps its own world-frame table (the editor lane),
+       and `lab/motion-tune.js` clamps a thigh channel against the hip's range (harmless today: no clip keys a thigh).
+     - **Done:** `createRig` still starts on its 5° slope (the lab page opens there; every fingerprint sets its slope), but
+       `tools/rig_page.js` and the player's retarget map now stand on level ground.
+     - **Decided:** `armReach`'s `hand` option lands the palm (0.2 past the wrist), the right contact on a knee or the head; the drawn
+       fingertips reach `rig.consts.HAND_TIP` (0.47 near, 0.44 far), and the lints now warn when they go into the ground or a seat.
+       That finds `pick_up` (the fingers about 30 px into the ground at the grasp) and `crouch_tie_shoe` (about 50 px while tying);
+       their targets want to be about 0.12 and 0.22 units higher, from the painted depth (the clips' owner, with Roger, since they
+       change what plays).
+     - Open: the far arm is drawn 26 % shorter, so the far hand misses the knees when seated upright (step 2 art).
    - The editor reads and exports version 3 clips but cannot author stance names or relative foot targets yet; it edits on her body
      only (other bodies preview in 场景预览 and 状态机).
-   - On the test elder, `stand_up` jumps 6 px at the wrist (its near-hand target has no `fold`); on the test child, hands on the ground
-     or the knees reach full stretch. The test bodies are made from her parts and are not art.
+   - **Done:** `stand_up`'s near-hand target has `fold: forward`, which removes the elder's 6 px wrist kink (1,440 px/s in one 1/240 s
+     step) and leaves her body's output bit-identical. On the test child, hands on the ground or the knees reach full stretch. The test
+     bodies are made from her parts and are not art.
+   - **Done:** on another body, `keepContacts` no longer bends a limb the reference holds straight (its IK softening starts at the
+     reference limb's own extension), so a body that is the reference scaled is again exact on every pose. Still failing in
+     `tools/test_characters.js` since the 133-pose merge: the uphill and downhill walk poses are evaluated on level ground (test 6 and
+     `character_check.js lint`), and `walk_down`'s pushing-off far toe is 3.4 px under the ground on the reference while a rebuilt
+     rolled foot keeps its toe flat on another body (test 7). Both belong to the character tools.
    - Swift plays one body: a new figure needs per-character art tables (`gen_art.py`) and retargeting in `FigureRig`
      ([characters.md](characters.md)).
-   - The audit flags `wipe_sweat` (the arm crosses the face); the age figures behind the styles and walks come from abstracts only.
+   - `wipe_sweat`: the audit's face crossing is tuned in two variants shown to Roger (`clips/TUNING-LOG.md`, 31 October); the age
+     figures behind the styles and walks come from abstracts only.
 11. **Later:**
    - middle-aged and older bodies and the cane (P3 in the brief);
    - running, reading and resting;
