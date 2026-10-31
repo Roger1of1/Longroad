@@ -80,5 +80,9 @@ let package = Package(
             name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]
         ),
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
+        // LP6 trial analysis (pure; the real Package.swift explains it).
+        .target(name: "CalibrationTrial", dependencies: ["VitalsCore", "SceneEngine", "Insights"]),
+        .testTarget(name: "CalibrationTrialTests", dependencies: ["CalibrationTrial", "SceneEngine", "Insights", "VitalsCore"]),
+        .executableTarget(name: "CalibrationTrialCLI", dependencies: ["CalibrationTrial"]),
     ]
 )
