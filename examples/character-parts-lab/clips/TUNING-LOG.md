@@ -20,6 +20,30 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-10-31 · wipe_sweat · (no prompt: `node tools/motion.js audit` flagged it)
+
+- Status: shown to Roger (pending)
+- Read as: the audit's side-view check, not Roger's words: while the wrist wipes the brow (0.64–1.0 s) the near forearm runs behind
+  the front of the face by 48 px (eye, nose, mouth) for 11 frames, so in the side view the face cuts through the arm and the hand
+  sits over the eyes. The audit's fixes: the arm beside the head, or the hand in front of the forehead only. Flow (a) of the skill.
+- Before: `stats`: the side-view warning above; a `slow in and out` warning (the near hand's speed jumps by 754 px/s in one 1/240 s
+  step at 0.51 s, where the hand target takes over); a `timing` note (the hand at about 7.3 m/s at life size on the raise, 0.27 s).
+- Variants:
+  - `wipe_sweat_face_a` (`wipe_sweat_face_a.edits.json`): the wrist's target in the head's space 0.1 units higher while it wipes
+    (0.63–1.17 s): the hand wipes the upper forehead and the forearm passes above the eyes, over the hair. 2.2 s, as the original.
+  - `wipe_sweat_face_b` (`wipe_sweat_face_b.edits.json`): A, plus what `stats` also found: the raise 30 % slower, the arm's start
+    softer (`ease` −0.6), and the drop after the flick 25 % slower. 2.5 s.
+- Checks: both clean in the audit ("the face clear"); `check` 0 errors, 0 warnings for both. A keeps the original's jerk warning
+  (verdict "look closely"); B has only a `timing` note (the drop at about 5.6 m/s; the library's `wave` is 5.4) and the verdict
+  "ready to show". A first try with the target 0.08 higher already cleared the check; 0.1 leaves a margin.
+- Judgement: both fix what the audit found: the hand rests on the upper forehead with the eye visible under it instead of over the
+  eyes, and nothing crosses the face. Honestly, the difference in the wipe itself is small (about a finger's width higher); what Roger
+  will notice in B is the calmer arm. Recommend B (natural before striking; the original's raise was very fast). Both still show the
+  raised sleeve's rounded top behind the head (LIBRARY.md's "fair"), which waits for the step 2 shoulder cap and sleeve art.
+- Roger: not yet
+- Media: [`wipe_sweat_face.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_face.gif),
+  [`wipe_sweat_face-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_face-sheet.png)
+
 ## 2026-10-30 · stretch · "第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。"
 
 - Status: shown to Roger

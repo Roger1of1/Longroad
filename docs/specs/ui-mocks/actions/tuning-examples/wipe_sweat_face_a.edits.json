@@ -1,0 +1,10 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "audit: the near arm runs behind the front of the face while it wipes the brow (motion.js audit)",
+  "source": "wipe_sweat",
+  "edits": [
+    { "op": "offset", "channels": ["ik.hand0.y"], "by": 0.1, "from": 0.6333, "to": 1.1667, "ramp": 0.13 },
+    { "op": "rename", "name": "wipe_sweat_face_a", "title": "擦汗（手在眉毛上面）A", "note": "The audit found the near forearm running behind the front of the face (eyes, nose) for 11 frames while the wrist wiped the brow. As the original, but the wrist's target in the head's space is 0.1 units higher while it wipes (0.63-1.17 s): the hand wipes the upper forehead and the forearm passes above the eyes, over the hair." }
+  ]
+}
