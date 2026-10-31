@@ -57,6 +57,8 @@ public struct XCUIGestureVelocity: Sendable { public init(_ v: CGFloat) {}; publ
     public func swipeUp() {}
     public func coordinate(withNormalizedOffset: CGVector) -> XCUICoordinate { XCUICoordinate() }
     public func screenshot() -> XCUIScreenshot { XCUIScreenshot() }
+    /// `XCUIElementTypeQueryProvider` in the SDK, which every element (the application included) adopts.
+    public func descendants(matching type: XCUIElement.ElementType) -> XCUIElementQuery { XCUIElementQuery() }
 }
 @MainActor public final class XCUIElementQuery {
     public func matching(identifier: String) -> XCUIElementQuery { self }
@@ -84,7 +86,6 @@ public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
     public func launch() {}
     public func activate() {}
     public func terminate() {}
-    public func descendants(matching type: XCUIElement.ElementType) -> XCUIElementQuery { XCUIElementQuery() }
     public var windows: XCUIElementQuery { XCUIElementQuery() }
     public func performAccessibilityAudit(for auditTypes: XCUIAccessibilityAuditType = .all, _ issueHandler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {}
 }
