@@ -381,7 +381,19 @@ Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己
   - A player defect: the stop/start hop (backlog 11). It waits for Roger since it changes fingerprints.
   - Review: `docs/specs/ui-mocks/actions/transitions/index.html`.
 - **Poses:** `hand_head` and `wipe_brow` were rebuilt with the far hand, and the pose check now errors on a raised near arm folded back (133 poses, 0 failing).
-- **`main` into the animation work** (`claude/animation-main`, a separate branch): in progress.
+- **`main` into the animation work** (`claude/animation-main`, a separate branch; `b468f5b`, round 6 included):
+  - One clip player: ours, with `main`'s API and guards ported. `main`'s first player and its pre-rig-v2 goldens are retired.
+  - `main`'s walk work and the focus-end stretch are kept on `main`'s own path, running on our player.
+  - Release is `main`'s behaviour: the far knee moves up to 0.5 pt during the stretch, because the standing feet are pinned.
+  - Checks on Linux: the full `run.sh` (2,402 tests, only the 16 known fingerprint failures); FigureRig and VitalsCore 322; `app-typecheck` status 0; `app-probe` passed with no seam holes; all lab tests.
+  - It needs Roger's Mac round before any merge into `main`.
+  - Left for Roger: whether the app's stretch moves to the library's version 2 `stretch`, whether the stretch draws closed eyes, and the trigger table.
+- **The stop and start hop** (`claude/stop-start-hop`, `0ed5d19`, waiting for Roger's OK; not merged):
+  - The hip clamp now eases in and out over each transition's ends, and feet ease into and out of the minimum.
+  - Repro hops go from −2.2, +4.1, −3.9 and +4.5 px to under 1 px, continuing the walk's own motion. The audit's eight player hops are gone.
+  - The steady walk, meshes and metrics are unchanged; the `player` fingerprint changes, and the springs settle within 1.5 s.
+  - Swift matches within 0.0007 px. FigureRigTests pass; `test_player` 39.
+  - GIF: `docs/specs/ui-mocks/actions/transitions/stop-start/stop-start.gif`.
 - **Checks (Linux, after both merges):**
   - FigureRigTests|VitalsCoreTests: 303 passed.
   - `build_figure_parts`, `gen_art` and `make_standins --check`: all match. `app-probe check`: all passed.
