@@ -331,6 +331,30 @@ docs) were traced through their callers; each fix below was checked against the 
     check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
     `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
     be marked ready.
+  - **Pipeline (merge of `2487855`).** Four findings of the pipeline review, all confirmed:
+    - A refresh whose intraday bucket read fails (HR_base still cached) no longer clears recognition's recent pass: it advanced over
+      no buckets, saved `recent = nil`, and Home, the widget and the focus service fell back to the final state, up to an hour
+      behind, until the next good read. With no buckets the stored snapshot is kept (`SceneService.loadContext`).
+    - A time-zone swap no longer stalls a trigger for up to 30 s behind a pipeline that kept its pass across a suspension (the
+      background refresh lost its whole 25 s budget, the foreground trigger started late, entries were refused meanwhile). It waits
+      at most `AppCoreConstants.Pipeline.timeZoneSwapWait` (3 s; in a background refresh no longer than leaves the settlement its 20 s
+      before the deadline) through `PipelineGate.performLocalMaintenance(waitingAtMost:)`; still busy, the trigger runs in the old
+      zone and the swap is retried once the gate is idle (`retryTimeZoneSwapWhenIdle`: `drain` waits without refusing entries; in
+      the foreground trigger 3 then runs in the new zone). Every foreground and background trigger checks the zone too.
+    - A foreground action decision or report past its limit no longer counts as done (`TriggerHub.runStep`): the cycle is not
+      recorded, so if the app is suspended before the step finishes, the next `.alreadySettled` trigger runs the steps again (each is
+      idempotent: sticky decision, report written only when it changes). A step that keeps hanging now costs each later trigger its
+      5 s limit until it completes once.
+    - WHOOP (internal build): a 401 with the token a refresh has just returned latches the session's `needsReauthorization`
+      (`WhoopSession.rejectedAfterRefresh`, a defaulted `AccessTokenProviding` requirement); later calls send nothing until the user
+      reconnects, where each cost a request, a refresh rotating the refresh token and a request again. The keychain keeps the tokens.
+    - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0 warnings; UITests only
+      the 5 known Linux gaps); against the same stubs WhoopClient with full bodies, WhoopClientTests and AppCoreTests type-check with
+      0 errors and 0 warnings. No file in the Linux package (`run.sh`) changed.
+    - No engine output or storage change. Mac (next round): `SceneServiceRobustnessTests.failedBucketReadKeepsRecentRecognition`,
+      `TimeZoneChangeTests.swapWaitIsBoundedAndDeferred`, `ActionWiringTests.hungActionStepIsNotRecordedAsDone`,
+      `TokenRejectionTests.secondRejection` (updated) and `staleRejectionAfterRefreshDoesNotLatch`, the AppCore and WhoopClient
+      suites; device: a manual time-zone change while a sync runs.
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records

@@ -29,7 +29,8 @@ import Synchronization
 /// **本机维护**（`performLocalMaintenance`，阶段 5 收尾，裁定 R-P5-B15）：备份与 journal 导入写库、写 App Group、整段重放引擎，
 /// 是本人在设置页的本机操作、从不调 WHOOP。它拿一张**独占**的维护通行证：
 /// - **与流水线串行**（不分代）：登记之后不再发任何通行证（进入答 `.maintenance`，等交接的进入就地拒绝），先等全部在飞的通行证
-///   （每一代、含它们持有的限时任务）交还——上限 `handoverTimeout`，到时不等、拒绝维护（`pipelinesBusy`），绝不与它们重叠——再跑；
+///   （每一代、含它们持有的限时任务）交还——上限 `handoverTimeout` (or the caller's shorter limit, `waitingAtMost`)，到时不等、
+///   拒绝维护（`pipelinesBusy`），绝不与它们重叠——再跑；
 ///   维护之间先来先办。
 /// - **只认删除、不认权益**：维护有自己的准入（`installLocalMaintenanceAdmission`，组合根只装「没有删除在做」）；锁定时照做
 ///  （锁定只停呈现与 WHOOP，本机的导入与重放不产出呈现，解锁时引擎状态已经对了）。墓碑在就拒绝（`erasurePending`）；登记之后、
@@ -165,7 +166,13 @@ public actor PipelineGate {
     /// 顺序：问维护准入 → 登记（排在前一个维护之后）→ 拒掉等交接的进入 → 再问一次准入 → 等在飞的通行证交还（上限 `handoverTimeout`）
     /// → 再问一次准入 → 跑 → 交还。三次准入判定都是同步的、与登记在同一段 actor 执行里：判定之后不会有删除在它和开跑之间插进来而不被看见——
     /// 删除写墓碑在开跑之前，最后那一次看得见；在开跑之后，删除的排空等这次维护做完。
-    public func performLocalMaintenance<Value: Sendable>(_ body: @Sendable () async throws -> Value) async throws -> Value {
+    ///
+    /// `waitingAtMost`: how long to wait for the passes in flight, nil = `handoverTimeout` (31 October 2026: the time-zone swap
+    /// waits less, `AppCoreConstants.Pipeline.timeZoneSwapWait`, because every entry is refused as `.maintenance` while it
+    /// waits); 0 = only when none is in flight. Past it, `pipelinesBusy` as above.
+    public func performLocalMaintenance<Value: Sendable>(
+        waitingAtMost wait: TimeInterval? = nil, _ body: @Sendable () async throws -> Value
+    ) async throws -> Value {
         guard maintenanceAllowed() else { throw PipelineMaintenanceRefusal.erasurePending }
         await acquireMaintenance()
         wakeWaiters()
@@ -173,9 +180,10 @@ public actor PipelineGate {
             releaseMaintenance()
             throw PipelineMaintenanceRefusal.erasurePending
         }
-        guard await drainForMaintenance() else {
+        let limit = wait ?? handoverTimeout
+        guard await drainForMaintenance(timeout: limit) else {
             releaseMaintenance()
-            logger.notice("在飞的流水线 \(self.handoverTimeout, privacy: .public) 秒内没交还，本机维护不与它们重叠、这次不做")
+            logger.notice("在飞的流水线 \(limit, privacy: .public) 秒内没交还，本机维护不与它们重叠、这次不做")
             throw PipelineMaintenanceRefusal.pipelinesBusy
         }
         guard maintenanceAllowed() else {
@@ -326,10 +334,10 @@ public actor PipelineGate {
         resumeDrainWaitersIfIdle()
     }
 
-    /// 等全部在飞的通行证交还（每一代，含持有的限时任务；维护登记着，不会有新的），上限 `handoverTimeout`。
-    private func drainForMaintenance() async -> Bool {
+    /// 等全部在飞的通行证交还（每一代，含持有的限时任务；维护登记着，不会有新的），上限 `timeout`（≤ 0：不等）。
+    private func drainForMaintenance(timeout: TimeInterval) async -> Bool {
         guard !active.isEmpty else { return true }
-        let timeout = handoverTimeout
+        guard timeout > 0 else { return false }
         return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             let timer = Task {
                 try? await Task.sleep(for: .seconds(timeout))

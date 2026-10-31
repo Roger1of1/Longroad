@@ -471,7 +471,9 @@ public actor SceneService {
         // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
         // 不会被旧快照覆盖。Final buckets are advanced once, the last hour's again on every refresh (type doc); 没有变化时不写。
         var activity = recognition.load()
-        if let baseline {
+        // No buckets (the read failed, or an empty range) leave the stored snapshot as it is: advancing over nothing would only
+        // clear `recent` and put the picture, the widget and the session service back on the final state, up to an hour behind.
+        if let baseline, !buckets.isEmpty {
             let advanced = Self.advanceRecognition(
                 activity, buckets: buckets, now: now, baseline: baseline.value,
                 isIntermittentWorkout: Self.isIntermittent(workouts, since: lookback)

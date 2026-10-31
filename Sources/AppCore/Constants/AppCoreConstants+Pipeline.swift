@@ -14,6 +14,14 @@ extension AppCoreConstants {
         // 重叠的后果是暂时的：旧档案的快照被新引擎下一次运行认出（档案不同 → 全量重放），当天的结算要等下一次来源变化或次日。
         public static let handoverTimeout: TimeInterval = 30
 
+        /// Ruled value, the spec gives none (31 October 2026): how long a time-zone swap waits for the pipelines in flight
+        /// (`PipelineGate.performLocalMaintenance(waitingAtMost:)`; the composition root's `adoptTimeZoneIfChanged`). Every entry
+        /// is refused while it waits, and the foreground trigger waits behind it, so it is far below `handoverTimeout`: long enough
+        /// for a scene-only refresh in flight (local reads, under a second), short of a pipeline held across a suspension. Still
+        /// busy: the swap is deferred until the gate is idle. In a background refresh it waits at most what leaves the settlement
+        /// its full `Background.networkTimeout` before the deadline.
+        public static let timeZoneSwapWait: TimeInterval = 3
+
         /// App Group key (29 October 2026): the raw ID of the last cycle whose post-settlement steps ran to the end (`TriggerHub`, type
         /// doc "Follow-ups after a lost settlement"). Device-local, not in the backup (`AppStateBackup`).
         public static let followUpsDoneDefaultsKey = "pipeline.followUpsDone"
