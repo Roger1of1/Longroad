@@ -279,6 +279,17 @@ docs) were traced through their callers; each fix below was checked against the 
   sets, which only a change to the protocol's §11 record shape would move (Roger's call). lr-inspect 6d reports both. Mac:
   `IssuedForecastStorageTests`, `FeelCheckInServiceTests`, `PersonalOffsetShadowTests`, `SceneServiceForecastTests`,
   `CheckInModelTests`, `SceneScreenModelTests`, `EnergyRecordLinesTests`, the `CheckInTests` UI test.
+- **LP6 trial analysis, ready and not run on real data (`da6a071`, `b470b45`, `9e44536`, `3a5d544`; merge `775886e`).**
+  `Sources/CalibrationTrial` (pure, Linux-tested, not linked into the app; `lp6-analysis 1.0.0`) implements protocol §3–§14: matching
+  with unmatched counts, the four baselines, hash allocation and roles, the development analysis (λ selection, ties to the larger λ,
+  the paired-difference SD, no contrasts) and the final analysis (paired participant bootstrap, strata, the §13 decision, the §14
+  stability report), refusing without the interim amendment's lock; reports are Markdown and byte-identical for the same input. Run
+  with `lr-inspect lp6 development|final <manifest>` (Mac, copied stores or encrypted backups) or `CalibrationTrialCLI` (exports, and
+  `synthetic` for a check). The 19 readings the code fixes are in `docs/plans/2026-10-31-lp6-trial-analysis.md`. At the merge the
+  adapter took in the typed energy record (question, exposure) and rejoins records stored with a shared sleep history. The synthetic
+  run says "keep F0-display" (C1 changes band more often than the display in that data: the stability rule at work). Linux:
+  CalibrationTrial, Insights and SceneEngine tests (only the known fingerprint test fails). Mac: `TrialStoreReadingTests`, one
+  `lr-inspect lp6` run on a real copied store.
 - **Launch preparation (31 October 2026; Roger: "可以去做"):**
   - **App Store screenshot pipeline (`28d1b71`, `ad35c95`, `1f55f7d`).** `tools/store-screenshots.sh` takes eight store stops
     (`UITests/Support/StoreScreenshots.swift`; public build, light, default size; en-US, zh-Hans optional) on iPhone 17 Pro Max
