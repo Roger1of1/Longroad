@@ -40,6 +40,11 @@ public struct InspectArguments: Sendable, Equatable {
       -h, --help            显示本说明
 
     例：swift run -c release lr-inspect /tmp/lr-store > report.md
+
+    LP6 trial analysis (copied stores and encrypted exports listed in a manifest; docs/plans/2026-10-31-lp6-trial-analysis.md):
+      lr-inspect lp6 development <manifest.json>
+      lr-inspect lp6 final <manifest.json>
+      lr-inspect lp6 synthetic [--participants N] [--days D]
     """
 
     public enum ParseError: Error, Equatable, CustomStringConvertible {

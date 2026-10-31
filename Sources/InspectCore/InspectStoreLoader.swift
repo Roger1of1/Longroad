@@ -189,8 +189,8 @@ public enum InspectStoreLoader {
         let checkInLabelEvents = try await store.events(kind: ForecastLabel.checkInEventKind)
         let sessionLabels = sessionLabelEvents.count
         let checkInLabels = checkInLabelEvents.count
-        let checkIns = try await store.events(kind: FeelCheckIn.eventKind)
-            .compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+        let checkInEvents = try await store.events(kind: FeelCheckIn.eventKind)
+        let checkIns = checkInEvents.compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
         // LP2: labels by outcome, legacy meaning recovered from the retained check-ins as in `ForecastCalibrationJob`.
         let checkInAnswers = checkIns.map { checkIn -> ForecastLabelRecovery.CheckInAnswers in
             ForecastLabelRecovery.CheckInAnswers(recordedAt: checkIn.recordedAt, feel: checkIn.feel, energy: checkIn.energy)
@@ -199,8 +199,8 @@ public enum InspectStoreLoader {
             sessionPayloads: sessionLabelEvents.map(\.detail), checkInPayloads: checkInLabelEvents.map(\.detail), checkIns: checkInAnswers
         )
         // LP3: issued forecasts and the explicit energy answers they are scored against (section 6d).
-        let issuedForecasts = try await store.events(kind: IssuedForecast.eventKind)
-            .compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        let issuedEvents = try await store.events(kind: IssuedForecast.eventKind)
+        let issuedForecasts = issuedEvents.compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
             .sorted { $0.issuedAt < $1.issuedAt }
         let energyResponses = checkIns.compactMap { EnergyResponse(checkIn: $0) }
 
@@ -235,7 +235,9 @@ public enum InspectStoreLoader {
             experimentAnalyses: experimentAnalyses,
             nightSourceTimeline: try await store.nightSourceTimeline(),
             issuedForecasts: issuedForecasts,
-            energyResponses: energyResponses
+            energyResponses: energyResponses,
+            feelCheckIns: checkIns,
+            undecodableTrialEvents: (issuedEvents.count - issuedForecasts.count) + (checkInEvents.count - checkIns.count)
         )
     }
 

@@ -75,6 +75,10 @@ public struct InspectDataset: Sendable {
     public let issuedForecasts: [IssuedForecast]
     /// LP3: explicit energy answers of check-ins (`feelCheckIn` events with an energy answer; feeling-only ones excluded). Section 6d.
     public let energyResponses: [EnergyResponse]
+    /// LP6 trial analysis (`lr-inspect lp6`): every decodable check-in (the analysis reads its energy answer and entry surface), and
+    /// how many `issuedForecast` and `feelCheckIn` events could not be decoded (protocol section 14).
+    public let feelCheckIns: [FeelCheckIn]
+    public let undecodableTrialEvents: Int
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -91,10 +95,13 @@ public struct InspectDataset: Sendable {
         feelAgreementReports: [FeelAgreementReport] = [],
         userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
         nightSourceTimeline: NightSourceTimeline = .empty,
-        issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = []
+        issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = [],
+        feelCheckIns: [FeelCheckIn] = [], undecodableTrialEvents: Int = 0
     ) {
         self.issuedForecasts = issuedForecasts
         self.energyResponses = energyResponses
+        self.feelCheckIns = feelCheckIns
+        self.undecodableTrialEvents = undecodableTrialEvents
         self.appleNights = appleNights
         self.nightSourceTimeline = nightSourceTimeline
         self.experimentAnalyses = experimentAnalyses

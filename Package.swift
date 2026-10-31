@@ -187,7 +187,7 @@ let package = Package(
                 "CalibrationTrial",
             ]
         ),
-        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore"]),
+        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore", "CalibrationTrial"]),
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
         // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
         // 实地核对 1（裁定 R-F1 的回放对照）：加 AgeEngine（坡度档 `StatusItem.tier`）与 ActionEngine（动作 D 单夜骤降的阈值），只读常量与纯函数。

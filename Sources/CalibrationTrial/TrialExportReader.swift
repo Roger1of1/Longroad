@@ -22,7 +22,7 @@ public enum TrialExportReader {
     }
 
     /// The observation kinds that are one night: a WHOOP cycle, an Apple Watch night (`ObservationKind`).
-    static let nightKinds: [String: NightSource] = ["cycle": .whoop, "appleNight": .appleWatch]
+    public static let nightKinds: [String: NightSource] = ["cycle": .whoop, "appleNight": .appleWatch]
 
     public static func participant(plaintext: Data, studyID: String, enrolledAt: Date, source: String) throws -> TrialParticipantData {
         let decoder = JSONDecoder()
@@ -30,8 +30,19 @@ public enum TrialExportReader {
         decoder.dataDecodingStrategy = .base64
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan")
         let envelope = try decoder.decode(Envelope.self, from: plaintext)
-        let payloads = TrialAdapters.decode(events: envelope.events.map { ($0.kind, $0.detail) })
-        let nights = envelope.observations.compactMap { observation in
+        return participant(
+            events: envelope.events.map { ($0.kind, $0.detail) }, observations: envelope.observations.map { ($0.kind, $0.observedAt) },
+            studyID: studyID, enrolledAt: enrolledAt, source: source
+        )
+    }
+
+    /// The same from an envelope's event table and its observations' kinds and times (an encrypted export decrypted on the Mac).
+    public static func participant(
+        events: [(kind: String, detail: Data)], observations: [(kind: String, observedAt: Date)], studyID: String, enrolledAt: Date,
+        source: String
+    ) -> TrialParticipantData {
+        let payloads = TrialAdapters.decode(events: events)
+        let nights = observations.compactMap { observation in
             nightKinds[observation.kind].map { (start: observation.observedAt, source: $0) }
         }
         let nightSource = TrialAdapters.nightSource(timeline: NightSourceTimeline(payloads.nightSourceSwitches), nights: nights)
