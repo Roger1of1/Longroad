@@ -339,6 +339,16 @@ docs) were traced through their callers; each fix below was checked against the 
     the card names no change (an exercise session's compact Dynamic Island trailing is then empty). Unchanged: a reading card can
     show a passed change until its segment ends (moving its `staleDate` would switch the segment early). Mac:
     `FocusActivityPresentationTests` (`staleExerciseNamesNoLaterChange`; two stale expectations are now nil); device: check 67.
+  - **"See an example" builds its sample day once.** `ExampleHomeScreen` built a whole example day (`ExampleDay.make`, the reports,
+    a 28-night series) and two models in `init`, which SwiftUI runs on every update of the page under it (each second of a
+    session), and threw them away; the day is now built when the page first appears. Mac: `ExampleTests` and the tour's example
+    stops, unchanged.
+  - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, AppPresentation, WidgetCore and
+    AppCore SIL: 0 errors, 0 warnings; UITests only the 5 known Linux gaps); `WidgetCoreTests` and `AppPresentationTests`
+    type-check clean against the same stubs (compiled for testing; they run only on the Mac, first in Roger's next round);
+    `run.sh --filter VitalsCoreTests` (the source guards) 229 tests passed. Parallel lanes share the session's scratch directory:
+    a type-check whose `OUT` another lane also used lost its modules mid-run, so each lane gives `OUT` and `LINUX_CHECK_DIR` a path
+    of its own.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
