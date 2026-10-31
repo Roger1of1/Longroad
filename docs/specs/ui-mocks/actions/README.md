@@ -26,8 +26,10 @@ scratch no longer stalls as the arm drops and its elbow no longer flips for a st
 | --- | --- | --- |
 | `actions-review.html` | Self-contained page: the three actions in context, one under another or one at a time; watercolor or plain background; normal, half or quarter speed. Captions in Chinese. | 2.2 MB |
 | `action-sit_down.gif`, `action-scratch_head.gif`, `action-stretch.gif` | One full run each (walk in, the action, walk on), 30 fps, 1002 × 624 px; 11.9 s, 9.1 s, 9.8 s. | 2.0–2.4 MB each |
-| `action-editor.html` | A copy of the action editor v2 (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`. Press 「?」 for help. | 2.4 MB |
+| `action-editor.html` | A copy of the action editor (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library by family with search, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`; since 31 October 2026 also clip format version 3 (feet by stance, targets relative to where the foot stands, either stand) and another body beside her. Press 「?」 for help. | 3.7 MB |
 | `editor-v2-tour.gif` | A 54-second tour of the editor v2 with Chinese captions: posing, the pose library, ghosts, motion paths, the graph, the timeline tools, the checker, the state machine, touch, help. 1024 × 720 px, 8 fps. | 1.6 MB |
+| `editor-v3-tour.gif` | A 35-second tour of what came on 31 October 2026, with Chinese captions: kicking a stone from either stand, a relative target made and dragged, one naming per clip, an old file's version explained and fixed, the pose library's search, another body beside her. 1024 × 720 px, 8 fps. | 1.5 MB |
+| `editor-v3/` | Screenshots of the same, as `tools/editor_check.js` takes them: `v3-feet.png` and `v3-feet-far.png` (kick_stone from either stand), `v3-feet-convert.png`, `v3-version.png`, `v3-poses.png`, `v3-companion.png` (desktop, 1280 × 860) and `touch-ipad-landscape-feet.png` (a relative target made by touch). | 0.2 MB each |
 
 What is stand-in for now, and the art that would fix it (also listed on the page, in Chinese):
 
@@ -59,7 +61,9 @@ layering, the key poses each clip passes through, the art it waits for). Drafts;
 python3 examples/character-parts-lab/lab/build.py --actions
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/actions_review_media.js --library docs/specs/ui-mocks/actions/library.html docs/specs/ui-mocks/actions/library
-node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v2-tour.gif
+node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v2-tour.gif --only v2
+node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v3-tour.gif --only v3
+node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html shots/   # then copy shots/v3-*.png and touch-ipad-landscape-feet.png to editor-v3/
 ```
 
 Build-time tools only (Playwright with Chromium, ffmpeg). Frames are rendered on Linux Chromium (SwiftShader); Safari draws the

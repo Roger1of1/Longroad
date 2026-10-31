@@ -707,12 +707,14 @@ function drawCompanion(V) {
   const ox = V.ox + COMP_GAP * V.s, oy = V.oy - COMP_GAP * V.s * tan;
   if (seat2) drawStone(bx, { s: V.s, y0: oy, tan }, seat2, ox);
   C2.fig.draw(V.s * dpr, ox * dpr, oy * dpr, 0, null, { clear: true, swaps: o.swaps, order: orderOf(C2.fig, o), bones: pl.rig.pose(o.J) });
-  // Names under the feet: hers, where the editing happens, and the other body's
-  fx.font = `12px ${css('--f')}`; fx.textAlign = 'center'; fx.fillStyle = css('--ink-2');
-  fx.fillText(`${charTitle(CHARS.default)}（在这里改）`, V.ox, V.oy + 22);
-  fx.fillText(`${C2.title}（跟着做）`, ox, oy + 22);
+  // Names under the feet: hers, where the editing happens, and the other body's; on a small stage they meet halfway instead
+  fx.font = `12px ${css('--f')}`; fx.fillStyle = css('--ink-2');
+  const mine = `${charTitle(CHARS.default)}（在这里改）`, theirs = `${C2.title}（跟着做）`, mid = (V.ox + ox) / 2;
+  const tight = ox - V.ox < (fx.measureText(mine).width + fx.measureText(theirs).width) / 2 + 12;
+  fx.textAlign = tight ? 'right' : 'center'; fx.fillText(mine, tight ? mid - 6 : V.ox, V.oy + 22);
+  fx.textAlign = tight ? 'left' : 'center'; fx.fillText(theirs, tight ? mid + 6 : ox, (tight ? (V.oy + oy) / 2 : oy) + 22);
   fx.textAlign = 'start';
-  drawStats.companion = { id: C2.id, x: ox, y: oy, hip: o.J.hip };
+  drawStats.companion = { id: C2.id, x: ox, y: oy, hip: o.J.hip, ankle: o.J.leg[0].ankle };
 }
 
 function drawStage() {

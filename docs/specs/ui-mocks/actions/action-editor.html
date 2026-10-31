@@ -76,6 +76,26 @@ html.touch input[type=checkbox] { width: 22px; height: 22px; }
 #checkPill.bad { color: var(--bad); border-color: var(--bad); }
 #checkPill.warn { color: var(--warn); border-color: var(--warn); }
 #checkPill.ok { color: var(--ok); }
+#frontPill { position: absolute; right: 10px; top: 44px; border-radius: 16px; font-size: 12.5px; min-height: 30px; padding: 3px 11px; }
+html.touch #frontPill { top: 58px; }
+#frontPill[aria-pressed="true"] { font-weight: 600; }
+.notice { border: 1px solid var(--warn); border-radius: 10px; padding: 8px 10px; background: var(--paper); display: grid; gap: 6px; font-size: 13px; }
+.notice p { margin: 0; color: var(--ink); }
+.feetbox { border: 1px solid var(--rule); border-radius: 10px; padding: 6px 8px; display: grid; gap: 6px; background: var(--paper); }
+.feetbox .row > label { min-width: 0; }
+.ik { display: grid; gap: 4px; }
+.ik .row:first-child > label { min-width: 70px; color: var(--ink); }
+.vals { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 4px 6px; align-items: end; }
+.vals label { display: grid; gap: 1px; font-size: 12px; min-width: 0; }
+.vals input[type=number] { width: 100%; }
+.poseFind { width: 100%; }
+.famHead { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 2px; min-height: 30px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.famHead .n { color: var(--ink-3); font-weight: 400; }
+.poses.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.poses.small .pose { font-size: 11px; padding: 3px 1px 4px; line-height: 1.25; }
+.poses.small .pose canvas { width: 46px; height: 55px; }
+.pose { position: relative; }
+.pose .wait { position: absolute; top: 2px; right: 2px; font-size: 10px; line-height: 15px; padding: 0 4px; border-radius: 7px; background: var(--warn); color: #fff; font-weight: 600; }
 #previewwrap, #smpicwrap { position: absolute; inset: 0; display: grid; place-items: center; background: var(--paper); padding: 12px; }
 #previewwrap .holder, #smpicwrap .holder { width: 100%; max-width: 1100px; display: grid; gap: 8px; }
 #smpicwrap .holder { max-height: 100%; }
@@ -179,7 +199,7 @@ html:not(.touch) .chips button { min-height: 28px; }
   <header id="top">
     <h1>动作编辑器</h1>
     <div class="grp"><label for="clipSel">片段</label><select id="clipSel"></select></div>
-    <div class="grp" id="charGrp"><label for="charSel">人物</label><select id="charSel" title="「场景预览」和「状态机」里用哪个人物。编辑总在「年轻」身上：片段按她的尺寸写，换到别的人物时自动按他的身材套用。"></select></div>
+    <div class="grp" id="charGrp"><label for="charSel">人物</label><select id="charSel" title="换一个人物：编辑时他并排站在她旁边做同一帧，「场景预览」「状态机」里也用他。片段只有一份，按「年轻」的尺寸写，在她身上改；别的人物自动按自己的身材套用。"></select></div>
     <div class="grp">
       <button type="button" id="bNew" title="新建一个空片段">新建</button>
       <button type="button" id="bOpen" title="打开片段 JSON 文件">打开</button>
@@ -197,10 +217,11 @@ html:not(.touch) .chips button { min-height: 28px; }
   <section id="stagewrap" aria-label="舞台">
     <div id="stage">
       <video id="refvid" muted playsinline preload="auto"></video>
-      <canvas id="cBg"></canvas><canvas id="cGl"></canvas><canvas id="cFg"></canvas>
+      <canvas id="cBg"></canvas><canvas id="cGl"></canvas><canvas id="cGl2" hidden></canvas><canvas id="cFg"></canvas>
     </div>
     <div id="hud"></div>
     <button type="button" id="checkPill" title="检查：脚滑、关节扭过头、缺图……">检查</button>
+    <button type="button" id="frontPill" hidden title="站停时哪只脚在前都有可能：按前后叫的脚、相对当前位置的目标，两种站姿都要看一看">前脚：近侧</button>
     <div id="warn"></div>
     <div id="previewwrap" hidden><div class="holder"><div id="previewpic"></div><div id="previewcap"></div></div></div>
     <div id="smpicwrap" hidden><div class="holder"><div id="smpic"></div><div id="smcap"></div></div></div>
@@ -287,6 +308,27 @@ html:not(.touch) .chips button { min-height: 28px; }
       <li><b>调快慢。</b>切到「曲线图」：选关键帧，点「缓入缓出」「预备」「冲过」「回弹」「定格」，或拖小把手。打开「看速度」，找红点（速度突然跳变的地方）。整段太快或太慢，用「拉长」「压短」。</li>
       <li><b>检查，再看场景。</b>看右上角「检查」：脚在地上滑、关节扭过头、缺图、帧超出结尾。没问题了去「场景预览」看它接在走路里的样子，在「状态机」里试它和别的动作怎么接，最后「导出」。</li>
     </ol>
+    <div class="cols" id="helpFeet">
+      <div>
+        <h3>脚：按前后叫、相对当前位置</h3>
+        <p>走路停下时，哪只脚在前都有可能。踢石子、迈一步这样的动作，要从脚原来站的地方动起来，不管是哪只脚：</p>
+        <dl>
+          <dt>前脚 · 后脚</dt><dd>在「姿势」的 IK 里，「脚按」选「前脚 · 后脚」：开始时在前面的那只叫前脚，另一只叫后脚。比如「后脚钉」踢出去，站着时哪只在后就踢哪只。</dd>
+          <dt>相对当前位置</dt><dd>勾上以后，目标从脚原来站的地方算起：舞台上的小菱形是起点，线是挪了多少，圆圈是现在的目标。拖圆圈就是改「挪了多少」。</dd>
+          <dt>站姿</dt><dd>舞台右上角「前脚：近侧」，点一下换成远侧：两种站姿都看一看，动作都要对。</dd>
+          <dt>脚锁</dt><dd>「锁住」让脚贴在站姿原来的地方，「放开」让脚跟着姿势走。</dd>
+          <dt>只能一种</dt><dd>一个片段里的脚，要么都按近远叫，要么都按前后叫。混着用时，编辑器会说明，并帮你全部改过来。</dd>
+          <dt>版本</dt><dd>片段文件写着第几版，跟着用到的写法自动改（按前后叫、相对当前位置是第 3 版）。打开的文件版本不对，「检查」里会说清楚，一点就改好。</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>换人物</h3>
+        <p>上面「人物」选别的人物（比如老人、小孩）时，他会并排站在她右边，做同一帧。片段只有一份，所有人物共用：按她的尺寸写，在她身上改；别的人物自动按自己的身材套用（腿长按比例、站姿按他自己的）。</p>
+        <p>为什么不在他身上直接拖？片段的数字是她的尺寸，在他身上拖要再换算回去；腿还会被重新算过，让脚踩在地上，所以拖膝盖时膝盖不会正好跟着手指走。并排看，改一次就能同时看到两个人都对不对。「场景与显示」里可以关掉并排。</p>
+        <h3>姿势库</h3>
+        <p>一百多个姿势按种类放（站、走、坐、蹲……），点标题展开或收起。上面的框可以找：打中文或英文名，比如「坐」「挥手」「kneel」。带「等画」的姿势要等画师画好道具或手（比如拐杖、书）才完整。</p>
+      </div>
+    </div>
     <div class="cols">
       <div>
         <h3>键盘</h3>
@@ -2660,8 +2702,13 @@ const BONE_NAMES = { root: '位置', hip: '胯', pelvis: '腰', chest: '胸', ne
   shoulder0: '近肩', uarm0: '近上臂', farm0: '近前臂', hand0: '近手', shoulder1: '远肩', uarm1: '远上臂', farm1: '远前臂', hand1: '远手',
   thigh0: '近大腿', shin0: '近小腿', foot0: '近脚', toe0: '近脚尖', thigh1: '远大腿', shin1: '远小腿', foot1: '远脚', toe1: '远脚尖' };
 const CH_NAMES = { rot: '转', x: '前后', y: '上下', roll: '脚掌', weight: '权重' };
-const EFF_NAMES = { hand0: '近手目标', hand1: '远手目标', foot0: '近脚钉', foot1: '远脚钉', hip: '坐点' };
-const SPACE_NAMES = { head: '跟着头', chest: '跟着胸', root: '跟着脚下', ground: '地面', seat: '座位' };
+// Version 3 names the feet by stance too (footFront, footBack: the foot in front and the one behind when the clip starts)
+const EFF_NAMES = { hand0: '近手目标', hand1: '远手目标', foot0: '近脚钉', foot1: '远脚钉', footFront: '前脚钉', footBack: '后脚钉', hip: '坐点', look: '看向' };
+const PIN_NAMES = { foot0: '近脚锁', foot1: '远脚锁', footFront: '前脚锁', footBack: '后脚锁' };
+const FOOT_LABELS = { foot0: '近脚', foot1: '远脚', footFront: '前脚', footBack: '后脚' };
+const SPACE_NAMES = { head: '跟着头', chest: '跟着胸', root: '跟着脚下', ground: '地面', seat: '座位', pelvis: '跟着腰', neck: '跟着脖子',
+  thigh0: '跟着近大腿', thigh1: '跟着远大腿', shin0: '跟着近小腿', shin1: '跟着远小腿', uarm0: '跟着近上臂', uarm1: '跟着远上臂',
+  farm0: '跟着近前臂', farm1: '跟着远前臂', hand0: '跟着近手', hand1: '跟着远手' };
 const PART_NAMES = { hand_near: '近手', hand_far: '远手', features: '五官', eye_hi: '眼白', face: '脸', hair: '头发', scarf_tail: '围巾尾巴',
   scarf_collar: '围巾领子', farm_near: '近前臂', farm_far: '远前臂', uarm_near: '近上臂', uarm_far: '远上臂', torso: '身体', neck: '脖子',
   shin_near: '近小腿', shin_far: '远小腿', thigh_near: '近大腿', thigh_far: '远大腿', shoe_near: '近鞋', shoe_far: '远鞋' };
@@ -2686,6 +2733,20 @@ function partOfBone(b) {
   return 'body';   // root, hip, pelvis, chest, and new spine bones
 }
 const partOfEffector = e => e.startsWith('hand') ? 'arms' : e.startsWith('foot') ? 'legs' : /^(head|look|eye)/.test(e) ? 'head' : 'body';
+
+// ---------- Feet: by side (foot0 near, foot1 far) or, version 3, by stance (footFront, footBack); a clip uses one of the two ----------
+const FEET_BY = { side: ['foot0', 'foot1'], stance: ['footFront', 'footBack'] };
+const isFoot = e => FEET_BY.side.includes(e) || FEET_BY.stance.includes(e);
+// How a clip names its feet in ik and pins: 'side', 'stance', 'mixed' (the format rejects it) or null (it names none)
+function feetNaming(clip) {
+  const named = [...Object.keys(clip.ik || {}), ...Object.keys(clip.pins || {})].filter(isFoot);
+  const side = named.some(f => FEET_BY.side.includes(f)), stance = named.some(f => FEET_BY.stance.includes(f));
+  return side && stance ? 'mixed' : side ? 'side' : stance ? 'stance' : null;
+}
+// The side (0 near, 1 far) a foot name means when the stand has foot `front` in front
+const footSide = (f, front) => f === 'foot0' ? 0 : f === 'foot1' ? 1 : f === 'footFront' ? front : 1 - front;
+// The same foot under the other naming, for the stand with foot `front` in front: foot0 <-> footFront when the near foot leads
+const footRename = (f, front) => FEET_BY.side.includes(f) ? (footSide(f, front) === front ? 'footFront' : 'footBack') : `foot${footSide(f, front)}`;
 function partOfSwap(p) {
   if (/^scarf/.test(p)) return 'scarf';
   if (/^(features|eye|face|hair|neck)/.test(p)) return 'head';
@@ -2717,13 +2778,21 @@ const mirrorPart = p => p.endsWith('_near') ? p.slice(0, -5) + '_far' : p.endsWi
 const mirrorChannel = c => { const i = c.indexOf('.'); return mirrorBone(c.slice(0, i)) + c.slice(i); };
 
 // ---------- Channels: every row the timeline and the graph can show ----------
-// kind: 'rot' | 'move' (bone channels), 'ik' (target channels), 'swap' (part swaps and draw order), 'event'
-function channelRows(clip, MOVES) {
+// kind: 'rot' | 'move' (bone channels), 'ik' (target channels and foot locks), 'swap' (part swaps and draw order), 'event'.
+// The feet's rows follow the clip's naming (feet: 'side' or 'stance', for a clip that names none); a hand's `rot` and the look-at
+// (version 2) are listed once the clip uses them.
+function channelRows(clip, MOVES, feet) {
   const rows = [];
   for (const b of RIG_BONES) for (const ch of MOVES(b) ? ['x', 'y'] : ['rot'])
     rows.push({ path: ['bones', b, ch], label: `${boneName(b)}${ch === 'rot' ? '' : ' ' + CH_NAMES[ch]}`, bone: b, part: partOfBone(b), kind: MOVES(b) ? 'move' : 'rot' });
-  for (const e of Object.keys(CLIP_EFFECTORS)) for (const ch of CLIP_EFFECTORS[e].channels)
+  const naming = clip ? feetNaming(clip) : null;
+  const feetNames = naming === 'mixed' ? [...FEET_BY.side, ...FEET_BY.stance] : FEET_BY[naming || feet || 'side'];
+  const effs = ['hand0', 'hand1', ...feetNames, 'hip', ...(clip && clip.ik.look ? ['look'] : [])];
+  for (const e of effs) for (const ch of CLIP_EFFECTORS_V2[e].channels) {
+    if (ch === 'rot' && !(clip && clip.ik[e] && clip.ik[e].rot)) continue;
     rows.push({ path: ['ik', e, ch], label: `${EFF_NAMES[e] || e} ${CH_NAMES[ch] || ch}`, eff: e, part: partOfEffector(e), kind: 'ik' });
+  }
+  for (const f of feetNames) rows.push({ path: ['pins', f], label: PIN_NAMES[f], pin: f, part: 'legs', kind: 'ik' });
   for (const p of CLIP_PARTS) if (SWAP_ROWS.includes(p) || (clip && clip.swaps[p]))
     rows.push({ path: ['swaps', p], label: `换图 ${partName(p)}`, step: true, part: partOfSwap(p), kind: 'swap' });
   rows.push({ path: ['order'], label: '前后层次', step: true, part: 'misc', kind: 'swap' });
@@ -2735,7 +2804,8 @@ const pathId = p => p.join('.');
 function clipTracks(clip) {
   const out = [];
   for (const [b, chans] of Object.entries(clip.bones)) for (const [ch, keys] of Object.entries(chans)) out.push([['bones', b, ch], keys]);
-  for (const [e, s] of Object.entries(clip.ik)) for (const ch of (CLIP_EFFECTORS[e] || CLIP_EFFECTORS_V2[e]).channels) if (s[ch]) out.push([['ik', e, ch], s[ch]]);
+  for (const [e, s] of Object.entries(clip.ik)) for (const ch of CLIP_EFFECTORS_V2[e].channels) if (s[ch]) out.push([['ik', e, ch], s[ch]]);
+  for (const [f, keys] of Object.entries(clip.pins || {})) out.push([['pins', f], keys]);
   for (const [p, keys] of Object.entries(clip.swaps)) out.push([['swaps', p], keys]);
   if (clip.order.length) out.push([['order'], clip.order]);
   if (clip.events.length) out.push([['events'], clip.events]);
@@ -2882,7 +2952,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
   const ui = E.ui, FPS = E.FPS, hit = E.COARSE ? 15 : 9;
 
   // ---------- Channels ----------
-  const numericRows = () => channelRows(E.clip, E.K.MOVES).filter(r => !r.step);
+  const numericRows = () => channelRows(E.clip, E.K.MOVES, ui.feet).filter(r => !r.step);
   const keysOf = r => E.trackOf(r.path, false) || [];
   const colorOf = (() => { const ids = {}; let n = 0; return r => { const id = pathId(r.path); if (!(id in ids)) ids[id] = n++; return CURVE_COLORS[ids[id] % CURVE_COLORS.length]; }; })();
   function visibleRows() {
@@ -2891,7 +2961,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
     const bones = new Set([...ui.boneSel, ui.bone].filter(Boolean));
     const selRow = ui.row ? pathId(ui.row) : null;
     const pick = rows.filter(r => (r.bone && bones.has(r.bone)) || pathId(r.path) === selRow || keysOf(r).some(k => ui.sel.has(k)) ||
-      (r.eff && bones.has({ hand0: 'farm0', hand1: 'farm1', foot0: 'shin0', foot1: 'shin1', hip: 'hip' }[r.eff])));
+      (r.eff || r.pin) && bones.has(E.limbBone(r.eff || r.pin)));   // a target's or a lock's channels with its limb (a foot by stance: the leg it is now)
     return pick.length ? pick : rows;
   }
   // The value range of each channel's curve (for "各自缩放", each curve fills the same height)
@@ -3317,7 +3387,7 @@ function drawGhosts(E, fig, gl, V) {
   const one = (o, col, alpha, dx) => {
     const Bn = rig.pose(o.J), sx = (dx || 0) * V.s * E.dpr, sy = -(dx || 0) * Math.tan(E.clip.stage.slope * Math.PI / 180) * V.s * E.dpr;
     if (G.style === 'lines') { drawStick(E, o.J, V, `rgba(${col.map(c => Math.round(c * 255)).join(',')},${Math.min(1, alpha * 2.2)})`, dx || 0); n++; return; }
-    fig.draw(gl.scale, gl.ox + sx, gl.oy + sy, 2, col, { clear: !cleared, alpha, swaps: o.swaps, order: o.order ? fig.orderFor(CLIP_ORDERS[o.order]) : null, bones: Bn });
+    fig.draw(gl.scale, gl.ox + sx, gl.oy + sy, 2, col, { clear: !cleared, alpha, swaps: o.swaps, order: o.order ? fig.orderFor(o.order) : null, bones: Bn });
     cleared = true; n++;
   };
   if (G.stand) one(E.evalClip({ ...E.clip, bones: {}, ik: {}, swaps: {}, order: [] }, 0), standCol, G.opacity * 0.7);
@@ -3461,16 +3531,26 @@ function pathSettings(E, P) {
 
 // Action editor, the pose library: named poses saved from a frame, applied to the selected bones (or a body part) at the playhead,
 // mirrored near <-> far, and blended between two poses with a slider; plus the breakdown slider (a new key part-way between the
-// neighbouring keys). Starter poses come from the pose library clips/poses.json (build.py embeds it; clips/LIBRARY.md lists them),
-// grouped by posture. Poses are kept in this device's browser with the editor's save, and can be exported and imported as JSON in
-// the same format. A pose stores the solved pose (after IK) as channel values, without the root.
+// neighbouring keys). Starter poses come from the pose library clips/poses.json (build.py embeds it; compiled from clips/pose-recipes/,
+// clips/POSES.md), shown by family (站, 走, 坐, …) with small stick-figure thumbnails, a search box (Chinese title, name, tags) and a
+// 等画 mark on poses that wait for art. Poses are kept in this device's browser with the editor's save, and can be exported and
+// imported as JSON in the same format. A pose stores the solved pose (after IK) as channel values, without the root.
 'use strict';
 
 const POSES_FORMAT = 'longroad-poses';
 // The pose library (clips/poses.json), filled in by build.py; null in a page built without it
 const LIBRARY_POSES = {"format": "longroad-poses", "version": 1, "title": "姿势库", "note": "Named key poses of the figure for the action editor (姿势库), the motion tools and the pose maker, compiled from clips/pose-recipes/ by `node tools/pose.js compile` (clips/POSES.md). Each P holds every channel but root, solved (IK applied) as the editor stores a pose, in the rig's units and degrees (clips/FORMAT.md, \"Skeleton\"). posture: stand, seated (on `seat`, else the stone of clips/sit_down.json, x -0.45, height 0.75), crouch or ground. family and source (recipe, captured, fitted) are the catalogue's; swaps and order, where given, are the hands, eyes and draw order the pose is meant with (for pictures; the editor applies the channels only); waits names art the pose waits for; slope, a pose made on a slope.", "poses": [{"name": "stand", "title": "站着", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "neutral"], "note": "The still stand: the drawn pose, feet at the stand's contacts. The base every clip starts from (reproduces the player's stand exactly).", "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "stand_far_front", "title": "站着·远脚在前", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "neutral"], "note": "The stand with the far foot in front (the walk stops on either foot).", "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 9.4247, "shin0.rot": 25.1461, "foot0.rot": 15.7215, "toe0.rot": 0, "thigh1.rot": 17.1574, "shin1.rot": 22.2571, "foot1.rot": 5.0996, "toe1.rot": 0}}, {"name": "stand_relaxed", "title": "放松站着", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "idle", "relaxed"], "note": "Weight settled back onto the heels, shoulders let down, elbows soft. The idle's centre.", "P": {"hip.x": -0.04, "hip.y": 2.07, "pelvis.rot": -1.5, "chest.rot": 2, "neck.rot": 1, "head.rot": -2, "shoulder0.x": 0.0048, "shoulder0.y": -0.012, "uarm0.rot": 2, "farm0.rot": 14, "hand0.rot": 10, "shoulder1.x": -0.0036, "shoulder1.y": -0.012, "uarm1.rot": -5, "farm1.rot": 12, "hand1.rot": 9, "thigh0.rot": 19.1965, "shin0.rot": 23.9121, "foot0.rot": 4.7156, "toe0.rot": 0, "thigh1.rot": 12.1208, "shin1.rot": 28.2423, "foot1.rot": 16.1215, "toe1.rot": 0}}, {"name": "stand_tired", "title": "累了", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "tired", "low energy"], "note": "Knees a little soft, chest rounded, shoulders forward and down, head hanging, arms dead weight. For low energy.", "P": {"hip.x": -0.03, "hip.y": 2.03, "pelvis.rot": 3, "chest.rot": 9, "neck.rot": 7, "head.rot": 5, "shoulder0.x": 0.03, "shoulder0.y": -0.025, "uarm0.rot": 9, "farm0.rot": 6, "hand0.rot": 4, "shoulder1.x": 0.025, "shoulder1.y": -0.025, "uarm1.rot": 3, "farm1.rot": 5, "hand1.rot": 4, "thigh0.rot": 23.7616, "shin0.rot": 33.7224, "foot0.rot": 9.9608, "toe0.rot": 0, "thigh1.rot": 15.8311, "shin1.rot": 36.7015, "foot1.rot": 20.8703, "toe1.rot": 0}}, {"name": "stand_alert", "title": "精神", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "alert", "high energy"], "note": "Weight on the balls of the feet, chest open, chin up a little, elbows ready. For good energy.", "P": {"hip.x": 0.03, "hip.y": 2.085, "pelvis.rot": -0.5, "chest.rot": -3.5, "neck.rot": -2, "head.rot": -7, "shoulder0.x": -0.01, "shoulder0.y": 0.012, "uarm0.rot": 1, "farm0.rot": 20, "hand0.rot": 4, "shoulder1.x": -0.01, "shoulder1.y": 0.012, "uarm1.rot": -6, "farm1.rot": 18, "hand1.rot": 4, "thigh0.rot": 16.0495, "shin0.rot": 21.8613, "foot0.rot": 5.8119, "toe0.rot": 0, "thigh1.rot": 7.6979, "shin1.rot": 23.4322, "foot1.rot": 15.7343, "toe1.rot": 0}}, {"name": "stand_wide", "title": "两脚分开站", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "steady"], "note": "Feet a little wider apart, arms loose: settled, sure of the ground.", "P": {"hip.x": -0.1134, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": -0.8, "head.rot": -4.2, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 7, "farm0.rot": 18, "hand0.rot": 8, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -4, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.2025, "shin0.rot": 22.138, "foot0.rot": 4.9355, "toe0.rot": 0, "thigh1.rot": 9.5483, "shin1.rot": 25.1884, "foot1.rot": 15.6401, "toe1.rot": 0}}, {"name": "stand_proud", "title": "挺胸站着", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "proud", "high energy"], "note": "Chest up and open, shoulders back, chin a little up, weight forward: proud of the day.", "P": {"hip.x": 0.1285, "hip.y": 2.0806, "pelvis.rot": -2.4, "chest.rot": -3.6, "neck.rot": -0.48, "head.rot": -3.72, "shoulder0.x": -0.0192, "shoulder0.y": 0, "uarm0.rot": -12, "farm0.rot": 14, "hand0.rot": 6, "shoulder1.x": 0.0204, "shoulder1.y": 0, "uarm1.rot": -16, "farm1.rot": 12, "hand1.rot": 6, "thigh0.rot": 14.6718, "shin0.rot": 25.1865, "foot0.rot": 10.5147, "toe0.rot": 0, "thigh1.rot": 4.0916, "shin1.rot": 22.1434, "foot1.rot": 18.0518, "toe1.rot": 0}}, {"name": "stand_shy", "title": "害羞", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "shy"], "note": "Hands together low in front, shoulders drawn in and up a little, head down, weight back.", "P": {"hip.x": -0.129, "hip.y": 2.0806, "pelvis.rot": 2.275, "chest.rot": 4.725, "neck.rot": 3.36, "head.rot": 2.04, "shoulder0.x": 0.0288, "shoulder0.y": 0.036, "uarm0.rot": -24.9492, "farm0.rot": 80.8973, "hand0.rot": -41.2231, "shoulder1.x": -0.0276, "shoulder1.y": 0.0324, "uarm1.rot": 18.2482, "farm1.rot": 0.0031, "hand1.rot": -3.5263, "thigh0.rot": 17.7151, "shin0.rot": 15.4061, "foot0.rot": -2.309, "toe0.rot": 0, "thigh1.rot": 13.5616, "shin1.rot": 25.5722, "foot1.rot": 12.0106, "toe1.rot": 0}}, {"name": "stand_cold", "title": "冷得抱住自己", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "cold"], "note": "Arms wrapped round the body, shoulders up, knees soft and close: cold wind.", "P": {"hip.x": -0.0863, "hip.y": 2.0321, "pelvis.rot": 3.25, "chest.rot": 6.75, "neck.rot": 0.8, "head.rot": -1.8, "shoulder0.x": 0.0248, "shoulder0.y": 0.084, "uarm0.rot": 20, "farm0.rot": 138, "hand0.rot": 10, "shoulder1.x": -0.0236, "shoulder1.y": 0.0756, "uarm1.rot": 16, "farm1.rot": 136, "hand1.rot": 10, "thigh0.rot": 24.9077, "shin0.rot": 30, "foot0.rot": 5.0923, "toe0.rot": 0, "thigh1.rot": 18.7025, "shin1.rot": 36.4008, "foot1.rot": 17.6983, "toe1.rot": 0}}, {"name": "stand_arms_crossed", "title": "抱着胳膊", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "arms", "waiting"], "note": "Arms folded across the chest, weight back, chin up a little: waiting, or not convinced. As far as a side view allows: the forearms point at the viewer in life, so they are drawn folded up across the chest.", "P": {"hip.x": -0.0696, "hip.y": 2.0806, "pelvis.rot": -1.65, "chest.rot": -1.35, "neck.rot": -0.64, "head.rot": -3.96, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 15, "farm0.rot": 120, "hand0.rot": -6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 11, "farm1.rot": 118, "hand1.rot": -6, "thigh0.rot": 17.8005, "shin0.rot": 19.2532, "foot0.rot": 1.4527, "toe0.rot": 0, "thigh1.rot": 11.7983, "shin1.rot": 25.6734, "foot1.rot": 13.8751, "toe1.rot": 0}}, {"name": "hands_on_hips", "title": "叉腰", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "arms", "proud", "rest"], "note": "Hands on the hips, elbows out and back, chest open: catching breath at a view, or satisfied.", "swaps": {"hand_near": "fist", "hand_far": "fist"}, "P": {"hip.x": 0.01, "hip.y": 2.0806, "pelvis.rot": -1, "chest.rot": -2.5, "neck.rot": -1, "head.rot": -5, "shoulder0.x": 0.0048, "shoulder0.y": 0.008, "uarm0.rot": -39.8994, "farm0.rot": 80.1933, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0.008, "uarm1.rot": -1.3155, "farm1.rot": 2.4299, "hand1.rot": 6, "thigh0.rot": 17.0177, "shin0.rot": 22.5935, "foot0.rot": 5.5758, "toe0.rot": 0, "thigh1.rot": 9.0557, "shin1.rot": 25.0114, "foot1.rot": 15.9557, "toe1.rot": 0}}, {"name": "stand_hand_hip", "title": "单手叉腰", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "arms", "rest"], "note": "One hand on the hip, the other loose, weight back: at ease.", "P": {"hip.x": -0.0275, "hip.y": 2.0806, "pelvis.rot": -1.1, "chest.rot": -0.9, "neck.rot": -0.16, "head.rot": -3.24, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -40, "farm0.rot": 82, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -6, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.4851, "shin0.rot": 21.2177, "foot0.rot": 3.7326, "toe0.rot": 0, "thigh1.rot": 10.403, "shin1.rot": 25.4392, "foot1.rot": 15.0362, "toe1.rot": 0}}, {"name": "hands_behind", "title": "背着手", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "idle", "arms", "look"], "note": "Hands clasped behind the back, chest easy: looking at the view, an old hiker's habit.", "P": {"hip.x": -0.02, "hip.y": 2.0806, "pelvis.rot": 1, "chest.rot": -1, "neck.rot": 1, "head.rot": -4, "shoulder0.x": -0.015, "shoulder0.y": 0, "uarm0.rot": -49.588, "farm0.rot": 80.2053, "hand0.rot": 6, "shoulder1.x": -0.02, "shoulder1.y": 0, "uarm1.rot": -9.5237, "farm1.rot": 0.8547, "hand1.rot": 6, "thigh0.rot": 17.4043, "shin0.rot": 21.5188, "foot0.rot": 4.1144, "toe0.rot": 0, "thigh1.rot": 10.1412, "shin1.rot": 25.3704, "foot1.rot": 15.2291, "toe1.rot": 0}}, {"name": "hands_clasped", "title": "手在前面", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "idle", "arms", "shy"], "note": "Hands loosely together in front of the hips, shoulders a touch forward. Polite, a little shy.", "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0.5, "chest.rot": 2, "neck.rot": 2, "head.rot": 0, "shoulder0.x": 0.015, "shoulder0.y": 0, "uarm0.rot": -6.6904, "farm0.rot": 42.4783, "hand0.rot": 6, "shoulder1.x": 0.015, "shoulder1.y": 0, "uarm1.rot": 14.0433, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "stand_hands_pockets", "title": "手插兜", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "arms", "idle"], "note": "Hands in the front pockets, shoulders up a touch: idle, cool day.", "P": {"hip.x": -0.0625, "hip.y": 2.0806, "pelvis.rot": 1.1, "chest.rot": 0.9, "neck.rot": 0.16, "head.rot": -2.76, "shoulder0.x": 0.0048, "shoulder0.y": 0.03, "uarm0.rot": -20.2003, "farm0.rot": 61.4425, "hand0.rot": -30.3422, "shoulder1.x": -0.0036, "shoulder1.y": 0.027, "uarm1.rot": 10.6754, "farm1.rot": 0.0014, "hand1.rot": 0.2232, "thigh0.rot": 17.765, "shin0.rot": 19.6224, "foot0.rot": 1.8574, "toe0.rot": 0, "thigh1.rot": 11.5703, "shin1.rot": 25.6517, "foot1.rot": 14.0813, "toe1.rot": 0}}, {"name": "stand_weight_back", "title": "重心在后脚", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "idle", "relaxed"], "note": "One foot forward, the weight on the back leg: an easy waiting stance.", "P": {"hip.x": 0.0934, "hip.y": 2.0918, "pelvis.rot": -1.1, "chest.rot": -0.9, "neck.rot": -0.16, "head.rot": -3.24, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 5, "farm0.rot": 18, "hand0.rot": 8, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -6, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.5758, "shin0.rot": 22.1943, "foot0.rot": 10.6185, "toe0.rot": 0, "thigh1.rot": 4.4514, "shin1.rot": 20, "foot1.rot": 15.5486, "toe1.rot": 0}}, {"name": "stand_wait", "title": "等一等", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "idle", "waiting"], "note": "Weight on the back foot, one hand in a pocket, looking a little down: waiting for someone.", "P": {"hip.x": 0.1946, "hip.y": 2.0853, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 2.4, "head.rot": 0.6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -22.2951, "farm0.rot": 65.0435, "hand0.rot": -32.7484, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -4, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 14.5871, "shin0.rot": 23.5166, "foot0.rot": 8.9294, "toe0.rot": 0, "thigh1.rot": 2.5936, "shin1.rot": 20, "foot1.rot": 17.4064, "toe1.rot": 0}}, {"name": "stand_on_toes", "title": "踮脚张望", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "look", "curious"], "note": "Up on the toes, chin up, looking over something into the distance.", "P": {"hip.x": 0.3938, "hip.y": 2.185, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": -3.43, "head.rot": -8.145, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 9.6898, "shin0.rot": 24.8138, "foot0.rot": -8.876, "toe0.rot": 24, "thigh1.rot": -5.7165, "shin1.rot": 11.4722, "foot1.rot": -6.8112, "toe1.rot": 24}}, {"name": "lean_forward_look", "title": "探身看", "family": "standing", "source": "recipe", "posture": "stand", "tags": ["stand", "look", "curious"], "note": "Leaning forward from the hips with the hands behind the back, peering at something ahead.", "P": {"hip.x": -0.0805, "hip.y": 2.0806, "pelvis.rot": 13.8, "chest.rot": 10.2, "neck.rot": -9.03, "head.rot": -16.545, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -54.6216, "farm0.rot": 98.6609, "hand0.rot": -43.8394, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -20.544, "farm1.rot": 33.4944, "hand1.rot": -12.7503, "thigh0.rot": 17.8386, "shin0.rot": 18.6545, "foot0.rot": 0.8159, "toe0.rot": 0, "thigh1.rot": 12.141, "shin1.rot": 25.6926, "foot1.rot": 13.5516, "toe1.rot": 0}}, {"name": "look_down", "title": "看脚下", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "head", "look"], "note": "Looking at the path or the feet.", "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 1, "chest.rot": 5, "neck.rot": 14, "head.rot": 20, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "look_up_sky", "title": "抬头看天", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "head", "look", "sky"], "note": "Head tipped back to the sky, the chest following, weight back on the heels, arms hanging.", "P": {"hip.x": -0.035, "hip.y": 2.0806, "pelvis.rot": -2, "chest.rot": -7, "neck.rot": -16, "head.rot": -30, "shoulder0.x": 0.0048, "shoulder0.y": -0.01, "uarm0.rot": 0, "farm0.rot": 12, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": -0.01, "uarm1.rot": -7, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 17.5588, "shin0.rot": 20.9034, "foot0.rot": 3.3445, "toe0.rot": 0, "thigh1.rot": 10.6603, "shin1.rot": 25.4996, "foot1.rot": 14.8394, "toe1.rot": 0}}, {"name": "look_back", "title": "回头望", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "head", "look", "behind"], "note": "As far as a side view allows: the near shoulder forward and the far one back (a twist), the chest and chin lifted back. A real look back needs a three-quarter head.", "P": {"hip.x": -0.02, "hip.y": 2.0806, "pelvis.rot": -1, "chest.rot": -4, "neck.rot": -6, "head.rot": -10, "shoulder0.x": 0.05, "shoulder0.y": 0.01, "uarm0.rot": 14, "farm0.rot": 16, "hand0.rot": 6, "shoulder1.x": -0.05, "shoulder1.y": 0, "uarm1.rot": -14, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 17.4043, "shin0.rot": 21.5188, "foot0.rot": 4.1144, "toe0.rot": 0, "thigh1.rot": 10.1412, "shin1.rot": 25.3704, "foot1.rot": 15.2291, "toe1.rot": 0}}, {"name": "deep_breath_in", "title": "吸气", "family": "standing", "source": "captured", "posture": "stand", "tags": ["stand", "breath", "chest"], "note": "The top of a deep breath: chest up and open, shoulders up and back, chin raised, eyes closed.", "swaps": {"eye": "closed"}, "P": {"hip.x": -0.01, "hip.y": 2.09, "pelvis.rot": -1.5, "chest.rot": -7, "neck.rot": -3, "head.rot": -12, "shoulder0.x": -0.02, "shoulder0.y": 0.05, "uarm0.rot": -9, "farm0.rot": 16, "hand0.rot": -6, "shoulder1.x": -0.02, "shoulder1.y": 0.05, "uarm1.rot": -14, "farm1.rot": 14, "hand1.rot": -6, "thigh0.rot": 15.7338, "shin0.rot": 18.7368, "foot0.rot": 3.003, "toe0.rot": 0, "thigh1.rot": 8.4974, "shin1.rot": 22.5567, "foot1.rot": 14.0592, "toe1.rot": 0}}, {"name": "walk_contact", "title": "走·落脚", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "key"], "note": "The chosen walk (variant C) at the near heel's strike: the widest pose of the step.", "P": {"hip.x": 0, "hip.y": 1.9593, "pelvis.rot": 0.7, "chest.rot": 0.9, "neck.rot": 0.4, "head.rot": -4.0187, "shoulder0.x": -0.0245, "shoulder0.y": 0, "uarm0.rot": -18.4946, "farm0.rot": 21.1535, "hand0.rot": 16.9991, "shoulder1.x": 0.0245, "shoulder1.y": 0, "uarm1.rot": 22.3346, "farm1.rot": 22.8465, "hand1.rot": -4.9991, "thigh0.rot": 34.357, "shin0.rot": 20.1876, "foot0.rot": 5.8306, "toe0.rot": 0, "thigh1.rot": -7.9331, "shin1.rot": 36.3101, "foot1.rot": 20.1487, "toe1.rot": 24.0945}}, {"name": "walk_down", "title": "走·下沉", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "key"], "note": "The walk just after the strike: the hips at their lowest, the weight taken.", "P": {"hip.x": 0, "hip.y": 2.0257, "pelvis.rot": 0.9757, "chest.rot": 1.2544, "neck.rot": 0.5575, "head.rot": -5.4836, "shoulder0.x": -0.0275, "shoulder0.y": 0, "uarm0.rot": -20.2326, "farm0.rot": 12.4998, "hand0.rot": 7.1791, "shoulder1.x": 0.0275, "shoulder1.y": 0, "uarm1.rot": 25.5849, "farm1.rot": 31.5002, "hand1.rot": 4.8209, "thigh0.rot": 25.9873, "shin0.rot": 29.666, "foot0.rot": 3.6787, "toe0.rot": 0, "thigh1.rot": -15.2491, "shin1.rot": 27.3098, "foot1.rot": -29.2442, "toe1.rot": 51.8469}}, {"name": "walk_passing", "title": "走·过步", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "key"], "note": "The walk as the far foot swings past the near one.", "P": {"hip.x": 0, "hip.y": 2.0954, "pelvis.rot": 0.6035, "chest.rot": 0.776, "neck.rot": 0.3449, "head.rot": -4.8199, "shoulder0.x": -0.0108, "shoulder0.y": 0, "uarm0.rot": -7.3572, "farm0.rot": 10.643, "hand0.rot": -3.4846, "shoulder1.x": 0.0108, "shoulder1.y": 0, "uarm1.rot": 10.668, "farm1.rot": 33.357, "hand1.rot": 15.4846, "thigh0.rot": 6.4077, "shin0.rot": 20.2963, "foot0.rot": 13.8886, "toe0.rot": 0, "thigh1.rot": 30.9775, "shin1.rot": 72.1137, "foot1.rot": -9.496, "toe1.rot": 0}}, {"name": "walk_up", "title": "走·抬起", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "key"], "note": "The walk at its highest, pushing off the near foot.", "P": {"hip.x": 0, "hip.y": 2.0694, "pelvis.rot": 0.4249, "chest.rot": 0.5463, "neck.rot": 0.2428, "head.rot": -4.0148, "shoulder0.x": 0.0091, "shoulder0.y": 0, "uarm0.rot": 8.7423, "farm0.rot": 15.2014, "hand0.rot": -7.3692, "shoulder1.x": -0.0091, "shoulder1.y": 0, "uarm1.rot": -6.4112, "farm1.rot": 28.7986, "hand1.rot": 19.3692, "thigh0.rot": -9.091, "shin0.rot": 12.1344, "foot0.rot": 18.034, "toe0.rot": 3.1914, "thigh1.rot": 43.1214, "shin1.rot": 44.588, "foot1.rot": -2.993, "toe1.rot": 0}}, {"name": "walk_contact_far", "title": "走·落脚（远脚）", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "key"], "note": "The walk at the far heel's strike (the other half of the cycle).", "P": {"hip.x": 0, "hip.y": 1.9608, "pelvis.rot": 0.7068, "chest.rot": 0.9087, "neck.rot": 0.4039, "head.rot": -4.0337, "shoulder0.x": 0.0247, "shoulder0.y": 0, "uarm0.rot": 22.5068, "farm0.rot": 22.9881, "hand0.rot": -4.9052, "shoulder1.x": -0.0247, "shoulder1.y": 0, "uarm1.rot": -18.6295, "farm1.rot": 21.0119, "hand1.rot": 16.9052, "thigh0.rot": -8.182, "shin0.rot": 36.0279, "foot0.rot": 19.5747, "toe0.rot": 24.6353, "thigh1.rot": 34.383, "shin1.rot": 20.6701, "foot1.rot": 6.2847, "toe1.rot": 0}}, {"name": "walk_brisk", "title": "精神地走", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "high energy"], "note": "The contact pose with the chest up and the chin lifted.", "P": {"hip.x": 0, "hip.y": 1.9593, "pelvis.rot": -0.95, "chest.rot": -0.45, "neck.rot": -1.552, "head.rot": -5.328, "shoulder0.x": -0.0245, "shoulder0.y": 0, "uarm0.rot": -18.4946, "farm0.rot": 21.1535, "hand0.rot": 16.9991, "shoulder1.x": 0.0245, "shoulder1.y": 0, "uarm1.rot": 22.3346, "farm1.rot": 22.8465, "hand1.rot": -4.9991, "thigh0.rot": 34.357, "shin0.rot": 20.1876, "foot0.rot": 5.8306, "toe0.rot": 0, "thigh1.rot": -7.9331, "shin1.rot": 36.3101, "foot1.rot": 20.1487, "toe1.rot": 24.0945}}, {"name": "walk_tired", "title": "累着走", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "tired"], "note": "The passing pose with a rounded back, shoulders let down and the head hanging.", "P": {"hip.x": 0, "hip.y": 2.0954, "pelvis.rot": 4.1035, "chest.rot": 7.276, "neck.rot": 1.1586, "head.rot": -1.2622, "shoulder0.x": 0.0048, "shoulder0.y": -0.036, "uarm0.rot": -7.3572, "farm0.rot": 10.643, "hand0.rot": -3.4846, "shoulder1.x": -0.0036, "shoulder1.y": -0.0324, "uarm1.rot": 10.668, "farm1.rot": 33.357, "hand1.rot": 15.4846, "thigh0.rot": 6.4077, "shin0.rot": 20.2963, "foot0.rot": 13.8886, "toe0.rot": 0, "thigh1.rot": 30.9775, "shin1.rot": 72.1137, "foot1.rot": -9.496, "toe1.rot": 0}}, {"name": "walk_hands_behind", "title": "背着手走", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "slow"], "note": "Strolling with the hands clasped behind the back.", "P": {"hip.x": 0, "hip.y": 2.0954, "pelvis.rot": 0.6035, "chest.rot": 0.776, "neck.rot": 0.3449, "head.rot": -4.8199, "shoulder0.x": -0.0108, "shoulder0.y": 0, "uarm0.rot": -58.4514, "farm0.rot": 101.1916, "hand0.rot": -51.9642, "shoulder1.x": 0.0108, "shoulder1.y": 0, "uarm1.rot": -28.2746, "farm1.rot": 40.2695, "hand1.rot": -21.2189, "thigh0.rot": 6.4077, "shin0.rot": 20.2963, "foot0.rot": 13.8886, "toe0.rot": 0, "thigh1.rot": 30.9775, "shin1.rot": 72.1137, "foot1.rot": -9.496, "toe1.rot": 0}}, {"name": "walk_uphill", "title": "上坡", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "slope", "uphill"], "note": "The walk on an 11° climb at the strike, leaning into the hill. Made on the slope: its feet sit on a slope.", "slope": 11, "P": {"hip.x": 0, "hip.y": 1.9963, "pelvis.rot": 5.155, "chest.rot": 5.085, "neck.rot": -3.2768, "head.rot": -7.9152, "shoulder0.x": -0.0245, "shoulder0.y": 0, "uarm0.rot": -15.3266, "farm0.rot": 21.1535, "hand0.rot": 16.9991, "shoulder1.x": 0.0245, "shoulder1.y": 0, "uarm1.rot": 25.5026, "farm1.rot": 22.8465, "hand1.rot": -4.9991, "thigh0.rot": 45.3337, "shin0.rot": 20.1927, "foot0.rot": 5.859, "toe0.rot": 0, "thigh1.rot": 2.9905, "shin1.rot": 36.1871, "foot1.rot": 20.1021, "toe1.rot": 24.0945}}, {"name": "walk_uphill_passing", "title": "上坡·过步", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "slope", "uphill"], "note": "Climbing an 11° slope as the back foot passes.", "slope": 11, "P": {"hip.x": 0, "hip.y": 2.1095, "pelvis.rot": 5.0585, "chest.rot": 4.961, "neck.rot": -3.2062, "head.rot": -7.8094, "shoulder0.x": -0.0108, "shoulder0.y": 0, "uarm0.rot": -4.1892, "farm0.rot": 10.643, "hand0.rot": -3.4846, "shoulder1.x": 0.0108, "shoulder1.y": 0, "uarm1.rot": 13.836, "farm1.rot": 33.357, "hand1.rot": 15.4846, "thigh0.rot": 19.9143, "shin0.rot": 27.031, "foot0.rot": 18.1168, "toe0.rot": 0, "thigh1.rot": 43.8474, "shin1.rot": 74.2583, "foot1.rot": -9.2213, "toe1.rot": 0}}, {"name": "walk_downhill", "title": "下坡", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "slope", "downhill"], "note": "The walk down an 11° slope at the strike, leaning back a little, braking.", "slope": -11, "P": {"hip.x": 0, "hip.y": 1.9994, "pelvis.rot": -2.655, "chest.rot": -2.385, "neck.rot": 1.6128, "head.rot": -0.5808, "shoulder0.x": -0.0245, "shoulder0.y": 0, "uarm0.rot": -21.6626, "farm0.rot": 21.1535, "hand0.rot": 16.9991, "shoulder1.x": 0.0245, "shoulder1.y": 0, "uarm1.rot": 19.1666, "farm1.rot": 22.8465, "hand1.rot": -4.9991, "thigh0.rot": 23.2341, "shin0.rot": 20.6296, "foot0.rot": 6.3955, "toe0.rot": 0, "thigh1.rot": -19.9022, "shin1.rot": 34.8179, "foot1.rot": 19.6256, "toe1.rot": 24.0945}}, {"name": "walk_downhill_passing", "title": "下坡·过步", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "slope", "downhill"], "note": "Going down an 11° slope as the back foot passes.", "slope": -11, "P": {"hip.x": 0, "hip.y": 2.1084, "pelvis.rot": -2.7386, "chest.rot": -2.4925, "neck.rot": 1.674, "head.rot": -0.4891, "shoulder0.x": -0.0115, "shoulder0.y": 0, "uarm0.rot": -11.0291, "farm0.rot": 10.5765, "hand0.rot": -3.2517, "shoulder1.x": 0.0115, "shoulder1.y": 0, "uarm1.rot": 8.0744, "farm1.rot": 33.4235, "hand1.rot": 15.2517, "thigh0.rot": -0.2264, "shin0.rot": 27.9713, "foot0.rot": 17.1978, "toe0.rot": 0, "thigh1.rot": 18.2279, "shin1.rot": 73.6318, "foot1.rot": -7.6739, "toe1.rot": 0}}, {"name": "step_forward", "title": "迈出一步", "family": "walking", "source": "recipe", "posture": "stand", "tags": ["walk", "step"], "note": "A held step: the near foot forward, the weight between the feet, the arms swung opposite.", "P": {"hip.x": 0.3093, "hip.y": 2.0425, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -22, "farm0.rot": 12, "hand0.rot": 4, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 22, "farm1.rot": 20, "hand1.rot": 6, "thigh0.rot": 21.3356, "shin0.rot": 32.5663, "foot0.rot": 11.2307, "toe0.rot": 0, "thigh1.rot": -10.7384, "shin1.rot": 11.4722, "foot1.rot": 22.2106, "toe1.rot": 0}}, {"name": "sit", "title": "坐着", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "rest"], "note": "Seated on the stone, hands on the knees (sit_idle at 0.4 s).", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 10.6368, "chest.rot": 8.3137, "neck.rot": -6.5712, "head.rot": -18.3563, "shoulder0.x": 0.0048, "shoulder0.y": -0.0069, "uarm0.rot": 12.7462, "farm0.rot": 60.4249, "hand0.rot": 18, "shoulder1.x": -0.0036, "shoulder1.y": -0.0072, "uarm1.rot": 35.5204, "farm1.rot": 0.0103, "hand1.rot": 16, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0}}, {"name": "sit_upright", "title": "坐直", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "alert"], "note": "Sitting up straight on the stone, hands on the thighs, looking ahead.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 4, "chest.rot": 0, "neck.rot": 0, "head.rot": -5, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 13.7666, "farm0.rot": 35.88, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 30.2959, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0}}, {"name": "sit_hands_knees", "title": "坐着扶膝", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "rest"], "note": "On the stone, both hands resting on the knees.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": -1.28, "head.rot": -4.92, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 9.2942, "farm0.rot": 41.3799, "hand0.rot": 47.1379, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 38, "farm1.rot": 6, "hand1.rot": 14, "thigh0.rot": 93.812, "shin0.rot": 97.812, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 90.0717, "shin1.rot": 112.0717, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "sit_lean_back", "title": "坐着往后撑", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "rest", "relaxed", "sky"], "note": "Leaning back on the hands planted on the stone behind, chin up: resting in the sun.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": -8, "chest.rot": -6, "neck.rot": -6, "head.rot": -14, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -18.4343, "farm0.rot": 0.4069, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -20.0616, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0}}, {"name": "sit_elbows_on_knees", "title": "手肘撑膝", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "rest", "tired"], "note": "Leaning forward with the forearms on the thighs, hands hanging loose between the knees, looking ahead.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 30, "chest.rot": 18, "neck.rot": -12, "head.rot": -14, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 32, "farm0.rot": 38, "hand0.rot": 30, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 28, "farm1.rot": 40, "hand1.rot": 30, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0}}, {"name": "sit_legs_out", "title": "坐着伸腿", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "legs", "rest", "stretch"], "note": "Legs stretched out on the heels, toes up, leaning back on the hands.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": -4, "chest.rot": -4, "neck.rot": -4, "head.rot": -6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -11.4981, "farm0.rot": 0.1658, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -13.5549, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 90.8849, "shin0.rot": 65.1513, "foot0.rot": 2.2663, "toe0.rot": 0, "thigh1.rot": 93.8775, "shin1.rot": 77.5012, "foot1.rot": 7.6238, "toe1.rot": 0}}, {"name": "sit_look_up", "title": "坐着看天", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "head", "look", "sky"], "note": "Seated, the head tipped back to watch the sky, hands on the thighs.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 4, "chest.rot": -4, "neck.rot": -14, "head.rot": -28, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 15.6403, "farm0.rot": 28.9825, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 28.5115, "farm1.rot": 0, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0}}, {"name": "sit_look_down", "title": "坐着低头", "family": "sitting", "source": "captured", "posture": "seated", "tags": ["seated", "head", "look", "tired"], "note": "Seated, looking down at the feet, shoulders rounded.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 16, "chest.rot": 14, "neck.rot": 10, "head.rot": 14, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 6.078, "farm0.rot": 71.7951, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 41.7321, "farm1.rot": 0.0109, "hand1.rot": 6, "thigh0.rot": 93.8099, "shin0.rot": 97.8424, "foot0.rot": 4.0325, "toe0.rot": 0, "thigh1.rot": 89.5891, "shin1.rot": 112.9399, "foot1.rot": 23.3508, "toe1.rot": 0}}, {"name": "sit_chin_hand", "title": "托腮想事", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "think"], "note": "Leaning forward, the chin on the near hand, the elbow over the knee: thinking.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 11.7, "chest.rot": 14.3, "neck.rot": -8.2354, "head.rot": -15.3532, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 38.5019, "farm0.rot": 136.2284, "hand0.rot": 13.8583, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 22.7535, "farm1.rot": 0.0342, "hand1.rot": 80, "thigh0.rot": 93.812, "shin0.rot": 97.812, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 90.0717, "shin1.rot": 112.0717, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "sit_slump", "title": "坐着发呆", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "tired", "idle"], "note": "Slumped on the stone, shoulders let down, head low, hands on the thighs.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 5.2, "chest.rot": 10.8, "neck.rot": 0.48, "head.rot": -2.28, "shoulder0.x": 0.0248, "shoulder0.y": -0.048, "uarm0.rot": -15.736, "farm0.rot": 72.1015, "hand0.rot": 53.4465, "shoulder1.x": -0.0236, "shoulder1.y": -0.0432, "uarm1.rot": 23.0225, "farm1.rot": 0.0153, "hand1.rot": 80, "thigh0.rot": 93.812, "shin0.rot": 97.812, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 90.0717, "shin1.rot": 112.0717, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "sit_edge_forward", "title": "坐在边上往前看", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "look", "alert"], "note": "On the front edge of the stone, forearms on the thighs, looking ahead.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.6, "hip.y": 1.06, "pelvis.rot": 14.3, "chest.rot": 11.7, "neck.rot": -9.7353, "head.rot": -17.603, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 3.1742, "farm0.rot": 62.6508, "hand0.rot": 72.5369, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 35.2935, "farm1.rot": 0.0008, "hand1.rot": 80, "thigh0.rot": 92.3618, "shin0.rot": 106.3618, "foot0.rot": 14, "toe0.rot": 0, "thigh1.rot": 88.564, "shin1.rot": 114.564, "foot1.rot": 26, "toe1.rot": 0}}, {"name": "sit_feet_tucked", "title": "坐着收脚", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "shy"], "note": "Feet drawn in under the stone, hands between the knees, a little hunched.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 4.2, "chest.rot": 7.8, "neck.rot": -0.64, "head.rot": -3.96, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 18.5244, "farm0.rot": 20.8007, "hand0.rot": 59.4972, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 20.5217, "farm1.rot": 0.0005, "hand1.rot": 75.2623, "thigh0.rot": 86.8224, "shin0.rot": 116.8224, "foot0.rot": 30, "toe0.rot": 0, "thigh1.rot": 83.7844, "shin1.rot": 119.7844, "foot1.rot": 36, "toe1.rot": 0}}, {"name": "sit_legs_crossed", "title": "跷二郎腿", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "relaxed"], "note": "The near leg crossed over the far knee, hands clasped on it, leaning back a little.", "seat": {"x": -0.45, "height": 0.85, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.16, "pelvis.rot": -2.2, "chest.rot": -1.8, "neck.rot": 1.28, "head.rot": -1.08, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 2.9179, "farm0.rot": 50.6642, "hand0.rot": 46.4179, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 36, "farm1.rot": 30, "hand1.rot": 10, "thigh0.rot": 104, "shin0.rot": 74, "foot0.rot": 14, "toe0.rot": 0, "thigh1.rot": 84.3329, "shin1.rot": 106.3329, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "sit_bench", "title": "坐长椅", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "bench", "rest"], "note": "On a bench of knee height (1.0 units), upright, hands on the thighs.", "seat": {"x": -0.45, "height": 1, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.31, "pelvis.rot": 1.1, "chest.rot": 0.9, "neck.rot": -0.64, "head.rot": -3.96, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -6.3666, "farm0.rot": 46.0232, "hand0.rot": 41.7686, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 36, "farm1.rot": 6, "hand1.rot": 14, "thigh0.rot": 79.4253, "shin0.rot": 83.4253, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 75.5966, "shin1.rot": 97.5966, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "sit_bench_lean_back", "title": "长椅上后仰", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "bench", "relaxed"], "note": "On the bench, leaning back on the hands planted behind, feet forward, face up.", "seat": {"x": -0.45, "height": 1, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.31, "pelvis.rot": -7.7, "chest.rot": -6.3, "neck.rot": -0.6885, "head.rot": -4.0327, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -31.491, "farm0.rot": 56.6362, "hand0.rot": -79.1452, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -1.8543, "farm1.rot": 0.0001, "hand1.rot": -52.1458, "thigh0.rot": 76.2814, "shin0.rot": 56.2814, "foot0.rot": -20, "toe0.rot": 0, "thigh1.rot": 78.7354, "shin1.rot": 68.7354, "foot1.rot": -10, "toe1.rot": 0}}, {"name": "sit_low_stone", "title": "坐矮石头", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "low", "rest"], "note": "On a low stone (0.5 units), knees high, forearms over them.", "seat": {"x": -0.45, "height": 0.5, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 0.81, "pelvis.rot": 6.3, "chest.rot": 7.7, "neck.rot": -4.48, "head.rot": -9.72, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -0.8131, "farm0.rot": 63.3913, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 54, "farm1.rot": 20, "hand1.rot": 10, "thigh0.rot": 105.239, "shin0.rot": 85.239, "foot0.rot": -20, "toe0.rot": 0, "thigh1.rot": 107.7377, "shin1.rot": 97.7377, "foot1.rot": -10, "toe1.rot": 0}}, {"name": "sit_read_book", "title": "坐着看书", "family": "sitting", "source": "recipe", "posture": "seated", "tags": ["seated", "read", "prop"], "note": "Seated, a book held open in both hands in front of the chest, head bowed over it.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "swaps": {"hand_near": "hold"}, "props": ["book"], "waits": "a book (the book slot)", "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 6.6, "chest.rot": 5.4, "neck.rot": 4.96, "head.rot": 4.44, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 46, "farm0.rot": 96, "hand0.rot": -12, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 52, "farm1.rot": 90, "hand1.rot": -12, "thigh0.rot": 93.812, "shin0.rot": 97.812, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 90.0717, "shin1.rot": 112.0717, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "ground_hug_knees", "title": "坐地抱膝", "family": "sitting", "source": "captured", "posture": "ground", "tags": ["ground", "rest", "legs", "arms"], "note": "Sitting on the ground with the knees up and the arms round the shins, looking out.", "P": {"hip.x": -0.5, "hip.y": 0.3, "pelvis.rot": 14, "chest.rot": 12, "neck.rot": -8, "head.rot": -8, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -5.7966, "farm0.rot": 100.4146, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 10.4864, "farm1.rot": 66.1525, "hand1.rot": 6, "thigh0.rot": 141.0361, "shin0.rot": 121.9031, "foot0.rot": -19.133, "toe0.rot": 0, "thigh1.rot": 143.4225, "shin1.rot": 129.901, "foot1.rot": -13.5214, "toe1.rot": 0}}, {"name": "sit_ground_knees_up", "title": "席地而坐", "family": "sitting", "source": "recipe", "posture": "ground", "tags": ["ground", "rest"], "note": "Sitting on the ground, knees up, hands resting on them.", "P": {"hip.x": 0, "hip.y": 0.31, "pelvis.rot": 3.3, "chest.rot": 2.7, "neck.rot": -1.92, "head.rot": -5.88, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -21.3869, "farm0.rot": 96.0507, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -4.0699, "farm1.rot": 62.3058, "hand1.rot": 80, "thigh0.rot": 135.2554, "shin0.rot": 107.2554, "foot0.rot": -28, "toe0.rot": 0, "thigh1.rot": 139.7157, "shin1.rot": 119.7157, "foot1.rot": -20, "toe1.rot": 0}}, {"name": "sit_ground_legs_out", "title": "坐地伸腿", "family": "sitting", "source": "recipe", "posture": "ground", "tags": ["ground", "rest", "legs"], "note": "Sitting on the ground with the legs out, leaning back on the hands.", "P": {"hip.x": 0, "hip.y": 0.31, "pelvis.rot": -4.4, "chest.rot": -3.6, "neck.rot": 3.36, "head.rot": 2.04, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -41.0627, "farm0.rot": 60.8437, "hand0.rot": -67.781, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -7.4679, "farm1.rot": 0.0005, "hand1.rot": -40.5326, "thigh0.rot": 93.6018, "shin0.rot": 13.6018, "foot0.rot": -18, "toe0.rot": 0, "thigh1.rot": 97.2443, "shin1.rot": 21.2443, "foot1.rot": -14, "toe1.rot": 0}}, {"name": "sit_ground_lean_back", "title": "坐地后撑看天", "family": "sitting", "source": "recipe", "posture": "ground", "tags": ["ground", "rest", "sky"], "note": "Knees up, leaning far back on the hands, looking at the sky.", "P": {"hip.x": 0, "hip.y": 0.31, "pelvis.rot": -12.1, "chest.rot": -9.9, "neck.rot": -12.2726, "head.rot": -21.4089, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -54.0431, "farm0.rot": 73.1468, "hand0.rot": -80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -13.9521, "farm1.rot": 0.0155, "hand1.rot": -48.0634, "thigh0.rot": 135.2554, "shin0.rot": 107.2554, "foot0.rot": -28, "toe0.rot": 0, "thigh1.rot": 139.7157, "shin1.rot": 119.7157, "foot1.rot": -20, "toe1.rot": 0}}, {"name": "sit_ground_one_knee", "title": "坐地支一条腿", "family": "sitting", "source": "recipe", "posture": "ground", "tags": ["ground", "rest", "relaxed"], "note": "On the ground, the near knee up with the forearm over it, the far leg out, the far hand behind.", "P": {"hip.x": 0, "hip.y": 0.31, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": -1.28, "head.rot": -4.92, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -20.5961, "farm0.rot": 96.0695, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -4.8454, "farm1.rot": 0.0005, "hand1.rot": -21.1551, "thigh0.rot": 139.7157, "shin0.rot": 119.7157, "foot0.rot": -20, "toe0.rot": 0, "thigh1.rot": 99.0531, "shin1.rot": 25.0531, "foot1.rot": -12, "toe1.rot": 0}}, {"name": "crouch", "title": "蹲下", "family": "crouching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "low", "rest"], "note": "A crouch on the balls of the feet, forearms over the knees, looking ahead.", "P": {"hip.x": -0.1754, "hip.y": 1.071, "pelvis.rot": 24.9155, "chest.rot": 24.9155, "neck.rot": -19.3624, "head.rot": -32.0436, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -1.0426, "farm0.rot": 77.0298, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 39.2475, "farm1.rot": 0.0142, "hand1.rot": 80, "thigh0.rot": 92.8802, "shin0.rot": 123.9889, "foot0.rot": -0.8913, "toe0.rot": 32, "thigh1.rot": 82.7159, "shin1.rot": 131.02, "foot1.rot": 16.3041, "toe1.rot": 32}}, {"name": "squat_tie", "title": "蹲着系鞋带", "family": "crouching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "hands", "shoe"], "note": "Squatting, the head down, both hands at the front shoe's laces.", "P": {"hip.x": -0.7056, "hip.y": 1.0516, "pelvis.rot": 43, "chest.rot": 43, "neck.rot": -16.32, "head.rot": -27.48, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 35.6758, "farm0.rot": 49.841, "hand0.rot": 70.4833, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 58.2228, "farm1.rot": 0.0002, "hand1.rot": 80, "thigh0.rot": 94.1185, "shin0.rot": 100.2614, "foot0.rot": 6.1429, "toe0.rot": 0, "thigh1.rot": 91.1212, "shin1.rot": 111.4224, "foot1.rot": 20.3012, "toe1.rot": 0}}, {"name": "squat_rest", "title": "深蹲歇着", "family": "crouching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "low", "rest"], "note": "A deep squat, heels down, arms resting on the knees, looking ahead.", "P": {"hip.x": -0.5101, "hip.y": 1.1486, "pelvis.rot": 26.5703, "chest.rot": 26.5702, "neck.rot": -20.6862, "head.rot": -34.0293, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 2.7415, "farm0.rot": 72.3549, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 38.2225, "farm1.rot": 0.0142, "hand1.rot": 80, "thigh0.rot": 86.0978, "shin0.rot": 104.6559, "foot0.rot": 18.5581, "toe0.rot": 0, "thigh1.rot": 80.3138, "shin1.rot": 113.185, "foot1.rot": 32.8712, "toe1.rot": 0}}, {"name": "crouch_look_ground", "title": "蹲下看地上", "family": "crouching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "look", "curious"], "note": "Crouched, looking at the ground ahead, the near hand reaching to it.", "P": {"hip.x": -0.2886, "hip.y": 1.1486, "pelvis.rot": 39.7338, "chest.rot": 39.7337, "neck.rot": -13.4296, "head.rot": -23.1444, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 60.804, "farm0.rot": 7.9506, "hand0.rot": 50.7129, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 26.4686, "farm1.rot": 58.0969, "hand1.rot": 80, "thigh0.rot": 91.7422, "shin0.rot": 115.0341, "foot0.rot": -8.7081, "toe0.rot": 32, "thigh1.rot": 84.286, "shin1.rot": 123.1828, "foot1.rot": 6.8968, "toe1.rot": 32}}, {"name": "crouch_rest", "title": "蹲着歇", "family": "crouching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "tired", "rest"], "note": "Crouched on the balls of the feet, the arms hanging over the knees, head a little down.", "P": {"hip.x": -0.1781, "hip.y": 1.168, "pelvis.rot": 21.7906, "chest.rot": 32.6859, "neck.rot": -13.4325, "head.rot": -23.1487, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 6.3628, "farm0.rot": 74.1765, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 42.4905, "farm1.rot": 0.0064, "hand1.rot": 80, "thigh0.rot": 87.4068, "shin0.rot": 118.3347, "foot0.rot": -1.0721, "toe0.rot": 32, "thigh1.rot": 78.1046, "shin1.rot": 124.9291, "foot1.rot": 14.8245, "toe1.rot": 32}}, {"name": "kneel_one", "title": "单膝跪地", "family": "crouching", "source": "recipe", "posture": "ground", "tags": ["kneel", "low"], "note": "The far knee down, the near foot forward, the near hand on the near knee.", "P": {"hip.x": -0.1392, "hip.y": 1.2103, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": -1.28, "head.rot": -4.92, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 26.0123, "farm0.rot": 6.7191, "hand0.rot": 54.7577, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 9.6323, "farm1.rot": 0, "hand1.rot": 2.3677, "thigh0.rot": 83.4891, "shin0.rot": 98.5566, "foot0.rot": 15.0674, "toe0.rot": 0, "thigh1.rot": 8, "shin1.rot": 105.6401, "foot1.rot": 25.6401, "toe1.rot": 72}}, {"name": "kneel_one_near", "title": "单膝跪·近腿着地", "family": "crouching", "source": "recipe", "posture": "ground", "tags": ["kneel", "low"], "note": "The near knee down, the far foot forward, both hands on the far knee.", "P": {"hip.x": -0.1392, "hip.y": 1.2103, "pelvis.rot": 5.8308, "chest.rot": 4.7707, "neck.rot": -3.3925, "head.rot": -8.0887, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 28.5567, "farm0.rot": 4.8253, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 40.6015, "farm1.rot": 10, "hand1.rot": 10, "thigh0.rot": 8, "shin0.rot": 105.6401, "foot0.rot": 25.6401, "toe0.rot": 72, "thigh1.rot": 83.4891, "shin1.rot": 98.5566, "foot1.rot": 15.0674, "toe1.rot": 0}}, {"name": "kneel_up", "title": "双膝跪直", "family": "crouching", "source": "recipe", "posture": "ground", "tags": ["kneel", "low"], "note": "Kneeling upright on both knees, arms at the sides.", "P": {"hip.x": -0.1392, "hip.y": 1.2103, "pelvis.rot": 1.1, "chest.rot": 0.9, "neck.rot": -0.64, "head.rot": -3.96, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 6, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -1, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 8, "shin0.rot": 105.6401, "foot0.rot": 25.6401, "toe0.rot": 72, "thigh1.rot": 8, "shin1.rot": 105.6401, "foot1.rot": 25.6401, "toe1.rot": 72}}, {"name": "kneel_sit_heels", "title": "跪坐", "family": "crouching", "source": "recipe", "posture": "ground", "tags": ["kneel", "rest"], "note": "Kneeling and sitting back towards the heels, toes tucked, hands on the thighs.", "P": {"hip.x": -0.8127, "hip.y": 0.8027, "pelvis.rot": 1.1, "chest.rot": 0.9, "neck.rot": -0.64, "head.rot": -3.96, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 13.1567, "farm0.rot": 5.9476, "hand0.rot": 37.2557, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 32, "farm1.rot": 8, "hand1.rot": 10, "thigh0.rot": 54.3599, "shin0.rot": 152, "foot0.rot": 25.6401, "toe0.rot": 72, "thigh1.rot": 54.3599, "shin1.rot": 152, "foot1.rot": 25.6401, "toe1.rot": 72}}, {"name": "kneel_tie_shoe", "title": "单膝跪系鞋带", "family": "crouching", "source": "recipe", "posture": "ground", "tags": ["kneel", "hands", "shoe"], "note": "Down on the far knee, both hands at the front shoe's laces.", "P": {"hip.x": -0.1392, "hip.y": 1.2103, "pelvis.rot": 49, "chest.rot": 45, "neck.rot": -19.68, "head.rot": -32.52, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 43.5737, "farm0.rot": 38.123, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 60.0129, "farm1.rot": 0, "hand1.rot": 80, "thigh0.rot": 83.4891, "shin0.rot": 98.5566, "foot0.rot": 15.0674, "toe0.rot": 0, "thigh1.rot": 8, "shin1.rot": 105.6401, "foot1.rot": 25.6401, "toe1.rot": 72}}, {"name": "kneel_garden", "title": "跪着看花", "family": "crouching", "source": "recipe", "posture": "ground", "tags": ["kneel", "look", "curious"], "note": "Kneeling back on the heels, leaning over something on the ground, one hand reaching to it.", "P": {"hip.x": -0.8127, "hip.y": 0.8027, "pelvis.rot": 25.3105, "chest.rot": 25.3105, "neck.rot": -5.7987, "head.rot": -11.6981, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 57.1753, "farm0.rot": 7.3801, "hand0.rot": 16.0655, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 30.1796, "farm1.rot": 0.001, "hand1.rot": 74.8003, "thigh0.rot": 54.3599, "shin0.rot": 152, "foot0.rot": 25.6401, "toe0.rot": 72, "thigh1.rot": 54.3599, "shin1.rot": 152, "foot1.rot": 25.6401, "toe1.rot": 72}}, {"name": "hands_on_knees", "title": "弯腰扶膝", "family": "reaching", "source": "captured", "posture": "stand", "tags": ["stand", "bend", "tired", "breath"], "note": "Bent over, hands braced on the knees, knees soft, head up to look ahead: out of breath after a climb.", "P": {"hip.x": -0.24, "hip.y": 1.82, "pelvis.rot": 40, "chest.rot": 14, "neck.rot": -18, "head.rot": -26, "shoulder0.x": 0.01, "shoulder0.y": 0.022, "uarm0.rot": 5.9488, "farm0.rot": 45.4984, "hand0.rot": 6, "shoulder1.x": 0.004, "shoulder1.y": 0.022, "uarm1.rot": 39, "farm1.rot": 1, "hand1.rot": 6, "thigh0.rot": 43.7362, "shin0.rot": 58.6621, "foot0.rot": 14.9259, "toe0.rot": 0, "thigh1.rot": 36.5168, "shin1.rot": 65.0306, "foot1.rot": 28.5138, "toe1.rot": 0}}, {"name": "bend_forward", "title": "弯腰", "family": "reaching", "source": "captured", "posture": "stand", "tags": ["stand", "bend"], "note": "Bent at the hips with the knees almost straight, arms hanging: looking at something on the ground.", "P": {"hip.x": -0.22, "hip.y": 2, "pelvis.rot": 52, "chest.rot": 18, "neck.rot": -2, "head.rot": 6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 70, "farm0.rot": 12, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 64, "farm1.rot": 10, "hand1.rot": 6, "thigh0.rot": 29.2016, "shin0.rot": 32.6204, "foot0.rot": 3.4188, "toe0.rot": 0, "thigh1.rot": 24.0681, "shin1.rot": 41.3416, "foot1.rot": 17.2735, "toe1.rot": 0}}, {"name": "reach_ground", "title": "伸手够地", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["bend", "hand", "pick"], "note": "Knees bent and the back over them, the near hand down to the ground in front of the feet.", "P": {"hip.x": -0.3211, "hip.y": 1.3426, "pelvis.rot": 43.8769, "chest.rot": 39.6981, "neck.rot": -17.944, "head.rot": -29.916, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 67.7485, "farm0.rot": 5.4234, "hand0.rot": 35.4031, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 24.1958, "farm1.rot": 55.2734, "hand1.rot": 80, "thigh0.rot": 81.5817, "shin0.rot": 102.0185, "foot0.rot": -11.5632, "toe0.rot": 32, "thigh1.rot": 75.5486, "shin1.rot": 109.8834, "foot1.rot": 2.3348, "toe1.rot": 32}}, {"name": "pick_up_bend", "title": "弯腰捡东西", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["bend", "hand", "pick"], "note": "Bent at the hips, knees soft, one hand on the knee and the other picking something up ahead.", "swaps": {"hand_near": "hold"}, "P": {"hip.x": -0.4892, "hip.y": 1.8386, "pelvis.rot": 60.3072, "chest.rot": 44.5749, "neck.rot": -26.3622, "head.rot": -42.5434, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 88.3599, "farm0.rot": 8.3948, "hand0.rot": 23.1273, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 51.672, "farm1.rot": 8.3836, "hand1.rot": 80, "thigh0.rot": 43.6912, "shin0.rot": 34, "foot0.rot": -9.6912, "toe0.rot": 0, "thigh1.rot": 41.511, "shin1.rot": 58.1873, "foot1.rot": 16.6763, "toe1.rot": 0}}, {"name": "pick_up_squat", "title": "蹲下捡", "family": "reaching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "hand", "pick"], "note": "Squatting to pick something up just ahead of the feet.", "swaps": {"hand_near": "hold"}, "P": {"hip.x": -0.5991, "hip.y": 1.071, "pelvis.rot": 33.8783, "chest.rot": 33.8782, "neck.rot": -11.2821, "head.rot": -19.9231, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 62.2917, "farm0.rot": 7.0736, "hand0.rot": 28.3911, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 36.9829, "farm1.rot": 34.1951, "hand1.rot": 80, "thigh0.rot": 91.958, "shin0.rot": 104.9081, "foot0.rot": 12.9501, "toe0.rot": 0, "thigh1.rot": 87.3299, "shin1.rot": 114.7768, "foot1.rot": 27.4469, "toe1.rot": 0}}, {"name": "hold_up_find", "title": "举起来看", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["stand", "hand", "look"], "note": "Holding something up at chest height, looking at it.", "swaps": {"hand_near": "hold"}, "P": {"hip.x": -0.0928, "hip.y": 2.0806, "pelvis.rot": 3.3, "chest.rot": 2.7, "neck.rot": 19.2, "head.rot": 25.8, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -10.1981, "farm0.rot": 69.3934, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 2, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.8561, "shin0.rot": 17.9317, "foot0.rot": 0.0756, "toe0.rot": 0, "thigh1.rot": 12.5156, "shin1.rot": 25.6939, "foot1.rot": 13.1783, "toe1.rot": 0}}, {"name": "reach_up", "title": "够高处", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["stand", "reach", "high"], "note": "On the toes, the near arm up and forward to something high, looking at it.", "P": {"hip.x": 0.4445, "hip.y": 2.1742, "pelvis.rot": -2.2, "chest.rot": -1.8, "neck.rot": -13.03, "head.rot": -22.545, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 0, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 154, "farm1.rot": 6, "hand1.rot": 0, "thigh0.rot": 9.1615, "shin0.rot": 26.9667, "foot0.rot": -6.1948, "toe0.rot": 24, "thigh1.rot": -7.2652, "shin1.rot": 11.4722, "foot1.rot": -5.2626, "toe1.rot": 24}}, {"name": "reach_forward", "title": "伸手够前面", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["step", "reach"], "note": "Stepping in, the near arm out to something ahead at shoulder height.", "P": {"hip.x": 0.4837, "hip.y": 2.0969, "pelvis.rot": 7.7, "chest.rot": 6.3, "neck.rot": -5.03, "head.rot": -10.545, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -13.7293, "farm0.rot": 97.4366, "hand0.rot": 18.2927, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -6, "farm1.rot": 10, "hand1.rot": 4, "thigh0.rot": 8.7171, "shin0.rot": 20.7137, "foot0.rot": 11.9966, "toe0.rot": 0, "thigh1.rot": -12.5689, "shin1.rot": 11.4722, "foot1.rot": 8.2911, "toe1.rot": 15.75}}, {"name": "bend_look_close", "title": "弯腰细看", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["bend", "look", "curious"], "note": "Hands on the thighs, bent over to look closely at something low.", "P": {"hip.x": -0.5431, "hip.y": 1.9028, "pelvis.rot": 28.9473, "chest.rot": 23.6842, "neck.rot": -8.8421, "head.rot": -16.2631, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 32.4408, "farm0.rot": 8.9558, "hand0.rot": 49.6084, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 58.6315, "farm1.rot": 3, "hand1.rot": 2, "thigh0.rot": 38.3735, "shin0.rot": 30, "foot0.rot": -8.3735, "toe0.rot": 0, "thigh1.rot": 38.0009, "shin1.rot": 47.9365, "foot1.rot": 9.9356, "toe1.rot": 0}}, {"name": "carry_front", "title": "抱着东西", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["stand", "carry", "prop"], "note": "Carrying something in both arms in front of the body, leaning back a little to hold it.", "props": ["box"], "waits": "a box or bundle to carry (prop)", "P": {"hip.x": 0.0436, "hip.y": 2.0806, "pelvis.rot": -3.3, "chest.rot": -2.7, "neck.rot": 1.12, "head.rot": -1.32, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -32.8567, "farm0.rot": 62.6825, "hand0.rot": 59.1742, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -1.5615, "farm1.rot": 0.4294, "hand1.rot": 80, "thigh0.rot": 15.9048, "shin0.rot": 24.2821, "foot0.rot": 8.3773, "toe0.rot": 0, "thigh1.rot": 6.5347, "shin1.rot": 23.7815, "foot1.rot": 17.2468, "toe1.rot": 0}}, {"name": "carry_shoulder", "title": "扛在肩上", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["stand", "carry", "prop"], "note": "A sack over the near shoulder, held by the near hand above it.", "props": ["sack"], "waits": "a sack (prop)", "P": {"hip.x": -0.0287, "hip.y": 2.0806, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": -1.28, "head.rot": -4.92, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 21.3604, "farm0.rot": 149.1237, "hand0.rot": 4.5159, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 0, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.4972, "shin0.rot": 21.169, "foot0.rot": 3.6717, "toe0.rot": 0, "thigh1.rot": 10.4439, "shin1.rot": 25.4493, "foot1.rot": 15.0054, "toe1.rot": 0}}, {"name": "carry_side", "title": "手提东西", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["stand", "carry", "prop"], "note": "Something heavy in the near hand, the body leaning away from it, the far arm out for balance.", "swaps": {"hand_near": "hold"}, "props": ["bag"], "waits": "a bag (prop)", "P": {"hip.x": -0.0262, "hip.y": 2.0806, "pelvis.rot": -1.65, "chest.rot": -1.35, "neck.rot": 0.96, "head.rot": -1.56, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -1, "farm0.rot": 3, "hand0.rot": 2, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 21, "farm1.rot": 18, "hand1.rot": 10, "thigh0.rot": 17.4712, "shin0.rot": 21.2724, "foot0.rot": 3.8011, "toe0.rot": 0, "thigh1.rot": 10.3566, "shin1.rot": 25.4275, "foot1.rot": 15.0709, "toe1.rot": 0}}, {"name": "lift_box", "title": "搬起箱子", "family": "reaching", "source": "recipe", "posture": "crouch", "tags": ["crouch", "carry", "prop"], "note": "Squatting with a straight back, both hands under something on the ground, about to lift.", "props": ["box"], "waits": "a box (prop)", "P": {"hip.x": -0.8219, "hip.y": 1.1486, "pelvis.rot": 65.5856, "chest.rot": 21.8619, "neck.rot": -20.8, "head.rot": -34.2, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 38.3162, "farm0.rot": 59.5572, "hand0.rot": 79.5741, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 65.5611, "farm1.rot": 0.0104, "hand1.rot": 80, "thigh0.rot": 88.8554, "shin0.rot": 87.9436, "foot0.rot": -0.9118, "toe0.rot": 0, "thigh1.rot": 87.5522, "shin1.rot": 100.3014, "foot1.rot": 12.7492, "toe1.rot": 0}}, {"name": "push_forward", "title": "用力推", "family": "reaching", "source": "recipe", "posture": "stand", "tags": ["step", "push", "effort"], "note": "Leaning into a push with both arms, the back leg driving.", "swaps": {"hand_near": "open", "hand_far": "open"}, "P": {"hip.x": 0.3582, "hip.y": 2.0609, "pelvis.rot": 12.1, "chest.rot": 9.9, "neck.rot": -8.23, "head.rot": -15.345, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 94, "farm0.rot": 22, "hand0.rot": -45, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 98, "farm1.rot": 18, "hand1.rot": -45, "thigh0.rot": 19.5805, "shin0.rot": 28, "foot0.rot": 8.4195, "toe0.rot": 0, "thigh1.rot": -1.4518, "shin1.rot": 33.186, "foot1.rot": 12.3878, "toe1.rot": 22.25}}, {"name": "hand_head", "title": "手扶头", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "head", "hand", "puzzled"], "note": "The near hand on the top of the head, elbow back (scratch_head at 1.0 s).", "swaps": {"hand_near": "scratch", "eye": "half"}, "order": "nearHandFront", "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 2.5, "neck.rot": 1.1366, "head.rot": 4.8589, "shoulder0.x": 0.02, "shoulder0.y": 0.0397, "uarm0.rot": 223.6436, "farm0.rot": -78.4275, "hand0.rot": -78.5671, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "shade_eyes", "title": "手搭凉棚", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "look", "hand", "far"], "note": "The far hand flat over the brow, weight forward, peering into the distance (the app icon's pose).", "swaps": {"hand_far": "open"}, "order": "farHandFront", "P": {"hip.x": 0.04, "hip.y": 2.0806, "pelvis.rot": 1.5, "chest.rot": 2, "neck.rot": 3, "head.rot": -6, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0.02, "uarm1.rot": 195.9629, "farm1.rot": -76.4019, "hand1.rot": -26.1361, "thigh0.rot": 16.5388, "shin0.rot": 23.4826, "foot0.rot": 6.9438, "toe0.rot": 0, "thigh1.rot": 7.9052, "shin1.rot": 24.5138, "foot1.rot": 16.6086, "toe1.rot": 0}}, {"name": "point_ahead", "title": "指着前面", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "arm", "look"], "note": "The near arm out ahead, a little above level: \"look, over there\".", "P": {"hip.x": 0.04, "hip.y": 2.0806, "pelvis.rot": 1, "chest.rot": 1, "neck.rot": 1, "head.rot": -6, "shoulder0.x": 0.03, "shoulder0.y": 0.01, "uarm0.rot": 100, "farm0.rot": 6, "hand0.rot": -6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 16.5388, "shin0.rot": 23.4826, "foot0.rot": 6.9438, "toe0.rot": 0, "thigh1.rot": 7.9052, "shin1.rot": 24.5138, "foot1.rot": 16.6086, "toe1.rot": 0}}, {"name": "point_up", "title": "指天上", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["arm", "look", "sky"], "note": "The near arm pointing up and ahead, looking where it points.", "order": "nearArmFront", "P": {"hip.x": 0.0459, "hip.y": 2.0806, "pelvis.rot": -2.2, "chest.rot": -1.8, "neck.rot": -9.83, "head.rot": -17.745, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 144, "farm0.rot": 4, "hand0.rot": -4, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -8, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 16.4344, "shin0.rot": 23.6377, "foot0.rot": 7.2033, "toe0.rot": 0, "thigh1.rot": 7.6705, "shin1.rot": 24.3987, "foot1.rot": 16.7282, "toe1.rot": 0}}, {"name": "point_down", "title": "指地上", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["arm", "look"], "note": "Pointing at something on the ground ahead.", "P": {"hip.x": -0.1196, "hip.y": 2.0806, "pelvis.rot": 3.3, "chest.rot": 2.7, "neck.rot": 19.2, "head.rot": 25.8, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 44, "farm0.rot": 4, "hand0.rot": 0, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 2, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.7837, "shin0.rot": 16.1271, "foot0.rot": -1.6566, "toe0.rot": 0, "thigh1.rot": 13.2987, "shin1.rot": 25.6219, "foot1.rot": 12.3231, "toe1.rot": 0}}, {"name": "wave_high", "title": "高高挥手", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "arm", "greet"], "note": "The near arm high over the head, open hand, chest lifted: hailing someone far off.", "swaps": {"hand_near": "open"}, "order": "nearArmFront", "P": {"hip.x": 0.02, "hip.y": 2.0806, "pelvis.rot": -1, "chest.rot": -3, "neck.rot": -1, "head.rot": -7, "shoulder0.x": 0.0048, "shoulder0.y": 0.04, "uarm0.rot": 124, "farm0.rot": 40, "hand0.rot": -10, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -6, "farm1.rot": 14, "hand1.rot": 6, "thigh0.rot": 16.8678, "shin0.rot": 22.9094, "foot0.rot": 6.0416, "toe0.rot": 0, "thigh1.rot": 8.6796, "shin1.rot": 24.8613, "foot1.rot": 16.1817, "toe1.rot": 0}}, {"name": "wave_low", "title": "小幅挥手", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "arm", "greet"], "note": "Elbow low, forearm up, open hand at shoulder height: a small hello.", "swaps": {"hand_near": "open"}, "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 0, "head.rot": -4, "shoulder0.x": 0.0048, "shoulder0.y": 0.01, "uarm0.rot": 30, "farm0.rot": 108, "hand0.rot": -12, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "beckon", "title": "招手叫人", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["arm", "greet"], "note": "The near arm out, the forearm curling up and in: \"come here\".", "swaps": {"hand_near": "open"}, "P": {"hip.x": -0.0078, "hip.y": 2.0806, "pelvis.rot": -1.1, "chest.rot": -0.9, "neck.rot": 1.44, "head.rot": -0.84, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 48, "farm0.rot": 100, "hand0.rot": -30, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -6, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.2592, "shin0.rot": 21.9792, "foot0.rot": 4.7199, "toe0.rot": 0, "thigh1.rot": 9.7081, "shin1.rot": 25.2409, "foot1.rot": 15.5328, "toe1.rot": 0}}, {"name": "hand_on_chest", "title": "手放胸口", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["hand", "chest", "feel"], "note": "The near hand on the chest, head a little bowed: touched, or out of breath.", "P": {"hip.x": -0.0137, "hip.y": 2.0806, "pelvis.rot": 1.1, "chest.rot": 0.9, "neck.rot": 1.76, "head.rot": -0.36, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -36.8675, "farm0.rot": 138.4693, "hand0.rot": 53.3982, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -2, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.3316, "shin0.rot": 21.7604, "foot0.rot": 4.4288, "toe0.rot": 0, "thigh1.rot": 9.9192, "shin1.rot": 25.3064, "foot1.rot": 15.3872, "toe1.rot": 0}}, {"name": "hand_neck_back", "title": "摸后脖子", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["hand", "head", "shy"], "note": "The near hand at the back of the neck, head down a little: sheepish.", "order": "nearHandFront", "P": {"hip.x": -0.0183, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": 4, "head.rot": 3, "shoulder0.x": 0.0048, "shoulder0.y": 0.036, "uarm0.rot": 115.3597, "farm0.rot": 149.7594, "hand0.rot": -72.119, "shoulder1.x": -0.0036, "shoulder1.y": 0.0324, "uarm1.rot": -4, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.3848, "shin0.rot": 21.586, "foot0.rot": 4.2012, "toe0.rot": 0, "thigh1.rot": 10.0805, "shin1.rot": 25.3534, "foot1.rot": 15.2728, "toe1.rot": 0}}, {"name": "cover_mouth", "title": "捂嘴", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["hand", "mouth", "surprise"], "note": "The far hand over the mouth, leaning back a little: oops, or holding back a laugh.", "swaps": {"hand_far": "open"}, "order": "farHandFront", "P": {"hip.x": -0.0463, "hip.y": 2.0806, "pelvis.rot": -2.2, "chest.rot": -1.8, "neck.rot": -0.32, "head.rot": -3.48, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 3, "farm0.rot": 18, "hand0.rot": 8, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 62.3746, "farm1.rot": 121.1116, "hand1.rot": -4.6862, "thigh0.rot": 17.6565, "shin0.rot": 20.4006, "foot0.rot": 2.7441, "toe0.rot": 0, "thigh1.rot": 11.0419, "shin1.rot": 25.5755, "foot1.rot": 14.5336, "toe1.rot": 0}}, {"name": "think_chin", "title": "站着想事", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["hand", "think"], "note": "The near hand at the chin, the far arm across the waist under it.", "P": {"hip.x": -0.0507, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 0, "neck.rot": -1.6, "head.rot": -5.4, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 22.9387, "farm0.rot": 143.3934, "hand0.rot": 5.6679, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -16.2247, "farm1.rot": 52.6585, "hand1.rot": 53.5661, "thigh0.rot": 17.6899, "shin0.rot": 20.1957, "foot0.rot": 2.5058, "toe0.rot": 0, "thigh1.rot": 11.1879, "shin1.rot": 25.6, "foot1.rot": 14.4121, "toe1.rot": 0}}, {"name": "listen", "title": "侧耳听", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["hand", "head", "listen"], "note": "The near hand cupped behind the ear, leaning in a little.", "swaps": {"hand_near": "open"}, "order": "nearHandFront", "P": {"hip.x": -0.0093, "hip.y": 2.0806, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": 0.32, "head.rot": -2.52, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 88.7746, "farm0.rot": 137.8668, "hand0.rot": -39.4414, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 0, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.2778, "shin0.rot": 21.925, "foot0.rot": 4.6472, "toe0.rot": 0, "thigh1.rot": 9.7614, "shin1.rot": 25.2578, "foot1.rot": 15.4965, "toe1.rot": 0}}, {"name": "wipe_brow", "title": "擦汗", "family": "gestures", "source": "recipe", "posture": "stand", "tags": ["hand", "head", "hot"], "note": "The near hand across the forehead above the eyes, the elbow raised out to the side, head bowed into it. Rebuilt from a recipe: the original covered the eyes.", "order": "nearHandFront", "P": {"hip.x": -0.0209, "hip.y": 2.0806, "pelvis.rot": 1.1, "chest.rot": 0.9, "neck.rot": 2.56, "head.rot": 0.84, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 209.9065, "farm0.rot": -101.2022, "hand0.rot": -12.1043, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -2, "farm1.rot": 14, "hand1.rot": 8, "thigh0.rot": 17.4144, "shin0.rot": 21.4832, "foot0.rot": 4.0688, "toe0.rot": 0, "thigh1.rot": 10.173, "shin1.rot": 25.3791, "foot1.rot": 15.2061, "toe1.rot": 0}}, {"name": "nod_down", "title": "点头", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "head", "yes"], "note": "The bottom of a nod: neck and head down together, chest a touch forward.", "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": 1.5, "neck.rot": 9, "head.rot": 13, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -3, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "shrug", "title": "耸肩", "family": "gestures", "source": "captured", "posture": "stand", "tags": ["stand", "shoulders", "arms", "dunno"], "note": "Shoulders up to the ears, forearms out with the palms up, head tipped: \"who knows\".", "swaps": {"hand_near": "palm_up"}, "P": {"hip.x": 0, "hip.y": 2.0806, "pelvis.rot": 0, "chest.rot": -3, "neck.rot": -5, "head.rot": 9, "shoulder0.x": -0.012, "shoulder0.y": 0.12, "uarm0.rot": -7, "farm0.rot": 94, "hand0.rot": -30, "shoulder1.x": -0.018, "shoulder1.y": 0.112, "uarm1.rot": -11, "farm1.rot": 86, "hand1.rot": -26, "thigh0.rot": 17.1574, "shin0.rot": 22.2571, "foot0.rot": 5.0996, "toe0.rot": 0, "thigh1.rot": 9.4247, "shin1.rot": 25.1461, "foot1.rot": 15.7215, "toe1.rot": 0}}, {"name": "cheer", "title": "欢呼", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["arms", "joy", "summit"], "note": "Both fists up in a V, chest and chin up, on the toes, the weight over the balls of the feet: reaching the top.", "swaps": {"hand_near": "fist", "hand_far": "fist", "eye": "smile"}, "order": "nearArmFront", "P": {"hip.x": 0.4863, "hip.y": 2.1451, "pelvis.rot": -3.2, "chest.rot": -4.8, "neck.rot": -2.24, "head.rot": -6.36, "shoulder0.x": -0.0232, "shoulder0.y": 0.06, "uarm0.rot": 178, "farm0.rot": 12, "hand0.rot": 0, "shoulder1.x": 0.0244, "shoulder1.y": 0.054, "uarm1.rot": 142, "farm1.rot": 34, "hand1.rot": -2, "thigh0.rot": 8.388, "shin0.rot": 29.4262, "foot0.rot": 1.0382, "toe0.rot": 20, "thigh1.rot": -9.193, "shin1.rot": 11.4722, "foot1.rot": 0.6653, "toe1.rot": 20}}, {"name": "triumph", "title": "胜利握拳", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["arms", "joy", "win"], "note": "One fist up, the other pumped down at the side, chest out: yes!", "swaps": {"hand_near": "fist", "hand_far": "fist", "eye": "smile"}, "P": {"hip.x": 0.3812, "hip.y": 2.0531, "pelvis.rot": -2.75, "chest.rot": -2.25, "neck.rot": -0.8, "head.rot": -4.2, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -21, "farm0.rot": 72, "hand0.rot": 0, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 155, "farm1.rot": 36, "hand1.rot": 0, "thigh0.rot": 15.53, "shin0.rot": 32.2316, "foot0.rot": 16.7016, "toe0.rot": 0, "thigh1.rot": -9.557, "shin1.rot": 11.4722, "foot1.rot": 21.0292, "toe1.rot": 0}}, {"name": "joy_toes", "title": "开心踮脚", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["joy", "light"], "note": "Up on the toes, arms a little out, chin up, smiling.", "swaps": {"eye": "smile"}, "P": {"hip.x": 0.4589, "hip.y": 2.1709, "pelvis.rot": -2.2, "chest.rot": -1.8, "neck.rot": -1.92, "head.rot": -5.88, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -22, "farm0.rot": 26, "hand0.rot": -10, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -16, "farm1.rot": 22, "hand1.rot": -8, "thigh0.rot": 8.9947, "shin0.rot": 27.5496, "foot0.rot": -5.4451, "toe0.rot": 24, "thigh1.rot": -7.7068, "shin1.rot": 11.4722, "foot1.rot": -4.821, "toe1.rot": 24}}, {"name": "laugh_lean_back", "title": "仰头大笑", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["joy", "laugh"], "note": "Leaning back laughing, the near hand on the belly.", "swaps": {"eye": "smile"}, "P": {"hip.x": 0.125, "hip.y": 2.0806, "pelvis.rot": -5.4, "chest.rot": -6.6, "neck.rot": -2.56, "head.rot": -6.84, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -39.8882, "farm0.rot": 96.4073, "hand0.rot": 26.8809, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 2, "farm1.rot": 30, "hand1.rot": 6, "thigh0.rot": 14.7557, "shin0.rot": 25.1437, "foot0.rot": 10.388, "toe0.rot": 0, "thigh1.rot": 4.2527, "shin1.rot": 22.2637, "foot1.rot": 18.011, "toe1.rot": 0}}, {"name": "slump", "title": "垂头丧气", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["sad", "tired", "low energy"], "note": "Back rounded, shoulders down and forward, head hanging, arms dead weight, knees soft.", "P": {"hip.x": -0.185, "hip.y": 2.011, "pelvis.rot": 5.85, "chest.rot": 12.15, "neck.rot": 4.64, "head.rot": 3.96, "shoulder0.x": 0.0288, "shoulder0.y": -0.06, "uarm0.rot": 19, "farm0.rot": 4, "hand0.rot": 2, "shoulder1.x": -0.0276, "shoulder1.y": -0.054, "uarm1.rot": 17, "farm1.rot": 3, "hand1.rot": 2, "thigh0.rot": 27.772, "shin0.rot": 32, "foot0.rot": 4.228, "toe0.rot": 0, "thigh1.rot": 22.2178, "shin1.rot": 39.8345, "foot1.rot": 17.6167, "toe1.rot": 0}}, {"name": "sigh", "title": "叹气", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["sad", "tired"], "note": "Shoulders sinking on a long breath out, head a little down, eyes half shut.", "swaps": {"eye": "half"}, "P": {"hip.x": -0.1203, "hip.y": 2.0806, "pelvis.rot": 2.1, "chest.rot": 3.9, "neck.rot": 2.08, "head.rot": 0.12, "shoulder0.x": 0.0048, "shoulder0.y": -0.048, "uarm0.rot": 7, "farm0.rot": 4, "hand0.rot": 2, "shoulder1.x": -0.0036, "shoulder1.y": -0.0432, "uarm1.rot": 5, "farm1.rot": 3, "hand1.rot": 2, "thigh0.rot": 17.7795, "shin0.rot": 16.0753, "foot0.rot": -1.7041, "toe0.rot": 0, "thigh1.rot": 13.3185, "shin1.rot": 25.6186, "foot1.rot": 12.3002, "toe1.rot": 0}}, {"name": "startled_step_back", "title": "吓得后退", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["surprise", "fear", "step"], "note": "A step back with the weight on the back foot, leaning away, hands up in front, palms out.", "swaps": {"hand_near": "open", "hand_far": "open"}, "P": {"hip.x": -0.0441, "hip.y": 2.097, "pelvis.rot": -5.5, "chest.rot": -4.5, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 16, "farm0.rot": 134, "hand0.rot": -50, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 12, "farm1.rot": 136, "hand1.rot": -50, "thigh0.rot": 20.3135, "shin0.rot": 18.1106, "foot0.rot": 15.7971, "toe0.rot": 0, "thigh1.rot": 6.646, "shin1.rot": 20, "foot1.rot": 13.354, "toe1.rot": 0}}, {"name": "gasp", "title": "惊讶", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["surprise"], "note": "The far hand to the mouth, the near hand to the chest, leaning back.", "swaps": {"hand_far": "open"}, "order": "farHandFront", "P": {"hip.x": 0.0112, "hip.y": 2.0806, "pelvis.rot": -4.4, "chest.rot": -3.6, "neck.rot": 0.16, "head.rot": -2.76, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -36.8675, "farm0.rot": 138.4693, "hand0.rot": 53.3982, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 61.4021, "farm1.rot": 121.751, "hand1.rot": -5.5532, "thigh0.rot": 17.0001, "shin0.rot": 22.6327, "foot0.rot": 5.6326, "toe0.rot": 0, "thigh1.rot": 9.0107, "shin1.rot": 24.9941, "foot1.rot": 15.9834, "toe1.rot": 0}}, {"name": "nervous", "title": "紧张", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["nervous", "shy"], "note": "Hands wrung together in front of the chest, shoulders up, head down a little.", "P": {"hip.x": -0.08, "hip.y": 2.0806, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": 1.92, "head.rot": -0.12, "shoulder0.x": 0.0208, "shoulder0.y": 0.06, "uarm0.rot": -34.5119, "farm0.rot": 122.9873, "hand0.rot": 68.3289, "shoulder1.x": -0.0196, "shoulder1.y": 0.054, "uarm1.rot": -18.4593, "farm1.rot": 95.2636, "hand1.rot": 80, "thigh0.rot": 17.8374, "shin0.rot": 18.6816, "foot0.rot": 0.8442, "toe0.rot": 0, "thigh1.rot": 12.1262, "shin1.rot": 25.6921, "foot1.rot": 13.566, "toe1.rot": 0}}, {"name": "relieved", "title": "松了口气", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["calm", "relief"], "note": "The near hand on the chest, shoulders let down, chin up, eyes closed: phew.", "swaps": {"eye": "closed"}, "P": {"hip.x": 0.0592, "hip.y": 2.0806, "pelvis.rot": -2.2, "chest.rot": -1.8, "neck.rot": -1.92, "head.rot": -5.88, "shoulder0.x": 0.0048, "shoulder0.y": -0.048, "uarm0.rot": -35.6816, "farm0.rot": 141.0747, "hand0.rot": 49.607, "shoulder1.x": -0.0036, "shoulder1.y": -0.0432, "uarm1.rot": -5, "farm1.rot": 3, "hand1.rot": 2, "thigh0.rot": 16.1883, "shin0.rot": 23.9638, "foot0.rot": 7.7755, "toe0.rot": 0, "thigh1.rot": 7.1326, "shin1.rot": 24.1186, "foot1.rot": 16.986, "toe1.rot": 0}}, {"name": "annoyed", "title": "生气", "family": "emotions", "source": "recipe", "posture": "stand", "tags": ["angry"], "note": "Arms straight down with fists, shoulders up, head forward and down a little.", "swaps": {"hand_near": "fist", "hand_far": "fist"}, "P": {"hip.x": -0.0873, "hip.y": 2.0806, "pelvis.rot": 2.2, "chest.rot": 1.8, "neck.rot": 1.92, "head.rot": -0.12, "shoulder0.x": 0.0048, "shoulder0.y": 0.048, "uarm0.rot": -2, "farm0.rot": 6, "hand0.rot": 0, "shoulder1.x": -0.0036, "shoulder1.y": 0.0432, "uarm1.rot": -2, "farm1.rot": 6, "hand1.rot": 0, "thigh0.rot": 17.5803, "shin0.rot": 20.8028, "foot0.rot": 3.2225, "toe0.rot": 0, "thigh1.rot": 10.7395, "shin1.rot": 25.5168, "foot1.rot": 14.7773, "toe1.rot": 0}}, {"name": "sad_hug_knees", "title": "难过抱膝", "family": "emotions", "source": "recipe", "posture": "ground", "tags": ["sad", "ground"], "note": "On the ground hugging the knees, the head bowed onto them.", "P": {"hip.x": 0, "hip.y": 0.31, "pelvis.rot": 6.3, "chest.rot": 11.7, "neck.rot": 9.44, "head.rot": 11.16, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -1.7503, "farm0.rot": 100.822, "hand0.rot": -80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 16.8393, "farm1.rot": 63.2745, "hand1.rot": -76.1138, "thigh0.rot": 142.9859, "shin0.rot": 130.9859, "foot0.rot": -12, "toe0.rot": 0, "thigh1.rot": 144.4554, "shin1.rot": 138.4554, "foot1.rot": -6, "toe1.rot": 0}}, {"name": "arms_up", "title": "双手举起", "family": "resting", "source": "recipe", "posture": "stand", "tags": ["stand", "arms", "stretch"], "note": "Both arms overhead, chest arched back, up on the toes (the stretch). Rebuilt from a recipe: the weight over the balls of the feet and the wrists straight, as Roger asked of the stretch on 30 October.", "swaps": {"hand_near": "open", "hand_far": "open", "eye": "closed"}, "order": "nearArmFront", "P": {"hip.x": 0.5042, "hip.y": 2.1301, "pelvis.rot": -3.2, "chest.rot": -4.8, "neck.rot": -3.04, "head.rot": -7.56, "shoulder0.x": -0.0232, "shoulder0.y": 0.072, "uarm0.rot": 180, "farm0.rot": 8, "hand0.rot": 0, "shoulder1.x": 0.0244, "shoulder1.y": 0.0648, "uarm1.rot": 174, "farm1.rot": 6, "hand1.rot": 0, "thigh0.rot": 8.007, "shin0.rot": 30.4611, "foot0.rot": 4.4541, "toe0.rot": 18, "thigh1.rot": -10.0554, "shin1.rot": 11.4722, "foot1.rot": 3.5277, "toe1.rot": 18}}, {"name": "stretch_back", "title": "扶腰后仰", "family": "resting", "source": "recipe", "posture": "stand", "tags": ["stand", "stretch", "back"], "note": "Hands on the lower back, leaning back to stretch it.", "P": {"hip.x": 0.172, "hip.y": 2.0806, "pelvis.rot": -6.3, "chest.rot": -7.7, "neck.rot": 0.48, "head.rot": -2.28, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -62.0088, "farm0.rot": 106.9432, "hand0.rot": -62.6344, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -41.184, "farm1.rot": 68.4287, "hand1.rot": -44.9447, "thigh0.rot": 13.5328, "shin0.rot": 25.5783, "foot0.rot": 12.0455, "toe0.rot": 0, "thigh1.rot": 1.9362, "shin1.rot": 20.3786, "foot1.rot": 18.4423, "toe1.rot": 0}}, {"name": "stretch_forward", "title": "向前伸展", "family": "resting", "source": "recipe", "posture": "stand", "tags": ["stand", "stretch", "arms"], "note": "Both arms out in front at shoulder height, hands together, back rounded a little.", "P": {"hip.x": -0.1188, "hip.y": 2.0806, "pelvis.rot": 4, "chest.rot": 6, "neck.rot": -0.8, "head.rot": -4.2, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 56.8924, "farm0.rot": 77.6219, "hand0.rot": -44.5143, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 96, "farm1.rot": 4, "hand1.rot": -10, "thigh0.rot": 17.7886, "shin0.rot": 16.1886, "foot0.rot": -1.6, "toe0.rot": 0, "thigh1.rot": 13.2751, "shin1.rot": 25.6257, "foot1.rot": 12.3505, "toe1.rot": 0}}, {"name": "yawn_peak", "title": "打哈欠", "family": "resting", "source": "captured", "posture": "stand", "tags": ["stand", "tired", "head", "hand"], "note": "Head back, chest up, eyes shut, the far hand over the open mouth.", "swaps": {"eye": "closed", "mouth": "yawn", "hand_far": "open"}, "order": "farHandFront", "P": {"hip.x": -0.02, "hip.y": 2.0806, "pelvis.rot": -1.5, "chest.rot": -6, "neck.rot": -8, "head.rot": -18, "shoulder0.x": 0.0048, "shoulder0.y": 0.04, "uarm0.rot": 4, "farm0.rot": 10, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0.03, "uarm1.rot": 78.4946, "farm1.rot": 116.8246, "hand1.rot": -5.8942, "thigh0.rot": 17.4043, "shin0.rot": 21.5188, "foot0.rot": 4.1144, "toe0.rot": 0, "thigh1.rot": 10.1412, "shin1.rot": 25.3704, "foot1.rot": 15.2291, "toe1.rot": 0}}, {"name": "deep_breath_out", "title": "呼气放松", "family": "resting", "source": "recipe", "posture": "stand", "tags": ["stand", "breath", "calm"], "note": "The end of a long breath out: shoulders let down, head a little down, eyes closed.", "swaps": {"eye": "closed"}, "P": {"hip.x": -0.0374, "hip.y": 2.0806, "pelvis.rot": 1.4, "chest.rot": 2.6, "neck.rot": 1.92, "head.rot": -0.12, "shoulder0.x": 0.0048, "shoulder0.y": -0.048, "uarm0.rot": 5, "farm0.rot": 4, "hand0.rot": 2, "shoulder1.x": -0.0036, "shoulder1.y": -0.0432, "uarm1.rot": 3, "farm1.rot": 3, "hand1.rot": 2, "thigh0.rot": 17.5814, "shin0.rot": 20.7978, "foot0.rot": 3.2164, "toe0.rot": 0, "thigh1.rot": 10.7434, "shin1.rot": 25.5176, "foot1.rot": 14.7742, "toe1.rot": 0}}, {"name": "nap_seated", "title": "坐着打盹", "family": "resting", "source": "recipe", "posture": "seated", "tags": ["seated", "sleep"], "note": "Dozing on the stone, head dropped forward, hands on the thighs.", "seat": {"x": -0.45, "height": 0.75, "depth": 1}, "swaps": {"eye": "closed"}, "P": {"hip.x": -0.72, "hip.y": 1.06, "pelvis.rot": 4.9, "chest.rot": 9.1, "neck.rot": 7.52, "head.rot": 8.28, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -12.9011, "farm0.rot": 65.2345, "hand0.rot": 55.4786, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 20.8143, "farm1.rot": 0.0032, "hand1.rot": 80, "thigh0.rot": 93.812, "shin0.rot": 97.812, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 90.0717, "shin1.rot": 112.0717, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "nap_hug_knees", "title": "抱膝打盹", "family": "resting", "source": "recipe", "posture": "ground", "tags": ["ground", "sleep"], "note": "Asleep sitting on the ground, arms round the knees, head on them.", "swaps": {"eye": "closed"}, "P": {"hip.x": 0, "hip.y": 0.31, "pelvis.rot": 6.3, "chest.rot": 11.7, "neck.rot": 11.04, "head.rot": 13.56, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -1.7503, "farm0.rot": 100.822, "hand0.rot": -80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 16.8393, "farm1.rot": 63.2745, "hand1.rot": -76.1138, "thigh0.rot": 142.9859, "shin0.rot": 130.9859, "foot0.rot": -12, "toe0.rot": 0, "thigh1.rot": 144.4554, "shin1.rot": 138.4554, "foot1.rot": -6, "toe1.rot": 0}}, {"name": "lie_back", "title": "平躺", "family": "resting", "source": "recipe", "posture": "ground", "tags": ["lie", "rest"], "note": "Lying on the back, arms along the sides, legs straight.", "swaps": {"scarf_tail": "none"}, "P": {"hip.x": 0, "hip.y": 0.4855, "pelvis.rot": -88, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 14, "farm0.rot": 8, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 14, "farm1.rot": 8, "hand1.rot": 6, "thigh0.rot": 88, "shin0.rot": 0, "foot0.rot": -10, "toe0.rot": 0, "thigh1.rot": 87.2, "shin1.rot": 4, "foot1.rot": -9, "toe1.rot": 0}}, {"name": "lie_back_knees_up", "title": "躺着屈膝", "family": "resting", "source": "recipe", "posture": "ground", "tags": ["lie", "rest"], "note": "On the back with the knees up, hands on the belly.", "swaps": {"scarf_tail": "none"}, "P": {"hip.x": 0, "hip.y": 0.4855, "pelvis.rot": -88, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 10, "farm0.rot": 26, "hand0.rot": 10, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 6, "farm1.rot": 30, "hand1.rot": 10, "thigh0.rot": 132, "shin0.rot": 80, "foot0.rot": 10, "toe0.rot": 0, "thigh1.rot": 131.2, "shin1.rot": 84, "foot1.rot": 11, "toe1.rot": 0}}, {"name": "lie_back_clouds", "title": "躺着看云", "family": "resting", "source": "recipe", "posture": "ground", "tags": ["lie", "rest", "sky"], "note": "On the back with one knee up, hands resting on the belly: watching the clouds. (Hands behind the head need the elbows pointing at the viewer, which a side view cannot draw.)", "swaps": {"scarf_tail": "none"}, "P": {"hip.x": 0, "hip.y": 0.4855, "pelvis.rot": -88, "chest.rot": 0, "neck.rot": 0, "head.rot": -3, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 10, "farm0.rot": 30, "hand0.rot": 10, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 4, "farm1.rot": 20, "hand1.rot": 10, "thigh0.rot": 126.5, "shin0.rot": 70, "foot0.rot": 7.5, "toe0.rot": 0, "thigh1.rot": 87.2, "shin1.rot": 4, "foot1.rot": -9, "toe1.rot": 0}}, {"name": "lie_front_chin", "title": "趴着托腮", "family": "resting", "source": "recipe", "posture": "ground", "tags": ["lie", "rest", "read"], "note": "On the front, up on the elbows with the chin in the hands, feet up behind.", "swaps": {"scarf_tail": "none"}, "P": {"hip.x": 0, "hip.y": 0.5275, "pelvis.rot": 74, "chest.rot": -30, "neck.rot": -8, "head.rot": -15, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 95, "farm0.rot": 120, "hand0.rot": 0, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 90, "farm1.rot": 120, "hand1.rot": 0, "thigh0.rot": -88, "shin0.rot": 80, "foot0.rot": -40, "toe0.rot": 0, "thigh1.rot": -85, "shin1.rot": 104, "foot1.rot": -40, "toe1.rot": 0}}, {"name": "elder_stand", "title": "老人站姿", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "stand"], "note": "Stooped from the upper back, knees bent, feet close, arms hanging a little forward, the gaze kept level.", "P": {"hip.x": -0.186, "hip.y": 1.9965, "pelvis.rot": 8.25, "chest.rot": 13.75, "neck.rot": -9.6, "head.rot": -17.4, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 30, "farm0.rot": 18, "hand0.rot": 2, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 30, "farm1.rot": 18, "hand1.rot": 2, "thigh0.rot": 29.4657, "shin0.rot": 34, "foot0.rot": 4.5343, "toe0.rot": 0, "thigh1.rot": 23.9903, "shin1.rot": 42.0905, "foot1.rot": 18.1002, "toe1.rot": 0}}, {"name": "elder_hands_behind", "title": "老人背手", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "stand"], "note": "The stooped stand with the hands clasped behind the back.", "P": {"hip.x": -0.1196, "hip.y": 2.0107, "pelvis.rot": 8.25, "chest.rot": 13.75, "neck.rot": -9.6, "head.rot": -17.4, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -52.9669, "farm0.rot": 97.9023, "hand0.rot": -41.1855, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": -17.908, "farm1.rot": 31.0018, "hand1.rot": -9.3438, "thigh0.rot": 27.3533, "shin0.rot": 34, "foot0.rot": 6.6467, "toe0.rot": 0, "thigh1.rot": 20.9656, "shin1.rot": 40.2183, "foot1.rot": 19.2526, "toe1.rot": 0}}, {"name": "elder_hand_back", "title": "扶着腰", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "stand", "back"], "note": "Stooped, the near hand on the lower back, the far hand on the thigh: a sore back.", "P": {"hip.x": -0.1702, "hip.y": 2.0001, "pelvis.rot": 9.75, "chest.rot": 16.25, "neck.rot": -11.2, "head.rot": -19.8, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": -51.8245, "farm0.rot": 97.4182, "hand0.rot": -39.3436, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 22.0805, "farm1.rot": 0, "hand1.rot": 27.1902, "thigh0.rot": 28.9614, "shin0.rot": 34, "foot0.rot": 5.0386, "toe0.rot": 0, "thigh1.rot": 23.2707, "shin1.rot": 41.6512, "foot1.rot": 18.3805, "toe1.rot": 0}}, {"name": "elder_look_up", "title": "老人抬头看", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "look"], "note": "The stooped stand, lifting the head to look up.", "P": {"hip.x": -0.1709, "hip.y": 1.9999, "pelvis.rot": 8.25, "chest.rot": 13.75, "neck.rot": -17.03, "head.rot": -28.545, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 30, "farm0.rot": 18, "hand0.rot": 2, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 30, "farm1.rot": 18, "hand1.rot": 2, "thigh0.rot": 28.9846, "shin0.rot": 34, "foot0.rot": 5.0154, "toe0.rot": 0, "thigh1.rot": 23.3038, "shin1.rot": 41.6715, "foot1.rot": 18.3677, "toe1.rot": 0}}, {"name": "elder_walk", "title": "老人走路", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "walk"], "note": "A short, stooped step, knees bent, arms swinging little.", "P": {"hip.x": 0.0767, "hip.y": 2.035, "pelvis.rot": 8.25, "chest.rot": 13.75, "neck.rot": -9.6, "head.rot": -17.4, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 18, "farm0.rot": 20, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 38, "farm1.rot": 24, "hand1.rot": 6, "thigh0.rot": 23.6307, "shin0.rot": 32, "foot0.rot": 8.3693, "toe0.rot": 0, "thigh1.rot": 11.8394, "shin1.rot": 34.644, "foot1.rot": 22.8046, "toe1.rot": 0}}, {"name": "elder_cane", "title": "拄拐站", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "stand", "cane"], "note": "Stooped, the near hand resting on the top of a cane planted ahead, the far arm hanging (drawn foreshortened, it cannot reach the cane).", "props": ["cane"], "waits": "the cane (illustrator, P3)", "P": {"hip.x": -0.2958, "hip.y": 1.9673, "pelvis.rot": 13.2818, "chest.rot": 22.1363, "neck.rot": -14.9672, "head.rot": -25.4508, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 39.7477, "farm0.rot": 1.7835, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 45.418, "farm1.rot": 16, "hand1.rot": 2, "thigh0.rot": 32.999, "shin0.rot": 34, "foot0.rot": 1.001, "toe0.rot": 0, "thigh1.rot": 28.9935, "shin1.rot": 45.0454, "foot1.rot": 16.0519, "toe1.rot": 0}}, {"name": "elder_cane_walk", "title": "拄拐走", "family": "age", "source": "recipe", "posture": "stand", "tags": ["elder", "walk", "cane"], "note": "A stooped step with the near hand on a cane planted ahead.", "props": ["cane"], "waits": "the cane (illustrator, P3)", "P": {"hip.x": -0.0849, "hip.y": 2.0042, "pelvis.rot": 15.8276, "chest.rot": 26.3794, "neck.rot": -17.6828, "head.rot": -29.5242, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 37.5811, "farm0.rot": 0.0028, "hand0.rot": 80, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 50.207, "farm1.rot": 20, "hand1.rot": 6, "thigh0.rot": 28.7197, "shin0.rot": 32, "foot0.rot": 3.2803, "toe0.rot": 0, "thigh1.rot": 20.1417, "shin1.rot": 41.4536, "foot1.rot": 21.3119, "toe1.rot": 0}}, {"name": "elder_sit", "title": "老人坐着", "family": "age", "source": "recipe", "posture": "seated", "tags": ["elder", "seated"], "note": "On a bench, stooped, feet forward, hands on the knees.", "seat": {"x": -0.45, "height": 0.9, "depth": 1}, "P": {"hip.x": -0.72, "hip.y": 1.21, "pelvis.rot": 5.6, "chest.rot": 10.4, "neck.rot": -7.2, "head.rot": -13.8, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 19.7093, "farm0.rot": 29.2782, "hand0.rot": 49.1293, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 56, "farm1.rot": 8, "hand1.rot": 14, "thigh0.rot": 82.1168, "shin0.rot": 62.1168, "foot0.rot": -20, "toe0.rot": 0, "thigh1.rot": 84.5291, "shin1.rot": 74.5291, "foot1.rot": -10, "toe1.rot": 0}}, {"name": "elder_sit_cane", "title": "坐着拄拐", "family": "age", "source": "recipe", "posture": "seated", "tags": ["elder", "seated", "cane"], "note": "On a bench, the near hand on the top of a cane planted ahead of the feet, the far hand on the thigh (the far arm, drawn foreshortened, cannot reach the cane).", "seat": {"x": -0.45, "height": 0.9, "depth": 1}, "props": ["cane"], "waits": "the cane (illustrator, P3)", "P": {"hip.x": -0.72, "hip.y": 1.21, "pelvis.rot": 6.75, "chest.rot": 11.25, "neck.rot": -8, "head.rot": -15, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 20.6616, "farm0.rot": 37.7302, "hand0.rot": 59.6081, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 50, "farm1.rot": 8, "hand1.rot": 14, "thigh0.rot": 85.2093, "shin0.rot": 89.2093, "foot0.rot": 4, "toe0.rot": 0, "thigh1.rot": 81.4456, "shin1.rot": 103.4456, "foot1.rot": 22, "toe1.rot": 0}}, {"name": "elder_rise", "title": "撑膝起身", "family": "age", "source": "recipe", "posture": "seated", "tags": ["elder", "seated", "effort"], "note": "Pushing up from a bench with both hands on the knees, leaning well forward.", "seat": {"x": -0.45, "height": 0.9, "depth": 1}, "P": {"hip.x": -0.57, "hip.y": 1.21, "pelvis.rot": 19, "chest.rot": 19, "neck.rot": -14.4681, "head.rot": -24.7021, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 5.1064, "farm0.rot": 68.46, "hand0.rot": 48.1881, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 25.4224, "farm1.rot": 0.0367, "hand1.rot": 80, "thigh0.rot": 83.7544, "shin0.rot": 97.7544, "foot0.rot": 14, "toe0.rot": 0, "thigh1.rot": 79.9178, "shin1.rot": 105.9178, "foot1.rot": 26, "toe1.rot": 0}}, {"name": "child_stand", "title": "孩子气地站", "family": "age", "source": "recipe", "posture": "stand", "tags": ["young", "stand"], "note": "A child's stand: belly forward, knees straight, arms a little out, chin up (for a child figure).", "P": {"hip.x": 0.0655, "hip.y": 2.1113, "pelvis.rot": -4.55, "chest.rot": -2.45, "neck.rot": 0.64, "head.rot": -2.04, "shoulder0.x": 0.0048, "shoulder0.y": 0, "uarm0.rot": 5, "farm0.rot": 14, "hand0.rot": 6, "shoulder1.x": -0.0036, "shoulder1.y": 0, "uarm1.rot": 1, "farm1.rot": 12, "hand1.rot": 6, "thigh0.rot": 10.2726, "shin0.rot": 13.4419, "foot0.rot": 3.1693, "toe0.rot": 0, "thigh1.rot": 0.3432, "shin1.rot": 11.4722, "foot1.rot": 11.1291, "toe1.rot": 0}}]};
-// The panel's groups, by a pose's posture; poses without one (saved or imported) are the user's own
-const POSE_GROUPS = [['stand', '站着'], ['crouch', '弯腰 · 蹲'], ['seated', '坐着'], ['ground', '地上'], [null, '自己存的']];
+// The catalogue's families in its own order, with the Chinese titles of clips/pose-recipes/<family>.json (a new family shows by its
+// id until it is added here); then the user's own poses
+const POSE_FAMILIES = [['standing', '站'], ['walking', '走'], ['sitting', '坐'], ['crouching', '蹲 · 跪'], ['reaching', '弯腰 · 够 · 捡 · 搬'],
+  ['gestures', '手势'], ['emotions', '情绪'], ['resting', '休息 · 躺'], ['age', '年龄']];
+const POSTURE_NAMES = { stand: '站着', seated: '坐着', crouch: '蹲着', ground: '在地上' };
+// What a pose waits for (poses.json `waits`, in English for agents), in words for the panel
+function waitsText(w) {
+  const known = [[/cane/, '拐杖（画师画）'], [/book/, '一本书'], [/box/, '箱子'], [/sack/, '麻袋'], [/bag/, '包']];
+  for (const [re, t] of known) if (re.test(w)) return t;
+  return w;
+}
 // Without the library: a clip and a time in it (skipped if the clip is missing). The library starts with these four.
 const STARTER_POSES = [
   { name: 'stand', title: '站着', clip: null, t: 0 },
@@ -3481,12 +3561,12 @@ const STARTER_POSES = [
 
 function createPoseLibrary(E, savedPoses) {
   const ui = E.ui, K = E.K;
-  const lib = { poses: [], a: null, b: null, blend: 0.5, target: '全身', mirror: false, breakdown: 0.5 };
+  const lib = { poses: [], a: null, b: null, blend: 0.5, target: '全身', mirror: false, breakdown: 0.5, query: '', open: new Set(['standing', 'library', 'own']) };
   const channelsOf = P => { const out = {}; for (const b of RIG_BONES) if (b !== 'root') for (const ch of E.chansOf(b)) out[`${b}.${ch}`] = E.round4(P[`${b}.${ch}`]); return out; };
   // The solved pose of a clip at a time, as channels (IK and pins included)
   const solvedAt = (c, t) => { const o = E.evalClip(c, t); return channelsOf(K.decompose(o.J, o.P['root.x'])); };
   if (LIBRARY_POSES && LIBRARY_POSES.format === POSES_FORMAT) {
-    for (const p of LIBRARY_POSES.poses) lib.poses.push({ name: p.name, title: p.title, posture: p.posture, note: p.note, P: p.P, builtin: true });
+    for (const p of LIBRARY_POSES.poses) lib.poses.push({ name: p.name, title: p.title, posture: p.posture, family: p.family, tags: p.tags, waits: p.waits, note: p.note, P: p.P, builtin: true });
   } else for (const s of STARTER_POSES) {
     const c = s.clip ? E.builtin[s.clip] : null;
     if (s.clip && !c) continue;
@@ -3551,34 +3631,71 @@ function createPoseLibrary(E, savedPoses) {
     }
     return n;
   }
-  // A small stick-figure picture of a pose
-  function thumb(P) {
+  // A small stick-figure picture of a pose, drawn once per pose (they are cheap: forward kinematics and a few lines)
+  const thumbs = new Map();
+  function thumb(p) {
+    if (thumbs.has(p.name)) return thumbs.get(p.name);
     const cv = h('canvas', { width: 128, height: 152 }), c = cv.getContext('2d');
-    const full = { 'root.x': 0, 'root.y': 0, ...P };
+    const full = { 'root.x': 0, 'root.y': 0, ...p.P };
     for (const b of RIG_BONES) for (const ch of E.chansOf(b)) if (full[`${b}.${ch}`] === undefined) full[`${b}.${ch}`] = 0;
     const J = K.fk(full), pts = [J.hip, J.head, J.spineMid, ...J.leg.flatMap(L => [L.knee, L.ankle]), ...J.arm.flatMap(A => [A.elbow, A.wrist, A.hand])];
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs, -0.3), x1 = Math.max(...xs, 0.3), y0 = Math.min(...ys, 0), y1 = Math.max(...ys);
+    const xs = pts.map(q => q.x), ys = pts.map(q => q.y), x0 = Math.min(...xs, -0.3), x1 = Math.max(...xs, 0.3), y0 = Math.min(...ys, 0), y1 = Math.max(...ys);
     const s = Math.min(112 / (x1 - x0), 136 / (y1 - y0 + 0.3)), ox = 64 - (x0 + x1) / 2 * s, oy = 144 + y0 * s;
-    strokeSkeleton(c, J, p => ({ x: ox + p.x * s, y: oy - p.y * s }), css('--ink-2'), 4);
+    strokeSkeleton(c, J, q => ({ x: ox + q.x * s, y: oy - q.y * s }), css('--ink-2'), 4);
+    thumbs.set(p.name, cv);
     return cv;
+  }
+  // The panel's groups: the catalogue's families, then the user's own (a library without families: by posture)
+  function groups() {
+    const own = { id: 'own', title: '自己存的', poses: lib.poses.filter(p => !p.builtin) };
+    const built = lib.poses.filter(p => p.builtin);
+    if (!built.some(p => p.family)) return [{ id: 'library', title: '自带的', poses: built }, own];
+    const ids = [...POSE_FAMILIES.map(f => f[0]), ...new Set(built.map(p => p.family).filter(f => f && !POSE_FAMILIES.some(g => g[0] === f)))];
+    return [...ids.map(id => ({ id, title: (POSE_FAMILIES.find(f => f[0] === id) || [id, id])[1], poses: built.filter(p => p.family === id) })), own];
+  }
+  // A pose matches the search by its Chinese title, its name, its tags or its family's title
+  function matches(p, g, q) {
+    if (!q) return true;
+    const hay = [p.title, p.name, ...(p.tags || []), g.title, POSTURE_NAMES[p.posture] || ''].join(' ').toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  }
+  // The grids: open families (all of them that match while searching), each pose a thumbnail with its title and a 等画 mark
+  function renderList(el, P) {
+    el.replaceChildren();
+    const q = lib.query.trim();
+    let shown = 0;
+    for (const g of groups()) {
+      const list = g.poses.filter(p => matches(p, g, q));
+      if (!list.length) continue;
+      const open = q ? true : lib.open.has(g.id), waiting = list.filter(p => p.waits).length;
+      el.append(h('button', { type: 'button', class: 'famHead', 'data-family': g.id, 'aria-expanded': String(open),
+        onclick: () => { if (lib.open.has(g.id)) lib.open.delete(g.id); else lib.open.add(g.id); renderList(el, P); } },
+        `${open ? '▾' : '▸'} ${g.title}`, h('span', { class: 'n' }, `${list.length}${waiting ? ` · ${waiting} 个等画` : ''}`)));
+      if (!open) continue;
+      const grid = h('div', { class: 'poses small', 'data-family': g.id });
+      for (const p of list) {
+        grid.append(h('button', { type: 'button', class: 'pose', 'data-pose': p.name, 'aria-pressed': String(lib.a === p.name), title: p.waits ? `${p.title}（等画：${waitsText(p.waits)}）` : p.title,
+          onclick: () => { lib.a = p.name; panel(P); }, ondblclick: () => apply(p.name) },
+          thumb(p), p.title, p.waits ? h('span', { class: 'wait' }, '等画') : null));
+        shown++;
+      }
+      el.append(grid);
+    }
+    if (!el.childNodes.length) el.append(h('p', { class: 'hint' }, q ? `没有找到「${q}」。试试别的字，比如「坐」「挥手」「wave」。` : '还没有姿势。'));
+    return shown;
   }
 
   function panel(P) {
     P.replaceChildren();
     P.append(h('h3', {}, '姿势库'));
-    P.append(h('p', { class: 'hint' }, '点一个姿势选中它（作为「姿势 A」）；「套用」把它放到播放头这一帧，只改下面选的身体部位。'));
-    for (const [posture, label] of POSE_GROUPS) {
-      const group = lib.poses.filter(p => (POSE_GROUPS.some(g => g[0] === p.posture) ? p.posture : null) === posture);
-      if (!group.length) continue;
-      if (lib.poses.length > 6) P.append(h('p', { class: 'hint' }, label));
-      const grid = h('div', { class: 'poses' });
-      for (const p of group) {
-        const b = h('button', { type: 'button', class: 'pose', 'aria-pressed': String(lib.a === p.name), title: p.note ? `${p.title}：${p.note}` : p.title, onclick: () => { lib.a = p.name; panel(P); },
-          ondblclick: () => apply(p.name) }, thumb(p.P), p.title);
-        grid.append(b);
-      }
-      P.append(grid);
-    }
+    P.append(h('p', { class: 'hint' }, `${lib.poses.filter(p => p.builtin).length} 个自带的姿势，按种类放。点一个选中它（作为「姿势 A」），双击或「套用」放到播放头这一帧，只改下面选的身体部位。`));
+    const find = h('input', { type: 'search', class: 'poseFind', id: 'poseFind', placeholder: '找姿势：坐、挥手、kneel…', value: lib.query, 'aria-label': '找姿势' });
+    const list = h('div', { id: 'poseList' });
+    find.addEventListener('input', () => { lib.query = find.value; renderList(list, P); });
+    P.append(find, list);
+    renderList(list, P);
+    const chosen = byName(lib.a);
+    if (chosen) P.append(h('p', { class: 'hint', id: 'poseInfo' }, `选中：${chosen.title}${chosen.family ? ` · ${(POSE_FAMILIES.find(f => f[0] === chosen.family) || [0, chosen.family])[1]}` : ''}${POSTURE_NAMES[chosen.posture] ? ` · ${POSTURE_NAMES[chosen.posture]}` : ''}${chosen.waits ? ` · 等画：${waitsText(chosen.waits)}` : ''}`));
     const chip = (label, on, fn, title) => h('button', { type: 'button', 'aria-pressed': on === null ? null : String(!!on), onclick: fn, title }, label);
     P.append(h('div', { class: 'chips' }, h('span', { class: 'hint' }, '套用到'), ...['全身', '上半身', '手臂', '腿', '头', '选中的'].map(t => chip(t, lib.target === t, () => { lib.target = t; panel(P); }))));
     P.append(h('div', { class: 'row' },
@@ -3638,10 +3755,12 @@ function createPoseLibrary(E, savedPoses) {
 }
 
 // Action editor, the checker: problems in a clip, found by playing it frame by frame through the player's static evaluation.
-//   errors:   keys past the end (the file would not load), anything else the format rejects
+//   errors:   keys past the end (the file would not load), a version lower than the keys need (explained in words, with a fix),
+//             anything else the format rejects
 //   warnings: a foot sliding on the ground or a pinned foot that cannot reach its pin, a foot or hand below the ground, joint
 //             angles outside their limits, a jump at a loop's seam or at a chain's seam (exit.next), a missing attachment,
-//             keys off the 30 fps grid
+//             keys off the 30 fps grid, a version higher than the keys need, leg keys in a clip that names its feet by stance
+// Frames are checked over the still stand with the near foot in front, or the far one (ctx.front, the editor's 前脚 toggle).
 //   notes:    a part's cut edge likely to show (approximate, from the angles that showed it on the current art), velocity
 //             kinks at keys, long fades, a long clip nothing can interrupt
 // The pure part (checkClip) runs in Node too: tools/editor_check.js checks the shipped clips with it. Limits are approximations
@@ -3656,14 +3775,31 @@ const JOINT_LIMITS = {
 };
 const CHECK_PX = 240;   // PSD px per rig unit
 
-// ctx: { R: rig.js's exports, player, lib: clips by name, attachments: Set of 'part:name' drawn, standIns: Set of stand-ins }
+// The keys a later format version added, in words (clipMinVersion's `uses`): what the 检查 panel says when a file's version is wrong
+function versionUseText(u, names) {
+  const en = e => (names.eff && names.eff[e]) || e, pn = p => (names.part && names.part[p]) || p;
+  const FIXED = { 'tin/tout': '关键帧自己的斜率', 'layer.reference': '叠加的参照', order: '新的前后层次', pins: '脚锁', springs: '弹簧设置',
+    'exit.next': '按权重随机接下一个', 'entry.posture': '开头的姿态（站或坐）', 'exit.posture': '结尾的姿态（站或坐）', 'ik.look': '看向（头看着一个点）' };
+  if (FIXED[u]) return FIXED[u];
+  let m = u.match(/^ik\.(\w+)\.relative$/);
+  if (m) return `${en(m[1])}「相对当前位置」`;
+  if ((m = u.match(/^ik\.(footFront|footBack)$/))) return `按前后叫的脚（${en(m[1])}）`;
+  if ((m = u.match(/^pins\.(footFront|footBack)$/))) return `按前后叫的脚锁（${(names.pin && names.pin[m[1]]) || m[1]}）`;
+  if ((m = u.match(/^ik\.(\w+)$/))) return `${en(m[1])}的新写法（跟着骨头、手的角度、够到手尖或肘朝哪边）`;
+  if ((m = u.match(/^swaps\.(\w+)$/))) return `换图「${pn(m[1])}」（第二批画的部位）`;
+  return u;
+}
+
+// ctx: { R: rig.js's exports, player, lib: clips by name, attachments: Set of 'part:name' drawn, standIns: Set of stand-ins,
+// front: the still stand's front foot for the frames (0 near, the default, or 1 far), names: Chinese names for the texts }
 function checkClip(clip, ctx) {
-  const R = ctx.R, player = ctx.player, K = player.rig.kin, rig = player.rig, FPS = clip.fps || 30, out = [];
+  const R = ctx.R, player = ctx.player, K = player.rig.kin, rig = player.rig, FPS = clip.fps || 30, out = [], front = ctx.front || 0;
   const add = (level, kind, text, f0, f1, extra) => out.push({ level, kind, text, f0, f1: f1 === undefined ? f0 : f1, ...(extra || {}) });
   const names = ctx.names || {}, bn = b => (names.bone && names.bone[b]) || b, pn = p => (names.part && names.part[p]) || p, an = a => (names.att && names.att[a]) || a;
   const tracks = [];
   for (const [b, chans] of Object.entries(clip.bones)) for (const [ch, keys] of Object.entries(chans)) tracks.push({ path: ['bones', b, ch], keys, num: true });
-  for (const [e, s] of Object.entries(clip.ik)) for (const ch of (R.CLIP_EFFECTORS[e] || R.CLIP_EFFECTORS_V2[e]).channels) if (s[ch]) tracks.push({ path: ['ik', e, ch], keys: s[ch], num: true });
+  for (const [e, s] of Object.entries(clip.ik)) for (const ch of R.CLIP_EFFECTORS_V2[e].channels) if (s[ch]) tracks.push({ path: ['ik', e, ch], keys: s[ch], num: true });
+  for (const [f, keys] of Object.entries(clip.pins || {})) tracks.push({ path: ['pins', f], keys, num: true });
   for (const [p, keys] of Object.entries(clip.swaps)) tracks.push({ path: ['swaps', p], keys });
   if (clip.order.length) tracks.push({ path: ['order'], keys: clip.order });
   if (clip.events.length) tracks.push({ path: ['events'], keys: clip.events });
@@ -3674,8 +3810,22 @@ function checkClip(clip, ctx) {
     const f = Math.round(Math.max(...past.map(k => k.t)) * FPS);
     add('error', 'pastEnd', `${past.length} 个关键帧在结尾之后（最晚第 ${f} 帧，结尾是第 ${Math.round(clip.duration * FPS)} 帧）：导出前删掉，或把片段加长`, Math.round(clip.duration * FPS), f, { fix: ['dropPastEnd', 'lengthenToKeys'] });
   }
-  try { R.parseClip({ ...clip, duration: Math.max(clip.duration, ...tracks.flatMap(tr => tr.keys.map(k => k.t))) }); }
+  // The version: the lowest that has every key the clip uses (FORMAT.md, "Versioning"). The editor keeps it so while editing, so a
+  // mismatch comes from a file opened as it was written.
+  const need = R.clipMinVersion(clip);
+  if (need.version > clip.version) {
+    const over = R.CLIP_VERSIONS.filter(v => v > clip.version).flatMap(v => need.byVersion[v] || []);
+    add('error', 'version', `文件写的是第 ${clip.version} 版，却用了第 ${need.version} 版才有的写法：${[...new Set(over.map(u => versionUseText(u, names)))].join('、')}。只认第 ${clip.version} 版的播放器会把它读错，所以要写成第 ${need.version} 版`, 0, 0, { fix: ['setVersion'], need: need.version });
+  } else if (need.version < clip.version) {
+    add('warn', 'version', `文件写的是第 ${clip.version} 版，其实只用到第 ${need.version} 版的写法：写成第 ${need.version} 版，更旧的播放器也能读（改动片段时编辑器会自动改好）`, 0, 0, { fix: ['setVersion'], need: need.version });
+  }
+  try { R.parseClip({ ...clip, version: Math.max(clip.version, need.version), duration: Math.max(clip.duration, ...tracks.flatMap(tr => tr.keys.map(k => k.t))) }); }
   catch (e) { add('error', 'invalid', `格式问题：${e.message.replace(/^clip [^:]*: /, '')}`, 0); }
+  // Feet named by stance leave their legs to the IK (FORMAT.md, "Feet by stance"): leg keys stay by side, so they would move the
+  // other leg from the other stand
+  const stance = [...Object.keys(clip.ik), ...Object.keys(clip.pins || {})].some(f => f === 'footFront' || f === 'footBack');
+  const legKeys = Object.keys(clip.bones).filter(b => /^(thigh|shin|foot|toe)[01]$/.test(b) && clip.layer.mask[b] > 0);
+  if (stance && legKeys.length) add('warn', 'stanceLeg', `脚按前后叫（前脚、后脚），腿却按近远打了关键帧：${legKeys.map(bn).join('、')}。站姿一换，动的就成了另一条腿：让脚的目标管腿，删掉这些关键帧`, 0, 0, { bone: legKeys[0] });
   if (clip.loop && clip.loop.end > clip.duration + 1e-9) add('error', 'loop', '循环的结尾在片段结尾之后', Math.round(clip.duration * FPS));
   const offGrid = tracks.flatMap(tr => tr.keys.filter(k => Math.abs(k.t * FPS - Math.round(k.t * FPS)) > 0.01));
   if (offGrid.length) add('warn', 'grid', `${offGrid.length} 个关键帧不在 30 帧的格子上（第 ${(offGrid[0].t * FPS).toFixed(2)} 帧）`, Math.round(offGrid[0].t * FPS));
@@ -3692,7 +3842,8 @@ function checkClip(clip, ctx) {
   player.setSlope(clip.stage.slope);
   const seat = clip.stage.seat ? { ...clip.stage.seat } : null, end = Math.max(clip.duration, ...tracks.flatMap(tr => tr.keys.map(k => k.t)), 0);
   const nF = Math.round(end * FPS), frames = [];
-  for (let f = 0; f <= nF; f++) { const o = player.evalStatic(clip, f / FPS, { seat }); frames.push({ f, J: o.J, P: o.P, S: K.decompose(o.J, o.P['root.x']) }); }
+  for (let f = 0; f <= nF; f++) { const o = player.evalStatic(clip, f / FPS, { seat, front }); frames.push({ f, J: o.J, P: o.P, S: K.decompose(o.J, o.P['root.x']) }); }
+  const sides = R.stanceClip(clip, front);   // the feet by side for this stand (version 3 names them by stance too)
   const C = rig.consts, th = clip.stage.slope, gY = x => rig.groundY(x);
   const rot = (v, a) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }; };
   // Runs of frames where cond(f) holds: [[f0, f1, worst], ...]
@@ -3704,14 +3855,15 @@ function checkClip(clip, ctx) {
   };
   for (const i of [0, 1]) {
     const side = i ? '远' : '近';
-    // Sliding: the foot on the ground (its flat-heel point, which stays put through a roll) moves between frames
+    // Sliding: the foot on the ground (its flat-heel point, which stays put through a roll, within 1 px of the ground: a stepping
+    // foot about to land is not on it yet) moves between frames
     const cs = frames.map(fr => K.contactOf(fr.J.leg[i], th));
-    const onGround = cs.map(c => c.y - gY(c.x) < 0.012);
+    const onGround = cs.map(c => c.y - gY(c.x) < 1 / CHECK_PX);
     const slide = frames.map((fr, j) => j > 0 && onGround[j] && onGround[j - 1] ? Math.abs(cs[j].x - cs[j - 1].x) : null);
     for (const [a, b] of runs(slide.map(d => d !== null && d > 0.0025 ? d : null), 1)) {
       const drift = Math.abs(cs[b].x - cs[Math.max(0, a - 1)].x) * CHECK_PX;
       if (drift < 1) continue;
-      const pinned = clip.ik[`foot${i}`] && R.sampleKeys(clip.ik[`foot${i}`].weight, a / FPS) > 0.5;
+      const pinned = sides.ik[`foot${i}`] && R.sampleKeys(sides.ik[`foot${i}`].weight, a / FPS) > 0.5;
       add('warn', 'slip', `${side}脚${pinned ? '钉住了却' : '踩在地上'}在滑（第 ${Math.max(0, a - 1)}–${b} 帧，滑了 ${drift.toFixed(1)} 像素）`, Math.max(0, a - 1), b, { bone: `foot${i}` });
     }
     // A pin it cannot reach
@@ -3777,7 +3929,7 @@ function checkClip(clip, ctx) {
   const lib = ctx.lib || {}, mask = b => clip.layer.mask[b] > 0;
   const next = clip.exit.next && lib[clip.exit.next];
   const prev = Object.values(lib).find(c => c !== clip && c.name !== clip.name && c.exit && c.exit.next === clip.name);
-  const solved = (c, t) => { player.setSlope(c.stage.slope); const o = player.evalStatic(c, t, { seat: c.stage.seat ? { ...c.stage.seat } : null }); return K.decompose(o.J, o.P['root.x']); };
+  const solved = (c, t) => { player.setSlope(c.stage.slope); const o = player.evalStatic(c, t, { seat: c.stage.seat ? { ...c.stage.seat } : null, front }); return K.decompose(o.J, o.P['root.x']); };
   const stand = solved({ ...clip, bones: {}, ik: {} }, 0);
   const owned = cs => cs.filter(c => mask(c.split('.')[0]) && !/^(thigh|shin|foot|toe)/.test(c));
   if (next) {
@@ -3798,12 +3950,12 @@ function checkClip(clip, ctx) {
 // ---------- In the editor: run after edits, show in the 检查 tab, mark the ruler ----------
 function createChecker(E) {
   let issues = [], key = null;
-  const ctx = () => ({ R: { parseClip, sampleKeys, CLIP_EFFECTORS, CLIP_EFFECTORS_V2, RIG_BONES }, player: E.player, lib: E.lib,
+  const ctx = () => ({ R: { parseClip, sampleKeys, clipMinVersion, stanceClip, CLIP_VERSIONS, CLIP_EFFECTORS, CLIP_EFFECTORS_V2, RIG_BONES }, player: E.player, lib: E.lib,
     attachments: new Set(Object.entries(E.ART.attachments || {}).filter(([, a]) => !a.standIn).map(([k]) => k)),
     standIns: new Set(Object.entries(E.ART.attachments || {}).filter(([, a]) => a.standIn).map(([k]) => k)),
-    names: { bone: BONE_NAMES, part: PART_NAMES, att: ATT_NAMES } });
+    front: E.ui.front, names: { bone: BONE_NAMES, part: PART_NAMES, att: ATT_NAMES, eff: EFF_NAMES, pin: PIN_NAMES } });
   function run() {
-    const k = JSON.stringify(E.clip) + Object.keys(E.ART.attachments || {}).length + Object.keys(E.lib).join();
+    const k = JSON.stringify(E.clip) + Object.keys(E.ART.attachments || {}).length + Object.keys(E.lib).join() + E.ui.front;
     if (k === key) return issues;
     key = k;
     try { issues = checkClip(E.clip, ctx()); } catch (e) { issues = [{ level: 'error', kind: 'crash', text: `检查出错：${e.message}`, f0: 0, f1: 0 }]; }
@@ -3811,18 +3963,22 @@ function createChecker(E) {
     return issues;
   }
   const counts = () => ({ error: issues.filter(i => i.level === 'error').length, warn: issues.filter(i => i.level === 'warn').length, info: issues.filter(i => i.level === 'info').length });
-  const FIX = { dropPastEnd: ['删掉它们', () => E.dropPastEnd()], lengthenToKeys: ['把片段加长', () => E.lengthenToKeys()] };
+  // A fix: its button's label (a function of the issue where it depends on it) and what it does
+  const FIX = { dropPastEnd: ['删掉它们', () => E.dropPastEnd()], lengthenToKeys: ['把片段加长', () => E.lengthenToKeys()],
+    setVersion: [it => `改成第 ${it.need} 版`, () => E.fixVersion()] };
   function panel(P) {
     P.replaceChildren();
     run();
     const c = counts();
     P.append(h('h3', {}, '检查'));
-    P.append(h('p', { class: 'hint' }, issues.length ? `${c.error} 个错误 · ${c.warn} 个提醒 · ${c.info} 个说明。点「看」跳到那一帧；时间尺下面的红、黄小条也标着这些地方。` : '没发现问题。'));
+    const stand = E.movesFeetV3(E.clip) ? `按「前脚是${E.ui.front ? '远侧' : '近侧'}」的站姿检查。` : '';
+    P.append(h('p', { class: 'hint' }, issues.length ? `${c.error} 个错误 · ${c.warn} 个提醒 · ${c.info} 个说明。点「看」跳到那一帧；时间尺下面的红、黄小条也标着这些地方。${stand}` : `没发现问题。${stand}`));
     const list = h('div', { class: 'issues' });
     for (const it of issues) {
       const look = h('button', { type: 'button', onclick: () => { E.pause(); E.seek(it.f0 / E.FPS); if (it.bone) E.selectBone(it.bone, false); E.refreshPanels(); E.requestDraw(); } }, '看');
+      const label = f => typeof FIX[f][0] === 'function' ? FIX[f][0](it) : FIX[f][0];
       list.append(h('div', { class: `issue ${it.level}` }, h('div', { class: 't' }, it.text),
-        h('div', { class: 'row' }, look, ...(it.fix || []).map(f => h('button', { type: 'button', onclick: FIX[f][1] }, FIX[f][0])))));
+        h('div', { class: 'row' }, look, ...(it.fix || []).map(f => h('button', { type: 'button', onclick: FIX[f][1] }, label(f))))));
     }
     P.append(list);
     P.append(h('p', { class: 'hint' }, '红点：导出前必须改。黄点：动作看起来会不对（脚滑、关节扭过头、接缝跳）。灰点：说明（缺的画、可能露出的接缝，是估计）。'));
@@ -4192,7 +4348,7 @@ function createStatesMode(E, opts) {
     const seatKey = JSON.stringify(player.seat);
     if (seatKey !== scene.seatKey) { scene.seatKey = seatKey; scene.dirty = true; }
     if (scene.dirty) { drawBackdrop(L, dpr); scene.dirty = false; }
-    const B = player.rig.pose(J), order = scene.F.order ? scene.fig.orderFor(CLIP_ORDERS[scene.F.order]) : null;
+    const B = player.rig.pose(J), order = scene.F.order ? scene.fig.orderFor(scene.F.order) : null;
     const ox = L.w / 2 - scene.camX * L.s, oy = L.y0 + player.rig.groundY(scene.camX) * L.s;
     scene.fig.draw(L.s * dpr, ox * dpr, oy * dpr, 0, null, { swaps: scene.F.swaps, order, bones: B });
     caption();
@@ -4522,7 +4678,10 @@ const ui = { name: CLIPS.length ? CLIPS[0].name : null, t: 0, playing: false, sp
   ghost: { on: false, mode: 'keys', before: 1, after: 1, step: 3, style: 'fill', opacity: 0.32, seams: true, stand: false },
   paths: { on: false, joints: ['sel'], ticks: true },
   cam: { x: -0.2, y: 0, zoom: 1, panX: 0, panY: 0 }, video: { opacity: 0.5, scale: 1, x: 0, y: 0, offset: 0, flip: false, show: true, sync: true },
-  joints: true, poseClipboard: null, keyClipboard: null, lastCopy: null, tlH: null };
+  joints: true, poseClipboard: null, keyClipboard: null, lastCopy: null, tlH: null,
+  // Version 3: the still stand's front foot while editing (0 near, 1 far; the 前脚 toggle), how new foot targets are named ('side'
+  // or 'stance', for a clip that names none), a pending offer to convert the feet's naming; the other body beside her
+  front: 0, feet: 'side', feetNotice: null, companion: true };
 let clip = null;                          // the clip being edited (lib[ui.name])
 const undoStack = [], redoStack = [];
 let saved = null;
@@ -4532,19 +4691,29 @@ function lastKeyTime(c) {
   let m = 0;
   const scan = keys => { if (Array.isArray(keys)) for (const k of keys) if (k && typeof k.t === 'number') m = Math.max(m, k.t); };
   for (const ch of Object.values(c.bones || {})) for (const keys of Object.values(ch || {})) scan(keys);
-  for (const s of Object.values(c.ik || {})) for (const k of ['x', 'y', 'roll', 'weight']) scan(s && s[k]);
+  for (const s of Object.values(c.ik || {})) for (const k of ['x', 'y', 'rot', 'roll', 'weight']) scan(s && s[k]);
+  for (const keys of Object.values(c.pins || {})) scan(keys);
   for (const keys of Object.values(c.swaps || {})) scan(keys);
   scan(c.order); scan(c.events);
   return m;
 }
+// Also kept: a version lower than the keys need (the 检查 panel explains it and offers the fix; export waits for it)
 function lenientParse(raw) {
   try { return parseClip(raw); } catch (e) {
-    const src = typeof raw === 'string' ? JSON.parse(raw) : raw, end = lastKeyTime(src);
-    if (!(end > src.duration)) throw e;
-    const c = parseClip({ ...src, duration: end });
-    c.duration = src.duration;
+    const src = typeof raw === 'string' ? JSON.parse(raw) : raw, end = lastKeyTime(src), need = clipMinVersion(src).version;
+    const known = CLIP_VERSIONS.includes(src.version);
+    if (!(end > src.duration) && !(known && need > src.version)) throw e;
+    const c = parseClip({ ...src, duration: Math.max(src.duration, end), version: known ? Math.max(src.version, need) : src.version });
+    c.duration = src.duration; c.version = src.version;
     return c;
   }
+}
+// A file the editor cannot open, in words
+function openError(err) {
+  const m = err.message || String(err);
+  if (/name the feet by side/.test(m)) return '这个文件里的脚既按近远叫（foot0、foot1），又按前后叫（footFront、footBack）。一个片段只能用一种叫法：在文件里统一一下再打开。';
+  if (/version must be/.test(m)) return `这个文件的版本编辑器读不了（编辑器读第 1 到 ${CLIP_VERSION_MAX} 版）。`;
+  return `打不开：${m}`;
 }
 // Restore the autosave (the library, where the editor was, the poses, the state machine and the preferences)
 (() => {
@@ -4558,7 +4727,7 @@ function lenientParse(raw) {
     if (s.cam) Object.assign(ui.cam, s.cam);
     const p = s.prefs || {};
     for (const k of ['ghost', 'paths', 'fold', 'keyKinds']) if (p[k]) Object.assign(ui[k], p[k]);
-    for (const k of ['autoKey', 'filter', 'view', 'tlH']) if (p[k] !== undefined) ui[k] = p[k];
+    for (const k of ['autoKey', 'filter', 'view', 'tlH', 'front', 'feet', 'companion']) if (p[k] !== undefined) ui[k] = p[k];
     saved = s;
     ui.restored = true;
   } catch (e) { /* ignore a broken save */ }
@@ -4571,7 +4740,8 @@ function autosave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => store.set(SAVE_KEY, JSON.stringify({ lib, name: ui.name, video: ui.video, cam: ui.cam,
     poses: poseLib.saveData(), states: statesMode.saveData(),
-    prefs: { ghost: ui.ghost, paths: ui.paths, fold: ui.fold, keyKinds: ui.keyKinds, autoKey: ui.autoKey, filter: ui.filter, view: ui.view, tlH: ui.tlH } })), 400);
+    prefs: { ghost: ui.ghost, paths: ui.paths, fold: ui.fold, keyKinds: ui.keyKinds, autoKey: ui.autoKey, filter: ui.filter, view: ui.view, tlH: ui.tlH,
+      front: ui.front, feet: ui.feet, companion: ui.companion } })), 400);
 }
 function blankClip(name) {
   return parseClip({ format: CLIP_FORMAT, version: CLIP_VERSION, name, title: '新片段', duration: 1.5, fps: FPS,
@@ -4601,9 +4771,13 @@ function trackOf(path, create) {
   const [kind, a, b] = path;
   if (kind === 'bones') { if (!clip.bones[a]) { if (!create) return null; clip.bones[a] = {}; } if (!clip.bones[a][b] && create) clip.bones[a][b] = []; return clip.bones[a][b] || null; }
   if (kind === 'ik') {
-    if (!clip.ik[a]) { if (!create) return null; clip.ik[a] = { space: CLIP_EFFECTORS[a].spaces[0], weight: [{ t: 0, v: 1 }] }; }
+    if (!clip.ik[a]) { if (!create) return null; clip.ik[a] = { space: CLIP_EFFECTORS_V2[a].spaces[0], weight: [{ t: 0, v: 1 }] }; }
     if (!clip.ik[a][b] && create) clip.ik[a][b] = [];
     return clip.ik[a][b] || null;
+  }
+  if (kind === 'pins') {   // foot locks (version 2; by stance, version 3)
+    if (!(clip.pins && clip.pins[a])) { if (!create) return null; clip.pins = clip.pins || {}; clip.pins[a] = []; }
+    return clip.pins[a];
   }
   if (kind === 'swaps') { if (!clip.swaps[a] && create) clip.swaps[a] = []; return clip.swaps[a] || null; }
   if (kind === 'order') return clip.order;
@@ -4612,7 +4786,8 @@ function trackOf(path, create) {
 }
 function dropEmpty() {
   for (const [b, ch] of Object.entries(clip.bones)) { for (const [k, keys] of Object.entries(ch)) if (!keys.length) delete ch[k]; if (!Object.keys(ch).length) delete clip.bones[b]; }
-  for (const [e, s] of Object.entries(clip.ik)) { for (const k of (CLIP_EFFECTORS[e] || CLIP_EFFECTORS_V2[e]).channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
+  for (const [e, s] of Object.entries(clip.ik)) { for (const k of CLIP_EFFECTORS_V2[e].channels) if (s[k] && !s[k].length) delete s[k]; if (!s.weight) delete clip.ik[e]; }
+  if (clip.pins) { for (const [f, keys] of Object.entries(clip.pins)) if (!keys.length) delete clip.pins[f]; if (!Object.keys(clip.pins).length) delete clip.pins; }
   for (const [p, keys] of Object.entries(clip.swaps)) if (!keys.length) delete clip.swaps[p];
 }
 function setKey(path, t, v) {
@@ -4684,9 +4859,11 @@ function allKeyTimes() {
 // ======================================================================================================================
 const snapshot = () => JSON.stringify(clip);
 function beginEdit() { undoStack.push(snapshot()); if (undoStack.length > 200) undoStack.shift(); redoStack.length = 0; }
-// Keep the clip the same object (selected keys stay selected); an edit that changed nothing leaves no undo step
+// Keep the clip the same object (selected keys stay selected); an edit that changed nothing leaves no undo step. The format version
+// follows the keys: the lowest that has every key the clip uses (clipMinVersion; FORMAT.md, "Versioning")
 function commit() {
   dropEmpty();
+  clip.version = clipMinVersion(clip).version;
   lib[ui.name] = clip;
   if (undoStack.length && undoStack[undoStack.length - 1] === snapshot()) undoStack.pop();
   autosave(); refreshAll(); scheduleCheck();
@@ -4704,14 +4881,53 @@ function clipError(c) { try { parseClip(c || clip); return null; } catch (e) { r
 // ======================================================================================================================
 let cache = { t: null, key: null, out: null };
 function stageSeat() { return clip.stage.seat ? { ...clip.stage.seat } : null; }
-function evalClip(c, t) { player.setSlope(c.stage.slope); return player.evalStatic(c, t, { seat: c.stage.seat ? { ...c.stage.seat } : null }); }
+// Over the still stand with the near or the far foot in front (ui.front): version 3's footFront and footBack resolve against it
+function evalClip(c, t) { player.setSlope(c.stage.slope); return player.evalStatic(c, t, { seat: c.stage.seat ? { ...c.stage.seat } : null, front: ui.front }); }
 function evalAt(t) { return evalClip(sameFrame(t, ui.t) ? withPending(clip) : clip, t); }
 function current() {
-  const key = snapshot() + (ui.pending.size ? JSON.stringify([...ui.pending.values()]) : '');
+  const key = snapshot() + (ui.pending.size ? JSON.stringify([...ui.pending.values()]) : '') + ui.front;
   if (cache.t !== ui.t || cache.key !== key) cache = { t: ui.t, key, out: evalAt(ui.t) };
   return cache.out;
 }
-const standPose = () => player.evalStatic({ ...clip, bones: {}, ik: {} }, 0, { seat: stageSeat() }).P;
+const standPose = () => player.evalStatic({ ...clip, bones: {}, ik: {} }, 0, { seat: stageSeat(), front: ui.front }).P;
+
+// ---------- Feet (version 3): which leg a foot name means now, the clip's target on a side, and a relative target's start ----------
+// The side a foot or hand target moves (0 near, 1 far) with the stand being previewed; the name the player's spaces know it by
+const sideOf = e => isFoot(e) ? footSide(e, ui.front) : +e[4];
+const sideName = e => isFoot(e) ? `foot${sideOf(e)}` : e;
+// The bone whose handle stands for an effector (selection, the graph's channels)
+const limbBone = e => !e ? null : e === 'hip' ? 'hip' : e === 'look' ? 'head' : e.startsWith('hand') ? `farm${e[4]}` : isFoot(e) ? `shin${sideOf(e)}` : null;
+// The clip's target on a side (hand0, foot1, …): a foot may be named by stance
+function effectorOnSide(eff) {
+  if (!/^foot[01]$/.test(eff)) return eff;
+  return Object.keys(clip.ik).find(e => isFoot(e) && sideOf(e) === +eff[4]) || eff;
+}
+// The time the weight last rose from 0 at or before t (rig.js's activationStart): where a pin or a relative target captures
+function activationStartOf(keys, t) {
+  if (sampleKeys(keys, t) <= 0) return null;
+  let ta = 0;
+  for (let i = 0; i < keys.length && keys[i].t <= t; i++) if (keys[i].v <= 0) ta = keys[i].ease === 'hold' && i + 1 < keys.length ? keys[i + 1].t : keys[i].t;
+  return Math.min(ta, t);
+}
+// A relative foot target's start: the foot's contact (x, y in the target's space, roll from the support) where its weight last rose,
+// on the stand being previewed, as the player captures it (before the target's own IK, so the pose is solved without the target);
+// null while the target is off. Cached: it does not depend on the target's own keys, so dragging the target reuses it.
+const captures = new Map();
+function captureAt(e, t) {
+  const s = clip.ik[e];
+  if (!s || !isFoot(e)) return null;
+  const ta = activationStartOf(s.weight, t);
+  if (ta === null) return null;
+  const src = sameFrame(ta, ui.t) ? withPending(clip) : clip, ik = { ...src.ik };
+  delete ik[e];
+  const c = { ...src, ik }, id = `${JSON.stringify(c)}|${ui.front}|${e}|${s.space}|${ta}`;
+  if (!captures.has(id)) {
+    if (captures.size > 200) captures.clear();
+    const o = evalClip(c, ta);
+    captures.set(id, player.effectorIn(sideName(e), s.space, o.P, o.J, 0, stageSeat()));
+  }
+  return captures.get(id);
+}
 
 // ======================================================================================================================
 // Stage: camera, drawing, posing
@@ -4722,13 +4938,61 @@ let W = 0, H = 0, dpr = 1;
 function resize() {
   dpr = Math.min(3, window.devicePixelRatio || 1);
   W = stageWrap.clientWidth; H = stageWrap.clientHeight;
-  for (const c of [cBg, cGl, cFg]) { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
+  for (const c of [cBg, cGl, cGl2(), cFg]) { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
   layoutVideo(); sizeTimeline(); graph.resize(); statesMode.resize(); requestDraw();
 }
-const view = () => { const s = H * 0.66 / FIG_H * ui.cam.zoom; return { s, ox: W / 2 - ui.cam.x * s + ui.cam.panX, oy: H * 0.88 + ui.cam.panY }; };
+// The camera: with another body beside her, the view centres between the two
+const view = () => { const s = H * 0.66 / FIG_H * ui.cam.zoom, cx = ui.cam.x + (companionOn() ? COMP_GAP / 2 : 0); return { s, ox: W / 2 - cx * s + ui.cam.panX, oy: H * 0.88 + ui.cam.panY }; };
 const toScreen = (p, V) => ({ x: V.ox + p.x * V.s, y: V.oy - p.y * V.s });
 const toWorld = (x, y, V) => ({ x: (x - V.ox) / V.s, y: (V.oy - y) / V.s });
-const drawStats = { ghosts: 0, pathDots: 0 };
+const drawStats = { ghosts: 0, pathDots: 0, companion: null };
+
+// ---------- Another body beside her (the 人物 picker) ----------
+// The clip is written in her units and edited on her (handles, ghosts, paths and the checker are hers); the body picked in the header
+// stands COMP_GAP units to her right, on the same ground and at the same scale, doing the same frame as its own player retargets it
+// (FORMAT.md, "Characters and retargeting"), so a fix can be judged on both at once. Handles on the other body would have to be mapped
+// back through the retargeting, and the legs a clip moves are re-solved there to keep their contacts, so a dragged knee would not
+// follow the pointer: editing stays on her.
+const COMP_GAP = 2.6;
+let comp = null;   // { id, title, player, fig, canvas, k }
+const cGl2 = () => document.getElementById('cGl2');
+const charTitle = id => (CHARS && (CHARS.list.find(c => c.id === id) || {}).title) || id;
+function companionOn() { return ui.mode === 'edit' && ui.companion && !!CHARS && !!ui.character && artOf(ui.character) !== ART; }
+function companion() {
+  if (!companionOn()) return null;
+  if (comp && comp.id === ui.character) return comp;
+  // A body's renderer keeps its WebGL context: a fresh canvas for each body
+  const fresh = document.createElement('canvas'); fresh.id = 'cGl2'; fresh.width = cGl.width; fresh.height = cGl.height;
+  cGl2().replaceWith(fresh);
+  const A = artOf(ui.character), pl = createActionPlayer(A, WALKS, { slope: clip.stage.slope, clips: {} });
+  comp = { id: ui.character, title: charTitle(ui.character), player: pl, fig: createFigureGL(fresh, A, pl.rig.meshes), canvas: fresh, k: pl.rig.consts.LEG / rig.consts.LEG };
+  makeEyeStandIns(A).then(requestDraw);
+  return comp;
+}
+// Her figure's order of parts for a frame: an arrangement's name or (format version 2) the arrangement itself
+const orderOf = (f, o) => o.order ? f.orderFor(o.order) : null;
+function drawCompanion(V) {
+  const C2 = companion(), cv = cGl2();
+  cv.hidden = !C2;
+  drawStats.companion = null;
+  if (!C2) return;
+  const pl = C2.player, tan = Math.tan(clip.stage.slope * Math.PI / 180), seat = clip.stage.seat;
+  // the stone as the body's player retargets the clip's own (her units, scaled by the legs)
+  const seat2 = seat ? { x: seat.x * C2.k, height: seat.height * C2.k, depth: seat.depth * C2.k } : null;
+  pl.setSlope(clip.stage.slope);
+  const o = pl.evalStatic(withPending(clip), ui.t, { seat: seat2, front: ui.front });
+  const ox = V.ox + COMP_GAP * V.s, oy = V.oy - COMP_GAP * V.s * tan;
+  if (seat2) drawStone(bx, { s: V.s, y0: oy, tan }, seat2, ox);
+  C2.fig.draw(V.s * dpr, ox * dpr, oy * dpr, 0, null, { clear: true, swaps: o.swaps, order: orderOf(C2.fig, o), bones: pl.rig.pose(o.J) });
+  // Names under the feet: hers, where the editing happens, and the other body's; on a small stage they meet halfway instead
+  fx.font = `12px ${css('--f')}`; fx.fillStyle = css('--ink-2');
+  const mine = `${charTitle(CHARS.default)}（在这里改）`, theirs = `${C2.title}（跟着做）`, mid = (V.ox + ox) / 2;
+  const tight = ox - V.ox < (fx.measureText(mine).width + fx.measureText(theirs).width) / 2 + 12;
+  fx.textAlign = tight ? 'right' : 'center'; fx.fillText(mine, tight ? mid - 6 : V.ox, V.oy + 22);
+  fx.textAlign = tight ? 'left' : 'center'; fx.fillText(theirs, tight ? mid + 6 : ox, (tight ? (V.oy + oy) / 2 : oy) + 22);
+  fx.textAlign = 'start';
+  drawStats.companion = { id: C2.id, x: ox, y: oy, hip: o.J.hip, ankle: o.J.leg[0].ankle };
+}
 
 function drawStage() {
   if (ui.mode !== 'edit') return;
@@ -4748,12 +5012,16 @@ function drawStage() {
   const gl = { scale: V.s * dpr, ox: V.ox * dpr, oy: V.oy * dpr };
   const cleared = ui.ghost.on && !ui.playing ? drawGhosts(E, fig, gl, V) : false;
   const Bn = rig.pose(J);
-  fig.draw(gl.scale, gl.ox, gl.oy, 0, null, { clear: !cleared, swaps: out.swaps, order: out.order ? fig.orderFor(CLIP_ORDERS[out.order]) : null, bones: Bn });
-  // Overlay: motion paths, bones, joints, IK handles
+  fig.draw(gl.scale, gl.ox, gl.oy, 0, null, { clear: !cleared, swaps: out.swaps, order: orderOf(fig, out), bones: Bn });
+  // Overlay: the other body beside her, motion paths, bones, joints, IK handles
   handles = [];
+  drawCompanion(V);
   if (ui.paths.on) drawMotionPaths(E, fx, V);
   if (ui.joints) drawJoints(J, out, V);
-  // HUD and warnings
+  // HUD and warnings; the stand toggle shows where the stand matters (feet by stance or relative) or is not the usual one
+  const v3 = movesFeetV3(clip), pill = $('frontPill');
+  pill.hidden = !(v3 || ui.front === 1);
+  pill.textContent = `前脚：${ui.front ? '远侧' : '近侧'}`;
   const pend = [...ui.pending.values()].map(p => p.path[0] === 'bones' ? boneName(p.path[1]) : EFF_NAMES[p.path[1]]);
   hud.replaceChildren(`${clip.title || clip.name} · ${ui.t.toFixed(2)} s · 第 ${frameOf(ui.t)} 帧${ui.pose === 'ik' ? ' · 拉手脚' : ''}${ui.autoKey ? '' : ' · 自动打帧关'}`,
     ...(pend.length ? [h('div', { class: 'pending' }, `没打关键帧：${[...new Set(pend)].join('、')}（按 K 存下）`)] : []));
@@ -4763,7 +5031,8 @@ function drawStage() {
     pinned ? `「${boneName(ui.bone)}」这一帧被${EFF_NAMES[pinned]}拉着（权重 > 0），转关节不起作用；去改目标，或把权重降到 0。` : ''].filter(Boolean).join('　');
 }
 function pinnedBy(bone) {
-  const eff = { thigh0: 'foot0', shin0: 'foot0', foot0: 'foot0', thigh1: 'foot1', shin1: 'foot1', foot1: 'foot1', uarm0: 'hand0', farm0: 'hand0', uarm1: 'hand1', farm1: 'hand1', hip: 'hip' }[bone];
+  const side = { thigh0: 'foot0', shin0: 'foot0', foot0: 'foot0', thigh1: 'foot1', shin1: 'foot1', foot1: 'foot1', uarm0: 'hand0', farm0: 'hand0', uarm1: 'hand1', farm1: 'hand1', hip: 'hip' }[bone];
+  const eff = side && effectorOnSide(side);
   return eff && clip.ik[eff] && sampleKeys(clip.ik[eff].weight, ui.t) > 0.01 ? eff : null;
 }
 
@@ -4800,17 +5069,32 @@ function drawJoints(J, out, V) {
     H2.push({ bone: `shin${i}`, kind: ui.pose === 'ik' ? 'ik' : 'rot', eff: `foot${i}`, p: L.ankle, base: L.knee, col: ui.pose === 'ik' ? ikc : col, shape: ui.pose === 'ik' ? 'sq' : null });
     H2.push({ bone: `foot${i}`, kind: 'rot', p: toeTipOf(J, i), base: L.ankle, col, small: true });
   }
-  // Active IK targets: a ring where the target is, joined to its effector
+  // Active IK targets: a ring where the target is, joined to its effector. A relative foot target (version 3) also shows where its
+  // offsets start, the foot's contact when its weight rose (a small diamond), and the offset as a line from there to the ring; a
+  // foot named by stance is labelled 前脚 or 后脚
+  fx.font = `11px ${css('--f')}`;
   for (const [e, s] of Object.entries(clip.ik)) {
     const w = sampleKeys(s.weight, ui.t);
     if (w <= 0) continue;
-    const pos = effectorTarget(e, s, out);
-    if (!pos) continue;
-    const from = e === 'hip' ? J.hip : e.startsWith('hand') ? J.arm[+e[4]].wrist : J.leg[+e[4]].ankle;
-    const a = S(from), b = S(pos);
+    const tg = effectorTarget(e, s, out);
+    if (!tg) continue;
+    const i = e === 'hip' || e === 'look' ? 0 : sideOf(e);
+    const from = e === 'hip' ? J.hip : e === 'look' ? J.headBase : e.startsWith('hand') ? J.arm[i].wrist : J.leg[i].ankle;
+    const a = S(from), b = S(tg.pos);
     fx.setLineDash([3, 3]); fx.strokeStyle = ikc; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke(); fx.setLineDash([]);
     fx.beginPath(); fx.arc(b.x, b.y, 7, 0, Math.PI * 2); fx.stroke();
-    H2.push({ bone: e === 'hip' ? 'hip' : e.startsWith('hand') ? `farm${e[4]}` : `shin${e[4]}`, kind: 'target', eff: e, p: pos, col: ikc, shape: 'ring' });
+    if (tg.cap) {
+      const c = S(tg.cap), r = 4.5;
+      fx.lineWidth = 1.5; fx.beginPath(); fx.moveTo(c.x, c.y); fx.lineTo(b.x, b.y); fx.stroke();
+      fx.beginPath(); fx.moveTo(c.x, c.y - r); fx.lineTo(c.x + r, c.y); fx.lineTo(c.x, c.y + r); fx.lineTo(c.x - r, c.y); fx.closePath();
+      fx.fillStyle = css('--sheet'); fx.fill(); fx.stroke(); fx.lineWidth = 1;
+    }
+    if (FEET_BY.stance.includes(e) || tg.cap) {   // the foot's name, haloed so it reads over the figure
+      const label = `${FOOT_LABELS[e]}${tg.cap ? ' · 相对' : ''}`;
+      fx.lineJoin = 'round'; fx.strokeStyle = css('--stage'); fx.lineWidth = 3; fx.strokeText(label, b.x + 9, b.y - 8); fx.lineWidth = 1;
+      fx.fillStyle = ikc; fx.fillText(label, b.x + 9, b.y - 8);
+    }
+    H2.push({ bone: limbBone(e), kind: 'target', eff: e, p: tg.pos, col: ikc, shape: 'ring', rel: !!tg.cap });
   }
   const pendBones = new Set([...ui.pending.values()].filter(p => p.path[0] === 'bones').map(p => p.path[1]));
   const grow = COARSE ? 2.5 : 0;
@@ -4826,13 +5110,23 @@ function drawJoints(J, out, V) {
     handles.push({ ...hd, sx: p.x, sy: p.y });
   }
 }
-// Where an active IK target sits in the world (for drawing and dragging)
+// Where an active IK target sits in the world (for drawing and dragging): { pos }, and for a relative foot target (version 3) cap,
+// the contact its offsets start from (an unkeyed offset is 0: the target sits on it). An absolute target with neither x nor y keyed
+// is a pin where the effector is: no ring.
 function effectorTarget(e, s, out) {
-  const cap = player.effectorIn(e, s.space, out.P, out.J, 0, stageSeat());
-  if (!cap) return null;
-  const x = s.x ? sampleKeys(s.x, ui.t) : cap.x, y = s.y ? sampleKeys(s.y, ui.t) : cap.y;
-  if (!s.x && !s.y) return null;
-  return player.toWorld(s.space, x, y, out.P, out.J, 0, stageSeat());
+  const seat = stageSeat();
+  if (isFoot(e) && s.relative) {
+    const cap = captureAt(e, ui.t);
+    if (!cap) return null;
+    const off = ch => s[ch] ? sampleKeys(s[ch], ui.t) : 0;
+    const pos = player.toWorld(s.space, cap.x + off('x'), cap.y + off('y'), out.P, out.J, 0, seat);
+    return pos && { pos, cap: player.toWorld(s.space, cap.x, cap.y, out.P, out.J, 0, seat) };
+  }
+  const now = player.effectorIn(sideName(e), s.space, out.P, out.J, 0, seat, s);
+  if (!now || (!s.x && !s.y)) return null;
+  const x = s.x ? sampleKeys(s.x, ui.t) : now.x, y = s.y ? sampleKeys(s.y, ui.t) : now.y;
+  const pos = player.toWorld(s.space, x, y, out.P, out.J, 0, seat);
+  return pos && { pos };
 }
 function hitHandle(x, y) {
   let best = null, bd = COARSE ? 30 : 20;
@@ -4937,13 +5231,15 @@ function poseTo(hd, p) {
     }
     return;
   }
-  if (hd.kind === 'target') {   // move an active IK target in its space
-    const s = clip.ik[hd.eff], loc = player.effectorIn(hd.eff, s.space, P, J, 0, stageSeat());
-    const org = player.toWorld(s.space, 0, 0, P, J, 0, stageSeat()), ex = player.toWorld(s.space, 1, 0, P, J, 0, stageSeat()), ey = player.toWorld(s.space, 0, 1, P, J, 0, stageSeat());
+  if (hd.kind === 'target') {   // move an active IK target in its space; a relative one keys its offset from where it started
+    const s = clip.ik[hd.eff], seat = stageSeat(), loc = player.effectorIn(sideName(hd.eff), s.space, P, J, 0, seat, s);
+    const org = player.toWorld(s.space, 0, 0, P, J, 0, seat), ex = player.toWorld(s.space, 1, 0, P, J, 0, seat), ey = player.toWorld(s.space, 0, 1, P, J, 0, seat);
     // Solve p = org + x ex' + y ey' (the space's axes) for x, y
     const ax = { x: ex.x - org.x, y: ex.y - org.y }, ay = { x: ey.x - org.x, y: ey.y - org.y }, d = { x: p.x - org.x, y: p.y - org.y };
     const det = ax.x * ay.y - ax.y * ay.x; if (Math.abs(det) < 1e-9 || !loc) return;
-    writeChannel(['ik', hd.eff, 'x'], t, round4((d.x * ay.y - d.y * ay.x) / det)); writeChannel(['ik', hd.eff, 'y'], t, round4((ax.x * d.y - ax.y * d.x) / det));
+    let x = (d.x * ay.y - d.y * ay.x) / det, y = (ax.x * d.y - ax.y * d.x) / det;
+    if (isFoot(hd.eff) && s.relative) { const cap = captureAt(hd.eff, t); if (!cap) return; x -= cap.x; y -= cap.y; }
+    writeChannel(['ik', hd.eff, 'x'], t, round4(x)); writeChannel(['ik', hd.eff, 'y'], t, round4(y));
     return;
   }
   if (hd.kind === 'ik') {     // two-bone IK, written as rotations
@@ -4993,11 +5289,11 @@ function rowPasses(r) {
   if (f === 'keyed') return keysOf(r).length > 0;
   if (f === 'rot' || f === 'move' || f === 'ik') return r.kind === f;
   if (f === 'swap') return r.kind === 'swap' || r.kind === 'event';
-  return r.kind !== 'ik' || !!clip.ik[r.eff];   // all: IK rows of the effectors the clip uses
+  return r.kind !== 'ik' || (r.pin ? !!(clip.pins && clip.pins[r.pin]) : !!clip.ik[r.eff]);   // all: the targets and locks the clip uses
 }
 function buildRows() {
   layoutRows = [];
-  const all = channelRows(clip, K.MOVES);
+  const all = channelRows(clip, K.MOVES, ui.feet);
   layoutRows.push({ group: { id: 'all', label: '全部', rows: all.filter(rowPasses) } });   // the clip's summary row
   for (const g of BODY_PARTS) {
     const rows = all.filter(r => r.part === g.id && rowPasses(r));
@@ -5296,21 +5592,26 @@ function rowsMenu(p) {
     ], `第 ${frameOf(t)} 帧`);
   }
 }
-function keyRowAt(row, t) {
-  beginEdit();
-  const out = evalAt(t);
-  if (row.path[0] === 'bones') setKey(row.path, t, round4(out.P[`${row.path[1]}.${row.path[2]}`]));
-  else if (row.path[0] === 'ik') {
-    const [, e, ch] = row.path, s = clip.ik[e];
-    if (ch === 'weight') setKey(row.path, t, s ? round4(sampleKeys(s.weight, t)) : 1);
-    else { const space = s ? s.space : CLIP_EFFECTORS[e].spaces[0], cap = player.effectorIn(e, space, out.P, out.J, 0, stageSeat()); setKey(row.path, t, round4(cap ? cap[ch] || 0 : 0)); }
-  } else if (row.path[0] === 'swaps') setKey(row.path, t, null);
-  else if (row.path[0] === 'order') setKey(row.path, t, null);
-  else if (row.path[0] === 'events') { clip.events.push({ t, name: 'contact' }); clip.events.sort((a, b) => a.t - b.t); }
-  commit();
+function keyRowAt(row, t) { beginEdit(); keyValue(row.path, t, evalAt(t)); commit(); }
+// A key at t holding the channel's value in the pose `out` (inside an edit): a bone's channel; an IK target where its effector is
+// now (a relative foot target: how far it is from where it started); a lock as it is (or 1); a swap or the draw order back to the art
+function keyValue(path, t, out) {
+  const [kind, e, ch] = path;
+  if (kind === 'bones') setKey(path, t, round4(out.P[`${e}.${ch}`]));
+  else if (kind === 'ik') {
+    const s = clip.ik[e];
+    if (ch === 'weight') { setKey(path, t, s ? round4(sampleKeys(s.weight, t)) : 1); return; }
+    const space = s ? s.space : CLIP_EFFECTORS_V2[e].spaces[0], now = player.effectorIn(sideName(e), space, out.P, out.J, 0, stageSeat(), s);
+    let v = now ? now[ch] || 0 : 0;
+    if (s && s.relative) { const cap = captureAt(e, t); v = cap ? v - (cap[ch] || 0) : 0; }
+    setKey(path, t, round4(v));
+  } else if (kind === 'pins') { const keys = trackOf(path, false); setKey(path, t, keys && keys.length ? round4(sampleKeys(keys, t)) : 1); }
+  else if (kind === 'swaps' || kind === 'order') setKey(path, t, null);
+  else if (kind === 'events') { clip.events.push({ t, name: 'contact' }); clip.events.sort((a, b) => a.t - b.t); }
 }
 function defaultRow(bone, eff) {
-  if (eff && clip.ik[eff] && sampleKeys(clip.ik[eff].weight, ui.t) > 0) return ['ik', eff, 'x'];
+  const e = eff && effectorOnSide(eff);
+  if (e && clip.ik[e] && sampleKeys(clip.ik[e].weight, ui.t) > 0) return ['ik', e, 'x'];
   return ['bones', bone, K.MOVES(bone) ? 'x' : 'rot'];
 }
 function deleteSelected() {
@@ -5503,18 +5804,11 @@ function panelPose() {
   P.append(grid);
   P.append(h('div', { class: 'chips' }, Object.entries({ 全身: RIG_BONES, 上半身: BONE_SETS.上半身(), 手臂: BONE_SETS.手臂(), 腿: BONE_SETS.腿() }).map(([n, list]) => h('button', { type: 'button', onclick: () => edit(() => { clip.layer.mask = Object.fromEntries(list.map(x => [x, 1])); }) }, n))));
   // IK
-  P.append(h('h3', {}, 'IK：手够到哪里、脚钉在哪里'));
-  for (const e of Object.keys(CLIP_EFFECTORS)) {
-    const s = clip.ik[e], w = s ? sampleKeys(s.weight, ui.t) : 0;
-    const sel = h('select', {}, CLIP_EFFECTORS[e].spaces.map(sp => h('option', { value: sp, selected: s && s.space === sp }, SPACE_NAMES[sp])));
-    sel.addEventListener('change', () => edit(() => { trackOf(['ik', e, 'weight'], true); clip.ik[e].space = sel.value; }));
-    P.append(h('div', { class: 'row' }, h('label', {}, EFF_NAMES[e]), sel,
-      h('span', { class: 'hint' }, s ? `权重 ${w.toFixed(2)}` : '未用'),
-      h('button', { type: 'button', title: '权重 1，目标就是它现在的位置（不打 x、y 关键帧时，从这一刻起钉住不动）', onclick: () => edit(() => { setKey(['ik', e, 'weight'], ui.t, 1); }) }, '钉住'),
-      h('button', { type: 'button', title: '在这一帧把目标打成关键帧（之后可以拖目标）', onclick: () => { keyRowAt({ path: ['ik', e, 'x'] }, ui.t); keyRowAt({ path: ['ik', e, 'y'] }, ui.t); if (e.startsWith('foot')) keyRowAt({ path: ['ik', e, 'roll'] }, ui.t); } }, '打目标'),
-      h('button', { type: 'button', title: '这一帧权重 0：松开', onclick: () => edit(() => setKey(['ik', e, 'weight'], ui.t, 0)) }, '松开'),
-      s ? h('button', { type: 'button', title: '删掉这个 IK', onclick: () => edit(() => { delete clip.ik[e]; }) }, '×') : null));
-  }
+  P.append(h('h3', {}, 'IK：手够到哪里、脚踩在哪里'));
+  for (const e of ['hand0', 'hand1']) P.append(ikRow(e));
+  panelFeet(P);
+  P.append(ikRow('hip'));
+  if (clip.ik.look) P.append(ikRow('look'));
   P.append(h('p', { class: 'hint' }, '「跟着头」：手的位置跟着头走（挠头）。「地面」：脚踩住地面不动。「座位」：坐点跟着石头的高度走。'));
   // Swaps and draw order
   P.append(h('h3', {}, '换图（从这一帧起）'));
@@ -5531,13 +5825,132 @@ function panelPose() {
   P.append(h('p', { class: 'hint' }, '缺的画（比如挠头的手、闭眼）先用原画或替身顶着，画好后放进 art/ 就会换上。'));
 }
 
+// ---------- IK targets in the 姿势 panel ----------
+// One target: what it follows (its space), its weight now, and pin / key / release / remove at the playhead
+function ikRow(e, label) {
+  const s = clip.ik[e], w = s ? sampleKeys(s.weight, ui.t) : 0;
+  const sel = h('select', { 'aria-label': `${EFF_NAMES[e]}跟着什么` }, CLIP_EFFECTORS_V2[e].spaces.map(sp => h('option', { value: sp, selected: s && s.space === sp }, SPACE_NAMES[sp] || sp)));
+  sel.addEventListener('change', () => edit(() => { trackOf(['ik', e, 'weight'], true); clip.ik[e].space = sel.value; }));
+  return h('div', { class: 'ik', 'data-eff': e },
+    h('div', { class: 'row' }, h('label', {}, label || EFF_NAMES[e]), sel, h('span', { class: 'hint' }, s ? `权重 ${w.toFixed(2)}` : '未用')),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', 'data-act': 'pin', title: '权重 1，目标就是它现在的位置（不打 x、y 关键帧时，从这一刻起钉住不动）', onclick: () => edit(() => { setKey(['ik', e, 'weight'], ui.t, 1); }) }, '钉住'),
+      h('button', { type: 'button', 'data-act': 'key', title: '在这一帧把目标打成关键帧（之后可以拖目标）', onclick: () => keyTarget(e) }, '打目标'),
+      h('button', { type: 'button', 'data-act': 'free', title: '这一帧权重 0：松开', onclick: () => edit(() => setKey(['ik', e, 'weight'], ui.t, 0)) }, '松开'),
+      s ? h('button', { type: 'button', 'data-act': 'del', title: '删掉这个 IK', onclick: () => edit(() => { delete clip.ik[e]; }) }, '×') : null));
+}
+function keyTarget(e) {
+  beginEdit();
+  const out = evalAt(ui.t);
+  for (const ch of ['x', 'y', ...(isFoot(e) ? ['roll'] : [])]) keyValue(['ik', e, ch], ui.t, out);
+  commit();
+}
+// The feet (format version 3): named by side or by stance, the stand they are seen from, a target relative to where the foot stood,
+// the values at this frame, and the foot locks
+function panelFeet(P) {
+  const naming = feetNaming(clip), by = naming === 'side' || naming === 'stance' ? naming : ui.feet;
+  const box = h('div', { class: 'feetbox', id: 'feetBox' });
+  const chip = (to, label, title) => h('button', { type: 'button', 'data-feet': to, 'aria-pressed': String(by === to), title, onclick: () => setFeetNaming(to) }, label);
+  box.append(h('div', { class: 'row' }, h('label', {}, '脚按'), h('span', { class: 'chips' },
+    chip('side', '近侧 · 远侧', '按近远叫：近脚是靠近我们的那只，远脚是另一只。不管哪只脚在前，动的总是同一条腿。'),
+    chip('stance', '前脚 · 后脚', '按前后叫（第 3 版）：开始时在前面的那只叫前脚。站停时哪只脚在前都有可能：踢石子、迈一步，就按前后叫。'))));
+  box.append(h('div', { class: 'row' }, h('label', {}, '站姿'), h('span', { class: 'chips' },
+    ...[0, 1].map(f => h('button', { type: 'button', 'data-front': f, 'aria-pressed': String(ui.front === f), title: '编辑时的站姿：哪只脚在前。两种都看一看', onclick: () => setFront(f) }, `前脚是${f ? '远侧' : '近侧'}`)))));
+  if (ui.feetNotice) box.append(feetNoticeEl());
+  for (const e of FEET_BY[by]) for (const el of footRows(e, by)) box.append(el);
+  for (const f of FEET_BY[by]) box.append(pinRow(f));
+  box.append(h('p', { class: 'hint' }, '「相对当前位置」：目标从脚原来站的地方算起（菱形是起点，线是挪了多少），所以哪只脚在前、站在哪里都能用。「脚锁」：1 是脚贴住站姿原来的地方，0 是脚跟着姿势走；不设时，片段管的那条腿自动放开。'));
+  P.append(box);
+}
+function footRows(e, by) {
+  const s = clip.ik[e];
+  const rows = [ikRow(e, by === 'stance' ? `${EFF_NAMES[e]}（现在是${sideOf(e) ? '远' : '近'}脚）` : EFF_NAMES[e])];
+  if (!s) return rows;
+  const rel = h('input', { type: 'checkbox', checked: !!s.relative, 'data-rel': e });
+  rel.addEventListener('change', () => setRelative(e, rel.checked));
+  const which = h('select', { 'aria-label': '换成哪只脚', 'data-which': e }, Object.keys(FOOT_LABELS).map(f => h('option', { value: f, selected: f === e }, `是${FOOT_LABELS[f]}`)));
+  which.addEventListener('change', () => switchFoot(e, which.value));
+  rows.push(h('div', { class: 'row' }, h('label', { title: '目标从脚原来站的地方算起：关键帧是「挪了多少」，不是「在哪里」（第 3 版）' }, rel, '相对当前位置'), which));
+  // The values at this frame: how far from where it started (relative) or where it is, in its space; typing one keys it
+  const out = current(), now = player.effectorIn(sideName(e), s.space, out.P, out.J, 0, stageSeat());
+  const val = ch => s[ch] ? sampleKeys(s[ch], ui.t) : s.relative ? 0 : now ? now[ch] : 0;
+  rows.push(h('div', { class: 'vals', 'data-vals': e }, h('span', { class: 'hint' }, s.relative ? '这一帧挪了' : '这一帧在'),
+    ...['x', 'y', 'roll'].map(ch => h('label', {}, CH_NAMES[ch] + (ch === 'roll' ? '（度）' : ''), numIn(round4(val(ch)), v => edit(() => setKey(['ik', e, ch], ui.t, round4(v))), ch === 'roll' ? 1 : 0.01)))));
+  return rows;
+}
+function pinRow(f) {
+  const keys = clip.pins && clip.pins[f], v = keys ? sampleKeys(keys, ui.t) : null;
+  return h('div', { class: 'row', 'data-pin': f }, h('label', {}, PIN_NAMES[f]), h('span', { class: 'hint' }, v === null ? '自动' : v.toFixed(2)),
+    h('button', { type: 'button', 'data-act': 'lock', title: '这一帧锁住：脚贴在站姿原来的地方（1）', onclick: () => edit(() => setKey(['pins', f], ui.t, 1)) }, '锁住'),
+    h('button', { type: 'button', 'data-act': 'unlock', title: '这一帧放开：脚跟着姿势走（0）', onclick: () => edit(() => setKey(['pins', f], ui.t, 0)) }, '放开'),
+    keys ? h('button', { type: 'button', 'data-act': 'del', title: '删掉这个脚锁（回到自动）', onclick: () => edit(() => { delete clip.pins[f]; }) }, '×') : null);
+}
+const feetWord = by => by === 'stance' ? '按前后（前脚、后脚）' : '按近侧远侧（近脚、远脚）';
+// A clip names its feet one way (FORMAT.md, "Feet by stance"): asking for the other way while it names some offers to convert them all
+function setFeetNaming(to) {
+  const naming = feetNaming(clip);
+  if (naming && naming !== to) { ui.feetNotice = { to }; refreshPanels(); return; }
+  ui.feet = to; ui.feetNotice = null; autosave(); sizeTimeline(); refreshPanels();
+}
+function feetNoticeEl() {
+  const N = ui.feetNotice, naming = feetNaming(clip), to = N.to;
+  const named = [...new Set([...Object.keys(clip.ik), ...Object.keys(clip.pins || {})].filter(f => isFoot(f) && !FEET_BY[to].includes(f)))];
+  const map = named.map(f => `${FOOT_LABELS[f]} → ${FOOT_LABELS[footRename(f, ui.front)]}`).join('，');
+  return h('div', { class: 'notice', id: 'feetNotice' },
+    h('p', {}, `一个片段里的脚只能用一种叫法：${feetWord('side')}，或者${feetWord('stance')}。这个片段现在${feetWord(naming)}叫${N.from ? `，所以「${FOOT_LABELS[N.from]}」不能单独改成「${FOOT_LABELS[N.want]}」` : ''}。`),
+    h('p', {}, `要把脚钉和脚锁全部改成${feetWord(to)}吗？按现在的站姿（前脚是${ui.front ? '远侧' : '近侧'}）：${map}。`),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', 'data-act': 'convert', onclick: () => convertFeet(to) }, `全部改成${to === 'stance' ? '按前后' : '按近远'}`),
+      h('button', { type: 'button', 'data-act': 'keep', onclick: () => { ui.feetNotice = null; refreshPanels(); } }, '不改')));
+}
+const renameFoot = (e, to) => { clip.ik = Object.fromEntries(Object.entries(clip.ik).map(([k, v]) => [k === e ? to : k === to ? e : k, v])); };
+// Every foot target and lock to the other naming, for the stand being previewed (the near foot in front: foot0 -> footFront)
+function convertFeet(to) {
+  const N = ui.feetNotice || {}, map = f => isFoot(f) && !FEET_BY[to].includes(f) ? footRename(f, ui.front) : f;
+  beginEdit();
+  clip.ik = Object.fromEntries(Object.entries(clip.ik).map(([k, v]) => [map(k), v]));
+  if (clip.pins) clip.pins = Object.fromEntries(Object.entries(clip.pins).map(([k, v]) => [map(k), v]));
+  if (N.from && N.want && map(N.from) !== N.want) renameFoot(map(N.from), N.want);   // the target being changed goes where it was asked
+  ui.feet = to; ui.feetNotice = null; ui.row = null;
+  commit();
+  toast(`脚改成${to === 'stance' ? '按前后叫了（第 3 版）' : '按近远叫了'}；撤销可以改回`);
+}
+// One foot target to another foot: within a naming, the two swap; across, only when nothing else names a foot the old way
+function switchFoot(e, to) {
+  if (to === e) return;
+  const kind = f => FEET_BY.side.includes(f) ? 'side' : 'stance';
+  const others = [...Object.keys(clip.ik).filter(f => f !== e), ...Object.keys(clip.pins || {})].filter(f => isFoot(f) && kind(f) === kind(e));
+  if (kind(to) !== kind(e) && others.length) { ui.feetNotice = { to: kind(to), from: e, want: to }; refreshPanels(); return; }
+  if (kind(to) !== kind(e)) ui.feet = kind(to);
+  edit(() => renameFoot(e, to));
+  toast(`${EFF_NAMES[e]} → ${EFF_NAMES[to]}`);
+}
+// A foot target relative to where the foot stood (version 3), or back to positions: the keys move by the captured contact, so the
+// motion stays as it is on the stand being previewed
+function setRelative(e, on) {
+  const s = clip.ik[e];
+  if (!s || !!s.relative === on) return;
+  const chans = ['x', 'y', 'roll'], caps = chans.map(ch => (s[ch] || []).map(k => captureAt(e, k.t)));
+  beginEdit();
+  chans.forEach((ch, j) => (s[ch] || []).forEach((k, i) => { const c = caps[j][i]; if (c) k.v = round4(on ? k.v - c[ch] : k.v + c[ch]); }));
+  if (on) s.relative = true; else delete s.relative;
+  commit();
+  toast(on ? '相对当前位置：从脚原来站的地方算起，换个站姿也跟着脚走' : `改成固定位置：按现在的站姿（前脚是${ui.front ? '远侧' : '近侧'}）换算`);
+}
+// The stand the clip is seen from while editing (the near or the far foot in front)
+function setFront(f) {
+  if (ui.front === f) return;
+  ui.front = f; cache.t = null;
+  autosave(); scheduleCheck(); refreshPanels(); requestDraw(); graph.draw();
+  toast(`站姿：前脚是${f ? '远侧' : '近侧'}${movesFeetV3(clip) ? '。前脚、后脚和相对的目标跟着换' : ''}`);
+}
+
 // The selected keys' easing (the outgoing segment) and, for one key, its curve
 function selectedKey() {
   if (ui.sel.size !== 1) return null;
   const k = [...ui.sel][0], p = pathOfKey(k);
   if (!p || p[0] === 'swaps' || p[0] === 'order' || p[0] === 'events') return null;
   const keys = trackOf(p, false);
-  return { k, keys, i: keys.indexOf(k), row: channelRows(clip, K.MOVES).find(r => pathId(r.path) === pathId(p)) || { label: pathId(p) } };
+  return { k, keys, i: keys.indexOf(k), row: channelRows(clip, K.MOVES, ui.feet).find(r => pathId(r.path) === pathId(p)) || { label: pathId(p) } };
 }
 function panelCurve() {
   const P = $('panel-curve'); P.replaceChildren();
@@ -5606,6 +6019,11 @@ function panelClip() {
   P.append(h('h3', {}, '片段'));
   P.append(field('名字', text(clip.name, v => { v = v.trim(); if (!/^[a-z][a-z0-9_]*$/.test(v) || v === 'states') { toast('名字只能用小写英文、数字和下划线（states 留给状态机）'); refreshPanels(); return; } if (v !== clip.name && lib[v]) { toast('已经有这个名字了'); refreshPanels(); return; } edit(() => { delete lib[ui.name]; clip.name = v; ui.name = v; lib[v] = clip; }); fillClipSel(); })));
   P.append(field('标题', text(clip.title, v => edit(() => { clip.title = v; }))));
+  // The format version follows the keys (commit); a file opened with another one is explained in 检查
+  const need = clipMinVersion(clip), uses = need.byVersion[2].concat(need.byVersion[3]);
+  const names = { bone: BONE_NAMES, part: PART_NAMES, eff: EFF_NAMES, pin: PIN_NAMES };
+  P.append(field('格式', h('span', { id: 'clipVersion' }, `第 ${clip.version} 版`,
+    h('span', { class: 'hint' }, need.version !== clip.version ? `（按用到的写法应该是第 ${need.version} 版，见「检查」）` : uses.length ? `（用到：${[...new Set(uses.map(u => versionUseText(u, names)))].join('、')}）` : '（最早的写法，所有播放器都能读）'))));
   const stretchCb = h('input', { type: 'checkbox', checked: !!ui.stretchKeys, title: '改时长时，所有关键帧按比例一起拉伸或压缩' });
   stretchCb.addEventListener('change', () => { ui.stretchKeys = stretchCb.checked; });
   P.append(field('时长（秒）', h('span', { class: 'row' }, numIn(clip.duration, v => edit(() => {
@@ -5667,6 +6085,16 @@ function panelStage() {
       P.append(field(`${label} ${s[k].toFixed(2)}`, r));
     }
     P.append(h('p', { class: 'hint' }, '单位：大腿长（约 240 像素）。坐点用「座位」空间时，换高度也能坐上去。'));
+  }
+  P.append(h('h3', {}, '站姿'));
+  P.append(h('div', { class: 'chips' }, ...[0, 1].map(f => h('button', { type: 'button', 'data-front': f, 'aria-pressed': String(ui.front === f), onclick: () => setFront(f) }, `前脚是${f ? '远侧' : '近侧'}`))));
+  P.append(h('p', { class: 'hint' }, '走路停下时，哪只脚在前都有可能。按前后叫的脚、相对当前位置的目标，两种站姿都要看一看。'));
+  if (CHARS && CHARS.list.length > 1) {
+    P.append(h('h3', {}, '另一个人物'));
+    const other = artOf(ui.character) !== ART;
+    P.append(h('div', { class: 'chips' }, h('button', { type: 'button', id: 'compToggle', 'aria-pressed': String(ui.companion), disabled: !other,
+      onclick: () => { ui.companion = !ui.companion; autosave(); refreshPanels(); requestDraw(); } }, other ? `并排看「${charTitle(ui.character)}」` : '并排看')));
+    P.append(h('p', { class: 'hint' }, other ? '他站在她右边，做同一帧。片段在她身上改，他自动按自己的身材套用。' : '在上面「人物」里选别的人物，他就并排站在她旁边，做同一帧。'));
   }
   P.append(h('h3', {}, '显示'));
   const tog = (label, key) => h('button', { type: 'button', 'aria-pressed': ui[key] ? 'true' : 'false', onclick: () => { ui[key] = !ui[key]; refreshPanels(); requestDraw(); } }, label);
@@ -5750,6 +6178,7 @@ function showCheckCount() {
   pill.className = c.error ? 'bad' : c.warn ? 'warn' : 'ok';
 }
 $('checkPill').addEventListener('click', () => openTab('check'));
+$('frontPill').addEventListener('click', () => setFront(1 - ui.front));
 
 // ======================================================================================================================
 // Playback: 30 frames a second, at 1, 1/2 or 1/4 speed, in the loop range
@@ -5830,10 +6259,14 @@ $('mStates').addEventListener('click', () => setMode('states'));
 // Files: open, export, copy; the clip list
 // ======================================================================================================================
 // One key per line, numbers to four decimals: readable diffs
+// An IK target's keys in one order (the shipped clips' own): the space, the options, the channels, the weight
+const IK_KEY_ORDER = ['space', 'relative', 'reach', 'fold', 'eyes', 'x', 'y', 'rot', 'roll', 'weight'];
 function clipJSON(c) {
   const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
   const o = {}; for (const k of order) if (c[k] !== undefined) o[k] = c[k];
   o.$schema = './clip.schema.json';
+  o.ik = Object.fromEntries(Object.entries(o.ik || {}).map(([e, s]) => [e, Object.fromEntries([...IK_KEY_ORDER.filter(k => s[k] !== undefined),
+    ...Object.keys(s).filter(k => !IK_KEY_ORDER.includes(k))].map(k => [k, s[k]]))]));
   return prettyJSON(o);
 }
 function prettyJSON(o) {
@@ -5860,20 +6293,21 @@ function fillClipSel() {
 }
 function openClip(name) {
   pause(); dropPending(); ui.name = name; clip = lib[name]; ui.t = 0; ui.sel.clear(); ui.loopIn = 0; ui.loopOut = null; undoStack.length = 0; redoStack.length = 0; ui.bone = null; ui.boneSel.clear(); ui.row = null;
-  ui.tl.fit = true;
+  ui.tl.fit = true; ui.feetNotice = null;
   player.setSlope(clip.stage.slope); fillClipSel(); autosave(); if (ui.mode === 'preview') { ui.mode = 'edit'; setMode('preview'); } refreshAll(); scheduleCheck();
 }
 const exportBlocked = () => { const e = clipError(); if (e) { toast('片段有问题，先看「检查」（比如帧超出结尾）'); openTab('check'); } return !!e; };
 $('clipSel').addEventListener('change', e => openClip(e.target.value));
-// The body for 场景预览 and 状态机 (remembered in this browser); switching restarts the mode that shows it
+// The body for 场景预览 and 状态机, and beside her while editing (remembered in this browser); switching restarts the mode that shows it
 ui.character = (() => { const v = store.get('longroad-editor-character'); return CHARS && CHARS.arts[v] ? v : CHARS ? CHARS.default : null; })();
 if (CHARS && CHARS.list.length > 1) {
   $('charSel').replaceChildren(...CHARS.list.map(c => h('option', { value: c.id, selected: c.id === ui.character }, c.title)));
   $('charSel').addEventListener('change', e => {
     ui.character = e.target.value; store.set('longroad-editor-character', ui.character);
-    const m = ui.mode;
+    const m = ui.mode, other = artOf(ui.character) !== ART;
     if (m !== 'edit') { setMode('edit'); setMode(m); }
-    toast(m === 'edit' ? '换好了：在「场景预览」或「状态机」里看这个人物' : '换好了');
+    else { if (other) ui.companion = true; autosave(); refreshPanels(); requestDraw(); }
+    toast(m !== 'edit' ? '换好了' : other ? `「${charTitle(ui.character)}」并排站在她旁边，做同一帧；片段还是在她身上改` : '换回她了');
   });
 } else $('charGrp').hidden = true;
 $('bNew').addEventListener('click', () => { let n = 'new_clip', i = 2; while (lib[n]) n = `new_clip_${i++}`; lib[n] = blankClip(n); openClip(n); });
@@ -5883,8 +6317,12 @@ $('fileIn').addEventListener('change', async e => {
   try {
     const text = await f.text(), raw = JSON.parse(text);
     if (raw && raw.format === STATES_FORMAT) { statesMode.load(raw); toast('已打开状态机'); }
-    else { const c = parseClip(raw); lib[c.name] = c; openClip(c.name); toast(`已打开 ${c.name}`); }
-  } catch (err) { toast(`打不开：${err.message}`); }
+    else {
+      const c = lenientParse(raw); lib[c.name] = c; openClip(c.name);
+      toast(clipError(c) ? `已打开 ${c.name}：有问题，看「检查」` : `已打开 ${c.name}`);
+      if (clipError(c)) openTab('check');
+    }
+  } catch (err) { toast(openError(err)); }
   e.target.value = '';
 });
 $('bExport').addEventListener('click', () => { if (ui.mode === 'states') { statesMode.exportFile(); return; } if (!exportBlocked()) download(`${clip.name}.json`, clipJSON(clip)); });
@@ -5963,7 +6401,8 @@ const E = {
   beginEdit, commit, cancelEdit, edit, clipError, evalAt, evalClip, current, standPose, stageSeat, toScreen, view, handles: () => handles,
   seek, pause, play, requestDraw, drawTimeline, refreshPanels, refreshAll, openTab, toast, autosave, scheduleCheck, setEase, setView, selectBone,
   keyBone, deleteSelected, nudge, retime, copyKeys, pasteKeys, dropPastEnd, lengthenToKeys, prettyJSON, download, wrapNear, toeTipOf,
-  twoFingerTime, tlZoom, drawStats, setAutoKey, ripple, stagger,
+  twoFingerTime, tlZoom, drawStats, setAutoKey, ripple, stagger, limbBone, movesFeetV3,
+  fixVersion: () => edit(() => { clip.version = clipMinVersion(clip).version; }),
 };
 const graph = createGraphEditor(E, $('gcanvas'), $('gchan'), $('gbar'));
 const poseLib = createPoseLibrary(E, saved && saved.poses);
@@ -5987,7 +6426,16 @@ window.__editor = {
   get scene() { return scene; },
   ready: () => fig.ready(),
   builtin, graph, poseLib, checker, statesMode, drawStats, pathHits: () => pathHits.map(q => ({ f: q.f, x: q.x, y: q.y })), coarse: COARSE,
-  handles: () => { drawStage(); return handles.map(hd => ({ bone: hd.bone, kind: hd.kind, sx: hd.sx, sy: hd.sy })); },
+  handles: () => { drawStage(); return handles.map(hd => ({ bone: hd.bone, kind: hd.kind, eff: hd.eff, rel: hd.rel, sx: hd.sx, sy: hd.sy })); },
+  // Version 3: the preview stand, a foot target's ring (world units: where it is, and a relative one's start), its capture
+  front(f) { setFront(f); drawStage(); },
+  target(e) { const s = clip.ik[e]; return s ? effectorTarget(e, s, current()) : null; },
+  capture: (e, t) => captureAt(e, t === undefined ? ui.t : t),
+  feetNaming: () => feetNaming(clip),
+  // The other body beside her: what was drawn last (null when none)
+  companion: () => { drawStage(); return drawStats.companion; },
+  // Open a clip as a file from disk would be (leniently: a wrong version is kept for 检查 to explain)
+  openRaw(raw) { const c = lenientParse(raw); lib[c.name] = c; openClip(c.name); return c.name; },
   // A row's vertical centre in the rows canvas (scrolled into view first) and a time's x, in CSS px
   rowY(path) { const i = layoutRows.findIndex(L => L.row && pathId(L.row.path) === pathId(path)); if (i < 0) return null; rowsScroll.scrollTop = Math.max(0, i * ROW_H - 60); return i * ROW_H + ROW_H / 2; },
   groupY(id) { const i = layoutRows.findIndex(L => L.group && L.group.id === id); if (i < 0) return null; rowsScroll.scrollTop = Math.max(0, i * ROW_H - 60); return i * ROW_H + ROW_H / 2; },

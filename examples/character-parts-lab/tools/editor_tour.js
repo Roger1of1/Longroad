@@ -1,12 +1,16 @@
-// A short GIF tour of the action editor v2 for Roger, with Chinese captions, recorded from the built editor.
-//   node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v2-tour.gif
-// The page's own clock is stopped and the tour steps time itself, so the GIF is the same on every run. Build-time only: Playwright
-// with Chromium and ffmpeg. Keep the GIF under 4 MB.
+// A short GIF tour of the action editor for Roger, with Chinese captions, recorded from the built editor.
+//   node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v2-tour.gif --only v2
+//   node examples/character-parts-lab/tools/editor_tour.js examples/character-parts-lab/build/action-editor.html docs/specs/ui-mocks/actions/editor-v3-tour.gif --only v3
+// v2: posing, the pose library, ghosts, paths, the graph, the timeline, the checker, the state machine, touch, help. v3 (31 October
+// 2026): feet by stance and relative foot targets from either stand, one naming per clip, the version explained, the pose library's
+// families and search, another body beside her. Without --only, both in a row. The page's own clock is stopped and the tour steps
+// time itself, so the GIF is the same on every run. Build-time only: Playwright with Chromium and ffmpeg. Keep each GIF under 4 MB.
 'use strict';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const [page, out] = process.argv.slice(2);
+const [page, out, ...flags] = process.argv.slice(2);
+const only = flags.includes('--only') ? flags[flags.indexOf('--only') + 1] : null;
 const W = 1024, H = 720, FPS = 8;
 
 (async () => {
@@ -47,6 +51,7 @@ const W = 1024, H = 720, FPS = 8;
   const cdp = await ctx.newCDPSession(p);
   const touch = (type, list) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: list.map((q, i) => ({ x: q.x, y: q.y, id: i + 1, radiusX: 6, radiusY: 6, force: 1 })) });
 
+  if (only !== 'v3') {
   // 1. Title, the stretch playing
   await E(() => { window.__editor.open('stretch'); window.__editor.setView('dope'); window.__editor.openTab('pose'); });
   await still();
@@ -184,6 +189,82 @@ const W = 1024, H = 720, FPS = 8;
   await p.click('#bHelp');
   await cap('右上角「?」：快捷键和「怎么做一个新动作」五步', '');
   await settle(); await hold(3);
+  await p.keyboard.press('Escape');
+  }
+
+  if (only !== 'v2') {
+  const ed = fn => E(fn);
+  // v3.1 Title: kick_stone, the back foot by stance and relative
+  await ed(() => { const x = window.__editor; x.setMode('edit'); x.open('kick_stone'); x.setView('dope'); x.openTab('pose'); x.front(0); Object.assign(x.ui.cam, { zoom: 1.2, panX: -30, panY: 0 }); });
+  await still();
+  await p.locator('#feetBox').scrollIntoViewIfNeeded();
+  await cap('动作编辑器：会做<b>第 3 版的脚</b>了', '踢石子、迈一步：从脚原来站的地方动起来，不管哪只脚在前');
+  for (let f = 0; f <= 54; f += 2) { await E(t => window.__editor.seek(t), f / 30); await settle(); await frame(); }
+  await E(t => window.__editor.seek(t), 27 / 30); await settle();
+  await cap('<b>相对当前位置</b>：菱形是起点，线是挪了多少，圆圈是目标', '拖圆圈改的是「挪了多少」，所以换个站姿也对');
+  await hold(2.4);
+  // v3.2 The stand toggle
+  await p.click('#frontPill'); await still();
+  await cap('右上角「<b>前脚</b>」点一下：前脚换成远侧', '同一个片段，这回踢的是另一只脚：两种站姿都要看一看');
+  for (let f = 0; f <= 54; f += 2) { await E(t => window.__editor.seek(t), f / 30); await settle(); await frame(); }
+  await p.click('#frontPill'); await still();
+  // v3.3 Authoring: 前脚 · 后脚, pin the back foot, relative, drag the ring
+  await ed(() => { const x = window.__editor; x.load({ format: 'longroad-clip', version: 1, name: 'step_try', title: '试一步', duration: 1.5 }); x.openTab('pose'); x.seek(0); });
+  await still();
+  await p.locator('#feetBox').scrollIntoViewIfNeeded();
+  await cap('自己做：「脚按」选<b>前脚 · 后脚</b>，后脚「钉住」，勾「相对当前位置」', '一个空的新片段');
+  await hold(0.8);
+  await p.click('#feetBox [data-feet="stance"]'); await settle(); await hold(0.6);
+  await p.click('#feetBox [data-eff="footBack"] [data-act="pin"]'); await settle(); await hold(0.6);
+  await p.locator('#feetBox [data-rel="footBack"]').check(); await settle(); await hold(0.6);
+  await p.click('#feetBox [data-eff="footBack"] [data-act="key"]');
+  await E(() => window.__editor.seek(0.6)); await still(); await settle();
+  await cap('拖圆圈：后脚往前迈、抬起来', '关键帧记的是「离起点多远」；片段自动变成第 3 版');
+  const sb3 = await stageBox(), rg = await E(() => { const q = window.__editor.handles().find(x => x.kind === 'target' && x.eff === 'footBack'); return { x: q.sx, y: q.sy }; });
+  await p.mouse.move(sb3.x + rg.x, sb3.y + rg.y); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) { const q = { x: sb3.x + rg.x + 5 * i, y: sb3.y + rg.y - 3 * i }; await p.mouse.move(q.x, q.y); await dot(q); await settle(); await frame(); }
+  await p.mouse.up(); await dot(null);
+  await p.locator('#feetBox').scrollIntoViewIfNeeded(); await settle(); await hold(1.4);
+  // v3.4 One naming per clip
+  await ed(() => { const x = window.__editor; x.load({ format: 'longroad-clip', version: 1, name: 'side_feet', title: '按近远叫的脚', duration: 1, ik: { foot0: { space: 'ground', weight: [{ t: 0, v: 1 }] } } }); x.openTab('pose'); });
+  await still();
+  await p.click('#feetBox [data-feet="stance"]');
+  await p.locator('#feetNotice').scrollIntoViewIfNeeded(); await settle();
+  await cap('一个片段只能用<b>一种叫法</b>：编辑器说清楚，一点就全部改好', '按现在的站姿：近脚 → 前脚、远脚 → 后脚');
+  await hold(2.4);
+  await p.click('#feetNotice [data-act="convert"]'); await settle(); await hold(1);
+  // v3.5 The version of an opened file
+  await ed(() => { const x = window.__editor; x.openRaw({ format: 'longroad-clip', version: 2, name: 'old_file', title: '旧文件', duration: 1, ik: { footBack: { space: 'ground', relative: true, x: [{ t: 0, v: 0 }, { t: 0.5, v: 0.2 }, { t: 1, v: 0 }], weight: [{ t: 0, v: 1 }] } } }); });
+  await p.waitForTimeout(400);
+  await E(() => window.__editor.openTab('check')); await still(); await settle();
+  await cap('打开的文件<b>版本</b>不对：「检查」用中文说明，一点就改好', '版本跟着用到的写法自动走：按前后叫、相对当前位置是第 3 版');
+  await hold(2.4);
+  await p.click('#panel-check button:has-text("改成第 3 版")'); await p.waitForTimeout(400); await hold(1);
+  // v3.6 The pose library
+  await ed(() => { const x = window.__editor; x.open('sit_idle'); x.openTab('poses'); Object.assign(x.ui.cam, { zoom: 1, panX: 0, panY: 0 }); });
+  await still(); await settle();
+  await cap('<b>姿势库</b>：133 个姿势按种类放，点标题展开、收起', '上面的框能找：打「坐」「挥手」「kneel」；「等画」是要等画师画道具或手的');
+  await hold(1.4);
+  await p.fill('#poseFind', '坐'); await settle(); await hold(1.6);
+  await p.fill('#poseFind', '挥手'); await settle(); await hold(1.2);
+  await p.fill('#poseFind', '');
+  // v3.7 Another body beside her
+  await p.selectOption('#charSel', 'test_elder');
+  await ed(() => { const x = window.__editor; x.open('sit_stretch_legs'); x.openTab('stage'); });
+  await still(); await p.waitForTimeout(300);
+  await cap('上面「人物」选别的人物：他<b>并排</b>站在她旁边，做同一帧', '片段只有一份，在她身上改；他自动按自己的身材套用（这里是测试用的老人）');
+  for (let f = 0; f <= 96; f += 3) { await E(t => window.__editor.seek(t), f / 30); await settle(); await frame(); }
+  await p.selectOption('#charSel', 'test_child');
+  await ed(() => window.__editor.open('kick_stone')); await still(); await p.waitForTimeout(300);
+  await cap('换成小孩：同一个踢石子，按他的腿长踢', '编辑的手柄只在她身上：在他身上拖，膝盖跟不上手指');
+  for (let f = 0; f <= 60; f += 3) { await E(t => window.__editor.seek(t), f / 30); await settle(); await frame(); }
+  await p.selectOption('#charSel', 'young');
+  // v3.8 Help
+  await p.click('#bHelp');
+  await E(() => document.getElementById('helpFeet').scrollIntoView());
+  await cap('「?」里有新的说明：脚、版本、换人物、姿势库', '');
+  await settle(); await hold(3);
+  }
 
   // GIF: one palette; ordered dithering keeps still areas identical between frames, so each frame stores only what changed
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
