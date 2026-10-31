@@ -805,6 +805,8 @@ a check says so. Each line has a pass condition.
   upcoming once it has passed: □ yes　□ no
 - End a session, start and end another within 15 minutes: only the newest card is on the Lock Screen, and tapping a rating figure rates
   that session: □ yes　□ no
+- With Settings open, end a session from the widget, rate it on the Lock Screen, and close Settings within the minute: no rating
+  sheet opens for it (an unrated one does open): □ yes　□ opens
 - With the phone locked, the ended session's cost sentence is redacted (privacy-sensitive): □ yes　□ visible
 
 ### 68. See an example (App Review 2.1)

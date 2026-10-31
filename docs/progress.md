@@ -324,6 +324,14 @@ docs) were traced through their callers; each fix below was checked against the 
     (recommended), an address and phone on the support page for the EU, user-emailed diagnostics (not collection), and Methods'
     "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
     references `systemUptime`.
+- **Review fixes (31 October 2026; confirmed findings of a review of the launch-preparation head):**
+  - **A held session-end summary re-reads the session before it opens.** A Live Activity rating does not bump `sceneRevision`, so a
+    summary held while Settings was open (the session ended from the widget) asked for a rating already given on the Lock Screen
+    when Settings closed within the minute before the next reload. `SceneScreenModel.otherSheetDismissed()` is now async and
+    re-reads the session first (a session that ended unseen meanwhile now opens its summary at once). Home's sheet openers tell the
+    model in the same turn (`SceneScreenContent.openSheet`), not at the next view update, so a summary a reload presents in
+    between is held instead of reaching SwiftUI with the new sheet. Mac: `SceneScreenFocusTests`
+    (`otherSheetDismissalReadsTheSessionFirst`); device: check 67 in `docs/field-validation.md`.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
