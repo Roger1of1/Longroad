@@ -259,9 +259,16 @@ docs) were traced through their callers; each fix below was checked against the 
   the real slope the observed reloads are exactly the expected behaviour (rounds 2 and 4 reload, 1 and 3 do not). Fix: 288-step
   moves (0.0076, 0.0152, 0.0228: the third shows) and 1,080-step moves (0.0285 each). AppCoreTests type-check clean against the
   stubs. Everything else in waves 3 and 4 passed on the Mac (the inputs-cache and golden fixes included).
-- **Merge into `main` approved (Roger, 31 October 2026: "合并"), after the targeted re-run of `UpdateLatencyTests` on his Mac.**
-  `main` is fast-forwarded to `fefef69` from Roger's Mac (this session can push only its own branch): the animation, the takeover
-  fixes, Insights 1.3.0, waves 3 and 4. The earlier approval for `cf43ec0` is superseded (that push was never made).
+- **Merged into `main` (Roger, 31 October 2026: "合并"), after the targeted re-run of `UpdateLatencyTests` on his Mac:** PR
+  `Roger1of1/Longroad#2`, merge commit `8373f6f` (the push from the Mac did not take effect, so the session merged through a pull
+  request). It carries the animation, the takeover fixes, Insights 1.3.0, waves 3 and 4. The remote branch cleanup ran on Roger's
+  Mac: the 30 old branches are gone and the three archive tags are pushed.
+- **Another session is working on the animation (seen 31 October 2026):** 14 branches (`claude/anim-research`, `app-actions`,
+  `character-rig`, `clip-player-swift`, `editor-v2`, `editor-v3`, `feet-relative`, `motion-compose`, `motion-library`,
+  `motion-prompt`, `player-v2`, `pose-maker`, `rig-fixes`, `rig-v2`), all branched from `e16a630`, before this session's figure
+  work. `main` now has a Swift clip player (`FigureActionPlayer`, golden-matched to the lab), the stretch after a focus session, the
+  shared origin rule (`FigureOrigin`) and the paused walk; those branches overlap part of it (a Swift player, actions in the app, the
+  posture jump) and must reconcile with `main` before they merge. From here this session keeps to the backend.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
