@@ -6,8 +6,9 @@
 
 DIR is the parts lab (default examples/character-parts-lab). The Swift player reads clip format versions 1 and 2 (rig v2,
 30 October 2026), so the bundle follows the lab's own clips/, whichever version each file is. Every *.json there whose
-format is longroad-clip is a clip (clips/FORMAT.md), copied byte for byte; other JSON is skipped: the schema, the state
-table (format longroad-states, which the director reads from the lab) and the pose library (longroad-poses). The frozen
+format is longroad-clip is a clip (clips/FORMAT.md), copied byte for byte. The director's state table, clips/states.json
+(format longroad-states), is copied too, as Resources/states.json (FigureStates.bundled; 31 October 2026, for the app's
+DEBUG preview of the actions). Other JSON is skipped: the schema and the pose library (longroad-poses). The frozen
 version 1 copies in tools/fixtures/clips-v1/ are not bundled; Tests/FigureRigTests reads them from the lab as a
 back-compatibility check. FigureClipLibrary.bundled reads the copies through Bundle.module. A clip in the resources that
 the source no longer has is removed (--check reports it), so the bundle cannot drift from it.
@@ -24,6 +25,8 @@ DEFAULT_LAB = os.path.join(ROOT, 'examples', 'character-parts-lab')
 OUT = os.path.join(ROOT, 'Sources', 'FigureRig', 'Resources')
 SCHEMA = 'clip.schema.json'
 FORMAT = 'longroad-clip'
+STATES = 'states.json'
+STATES_FORMAT = 'longroad-states'
 
 
 def lab_clips(lab):
@@ -44,6 +47,12 @@ def lab_clips(lab):
         clips[name] = data
     if not clips:
         sys.exit('no clips in %s' % folder)
+    states = os.path.join(folder, STATES)
+    if os.path.exists(states):
+        data = open(states, 'rb').read()
+        if json.loads(data.decode('utf-8')).get('format') != STATES_FORMAT:
+            sys.exit('%s: not a %s table' % (STATES, STATES_FORMAT))
+        clips[STATES] = data
     return clips
 
 
@@ -57,7 +66,7 @@ def bundled_clips():
             continue
         data = open(os.path.join(OUT, name), 'rb').read()
         try:
-            is_clip = json.loads(data.decode('utf-8')).get('format') == FORMAT
+            is_clip = json.loads(data.decode('utf-8')).get('format') in (FORMAT, STATES_FORMAT)
         except ValueError:
             is_clip = False
         if is_clip:
@@ -78,7 +87,7 @@ def main():
         if stale or changed:
             sys.exit('%s differs from the lab\'s clips (%s); run tools/figure-rig/sync_clips.py'
                      % (where, ', '.join(['changed or missing: ' + n for n in changed] + ['not in the lab: ' + n for n in stale])))
-        print('%s matches the lab\'s %d clips' % (where, len(want)))
+        print('%s matches the lab\'s %d clips%s' % (where, len(want) - (STATES in want), ' and state table' if STATES in want else ''))
         return
     os.makedirs(OUT, exist_ok=True)
     for name in changed:
@@ -86,7 +95,8 @@ def main():
             f.write(want[name])
     for name in stale:
         os.remove(os.path.join(OUT, name))
-    print('%s: %d clips (%d written, %d removed)' % (where, len(want), len(changed), len(stale)))
+    print('%s: %d clips%s (%d written, %d removed)' % (where, len(want) - (STATES in want), ' and state table' if STATES in want else '',
+                                                     len(changed), len(stale)))
 
 
 if __name__ == '__main__':
