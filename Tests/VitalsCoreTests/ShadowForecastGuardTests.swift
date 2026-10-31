@@ -4,11 +4,12 @@ import Testing
 /// Source guard for the LP6 shadow guarantee (docs/plans/2026-10-22-lp6-calibration-trial-protocol.md section 10): shadow
 /// predictions and F0-fixed live only in the issued-forecast record, and nothing that draws or tells the person anything reads them:
 /// not `SceneService`, the widget, the Field Notebook readouts or notifications. Only the record's own types, the C1 estimator, the
-/// recorder that writes the block and lr-inspect (a developer tool, not linked into the app or widget) name them. The behavioural
+/// recorder that writes the block, lr-inspect and the LP6 trial analysis (developer tools, not linked into the app or widget) name
+/// them. The behavioural
 /// half is in SceneEngineTests (`IssuedForecastReproducibilityTests.snapshotIndependentOfShadow`: the snapshot payload is
 /// byte-identical whatever the block holds) and AppCoreTests (the same through `SceneService`). Reads the sources, so it runs on
 /// Linux too.
-@Suite("Source: only the issued record, C1, its recorder and lr-inspect name the shadow block")
+@Suite("Source: only the issued record, C1, its recorder, lr-inspect and the trial analysis name the shadow block")
 struct ShadowForecastGuardTests {
 
     /// The identifiers of the shadow block, its C1 entries and F0-fixed.
@@ -23,6 +24,10 @@ struct ShadowForecastGuardTests {
         "Sources/AppCore/Scene/PersonalOffsetShadow.swift",
         "Sources/InspectCore/IssuedForecastLines.swift",
         "Sources/InspectCore/ShadowForecastLines.swift",
+        // The LP6 trial analysis (not linked into the app or widget, like lr-inspect): its adapters read the stored block, and its
+        // synthetic participants are made the way the device makes them.
+        "Sources/CalibrationTrial/TrialAdapters.swift",
+        "Sources/CalibrationTrial/TrialSynthetic.swift",
     ]
 
     static func referencing() throws -> [String: [String]] {
