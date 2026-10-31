@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>关节和手势补画</title>
+<style>
+:root { --page: #F2EBDA; --ink: #262C38; --ink2: #5B6170; --rule: #DED5BF; --ok: #3E7A4A; --wait: #9A5B1E; --same: #6B7280; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #23211D; --ink: #EDE6D6; --ink2: #B8B0A0; --rule: #3A362F; } }
+:root[data-theme="dark"] { --page: #23211D; --ink: #EDE6D6; --ink2: #B8B0A0; --rule: #3A362F; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.6 -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 8px; } h2 { font-size: 19px; margin: 36px 0 4px; } h3 { font-size: 16px; margin: 0 0 2px; }
+.lead, .cap { color: var(--ink2); max-width: 860px; } .cap { margin: 0 0 10px; }
+.item { border-top: 1px solid var(--rule); padding: 16px 0; }
+.pair { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+figure { margin: 0; } figure img { display: block; border-radius: 6px; max-width: 100%; height: auto; }
+figure:not(.home) img { width: 300px; } figure.home img { width: auto; max-height: 230px; }
+figcaption { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+.r { font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 10px; color: #fff; vertical-align: 2px; }
+.ok { background: var(--ok); } .wait { background: var(--wait); } .same { background: var(--same); }
+ul { max-width: 860px; padding-left: 20px; } li { margin: 4px 0; }
+</style></head><body><main>
+<h1>关节和手势补画（临时）</h1>
+<p class="lead">画师没画到的关节端头和手势，先用她自己的颜料补上：沿着肢体取她的颜色和纸纹往关节外延伸，手从她画的两只手上弯折、缩短、转动拇指得到。没有用任何生成图像的模型，也没有新画一笔。都是临时的：她画好第二步的部件后，按名字逐个替换，动作文件不用改。动作（关节角度、时间、走路）完全没变。</p>
+<p class="lead">每项四张图：之前、之后（放大，1 个画布像素约 1.5 个屏幕像素），然后是首页上的实际大小。</p>
+<h2>关节端头</h2>
+<section class="item"><h3>站着不动 <span class="r same">没改</span></h3><p class="cap">和之前一样：补出来的端头都藏在别的部件下面，站着时看不到。</p>
+<div class="pair"><figure><img src="rest-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="rest-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="rest-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="rest-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧肩（双手举起） <span class="r ok">先用着（临时）</span></h3><p class="cap">以前举手时，袖子顶端的描边甩到胸前，围巾下面有两道 U 形线。现在袖子顶端和肩头去掉了描边，只剩一点颜色深浅。</p>
+<div class="pair"><figure><img src="shoulder_near-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="shoulder_near-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="shoulder_near-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="shoulder_near-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧肘（托腮，弯到最深） <span class="r ok">先用着（临时）</span></h3><p class="cap">上臂下端补长到肘外 55 px、去掉描边，肘下那段毛边和黑线没了。两段袖子交界的折角还在：那是骨骼把网格挤弯了，不是画的问题。</p>
+<div class="pair"><figure><img src="elbow_near-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="elbow_near-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="elbow_near-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="elbow_near-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧肘（叉腰） <span class="r ok">先用着（临时）</span></h3><p class="cap">远侧前臂顶端补到 55 px，上臂下端（压在上面的那头）沿骨头拉长到 55 px。这个姿势里看起来一样，作用是弯得更深时不露缝。</p>
+<div class="pair"><figure><img src="elbow_far-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="elbow_far-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="elbow_far-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="elbow_far-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧膝（深蹲） <span class="r ok">先用着（临时）</span></h3><p class="cap">小腿顶端补到 45 px、去掉描边。膝盖后面那个小尖角还在：深蹲时骨骼把大腿后侧挤折了，要在骨骼那边改（已记下）。</p>
+<div class="pair"><figure><img src="knee_near-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="knee_near-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="knee_near-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="knee_near-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧膝（单膝跪地） <span class="r ok">先用着（临时）</span></h3><p class="cap">远侧小腿顶端原来只过膝 26 px，补到 45 px。跪地的膝盖形状来自大腿压在上面的那头，没改。</p>
+<div class="pair"><figure><img src="knee_far-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="knee_far-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="knee_far-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="knee_far-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧髋（席地而坐） <span class="r ok">先用着（临时）</span></h3><p class="cap">大腿根补到髋外 80 px、去掉描边，屁股下面更饱满一点。</p>
+<div class="pair"><figure><img src="hip_near-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hip_near-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hip_near-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hip_near-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧髋（蹲下） <span class="r ok">先用着（临时）</span></h3><p class="cap">远侧大腿根原来只过髋 9 px（髋关节在腿外面），补到 80 px，绕着髋关节是圆的。藏在毛衣下面。</p>
+<div class="pair"><figure><img src="hip_far-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hip_far-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hip_far-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hip_far-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>腰（弯腰捡东西，上身弯 45°） <span class="r same">没改</span></h3><p class="cap">没改：上身和下身之间的过渡在姿势库最深的弯腰里也没有缝。</p>
+<div class="pair"><figure><img src="waist-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="waist-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="waist-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="waist-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>腰（趴着托腮，往后仰 30°） <span class="r same">没改</span></h3><p class="cap">没改，同上。</p>
+<div class="pair"><figure><img src="waist_back-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="waist_back-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="waist_back-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="waist_back-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧脚踝（跪坐） <span class="r ok">先用着（临时）</span></h3><p class="cap">袜口补进鞋里 25 px。藏在鞋下面，作用是脚尖绷直或勾起时不露缝。</p>
+<div class="pair"><figure><img src="ankle_near-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="ankle_near-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="ankle_near-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="ankle_near-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧脚踝（蹲着系鞋带） <span class="r ok">先用着（临时）</span></h3><p class="cap">同上。</p>
+<div class="pair"><figure><img src="ankle_far-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="ankle_far-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="ankle_far-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="ankle_far-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧肩（够高处） <span class="r ok">先用着（临时）</span></h3><p class="cap">远侧上臂顶端补到 60 px，藏在胸口后面。</p>
+<div class="pair"><figure><img src="shoulder_far-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="shoulder_far-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="shoulder_far-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="shoulder_far-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>脖子（抬头看天） <span class="r ok">先用着（临时）</span></h3><p class="cap">脖子两头各补到 30 px，分别藏在领口和脸下面。</p>
+<div class="pair"><figure><img src="neck-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="neck-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="neck-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="neck-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧手腕（耸肩） <span class="r wait">留给画师</span></h3><p class="cap">没改。试过把手腕端头补到 35 px，手腕一弯就从袖口旁边露出来（袖口只盖住 9 px）。要她把手和袖口一起画长。</p>
+<div class="pair"><figure><img src="wrist_near-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="wrist_near-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="wrist_near-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="wrist_near-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧手腕（手搭凉棚） <span class="r wait">留给画师</span></h3><p class="cap">同上，没改。</p>
+<div class="pair"><figure><img src="wrist_far-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="wrist_far-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="wrist_far-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="wrist_far-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<h2>手势</h2>
+<section class="item"><h3>近侧手·张开（挥手） <span class="r ok">先用着（临时）</span></h3><p class="cap">用她画的远侧手（拇指张开的那只）放到近侧手的位置，拇指再张开一点。首页大小读得出是张开的手；指尖的线是她原来就断开的。</p>
+<div class="pair"><figure><img src="hand_near.open-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_near.open-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_near.open-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_near.open-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧手·握拳（胜利握拳） <span class="r ok">先用着（临时）</span></h3><p class="cap">从侧面看，手指弯向掌心就是变短：手指缩到 40%，拇指收进来，指节加厚一点。像拳头，但指节是压扁的指尖，不是画出来的。</p>
+<div class="pair"><figure><img src="hand_near.fist-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_near.fist-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_near.fist-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_near.fist-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧手·挠（手扶头） <span class="r ok">先用着（临时）</span></h3><p class="cap">手指在指根处弯 75°，扣在头上。弯折处是一道软褶，不是画出来的指节。</p>
+<div class="pair"><figure><img src="hand_near.scratch-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_near.scratch-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_near.scratch-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_near.scratch-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧手·拿着（举起来看） <span class="r ok">先用着（临时）</span></h3><p class="cap">手指缩到 68%、拇指收拢，像捏着一个小东西。</p>
+<div class="pair"><figure><img src="hand_near.hold-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_near.hold-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_near.hold-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_near.hold-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧手·握拳（欢呼） <span class="r ok">先用着（临时）</span></h3><p class="cap">和近侧拳头一样的做法。两种大小都像拳头，是这批里最好的。</p>
+<div class="pair"><figure><img src="hand_far.fist-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_far.fist-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_far.fist-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_far.fist-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧手·挠（用远侧手挠头） <span class="r ok">先用着（临时）</span></h3><p class="cap">手指弯 75° 扣在头顶。用在你还没选的「用远侧手挠头」那个版本里。</p>
+<div class="pair"><figure><img src="hand_far.scratch-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_far.scratch-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_far.scratch-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_far.scratch-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>远侧手·张开（手搭凉棚） <span class="r wait">留给画师</span></h3><p class="cap">没改：她画的远侧手本身就是平伸的手，搭在眉毛上读得出（图标的姿势）；张开反而像钳子（下面的试做）。</p>
+<div class="pair"><figure><img src="hand_far.open-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_far.open-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_far.open-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_far.open-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>近侧手·手心朝上（耸肩） <span class="r wait">留给画师</span></h3><p class="cap">没改：把手翻过来（镜像）看不出手心朝上，侧面要画一只微微兜起的手。</p>
+<div class="pair"><figure><img src="hand_near.palm_up-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="hand_near.palm_up-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="hand_near.palm_up-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="hand_near.palm_up-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<h2>嘴和眼睛</h2>
+<section class="item"><h3>打哈欠的嘴（把挡嘴的手拿开看） <span class="r ok">先用着（临时）</span></h3><p class="cap">她的嘴线收窄当下唇、翻过来当上唇，中间填围巾里的深红：张开的 O 形嘴。动作里被手挡住，首页大小只是一个小点。</p>
+<div class="pair"><figure><img src="mouth.yawn-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="mouth.yawn-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="mouth.yawn-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="mouth.yawn-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>笑眯眯的眼睛（欢呼） <span class="r ok">先用着（临时）</span></h3><p class="cap">闭眼的那道眼线往上提、弯得更圆，像开心地眯着眼。</p>
+<div class="pair"><figure><img src="eye.smile-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="eye.smile-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="eye.smile-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="eye.smile-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<section class="item"><h3>往上看的眼睛 <span class="r ok">先用着（临时）</span></h3><p class="cap">眼睛里的黑色往上移 5 px。很细，首页大小看不出，抬头的动作本身已经说明在往上看。</p>
+<div class="pair"><figure><img src="eye.up-before-large.jpg" alt="之前，放大"><figcaption>之前</figcaption></figure><figure><img src="eye.up-after-large.jpg" alt="之后，放大"><figcaption>之后</figcaption></figure>
+<figure class="home"><img src="eye.up-before-home.jpg" alt="之前，首页大小"><figcaption>之前 · 首页大小</figcaption></figure><figure class="home"><img src="eye.up-after-home.jpg" alt="之后，首页大小"><figcaption>之后 · 首页大小</figcaption></figure></div></section>
+<h2>试过、没用的</h2>
+<p class="cap">每行左边是她画的手，右边是试做的；右下角是首页大小。指着的手：压窄的手指线条断断续续，像一根棍子，而且现在没有动作用到它。手心朝上：镜像以后看不出来。远侧张开的手：张开反而像钳子。这三只都还用她原来的手。</p>
+<figure><img src="attempts.jpg" alt="试做的三只手" style="width: 520px"></figure>
+<h2>还要请画师画的</h2>
+<ul>
+<li>第二步部件里所有带「端头」的肢体：按规格把关节端头画圆、画够长，盖住的那头不要描边。这里补的只是临时的。</li>
+<li>手：每种手势一只手（规格第 4 节），尤其是远侧那只平伸搭在眉毛上的手（图标的姿势）、手心朝上的手、指着的手，以及手指弯折处的指节。</li>
+<li>手腕：手和袖口一起画长（手伸进袖口 35 px，袖口也要盖得住），这次没法补。</li>
+<li>眼睛和嘴：往上看、笑眯眯、打哈欠，以及眨眼的半闭和全闭（现在都是从她的线条挪出来的）。</li>
+</ul>
+</main></body></html>
