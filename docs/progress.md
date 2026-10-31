@@ -291,6 +291,16 @@ docs) were traced through their callers; each fix below was checked against the 
   CalibrationTrial, Insights and SceneEngine tests (only the known fingerprint test fails). Mac: `TrialStoreReadingTests`, one
   `lr-inspect lp6` run on a real copied store.
 - **Launch preparation (31 October 2026; Roger: "可以去做"):**
+  - **See an example (Roger, 31 October 2026; App Review 2.1 and 2.5.19; `397cd7e`–`cf8c74f`).** A pen link "See an example" (先看示例) on
+    the onboarding night-data page and on Home until the first settled picture (on the verdict card; under the lock card when the
+    trial was skipped) opens Home on sample data, full screen, in every build: a calm day frozen at 10:30 and a steep, rainy day at
+    15:00 (a footer switch), the walking figure, Notes and the four detail pages with their charts, "Example" in the header and on the
+    detail stamps, and "Back to my data" / "Close example". Read-only by construction: `ExampleHome` holds no store, HealthKit,
+    notification, widget, Live Activity or StoreKit service and refuses every write; the sample day moved out of the DEBUG harness
+    into `Sources/AppPresentation/Example/ExampleDay.swift`, which the DEBUG Home scenarios now read too. The review notes (release
+    doc section 5) describe it (3,660 of 4,000 bytes). Mac: `ExampleHomeTests`, `ExampleTests`, the audit `testExample`, the release
+    harness, and five new tour stops (`example-onboardingLink`, `example-homeLink`, `example-lockedLink`, `example-home` light and
+    dark, `example-home-rain`) for Roger to look at.
   - **App Store screenshot pipeline (`28d1b71`, `ad35c95`, `1f55f7d`).** `tools/store-screenshots.sh` takes eight store stops
     (`UITests/Support/StoreScreenshots.swift`; public build, light, default size; en-US, zh-Hans optional) on iPhone 17 Pro Max
     (1320 × 2868) and iPhone 17 Pro (1206 × 2622, the required medium Dynamic Island size; no 6.5-inch set needed, per Apple's
