@@ -331,6 +331,18 @@ docs) were traced through their callers; each fix below was checked against the 
     check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
     `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
     be marked ready.
+- **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
+  carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
+  sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records
+  the shadow spirit at its opening (`CheckInExposure.shadowSpirit`: reported / predicted / unknown, band, the body's prediction alone,
+  rules version 1; older check-ins decode it as not recorded). It is read from the snapshot Home is drawing, so the answer being
+  given and anything recorded later never take part. `SpiritShadowEvaluation` (Insights, `lp4-spirit-shadow 1.0.0`, rules fixed in
+  code before any data) scores each energy answer against it and against the morning-tier spirit the figure wore, by source (exact
+  matches, mean ordinal error, bias, a 4 × 4 table; a group reads from 20 pairs); `lr-inspect` prints it as section 6f. This is the
+  evidence for Roger's Step C call (spirit on screen). `SceneCurrentEnergyTests.shadowReadingLeavesSnapshotUnchanged` now compares
+  the snapshot with the new inputs removed. Linux: 2,411 tests, only the 16 known fingerprint failures; type-checks clean. Mac:
+  `SceneCurrentEnergyTests`, `SceneScreenModelTests`, `SpiritShadowLinesTests` and the rest of AppCore, AppPresentation and
+  InspectCore; on a device, a stored check-in carries `shadowSpirit`.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
