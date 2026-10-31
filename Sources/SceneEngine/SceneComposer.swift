@@ -106,14 +106,9 @@ public enum SceneComposer {
     /// The current-energy reading these inputs give (`CurrentEnergyPolicy.reading` with the build's fallback): what `.currentEnergy`
     /// draws, and what AppCore shows as the shadow reading under `.morningTier` (LP4 Step B). The prediction is used only when the
     /// sky is drawn (`facts.hasSleepRecord`, the same gate that blanks the weather), so spirit is predicted exactly when the sky is.
+    /// The same values travel in the snapshot (`CurrentEnergyInputs`, `SceneSnapshot.currentEnergyInputs`).
     public static func spiritReading(_ inputs: SceneInputs) -> SpiritReading {
-        CurrentEnergyPolicy.reading(
-            reports: inputs.currentEnergy,
-            knownSleepStarts: inputs.knownSleepStarts,
-            horizon: inputs.spiritHorizon,
-            predicted: inputs.facts.hasSleepRecord ? inputs.predictedSpirit : [],
-            now: inputs.now
-        )
+        CurrentEnergyInputs(inputs).reading(at: inputs.now)
     }
 
     // MARK: - 投影

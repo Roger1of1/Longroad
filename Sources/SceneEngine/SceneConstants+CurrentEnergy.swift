@@ -40,5 +40,12 @@ extension SceneConstants.Scene {
         /// a 5 h night about 20:30, a 3 h night by 08:00 and the whole day; a 5 h night's afternoon peak (R ≈ 0.41) stays low.
         /// Confidence low; never calibrated (θ is, so θ_d follows the person's θ).
         public static let drainedThetaOffset: Double = 0.08
+
+        /// The version of the rules above and in `CurrentEnergyPolicy` (validity, corrections, the sleep and horizon cuts, the LP4-D5
+        /// band mapping, the predicted band rule and `CurrentEnergyPolicy.fallback`). Recorded with every check-in's shadow reading
+        /// (31 October 2026, `CheckInExposure.ShadowSpirit.rulesVersion`) so that readings made under different rules are never
+        /// pooled; while the policy only runs in shadow a change to it moves no SceneEngine version, so this number is the record.
+        /// Bump it with any change to those rules; switching the policy on (Step C) alone does not change them.
+        public static let rulesVersion: Int = 1
     }
 }
