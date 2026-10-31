@@ -12,6 +12,12 @@ unchanged. Judgements and recommendations are in [`clips/TUNING-LOG.md`](../../.
 | 挠头自然一点，不要那么机械 | `scratch_head_natural_a.json`, `scratch_head_natural_b.json` | `scratch_head_natural.gif`, `scratch_head_natural-sheet.png`, `scratch_head_natural-paths.png` |
 | (31 October, no prompt: the audit found `wipe_sweat`'s forearm crossing the face) | `wipe_sweat_face_a.json`, `wipe_sweat_face_b.json` | `wipe_sweat_face.gif`, `wipe_sweat_face-sheet.png` |
 
+[`transitions/`](transitions/): the transition round (31 October 2026, Roger: "动作库里有很多衔接都不自然", "这个还是有点怪异"): fixes
+for the seams `node tools/motion.js audit --transitions` ranked visible, and three more head-scratch readings, each with its edit list
+(`sit_look_around_elbow`, `shrug_soft_entry`, `wave_soft_entry`, `yawn_soft_entry`, `wipe_sweat_far_soft`, `shade_eyes_order`,
+`stand_up_release`, `scratch_head_far_behind`, `scratch_head_far_close`, `scratch_head_near_nape`). Their GIFs, sheets and the review
+page are in [`../transitions/`](../transitions/); the judgements in `clips/TUNING-LOG.md`.
+
 Rebuild (in `examples/character-parts-lab/`; `node tools/test_motion_tune.js` checks that every edit list still gives its variant):
 
 ```sh

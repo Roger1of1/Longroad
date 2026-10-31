@@ -1,0 +1,24 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "这个还是有点怪异",
+  "source": "../scratch_head_far_hand.json",
+  "edits": [
+    { "op": "order", "at": 0, "value": null },
+    { "op": "swap", "part": "hand_far", "at": 0.6, "until": 2.1333, "value": "open" },
+    { "op": "offset", "channels": ["ik.hand1.y"], "by": 0.1, "keepEnds": false },
+    { "op": "offset", "channels": ["ik.hand1.x"], "by": -0.06, "keepEnds": false },
+    { "op": "key", "channel": "uarm1.rot", "at": 0.4, "v": 45 },
+    { "op": "key", "channel": "farm1.rot", "at": 0.4, "v": 115 },
+    { "op": "key", "channel": "farm1.rot", "at": 0.5667, "v": 75 },
+    { "op": "key", "channel": "uarm1.rot", "at": 2.2333, "v": 110 },
+    { "op": "key", "channel": "farm1.rot", "at": 2.2333, "v": 85 },
+    { "op": "key", "channel": "farm1.rot", "at": 2.3667, "v": 45 },
+    { "op": "retime", "from": 0.2, "to": 0.7333, "factor": 1.2 },
+    { "op": "offset", "bones": "head", "by": -6, "from": 0.86, "to": 2.06, "ramp": 0.25 },
+    { "op": "offset", "channels": ["chest.rot"], "by": -2, "from": 0.86, "to": 2.06, "ramp": 0.3 }
+  ],
+  "name": "scratch_head_far_close",
+  "title": "挠头（远侧手贴着头抬起）",
+  "note": "scratch_head_far_behind, with the far arm kept close: it rises with the elbow bent, so the hand comes up beside the face instead of sweeping out in front of it (uarm1 45 and farm1 115 at 0.4 s), the rise 20 % slower, and the head and chest tipping back a little into the hand while it scratches (transition round, 31 October 2026)."
+}

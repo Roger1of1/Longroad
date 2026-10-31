@@ -40,7 +40,8 @@ async function openPage(browser, character) {
   const ART = loadArt({ src: 'data', ...(character ? { character } : {}) }), WALKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
   const BACK = Object.fromEntries(Object.entries(BACKDROP).map(([k, p]) => [k, 'data:image/png;base64,' + fs.readFileSync(path.join(REPO, p)).toString('base64')]));
   const own = name => { const t = fs.readFileSync(path.join(__dirname, name), 'utf8'), cut = t.indexOf("if (typeof module !== 'undefined')"); return cut < 0 ? t : t.slice(0, cut); };
-  await page.addScriptTag({ content: [labScript('rig.js'), labScript('figure-gl.js'), labScript('scene.js'), own('record.js'), own('page.js')].join('\n') });
+  await page.addScriptTag({ content: [labScript('rig.js'), labScript('figure-gl.js'), labScript('scene.js'), own('record.js'), own('page.js'),
+    `(function () { ${own('transitions.js')}\nwindow.__TR = { playScene, boundariesOf }; })();`].join('\n') });
   await page.evaluate(([A, W, B]) => installMotionPage(A, W, B), [ART, WALKS, BACK]);
   return page;
 }
@@ -81,7 +82,7 @@ async function render(items, opts) {
         const n = await page.evaluate(s => window.__motion.stripSetup(s), { cellW: items.length > 2 ? 340 : 420, cellH: items.length > 2 ? 400 : 470 });
         for (let k = 0; k < n; k++) writePNG(path.join(dir, `f${String(k).padStart(4, '0')}.png`), await page.evaluate(i => window.__motion.stripFrame(i), k));
       } else {
-        const width = o.tall ? (items.length > 2 ? 330 : 380) : items.length > 1 ? 470 : 600;
+        const width = o.width || (o.tall ? (items.length > 2 ? 330 : 380) : items.length > 1 ? 470 : 600);
         const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, play: i.play })), { width, slope: o.slope, wide: !o.tall }]);
         await page.waitForFunction(() => window.__motion.sceneReady());
         await page.evaluate(() => window.__motion.sceneAdvance(0));
@@ -98,4 +99,23 @@ async function render(items, opts) {
     return { written, info };
   } finally { await browser.close(); }
 }
-module.exports = { render, openPage };
+// Transition strips (tools/motion.js audit --transitions --strips): per item { clips, name, scene, rows: [{ label, times }], file }, a
+// PNG of each row's frames over a boundary, the clip played in its context as the audit played it
+async function renderStrips(items, opts) {
+  const o = Object.assign({ cellW: 150, cellH: 230 }, opts || {});
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const written = [];
+  try {
+    const page = await openPage(browser, o.character);
+    for (const it of items) {
+      await page.evaluate(s => window.__motion.transitionsPrepare(s), { clips: it.clips, name: it.name, scene: it.scene, rows: it.rows, cellW: o.cellW, cellH: o.cellH });
+      await page.waitForFunction(() => window.__motion.transitionsReady());
+      fs.mkdirSync(path.dirname(it.file), { recursive: true });
+      writePNG(it.file, await page.evaluate(() => window.__motion.transitionsDraw()));
+      written.push(it.file);
+    }
+    return { written };
+  } finally { await browser.close(); }
+}
+module.exports = { render, renderStrips, openPage };

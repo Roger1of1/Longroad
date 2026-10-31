@@ -1,0 +1,76 @@
+The player (lab/rig.js), under every clip that stops the walk or walks on; no clip edit can change these:
+       2.8  the walk starting: the whole body jumps by 1703 px/s in one 1/240 s step (a 7.1 px hop) (25 clips)
+       1.7  the walk starting: the whole body jumps by 1007 px/s in one 1/240 s step (a 4.2 px hop) (5 clips)
+       1.6  the walk stopping on a foot plant: the whole body jumps by 990 px/s in one 1/240 s step (a 4.1 px hop) (25 clips)
+       1.6  the walk starting: the whole body jumps by 969 px/s in one 1/240 s step (a 4.0 px hop) (5 clips)
+       1.5  the walk starting: the whole body jumps by 918 px/s in one 1/240 s step (a 3.8 px hop) (15 clips)
+       1.4  the walk stopping on a foot plant: the whole body jumps by 860 px/s in one 1/240 s step (a 3.6 px hop) (25 clips)
+       1.0  the walk stopping on a foot plant: the whole body jumps by 603 px/s in one 1/240 s step (a 2.5 px hop) (25 clips)
+       0.7  the walk starting: a planted foot jumps 1.0 px in one step (25 clips)
+       0.6  the walk starting: the near ankle jumps in speed by 344 px/s in one 1/240 s step (25 clips)
+       0.5  the walk stopping on a foot plant: the whole body jumps by 323 px/s in one 1/240 s step (a 1.3 px hop) (25 clips)
+
+Transitions, ranked by how visible the worst problem is (score: 1 is about where it starts to show in the Home picture):
+
+ 1. sit_look_around (坐着张望): score 71.3
+      60.1  walk in, sit down, rest, act, rest, stand up, walk on, hand-over sit_idle -> sit_look_around (6.13 s): the far elbow jumps in speed by 36058 px/s in one 1/240 s step
+      25.3  walk in, sit down, rest, act, rest, stand up, walk on, hand-over sit_idle -> sit_look_around (6.16 s): the far elbow changes course more abruptly here (303 px at 30 fps) than anywhere inside the clips around it (12)
+      19.0  walk in, sit down, rest, act, rest, stand up, walk on, hand-over sit_idle -> sit_look_around (6.14 s): the far hand jumps in speed by 11429 px/s in one 1/240 s step
+       0.6  walk in, sit down, rest, act, rest, stand up, walk on, inside stand_up (0.45 s into it) (13.75 s): the far elbow jumps in speed by 510 px/s in one 1/240 s step
+ 2. wipe_sweat (擦汗): score 5.8
+       4.2  over the walk, inside wipe_sweat (0.87 s into it) (2.80 s): the near arm passes behind the head for 25 frames (up to 108 px inside its outline): drawn behind the face and hair, it reads as cutting through the head
+       4.2  walk in, stop, act, walk on, inside wipe_sweat (0.87 s into it) (3.84 s): the near arm passes behind the head for 25 frames (up to 108 px inside its outline): drawn behind the face and hair, it reads as cutting through the head
+       1.4  over the walk, fade in of wipe_sweat from the walk (1.94 s): the crossfade moves the near hand 147 px in 0.15 s (peak about 2.8 m/s at life size): a swoop rather than a move
+       0.9  over the walk, inside wipe_sweat (0.51 s into it) (2.44 s): the near hand jumps in speed by 764 px/s in one 1/240 s step
+       0.9  walk in, stop, act, walk on, inside wipe_sweat (0.51 s into it) (3.48 s): the near hand jumps in speed by 754 px/s in one 1/240 s step
+       0.7  over the walk, fade in of wipe_sweat from the walk (2.11 s): the near hand jumps in speed by 445 px/s in one 1/240 s step
+            … and 3 more
+ 3. shrug (耸肩): score 3.9
+       2.8  over the walk, fade in of shrug from the walk (2.02 s): the far hand changes course more abruptly here (53 px at 30 fps) than anywhere inside the clips around it (19)
+       1.7  over the walk, fade in of shrug from the walk (1.94 s): the crossfade moves the near hand 147 px in 0.12 s (peak about 3.4 m/s at life size): a swoop rather than a move
+       1.4  over the walk, fade out of shrug to the walk (3.35 s): the far hand changes course more abruptly here (27 px at 30 fps) than anywhere inside the clips around it (19)
+       1.3  over the walk, fade out of shrug to the walk (3.18 s): the crossfade moves the far hand 234 px in 0.25 s (peak about 2.6 m/s at life size): a swoop rather than a move
+ 4. shade_eyes (手搭凉棚): score 2.8
+       2.1  walk in, stop, act, walk on, inside shade_eyes (0.57 s into it) (3.24 s): the far hand is drawn over the head while its forearm is hidden behind it for 70 frames: a hand with no arm, sitting on the head
+       1.4  walk in, stop, act, walk on, inside shade_eyes (0.54 s into it) (3.20 s): the far hand jumps in front of the head in one frame while it is 22 px inside its outline
+       1.0  walk in, stop, act, walk on, inside shade_eyes (2.94 s into it) (5.60 s): the far hand jumps behind the head in one frame while it is 5 px inside its outline
+       0.5  walk in, stop, act, walk on, fade in of shade_eyes from the stand (2.87 s): the far hand jumps in speed by 304 px/s in one 1/240 s step
+ 5. scratch_head (挠头): score 1.9
+       1.3  walk in, stop, act, walk on, fade out of scratch_head to the stand (5.11 s): the near hand changes course more abruptly here (69 px at 30 fps) than anywhere inside the clips around it (53)
+       1.0  walk in, stop, act, walk on, inside scratch_head (2.18 s into it) (4.84 s): the near arm passes behind the head for 4 frames (up to 82 px inside its outline): drawn behind the face and hair, it reads as cutting through the head
+       0.8  walk in, stop, act, walk on, inside scratch_head (0.61 s into it) (3.27 s): the near arm passes behind the head for 3 frames (up to 81 px inside its outline): drawn behind the face and hair, it reads as cutting through the head
+       0.6  walk in, stop, act, walk on, fade in of scratch_head from the stand (2.87 s): the near hand jumps in speed by 379 px/s in one 1/240 s step
+       0.5  walk in, stop, act, walk on, fade out of scratch_head to the stand (5.14 s): the near hand jumps in speed by 303 px/s in one 1/240 s step
+ 6. idle_breathe (站着呼吸): score 1.8
+       1.8  walk in, stop, act, walk on, idle_breathe itself (10.67 s): nothing moves for 1.07 s at the end before the clip lets go
+ 7. wave (挥手): score 1.6
+       1.4  over the walk, fade in of wave from the walk (1.94 s): the crossfade moves the near hand 148 px in 0.15 s (peak about 2.8 m/s at life size): a swoop rather than a move
+       0.9  over the walk, fade out of wave to the walk (4.13 s): the crossfade moves the near hand 203 px in 0.30 s (peak about 1.8 m/s at life size): a swoop rather than a move
+ 8. sit_idle (坐着歇一会儿): score 1.3
+       1.1  walk in, sit down, rest, stand up, walk on, sit_idle itself (6.90 s): nothing moves for 0.63 s at the end before the clip lets go
+       0.7  walk in, sit down, rest, stand up, walk on, inside stand_up (0.46 s into it) (7.99 s): the far elbow jumps in speed by 565 px/s in one 1/240 s step
+ 9. cheer (欢呼): score 1.1
+       0.7  walk in, stop, act, walk on, inside cheer (0.53 s into it) (3.20 s): the far hand jumps in speed by 631 px/s in one 1/240 s step
+       0.6  walk in, stop, act, walk on, fade in of cheer from the stand (2.90 s): the near hand jumps in speed by 346 px/s in one 1/240 s step
+10. yawn (打哈欠): score 0.8
+       0.8  over the walk, fade in of yawn from the walk (1.94 s): the crossfade moves the near hand 146 px in 0.24 s (peak about 1.6 m/s at life size): a swoop rather than a move
+11. sit_down (坐下): score 0.8
+       0.7  walk in, sit down, rest, stand up, walk on, inside stand_up (0.46 s into it) (7.99 s): the far elbow jumps in speed by 565 px/s in one 1/240 s step
+12. stand_up (站起来): score 0.8
+       0.7  walk in, sit down, rest, stand up, walk on, inside stand_up (0.46 s into it) (7.99 s): the far elbow jumps in speed by 565 px/s in one 1/240 s step
+13. kick_stone (踢石子): score 0.7
+       0.6  walk in, stop, act, walk on, fade in of kick_stone from the stand (2.82 s): the arms move 0.10 s before the body: no weight shift or settle before the gesture
+       0.6  walk in, stop, act, walk on, inside kick_stone (0.81 s into it) (3.48 s): the far ankle jumps in speed by 513 px/s in one 1/240 s step
+14. sit_stretch_legs (坐着伸腿): score 0.7
+       0.6  walk in, sit down, rest, act, rest, stand up, walk on, inside stand_up (0.45 s into it) (13.95 s): the far elbow jumps in speed by 518 px/s in one 1/240 s step
+15. crouch_tie_shoe (蹲下系鞋带): score 0.4 — nothing clearly visible
+16. stretch (伸懒腰): score 0.4 — nothing clearly visible
+17. deep_breath (深呼吸): score 0.0 — nothing clearly visible
+18. hands_on_knees (弯腰扶膝喘气): score 0.0 — nothing clearly visible
+19. look_around (左右张望): score 0.0 — nothing clearly visible
+20. look_up_sky (抬头看天): score 0.0 — nothing clearly visible
+21. nod (点头): score 0.0 — nothing clearly visible
+22. pick_up (弯腰捡东西): score 0.0 — nothing clearly visible
+23. shift_weight (换重心): score 0.0 — nothing clearly visible
+24. step_back (退一步): score 0.0 — nothing clearly visible
+25. step_forward (上前一步): score 0.0 — nothing clearly visible

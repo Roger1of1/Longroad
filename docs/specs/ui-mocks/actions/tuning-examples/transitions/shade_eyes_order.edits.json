@@ -1,0 +1,12 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "shade_eyes",
+  "edits": [
+    { "op": "order", "at": 0.5, "until": 2.9667, "value": "farHandFront" }
+  ],
+  "name": "shade_eyes_order",
+  "title": "手搭凉棚（手到额前时不闪）",
+  "note": "shade_eyes with the far hand moved in front of the head one frame earlier and back one frame later (transition audit, 31 October 2026), while it is outside the head's outline: at 0.53 s its wrist was already 22 px inside the hair when it jumped in front, and at 2.93 s 5 px, so the wrist flickered over the hairline. The hand's path is unchanged."
+}

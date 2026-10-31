@@ -37,6 +37,7 @@ const IDENTITY = [
   { op: 'retime', factor: 1 }, { op: 'retime', from: 0.2, to: 0.6, factor: 1 }, { op: 'amplitude', scale: 1 }, { op: 'offset', bones: 'head', by: 0 },
   { op: 'hold', at: 0.5, duration: 0 }, { op: 'ease', amount: 0 }, { op: 'anticipate', amount: 0 }, { op: 'overshoot', amount: 0 }, { op: 'delay', bones: 'arms', frames: 0 },
   { op: 'pose', pose: 'sit', at: 0.4, blend: 0 }, { op: 'micro', amount: 0 }, { op: 'vary', amount: 0, frames: 0 }, { op: 'rename' },
+  { op: 'fade' },
 ];
 
 // An operation may refuse a clip it cannot apply to (a move too short for a wind-up); it must say why and never return a broken clip
@@ -186,16 +187,77 @@ test('vary and micro are seeded; moves are found where the actions move', () => 
   assert(moves.some(mv => mv.start >= 1.4 && mv.start <= 1.8 && mv.end >= 2.2), 'the release');
 });
 
-test('edit lists in the tuning examples reproduce their variants', () => {
+test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/)', () => {
   const { loadEdits } = require('./motion.js');
-  const files = fs.existsSync(EXAMPLES) ? fs.readdirSync(EXAMPLES).filter(f => f.endsWith('.edits.json')) : [];
-  for (const f of files) {
-    const { clip, edits } = loadEdits(L, path.join(EXAMPLES, f));
-    const out = MT.applyEdits(clip, edits, L.ctx).clip, want = path.join(EXAMPLES, `${out.name}.json`);
-    assert(fs.existsSync(want), `${f}: no ${out.name}.json beside it`);
-    assert.strictEqual(MT.clipJSON(out), fs.readFileSync(want, 'utf8'), `${f} no longer gives ${out.name}.json (re-run motion.js apply)`);
+  let n = 0;
+  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions')]) {
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.edits.json')) : [];
+    for (const f of files) {
+      const { clip, edits } = loadEdits(L, path.join(dir, f));
+      const out = MT.applyEdits(clip, edits, L.ctx).clip, want = path.join(dir, `${out.name}.json`);
+      assert(fs.existsSync(want), `${f}: no ${out.name}.json beside it`);
+      assert.strictEqual(MT.clipJSON(out), fs.readFileSync(want, 'utf8'), `${f} no longer gives ${out.name}.json (re-run motion.js apply)`);
+      n++;
+    }
   }
-  console.log(`   (${files.length} edit lists)`);
+  assert(n >= 20, `only ${n} edit lists`);
+  console.log(`   (${n} edit lists)`);
+});
+
+// ---------- The transition operations (round 6: fade, ik, order, key) and the pose operation's angles ----------
+test('fade, ik, order and key: exact, refusing what they cannot do', () => {
+  const f = MT.apply(clips.shrug, { op: 'fade', fadeIn: 0.35, fadeOut: 0.4 }, L.ctx).clip;
+  assert.deepStrictEqual(f.fade, { in: 0.35, out: 0.4 });
+  assert.throws(() => MT.apply(clips.shrug, { op: 'fade', fadeIn: -1 }, L.ctx), /must be >= 0/);
+  const k = MT.apply(clips.sit_look_around, { op: 'ik', effector: 'hand1', fold: 'forward' }, L.ctx).clip;
+  assert.strictEqual(k.ik.hand1.fold, 'forward');
+  assert.deepStrictEqual(Object.keys(k.ik.hand1), ['space', 'fold', 'x', 'y', 'weight'], 'the options before the channels, as the editor writes them');
+  assert.strictEqual(MT.apply(k, { op: 'ik', effector: 'hand1', fold: 'none' }, L.ctx).clip.ik.hand1.fold, undefined);
+  assert.throws(() => MT.apply(clips.cheer, { op: 'ik', effector: 'hand1', fold: 'back' }, L.ctx), /has no target/);
+  // order: a range replaced, the order after it restored; null from 0 clears the track
+  const o = MT.apply(clips.shade_eyes, { op: 'order', at: 0.5, until: 2.9667, value: 'farHandFront' }, L.ctx).clip;
+  assert.deepStrictEqual(o.order, [{ t: 0.5, v: 'farHandFront' }, { t: 2.9667, v: null }]);
+  assert.deepStrictEqual(MT.apply(clips.shade_eyes, { op: 'order', at: 0, value: null }, L.ctx).clip.order, []);
+  assert.throws(() => MT.apply(clips.shade_eyes, { op: 'order', at: 1, value: 'sideways' }, L.ctx), /value is/);
+  // swap: a part's attachment over a range, the one after it restored
+  const sw = MT.apply(clips.scratch_head, { op: 'swap', part: 'hand_near', at: 0.6, until: 2.1333, value: 'fist' }, L.ctx).clip;
+  assert.deepStrictEqual(sw.swaps.hand_near, [{ t: 0.6, v: 'fist' }, { t: 2.1333, v: null }]);
+  assert.strictEqual(MT.apply(clips.scratch_head, { op: 'swap', part: 'hand_near', at: 0, value: null }, L.ctx).clip.swaps.hand_near, undefined);
+  // key: an exact value on a bone or a target channel; an unkeyed (captured) target channel is refused
+  const y = MT.apply(clips.stand_up, { op: 'key', channel: 'ik.hand1.weight', at: 0.4, v: 0.3 }, L.ctx).clip;
+  assert.strictEqual(R.sampleKeys(y.ik.hand1.weight, 0.4), 0.3);
+  const u = MT.apply(clips.wave, { op: 'key', channel: 'uarm0.rot', at: 0.3, v: 100 }, L.ctx).clip;
+  assert.strictEqual(R.sampleKeys(u.bones.uarm0.rot, 0.3), 100);
+  assert.throws(() => MT.apply(clips.sit_idle, { op: 'key', channel: 'ik.foot0.x', at: 0.3, v: 0 }, L.ctx), /no keys/);
+  // pose: an angle is the turn nearest the clip's value that the joint can take (144, not -216, where the clip has -40)
+  const p = MT.apply(clips.scratch_head, { op: 'pose', pose: { 'farm0.rot': 144 }, bones: 'farm0', at: 0.7333 }, L.ctx).clip;
+  assert.strictEqual(R.sampleKeys(p.bones.farm0.rot, 0.7333), 144);
+});
+
+// ---------- The transition audit (tools/motion/transitions.js) ----------
+test('transition audit: the seated elbow flip, the swoop over the walk and the player\'s hops; their fixes are quiet', () => {
+  const { auditTransitions } = require('./motion/transitions.js');
+  const { seatedLeadIn } = require('./motion.js');
+  const T = path.join(EXAMPLES, 'transitions'), ex = n => JSON.parse(fs.readFileSync(path.join(T, `${n}.json`), 'utf8'));
+  const audit = c => auditTransitions(L, c, { clips: L.setWith(c) });
+  const a = audit(clips.sit_look_around), b = audit(ex('sit_look_around_elbow'));
+  assert(a.findings.some(f => f.check === 'speed jump' && /far elbow/.test(f.point) && f.value > 10000 && f.boundary === 'chain'), 'the far elbow flips at the hand-over from sit_idle');
+  assert(b.score < 1, `sit_look_around_elbow scores ${b.score}`);
+  assert(a.score > 20 * b.score, 'the fix is far quieter');
+  const s = audit(clips.shrug), s2 = audit(ex('shrug_soft_entry'));
+  assert(s.findings.some(f => f.check === 'crossfade' && f.scene === 'over the walk' && f.boundary === 'in'), 'the shrug flicks in over the walk');
+  assert(!s2.findings.some(f => f.check === 'crossfade' && f.vis >= 1), 'shrug_soft_entry fades in');
+  // the walk's stop and start hop the whole body under every clip: reported as the player's, outside the clip's score
+  assert(a.player.some(f => f.point === 'whole body' && f.boundary === 'start' && f.value > 1000), 'the start\'s hop');
+  assert(!a.findings.some(f => f.player), 'the player\'s findings are kept apart');
+  // deterministic
+  assert.strictEqual(JSON.stringify(audit(clips.shrug).findings), JSON.stringify(s.findings));
+  // the scenes play a seated clip after sit_down and sit_idle, as the app does
+  const lead = seatedLeadIn(L.setWith(clips.sit_look_around), 'sit_look_around');
+  assert.strictEqual(lead.play, 'sit_look_around_sit');
+  assert.strictEqual(lead.clips.sit_look_around_sit.exit.next, 'sit_look_around_rest');
+  assert.strictEqual(lead.clips.sit_look_around_rest.exit.next, 'sit_look_around');
+  assert.strictEqual(seatedLeadIn(L.setWith(clips.stand_up), 'stand_up').play, 'sit_down');
 });
 
 // ---------- Compose (beat sheets) and styles ----------

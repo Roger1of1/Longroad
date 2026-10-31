@@ -207,14 +207,76 @@ function installMotionPage(ART, WALKS, BACK) {
       const fig = document.createElement('figure'), pic = document.createElement('div'), cap = document.createElement('figcaption');
       fig.style.width = `${o.width}px`; cap.textContent = it.label || it.name; fig.append(pic, cap); host.append(fig);
       const clips = {}; for (const [k, v] of Object.entries(it.clips)) clips[k] = parseClip(v);
-      const scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2' });
+      const opts = { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2' };
+      const scene = createActionScene(pic, ART, WALKS, BACK, opts);
       scene.restart(); scene.render(); scenes.push(scene);
+      scene.count = () => sceneFrames(host, o.width, opts, 30);
     }
-    return Math.max(...scenes.map(s => s.frames(30)));
+    return Math.max(...scenes.map(s => s.count()));
+  }
+  // Frames in one run of a scene: until the figure has walked out of the picture (the scene's own end), or, for a gesture played over
+  // the walk (the figure never stops, so it never walks out in the scene's script), 1.2 s after the gesture has ended. Counted on a
+  // twin scene of the same size, hidden and removed after (a restart gives the scene a new player its figure was not made for)
+  function sceneFrames(host, width, opts, fps) {
+    const fig = document.createElement('figure'), pic = document.createElement('div');
+    fig.style.width = `${width}px`; fig.style.position = 'absolute'; fig.style.visibility = 'hidden'; fig.append(pic); host.append(fig);
+    const twin = createActionScene(pic, ART, WALKS, BACK, opts);
+    let n = 0, played = false, idle = null;
+    while (n < fps * 40) {
+      twin.advance(1 / fps); n++;
+      const p = twin.player;
+      if (twin.state.done) break;
+      if (p.busy()) { played = true; idle = null; }
+      else if (played && p.loco === 'walk') { if (idle === null) idle = n; if (n - idle >= fps * 1.2) break; }
+    }
+    fig.remove();
+    return n;
   }
   const sceneReady = () => scenes.every(s => s.ready());
   function sceneAdvance(dt) { for (const s of scenes) { s.advance(dt); s.render(); } }
+  const sceneState = () => scenes.map(s => ({ t: s.state.t, phase: s.state.phase, done: s.state.done, root: s.player.root, loco: s.player.loco, busy: s.player.busy(), tracks: s.player.tracks(), seat: s.player.seat }));
 
-  window.__motion = { prepare, ready, sheet, paths, setMoves, stripSetup, stripFrame, sceneSetup, sceneReady, sceneAdvance,
+  // ---------- Transition strips: a clip's context replayed (tools/motion/transitions.js playScene), rows of frames over its boundaries
+  // spec: { clips, name, scene: { kind }, rows: [{ label, times: [player seconds] }], cellW, cellH }; draws each frame with the one
+  // before (blue) and after (orange) as ghosts, every row centred on its own figure at one scale
+  let tstrip = null;
+  function transitionsPrepare(spec) {
+    const TRp = window.__TR, parsed = {};
+    for (const [k, v] of Object.entries(spec.clips)) parsed[k] = parseClip(v);
+    const rec = TRp.playScene({ R, ART, WALKS }, parsed, spec.name, spec.scene, {});
+    const gc = document.createElement('canvas'); gc.width = 8; gc.height = 8;
+    rec.gc = gc; rec.fig = createFigureGL(gc, ART, rec.player.rig.meshes, { preserve: true }); rec.seat = rec.player.seat;
+    tstrip = { rec, spec };
+    return { frames: rec.frames.length, T: rec.frames.length ? rec.frames[rec.frames.length - 1].T : 0 };
+  }
+  const transitionsReady = () => !tstrip || tstrip.rec.fig.ready();
+  function transitionsDraw() {
+    const { rec, spec } = tstrip, cellW = spec.cellW || 150, cellH = spec.cellH || 230, pad = 10, head = 22, cols = Math.max(...spec.rows.map(r => r.times.length));
+    const W = pad * 2 + cols * cellW, H = pad + spec.rows.length * (head + cellH + 6);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'); g.fillStyle = '#F2EBDA'; g.fillRect(0, 0, W, H);
+    const at = T => { let lo = 0, hi = rec.frames.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (rec.frames[m].T < T - 1e-9) lo = m + 1; else hi = m; } return lo; };
+    // one scale for every cell: the figure's height plus the raised hands, from the frames shown
+    let y1 = 0;
+    for (const r of spec.rows) for (const T of r.times) { const J = rec.frames[at(T)].J; y1 = Math.max(y1, J.head.y + 0.85, ...J.arm.map(a => a.hand.y + 0.3)); }
+    const s = (cellH - 12) / (y1 + 0.3);
+    spec.rows.forEach((r, ri) => {
+      const top = pad + ri * (head + cellH + 6);
+      label(g, r.label, pad, top + 15, { size: 13, weight: 700, color: '#34498A' });
+      const idx = r.times.map(at), cx = idx.reduce((m, i) => m + rec.frames[i].J.hip.x, 0) / idx.length;
+      idx.forEach((i, k) => {
+        const x = pad + k * cellW, y = top + head;
+        // the figure's hip (x = cx) in the cell's middle, the ground under it at the cell's foot
+        const tan = Math.tan((rec.slope || 0) * D2R), view = { x, y, s, ox: cellW / 2 - (cx - 0.2) * s, oy: cellH - 10 + cx * tan * s };
+        backdrop(g, x + 1, y, cellW - 2, cellH, view, rec);
+        const ghosts = [{ i: i - 8, ink: [0.18, 0.33, 0.75], alpha: 0.22 }, { i: i + 8, ink: [0.92, 0.45, 0.12], alpha: 0.22 }];
+        drawFigure(g, rec, i, view, cellW, cellH, ghosts, 1);
+        label(g, `${rec.frames[i].T.toFixed(2)} s`, x + 6, y + 14, { size: 11, color: INK2 });
+      });
+    });
+    return cv.toDataURL('image/png');
+  }
+
+  window.__motion = { prepare, ready, sheet, paths, setMoves, stripSetup, stripFrame, sceneSetup, sceneReady, sceneAdvance, sceneState, transitionsPrepare, transitionsReady, transitionsDraw,
     summary: () => recs.map(r => ({ name: r.name, start: r.start, end: r.end, frames: r.frames.length })) };
 }
