@@ -367,6 +367,23 @@ docs) were traced through their callers; each fix below was checked against the 
   the snapshot with the new inputs removed. Linux: 2,411 tests, only the 16 known fingerprint failures; type-checks clean. Mac:
   `SceneCurrentEnergyTests`, `SceneScreenModelTests`, `SpiritShadowLinesTests` and the rest of AppCore, AppPresentation and
   InspectCore; on a device, a stored check-in carries `shadowSpirit`.
+- **Apple Watch end-to-end regression test, and a catch-up gap it found (31 October 2026, `d5968d7`–`dab0d6c`).** `AppleWatchMorningsTests` (AppCore)
+  drives 21 mornings of an Apple Watch-only user through the production pipeline (trigger hub behind the pipeline gate, settlement
+  coordinator with the Apple night reader, backfill, age service, `EngineRunnerDriver`) over one in-memory store, with a fake
+  HealthKit (`AppleWatchWorld`): 14 nights backfilled at install, a night synced at noon, a late heart-rate sync (pending, then
+  settled), a failed morning, a flight Shanghai → London (pending at 08:30 London, provisional at 15:00, final at 17:00), a night
+  deleted in Health, and a background refresh past its time limit. Each trigger checks the coordinator's results, the HealthKit
+  night reads (one 72-hour read; the catch-up only from the last closed cycle) and an untouched WHOOP budget; each morning that every
+  cycle but the latest is stored closed with the day's load in its row's strain slot (L1) and that the steps after the settlement ran
+  once; seven times that the engine's state equals a full replay of a copy of the store, byte for byte; at the end that each night is
+  filed under its own local day and zone, the deleted night left one placeholder row and the first London nights carry TRAVEL. Each
+  check would have caught one of the bugs fixed since 29 October. **Found and fixed (`d5968d7`):** a cycle's Apple day was read only
+  by the settlement that had it as "yesterday", so after a day without a successful settlement the catch-up closed the cycle but its
+  row kept no steps and no daytime load for good. The catch-up now aggregates the days of the cycles it brings back
+  (`CatchUpDaytimes`, the backfill's rule; a locked device keeps the gap for the next trigger). No engine changed. Linux: the
+  IngestionTests and AppCoreTests bodies type-check clean against the stubs; `CatchUpDaytimesTests` (2) pass (`run.sh --filter
+  IngestionTests` runs 164 tests and passes, but skips that suite and `AppleNightAssemblerTests`: filter them by name). Mac: the new test (expected a
+  few seconds), `SettlementAgeAndCatchUpTests.catchUpStoresTheDaysItBringsBack`, and the Ingestion and AppCore suites.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

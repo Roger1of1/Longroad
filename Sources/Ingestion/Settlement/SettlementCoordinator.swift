@@ -1120,6 +1120,11 @@ extension SettlementCoordinator {
     /// 缺口已按周期闭合，主路径又只拉目标前 48 小时的睡眠——这段睡眠就永远不会再拉，那些行的睡眠字段全缺。
     /// 现在任何一步失败、或进程在落库中途被杀，周期缺口都还在（周期按开始时刻升序落，停在哪里缺口就从哪里算起），
     /// 下一次触发整段重拉，已落的睡眠是 `.unchanged`。
+    ///
+    /// The Apple daytimes of the cycles it brings back (31 October 2026, `CatchUpDaytimes`): a cycle's day is read only by the
+    /// settlement that has it as "yesterday", so after a day without a successful settlement nothing had read it, and the row
+    /// kept no steps and, for the Apple Watch night source, no daytime load. They are read after the two pages and stored
+    /// between the sleeps and the cycles, under the same rule: a locked device keeps the gap for the next trigger.
     private func performCatchUp(
         page: [CycleRecord], target: CycleRecord, at timestamp: Date
     ) async -> (historyChanged: Bool, earliestChange: Date?) {
@@ -1146,9 +1151,14 @@ extension SettlementCoordinator {
                     fetchedCycles = cycles.count
                     let sleeps = try await discretionaryRequest(at: timestamp) { try await whoop.sleeps(start: start, end: nil) }
                     fetchedSleeps = sleeps.count
+                    let daytimes = try await caughtUpDaytimes(cycles: cycles, sleeps: sleeps, page: page, since: start)
                     for record in sleeps.sorted(by: { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) }) {
                         let outcome = try await store.ingest(sleep: record, fetchedAt: timestamp)
                         if outcome != .unchanged { noteChange(at: record.start.addingTimeInterval(-DayBoundary.onsetTolerance)) }
+                    }
+                    for daytime in daytimes {
+                        let outcome = try await store.ingest(appleDaily: daytime.record, fetchedAt: timestamp)
+                        if outcome != .unchanged { noteChange(at: daytime.cycleStart) }
                     }
                     for record in FeatureRowBuilder.sortedByStart(cycles) {
                         let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
@@ -1202,6 +1212,30 @@ extension SettlementCoordinator {
             logger.error("追赶事件写入失败：\(String(describing: error), privacy: .public)")
         }
         return (historyChanged, earliestChange)
+    }
+
+    /// The Apple daytimes of the cycles a paged catch-up brought back (`performCatchUp`, `CatchUpDaytimes`), read before any of
+    /// it is stored. A locked device or source lists not ready yet throw, so nothing of the catch-up is stored and the gap stays
+    /// for the next trigger; any other failure skips that day, as the backfill's HealthKit step does (`BackfillService`).
+    private func caughtUpDaytimes(
+        cycles: [CycleRecord], sleeps: [SleepRecord], page: [CycleRecord], since start: Date
+    ) async throws -> [(record: AppleDailyRecord, cycleStart: Date)] {
+        let targets = CatchUpDaytimes.targets(
+            cycles: cycles, sleeps: sleeps, page: page, storedDailies: try await store.appleDailies(from: start, to: .distantFuture)
+        )
+        var daytimes: [(record: AppleDailyRecord, cycleStart: Date)] = []
+        for target in targets {
+            do {
+                daytimes.append((try await health.appleDaily(for: target.cycleID, window: target.window), target.cycleStart))
+            } catch let error as HealthSourceError where error == .protectedDataUnavailable || error == .sourceCacheNotReady {
+                throw error
+            } catch {
+                logger.error(
+                    "Catch-up: the Apple daytime of cycle \(target.cycleID.rawValue, privacy: .private(mask: .hash)) could not be read, skipped: \(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+        return daytimes
     }
 
     /// 从库里取计划所需的三样再交给纯函数 `CatchUpPlanner.plan`。周期只看近 `maxCatchUpDays + 2` 天，结算只看近 `unscoredLookbackDays + 2` 天。
