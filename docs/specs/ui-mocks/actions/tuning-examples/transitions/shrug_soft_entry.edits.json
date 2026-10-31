@@ -1,0 +1,13 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "shrug",
+  "edits": [
+    { "op": "fade", "fadeIn": 0.35, "fadeOut": 0.4 },
+    { "op": "hold", "at": 0, "duration": 0.2 }
+  ],
+  "name": "shrug_soft_entry",
+  "title": "耸肩（从走路里接得顺）",
+  "note": "shrug with a softer way in and out (transition audit, 31 October 2026). Over the walk its 0.12 s fade swung the arms from mid-stride to the shrug's first pose in a flick (the near hand 147 px, about 3.4 m/s at life size, and the far hand changing course harder than anywhere in the shrug), and the 0.25 s fade out threw them back into the swing. Now it fades in over 0.35 s while holding its first pose 0.2 s (a moving hold, so the arms come round before the dip), and out over 0.4 s."
+}

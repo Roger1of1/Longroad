@@ -104,6 +104,11 @@ The full procedures are in `clips/POSES.md` ("From one sentence", "From a drawin
 - **Swift goldens when a bundled clip changes or is added**: from the repo root `/usr/bin/python3 -I tools/figure-rig/sync_clips.py` and
   `node tools/figure-rig/export_clip_poses.js`, then `export PATH=/opt/swift-root/usr/bin:$PATH; tools/linux-check/run.sh --filter
   FigureRigTests`; commit the resources and fixtures with the clip.
+- **Transitions are part of an action**: `node tools/motion.js audit --transitions [clip]` plays each clip in context (walk in, stop,
+  act, walk on; seated clips through `sit_down` … `stand_up`) and ranks speed jumps, snaps, crossfade gaps, feet slipping, hands
+  cutting through or popping out of the head; check a changed or new clip with it before showing Roger ("衔接不自然").
+- **A raised near arm never folds back at the elbow** (Roger, 31 October 2026: "这个挠头还是反关节不合理"); in this side view a near
+  hand at the head covers the face, so head gestures use the far hand (drawn behind the head) or keep the near hand low.
 - **Joint by joint is not enough**: `stats` checks the side view (an arm past vertical with the wrist bent back, an elbow bent
   backwards, an arm across the face, a hand lost in the head), but look at raised frames large anyway.
 - **Deterministic**: the same sheet or edit list gives the same clip byte for byte (`test_motion_tune.js` checks the worked examples).

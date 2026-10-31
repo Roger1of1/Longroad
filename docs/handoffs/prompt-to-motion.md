@@ -302,6 +302,11 @@ reachable from the session):
 | `vary` | repeats that differ (less mechanical) | `bones`, `amount` (0.15 of the swing), `frames` (1), `seed`, `from`, `to` |
 | `style` | an age, energy or mood over the whole clip | `style` (`old`, `tired,sad`, …), `amount` (1) |
 | `rename` | the variant's name, title, note | `name`, `title`, `note` |
+| `fade` | how softly a clip blends in from what plays before it and out to what follows (a gesture over the walk wants about 0.35 s in) | `in`, `out` (seconds) |
+| `ik` | a limb target's options: the elbow's side, so the IK cannot flip; what lands on the target | `target` (`hand0`, `hand1`, …), `fold` (`forward`, `back`), `reach` (`hand`, `wrist`) |
+| `order` | the draw order from a time (until a time): a hand to the other side of the head where the change is hidden | `v` (`nearArmFront`, `nearHandFront`, `farHandFront`, or null), `at`, `until` |
+| `swap` | a part's attachment from a time (until a time): the hand's shape, the eyes | `part` (`hand_near`, `hand_far`, `eye`, …), `v` (`open`, `fist`, `scratch`, `half`, … or null), `at`, `until` |
+| `key` | a breakdown key: an exact value on one channel at a time, so a limb travels on an arc (around the head, not through it) | `channel` (`uarm1.rot`, `ik.hand1.x`, …), `at`, `v` |
 
 Body parts (`bones`, and a beat's `on`): `head` (neck, head), `spine` (pelvis, chest), `torso` (hip, pelvis, chest), `arm0` /
 `near_arm`, `arm1` / `far_arm`, `arms`, `leg0` / `near_leg`, `leg1` / `far_leg`, `legs`, `upper` (spine, head, arms), `body` (all but the

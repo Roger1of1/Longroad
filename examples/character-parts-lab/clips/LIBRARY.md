@@ -137,16 +137,27 @@ between parts; "past" is an overshoot that settles.
 ### Art the library is waiting for
 
 The clips use the rig v2 stand-ins ([`art/standins/`](../art/standins/), cut from her own pixels); her step 2 parts replace them
-with no change to the clips. By clip:
+with no change to the clips. Since round 6 (31 October 2026) some are interim pieces derived from her paint by
+[`tools/art_fill.py`](../tools/art_fill.py) (warps and masks of her pixels, no generative model; each listed with its method and
+rating in `art/standins/parts.json`; before and after: [`docs/specs/ui-mocks/art-fill/`](../../../docs/specs/ui-mocks/art-fill/index.html)).
+By clip:
 
-- **Hands**: `hand_near.open` (wave), `hand_near.palm_up` (shrug), `hand_near.fist` and `hand_far.fist` (cheer), `hand_near.hold`
-  (pick_up), `hand_far.open` (shade_eyes, yawn): all copies of the relaxed hand now. The flat far hand over the brow matters most:
-  it is the app icon's pose.
+- **Hands**: interim, derived from her hands: `hand_near.open` (wave, stretch), `hand_near.fist` and `hand_far.fist` (cheer),
+  `hand_near.hold` (pick_up), `hand_near.scratch` (scratch_head) and `hand_far.scratch` (scratch_head_far_hand). Still copies of the
+  relaxed hand, for her: `hand_near.palm_up` (shrug: a mirrored hand did not read as a palm turned up) and `hand_far.open`
+  (shade_eyes, stretch, yawn: her drawn far hand is already flat and reads over the brow; opened, it read as a claw). The flat far
+  hand over the brow matters most: it is the app icon's pose.
 - **Eyes and mouth**: `eye.closed` and `eye.half` (yawn, deep_breath, look_up_sky, shade_eyes, hands_on_knees, look_around, the
-  blinks) are lid stand-ins; `eye.up` (look_up_sky) and `eye.smile` (cheer, pick_up) are copies of the open eye; `mouth.yawn` is a
-  copy of the smile, hidden by the hand anyway.
-- **The shoulder cap and the chest over the pelvis** (every raised arm and every bend): stand-ins; the far sleeve shows as a
-  rounded shape behind the head when the far or near arm is raised with the elbow back (shade_eyes, wipe_sweat).
+  blinks) are lid stand-ins; interim: `eye.smile` (cheer, pick_up; her closed-eye stroke raised and bowed), `eye.up` (look_up_sky;
+  the black of her eye raised 5 px, subtle) and `mouth.yawn` (an open O from her mouth stroke, hidden by the hand anyway).
+- **Joint ends** (every bend): interim joint fills, her limbs with their covered ends continued to the spec's lengths past the pivot
+  and no outline there (thigh tops, shin tops and sock ends, the near upper arm's both ends, the far upper arm's shoulder end and its
+  elbow end stretched, the far forearm's elbow end, both ends of the neck). The wrists are not filled: her cuffs cover 9 and 19 px,
+  so a longer hand end showed beside the cuff when the wrist bends. Left at deep knee and elbow bends: a small fold on the inside
+  of the bend, from the skinning (`lab/rig.js`), not the art.
+- **The shoulder cap and the chest over the pelvis** (every raised arm and every bend): stand-ins (the cap's faint inner line lifted
+  in round 6); the far sleeve shows as a rounded shape behind the head when the far or near arm is raised with the elbow back
+  (shade_eyes, wipe_sweat).
 - **Props**: a pebble or a flower for `pick_up` (a `cup`/`book`-like prop slot); a stone or bench for the seated clips (the grey
   stone is a placeholder).
 - **A three-quarter head** for `look_around`, `look_back`, `sit_look_around` and a head shake.

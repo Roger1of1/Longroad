@@ -235,15 +235,20 @@ func check() -> Int32 {
     expect(triggered.actions(for: request(sceneParameters(), time: t0)) == nil, "triggers: the walk stays the walk")
     // Attachments: the table's stand-ins, how a part's art is chosen, where it lies.
     let keys = Set(FigurePartArt.attachmentKeys)
-    expect(keys == ["features@eyesHalf", "features@eyesClosed", "eye_hi@eyesHalf"], "attachments: \(keys)")
+    // (the eyes cut from her lid stroke; the hands tools/art_fill.py derives from hers, round 6; the hands' other shapes are copies)
+    expect(keys == ["features@eyesHalf", "features@eyesClosed", "eye_hi@eyesHalf", "hand_near@open", "hand_near@fist", "hand_near@scratch",
+                    "hand_near@hold", "hand_far@fist", "hand_far@scratch"], "attachments: \(keys)")
     let half = PartPose(part: .features, strips: [], attachment: "eyesHalf")
     expect(FigurePartArt.drawnAttachment(half, available: keys) == "features@eyesHalf", "an attachment with an image")
     expect(FigurePartArt.drawnAttachment(half, available: []) == nil, "an image that did not load: the part's own")
-    expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "scratch"), available: keys) == nil,
+    expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "palm_up"), available: keys) == nil,
            "an attachment without an image: the part's own")
+    expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "scratch"), available: keys) == "hand_near@scratch",
+           "a derived hand")
     expect(FigurePartArt.drawnAttachment(PartPose(part: .eyeHighlight, strips: [], attachment: "none"), available: keys) == nil, "hidden")
     expect(FigurePartArt.imageRect(.features, attachment: "features@eyesHalf") == FigurePartArt.imageRect(.features), "rect in the part's box")
     expect(FigurePartArt.imageRect(.handNear, attachment: "features@eyesHalf") == FigurePartArt.imageRect(.handNear), "another part's key")
+    expect(FigurePartArt.imageRect(.handNear, attachment: "hand_near@open") != FigurePartArt.imageRect(.handNear), "a hand in its own box")
     for key in keys {
         expect(FigurePartArt.attachment(key)?.isStandIn == true, "\(key) is a stand-in")
     }

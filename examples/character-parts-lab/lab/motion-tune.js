@@ -553,7 +553,9 @@ function createMotionTune(R) {
           const want = q.P[`${b}.${ch}`];
           if (want === undefined) continue;
           let keys = boneTrack(c, b, ch, ctx, 'pose');
-          const cur = sampleKeys(keys, at), target = ch === 'rot' ? wrapNear(want, cur) : want, v = round4(cur + (target - cur) * blend);
+          // (an angle as the turn nearest the current value that the joint can take: a forearm asked for 144 degrees where the clip
+          // has -40 stays 144, not -216, which would swing it the long way round through the body)
+          const cur = sampleKeys(keys, at), target = ch === 'rot' ? unwrapAngle(`${b}.rot`, want, cur) : want, v = round4(cur + (target - cur) * blend);
           const r = insertKey(keys, at, false); keys = r.keys;
           const k = r.key; k.v = v; delete k.tin; delete k.tout;
           if (hold !== null && hold > at) {
@@ -836,6 +838,103 @@ function createMotionTune(R) {
         said.push(`${n} (${S.title}): ${did.length ? did.join('; ') : S.note || 'no change'}`);
       }
       return `style ${names.join(',')}${amt !== 1 ? ` x${fmt(amt)}` : ''}: ${said.join(' | ')}; the clip is now ${fmt(c.duration)} s`;
+    },
+  };
+  // ---------- Transitions (round 6, 31 October 2026: "动作库里有很多衔接都不自然"): fades, limb targets' options, draw order, breakdowns ----------
+  OPS.fade = {
+    help: 'Crossfade lengths: how long the clip blends in over what plays before it (the walk, the stand, the clip it follows) and out to what follows, in seconds. A gesture over the walk wants a fade long enough for the swinging arm to come round (0.3 s or more).',
+    args: { fadeIn: 'seconds in (default: as it is)', fadeOut: 'seconds out (default: as it is)' },
+    run(c, a) {
+      const cur = c.fade || { in: 0.3, out: 0.3 }, fi = a.fadeIn === undefined ? cur.in : +a.fadeIn, fo = a.fadeOut === undefined ? cur.out : +a.fadeOut;
+      if (!(fi >= 0) || !(fo >= 0)) throw new Error('fade: fadeIn and fadeOut must be >= 0 seconds');
+      if (fi === cur.in && fo === cur.out) return 'no change: fade as it is';
+      c.fade = { in: round4(fi), out: round4(fo) };
+      return `fade in ${fmt(cur.in)} -> ${fmt(fi)} s, out ${fmt(cur.out)} -> ${fmt(fo)} s`;
+    },
+  };
+  OPS.ik = {
+    help: 'A limb target\'s options: the side its elbow bends to (fold: forward or back, so the solution cannot flip while another clip\'s target blends with it), or what lands on the target (reach: hand or wrist).',
+    args: { effector: 'hand0 | hand1 (a hand target the clip has)', fold: 'forward | back | none (the solution nearer the FK elbow)', reach: 'hand | wrist' },
+    run(c, a) {
+      const e = a.effector, s = c.ik && c.ik[e];
+      if (!s) throw new Error(`ik: the clip has no target ${e} (${Object.keys(c.ik || {}).join(', ') || 'none'})`);
+      if (!/^hand[01]$/.test(e)) throw new Error('ik: only hand targets have fold and reach');
+      const said = [], next = { ...s };
+      if (a.fold !== undefined) { const f = a.fold === 'none' || a.fold === null ? undefined : a.fold; if (f !== undefined && !['forward', 'back'].includes(f)) throw new Error('ik: fold is forward, back or none'); if (f !== s.fold) { if (f === undefined) delete next.fold; else next.fold = f; said.push(`fold ${f || 'none'}`); } }
+      if (a.reach !== undefined && a.reach !== s.reach) { if (!['hand', 'wrist'].includes(a.reach)) throw new Error('ik: reach is hand or wrist'); next.reach = a.reach; said.push(`reach ${a.reach}`); }
+      if (!said.length) return `no change: ik ${e}`;
+      const ordered = {}; for (const k of ['space', 'reach', 'fold', 'relative', 'eyes', 'x', 'y', 'roll', 'rot', 'weight']) if (next[k] !== undefined) ordered[k] = next[k];
+      for (const k of Object.keys(next)) if (!(k in ordered)) ordered[k] = next[k];
+      c.ik[e] = ordered;
+      return `ik ${e}: ${said.join(', ')}`;
+    },
+  };
+  const ORDER_NAMES = ['nearArmFront', 'nearHandFront', 'farHandFront'];
+  OPS.order = {
+    help: 'Draw order from a time (until a time): an arrangement (nearArmFront, nearHandFront, farHandFront) or null for the rig\'s own order, so a hand changes sides of the head where the change cannot be seen (outside the head\'s outline). Replaces the order keys in that range.',
+    args: { at: 'seconds', until: 'seconds (default: the end); the order in effect there before the edit comes back', value: `${ORDER_NAMES.join(' | ')} | null` },
+    run(c, a) {
+      if (a.at === undefined) throw new Error('order: needs at');
+      const fps = c.fps || 30, at = snapT(a.at, fps), until = a.until === undefined ? null : snapT(a.until, fps);
+      const v = a.value === undefined || a.value === 'null' ? null : a.value;
+      if (v !== null && !ORDER_NAMES.includes(v) && typeof v !== 'object') throw new Error(`order: value is ${ORDER_NAMES.join(', ')} or null`);
+      if (until !== null && !(until > at)) throw new Error('order: until must be after at');
+      const keys = (c.order || []).slice(), valueAt = t => { let x = null; for (const k of keys) if (k.t <= t + 1e-9) x = k.v; return x; };
+      const after = until === null ? null : valueAt(until);
+      let out = keys.filter(k => k.t < at - 1e-9 || (until !== null && k.t > until + 1e-9));
+      out.push({ t: at, v });
+      if (until !== null && until < c.duration - 1e-9 && !out.some(k => Math.abs(k.t - until) < 1e-9)) out.push({ t: until, v: after });
+      out.sort((p, q) => p.t - q.t);
+      // a key that repeats the value before it changes nothing
+      out = out.filter((k, i) => i === 0 ? k.v !== null || k.t > 0 : JSON.stringify(k.v) !== JSON.stringify(out[i - 1].v));
+      if (JSON.stringify(out) === JSON.stringify(c.order || [])) return 'no change: order as it is';
+      c.order = out;
+      return `order ${v === null ? "the rig's own" : typeof v === 'string' ? v : 'an arrangement'} from ${fmt(at)} s${until !== null ? ` until ${fmt(until)} s` : ''}`;
+    },
+  };
+  OPS.swap = {
+    help: 'A part\'s attachment from a time (until a time): the hand\'s shape (hand_near: open, fist, scratch, …; hand_far: open, fist), the eyes (eye: half, closed, …), or null for the part\'s own art. Replaces the swap keys of that part in that range.',
+    args: { part: 'a part or slot, e.g. hand_far, eye', at: 'seconds', until: 'seconds (default: the end); the attachment in effect there before the edit comes back', value: 'an attachment name, "none", or null' },
+    run(c, a) {
+      if (!a.part || a.at === undefined) throw new Error('swap: needs part and at');
+      const fps = c.fps || 30, at = snapT(a.at, fps), until = a.until === undefined ? null : snapT(a.until, fps);
+      const v = a.value === undefined || a.value === null || a.value === 'null' ? null : String(a.value);
+      if (until !== null && !(until > at)) throw new Error('swap: until must be after at');
+      const keys = ((c.swaps || {})[a.part] || []).slice(), valueAt = t => { let x = null; for (const k of keys) if (k.t <= t + 1e-9) x = k.v; return x; };
+      const after = until === null ? null : valueAt(until);
+      let out = keys.filter(k => k.t < at - 1e-9 || (until !== null && k.t > until + 1e-9));
+      out.push({ t: at, v });
+      if (until !== null && until < c.duration - 1e-9 && !out.some(k => Math.abs(k.t - until) < 1e-9)) out.push({ t: until, v: after });
+      out.sort((p, q) => p.t - q.t);
+      out = out.filter((k, i) => i === 0 ? k.v !== null || k.t > 0 : k.v !== out[i - 1].v);
+      if (JSON.stringify(out) === JSON.stringify(keys)) return `no change: swap ${a.part} as it is`;
+      c.swaps = c.swaps || {};
+      if (out.length) c.swaps[a.part] = out; else delete c.swaps[a.part];
+      return `swap ${a.part}: ${v === null ? 'its own art' : v} from ${fmt(at)} s${until !== null ? ` until ${fmt(until)} s` : ''}`;
+    },
+  };
+  OPS.key = {
+    help: 'A breakdown key: an exact value on one channel at a time (a bone channel such as uarm1.rot, or a limb target\'s such as ik.hand1.x), the other keys kept, so a limb travels on an arc around the head instead of through it, or a pose matches the clip it hands over to.',
+    args: { channel: 'e.g. uarm1.rot, hip.x, ik.hand1.y', at: 'seconds', v: 'the value (degrees or units)', by: 'instead of v: added to the value there', ease: 'the outgoing ease (optional)' },
+    run(c, a, ctx) {
+      if (!a.channel || a.at === undefined || (a.v === undefined && a.by === undefined)) throw new Error('key: needs channel, at and v (or by)');
+      const p = String(a.channel).split('.'), fps = c.fps || 30, at = snapT(a.at, fps);
+      if (at < 0 || at > c.duration + 1e-9) throw new Error('key: at is outside the clip');
+      let path, keys, lim = null;
+      if (p[0] === 'ik') {
+        const s = c.ik && c.ik[p[1]];
+        if (!s || !Array.isArray(s[p[2]])) throw new Error(`key: ${a.channel} has no keys (an unkeyed target channel is captured; key it first)`);
+        path = ['ik', p[1], p[2]]; keys = s[p[2]];
+      } else {
+        if (!BONES.includes(p[0]) || !chansOf(p[0]).includes(p[1])) throw new Error(`key: unknown channel ${a.channel}`);
+        path = ['bones', p[0], p[1]]; keys = boneTrack(c, p[0], p[1], ctx, 'key'); lim = limitOf(p[0], p[1]);
+      }
+      const was = sampleKeys(keys, at), r = insertKey(keys, at, false), v = round4(a.v !== undefined ? +a.v : was + +a.by);
+      r.key.v = clampTo(v, lim, was); delete r.key.tin; delete r.key.tout;
+      if (a.ease !== undefined) r.key.ease = a.ease; else if (r.added) delete r.key.ease;
+      setPath(c, path, r.keys);
+      if (c.layer && c.layer.mask && path[0] === 'bones' && !(p[0] in c.layer.mask)) c.layer.mask[p[0]] = 1;
+      return `key ${a.channel} = ${fmt(r.key.v)} at ${fmt(at)} s (was ${fmt(was)})`;
     },
   };
   OPS.rename = {

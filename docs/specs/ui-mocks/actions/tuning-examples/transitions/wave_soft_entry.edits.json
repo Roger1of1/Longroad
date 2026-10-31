@@ -1,0 +1,13 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "wave",
+  "edits": [
+    { "op": "fade", "fadeIn": 0.35, "fadeOut": 0.45 },
+    { "op": "hold", "at": 0, "duration": 0.15 }
+  ],
+  "name": "wave_soft_entry",
+  "title": "挥手（从走路里接得顺）",
+  "note": "wave with a softer way in and out (transition audit, 31 October 2026). Over the walk its 0.15 s fade took the near arm from mid-swing to its first pose in a flick (148 px, about 2.8 m/s at life size), and its 0.3 s fade out dropped it 203 px back into the swing. Now it fades in over 0.35 s while holding its first pose 0.15 s (a moving hold), and out over 0.45 s."
+}

@@ -257,10 +257,11 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      (`FigurePartArt.imageRect(_:attachment:)`, measured from the part's box; a one-strip part's clip also holds it), else
      the part's own image. `build_figure_parts.py` writes `Resources/figure-part-<part>@<attachment>.png` and the boxes
      (`FigurePartArt.attachment`, `attachmentKeys`): the illustrator's `art/attachments/<part>@<name>.png` when they exist,
-     else stand-ins. Today three, 2,698 bytes: `features@eyesHalf`, `features@eyesClosed` and `eye_hi@eyesHalf`, cut from her
-     eye stroke as the lab's `makeEyeStandIns` cuts them (with `make_standins.py`'s own `lid_eye`), so the blink and the
-     half-closed eyes show. The rig v2 hand stand-ins (`hand_near.scratch`, `.open`, …) are copies of the drawn hand, so they
-     are skipped and the hand draws itself; her painted hands will be bundled by the same script with no code change.
+     else stand-ins. Today nine, 19,956 bytes: the three eye states cut from her eye stroke (`make_standins.py`'s `lid_eye`)
+     and, since round 6 (`claude/art-fill`, 31 October 2026), six interim hands derived from her painted hands (near open,
+     fist, scratch, hold; far fist, scratch). Every derived piece is marked `interim` in `art/standins/parts.json` with its
+     source, method, rating and the step 2 layer that replaces it; her painted hands will be bundled by the same script with no
+     code change. Review: `docs/specs/ui-mocks/art-fill/index.html`.
    - **The DEBUG switch** (`DebugLaunchScreen.figurePreview` → `.environment(\.sceneFigurePreview, …)` on `HomePicture` →
      `FigurePoseRequest.actions`; the App's lines that read the arguments and set the environment are `#if DEBUG`, so Release
      builds compile none of it; SceneRendering's `SceneFigurePreview` is inert data in every build, so the App's DEBUG code
@@ -368,7 +369,14 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      ([characters.md](characters.md)).
    - `wipe_sweat`: the audit's face crossing is tuned in two variants shown to Roger (`clips/TUNING-LOG.md`, 31 October); the age
      figures behind the styles and walks come from abstracts only.
-11. **Later:**
+11. **The stop and start hop (round 6, transitions audit).** The whole figure hops in one 1/240 s step at every stop and start
+    (hip −2.2, +4.1, −3.9, then −2.6/+4.5 px): `locoPose()` applies the hip-height soft minimum over the planted feet's reach only in
+    `toStand`/`toWalk`, and a soft minimum sits below its smallest candidate. Fix: blend the clamp in and out at the transition's
+    ends (or clamp only where the legs bind), in `rig.js` and the Swift port together. It changes the stop/start fingerprints (not
+    the steady walk), so it waits for Roger's OK (question 3 on `docs/specs/ui-mocks/actions/transitions/index.html`). Also from
+    round 6: deep knee and elbow bends fold the mesh on the inside of the bend (backlog 3's skinning); the wrists' cuffs are too
+    short to extend (the illustrator).
+12. **Later:**
    - middle-aged and older bodies and the cane (P3 in the brief);
    - running, reading and resting;
    - the timer-font widget loops (D-UI-13 item 4 on the old branch; [widget-animation.md](widget-animation.md));

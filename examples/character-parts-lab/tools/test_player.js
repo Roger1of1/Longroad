@@ -224,9 +224,11 @@ test('rig v2 slots: v1 by default; the v2 set draws the step 2 slots from stand-
   assert.strictEqual(v1.partSet, 'v1'); assert.deepStrictEqual(v1.meshes.map(m => m.name), R.CLIP_PARTS);
   const rig = R.createRig(ART, WALKS, { parts: 'v2' }), by = Object.fromEntries(rig.meshes.map(m => [m.name, m]));
   assert.deepStrictEqual(rig.meshes.map(m => m.name), R.RIG_SLOTS.filter(s => !s.optional).map(s => s.slot));
-  assert(by.chest.standIn && by.pelvis.standIn && by.shoulder_near.standIn && by.eye.standIn && by.mouth.standIn && !by.thigh_near.standIn);
+  // the limbs are her parts with their covered ends filled (the stand-ins' joint fills, tools/art_fill.py); the face is her own part
+  assert(by.chest.standIn && by.pelvis.standIn && by.shoulder_near.standIn && by.eye.standIn && by.mouth.standIn && by.thigh_near.standIn && !by.face.standIn);
+  assert(ART.images.thigh_near.fill && by.thigh_near.image === 'thigh_near', 'rig v2 draws the joint fill of the near thigh');
   assert.deepStrictEqual(Object.keys(by.hand_near.attachments), ['relaxed', 'open', 'fist', 'scratch', 'hold', 'palm_up']);
-  assert.deepStrictEqual(Object.keys(by.hand_far.attachments), ['relaxed', 'open', 'fist']);
+  assert.deepStrictEqual(Object.keys(by.hand_far.attachments), ['relaxed', 'open', 'fist', 'scratch']);
   assert.deepStrictEqual(Object.keys(by.eye.attachments), ['open', 'half', 'closed', 'up', 'smile']);
   assert.deepStrictEqual(Object.keys(by.mouth.attachments), ['smile', 'yawn', 'content']);
   assert.strictEqual(by.hand_near.image, 'hand_near', 'the drawn hand (real art) wins over its stand-in copy');

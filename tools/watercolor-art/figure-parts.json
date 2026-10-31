@@ -375,6 +375,108 @@
    ],
    "standIn": true,
    "from": "the upper-lid stroke moved down halfway (makeEyeStandIns)"
+  },
+  "hand_far@fist": {
+   "part": "hand_far",
+   "box": [
+    1042,
+    903,
+    1139,
+    1001
+   ],
+   "image": [
+    389,
+    337,
+    429,
+    377
+   ],
+   "standIn": true,
+   "from": "derived from hand_far (tools/art_fill.py)"
+  },
+  "hand_far@scratch": {
+   "part": "hand_far",
+   "box": [
+    1042,
+    903,
+    1151,
+    1014
+   ],
+   "image": [
+    389,
+    337,
+    433,
+    382
+   ],
+   "standIn": true,
+   "from": "derived from hand_far (tools/art_fill.py)"
+  },
+  "hand_near@fist": {
+   "part": "hand_near",
+   "box": [
+    578,
+    933,
+    683,
+    1036
+   ],
+   "image": [
+    215,
+    348,
+    258,
+    390
+   ],
+   "standIn": true,
+   "from": "derived from hand_near (tools/art_fill.py)"
+  },
+  "hand_near@hold": {
+   "part": "hand_near",
+   "box": [
+    589,
+    936,
+    696,
+    1050
+   ],
+   "image": [
+    219,
+    350,
+    262,
+    395
+   ],
+   "standIn": true,
+   "from": "derived from hand_near (tools/art_fill.py)"
+  },
+  "hand_near@open": {
+   "part": "hand_near",
+   "box": [
+    575,
+    933,
+    683,
+    1060
+   ],
+   "image": [
+    214,
+    348,
+    258,
+    399
+   ],
+   "standIn": true,
+   "from": "derived from hand_near (tools/art_fill.py)"
+  },
+  "hand_near@scratch": {
+   "part": "hand_near",
+   "box": [
+    576,
+    936,
+    680,
+    1059
+   ],
+   "image": [
+    215,
+    350,
+    256,
+    399
+   ],
+   "standIn": true,
+   "from": "derived from hand_near (tools/art_fill.py)"
   }
  }
 }

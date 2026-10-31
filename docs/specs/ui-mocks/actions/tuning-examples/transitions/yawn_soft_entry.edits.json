@@ -1,0 +1,13 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "yawn",
+  "edits": [
+    { "op": "fade", "fadeIn": 0.4, "fadeOut": 0.45 },
+    { "op": "hold", "at": 0, "duration": 0.1 }
+  ],
+  "name": "yawn_soft_entry",
+  "title": "打哈欠（从走路里接得顺）",
+  "note": "yawn with a softer way in and out (transition audit, 31 October 2026). Over the walk its 0.25 s fade took the near arm from mid-swing to its first pose quickly (146 px, about 1.6 m/s at life size). Now it fades in over 0.4 s while holding its first pose 0.1 s, and out over 0.45 s."
+}

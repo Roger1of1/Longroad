@@ -20,6 +20,91 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-10-31 · scratch_head (round 6) · "这个还是有点怪异"
+
+- Status: shown to Roger
+- Read as: the far-hand scratch (`scratch_head_far_hand`, the entry below) still reads odd. Looking at it frame by frame: the far arm
+  sweeps up in front of the face, then from 0.67 s the far hand is drawn over the hair (`farHandFront`) while its arm is hidden behind
+  the head, so a hand with no arm sits pasted on the near side of the head, and it jumps in front of the head in one frame.
+- Before: the transition audit (below) gives `scratch_head_far_hand` 1.7 (the hand jumping behind the head at 2.18 s while 24 px inside
+  its outline; a snap in the fade out); `check` refuses its `hand_far: scratch` (the far hand has no scratch attachment).
+- Tried and dropped (scratch files): the near hand with the elbow forward behind the ear (the sleeve covers the whole face, 2 placements);
+  the near arm straight up beside the ear with the forearm over the crown (it covers the face's back half, and with this rig's short
+  upper arm the elbow only reaches eye height, so the forearm cannot fold onto the head); a far arm rising along the back of the head
+  (the far arm is drawn 26 % short: its elbow cannot rise above the jaw, so it stays hidden behind the head whatever the path).
+- Variants (`docs/specs/ui-mocks/actions/tuning-examples/transitions/`):
+  - A `scratch_head_far_behind` (`.edits.json`, from the far-hand variant): the far hand stays in the rig's draw order, behind the
+    head, as a far hand is: the head hides most of it, the fingers hook over the crown and a piece of the far sleeve shows behind the
+    back of the head, so the hand has an arm; no draw-order flip; the open far hand instead of the missing scratch art.
+  - B `scratch_head_far_close`: A with the far arm kept close (it rises bent, beside the face rather than swinging out in front of it),
+    the rise 20 % slower, and the head and chest tipping back a little into the hand.
+  - C `scratch_head_near_nape`: the near hand low at the back of the head behind the ear, the elbow folding forward (no reversed joint)
+    and kept below the chin (the target 0.83 lower, the shoulder 0.15 back, the shrug taken out, the chin up 6 degrees), drawn in front.
+- Checks: all three `check` 0 errors (A and B keep the far-hand variant's warning: the far hand's target at full reach); `stats`: no
+  side-view warning for any (C passes the face check); transition audit A 1.3, B 1.7 (a snap in the fade out, 57 px against 38 inside),
+  C 0.0. The first C had a forearm swinging the long way round in two frames (115,000 px/s): the `pose` operation wrapped 144 degrees
+  to -216; fixed in the operation (angles now take the turn the joint can make, as compose does).
+- Judgement: A and B read better than the far-hand version: no pop, and the hand is where a far hand would show, over the crown with
+  a sleeve behind the head. Honestly, it is still a far-side gesture: at the Home picture's size the scratch is small. B is the more
+  natural of the two (the arm comes up close, the head meets the hand); recommend B. C is the best near-hand reading found and reads as a
+  sheepish rub of the back of the head, but the thick sleeve hides the mouth and nose: with this rig the near shoulder sits at the front
+  of the neck and the bones do not foreshorten, so the near forearm crosses the face whenever the hand is on the head. Art that would
+  solve it: a raised near arm seen end-on (a short upper-arm part with a round sleeve opening, the elbow pointing at the viewer), and a
+  far-hand scratch shape (fingers in the hair) for A and B.
+- Roger: not yet
+- Media: [`transitions/scratch_head_far.gif`](../../../docs/specs/ui-mocks/actions/transitions/scratch_head_far.gif) (上一轮 | A | B),
+  [`transitions/scratch_head_near.gif`](../../../docs/specs/ui-mocks/actions/transitions/scratch_head_near.gif) (现在 | C), their
+  sheets, and the review page [`transitions/index.html`](../../../docs/specs/ui-mocks/actions/transitions/index.html)
+
+## 2026-10-31 · the action library's transitions · "动作库里有很多衔接都不自然"
+
+- Status: shown to Roger
+- Read as: how actions start out of the walk or the stand, hand over to the next, chain while seated and return to the stand or the walk:
+  limbs that pop, slide, cut through the head or appear from behind it. Not one clip's moves but the seams between them.
+- Before: a new transition audit, `node tools/motion.js audit --transitions` (`tools/motion/transitions.js`), plays every clip in its
+  context as the app would (walk in, stop on a foot plant, act, walk on; a gesture also over the walk; a seated clip after `sit_down` and
+  a rest on `sit_idle`, then back and `stand_up`), and measures every boundary: velocity jumps per 1/240 s step and 30 fps snaps,
+  the pose gap a crossfade covers and how fast, feet sliding, sinking or jumping, side-view seams (the near arm cutting through the head,
+  a draw-order flip while a hand is on the head, a hand drawn over the head with its arm hidden, the far hand drawn over the face), dead
+  holds and a missing weight shift. Ranked by visibility (1: about where it starts to show in the Home picture). Saved as
+  [`transitions/audit-library.txt`](../../../docs/specs/ui-mocks/actions/transitions/audit-library.txt). Worst first: `sit_look_around`
+  71 (the far elbow flips 147 px in one step at the hand-over from `sit_idle`), `wipe_sweat` 5.8 (the near arm behind the face for 25
+  frames: the reversed elbow already fixed by the far-hand variant), `shrug` 3.9 (over the walk, the swinging arms flicked into the
+  shrug in 0.12 s, about 3.4 m/s), `shade_eyes` 2.8 (the far hand jumps in front of the head while its wrist is 22 px in the hair),
+  `scratch_head` 1.9 (the entry above), `wave` 1.6 and `yawn` 0.8 (the same flick as the shrug), `stand_up` 0.8 (the far hand held on
+  the knee until the arm locks straight). Every other clip's own seams are under 1: the stand-based clips start and end in the stand's
+  pose (gaps of 7 px or less). `idle_breathe` (1.8) and `sit_idle` (1.1) are flagged for stillness at their end, which is their slow
+  breathing (subtle by design); not changed.
+- The player: under every clip that stops the walk or walks on, the whole figure hops in one 1/240 s step: up 4.1 px as the stop
+  ends, down 2.2 px as it begins, down 3.9 px as the start begins, and down 2.6 then up 4.5 px as the walk takes over (hip.y; no clip
+  needed: a player walking, `stop()`, `walk()`). Cause in `lab/rig.js` `locoPose()`: the hip-height soft minimum (KS 0.03) over the
+  planted feet's reach applies only in `toStand`/`toWalk`, and a soft minimum always sits below its smallest candidate (up to KS ln 3, 8
+  px), so the hip runs about 4 px lower through the transition and steps at both ends; in the start's last substep the landing foot
+  joins the minimum. Not a clip edit; reported to the rig lane (the stop and start would change, not the walk).
+- Variants (`docs/specs/ui-mocks/actions/tuning-examples/transitions/`, each with its edit list; canonical clips untouched):
+  - `sit_look_around_elbow`: the far-hand target's elbow fixed forward (`ik` fold). Out of `sit_idle`, whose far arm is straight, the
+    solve nearer the FK elbow took the backward bend during the crossfade and flipped when `sit_idle` left the track. 71 -> 0.7.
+  - `shrug_soft_entry`, `wave_soft_entry`, `yawn_soft_entry`: fades 0.35-0.4 s in and 0.4-0.45 s out (from 0.12-0.25 / 0.2-0.35) and a
+    0.1-0.2 s moving hold on the first pose, so the swinging arm comes round before the gesture. 3.9, 1.6, 0.8 -> 0.
+  - `wipe_sweat_far_soft` (from `wipe_sweat_far_hand`): the far hand moves in front of the head at 0.43 s, still ahead of the forehead,
+    instead of 0.57 s with its wrist 37 px in the hair; the same softer entry. 5.8 (near hand) -> 2.5 (far hand) -> 1.4.
+  - `shade_eyes_order`: the far hand in front one frame earlier and back one frame later, outside the outline. 2.8 -> 2.4; what stays
+    is the hand on the brow with its forearm hidden by the head (the icon's pose from the side), not a transition.
+  - `stand_up_release`: the far hand lets go of the knee from 0.27 s to 0.5 s, before the rising body pulls the arm straight. 0.8 -> 0.
+- Operations added to `lab/motion-tune.js` (they were missing): `fade`, `ik` (fold, reach), `order` and `swap` (draw order and
+  attachments over a range), `key` (an exact breakdown on any channel, a limb target's too); `pose` fixed as above. The scene GIFs now
+  play a seated clip after `sit_down` and a rest (it crossfaded in from the stand before), and end 1.2 s after a gesture over the walk.
+- Checks: `check` 0 errors on every variant (the two seated ones keep `sit_idle`'s far-hand warning); `node tools/test_motion_tune.js`
+  reproduces every edit list.
+- Judgement: the scores rank instant jumps high whether or not much of the limb shows: `sit_look_around`'s 71 is a far sleeve flicking
+  from the chest to behind it in one frame, mostly hidden by the body, so on screen it is a small flicker rather than the worst seam.
+  The clear wins are `sit_look_around_elbow` (a real pop gone) and the three soft entries (the arm no longer snaps out of the
+  walk's swing); `wipe_sweat_far_soft` and `stand_up_release` are small but clean; `shade_eyes_order` is a one-frame change that only
+  shows when you look for it. The biggest seam left is the player's hop at every stop and start, which needs the rig.
+- Roger: not yet
+- Media: the review page [`transitions/index.html`](../../../docs/specs/ui-mocks/actions/transitions/index.html) (each clip in its
+  context, original and fixed side by side), the GIFs and sheets beside it, the audit before and after in `audit-fixes.txt`
+
 ## 2026-10-31 · scratch_head · "这个挠头还是反关节不合理"
 
 - Status: shown to Roger
