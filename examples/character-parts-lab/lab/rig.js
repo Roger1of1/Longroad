@@ -1508,15 +1508,22 @@ function createActionPlayer(ART, WALKS, opts) {
       const b = loco.mode === 'toStand' ? smoother(u / 0.6) : 1 - smoother((u - 0.4) / 0.6), liftW = cw.y - groundY(cw.x);
       return { i, x: lerp(cw.x, s.x, b), lift: Math.max(0, lerp(liftW, s.lift, b)), roll: lerp(cw.roll, s.roll, b), w: 1 };
     }).filter(Boolean);
-    // As in the walk, the hip stays within reach of the feet on the ground: a smooth minimum of its height and what they allow
-    const LEG = rig.consts.LEG, r = LEG * 0.993, KS = 0.03, hipW = { x: P['root.x'] + P['hip.x'] };
-    const cands = [groundY(P['root.x']) + P['root.y'] + P['hip.y']];
-    for (const f of feet) if (f.lift < 1e-3) {
+    // As in the walk, the hip stays within reach of the feet on the ground: a smooth minimum of its height and what they allow.
+    // A soft minimum sits below its lowest candidate (by up to KS ln 3) even where no leg binds, so the clamp eases in over the
+    // transition's first EDGE and out over its last: the hip leaves the walk or the stand, and meets the other, where it is. A
+    // foot counts in full once it is down, easing in from LAND above the ground (by the square root of its lift, which grows as
+    // the square of the time near a touchdown), so none joins or leaves the minimum in one step. (Applied in full from the first
+    // substep to the last, a foot counted from 1e-3 above the ground, the whole figure hopped 2 to 7 px in one 1/240 s step at
+    // every stop and start: backlog 11, 31 October 2026.)
+    const LEG = rig.consts.LEG, r = LEG * 0.993, KS = 0.03, LAND = 0.02, EDGE = 0.25, hipW = { x: P['root.x'] + P['hip.x'] };
+    const cands = [groundY(P['root.x']) + P['root.y'] + P['hip.y']], wts = [1];
+    for (const f of feet) if (f.lift < LAND) {
       const a = K.footFromContact({ x: f.x, y: groundY(f.x), roll: f.roll }, slope).ankle, dx = Math.max(-0.97 * r, Math.min(0.97 * r, a.x - hipW.x));
-      cands.push(a.y + Math.sqrt(r * r - dx * dx));
+      cands.push(a.y + Math.sqrt(r * r - dx * dx)); wts.push(1 - smoother(Math.sqrt(f.lift / LAND)));
     }
-    const m = Math.min(...cands), hy = m - KS * Math.log(cands.reduce((s, c) => s + Math.exp(-(c - m) / KS), 0));
-    if (cands.length > 1) P['hip.y'] = Math.min(P['hip.y'], hy - groundY(P['root.x']) - P['root.y']);
+    const m = Math.min(...cands), hy = m - KS * Math.log(cands.reduce((s, c, k) => s + wts[k] * Math.exp(-(c - m) / KS), 0));
+    const edge = smoother(u / EDGE) * smoother((1 - u) / EDGE);
+    if (cands.length > 1) P['hip.y'] = lerp(P['hip.y'], Math.min(P['hip.y'], hy - groundY(P['root.x']) - P['root.y']), edge);
     return { P, walkW: 1 - ws, bow: [0, 1].map(i => lerp(loco.walkJ.arm[i].bow, loco.standJ.arm[i].bow, ws)), feet };
   }
 

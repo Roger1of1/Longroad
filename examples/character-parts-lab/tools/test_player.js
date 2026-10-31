@@ -138,11 +138,15 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // skinned meshes and its metrics stay bit for bit. player: the version 1 clips (tools/fixtures/clips-v1/) with one change since
 // 154e23a, the stand-foot fix of 30 October 2026 (standing feet pinned where the stand means them, not where its soft knee IK
 // leaves them: no drift with the sway, no jump at the stop's and the start's hand-overs).
+// player, 31 October 2026 (backlog 11, the stop and start hop; was 2e559152…): the hip-height clamp of the stop and the start
+// eases in and out at their ends, so only the stops and starts change; walk, meshes and metrics, the static evaluation and every
+// frame before the first stop are bit for bit as they were, and so are the walk's and the stand's own joints after a transition
+// (what springs carry, the hair, tufts and scarf and a clip's follow-through, differs for a second or so without the hop's kick).
 const GOLDEN = {
   walk: '561849b174d1067a441a0e5d5a82260d03c972cec643d93519f66b1a3cdfe88a',
   meshes: 'c546e7a33a20bb745a8c0b04b7ce7e3cc79b5092232ebad4a9b915b22fc324ad',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: '2e559152c5fefaf3f2d0b6bfaf505a669078ed1c1b59026f7691bd45eb046488',
+  player: 'a6aadc1dda6c3e57cff380dd5c849890e0b9f88f0430ffc626170413429de8e2',
 };
 const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },
@@ -171,6 +175,31 @@ test('standing feet hold exactly through the sway, and no planted foot jumps at 
     assert(stand[0].length > 240 * 7, 'stood for 7 s');
     for (const k of [0, 1]) near((Math.max(...stand[k]) - Math.min(...stand[k])) * 240, 0, 0.1, `${slope}° body ${body}: foot ${k} drifts while standing (px)`);
     assert(worstHandOver < 0.1, `${slope}° body ${body}: a planted foot jumps ${worstHandOver.toFixed(2)} px at a hand-over`);
+  }
+});
+
+// Backlog 11: the hip-height clamp of the stop and the start, applied in full from their first substep to their last, hopped the
+// whole figure 2 to 7 px in one 1/240 s step at each end (1000 to 2000 px/s; the steady walk's own largest is 40 to 75 px/s)
+test('the stop and the start do not hop: the hip\'s velocity changes in one step about as much as in the steady walk, no more', () => {
+  for (const slope of [0, 5]) for (const body of [0, 2]) {
+    const p = R.createActionPlayer(ART, WALKS, { slope, body, clips: {}, seed: 3 });
+    p.startWalking(0);
+    const hist = [];
+    for (let i = 0; i < 240 * 9; i++) {
+      if (i === 240 * 2) p.stop();
+      if (i === 240 * 5) p.walk();
+      const F = p.update(1 / 240);
+      hist.push({ loco: F.loco, x: F.J.hip.x, y: F.J.hip.y });
+    }
+    const worst = { walk: 0, toStand: 0, toWalk: 0 };
+    for (let k = 62; k < hist.length; k++) {
+      const [a, b, c] = [hist[k - 2], hist[k - 1], hist[k]], d = Math.hypot(c.x - 2 * b.x + a.x, c.y - 2 * b.y + a.y) * 240 * 240;   // px/s
+      const g = [a, b, c].every(q => q.loco === 'walk') ? 'walk' : [a, b, c].map(q => q.loco).find(m => m === 'toStand' || m === 'toWalk');
+      if (g) worst[g] = Math.max(worst[g], d);
+    }
+    assert(worst.toStand > 0 && worst.toWalk > 0, `${slope}° body ${body}: no stop or no start`);
+    for (const g of ['toStand', 'toWalk']) assert(worst[g] <= 1.25 * worst.walk,
+      `${slope}° body ${body}: the hip's velocity changes by ${worst[g].toFixed(0)} px/s in one step in ${g} (the walk's own largest: ${worst.walk.toFixed(0)})`);
   }
 });
 

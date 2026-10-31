@@ -338,6 +338,36 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
     the steady walk), so it waits for Roger's OK (question 3 on `docs/specs/ui-mocks/actions/transitions/index.html`). Also from
     round 6: deep knee and elbow bends fold the mesh on the inside of the bend (backlog 3's skinning); the wrists' cuffs are too
     short to extend (the illustrator).
+    - **Fixed on `claude/stop-start-hop` (31 October 2026), waiting for Roger's OK; not merged.** Cause confirmed: the walk's own
+      hip at the plant sat 4.9 px under the planted foot's reach, yet the soft minimum took it 3.2 px lower in the first substep;
+      the step foot joining and leaving the minimum (from 1e-3 above the ground) gave 1.3 to 2.5 px steps inside the stop.
+      - Change (`locoPose()` in `lab/rig.js` and `locomotionPose()` in `ActionPlayerLocomotion.swift`, the same lines): the clamped
+        height is mixed in by `smoother(u / 0.25) · smoother((1 − u) / 0.25)`, so the transition starts and ends exactly on the
+        walk's or the stand's hip; a foot counts from 0.02 above the ground, weighted `1 − smoother(sqrt(lift / 0.02))`. The middle
+        keeps its clamp (it binds as the start's hip passes over the planted foot). `clips/FORMAT.md` says the same.
+      - Repro (slope 5, seed 7; hip px where the mode changes): stop begins 619.20 → 616.96 (−2.24) before, → 620.19 after (+0.99,
+        the walk's own rise going on: +0.69, +0.99, +1.22); stop ends +4.12 → 0.00; start begins −3.92 → −0.01; walk takes over −2.62
+        then +4.48 → +0.60 then +0.90 (the walk's next step: +1.16).
+      - The hip's velocity change in one 1/240 s step (the audit's measure, px/s): stop 990 and start 1,700 before; after, about
+        the steady walk's own (C on 5°: walk 73, stop 71, start 72; level, body 2: 51, 54, 50); `test_player.js` now tests it
+        (within 25 % of the walk's). Over walks A–C, slopes 0/5/11 and bodies 0/2 the transitions' largest is 71 (the walk's
+        74); walk A, whose speed hardly changes (7 to 11 px/s), settles at the stop's end at up to 33. Where a step moves the hip
+        further than the walk ever does (A level: 2.21 against 2.13 px), it is the start's own descent, the same as before.
+      - Audit (`node tools/motion.js audit --transitions`): the eight player hop findings (stop 990, 860, 603, 323 px/s; start
+        1,703, 1,007, 969, 918) are gone; every clip's score is unchanged. Left, unchanged, for later: at the start a planted
+        foot moves 1.0 px in one step and the near ankle's speed jumps 344 px/s (the feet, not the hip).
+      - Unchanged: the walk, meshes and metrics fingerprints, the static evaluation, every frame before the first stop, and the
+        skeleton of the walk after a start and of the stand after a stop. What springs carry no longer gets the hop's kick, so
+        it differs for a second or so after a transition: the scarf's tip up to 3.6 px, the hair 2.9°, and a clip's
+        follow-through in the stand (the head 0.26 px; `t_look`'s arm in `v2_cut` 2 px); about 0.01 px after 1.5 s.
+      - Changed: the `player` fingerprint (`2e559152…` to `a6aadc1d…`); the Swift fixture: 368 of 1,294 samples, all from the
+        first stop or start on, the skeleton in `toStand`/`toWalk` (up to 10 px at a knee) and otherwise only the springs
+        above; the six sequences with no stop or start are bit-identical; the director fixture's hip in 10 samples. Swift
+        matches the lab within 0.0007 px (13 sequences, 5 director runs). No version change: only DEBUG previews play the
+        player, and the walk the app draws (SceneRendering 3.3.0) is bit-identical, as with the stand-foot fix.
+      - Not rebuilt: the committed pages that inline `rig.js` (`lab/build.py --actions --review`); rebuild them on merge.
+      - Before and after: `docs/specs/ui-mocks/actions/transitions/stop-start/stop-start.gif` (the Home picture's size, and the
+        hip and feet ten times larger), on the transitions review page's section 3.
 12. **Later:**
    - middle-aged and older bodies and the cane (P3 in the brief);
    - running, reading and resting;
