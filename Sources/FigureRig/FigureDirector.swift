@@ -7,8 +7,8 @@ import Foundation
 /// it does not know.
 ///
 /// The triggers are placeholders: when actions play in the app is Roger's decision (the figure-animation handoff, open
-/// question 2), so nothing in the app fires them yet, and the table is not bundled (`sync_clips.py` bundles clips only); the
-/// tests read the lab's file.
+/// question 2), so nothing in a Release build fires them yet. The table is bundled beside the clips (`sync_clips.py`); DEBUG
+/// builds run it with `-DVFigureDirector` (the handoff's backlog item 4).
 public struct FigureStates: Sendable, Equatable {
     public static let format = "longroad-states"
     public static let version = 1

@@ -6,6 +6,41 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Animation round 5: actions in the app (DEBUG), rig loose ends, editor version 3 (31 October 2026, merged into `claude/animation`)
+
+Roger: "继续？" Three lanes on what did not wait for his answers, merged into `claude/animation`:
+- **Actions in the app, DEBUG only** (`claude/app-actions`):
+  - `FigureActionStage` (FigureRig) drives the player or the director on the screen's clock. `RigPoseSource` draws it, places the figure at the player's `distance`, skips hidden parts and draws attachments.
+  - Three eye attachments (2,698 bytes) are cut by `build_figure_parts.py`.
+  - An adaptive strip budget (3 px, or 6 px past 260 strips) keeps seated clips at 228–254 strips against the walk's 183.
+  - Launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES` and `-DVFigureAt <s>` are compiled only in DEBUG. Release is unchanged; no trigger is wired.
+  - The recommended trigger table (`FigureActionTriggers.recommended`) waits for Roger. Turning it on is one change: `FigurePoseSources.triggers`.
+  - `UITests/FigureActionsTests` saves screenshots of sit_down, scratch_head and step_forward for the Mac round.
+- **Rig loose ends** (`claude/rig-fixes`):
+  - Thigh limits are measured against the pelvis (`R.jointAngle`), so lying and ground poses no longer trip the lint.
+  - The level-ground tools set slope 0.
+  - The hand's reach point stays the palm. New `HAND_TIP` and a lint for drawn fingers in the ground flag `pick_up` (about 30 px) and `crouch_tie_shoe` (about 50 px); these are for Roger, since fixing them changes what plays.
+  - `stand_up`'s near hand gets `fold: forward`; the reference is bit-identical.
+  - The 4 pt posture jump is written up for the renderer (handoff backlog 2).
+  - `wipe_sweat` has two variants for Roger; B is recommended.
+  - Every clip plays bit-identically on the reference; goldens and walk fingerprints are unchanged.
+- **Editor version 3** (`claude/editor-v3`):
+  - Authors feet by stance and relative foot targets, with a stand toggle; the version follows the keys.
+  - Fixed: stance clips threw an error while drawing.
+  - Another body is shown beside hers; editing stays on her.
+  - The pose panel groups the 133 poses by family, with search, thumbnails and 等画 badges.
+  - `editor_check`: 195 checks; tour `editor-v3-tour.gif`.
+- **Integration:**
+  - `test_characters` measures slope poses on their own slope and compares sinking against the reference's own depth (8 passed again).
+  - `pose-maker.js` reads limits through `jointAngle`.
+  - The editor tap check was flaky about one run in four: the tap after a drag lost its click to the drag's momentum. The check now waits for it to settle (8 of 8 runs pass); the editor's touch controls get `touch-action: manipulation`.
+  - The director's doc comment now says the table is bundled.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests: 303 passed. `app-typecheck/run-all.sh`: status 0; App and Widget have 0 errors and 0 warnings in four configurations; the UI tests show only the 5 known Linux `NSPredicate` gaps. `app-probe check`: all passed. `build_figure_parts --check`: matches.
+  - `test_player` 38, `clip_check` exit 0, `test_motion_tune` 20, `test_pose_maker --editor` 12, `test_characters` 8, `test_pose_map` 9, `editor_check` all passed.
+  - `pose.js check`: 0 failing. `make_standins --check`, `test_character.py` and `test_psd_read.py` OK. `audit`: 41 clips, 3 flagged (stretch_big_a, stretch_big_b, wipe_sweat).
+- **Next:** Roger's answers (the trigger table, `stretch_big_b2`, the wipe_sweat variant, the pose sheets), then the Mac round on this branch: zero-warning builds, the new rendering and UI tests, and the screenshots.
+
 ## Animation round 4: the one-sentence platform (30 October 2026, merged into `claude/animation`)
 
 Roger: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成".
@@ -40,7 +75,7 @@ Four lanes, merged into `claude/animation`:
   - The handoff lists the loose ends (backlog 10).
 - **Checks (Linux):**
   - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 284 passed. `sync_clips.py`: 25 clips.
-  - `test_player.js` 36, `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12, `test_characters.js` 8, `test_pose_map.js` 9.
+  - `test_player.js` 36, `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12, `test_characters.js` 8 (true after the character merge; after the pose merge two of its tests failed, unnoticed until round 5, which fixed them), `test_pose_map.js` 9.
   - `test_character.py` and `test_psd_read.py` OK.
   - `clip_check.js`: exit 0. `pose.js check`: 133 poses, 0 failing. `editor_check.js`: all passed. `make_standins.py --check`: up to date.
 - **Next:** show Roger the pose catalogue, the sentence examples and the test elder. Then the Mac round on this branch before any merge.
