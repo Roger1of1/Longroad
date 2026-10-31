@@ -16,8 +16,8 @@ enum TrialCalendar {
         Date(timeIntervalSince1970: Double(day) * secondsPerDay - offset)
     }
 
-    /// The latest Monday 00:00 at or before `date`, local under `offset` (the same instant as
-    /// `PersonalOffsetCalibration.weekCutoff`).
+    /// The latest Monday 00:00 at or before `date`, local under `offset` (the same instant as the device's C1 weekly cutoff in
+    /// SceneEngine; `TrialEndToEndTests.adapters` checks it against a stored entry).
     static func weekCutoff(_ date: Date, offset: TimeInterval) -> Date {
         let local = day(date, offset: offset)
         let sinceMonday = ((local - TrialConstants.epochMondayDay) % 7 + 7) % 7

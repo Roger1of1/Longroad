@@ -37,6 +37,7 @@ public struct TrialFinalReport: Sendable, Equatable {
         public let value: String
         public let participants: Int
         public let pairs: Int
+        /// Every method, in the order of the groups' scores (F0-display, F0-fixed, C1, B-mid, B-freq, B-clock, B-persist).
         public let scores: [MethodScore]
         /// Δ₁, C1 − F0-fixed, F0-fixed − F0-display (participant-weighted points).
         public let contrasts: [Contrast]
@@ -331,8 +332,8 @@ public enum TrialFinalAnalysis {
         let sorted = values.sorted { lhs, rhs in
             (order.firstIndex(of: lhs) ?? order.count, lhs) < (order.firstIndex(of: rhs) ?? order.count, rhs)
         }
-        // C1, F0-display and F0-fixed, and the first three contrasts (Δ₁, C1 − F0-fixed, F0-fixed − F0-display).
-        let shown = [2, 0, 1]
+        // Every method's error, and the first three contrasts (Δ₁, C1 − F0-fixed, F0-fixed − F0-display).
+        let shown = Array(methods.indices)
         let definitions = contrastDefinitions.prefix(3)
         return sorted.map { value in
             let subset = participants.map { $0.filter { key($0) == value } }.filter { !$0.isEmpty }

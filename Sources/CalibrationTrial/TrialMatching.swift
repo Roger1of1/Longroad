@@ -1,8 +1,8 @@
 import Foundation
 
-/// Response cleaning and the matching rule of section 3, on the neutral types. The same rule as the device's C1 training
-/// (`PersonalOffsetCalibration.trainingResponses` and `matchedPairs`; `TrialMatchingTests` checks that both pair the same answers
-/// with the same records), restated here so that the analysis is frozen with its own version.
+/// Response cleaning and the matching rule of section 3, on the neutral types. The same rule as the device's C1 training (SceneEngine's
+/// `trainingResponses` and `matchedPairs`; `TrialEndToEndTests.matchingAgreesWithDevice` checks that both pair the same answers with
+/// the same records), restated here so that the analysis is frozen with its own version.
 ///
 /// - Cleaning: energy 1…5; one answer per check-in id (the later answer time, then the higher energy, then the later
 ///   availability); an answer followed by another no more than 5 minutes later is a correction and is dropped (a chain keeps its

@@ -212,7 +212,14 @@ public enum TrialReportText {
             "F0-display ≠ F0-fixed in \(divergence.issuedDivergent) of \(divergence.issued) issued final-evaluation forecasts"
                 + (divergence.issuedShare.map { " (\(TrialText.percent($0)))" } ?? "") + " and in \(divergence.matchedDivergent) of "
                 + "\(divergence.matched) matched ones" + (divergence.matchedShare.map { " (\(TrialText.percent($0)))" } ?? "")
-                + ". Per participant, with the production calibrator's runs and moves during follow-up, in the participant table below."
+                + ". The subset is fixed at issue time, independently of the outcome."
+        )
+        let runs = report.participants.map(\.calibratorRuns).reduce(0, +)
+        let moves = report.participants.map(\.calibratorMoves).reduce(0, +)
+        let firstMove = report.participants.compactMap(\.firstMove).min()
+        lines.append(
+            "Production calibrator during follow-up: \(runs) runs, \(moves) with a parameter move, first move "
+                + (firstMove.map { TrialCalendar.timestamp($0) } ?? "—") + "; per participant in the table below."
         )
         lines.append("")
         lines.append("## Strata (point estimates, participant-weighted; descriptive)")
@@ -222,12 +229,25 @@ public enum TrialReportText {
                 + "block promotion. Δ₁ in stratum (c) is the one to read beside the primary."
         )
         lines.append("")
+        // Scores are in group order: F0-display, F0-fixed, C1, B-mid, B-freq, B-clock, B-persist.
+        func error(_ stratum: TrialFinalReport.Stratum, _ index: Int) -> String {
+            index < stratum.scores.count ? TrialText.optional(stratum.scores[index].error) : "—"
+        }
+        let age = "B-persist answer age"
         lines += TrialText.table(
             ["Dimension", "Value", "Participants", "Pairs", "C1", "F0-display", "F0-fixed", "Δ₁", "C1 − F0-fixed", "F0-fixed − F0-display"],
-            report.strata.map { stratum in
-                [stratum.dimension, stratum.value, "\(stratum.participants)", "\(stratum.pairs)"]
-                    + stratum.scores.map { TrialText.optional($0.error) }
+            report.strata.filter { $0.dimension != age }.map { stratum in
+                [stratum.dimension, stratum.value, "\(stratum.participants)", "\(stratum.pairs)", error(stratum, 2), error(stratum, 0), error(stratum, 1)]
                     + stratum.contrasts.map { $0.estimate.map { TrialText.signed($0) } ?? "—" }
+            }
+        )
+        lines.append("")
+        lines.append("B-persist error by the age of the answer it repeats (for comparison with LP4-D2's 3 h validity):")
+        lines.append("")
+        lines += TrialText.table(
+            ["Answer age at issue", "Participants", "Pairs", "B-persist", "C1", "F0-display"],
+            report.strata.filter { $0.dimension == age }.map { stratum in
+                [stratum.value, "\(stratum.participants)", "\(stratum.pairs)", error(stratum, 6), error(stratum, 2), error(stratum, 0)]
             }
         )
         lines.append("")
@@ -249,6 +269,13 @@ public enum TrialReportText {
     /// Coverage, per-participant scores (N-of-1, operations and stability only) and the stability report of section 14.
     private static func participantCounts(_ report: TrialFinalReport) -> [String] {
         var lines = ["## Participants: coverage and N-of-1 scores (operations and stability only; cannot promote)", ""]
+        let eligible = report.participants.map(\.eligible).reduce(0, +)
+        let matched = report.participants.map(\.matched).reduce(0, +)
+        lines.append(
+            "Coverage of the final-evaluation period: \(matched) of \(eligible) eligible energy answers matched"
+                + (eligible > 0 ? " (\(TrialText.percent(Double(matched) / Double(eligible))))" : "") + "."
+        )
+        lines.append("")
         lines += TrialText.table(
             [
                 "Study", "Role", "Eligible", "Matched", "Scored", "C1", "F0-display", "Δ₁ [7-day block CI]", "Divergent issued / matched",
@@ -269,13 +296,13 @@ public enum TrialReportText {
         lines.append("")
         lines += TrialText.table(
             [
-                "Study", "Weekly k (δ = k · 0.02)", "Changes", "Weeks at a grid edge", "Latest training pairs", "Fallbacks",
+                "Study", "Weekly k (training pairs); δ = k · 0.02", "Changes", "Weeks at a grid edge", "Fallbacks",
                 "Records: no outcome / window open", "Answers: uncovered / displaced", "Decoding failures",
             ],
             report.participants.map { row in
                 [
-                    row.studyID, row.weeks.isEmpty ? "—" : row.weeks.map { "\($0.steps)" }.joined(separator: " "), "\(row.deltaChanges)",
-                    "\(row.weeksAtEdge)", row.weeks.last.map { "\($0.trainingCount)" } ?? "—", TrialText.counts(row.fallbacks),
+                    row.studyID, row.weeks.isEmpty ? "—" : row.weeks.map { "\($0.steps) (\($0.trainingCount))" }.joined(separator: ", "),
+                    "\(row.deltaChanges)", "\(row.weeksAtEdge)", TrialText.counts(row.fallbacks),
                     "\(row.unmatchedRecords) / \(row.pendingRecords)", "\(row.uncovered) / \(row.displaced)", "\(row.decodingFailures)",
                 ]
             }

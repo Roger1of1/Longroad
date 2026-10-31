@@ -55,6 +55,25 @@ struct TrialMatchingTests {
         #expect(otherHorizon.recordOfAnswer == [nil] && otherHorizon.otherHorizon == 1)
     }
 
+    @Test("Ties: equal issue times go to the smaller tie key (the canonical encoding), whatever the input order")
+    func equalIssueTimes() {
+        let base = F.record(day: 0, hour: 9, display: .mid, fixed: .mid, c1: [.mid])
+        func copy(_ key: [UInt8], display: TrialBand) -> TrialRecord {
+            TrialRecord(
+                id: base.id, issuedAt: base.issuedAt, targetTime: base.targetTime, horizon: base.horizon, timezoneOffset: 0,
+                sceneVersion: base.sceneVersion, display: display, fixed: .mid, hasInputs: true, entries: base.entries, nightSource: "whoop",
+                tieKey: key
+            )
+        }
+        let first = copy([1, 2], display: .low)
+        let second = copy([1, 3], display: .high)
+        let answers = [F.answer(day: 0, hour: 10, energy: 3, id: "a"), F.answer(day: 0, hour: 10, energy: 3, plus: 600, id: "b")]
+        for records in [[first, second], [second, first]] {
+            let matching = TrialMatching.match(answers: answers, records: records)
+            #expect(matching.recordOfAnswer.map { $0.map { matching.records[$0].display } } == [.low, .high])
+        }
+    }
+
     @Test("One answer is never counted twice: duplicates and corrections give one pair; two records in a window give one pair")
     func neverTwice() throws {
         let records = [9.0, 9.25].map { F.record(day: 0, hour: $0, display: .mid, fixed: .mid, c1: [.mid]) }

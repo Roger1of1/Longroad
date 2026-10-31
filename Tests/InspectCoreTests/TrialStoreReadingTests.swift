@@ -55,9 +55,9 @@ struct TrialStoreReadingTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lp6-export-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        try VitalsExport.encrypt(envelope, passphrase: "pw", iterations: 1_000).write(to: folder.appendingPathComponent("s.longroad"))
+        try VitalsExport.encrypt(envelope, passphrase: "pw", iterations: 1_000).write(to: folder.appendingPathComponent("s.lrbackup"))
         let entry = try JSONDecoder().decode(TrialManifest.Participant.self, from: Data("""
-        {"studyID": "S", "enrolledAt": "2026-11-02T07:30:00+08:00", "encryptedExport": "s.longroad", "passphraseEnvironment": "LP6_S"}
+        {"studyID": "S", "enrolledAt": "2026-11-02T07:30:00+08:00", "encryptedExport": "s.lrbackup", "passphraseEnvironment": "LP6_S"}
         """.utf8))
         let enrolledAt = Self.output.participant.enrolledAt
         let read = try await TrialStoreReading.loader(environment: ["LP6_S": "pw"])(entry, enrolledAt, folder)
