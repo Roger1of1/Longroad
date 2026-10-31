@@ -92,7 +92,7 @@ struct SceneCurrentEnergyTests {
 
     // MARK: - SceneService (shadow reading, snapshot unchanged)
 
-    @Test("An energy answer: the shadow reading is reported; the written snapshot is byte-identical to the same day without it")
+    @Test("An energy answer: the shadow reading is reported; the written snapshot differs from the same day without it only in its undrawn inputs")
     func shadowReadingLeavesSnapshotUnchanged() async throws {
         let answered = try await SceneServiceTests.Harness()
         let silent = try await SceneServiceTests.Harness()
@@ -112,8 +112,54 @@ struct SceneCurrentEnergyTests {
         ))
         let answeredRow = try await answered.latestSnapshot()
         let silentRow = try await silent.latestSnapshot()
-        #expect(answeredRow.row.payload == silentRow.row.payload, "under .morningTier the answer changes nothing drawn")
+        // The snapshot carries the reading's inputs (31 October 2026), so the answer is in them and nowhere else: without them the
+        // payloads are byte-identical, and the expansion is the same.
+        #expect(answeredRow.snapshot.currentEnergyInputs?.reports.map(\.value) == [2])
+        #expect(silentRow.snapshot.currentEnergyInputs?.reports.isEmpty == true)
+        #expect(
+            try SceneSnapshotCodec.encode(Self.withoutInputs(answeredRow.snapshot))
+                == SceneSnapshotCodec.encode(Self.withoutInputs(silentRow.snapshot)),
+            "under .morningTier the answer changes nothing drawn"
+        )
+        #expect(
+            SceneTimelineBuilder.entries(snapshot: answeredRow.snapshot, from: Fixture.at(day: 0, hour: 10), until: Fixture.at(day: 0, hour: 23))
+                == SceneTimelineBuilder.entries(snapshot: silentRow.snapshot, from: Fixture.at(day: 0, hour: 10), until: Fixture.at(day: 0, hour: 23))
+        )
         #expect(answeredRow.snapshot.base.spirit == SpiritMapper.spirit(for: .steady), "spirit is still this morning's tier")
+        #expect(answeredRow.snapshot.spiritReading(at: answeredRow.snapshot.generatedAt) == reading, "the snapshot's reading is the shadow's")
+    }
+
+    /// `snapshot` without its current-energy inputs (every other field carried).
+    private static func withoutInputs(_ snapshot: SceneSnapshot) -> SceneSnapshot {
+        SceneSnapshot(
+            base: snapshot.base, generatedAt: snapshot.generatedAt, weatherTimeline: snapshot.weatherTimeline,
+            postureTimeline: snapshot.postureTimeline, eveningEntryAt: snapshot.eveningEntryAt, ageLineUntil: snapshot.ageLineUntil,
+            eveningSubtitle: snapshot.eveningSubtitle, basePostureTimeline: snapshot.basePostureTimeline
+        )
+    }
+
+    @Test("At a check-in's opening the drawn snapshot gives the earlier answer, never the one being given; the next opening reads it")
+    func openingExcludesTheAnswerBeingGiven() async throws {
+        let harness = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 9.75))
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 33, steps: 100, heartRate: 62)
+        try await Self.store(Self.checkIn(energy: 5, at: Fixture.at(day: 0, hour: 9)), in: harness.store)
+        try await harness.service.refreshAfterSettlement()
+        let drawn = try await harness.latestSnapshot().snapshot
+        #expect(drawn.generatedAt == Fixture.at(day: 0, hour: 9.75))
+
+        // Opened at 10:00 on the 09:45 picture, answered 1 a minute later (stored as the app stores it), then the app refreshes.
+        let opening = Fixture.at(day: 0, hour: 10)
+        let shown = try #require(drawn.spiritReading(at: opening))
+        #expect(shown.source == .reported && shown.value == 5 && shown.band == .high && shown.observedAt == Fixture.at(day: 0, hour: 9))
+        try await Self.store(Self.checkIn(energy: 1, at: opening.addingTimeInterval(60)), in: harness.store)
+        #expect(drawn.spiritReading(at: opening) == shown, "the drawn snapshot cannot know the answer")
+        harness.clock.set(opening.addingTimeInterval(120))
+        try await harness.service.refreshAfterSettlement()
+        let next = try await harness.latestSnapshot().snapshot
+        #expect(next.currentEnergyInputs?.reports.map(\.value) == [5, 1])
+        #expect(next.spiritReading(at: opening)?.value == 5, "read at the first opening, the newer inputs still leave the answer out")
+        #expect(next.spiritReading(at: opening.addingTimeInterval(600))?.value == 1, "a later opening reads it")
     }
 
     @Test("No answer (or feel only): the shadow reading is predicted from the body, marked .predicted, and agrees with the sky")

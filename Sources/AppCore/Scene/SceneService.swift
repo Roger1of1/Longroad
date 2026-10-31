@@ -264,8 +264,9 @@ public actor SceneService {
 
     /// LP4 Step B (shadow): the current-energy reading of the last written snapshot's inputs — what the figure's spirit would show
     /// under `.currentEnergy` (a valid energy answer, else the prediction from the body marked `.predicted`, else unknown). It
-    /// writes nothing, requests no reload and reads no store; the snapshot itself is unchanged under `.morningTier`. nil before the
-    /// first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
+    /// writes nothing, requests no reload and reads no store; nothing the snapshot draws changes under `.morningTier` (it carries the
+    /// inputs undrawn, `SceneSnapshot.currentEnergyInputs`, from which the check-in's exposure takes the reading at its opening). nil
+    /// before the first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
     public func shadowSpiritReading() -> SpiritReading? {
         lastShadowSpiritReading
     }
@@ -731,7 +732,10 @@ public actor SceneService {
                 activity: context.activity, statusTier: context.facts.effectiveStatusTier, habitualBedtime: context.habitualBedtime,
                 session: override, exerciseRecovery: { exerciseRecovery(context, at: $0) },
                 from: now, until: WidgetReloadRecord.widgetHorizon(after: now, calendar: calendar)
-            )
+            ),
+            // LP4 (31 October 2026): the current-energy reading's inputs, undrawn under `.morningTier`; the check-in's exposure
+            // takes the shadow reading from them at the check-in's opening (`SceneSnapshot.spiritReading(at:)`).
+            currentEnergyInputs: CurrentEnergyInputs(inputs)
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,
