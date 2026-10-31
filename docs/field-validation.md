@@ -734,3 +734,85 @@ Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/20
   confirm with `lr-inspect` that 「小睡 N」 went up by one: changed at ____　□ same day　□ only with the next morning's cycle.
   (To check the arrival path, a nap row in `CycleModelCheck` or a sleep-ingestion event has to be added first.)
 - After the nap appears, the sky changes at the next foreground or unlock without waiting for a new settlement: □ yes　□ no
+
+## 57–69. The takeover fixes and launch preparation (31 October 2026)
+
+Device checks for the work merged on 31 October 2026 (`main` at `8373f6f`) and the launch-preparation branch after it
+(`docs/progress.md`, "Takeover audit and fixes"). Install the **Longroad Beta** scheme from the branch being checked on Roger's
+iPhone (Xcode → Product → Run, or a TestFlight build), wear the Apple Watch to sleep, and copy the store with `lr-inspect` where
+a check says so. Each line has a pass condition.
+
+### 57. The walk on Home (D-UI-16)
+- Home open for one minute in light and in dark: the figure walks smoothly, no stutter (Xcode → Debug Navigator → FPS steady near 30,
+  or Instruments → Core Animation): □ yes　□ stutters
+- Ten minutes on Home with the walk running, then Settings → Battery: Longroad's share is not out of line with other open apps:
+  □ yes　□ high (note the %)
+- At push-off the shoe has no see-through slot; while walking the pupil shows (not covered by the white): □ yes　□ no
+
+### 58. The walk pauses when it cannot be seen
+- Open Notes so the figure scrolls off, wait 30 s, scroll back: the figure walks on from where the clock is (no frozen pose, no fast
+  catch-up): □ yes　□ no
+- Open Settings (full-height sheet), wait, close it: the figure resumes walking: □ yes　□ no
+- With Instruments → Energy Log, the CPU while Notes are scrolled down or Settings is open is clearly lower than with the walk on
+  screen: □ yes　□ no change
+
+### 59. The stretch after a focus session
+- Start and end a short focus session on Home (walking afterwards): the figure stands, stretches, takes a step and walks on, without a
+  jump at the hand-over: □ yes　□ jumps　□ no stretch (after a desk session the recognizer usually gives sitting; then none is expected)
+
+### 60. Posture changes do not slide the figure
+- Start a reading session from Home (walking → reading) and end it: the feet stay on their spot on the ground (the body changes pose;
+  it does not slide along the hill): □ yes　□ slides
+
+### 61. The picture follows the body quickly (update latency)
+- With the app open, walk for 10 minutes: the figure's position moves within about 5 minutes of the first steps: □ yes　□ later
+- Sit for 15 minutes with the app open: the figure switches to reading about 10 minutes into sitting: □ yes　□ no
+- Leave the Home Screen widget on screen: after the walk, returning to the Home Screen shows the new position within a few minutes,
+  and on a day with no change the widget does not churn (debug page: `sceneReload` events only for visible changes): □ yes　□ no
+
+### 62. Apple Watch nights close and the load reaches the model
+- After three mornings, `lr-inspect` section 1: every Apple cycle but the newest has an end, and the daily rows carry the daytime load
+  in the strain slot (L1): □ yes　□ open cycles remain
+- The settlement each morning does not re-read every night since the first backfill (the debug log's catch-up lines are short):
+  □ yes　□ no
+
+### 63. A night deleted in Health leaves Longroad
+- In the Health app, delete last night's sleep (or a nap added by hand for the test), then open Longroad: at the next settlement the
+  night is gone from `lr-inspect` and an `engineReplay` event follows: □ yes　□ no
+- With sleep access turned off in Settings → Health → Longroad, opening the app removes nothing: □ yes　□ removed
+
+### 64. A second Watch and a time-zone change
+- Pair a second Apple Watch (or change the paired one) with Longroad suspended: at the next foreground, the debug page's source report
+  lists it, and that night has heart rate, HRV, SpO₂, respiratory rate and wrist temperature: □ yes　□ missing
+- Change the time zone by hand (Settings → General → Date & Time) with Longroad in the background, return: the weather timeline and the
+  20:00 evening line follow the new zone; the log shows "Time zone changed: calendar swapped": □ yes　□ no
+
+### 65. Background work stays within its time
+- In Xcode, simulate the background refresh (`e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"<task id>"]`
+  with the identifier in `AppCoreConstants.Background.taskIdentifier`): it finishes within about 25 s, without the expiration handler:
+  □ yes　□ expired
+- Over several nights the HealthKit sleep delivery keeps arriving (the debug page's last observer time is each morning): □ yes　□ stops
+
+### 66. Backups and deleting everything
+- Export a backup on the phone (an 8-character passphrase or longer; a shorter one is refused with "Use at least 8 characters."),
+  restore it on a second device or after deleting the app: Home draws today's picture (no frozen sketch), body age and its history
+  are there, a focus session that had ended stays ended: □ yes　□ no
+- Delete All Data, quit, relaunch: the app opens normally; the store file in the container (Xcode → Devices → Download Container) is
+  small and contains no earlier health values: □ yes　□ no
+
+### 67. The Live Activity
+- Lock the phone during an exercise session that crosses a forecast weather change: the Lock Screen stops showing that change as
+  upcoming once it has passed: □ yes　□ no
+- End a session, start and end another within 15 minutes: only the newest card is on the Lock Screen, and tapping a rating figure rates
+  that session: □ yes　□ no
+- With the phone locked, the ended session's cost sentence is redacted (privacy-sensitive): □ yes　□ visible
+
+### 68. See an example (App Review 2.1)
+- Fresh install, no Apple Watch data: onboarding's night-data page and the first-run Home both show "See an example"; it opens a full
+  Home on sample data marked "Example", with Notes and the four detail pages, the calm/steep switch works, and "Back to my data" /
+  "Close example" returns; afterwards the store is unchanged (`lr-inspect` row counts) and no notification or widget change happened:
+  □ yes　□ no
+
+### 69. Store compaction timing
+- Note the launch time after Delete All Data on a store with months of history (the first launch runs the compaction, bounded at
+  0.5 s): the launch does not feel slower than usual: □ yes　□ slower
