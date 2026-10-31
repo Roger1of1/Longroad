@@ -8,6 +8,10 @@
 #   tools/figure-rig/app-probe/run.sh measure                   # strips per pose and the time a pose takes, per tolerance
 #   tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps and its stills, for
 #                                                               # tools/watercolor-art/render_figure_walk.py
+#   tools/figure-rig/app-probe/run.sh clips [--adaptive]        # each bundled clip as the DEBUG preview plays it: strips per
+#                                                               # pose and a frame's time, per tolerance or with the budget
+#   tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
+#                                                               # the pose source playing actions, for render_figure_walk.py
 #
 # SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
 set -euo pipefail

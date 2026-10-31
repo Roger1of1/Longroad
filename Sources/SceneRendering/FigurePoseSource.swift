@@ -12,6 +12,19 @@ struct FigurePoseRequest: Sendable, Equatable {
     /// Seconds on the renderer's clock (`Date.timeIntervalSinceReferenceDate`) while the figure moves; nil asks for the settled
     /// still pose: widgets, Reduce Motion and the onboarding example (spec 10.2, no limb animation outside the app screen).
     var time: TimeInterval?
+    /// Actions the figure plays instead of the walk and the drawn pose while it moves (a DEBUG preview, `SceneFigurePreview`),
+    /// or nil: the walk and the drawn pose, as before (and the product's trigger table, `FigurePoseSources.triggers`, once
+    /// Roger turns it on).
+    var actions: FigureActions? = nil
+    /// Whether a focus session runs (the layer has a focus timer): where the trigger table's `focusEnded` cue comes from.
+    var focusActive: Bool = false
+}
+
+/// What a figure plays instead of the walk and the drawn pose (`RigPoseSource` keeps a `FigureActionStage` for it).
+struct FigureActions: Sendable, Hashable {
+    var program: FigureActionStage.Program
+    /// Seconds after the actions start at which the figure stops (a still for screenshots), or nil.
+    var freezeAt: Double?
 }
 
 /// Where the watercolor figure's pose comes from (D-UI-13, the parts lab): the code skeleton (`RigPoseSource`, over `FigureRig`)
@@ -28,7 +41,14 @@ protocol FigurePoseSource: Sendable {
 
 /// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the drawn pose for the rest.
 enum FigurePoseSources {
-    static let current: any FigurePoseSource = RigPoseSource()
+    static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
+
+    /// When the figure plays actions in the product: nil, none, until Roger decides (the figure-animation handoff, open
+    /// question 2, and its "Triggers" section with the recommended table). This is the one place that turns them on: set it to
+    /// `.recommended` (or the table he approves), and `RigPoseSource` plays the table on Home's standing figure (idle picks
+    /// instead of the drawn stand; a stretch when a focus session ends; a head scratch after a long seated stretch). Widgets
+    /// and Reduce Motion keep their stills either way.
+    static let triggers: FigureActionTriggers? = nil
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order,

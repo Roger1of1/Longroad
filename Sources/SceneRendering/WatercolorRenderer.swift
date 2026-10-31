@@ -57,6 +57,7 @@ struct WatercolorSceneView: View {
                         parameters: parameters,
                         drivesLimbClock: WatercolorRenderer.drivesLimbClock(in: context),
                         travel: context.focusTimer?.travel,
+                        focusActive: context.focusTimer != nil,
                         layout: layout,
                         theme: theme,
                         silhouette: context.drawsMonochrome ? palette.figure : nil,
