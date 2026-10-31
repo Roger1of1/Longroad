@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Build the self-contained pages: inline the art parts, the walk parameter sets, the clips, the rig and the figure renderer.
+
+    python3 examples/character-parts-lab/lab/build.py            # the lab and the action editor, in examples/character-parts-lab/build/
+    python3 examples/character-parts-lab/lab/build.py --review   # also the walk review page: docs/specs/ui-mocks/walk/walk-review.html
+    python3 examples/character-parts-lab/lab/build.py --actions  # also the actions review page and the editor in docs/specs/ui-mocks/actions/
+
+The build folder is ignored by git (build/); the review pages are committed with their media. `--fragment PATH` also writes the
+walk review page without the document skeleton (for hosts that add their own). Standard library only.
+"""
+import argparse
+import base64
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parents[1]
+REVIEW_OUT = REPO / "docs" / "specs" / "ui-mocks" / "walk" / "walk-review.html"
+ACTIONS_DIR = REPO / "docs" / "specs" / "ui-mocks" / "actions"
+
+# The production backdrop: the watercolor renderer's sky, hill and sun (light), and the wash masks that set Home's picture (and
+# the onboarding tour's wider one) into the pad
+BACKDROP = {
+    "sky": "Sources/SceneRendering/Resources/watercolor-sky-clear.png",
+    "hill": "Sources/SceneRendering/Resources/watercolor-hill.png",
+    "sun": "Sources/SceneRendering/Resources/watercolor-sun.png",
+    "edge": "App/Assets.xcassets/wash-edge.imageset/wash-edge@2x.png",
+    "rim": "App/Assets.xcassets/wash-rim.imageset/wash-rim@2x.png",
+    "tourEdge": "App/Assets.xcassets/tour-wash-edge.imageset/tour-wash-edge@2x.png",
+    "tourRim": "App/Assets.xcassets/tour-wash-rim.imageset/tour-wash-rim@2x.png",
+}
+
+
+def data_url(path):
+    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def art_json():
+    """The parts (bounding boxes and PNG data URLs) and the landmarks, as the rig and the pages read them; plus any part swaps
+    (attachments) in art/attachments/ named part@attachment.png, drawn in the part's box unless parts.json gives their own."""
+    meta = json.loads((ROOT / "art" / "parts.json").read_text())
+    parts = {name: {"bbox": m["bbox"], "src": data_url(ROOT / "art" / f"{name}.png")} for name, m in meta["parts"].items()}
+    attachments = {}
+    for png in sorted((ROOT / "art" / "attachments").glob("*@*.png")) if (ROOT / "art" / "attachments").is_dir() else []:
+        part, name = png.stem.split("@", 1)
+        box = meta.get("attachments", {}).get(f"{part}@{name}", {}).get("bbox")
+        attachments[f"{part}:{name}"] = {"src": data_url(png), **({"bbox": box} if box else {})}
+    return {"parts": parts, "landmarks": json.loads((ROOT / "art" / "landmarks.json").read_text()), "attachments": attachments}
+
+
+def clips_json():
+    """Every clip in clips/ (the format's own files), sorted by name."""
+    return [json.loads(p.read_text()) for p in sorted((ROOT / "clips").glob("*.json")) if p.name != "clip.schema.json"]
+
+
+def js(name):
+    """A shared script from lab/, without its Node export (the last statement, from `if (typeof module` on)."""
+    text = (ROOT / "lab" / name).read_text()
+    cut = text.find("if (typeof module !== 'undefined')")
+    return text if cut < 0 else text[:cut]
+
+
+def inline(template, extra=None):
+    """Fill the placeholders: art, walk parameter sets (walk-variants.json), the rig (lab/rig.js), the renderer (lab/figure-gl.js),
+    and the page's own (extra)."""
+    walks = json.loads((ROOT / "walk-variants.json").read_text())
+    values = {"/*ART_JSON*/null": json.dumps(art_json()), "/*WALKS_JSON*/null": json.dumps(walks, ensure_ascii=False),
+              "/*RIG_JS*/": js("rig.js"), "/*FIGURE_GL_JS*/": js("figure-gl.js"), **(extra or {})}
+    for marker, value in values.items():
+        assert marker in template, marker
+        template = template.replace(marker, value)
+    return template
+
+
+def page(body, title_lang="zh-Hans"):
+    """A fragment (style, markup, script) in a document skeleton."""
+    return (f'<!doctype html>\n<html lang="{title_lang}">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+            "</head>\n<body>\n" + body + "</body>\n</html>\n")
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    print(f"{path} ({len(text):,} bytes)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--review", action="store_true", help="also build the walk review page")
+    ap.add_argument("--actions", action="store_true", help="also build the actions review page and a copy of the editor beside it")
+    ap.add_argument("--fragment", type=Path, help="also write the walk review page without the document skeleton here")
+    a = ap.parse_args()
+
+    write(ROOT / "build" / "parts-lab.html", inline((ROOT / "lab" / "template.html").read_text()))
+    backdrop = json.dumps({k: data_url(REPO / p) for k, p in BACKDROP.items()})
+    clips = json.dumps(clips_json(), ensure_ascii=False)
+    actions = {"/*BACKDROP_JSON*/null": backdrop, "/*CLIPS_JSON*/null": clips, "/*SCENE_JS*/": js("scene.js")}
+    editor = inline((ROOT / "lab" / "editor.html").read_text(), actions)
+    write(ROOT / "build" / "action-editor.html", editor)
+
+    if a.review or a.fragment:
+        body = inline((ROOT / "lab" / "review.html").read_text(), {"/*BACKDROP_JSON*/null": backdrop})
+        write(REVIEW_OUT, page(body))
+        if a.fragment:
+            write(a.fragment, body)
+    if a.actions:
+        write(ACTIONS_DIR / "actions-review.html", page(inline((ROOT / "lab" / "actions-review.html").read_text(), actions)))
+        write(ACTIONS_DIR / "action-editor.html", editor)
+
+
+if __name__ == "__main__":
+    main()

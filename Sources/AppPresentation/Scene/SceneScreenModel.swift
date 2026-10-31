@@ -9,7 +9,7 @@ import VitalsCore
 
 /// 主场景屏的模型（阶段 6 Task 9；规格 10.5、10.6 app 屏）。由 app target 里的旧模型迁来（裁定 R-P6-1），经端口读写组合根。
 ///
-/// - **画面**（裁定 R-P6-6，美术接缝）：只读最新一行 `SceneSnapshot`，`parameters(at:)` 给那一刻的**语义参数**（关键帧相位恒 0，
+/// - **画面**（裁定 R-P6-6，美术接缝）：只读最新一行 `SceneSnapshot`，`parameters(at:under:)` 给那一刻的**语义参数**（关键帧相位恒 0，
 ///   `SceneScreenFrame`）；屏幕按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取，肢体动画的时钟归渲染器。
 /// - **今天一行**（裁定 R-P6-22）：`chrome` 每次从端口与自身状态现取输入、交纯函数 `SceneChrome.resolve`——权益、WHOOP、档案一变，
 ///   读它的视图就跟着变，不靠谁记得刷新。锁定独占；未判定（R-P6-23）不提示、点按是空操作，画面按访问缓存预判。
@@ -17,7 +17,7 @@ import VitalsCore
 ///   `endFocus()`。按下即开始（D-UI-10 第 2 条：没有 1.5 秒的取消窗），类型由会话服务按此刻的识别结果定（`FocusPort.startFocus()`）。
 ///   锁定时开始请求付费墙、未判定时是空操作；开始之前再问一次端口是否放行新会话（R-P5-B6：锁定或删除进行中不开）。单击 / 双击画面、
 ///   点小人看年龄行都删了（A1、A4）：身体年龄在首页的读数条目里（`HomeReadoutsModel`）。
-/// - **会话条目**（Task 10）：`panel(at:)` 给段名、计时与三档读法、走动段的分段自评条（`FocusPanelState`）。锁定时进行中的会话照样
+/// - **会话条目**（Task 10）：`panel(at:under:)` 给段名、计时与三档读法、走动段的分段自评条（`FocusPanelState`）。锁定时进行中的会话照样
 ///   显示面板、可结束、可自评（R-P6-9；新会话不开由上面挡）；只有权益未判定的那几秒不显示。分段自评条点一次即在本地收起（不回读是否
 ///   已评，首击为准由 `segmentRated` 保证），设置里关掉自评时不出（与走动通知不带自评动作同一个开关，阶段 7 裁定 R-P7-B2）。
 /// - **落点卡片**（裁定 R-P6-12）：`load()` 从端口取走点开通知留下的落点；锁定时直接丢弃（不留到解锁之后），未判定时先留在端口里。
@@ -42,6 +42,11 @@ public final class SceneScreenModel {
     public private(set) var session: FocusSessionState?
     /// 会话结束的成本句 + 自评弹层。
     public var endSheet: SessionEndSummary?
+    /// Another of Home's sheets is up (settings, check-in, a detail page, the paywall); the view keeps this current. SwiftUI shows
+    /// one sheet at a time and drops a second one, so a session-end summary that arrives meanwhile (a reload after a session
+    /// ended in a widget, a Shortcut or on its own, or an End focus that returns late) is held, and opens once that sheet has
+    /// closed (`otherSheetDismissed()`).
+    @ObservationIgnored public var otherSheetPresented = false
     /// 付费墙要弹出（锁定时点画、锁定卡的主按钮与「What's included」、试用将尽那一句）；视图收起时置回 false。
     public var paywallRequested = false
     /// 这一次付费墙从哪里打开（`requestPaywall(from:)` 记下）。
@@ -76,6 +81,8 @@ public final class SceneScreenModel {
     @ObservationIgnored private var presentedSummaries: Set<UUID> = []
     /// 此刻弹着的那一场（弹层关掉时记进跳过自评的记忆）。
     @ObservationIgnored private var presentedSummaryID: UUID?
+    /// The summary that arrived while another sheet was up; not in `presentedSummaries` until it is shown.
+    @ObservationIgnored private var heldSummary: SessionEndSummary?
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     /// `now`：此刻（缺省真时钟）；`sleep`：等待若干秒（缺省 `Task.sleep`，任务取消时提前返回）。
@@ -103,7 +110,9 @@ public final class SceneScreenModel {
 
     // MARK: - 叠层与画面
 
-    /// 叠层行此刻显示什么（第 3.3 节的表）。
+    /// 叠层行此刻显示什么（第 3.3 节的表）。Each read resolves the table afresh from the ports and the model (and, while the
+    /// entitlement is pending, decodes the access cache): a view that draws several things in one evaluation reads it once and
+    /// passes it to the `under:` accessors below.
     public var chrome: SceneChromeState {
         SceneChrome.resolve(chromeInputs(at: clock()))
     }
@@ -132,23 +141,28 @@ public final class SceneScreenModel {
 
     /// 首跑「回填中」那一句下面的细线填到哪（0…1，A11）：只在叠层是 `.firstRun(.fetchingHistory)` 时给，其余 nil（不画线）。
     /// 不出数字：旁白读 `ProgressBucket.bucket(fraction:)` 的三档词。
-    public var backfillFill: Double? {
+    public func backfillFill(under chrome: SceneChromeState) -> Double? {
         guard chrome == .firstRun(.fetchingHistory), let backfillProgress else { return nil }
         return BackfillFill.fraction(backfillProgress)
     }
 
-    /// 今天一行页边的小标（`today` / `now`；锁定与权益未判定时没有这一行）。
-    public var todayLineLabel: TodayLineLabel.Kind? {
-        TodayLineLabel.kind(chrome.todayLine)
+    /// Home's verdict line (`HomeVerdictLine.make`); nil when Home draws none (locked, entitlement pending, nothing to say).
+    public func verdictLine(under chrome: SceneChromeState) -> HomeVerdictLine? {
+        HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome))
     }
 
     /// 屏幕要画的快照（时刻表、计时细线、首页读数都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。
-    public var drawnSnapshot: SceneSnapshot? {
+    public func drawnSnapshot(under chrome: SceneChromeState) -> SceneSnapshot? {
         chrome.drawsLastScene ? snapshot : nil
     }
 
+    /// `drawnSnapshot(under:)` under the chrome now, for a view that needs nothing else from it.
+    public var drawnSnapshot: SceneSnapshot? {
+        drawnSnapshot(under: chrome)
+    }
+
     /// 时刻 `date` 的语义参数（关键帧相位恒 0，肢体动画由渲染器自己驱动）。锁定与预判锁定时是线稿，小人不跟会话。
-    public func parameters(at date: Date) -> SceneParameters {
+    public func parameters(at date: Date, under chrome: SceneChromeState) -> SceneParameters {
         guard chrome.drawsLastScene else {
             return SceneScreenFrame.noDataParameters(at: date, session: nil)
         }
@@ -162,7 +176,7 @@ public final class SceneScreenModel {
     /// 专注中的会话条目（段名、计时、三档读法、接下来走几分钟、走动段的分段自评条）；没有进行中的会话为 nil。
     /// 锁定时照样给（R-P6-9：进行中的会话可结束、可自评）；权益未判定时不给（R-P6-23：判定之前不放出会话）。
     /// 分段自评条在设置里关掉自评、或这一条已在 app 里点过时收起。
-    public func panel(at date: Date) -> FocusPanelState? {
+    public func panel(at date: Date, under chrome: SceneChromeState) -> FocusPanelState? {
         guard !chrome.isPendingEntitlement, let session, let panel = FocusPanelState.make(session: session, at: date) else { return nil }
         guard let prompt = panel.segmentRating else { return panel }
         let asks = settingsPort.preferences.selfRatingEnabled && !ratedSegmentPrompts.contains(prompt)
@@ -249,10 +263,19 @@ public final class SceneScreenModel {
         heldLanding = pending
     }
 
+    /// The summary held while another sheet was up, if it is still due; else one for a session that ended elsewhere. While another
+    /// sheet is up, `present` holds it again instead.
     private func presentPendingSummaryIfNeeded() {
         let at = clock()
-        guard endSheet == nil,
-              let pending = SessionEndSummary.pending(
+        guard endSheet == nil else { return }
+        if !otherSheetPresented, let held = heldSummary {
+            heldSummary = nil
+            if isStillDue(held, at: at) {
+                present(held)
+                return
+            }
+        }
+        guard let pending = SessionEndSummary.pending(
                   state: session, at: at, selfRatingEnabled: settingsPort.preferences.selfRatingEnabled,
                   dismissed: focusPort.ratingMemory.dismissedSessionIDs(at: at), language: language
               ),
@@ -261,9 +284,30 @@ public final class SceneScreenModel {
     }
 
     private func present(_ summary: SessionEndSummary) {
+        guard !otherSheetPresented else {
+            heldSummary = summary
+            return
+        }
+        heldSummary = nil
         presentedSummaries.insert(summary.sessionID)
         presentedSummaryID = summary.sessionID
         endSheet = summary
+    }
+
+    /// A held summary still belongs on screen while its session is the current one and ended inside the retention window
+    /// (the same 15 minutes as the Live Activity), and, if it asks for a rating, nothing rated the session meanwhile (a Live
+    /// Activity tap). Otherwise it would open out of context.
+    private func isStillDue(_ summary: SessionEndSummary, at date: Date) -> Bool {
+        guard let session, session.id == summary.sessionID, let end = session.end,
+              date.timeIntervalSince(end) < FocusConstants.endStateRetention else { return false }
+        return !summary.asksForRating || session.selfRating == nil
+    }
+
+    /// Another sheet has finished closing (its `onDismiss`, after the animation, when SwiftUI can present the next one): open the
+    /// session-end sheet held meanwhile, or one that became due.
+    public func otherSheetDismissed() {
+        guard !otherSheetPresented else { return }
+        presentPendingSummaryIfNeeded()
     }
 
     /// 收尾弹层收起（跳过、划掉、「好」，或自评后收起）：记进 App Group，保留期内重开 app 不再补弹这一场。
@@ -326,11 +370,13 @@ public final class SceneScreenModel {
         await load()
     }
 
-    /// 一次点击的自评（规格 10.5），点完就收起弹层（锁定时也能评，R-P6-9）。
-    public func rate(_ rating: SelfRating) async {
+    /// 一次点击的自评（规格 10.5），点完就收起弹层（锁定时也能评，R-P6-9）。`sessionID` = the session of the sheet that was
+    /// tapped (`SessionEndSummary.sessionID`, which the view hands back): the rating lands on that session or nowhere, even if
+    /// another session started and ended while the sheet was up.
+    public func rate(_ rating: SelfRating, sessionID: UUID) async {
         endSheet = nil
         do {
-            try await focusPort.rateSession(rating)
+            try await focusPort.rateSession(rating, sessionID: sessionID)
         } catch {
             logger.error("自评写入失败：\(String(describing: error), privacy: .public)")
             show(.ratingNotSaved)

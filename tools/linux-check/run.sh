@@ -13,10 +13,23 @@ export PATH=/opt/swift-root/usr/bin:$PATH
 if ! python3 "$ROOT/tools/notebook-icons/build.py" --check; then
     exit 1
 fi
+# The figure's art from the parts lab (examples/character-parts-lab/art, 28 October 2026): the rig's generated table (standard
+# library only), and the app's part images and their table when this Python has numpy and Pillow.
+if ! python3 -I "$ROOT/tools/figure-rig/gen_art.py" --lab "$ROOT/examples/character-parts-lab" --check; then
+    exit 1
+fi
+if python3 -I -c "import numpy, PIL.Image" 2> /dev/null; then
+    if ! python3 -I "$ROOT/tools/watercolor-art/build_figure_parts.py" --check; then
+        exit 1
+    fi
+else
+    echo "build_figure_parts --check skipped: this python3 has no numpy and Pillow"
+fi
 if [ ! -d "$CHECK" ]; then
     git -C "$ROOT" worktree add --detach "$CHECK" HEAD -q
 fi
-for d in Sources Tests App Widget Shared UITests tools docs; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
+# examples/: the source guards scan it too (ThirdPartyDependencyGuardTests), and the parts lab lives there since 28 October 2026.
+for d in Sources Tests App Widget Shared UITests tools docs examples; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 # 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
 cp "$ROOT/project.yml" "$CHECK/project.yml"
@@ -30,6 +43,22 @@ if ! swift build --build-tests --manifest-cache none > build.log 2>&1; then
     grep -E "error:" build.log | sort -u | head -40
     exit 1
 fi
-swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1 || true
-grep -E "^✘ Test .* failed after" test.log | sed -E 's/ failed after.*//' | sort -u || true
+set +e
+swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1
+status=$?
+set -e
+failed=$( { grep -E "^✘ Test .* failed after" test.log | grep -v "^✘ Test run with" | sed -E 's/ failed after.*//'
+    grep -E "^Test Case .* failed" test.log; } | sort -u || true)
+[ -z "$failed" ] || echo "$failed"
 tail -1 test.log
+# Exit 1 on any failure other than the known bitwise-fingerprint tests (named with 指纹 or 逐位, see above), and on a run that
+# failed without naming a test (a crash): the full log is $CHECK/test.log.
+unexpected=$(grep -vE '指纹|逐位' <<<"$failed" || true)
+if [ -n "$unexpected" ]; then
+    echo "linux-check: failures beyond the known fingerprint tests (log: $CHECK/test.log)" >&2
+    exit 1
+fi
+if [ "$status" != 0 ] && [ -z "$failed" ]; then
+    echo "linux-check: swift test exited with status $status without naming a failed test (log: $CHECK/test.log)" >&2
+    exit 1
+fi

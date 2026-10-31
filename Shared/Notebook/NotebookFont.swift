@@ -11,7 +11,7 @@ import SwiftUI
 /// - 每个字面按 PostScript 名取（`Face`），不加 `.weight()`、`.bold()`、`.italic()`、`.monospacedDigit()`：那些会合成字形或悄悄换成别的字面；
 ///   Alegreya 的数字缺省就是比例旧式数字（D-UI-9 要的），Reddit Mono 缺省是等宽齐线、零不带斜杠。
 /// - 名字拼错时 `Font.custom` 不报错、悄悄退回系统字体：`NotebookFontTests` 在云端从 TTF 的名字表读出 PostScript 名逐个核对；
-///   DEBUG 构建第一次取字时再核对 8 个字面在本进程里确实注册了（`registrationChecked`，地图第 2.6 节），注册坏了 UI 测试当场崩。
+///   DEBUG 构建第一次取字时再核对全部字面在本进程里确实注册了（`registrationChecked`，地图第 2.6 节），注册坏了 UI 测试当场崩。
 /// - 中文没有对应字形，系统逐字回退到苹方；英文、数字与单位仍是这几种字（地图 Q5 的缺省，看过截图再定）。
 ///
 /// 角色按样稿的类名归并（地图 map-assets-fonts.md 第 2.2 节的字号表）；每个角色的注释列出它覆盖的样稿类。新的字号先找现成的角色，
@@ -27,7 +27,6 @@ enum NotebookFont {
         case smallCaps = "AlegreyaSansSC-Medium"
         case monoLight = "RedditMono-Light"
         case mono = "RedditMono-Regular"
-        case monoMedium = "RedditMono-Medium"
         /// 铅笔手写：只写不必读懂的旁注，从不承载必须读的信息（没有粗体）。
         case hand = "ReenieBeanie"
     }
@@ -171,12 +170,8 @@ enum NotebookFont {
     static var value: Font { face(.monoLight, size: 20, relativeTo: .title3) }
     /// 17 细：设置里的数值 `.num`。
     static var settingValue: Font { face(.monoLight, size: 17, relativeTo: .body) }
-    /// 14.5 细：方法页的公式 `.formula`。
-    static var formula: Font { face(.monoLight, size: 14.5, relativeTo: .subheadline) }
     /// 19：事实行的数值 `.facts dd b`。
     static var factValue: Font { face(.mono, size: 19, relativeTo: .title3) }
-    /// 15：图表旁的数值 `.cv`。
-    static var chartValue: Font { face(.mono, size: 15, relativeTo: .subheadline) }
     /// 14：大读数的单位 `.big small`。
     static var heroUnit: Font { face(.mono, size: 14, relativeTo: .footnote) }
     /// 13：列表序号 `.how li::before`、`.xr-st span`、`.di .x .xw em`。
@@ -187,12 +182,6 @@ enum NotebookFont {
     static var unit: Font { face(.mono, size: 11, relativeTo: .caption2) }
     /// 10.5：时间戳与页码 `.stamp`、`.pgno`、`.h3n`。
     static var stamp: Font { face(.mono, size: 10.5, relativeTo: .caption2) }
-    /// 10：图表坐标轴与「现在」`.c-ax`、`.c-now`。
-    static var chartAxis: Font { face(.mono, size: 10, relativeTo: .caption2) }
-    /// 12 中等：图表线尾的标签、提示序号 `.c-endl`、`.tips li::before`。
-    static var chartLabel: Font { face(.monoMedium, size: 12, relativeTo: .caption) }
-    /// 11 中等：图表刻度旁的标签 `.c-markl`。
-    static var chartMarkLabel: Font { face(.monoMedium, size: 11, relativeTo: .caption2) }
 
     // MARK: - 铅笔旁注（Reenie Beanie）：每屏最多两处，从不承载必须读的信息。
 

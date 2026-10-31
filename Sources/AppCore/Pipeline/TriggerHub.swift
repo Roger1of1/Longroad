@@ -11,16 +11,19 @@ import VitalsCore
 /// | 1 HealthKit `sleepAnalysis` 观察者 | `healthObserverFired("sleepAnalysis")` | 先问 `hasRecentSleepWrite(nightSource:, 12 h)`（夜间来源最近写过睡眠），true 才 `settle(.healthKitSleepObserver)`，有新结算才刷场景 |
 /// | 2 前台 | `appBecameActive()` | `settle(.foreground)` + 一次场景刷新（app 打开那一屏即时，规格 10.4）+ 会话兜底检查 |
 /// | 3 解锁 | `protectedDataAvailable()` | `settle(.protectedDataAvailable)` + 一次场景刷新（补上锁屏期间静默跳过的刷新） |
-/// | 4 BGAppRefreshTask | `backgroundRefresh()` | 设备锁定 → 静默退出（不结算、不刷新，返回 false）；否则 `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新，再在 8 秒内接着做未完成的首次回填；`BackgroundRefreshRunner` 在处理器开头就重新提交 |
+/// | 4 BGAppRefreshTask | `backgroundRefresh()` | 设备锁定 → 静默退出（不结算、不刷新，返回 false）；否则 `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新，再在 8 秒内接着做未完成的首次回填；`BackgroundRefreshRunner` 在处理器开头就重新提交。All within one deadline ("Background time budget") |
 ///
 /// **首次启动回填**（规格 11.3，`continueBackfill()`）：组合根在 WHOOP 连接成功后、每次触发 2 / 3 之后（不挡首屏，另起任务）调它，
 /// 触发 4 在结算之后调它。回填未完成就接着做；这一次做完且改变了历史 → 按 `.backfill` 重结算一次（当天已结算也重写）并按结算刷新场景，
 /// 今天的年龄与状态项立刻用上回填后的历史。
 ///
 /// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
-/// → 位置 / 姿态刷新。`restingHeartRate`、`vo2Max`、`walkingSpeed` 2026-10-08 起不再开后台交付（`BackgroundDeliveryPlan.retiredIdentifiers`：
+/// → 位置 / 姿态刷新。A `sleepAnalysis` delivery that brings no new settlement refreshes the position too (30 October 2026): a nap,
+/// or a wake whose night still waits for its score, was just stored by the settlement's re-read and changes the day's start and
+/// the sky. `restingHeartRate`、`vo2Max`、`walkingSpeed` 2026-10-08 起不再开后台交付（`BackgroundDeliveryPlan.retiredIdentifiers`：
 /// 都只在结算或年龄周更时现读，交付到了这里也没事可做）；万一还有交付到达，照旧不动。
-/// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers` 的 `defer`）。
+/// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers`）: once, when the delivery's
+/// pipeline here returns or after `ObserverCompletion.limit` seconds, whichever comes first; the pipeline runs on in its pass.
 ///
 /// **场景刷新合并**：每个触发只刷一次场景——带来新结算（`settled` / `provisional` / `corrected` / `needsReauthorization`）按结算刷新
 ///（写快照、扣结算 reload 预算），否则按位置 / 姿态刷新；结算刷新本身就推进识别、写完整快照，不再紧跟一次位置刷新。在飞的刷新被复用：
@@ -29,6 +32,18 @@ import VitalsCore
 /// 落库前就读完了上下文。同一个结算结果再次出现（并发触发拿到编排器合并后的同一个 `.settled`、连续的 `.needsReauthorization`）
 /// 降为位置刷新，不重复扣结算预算。
 /// 运动会话的自动收尾只走会话兜底检查（它读识别状态的 `lastExerciseEnd`，带「晚于会话开始」守卫），与每次场景刷新合在同一个任务里。
+/// A refresh that must read what its trigger has just stored (a check-in, a sleep write) does not settle for an in-flight one that
+/// may have read before: it waits for it and refreshes again (`refreshScene(settlementChanged:freshRead:)`).
+///
+/// **Live refresh while the app is open** (30 October 2026, `docs/research/2026-10-30-update-latency.md`): HealthKit observers fire
+/// on every new sample while the app runs, but the recognizer only takes complete 5-minute buckets, and the pose's time rules
+/// (10 minutes of sitting, bedtime − 30 minutes, E(t) falling) only change on a refresh. So while the app is in the foreground the
+/// composition root calls `liveRefresh()` after each bucket ends (`LiveSceneRefresh.nextDue(after:)`): a position / posture
+/// refresh when none ran since that bucket ended (`LiveSceneRefresh.isDue`). Local HealthKit and store reads only; the widget
+/// reloads only on a visible change, free of WidgetKit's budget in the foreground (`SceneService` type doc "Widget reloads").
+///
+/// **Check-ins** (same date): `checkInRecorded()` refreshes the scene at once from a fresh read, so whatever the picture takes
+/// from a check-in (the current-energy axis planned for the spirit) shows without waiting for another trigger.
 ///
 /// **实验单元的迟到补填**（阶段 4 Task 8，规格 18「手表心率同步延迟」）：每次结算成功（`settled` / `provisional` / `corrected`）后、
 /// 场景刷新之后调一次 `lateOutcomes`（组合根接 `ExperimentUnitService.fillLateOutcomes()`）。结算成功说明设备已解锁、HealthKit 可读，
@@ -52,6 +67,30 @@ import VitalsCore
 ///（补齐今天的动作行与数据说明，需要时升版重算历史报告）——报告的档在结算时已写好，这一步不改档，排在场景之前只为结算后的第一张快照
 /// 就读到补齐后的那一份。与动作一步同一时限模式：最多等 `insightsTimeout`（缺省 `AppCoreConstants.Reports.stepTimeout`），超时即往下走，
 /// 在飞的那次由通行证持有、跑完为止。完整顺序：结算 → 动作决定 → 报告 → 场景刷新 → 检测器通知 → 迟到补填 → 周任务。
+///
+/// **Follow-ups after a lost settlement** (29 October 2026): the steps after a successful settlement (action decision, report,
+/// scene, notifications, late fill, weekly jobs) run only in the trigger that got the result. When a background refresh gives up
+/// at its time limit, or the system ends the background task, the settlement still finishes and writes its row, and every later
+/// trigger gets `.alreadySettled`: those steps would never run for that cycle. So the hub records in the App Group (`followUps`,
+/// `AppCoreConstants.Pipeline.followUpsDoneDefaultsKey`) the last cycle whose steps ran to the end (not when the task was
+/// cancelled), and a trigger that gets `.alreadySettled(X)` for another cycle runs them as for `.settled(X)`, once even when
+/// triggers come together. Every step is idempotent (sticky action decision, report written only when it changes, acute push once
+/// per cycle, weekly jobs once per week, late fill only for units still open), so a rerun, for instance once after an upgrade or a
+/// backup import, costs time only.
+///
+/// **Background time budget** (29 October 2026): a background refresh has one deadline, set at the task handler's entry
+/// (`AppCoreConstants.Background.taskBudget`, about 25 s of the system's roughly 30 s window), so the cold launch, the readiness
+/// work and the generation handover count against it. The bounded steps used to add up to 20 + 5 + 5 + 8 = 38 s, with the scene,
+/// the notifications, the late fill and Monday's weekly jobs unbounded between them. Now every step gets at most the time left
+/// (`runStep`); the optional ones (late fill, weekly jobs, backfill: the next foreground runs them anyway) do not start with less
+/// than `AppCoreConstants.Background.optionalStepReserve` left (`runOptionalStep`). A step skipped, or past the time left, is not
+/// done: the cycle is not recorded (`recordFollowUps`), so the next trigger runs the steps after the settlement again.
+///
+/// **Source lists** (29 October 2026): every settlement and every backfill run first refreshes HealthKit's per-quantity source
+/// lists (`HealthKitSource.refreshSourceCache()`, `refreshHealthSources`). The lists were read once per process, so a Watch paired
+/// while the process lived was missing from heart rate, HRV, SpO₂, respiratory rate and temperature until relaunch. A failed refresh
+/// keeps the old lists and the step reads on. No night needs a wider re-read: each read now starts from the lists of its own
+/// trigger, and a source whose samples sync after its sleep is the late sync the 72-hour re-read already covers.
 ///
 /// **代际闸**（阶段 4b 收口尾项，`PipelineGate`）：档案变化时组合根重建整代服务（含本中枢），旧一代只是被换掉引用。组合根只建一个闸、
 /// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
@@ -99,12 +138,20 @@ public actor TriggerHub {
     private let gate: PipelineGate?
     /// 本中枢在闸上的代（构造时签发；没接闸为 0，不用）。
     private let generation: UInt64
+    /// App Group defaults holding the last cycle whose post-settlement steps ran to the end (type doc "Follow-ups after a lost
+    /// settlement"); nil = not kept, and `.alreadySettled` never runs the steps (tests).
+    private let followUps: SharedDefaults?
     private let logger = Logger(subsystem: "com.longroad.app", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
     private var nextSceneRefreshID: UInt64 = 0
+    /// When the latest scene refresh of this hub started (type doc "Live refresh while the app is open").
+    private var lastSceneRefreshAt: Date?
     /// 最近一次按「新结算」刷新场景所用的结算结果。
     private var lastSceneSettlement: SettlementResult?
+    /// Cycles whose post-settlement steps a trigger in this hub is running now: an `.alreadySettled` for one of them meanwhile does
+    /// not run the steps a second time.
+    private var followUpsRunning: Set<CycleID> = []
 
     /// - `focus`：会话服务；nil 时不做会话兜底与运动自动收尾（测试用）。
     /// - `backfill`：首次启动回填的一次运行；nil 时 `continueBackfill()` 什么也不做（测试用）。
@@ -116,6 +163,8 @@ public actor TriggerHub {
     /// - `insights`：数据产品的服务（见类型注释「当天的报告」）；nil 时不补齐报告（测试用）。
     /// - `insightsTimeout`：报告一步最多等多久（秒）；测试可缩短。
     /// - `gate`：代际闸（见类型注释「代际闸」）；构造即在闸上签发新的一代，更早的代从此不再开始新的流水线。nil = 不经闸。
+    /// - `followUps`: the App Group defaults that record whose post-settlement steps ran (type doc "Follow-ups after a lost
+    ///   settlement"); nil = no record, and `.alreadySettled` never runs the steps (tests).
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
         focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
@@ -128,7 +177,8 @@ public actor TriggerHub {
         insights: InsightsService? = nil,
         insightsTimeout: TimeInterval = AppCoreConstants.Reports.stepTimeout,
         gate: PipelineGate? = nil,
-        nightSource: NightSource = .whoop
+        nightSource: NightSource = .whoop,
+        followUps: SharedDefaults? = nil
     ) {
         self.coordinator = coordinator
         self.scene = scene
@@ -145,6 +195,7 @@ public actor TriggerHub {
         self.insights = insights
         self.insightsTimeout = insightsTimeout
         self.gate = gate
+        self.followUps = followUps
         generation = gate?.issueGeneration() ?? 0
     }
 
@@ -155,15 +206,19 @@ public actor TriggerHub {
     @discardableResult
     public func continueBackfill() async -> BackfillRunResult? {
         guard backfill != nil else { return nil }
-        return await gated("首次回填") { pass in await self.runBackfill(pass: pass) } ?? nil
+        return await gated("首次回填") { pass in await self.runBackfill(pass: pass, refreshesSources: true) } ?? nil
     }
 
-    /// 回填一次（已在闸内）。
-    private func runBackfill(pass: PipelinePass?) async -> BackfillRunResult? {
+    /// 回填一次（已在闸内）。`refreshesSources`: refresh the source lists first (type doc "Source lists"); false right after a
+    /// settlement of the same pass did.
+    private func runBackfill(pass: PipelinePass?, refreshesSources: Bool) async -> BackfillRunResult? {
         guard let backfill else { return nil }
+        if refreshesSources {
+            await refreshHealthSources()
+        }
         let result = await backfill()
         if result.requiresResettlement {
-            let settlement = await coordinator.settle(trigger: .backfill)
+            let settlement = await settle(.backfill)
             await afterSettle(settlement, pass: pass)
         }
         return result
@@ -174,7 +229,7 @@ public actor TriggerHub {
     /// 触发 2（前台）+ 一次场景刷新（新结算按结算、否则按位置 / 姿态）+ 会话兜底；这次没有结算成功时确认与重算周报（类型注释「检测器通知」）。
     public func appBecameActive() async {
         await gated("前台") { pass in
-            let result = await self.coordinator.settle(trigger: .foreground)
+            let result = await self.settle(.foreground)
             await self.afterSettle(result, pass: pass)
             if !Self.isSuccessfulSettlement(result) {
                 await self.notifications?.appBecameActive()
@@ -185,7 +240,7 @@ public actor TriggerHub {
     /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
         await gated("解锁") { pass in
-            let result = await self.coordinator.settle(trigger: .protectedDataAvailable)
+            let result = await self.settle(.protectedDataAvailable)
             await self.afterSettle(result, pass: pass)
         }
     }
@@ -197,6 +252,22 @@ public actor TriggerHub {
     /// 判定不改（R-P7-3），当天的报告与推送由下一次结算按新标签给。
     public func userStateTagsChanged() async {
         _ = await gated("身体不适标签") { _ in await self.coordinator.rerunEngineForLatestSettlement() }
+    }
+
+    // MARK: - Check-ins and the live refresh (type doc)
+
+    /// A check-in was recorded (type doc "Check-ins"): a position / posture refresh that reads it, through the gate.
+    public func checkInRecorded() async {
+        _ = await gated("check-in") { _ in await self.refreshScene(settlementChanged: false, freshRead: true) }
+    }
+
+    /// The live refresh while the app is in the foreground (type doc "Live refresh while the app is open"): a position / posture
+    /// refresh through the gate when no scene refresh started since the latest bucket ended (`LiveSceneRefresh.isDue`). Returns
+    /// whether one ran.
+    @discardableResult
+    public func liveRefresh() async -> Bool {
+        guard LiveSceneRefresh.isDue(lastRefreshAt: lastSceneRefreshAt, now: now()) else { return false }
+        return await gated("live refresh") { _ in await self.refreshScene(settlementChanged: false) } != nil
     }
 
     // MARK: - 触发 1 与其它观察者
@@ -236,12 +307,13 @@ public actor TriggerHub {
             return
         }
         await gated("睡眠观察者") { pass in
-            let result = await self.coordinator.settle(trigger: .healthKitSleepObserver)
+            let result = await self.settle(.healthKitSleepObserver)
             await self.decideActions(after: result, pass: pass)
             await self.assembleReport(after: result, pass: pass)
-            if self.takeNewSettlement(result) {
-                await self.refreshScene(settlementChanged: true)
-            }
+            // No new settlement (a nap, a wake still waiting for its score): the settlement's re-read stored the sleep, which moves
+            // the day's start and the sky, so the position is refreshed from a fresh read (type doc).
+            let changed = self.takeNewSettlement(result)
+            await self.refreshScene(settlementChanged: changed, freshRead: !changed)
             await self.afterSuccessfulSettlement(result)
         }
     }
@@ -269,7 +341,7 @@ public actor TriggerHub {
     /// 返回是否成功（调用方据此 `setTaskCompleted`；重新 submit 由 `BackgroundRefreshRunner.run` 在调这里之前做）。
     /// 超时即返回，不等在飞的结算（`withTimeout` 不等输家）；在飞的那次由本代的通行证持有，跑完之前新一代不开始（类型注释「代际闸」）。
     /// 接了代际闸时，新一代的这次先等旧一代交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`，只在档案刚重建时发生），
-    /// 这段等待不计入 `timeout`；本代已被取代时返回 false。
+    /// 这段等待不计入 `timeout` (it counts against `deadline`)；本代已被取代时返回 false。
     ///
     /// 设备锁定时静默退出、返回 false（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）：热进程里组合根早已就绪，
     /// `HealthReadinessGate` 不再看锁屏，这里是 BG 路径上唯一的锁屏闸。WHOOP 与存储锁屏时照样可用、HealthKit 读不到——
@@ -277,33 +349,48 @@ public actor TriggerHub {
     ///
     /// 结算与场景刷新之后，首次回填未完成就在 `backfillTimeout`（默认 8 秒）内接着做（`continueBackfill()`）；超时不等它，
     /// 返回值只看结算。
+    ///
+    /// `deadline`: the end of the task's time budget, set at the handler's entry (type doc "Background time budget"); nil = this
+    /// call's entry plus `AppCoreConstants.Background.taskBudget`. The handover wait above counts against it.
     public func backgroundRefresh(
         timeout: TimeInterval = AppCoreConstants.Background.networkTimeout,
-        backfillTimeout: TimeInterval = AppCoreConstants.Background.backfillTimeout
+        backfillTimeout: TimeInterval = AppCoreConstants.Background.backfillTimeout,
+        deadline: Date? = nil
     ) async -> Bool {
+        let deadline = deadline ?? now().addingTimeInterval(AppCoreConstants.Background.taskBudget)
         guard await scene.isProtectedDataAvailable() else {
             logger.notice("设备锁定，后台刷新静默退出（解锁后由触发 3 结算与刷新）")
             return false
         }
         return await gated("后台刷新") { pass in
-            await self.backgroundPipeline(pass: pass, timeout: timeout, backfillTimeout: backfillTimeout)
+            await self.backgroundPipeline(pass: pass, timeout: timeout, backfillTimeout: backfillTimeout, deadline: deadline)
         } ?? false
     }
 
-    /// 触发 4 的流水线本体（已在闸内）。限时的结算与回填由通行证持有（`bounded`）。
-    private func backgroundPipeline(pass: PipelinePass?, timeout: TimeInterval, backfillTimeout: TimeInterval) async -> Bool {
-        let coordinator = self.coordinator
-        guard let result = await bounded(seconds: timeout, pass: pass, {
-            await coordinator.settle(trigger: .backgroundRefresh)
-        }) else {
-            logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束")
+    /// 触发 4 的流水线本体（已在闸内）。限时的结算与回填由通行证持有（`bounded`）。A settlement past the limit still writes its
+    /// row; the next trigger that gets `.alreadySettled` for it runs the steps after it (type doc "Follow-ups after a lost settlement").
+    /// Every step gets at most the time left before `deadline` (type doc "Background time budget").
+    private func backgroundPipeline(
+        pass: PipelinePass?, timeout: TimeInterval, backfillTimeout: TimeInterval, deadline: Date
+    ) async -> Bool {
+        let settleLimit = min(timeout, deadline.timeIntervalSince(now()))
+        guard settleLimit > 0 else {
+            logger.notice("Background refresh: no time left for the settlement (spent on launch or the handover), ends as failed")
             return false
         }
-        await afterSettle(result, pass: pass)
+        let coordinator = self.coordinator
+        guard let settled = await bounded(seconds: settleLimit, pass: pass, {
+            await self.refreshHealthSources()
+            return await coordinator.settle(trigger: .backgroundRefresh)
+        }) else {
+            logger.notice("后台刷新超过 \(settleLimit, privacy: .public) 秒，按失败结束（结算之后的各步由下一个触发补上）")
+            return false
+        }
+        let result = resumingFollowUps(settled)
+        await afterSettle(result, pass: pass, deadline: deadline)
         if backfill != nil {
-            let finished = await bounded(seconds: backfillTimeout, pass: pass) { await self.runBackfill(pass: pass) }
-            if finished == nil {
-                logger.notice("首次回填超过 BG 留给它的 \(backfillTimeout, privacy: .public) 秒，下次触发接着做")
+            _ = await runOptionalStep("backfill", limit: backfillTimeout, deadline: deadline, pass: pass) {
+                _ = await self.runBackfill(pass: pass, refreshesSources: false)
             }
         }
         return true
@@ -312,30 +399,83 @@ public actor TriggerHub {
     // MARK: - 私有：结算成功之后（动作决定；检测器通知、实验单元的迟到补填、周任务）
 
     /// 结算之后的固定顺序（类型注释「当天的报告」的完整顺序）：动作决定 → 报告 → 场景刷新（新结算按结算、否则按位置 / 姿态）→
-    /// 检测器通知、迟到补填、周任务。睡眠观察者只在有新结算时刷场景，不走这里。
-    private func afterSettle(_ result: SettlementResult, pass: PipelinePass?) async {
-        await decideActions(after: result, pass: pass)
-        await assembleReport(after: result, pass: pass)
-        await refreshScene(settlementChanged: takeNewSettlement(result))
-        await afterSuccessfulSettlement(result)
+    /// 检测器通知、迟到补填、周任务。睡眠观察者只在有新结算时刷场景，不走这里。`deadline`: the background refresh's (type doc
+    /// "Background time budget"); nil elsewhere.
+    private func afterSettle(_ result: SettlementResult, pass: PipelinePass?, deadline: Date? = nil) async {
+        let decided = await decideActions(after: result, pass: pass, deadline: deadline)
+        let reported = await assembleReport(after: result, pass: pass, deadline: deadline)
+        let changed = takeNewSettlement(result)
+        let refreshed = await runStep("scene refresh", limit: nil, deadline: deadline, pass: pass) {
+            await self.refreshScene(settlementChanged: changed)
+        }
+        if changed, !refreshed, lastSceneSettlement == result {
+            // Not refreshed for this settlement in time: the rerun of these steps refreshes for it again.
+            lastSceneSettlement = nil
+        }
+        await afterSuccessfulSettlement(result, pass: pass, deadline: deadline, earlierStepsDone: decided && reported && refreshed)
     }
 
     /// 结算成功才做动作决定（见类型注释「动作决定」）；排在场景刷新之前，最多等 `actionTimeout`（超时后在飞的那次由通行证持有）。
-    private func decideActions(after result: SettlementResult, pass: PipelinePass?) async {
-        guard Self.isSuccessfulSettlement(result), let actions else { return }
-        let finished: Void? = await bounded(seconds: actionTimeout, pass: pass) { await actions.afterSettlement() }
-        if finished == nil {
-            logger.notice("动作决定超过 \(self.actionTimeout, privacy: .public) 秒，场景不等它（决定落了之后的刷新带上字幕）")
-        }
+    /// Returns whether the step counts as done (`runStep`).
+    @discardableResult
+    private func decideActions(after result: SettlementResult, pass: PipelinePass?, deadline: Date? = nil) async -> Bool {
+        guard Self.isSuccessfulSettlement(result), let actions else { return true }
+        return await runStep("action decision", limit: actionTimeout, deadline: deadline, pass: pass) { await actions.afterSettlement() }
     }
 
     /// 结算成功才补齐当天的报告（见类型注释「当天的报告」）；排在动作决定之后、场景刷新之前，最多等 `insightsTimeout`。
-    private func assembleReport(after result: SettlementResult, pass: PipelinePass?) async {
-        guard let insights, let cycleID = Self.settledCycle(result) else { return }
-        let finished: Void? = await bounded(seconds: insightsTimeout, pass: pass) { _ = await insights.afterSettlement(cycleID: cycleID) }
-        if finished == nil {
-            logger.notice("报告一步超过 \(self.insightsTimeout, privacy: .public) 秒，场景不等它（报告落了之后的刷新读到补齐的那一份）")
+    /// Returns whether the step counts as done (`runStep`).
+    @discardableResult
+    private func assembleReport(after result: SettlementResult, pass: PipelinePass?, deadline: Date? = nil) async -> Bool {
+        guard let insights, let cycleID = Self.settledCycle(result) else { return true }
+        return await runStep("report", limit: insightsTimeout, deadline: deadline, pass: pass) {
+            _ = await insights.afterSettlement(cycleID: cycleID)
         }
+    }
+
+    /// One step after a settlement; returns whether it counts as done for the follow-up record (`recordFollowUps`).
+    ///
+    /// Without a deadline: within `limit` when there is one (past it the pipeline goes on and the step runs on in the pass, which
+    /// counts as done), otherwise awaited in place. With one (background refresh, type doc "Background time budget"): within the
+    /// shorter of `limit` and the time left, not started when none is left; done only when it finished in time, because the
+    /// system may suspend the app right after the handler returns.
+    private func runStep(
+        _ name: String, limit: TimeInterval?, deadline: Date?, pass: PipelinePass?, _ operation: @escaping @Sendable () async -> Void
+    ) async -> Bool {
+        guard let deadline else {
+            guard let limit else {
+                await operation()
+                return true
+            }
+            if await bounded(seconds: limit, pass: pass, operation) == nil {
+                logger.notice("Step \(name, privacy: .public) past \(limit, privacy: .public) s: the pipeline goes on, the step runs on in its pass")
+            }
+            return true
+        }
+        let left = deadline.timeIntervalSince(now())
+        guard left > 0 else {
+            logger.notice("Background refresh: no time left, \(name, privacy: .public) skipped (the next trigger runs it)")
+            return false
+        }
+        let seconds = min(limit ?? left, left)
+        guard await bounded(seconds: seconds, pass: pass, operation) != nil else {
+            logger.notice("Background refresh: \(name, privacy: .public) past \(seconds, privacy: .public) s, not counted as done")
+            return false
+        }
+        return true
+    }
+
+    /// An optional step (late fill, weekly jobs, backfill: the next foreground runs them anyway): in a background refresh it does
+    /// not start with less than `AppCoreConstants.Background.optionalStepReserve` left (type doc "Background time budget"),
+    /// otherwise as `runStep`.
+    private func runOptionalStep(
+        _ name: String, limit: TimeInterval?, deadline: Date?, pass: PipelinePass?, _ operation: @escaping @Sendable () async -> Void
+    ) async -> Bool {
+        if let deadline, deadline.timeIntervalSince(now()) < AppCoreConstants.Background.optionalStepReserve {
+            logger.notice("Background refresh: little time left, \(name, privacy: .public) skipped (the next trigger runs it)")
+            return false
+        }
+        return await runStep(name, limit: limit, deadline: deadline, pass: pass, operation)
     }
 
     /// 本次写了结算的周期（`settled` / `provisional` / `corrected`）；其余为 nil。
@@ -348,11 +488,85 @@ public actor TriggerHub {
 
     /// 结算成功（本次写了结算：`settled` / `provisional` / `corrected`）才先做通知决定、再补填、再跑到期的周任务；其余结果都不调
     ///（见类型注释）。通知在最前：急性红色要及时，不等补填与周分析。补填在周任务前：周分析读到的是补过心率的单元。
-    private func afterSuccessfulSettlement(_ result: SettlementResult) async {
+    /// The last of the steps after a settlement in both paths, so it ends by recording that they ran (`recordFollowUps`): only when
+    /// these and the earlier steps (`earlierStepsDone`) all count as done (`runStep`). In a background refresh the late fill and the
+    /// weekly jobs are optional steps (`runOptionalStep`).
+    private func afterSuccessfulSettlement(
+        _ result: SettlementResult, pass: PipelinePass? = nil, deadline: Date? = nil, earlierStepsDone: Bool = true
+    ) async {
         guard Self.isSuccessfulSettlement(result) else { return }
-        await notifications?.afterSettlement()
-        await lateOutcomes?()
-        await weeklyJobs?.runDue()
+        var done = earlierStepsDone
+        if let notifications {
+            let notified = await runStep("notifications", limit: nil, deadline: deadline, pass: pass) { await notifications.afterSettlement() }
+            done = done && notified
+        }
+        if let lateOutcomes {
+            let filled = await runOptionalStep("late fill", limit: nil, deadline: deadline, pass: pass) { await lateOutcomes() }
+            done = done && filled
+        }
+        if let weeklyJobs {
+            let ran = await runOptionalStep("weekly jobs", limit: nil, deadline: deadline, pass: pass) { await weeklyJobs.runDue() }
+            done = done && ran
+        }
+        recordFollowUps(result, done: done)
+    }
+
+    // MARK: - Private: follow-ups after a lost settlement
+
+    /// `coordinator.settle` after a refresh of the source lists (type doc "Source lists"), with the follow-up record applied
+    /// (`resumingFollowUps`).
+    private func settle(_ trigger: SettlementTrigger) async -> SettlementResult {
+        await refreshHealthSources()
+        return resumingFollowUps(await coordinator.settle(trigger: trigger))
+    }
+
+    /// The source lists as HealthKit has them now (type doc "Source lists"). A failure (locked, not authorized) keeps the old
+    /// lists: the read goes on with them and reports a lock itself.
+    private func refreshHealthSources() async {
+        do {
+            try await health.refreshSourceCache()
+        } catch {
+            logger.notice("HealthKit source lists not refreshed, reading with the previous ones: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// The result the steps after a settlement run on (type doc "Follow-ups after a lost settlement"). `.alreadySettled(X)` whose
+    /// steps never ran to the end (X is not the recorded cycle and no trigger in this hub is running them) comes back as
+    /// `.settled(X)`; every other result as it is. Marks the cycle whose steps start now. No record kept (`followUps` nil): unchanged.
+    private func resumingFollowUps(_ result: SettlementResult) -> SettlementResult {
+        guard let followUps else { return result }
+        switch result {
+        case .settled(let cycleID), .provisional(let cycleID), .corrected(let cycleID):
+            followUpsRunning.insert(cycleID)
+            return result
+        case .alreadySettled(let cycleID):
+            let recorded = followUps.defaults.string(forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey)
+            guard cycleID.rawValue != recorded, !followUpsRunning.contains(cycleID) else { return result }
+            followUpsRunning.insert(cycleID)
+            logger.notice(
+                "周期 \(cycleID.rawValue, privacy: .private(mask: .hash)) 已结算，但结算之后的各步没有跑完（后台刷新超时或被系统结束），这次补上"
+            )
+            return .settled(cycleID)
+        case .pending, .noData, .needsReauthorization, .rateLimited:
+            return result
+        }
+    }
+
+    /// The steps after `result`'s settlement have run: record its cycle. Not when one of them does not count as done (`done`: a
+    /// background refresh skipped it or it ran past the time left, type doc "Background time budget"), nor when this task was
+    /// cancelled (the system ended the background task, and some steps may have been cut short): the next trigger runs them again.
+    private func recordFollowUps(_ result: SettlementResult, done: Bool) {
+        guard let followUps, let cycleID = Self.settledCycle(result) else { return }
+        followUpsRunning.remove(cycleID)
+        guard done else {
+            logger.notice("Steps after the settlement skipped or past the background time limit: not recorded, the next trigger runs them")
+            return
+        }
+        guard !Task.isCancelled else {
+            logger.notice("结算之后的各步被取消（后台任务到期），不记为已完成，下一个触发再跑")
+            return
+        }
+        followUps.defaults.set(cycleID.rawValue, forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey)
     }
 
     /// 本次写了结算（`settled` / `provisional` / `corrected`）。
@@ -386,18 +600,18 @@ public actor TriggerHub {
         }
     }
 
-    /// 限时等一步：`seconds` 内完成给结果，否则返回 nil 并取消它（与 `withTimeout` 同一语义）。这一步的任务由通行证持有——
+    /// 限时等一步：`seconds` 内完成给结果，否则返回 nil，**不取消**它（类型注释「动作决定」：在飞的那次不取消）。这一步的任务由通行证持有——
     /// 超时后它还在跑时，本代不算交还（新一代不与它重叠）。
+    /// Not cancelled on purpose (29 October 2026). The settlement and the backfill run in their services' own tasks and never saw the
+    /// cancel; what did is the rest of the step: after a backfill past its limit, every `withTimeout` in its re-settlement returned nil
+    /// at once (the scene did not wait for the action step and the report, and false "timed out" notices were logged), and the
+    /// notifications, late fill and weekly jobs after it ran in a cancelled task.
     private func bounded<Value: Sendable>(
         seconds: TimeInterval, pass: PipelinePass?, _ operation: @escaping @Sendable () async -> Value
     ) async -> Value? {
         let task = Task { await operation() }
         pass?.hold(task)
-        guard let value = await withTimeout(seconds: seconds, operation: { await task.value }) else {
-            task.cancel()
-            return nil
-        }
-        return value
+        return await withTimeout(seconds: seconds, operation: { await task.value })
     }
 
     // MARK: - 私有：场景刷新合并
@@ -414,14 +628,21 @@ public actor TriggerHub {
         }
     }
 
-    /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它。
-    private func refreshScene(settlementChanged: Bool) async {
+    /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它; with `freshRead` (the
+    /// trigger has just stored something the picture reads: a check-in, a sleep) it refreshes again after it.
+    private func refreshScene(settlementChanged: Bool, freshRead: Bool = false) async {
         if let inFlight = sceneRefresh {
             await inFlight.task.value
-            if !settlementChanged { return }
+            if !settlementChanged && !freshRead { return }
+            if !settlementChanged, let newer = sceneRefresh, newer.id != inFlight.id {
+                // A fresh read: a refresh that started after this trigger stored its data reads it; wait for that one instead.
+                await newer.task.value
+                return
+            }
             // 这次带来了新结算（`takeNewSettlement` 已保证与上一次按结算刷新的结果不同）：在飞的刷新——位置刷新，或按上一个结算结果
-            // 的刷新——可能在这次的结算落库之前就读完了上下文，按结算再刷一次。
+            // 的刷新——可能在这次的结算落库之前就读完了上下文，按结算再刷一次。The same for a fresh read.
         }
+        lastSceneRefreshAt = now()
         nextSceneRefreshID &+= 1
         let id = nextSceneRefreshID
         let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, id: id) }

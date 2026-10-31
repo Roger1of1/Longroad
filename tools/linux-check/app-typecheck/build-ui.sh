@@ -45,6 +45,20 @@ status=0
 SKIP=1 emit SceneRendering $(src SceneRendering) "$HERE/stubs/BundleModule.swift" || status=1
 # Full bodies of the watercolor renderer (24 October 2026): typecheck only, against the module just emitted.
 "$SW" -typecheck -parse-as-library -swift-version 6 -I "$M" -module-name SceneRenderingFull $(src SceneRendering) "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-full.log" 2>&1
-echo "-- SceneRendering full bodies: errors=$(grep -cE '^/.*error:' "$LOG/SceneRendering-full.log") warnings=$(grep -cE '^/.*warning:' "$LOG/SceneRendering-full.log")"
+rc_full=$?
+# The same in DEBUG with the `#Preview` blocks as functions (28 October 2026: the previews, the figure's strip grid among them).
+rm -rf "$G/scene-debug"; mkdir -p "$G/scene-debug"
+for f in $(src SceneRendering); do python3 "$HERE/preview.py" "$f" "$G/scene-debug/$(basename "$f")"; done
+"$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" -module-name SceneRenderingDebug "$G"/scene-debug/*.swift "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-debug.log" 2>&1
+rc_debug=$?
+for pass in full debug; do
+    log="$LOG/SceneRendering-$pass.log"
+    rc_var=rc_$pass
+    errors=$(grep -cE '^(/|<unknown>).*error:' "$log")
+    warnings=$(grep -cE '^(/|<unknown>).*warning:' "$log")
+    echo "-- SceneRendering full bodies ($pass): rc=${!rc_var} errors=$errors warnings=$warnings"
+    grep -E '^(/|<unknown>).*(error|warning):' "$log" | sort -u | awk 'NR <= 40'
+    if [ "${!rc_var}" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
+done
 emit WidgetCore $(src WidgetCore) || status=1
 exit $status

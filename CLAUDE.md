@@ -2,22 +2,22 @@
 
 ## Current owner instructions (14 October 2026)
 
-- **This file is the single source of the working rules** (Roger, 22 October 2026: keep the rules in one place). CONTRIBUTING.md, docs/progress.md and handoffs point here instead of restating them; if anything disagrees, this file wins. The rules live on the work branch `claude/gifted-ride-wodtmy` until it merges into `main`.
+- **This file is the single source of the working rules** (Roger, 22 October 2026: keep the rules in one place). CONTRIBUTING.md, docs/progress.md and handoffs point here instead of restating them; if anything disagrees, this file wins. The rules live on `main` (the work branch `claude/gifted-ride-wodtmy` merged into it on 26 and 28 October 2026); a work branch carries them forward and changes them only with Roger's say.
 - Explain work to Roger in plain Chinese, using short sentences and concrete examples.
 - Write team-facing deliverables and all GitHub-facing material in English: documentation, added code comments, commit messages, PR titles/descriptions, issues, comments, and agent instructions. This supersedes older Chinese-writing rules.
 - Publish to GitHub only with Roger's explicit authorization for the action. Research, preparation, and local edits do not authorize pushes, PRs, issues, comments, or merges. Keep drafts local until publication is authorized. Do not infer standing merge permission from historical rulings.
-- The current request authorizes publishing the state/energy research on `codex/state-energy-research-2026-10-14`. It does not authorize merging it into `main` or automatically adopting its algorithms.
+- The 14 October request authorized publishing the state/energy research on `codex/state-energy-research-2026-10-14` (since merged and deleted). It did not authorize adopting its algorithms: Roger adopted LP1 and LP2 on 23 October 2026, and the rest stay proposals until he decides.
 - 22 October 2026: Roger asked Claude to pursue the recommended next steps in parallel and accepted the proposal that Claude may push work branches (`claude/...`) without asking each time. Merging into `main` still requires his explicit approval for that action, after the Mac validation below.
 
 ## Read first when resuming
 
 0. **[Working with Roger](docs/working-with-roger.md):** how Roger likes to be answered and how work should be handed over, product taste in Roger's words, the Mac-round routine, and the 26 October 2026 move to a new Claude account. Read it at the start of every session; add to it when Roger states a new preference.
-1. **New research handoff:** [State and Energy Algorithms](docs/plans/2026-10-14-state-energy-research-handoff.md). Roger requested scientific and industry research, comfortable presentation, and composable scenes. For release planning, start with its [prelaunch priorities and acceptance criteria](docs/plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria) (LP1-LP6). Read this before changing related algorithms or scene semantics. The branch contains research and a standalone prototype; production behavior is unchanged.
+1. **New research handoff:** [State and Energy Algorithms](docs/plans/2026-10-14-state-energy-research-handoff.md). Roger requested scientific and industry research, comfortable presentation, and composable scenes. For release planning, start with its [prelaunch priorities and acceptance criteria](docs/plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria) (LP1-LP6). Read this before changing related algorithms or scene semantics. LP1–LP3 and the LP5 fix are in `main` (SceneEngine 3.8.0); LP4 and LP6 are designs awaiting Roger's decisions.
 2. **[docs/progress.md](docs/progress.md):** current state, task results, active owner decisions, blockers, and next steps. Do not redo work marked in progress.
 3. **[docs/architecture.md](docs/architecture.md):** layers, data flow, determinism, versioning, platform boundaries, and extension guidance.
 4. **[CONTRIBUTING.md](CONTRIBUTING.md):** commits, preregistration, localization, privacy, and validation.
 5. The [specification](docs/specs/2026-09-12-dual-wearable-health-app-design.md) remains the product source of truth. Phase 1-7 plans record implementation decisions and historical procedures. Research proposals are not adopted specification changes.
-6. Before UI work, read [UI decisions](docs/specs/ui-design-decisions.md) (D-UI-1 through D-UI-13; D-UI-10 holds the implementation answers, D-UI-11 the app icon, D-UI-12 the 23 October UI refresh, D-UI-13 the 24 October art direction: the picture follows the illustrator's watercolor painting) and the [Field Notebook implementation plan](docs/plans/2026-10-10-ui-notebook-implementation.md). The Field Notebook UI replacement on `claude/gifted-ride-wodtmy` is complete (steps 0–7) and awaits Roger's Mac round; `claude/ui-design-discussion` has been merged into it.
+6. Before UI work, read [UI decisions](docs/specs/ui-design-decisions.md) (D-UI-1 through D-UI-16; D-UI-10 holds the implementation answers, D-UI-11 the app icon, D-UI-12 the 23 October UI refresh, D-UI-13 the 24 October art direction: the picture follows the illustrator's watercolor painting) and the [Field Notebook implementation plan](docs/plans/2026-10-10-ui-notebook-implementation.md). The Field Notebook UI is in `main` (merged 26 October 2026, cards on every screen since 28 October); the figure's animation (D-UI-16) is on `claude/animation`, handoff [figure-animation.md](docs/handoffs/figure-animation.md).
 
 ## Handoff discipline
 
@@ -41,9 +41,9 @@
 - Full macOS close-out runs on Roger's Mac because hosted macOS Actions runners have been unavailable since 2 October 2026 (B6):
 
 ```sh
-cd ~/Longroad && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
 - `--rebase`: a result commit whose push was refused stays on the Mac, and a plain `git pull` then stops on "divergent branches"; the script itself also replays and pushes such a commit before it starts.
-- Omit `--skip-replay` when replay is required. The script defaults to `claude/gifted-ride-wodtmy`; set `LONGROAD_BRANCH` explicitly for another authorized branch. A full round takes roughly 40 minutes; use it for merge close-out and preregistered selection rather than every documentation edit.
+- Name the branch in the command you give Roger. The script validates the checked-out branch (or `LONGROAD_BRANCH`), refuses `main`, and after its own pull runs the branch's copy of itself. Omit `--skip-replay` when replay is required. A full round takes roughly 40 minutes; use it for merge close-out and preregistered selection rather than every documentation edit.
 - When authorized to publish validation results, commit summaries, failures, errors/warnings, and UI screenshots under `docs/ui-screenshots/` to the appropriate work branch.

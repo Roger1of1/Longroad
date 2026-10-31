@@ -45,11 +45,12 @@ public actor ExperimentUnitService: ExperimentPlanning {
     private let seed: UInt64
     private let defaults: SharedDefaults
     private let lifecycle: @Sendable () -> [ExperimentFactor: FactorMode]
-    private let isRestDay: @Sendable (Date) -> Bool?
+    /// Swapped with `timeZone` when the device's time zone changes (`adopt(timeZone:isRestDay:)`).
+    private var isRestDay: @Sendable (Date) -> Bool?
     private let heartRateBaseline: @Sendable () async -> Double?
     private let now: @Sendable () -> Date
     /// app 日历的时区：计划时把会话开始时刻的 UTC 偏移记进单元（分析按它归日、归周）。
-    private let timeZone: TimeZone
+    private var timeZone: TimeZone
     /// 分段自评的精神预报标签（类型注释「自评」）。
     private let forecastLabels: ForecastLabelRecorder
     private let logger = Logger(subsystem: "com.longroad.app", category: "experiment")
@@ -88,6 +89,15 @@ public actor ExperimentUnitService: ExperimentPlanning {
         self.now = now
         self.timeZone = timeZone
         self.forecastLabels = ForecastLabelRecorder(store: store, inputs: forecastInputs)
+    }
+
+    /// The device's time zone changed (30 October 2026; the composition root calls `ExperimentWiring.adopt`): sessions planned
+    /// from now on take their rest day and the zone offset recorded in their units from the new calendar. Units already planned
+    /// keep the offset they recorded, which the weekly analysis groups by. A plan reads both in one step (`context`), so a plan
+    /// running across the swap uses one zone.
+    public func adopt(timeZone: TimeZone, isRestDay: @escaping @Sendable (Date) -> Bool?) {
+        self.timeZone = timeZone
+        self.isRestDay = isRestDay
     }
 
     // MARK: - ExperimentPlanning
@@ -351,11 +361,15 @@ public actor ExperimentUnitService: ExperimentPlanning {
 
     /// 该行记录时刻最新的一份 `engineRun` 输出（会话当晨的急性候选与当日标签）；没有行、没有输出或解不开为 nil。
     /// 行的 `engineRun` 都在它开始之后写（结算、重放；占位行在下一个真实周期落库后的运行里写），所以从行的开始往后找。
+    /// Only this row's events are fetched: after a full replay every day's event is recorded anew, so "recorded since the row
+    /// started" alone was the whole history.
     private func latestEngineOutput(of row: FeatureRowSlot?) async -> DailyEngineOutput? {
         guard let row else { return nil }
         let events: [EventLogSnapshot]
         do {
-            events = try await store.events(kind: EngineService.engineRunEventKind, from: row.start, to: .distantFuture)
+            events = try await store.events(
+                kind: EngineService.engineRunEventKind, cycleIDs: [row.cycleID.rawValue], recordedSince: row.start
+            )
         } catch {
             logger.error("实验上下文读引擎输出失败，按没有输出：\(String(describing: error), privacy: .public)")
             return nil

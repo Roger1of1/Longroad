@@ -326,6 +326,23 @@ struct FeatureRowTests {
         #expect(full.labels == [.travel, .late])
     }
 
+    @Test("Encoding writes the labels sorted by raw value: equal rows give equal bytes whatever order their set iterates in (29 October 2026)")
+    func encodesLabelsSorted() throws {
+        // The same labels, inserted in reverse into a set with spare capacity: equal sets that iterate in different orders.
+        var wide = Set<ContextLabel>(minimumCapacity: 64)
+        for label in ContextLabel.allCases.reversed() { wide.insert(label) }
+        let row = try FeatureRow(cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(), labels: Set(ContextLabel.allCases))
+        let same = try FeatureRow(cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(), labels: wide)
+        #expect(row == same)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(row)
+        #expect(try encoder.encode(same) == data)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["labels"] as? [String] == ContextLabel.allCases.map(\.rawValue).sorted())
+        #expect(try JSONDecoder().decode(FeatureRow.self, from: data) == row)
+    }
+
     @Test("阶段 4 Task 3：isWorkday 往返、没有这个键的旧 JSON 解出 nil；adding / detectorRow / withWorkday 都带着它")
     func isWorkdayCodableAndCarriedThroughCopies() throws {
         let base = try FeatureRow(

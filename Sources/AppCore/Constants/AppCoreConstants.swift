@@ -24,6 +24,27 @@ public enum AppCoreConstants {
         public static let dailyTotalTarget = 30
         /// App Group UserDefaults 里预算计数的键。
         public static let defaultsKey = "scene.reloadBudget"
+        /// Ruled value, the spec gives none (30 October 2026, `docs/research/2026-10-30-update-latency.md`): a posture or position
+        /// refresh reloads the widget only when the picture differs from the one of the last reload; position and the dashed
+        /// projection count as changed from this share of the road (`u ∈ [0, 1]`, about 200 steps in the middle of the ladder,
+        /// a few points along the widget's path). Smaller moves add up against the last reload until they reach it.
+        public static let visiblePositionChange = 0.02
+        /// The local hour at which the widget's timeline ends (the stale placeholder after it): the same value as
+        /// `WidgetCoreConstants.horizonHour` (AppCore does not link WidgetCore; `WidgetCoreTests` checks the two). A widget last
+        /// reloaded before the latest such hour shows the placeholder, so the next refresh reloads whatever it draws.
+        public static let widgetHorizonHour = 4
+        /// App Group UserDefaults key of the snapshot the widget was last reloaded with (`WidgetReloadRecord`).
+        public static let lastReloadDefaultsKey = "scene.widgetLastReload"
+    }
+
+    // MARK: - Live refresh while the app is open (30 October 2026, update latency)
+
+    /// `docs/research/2026-10-30-update-latency.md`: while the app is in the foreground the composition root asks for one
+    /// position / posture refresh after each completed 5-minute bucket (`TriggerHub.liveRefresh()`, `LiveSceneRefresh`).
+    public enum Live {
+        /// Ruled value, the spec gives none: how long after a bucket's end the live refresh runs, so the samples written at
+        /// the end of the bucket are in (the Watch's later syncs are re-read anyway, `Intraday.recognitionRereadWindow`).
+        public static let delayAfterBucket: TimeInterval = 20
     }
 
     // MARK: - 规格 11.4 触发 4、11.5：BGAppRefreshTask
@@ -40,6 +61,14 @@ public enum AppCoreConstants {
         /// 裁定值，规格未给：BG 任务里结算与场景刷新之后，留给首次启动回填（规格 11.3，未完成时）的时限。BGAppRefreshTask 的窗口约 30 秒，
         /// 结算占 20 秒上限，回填 8 秒，剩 2 秒给场景刷新与收尾。超时不等回填（它在后台接着跑，进度按页落库，进程被挂起也不丢）。（2026-09-23）
         public static let backfillTimeout: TimeInterval = 8
+        /// Ruled value, the spec gives none (29 October 2026): a background refresh's whole budget, from the task handler's entry
+        /// (`TriggerHub`, type doc "Background time budget"). The window is about 30 s; the rest is left for completing the task
+        /// before the system's expiration handler. Each bounded step above is cut to the time left.
+        public static let taskBudget: TimeInterval = 25
+        /// Ruled value, the spec gives none (29 October 2026): in a background refresh the optional steps (late fill, weekly jobs,
+        /// backfill) start only with at least this much of `taskBudget` left; with less they are skipped and the next trigger
+        /// runs them. A late fill is a few HealthKit queries, Monday's weekly jobs and a backfill page take seconds.
+        public static let optionalStepReserve: TimeInterval = 5
         /// 裁定值，规格未给：没有任何主睡眠历史（首次运行、回填未完成）时 `earliestBeginDate = now + 8 h`——
         /// 与「早晨起床后」同量级又不至于当天再唤醒一次（阶段 3 计划 Task 12 契约）。
         public static let fallbackLeadTime: TimeInterval = 8 * 3_600
@@ -57,13 +86,18 @@ public enum AppCoreConstants {
         /// recovery 未打分时用前几天的；再早的 RHR 不代表现在（与 7 天桶窗同一尺度）。
         public static let restingHeartRateLookbackDays = 7
         /// 裁定值，规格未给：断续活动的判定看最近 20 分钟内结束（或仍在进行）的 Apple 锻炼类型（规格 10.4「断续 = HealthKit 锻炼类型为 golf / tennis / 球类」，
-        /// 与 `SceneConstants.Activity.IntermittentDetection.window` 同为 20 分钟）。
+        /// the same 20 minutes as the spec's window for its second, unimplemented criterion, `SceneConstants.Activity.intermittentSports`）。
         public static let intermittentWorkoutLookback: TimeInterval = 20 * 60
         /// 裁定值，规格未给：`workoutType` 交付到达时只认最近 1 小时内结束的 Apple Watch 锻炼为「刚结束」（WHOOP 的整批写入、
         /// 恢复备份时的旧锻炼不触发收尾）。
         public static let workoutDeliveryLookback: TimeInterval = 3_600
         /// App Group UserDefaults 里识别状态的键（`ActivityRecognitionStore`）。
         public static let recognitionDefaultsKey = "scene.activityRecognition"
+        /// Ruled value, the spec gives none (30 October 2026, update latency): complete buckets that ended within this window are
+        /// read again on every refresh, so samples the Watch syncs late (spec 11.5: up to about an hour) correct the posture;
+        /// older buckets are final (`ActivityRecognitionSnapshot`). Twelve buckets of a pure state machine: no extra queries,
+        /// the day's buckets are read anyway.
+        public static let recognitionRereadWindow: TimeInterval = 60 * 60
     }
 
     // MARK: - 规格 10.6「字幕行」：系统状态句

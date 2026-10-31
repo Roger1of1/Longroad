@@ -12,6 +12,9 @@
 //
 // 本视图从环境取三样东西：`colorScheme`（深浅两套 `SceneTheme`）、`accessibilityReduceMotion`（开启时不动）与
 // `copyLanguage`（旁白的语言，阶段 5 copy-en；app 与 widget 在根视图注入）。
+// On the app screen the figure's clock (`SceneAnimationClock`) holds its frame while the app is not active, while the host sets
+// `sceneAnimationPaused` (Home under a full-height sheet) and while the figure is scrolled out of sight; it walks on from the clock's
+// time after.
 // 画面上不出现任何数字；字幕行与点小人出现的年龄行由调用方叠在场景外（`.sceneFigureOverlay` 给出小人的位置）。
 
 import SceneEngine

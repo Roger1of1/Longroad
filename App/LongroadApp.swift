@@ -21,8 +21,11 @@ struct LongroadApp: App {
             MetricKitAdapter.shared.start()
         }
         BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) {
+            // The task's time budget runs from here (`AppCoreConstants.Background.taskBudget`): a cold launch's build counts.
+            let entered = Date()
             do {
-                return try await AppEnvironment.shared().runBackgroundRefresh()
+                let environment = try await AppEnvironment.shared()
+                return await environment.runBackgroundRefresh(spent: Date().timeIntervalSince(entered))
             } catch {
                 Logger(subsystem: "com.longroad.app", category: "app")
                     .error("后台刷新时组合根启动失败：\(String(describing: error), privacy: .public)")

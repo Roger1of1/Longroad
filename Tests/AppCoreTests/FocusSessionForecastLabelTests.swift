@@ -24,8 +24,8 @@ struct FocusSessionForecastLabelTests {
         _ = try await harness.service.end(reason: .user)
         harness.scene.clock.advance(by: 60)
 
-        try await harness.service.rate(try #require(SelfRating(rawValue: 4)))
-        try await harness.service.rate(try #require(SelfRating(rawValue: 2)))
+        try await harness.service.rate(try #require(SelfRating(rawValue: 4)), sessionID: harness.sessionID)
+        try await harness.service.rate(try #require(SelfRating(rawValue: 2)), sessionID: harness.sessionID)
 
         let recorded = try await Self.labels(harness.scene.store)
         try #require(recorded.count == 1, "首击为准：第二次点击不再落标签")
@@ -50,10 +50,10 @@ struct FocusSessionForecastLabelTests {
             now: bare.clock.closure, idGenerator: { UUID() },
             language: .zhHans
         )
-        _ = try await service.start(kind: .reading)
+        let bareSession = try await service.start(kind: .reading)
         bare.clock.advance(by: 20 * 60)
         _ = try await service.end(reason: .user)
-        try await service.rate(try #require(SelfRating(rawValue: 3)))
+        try await service.rate(try #require(SelfRating(rawValue: 3)), sessionID: bareSession.id)
         #expect(try await Self.labels(bare.store).isEmpty)
         #expect(try await bare.store.events(kind: "selfRating").count == 1, "自评本身照落")
     }
@@ -64,7 +64,7 @@ struct FocusSessionForecastLabelTests {
         _ = try await exercise.service.start(kind: .exercise)
         exercise.scene.clock.advance(by: 30 * 60)
         _ = try await exercise.service.end(reason: .user)
-        try await exercise.service.rate(try #require(SelfRating(rawValue: 5)))
+        try await exercise.service.rate(try #require(SelfRating(rawValue: 5)), sessionID: exercise.sessionID)
         #expect(try await Self.labels(exercise.scene.store).isEmpty)
         #expect(try await exercise.service.currentSession()?.selfRating?.rawValue == 5)
 
@@ -73,7 +73,7 @@ struct FocusSessionForecastLabelTests {
         timeout.scene.clock.advance(by: 3 * 3_600 + 60)
         try await timeout.service.checkTimeout()
         #expect(try await timeout.service.currentSession()?.endReason == .timeout)
-        try await timeout.service.rate(try #require(SelfRating(rawValue: 2)))
+        try await timeout.service.rate(try #require(SelfRating(rawValue: 2)), sessionID: timeout.sessionID)
         #expect(try await Self.labels(timeout.scene.store).isEmpty)
     }
 }

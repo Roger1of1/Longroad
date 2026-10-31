@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+@testable import FigureRig
+
+/// The strips against the lab's own deformation (`FigureSkin.deform`, matched to the lab by `LabGoldenTests`), over a settled
+/// cycle of seven walks (`StripMeasure.walks`): the normal walk (set C) on 0° and 5°, young and going hard on the level, old
+/// and recovering on 18°, the round-3 arm swing, and sets A and B.
+@Suite("FigureRig strips")
+struct StripTests {
+
+    @Test("the default strips stay within 4 px of the lab's deformation, leave no seam open and number about 260 a pose")
+    func followTheLab() {
+        // Measured on Linux: at most 3.7 px off (the lab's own 22-px mesh strays up to 5 px from it), every seam covered with
+        // at least 0.8 px to spare, 262 strips a pose on average and 389 at most (the normal walk alone: 190–295). At B's and
+        // C's 60° push-off the lab's foot-and-toe blend folds the shoe's crease over (a few 8-px tiles), and a fully bent knee
+        // squeezes the back of the thigh; there is no seam to cover in a fold.
+        let result = StripMeasure.worst(samples: 8, cellStep: 2)
+        #expect(result.parts.count == 12)
+        for (part, m) in result.parts {
+            #expect(m.fitError < 4, "\(part): \(m.fitError) px off the lab's deformation")
+            #expect(m.gap <= 0, "\(part): a seam opens \(m.gap) px")
+            // Folds only where the lab's deformation folds: the shoe's crease, and the back of a fully bent knee.
+            let shoe = part == .shoeNear || part == .shoeFar
+            let leg = [FigurePart.thighNear, .thighFar, .shinNear, .shinFar].contains(part)
+            #expect(m.folded <= (shoe ? 6 : leg ? 2 : 0), "\(part): \(m.folded) tiles folded")
+        }
+        #expect(result.meanStrips > 150 && result.meanStrips < 350, "\(result.meanStrips) strips a pose")
+        #expect(result.maxStrips < 450)
+    }
+
+    @Test("a coarser tolerance costs fewer strips and still leaves no seam open")
+    func coarser() {
+        var rig = FigureRig(parameters: WalkParameters(labBody: 0, labSpirit: 0, slopeDegrees: 0))
+        rig.advance(to: 4.3)
+        let skin = FigureSkin(joints: rig.skeleton(), flex: 0.8)
+        let fine = StripLayout(), coarse = StripLayout(tolerance: 4)
+        #expect(coarse.overlap == 4 && fine.overlap == StripLayout.minimumOverlap)
+        let count = { (layout: StripLayout) in layout.pose(skin).parts.reduce(0) { $0 + $1.strips.count } }
+        #expect(count(coarse) < count(fine))
+        for part in coarse.parts where part.bends {
+            let m = StripMeasure.measure(part, coarse.strips(for: part, skin).strips, coarse.leaves(for: part, skin), skin)
+            #expect(m.gap <= 0, "\(part.part): \(m.gap)")
+            #expect(m.fitError < 8, "\(part.part): \(m.fitError)")
+        }
+    }
+
+    @Test("tiles split where the limb bends: a bent knee gets small tiles, the straight torso top keeps large ones")
+    func adaptive() {
+        let walk = WalkParameters()
+        var rig = FigureRig(parameters: walk)
+        rig.advance(to: 4.75 * walk.cycleDuration)   // the near leg in mid-swing, its knee bent about 70°
+        let skin = FigureSkin(joints: rig.skeleton(), flex: walk.flex)
+        let layout = StripLayout()
+        let shin = layout.parts.first { $0.part == .shinNear }!
+        let torso = layout.parts.first { $0.part == .torso }!
+        #expect(layout.leaves(for: shin, skin).contains { $0.size <= 2 })
+        #expect(layout.leaves(for: torso, skin).contains { $0.size == 1 << StripLayout.defaultLevels })
+    }
+}
+
+@Suite("FigureRig performance")
+struct FigureRigPerformanceTests {
+
+    @Test("a pose with its strips takes under 5 ms in a debug build, 0.5 ms optimized")
+    func pose() {
+        // Measured on Linux (x86-64), the normal walk (set C, about 250 strips): 1.5 ms debug, 0.3 ms release.
+        var rig = FigureRig()
+        rig.advance(to: 5)
+        _ = rig.pose()
+        let clock = ContinuousClock()
+        var elapsed = Duration.zero
+        for i in 1...120 {
+            rig.advance(to: 5 + Double(i) / 60)
+            let start = clock.now
+            _ = rig.pose()
+            elapsed += clock.now - start
+        }
+        let perPose = elapsed / 120
+        #if DEBUG
+        #expect(perPose < .milliseconds(5), "\(perPose) a pose")
+        #else
+        #expect(perPose < .microseconds(500), "\(perPose) a pose")
+        #endif
+    }
+}

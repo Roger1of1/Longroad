@@ -51,11 +51,15 @@ import VitalsCore
 /// - `"app.ratingPromptDismissals"`：收尾弹层 15 分钟保留期内的「已关掉」记忆。
 /// - `"insights.historyCheckedVersions"`（`AppCoreConstants.Reports.historyCheckedDefaultsKey`）：「查过历史报告的版本」记号；
 ///   导入时 `BackupImport` 把它清掉，下次补齐按导入的库再查一次。
+/// - `"pipeline.followUpsDone"` (`AppCoreConstants.Pipeline.followUpsDoneDefaultsKey`, 29 October 2026): the last cycle whose
+///   post-settlement steps ran on this device. Without it, the first trigger after an import runs those steps once for the latest
+///   imported cycle; they are idempotent.
 /// - `"weeklyJobs.lastWeek.<作业>"`：周任务运行器的调度记号；作业自身按状态幂等（生命周期的 `lastAnalyzedWeek`、校准的
 ///   `lastRunAt`），不带只会让作业在下一次结算后重新判一次到期。写回了对应状态时反而要**清掉**本地的记号（见「写回」）。
 /// - `"scene.reloadBudget"`、`"scene.heartRateBaseline"`、`"scene.activityRecognition"`、`"scene.degradationLedger"`、
 ///   `"widget.ageLineUntil"`：组件刷新预算、当日 HR_base 缓存、日内识别状态、降级去重账本、年龄行显示到期——当日缓存或瞬时态，
-///   新设备第一次刷新就重建。
+///   新设备第一次刷新就重建。`"scene.widgetLastReload"` (30 October 2026, `WidgetReloadRecord`): the snapshot this device's widget
+///   was last reloaded with; without it the next refresh reloads once.
 /// - `"action.triggerCalibration"`（`TriggerCalibrationState`，阶段 4b Task 16）：可重建——它就是 `actionTriggerCalibration` 事件
 ///   （事件表进备份）里那一次校准的结果；状态键没有时 `ActionService` 在下一次结算照这个首个打分日的事件恢复，不重算、不再落
 ///  （收口闸，裁定 R-A25）。带进备份反而多一份可能与事件不一致的副本。

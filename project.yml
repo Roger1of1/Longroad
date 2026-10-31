@@ -177,6 +177,9 @@ targets:
       # widget 进程只读一张表、不跑引擎：只链接 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore，
       # **不**链接 Ingestion、WhoopClient、ModelEngine、AgeEngine（阶段 3 计划 Global Constraints）。
       # WidgetCore（阶段 3 Task 14）是 widget 进程的纯逻辑包，依赖只在上面五个之内。
+      # Since 28 October 2026 SceneRendering brings FigureRig (the figure's pose types and skeleton: pure values on Foundation,
+      # no engine) into this link set as its own target dependency: no product to list here, since the widget's code never
+      # imports it.
       - package: LongroadKit
         products:
           - Storage

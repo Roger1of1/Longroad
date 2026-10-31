@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 /// Schema 与容器工厂。
@@ -136,6 +137,12 @@ public enum VitalsSchema {
     }
 
     private static func container(configuration: ModelConfiguration) throws -> ModelContainer {
+        // A deletion asked for the file to be compacted ("Delete All Data", `VitalsStore.scheduleCompaction()`): do it now,
+        // before this process opens the store. Bounded in time and never throws; on any failure the container opens as
+        // before and the next launch tries again (`VitalsStoreCompaction`). The widget's read-only path never compacts.
+        if !configuration.isStoredInMemoryOnly {
+            compactIfPending(storeURL: configuration.url)
+        }
         let container = try ModelContainer(
             for: schema,
             migrationPlan: MigrationPlan.self,
@@ -152,6 +159,20 @@ public enum VitalsSchema {
             )
         }
         return container
+    }
+
+    /// The launch step of `VitalsStoreCompaction`, with its log line. No marker = one file check, nothing logged.
+    private static func compactIfPending(storeURL: URL) {
+        guard let attempt = VitalsStoreCompaction.compactIfPending(storeURL: storeURL) else { return }
+        let logger = Logger(subsystem: "com.longroad.app", category: "store")
+        let outcome = String(describing: attempt.outcome)
+        if attempt.outcome.isDone {
+            logger.notice("Store compacted after a deletion: \(outcome, privacy: .public)")
+        } else if attempt.stillPending {
+            logger.error("Store compaction failed, next launch retries: \(outcome, privacy: .public)")
+        } else {
+            logger.error("Store compaction given up after repeated timeouts: \(outcome, privacy: .public)")
+        }
     }
 }
 

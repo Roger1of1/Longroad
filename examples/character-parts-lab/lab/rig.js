@@ -1,0 +1,1265 @@
+// Character parts lab: the rig. Skeleton measured from the art, gait, springs, bones and skinning, as pure JavaScript with no
+// DOM, so that one copy serves the lab page and the walk review page (build.py inlines it) and the Node tools (require it).
+//
+//   const rig = createRig(ART, WALKS);   // ART: { parts: { name: { bbox } }, landmarks }; WALKS: walk-variants.json
+//   rig.state.walk = 'B'; rig.setSlope(5); rig.reset();
+//   const J = rig.update(1 / 30);         // advance and solve one frame: joints in art units (240 PSD px), y up
+//   rig.pose(J);                          // skin every part: rig.meshes[i].pos holds its vertices in art units
+//
+//   const player = createActionPlayer(ART, WALKS, { clips });   // keyframed actions over the walk (clips/FORMAT.md)
+//   player.startWalking(0); player.play('sit_down');
+//   const F = player.update(1 / 30);      // F.J: the final joints; F.swaps: part swaps; F.events
+//   player.rig.pose(F.J);                 // skin as above
+//
+// The walking pose reads one parameter set, WALKS.variants[state.walk] (README, "Walk variants"); running keeps its own values.
+// Code comments name the lab version that introduced a change ("Round 2" = version 2; version 1 was the first build).
+'use strict';
+// The skeleton's bones as clips name them (clips/FORMAT.md): 0 = the near side (towards the viewer), 1 = the far side
+const RIG_BONES = ['root', 'hip', 'pelvis', 'chest', 'neck', 'head', 'shoulder0', 'uarm0', 'farm0', 'hand0', 'shoulder1', 'uarm1', 'farm1', 'hand1',
+  'thigh0', 'shin0', 'foot0', 'toe0', 'thigh1', 'shin1', 'foot1', 'toe1'];
+const RIG_MOVES = b => b === 'root' || b === 'hip' || b === 'shoulder0' || b === 'shoulder1';   // translated (x, y); the others rotate (rot)
+const RIG_CHANNELS = RIG_BONES.flatMap(b => RIG_MOVES(b) ? [b + '.x', b + '.y'] : [b + '.rot']);
+function createRig(ART, WALKS, init) {
+
+// ---------- Spec values (10.2), same as the motion lab ----------
+const BODY = [
+  { name: '年轻二级', k: 0.00, s: 1.15, cane: false },
+  { name: '年轻一级', k: 0.05, s: 1.05, cane: false },
+  { name: '持平',     k: 0.15, s: 1.00, cane: false },
+  { name: '偏老一级', k: 0.35, s: 0.85, cane: false },
+  { name: '偏老二级', k: 0.50, s: 0.70, cane: true },
+];
+const SPIRIT = [
+  { name: 'Go', pitch: 8, lift: 1.0, cad: 1.10 }, { name: 'Steady', pitch: 3, lift: 0.85, cad: 1.00 },
+  { name: 'Care', pitch: -3, lift: 0.6, cad: 0.90 }, { name: 'Recover', pitch: -8, lift: 0.4, cad: 0.80 },
+];
+const SLOPE = [ { name: '平地 0°', deg: 0 }, { name: '缓坡 5°', deg: 5 }, { name: '上坡 11°', deg: 11 }, { name: '陡坡 18°', deg: 18 } ];
+const POSTURE = [ { id: 'standing', name: '站着看路' }, { id: 'walking', name: '走路' }, { id: 'running', name: '跑' } ];
+const SPINE_MAX = 40;
+const ART_LEAN = 0;   // Round 2 (Roger: the hunched walk looked furtive): no extra lean on top of the spec's lean
+// Round 2: put more of the lean in the hips (whole body tips forward) and less in the neck (no poking head); the head cancels most of it so the gaze stays level
+const SPLIT = [0.35, 0.45, 0.20], HEAD_KEEP = 0.15;
+const VARIANTS = WALKS.variants;
+
+// breath: the standing posture's own breathing (the action player turns it off and breathes itself); standFront: which foot stands in
+// front when standing (0 near, 1 far; the player stops on either foot); hairMesh (init only): the hair bends with J.hairRot
+const state = Object.assign({ loopT: null, bake: false, flex: 0.8, arms: 'v2', walk: 'A', posture: 'walking', body: 2, spirit: 1, slope: 1, speed: 1, secondary: true, joints: false, skin: 'mesh', view: 'anim', breath: true, standFront: 0, hairMesh: false }, init || {});
+
+// ---------- Helpers ----------
+const D2R = Math.PI / 180;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = t => t * t * (3 - 2 * t);
+const ramp = (x, a, b) => smooth(clamp((x - a) / (b - a), 0, 1));
+const add = (p, q) => ({ x: p.x + q.x, y: p.y + q.y });
+const sub = (p, q) => ({ x: p.x - q.x, y: p.y - q.y });
+const mul = (p, k) => ({ x: p.x * k, y: p.y * k });
+const dot2 = (p, q) => p.x * q.x + p.y * q.y;
+const len = p => Math.hypot(p.x, p.y);
+const norm = p => mul(p, 1 / (len(p) || 1e-9));
+const up = (a, L) => ({ x: L * Math.sin(a * D2R), y: L * Math.cos(a * D2R) });
+const down = (a, L) => ({ x: L * Math.sin(a * D2R), y: -L * Math.cos(a * D2R) });
+const rot = (v, a) => { const c = Math.cos(a * D2R), s = Math.sin(a * D2R); return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }; };
+const hermite = (x0, x1, m0, m1, u) => { const u2 = u * u, u3 = u2 * u; return (2*u3 - 3*u2 + 1) * x0 + (u3 - 2*u2 + u) * m0 + (-2*u3 + 3*u2) * x1 + (u3 - u2) * m1; };
+// Round 4: ease off softly near full extension so knees and elbows never snap straight; s = where the easing starts (share of a + b)
+function ik2(root, target, a, b, bend, s = 0.965) {
+  let d = sub(target, root); let dist = len(d);
+  const Lr = a + b;
+  if (dist > s * Lr) { const nd = Lr * (s + (1 - s) * (1 - Math.exp(-(dist / Lr - s) / (1 - s)))); d = mul(d, nd / dist); dist = nd; }
+  if (dist < 1e-4) dist = 1e-4;
+  const cosA = clamp((a*a + dist*dist - b*b) / (2*a*dist), -1, 1);
+  const ang = Math.atan2(d.y, d.x) + bend * Math.acos(cosA);
+  return { mid: { x: root.x + a * Math.cos(ang), y: root.y + a * Math.sin(ang) }, end: add(root, d) };
+}
+function spring(s, target, halfLife, dt) {
+  const y = (4 * 0.69314718) / (halfLife + 1e-5) / 2;
+  const j0 = s.x - target, j1 = s.v + j0 * y, e = Math.exp(-y * dt);
+  s.x = e * (j0 + j1 * dt) + target; s.v = e * (s.v - j1 * y * dt);
+  return s.x;
+}
+// The same spring following a moving target: the target's velocity is fed forward, so a steady motion is followed without lag and only
+// changes of velocity are smoothed (the plain spring trails a falling hip by about 2v / y, which left the reaching foot short)
+function springTrack(s, target, halfLife, dt) {
+  const y = (4 * 0.69314718) / (halfLife + 1e-5) / 2;
+  const gv = dt > 0 && s.g !== undefined ? (target - s.g) / dt : 0;
+  const e0 = s.x - (s.g ?? target), j1 = (s.v - gv) + e0 * y, e = Math.exp(-y * dt);
+  s.x = target + e * (e0 + j1 * dt); s.v = gv + e * ((s.v - gv) - j1 * y * dt); s.g = target;
+  return s.x;
+}
+
+// ---------- Skeleton measured from the art (unit = thigh length U px; y up) ----------
+const L = ART.landmarks;
+const U = 240;
+const R = k => ({ x: L[k][0] / U, y: -L[k][1] / U });
+const dist = (a, b) => len(sub(R(a), R(b)));
+const THIGH = 1.0;
+const SHIN = (dist('kneeN', 'ankleN') + dist('kneeF', 'ankleF')) / 2;
+const LEG = THIGH + SHIN;
+// Foot: measured on the near shoe (the heel-strike one) in its own sole frame
+const footDir = norm(sub(R('toeN'), R('heelN'))), footUp = { x: -footDir.y, y: footDir.x };
+const footLen = len(sub(R('toeN'), R('heelN')));
+const HEEL = dot2(sub(R('ankleN'), R('heelN')), footDir);
+const ANK = dot2(sub(R('ankleN'), R('heelN')), footUp);
+const BALL = 0.75 * footLen - HEEL, TOE = 0.25 * footLen;
+const restHip = R('hip'), restNeck = R('neckBase'), restHeadBase = R('headBase');
+const torsoLen = len(sub(restNeck, restHip));
+const PELVIS = 0.47 * torsoLen, CHEST = 0.53 * torsoLen;
+const restMid = add(restHip, mul(norm(sub(restNeck, restHip)), PELVIS));
+const NECK = len(sub(restHeadBase, restNeck));
+const HEADL = 0.25;
+const ARM = [
+  { s: R('shoulderN'), e: R('elbowN'), w: R('wristN') },
+  { s: R('shoulderF'), e: R('elbowF'), w: R('wristF') },
+].map(a => ({ ...a, UARM: len(sub(a.e, a.s)), FARM: len(sub(a.w, a.e)) }));
+// Attachment points in the chest frame (shoulders, scarf knot)
+const frame = (o, tip) => { const e1 = norm(sub(tip, o)); return { o, e1, e2: { x: -e1.y, y: e1.x } }; };
+const restChestF = frame(restMid, restNeck);
+const toLocal = (F, p) => { const d = sub(p, F.o); return { a: dot2(d, F.e1), b: dot2(d, F.e2) }; };
+const fromLocal = (F, l) => add(F.o, add(mul(F.e1, l.a), mul(F.e2, l.b)));
+// Round 3: the art draws the far shoulder forward and low (that pose's perspective); in side view both shoulders share one point, otherwise the far hand always seems to reach forward
+const shoulderLocal = [toLocal(restChestF, ARM[0].s), (l => ({ a: l.a, b: l.b - 0.04 }))(toLocal(restChestF, ARM[0].s))];
+const knotLocal = toLocal(restChestF, R('scarfKnot'));
+const restTailDir = norm(sub(R('scarfTip'), R('scarfKnot')));
+const tailLen = len(sub(R('scarfTip'), R('scarfKnot')));
+// The art's head is the head at 'level body, Steady, walking'
+const REST_HEAD = (0.15 * SPINE_MAX + 2 + 5 * 0.3 + ART_LEAN) * HEAD_KEEP - 3;
+const FIG_H = (1456 - 288) / U;   // figure height in the art, sole to crown
+
+// ---------- Ground ----------
+let slopeDeg = SLOPE[state.slope].deg, slopeShown = slopeDeg;
+const groundY = x => x * Math.tan(slopeShown * D2R);
+
+// ---------- Gait (round 4: position, velocity and acceleration continuous at every transition, removing the once-per-step hitch) ----------
+const smoother = x => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };   // quintic ease: zero velocity and acceleration at both ends
+const bump = u => 16 * u * u * (1 - u) * (1 - u);   // foot lift: zero height and velocity at both ends
+// Running keeps the lab's version-5 values (not reviewed by Roger), in the walk parameter set's keys (README, "Walk variants")
+const RUN = { cycle: 0.70, stepLen: 1.25, stride: 1.9, beta: 0.36, bias: 0.10, biasSlope: 0, lift: 0.42, liftBase: 0.03, rollIn: 0.14, heelRise: 0.6, strike: 14, push: -32,
+  bobAmp: 0.07, bobPhase: 0.18, hipReach: 0.93, footReach: 0.955, hipSoft: 0.045, hipTrack: false, ikSoft: 0.965, lean: 9, leanSway: 1.5, armAmp: 38 };
+// Stance: heel strike rolls onto the flat foot, then the heel rises and the foot pivots on the ball; returns ankle, foot pitch and toe bend
+function stance(p, hipX, cfg) {
+  const th = slopeShown, { D, beta } = cfg;
+  const c0 = 0.5 * D * beta + cfg.bias, fl = HEEL + BALL;
+  const along = { x: Math.cos(th * D2R), y: Math.sin(th * D2R) };
+  const u = p / beta;
+  const hx = hipX + c0 - D * beta * u;
+  const heelG = { x: hx, y: groundY(hx) };
+  if (u < cfg.heelRise) {
+    const pitch = th + cfg.strike * (1 - smoother(u / cfg.rollIn));
+    return { ankle: add(heelG, rot({ x: HEEL, y: ANK }, pitch)), pitch, toe: 0 };
+  }
+  // Heel rise: starts from rest (quadratic) and reaches its fastest turn at toe-off, where swing takes over
+  const k = (u - cfg.heelRise) / (1 - cfg.heelRise);
+  const lift = cfg.push * k * k;
+  const ball = add(heelG, mul(along, fl));
+  return { ankle: add(ball, rot({ x: -BALL, y: ANK }, th + lift)), pitch: th + lift, toe: -lift };   // toe stays on the ground
+}
+function legFoot(p, hipX, cfg) {
+  const th = slopeShown, { D, beta, lift } = cfg, tn = Math.tan(th * D2R);
+  if (p < beta) return stance(p, hipX, cfg);
+  // Swing: ankle position relative to the hip (x) and to the ground (y), and foot pitch, are Hermite curves;
+  // they start with the toe-off position and velocity and land with the ankle at rest in the world, so lift-off and landing have no kink
+  const u = (p - beta) / (1 - beta), sw = 1 - beta, h = 1e-3;
+  const hipAtOff = hipX - D * (p - beta);
+  const s0 = stance(beta - 1e-6, hipAtOff, cfg), s1 = stance(beta - 1e-6 - h, hipAtOff, cfg);
+  const dAx = (s0.ankle.x - s1.ankle.x) / h, dAy = (s0.ankle.y - s1.ankle.y) / h, dP = (s0.pitch - s1.pitch) / h;
+  const start = { x: s0.ankle.x - hipAtOff, y: s0.ankle.y - groundY(s0.ankle.x) };
+  const vStart = { x: dAx * sw, y: (dAy - tn * dAx) * sw };   // derivative with the hip fixed = velocity relative to the hip; then per unit u
+  const c0 = 0.5 * D * beta + cfg.bias, pE = th + cfg.strike;
+  const g = rot({ x: HEEL, y: ANK }, pE);
+  const endP = { x: c0 + g.x, y: g.y - tn * g.x };
+  const rx = hermite(start.x, endP.x, vStart.x, -D * sw, u);
+  const ry = hermite(start.y, endP.y, vStart.y, 0, u) + lift * bump(u);
+  const ax = hipX + rx;
+  return { ankle: { x: ax, y: groundY(ax) + ry }, pitch: hermite(s0.pitch, pE, dP * sw, 0, u), toe: s0.toe * (1 - smoother(u / 0.35)) };
+}
+
+const S = { arm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], elbow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], head: { x: 0, v: 0 },
+  wrist: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };
+let hipX = 0, phase = 0, simT = 0;
+
+function solve(posture, dt, still) {
+  const B = BODY[state.body], P = SPIRIT[state.spirit];
+  const th = slopeShown;
+  // Widget loop (loopT = 1 s): every period must divide the loop or the seam jumps; breathing is off while walking
+  const breath = !state.breath || still || (state.loopT && posture !== 'standing') ? 0 : Math.sin(simT * 2 * Math.PI / 3.6);
+  const J = {};
+  const kLean = B.k * SPINE_MAX;
+  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965;
+  if (posture === 'walking' || posture === 'running') {
+    const run = posture === 'running';
+    const W = run ? RUN : VARIANTS[state.walk];   // the walk parameter set (walk-variants.json)
+    const T = state.loopT || W.cycle / P.cad;
+    const stepLen = W.stepLen * W.stride * B.s;
+    const cfg = { D: 2 * stepLen * Math.cos(th * D2R), beta: W.beta, lift: W.lift * P.lift + W.liftBase, bias: W.bias + W.biasSlope * Math.tan(th * D2R),
+      rollIn: W.rollIn, heelRise: W.heelRise, strike: W.strike, push: W.push };
+    if (still) phase = 0; else { hipX += cfg.D / T * dt; phase = (phase + dt / T) % 1; }
+    const pA = phase, pB = (phase + 0.5) % 1;
+    const fA = legFoot(pA, hipX, cfg), fB = legFoot(pB, hipX, cfg);
+    const bob = -W.bobAmp * Math.cos(4 * Math.PI * (phase - W.bobPhase));
+    // Hip height: the lowest of the wanted height and what both feet can reach, as a smooth minimum (no kink once per step)
+    const cands = [groundY(hipX) + ANK + LEG * W.hipReach + bob];
+    for (const f of [fA, fB]) { const r = LEG * W.footReach, dx = clamp(f.ankle.x - hipX, -0.97 * r, 0.97 * r); cands.push(f.ankle.y + Math.sqrt(r*r - dx*dx)); }
+    const K = W.hipSoft, m = Math.min(...cands);
+    let hy = m - K * Math.log(cands.reduce((s, c) => s + Math.exp(-(c - m) / K), 0));
+    // A very fast spring removes the small remaining kinks (about 1/30 s); hipTrack: it follows the moving target without lag
+    if (still || !S.hipY) S.hipY = { x: hy, v: 0, g: hy }; else hy = (W.hipTrack ? springTrack : spring)(S.hipY, hy, 0.035, dt);
+    J.hip = { x: hipX, y: hy }; J.D = cfg.D; J.T = T;
+    legs = [fA, fB];
+    ikSoft = W.ikSoft;
+    extraLean = W.lean + th * 0.3 + W.leanSway * Math.sin(4 * Math.PI * phase);
+    const v3 = state.arms === 'v3';   // Round 4 (Roger): the round-3 arm change is withdrawn; the round-2 swing is the default
+    const amp = (!run && v3 ? 24 : W.armAmp) * (0.75 + 0.25 * B.s) * (0.8 + 0.2 * P.lift);
+    const back = run || !v3 ? 0 : -4;   // round-3 option: the arm swings further back than forward so the hand passes beside the hip
+    J._armT = [back - amp * Math.cos(2 * Math.PI * pA), back - amp * Math.cos(2 * Math.PI * pB)];
+    J._elbT = run ? [80 + 15 * Math.cos(2*Math.PI*pA), 80 + 15 * Math.cos(2*Math.PI*pB)]
+                  : v3 ? [8 + 6 * (1 - Math.cos(2*Math.PI*pA)), 8 + 6 * (1 - Math.cos(2*Math.PI*pB))]
+                  : [W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pA)), W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pB))];
+  } else {
+    phase = 0;
+    const hx = hipX + (still ? 0 : 0.03 * Math.sin(simT * 2 * Math.PI / 7));
+    const mk = x => { const h = { x, y: groundY(x) }; return { ankle: add(h, rot({ x: HEEL, y: ANK }, th)), pitch: th }; };
+    const fA = mk(hipX + (state.standFront ? -0.22 : 0.08)), fB = mk(hipX + (state.standFront ? 0.08 : -0.22));
+    let hy = groundY(hx) + ANK + LEG * 0.975 + 0.008 * breath;
+    for (const f of [fA, fB]) { const dx = f.ankle.x - hx, r = LEG * 0.995; hy = Math.min(hy, f.ankle.y + Math.sqrt(Math.max(0, r*r - dx*dx))); }
+    J.hip = { x: hx, y: hy };
+    legs = [fA, fB];
+    extraLean = th * 0.3 + 1.5 * breath;
+    headDown = still ? 0 : -2 * Math.sin(simT * 2 * Math.PI / 9);
+    J._armT = [4 + 2 * breath, -3 + 2 * breath];
+    J._elbT = [10, 8];
+  }
+  J.phase = phase;
+  const total = kLean + extraLean + ART_LEAN;
+  const lean1 = total * SPLIT[0], lean2 = lean1 + total * SPLIT[1], lean3 = lean2 + total * SPLIT[2];
+  J.spineMid = add(J.hip, up(lean1, PELVIS));
+  J.neck = add(J.spineMid, up(lean2 + 0.6 * breath, CHEST));
+  let headA = lean3 * HEAD_KEEP - P.pitch + headDown;
+  if (state.secondary && !still) {
+    const hv = J.hip.y - (S._lastHipY ?? J.hip.y); S._lastHipY = J.hip.y;
+    headA = spring(S.head, headA - clamp(hv / Math.max(dt, 1e-3), -2, 2) * 1.2, 0.09, dt);
+  } else S.head.x = headA;
+  J.headBase = add(J.neck, up(lean3, NECK));
+  J.head = add(J.headBase, up(headA, HEADL));
+  J.headAngle = headA;
+  const chestF = frame(J.spineMid, J.neck);
+  J.chestF = chestF;
+  // Legs: two-bone IK, knee forward
+  J.leg = legs.map(f => {
+    const s = ik2(J.hip, f.ankle, THIGH, SHIN, 1, ikSoft);
+    let knee = s.mid; const alt = ik2(J.hip, f.ankle, THIGH, SHIN, -1, ikSoft).mid; if (alt.x > knee.x) knee = alt;
+    return { knee, ankle: s.end, pitch: f.pitch, toe: f.toe || 0, miss: len(sub(s.end, f.ankle)) };
+  });
+  // Arms: shoulders hang on the chest; 0 = near, 1 = far (opposite to the leg on the same side)
+  J.arm = [0, 1].map(i => {
+    const A = ARM[i];
+    let shoulder = fromLocal(chestF, shoulderLocal[i]);
+    if (B.cane && i === 1 && posture !== 'running') {
+      const tipX = J.leg[0].ankle.x + 0.5, tip = { x: tipX, y: groundY(tipX) };
+      const top = add(tip, up(6, 1.2));
+      const s = ik2(shoulder, top, A.UARM, A.FARM, 1);
+      let elb = s.mid; const alt = ik2(shoulder, top, A.UARM, A.FARM, -1).mid; if (alt.x < elb.x) elb = alt;
+      J.cane = { tip, top: s.end };
+      return { shoulder, elbow: elb, wrist: s.end, hand: add(s.end, mul(norm(sub(s.end, elb)), 0.2)) };
+    }
+    let ua, el;
+    if (state.secondary && !still) { ua = spring(S.arm[i], J._armT[i], 0.07, dt); el = spring(S.elbow[i], J._elbT[i], 0.09, dt); }
+    else { ua = S.arm[i].x = J._armT[i]; el = S.elbow[i].x = J._elbT[i]; }
+    // Round 4: livelier joints: the shoulder follows the arm a little; forearm and wrist trail (follow-through) and flick at the end of the swing
+    const av = state.secondary && !still ? S.arm[i].v : 0;
+    if (posture !== 'running') shoulder = fromLocal(chestF, { a: shoulderLocal[i].a, b: shoulderLocal[i].b - 0.0012 * ua });
+    el = Math.max(2, el - clamp(av * 0.06, -10, 10));
+    const wl = state.secondary && !still ? spring(S.wrist[i], clamp(-av * 0.1, -18, 18), 0.05, dt) : 0;
+    const a0 = ua + lean2 * 0.2;
+    const elbow = add(shoulder, down(a0, A.UARM));
+    const wrist = add(elbow, down(a0 + el, A.FARM));
+    // Round 5: while swinging, the whole arm bows back into an arc (air drag) and springs back at the end of the swing
+    const bow = state.secondary && !still ? spring(S.bow[i], clamp(-av * 0.0006, -0.065, 0.065), 0.06, dt) : 0;
+    return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, 0.2)), bow };
+  });
+  if (!B.cane || posture === 'running') J.cane = null;
+  scarf(J, chestF, dt, state.secondary && !still, S, simT);
+  return J;
+}
+// Scarf tail: knot hangs on the chest; it sways with chest acceleration and a little wind. Ss holds its springs (solve: S; the action
+// player keeps its own and runs this on its final pose); t is the clock of the wind flutter
+function scarf(J, chestF, dt, live, Ss, t) {
+  const chestMid = mul(add(J.spineMid, J.neck), 0.5);
+  if (Ss.lastChest && dt > 0) { const v = mul(sub(chestMid, Ss.lastChest), 1 / dt); Ss.chestAcc = mul(sub(v, Ss.chestVel), 1 / dt); Ss.chestVel = v; }
+  Ss.lastChest = chestMid;
+  let sway = 0;
+  if (live) sway = spring(Ss.tail, clamp(Ss.chestAcc.y * 0.9 - Ss.chestAcc.x * 0.5, -10, 10), 0.18, dt);
+  const chestTurn = Math.atan2(chestF.e1.y, chestF.e1.x) - Math.atan2(restChestF.e1.y, restChestF.e1.x);
+  const base = Math.atan2(restTailDir.y, restTailDir.x) + chestTurn;
+  const knot = fromLocal(chestF, knotLocal);
+  const pts = [knot]; const angs = [];
+  for (let i = 0; i < 3; i++) {
+    const f = live ? 4 * Math.sin(t * 2 * Math.PI * (state.loopT ? 1 / state.loopT : 1.4) - i * 0.9) : 0;
+    const a = base + ((sway + f) * (i + 1) / 3) * D2R;
+    angs.push(a); pts.push(add(pts[i], { x: Math.cos(a) * tailLen / 3, y: Math.sin(a) * tailLen / 3 }));
+  }
+  J.tail = pts; J.tailAng = angs;
+}
+
+// ---------- Bones: rest (art) and posed ----------
+// Each bone = start, direction, length; art points move by 'art bone -> posed bone' (optionally stretching along the bone)
+function boneT(r0s, r0e, p1s, p1e, stretch) {
+  const d0 = sub(r0e, r0s), d1 = sub(p1e, p1s);
+  const a0 = Math.atan2(d0.y, d0.x), a1 = Math.atan2(d1.y, d1.x);
+  const k = stretch ? len(d1) / (len(d0) || 1e-9) : 1;
+  const c0 = Math.cos(-a0), s0 = Math.sin(-a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+  return (x, y) => { const vx = x - r0s.x, vy = y - r0s.y; const lx = (vx * c0 - vy * s0) * k, ly = vx * s0 + vy * c0; return [p1s.x + lx * c1 - ly * s1, p1s.y + lx * s1 + ly * c1]; };
+}
+const dirPt = (o, aDeg, l) => add(o, { x: Math.cos(aDeg * D2R) * l, y: Math.sin(aDeg * D2R) * l });
+const upPt = (o, aDeg, l) => add(o, up(aDeg, l));
+const restFootAng = side => { const d = sub(R(side ? 'toeF' : 'toeN'), R(side ? 'heelF' : 'heelN')); return Math.atan2(d.y, d.x) / D2R; };
+const REST_FOOT = [restFootAng(0), restFootAng(1)];
+const restBall = [0, 1].map(i => add(R(i ? 'ankleF' : 'ankleN'), rot({ x: BALL, y: -ANK }, REST_FOOT[i])));
+// Shoe: the part beyond the ball bends with the toe (on push-off the toe stays on the ground and the shoe creases)
+const shoeMesh = i => q => { const d = dot2(sub(q, restBall[i]), { x: Math.cos(REST_FOOT[i] * D2R), y: Math.sin(REST_FOOT[i] * D2R) }); const w = ramp(d, -0.04, 0.05); return [['foot' + i, 1 - w], ['toe' + i, w]]; };
+const restLeg = [{ k: R('kneeN'), a: R('ankleN') }, { k: R('kneeF'), a: R('ankleF') }];
+const restTailPts = [0, 1, 2, 3].map(i => add(R('scarfKnot'), mul(restTailDir, tailLen * i / 3)));
+
+function bones(J) {
+  const b = {};
+  b.pelvis = boneT(restHip, restMid, J.hip, J.spineMid, true);
+  b.chest = boneT(restMid, restNeck, J.spineMid, J.neck, true);
+  b.torso = boneT(restHip, restNeck, J.hip, J.neck, true);
+  b.neck = boneT(restNeck, restHeadBase, J.neck, J.headBase, false);
+  b.head = boneT(restHeadBase, upPt(restHeadBase, REST_HEAD, HEADL), J.headBase, J.head, false);
+  // Hair follow-through (action player): the head's map, then a turn of J.hairRot degrees (counter-clockwise) about the crown
+  if (J.hairRot) { const c = b.head(HAIR_PIVOT.x, HAIR_PIVOT.y), k = Math.cos(J.hairRot * D2R), s = Math.sin(J.hairRot * D2R);
+    b.hair = (x, y) => { const q = b.head(x, y), dx = q[0] - c[0], dy = q[1] - c[1]; return [c[0] + dx * k - dy * s, c[1] + dx * s + dy * k]; }; }
+  else b.hair = b.head;
+  [0, 1].forEach(i => {
+    const l = J.leg[i], r = restLeg[i];
+    b['thigh' + i] = boneT(restHip, r.k, J.hip, l.knee, true);
+    b['shin' + i] = boneT(r.k, r.a, l.knee, l.ankle, true);
+    b['foot' + i] = boneT(r.a, dirPt(r.a, REST_FOOT[i], 0.3), l.ankle, dirPt(l.ankle, l.pitch, 0.3), false);
+    const rb = restBall[i], pb = add(l.ankle, rot({ x: BALL, y: -ANK }, l.pitch));
+    b['toe' + i] = boneT(rb, dirPt(rb, REST_FOOT[i], 0.2), pb, dirPt(pb, l.pitch + (l.toe || 0), 0.2), false);
+    const A = ARM[i], a = J.arm[i];
+    b['uarm' + i] = boneT(A.s, A.e, a.shoulder, a.elbow, false);
+    b['farm' + i] = boneT(A.e, A.w, a.elbow, a.wrist, false);
+    b['hand' + i] = boneT(A.w, add(A.w, sub(A.w, A.e)), a.wrist, add(a.wrist, mul(norm(sub(a.hand, a.wrist)), len(sub(A.w, A.e)))), false);
+  });
+  for (let i = 0; i < 3; i++) b['tail' + i] = boneT(restTailPts[i], restTailPts[i + 1], J.tail[i], J.tail[i + 1], false);
+  b.tailRigid = boneT(restTailPts[0], restTailPts[3], J.tail[0], add(J.tail[0], { x: Math.cos(J.tailAng[1]) * tailLen, y: Math.sin(J.tailAng[1]) * tailLen }), false);
+  return b;
+}
+
+// ---------- Round 5: whole limbs bend along one smooth curve (not two straight sticks hinged at one point) ----------
+// The three joints (root, middle, end) define a smooth curve through them; every point of a part maps onto it by distance along the limb and offset from its centre line
+const hermPt = (a, b, ma, mb, u) => ({ x: hermite(a.x, b.x, ma.x, mb.x, u), y: hermite(a.y, b.y, ma.y, mb.y, u) });
+const NS = 20;
+function makeChain(restPts, P, bow) {
+  const mm = mul(sub(P[2], P[0]), 0.5);
+  const segs = [[P[0], P[1], sub(P[1], P[0]), mm], [P[1], P[2], mm, sub(P[2], P[1])]];
+  let pts = [];
+  segs.forEach(([a, b, ma, mb], k) => { for (let i = 0; i <= NS; i++) { if (k === 1 && i === 0) continue; pts.push(hermPt(a, b, ma, mb, i / NS)); } });
+  const last = pts.length - 1;
+  const tang = ps => ps.map((q, i) => norm(sub(ps[Math.min(last, i + 1)], ps[Math.max(0, i - 1)])));
+  if (bow) { const T = tang(pts); pts = pts.map((q, i) => add(q, mul({ x: -T[i].y, y: T[i].x }, bow * Math.sin(Math.PI * i / last)))); }
+  const T = tang(pts);
+  const cum = [0]; for (let i = 1; i <= last; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
+  const arc0 = cum[NS], total = cum[last];
+  const restL = [len(sub(restPts[1], restPts[0])), len(sub(restPts[2], restPts[1]))];
+  return (k, tt, n) => {
+    const s = k === 0 ? tt / restL[0] * arc0 : arc0 + tt / restL[1] * (total - arc0);
+    let base, tan;
+    if (s <= 0) { tan = T[0]; base = add(pts[0], mul(tan, s)); }
+    else if (s >= total) { tan = T[last]; base = add(pts[last], mul(tan, s - total)); }
+    else {
+      let i = Math.min(last - 1, Math.floor(s / total * last)); while (i > 0 && cum[i] > s) i--; while (i < last - 1 && cum[i + 1] < s) i++;
+      const f = (s - cum[i]) / ((cum[i + 1] - cum[i]) || 1e-9);
+      base = { x: lerp(pts[i].x, pts[i + 1].x, f), y: lerp(pts[i].y, pts[i + 1].y, f) };
+      tan = norm({ x: lerp(T[i].x, T[i + 1].x, f), y: lerp(T[i].y, T[i + 1].y, f) });
+    }
+    return [base.x - tan.y * n, base.y + tan.x * n];
+  };
+}
+const CHAIN_REST = {
+  leg0: [restHip, restLeg[0].k, restLeg[0].a], leg1: [restHip, restLeg[1].k, restLeg[1].a],
+  arm0: [ARM[0].s, ARM[0].e, ARM[0].w], arm1: [ARM[1].s, ARM[1].e, ARM[1].w],
+  torso: [restHip, restMid, restNeck],
+};
+function chains(J) {
+  return {
+    leg0: makeChain(CHAIN_REST.leg0, [J.hip, J.leg[0].knee, J.leg[0].ankle], 0),
+    leg1: makeChain(CHAIN_REST.leg1, [J.hip, J.leg[1].knee, J.leg[1].ankle], 0),
+    arm0: makeChain(CHAIN_REST.arm0, [J.arm[0].shoulder, J.arm[0].elbow, J.arm[0].wrist], (J.arm[0].bow || 0) * state.flex),
+    arm1: makeChain(CHAIN_REST.arm1, [J.arm[1].shoulder, J.arm[1].elbow, J.arm[1].wrist], (J.arm[1].bow || 0) * state.flex),
+    torso: makeChain(CHAIN_REST.torso, [J.hip, J.spineMid, J.neck], 0),
+  };
+}
+// A part point's rest coordinates: which segment, how far along it, how far from its centre line
+function chainParam(chain, k, v) {
+  const r = CHAIN_REST[chain], a = r[k], dir = norm(sub(r[k + 1], a)), d = sub(v, a);
+  return [k, dot2(d, dir), dir.x * d.y - dir.y * d.x];
+}
+
+// ---------- Parts: which bone each part follows; with mesh bending, points near a joint blend two bones ----------
+// Suffix 0 = near side, 1 = far side
+const along = (p, s, e) => dot2(sub(p, s), norm(sub(e, s)));   // distance along the bone from its start
+const Z_KNEE = 0.22, Z_ELB = 0.16, Z_SPINE = 0.45, Z_TAIL = 0.12;
+const HAIR_PIVOT = { x: 940 / U, y: -330 / U };   // inside the top of the head (PSD px 940, 330): where the hair's follow-through turns
+const PARTS = [
+  // Draw order: far side first
+  ['hand_far', { rigid: 'hand1' }],
+  ['farm_far', { curve: ['arm1', 1], rigid: 'farm1', mesh: p => { const d = along(p, ARM[1].e, ARM[1].w); const w = ramp(-d, -Z_ELB, Z_ELB); return [['farm1', 1 - w], ['uarm1', w]]; } }],
+  ['uarm_far', { curve: ['arm1', 0], rigid: 'uarm1', mesh: p => { const d = along(p, ARM[1].s, ARM[1].e) - ARM[1].UARM; const w = ramp(d, -Z_ELB, Z_ELB); return [['uarm1', 1 - w], ['farm1', w]]; } }],
+  ['shin_far', { curve: ['leg1', 1], rigid: 'shin1', mesh: p => { const d = along(p, restLeg[1].k, restLeg[1].a); const w = ramp(-d, -Z_KNEE, Z_KNEE); return [['shin1', 1 - w], ['thigh1', w]]; } }],
+  ['thigh_far', { curve: ['leg1', 0], rigid: 'thigh1', mesh: p => { const d = along(p, restHip, restLeg[1].k) - len(sub(restLeg[1].k, restHip)); const w = ramp(d, -Z_KNEE, Z_KNEE); return [['thigh1', 1 - w], ['shin1', w]]; } }],
+  ['shoe_far', { rigid: 'foot1', mesh: shoeMesh(1) }],
+  ['shin_near', { curve: ['leg0', 1], rigid: 'shin0', mesh: p => { const d = along(p, restLeg[0].k, restLeg[0].a); const w = ramp(-d, -Z_KNEE, Z_KNEE); return [['shin0', 1 - w], ['thigh0', w]]; } }],
+  ['thigh_near', { curve: ['leg0', 0], rigid: 'thigh0', mesh: p => { const d = along(p, restHip, restLeg[0].k) - len(sub(restLeg[0].k, restHip)); const w = ramp(d, -Z_KNEE, Z_KNEE); return [['thigh0', 1 - w], ['shin0', w]]; } }],
+  ['shoe_near', { rigid: 'foot0', mesh: shoeMesh(0) }],
+  ['neck', { rigid: 'neck' }],
+  ['torso', { curve: ['torso', v => along(v, restHip, restNeck) < PELVIS ? 0 : 1], rigid: 'torso', mesh: p => { const d = along(p, restHip, restNeck) - PELVIS; const w = ramp(d, -Z_SPINE, Z_SPINE); return [['pelvis', 1 - w], ['chest', w]]; } }],
+  ['hand_near', { rigid: 'hand0' }],
+  ['uarm_near', { curve: ['arm0', 0], rigid: 'uarm0', mesh: p => { const d = along(p, ARM[0].s, ARM[0].e) - ARM[0].UARM; const w = ramp(d, -Z_ELB, Z_ELB); return [['uarm0', 1 - w], ['farm0', w]]; } }],
+  ['farm_near', { curve: ['arm0', 1], rigid: 'farm0', mesh: p => { const d = along(p, ARM[0].e, ARM[0].w); const w = ramp(-d, -Z_ELB, Z_ELB); return [['farm0', 1 - w], ['uarm0', w]]; } }],
+  // The head in the PSD's order: the eye white under the features (pupils, lids and brows), not over them
+  ['face', { rigid: 'head' }], ['eye_hi', { rigid: 'head' }], ['features', { rigid: 'head' }],
+  // hairMesh: points far from the crown follow the hair bone (follow-through), points at the crown the head
+  ['hair', state.hairMesh ? { rigid: 'head', mesh: p => { const w = ramp(len(sub(p, HAIR_PIVOT)), 0.15, 0.75); return [['head', 1 - w], ['hair', w]]; } } : { rigid: 'head' }],
+  ['scarf_tail', { rigid: 'tailRigid', mesh: p => {
+    const t = along(p, restTailPts[0], restTailPts[3]) / tailLen * 3;   // 0..3
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      const lo = i === 0 ? -9 : i, hi = i === 2 ? 9 : i + 1;
+      const w = (i === 0 ? 1 : ramp(t, lo - Z_TAIL * 3, lo + Z_TAIL * 3)) * (i === 2 ? 1 : 1 - ramp(t, hi - Z_TAIL * 3, hi + Z_TAIL * 3));
+      if (w > 1e-4) out.push(['tail' + i, w]);
+    }
+    return out;
+  } }],
+  ['scarf_collar', { rigid: 'chest' }],
+];
+
+// ---------- Meshes: each part is a grid over its bounding box (one quad when rigid) ----------
+const meshes = PARTS.map(([name, rig]) => {
+  const [x0, y0, x1, y1] = ART.parts[name].bbox;
+  const w = x1 - x0, h = y1 - y0;
+  const nx = rig.mesh ? Math.max(2, Math.min(28, Math.ceil(w / 22))) : 1;
+  const ny = rig.mesh ? Math.max(2, Math.min(28, Math.ceil(h / 22))) : 1;
+  const rest = [], uvs = [], idx = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const ax = x0 + w * i / nx, ay = y0 + h * j / ny;
+    rest.push({ x: ax / U, y: -ay / U }); uvs.push(i / nx, j / ny);
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const wMesh = rig.mesh ? rest.map(rig.mesh) : null;
+  const cParam = rig.curve ? rest.map(v => chainParam(rig.curve[0], typeof rig.curve[1] === 'function' ? rig.curve[1](v) : rig.curve[1], v)) : null;
+  return { name, rig, rest, uvs, idx, wMesh, cParam, n: rest.length, pos: new Float32Array(rest.length * 2) };
+});
+
+function skin(B, C) {
+  for (const m of meshes) {
+    const useMesh = state.skin === 'mesh' && m.wMesh;
+    const cf = useMesh && m.cParam ? C[m.rig.curve[0]] : null, fl = state.flex;
+    for (let k = 0; k < m.n; k++) {
+      const v = m.rest[k];
+      if (!useMesh) { const q = B[m.rig.rigid](v.x, v.y); m.pos[2*k] = q[0]; m.pos[2*k+1] = q[1]; continue; }
+      let X = 0, Y = 0, W = 0;
+      for (const [bn, w] of m.wMesh[k]) { if (w <= 0) continue; const q = B[bn](v.x, v.y); X += q[0] * w; Y += q[1] * w; W += w; }
+      X /= W; Y /= W;
+      if (cf && fl > 0) { const [kk, tt, nn] = m.cParam[k]; const q = cf(kk, tt, nn); X = lerp(X, q[0], fl); Y = lerp(Y, q[1], fl); }
+      m.pos[2*k] = X; m.pos[2*k+1] = Y;
+    }
+  }
+}
+
+// ---------- Kinematics for the action player (clips/FORMAT.md, "Skeleton") ----------
+// A pose as channels: root and hip translation, shoulder offsets and one rotation per bone, in degrees. fk turns channels into joints J;
+// decompose turns any J (the walk's, the stand's) back into channels, so that procedural motion and clips blend bone by bone.
+const BONES = RIG_BONES, MOVES = RIG_MOVES, CHANNELS = RIG_CHANNELS;
+const angUp = (a, b) => Math.atan2(b.x - a.x, b.y - a.y) / D2R;     // direction a -> b from straight up, + forward
+const angDown = (a, b) => Math.atan2(b.x - a.x, a.y - b.y) / D2R;   // direction a -> b from straight down, + forward
+const wrapD = d => ((d % 360) + 540) % 360 - 180;                    // an angle difference in [-180, 180)
+function fk(P) {
+  const rootX = P['root.x'];
+  const J = { hip: { x: rootX + P['hip.x'], y: groundY(rootX) + P['root.y'] + P['hip.y'] } };
+  const l1 = P['pelvis.rot'], l2 = l1 + P['chest.rot'], l3 = l2 + P['neck.rot'], hA = l3 + P['head.rot'];
+  J.spineMid = add(J.hip, up(l1, PELVIS)); J.neck = add(J.spineMid, up(l2, CHEST));
+  J.headBase = add(J.neck, up(l3, NECK)); J.head = add(J.headBase, up(hA, HEADL)); J.headAngle = hA;
+  const chestF = frame(J.spineMid, J.neck); J.chestF = chestF;
+  J.leg = [0, 1].map(i => {
+    const th = P[`thigh${i}.rot`], sh = th - P[`shin${i}.rot`], knee = add(J.hip, down(th, THIGH));
+    return { knee, ankle: add(knee, down(sh, SHIN)), pitch: sh + P[`foot${i}.rot`], toe: P[`toe${i}.rot`], miss: 0 };
+  });
+  J.arm = [0, 1].map(i => {
+    const sl = shoulderLocal[i], A = ARM[i];
+    const shoulder = fromLocal(chestF, { a: sl.a + P[`shoulder${i}.y`], b: sl.b - P[`shoulder${i}.x`] });
+    const a0 = P[`uarm${i}.rot`] - l2, a1 = a0 + P[`farm${i}.rot`], a2 = a1 + P[`hand${i}.rot`];
+    const elbow = add(shoulder, down(a0, A.UARM)), wrist = add(elbow, down(a1, A.FARM));
+    return { shoulder, elbow, wrist, hand: add(wrist, down(a2, 0.2)), bow: 0 };
+  });
+  J.cane = null;
+  return J;
+}
+function decompose(J, rootX) {
+  const P = { 'root.x': rootX, 'root.y': 0, 'hip.x': J.hip.x - rootX, 'hip.y': J.hip.y - groundY(rootX) };
+  const l1 = angUp(J.hip, J.spineMid), l2 = angUp(J.spineMid, J.neck), l3 = angUp(J.neck, J.headBase), hA = angUp(J.headBase, J.head);
+  P['pelvis.rot'] = l1; P['chest.rot'] = l2 - l1; P['neck.rot'] = l3 - l2; P['head.rot'] = hA - l3;
+  const chestF = frame(J.spineMid, J.neck);
+  for (const i of [0, 1]) {
+    const L = J.leg[i], th = angDown(J.hip, L.knee), sh = angDown(L.knee, L.ankle);
+    P[`thigh${i}.rot`] = th; P[`shin${i}.rot`] = wrapD(th - sh); P[`foot${i}.rot`] = wrapD(L.pitch - sh); P[`toe${i}.rot`] = L.toe || 0;
+    const A = J.arm[i], loc = toLocal(chestF, A.shoulder), sl = shoulderLocal[i];
+    P[`shoulder${i}.x`] = sl.b - loc.b; P[`shoulder${i}.y`] = loc.a - sl.a;
+    const a0 = angDown(A.shoulder, A.elbow), a1 = angDown(A.elbow, A.wrist), a2 = angDown(A.wrist, A.hand);
+    P[`uarm${i}.rot`] = a0 + l2; P[`farm${i}.rot`] = wrapD(a1 - a0); P[`hand${i}.rot`] = wrapD(a2 - a1);
+  }
+  return P;
+}
+// A foot on its support as the rig's stance model has it: the flat-heel point (where the heel would touch if the sole were flat; world),
+// and the roll from the support's angle th (+ toes up, turning about the heel; - heel up, turning about the ball with the toe flat)
+function footFromContact(c, th) {
+  const pitch = th + c.roll, heelG = { x: c.x, y: c.y };
+  if (c.roll >= 0) return { ankle: add(heelG, rot({ x: HEEL, y: ANK }, pitch)), pitch, toe: 0 };
+  const ball = add(heelG, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL));
+  return { ankle: add(ball, rot({ x: -BALL, y: ANK }, pitch)), pitch, toe: -c.roll };
+}
+function contactOf(leg, th) {
+  const roll = leg.pitch - th;
+  if (roll >= 0) { const h = sub(leg.ankle, rot({ x: HEEL, y: ANK }, leg.pitch)); return { x: h.x, y: h.y, roll }; }
+  const ball = sub(leg.ankle, rot({ x: -BALL, y: ANK }, leg.pitch));
+  const h = sub(ball, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL));
+  return { x: h.x, y: h.y, roll };
+}
+// Two-bone IK; of its two solutions, the one whose middle joint lies nearer the FK pose's (pole), so knees and elbows keep their side
+function ikNear(root, target, a, b, pole, soft) {
+  const s1 = ik2(root, target, a, b, 1, soft), s2 = ik2(root, target, a, b, -1, soft);
+  return len(sub(s1.mid, pole)) <= len(sub(s2.mid, pole)) ? s1 : s2;
+}
+// Leg i towards a foot (ankle, pitch, toe) with weight w: the IK's thigh and shin angles blend with the FK ones. The knee always
+// bends forward (the solution counter-clockwise of hip -> ankle, as the walk's), whatever the FK pose
+function legTo(J, i, foot, w, soft) {
+  const L = J.leg[i], s = ik2(J.hip, foot.ankle, THIGH, SHIN, 1, soft);
+  const th0 = angDown(J.hip, L.knee), sh0 = angDown(L.knee, L.ankle);
+  const th = th0 + wrapD(angDown(J.hip, s.mid) - th0) * w, sh = sh0 + wrapD(angDown(s.mid, s.end) - sh0) * w;
+  const knee = add(J.hip, down(th, THIGH)), ankle = add(knee, down(sh, SHIN));
+  J.leg[i] = { knee, ankle, pitch: lerp(L.pitch, foot.pitch, w), toe: lerp(L.toe || 0, foot.toe, w), miss: len(sub(ankle, foot.ankle)) * w };
+}
+// Arm i's wrist towards target with weight w; the hand keeps its angle to the forearm
+function armTo(J, i, target, w, soft) {
+  const A = J.arm[i], s = ikNear(A.shoulder, target, ARM[i].UARM, ARM[i].FARM, A.elbow, soft);
+  const a00 = angDown(A.shoulder, A.elbow), a10 = angDown(A.elbow, A.wrist), a20 = angDown(A.wrist, A.hand);
+  const a0 = a00 + wrapD(angDown(A.shoulder, s.mid) - a00) * w, a1 = a10 + wrapD(angDown(s.mid, s.end) - a10) * w;
+  const elbow = add(A.shoulder, down(a0, ARM[i].UARM)), wrist = add(elbow, down(a1, ARM[i].FARM));
+  J.arm[i] = { ...A, elbow, wrist, hand: add(wrist, down(a1 + wrapD(a20 - a10), 0.2)) };
+}
+// Frames for IK target spaces: origin, up axis u and forward axis f (u turned 90 degrees clockwise; forward = +x when upright)
+const axes = (o, a) => { const u = up(a, 1); return { o, u, f: { x: u.y, y: -u.x } }; };
+const inFrame = (F, x, y) => add(F.o, add(mul(F.f, x), mul(F.u, y)));
+const ofFrame = (F, p) => { const d = sub(p, F.o); return { x: dot2(d, F.f), y: dot2(d, F.u) }; };
+// The walk's step geometry for the current variant, body, spirit and slope (solve's cfg): cycle T, hip travel D per cycle, stance share
+// beta, and c0, how far ahead of the hip the flat-heel point lands
+function gaitInfo() {
+  const W = VARIANTS[state.walk], B = BODY[state.body], P = SPIRIT[state.spirit], th = slopeShown;
+  const T = state.loopT || W.cycle / P.cad, D = 2 * W.stepLen * W.stride * B.s * Math.cos(th * D2R);
+  return { T, D, beta: W.beta, c0: 0.5 * D * W.beta + W.bias + W.biasSlope * Math.tan(th * D2R), rollIn: W.rollIn, heelRise: W.heelRise, strike: W.strike };
+}
+// Moves the walk along the ground (hipX) or sets its phase, carrying the springs' memory along so nothing jolts
+function setGait(g) {
+  if (g.hipX !== undefined) {
+    const dx = g.hipX - hipX, dy = groundY(g.hipX) - groundY(hipX);
+    hipX = g.hipX;
+    if (S.lastChest) S.lastChest = { x: S.lastChest.x + dx, y: S.lastChest.y + dy };
+    if (S.hipY) { S.hipY.x += dy; if (S.hipY.g !== undefined) S.hipY.g += dy; }
+    if (S._lastHipY !== undefined) S._lastHipY += dy;
+  }
+  if (g.phase !== undefined) phase = g.phase;
+}
+
+// ---------- Driving the rig ----------
+function reset() {
+  hipX = 0; phase = 0; simT = 0;
+  for (const k of ['arm', 'elbow', 'wrist', 'bow']) S[k].forEach(s => { s.x = 0; s.v = 0; });
+  S.head = { x: 0, v: 0 }; S.tail = { x: 0, v: 0 }; S.hipY = null; S.lastChest = null; S.chestVel = { x: 0, y: 0 }; S.chestAcc = { x: 0, y: 0 }; S._lastHipY = undefined;
+}
+// One frame: the slope eases to its new value (easeSlope), time advances unless still, and the pose is solved
+function update(dt, opts) {
+  const still = !!(opts && opts.still), ease = !!(opts && opts.easeSlope);
+  if (ease) slopeShown = still ? slopeDeg : lerp(slopeShown, slopeDeg, 1 - Math.exp(-dt * 3));
+  if (!still) simT += dt;
+  return solve(state.posture, still ? 0 : dt, still);
+}
+// n steps of dt (the tools' fixed-step simulation); returns the last pose
+function step(n, dt) { let J = null; for (let i = 0; i < n; i++) { simT += dt; J = solve(state.posture, dt, false); } return J; }
+
+return {
+  state, BODY, SPIRIT, SLOPE, POSTURE, VARIANTS, meshes,
+  solve, bones, chains, update, step, reset,
+  pose: J => { const B = bones(J); skin(B, chains(J)); return B; },   // returns the bones (attachments with their own box use them)
+  setSlope: d => { slopeDeg = d; slopeShown = d; },
+  setSlopeTarget: d => { slopeDeg = d; },
+  groundY, slopeShown: () => slopeShown,
+  consts: { U, THIGH, SHIN, LEG, HEEL, ANK, BALL, TOE, FIG_H, footLen, REST_FOOT, REST_HEAD, PELVIS, CHEST, NECK, HEADL },
+  gaitInfo, setGait, getGait: () => ({ hipX, phase, simT }),
+  // The action player's kinematics (clips/FORMAT.md)
+  kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
+    scarf, ARM, shoulderLocal },
+};
+}
+// =====================================================================================================================================
+// Action clips (clips/FORMAT.md): parsing, sampling, and the player that layers keyframed clips over the procedural walk and stand,
+// solves their IK targets and adds the automatic secondary motion (breathing, blinks, follow-through, hair, scarf). Pure and deterministic.
+// =====================================================================================================================================
+const CLIP_FORMAT = 'longroad-clip', CLIP_VERSION = 1;
+// Named easings are cubic Béziers in the CSS convention (x1, y1, x2, y2); smooth, linear and hold are their own interpolations
+const CLIP_EASES = { in: [0.42, 0, 1, 1], out: [0, 0, 0.58, 1], inOut: [0.42, 0, 0.58, 1],
+  backIn: [0.36, 0, 0.66, -0.56], backOut: [0.34, 1.56, 0.64, 1], backInOut: [0.68, -0.6, 0.32, 1.6] };
+const CLIP_EASE_NAMES = ['smooth', 'linear', 'hold', ...Object.keys(CLIP_EASES)];
+// IK effectors, their channels and the spaces their targets may be given in
+const CLIP_EFFECTORS = {
+  hand0: { channels: ['x', 'y', 'weight'], spaces: ['head', 'chest', 'root', 'ground', 'seat'] },
+  hand1: { channels: ['x', 'y', 'weight'], spaces: ['head', 'chest', 'root', 'ground', 'seat'] },
+  foot0: { channels: ['x', 'y', 'roll', 'weight'], spaces: ['ground', 'root', 'seat'] },
+  foot1: { channels: ['x', 'y', 'roll', 'weight'], spaces: ['ground', 'root', 'seat'] },
+  hip: { channels: ['x', 'y', 'weight'], spaces: ['seat', 'root', 'ground'] },
+};
+const CLIP_TRACKS = ['body', 'gesture'];   // composited in this order; within a track a new clip crossfades over the current one
+const CLIP_EVENTS = ['footPlant', 'loopStart', 'canInterrupt', 'contact'];
+// Draw-order arrangements a clip may switch to (an `order` step track): parts moved to just after another part
+const CLIP_ORDERS = { nearArmFront: { move: ['uarm_near', 'farm_near', 'hand_near'], after: 'hair' }, nearHandFront: { move: ['hand_near'], after: 'hair' } };
+const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far', 'shoe_far', 'shin_near', 'thigh_near', 'shoe_near', 'neck', 'torso',
+  'hand_near', 'uarm_near', 'farm_near', 'face', 'eye_hi', 'features', 'hair', 'scarf_tail', 'scarf_collar'];
+
+// Cubic Bézier easing (CSS): solve x(s) = u for s (Newton, then bisection if Newton strays), return y(s)
+function bezierEase(e, u) {
+  const [x1, y1, x2, y2] = e;
+  const ax = 1 + 3 * x1 - 3 * x2, bx = 3 * x2 - 6 * x1, cx = 3 * x1, ay = 1 + 3 * y1 - 3 * y2, by = 3 * y2 - 6 * y1, cy = 3 * y1;
+  const X = s => ((ax * s + bx) * s + cx) * s, dX = s => (3 * ax * s + 2 * bx) * s + cx;
+  let s = u;
+  for (let i = 0; i < 8; i++) { const d = dX(s); if (Math.abs(d) < 1e-6) break; s = Math.min(1, Math.max(0, s - (X(s) - u) / d)); }
+  if (Math.abs(X(s) - u) > 1e-7) { let lo = 0, hi = 1; s = u; for (let i = 0; i < 50; i++) { if (X(s) < u) lo = s; else hi = s; s = (lo + hi) / 2; } }
+  return ((ay * s + by) * s + cy) * s;
+}
+// Tangent (value per second) of key j for 'smooth' segments: zero at the first and last key and at turning points; otherwise the
+// slope between its neighbours, limited to three times the smaller adjacent slope so a segment never overshoots (monotone cubic)
+function keyTangent(keys, j) {
+  if (j <= 0 || j >= keys.length - 1) return 0;
+  const a = keys[j - 1], k = keys[j], b = keys[j + 1];
+  const dl = (k.v - a.v) / (k.t - a.t), dr = (b.v - k.v) / (b.t - k.t);
+  if (dl * dr <= 0) return 0;
+  const m = (b.v - a.v) / (b.t - a.t), lim = 3 * Math.min(Math.abs(dl), Math.abs(dr));
+  return Math.abs(m) > lim ? Math.sign(m) * lim : m;
+}
+// A numeric channel at time t: constant before the first key and after the last; between keys, the outgoing key's easing
+function sampleKeys(keys, t) {
+  const n = keys.length;
+  if (t <= keys[0].t) return keys[0].v;
+  if (t >= keys[n - 1].t) return keys[n - 1].v;
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (keys[mid].t <= t) lo = mid; else hi = mid; }
+  const a = keys[lo], b = keys[lo + 1], h = b.t - a.t, u = (t - a.t) / h, e = a.ease === undefined ? 'smooth' : a.ease;
+  if (e === 'hold') return a.v;
+  if (e === 'linear') return a.v + (b.v - a.v) * u;
+  if (e === 'smooth') {
+    const m0 = keyTangent(keys, lo) * h, m1 = keyTangent(keys, lo + 1) * h, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * a.v + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b.v + (u3 - u2) * m1;
+  }
+  return a.v + (b.v - a.v) * bezierEase(Array.isArray(e) ? e : CLIP_EASES[e], u);
+}
+// A step track (part swaps) at time t: the value of the last key at or before t; null (the part's own art) before the first
+function sampleStep(keys, t) { let v = null; for (const k of keys) { if (k.t <= t) v = k.v; else break; } return v; }
+
+// Checks a clip against the format (clips/FORMAT.md, clips/clip.schema.json) and returns it with every default filled in.
+// Throws an Error listing every problem.
+function parseClip(src) {
+  const c = typeof src === 'string' ? JSON.parse(src) : JSON.parse(JSON.stringify(src));
+  const err = [], num = x => typeof x === 'number' && Number.isFinite(x), name = c && c.name;
+  const known = (obj, keys, where) => { for (const k of Object.keys(obj || {})) if (!keys.includes(k)) err.push(`${where}: unknown key "${k}"`); };
+  if (!c || typeof c !== 'object') throw new Error('clip: not an object');
+  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events'], 'clip');
+  if (c.format !== CLIP_FORMAT) err.push(`format must be "${CLIP_FORMAT}"`);
+  if (c.version !== CLIP_VERSION) err.push(`version must be ${CLIP_VERSION} (this player reads version ${CLIP_VERSION})`);
+  if (typeof name !== 'string' || !/^[a-z][a-z0-9_]*$/.test(name)) err.push('name must be lower_snake_case');
+  if (!num(c.duration) || c.duration <= 0) err.push('duration must be a positive number of seconds');
+  const D = num(c.duration) ? c.duration : 0;
+  c.fps = c.fps === undefined ? 30 : c.fps;
+  if (!num(c.fps) || c.fps <= 0) err.push('fps must be positive');
+  c.loop = c.loop === undefined ? null : c.loop;
+  if (c.loop !== null) {
+    known(c.loop, ['start', 'end'], 'loop');
+    if (!num(c.loop.start) || !num(c.loop.end) || c.loop.start < 0 || c.loop.end <= c.loop.start || c.loop.end > D + 1e-9) err.push('loop needs 0 <= start < end <= duration');
+  }
+  c.layer = Object.assign({ track: 'body', mode: 'override' }, c.layer || {});
+  known(c.layer, ['track', 'mode', 'mask'], 'layer');
+  if (!CLIP_TRACKS.includes(c.layer.track)) err.push(`layer.track must be one of ${CLIP_TRACKS.join(', ')}`);
+  if (!['override', 'additive'].includes(c.layer.mode)) err.push('layer.mode must be override or additive');
+  c.fade = Object.assign({ in: 0.3, out: 0.3 }, c.fade || {});
+  known(c.fade, ['in', 'out'], 'fade');
+  if (!num(c.fade.in) || !num(c.fade.out) || c.fade.in < 0 || c.fade.out < 0) err.push('fade.in and fade.out must be >= 0');
+  c.entry = Object.assign({ locomotion: 'stand' }, c.entry || {});
+  known(c.entry, ['locomotion'], 'entry');
+  if (!['stand', 'any'].includes(c.entry.locomotion)) err.push('entry.locomotion must be stand or any');
+  c.exit = Object.assign({ next: null }, c.exit || {});
+  known(c.exit, ['next'], 'exit');
+  if (c.exit.next !== null && (typeof c.exit.next !== 'string' || !/^[a-z][a-z0-9_]*$/.test(c.exit.next))) err.push('exit.next must be a clip name or null');
+  c.stage = Object.assign({ slope: 0, seat: null }, c.stage || {});
+  known(c.stage, ['slope', 'seat'], 'stage');
+  if (!num(c.stage.slope)) err.push('stage.slope must be a number');
+  if (c.stage.seat !== null) {
+    known(c.stage.seat, ['x', 'height', 'depth'], 'stage.seat');
+    if (!['x', 'height', 'depth'].every(k => num(c.stage.seat[k])) || c.stage.seat.height < 0 || c.stage.seat.depth <= 0) err.push('stage.seat needs x, height >= 0 and depth > 0');
+  }
+  const keysOK = (keys, where, step) => {
+    if (!Array.isArray(keys) || !keys.length) { err.push(`${where}: needs at least one key`); return; }
+    let last = -Infinity;
+    for (const k of keys) {
+      known(k, step ? ['t', 'v'] : ['t', 'v', 'ease'], where);
+      if (!num(k.t) || k.t < 0 || k.t > D + 1e-9) err.push(`${where}: key time ${k.t} outside 0..duration`);
+      if (!(k.t > last)) err.push(`${where}: key times must increase`);
+      last = k.t;
+      if (step) { if (k.v !== null && typeof k.v !== 'string') err.push(`${where}: a swap value is an attachment name or null`); continue; }
+      if (!num(k.v)) err.push(`${where}: key value must be a number`);
+      if (k.ease !== undefined) {
+        if (Array.isArray(k.ease)) { if (k.ease.length !== 4 || !k.ease.every(num) || k.ease[0] < 0 || k.ease[0] > 1 || k.ease[2] < 0 || k.ease[2] > 1) err.push(`${where}: a Bézier ease is [x1, y1, x2, y2] with x1, x2 in 0..1`); }
+        else if (!CLIP_EASE_NAMES.includes(k.ease)) err.push(`${where}: unknown ease "${k.ease}"`);
+      }
+    }
+  };
+  c.bones = c.bones || {};
+  for (const [b, chans] of Object.entries(c.bones)) {
+    if (!RIG_BONES.includes(b)) { err.push(`bones: unknown bone "${b}"`); continue; }
+    const allowed = RIG_MOVES(b) ? ['x', 'y'] : ['rot'];
+    for (const [ch, keys] of Object.entries(chans)) { if (!allowed.includes(ch)) err.push(`bones.${b}: unknown channel "${ch}" (has ${allowed.join(', ')})`); else keysOK(keys, `bones.${b}.${ch}`); }
+  }
+  if (c.layer.mask === undefined) { c.layer.mask = {}; for (const b of Object.keys(c.bones)) c.layer.mask[b] = 1; }
+  for (const [b, w] of Object.entries(c.layer.mask)) { if (!RIG_BONES.includes(b)) err.push(`layer.mask: unknown bone "${b}"`); if (!num(w) || w < 0 || w > 1) err.push(`layer.mask.${b}: weight must be 0..1`); }
+  c.ik = c.ik || {};
+  for (const [e, spec] of Object.entries(c.ik)) {
+    const E = CLIP_EFFECTORS[e];
+    if (!E) { err.push(`ik: unknown effector "${e}"`); continue; }
+    known(spec, ['space', ...E.channels], `ik.${e}`);
+    if (!E.spaces.includes(spec.space)) err.push(`ik.${e}.space must be one of ${E.spaces.join(', ')}`);
+    if (!spec.weight) err.push(`ik.${e}: needs weight keys`);
+    for (const ch of E.channels) if (spec[ch] !== undefined) keysOK(spec[ch], `ik.${e}.${ch}`);
+    if (spec.weight) for (const k of spec.weight) if (k.v < 0 || k.v > 1) err.push(`ik.${e}.weight: values must be 0..1`);
+  }
+  c.swaps = c.swaps || {};
+  for (const [part, keys] of Object.entries(c.swaps)) { if (!CLIP_PARTS.includes(part)) err.push(`swaps: unknown part "${part}"`); keysOK(keys, `swaps.${part}`, true); }
+  c.order = c.order || [];
+  if (c.order.length) { keysOK(c.order, 'order', true); for (const k of c.order) if (k.v !== null && !CLIP_ORDERS[k.v]) err.push(`order: unknown arrangement "${k.v}" (${Object.keys(CLIP_ORDERS).join(', ')})`); }
+  c.events = c.events || [];
+  let lastE = -Infinity;
+  for (const ev of c.events) {
+    known(ev, ['t', 'name', 'data'], 'events');
+    if (!num(ev.t) || ev.t < 0 || ev.t > D + 1e-9) err.push(`events: time ${ev.t} outside 0..duration`);
+    if (ev.t < lastE) err.push('events: times must not decrease');
+    lastE = ev.t;
+    if (!CLIP_EVENTS.includes(ev.name) && !/^x[A-Z]/.test(ev.name || '')) err.push(`events: unknown event "${ev.name}" (custom events start with x, as xSound)`);
+  }
+  if (err.length) throw new Error(`clip ${typeof name === 'string' ? name : '?'}: ${err.join('; ')}`);
+  return c;
+}
+// A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps
+function sampleClip(c, t) {
+  const ch = {}, ik = {}, swaps = {};
+  for (const [b, chans] of Object.entries(c.bones)) {
+    if (!(c.layer.mask[b] > 0)) continue;
+    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, t);
+  }
+  for (const [e, spec] of Object.entries(c.ik)) {
+    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t))) };
+    for (const k of CLIP_EFFECTORS[e].channels) if (k !== 'weight' && spec[k]) out[k] = sampleKeys(spec[k], t);
+    ik[e] = out;
+  }
+  for (const [part, keys] of Object.entries(c.swaps)) swaps[part] = sampleStep(keys, t);
+  return { ch, ik, swaps, order: c.order.length ? sampleStep(c.order, t) : null };
+}
+// When the effector's current activation began: the start of the run of positive weight that contains t (0 if it runs from the start)
+function activationStart(keys, t) {
+  if (sampleKeys(keys, t) <= 0) return null;
+  let ta = 0;
+  for (let i = 0; i < keys.length && keys[i].t <= t; i++) if (keys[i].v <= 0) ta = keys[i].ease === 'hold' && i + 1 < keys.length ? keys[i + 1].t : keys[i].t;
+  return Math.min(ta, t);
+}
+// The seeded random source shared with the Swift player (FORMAT.md): mulberry32, uniform in [0, 1)
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Breathing: 0 exhaled .. 1 inhaled over one breath; the inhale takes 40 % of it
+const breathCurve = p => 0.5 - 0.5 * Math.cos(2 * Math.PI * (p < 0.4 ? p / 0.4 * 0.5 : 0.5 + (p - 0.4) / 0.6 * 0.5));
+// An underdamped spring (frequency f Hz, damping ratio z) for follow-through that overshoots and settles
+function dampedSpring(s, target, f, z, dt) { const w = 2 * Math.PI * f; s.v += (-w * w * (s.x - target) - 2 * z * w * s.v) * dt; s.x += s.v * dt; return s.x; }
+
+// The player's tunable numbers (FORMAT.md, "Player"): fades, the stop step, breathing, blinks, follow-through
+const PLAYER_DEFAULTS = {
+  stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22,
+  breathPeriod: 4, breathJitter: 0.1, breathChest: -1.6, breathShoulder: 0.03, breathHead: 1.2, breathWalking: 0.3,
+  blinkFirst: [1.5, 3.5], blinkGap: [3, 6], blinkDur: [0.1, 0.15], blinkDouble: 0.15, blinkDoubleGap: 0.15,
+  legSoft: 0.997, armSoft: 0.99,
+};
+
+function createActionPlayer(ART, WALKS, opts) {
+  const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
+    breathing: true, blinks: true, secondary: true, flex: 0.8 }, PLAYER_DEFAULTS, opts || {});
+  const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
+  const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
+  const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
+  const rig = createRig(ART, WALKS, { ...common, posture: 'standing', hairMesh: true });   // final pose: kinematics, scarf, skinning
+  const rigStill = createRig(ART, WALKS, { ...common, posture: 'standing' });               // the still stand under evalStatic
+  const K = rig.kin, DT = 1 / 240;
+  const clips = {};
+  for (const [k, v] of Object.entries(o.clips)) clips[k] = parseClip(v);
+  let slope = 0, seat = null, time = 0;
+  const setSlope = d => { slope = d; for (const r of [rigWalk, rigStand, rig, rigStill]) r.setSlope(d); };
+  setSlope(o.slope);
+  const groundY = x => rig.groundY(x);
+  const smoother = x => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const boneOf = c => c.slice(0, c.indexOf('.'));
+
+  // ---------- Locomotion: the procedural walk and stand, and the foot-plant transitions between them ----------
+  const loco = { mode: 'stand', fade: null, pins: [null, null], stopReq: false, walkReq: false, walkJ: null, standJ: null };
+  function warmWalk(phase, hipX) {
+    rigWalk.reset();
+    const T = rigWalk.gaitInfo().T, total = (3 + phase) * T, n = Math.ceil(total * 240);
+    rigWalk.step(n, total / n);                      // three cycles: the springs settle, and the phase lands on `phase`
+    rigWalk.setGait({ hipX, phase });
+  }
+  function warmStand(x, front) {
+    rigStand.state.standFront = front;
+    rigStand.reset(); rigStand.step(240, DT);       // one second: the arms settle
+    rigStand.setGait({ hipX: x });
+    loco.standJ = rigStand.step(1, DT);
+  }
+  function startWalking(x, phase) { warmWalk(phase || 0, x); loco.mode = 'walk'; loco.fade = null; loco.pins = [null, null]; loco.walkJ = rigWalk.step(1, DT); }
+  function startStanding(x, front) { warmStand(x, front || 0); loco.mode = 'stand'; loco.fade = null; loco.pins = [null, null]; }
+  // Stop on the walk's foot plant: the planted foot stays where it struck (pinned, rolling flat), the hip brakes at a constant rate
+  // (tau = 2 d / v) to stand over it, and the other foot steps up beside it
+  function beginStop(lead) {
+    const J = loco.walkJ, g = rigWalk.gaitInfo(), cL = K.contactOf(J.leg[lead], slope), cT = K.contactOf(J.leg[1 - lead], slope);
+    const root = cL.x - o.standFront, h0 = rigWalk.getGait().hipX, v = g.D / g.T, d = root - h0;
+    const dur = Math.min(0.8, Math.max(0.35, 2 * d / v));
+    warmStand(root, lead);
+    loco.mode = 'toStand'; loco.stopReq = false;
+    loco.fade = { t: -DT, dur, hip: { x0: h0, x1: root, m0: v * dur, m1: 0 } };   // t reaches 0 at this substep's end: the hip starts at h0
+    loco.pins[lead] = { type: 'pin', x: cL.x };
+    loco.pins[1 - lead] = { type: 'step', from: cT, to: { x: root + o.standBack, roll: 0 }, off: 0.1, land: 0.85, push: Math.min(cT.roll, -20) };
+  }
+  // Start walking with one step: the back foot pushes off and steps to where the walk's heel strikes, the hip speeds up at a constant
+  // rate, and the walk (run alongside from the right phase) takes over at that heel strike
+  function beginWalk() {
+    const front = rigStand.state.standFront, root = rigStand.getGait().hipX, g = rigWalk.gaitInfo(), v = g.D / g.T;
+    const d = o.standFront - g.c0 + 0.5 * g.D;          // the walk's hip at the hand-over, ahead of the stand's
+    const dur = Math.min(0.8, Math.max(0.35, 2 * d / v)), hw = root + d;
+    const handPhase = front === 0 ? 0.5 : 0;            // the back foot's heel strike
+    warmWalk(((handPhase - dur / g.T) % 1 + 1) % 1, hw - v * dur);
+    loco.walkJ = rigWalk.step(1, DT);
+    loco.mode = 'toWalk'; loco.walkReq = false;
+    loco.fade = { t: DT, dur, hip: { x0: root, x1: hw, m0: 0, m1: v * dur }, foot: 1 - front };
+    const cB = K.contactOf(loco.standJ.leg[1 - front], slope);
+    loco.pins[front] = { type: 'pin', x: K.contactOf(loco.standJ.leg[front], slope).x };
+    loco.pins[1 - front] = { type: 'step', from: cB, to: { x: hw + g.c0, roll: g.strike }, off: 0.15, land: 1, push: -22 };
+  }
+  function stepLoco(events) {
+    if (loco.mode !== 'stand') {
+      const prev = rigWalk.getGait().phase;
+      loco.walkJ = rigWalk.step(1, DT);
+      const ph = loco.walkJ.phase, plant = ph < prev ? 0 : prev < 0.5 && ph >= 0.5 ? 1 : -1;
+      if (plant >= 0 && loco.mode === 'walk') {
+        events.push({ t: time, name: 'footPlant', source: 'walk', data: { foot: plant } });
+        if (loco.stopReq) beginStop(plant);
+      }
+    }
+    if (loco.mode !== 'walk') loco.standJ = rigStand.step(1, DT);
+    if (loco.fade) {
+      loco.fade.t += DT;
+      if (loco.fade.t >= loco.fade.dur) {
+        const to = loco.mode === 'toStand' ? 'stand' : 'walk';
+        if (to === 'walk') events.push({ t: time, name: 'footPlant', source: 'walk', data: { foot: loco.fade.foot } });   // the first step lands
+        loco.mode = to; loco.fade = null; loco.pins = [null, null];
+        events.push({ t: time, name: to === 'stand' ? 'stopped' : 'walking', source: 'locomotion' });
+      }
+    }
+  }
+  // The locomotion pose as channels, the walk's share of it, and the transition's foot targets
+  function locoPose() {
+    const Pw = loco.mode === 'stand' ? null : K.decompose(loco.walkJ, rigWalk.getGait().hipX);
+    const Ps = loco.mode === 'walk' ? null : K.decompose(loco.standJ, rigStand.getGait().hipX);
+    if (!Ps) return { P: Pw, walkW: 1, bow: loco.walkJ.arm.map(a => a.bow), feet: [] };
+    if (!Pw) return { P: Ps, walkW: 0, bow: loco.standJ.arm.map(a => a.bow), feet: [] };
+    const F = loco.fade, u = Math.min(1, Math.max(0, F.t / F.dur)), w = smoother(u), ws = loco.mode === 'toStand' ? w : 1 - w;
+    const P = {};
+    for (const c of K.CHANNELS) P[c] = lerp(Pw[c], Ps[c], ws);
+    // The hip's path along the ground: a cubic from where it was to where it will be, with the speeds at both ends
+    const h = F.hip, u2 = u * u, u3 = u2 * u;
+    const hipX = (2 * u3 - 3 * u2 + 1) * h.x0 + (u3 - 2 * u2 + u) * h.m0 + (-2 * u3 + 3 * u2) * h.x1 + (u3 - u2) * h.m1;
+    P['hip.x'] = hipX + ws * (loco.standJ.hip.x - rigStand.getGait().hipX) - P['root.x'];   // plus the stand's idle sway as it takes over
+    const feet = loco.pins.map((pin, i) => {
+      if (!pin) return null;
+      const cw = K.contactOf(loco.walkJ.leg[i], slope);
+      if (pin.type === 'pin') return { i, x: pin.x, lift: 0, roll: lerp(0, cw.roll, 1 - ws), w: 1 };
+      // A step: push off (the heel rises), swing with a lift, land; the flat-heel point eases from start to end
+      let s;
+      if (u <= pin.off) s = { x: pin.from.x, lift: 0, roll: lerp(pin.from.roll, pin.push, smoother(u / pin.off)) };
+      else {
+        const v = Math.min(1, (u - pin.off) / (pin.land - pin.off)), dist = Math.abs(pin.to.x - pin.from.x);
+        s = { x: lerp(pin.from.x, pin.to.x, smoother(v)), lift: o.stepLift * Math.min(1.5, 0.4 + dist) * 16 * v * v * (1 - v) * (1 - v), roll: lerp(pin.push, pin.to.roll, smoother(v)) };
+      }
+      // The step grows out of the walk's own foot when stopping (it is still pushing off) and into it when starting (its swing
+      // lands where the step does), so the foot never lags the moving hip
+      const b = loco.mode === 'toStand' ? smoother(u / 0.6) : 1 - smoother((u - 0.4) / 0.6), liftW = cw.y - groundY(cw.x);
+      return { i, x: lerp(cw.x, s.x, b), lift: Math.max(0, lerp(liftW, s.lift, b)), roll: lerp(cw.roll, s.roll, b), w: 1 };
+    }).filter(Boolean);
+    // As in the walk, the hip stays within reach of the feet on the ground: a smooth minimum of its height and what they allow
+    const LEG = rig.consts.LEG, r = LEG * 0.993, KS = 0.03, hipW = { x: P['root.x'] + P['hip.x'] };
+    const cands = [groundY(P['root.x']) + P['root.y'] + P['hip.y']];
+    for (const f of feet) if (f.lift < 1e-3) {
+      const a = K.footFromContact({ x: f.x, y: groundY(f.x), roll: f.roll }, slope).ankle, dx = Math.max(-0.97 * r, Math.min(0.97 * r, a.x - hipW.x));
+      cands.push(a.y + Math.sqrt(r * r - dx * dx));
+    }
+    const m = Math.min(...cands), hy = m - KS * Math.log(cands.reduce((s, c) => s + Math.exp(-(c - m) / KS), 0));
+    if (cands.length > 1) P['hip.y'] = Math.min(P['hip.y'], hy - groundY(P['root.x']) - P['root.y']);
+    return { P, walkW: 1 - ws, bow: [0, 1].map(i => lerp(loco.walkJ.arm[i].bow, loco.standJ.arm[i].bow, ws)), feet };
+  }
+
+  // ---------- Actions: clip instances on tracks, crossfades, loops, events ----------
+  const tracks = Object.fromEntries(CLIP_TRACKS.map(t => [t, []]));
+  const queue = [];
+  let lastP = null;
+  const weightOf = inst => (inst.fadeIn ? smoother(inst.fadeIn.dur > 0 ? inst.fadeIn.t / inst.fadeIn.dur : 1) : 1) * (inst.fadeOut ? 1 - smoother(inst.fadeOut.dur > 0 ? inst.fadeOut.t / inst.fadeOut.dur : 1) : 1);
+  const topOf = tr => tracks[tr][tracks[tr].length - 1];
+  const interruptible = inst => inst.exiting || inst.clip.events.every(e => e.name !== 'canInterrupt') || inst.clip.events.some(e => e.name === 'canInterrupt' && inst.t >= e.t);
+  const usesSeat = c => Object.values(c.ik).some(s => s.space === 'seat');
+  function startInstance(name, fade, events) {
+    const clip = clips[name], P = lastP || locoPose().P;
+    const r0 = clip.bones.root && clip.bones.root.x ? sampleKeys(clip.bones.root.x, 0) : 0;
+    const inst = { clip, name, t: 0, fadeIn: { t: 0, dur: fade === undefined ? clip.fade.in : fade }, fadeOut: null,
+      anchorX: P['root.x'] - r0, held: !!clip.loop, exiting: false, cap: {}, act: {} };
+    if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
+    tracks[clip.layer.track].push(inst);
+    events.push({ t: time, name: 'clipStart', source: name });
+    return inst;
+  }
+  function beginExit(inst, events) {
+    inst.exiting = true;
+    const next = inst.clip.exit.next && clips[inst.clip.exit.next];
+    if (next) { queue.unshift({ name: inst.clip.exit.next, fade: next.fade.in }); return; }
+    inst.fadeOut = { t: 0, dur: inst.clip.fade.out };
+    // Root hand-off: a clip that moved the figure leaves the stand where it ends
+    if (inst.clip.layer.mask.root > 0 && inst.clip.bones.root && inst.clip.bones.root.x && loco.mode === 'stand')
+      rigStand.setGait({ hipX: inst.anchorX + sampleKeys(inst.clip.bones.root.x, inst.clip.duration) });
+    events.push({ t: time, name: 'clipEnd', source: inst.name });
+  }
+  function processQueue(events) {
+    for (let k = 0; k < queue.length; k++) {
+      const q = queue[k], clip = clips[q.name];
+      if (clip.entry.locomotion === 'stand' && loco.mode !== 'stand') { if (loco.mode === 'walk') loco.stopReq = true; continue; }
+      const top = topOf(clip.layer.track);
+      if (top && !interruptible(top)) continue;
+      queue.splice(k--, 1);
+      startInstance(q.name, q.fade, events);
+    }
+    const busy = CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length;
+    if (loco.walkReq && loco.mode === 'stand' && !busy) beginWalk();
+  }
+  function stepActions(events) {
+    for (const tr of CLIP_TRACKS) {
+      for (const inst of tracks[tr]) {
+        const c = inst.clip, t0 = inst.t;
+        let t1 = t0 + DT;
+        const cross = (a, b) => { for (const e of c.events) if (e.t > a && e.t <= b) events.push({ t: time, name: e.name, source: inst.name, data: e.data }); };
+        if (inst.held && c.loop && t1 >= c.loop.end) {
+          cross(t0, c.loop.end); t1 = c.loop.start + (t1 - c.loop.end);
+          events.push({ t: time, name: 'loopStart', source: inst.name }); cross(c.loop.start - 1e-12, t1);
+        } else cross(t0, t1);
+        inst.t = Math.min(t1, c.duration);
+        if (inst.fadeIn) { inst.fadeIn.t += DT; if (inst.fadeIn.t >= inst.fadeIn.dur) inst.fadeIn = null; }
+        if (inst.fadeOut) inst.fadeOut.t += DT;
+      }
+      // Fully faded in: the instances under it on this track are covered and leave; fully faded out: it leaves
+      const list = tracks[tr];
+      for (let k = list.length - 1; k > 0; k--) if (!list[k].fadeIn && !list[k].fadeOut) { list.splice(0, k); break; }
+      tracks[tr] = list.filter(i => !(i.fadeOut && i.fadeOut.t >= i.fadeOut.dur));
+      const top = topOf(tr);
+      if (top && !top.exiting && !top.held) {
+        const next = top.clip.exit.next && clips[top.clip.exit.next];
+        if (top.t >= top.clip.duration - (next ? next.fade.in : top.clip.fade.out) - 1e-9) beginExit(top, events);
+      }
+    }
+  }
+
+  // ---------- IK targets: spaces to the world, captures for unkeyed target channels ----------
+  const seatTop = () => seat ? groundY(seat.x) + seat.height : null;
+  function spaceOrigin(space, inst, P, J) {
+    if (space === 'ground') return { x: inst.anchorX, ground: true };
+    if (space === 'root') return { x: P['root.x'], ground: true };
+    if (space === 'seat') return seat ? { x: seat.x, y: seatTop(), ground: false } : null;
+    if (space === 'head') return { frame: K.axes(J.headBase, J.headAngle) };
+    if (space === 'chest') return { frame: K.axes(J.spineMid, K.angUp(J.spineMid, J.neck)) };
+    return null;
+  }
+  // A point given in a space -> world. Ground and root: x along the level from the origin, y above the ground at that x
+  function toWorld(org, x, y) {
+    if (org.frame) return K.inFrame(org.frame, x, y);
+    const wx = org.x + x;
+    return { x: wx, y: (org.ground ? groundY(wx) : org.y) + y };
+  }
+  function fromWorld(org, p) {
+    if (org.frame) return K.ofFrame(org.frame, p);
+    return { x: p.x - org.x, y: p.y - (org.ground ? groundY(p.x) : org.y) };
+  }
+  const supportAngle = space => space === 'seat' ? 0 : slope;
+  // The effector's current position in its space, in its channels (captured when an activation starts)
+  function captureOf(e, space, org, P, J) {
+    if (e === 'hip') return fromWorld(org, { x: P['root.x'] + P['hip.x'], y: groundY(P['root.x']) + P['root.y'] + P['hip.y'] });
+    if (e === 'foot0' || e === 'foot1') { const c = K.contactOf(J.leg[+e[4]], supportAngle(space)); return { ...fromWorld(org, c), roll: c.roll }; }
+    return fromWorld(org, J.arm[+e[4]].wrist);
+  }
+  function target(e, inst, s, P, J) {
+    const org = spaceOrigin(s.space, inst, P, J);
+    if (!org) return null;
+    const need = CLIP_EFFECTORS[e].channels.filter(k => k !== 'weight' && s[k] === undefined);
+    if (need.length && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J);
+    const v = k => s[k] !== undefined ? s[k] : inst.cap[e][k];
+    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0 };
+  }
+
+  // ---------- Automatic secondary motion ----------
+  const rngBlink = mulberry32(o.seed), rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0);
+  const uni = (rng, [a, b]) => a + (b - a) * rng();
+  const breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
+  const blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
+  const FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
+    head: { x: 0, v: 0 }, hair: { x: 0, v: 0 } };
+  const S2 = { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };   // the final pose's scarf
+  function stepAuto() {
+    breath.phase += DT / breath.period;
+    if (breath.phase >= 1) { breath.phase -= 1; breath.period = o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()); }
+    if (!o.blinks) return;
+    if (blink.start >= 0 && time >= blink.start + blink.dur) {
+      const end = blink.start + blink.dur; blink.start = -1;
+      blink.next = end + (blink.dbl ? o.blinkDoubleGap : uni(rngBlink, o.blinkGap));
+    }
+    if (blink.start < 0 && time >= blink.next) { blink.start = blink.next; blink.dur = uni(rngBlink, o.blinkDur); blink.dbl = rngBlink() < o.blinkDouble; }
+  }
+  const blinkState = () => { if (blink.start < 0) return null; const u = (time - blink.start) / blink.dur; return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed'; };
+
+  // ---------- One substep's final pose ----------
+  function compose() {
+    const L = locoPose();
+    let P = { ...L.P };
+    const own = {}, effs = [], swaps = {};
+    let order = null;
+    for (const tr of CLIP_TRACKS) {
+      const below = { ...P };
+      for (const inst of tracks[tr]) {
+        const w = weightOf(inst);
+        const smp = sampleClip(inst.clip, inst.t), mask = inst.clip.layer.mask;
+        if ('root.x' in smp.ch) smp.ch['root.x'] += inst.anchorX;
+        if (inst.clip.layer.mode === 'additive') {
+          for (const [c, v] of Object.entries(smp.ch)) P[c] += v * w * mask[boneOf(c)];
+        } else {
+          const full = { ...below };
+          for (const [c, v] of Object.entries(smp.ch)) full[c] = lerp(below[c], v, mask[boneOf(c)]);
+          for (const c of K.CHANNELS) P[c] = lerp(P[c], full[c], w);
+          for (const [b, m] of Object.entries(mask)) own[b] = 1 - (1 - (own[b] || 0)) * (1 - w * m);
+        }
+        for (const [e, s] of Object.entries(smp.ik)) effs.push({ e, s, inst, w: s.weight * w });
+        if (w >= 0.5) { for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) swaps[part] = v; if (smp.order) order = smp.order; }
+        // Activation edges: an unkeyed target channel is captured afresh each time its weight rises from zero (cleared here,
+        // taken in target() at the first substep whose effective weight is above zero)
+        for (const [e, s] of Object.entries(smp.ik)) { if (s.weight <= 0) inst.cap[e] = null; }
+      }
+    }
+    // Follow-through of what the clips move (the walk and stand bring their own): forearm and hand trail, the head lags the chest
+    if (o.secondary) for (const i of [0, 1]) {
+      const a = own[`uarm${i}`] || 0;
+      P[`farm${i}.rot`] += a * FT.farm[i].x; P[`hand${i}.rot`] += (own[`hand${i}`] || a) * FT.hand[i].x;
+    }
+    if (o.secondary) P['head.rot'] += (own.head || 0) * FT.head.x;
+    // Breathing: the chest lifts and opens, the shoulders rise, the head keeps its gaze; less while walking
+    if (o.breathing) {
+      const b = (breathCurve(breath.phase) - 0.5) * (1 - (1 - o.breathWalking) * L.walkW);
+      P['chest.rot'] += o.breathChest * b; P['shoulder0.y'] += o.breathShoulder * b; P['shoulder1.y'] += o.breathShoulder * b;
+      P['head.rot'] += o.breathHead * b;
+    }
+    // Hip targets move the hip before FK
+    for (const f of effs) if (f.e === 'hip' && f.w > 0) {
+      const tg = target('hip', f.inst, f.s, P, null);
+      if (!tg) continue;
+      const p = toWorld(tg.org, tg.x, tg.y);
+      P['hip.x'] = lerp(P['hip.x'], p.x - P['root.x'], f.w); P['hip.y'] = lerp(P['hip.y'], p.y - groundY(P['root.x']) - P['root.y'], f.w);
+    }
+    const J = K.fk(P);
+    J.arm.forEach((a, i) => { a.bow = lerp(L.bow[i], o.secondary ? FT.bow[i].x : 0, own[`uarm${i}`] || 0); });
+    // Feet: the transition's pins and steps (standing: the stand's planted feet, unless a clip takes the legs), then the clips' targets
+    const feet = loco.mode === 'stand' ? standPins(loco.standJ, own) : L.feet;
+    for (const f of feet) {
+      const foot = K.footFromContact({ x: f.x, y: groundY(f.x) + f.lift, roll: f.roll }, slope);
+      K.legTo(J, f.i, foot, f.w, o.legSoft);
+    }
+    for (const f of effs) if (f.e.startsWith('foot') && f.w > 0) {
+      const tg = target(f.e, f.inst, f.s, P, J);
+      if (!tg) continue;
+      const th = supportAngle(f.s.space), p = toWorld(tg.org, tg.x, tg.y);
+      K.legTo(J, +f.e[4], K.footFromContact({ x: p.x, y: p.y, roll: tg.roll }, th), f.w, o.legSoft);
+    }
+    for (const f of effs) if (f.e.startsWith('hand') && f.w > 0) {
+      const tg = target(f.e, f.inst, f.s, P, J);
+      if (!tg) continue;
+      K.armTo(J, +f.e[4], toWorld(tg.org, tg.x, tg.y), f.w, o.armSoft);
+    }
+    // Swaps: the blink unless a clip shows its own eyes
+    const bl = blinkState();
+    if (bl && !('features' in swaps)) { swaps.features = bl; if (!('eye_hi' in swaps)) swaps.eye_hi = bl === 'eyesHalf' ? 'eyesHalf' : 'none'; }
+    return { P, J, own, swaps, order, walkW: L.walkW };
+  }
+  // The stand's feet stay where they are while a clip moves the hip over them; a clip that owns a thigh or shin frees that foot
+  function standPins(SJ, own) {
+    return [0, 1].map(i => {
+      const c = K.contactOf(SJ.leg[i], slope);
+      return { i, x: c.x, lift: c.y - groundY(c.x), roll: c.roll, w: 1 - Math.max(own[`thigh${i}`] || 0, own[`shin${i}`] || 0) };
+    }).filter(f => f.w > 0);
+  }
+  // Secondary motion on the final pose: follow-through springs read its velocities, then the hair and the scarf
+  function secondary(F) {
+    const J = F.J, cur = { a0: [0, 1].map(i => K.angDown(J.arm[i].shoulder, J.arm[i].elbow)), a1: [0, 1].map(i => K.angDown(J.arm[i].elbow, J.arm[i].wrist)),
+      chest: K.angUp(J.spineMid, J.neck), head: J.headAngle, neckY: J.neck.y, headY: J.head.y };
+    const p = FT.prev;
+    if (p && o.secondary) {
+      const d = (a, b) => K.wrapD(a - b) / DT;
+      for (const i of [0, 1]) {
+        const w0 = d(cur.a0[i], p.a0[i]), w1 = d(cur.a1[i], p.a1[i]);
+        dampedSpring(FT.farm[i], Math.max(-12, Math.min(12, -0.05 * w0)), 2.5, 0.55, DT);
+        dampedSpring(FT.hand[i], Math.max(-22, Math.min(22, -0.07 * w1)), 3, 0.45, DT);
+        dampedSpring(FT.bow[i], Math.max(-0.06, Math.min(0.06, -0.0005 * w0)), 3, 0.6, DT);
+      }
+      const vN = (cur.neckY - p.neckY) / DT, aN = p.vN === undefined ? 0 : (vN - p.vN) / DT;
+      const vH = (cur.headY - p.headY) / DT, aH = p.vH === undefined ? 0 : (vH - p.vH) / DT;
+      cur.vN = vN; cur.vH = vH;
+      // The head nods with the neck's vertical acceleration (heavier as a descent is braked) and lags the chest's turn
+      dampedSpring(FT.head, Math.max(-6, Math.min(6, 0.3 * aN - 0.03 * d(cur.chest, p.chest))), 2.5, 0.5, DT);
+      // The hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward
+      dampedSpring(FT.hair, Math.max(-6, Math.min(6, 0.2 * aH + 0.025 * d(cur.head, p.head))), 2.2, 0.3, DT);
+    }
+    FT.prev = cur;
+    J.hairRot = o.secondary ? FT.hair.x : 0;
+    K.scarf(J, J.chestF, DT, o.secondary, S2, time);
+  }
+
+  let frame = null;
+  function substep(events) {
+    time += DT;
+    stepAuto();
+    processQueue(events);
+    stepLoco(events);
+    stepActions(events);
+    // Activation edges for unkeyed IK channels (captures), then the pose
+    frame = compose();
+    secondary(frame);
+    lastP = frame.P;
+  }
+
+  return {
+    rig, clips, options: o,
+    get time() { return time; },
+    get seat() { return seat; },
+    get slope() { return slope; },
+    get loco() { return loco.mode; },
+    get root() { return lastP ? lastP['root.x'] : 0; },
+    get walkSpeed() { const g = rigWalk.gaitInfo(); return g.D / g.T; },
+    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held }))])),
+    busy: () => CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length > 0,
+    addClip(c) { const p = parseClip(c); clips[p.name] = p; return p; },
+    setSeat(s) { seat = s ? { ...s } : null; },
+    setSlope,
+    startWalking(x, phase) { startWalking(x || 0, phase); frame = null; },
+    startStanding(x, front) { startStanding(x || 0, front); frame = null; },
+    stop() { if (loco.mode === 'walk') loco.stopReq = true; },
+    walk() { loco.walkReq = true; },
+    play(name, p) { if (!clips[name]) throw new Error(`no clip "${name}"`); queue.push({ name, fade: p && p.fade }); },
+    // Ends a held loop: a clip whose loop is the whole clip leaves at once (to exit.next or fading out); otherwise it plays on to its end
+    release(track) {
+      const top = topOf(track || 'body');
+      if (!top || !top.held) return;
+      top.held = false;
+      if (top.clip.loop.end >= top.clip.duration - 1e-9 && !top.exiting) beginExit(top, []);
+    },
+    // Advance by dt seconds in 1/240 s steps; returns the last pose with the events of the interval
+    update(dt) {
+      const events = [];
+      const n = Math.max(1, Math.round(dt * 240));
+      for (let k = 0; k < n; k++) substep(events);
+      return { t: time, J: frame.J, swaps: frame.swaps, order: frame.order, events, loco: loco.mode, walkW: frame.walkW };
+    },
+    // The pose of one clip at time t without the clock (the editor's posing and scrubbing): over the still stand at root 0, no springs,
+    // no breathing; unkeyed IK channels capture the clip's own pose where their activation began
+    evalStatic(clip, t, s) {
+      const c = clip.layer ? clip : parseClip(clip);
+      const st = s || {};
+      const saveSeat = seat; seat = st.seat || (c.stage.seat ? { ...c.stage.seat } : null);
+      rigStill.state.standFront = st.front || 0;
+      const SJ = rigStill.solve('standing', 0, true), base = K.decompose(SJ, 0);
+      const pins = standPins(SJ, c.layer.mode === 'override' ? c.layer.mask : {});
+      const inst = { clip: c, anchorX: 0, cap: {}, t };
+      const poseAt = (tt, upto) => {
+        const smp = sampleClip(c, tt), P = { ...base };
+        for (const [ch, v] of Object.entries(smp.ch)) P[ch] = c.layer.mode === 'additive' ? base[ch] + v * c.layer.mask[boneOf(ch)] : lerp(base[ch], v, c.layer.mask[boneOf(ch)]);
+        const ik = Object.entries(smp.ik);
+        const resolve = (e, sp, J) => {
+          const need = CLIP_EFFECTORS[e].channels.some(k => k !== 'weight' && sp[k] === undefined);
+          if (need && !inst.cap[e]) {
+            const ta = activationStart(c.ik[e].weight, tt);
+            const org0 = spaceOrigin(sp.space, inst, P, J);
+            if (ta === null || !org0) return null;
+            if (Math.abs(ta - tt) < 1e-9 || upto === e) inst.cap[e] = captureOf(e, sp.space, org0, P, J);
+            else { const R = poseAt(ta, e); inst.cap[e] = R.cap; }
+          }
+          return target(e, inst, sp, P, J);
+        };
+        for (const [e, sp] of ik) if (e === 'hip' && (sp.weight > 0 || upto === e)) {
+          if (upto === 'hip') return { cap: captureOf('hip', sp.space, spaceOrigin(sp.space, inst, P, null), P, null) };
+          const tg = resolve('hip', sp, null); if (!tg) continue;
+          const p = toWorld(tg.org, tg.x, tg.y);
+          P['hip.x'] = lerp(P['hip.x'], p.x - P['root.x'], sp.weight); P['hip.y'] = lerp(P['hip.y'], p.y - groundY(P['root.x']) - P['root.y'], sp.weight);
+        }
+        const J = K.fk(P);
+        for (const f of pins) K.legTo(J, f.i, K.footFromContact({ x: f.x, y: groundY(f.x) + f.lift, roll: f.roll }, slope), f.w, o.legSoft);
+        for (const [e, sp] of ik) if (e.startsWith('foot') && (sp.weight > 0 || upto === e)) {
+          if (upto === e) return { cap: captureOf(e, sp.space, spaceOrigin(sp.space, inst, P, J), P, J) };
+          const tg = resolve(e, sp, J); if (!tg) continue;
+          const p = toWorld(tg.org, tg.x, tg.y);
+          K.legTo(J, +e[4], K.footFromContact({ x: p.x, y: p.y, roll: tg.roll }, supportAngle(sp.space)), sp.weight, o.legSoft);
+        }
+        for (const [e, sp] of ik) if (e.startsWith('hand') && (sp.weight > 0 || upto === e)) {
+          if (upto === e) return { cap: captureOf(e, sp.space, spaceOrigin(sp.space, inst, P, J), P, J) };
+          const tg = resolve(e, sp, J); if (!tg) continue;
+          K.armTo(J, +e[4], toWorld(tg.org, tg.x, tg.y), sp.weight, o.armSoft);
+        }
+        if (upto) return { cap: null };
+        K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+        const swaps = {};
+        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) swaps[part] = v;
+        return { P, J, swaps, order: smp.order };
+      };
+      const out = poseAt(t);
+      seat = saveSeat;
+      return out;
+    },
+    // Where each effector is in its space for a pose (the editor's IK handles)
+    effectorIn(e, space, P, J, anchorX, seatOverride) {
+      const saveSeat = seat; if (seatOverride !== undefined) seat = seatOverride;
+      const org = spaceOrigin(space, { anchorX: anchorX || 0 }, P, J);
+      const r = org ? captureOf(e, space, org, P, J) : null;
+      seat = saveSeat; return r;
+    },
+    toWorld(space, x, y, P, J, anchorX, seatOverride) {
+      const saveSeat = seat; if (seatOverride !== undefined) seat = seatOverride;
+      const org = spaceOrigin(space, { anchorX: anchorX || 0 }, P, J);
+      seat = saveSeat; return org ? toWorld(org, x, y) : null;
+    },
+  };
+}
+if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
+  CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS };

@@ -12,7 +12,7 @@ import SwiftUI
 /// sheet. The page passes no `title` to the frame: the title is on the first card.
 struct FirstRunDetailPage: View {
     let page: HomeLayout.Entry
-    /// 回填细线填到哪（0…1；`SceneScreenModel.backfillFill`）；不在回填时 nil（不画这一节）。
+    /// 回填细线填到哪（0…1；`SceneScreenModel.backfillFill(under:)`）；不在回填时 nil（不画这一节）。
     let backfillFill: Double?
     let model: HomeReadoutsModel
     let close: NotebookCloseAction

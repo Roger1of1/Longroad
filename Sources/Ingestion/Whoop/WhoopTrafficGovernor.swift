@@ -19,7 +19,8 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
     public let backoff: WhoopBackoff
     private let store: any WhoopTrafficStoring
     private let now: @Sendable () -> Date
-    private let calendar: Calendar
+    /// The local day of a 429 (`rateLimitedDays`); swapped when the device's time zone changes (`adopt(calendar:)`).
+    private let calendar: Mutex<Calendar>
     private let sleeper: @Sendable (TimeInterval) async throws -> Void
     private let state: Mutex<WhoopTrafficState>
     private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-traffic")
@@ -33,9 +34,15 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
         self.store = store
         backoff = WhoopBackoff(installSeed: installSeed)
         self.now = now
-        self.calendar = calendar
+        self.calendar = Mutex(calendar)
         self.sleeper = sleeper
         state = Mutex(store.load() ?? WhoopTrafficState())
+    }
+
+    /// The device's time zone changed (30 October 2026, composition root `adoptCalendar`): a 429 from now on counts on the local day
+    /// of `calendar`. Days already recorded keep their keys.
+    public func adopt(calendar: Calendar) {
+        self.calendar.withLock { $0 = calendar }
     }
 
     /// 当前状态（诊断包、测试）。
@@ -99,7 +106,7 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
     @discardableResult
     public func noteRateLimited(serverWait: TimeInterval) -> TimeInterval {
         let at = now()
-        let day = WhoopRequestBudget.dayKey(for: at, calendar: calendar)
+        let day = WhoopRequestBudget.dayKey(for: at, calendar: calendar.withLock { $0 })
         let delay = mutate { current -> TimeInterval in
             current.rateLimitedResponses += 1
             if current.rateLimitedDays.last != day {

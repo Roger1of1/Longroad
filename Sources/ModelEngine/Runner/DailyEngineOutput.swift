@@ -108,13 +108,25 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
 
 // MARK: - Codable
 
-/// 编码走合成实现；解码手写，只为后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
+/// Encoding is the synthesized one written out, with one change (29 October 2026): `labels` is written sorted by raw value. A
+/// `Set` iterates in an order that follows the per-process hash seed, so the synthesized encoding gave the same output different
+/// bytes in two launches whenever a night had two or more labels (`engineRun` details, exports). Same JSON shape (an array of
+/// strings), optional keys still omitted when nil; decoding accepts any order, as before. No numeric output changes.
+///
+/// 解码手写，只为后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
 /// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false；
 /// 阶段 4 Task 12 之前的没有 `cusumThreshold`，解出 nil（合成编码对 nil 不写键，未激活夜的 JSON 同样没有它）。
 /// 2.6.0 之前的没有 `discountReselection`，解出 nil（合成编码对 nil 不写键，非选定日的 JSON 与 2.5.0 同形）。
 /// 2.9.0 之前的没有 `recalibratingFeatures`，解出 nil（同上，没有特征在校准中的日子与 2.8.0 同形）。
 /// 2.13.0 之前的没有 `sustainedBand`，解出 nil（消费方退回 `band`）。
 extension DailyEngineOutput {
+    /// The synthesized keys, written out: with both methods hand-written the compiler no longer derives them.
+    private enum CodingKeys: String, CodingKey {
+        case cycleID, dayIndex, activeLayers, labels, features, baselineZ, acute, acuteIsYellow, cusumStatistic, cusumIsRed
+        case cusumGateWithheld, cusumThreshold, band, sustainedBand, swcRolling7Mean, kiviniemiTrigger, longTermFindings
+        case behaviorFindings, degradations, discountReselection, recalibratingFeatures, baselineAuxiliaryZ
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         cycleID = try container.decode(CycleID.self, forKey: .cycleID)
@@ -139,5 +151,32 @@ extension DailyEngineOutput {
         discountReselection = try container.decodeIfPresent(DiscountReselection.self, forKey: .discountReselection)
         recalibratingFeatures = try container.decodeIfPresent([FeatureKey].self, forKey: .recalibratingFeatures)
         baselineAuxiliaryZ = try container.decodeIfPresent([AuxiliaryChannel: Double].self, forKey: .baselineAuxiliaryZ)
+    }
+
+    /// The synthesized encoding in declaration order, `labels` sorted (see above).
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(cycleID, forKey: .cycleID)
+        try container.encode(dayIndex, forKey: .dayIndex)
+        try container.encode(activeLayers, forKey: .activeLayers)
+        try container.encode(labels.sorted { $0.rawValue < $1.rawValue }, forKey: .labels)
+        try container.encode(features, forKey: .features)
+        try container.encode(baselineZ, forKey: .baselineZ)
+        try container.encode(acute, forKey: .acute)
+        try container.encode(acuteIsYellow, forKey: .acuteIsYellow)
+        try container.encode(cusumStatistic, forKey: .cusumStatistic)
+        try container.encode(cusumIsRed, forKey: .cusumIsRed)
+        try container.encode(cusumGateWithheld, forKey: .cusumGateWithheld)
+        try container.encodeIfPresent(cusumThreshold, forKey: .cusumThreshold)
+        try container.encode(band, forKey: .band)
+        try container.encodeIfPresent(sustainedBand, forKey: .sustainedBand)
+        try container.encodeIfPresent(swcRolling7Mean, forKey: .swcRolling7Mean)
+        try container.encode(kiviniemiTrigger, forKey: .kiviniemiTrigger)
+        try container.encode(longTermFindings, forKey: .longTermFindings)
+        try container.encode(behaviorFindings, forKey: .behaviorFindings)
+        try container.encode(degradations, forKey: .degradations)
+        try container.encodeIfPresent(discountReselection, forKey: .discountReselection)
+        try container.encodeIfPresent(recalibratingFeatures, forKey: .recalibratingFeatures)
+        try container.encodeIfPresent(baselineAuxiliaryZ, forKey: .baselineAuxiliaryZ)
     }
 }

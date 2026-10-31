@@ -18,15 +18,21 @@
 | [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
 | [rig-assets/import_psd.py](rig-assets/import_psd.py) | 画师 PSD → 零件 PNG + `manifest.json` + 检查图（要 `psd-tools`） | 任意 |
 | [run-simulator.sh](run-simulator.sh) | Builds the app (Debug) and opens it in the iOS Simulator with sample data (the UI tests' `-DVUITest <scenario>`, optional `light`/`dark`), to look at the picture without Xcode's UI | macOS |
-| [watercolor-art/build_scene_art.py](watercolor-art/build_scene_art.py) | The watercolor picture's art (D-UI-13): the illustrator's PSD → five figure pieces, plus the procedural sky, hill, sun, cloud and rain, light and dark → `Sources/SceneRendering/Resources/watercolor-*.png`; deterministic. `figure.json` records the figure's frame, pieces and feet (needs `numpy`, `Pillow`, `psd-tools`; run with `python3 -I`, the PSD stays outside the repository) | Any |
+| [watercolor-art/build_scene_art.py](watercolor-art/build_scene_art.py) | The watercolor picture's art (D-UI-13): the procedural sky, hill, sun, cloud and rain, light and dark → `Sources/SceneRendering/Resources/watercolor-*.png`; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`). Until 28 October 2026 it also cut the PSD into the figure's five pieces | Any |
+| [watercolor-art/build_figure_parts.py](watercolor-art/build_figure_parts.py) | The figure's 20 part images (the illustrator's PSD as cut by the parts lab, `examples/character-parts-lab/art`; or `--parts DIR`, `--ref REV`) at 0.375 image px per PSD px → `Sources/SceneRendering/Resources/figure-part-*.png`, the generated table `Sources/SceneRendering/FigurePartArt.swift` and `figure-parts.json` for the Python tools; `--check` compares pixels and both tables; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
+| [watercolor-art/figure_parts.py](watercolor-art/figure_parts.py) | Module: the part images composed as the app draws the PSD's drawn pose, any pose drawn strip by strip as `WatercolorFigure` draws it (`draw_pose`), and the former five pieces for the mock-ups' compositors (`docs/specs/ui-mocks/*/src/picture.py`) | Any |
+| [watercolor-art/check_figure_seams.py](watercolor-art/check_figure_seams.py) | The walk's joined parts, from poses exported by `figure-rig/app-probe`, drawn as `WatercolorFigure` draws them and each strip on its own: fails on a hole through the paint (the shoe's fold at push-off) or on outlines laid down twice at the seams; `figure-rig/app-probe/run.sh check` runs it (needs `Pillow`; run with `python3 -I`) | Any |
+| [watercolor-art/render_figure_walk.py](watercolor-art/render_figure_walk.py) | The app's walk on Home's picture as a 30-fps GIF, from poses exported by `figure-rig/app-probe` → `docs/specs/ui-mocks/walk/app-walk-C.gif`, for review off the Mac (needs `Pillow`; run with `python3 -I`) | Any |
+| [watercolor-art/render_figure_still.py](watercolor-art/render_figure_still.py) | A still of the figure on Home's picture (wash edge, rim and recess on the pad), light and dark → `docs/specs/ui-mocks/walk/render-rest.png`, for review off the Mac (needs `Pillow`; run with `python3 -I`) | Any |
 | [watercolor-art/build_wash_masks.py](watercolor-art/build_wash_masks.py) | Home's picture painted on the page (D-UI-14, P1): the ragged wash edge and its pooled rim as two alpha masks, @2x and @3x of the 386 × 428 pt frame → `App/Assets.xcassets/wash-edge.imageset`, `wash-rim.imageset`; a port of the mock-ups' `edges.py` (seed 3), deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
 | [watercolor-art/build_wash_recess.py](watercolor-art/build_wash_recess.py) | Home's picture sunk into the pad along its wash edge (D-UI-15 v3): two alpha masks, light and dark, @2x and @3x of the frame → `App/Assets.xcassets/wash-recess-shadow.imageset` (the walls' shadow inside the top and left) and `wash-recess-lip.imageset` (the lit lower-right lip), tinted in the app by `recess-shadow` and `recess-lip`; a port of the yellow-pad mock's `src/depth.py` (its @2x matches the mock's pixel for pixel), `--params` retunes it; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
 | [watercolor-art/build_paper_art.py](watercolor-art/build_paper_art.py) | The aged pad's static art (D-UI-15 v3), light and dark, @2x and @3x → `App/Assets.xcassets/piece-ambient.imageset` (the cards' ambient shadow, a 9-slice alpha mask; its geometry is `NotebookPieceStyle`'s) and `paper-grain.imageset` (the pad's 240-pt grain tile); ports of the mock's `src/depth.py` and `src/paper.py` (their @2x match the mock's pixel for pixel); deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
+| [figure-rig/](figure-rig/) | The walking figure's rig (`Sources/FigureRig`, D-UI-13): `gen_art.py [--lab <dir>] [--check]` writes `FigureRigArt.swift` from the parts lab's art (boxes, landmarks, painted cells; standard library only, `python3 -I`); `export_lab_poses.js` exports the lab's golden poses for `FigureRigTests` (Playwright with Chromium); `app-probe/run.sh check \| measure \| export` builds the app's pure figure code (`RigPoseSource` and its neighbours in SceneRendering) in a scratch package outside the repository and checks the adapter, measures strips and pose time, or exports the app's poses; the README describes the rig | Any (`app-probe`: a Swift toolchain) |
 
 ## Mac 上的验证
 
 ```sh
-cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
 | 参数 | 作用 |
@@ -35,7 +41,7 @@ cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay 
 | `--with-app` | 另编 app 与 widget（要 xcodegen），警告条数写进提交信息 |
 | `--ui-tests` | 另在模拟器上跑 `LongroadUITests`（含 `--with-app`）；截图缩小后带回 `docs/ui-screenshots/` |
 | `--skip-tests` / `--skip-replay` | 跳过测试 / 跳过终版回放（`--final` 四段，第 37 节，约 30–40 分钟） |
-| `LONGROAD_BRANCH=<分支>` | 换要验证的分支（默认 `claude/gifted-ride-wodtmy`） |
+| `LONGROAD_BRANCH=<分支>` | The branch to validate (default: the checked-out branch; `main` is refused). After its pull the script runs the branch's own copy |
 
 链接失败时脚本先留下链接器的原话，再 `swift package clean` 重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
 

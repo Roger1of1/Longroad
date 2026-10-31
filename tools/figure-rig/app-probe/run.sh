@@ -1,0 +1,78 @@
+#!/bin/bash
+# The app's pure figure code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource and
+# FigureActionClips, which import only Foundation, Synchronization, SceneEngine and FigureRig, with the bundled clip
+# Resources/figure-clip-stretch.json) built off the Mac, in a scratch SwiftPM package outside the repository
+# (FIGURE_PROBE_DIR, default $TMPDIR/longroad-figure-probe) with the repository's own files linked in, then main.swift run on
+# it (optimized):
+#
+#   tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the stretch at a focus
+#                                                               # session's end, the placement maths, and the seams of the
+#                                                               # walk's drawing (with Pillow)
+#   tools/figure-rig/app-probe/run.sh measure                   # strips per pose and the time a pose takes, per tolerance
+#   tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps and its stills, for
+#                                                               # tools/watercolor-art/render_figure_walk.py
+#   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
+#   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
+#
+# SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
+set -euo pipefail
+# The toolchain tools/linux-check/setup-swift.sh installs, as tools/linux-check/run.sh uses it (a fresh shell does not have it).
+export PATH=/opt/swift-root/usr/bin:$PATH
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+WORK=${FIGURE_PROBE_DIR:-${TMPDIR:-/tmp}/longroad-figure-probe}
+mkdir -p "$WORK/Sources/Probe/Resources"
+for target in VitalsCore SceneEngine FigureRig; do
+    ln -sfn "$ROOT/Sources/$target" "$WORK/Sources/$target"
+done
+for file in FigurePartArt FigurePlacement FigurePoseSource RigPoseSource FigureActionClips; do
+    ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
+done
+# The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).
+for clip in "$ROOT"/Sources/SceneRendering/Resources/figure-clip-*.json; do
+    ln -sf "$clip" "$WORK/Sources/Probe/Resources/$(basename "$clip")"
+done
+ln -sf "$ROOT/tools/figure-rig/app-probe/main.swift" "$WORK/Sources/Probe/main.swift"
+cat > "$WORK/Package.swift" <<'MANIFEST'
+// swift-tools-version: 6.2
+import PackageDescription
+
+// Written by tools/figure-rig/app-probe/run.sh: the app's pure figure code beside the packages it imports.
+let package = Package(
+    name: "FigureProbe",
+    platforms: [.macOS(.v15)],
+    targets: [
+        .target(name: "VitalsCore", resources: [.process("Resources")]),
+        .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
+        .target(name: "FigureRig"),
+        .executableTarget(name: "Probe", dependencies: ["SceneEngine", "FigureRig"], resources: [.process("Resources")]),
+    ]
+)
+MANIFEST
+cd "$WORK"
+if ! swift build -c release --product Probe > build.log 2>&1; then
+    # The compiler's errors, or, when the build stopped before compiling (no toolchain, a manifest problem), the log's end.
+    { grep -E "error:" build.log || tail -20 build.log; } | sort -u | awk 'NR <= 40'
+    echo "app-probe: the build failed (log: $WORK/build.log)" >&2
+    exit 1
+fi
+if grep -E "^/.*warning:" build.log | grep -E "/Sources/(Probe|FigureRig|SceneRendering)/" | sort -u | grep .; then
+    echo "app-probe: warnings in the probed sources"
+    exit 1
+fi
+cd "$ROOT"
+if [ "${1:-}" = check ]; then
+    "$WORK/.build/release/Probe" check
+    # The joined parts over two cycles of the app's walk, drawn as WatercolorFigure draws them (figure_parts.draw_pose): no
+    # hole through the paint where a part folds, no outline laid down twice (tools/watercolor-art/check_figure_seams.py).
+    if python3 -I -c "import PIL.Image" 2> /dev/null; then
+        "$WORK/.build/release/Probe" export "$WORK/seam-poses.json" 66 > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-poses.json"
+        # The same for the stretch at a focus session's end (the hair in strips, the arms overhead) and the step after it.
+        "$WORK/.build/release/Probe" export-focus-end "$WORK/seam-focus-end.json" > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-focus-end.json"
+    else
+        echo "app-probe: the seam check skipped: this python3 has no Pillow"
+    fi
+    exit 0
+fi
+exec "$WORK/.build/release/Probe" "$@"

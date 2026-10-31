@@ -5,6 +5,10 @@ import Foundation
 ///
 /// 3.3.0（阶段 4b Task 16）：加 `eveningSubtitle`——20:00 晚间条目起的字幕行（动作引擎的 B / C 晚间动作、A / D / E 的 20:00 清空）。
 /// 解码手写：旧快照（3.2.0 及之前，没有这个键）解出 nil，展开与 3.2.0 逐位相同；编码仍是合成的（nil 不写键），新旧同形。
+///
+/// 3.9.0 (30 October 2026, `docs/research/2026-10-30-update-latency.md`): `basePostureTimeline`, the base posture's own changes over
+/// the rest of the snapshot's day (`BasePostureSchedule`), so the widget and the app change the pose on time with no refresh.
+/// Absent in older snapshots and nil (not written) whenever the posture holds: the expansion is then bitwise as 3.8.0.
 public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `SceneComposer.compose` 在 `generatedAt` 的结果。
     public let base: SceneParameters
@@ -20,9 +24,16 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `eveningEntryAt` 起的字幕行（阶段 4b Task 16，规格 8.3「晚间动作由组件 timeline 在 20:00 再渲染一次」）：
     /// nil = 沿用 `base.subtitle`（旧快照、系统状态句在显示时、没有动作决定）；"" = 20:00 起清空；其余 = 20:00 起换成这句。
     public let eveningSubtitle: String?
+    /// 3.9.0: where no session interval applies, the base posture from each interval's start (`[start, end)`, `positionDelta` 0,
+    /// contiguous to the end of the snapshot's day; the last one holds past it): reading 10 minutes into sitting, resting from
+    /// habitual bedtime − 30 minutes, reading again when E(t) falls to the resting threshold, computed at `generatedAt` for the
+    /// recognized state as it is then (`BasePostureSchedule`). nil = the base posture holds (older snapshots, sessions, any state
+    /// but sitting).
+    public let basePostureTimeline: [PostureInterval]?
 
     /// `eveningSubtitle` **不给缺省值**：逐字段复制快照的地方（WidgetCore 的年龄行两处）在编译期就必须带上它——给缺省会静默丢字段
-    ///（阶段 4b 计划附录 B 第 2 条）。
+    ///（阶段 4b 计划附录 B 第 2 条）。`basePostureTimeline` has a default (nil) so that the many fixtures need not change; copies
+    /// of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field.
     public init(
         base: SceneParameters,
         generatedAt: Date,
@@ -30,7 +41,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         postureTimeline: [PostureInterval],
         eveningEntryAt: Date?,
         ageLineUntil: Date?,
-        eveningSubtitle: String?
+        eveningSubtitle: String?,
+        basePostureTimeline: [PostureInterval]? = nil
     ) {
         self.base = base
         self.generatedAt = generatedAt
@@ -39,6 +51,16 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         self.eveningEntryAt = eveningEntryAt
         self.ageLineUntil = ageLineUntil
         self.eveningSubtitle = eveningSubtitle
+        self.basePostureTimeline = basePostureTimeline
+    }
+
+    /// This snapshot with another base and age-line end, every other field carried (the widget's age-line copies).
+    public func replacing(base: SceneParameters, ageLineUntil: Date?) -> SceneSnapshot {
+        SceneSnapshot(
+            base: base, generatedAt: generatedAt, weatherTimeline: weatherTimeline, postureTimeline: postureTimeline,
+            eveningEntryAt: eveningEntryAt, ageLineUntil: ageLineUntil, eveningSubtitle: eveningSubtitle,
+            basePostureTimeline: basePostureTimeline
+        )
     }
 
     /// 手写解码：可选键一律 `decodeIfPresent`（旧快照没有 `eveningSubtitle`），其余键与合成的一致。
@@ -51,5 +73,6 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         eveningEntryAt = try container.decodeIfPresent(Date.self, forKey: .eveningEntryAt)
         ageLineUntil = try container.decodeIfPresent(Date.self, forKey: .ageLineUntil)
         eveningSubtitle = try container.decodeIfPresent(String.self, forKey: .eveningSubtitle)
+        basePostureTimeline = try container.decodeIfPresent([PostureInterval].self, forKey: .basePostureTimeline)
     }
 }

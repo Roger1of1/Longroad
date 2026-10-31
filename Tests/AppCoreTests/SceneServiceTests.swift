@@ -26,13 +26,15 @@ struct SceneServiceTests {
         /// - `forecastParameters`：精神预报参数的来源（阶段 4 Task 11，读本 harness 的 defaults）；nil = 不注入（服务默认规格初值）。
         /// - `actionLines`：字幕行上的动作（阶段 4b Task 16）；nil = 不注入（字幕只有系统状态句）。`store` 给了就共用它（动作服务与场景服务同一个库）。
         /// - `writeFence`：数据删除的写入栅栏（R-P5-B16）；nil = 服务缺省的（没人推进，恒放行）。
+        /// - `appInForeground`: whether the app counts as in the foreground (widget reloads as `.foreground`); default false.
         init(
             now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone],
             protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
             forecastParameters: (@Sendable (SharedDefaults) -> ForecastParameters)? = nil,
             store: VitalsStore? = nil,
             actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
-            writeFence: ErasureWriteFence? = nil
+            writeFence: ErasureWriteFence? = nil,
+            appInForeground: @escaping @Sendable () -> Bool = { false }
         ) async throws {
             self.store = try store ?? Fixture.makeStore()
             querying = FakeHealthQuerying(sources: sources)
@@ -51,7 +53,8 @@ struct SceneServiceTests {
                     forecastParameters: { forecastParameters(defaults) },
                     actionLines: actionLines,
                     writeFence: writeFence ?? ErasureWriteFence(),
-                    language: .zhHans
+                    language: .zhHans,
+                    appInForeground: appInForeground
                 )
             } else {
                 service = SceneService(
@@ -60,7 +63,8 @@ struct SceneServiceTests {
                     protectedDataAvailable: protectedDataAvailable,
                     actionLines: actionLines,
                     writeFence: writeFence ?? ErasureWriteFence(),
-                    language: .zhHans
+                    language: .zhHans,
+                    appInForeground: appInForeground
                 )
             }
         }
@@ -142,8 +146,8 @@ struct SceneServiceTests {
         #expect(detail.countsToday == ["settlement": 1])
     }
 
-    @Test("位置刷新只推进新桶且识别状态持久化：改写历史桶不影响状态，第二次只处理新桶")
-    func positionRefreshAdvancesOnlyNewBuckets() async throws {
+    @Test("Recognition: buckets older than the re-read window are final (rewriting them changes nothing), the last hour's are read again (a late-synced walk counts); the state persists")
+    func positionRefreshRereadsOnlyTheLastHour() async throws {
         let harness = try await Harness()
         try await harness.seedNormalDay()
         // 07:00–10:00 静止：0 步、HR 60（HR_base = RHR 50 + 8 = 58；14 天静止桶不足 24 个 → 走 RHR 回退）。
@@ -154,32 +158,70 @@ struct SceneServiceTests {
         #expect(stored.state.lastExerciseEnd == nil)
         #expect(stored.state.current == .sedentary)
         #expect(stored.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "第 2 桶确认静坐")
-        #expect(stored.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300), "10:00 的桶不完整，最后处理的是 09:55")
+        #expect(stored.lastProcessedBucketStart == Fixture.at(day: 0, hour: 9).addingTimeInterval(-300), "final through the bucket that ended at 09:00")
+        #expect(stored.recentThrough == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300), "10:00 的桶不完整，最后处理的是 09:55")
+        #expect(stored.current.current == .sedentary)
 
-        // 把历史桶全改成运动量级；若第二次重放历史，状态会变成运动。新增两桶（10:00、10:05）仍静止。
+        // 10:10: the final history (07:00–08:55) is rewritten to exercise level, and the Watch syncs a walk late: 09:50 and 09:55
+        // (read as still at 10:00) now have 150 steps, as do the new 10:00 and 10:05 buckets.
         harness.clock.advance(by: 600)
-        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 38, steps: 700, heartRate: 60)
-        await harness.querying.setBucketStatistics(
-            [Fixture.at(day: 0, hour: 10): 0, Fixture.at(day: 0, hour: 10).addingTimeInterval(300): 0]
-                .merging(Dictionary(uniqueKeysWithValues: (0..<36).map { (Fixture.at(day: 0, hour: 7).addingTimeInterval(Double($0) * 300), 700.0) })) { new, _ in new },
-            for: .stepCount
-        )
+        var steps: [Date: Double] = [:]
+        var heartRate: [Date: Double] = [:]
+        for index in 0..<38 {
+            let start = Fixture.at(day: 0, hour: 7).addingTimeInterval(Double(index) * 300)
+            steps[start] = index < 24 ? 700 : (index >= 34 ? 150 : 0)
+            heartRate[start] = 60
+        }
+        await harness.querying.setBucketStatistics(steps, for: .stepCount)
+        await harness.querying.setBucketStatistics(heartRate, for: .heartRate)
         try await harness.service.refreshPosition(reason: .postureOrPosition)
         let second = ActivityRecognitionStore(defaults: harness.defaults).load()
-        #expect(second.state.current == .sedentary, "历史桶被改写也不重放")
-        #expect(second.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "重放历史会把 stateSince 挪到 10:00")
-        #expect(second.state.lastExerciseEnd == nil, "重放历史会经历一次运动→静坐")
-        #expect(second.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(300))
+        #expect(second.state.current == .sedentary, "final buckets are not read again")
+        #expect(second.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300))
+        #expect(second.state.lastExerciseEnd == nil, "re-reading the final history would pass through exercise → sitting")
+        #expect(second.lastProcessedBucketStart == Fixture.at(day: 0, hour: 9).addingTimeInterval(300), "final through 09:05 (ended 09:10)")
+        #expect(second.recent?.current == .walking)
+        #expect(second.recent?.stateSince == Fixture.at(day: 0, hour: 10).addingTimeInterval(-600), "walking since the late-synced 09:50 bucket")
+        #expect(second.recentThrough == Fixture.at(day: 0, hour: 10).addingTimeInterval(300))
 
         // 新实例读同一份 defaults：状态在。
         let reloaded = await harness.service.recognitionState()
-        #expect(reloaded == second.state)
+        #expect(reloaded == second.current)
         let (row, snapshot) = try await harness.latestSnapshot()
         #expect(row.reason == "postureOrPosition")
-        #expect(snapshot.base.posture == .reading, "静坐 ≥ 10 分钟画坐着读书")
+        #expect(snapshot.base.posture == .walking)
     }
 
-    @Test("位置刷新按预算 reload：10 分钟内第二次跳过并落 degraded 事件；快照照写")
+    @Test("Recognition without late data: the final and recent passes give the state one pass over the same buckets gives")
+    func splitRecognitionMatchesOnePass() {
+        let start = Fixture.at(day: 0, hour: 7)
+        let buckets = (0..<40).map { index in
+            let walking = (10..<16).contains(index) || (30..<33).contains(index)
+            return ActivityBucket(
+                start: start.addingTimeInterval(Double(index) * 300), steps: walking ? 400 : 5, heartRate: walking ? 75 : 60
+            )
+        }
+        var onePass = ActivityRecognizerState.initial
+        for bucket in buckets {
+            _ = ActivityRecognizer.advance(&onePass, bucket: bucket, baseline: 58, isIntermittentWorkout: false)
+        }
+        let end = start.addingTimeInterval(40 * 300)
+        // One refresh at the end, or one every 25 minutes: the same state at the end.
+        let once = SceneService.advanceRecognition(
+            ActivityRecognitionSnapshot(), buckets: buckets, now: end, baseline: 58, isIntermittentWorkout: false
+        )
+        #expect(once.current == onePass)
+        var stepwise = ActivityRecognitionSnapshot()
+        var at = start
+        while at < end {
+            at = min(end, at.addingTimeInterval(25 * 60))
+            stepwise = SceneService.advanceRecognition(stepwise, buckets: buckets, now: at, baseline: 58, isIntermittentWorkout: false)
+        }
+        #expect(stepwise.current == onePass)
+        #expect(stepwise.lastProcessedBucketStart == end.addingTimeInterval(-AppCoreConstants.Intraday.recognitionRereadWindow - 300))
+    }
+
+    @Test("位置刷新按预算 reload：10 分钟内第二次（画面变了）跳过并落 degraded 事件；快照照写")
     func positionReloadRespectsBudget() async throws {
         let harness = try await Harness()
         try await harness.seedNormalDay()
@@ -187,6 +229,8 @@ struct SceneServiceTests {
 
         try await harness.service.refreshPosition(reason: .postureOrPosition)
         harness.clock.advance(by: 300)
+        // 1,000 more steps: the figure moves visibly along the road, so only the 10-minute spacing stops the reload.
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50 + 1_000.0 / 36, heartRate: 60)
         try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         #expect(await harness.reloader.reloadCount == 1)

@@ -10,6 +10,8 @@ import VitalsCore
 /// 每个请求只发一次、不在这里重试（阶段 5 C 线）：重试会让请求数翻倍，要不要、能不能重试由持有预算的调用方决定（Ingestion 的
 /// `SettlementCoordinator` 与 `WhoopTrafficGovernor`）。429 的等待取 `Retry-After` 与 `X-RateLimit-Reset` 的大者（`RateLimitHeaders`）；
 /// 每个响应的限流头交给注入的 `observer`。
+/// The one exception is a 401: the token provider refreshes the access token once and the request is sent once more
+/// (`fetchDecoded`), at most one extra data request and one token request each time WHOOP ends a token early.
 public struct WhoopAPI: Sendable {
     public static let baseURL = URL(string: "https://api.prod.whoop.com/developer")
     /// WHOOP 分页每页上限。实现细节，不对外公开。
@@ -189,9 +191,18 @@ public struct WhoopAPI: Sendable {
         guard let url = components.url else { throw WhoopError.http(status: -1) }
 
         let token = try await tokenProvider.validAccessToken()
-        let (data, response) = try await transport.get(url: url, bearer: token)
-        let rateLimit = RateLimitHeaders(response: response)
+        var (data, response) = try await transport.get(url: url, bearer: token)
+        var rateLimit = RateLimitHeaders(response: response)
         observer?.observe(status: response.statusCode, rateLimit: rateLimit)
+        if response.statusCode == 401 {
+            // The one retry here (29 October 2026; the type comment's rule is about budgeted retries): WHOOP can end an access
+            // token before the local expiry, and every request until then would fail. Refresh once (a rejected refresh throws
+            // `needsReauthorization`) and send the request once more; a second 401 with the fresh token is `needsReauthorization`.
+            let refreshed = try await tokenProvider.refreshedAccessToken(rejecting: token)
+            (data, response) = try await transport.get(url: url, bearer: refreshed)
+            rateLimit = RateLimitHeaders(response: response)
+            observer?.observe(status: response.statusCode, rateLimit: rateLimit)
+        }
 
         switch response.statusCode {
         case 200:

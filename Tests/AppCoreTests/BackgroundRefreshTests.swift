@@ -81,6 +81,22 @@ struct BackgroundRefreshTests {
         #expect(scheduler.submissions.count == 1)
     }
 
+    @Test("The handler's deadline reaches the hub: a budget spent before the run settles nothing, returns false and still resubmits (29 October 2026)")
+    func handlerDeadlineReachesHub() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        let scheduler = FakeBackgroundTaskScheduler()
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")))
+        let hub = TriggerHub(coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure)
+        let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
+
+        #expect(await runner.run(deadline: scene.clock.now) == false)
+        #expect(scheduler.submissions.count == 1)
+        #expect(await coordinator.triggers.isEmpty)
+        #expect(await runner.run(deadline: scene.clock.now.addingTimeInterval(AppCoreConstants.Background.taskBudget)))
+        #expect(await coordinator.triggers == [.backgroundRefresh])
+    }
+
     @Test("超时的后台任务返回 false，但同样重新提交")
     func timedOutHandlerStillResubmits() async throws {
         let scene = try await SceneServiceTests.Harness()

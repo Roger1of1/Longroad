@@ -27,9 +27,6 @@ enum NotebookButtonTone: Sendable {
 ///   as tappable; the words stay legible (at least 5.8:1 on every surface).
 struct NotebookPrimaryButtonStyle: ButtonStyle {
     var tone: NotebookButtonTone = .ink
-    /// Kept for the call sites written when the outline was Start focus's alone (`FocusToggleButton`); every primary button is
-    /// outlined now, so it changes nothing.
-    var outlined: Bool = true
 
     func makeBody(configuration: Configuration) -> some View {
         NotebookPrimaryButtonBody(configuration: configuration, tone: tone)

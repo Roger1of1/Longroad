@@ -21,6 +21,15 @@ public protocol WhoopReading: Sendable {
     func cycles(start: Date, end: Date?) async throws -> [CycleRecord]
     /// `/v2/activity/workout?start=…` 分页拉齐（阶段 4 收口：与周期、睡眠同批拉，落为原始观测，动作 D 的采纳判定用）。
     func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord]
+    /// Whether these reads are WHOOP API requests, counted against the local-day request budget (spec 11.3,
+    /// `WhoopRequestBudget`). The Apple Watch night source (`AppleNightlyReader`) reads HealthKit on the device: false, so its
+    /// reads never use up the budget that gates catch-up, recovery refetch and workouts (29 October 2026).
+    var countsAgainstRequestBudget: Bool { get }
+}
+
+/// WHOOP (and the stand-ins written before the Apple night source): every read is a WHOOP request.
+public extension WhoopReading {
+    var countsAgainstRequestBudget: Bool { true }
 }
 
 /// 从 WhoopClient 的错误里只暴露编排器关心的六类（分类见 `WhoopAPIAdapter`）。
@@ -99,6 +108,10 @@ public extension HealthSummarising {
 /// 重放信号只在 ingest 那一刻出现一次（下次再拉就是 `.unchanged`）。不跑引擎到目标周期的两条路径
 /// （PENDING 等重试、找不到主睡眠）若丢掉它，之后的增量会在已变的历史上推进（前置条件 iii 静默失效），
 /// 而且日日重复——所以这两条路径在历史已变时先把引擎重放到**上一周期**，目标周期留给之后的增量。
+/// Since 30 October 2026 the engine no longer depends on the signal for correctness: it compares the processed rows with the
+/// digest its snapshot stored (`EngineService` type doc, "The snapshot's digest of the processed rows"), so a signal lost with the
+/// process, or with a request that threw after the cycle page was saved, costs a resume instead of a wrong increment. The signal
+/// still decides how early to resume, and keeps the normal day from checking checkpoints it does not need.
 ///
 /// # 阶段 3 Task 11 加的四件事
 ///
@@ -177,6 +190,9 @@ public actor SettlementCoordinator {
     /// 阶段 3 Task 11：年龄与微生命。nil = 骨架结算（微生命 0、「校准中」；只有测试这样组合）。
     private let age: (any AgeSettling)?
     private let budgetStore: (any WhoopRequestBudgetStoring)?
+    /// `whoop.countsAgainstRequestBudget`: false for the Apple Watch night source, whose reads are never counted, so its budget stays
+    /// full (catch-up, recovery refetch and workouts are not cut off after a few settlements a day).
+    private let countsRequests: Bool
     /// 首次启动回填的闸：未完成时不做追赶与补拉。nil = 不看回填（测试），追赶照旧。
     private let backfill: (any BackfillGating)?
     /// WHOOP 的退避闸与轮询节制（类型注释「退避闸与轮询节制」）。nil = 不节制、不退避（测试；夜间来源为 Apple Watch 时组合根也不传）。
@@ -193,6 +209,7 @@ public actor SettlementCoordinator {
     /// 阶段 3 Task 11 的完整版本。
     /// - `age`：年龄引擎入口（生产 `AgeService`）。
     /// - `budgetStore`：当地日请求计数的持久化（生产 App Group UserDefaults）；nil = 只在内存里计（测试；夜间来源为 Apple Watch 时组合根不传）。
+    ///   An Apple Watch reader is not counted at all (`WhoopReading.countsAgainstRequestBudget`).
     /// - `backfill`：首次启动回填的闸（生产 `BackfillService`）；nil = 不看回填，追赶照旧。
     /// - `traffic`：WHOOP 的退避闸与轮询节制（生产与回填共用一个 `WhoopTrafficGovernor`）；nil = 不节制（同上）。
     public init(
@@ -209,6 +226,7 @@ public actor SettlementCoordinator {
         self.engine = engine
         self.age = age
         self.budgetStore = budgetStore
+        countsRequests = whoop.countsAgainstRequestBudget
         self.backfill = backfill
         self.traffic = traffic
         self.now = now
@@ -963,14 +981,16 @@ extension SettlementCoordinator {
         }
     }
 
-    /// 主路径的一次 WHOOP 请求：只计数、不阻断。
+    /// 主路径的一次 WHOOP 请求：只计数、不阻断。Reads that are not WHOOP requests (the Apple Watch night source) are not counted.
     private func countRequest(at timestamp: Date) {
+        guard countsRequests else { return }
         var current = currentBudget(at: timestamp)
         current.recordRequest()
         persist(current)
     }
 
     private func countRecoveryRefetch(at timestamp: Date) {
+        guard countsRequests else { return }
         var current = currentBudget(at: timestamp)
         current.recordRecoveryRefetch()
         persist(current)

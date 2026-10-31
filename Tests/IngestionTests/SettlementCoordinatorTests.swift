@@ -1231,6 +1231,71 @@ struct SettlementCoordinatorTests {
         #expect(replays.last?.previousLastDayIndex == 99)
     }
 
+    @Test("A WHOOP transient error on the sleeps call after the cycle page was saved loses the history-changed signal; the next settlement's run still equals a full replay of the same records, byte for byte (30 October 2026)")
+    func lostSignalAfterFailedSleepsEqualsFullReplay() async throws {
+        let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let seed: UInt64 = 20_260_918
+        let fetchedAt = EngineFixtures.date(day: 400)
+        // Days 0…97 closed and scored; day 98 (cycle "99") still open: yesterday's target.
+        let history = EngineFixtures.consecutiveDays(98)
+        let yesterday = (
+            cycle: EngineFixtures.cycle(day: 98, isOpen: true), sleep: EngineFixtures.sleep(day: 98), recovery: EngineFixtures.recovery(day: 98)
+        )
+        // This morning: day 98 closes (a newer updated_at, its final strain), day 99 opens with its sleep and recovery.
+        let closed = EngineFixtures.cycle(day: 98, updatedAt: 500)
+        let today = (
+            cycle: EngineFixtures.cycle(day: 99, isOpen: true), sleep: EngineFixtures.sleep(day: 99),
+            recovery: EngineFixtures.recovery(day: 99, updatedAt: 100)
+        )
+        func fill(_ store: VitalsStore, cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [RecoveryRecord]) async throws {
+            for record in history.cycles + cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+            for record in history.sleeps + sleeps { _ = try await store.ingest(sleep: record, fetchedAt: fetchedAt) }
+            let sorted = history.recoveries.values.sorted { $0.cycleID.rawValue < $1.cycleID.rawValue }
+            for record in sorted + recoveries { _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt) }
+        }
+
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        try await fill(store, cycles: [yesterday.cycle], sleeps: [yesterday.sleep], recoveries: [yesterday.recovery])
+        let clock = SteppingClock(EngineFixtures.date(day: 99, hour: 7.5))
+        let engine = EngineService(
+            store: store, profile: profile, seed: seed, now: { clock.now }, engine: EngineRunnerDriver(calibrationSimulations: 200)
+        )
+        // Yesterday's run: a full replay that records checkpoints.
+        _ = try await engine.run(upTo: CycleID("99"), forceReplay: false)
+
+        let whoop = FakeWhoopSource(cycles: [today.cycle, closed])
+        await whoop.setSleeps([yesterday.sleep, today.sleep])
+        await whoop.setRecovery(today.recovery, for: CycleID("100"))
+        await whoop.failNextSleeps(startingBefore: .distantFuture, with: .transient)
+        // The health side fails, so no Apple daily reports the change either: only the cycle page could have.
+        let health = FakeHealthSummary(error: FakeHealthFailure(message: "no Apple data"))
+        let coordinator = SettlementCoordinator(
+            whoop: whoop, store: store, health: health, engine: engine, now: { clock.now }, calendar: utc
+        )
+        // The page is saved (cycle "99" replaced), then the sleeps call throws: no settlement, no engine run.
+        #expect(await coordinator.settle(trigger: .foreground) == .noData)
+        #expect(try await store.events(kind: EngineService.replayEventKind).count == 1)
+
+        // The next trigger: every cycle is unchanged now, so the coordinator does not force a replay.
+        clock.advance(by: 600)
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("100")))
+        let replays = try await store.events(kind: EngineService.replayEventKind)
+            .map { try JSONDecoder().decode(EngineReplayEvent.self, from: $0.detail) }
+        #expect(replays.map(\.reason) == [.noSnapshot, .processedRowsChanged])
+        #expect(replays.last?.resumedFromCheckpoint == 97, "checkpoint 97 predates the closed cycle; the row after it is recomputed")
+
+        // The same records on a fresh store, replayed in full.
+        let fresh = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        try await fill(
+            fresh, cycles: [closed, today.cycle], sleeps: [yesterday.sleep, today.sleep], recoveries: [yesterday.recovery, today.recovery]
+        )
+        _ = try await EngineService(
+            store: fresh, profile: profile, seed: seed, now: { clock.now }, engine: EngineRunnerDriver(calibrationSimulations: 200)
+        ).run(upTo: CycleID("100"), forceReplay: false)
+        let full = try #require(try await fresh.loadEngineSnapshot())
+        #expect(try await store.loadEngineSnapshot()?.data == full.data, "the increment after the lost signal equals a full replay")
+    }
+
     @Test("来源重算走修正路径时引擎以 forceReplay = true 运行")
     func correctionForcesReplay() async throws {
         let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))

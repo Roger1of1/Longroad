@@ -203,6 +203,31 @@
 - **Every screen in this form (Roger, 28 October 2026, pointing at the Home and slope screenshots: "全都改成这种形式啊"):** the weather, road, body-age and first-run detail pages, Methods, Settings and its pages, the paywall, the lock and landing cards, the check-in, session-end and delete-all sheets, and onboarding put their information on the same white cards. The pen-outlined button (S1) is the primary style app-wide, with a rust outline for destructive actions; tape is gone everywhere (`TapedFrame` and its tokens removed), and the onboarding example is painted into the pad like Home's picture. When nothing is painted yet (first run, locked, focus before the first data) the sketch sits on the pad with no recess, since the recess is the trace of the painting.
 - **Supersedes, once built:** D-UI-9's paper colour and printed rules between detail sections; the D-UI-12/D-UI-14 primary button style on Home.
 
+## D-UI-16 The figure walks: the illustrator's parts on a code skeleton, walk C (24–28 October 2026)
+
+- **Background:** on 24 October 2026 Roger reviewed a parts lab (`examples/character-parts-lab/`, then only on `claude/character-parts-lab`) that drives the illustrator's first PSD, cut into 20 parts at the joints, with a code skeleton and curve bending. That branch recorded its decisions as a second "D-UI-13"; they are renumbered here.
+  - **Route:** a code skeleton with mesh and curve bending, not Live2D; Spine only as a fallback; no exception to the 8 October dependency rule.
+  - **The art:** this art is the canonical figure ("这个画目前就是正统"), with a face and no hat or backpack.
+  - **The motion** after five rounds of feedback: no hunched or furtive walk, a natural stride, joints that "bend naturally rather than swing mechanically", at most 30 fps ("上限是30帧率").
+- **Roger's decisions (28 October 2026):**
+  1. **"基于原作人物的腿设计应该是稍微大幅度地走路":** three variants were made (A the lab as it was; B +15 % stride; C +30 % stride at a quicker beat, both landing on a straighter stance leg). Roger chose **C** ("c版本走路最自然选那个"). The numbers are in `examples/character-parts-lab/walk-variants.json` and the lab README, "Walk variants".
+  2. **Placement:** how the figure travels through the picture is left for later ("画里走的形式不要管先"); it walks in place at its spot on the hill.
+- **In the app:**
+  - `FigureRig` is a pure Swift port of the lab's walk, matching it within 0.01 px.
+  - SceneRendering draws the 20 parts as adaptive strips: 3 px tolerance, about 184 strips a frame.
+  - The walk runs at 30 fps on Home; widgets and Reduce Motion get a still.
+  - Postures other than walking keep the drawn pose until their clips exist.
+- **Next (Roger, 28 October 2026):** humanlike actions — sit down and stand up, scratch the head, stretch, and more later — as keyframed clips over the procedural walk.
+  - **The approach:** crossfades, IK targets, automatic secondary motion (scarf and hair follow-through, breathing, blinks) and part swaps for hands and faces.
+  - **Tools:** an action editor in the lab, and a Mac tool that drafts clips from reference video with Apple's Vision framework. No third-party SDK in the app.
+  - **Art:** the illustrator's step 2 parts brief (`docs/ui-artist/step2-parts-v2.html`) lists the parts these actions need.
+- **When actions play (Roger, 30 October 2026, the recommendation he let stand):** a **stretch when a focus session ends**, then
+  the figure walks on.
+  - Sitting down to read waits for a new seated drawing with the book from the illustrator; the head scratch during long reading
+    waits for a reading pose on the skeleton. Neither is wired.
+  - In the app (SceneRendering's `RigPoseSource`, the handoff `docs/handoffs/figure-animation.md`): on the app screen only, and
+    only when the scene draws walking after the session; widgets and Reduce Motion keep their stills.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

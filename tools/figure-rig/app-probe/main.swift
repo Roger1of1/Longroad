@@ -1,0 +1,612 @@
+// The app's pure figure code off the Mac (built by run.sh beside it, in one module with SceneRendering's pure files).
+//   check                     the adapter's mapping and caches, the stretch at a focus session's end, the placement maths;
+//                             exits 1 on a failure
+//   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
+//   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
+//   export-focus-end OUT.json Home at a focus session's end (reading, the stretch, the walk), for render_figure_action.py
+//   export-clips OUT.json     the lab's three action scenes played by the Swift player, for render_figure_action.py
+import FigureRig
+import Foundation
+import SceneEngine
+
+// MARK: - Scene parameters as the app's samples make them (SceneSamples lives in SceneRendering, which needs SwiftUI)
+
+func sceneParameters(slope: SlopeTier = .gentle, bodyTier: Int = 0, spirit: Spirit? = nil, posture: Posture = .walking) -> SceneParameters {
+    let table = SceneConstants.Scene.Body.self
+    let index = min(max(bodyTier, 0), table.spineCurvature.count - 1)
+    let body = BodyShape(
+        spineCurvature: table.spineCurvature[index], strideScale: table.strideScale[index],
+        backpackWeight: table.backpackWeight[index], usesCane: index == table.spineCurvature.count - 1
+    )
+    let spirits: [SlopeTier: Spirit] = [
+        .flat: SceneConstants.Scene.SpiritByTier.go, .gentle: SceneConstants.Scene.SpiritByTier.steady,
+        .uphill: SceneConstants.Scene.SpiritByTier.care, .steep: SceneConstants.Scene.SpiritByTier.recover,
+    ]
+    return SceneParameters(
+        slopeTier: slope, position: 0.62, projectedPosition: 0.86, weather: .clear, body: body,
+        spirit: spirit ?? spirits[slope] ?? SceneConstants.Scene.SpiritByTier.steady, posture: posture, keyframePhase: 0,
+        sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
+    )
+}
+
+func request(_ parameters: SceneParameters, time: Double?) -> FigurePoseRequest {
+    FigurePoseRequest(parameters: parameters, slopeDegrees: parameters.slopeTier.degrees, time: time)
+}
+
+// MARK: - check
+
+nonisolated(unsafe) var failures = 0
+
+func expect(_ condition: Bool, _ message: @autoclosure () -> String) {
+    if !condition {
+        failures += 1
+        print("FAIL:", message())
+    }
+}
+
+func close(_ a: Double, _ b: Double, _ tolerance: Double = 1e-9) -> Bool { abs(a - b) <= tolerance }
+
+/// A point of the PSD's canvas (px) where `pose` puts it, through `part`'s first strip (one strip, a move, in the drawn pose).
+func placed(_ point: FigureJoints.Point, by pose: FigurePose, part: FigurePart) -> (x: Double, y: Double) {
+    guard let strip = pose.parts.first(where: { $0.part == part })?.strips.first else { return (.nan, .nan) }
+    let box = part.artBox
+    return strip.transform.apply(x: point.x - box.x, y: point.y - box.y)
+}
+
+func check() -> Int32 {
+    // The mapping: the tiers' own values, the layout's slope, walk set C.
+    for tier in 0..<5 {
+        for slope in SlopeTier.allCases {
+            let parameters = sceneParameters(slope: slope, bodyTier: tier)
+            guard let walk = RigPoseSource.walk(for: request(parameters, time: nil)) else {
+                expect(false, "walking maps to a walk")
+                continue
+            }
+            expect(walk.spineCurvature == parameters.body.spineCurvature, "κ for tier \(tier)")
+            expect(walk.strideScale == parameters.body.strideScale, "σ for tier \(tier)")
+            expect(walk.headPitchDegrees == parameters.spirit.headPitchDegrees, "head pitch on \(slope)")
+            expect(walk.footLift == parameters.spirit.footLift, "foot lift on \(slope)")
+            expect(walk.cadenceScale == parameters.spirit.cadenceScale, "cadence on \(slope)")
+            expect(walk.slopeDegrees == slope.degrees, "slope \(slope)")
+            expect(walk.gait == WalkParameters.defaultGait && walk.gait == .c, "walk set C")
+            expect(walk.loopSeconds == nil && walk.secondary, "the normal walk, secondary motion on")
+        }
+    }
+    // The lab's rows are the spec's: the young body on a gentle Steady day is the rig's own default walk.
+    let normal = RigPoseSource.walk(for: request(sceneParameters(), time: nil))
+    expect(normal == WalkParameters(), "young, Steady, 5° is WalkParameters()")
+    for posture in [Posture.standing, .running, .reading, .resting] {
+        expect(RigPoseSource.walk(for: request(sceneParameters(posture: posture), time: 3)) == nil, "\(posture) keeps the drawn pose")
+        expect(RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: 3)) == RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees),
+               "\(posture) draws the rest pose")
+    }
+    // Clamping: out of range to the range, not finite to the level body's or Steady's.
+    let wild = Spirit(eyeBrightness: 1, headPitchDegrees: 90, footLift: .nan, cadenceScale: 7)
+    let odd = SceneParameters(
+        slopeTier: .gentle, position: 0.5, projectedPosition: nil, weather: nil,
+        body: BodyShape(spineCurvature: -1, strideScale: .infinity, backpackWeight: 0, usesCane: false), spirit: wild,
+        posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
+    )
+    if let walk = RigPoseSource.walk(for: FigurePoseRequest(parameters: odd, slopeDegrees: .nan, time: nil)) {
+        expect(walk.spineCurvature == 0 && walk.strideScale == BodyShape.level.strideScale, "body clamped: \(walk.spineCurvature) \(walk.strideScale)")
+        expect(walk.headPitchDegrees == 15 && walk.cadenceScale == 1.5, "spirit clamped")
+        expect(walk.footLift == SceneConstants.Scene.SpiritByTier.steady.footLift && walk.slopeDegrees == 0, "not finite: the defaults")
+    } else {
+        expect(false, "an odd walking request still walks")
+    }
+
+    // Stills: the settled walk at the still phase, once per walk.
+    let source = RigPoseSource()
+    let gentle = request(sceneParameters(), time: nil)
+    let still = source.pose(for: gentle)
+    expect(still == FigureRig.settledPose(phase: RigPoseSource.stillPhase, parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance), "the still is the settled walk")
+    expect(source.pose(for: gentle) == still, "the still is cached")
+    expect(still.parts.count == 20 && Set(still.parts.map(\.part)) == Set(FigurePart.allCases), "every part once")
+
+    // Moving: already walking at its first frame, never backwards, frames shared.
+    let t0 = 800_000_000.0
+    let first = source.pose(for: request(sceneParameters(), time: t0))
+    let fromRest = FigureRig(parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance, time: t0).pose()
+    expect(first != fromRest, "a new walk starts mid-walk, not from rest")
+    let later = source.pose(for: request(sceneParameters(), time: t0 + 0.5))
+    expect(later != first, "the walk moves")
+    expect(source.pose(for: request(sceneParameters(), time: t0 + 0.25)) == later, "an earlier time gives the latest pose")
+    expect(source.pose(for: request(sceneParameters(), time: t0 + 0.5)) == later, "the same time gives the same pose")
+    // A replacing walk (a new body, spirit or slope) carries on at the phase the walk shown last had reached.
+    func apart(_ a: Double, _ b: Double) -> Double {
+        let d = abs(a - b).truncatingRemainder(dividingBy: 1)
+        return min(d, 1 - d)
+    }
+    var replacing = RigPoseSource.Caches()
+    let care = RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, bodyTier: 2), time: nil))!
+    _ = replacing.walkingPose(WalkParameters(), at: t0)
+    _ = replacing.walkingPose(WalkParameters(), at: t0 + 0.4)
+    let shown = replacing.walks.last!.phase(at: t0 + 0.4 + 1.0 / 30)
+    let next = replacing.walkingPose(care, at: t0 + 0.4 + 1.0 / 30)
+    let carried = replacing.walks.last!.phase(at: t0 + 0.4 + 1.0 / 30)
+    expect(apart(shown, 0) > 0.2 && apart(carried, shown) < 0.01, "a new walk keeps the phase: \(shown) → \(carried)")
+    var fresh = RigPoseSource.Walk(parameters: care, firstTime: t0 + 0.4 + 1.0 / 30)
+    expect(next != fresh.pose(at: t0 + 0.4 + 1.0 / 30), "a new walk is not restarted at the contact pose")
+    // A clock set back by more than a second starts the walk again where the figure was in its step.
+    var setBack = RigPoseSource.Caches()
+    _ = setBack.walkingPose(WalkParameters(), at: t0 + 60)
+    _ = setBack.walkingPose(WalkParameters(), at: t0 + 60.5)
+    let before = setBack.walks.last!.phase(at: t0 + 60.5)
+    let back = setBack.walkingPose(WalkParameters(), at: t0)
+    expect(apart(setBack.walks.last!.phase(at: t0), before) < 0.01, "the clock set back keeps the phase")
+    expect(setBack.walkingPose(WalkParameters(), at: t0 + 1.0 / 30) != back, "the clock set back: moving at once")
+
+    // A posture change (walking to the drawn pose) keeps the hip over the ground point and the drawn soles balanced on the
+    // ground (FigureOrigin): the walk's still against the drawn pose, on every slope and body. Until 30 October 2026 the drawn
+    // hip stood 43.25 px behind the walk's. Its height is the art's: the drawn hip stands 16–48 px lower than the walk's still
+    // (RestPoseProvider).
+    let soles = FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
+    var drops: [Double] = []
+    for slope in SlopeTier.allCases {
+        let tangent = tan(slope.degrees * .pi / 180)
+        for tier in 0..<5 {
+            let walk = RigPoseSource.walk(for: request(sceneParameters(slope: slope, bodyTier: tier), time: nil))!
+            var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
+            rig.advance(to: (Double(FigureRig.warmUpCycles) + RigPoseSource.stillPhase) * walk.cycleDuration)
+            let walkHip = rig.joints().hip
+            let drawn = RigPoseSource().pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: .standing), time: nil))
+            let hip = placed(FigureOrigin.drawnHip, by: drawn, part: .torso)
+            let ground = placed(soles, by: drawn, part: .shoeNear)
+            expect(abs(walkHip.x) < 1e-9, "\(slope) tier \(tier): the walk's hip over its origin, \(walkHip.x)")
+            expect(abs(hip.x - walkHip.x) <= 1, "\(slope) tier \(tier): the drawn hip at x \(hip.x), the walk's at \(walkHip.x)")
+            expect(abs(ground.y + ground.x * tangent) < 1e-9, "\(slope) tier \(tier): the soles' line through the origin, \(ground)")
+            drops.append(hip.y - walkHip.y)
+        }
+    }
+    expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "the drawn hip's drop below the walk's still: \(drops)")
+    print(String(format: "app-probe check: across a posture change the hip stays over the ground point; it drops %.1f–%.1f px",
+                 drops.min() ?? 0, drops.max() ?? 0))
+
+    var caches = RigPoseSource.Caches()
+    for (index, slope) in [0.0, 5, 11, 18, 3, 7].enumerated() {
+        _ = caches.walkingPose(WalkParameters(slopeDegrees: slope), at: t0 + Double(index))
+        _ = caches.stillPose(WalkParameters(slopeDegrees: slope), phase: Double(index) / 6)
+    }
+    expect(caches.walks.count == RigPoseSource.rigCapacity, "rigs bounded: \(caches.walks.count)")
+    expect(caches.walks.last?.parameters.slopeDegrees == 7, "most recent last")
+    for phase in 0..<20 { _ = caches.stillPose(WalkParameters(), phase: Double(phase) / 20) }
+    expect(caches.stills.count == RigPoseSource.stillCapacity, "stills bounded: \(caches.stills.count)")
+
+    // The renderer's table and the rig's boxes are the same PSD.
+    for part in FigurePart.allCases {
+        expect(FigurePartArt.entry(part).box == part.artBox, "\(part) box")
+    }
+    // Placement: the origin on the ground point, upright.
+    let placement = FigurePlacement(ground: CGPoint(x: 120, y: 300), heightPoints: 116.8, heightUnits: 1168)
+    expect(close(placement.pointsPerUnit, 0.1, 1e-15), "points per unit")
+    let head = placement.point(x: 0, y: -1168)
+    expect(close(Double(head.x), 120) && close(Double(head.y), 183.2), "head straight above the ground point")
+    let turn = RigAffine(a: 0.8, b: 0.6, c: -0.6, d: 0.8, tx: 12, ty: -7)
+    let composed = turn.followed(by: placement.map)
+    let step = turn.apply(x: 3, y: 4)
+    let twice = placement.map.apply(x: step.x, y: step.y)
+    let once = composed.apply(x: 3, y: 4)
+    expect(close(twice.x, once.x) && close(twice.y, once.y), "composition")
+    expect(close(FigurePlacement.reach(points: 0.5, under: composed), 5), "reach")
+    // A part layer's bounds: the drawn pose's strips, ungrown, span exactly its bounds.
+    let restStrips: [StripPose] = RestPoseProvider.pose.parts.flatMap(\.strips)
+    if let bounds = FigurePlacement.bounds(of: restStrips, under: placement, reachPoints: 0) {
+        let expected = placement.rect(FigurePartArt.restBounds)
+        expect(close(Double(bounds.minX), Double(expected.minX)) && close(Double(bounds.maxY), Double(expected.maxY))
+            && close(Double(bounds.width), Double(expected.width)) && close(Double(bounds.height), Double(expected.height)),
+            "bounds \(bounds) vs \(expected)")
+        let grown = FigurePlacement.bounds(of: restStrips, under: placement, reachPoints: 0.5)
+        expect(grown.map { close(Double($0.minX), Double(bounds.minX) - 0.5) && close(Double($0.width), Double(bounds.width) + 1) } == true,
+               "bounds grow by the reach")
+    } else {
+        expect(false, "the drawn pose has bounds")
+    }
+    expect(FigurePlacement.bounds(of: [], under: placement, reachPoints: 0.5) == nil, "no strips, no bounds")
+
+    checkStretch()
+
+    print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
+    return failures == 0 ? 0 : 1
+}
+
+// MARK: - measure
+
+/// Points per PSD px on Home: a 402-pt iPhone (the scene 354 pt across inside its insets) and a 440-pt one.
+let homeScales: [(name: String, k: Double)] = [("402 pt", 0.26 * 354 * 1.2 / 1168), ("440 pt", 0.26 * 388.9 * 1.2 / 1168)]
+
+func measure() -> Int32 {
+    let walks: [(String, WalkParameters)] = [
+        ("young, Steady, 5°", WalkParameters()),
+        ("level, Care, 11°", RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, bodyTier: 2), time: nil))!),
+        ("old, Recover, 18°", RigPoseSource.walk(for: request(sceneParameters(slope: .steep, bodyTier: 4), time: nil))!),
+    ]
+    print("Settled cycle at 30 fps; strips per pose, a pose's time (optimized), and the device pixels the strips' clips cover at")
+    print("@3x on Home (the clip grown by 0.5 pt) over those of the parts' boxes: the overdraw the overlap costs.")
+    for tolerance in [2.0, 3.0, 4.0] {
+        for (name, walk) in walks {
+            var rig = FigureRig(parameters: walk, stripTolerance: tolerance)
+            let cycle = walk.cycleDuration
+            rig.advance(to: Double(FigureRig.warmUpCycles) * cycle)
+            var counts: [Int] = []
+            var seconds = 0.0
+            var covered = 0.0, boxes = 0.0
+            let frames = Int((cycle * 30).rounded(.up))
+            for frame in 0..<frames {
+                rig.advance(to: (Double(FigureRig.warmUpCycles) + Double(frame) / 30 / cycle) * cycle)
+                let clock = ContinuousClock()
+                var pose: FigurePose?
+                let elapsed = clock.measure { pose = rig.pose() }
+                seconds += Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18
+                guard let pose else { continue }
+                counts.append(pose.parts.reduce(0) { $0 + $1.strips.count })
+                let k = homeScales[0].k * 3
+                for part in pose.parts {
+                    let box = part.part.artBox
+                    boxes += box.width * box.height * k * k
+                    for strip in part.strips {
+                        let scale = strip.transform.linearScale
+                        let reach = FigurePlacement.reach(points: 0.5 * 3, under: RigAffine(a: k * scale, b: 0, c: 0, d: k * scale, tx: 0, ty: 0))
+                        let source = strip.source.expanded(by: reach)
+                        covered += source.width * source.height * scale * scale * k * k
+                    }
+                }
+            }
+            let mean = Double(counts.reduce(0, +)) / Double(max(counts.count, 1))
+            print(String(format: "  tolerance %.0f px  %-18@ strips %3d–%3d (mean %5.1f)  pose %.3f ms  clip area / box area %.2f",
+                         tolerance, name as NSString, counts.min() ?? 0, counts.max() ?? 0, mean, seconds / Double(frames) * 1000, covered / boxes))
+        }
+    }
+    measureStretch()
+    return 0
+}
+
+// MARK: - export
+
+func json(_ pose: FigurePose) -> [[String: Any]] {
+    pose.parts.map { part in
+        let strips: [[Double]] = part.strips.map { strip in
+            let s = strip.source, m = strip.transform
+            return [s.x, s.y, s.width, s.height, m.a, m.b, m.c, m.d, m.tx, m.ty].map { ($0 * 1e4).rounded() / 1e4 }
+        }
+        return ["part": part.part.rawValue, "strips": strips]
+    }
+}
+
+func export(_ path: String, frames: Int) -> Int32 {
+    let source = RigPoseSource()
+    let parameters = sceneParameters()
+    let t0 = 800_000_000.0
+    let poses: [[[String: Any]]] = (0..<frames).map { frame in
+        json(source.pose(for: request(parameters, time: t0 + Double(frame) / 30)))
+    }
+    let walk = RigPoseSource.walk(for: request(parameters, time: nil))!
+    var stills: [String: Any] = [:]
+    for phase in Set([0.0, 0.25, 0.5, 0.75, RigPoseSource.stillPhase]).sorted() {
+        stills[String(format: "%.2f", phase)] = json(FigureRig.settledPose(phase: phase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance))
+    }
+    let document: [String: Any] = [
+        "state": "young body, Steady, gentle slope (5°), walk set C, strip tolerance \(RigPoseSource.stripTolerance) px",
+        "slopeDegrees": parameters.slopeTier.degrees, "fps": 30, "stillPhase": RigPoseSource.stillPhase,
+        "frames": poses, "stills": stills,
+        "rest": json(RestPoseProvider.pose(slopeDegrees: parameters.slopeTier.degrees)),
+    ]
+    do {
+        let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+        try data.write(to: URL(fileURLWithPath: path))
+        print("app-probe export: \(frames) frames and \(stills.count) stills -> \(path) (\(data.count) bytes)")
+        return 0
+    } catch {
+        print("app-probe export: \(error)")
+        return 1
+    }
+}
+
+// MARK: - The stretch at a focus session's end (check, measure, export-focus-end)
+
+/// A walking request on the app screen's clock, after a focus session that ended at `focusEnd`.
+func request(_ parameters: SceneParameters, time: Double?, focusEnd: Double?) -> FigurePoseRequest {
+    FigurePoseRequest(parameters: parameters, slopeDegrees: parameters.slopeTier.degrees, time: time, focusEnd: focusEnd)
+}
+
+/// The clip player as `RigPoseSource.Stretch` scripts it, run on its own to `elapsed` (s after the end), at most a second a call.
+func scriptedStretch(_ walk: WalkParameters, clip: FigureClip, to elapsed: Double) -> FigureActionPlayer {
+    var player = RigPoseSource.Stretch.player(walk, clip: clip)
+    RigPoseSource.Stretch.run(&player, from: 0, to: elapsed)
+    return player
+}
+
+/// Every strip's corners in figure space: the union, PSD px.
+func extent(_ pose: FigurePose) -> (minX: Double, minY: Double, maxX: Double, maxY: Double) {
+    var e = (minX: Double.infinity, minY: Double.infinity, maxX: -Double.infinity, maxY: -Double.infinity)
+    for part in pose.parts {
+        for strip in part.strips {
+            let s = strip.source
+            for (x, y) in [(s.x, s.y), (s.x + s.width, s.y), (s.x, s.y + s.height), (s.x + s.width, s.y + s.height)] {
+                let p = strip.transform.apply(x: x, y: y)
+                e = (min(e.minX, p.x), min(e.minY, p.y), max(e.maxX, p.x), max(e.maxY, p.y))
+            }
+        }
+    }
+    return e
+}
+
+func checkStretch() {
+    // The bundled clip is the lab's, byte for byte, and reads.
+    let lab = URL(fileURLWithPath: "examples/character-parts-lab/clips/stretch.json")
+    let bundled = FigureActionClips.url(named: "stretch")
+    let labData = try? Data(contentsOf: lab)
+    expect(labData != nil && bundled.flatMap { try? Data(contentsOf: $0) } == labData,
+           "Resources/figure-clip-stretch.json is a copy of the lab's clips/stretch.json")
+    guard let clip = FigureActionClips.stretch, let labClip = labData.flatMap({ try? FigureClip(json: $0) }) else {
+        expect(false, "the stretch clip reads")
+        return
+    }
+    expect(clip == labClip && clip.name == "stretch" && clip.track == .body && clip.entry == .stand, "the stretch, from the stand")
+
+    let end = 800_000_000.0
+    let parameters = sceneParameters()
+    let walk = RigPoseSource.walk(for: request(parameters, time: nil))!
+    guard let handover = RigPoseSource.Handover.find(walk, clip: clip) else {
+        expect(false, "the stretch hands over to the walk")
+        return
+    }
+    // After the clip (3 s) and one step (0.35–0.8 s); at the heel strike that ends the step (phase 0.5: the far foot steps).
+    expect(handover.elapsed > clip.duration && handover.elapsed < clip.duration + 1, "the hand-over at \(handover.elapsed) s")
+    expect(abs(handover.phase - 0.5) < 0.02, "the hand-over at the far heel strike: phase \(handover.phase)")
+
+    // Frames after the end come from the stretch (the scripted player, the same pose), then the walk blends in, then the walk.
+    let source = RigPoseSource()
+    var lastStretch: FigurePose?
+    var frame = 1
+    while Double(frame) / 30 < handover.elapsed {
+        let elapsed = Double(frame) / 30
+        let pose = source.pose(for: request(parameters, time: end + elapsed, focusEnd: end))
+        if frame % 9 == 0 {
+            let player = scriptedStretch(walk, clip: clip, to: (end + elapsed) - end)
+            expect(pose == player.pose(), "frame \(frame) (\(elapsed) s) is the stretch's")
+        }
+        lastStretch = pose
+        frame += 1
+    }
+    // Mid-stretch the hands are overhead: the stretch, not a walk or a stand.
+    let overhead = scriptedStretch(walk, clip: clip, to: 1.3).joints()
+    expect(overhead.arms.allSatisfy { $0.hand.y < overhead.head.y }, "at 1.3 s both hands above the head")
+    var walkFrames: [FigurePose] = []
+    while Double(frame) / 30 < handover.elapsed + RigPoseSource.Handover.blend + 1.5 {
+        walkFrames.append(source.pose(for: request(parameters, time: end + Double(frame) / 30, focusEnd: end)))
+        frame += 1
+    }
+    expect(lastStretch != nil && walkFrames.count > 50, "frames on both sides of the hand-over")
+    // After the blend, the walk from the hand-over at the player's phase (`Walk.anchor`).
+    var anchored = RigPoseSource.Walk(parameters: walk, firstTime: end + handover.elapsed, phase: handover.phase, anchor: end)
+    anchored.advance(to: end + handover.elapsed)
+    let after = end + Double(frame - 1) / 30
+    expect(walkFrames.last == anchored.pose(at: after), "after the blend, the walk from the hand-over")
+    let cycles = (after - end - handover.elapsed) / walk.cycleDuration
+    let expected = (handover.phase + cycles).truncatingRemainder(dividingBy: 1)
+    var cache = RigPoseSource.Caches()
+    _ = cache.focusEndPose(walk, end: end, at: after, clip: clip)
+    let shown = cache.walks.last!.phase(at: after)
+    expect(min(abs(shown - expected), 1 - abs(shown - expected)) < 0.01, "the walk carries the player's step on: \(shown) vs \(expected)")
+
+    // The same pose for the same time, whatever was asked before: a fresh source, one asked backwards, one asked every frame.
+    // Through the blend, strictly; after it the walk keeps the walk's rules (a time under a second behind gives its latest pose),
+    // and its first two seconds are the same however often they were asked for (it starts from the hand-over).
+    for elapsed in [0.0, 0.7, 2.0, 2.9, handover.elapsed + 0.1, handover.elapsed + 0.45, handover.elapsed + 1.2] {
+        let time = end + elapsed
+        let fresh = RigPoseSource().pose(for: request(parameters, time: time, focusEnd: end))
+        let every = source.pose(for: request(parameters, time: time, focusEnd: end))
+        expect(fresh == every, "\(elapsed) s after the end: the same pose as frame by frame")
+        guard elapsed < handover.elapsed + RigPoseSource.Handover.blend else { continue }
+        let backwards = RigPoseSource()
+        _ = backwards.pose(for: request(parameters, time: time + 0.3, focusEnd: end))
+        expect(backwards.pose(for: request(parameters, time: time, focusEnd: end)) == fresh,
+               "\(elapsed) s after the end: the same pose after a frame 0.3 s later")
+        _ = backwards.pose(for: request(parameters, time: end + 5.5, focusEnd: end))
+        expect(backwards.pose(for: request(parameters, time: time, focusEnd: end)) == fresh,
+               "\(elapsed) s after the end: the same pose after the walk's frames")
+    }
+    // Before the end, a walk as usual; the stills, Reduce Motion and widgets, never stretch; the other postures keep the drawn pose.
+    let plain = RigPoseSource()
+    expect(RigPoseSource().pose(for: request(parameters, time: end - 0.5, focusEnd: end)) == plain.pose(for: request(parameters, time: end - 0.5)),
+           "before the end: the walk")
+    expect(source.pose(for: request(parameters, time: nil, focusEnd: end))
+           == FigureRig.settledPose(phase: RigPoseSource.stillPhase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance),
+           "a still ignores the session's end")
+    for posture in [Posture.standing, .running, .reading, .resting] {
+        expect(source.pose(for: request(sceneParameters(posture: posture), time: end + 1, focusEnd: end))
+               == RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees), "\(posture) after a session keeps the drawn pose")
+    }
+    // Without the clip, the figure only walks.
+    expect(RigPoseSource(stretch: nil).pose(for: request(parameters, time: end + 1, focusEnd: end))
+           == RigPoseSource(stretch: nil).pose(for: request(parameters, time: end + 1)), "no clip: the walk")
+
+    // The stretch stays inside the figure's canvas (WatercolorArt.figureCanvas: 0.8 of the drawn height to either side of the
+    // ground point, 1.3 above, 0.25 below), on every slope and body.
+    let h = FigurePartArt.figureHeight
+    var reach = (up: 0.0, side: 0.0, down: 0.0)
+    for slope in SlopeTier.allCases {
+        for tier in [0, 2, 4] {
+            let scene = sceneParameters(slope: slope, bodyTier: tier)
+            let s = RigPoseSource()
+            for f in 0...Int(5.5 * 30) {
+                let e = extent(s.pose(for: request(scene, time: end + Double(f) / 30, focusEnd: end)))
+                reach = (max(reach.up, -e.minY / h), max(reach.side, max(-e.minX, e.maxX) / h), max(reach.down, e.maxY / h))
+            }
+        }
+    }
+    expect(reach.up <= 1.3 && reach.side <= 0.8 && reach.down <= 0.25,
+           String(format: "the stretch inside the figure's canvas: up %.2f, side %.2f, down %.2f of the height", reach.up, reach.side, reach.down))
+    print(String(format: "app-probe check: the stretch hands over %.3f s after the end at phase %.3f; reaches %.2f h up, %.2f h aside",
+                 handover.elapsed, handover.phase, reach.up, reach.side))
+}
+
+func measureStretch() {
+    print("The stretch at a focus session's end on Home (young, Steady, 5°), 30 fps, optimized:")
+    let parameters = sceneParameters()
+    let source = RigPoseSource()
+    let end = 800_000_000.0
+    var times: [Double] = []
+    var strips: [Int] = []
+    for frame in 0..<Int(5.5 * 30) {
+        let clock = ContinuousClock()
+        var pose: FigurePose?
+        let elapsed = clock.measure { pose = source.pose(for: request(parameters, time: end + Double(frame) / 30, focusEnd: end)) }
+        times.append((Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18) * 1000)
+        strips.append(pose?.parts.reduce(0) { $0 + $1.strips.count } ?? 0)
+    }
+    let rest = times.dropFirst()
+    print(String(format: "  first frame (finding the hand-over, starting the player) %.2f ms; then mean %.2f ms, max %.2f ms; strips %d–%d",
+                 times[0], rest.reduce(0, +) / Double(rest.count), rest.max() ?? 0, strips.min() ?? 0, strips.max() ?? 0))
+}
+
+/// Home at a focus session's end: half a second of the reading posture's drawn pose, then the stretch, the step and the walk.
+func exportFocusEnd(_ path: String) -> Int32 {
+    let reading = sceneParameters(posture: .reading)
+    let walking = sceneParameters()
+    let source = RigPoseSource()
+    let end = 800_000_000.0
+    guard let clip = FigureActionClips.stretch, let handover = RigPoseSource.Handover.find(RigPoseSource.walk(for: request(walking, time: nil))!, clip: clip) else {
+        print("app-probe export-focus-end: no stretch")
+        return 1
+    }
+    var frames: [[String: Any]] = []
+    for frame in -15..<Int(((handover.elapsed + RigPoseSource.Handover.blend + 1.6) * 30).rounded(.up)) {
+        let time = end + Double(frame) / 30
+        let before = frame < 0
+        let pose = source.pose(for: request(before ? reading : walking, time: time, focusEnd: before ? nil : end))
+        let elapsed = Double(frame) / 30
+        let stage = before ? "reading" : elapsed < handover.elapsed ? "stretch" : elapsed < handover.elapsed + RigPoseSource.Handover.blend ? "handover" : "walk"
+        frames.append(["pose": json(pose), "book": before, "stage": stage, "t": (elapsed * 1e4).rounded() / 1e4])
+    }
+    let document: [String: Any] = [
+        "state": "Home at a focus session's end: reading, then (posture walking, focusEnd set) the stretch, one step, the walk; young body, Steady, 5°",
+        "slopeDegrees": walking.slopeTier.degrees, "fps": 30, "handover": handover.elapsed, "blend": RigPoseSource.Handover.blend,
+        "frames": frames,
+    ]
+    return write(document, to: path, what: "\(frames.count) frames (the session ends at frame 15)")
+}
+
+func write(_ document: [String: Any], to path: String, what: String) -> Int32 {
+    do {
+        let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+        try data.write(to: URL(fileURLWithPath: path))
+        print("app-probe export: \(what) -> \(path) (\(data.count) bytes)")
+        return 0
+    } catch {
+        print("app-probe export: \(error)")
+        return 1
+    }
+}
+
+// MARK: - export-clips: the lab's three action scenes, played by the Swift player
+
+/// The parts lab's action scene (`lab/scene.js`, as the review GIFs in docs/specs/ui-mocks/actions run it) with the Swift player:
+/// walking (walk set C, 5°, seed 7), a stop asked for midway between two foot plants after `walkIn`, the clip and its chain
+/// (a held loop released after 2.4 s), a 0.45 s pause, then walking on. Stepped as the lab steps it: `update(by:)` once a frame.
+func actionScene(_ name: String, clips: [FigureClip], walkIn wanted: Double, walkOut: Double) -> [[String: Any]] {
+    let byName = Dictionary(uniqueKeysWithValues: clips.map { ($0.name, $0) })
+    let fps = 30.0
+    func make() -> FigureActionPlayer {
+        FigureActionPlayer(parameters: WalkParameters(), clips: clips, options: .init(seed: 7), stripTolerance: RigPoseSource.stripTolerance)
+    }
+    // The foot plants of a walk from 0, and the stop's root when asked for at `walkIn` (the lab's dryRun).
+    var probe = make()
+    probe.startWalking(atX: 0)
+    probe.update(by: 1 / 240)
+    var plants: [Double] = []
+    var t = 0.0
+    while t < wanted + 1.5 {
+        t += 1 / fps
+        if probe.update(by: 1 / fps).contains(where: { $0.name == "footPlant" }) { plants.append(t) }
+    }
+    var walkIn = wanted
+    if let before = plants.last(where: { $0 <= wanted }), let after = plants.first(where: { $0 > wanted }) { walkIn = (before + after) / 2 }
+    var dry = make()
+    dry.startWalking(atX: 0)
+    dry.update(by: 1 / 240)
+    t = 0
+    while t < walkIn { t += 1 / fps; dry.update(by: 1 / fps) }
+    dry.stop()
+    for _ in 0..<90 where dry.locomotion != .stand { dry.update(by: 1 / fps) }
+    let x0 = -dry.rootX
+
+    // No seat is set: a clip with seat targets uses the one it was authored with, placed where it starts. The stop lands at
+    // root 0, so that is the lab scene's seat (its stage seat at world x).
+    var player = make()
+    player.startWalking(atX: x0)
+    player.update(by: 1 / 240)
+    var frames: [[String: Any]] = []
+    var time = 0.0, acting = false, releaseAt: Double?, pauseAt: Double?, outAt: Double?
+    while outAt.map({ time < $0 + walkOut }) ?? (time < 40) {
+        time += 1 / fps
+        if !acting && time >= walkIn {
+            player.play(name)
+            acting = true
+        }
+        let events = player.update(by: 1 / fps)
+        for e in events where e.name == "clipStart" && byName[e.source]?.loop != nil { releaseAt = time + 2.4 }
+        if let at = releaseAt, time >= at {
+            player.release()
+            releaseAt = nil
+        }
+        if acting && outAt == nil && player.locomotion == .stand && !player.isBusy {
+            if let at = pauseAt {
+                if time >= at {
+                    player.walk()
+                    outAt = time
+                }
+            } else {
+                pauseAt = time + 0.45
+            }
+        }
+        var frame: [String: Any] = ["pose": json(player.pose()), "rootX": (player.rootX * 1e3).rounded() / 1e3,
+                                    "t": (time * 1e4).rounded() / 1e4, "clip": player.playing.last?.name ?? ""]
+        if let seat = player.currentSeat { frame["seat"] = [seat.x, seat.height, seat.depth].map { ($0 * 1e3).rounded() / 1e3 } }
+        frames.append(frame)
+    }
+    return frames
+}
+
+func exportClips(_ path: String) -> Int32 {
+    let folder = URL(fileURLWithPath: "examples/character-parts-lab/clips")
+    var clips: [FigureClip] = []
+    for name in ["sit_down", "sit_idle", "stand_up", "scratch_head", "stretch"] {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent(name + ".json")), let clip = try? FigureClip(json: data) else {
+            print("app-probe export-clips: cannot read \(name)")
+            return 1
+        }
+        clips.append(clip)
+    }
+    var scenes: [String: Any] = [:]
+    var counts: [String] = []
+    for name in ["sit_down", "scratch_head", "stretch"] {
+        let frames = actionScene(name, clips: clips, walkIn: 1.2, walkOut: 1.4)
+        scenes[name] = frames
+        counts.append("\(name) \(frames.count)")
+    }
+    let document: [String: Any] = [
+        "state": "the lab's action scenes (lab/scene.js) with the Swift FigureActionPlayer: walk set C, 5°, seed 7, update(by: 1/30) a frame",
+        "slopeDegrees": 5.0, "fps": 30, "scenes": scenes,
+    ]
+    return write(document, to: path, what: counts.joined(separator: ", ") + " frames")
+}
+
+// MARK: - main
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+switch arguments.first {
+case "check":
+    exit(check())
+case "export-focus-end" where arguments.count >= 2:
+    exit(exportFocusEnd(arguments[1]))
+case "export-clips" where arguments.count >= 2:
+    exit(exportClips(arguments[1]))
+case "measure":
+    exit(measure())
+case "export" where arguments.count >= 2:
+    exit(export(arguments[1], frames: arguments.count >= 3 ? Int(arguments[2]) ?? 90 : 90))
+default:
+    print("usage: run.sh check | measure | export OUT.json [frames] | export-focus-end OUT.json | export-clips OUT.json")
+    exit(2)
+}

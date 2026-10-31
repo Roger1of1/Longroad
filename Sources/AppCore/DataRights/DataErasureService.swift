@@ -200,6 +200,10 @@ public actor DataErasureService {
             logger.notice("WHOOP 数据已删：\(deleted, privacy: .public) 行")
         case .deleteAllData:
             let deleted = try await store.deleteAllRows()
+            // The deleted rows stay in SQLite's free pages and log until the file is compacted, which needs the store
+            // closed: the next launch compacts before it opens the container (`VitalsStoreCompaction`). A failed marker
+            // write fails this step, so the tombstone stays and the resumed deletion writes it again.
+            try await store.scheduleCompaction()
             logger.notice("库已清空：\(deleted, privacy: .public) 行")
         }
     }

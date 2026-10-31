@@ -131,9 +131,12 @@ public final class HomeReadoutsModel {
     }
 
     /// 坡度。`firstRun` = 还没有已结算的快照（`SceneScreenModel.hasSettledSnapshot` 为假）。画面的坡面虚线（或没有画）即「还没有」。
-    public func slope(drawn: SceneSnapshot?, firstRun: Bool) -> SlopeReadout.State? {
+    /// `hrv` = the slope page's 28-night series (`series(.hrv)`, read when the page opens, `loadDetail(.slope)`), or nil. With it the
+    /// page falls back to the latest night's band while the report's band is not filled in yet (`InsightsService.afterSettlement`)
+    /// and names nights read as SDNN. Home passes nil: it reads no series (critique G8), so what Home shows does not depend on
+    /// whether, or how long ago, the slope page was opened.
+    public func slope(drawn: SceneSnapshot?, firstRun: Bool, hrv: MetricSeries?) -> SlopeReadout.State? {
         guard admitsReadouts else { return nil }
-        let hrv = loadedSeries[.hrv]
         return SlopeReadout.make(
             report: todayReport(drawn: drawn), sceneIsDashed: !Self.pictureIsCurrent(drawn), firstRun: firstRun,
             bandFallback: SlopeReadout.latestBand(hrv), hrvMeasure: SlopeReadout.latestMeasure(hrv)

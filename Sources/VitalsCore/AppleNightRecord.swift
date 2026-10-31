@@ -69,6 +69,17 @@ public struct AppleNightRecord: Sendable, Equatable, Codable {
         cycleID.rawValue.hasPrefix(cycleIDPrefix)
     }
 
+    /// The same night with a new version stamp (29 October 2026): when the next night was deleted in Apple Health, this
+    /// night's cycle changed although its measurements did not (`VitalsStore.removeAppleNights`).
+    public func restamped(at date: Date) -> AppleNightRecord {
+        AppleNightRecord(
+            cycleID: cycleID, main: main, naps: naps, sleepRHR: sleepRHR, heartBucketCount: heartBucketCount,
+            hrvRMSSD: hrvRMSSD, rmssdSampleCount: rmssdSampleCount, hrvSDNN: hrvSDNN, sdnnSampleCount: sdnnSampleCount,
+            respiratoryRate: respiratoryRate, wristTemperatureCelsius: wristTemperatureCelsius, spo2Percentage: spo2Percentage,
+            watchProductType: watchProductType, isSyncedAfterWake: isSyncedAfterWake, fetchedAt: date
+        )
+    }
+
     /// 除 `fetchedAt` 之外的全部字段是否相同（存储层据此判断「重读一次、内容没变」，同 `AppleDailyRecord.hasSameMeasurements`）。
     public func hasSameMeasurements(as other: AppleNightRecord) -> Bool {
         cycleID == other.cycleID

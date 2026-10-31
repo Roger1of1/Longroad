@@ -16,8 +16,9 @@ public actor HealthKitSource {
 
     private let querying: any HealthQuerying
     /// 日间静息心率「窗起点所在当地日」与次日 04:00 定稿时刻用的日历（`finalRestingHeartRate(on:now:)`）。
-    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。
-    private let calendar: Calendar
+    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。Replaced when the device's time zone
+    /// changes (`adopt(calendar:)`).
+    private var calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
@@ -30,11 +31,20 @@ public actor HealthKitSource {
     /// 所以它只看步数那一个量，而且必须是"过滤前"的原始列表，因为 WHOOP 恰恰是会被步数白名单
     /// （`SourceAllowlist.isAllowed(_:for: .stepCount)`）过滤掉的那个来源。
     private var rawSources: [HealthQuantity: [SourceDescriptor]] = [:]
+    /// The refresh in flight: concurrent callers (a settlement and a backfill of the same trigger) share it.
+    private var sourceRefresh: Task<Bool, any Error>?
 
     /// - `calendar`：见同名属性。缺省 `.current` 与 `HealthKitQuerying.init` 的缺省一致；测试传固定时区的日历。
     public init(querying: any HealthQuerying, calendar: Calendar = .current) {
         self.querying = querying
         self.calendar = calendar
+    }
+
+    /// The device's time zone changed (29 October 2026): the composition root swaps the calendar while no pipeline runs
+    /// (`AppEnvironment`), so later reads take local days from `calendar`, here and in the query layer.
+    public func adopt(calendar: Calendar) {
+        self.calendar = calendar
+        querying.adopt(calendar: calendar)
     }
 
     /// 枚举每个量的来源并缓存。app 启动时调用一次。
@@ -45,15 +55,38 @@ public actor HealthKitSource {
     ///
     /// 阶段 7 Task 4 的补充量（`HealthQuantity.isSupplementary`）枚举来源出错时按「没有来源」处理、记一条 notice，不让整次刷新失败
     ///（裁定 R-P7-G3：升级后还没弹过新读项的授权页、或用户没允许，原有的量照常）；锁屏照抛。
-    public func refreshSourceCache() async throws {
+    ///
+    /// Also before every settlement and backfill read (29 October 2026, `TriggerHub`): a Watch paired while the process lives is
+    /// otherwise missing from every quantity's list until relaunch, while `appleNights` lists sleep sources afresh, so its nights came
+    /// in without heart rate, HRV, SpO₂, respiratory rate and temperature. A failed refresh keeps the old lists: a throw changes
+    /// nothing, and a tolerated failure of one quantity keeps that quantity's last list (none before the first refresh). Concurrent
+    /// calls share one refresh. Returns whether an allowed list changed since the last refresh (false on the first).
+    @discardableResult
+    public func refreshSourceCache() async throws -> Bool {
+        if let sourceRefresh { return try await sourceRefresh.value }
+        let refresh = Task { try await self.enumerateAllSources() }
+        sourceRefresh = refresh
+        defer {
+            if sourceRefresh == refresh { sourceRefresh = nil }
+        }
+        return try await refresh.value
+    }
+
+    /// One refresh (`refreshSourceCache()`).
+    private func enumerateAllSources() async throws -> Bool {
         var cache: [HealthQuantity: [SourceDescriptor]] = [:]
         var raw: [HealthQuantity: [SourceDescriptor]] = [:]
         var seen: Set<SourceDescriptor> = []
         for quantity in HealthQuantity.allCases {
-            let sources = try await enumerateSources(quantity)
+            let sources = try await enumerateSources(quantity) ?? rawSources[quantity] ?? []
             seen.formUnion(sources)
             raw[quantity] = sources
             cache[quantity] = SourceAllowlist.filter(sources, for: quantity)
+        }
+        let changed = !sourceCache.isEmpty && cache != sourceCache
+        if changed {
+            let quantities = HealthQuantity.allCases.filter { cache[$0] != sourceCache[$0] }.map(\.rawValue).joined(separator: ", ")
+            logger.notice("Allowed HealthKit sources changed for \(quantities, privacy: .public)")
         }
         sourceCache = cache
         rawSources = raw
@@ -68,10 +101,12 @@ public actor HealthKitSource {
             logger.debug("来源：\(row.logLine, privacy: .public)")
         }
         #endif
+        return changed
     }
 
-    /// 一个量的原始来源。补充量出错（锁屏除外）归空列表，见 `refreshSourceCache()`。
-    private func enumerateSources(_ quantity: HealthQuantity) async throws -> [SourceDescriptor] {
+    /// 一个量的原始来源。补充量出错（锁屏除外）为 nil：the caller keeps the last list (none before the first refresh), see
+    /// `refreshSourceCache()`.
+    private func enumerateSources(_ quantity: HealthQuantity) async throws -> [SourceDescriptor]? {
         guard quantity.toleratesSourceErrors else { return try await querying.sources(forQuantity: quantity) }
         do {
             return try await querying.sources(forQuantity: quantity)
@@ -81,7 +116,7 @@ public actor HealthKitSource {
             logger.notice(
                 "\(quantity.rawValue, privacy: .public) 的来源枚举失败，按没有来源处理（只影响这个补充量）：\(String(describing: error), privacy: .public)"
             )
-            return []
+            return nil
         }
     }
 
@@ -581,23 +616,40 @@ public actor HealthKitSource {
     /// 跨界的那一夜只剩后半截（会被当成一夜短觉或一段小睡），入睡在界后间隙之内的夜还可能接着被挡掉的样本；那些是「不知道」。
     /// 入睡在这之后的夜每个样本都读得到，照出——「从现在起」授权的人当晚的夜就有（回填起点 = max(90 天前, 界)）。
     public func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
+        try await appleNightRead(from: from, to: to, now: now).nights
+    }
+
+    /// `appleNights(from:to:now:)` together with what the read covered (`AppleNightRead.Coverage`, 29 October 2026): the
+    /// onsets it could see (the limited-history bound applied), how far the samples reach, and every night the samples
+    /// formed. The reader deletes a stored night only when this coverage shows it gone (`AppleNightlyReader`). No coverage
+    /// without an Apple Watch sleep source, when the limited-history bound could not be queried (the nights read as full
+    /// history then could be missing only because the bound hides them), or for a window wholly before the bound.
+    public func appleNightRead(from: Date, to: Date, now: Date) async throws -> AppleNightRead {
         let sleepSources = try await querying.sources(forCategory: .sleepAnalysis)
             .filter { SourceAllowlist.classify($0) == .appleWatch }
-        guard !sleepSources.isEmpty else { return [] }
-        let earliestOnset = try await authorizedHistoryStart().map {
+        guard !sleepSources.isEmpty else { return AppleNightRead(nights: [], coverage: nil) }
+        let bound = try await authorizedHistoryBound()
+        let earliestOnset = bound.start.map {
             max(from, $0.addingTimeInterval(Self.authorizedHistoryNightMargin))
         } ?? from
-        guard earliestOnset < to else { return [] }
+        guard earliestOnset < to else { return AppleNightRead(nights: [], coverage: nil) }
+        let samplesTo = min(to, now)
         let samples = try await querying.sleepStageSamples(
-            from: from.addingTimeInterval(-Self.appleNightLookback), to: min(to, now), allowedSources: sleepSources
+            from: from.addingTimeInterval(-Self.appleNightLookback), to: samplesTo, allowedSources: sleepSources
         )
-        let nights = SleepSessionBuilder.nights(from: SleepSessionBuilder.sessions(from: samples))
-            .filter { $0.main.start >= earliestOnset && $0.main.start < to && $0.main.end <= now }
+        let formed = SleepSessionBuilder.nights(from: SleepSessionBuilder.sessions(from: samples))
+        let nights = formed.filter { $0.main.start >= earliestOnset && $0.main.start < to && $0.main.end <= now }
         var records: [AppleNightRecord] = []
         for night in nights {
             records.append(try await appleNight(night, samples: samples, now: now))
         }
-        return records
+        let coverage = bound.known
+            ? AppleNightRead.Coverage(
+                onsetsFrom: earliestOnset, onsetsTo: to, samplesTo: samplesTo,
+                formedCycleIDs: Set(formed.map { AppleNightRecord.cycleID(anchorDay: $0.anchorDay) })
+            )
+            : nil
+        return AppleNightRead(nights: records, coverage: coverage)
     }
 
     /// 一夜的汇总：主睡眠区间内的心率桶 → 睡眠 RHR；SDNN、RMSSD（有类型才有）、呼吸率、SpO2 取区间内样本，腕温前后放宽；
@@ -660,13 +712,19 @@ public actor HealthKitSource {
     /// 日聚合与夜读取用的界：锁屏照抛；别的错误记一条 notice、按完整历史读——这是 iOS 27 才有的查询，它出错不能让每一次
     /// 日聚合与夜都跟着读失败（读法退回接上之前的样子）。
     private func authorizedHistoryStart() async throws -> Date? {
+        try await authorizedHistoryBound().start
+    }
+
+    /// `authorizedHistoryStart()` and whether the bound is known: false when the query failed and the read falls back to full
+    /// history (`appleNightRead` then vouches for no absence).
+    private func authorizedHistoryBound() async throws -> (start: Date?, known: Bool) {
         do {
-            return try await querying.earliestAuthorizedDate()
+            return (try await querying.earliestAuthorizedDate(), true)
         } catch HealthSourceError.protectedDataUnavailable {
             throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("查询有限历史的起点失败，按完整历史读：\(String(describing: error), privacy: .public)")
-            return nil
+            return (nil, false)
         }
     }
 

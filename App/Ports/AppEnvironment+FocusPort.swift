@@ -21,8 +21,8 @@ extension AppEnvironment: FocusPort {
         try await focus.end(reason: .user)
     }
 
-    func rateSession(_ rating: SelfRating) async throws {
-        try await focus.rate(rating)
+    func rateSession(_ rating: SelfRating, sessionID: UUID) async throws {
+        try await focus.rate(rating, sessionID: sessionID)
     }
 
     /// 走动段对刚结束的读段自评（裁定 R-P6-11）：实验单元服务按（会话，读段序号）落，首击为准。

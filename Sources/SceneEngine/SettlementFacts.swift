@@ -90,8 +90,9 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         if bodyAgeOptOut { try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut) }
     }
 
-    /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。
-    var effectiveStatusTier: StatusTier? {
+    /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。Public since 3.9.0: the
+    /// pose's schedule (`BasePostureSchedule`) takes the tier the composer gives `PostureMapper`.
+    public var effectiveStatusTier: StatusTier? {
         guard !isProvisional, isScored, !isTravel else { return nil }
         return statusTier
     }

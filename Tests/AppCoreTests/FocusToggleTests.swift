@@ -15,7 +15,7 @@ struct FocusToggleTests {
         enum Call: Equatable {
             case start(FocusKind?, WidgetReloadRoute)
             case end(EndReason, WidgetReloadRoute)
-            case rate(Int)
+            case rate(Int, UUID)
             case refresh
         }
 
@@ -43,8 +43,8 @@ struct FocusToggleTests {
             return nil
         }
 
-        func rate(_ rating: SelfRating) async throws {
-            calls.append(.rate(rating.rawValue))
+        func rate(_ rating: SelfRating, sessionID: UUID) async throws {
+            calls.append(.rate(rating.rawValue, sessionID))
         }
 
         func refreshWidgetForButton() async {

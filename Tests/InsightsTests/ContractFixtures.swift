@@ -36,6 +36,12 @@ enum ContractFixtures {
         displayTier: .recover, sustainedTier: .recover, rawTier: .recover, displayAdjustment: nil, bandPosition: nil,
         rolling7LnRMSSD: nil, band: nil, contributors: [], driver: .noClearDriver, tierChange: nil
     )
+    /// Recover set by a likely "something's off" on a night without a band (Insights 1.3.0): sustained Steady stands in.
+    static let readinessBandless = ReadinessSummary(
+        displayTier: .recover, sustainedTier: .steady, rawTier: .steady, displayAdjustment: .possibleOffSignal, bandPosition: nil,
+        rolling7LnRMSSD: nil, band: nil, contributors: [loggedContributor], driver: .contributors, tierChange: nil,
+        bandUnavailable: .weekWindowThin
+    )
 
     static let offSignal = OffSignalSummary(
         grade: .possible, channelsOutOfRange: OffSignalChannel.allCases, consecutiveNights: 2, everydayReasons: EverydayReason.allCases,

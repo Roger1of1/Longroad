@@ -67,11 +67,6 @@ struct AnchorResumeTests {
     private let seed: UInt64 = 20_260_925
     private let profile = UserProfile(sex: .female, ageYears: 31, isRegularlyTrained: false, menstrualCycleLengthDays: 28)
     private static let tuning = MenstrualTuning(phaseRule: .anchoredCycle, handling: .offsetNoR0)
-    private static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return encoder
-    }()
 
     /// 第 d 天那一夜的当地日零点（`SyntheticHistory` 的时区偏移在第 45–51 天之外为 0）。
     private static func night(_ day: Int) -> Date {
@@ -155,7 +150,8 @@ struct AnchorResumeTests {
             menstrual: Self.tuning
         )
         let saved = try #require(try await world.store.loadEngineSnapshot())
-        #expect(saved.data == (try Self.encoder.encode(reference.snapshot)), "快照与全量重放逐字节不同")
+        // The payload carries the service's digest of the processed rows besides the engine's keys (`StoredEngineSnapshot`).
+        #expect(try EngineFixtures.storedPayload(saved.data, isByteForByte: reference.snapshot), "快照与全量重放逐字节不同")
         // 逐字节相同已含全部状态；持续带位置（阶段 7 Task 16，坡度档滞回）单独再钉一次：续跑换回的检查点必须带着它，不能从初值重来。
         let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: saved.data)
         #expect(decoded.swc.sustained == reference.snapshot.swc.sustained)

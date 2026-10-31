@@ -1,0 +1,339 @@
+import Foundation
+
+/// The walk's inputs. In JSON they use the parts lab's own names, so the lab's files decode directly; missing keys keep the
+/// defaults and unknown keys are ignored.
+///
+/// - The gait: `WalkGait`, one of the lab's walk parameter sets (`examples/character-parts-lab/walk-variants.json`), its
+///   keys flat beside the others; `walk` ("A", "B", "C") picks a preset that explicit gait keys then refine.
+/// - The body and the spirit: the lab's row indices `body` (0–4: young 2, young 1, level, old 1, old 2) and `spirit` (0–3:
+///   Go, Steady, Care, Recover), or the values by the app's names (`BodyShape`, `Spirit`): `spineCurvature` (κ),
+///   `strideScale` (σ), `headPitchDegrees`, `footLift`, `cadenceScale`. (The lab's own field for the spirit's foot lift is
+///   `lift`, which in a walk set means the swing's lift.)
+/// - The lab's state: `flex`, `arms`, `secondary`, `loopT`; the slope as `slopeDegrees` or the lab's index `slope` (0, 5,
+///   11, 18°).
+///
+/// The defaults are the normal walk of `walk-variants.json`: young body, Steady, 5°, with the gait `defaultGait` (set C,
+/// Roger's choice). Walking only: the old body's cane, running, reading and resting are other postures for later.
+public struct WalkParameters: Sendable, Equatable, Codable {
+    /// The gait the defaults use: C, Roger's choice for the normal walk (28 October 2026). Changing it is this one line.
+    public static let defaultGait = WalkGait.c
+
+    /// κ: the lean of the spine's three joints as a share of 40° (spec 10.2 axis one).
+    public var spineCurvature: Double
+    /// σ: multiplies the step length.
+    public var strideScale: Double
+    /// Head pitch, degrees; positive raises the head (spec 10.2 axis two).
+    public var headPitchDegrees: Double
+    /// The spirit's foot lift: multiplies the gait's swing lift.
+    public var footLift: Double
+    /// Cadence: divides the gait's cycle.
+    public var cadenceScale: Double
+    /// The gait.
+    public var gait: WalkGait
+    /// Curve bending (lab round 5): 0 bends limbs only near the joints, 1 along one smooth curve through hip, knee and ankle
+    /// (shoulder, elbow and wrist).
+    public var flex: Double
+    /// The arm swing.
+    public var arms: ArmSwing
+    /// Secondary motion: springs on the head and arms, forearm and wrist follow-through, arm drag and the scarf's sway and
+    /// flutter. Off, the arms follow their targets at once and the scarf hangs still.
+    public var secondary: Bool
+    /// The ground's slope, degrees; uphill positive.
+    public var slopeDegrees: Double
+    /// Loop mode, for widget loops: one cycle lasts exactly this many seconds, breathing is off and the scarf flutters once per
+    /// loop, so the whole pose repeats. nil: the normal walk (cycle from the gait and cadence, breathing on).
+    public var loopSeconds: Double?
+
+    public init(
+        spineCurvature: Double = 0, strideScale: Double = 1.15,
+        headPitchDegrees: Double = 3, footLift: Double = 0.85, cadenceScale: Double = 1.0,
+        gait: WalkGait = WalkParameters.defaultGait,
+        flex: Double = 0.8, arms: ArmSwing = .round2, secondary: Bool = true,
+        slopeDegrees: Double = 5, loopSeconds: Double? = nil
+    ) {
+        self.spineCurvature = spineCurvature
+        self.strideScale = strideScale
+        self.headPitchDegrees = headPitchDegrees
+        self.footLift = footLift
+        self.cadenceScale = cadenceScale
+        self.gait = gait
+        self.flex = flex
+        self.arms = arms
+        self.secondary = secondary
+        self.slopeDegrees = slopeDegrees
+        self.loopSeconds = loopSeconds
+    }
+
+    /// The lab's rows: `body` 0–4 (young 2, young 1, level, old 1, old 2), `spirit` 0–3 (Go, Steady, Care, Recover).
+    public init(labBody body: Int, labSpirit spirit: Int, gait: WalkGait = WalkParameters.defaultGait, slopeDegrees: Double = 5) {
+        self.init(gait: gait, slopeDegrees: slopeDegrees)
+        applyLabBody(body)
+        applyLabSpirit(spirit)
+    }
+
+    /// The lab's arm swings.
+    public enum ArmSwing: String, Sendable, Equatable, Codable {
+        /// Round 2, the default (round 4 restored it): the gait's swing.
+        case round2 = "v2"
+        /// Round 3, kept as a lab option: a wider swing that goes further back than forward.
+        case round3 = "v3"
+    }
+
+    /// The lab's `BODY` rows: κ and σ (spec 10.2; the same values as `SceneConstants.Scene.Body`).
+    static let labBodies: [(k: Double, s: Double)] = [(0.00, 1.15), (0.05, 1.05), (0.15, 1.00), (0.35, 0.85), (0.50, 0.70)]
+    /// The lab's `SPIRIT` rows: head pitch (degrees), foot lift, cadence.
+    static let labSpirits: [(pitch: Double, lift: Double, cad: Double)] = [
+        (8, 1.0, 1.10), (3, 0.85, 1.00), (-3, 0.6, 0.90), (-8, 0.4, 0.80),
+    ]
+    /// The lab's `SLOPE` choices, degrees.
+    static let labSlopes: [Double] = [0, 5, 11, 18]
+
+    mutating func applyLabBody(_ index: Int) {
+        let row = Self.labBodies[min(max(index, 0), Self.labBodies.count - 1)]
+        spineCurvature = row.k
+        strideScale = row.s
+    }
+
+    mutating func applyLabSpirit(_ index: Int) {
+        let row = Self.labSpirits[min(max(index, 0), Self.labSpirits.count - 1)]
+        headPitchDegrees = row.pitch
+        footLift = row.lift
+        cadenceScale = row.cad
+    }
+
+    /// One cycle (s): `loopSeconds`, or the gait's cycle over the cadence (both held in range, as `walkable` holds them).
+    public var cycleDuration: Double {
+        if let loop = loopSeconds, loop > 0 { return loop }
+        return gait.walkable.cycle / (cadenceScale.isFinite ? max(cadenceScale, 0.05) : 1)
+    }
+
+    /// The parameters as the walk reads them: the gait's divisors in range (`WalkGait.walkable`) and a cadence that is a
+    /// number (the cycle divides by it).
+    var walkable: WalkParameters {
+        var p = self
+        p.gait = gait.walkable
+        if !cadenceScale.isFinite { p.cadenceScale = 1 }
+        return p
+    }
+
+    /// How far the hip travels in one cycle, PSD px along the horizontal (two steps).
+    public var distancePerCycle: Double {
+        2 * gait.stepLen * gait.stride * strideScale * cos(slopeDegrees * RigMath.degree) * RigSkeleton.unit
+    }
+
+    // MARK: - Codable, with the lab's names
+
+    private enum CodingKeys: String, CodingKey {
+        case spineCurvature, strideScale, headPitchDegrees, footLift, cadenceScale
+        case flex, arms, secondary, slopeDegrees, loopT
+        case body, spirit, slope, walk
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        if let body = try container.decodeIfPresent(Int.self, forKey: .body) { applyLabBody(body) }
+        if let spirit = try container.decodeIfPresent(Int.self, forKey: .spirit) { applyLabSpirit(spirit) }
+        if let slope = try container.decodeIfPresent(Int.self, forKey: .slope) {
+            slopeDegrees = Self.labSlopes[min(max(slope, 0), Self.labSlopes.count - 1)]
+        }
+        let preset = try container.decodeIfPresent(String.self, forKey: .walk).flatMap(WalkGait.preset(named:)) ?? gait
+        gait = try WalkGait(from: decoder, defaults: preset)
+        spineCurvature = try container.decodeIfPresent(Double.self, forKey: .spineCurvature) ?? spineCurvature
+        strideScale = try container.decodeIfPresent(Double.self, forKey: .strideScale) ?? strideScale
+        headPitchDegrees = try container.decodeIfPresent(Double.self, forKey: .headPitchDegrees) ?? headPitchDegrees
+        footLift = try container.decodeIfPresent(Double.self, forKey: .footLift) ?? footLift
+        cadenceScale = try container.decodeIfPresent(Double.self, forKey: .cadenceScale) ?? cadenceScale
+        flex = try container.decodeIfPresent(Double.self, forKey: .flex) ?? flex
+        arms = try container.decodeIfPresent(ArmSwing.self, forKey: .arms) ?? arms
+        secondary = try container.decodeIfPresent(Bool.self, forKey: .secondary) ?? secondary
+        slopeDegrees = try container.decodeIfPresent(Double.self, forKey: .slopeDegrees) ?? slopeDegrees
+        loopSeconds = try container.decodeIfPresent(Double.self, forKey: .loopT) ?? loopSeconds
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(spineCurvature, forKey: .spineCurvature)
+        try container.encode(strideScale, forKey: .strideScale)
+        try container.encode(headPitchDegrees, forKey: .headPitchDegrees)
+        try container.encode(footLift, forKey: .footLift)
+        try container.encode(cadenceScale, forKey: .cadenceScale)
+        try container.encode(flex, forKey: .flex)
+        try container.encode(arms, forKey: .arms)
+        try container.encode(secondary, forKey: .secondary)
+        try container.encode(slopeDegrees, forKey: .slopeDegrees)
+        try container.encodeIfPresent(loopSeconds, forKey: .loopT)
+        try gait.encode(to: encoder)
+    }
+}
+
+/// A walk parameter set (`walk-variants.json` on `claude/walk-lab`; its README, "Walk variants"), by the lab's own keys.
+/// Lengths in lab units (240 PSD px, about the thigh; `LEG` = thigh + shin = 1.93), angles in degrees, times in seconds,
+/// shares of a cycle or of stance as fractions.
+public struct WalkGait: Sendable, Equatable, Codable {
+    /// One cycle (two steps) at Steady, s: the cycle is `cycle / cadence`.
+    public var cycle: Double
+    /// The base step: a step is `stepLen × stride × σ`; the hip travels two steps per cycle (× cos slope).
+    public var stepLen: Double
+    public var stride: Double
+    /// The share of the cycle a foot stands.
+    public var beta: Double
+    /// Where the heel lands: `0.5 × D × beta + bias` ahead of the hip, plus `biasSlope` per unit tangent of the slope.
+    public var bias: Double
+    public var biasSlope: Double
+    /// Swing lift: `lift × spirit lift + liftBase`, a smooth bump at mid-swing.
+    public var lift: Double
+    public var liftBase: Double
+    /// Shares of stance: heel strike to flat foot, and where the heel starts to rise.
+    public var rollIn: Double
+    public var heelRise: Double
+    /// The foot's toe-up angle at heel strike, and its pitch at toe-off (negative: heel up), degrees against the ground.
+    public var strike: Double
+    public var push: Double
+    /// The wanted hip bob (twice a cycle) and where in the cycle it is lowest.
+    public var bobAmp: Double
+    public var bobPhase: Double
+    /// Hip height: the wanted height (`hipReach × LEG` over the ankle height, plus the bob), held within `footReach × LEG`
+    /// of both ankle targets, as a smooth minimum of softness `hipSoft`.
+    public var hipReach: Double
+    public var footReach: Double
+    public var hipSoft: Double
+    /// The hip's smoothing spring follows its target's velocity, so it does not trail a falling hip.
+    public var hipTrack: Bool
+    /// The share of the leg's full length past which the knee IK eases.
+    public var ikSoft: Double
+    /// Forward lean while walking, and its wobble twice a cycle, degrees.
+    public var lean: Double
+    public var leanSway: Double
+    /// Upper-arm swing either side of hanging, degrees (× (0.75 + 0.25 σ) × (0.8 + 0.2 spirit lift)).
+    public var armAmp: Double
+    /// Elbow bend at the back of the swing, and its growth (× 2) towards the front, degrees.
+    public var elbow: Double
+    public var elbowSwing: Double
+
+    /// A: the lab as it was (version 5, reviewed by Roger on 24 October 2026).
+    public static let a = WalkGait(
+        cycle: 1.18, stepLen: 0.62, stride: 1.9, beta: 0.6, bias: 0.06, biasSlope: 0, lift: 0.16, liftBase: 0.03,
+        rollIn: 0.14, heelRise: 0.6, strike: 14, push: -32, bobAmp: 0.035, bobPhase: 0.1, hipReach: 0.99, footReach: 0.955,
+        hipSoft: 0.045, hipTrack: false, ikSoft: 0.965, lean: 2, leanSway: 0.8, armAmp: 20, elbow: 14, elbowSwing: 8)
+    /// B: somewhat larger (recommended): stride +15 %, standing tall on the stance leg, the same beat.
+    public static let b = WalkGait(
+        cycle: 1.18, stepLen: 0.62, stride: 2.185, beta: 0.6, bias: -0.294, biasSlope: 1.95, lift: 0.22, liftBase: 0.03,
+        rollIn: 0.14, heelRise: 0.45, strike: 18, push: -60, bobAmp: 0.05, bobPhase: 0.085, hipReach: 1.033, footReach: 0.996,
+        hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 2, leanSway: 0.8, armAmp: 23, elbow: 14, elbowSwing: 8)
+    /// C: larger: stride +30 %, a 1.08 s beat.
+    public static let c = WalkGait(
+        cycle: 1.08, stepLen: 0.62, stride: 2.47, beta: 0.6, bias: -0.321, biasSlope: 1.95, lift: 0.26, liftBase: 0.03,
+        rollIn: 0.14, heelRise: 0.545, strike: 20, push: -60, bobAmp: 0.048, bobPhase: 0.132, hipReach: 0.99, footReach: 0.996,
+        hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 2, leanSway: 0.8, armAmp: 26, elbow: 14, elbowSwing: 8)
+
+    /// The preset of a set's letter ("A", "B", "C"), as the lab's `walk` state names it.
+    public static func preset(named name: String) -> WalkGait? {
+        switch name.uppercased() {
+        case "A": .a
+        case "B": .b
+        case "C": .c
+        default: nil
+        }
+    }
+
+    public init(
+        cycle: Double, stepLen: Double, stride: Double, beta: Double, bias: Double, biasSlope: Double, lift: Double,
+        liftBase: Double, rollIn: Double, heelRise: Double, strike: Double, push: Double, bobAmp: Double, bobPhase: Double,
+        hipReach: Double, footReach: Double, hipSoft: Double, hipTrack: Bool, ikSoft: Double, lean: Double, leanSway: Double,
+        armAmp: Double, elbow: Double, elbowSwing: Double
+    ) {
+        self.cycle = cycle
+        self.stepLen = stepLen
+        self.stride = stride
+        self.beta = beta
+        self.bias = bias
+        self.biasSlope = biasSlope
+        self.lift = lift
+        self.liftBase = liftBase
+        self.rollIn = rollIn
+        self.heelRise = heelRise
+        self.strike = strike
+        self.push = push
+        self.bobAmp = bobAmp
+        self.bobPhase = bobPhase
+        self.hipReach = hipReach
+        self.footReach = footReach
+        self.hipSoft = hipSoft
+        self.hipTrack = hipTrack
+        self.ikSoft = ikSoft
+        self.lean = lean
+        self.leanSway = leanSway
+        self.armAmp = armAmp
+        self.elbow = elbow
+        self.elbowSwing = elbowSwing
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case cycle, stepLen, stride, beta, bias, biasSlope, lift, liftBase, rollIn, heelRise, strike, push
+        case bobAmp, bobPhase, hipReach, footReach, hipSoft, hipTrack, ikSoft, lean, leanSway, armAmp, elbow, elbowSwing
+    }
+
+    public init(from decoder: Decoder) throws {
+        try self.init(from: decoder, defaults: WalkParameters.defaultGait)
+    }
+
+    /// Whether every value the walk divides by is in its range: `cycle`, `hipSoft` and `rollIn` above 0, `beta` (the stance's
+    /// share) above 0 and below 1, `ikSoft` below 1. A set outside it would put a zero under a division (a NaN pose, which
+    /// draws nothing) or turn the walk inside out.
+    public var isWalkable: Bool {
+        Self.inRange(.cycle, cycle) && Self.inRange(.hipSoft, hipSoft) && Self.inRange(.rollIn, rollIn) && Self.inRange(.beta, beta)
+            && Self.inRange(.ikSoft, ikSoft)
+    }
+
+    /// The gait as the walk reads it: each value the walk divides by that is out of its range (`isWalkable`) replaced by the
+    /// default set's. Decoding refuses such a set; one built or changed in code walks as this.
+    var walkable: WalkGait {
+        guard !isWalkable else { return self }
+        let fallback = WalkParameters.defaultGait
+        var gait = self
+        if !Self.inRange(.cycle, cycle) { gait.cycle = fallback.cycle }
+        if !Self.inRange(.hipSoft, hipSoft) { gait.hipSoft = fallback.hipSoft }
+        if !Self.inRange(.rollIn, rollIn) { gait.rollIn = fallback.rollIn }
+        if !Self.inRange(.beta, beta) { gait.beta = fallback.beta }
+        if !Self.inRange(.ikSoft, ikSoft) { gait.ikSoft = fallback.ikSoft }
+        return gait
+    }
+
+    /// The values the walk divides by, by key.
+    private var divisors: [(key: CodingKeys, value: Double)] {
+        [(.cycle, cycle), (.hipSoft, hipSoft), (.rollIn, rollIn), (.beta, beta), (.ikSoft, ikSoft)]
+    }
+
+    private static func inRange(_ key: CodingKeys, _ value: Double) -> Bool {
+        switch key {
+        case .beta: value > 0 && value < 1
+        case .ikSoft: value < 1 && value.isFinite
+        default: value > 0 && value.isFinite
+        }
+    }
+
+    /// Decodes the keys present over `defaults` (a set's `label` and `caption` are ignored). A value the walk divides by out of
+    /// its range (`isWalkable`) is a data error.
+    init(from decoder: Decoder, defaults: WalkGait) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func number(_ key: CodingKeys, _ fallback: Double) throws -> Double { try c.decodeIfPresent(Double.self, forKey: key) ?? fallback }
+        let d = defaults
+        self.init(
+            cycle: try number(.cycle, d.cycle), stepLen: try number(.stepLen, d.stepLen), stride: try number(.stride, d.stride),
+            beta: try number(.beta, d.beta), bias: try number(.bias, d.bias), biasSlope: try number(.biasSlope, d.biasSlope),
+            lift: try number(.lift, d.lift), liftBase: try number(.liftBase, d.liftBase), rollIn: try number(.rollIn, d.rollIn),
+            heelRise: try number(.heelRise, d.heelRise), strike: try number(.strike, d.strike), push: try number(.push, d.push),
+            bobAmp: try number(.bobAmp, d.bobAmp), bobPhase: try number(.bobPhase, d.bobPhase),
+            hipReach: try number(.hipReach, d.hipReach), footReach: try number(.footReach, d.footReach),
+            hipSoft: try number(.hipSoft, d.hipSoft), hipTrack: try c.decodeIfPresent(Bool.self, forKey: .hipTrack) ?? d.hipTrack,
+            ikSoft: try number(.ikSoft, d.ikSoft), lean: try number(.lean, d.lean), leanSway: try number(.leanSway, d.leanSway),
+            armAmp: try number(.armAmp, d.armAmp), elbow: try number(.elbow, d.elbow), elbowSwing: try number(.elbowSwing, d.elbowSwing)
+        )
+        for (key, value) in divisors where !Self.inRange(key, value) {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: c, debugDescription: "\(key.stringValue) \(value) is out of the walk's range (WalkGait.isWalkable)"
+            )
+        }
+    }
+}

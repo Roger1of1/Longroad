@@ -15,6 +15,11 @@ struct AppContractTests {
         #expect(AppLink.parse(url) == .scene)
     }
 
+    @Test("The app's no-op reload check ends the widget's timeline at the hour the widget does (30 October 2026)")
+    func widgetHorizonMatchesTheApp() {
+        #expect(WidgetCoreConstants.horizonHour == AppCoreConstants.Reload.widgetHorizonHour)
+    }
+
     @Test("Live Activity 的标签与 app 的会话条目同一套词（SessionProgress：在读书、起身走走、在运动）")
     func sessionWordsMatchTheApp() {
         let interval = Fixture.at(hour: 10)...Fixture.at(hour: 10.5)

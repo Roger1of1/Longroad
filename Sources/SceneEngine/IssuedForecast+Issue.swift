@@ -14,12 +14,19 @@ extension IssuedForecast {
     ///   snapshot's timeline was computed with.
     /// - `timelineEnd`: the `until` the timeline was computed to.
     /// - `wakeSource`: where `inputs.wakeTime` came from (known only to the caller).
+    /// - `trigger`: the snapshot row's `reason` (LP6 `issueTrigger`).
+    ///
+    /// LP6 (protocol section 11): the record also keeps the complete `inputs` (available at `issuedAt`, the refresh's read time) and
+    /// F0-fixed, the band under `referenceParameters` (`referenceForecast`; nil only if its R(target) is not finite, which never
+    /// stops the issue: LP3's cadence does not depend on it). The shadow block is added by the caller once the person's history is
+    /// read (`withShadowForecasts`), so this function stays a function of the snapshot and its inputs.
     public static func issue(
         snapshot: SceneSnapshot,
         inputs: ForecastInputs?,
         parameters: ForecastParameters,
         timelineEnd: Date,
-        wakeSource: WakeSource
+        wakeSource: WakeSource,
+        trigger: String? = nil
     ) -> IssuedForecast? {
         typealias Pilot = SceneConstants.Forecast.Issued
         guard let inputs, !snapshot.base.sketch.contains(.emptySky), snapshot.base.weather != nil else { return nil }
@@ -49,8 +56,70 @@ extension IssuedForecast {
             resistanceAtTarget: atTarget,
             sceneVersion: SceneEngine.version,
             parameters: parameters,
-            inputs: compactInputs(inputs, wakeSource: wakeSource, homeostaticAtWake: s0, issuedAt: issuedAt)
+            inputs: compactInputs(inputs, wakeSource: wakeSource, homeostaticAtWake: s0, issuedAt: issuedAt),
+            forecastInputs: inputs,
+            inputsAvailableAt: issuedAt,
+            referenceForecast: referenceForecast(inputs: inputs, targetTime: target),
+            issueTrigger: trigger
         )
+    }
+
+    // MARK: - LP6: recomputation from stored inputs (protocol section 11, LP3 item 5)
+
+    /// The reference parameters of F0-fixed and C1 (LP6 protocol section 5): the specification's initial values, all 15 fields, plus
+    /// the fixed `SceneConstants.Forecast` values the trajectory uses.
+    public static let referenceParameters = ForecastParameters.initial
+
+    /// The weather the scene's timeline shows at `target` for `inputs` and `parameters`: the 5-minute timeline from the wake
+    /// (`WeatherForecaster.timeline`, hysteresis carried along), its last transition at or before `target`. This is the weather the
+    /// snapshot's timeline (computed from the wake to the timeline end) shows at `target`, bit for bit: every grid point up to
+    /// `target` and its clear window are the same whatever the end. nil when `target` is before the wake.
+    public static func weather(at target: Date, inputs: ForecastInputs, parameters: ForecastParameters) -> Weather? {
+        guard target >= inputs.wakeTime else { return nil }
+        return WeatherForecaster.timeline(
+            from: inputs.wakeTime, until: target, step: SceneConstants.Forecast.timelineStep, inputs: inputs, parameters: parameters
+        ).last?.weather
+    }
+
+    /// F0-fixed for `inputs` at `targetTime` under `reference`; nil when the weather is undefined or R(target) is not finite.
+    static func referenceForecast(
+        inputs: ForecastInputs, targetTime: Date, reference: ForecastParameters = IssuedForecast.referenceParameters
+    ) -> ReferenceForecast? {
+        guard let weather = weather(at: targetTime, inputs: inputs, parameters: reference) else { return nil }
+        let s0 = TwoProcessModel.homeostaticAtWake(inputs: inputs, parameters: reference)
+        let atTarget = TwoProcessModel.resistance(at: targetTime, inputs: inputs, s0: s0, parameters: reference)
+        guard atTarget.isFinite else { return nil }
+        return ReferenceForecast(
+            parameters: reference, weather: weather, band: ForecastRatingBand(weather: weather), resistanceAtTarget: atTarget
+        )
+    }
+
+    /// F0-display recomputed from the stored inputs and the stored production parameters; nil without stored inputs.
+    public var recomputedWeather: Weather? {
+        forecastInputs.flatMap { Self.weather(at: targetTime, inputs: $0, parameters: parameters) }
+    }
+
+    /// F0-fixed recomputed from the stored inputs and the stored reference parameters; nil without either.
+    public var recomputedReferenceForecast: ReferenceForecast? {
+        guard let inputs = forecastInputs, let stored = referenceForecast else { return nil }
+        return Self.referenceForecast(inputs: inputs, targetTime: targetTime, reference: stored.parameters)
+    }
+
+    /// This record with its shadow block (nil leaves it without one). Used once, before the record is first stored.
+    public func withShadowForecasts(_ entries: [ShadowForecast]?) -> IssuedForecast {
+        IssuedForecast(
+            issuedAt: issuedAt, issueSlot: issueSlot, targetTime: targetTime, horizon: horizon, responseWindow: responseWindow,
+            outcome: outcome, predictedWeather: predictedWeather, predictedBand: predictedBand, shownWeather: shownWeather,
+            resistanceAtIssue: resistanceAtIssue, resistanceAtTarget: resistanceAtTarget, sceneVersion: sceneVersion,
+            parameters: parameters, inputs: inputs, forecastInputs: forecastInputs, inputsAvailableAt: inputsAvailableAt,
+            referenceForecast: referenceForecast, issueTrigger: issueTrigger, shadowForecasts: entries
+        )
+    }
+
+    /// The record's id (LP6 protocol section 11): "issued." followed by the Unix seconds of `issuedAt` (Swift's shortest round-trip
+    /// form, the same on every platform). Derived, not stored: `issuedAt` never changes.
+    public var recordID: String {
+        "issued.\(issuedAt.timeIntervalSince1970)"
     }
 
     /// floor(Unix seconds / `issueInterval`): the 30-minute issue slot containing `date`.

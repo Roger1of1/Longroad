@@ -231,5 +231,141 @@ struct TriggerHubTests {
         let success = await harness.hub.backgroundRefresh(timeout: 0.2)
         #expect(success == false)
         #expect(try await harness.scene.store.latestSceneSnapshot() == nil)
+        // The steps after that settlement are picked up by the next trigger: `followUpsResumeAfterBackgroundTimeout`.
+    }
+
+    @Test(
+        "BG settlement past its time limit: the next trigger that gets .alreadySettled for that cycle runs the steps after it, once (29 October 2026)",
+        .timeLimit(.minutes(1))
+    )
+    func followUpsResumeAfterBackgroundTimeout() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")))
+        // The late fill is the last step but one; counting it counts the runs of the steps after a settlement.
+        let followUps = CallCounter()
+        let record = makeDefaults()
+        func makeHub() -> TriggerHub {
+            TriggerHub(
+                coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure,
+                lateOutcomes: { followUps.increment() }, followUps: record
+            )
+        }
+        let hub = makeHub()
+        // A settlement whose steps ran is recorded: .alreadySettled for it afterwards runs nothing.
+        await hub.appBecameActive()
+        #expect(followUps.count == 1)
+        await coordinator.setResult(.alreadySettled(CycleID("cycle-0")))
+        await hub.appBecameActive()
+        #expect(followUps.count == 1)
+
+        // The next night's background settlement outlives its time limit: the handler returns false and runs nothing after it. The
+        // settlement goes on and writes its row, so from then on the coordinator answers .alreadySettled.
+        await coordinator.setResult(.settled(CycleID("cycle-1")))
+        await coordinator.setDelay(.milliseconds(300))
+        #expect(await hub.backgroundRefresh(timeout: 0.05) == false)
+        #expect(followUps.count == 1)
+        await coordinator.setResult(.alreadySettled(CycleID("cycle-1")))
+        await coordinator.setDelay(nil)
+
+        // Unlock and foreground together: the steps run once, with the scene refreshed for the settlement.
+        async let unlocked: Void = hub.protectedDataAvailable()
+        async let foreground: Void = hub.appBecameActive()
+        _ = await (unlocked, foreground)
+        #expect(followUps.count == 2)
+        #expect(await scene.budget.countsToday()[.settlement] == 2)
+        await hub.appBecameActive()
+        #expect(followUps.count == 2, "recorded: not again")
+        // The record is in the App Group: a new hub (another process, or the next generation) does not run them again either.
+        await makeHub().appBecameActive()
+        #expect(followUps.count == 2)
+    }
+
+    @Test("Background time budget: with little time left the late fill and the backfill are skipped and the cycle is not recorded; the next trigger runs them (29 October 2026)")
+    func shortBudgetSkipsOptionalStepsWithoutRecording() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")))
+        let lateFill = CallCounter()
+        let backfillRuns = CallCounter()
+        let record = makeDefaults()
+        let hub = TriggerHub(
+            coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure,
+            backfill: {
+                backfillRuns.increment()
+                return .alreadyCompleted
+            },
+            lateOutcomes: { lateFill.increment() }, followUps: record
+        )
+        // 3 s left (under the 5 s reserve): the settlement and the scene run, the optional steps do not.
+        #expect(await hub.backgroundRefresh(deadline: scene.clock.now.addingTimeInterval(3)))
+        #expect(try await scene.store.latestSceneSnapshot()?.reason == "settlement")
+        #expect(lateFill.count == 0)
+        #expect(backfillRuns.count == 0)
+        #expect(record.defaults.string(forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey) == nil, "a skipped step: not done")
+
+        // The next foreground gets .alreadySettled for that cycle and runs the steps after it, then records it.
+        await coordinator.setResult(.alreadySettled(CycleID("cycle-0")))
+        await hub.appBecameActive()
+        #expect(lateFill.count == 1)
+        #expect(record.defaults.string(forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey) == "cycle-0")
+
+        // A whole budget: every step runs.
+        await coordinator.setResult(.settled(CycleID("cycle-1")))
+        #expect(await hub.backgroundRefresh())
+        #expect(lateFill.count == 2)
+        #expect(backfillRuns.count == 1)
+        #expect(record.defaults.string(forKey: AppCoreConstants.Pipeline.followUpsDoneDefaultsKey) == "cycle-1")
+        #expect(AppCoreConstants.Background.taskBudget == 25 && AppCoreConstants.Background.optionalStepReserve == 5)
+    }
+
+    @Test("Background time budget: time spent before the pipeline counts; the settlement gets only what is left (29 October 2026)", .timeLimit(.minutes(1)))
+    func budgetBoundsTheSettlement() async throws {
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")), delay: .seconds(2))
+        // The cold launch used the whole budget: no settlement is started.
+        #expect(await harness.hub.backgroundRefresh(deadline: harness.scene.clock.now.addingTimeInterval(-1)) == false)
+        #expect(await harness.coordinator.triggers.isEmpty)
+
+        // 0.2 s left of the 20 s settlement limit: the handler gives up after 0.2 s, not 2.
+        let clock = ContinuousClock()
+        let started = clock.now
+        #expect(await harness.hub.backgroundRefresh(deadline: harness.scene.clock.now.addingTimeInterval(0.2)) == false)
+        #expect(clock.now - started < .seconds(1))
+        #expect(await harness.coordinator.triggers == [.backgroundRefresh])
+        #expect(try await harness.scene.store.latestSceneSnapshot() == nil)
+    }
+
+    @Test("Every settlement and backfill run first refreshes the source lists: a Watch paired after launch is read at the next trigger (29 October 2026)")
+    func settlementsRefreshSourceLists() async throws {
+        // Launch with the iPhone only: no heart-rate source, so the scene asks HealthKit for no heart-rate buckets.
+        let scene = try await SceneServiceTests.Harness(sources: [Fixture.phone])
+        try await scene.seedNormalDay()
+        let hub = TriggerHub(
+            coordinator: FakeSettlementPerformer(), scene: scene.service, health: scene.health, now: scene.clock.closure,
+            backfill: { .alreadyCompleted }
+        )
+        let perRefresh = HealthQuantity.allCases.count
+        func heartRateQueries() async -> Int {
+            await scene.querying.bucketStatisticsCalls.filter { $0.quantity == .heartRate }.count
+        }
+        await hub.appBecameActive()
+        #expect(await heartRateQueries() == 0)
+
+        // The Watch is paired with the process alive: the next foreground settles with it listed and the scene reads its heart rate.
+        await scene.querying.setSources([Fixture.watch, Fixture.phone])
+        let listed = await scene.querying.sourcesCallCount
+        scene.clock.advance(by: 11 * 60)
+        await hub.appBecameActive()
+        #expect(await scene.querying.sourcesCallCount == listed + perRefresh)
+        #expect(await heartRateQueries() > 0)
+
+        // The background refresh refreshes once (the backfill after its settlement does not again); a backfill run on its own does.
+        let beforeBackground = await scene.querying.sourcesCallCount
+        #expect(await hub.backgroundRefresh())
+        #expect(await scene.querying.sourcesCallCount == beforeBackground + perRefresh)
+        #expect(await hub.continueBackfill() == .alreadyCompleted)
+        #expect(await scene.querying.sourcesCallCount == beforeBackground + 2 * perRefresh)
     }
 }

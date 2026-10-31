@@ -194,7 +194,7 @@ private struct SessionEntryCard: ViewModifier {
 }
 
 /// 这一段走动里点过的分段自评（视图状态，不存盘）：哪一段走动（`SessionProgress.interval`）、点的是哪一个小人。
-/// 只在同一段走动里显示「Noted …」那一行；下一段走动重新问（模型按读段收起点过的那一条，`SceneScreenModel.panel(at:)`）。
+/// 只在同一段走动里显示「Noted …」那一行；下一段走动重新问（模型按读段收起点过的那一条，`SceneScreenModel.panel(at:under:)`）。
 struct NotedSegment: Equatable {
     let walk: ClosedRange<Date>
     let rating: SelfRating

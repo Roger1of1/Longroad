@@ -11,21 +11,12 @@ import VitalsCore
 ///   text face, which renders Chinese in PingFang, in pen blue; the hand-drawn feel comes from the marks and drawings around it.
 /// - At most three notes on a detail page, two elsewhere (D-UI-14, "After the mock-ups"; D-UI-9). A note never carries the
 ///   only copy of a fact.
-/// - VoiceOver: a note that repeats what the page already says is hidden (`.repeatsPage`, the usual case); a note that adds
-///   something is read (`.addsInformation`).
+/// - VoiceOver: hidden. A note repeats what the page already says (it never carries the only copy of a fact), so reading it
+///   would say the same thing twice.
 /// - The note wraps rather than clips at large text sizes; place it in the layout's flow (or give it the width it may use),
 ///   not at a fixed point that the larger text would run past.
 struct HandNote: View {
-    /// Whether VoiceOver reads the note.
-    enum Reading: Sendable {
-        /// The page says the same elsewhere: hidden from VoiceOver.
-        case repeatsPage
-        /// The note adds something the page does not say: VoiceOver reads it.
-        case addsInformation
-    }
-
     let text: Text
-    var reading: Reading = .repeatsPage
     /// The handwriting's tilt in English (degrees; Chinese is printed upright).
     var tilt: Double = -3
 
@@ -34,7 +25,7 @@ struct HandNote: View {
     var body: some View {
         note
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityHidden(reading == .repeatsPage)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder

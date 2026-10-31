@@ -1,0 +1,43 @@
+import Foundation
+
+extension SceneConstants.Scene {
+
+    // MARK: - Scene-day horizon (LP4 design §4.3 rule 4, §5.1)
+
+    /// The scene day ends at the first local 04:00 strictly after a moment (`SceneHorizon.after`). Moved here from
+    /// `WidgetCoreConstants.horizonHour` (now an alias) so the app and the widget cannot drift: a spirit report never crosses into the
+    /// next scene day, and the widget's snapshot validity ends at the same instant.
+    public static let horizonHour: Int = 4
+
+    // MARK: - Current energy: the spirit source (LP4 design §4, decisions LP4-D1…D5, D10, D15; 30 October 2026)
+
+    /// Validity, correction and prediction rules of `CurrentEnergyPolicy`. All provisional starting values (confidence low); the
+    /// Step B freshness check (`CurrentEnergyFreshness`) is the evidence Roger revisits LP4-D2 and LP4-D3 with before Step C.
+    public enum CurrentEnergy {
+        /// LP4-D2: a report holds for 3 hours from `observedAt` (provisional). The sky's "next one to three hours" is a forecast
+        /// horizon, not evidence for how long a self-report stays true; a late arrival never extends it.
+        public static let validity: TimeInterval = 3 * 3_600
+        /// LP4-D15: a report followed by a newer one at most 5 minutes later is a correction and is never shown again.
+        public static let correctionWindow: TimeInterval = 5 * 60
+        /// The energy question the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the check-in). Stored
+        /// check-ins carry no question version yet; AppCore stamps this one. A future question gets a new number and its own mapping.
+        public static let questionVersion: Int = 1
+
+        /// LP4-D10 (Roger, 30 October 2026): without a valid answer, spirit is predicted from the two-process forecast R(t) with the
+        /// person's parameters, on the sky's grid and with the sky's θ and hysteresis h, so spirit and sky agree:
+        ///
+        /// | Band | Rule (R on the 5-minute grid from the wake time; state carried like the sky's rain) |
+        /// |---|---|
+        /// | low or drained ("trough") | enters at R ≥ θ + h, leaves only when R < θ − h — exactly the sky's rain rule, so the trough holds exactly when the sky rains |
+        /// | drained | inside the trough, enters at R ≥ θ_d + h, leaves when R < θ_d − h, θ_d = θ + `drainedThetaOffset` |
+        /// | high | outside the trough and R < θ − h (the sky's clear threshold applied to now; clear sky implies high spirit) |
+        /// | steady | outside the trough otherwise (the hysteresis band) |
+        ///
+        /// Ruling (30 October 2026, LP4 lane; the design gave only "the same θ/hysteresis family"): θ_d = θ + 0.08 = θ + 4h, a second
+        /// rain line one trough-width (from θ − h to θ + h is 2h; θ + h to θ_d − h is another 2h) deeper, with the same hysteresis.
+        /// With the initial parameters (θ 0.33, h 0.02) it enters at 0.43: an 8 h night reaches it about 21:15 (habitual bedtime 23:00),
+        /// a 5 h night about 20:30, a 3 h night by 08:00 and the whole day; a 5 h night's afternoon peak (R ≈ 0.41) stays low.
+        /// Confidence low; never calibrated (θ is, so θ_d follows the person's θ).
+        public static let drainedThetaOffset: Double = 0.08
+    }
+}

@@ -3,7 +3,8 @@ import Insights
 import SceneEngine
 
 /// Section 6d: issued forecasts scored against later explicit energy responses (LP3 pilot, preregistered in
-/// docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md). Reports the locked metrics only; no p-values, no winner.
+/// docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md). Reports the locked metrics only; no p-values, no winner. The LP6 part
+/// (issue-time inputs, F0-fixed and the C1 shadow block, operations only) follows (`ShadowForecastLines`).
 enum IssuedForecastLines {
 
     /// The scored part of a stored record. The band was saved at issue time (R-P7-32 mapping); nothing is recomputed.
@@ -59,6 +60,10 @@ enum IssuedForecastLines {
         lines.append(table.render())
         lines.append("")
         lines.append("Matched forecasts on the same day are not independent. Descriptive pilot numbers only.")
+        lines.append("")
+        lines.append(contentsOf: ShadowForecastLines.lines(
+            records: dataset.issuedForecasts, responses: dataset.energyResponses, offset: offset
+        ))
         return lines
     }
 

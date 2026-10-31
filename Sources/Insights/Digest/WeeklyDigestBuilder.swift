@@ -92,18 +92,13 @@ public enum WeeklyDigestBuilder {
                 continue
             }
         }
-        // 并列取候选顺序靠前的：`max(by:)` 在相等时返回后者，所以用严格的「更大才换」。
-        if let best = changed.reduce(nil as (metric: MetricID, ratio: Double, summary: SeriesSummary, weeks: Int)?, { best, next in
-            guard let best else { return next }
-            return next.ratio > best.ratio ? next : best
-        }), let change = best.summary.change {
+        // A tie goes to the candidate earlier in `weekVersusMonthMetrics`: `max(by:)` keeps the first of equal elements (it
+        // replaces its pick only on a strictly larger ratio).
+        if let best = changed.max(by: { $0.ratio < $1.ratio }), let change = best.summary.change {
             let (magnitude, unit) = amount(metric: best.metric, change: change)
             return .changed(metric: best.metric, direction: best.summary.verdict, magnitude: magnitude, unit: unit, weeks: best.weeks)
         }
-        if let closest = quiet.reduce(nil as (metric: MetricID, ratio: Double)?, { best, next in
-            guard let best else { return next }
-            return next.ratio > best.ratio ? next : best
-        }) {
+        if let closest = quiet.max(by: { $0.ratio < $1.ratio }) {
             return .notEnoughChangeToCall(metric: closest.metric)
         }
         return .insufficientData(metric: D.weekVersusMonthMetrics[0])

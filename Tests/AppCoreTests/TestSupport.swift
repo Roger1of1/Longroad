@@ -225,6 +225,10 @@ actor FakeSettlementPerformer: SettlementPerforming {
         self.result = result
     }
 
+    func setDelay(_ delay: Duration?) {
+        self.delay = delay
+    }
+
     func settle(trigger: SettlementTrigger) async -> SettlementResult {
         triggers.append(trigger)
         if let delay {
@@ -236,7 +240,9 @@ actor FakeSettlementPerformer: SettlementPerforming {
 
 /// 假的 HealthKit 查询层（`HealthKitSourceTests.FakeHealthQuerying` 的精简版，不跨测试 target 可见）。
 actor FakeHealthQuerying: HealthQuerying {
-    let sourcesByQuantity: [HealthQuantity: [SourceDescriptor]]
+    private(set) var sourcesByQuantity: [HealthQuantity: [SourceDescriptor]]
+    /// `sources(forQuantity:)` calls: a refresh of the source lists is one per quantity.
+    private(set) var sourcesCallCount = 0
     var bucketStatisticsByQuantity: [HealthQuantity: [Date: Double]] = [:]
     var workoutRecords: [WorkoutRecord] = []
     var latestCategoryEnd: Date?
@@ -286,8 +292,14 @@ actor FakeHealthQuerying: HealthQuerying {
         bucketDelay = (from, duration)
     }
 
+    /// A Watch paired (or unpaired) after launch: HealthKit lists other sources for every quantity from now on.
+    func setSources(_ sources: [SourceDescriptor]) {
+        sourcesByQuantity = Dictionary(uniqueKeysWithValues: HealthQuantity.allCases.map { ($0, sources) })
+    }
+
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
-        sourcesByQuantity[quantity] ?? []
+        sourcesCallCount += 1
+        return sourcesByQuantity[quantity] ?? []
     }
 
     func sum(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> Double? {

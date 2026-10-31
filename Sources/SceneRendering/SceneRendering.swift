@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 场景渲染包的命名空间（规格 10.2 / 10.6 / 10.8 / 13）。
 ///
-/// 依赖边界：SwiftUI、SceneEngine、VitalsCore。视图只读 `SceneParameters` 画图，不做语义计算。
+/// 依赖边界：SwiftUI、SceneEngine、VitalsCore, and FigureRig (the figure's pose, since 28 October 2026)。视图只读 `SceneParameters` 画图，
+/// 不做语义计算。
 /// 对外入口只有 `SceneView(parameters:context:)`；渲染实现经 `SceneRenderer` 抽象选择（替换点见 `SceneRendererRegistry`）：
 /// the watercolor renderer since 24 October 2026 (D-UI-13), the placeholder as its fallback.
 ///
@@ -11,6 +12,11 @@ import SwiftUI
 ///
 /// 3.2.0 (24 October 2026, D-UI-13): the watercolor renderer draws every family (the illustrator's figure, watercolor sky,
 /// hill, sun, cloud and rain from the package's resources); the placeholder is its fallback.
+///
+/// 3.3.0 (28 October 2026, the walk): the watercolor figure is the illustrator's 20 PSD parts placed by a pose source
+/// (`FigurePoseSource`) and drawn strip by strip in a `Canvas`, in place of the five pieces with their bob and scarf swing. The
+/// walk is the skeleton's (`RigPoseSource` over FigureRig, walk set C): moving on the app screen at up to 30 fps, a settled still
+/// in widgets and under Reduce Motion; the other postures keep the PSD's drawn pose.
 public enum SceneRendering {
-    public static let version = "3.2.0"
+    public static let version = "3.3.0"
 }

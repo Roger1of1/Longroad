@@ -72,4 +72,65 @@ struct AppleNightIngestTests {
         _ = try await store.deleteAllRows()
         #expect(try await store.observationCount(kind: .appleNight, before: .distantFuture) == 0)
     }
+
+    @Test("removeAppleNights: the night and everything stored under its cycle ID go in one save; the night before is restamped; other nights, other cycles and the event log stay (29 October 2026)")
+    func removeAppleNights() async throws {
+        let store = try makeStore()
+        let nights = [
+            night(anchor: "1970-01-01", start: 23, fetchedAt: 32),
+            night(anchor: "1970-01-02", start: 47, fetchedAt: 56),
+            night(anchor: "1970-01-03", start: 71, fetchedAt: 80),
+        ]
+        for record in nights { _ = try await store.ingest(appleNight: record, fetchedAt: record.fetchedAt) }
+        let removed = nights[1].cycleID
+        let kept = nights[2].cycleID
+        for id in [removed, kept] {
+            let cycle = CycleRecord(cycleID: id, start: h(47), end: nil, timezoneOffset: 0, strain: nil, scoreState: .scored, updatedAt: h(56))
+            _ = try await store.ingest(cycle: cycle, fetchedAt: h(56))
+            let recovery = RecoveryRecord(
+                cycleID: id, sleepID: SleepID(id.rawValue + "-main"), scoreState: .scored, userCalibrating: false,
+                restingHeartRate: 52, hrvRMSSD: 48, spo2Percentage: nil, skinTempCelsius: nil, updatedAt: h(56)
+            )
+            _ = try await store.ingest(recovery: recovery, fetchedAt: h(56))
+            for suffix in ["-main", "-nap-180000"] {
+                let sleep = SleepRecord(
+                    sleepID: SleepID(id.rawValue + suffix), start: h(47), end: h(55), timezoneOffset: 0, isNap: suffix != "-main",
+                    scoreState: .scored, totalSleepTime: 3600, remTime: nil, slowWaveTime: nil, awakeTime: nil,
+                    respiratoryRate: nil, sleepNeeded: nil, updatedAt: h(56)
+                )
+                _ = try await store.ingest(sleep: sleep, fetchedAt: h(56))
+            }
+            let daily = AppleDailyRecord(
+                cycleID: id, windowStart: h(55), windowEnd: h(71), steps: 8_000, walkingSpeed: nil, vo2Max: nil, standHours: nil,
+                heartSampleCount: 150, fetchedAt: h(72)
+            )
+            _ = try await store.ingest(appleDaily: daily, fetchedAt: h(72))
+            try await store.upsertSettlement(DailySettlementSnapshot(
+                cycleID: id.rawValue, sleepID: id.rawValue + "-main", sourceUpdatedAt: h(56), settledAt: h(57),
+                microlives: 0, microlivesLower: 0, microlivesUpper: 0, baselineAgeLower: 30, baselineAgeUpper: 32,
+                statusTier: 2, contextLabels: [], headline: "", advice: "", dataQuality: .complete, isProvisional: false
+            ))
+        }
+        try await store.appendEvent(cycleID: removed.rawValue, kind: "engineRun", detail: Data(), at: h(57))
+
+        let restamped = try await store.removeAppleNights([removed, CycleID("123456")], restampingPredecessorsAt: h(100))
+        #expect(restamped == [nights[0].cycleID])
+        let left = try await store.appleNights(from: .distantPast, to: .distantFuture)
+        #expect(left.map(\.cycleID) == [nights[0].cycleID, kept])
+        #expect(left[0].fetchedAt == h(100) && left[0].hasSameMeasurements(as: nights[0]))
+        #expect(left[1] == nights[2])
+        #expect(try await store.cycles(from: .distantPast, to: .distantFuture).map(\.cycleID) == [kept])
+        #expect(try await store.recovery(forCycle: removed) == nil)
+        #expect(try await store.recovery(forCycle: kept) != nil)
+        #expect(try await store.sleeps(from: .distantPast, to: .distantFuture).map(\.sleepID.rawValue).sorted()
+            == [kept.rawValue + "-main", kept.rawValue + "-nap-180000"])
+        #expect(try await store.appleDailies(from: .distantPast, to: .distantFuture).map(\.cycleID) == [kept])
+        #expect(try await store.settlement(forCycle: removed) == nil)
+        #expect(try await store.settlement(forCycle: kept) != nil)
+        #expect(try await store.events(kind: "engineRun").count == 1)
+
+        // Restamping only moves a stamp forward; nothing left to remove is a no-op.
+        #expect(try await store.removeAppleNights([kept], restampingPredecessorsAt: h(90)).isEmpty)
+        #expect(try await store.removeAppleNights([removed], restampingPredecessorsAt: h(110)).isEmpty)
+    }
 }

@@ -217,7 +217,12 @@ struct EngineServiceTests {
         // 对照：同一份快照、正确的版本 → 从第 5 行推进一天。
         let control = try makeStore()
         try await ingest(EngineFixtures.consecutiveDays(6), into: control)
-        try await control.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        // The service stores its snapshot with the digest of the rows it processed; a hand-placed one without it is
+        // checked from the checkpoints first (none here: a full replay).
+        try await control.saveEngineSnapshot(
+            try await EngineFixtures.storedSnapshotPayload(stale, over: control), engineVersion: ModelEngine.version,
+            at: EngineFixtures.date(day: 4, hour: 23)
+        )
         try await EngineFixtures.recordHolidayTable(in: control)
         let controlEngine = FakeEngineDriver()
         _ = try await makeService(store: control, engine: controlEngine).run(upTo: CycleID("6"), forceReplay: false)
@@ -248,7 +253,12 @@ struct EngineServiceTests {
         // 对照：档案相同 → 增量。
         let control = try makeStore()
         try await ingest(EngineFixtures.consecutiveDays(6), into: control)
-        try await control.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        // The service stores its snapshot with the digest of the rows it processed; a hand-placed one without it is
+        // checked from the checkpoints first (none here: a full replay).
+        try await control.saveEngineSnapshot(
+            try await EngineFixtures.storedSnapshotPayload(stored, over: control), engineVersion: ModelEngine.version,
+            at: EngineFixtures.date(day: 4, hour: 23)
+        )
         try await EngineFixtures.recordHolidayTable(in: control)
         let controlEngine = FakeEngineDriver()
         _ = try await makeService(store: control, engine: controlEngine, profile: snapshotProfile)
@@ -286,7 +296,12 @@ struct EngineServiceTests {
         // 对照：同一份快照、服务用同一个种子 → 从第 5 行推进一天。
         let control = try makeStore()
         try await ingest(EngineFixtures.consecutiveDays(6), into: control)
-        try await control.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        // The service stores its snapshot with the digest of the rows it processed; a hand-placed one without it is
+        // checked from the checkpoints first (none here: a full replay).
+        try await control.saveEngineSnapshot(
+            try await EngineFixtures.storedSnapshotPayload(stored, over: control), engineVersion: ModelEngine.version,
+            at: EngineFixtures.date(day: 4, hour: 23)
+        )
         try await EngineFixtures.recordHolidayTable(in: control)
         let controlEngine = FakeEngineDriver()
         let sameSeed = EngineService(store: control, profile: profile, seed: localSeed, now: { now }, engine: controlEngine)
@@ -533,7 +548,7 @@ struct EngineServiceTests {
                 detail: try CanonicalJSON.encode(UserStateTagChange(action: .upsert, tag: tag)), at: now
             )
             changed = service()
-        case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
+        case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed, .processedRowsChanged:
             Issue.record("不是语义性重放的理由")
             return
         }

@@ -51,10 +51,71 @@ extension Angle {
 extension Color {
     public enum RGBColorSpace: Sendable { case sRGB, sRGBLinear, displayP3 }
     nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) { fatalError() }
+    nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, white: Double, opacity: Double = 1) { fatalError() }
 }
 extension View {
     public func clipped(antialiased: Bool = false) -> some View { _Modified<Self>() }
 }
 extension UnitPoint {
     public init(x: CGFloat, y: CGFloat) { self.init() }
+}
+
+// The figure drawn from its parts (28 October 2026): images through a graphics context, strip by strip.
+extension GraphicsContext {
+    public struct ResolvedImage {
+        public var size: CGSize { .zero }
+        public let baseline: CGFloat = 0
+        public var shading: GraphicsContext.Shading?
+    }
+    public func resolve(_ image: Image) -> GraphicsContext.ResolvedImage { ResolvedImage() }
+    public func draw(_ image: GraphicsContext.ResolvedImage, in rect: CGRect, style: FillStyle = FillStyle()) {}
+    public func draw(_ image: GraphicsContext.ResolvedImage, at point: CGPoint, anchor: UnitPoint = .center) {}
+    public func draw(_ image: Image, in rect: CGRect, style: FillStyle = FillStyle()) {}
+    public func draw(_ image: Image, at point: CGPoint, anchor: UnitPoint = .center) {}
+    public mutating func concatenate(_ matrix: CGAffineTransform) {}
+    /// The context's own blend modes (the walk, 28 October 2026: a part's strips replace each other with `.copy`).
+    public struct BlendMode: RawRepresentable, Equatable {
+        public let rawValue: Int32
+        public init(rawValue: Int32) { self.rawValue = rawValue }
+        public static var normal: GraphicsContext.BlendMode { BlendMode(rawValue: 0) }
+        public static var multiply: GraphicsContext.BlendMode { BlendMode(rawValue: 1) }
+        public static var screen: GraphicsContext.BlendMode { BlendMode(rawValue: 2) }
+        public static var clear: GraphicsContext.BlendMode { BlendMode(rawValue: 16) }
+        public static var copy: GraphicsContext.BlendMode { BlendMode(rawValue: 17) }
+        public static var sourceIn: GraphicsContext.BlendMode { BlendMode(rawValue: 18) }
+        public static var destinationOver: GraphicsContext.BlendMode { BlendMode(rawValue: 21) }
+        public static var destinationOut: GraphicsContext.BlendMode { BlendMode(rawValue: 23) }
+    }
+}
+extension Image {
+    public enum Interpolation: Sendable, Hashable { case none, low, medium, high }
+    public func interpolation(_ interpolation: Image.Interpolation) -> Image { self }
+    public func antialiased(_ isAntialiased: Bool) -> Image { self }
+}
+
+// Home's walk holds while out of sight (30 October 2026): the figure's clock reads the scroll view's bounds, and the session-end
+// sheet reports its height.
+public protocol CoordinateSpaceProtocol {}
+public struct NamedCoordinateSpace: CoordinateSpaceProtocol, Equatable {
+    public static func == (a: Self, b: Self) -> Bool { true }
+}
+public struct GlobalCoordinateSpace: CoordinateSpaceProtocol {}
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+    public static var scrollView: NamedCoordinateSpace { NamedCoordinateSpace() }
+}
+extension CoordinateSpaceProtocol where Self == GlobalCoordinateSpace {
+    public static var global: GlobalCoordinateSpace { GlobalCoordinateSpace() }
+}
+extension GeometryProxy {
+    public func frame(in coordinateSpace: some CoordinateSpaceProtocol) -> CGRect { .zero }
+    public func bounds(of coordinateSpace: NamedCoordinateSpace) -> CGRect? { nil }
+}
+extension View {
+    /// The strictest reading of the SDK's signature: a `@Sendable` transform and a `Sendable` value.
+    public func onGeometryChange<T: Equatable & Sendable>(
+        for type: T.Type, of transform: @escaping @Sendable (GeometryProxy) -> T, action: @escaping (_ newValue: T) -> Void
+    ) -> some View { _Modified<Self>() }
+    public func presentationDetents(_ detents: Set<PresentationDetent>, selection: Binding<PresentationDetent>) -> some View {
+        _Modified<Self>()
+    }
 }

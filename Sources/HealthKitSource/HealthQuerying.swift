@@ -16,6 +16,10 @@ public enum HealthSourceError: Error, Sendable, Equatable {
 
 /// HealthKit 查询的抽象，便于在 macOS 上测试过滤逻辑。
 public protocol HealthQuerying: Sendable {
+    /// The device's time zone changed (29 October 2026, `HealthKitSource.adopt(calendar:)`): later queries take local days, and
+    /// the zone of samples without one, from `calendar`.
+    func adopt(calendar: Calendar)
+
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor]
 
     /// `[from, to)` 内 `allowedSources` 样本的总和；没有样本时 nil（HealthKit 分不出「0」与「没数据」）。
@@ -116,6 +120,8 @@ public protocol HealthQuerying: Sendable {
 /// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本、血压与有限历史：缺省为「没有来源、没有样本、没有这个类型、
 /// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部七个。
 public extension HealthQuerying {
+    /// Test doubles hold no calendar.
+    func adopt(calendar: Calendar) {}
     func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { [] }
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }

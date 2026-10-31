@@ -6,12 +6,14 @@ import SceneRendering
 import SwiftUI
 
 /// 首页此刻画什么（`SceneScreenContent` 每秒或每分钟按时刻算一次，交给版面）：哪几条读数、出不出数、会话条目、哪颗主按钮
-/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, and the summary line under the verdict (`HomeSummary`).
+/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, the verdict line (`HomeVerdictLine`, nil when Home draws none)
+/// and the summary line under it (`HomeSummary`).
 struct HomeFrame {
     let layout: HomeLayout.Layout
     let panel: FocusPanelState?
     let readouts: HomeReadouts
     let summary: HomeSummary
+    let verdict: HomeVerdictLine?
 }
 
 /// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、画、今天一行（首跑带回填细线）、会话条目（专注时）；
@@ -27,6 +29,8 @@ struct HomePage: View {
     let model: SceneScreenModel
     /// 此刻首页画什么（按 `context.date` 算，`SceneScreenContent.homeFrame(at:)`）。
     let homeFrame: (Date) -> HomeFrame
+    /// The footer's part of it alone (`SceneScreenContent.homeLayout(at:)`).
+    let homeLayout: (Date) -> HomeLayout.Layout
     /// 会话中每秒刷新（会话条目的计时形状），否则每分钟（读数的记录时刻、天气的剩余时长；条目另按画的时刻表，见 `entriesTimeline`）。
     let refreshInterval: TimeInterval
     /// The Notes section is open.
@@ -74,16 +78,17 @@ struct HomePage: View {
         VStack(spacing: 0) {
             scroll
             TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
+                HomeFooter(layout: homeLayout(context.date), actions: actions)
             }
         }
     }
 
     private var scroll: some View {
-        ScrollView {
+        let landing: NotificationLanding? = model.landing
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomeHeader(onSettings: actions.openSettings)
-                if let landing = model.landing {
+                if let landing {
                     NotificationLandingCard(
                         landing: landing,
                         onFeedback: { useful in Task { await model.landingFeedback(useful: useful) } },
@@ -99,7 +104,7 @@ struct HomePage: View {
                 entriesTimeline
             }
             .padding(.bottom, 24)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.landing)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: landing)
         }
         .scrollIndicators(.hidden)
     }
@@ -115,34 +120,20 @@ struct HomePage: View {
                 homeBody(at: context.date)
             }
         } else {
-            TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
+            let drawn: SceneSnapshot? = model.drawnSnapshot
+            TimelineView(SceneSchedule(snapshot: drawn)) { context in
                 homeBody(at: context.date)
             }
-            .id(model.sceneScheduleIdentity)
+            .id(model.sceneScheduleIdentity(drawn: drawn))
         }
     }
 
     private func homeBody(at date: Date) -> HomeBody {
         HomeBody(
-            state: homeFrame(date), verdict: verdictLine, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
-            mentionsWhoop: mentionsWhoop, noted: noted, actions: actions
+            state: homeFrame(date), notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop,
+            noted: noted, actions: actions
         )
     }
-
-    /// The verdict line now; nil when Home draws none (locked, entitlement pending, or nothing to say).
-    private var verdictLine: HomeVerdictLine? {
-        let state: SceneChromeState = model.chrome
-        guard let label = TodayLineLabel.kind(state.todayLine), state != .empty else { return nil }
-        let backfillFill: Double? = state == .firstRun(.fetchingHistory) ? model.backfillFill : nil
-        return HomeVerdictLine(state: state, label: label, backfillFill: backfillFill)
-    }
-}
-
-/// The verdict line's state at one moment (`TodayLine`'s inputs).
-private struct HomeVerdictLine {
-    let state: SceneChromeState
-    let label: TodayLineLabel.Kind
-    let backfillFill: Double?
 }
 
 /// 首页上的动作（由 `SceneScreenContent` 接到模型与弹层）。
@@ -162,7 +153,8 @@ struct HomeActions {
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
-/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:layoutInsets:sketchesOnPage:))`；肢体动画由渲染器自己驱动。
+/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:focusEnd:layoutInsets:sketchesOnPage:))`；肢体动画由渲染器自己驱动
+/// (`focusEnd`: the session's end, kept through its 15-minute retention, so the figure stretches after a focus session).
 /// 时刻表的身份随画的快照与会话变，会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
 ///
 /// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
@@ -184,28 +176,36 @@ struct HomePicture: View {
     /// The space either side of the picture's frame (the frame is the page's width less twice this).
     static let horizontalInset: CGFloat = 8
 
+    /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
     var body: some View {
-        TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
-            let parameters: SceneParameters = model.parameters(at: context.date)
-            let focusTimer: SceneFocusTimer? = model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) }
+        let drawn: SceneSnapshot? = model.drawnSnapshot
+        TimelineView(SceneSchedule(snapshot: drawn)) { context in
+            let chrome: SceneChromeState = model.chrome
+            let parameters: SceneParameters = model.parameters(at: context.date, under: chrome)
+            let focusTimer: SceneFocusTimer? = model.drawnSnapshot(under: chrome).flatMap {
+                SceneFocusTimer.current(in: $0, at: context.date)
+            }
             WashFrame(masks: .home, isPainted: parameters.paintsWash) {
                 SceneView(
                     parameters: parameters,
-                    context: .appScreen(focusTimer: focusTimer, layoutInsets: WashMasks.home.sceneInsets, sketchesOnPage: true)
+                    context: .appScreen(
+                        focusTimer: focusTimer, focusEnd: model.session?.end, layoutInsets: WashMasks.home.sceneInsets,
+                        sketchesOnPage: true
+                    )
                 )
             }
         }
-        .id(model.sceneScheduleIdentity)
+        .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
     }
 }
 
 extension SceneScreenModel {
-    /// 画的时刻表（`SceneSchedule`）的身份：画的快照（生成时刻）与会话（起止）。身份一变，时刻表从此刻重新排起（画与空闲时的首页条目共用）。
+    /// 画的时刻表（`SceneSchedule`）的身份：画的快照（`drawn`，生成时刻）与会话（起止）。身份一变，时刻表从此刻重新排起（画与空闲时的首页条目共用）。
     @MainActor
-    fileprivate var sceneScheduleIdentity: [Date?] {
-        [drawnSnapshot?.generatedAt, session?.start, session?.end]
+    fileprivate func sceneScheduleIdentity(drawn: SceneSnapshot?) -> [Date?] {
+        [drawn?.generatedAt, session?.start, session?.end]
     }
 }
 
@@ -220,7 +220,6 @@ extension SceneScreenModel {
 /// to put on it (entitlement pending).
 private struct HomeBody: View {
     let state: HomeFrame
-    let verdict: HomeVerdictLine?
     let notesExpanded: Bool
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
@@ -235,7 +234,7 @@ private struct HomeBody: View {
 
     private var showsSummary: Bool { state.layout.showsSummary && !state.summary.isEmpty }
     private var sessionPanel: FocusPanelState? { state.layout.showsSessionEntry ? state.panel : nil }
-    private var hasVerdictBlock: Bool { verdict != nil || showsSummary || sessionPanel != nil || state.layout.showsNotes }
+    private var hasVerdictBlock: Bool { state.verdict != nil || showsSummary || sessionPanel != nil || state.layout.showsNotes }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -258,7 +257,7 @@ private struct HomeBody: View {
     /// The verdict's card and what is on it (15 pt of card above the verdict, 4 under the toggle).
     private var verdictBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let verdict {
+            if let verdict = state.verdict {
                 TodayLine(state: verdict.state, label: verdict.label, backfillFill: verdict.backfillFill, onSetup: actions.openSetup,
                           onTrialEndingSoon: actions.openTrialPaywall)
             }
@@ -366,6 +365,8 @@ struct LockedHomePage: View {
     let model: SceneScreenModel
     let reason: LockReason
     let homeFrame: (Date) -> HomeFrame
+    /// The footer's part of it alone (`SceneScreenContent.homeLayout(at:)`).
+    let homeLayout: (Date) -> HomeLayout.Layout
     let refreshInterval: TimeInterval
     let mentionsWhoop: Bool
     let noted: NotedSegment?
@@ -383,7 +384,7 @@ struct LockedHomePage: View {
         VStack(spacing: 0) {
             scroll
             TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
+                HomeFooter(layout: homeLayout(context.date), actions: actions)
             }
         }
     }

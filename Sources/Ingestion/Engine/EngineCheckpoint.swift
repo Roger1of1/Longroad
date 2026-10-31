@@ -8,7 +8,9 @@ import ModelEngine
 /// 只在**纯**的运行里顺路记下：全量重放，或从一份自证成立的检查点续跑。增量路径（`advance`）不记——它的起点（上次的
 /// `_snapshot`）是否等于对当前库的全量重放，服务自己证明不了：前置条件 (iii) 靠调用方报告；在那上面记下的检查点会让之后的续跑把这种偏差
 /// 一直带下去，而原来每天的全量重放会把它洗掉。（阶段 7 Task 12 之前还有一条：锚点变化按设计不触发重放；现在锚点变化从最早受影响夜之前的
-/// 检查点续跑，`EngineService` 类型注释「月经周期」。）
+/// 检查点续跑，`EngineService` 类型注释「月经周期」。）Since 30 October 2026 the service checks the processed rows' observations
+/// against the snapshot's digest before advancing, but that digest leaves labels out (the legacy anchor still advances only), so
+/// the increment still records no checkpoint.
 ///
 /// 快照里带着算它时用的月经周期模型（`anchor` / `cycleModel`）：续跑时不要求它与新模型相等，只要求两者在 `rows[0...lastDayIndex]` 上没有不同的输入
 ///（`EngineService.earliestAffectedDay`，裁定 R-P7-21）。

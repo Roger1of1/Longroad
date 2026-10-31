@@ -63,3 +63,25 @@ public struct ActionDay: Sendable, Equatable, Codable {
         return yesterdaySteps
     }
 }
+
+// MARK: - Codable
+
+extension ActionDay {
+    /// The synthesized encoding written out, with `labels` sorted by raw value (29 October 2026): a `Set` iterates in an order that
+    /// follows the per-process hash seed, so the same day had different bytes in two launches whenever it had two or more labels.
+    /// Same JSON shape, nil optionals omitted; decoding stays synthesized and accepts any order.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(cycleID, forKey: .cycleID)
+        try container.encode(dayIndex, forKey: .dayIndex)
+        try container.encode(labels.sorted { $0.rawValue < $1.rawValue }, forKey: .labels)
+        try container.encode(isProvisional, forKey: .isProvisional)
+        try container.encodeIfPresent(engine, forKey: .engine)
+        try container.encodeIfPresent(yesterdaySteps, forKey: .yesterdaySteps)
+        try container.encodeIfPresent(lastNight, forKey: .lastNight)
+        try container.encodeIfPresent(precedingDayStrain, forKey: .precedingDayStrain)
+        try container.encodeIfPresent(microlives, forKey: .microlives)
+        try container.encode(microlivesEvaluable, forKey: .microlivesEvaluable)
+        try container.encodeIfPresent(yesterdayActivity, forKey: .yesterdayActivity)
+    }
+}

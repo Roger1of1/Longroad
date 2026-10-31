@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""The figure's part images for the app (D-UI-13; the parts lab on `claude/character-parts-lab`, 28 October 2026).
+
+Usage (a Python with numpy and Pillow, as for build_scene_art.py; run with -I):
+    python3 -I tools/watercolor-art/build_figure_parts.py                       # parts read from examples/character-parts-lab/art
+    python3 -I tools/watercolor-art/build_figure_parts.py --parts DIR           # or from another folder: 20 PNGs and parts.json
+    python3 -I tools/watercolor-art/build_figure_parts.py --ref REV             # or from a git revision's lab folder
+    python3 -I tools/watercolor-art/build_figure_parts.py --check               # regenerate in memory and compare, write nothing
+
+Input: the illustrator's PSD cut into 20 parts at the joints by the parts lab (`examples/character-parts-lab/art/`, on this
+branch since the walk lab was merged on 28 October 2026: `<part>.png` cropped to the part's ink, and `parts.json` with each part's
+box in PSD pixels on the 2571 x 1668 canvas and its layer index). `--parts` reads another folder; `--ref` reads the folder from a
+git revision (the lab's own branch, `claude/character-parts-lab`, holds the same files).
+
+What it writes:
+- `Sources/SceneRendering/Resources/figure-part-<part>.png`, one per part (`<part>` is `FigurePart`'s raw value, the lab's file
+  name): the part resampled onto the PSD canvas's pixel grid scaled by IMAGE_SCALE (Lanczos on premultiplied alpha), with one
+  transparent pixel all round, so every image maps to PSD pixels by the same exact scale and its edges fade out when drawn.
+- `Sources/SceneRendering/FigurePartArt.swift`: the table the renderer reads (the scale, each part's PSD box and its image's
+  pixels on the scaled grid, the PSD's layer order, the drawn figure's height and a point of the ground its soles stand on).
+- `tools/watercolor-art/figure-parts.json`: the same table for the Python tools (render_figure_still.py, the mock-ups).
+
+The scale: the figure is drawn largest on Home on a 440-pt-wide iPhone (Pro Max): the 386 : 428 frame is 424 pt wide there, the
+scene inside its insets about 389 pt, so the layout's figure box is 0.26 x 389 = 101 pt and the figure (1.2 x the box,
+`WatercolorArt.figureHeightShare`) about 121 pt tall: 364 px at @3x for the PSD's 1168, 0.31 image px per PSD px. The skeleton
+stretches the far leg up to about 13 % along its bone (the parts lab), so a part may need 0.35. IMAGE_SCALE 0.375 (3/8) covers
+both with a little to spare; widgets (about 61 pt) and the onboarding example (about 60 pt) need less.
+
+Feet: the lowest row of ink (alpha over 40) of each shoe, at the mean x of that row's ink; the ground the drawn figure stands
+on passes midway between them, where the five-piece figure stood (its `feet`). The drawn pose's origin is the point of that
+ground under the hip, as the walk's is (FigureRig's `FigureOrigin`, 30 October 2026).
+
+Everything is deterministic: the same parts, numpy and Pillow give the same pixels. `--check` compares decoded pixels (so a
+different zlib does not matter) and the two text files byte for byte.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+RESOURCES = ROOT / "Sources" / "SceneRendering" / "Resources"
+SWIFT_TABLE = ROOT / "Sources" / "SceneRendering" / "FigurePartArt.swift"
+JSON_TABLE = HERE / "figure-parts.json"
+LAB_REF = "origin/claude/character-parts-lab"
+LAB_ART = "examples/character-parts-lab/art"
+
+IMAGE_SCALE = 0.375
+# One transparent image pixel all round.
+MARGIN = 1
+# Ink: the threshold the five-piece figure's build used for its frame and feet.
+INK_ALPHA = 40
+
+# `FigurePart` (Sources/FigureRig/FigurePose.swift): raw value -> case name.
+CASES = {
+    "thigh_far": "thighFar", "shin_far": "shinFar", "shoe_far": "shoeFar", "uarm_far": "upperArmFar",
+    "farm_far": "forearmFar", "hand_far": "handFar", "torso": "torso", "neck": "neck", "scarf_tail": "scarfTail",
+    "face": "face", "features": "features", "eye_hi": "eyeHighlight", "hair": "hair", "scarf_collar": "scarfCollar",
+    "thigh_near": "thighNear", "shin_near": "shinNear", "shoe_near": "shoeNear", "uarm_near": "upperArmNear",
+    "farm_near": "forearmNear", "hand_near": "handNear",
+}
+
+
+# --- input --------------------------------------------------------------------------------------------------------------------
+
+def read_from_folder(folder: Path):
+    table = json.loads((folder / "parts.json").read_text())
+    images = {name: Image.open(folder / f"{name}.png").convert("RGBA") for name in table["parts"]}
+    return table, images
+
+
+def read_from_git(ref: str):
+    def show(name: str) -> bytes:
+        return subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{LAB_ART}/{name}"], check=True,
+                              capture_output=True).stdout
+
+    table = json.loads(show("parts.json"))
+    images = {name: Image.open(io.BytesIO(show(f"{name}.png"))).convert("RGBA") for name in table["parts"]}
+    return table, images
+
+
+# --- the images ---------------------------------------------------------------------------------------------------------------
+
+def scaled_grid(box):
+    """The part's pixels on the canvas grid scaled by IMAGE_SCALE: [x0, y0, x1, y1], covering the box, plus the margin."""
+    x0, y0, x1, y1 = box
+    return [math.floor(x0 * IMAGE_SCALE) - MARGIN, math.floor(y0 * IMAGE_SCALE) - MARGIN,
+            math.ceil(x1 * IMAGE_SCALE) + MARGIN, math.ceil(y1 * IMAGE_SCALE) + MARGIN]
+
+
+def resample(part: Image.Image, box, grid) -> Image.Image:
+    """The part (at PSD pixels, top-left at the box's corner) resampled onto its cells of the scaled grid."""
+    pad = 8  # transparent PSD pixels round the part: the grid reaches at most 2 / IMAGE_SCALE beyond the box
+    padded = Image.new("RGBA", (part.width + 2 * pad, part.height + 2 * pad), (0, 0, 0, 0))
+    padded.paste(part, (pad, pad))
+    gx0, gy0, gx1, gy1 = grid
+    source = (gx0 / IMAGE_SCALE - box[0] + pad, gy0 / IMAGE_SCALE - box[1] + pad,
+              gx1 / IMAGE_SCALE - box[0] + pad, gy1 / IMAGE_SCALE - box[1] + pad)
+    assert source[0] >= 0 and source[1] >= 0 and source[2] <= padded.width and source[3] <= padded.height
+    # Pillow resamples RGBA on premultiplied alpha, so transparent pixels do not bleed their colour into the edges.
+    return padded.resize((gx1 - gx0, gy1 - gy0), Image.LANCZOS, box=source)
+
+
+def lowest_ink(part: Image.Image, box):
+    """The bottom of a shoe's ink: [mean x, y just below it], in PSD pixels."""
+    alpha = np.asarray(part.split()[3])
+    for y in range(alpha.shape[0] - 1, -1, -1):
+        xs = np.where(alpha[y] > INK_ALPHA)[0]
+        if len(xs):
+            return [box[0] + float(xs.mean()), float(box[1] + y + 1)]
+    raise SystemExit("a shoe without ink")
+
+
+def build(table, sources):
+    names = sorted(table["parts"], key=lambda n: table["parts"][n]["layerIndex"])
+    if set(names) != set(CASES):
+        raise SystemExit(f"expected the 20 parts of FigurePart, found {sorted(names)}")
+    images, parts = {}, {}
+    for name in names:
+        box = table["parts"][name]["bbox"]
+        part = sources[name]
+        if part.size != (box[2] - box[0], box[3] - box[1]):
+            raise SystemExit(f"{name}: image {part.size} does not match its box {box}")
+        grid = scaled_grid(box)
+        images[name] = resample(part, box, grid)
+        parts[name] = {"box": box, "image": grid}
+    top = min(p["box"][1] for p in parts.values())
+    bottom = max(p["box"][3] for p in parts.values())
+    feet = {side: lowest_ink(sources[f"shoe_{side}"], table["parts"][f"shoe_{side}"]["bbox"]) for side in ("far", "near")}
+    ground = [round((feet["far"][0] + feet["near"][0]) / 2, 2), round((feet["far"][1] + feet["near"][1]) / 2, 2)]
+    record = {
+        "source": LAB_ART,
+        "canvas": table["canvas"],
+        "imageScale": IMAGE_SCALE,
+        "figureHeight": bottom - top,
+        "feet": {side: [round(v, 2) for v in xy] for side, xy in feet.items()},
+        "ground": ground,
+        "layerOrder": names,
+        "parts": parts,
+    }
+    return images, record
+
+
+# --- the tables ---------------------------------------------------------------------------------------------------------------
+
+def number(value) -> str:
+    """A Swift literal that reads back exactly the value written (integers bare, others as Python's shortest repr)."""
+    if float(value).is_integer():
+        return str(int(value))
+    return repr(float(value))
+
+
+def swift_table(record) -> str:
+    rows = []
+    for name in record["layerOrder"]:
+        x0, y0, x1, y1 = record["parts"][name]["box"]
+        gx0, gy0, gx1, gy1 = record["parts"][name]["image"]
+        rows.append(f"        case .{CASES[name]}:\n"
+                    f"            Entry(box: RigRect(x: {x0}, y: {y0}, width: {x1 - x0}, height: {y1 - y0}), "
+                    f"image: PixelRect(x: {gx0}, y: {gy0}, width: {gx1 - gx0}, height: {gy1 - gy0}))")
+    order = ",\n".join(f"        .{CASES[name]}" for name in record["layerOrder"])
+    ground = record["ground"]
+    return f"""// Generated by tools/watercolor-art/build_figure_parts.py from the parts lab's art
+// ({record["source"]}).
+// Do not edit by hand: change the script and run it again; `--check` compares this file with what it would write.
+
+import FigureRig
+
+/// The figure's bundled part images (`Resources/figure-part-<raw value>.png`) and where they lie in the illustrator's PSD
+/// (D-UI-13; the parts lab). Art units are the PSD's pixels, as in `FigurePose`.
+enum FigurePartArt {{
+
+    /// A rectangle of whole pixels.
+    struct PixelRect: Sendable, Equatable {{
+        let x: Int
+        let y: Int
+        let width: Int
+        let height: Int
+    }}
+
+    /// One part.
+    struct Entry: Sendable, Equatable {{
+        /// The part's box on the PSD canvas (PSD pixels): its part space's origin and size.
+        let box: RigRect
+        /// The bundled image's pixels on the PSD canvas's grid scaled by `imageScale`: it covers the box and a transparent
+        /// pixel all round.
+        let image: PixelRect
+    }}
+
+    /// Image pixels per PSD pixel, the same for every part (sharp at @3x for the figure on Home on the largest iPhone, with
+    /// room for the skeleton's stretch; the script's header has the arithmetic).
+    static let imageScale: Double = {number(record["imageScale"])}
+
+    /// The PSD's canvas (pixels).
+    static let canvasWidth: Double = {number(record["canvas"][0])}
+    static let canvasHeight: Double = {number(record["canvas"][1])}
+
+    /// The drawn figure's height (PSD pixels): the hair's top to the lowest sole.
+    static let figureHeight: Double = {number(record["figureHeight"])}
+
+    /// A point of the ground the drawn soles stand on (PSD pixels): midway between the lowest ink of the two shoes. The drawn
+    /// pose's origin is the point of that ground under its hip (`RestPoseProvider`, FigureRig's `FigureOrigin`).
+    static let groundX: Double = {number(ground[0])}
+    static let groundY: Double = {number(ground[1])}
+
+    /// The PSD's layer order, back to front: drawn in this order the parts are the illustrator's picture.
+    static let layerOrder: [FigurePart] = [
+{order},
+    ]
+
+    static func entry(_ part: FigurePart) -> Entry {{
+        switch part {{
+{chr(10).join(rows)}
+        }}
+    }}
+}}
+"""
+
+
+def json_table(record) -> str:
+    return json.dumps(record, indent=1) + "\n"
+
+
+# --- main ---------------------------------------------------------------------------------------------------------------------
+
+def check(images, record) -> int:
+    problems = []
+    for name, image in images.items():
+        path = RESOURCES / f"figure-part-{name}.png"
+        if not path.exists():
+            problems.append(f"missing {path.relative_to(ROOT)}")
+            continue
+        found = Image.open(path)
+        if found.mode != "RGBA" or found.size != image.size:
+            problems.append(f"{path.name}: {found.mode} {found.size}, expected RGBA {image.size}")
+            continue
+        delta = np.abs(np.asarray(found, np.int16) - np.asarray(image, np.int16)).max()
+        if delta:
+            problems.append(f"{path.name}: pixels differ (largest channel difference {delta})")
+    stale = sorted(p.name for p in RESOURCES.glob("figure-part-*.png") if p.stem[len("figure-part-"):] not in images)
+    problems += [f"stale {name}" for name in stale]
+    for path, text in ((SWIFT_TABLE, swift_table(record)), (JSON_TABLE, json_table(record))):
+        if not path.exists() or path.read_text() != text:
+            problems.append(f"{path.relative_to(ROOT)} differs from what the script writes")
+    if problems:
+        print("build_figure_parts --check: the generated files differ from the repository:")
+        for problem in problems:
+            print("  " + problem)
+        print("Generated files are not edited by hand; run python3 -I tools/watercolor-art/build_figure_parts.py")
+        return 1
+    total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in images)
+    print(f"build_figure_parts --check: {len(images)} part images ({total:,} bytes), FigurePartArt.swift and "
+          f"figure-parts.json match")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--parts", type=Path, help="a folder with the lab's 20 part PNGs and parts.json")
+    source.add_argument("--ref", help=f"a git revision holding {LAB_ART} (for example {LAB_REF})")
+    parser.add_argument("--check", action="store_true", help="compare with the repository, write nothing")
+    args = parser.parse_args()
+
+    if args.ref:
+        table, sources = read_from_git(args.ref)
+    else:
+        table, sources = read_from_folder(args.parts or ROOT / LAB_ART)
+    images, record = build(table, sources)
+    if args.check:
+        return check(images, record)
+
+    for stale in RESOURCES.glob("figure-part-*.png"):
+        stale.unlink()
+    for name, image in images.items():
+        image.save(RESOURCES / f"figure-part-{name}.png", optimize=True)
+    SWIFT_TABLE.write_text(swift_table(record))
+    JSON_TABLE.write_text(json_table(record))
+    total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in images)
+    print(f"{len(images)} part images at {IMAGE_SCALE} image px per PSD px, {total:,} bytes; figure height "
+          f"{record['figureHeight']} PSD px, ground {record['ground']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

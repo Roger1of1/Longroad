@@ -41,6 +41,11 @@ preference.
 - The code and the repository should read as if a professional team wrote them; the README and the GitHub description
   are professional English written for people.
 - After a usage limit, continue on your own where the session allows it (Roger asked for this on 9 October 2026).
+- The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
+  优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
+- 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the
+  app feels uncannily right ("就算有些预判的属性也要贴合用户的身体情况要用了觉得神奇"); and the picture must follow the body
+  quickly, not hours later ("更新要快不要几个小时动画还没变"); the backend is to be ready before the UI is finished.
 
 ## The Mac rounds
 
@@ -75,6 +80,7 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   On the second round he added: bright yellow reads as fluorescent to him even when pale ("荧光的感觉"); he wants an
   aged, vintage paper ("复古"), soft rounded pieces rather than boxes, no doubled outlines (a frame around something that
   already has an edge), and layouts that are neat in both unity and separation ("一体化和边界感分离感做的整齐点").
+- Motion (24–28 October 2026): natural before anything else ("要自然传神"): no hunched or furtive walk, joints that bend rather than swing, at most 30 fps; he chose the larger walk C as "最自然". He reviews motion by eye from GIFs and pages in the side panel, so show variants side by side with a recommendation.
 - All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
@@ -92,7 +98,7 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - The illustrator: a classmate of Roger's who paints in Procreate on iPad, and the main hand for the figure (D-UI-3,
   D-UI-13, [art collaboration note](artifacts/art-collaboration.md)).
 - An animation consultant session (24 October 2026) answered Roger's questions on Live2D and skeletal animation; its
-  work is on the branch `claude/character-parts-lab`.
+  work is on the branch `claude/animation` (the parts lab moved there with the walk; handoff [figure-animation.md](handoffs/figure-animation.md)).
 
 ## Moving to a new Claude account (26 October 2026)
 
@@ -109,5 +115,5 @@ Setting up the new account:
 2. Create a cloud environment with trusted network access (the old one was "Default - trusted network access"). A
    session installs Swift for the Linux checks with `tools/linux-check/setup-swift.sh`.
 3. Reconnect connectors only when a task needs them (Gmail, Google Drive and Gamma were connected; the code needs none).
-4. Start a session on `claude/gifted-ride-wodtmy` and say: "Read CLAUDE.md, docs/working-with-roger.md and
+4. Start a session on the current work branch (see the top of [progress](progress.md)) and say: "Read CLAUDE.md, docs/working-with-roger.md and
    docs/progress.md, then continue from where the last session stopped."
