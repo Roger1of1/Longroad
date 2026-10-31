@@ -481,6 +481,11 @@ docs) were traced through their callers; each fix below was checked against the 
   2,422 tests, exit 0, only the 16 known fingerprint failures; `app-typecheck/run-all.sh` status 0, 0 errors and 0 warnings
   (only the known Linux-only UITests errors it ignores). Mac, next round: the bitwise fingerprint tests (macOS constants),
   `EngineCheckpointTests`, `InsightsServiceTests`, and optionally the benchmark for device-class numbers.
+- **Linux check of the night run's merged head (`1e828e3`, 31 October 2026):** `run.sh` 2,422 tests, exit 0, only the 16 known
+  bitwise-fingerprint failures; `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and SIL, 0 errors,
+  0 warnings; UITests only the 5 known Linux gaps); WidgetCoreTests, AppPresentationTests, IngestionTests, AppCoreTests,
+  CalibrationTrial, InspectCore and InspectCoreTests type-check clean against the stubs. Next: Roger's Mac round on this branch
+  (section 6), which runs every new Mac-only test named above for the first time.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
