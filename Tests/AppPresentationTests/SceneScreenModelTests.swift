@@ -473,6 +473,87 @@ struct SceneScreenModelTests {
         await blank.model.load()
         let open = blank.model.checkInExposure(at: Self.start)
         #expect(open.sky == nil && open.spirit == .high && open.snapshotGeneratedAt == drawn.generatedAt)
+        #expect([first, locked, blank].allSatisfy { $0.model.checkInExposure(at: Self.start).shadowSpirit == nil },
+                "no snapshot drawn, or one without the current-energy inputs: not recorded")
+    }
+
+    // MARK: - LP4 Step C evidence: the shadow spirit at the check-in's opening (31 October 2026)
+
+    /// The 10 minutes old snapshot with current-energy inputs: an answer of 2 at `answeredAt` and a predicted timeline that turns
+    /// from high to steady 30 minutes after `start`.
+    private static func snapshotWithEnergy(answeredAt: Date) -> SceneSnapshot {
+        let base = snapshot()
+        let inputs = CurrentEnergyInputs(
+            reports: [CurrentEnergyReport(
+                value: 2, observedAt: answeredAt, availableAt: answeredAt, surface: "app", questionVersion: 1, recordID: "feel.a"
+            )],
+            knownSleepStarts: [], horizon: start.addingTimeInterval(12 * 3_600),
+            predicted: [
+                SpiritTransition(at: start.addingTimeInterval(-3 * 3_600), band: .high),
+                SpiritTransition(at: start.addingTimeInterval(1_800), band: .steady),
+            ]
+        )
+        return SceneSnapshot(
+            base: base.base, generatedAt: base.generatedAt, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil,
+            ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: inputs
+        )
+    }
+
+    @Test("Shadow spirit: the drawn snapshot's current-energy reading at the opening, with the body's prediction and the rules version")
+    func checkInExposureRecordsTheShadowSpirit() async throws {
+        let h = try Harness()
+        let snapshot = Self.snapshotWithEnergy(answeredAt: Self.start.addingTimeInterval(-3_600))
+        h.scene.snapshotResult = .success(snapshot)
+        await h.model.load()
+
+        // An answer of 2 an hour ago is still valid: reported low, while the body predicts high and the figure wears the morning tier.
+        let exposure = h.model.checkInExposure(at: Self.start)
+        #expect(exposure.spirit == .low, "the morning tier's vector (Care) is what the figure wears")
+        #expect(exposure.shadowSpirit == CheckInExposure.ShadowSpirit(
+            source: .reported, band: .low, value: 2, observedAt: Self.start.addingTimeInterval(-3_600),
+            expiresAt: Self.start.addingTimeInterval(2 * 3_600), bodyPrediction: .high,
+            rulesVersion: SceneConstants.Scene.CurrentEnergy.rulesVersion
+        ))
+        #expect(exposure.shadowSpirit.map(\.source.rawValue) == snapshot.spiritReading(at: Self.start).map(\.source.rawValue))
+
+        // Four hours later the answer has expired: predicted from the body (steady since start + 30 min).
+        let later = h.model.checkInExposure(at: Self.start.addingTimeInterval(4 * 3_600))
+        #expect(later.shadowSpirit == CheckInExposure.ShadowSpirit(
+            source: .predicted, band: .steady, observedAt: Self.start.addingTimeInterval(1_800),
+            expiresAt: Self.start.addingTimeInterval(12 * 3_600), noReport: .expired, lastReportAt: Self.start.addingTimeInterval(-3_600),
+            bodyPrediction: .steady, rulesVersion: SceneConstants.Scene.CurrentEnergy.rulesVersion
+        ))
+
+        // An answer the snapshot holds but that comes after the opening (it cannot, in the app) is still not read.
+        let ahead = try Harness()
+        ahead.scene.snapshotResult = .success(Self.snapshotWithEnergy(answeredAt: Self.start.addingTimeInterval(60)))
+        await ahead.model.load()
+        let opened = ahead.model.checkInExposure(at: Self.start)
+        #expect(opened.shadowSpirit?.source == .predicted && opened.shadowSpirit?.noReport == .notReported)
+
+        // Locked: never the last scene, so no shadow either.
+        let locked = try Harness(entitlement: .trialExpired(endedAt: Self.start.addingTimeInterval(-60)))
+        locked.scene.snapshotResult = .success(snapshot)
+        await locked.model.load()
+        #expect(locked.model.checkInExposure(at: Self.start).shadowSpirit == nil)
+    }
+
+    @Test("Insights' neutral copies agree with SceneEngine: LP4-D5's bands, the correction window, sources and reasons")
+    func shadowSpiritMirrorsTheEngine() {
+        for energy in -1...7 {
+            #expect(SpiritBand(energy: energy).map(CheckInExposure.shownSpirit) == CheckInExposure.Spirit(energy: energy), "\(energy)")
+        }
+        for band in SpiritBand.allCases {
+            #expect(CheckInExposure.shownSpirit(band).depth == band.depth && CheckInExposure.shownSpirit(band).rawValue == band.rawValue)
+        }
+        #expect(SpiritShadowEvaluation.correctionWindow == SceneConstants.Scene.CurrentEnergy.correctionWindow)
+        #expect(SpiritShadowEvaluation.question.version == SceneConstants.Scene.CurrentEnergy.questionVersion)
+        for source in SpiritReading.Source.allCases {
+            #expect(CheckInExposure.shadowSource(source).rawValue == source.rawValue)
+        }
+        for reason in SpiritReading.NoReport.allCases {
+            #expect(CheckInExposure.shadowNoReport(reason).rawValue == reason.rawValue)
+        }
     }
 
     @Test("还没有快照：未结算为 false、照旧读回填进度（与改前一样）")

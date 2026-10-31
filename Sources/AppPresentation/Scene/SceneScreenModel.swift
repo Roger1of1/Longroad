@@ -176,7 +176,8 @@ public final class SceneScreenModel {
 
     /// What the picture shows at `date`, for a check-in opened then (LP6 protocol section 3, exposure; 31 October 2026): the same
     /// chrome, parameters and drawn snapshot the picture uses (`HomePicture`: `parameters(at:under:)` under `chrome`), not a
-    /// recomputation. The locked and first-run pictures are line art: no sky, no snapshot.
+    /// recomputation. The locked and first-run pictures are line art: no sky, no snapshot. The shadow spirit (LP4 Step C evidence,
+    /// 31 October 2026) is the drawn snapshot's current-energy reading at `date`, from what that snapshot knew.
     public func checkInExposure(at date: Date) -> CheckInExposure {
         let chrome: SceneChromeState = self.chrome
         let parameters: SceneParameters = self.parameters(at: date, under: chrome)
