@@ -109,4 +109,27 @@ struct BuildVariantGuardTests {
         let needles = try #require(script.split(separator: "\n").first { $0.hasPrefix("NEEDLES=(") })
         #expect(needles.contains("DVPublicBuild") && needles.contains("DVFreeBuild"), "\(needles)")
     }
+
+    @Test("The release harness check covers every shipping configuration (each release-type configuration in project.yml), and the Mac close-out runs it on its builds")
+    func releaseHarnessCoversEveryShippingVariant() throws {
+        let root = RepositorySources.root
+        let script = try String(contentsOf: root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8)
+        let prefix = "SHIPPING_CONFIGURATIONS=("
+        let line: Substring = try #require(script.split(separator: "\n").first { $0.hasPrefix(prefix) })
+        let listed: [String] = line.dropFirst(prefix.count).prefix { $0 != ")" }.split(separator: " ").map(String.init)
+
+        // The `configs:` block of project.yml: "  <Name>: debug|release" lines (comments are already filtered out).
+        let lines = try Self.projectLines()
+        let start = try #require(lines.firstIndex(of: "configs:"))
+        let block: ArraySlice<String> = lines[(start + 1)...].prefix { $0.hasPrefix("  ") }
+        let releaseType: [String] = block.compactMap { entry -> String? in
+            let parts = entry.trimmingCharacters(in: .whitespaces).split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces) }
+            return parts.count == 2 && parts[1] == "release" ? parts[0] : nil
+        }
+        #expect(Set(releaseType) == ["Release", "Internal", "Beta"], "\(releaseType)")
+        #expect(Set(listed) == Set(releaseType), "the harness checks \(listed); project.yml ships \(releaseType)")
+
+        let closeOut = try String(contentsOf: root.appendingPathComponent("tools/mac-close-out.sh"), encoding: .utf8)
+        #expect(closeOut.contains("tools/check-release-harness.sh --no-build"), "the Mac close-out does not run the release harness check")
+    }
 }
