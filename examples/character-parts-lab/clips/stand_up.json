@@ -4,7 +4,7 @@
   "version": 2,
   "name": "stand_up",
   "title": "站起来",
-  "note": "Lean the chest forward over the pelvis and the feet with the hands pressing on the knees, push up: the hips rise up and forward, the torso straightens late with a small overshoot, the arms swing down past rest and settle on the stand.",
+  "note": "stand_up with the far hand letting go of the knee sooner (transition audit, 31 October 2026). Its root-space target held the far hand where it rested while the body rose, until the arm locked straight at 0.45 s and the far elbow jumped (565 px/s in one 1/240 s step). The target now fades out from 0.27 s to 0.5 s, so the hand leaves the knee as the body comes up, before the arm runs out of reach. Adopted as stand_up on 31 October 2026 (Roger: \"先换上\"; variant stand_up_release, tuning-examples/transitions/; the previous file is tuning-examples/sources/stand_up.before-2026-10-31.json).",
   "duration": 1.4,
   "fps": 30,
   "loop": null,
@@ -242,7 +242,9 @@
       ],
       "weight": [
         { "t": 0, "v": 1 },
-        { "t": 0.4, "v": 1 },
+        { "t": 0.2667, "v": 1 },
+        { "t": 0.4, "v": 0.3 },
+        { "t": 0.5, "v": 0 },
         { "t": 0.5667, "v": 0 }
       ]
     }

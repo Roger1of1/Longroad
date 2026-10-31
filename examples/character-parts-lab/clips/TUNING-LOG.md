@@ -22,7 +22,7 @@ Each entry:
 
 ## 2026-10-31 · scratch_head (round 6) · "这个还是有点怪异"
 
-- Status: shown to Roger
+- Status: chosen: `scratch_head_far_close` (B), now the canonical `clips/scratch_head.json`
 - Read as: the far-hand scratch (`scratch_head_far_hand`, the entry below) still reads odd. Looking at it frame by frame: the far arm
   sweeps up in front of the face, then from 0.67 s the far hand is drawn over the hair (`farHandFront`) while its arm is hidden behind
   the head, so a hand with no arm sits pasted on the near side of the head, and it jumps in front of the head in one frame.
@@ -51,14 +51,14 @@ Each entry:
   of the neck and the bones do not foreshorten, so the near forearm crosses the face whenever the hand is on the head. Art that would
   solve it: a raised near arm seen end-on (a short upper-arm part with a round sleeve opening, the elbow pointing at the viewer), and a
   far-hand scratch shape (fingers in the hair) for A and B.
-- Roger: not yet
+- Roger (31 October 2026): "先换上" (after the summary that offered all the fixes together). Adopted on `claude/animation`; the replaced clips are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`.
 - Media: [`transitions/scratch_head_far.gif`](../../../docs/specs/ui-mocks/actions/transitions/scratch_head_far.gif) (上一轮 | A | B),
   [`transitions/scratch_head_near.gif`](../../../docs/specs/ui-mocks/actions/transitions/scratch_head_near.gif) (现在 | C), their
   sheets, and the review page [`transitions/index.html`](../../../docs/specs/ui-mocks/actions/transitions/index.html)
 
 ## 2026-10-31 · the action library's transitions · "动作库里有很多衔接都不自然"
 
-- Status: shown to Roger
+- Status: chosen: `wipe_sweat_far_soft`, `shrug_soft_entry`, `wave_soft_entry`, `yawn_soft_entry`, `stand_up_release`, `sit_look_around_elbow` and `shade_eyes_order` are now the canonical clips; the stop/start hop fix (backlog 11, `claude/stop-start-hop`) is merged
 - Read as: how actions start out of the walk or the stand, hand over to the next, chain while seated and return to the stand or the walk:
   limbs that pop, slide, cut through the head or appear from behind it. Not one clip's moves but the seams between them.
 - Before: a new transition audit, `node tools/motion.js audit --transitions` (`tools/motion/transitions.js`), plays every clip in its
@@ -102,13 +102,13 @@ Each entry:
   The clear wins are `sit_look_around_elbow` (a real pop gone) and the three soft entries (the arm no longer snaps out of the
   walk's swing); `wipe_sweat_far_soft` and `stand_up_release` are small but clean; `shade_eyes_order` is a one-frame change that only
   shows when you look for it. The biggest seam left is the player's hop at every stop and start, which needs the rig.
-- Roger: not yet
+- Roger (31 October 2026): "先换上" (after the summary that offered all the fixes together). Adopted on `claude/animation`; the replaced clips are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`.
 - Media: the review page [`transitions/index.html`](../../../docs/specs/ui-mocks/actions/transitions/index.html) (each clip in its
   context, original and fixed side by side), the GIFs and sheets beside it, the audit before and after in `audit-fixes.txt`
 
 ## 2026-10-31 · scratch_head · "这个挠头还是反关节不合理"
 
-- Status: shown to Roger
+- Status: superseded by round 6's `scratch_head_far_close` (the entry above), which Roger took
 - Read as: the near arm reads reverse-jointed. Measured as played (the chosen B): through the scratch the upper arm stands 42 degrees
   past vertical and the elbow is bent about 80 degrees backwards (`farm0` −75 to −81; the hand target had `fold: back`, and the FK
   keys were built that way), so the forearm folds against the joint onto the crown.
@@ -129,19 +129,19 @@ Each entry:
   still sits on the crown in the frames); `stats`: no side-view warning.
 - Judgement: the only reading here that is both anatomically right and leaves the face visible. Recommend it; the far-hand
   `scratch` attachment has no art yet (the stand-in falls back to the drawn hand).
-- Roger: not yet
+- Roger (31 October 2026): "先换上" (after the summary that offered all the fixes together). Adopted on `claude/animation`; the replaced clips are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`. (taken: round 6's `scratch_head_far_close`)
 - Media: [`scratch_head_far_hand.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_far_hand.gif),
   [`scratch_head_far_hand-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_far_hand-sheet.png)
 
 ## 2026-10-31 · wipe_sweat · (the same reversed joint, found by the new check)
 
-- Status: shown to Roger
+- Status: superseded by round 6's `wipe_sweat_far_soft`, which Roger took
 - Read as: as in the head scratch: the near arm 20 degrees past vertical with the elbow bent about 110 degrees backwards.
 - Tried and dropped: the elbow forward with the near forearm across the forehead (two placements): the arm covers the face.
 - Variant: `wipe_sweat_far_hand` (`mirror` on the arms): the far hand sweeps across the forehead, drawn over the head, its arm hidden.
 - Checks: `check` 0 errors, 0 warnings; `stats`: no side-view warning.
 - Judgement: recommend it over `wipe_sweat_face_a/b`, which keep the reversed elbow.
-- Roger: not yet
+- Roger (31 October 2026): "先换上" (after the summary that offered all the fixes together). Adopted on `claude/animation`; the replaced clips are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`. (taken: round 6's `wipe_sweat_far_soft`)
 - Media: [`wipe_sweat_far_hand.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_far_hand.gif),
   [`wipe_sweat_far_hand-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_far_hand-sheet.png)
 
@@ -165,7 +165,7 @@ Each entry:
   eyes, and nothing crosses the face. Honestly, the difference in the wipe itself is small (about a finger's width higher); what Roger
   will notice in B is the calmer arm. Recommend B (natural before striking; the original's raise was very fast). Both still show the
   raised sleeve's rounded top behind the head (LIBRARY.md's "fair"), which waits for the step 2 shoulder cap and sleeve art.
-- Roger: not yet
+- Roger (31 October 2026): "先换上" (after the summary that offered all the fixes together). Adopted on `claude/animation`; the replaced clips are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`. (taken: round 6's `wipe_sweat_far_soft`)
 - Media: [`wipe_sweat_face.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_face.gif),
   [`wipe_sweat_face-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_face-sheet.png)
 

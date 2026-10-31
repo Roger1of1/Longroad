@@ -265,8 +265,11 @@ function sideView(L, rec, frames) {
   }, SIDE.faceFrames);
   if (cover) out.push({ level: 'warning', check: 'side view', t: cover.worst.t, value: cover.worst.score * U,
     text: `at ${fmt2(cover.worst.t, 2)} s the near arm ${cover.worst.front ? 'covers' : 'runs behind'} the front of the face by ${fmt2(cover.worst.score * U)} px (eye, nose, mouth) for ${cover.n} frames${cover.worst.front ? '' : ', so the face cuts through it'}: move the arm beside the head (shoulder back, upper arm lower) or in front of the forehead only` });
-  // A hand inside the head while drawn behind it: it disappears into the head
+  // A hand inside the head while drawn behind it: it disappears into the head. A far hand whose target is the head itself (a
+  // far-hand scratch, Roger's pick of 31 October 2026) belongs on the head's far side, so it is not flagged
+  const clip = rec.clip || {}, ik = clip.ik || {};
   for (const i of [0, 1]) {
+    if (i === 1 && ik.hand1 && ik.hand1.space === 'head') continue;
     const inside = runs(f => {
       if (inFront(i, f.order)) return null;
       const A = f.J.arm[i], H = frameOf(f.J), q = local(H, { x: (A.wrist.x + A.hand.x) / 2, y: (A.wrist.y + A.hand.y) / 2 }), d = Math.hypot(q.x - mid.x, q.y - mid.y);

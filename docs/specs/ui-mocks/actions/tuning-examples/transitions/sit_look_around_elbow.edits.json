@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "动作库里有很多衔接都不自然",
-  "source": "sit_look_around",
+  "source": "../sources/sit_look_around.before-2026-10-31.json",
   "edits": [
     { "op": "ik", "effector": "hand1", "fold": "forward" }
   ],

@@ -43,7 +43,7 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `nod` | 点头 | Acknowledging a finished task or a confirmed setting | 1.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good | draft |
 | `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.5 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | draft |
 | `wave` | 挥手 | Greeting when the app opens | 2.5 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | draft |
-| `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 2.2 s | gesture / override / near arm, chest 0.6, neck, head | any | fair (the raised sleeve shows behind the head) | draft |
+| `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 2.4 s | gesture / override / far arm, chest 0.6, neck, head | any | good (the far hand across the brow since 31 October 2026; the near arm's elbow folded back) | Roger's pick |
 | `yawn` | 打哈欠 | Evening, time to sleep | 4.4 s | gesture / override / both arms, chest 0.8, neck, head | any | good | draft |
 | `look_up_sky` | 抬头看天 | Weather changes; a clear day | 3.8 s | body / override / upper body | stand → stand | good | draft |
 | `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 3.8 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | draft |
@@ -60,7 +60,7 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | draft |
 | `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | draft |
 | `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
-| `scratch_head` | 挠头 | Puzzled: odd data | 2.3 s | gesture / override / chest, neck, head, near arm | stand | round 1 prototype | prototype |
+| `scratch_head` | 挠头 | Puzzled: odd data | 2.8 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | Roger's pick |
 | `stretch` | 伸懒腰 | Morning; after sitting long | 3.0 s | body / override / upper body | stand | round 1 prototype | prototype |
 
 ### Skeleton motion

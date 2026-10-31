@@ -8,6 +8,9 @@ const { validate } = require('./clip_check.js');
 const L = lab(), MT = L.MT, R = L.R;
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'clips', 'clip.schema.json'), 'utf8'));
 const EXAMPLES = path.resolve(ROOT, '..', '..', 'docs', 'specs', 'ui-mocks', 'actions', 'tuning-examples');
+// The near-hand head scratch the operation tests were written on; Roger took a far-hand scratch on 31 October 2026, and this one is
+// frozen under the examples' sources/
+const NEAR_SCRATCH = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'scratch_head.before-2026-10-31.json'), 'utf8'));
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 const near = (a, b, eps, what) => assert(Math.abs(a - b) <= eps, `${what}: ${a} vs ${b}`);
@@ -105,7 +108,7 @@ test('mirror twice is the identity; mirror once swaps the sides', () => {
     const arms = MT.apply(MT.apply(clips[name], { op: 'mirror', bones: 'arms' }, L.ctx).clip, { op: 'mirror', bones: 'arms' }, L.ctx).clip;
     assert.deepStrictEqual(arms, clips[name], `${name} arms`);
   }
-  const s = MT.apply(clips.scratch_head, { op: 'mirror' }, L.ctx).clip;
+  const s = MT.apply(NEAR_SCRATCH, { op: 'mirror' }, L.ctx).clip;
   assert(s.ik.hand1 && !s.ik.hand0 && s.swaps.hand_far && s.order.some(k => k.v === 'farHandFront'), 'the scratch moves to the far hand');
 });
 
@@ -162,7 +165,7 @@ test('inserting a key with preserve keeps the curve (smooth and Bézier segments
 });
 
 test('offset ramps a part between the first and last keys; touch and look add version 2 targets', () => {
-  const c = clips.scratch_head, r = MT.apply(c, { op: 'offset', bones: 'head', by: 8 }, L.ctx).clip;
+  const c = NEAR_SCRATCH, r = MT.apply(c, { op: 'offset', bones: 'head', by: 8 }, L.ctx).clip;
   const sum = (x, t) => R.sampleKeys(x.bones.neck.rot, t) + R.sampleKeys(x.bones.head.rot, t);
   near(sum(r, 0), sum(c, 0), 1e-9, 'start'); near(sum(r, c.duration), sum(c, c.duration), 1e-9, 'end'); near(sum(r, 1.2) - sum(c, 1.2), 8, 0.05, 'middle');
   const t = MT.apply(clips.sit_down, { op: 'touch', on: 'knee0', at: 0.8, hold: 'end' }, L.ctx).clip;
@@ -174,7 +177,7 @@ test('offset ramps a part between the first and last keys; touch and look add ve
 });
 
 test('vary and micro are seeded; moves are found where the actions move', () => {
-  const c = clips.scratch_head;
+  const c = NEAR_SCRATCH;
   const a = MT.apply(c, { op: 'vary', seed: 3 }, L.ctx).clip, b = MT.apply(c, { op: 'vary', seed: 3 }, L.ctx).clip, d = MT.apply(c, { op: 'vary', seed: 4 }, L.ctx).clip;
   assert.deepStrictEqual(a, b); assert.notDeepStrictEqual(a, d);
   for (const k of [0, a.ik.hand0.x.length - 1]) assert.deepStrictEqual(a.ik.hand0.x[k], c.ik.hand0.x[k], 'first and last keys stay');
@@ -220,9 +223,9 @@ test('fade, ik, order and key: exact, refusing what they cannot do', () => {
   assert.deepStrictEqual(MT.apply(clips.shade_eyes, { op: 'order', at: 0, value: null }, L.ctx).clip.order, []);
   assert.throws(() => MT.apply(clips.shade_eyes, { op: 'order', at: 1, value: 'sideways' }, L.ctx), /value is/);
   // swap: a part's attachment over a range, the one after it restored
-  const sw = MT.apply(clips.scratch_head, { op: 'swap', part: 'hand_near', at: 0.6, until: 2.1333, value: 'fist' }, L.ctx).clip;
+  const sw = MT.apply(NEAR_SCRATCH, { op: 'swap', part: 'hand_near', at: 0.6, until: 2.1333, value: 'fist' }, L.ctx).clip;
   assert.deepStrictEqual(sw.swaps.hand_near, [{ t: 0.6, v: 'fist' }, { t: 2.1333, v: null }]);
-  assert.strictEqual(MT.apply(clips.scratch_head, { op: 'swap', part: 'hand_near', at: 0, value: null }, L.ctx).clip.swaps.hand_near, undefined);
+  assert.strictEqual(MT.apply(NEAR_SCRATCH, { op: 'swap', part: 'hand_near', at: 0, value: null }, L.ctx).clip.swaps.hand_near, undefined);
   // key: an exact value on a bone or a target channel; an unkeyed (captured) target channel is refused
   const y = MT.apply(clips.stand_up, { op: 'key', channel: 'ik.hand1.weight', at: 0.4, v: 0.3 }, L.ctx).clip;
   assert.strictEqual(R.sampleKeys(y.ik.hand1.weight, 0.4), 0.3);
@@ -230,7 +233,7 @@ test('fade, ik, order and key: exact, refusing what they cannot do', () => {
   assert.strictEqual(R.sampleKeys(u.bones.uarm0.rot, 0.3), 100);
   assert.throws(() => MT.apply(clips.sit_idle, { op: 'key', channel: 'ik.foot0.x', at: 0.3, v: 0 }, L.ctx), /no keys/);
   // pose: an angle is the turn nearest the clip's value that the joint can take (144, not -216, where the clip has -40)
-  const p = MT.apply(clips.scratch_head, { op: 'pose', pose: { 'farm0.rot': 144 }, bones: 'farm0', at: 0.7333 }, L.ctx).clip;
+  const p = MT.apply(NEAR_SCRATCH, { op: 'pose', pose: { 'farm0.rot': 144 }, bones: 'farm0', at: 0.7333 }, L.ctx).clip;
   assert.strictEqual(R.sampleKeys(p.bones.farm0.rot, 0.7333), 144);
 });
 
@@ -240,11 +243,13 @@ test('transition audit: the seated elbow flip, the swoop over the walk and the p
   const { seatedLeadIn } = require('./motion.js');
   const T = path.join(EXAMPLES, 'transitions'), ex = n => JSON.parse(fs.readFileSync(path.join(T, `${n}.json`), 'utf8'));
   const audit = c => auditTransitions(L, c, { clips: L.setWith(c) });
-  const a = audit(clips.sit_look_around), b = audit(ex('sit_look_around_elbow'));
+  // the clips as they were before Roger took the fixes (31 October 2026), frozen under the examples' sources/
+  const was = n => JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', `${n}.before-2026-10-31.json`), 'utf8'));
+  const a = audit(was('sit_look_around')), b = audit(ex('sit_look_around_elbow'));
   assert(a.findings.some(f => f.check === 'speed jump' && /far elbow/.test(f.point) && f.value > 10000 && f.boundary === 'chain'), 'the far elbow flips at the hand-over from sit_idle');
   assert(b.score < 1, `sit_look_around_elbow scores ${b.score}`);
   assert(a.score > 20 * b.score, 'the fix is far quieter');
-  const s = audit(clips.shrug), s2 = audit(ex('shrug_soft_entry'));
+  const s = audit(was('shrug')), s2 = audit(ex('shrug_soft_entry'));
   assert(s.findings.some(f => f.check === 'crossfade' && f.scene === 'over the walk' && f.boundary === 'in'), 'the shrug flicks in over the walk');
   assert(!s2.findings.some(f => f.check === 'crossfade' && f.vis >= 1), 'shrug_soft_entry fades in');
   // the walk's stop and start: what the player does there is reported as the player's, outside the clip's score; the whole body
@@ -252,7 +257,7 @@ test('transition audit: the seated elbow flip, the swoop over the walk and the p
   assert(!a.player.some(f => f.point === 'whole body' || f.point === 'hip'), 'the stop or the start hops the whole body');
   assert(!a.findings.some(f => f.player), 'the player\'s findings are kept apart');
   // deterministic
-  assert.strictEqual(JSON.stringify(audit(clips.shrug).findings), JSON.stringify(s.findings));
+  assert.strictEqual(JSON.stringify(audit(was('shrug')).findings), JSON.stringify(s.findings));
   // the scenes play a seated clip after sit_down and sit_idle, as the app does
   const lead = seatedLeadIn(L.setWith(clips.sit_look_around), 'sit_look_around');
   assert.strictEqual(lead.play, 'sit_look_around_sit');
@@ -403,17 +408,16 @@ test('side view: the broken-looking stretch and the reversed raised elbow are fl
   const flags = c => sideViewOf(L, c).filter(f => f.level === 'warning').map(f => f.text);
   assert(flags(ex('stretch_big_b')).some(t => /past vertical/.test(t) && /wrist bent back/.test(t)), 'stretch_big_b must flag');
   assert.deepStrictEqual(flags(ex('stretch_big_b2')), [], 'stretch_big_b2 must not flag');
-  // Canonical clips the check flags until Roger adopts their fixes (31 October 2026: a raised near arm with its elbow folded back
-  // reads as a reversed joint; the far-hand variants are the fixes)
-  const FLAGGED = ['scratch_head', 'wipe_sweat'];
-  for (const name of names.filter(n => !FLAGGED.includes(n))) assert.deepStrictEqual(flags(clips[name]), [], `${name} is clean`);
-  for (const name of FLAGGED) {
-    assert(flags(clips[name]).some(t => /reversed joint/.test(t)), `${name} must flag the reversed elbow`);
+  // Every canonical clip is clean since Roger adopted the far-hand fixes (31 October 2026, "先换上"); the clips they replaced, frozen
+  // under sources/, keep the reversed elbow the check was made for
+  for (const name of names) assert.deepStrictEqual(flags(clips[name]), [], `${name} is clean`);
+  for (const name of ['scratch_head', 'wipe_sweat']) {
+    assert(flags(ex(`sources/${name}.before-2026-10-31`)).some(t => /reversed joint/.test(t)), `the old ${name} must flag the reversed elbow`);
     assert.deepStrictEqual(flags(ex(`${name}_far_hand`)), [], `${name}_far_hand must not flag`);
   }
   const elbow = MT.apply(clips.stretch, { op: 'offset', channels: ['farm0.rot'], by: -22, from: 1.0, to: 1.6 }, L.ctx).clip;
   assert(flags(elbow).some(t => /elbow bends/.test(t)), 'a backwards elbow');
-  const s = JSON.parse(JSON.stringify(clips.scratch_head));
+  const s = JSON.parse(JSON.stringify(NEAR_SCRATCH));
   s.order = []; s.ik.hand0.y = s.ik.hand0.y.map(k => ({ ...k, v: k.v - 0.45 })); s.ik.hand0.x = s.ik.hand0.x.map(k => ({ ...k, v: k.v + 0.35 }));
   assert(flags(s).some(t => /disappears into the head/.test(t)), 'a hand inside the head');
   s.order = [{ t: 0, v: 'nearHandFront' }];

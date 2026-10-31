@@ -331,11 +331,11 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      ([characters.md](characters.md)).
    - `wipe_sweat`: the audit's face crossing is tuned in two variants shown to Roger (`clips/TUNING-LOG.md`, 31 October); the age
      figures behind the styles and walks come from abstracts only.
-11. **The stop and start hop (round 6, transitions audit).** The whole figure hops in one 1/240 s step at every stop and start
+11. **The stop and start hop (round 6, transitions audit): fixed.** The whole figure hops in one 1/240 s step at every stop and start
     (hip −2.2, +4.1, −3.9, then −2.6/+4.5 px): `locoPose()` applies the hip-height soft minimum over the planted feet's reach only in
     `toStand`/`toWalk`, and a soft minimum sits below its smallest candidate. Fix: blend the clamp in and out at the transition's
     ends (or clamp only where the legs bind), in `rig.js` and the Swift port together. It changes the stop/start fingerprints (not
-    the steady walk), so it waits for Roger's OK (question 3 on `docs/specs/ui-mocks/actions/transitions/index.html`). Also from
+    the steady walk), and Roger took it with the other fixes on 31 October 2026 ("先换上"; merged from `claude/stop-start-hop`). Also from
     round 6: deep knee and elbow bends fold the mesh on the inside of the bend (backlog 3's skinning); the wrists' cuffs are too
     short to extend (the illustrator).
     - **Fixed on `claude/stop-start-hop` (31 October 2026), waiting for Roger's OK; not merged.** Cause confirmed: the walk's own

@@ -4,7 +4,7 @@
   "version": 2,
   "name": "shade_eyes",
   "title": "手搭凉棚",
-  "note": "Something far off: the chin lifts (0.2 s), the far arm swings up past the head and the open hand lands flat over the brow at 0.63 s (shade_eyes: the elbow up behind the head, only the hand drawn in front of it, farHandFront), the weight moves forward onto the balls of the feet; a moving hold of 2 s with the head scanning slowly and a squint (eye: half); the hand drops on an arc past rest (3.4 s), the heels come down and the weight settles back. The app icon's pose.",
+  "note": "shade_eyes with the far hand moved in front of the head one frame earlier and back one frame later (transition audit, 31 October 2026), while it is outside the head's outline: at 0.53 s its wrist was already 22 px inside the hair when it jumped in front, and at 2.93 s 5 px, so the wrist flickered over the hairline. The hand's path is unchanged. Adopted as shade_eyes on 31 October 2026 (Roger: \"先换上\"; variant shade_eyes_order, tuning-examples/transitions/; the previous file is tuning-examples/sources/shade_eyes.before-2026-10-31.json).",
   "duration": 3.8,
   "fps": 30,
   "loop": null,
@@ -248,8 +248,8 @@
     ]
   },
   "order": [
-    { "t": 0.5333, "v": "farHandFront" },
-    { "t": 2.9333, "v": null }
+    { "t": 0.5, "v": "farHandFront" },
+    { "t": 2.9667, "v": null }
   ],
   "events": [
     { "t": 0.6333, "name": "contact", "data": {"part": "hand_far"} },

@@ -263,7 +263,8 @@ struct ActionPlayerTests {
             } else {
                 #expect(order == FigureSkin.drawOrder)
             }
-            if pose.parts.first(where: { $0.part == .handNear })?.attachment == "scratch" { sawScratch = true }
+            // (the scratch's hand shape: the far hand's since 31 October 2026)
+            if pose.parts.contains(where: { ($0.part == .handNear || $0.part == .handFar) && $0.attachment != nil }) { sawScratch = true }
             if abs(player.hairRotation) > 0.05 {
                 sawBentHair = true
                 #expect(pose.parts.first { $0.part == .hair }!.strips.count > 1)

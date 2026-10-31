@@ -6,6 +6,30 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Roger takes the round 6 fixes (31 October 2026, `claude/animation`)
+
+Roger: "先换上".
+- **Adopted as canonical clips:**
+  - `scratch_head` ← `scratch_head_far_close`, the far hand on the crown.
+  - `wipe_sweat` ← `wipe_sweat_far_soft`.
+  - `shrug`, `wave` and `yawn` ← their `_soft_entry` variants.
+  - `stand_up` ← `stand_up_release`, `sit_look_around` ← `sit_look_around_elbow`, `shade_eyes` ← `shade_eyes_order`.
+  - The replaced files are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`, and the earlier edit lists point at them.
+- **The stop/start hop fix** (`claude/stop-start-hop`) is merged.
+- **Product triggers stay off.** Turning them on is a new behaviour, not a swap, and waits for Roger's word.
+- **Tool and test updates:**
+  - The side-view check no longer flags a far hand whose target is the head, since it belongs behind the head.
+  - Every canonical clip is clean.
+  - The tests that used the old near-hand scratch as an example read its frozen copy.
+  - The Swift tests expect the far-hand scratch.
+  - The probe's shared scratch folder in /tmp must be cleared when another worktree has used it: a stale link broke one run.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests 303 passed, Swift resources and goldens regenerated, `app-probe check` passed.
+  - `test_player` 39, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8, `clip_check` exit 0.
+  - `audit`: every canonical clip clean.
+  - `audit --transitions`: every clip "nothing clearly visible" or below.
+- **Media:** the review GIFs of the eight clips are redrawn.
+
 ## Round 6: interim joint and hand art, transitions, the main reconciliation (31 October 2026, `claude/animation`)
 
 Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己生成补齐吗，这个还是有点怪异，动作库里有很多衔接都不自然", then "还能做什么，我要睡了不要停" and

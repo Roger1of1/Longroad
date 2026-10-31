@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "动作库里有很多衔接都不自然",
-  "source": "shade_eyes",
+  "source": "../sources/shade_eyes.before-2026-10-31.json",
   "edits": [
     { "op": "order", "at": 0.5, "until": 2.9667, "value": "farHandFront" }
   ],

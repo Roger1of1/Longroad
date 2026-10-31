@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "（擦汗：与挠头同样的反关节）",
-  "source": "wipe_sweat",
+  "source": "sources/wipe_sweat.before-2026-10-31.json",
   "edits": [
     { "op": "mirror", "bones": "arms" },
     { "op": "rename" },
