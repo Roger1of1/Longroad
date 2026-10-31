@@ -356,6 +356,30 @@ docs) were traced through their callers; each fix below was checked against the 
      applies after any reset; untested by the standard populations, which hardly ever have a 61-night gap). Each would bump
      ModelEngine only on adoption. Mac rounds keep `--skip-replay`: the close-out's replay step rewrites section 37.
 
+## Roger takes the round 6 fixes (31 October 2026, `claude/animation`)
+
+Roger: "先换上".
+- **Adopted as canonical clips:**
+  - `scratch_head` ← `scratch_head_far_close`, the far hand on the crown.
+  - `wipe_sweat` ← `wipe_sweat_far_soft`.
+  - `shrug`, `wave` and `yawn` ← their `_soft_entry` variants.
+  - `stand_up` ← `stand_up_release`, `sit_look_around` ← `sit_look_around_elbow`, `shade_eyes` ← `shade_eyes_order`.
+  - The replaced files are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`, and the earlier edit lists point at them.
+- **The stop/start hop fix** (`claude/stop-start-hop`) is merged.
+- **Product triggers stay off.** Turning them on is a new behaviour, not a swap, and waits for Roger's word.
+- **Tool and test updates:**
+  - The side-view check no longer flags a far hand whose target is the head, since it belongs behind the head.
+  - Every canonical clip is clean.
+  - The tests that used the old near-hand scratch as an example read its frozen copy.
+  - The Swift tests expect the far-hand scratch.
+  - The probe's shared scratch folder in /tmp must be cleared when another worktree has used it: a stale link broke one run.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests 303 passed, Swift resources and goldens regenerated, `app-probe check` passed.
+  - `test_player` 39, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8, `clip_check` exit 0.
+  - `audit`: every canonical clip clean.
+  - `audit --transitions`: every clip "nothing clearly visible" or below.
+- **Media:** the review GIFs of the eight clips are redrawn.
+
 ## Round 6: interim joint and hand art, transitions, the main reconciliation (31 October 2026, `claude/animation`)
 
 Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己生成补齐吗，这个还是有点怪异，动作库里有很多衔接都不自然", then "还能做什么，我要睡了不要停" and
@@ -378,7 +402,8 @@ Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己
   - Three head scratches: `scratch_head_far_behind`, `scratch_head_far_close` (recommended) and `scratch_head_near_nape`.
   - New operations: `fade`, `ik`, `order`, `swap`, `key`.
   - A `pose` wrapping bug is fixed, along with the scene GIFs for seated and over-the-walk gestures.
-  - A player defect: the stop/start hop (backlog 11). It waits for Roger since it changes fingerprints.
+  - A player defect: the stop/start hop (backlog 11). Fixed in `lab/rig.js` and the Swift player on `claude/stop-start-hop` (the
+    walk unchanged; the stop/start fingerprints and goldens changed); it waits for Roger's OK and is not merged.
   - Review: `docs/specs/ui-mocks/actions/transitions/index.html`.
 - **Poses:** `hand_head` and `wipe_brow` were rebuilt with the far hand, and the pose check now errors on a raised near arm folded back (133 poses, 0 failing).
 - **`main` into the animation work** (`claude/animation-main`, a separate branch; `b468f5b`, round 6 included):

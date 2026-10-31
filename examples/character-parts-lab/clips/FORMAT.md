@@ -308,7 +308,10 @@ and is deterministic: the same clips, options, seed and calls give the same fram
      lands at `τ`, takes over exactly at that heel strike. In the second half the step blends into the walk's own swing
      (`lerp(step, walk, smoother((u − 0.4) / 0.6))`).
    - In both, the hip's height is held within reach of the feet on the ground, as in the walk: a smooth minimum (softness 0.03)
-     of its height and `ankle.y + sqrt(r² − dx²)` for each planted foot, `r = 0.993 · LEG`.
+     of its height and `ankle.y + sqrt(r² − dx²)` for each foot less than 0.02 above the ground, `r = 0.993 · LEG`, each foot's
+     term weighted `1 − smoother(sqrt(lift / 0.02))` (so a foot joins as it lands and leaves as it lifts, never in one step). The
+     clamped height is mixed in by `smoother(u / 0.25) · smoother((1 − u) / 0.25)`, so at both ends the hip is exactly the walk's
+     or the stand's (a soft minimum sits below its lowest candidate; applied in full it hopped the figure at both ends).
    - *Standing*: the stand's planted feet are pinned, at weight `1 − max(owned thigh, owned shin)`, so a clip that moves the
      hip keeps the feet where they are unless it takes the legs.
 4. **Actions** advance (events, loops, fades, exits).

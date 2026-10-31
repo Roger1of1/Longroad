@@ -152,7 +152,7 @@ struct ActionStageTests {
             for part in s.pose().parts { if let key = part.attachmentKey { seen.insert(key) } }
         }
         #expect(seen.contains("features@eyesHalf"), "\(seen)")
-        #expect(seen.contains("hand_near@scratch"), "\(seen)")
+        #expect(seen.contains("hand_far@open"), "\(seen)")   // the far hand scratches since 31 October 2026
     }
 
     // MARK: - The director program

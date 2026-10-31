@@ -24,10 +24,12 @@ struct FigureClipTests {
         #expect(sitDown.ikOrder == [.hip, .foot0, .foot1, .hand0, .hand1])
         #expect(library["sit_idle"]?.loop == FigureClip.Loop(start: 0, end: 3.2))
         let scratch = try #require(library["scratch_head"])
-        #expect(scratch.track == .gesture && scratch.swaps["hand_near"]?.first?.v == "scratch")
+        // The far hand scratches since 31 October 2026 (Roger: a raised near arm folded back read as a reversed joint): its arm
+        // is drawn behind the head, in the rig's own order.
+        #expect(scratch.track == .gesture && scratch.swaps["hand_far"]?.first?.v == "open")
         #expect(scratch.swaps["eye"]?.first?.v == "half")
-        #expect(scratch.order.first?.v == .named(.nearHandFront))
-        #expect(scratch.ik[.hand0]?.space == .head && scratch.ik[.hand0]?.fold == .back)
+        #expect(scratch.order.isEmpty)
+        #expect(scratch.ik[.hand1]?.space == .head && scratch.ik[.hand1]?.fold == .back && scratch.ik[.hand0] == nil)
         // Every clip's chain is in the library.
         for clip in library.clips.values {
             for next in [clip.next].compactMap({ $0 }) + (clip.nextChoices ?? []).map(\.name) {

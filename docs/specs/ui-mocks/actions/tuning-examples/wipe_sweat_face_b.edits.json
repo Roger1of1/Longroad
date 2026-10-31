@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "audit: the near arm runs behind the front of the face while it wipes the brow (motion.js audit)",
-  "source": "wipe_sweat",
+  "source": "sources/wipe_sweat.before-2026-10-31.json",
   "edits": [
     { "op": "offset", "channels": ["ik.hand0.y"], "by": 0.1, "from": 0.6333, "to": 1.1667, "ramp": 0.13 },
     { "op": "retime", "from": 0.1333, "to": 0.7667, "factor": 1.3 },

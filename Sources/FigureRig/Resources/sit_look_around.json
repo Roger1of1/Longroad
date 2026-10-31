@@ -4,7 +4,7 @@
   "version": 2,
   "name": "sit_look_around",
   "title": "坐着张望",
-  "note": "Seated on the stone: lean in and peer ahead (0.5 s), look up and far (sit_look_up, 1.1 s), down at the feet (sit_look_down, 1.8 s), a twist to glance back over the shoulder (the near shoulder forward, the far one back, 2.3-2.8 s), back to the front, settling into sit_idle's first frame, which it chains to. The hands stay on the knees and slide a little with the lean. As in look_around, a side view turns the head by pitch only.",
+  "note": "sit_look_around with its far-hand target's elbow fixed to the forward side (fold: forward). Out of sit_idle, whose far arm is straight (its target is out of reach), the solve nearer the FK elbow picked the backward bend during the crossfade (farm1 -58 degrees: an elbow bent backwards) and flipped to the forward one in a single 1/240 s step when sit_idle left the track: the far elbow jumped 147 px (transition audit, 31 October 2026). With the side fixed the arm bends forward from the start of the hand-over. Adopted as sit_look_around on 31 October 2026 (Roger: \"先换上\"; variant sit_look_around_elbow, tuning-examples/transitions/; the previous file is tuning-examples/sources/sit_look_around.before-2026-10-31.json).",
   "duration": 4.4,
   "fps": 30,
   "loop": null,
@@ -215,6 +215,7 @@
     },
     "hand1": {
       "space": "root",
+      "fold": "forward",
       "x": [
         { "t": 0, "v": -0.07 },
         { "t": 0.5, "v": -0.04 },

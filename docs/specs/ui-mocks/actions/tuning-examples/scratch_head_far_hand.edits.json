@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "这个挠头还是反关节不合理",
-  "source": "scratch_head",
+  "source": "sources/scratch_head.before-2026-10-31.json",
   "edits": [
     { "op": "mirror", "bones": "arms" },
     { "op": "rename" },

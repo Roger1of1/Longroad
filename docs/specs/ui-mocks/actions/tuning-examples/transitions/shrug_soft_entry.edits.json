@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "动作库里有很多衔接都不自然",
-  "source": "shrug",
+  "source": "../sources/shrug.before-2026-10-31.json",
   "edits": [
     { "op": "fade", "fadeIn": 0.35, "fadeOut": 0.4 },
     { "op": "hold", "at": 0, "duration": 0.2 }

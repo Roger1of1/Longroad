@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "动作库里有很多衔接都不自然",
-  "source": "stand_up",
+  "source": "../sources/stand_up.before-2026-10-31.json",
   "edits": [
     { "op": "key", "channel": "ik.hand1.weight", "at": 0.2667, "v": 1 },
     { "op": "key", "channel": "ik.hand1.weight", "at": 0.4, "v": 0.3 },

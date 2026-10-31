@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "这个还是有点怪异",
-  "source": "scratch_head",
+  "source": "../sources/scratch_head.before-2026-10-31.json",
   "edits": [
     { "op": "ik", "effector": "hand0", "fold": "forward" },
     { "op": "offset", "channels": ["ik.hand0.y"], "by": -0.83, "keepEnds": false },
