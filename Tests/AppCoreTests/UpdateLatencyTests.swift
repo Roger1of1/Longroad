@@ -61,10 +61,11 @@ struct UpdateLatencyTests {
         await Self.sitting(harness)
         try await harness.service.refreshPosition(reason: .postureOrPosition)
 
-        // 162 steps each time (about 0.009 of the road on the fixture ladder): the third move passes 0.02.
+        // 288 steps more each time. On the fixture ladder a step below 4,000 moves the figure 0.2133/4000 ÷ 2.0181 ≈ 2.64e-5 of the
+        // road, so the moves are 0.0076, 0.0152 and 0.0228 against the last reload: only the third passes 0.02.
         for round in 1...3 {
             harness.clock.advance(by: 11 * 60)
-            await Self.sitting(harness, extraSteps: 18 * Double(round))
+            await Self.sitting(harness, extraSteps: 32 * Double(round))
             try await harness.service.refreshPosition(reason: .postureOrPosition)
             #expect(await harness.reloader.reloadCount == (round < 3 ? 1 : 2), "round \(round)")
         }
@@ -104,7 +105,8 @@ struct UpdateLatencyTests {
         try await harness.service.refreshAfterSettlement()
         for round in 1...4 {
             harness.clock.advance(by: 120)
-            await Self.sitting(harness, extraSteps: 60 * Double(round))   // 540 steps more each time: visible
+            // 1,080 steps more each time: 0.0285 of the road on the fixture ladder (≈ 2.64e-5 a step below 4,000), visible.
+            await Self.sitting(harness, extraSteps: 120 * Double(round))
             try await harness.service.refreshPosition(reason: .postureOrPosition)
         }
 

@@ -252,6 +252,13 @@ docs) were traced through their callers; each fix below was checked against the 
     in it, so the update-latency lane's bump to 3.9.0 moved the hash with no change in the picture (confirmed by reverting that lane's
     engine files: the golden passed). The golden now pins the version string it was recorded under and compares the composition
     itself. Full suite: only the known bitwise-fingerprint tests fail; `app-typecheck/run-all.sh` exit 0.
+- **Mac round on `66e0869` (31 October 2026, `887cd37`), wave 4:** Debug, Release, Internal and Beta built with 0 warnings; 67 of 67
+  UI tests passed; 144 shots. The unit suite ran **4,147 tests with 2 failing**, both in `UpdateLatencyTests` and both the tests' own
+  arithmetic: the fixture ladder moves the figure about 2.64e-5 of the road per step below 4,000 (0.2133/4000 ÷ 2.0181), not the
+  5.5e-5 the tests assumed, so 540 steps (0.014) and three 162-step moves (0.013) never reached the 0.02 visibility threshold. With
+  the real slope the observed reloads are exactly the expected behaviour (rounds 2 and 4 reload, 1 and 3 do not). Fix: 288-step
+  moves (0.0076, 0.0152, 0.0228: the third shows) and 1,080-step moves (0.0285 each). AppCoreTests type-check clean against the
+  stubs. Everything else in waves 3 and 4 passed on the Mac (the inputs-cache and golden fixes included).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
