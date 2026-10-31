@@ -759,7 +759,10 @@
           const extended = Math.abs(farm) < 50, lyingArm = !!ctx.lying;
           if (!lyingArm && extended && past > 15 && hand < -8) errors.push(`${SIDE_NAMES[i]} arm ${past.toFixed(0)}° past vertical with the wrist bent back ${(-hand).toFixed(0)}°: reads as a broken arm`);
           else if (!lyingArm && extended && past > 25) warnings.push(`${SIDE_NAMES[i]} arm ${past.toFixed(0)}° past vertical overhead: strained`);
-          if (farm < -30) {
+          // A raised near arm folded back at the elbow reads as a reversed joint from the side, even with the hand at the head
+          // (Roger, 31 October 2026: "这个挠头还是反关节不合理"); the far arm is drawn behind the head, so it is left to the rule below
+          if (i === 0 && !lyingArm && farm < -30 && world > 90) errors.push(`near arm raised (${world.toFixed(0)}° from hanging) with the elbow bent back ${(-farm).toFixed(0)}°: from the side it reads as a reversed joint; bend the elbow forward, or use the far hand`);
+          else if (farm < -30) {
             const nearHead = len(sub(handTip(J, i), headPt(J, 'center'))) < 0.75;
             if (!nearHead && !(ctx.allow || []).includes('elbow_back')) warnings.push(`${SIDE_NAMES[i]} elbow bends backwards (farm ${farm.toFixed(0)}°): it reads as an elbow out to the side only with the hand at the head`);
           }
