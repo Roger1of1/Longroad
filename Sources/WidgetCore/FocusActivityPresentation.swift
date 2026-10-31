@@ -24,9 +24,14 @@ import VitalsCore
 /// - **Only weather changes still ahead**: the content's `upcomingWeather` is built when the content is (session start, segment
 ///   boundaries, the app's clock checks), so by the time the system draws it some of its changes may have passed. The presentation
 ///   takes the moment it is drawn for (`now`, the widget process's clock when the system renders the activity) and drops every
-///   change at or before it; a stale content is drawn no earlier than its `staleDate`. The view is redrawn when the content
-///   changes or goes stale, so a passed change can stay up until then; for an exercise session the service sets `staleDate` to
-///   the first change (`FocusSessionService`), so the system redraws it right then.
+///   change at or before it. The view is redrawn when the content changes or goes stale, so a passed change can stay up until
+///   then; for an exercise session the service sets `staleDate` to the first change (`FocusSessionService`), so the system
+///   redraws it right then.
+/// - **A stale content names no change** (31 October 2026): going stale is a content's last redraw. Until the app sends a new
+///   content nothing draws it again, so any later change it named would still read as upcoming after it had passed (an exercise
+///   started at 14:00 with clouds at 14:40 and rain at 16:00, stale at 14:40: "Rain at 16:00" at 17:30). So the stale drawing
+///   shows only what stays true; the app's next clock check sends a new content with the changes still ahead, and, for an
+///   exercise session, `staleDate` at the next one.
 public struct FocusActivityPresentation: Sendable, Equatable {
 
     /// 收尾内容。
@@ -46,7 +51,8 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     public let timer: SceneFocusTimer?
     /// 非 nil = 会话已结束。
     public let ending: Ending?
-    /// 最近一条未来天气转换；没有为 nil。Only a change after the moment this is drawn for counts as upcoming.
+    /// 最近一条未来天气转换；没有为 nil。Only a change after the moment this is drawn for counts as upcoming, and a stale content
+    /// has none (see the type).
     public let upcomingWeather: FocusActivityWeather?
     /// 走动段的分段自评对象：刚结束读段的终点（= 画着的走动段的起点）；不是读书会话的走动段、或自评关着为 nil。
     public let segmentRatingTarget: Date?
@@ -54,14 +60,8 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     /// `now`: the moment this is drawn for (the caller's clock; no default, so a caller cannot forget it and show a passed change).
     /// `selfRatingEnabled`：设置里的自评开关（缺省开，与 `AppPreferences` 的缺省相同）。
     public init(content: LiveActivityContent, isStale: Bool, now: Date, selfRatingEnabled: Bool = true) {
-        // A stale content is past its `staleDate` whatever the clock says.
-        let drawnAt = isStale ? max(now, content.staleDate ?? now) : now
-        upcomingWeather = content.upcomingWeather
-            .filter { $0.at > drawnAt }
-            .sorted { $0.at < $1.at }
-            .lazy
-            .compactMap { item in Weather(rawValue: item.weather).map { FocusActivityWeather(at: item.at, weather: $0) } }
-            .first
+        // Stale: the last drawing of this content, so no change it named could be taken back once it had passed.
+        upcomingWeather = isStale ? nil : Self.firstChange(in: content.upcomingWeather, after: now)
 
         if content.isEnded {
             posture = .standing
@@ -94,6 +94,17 @@ public struct FocusActivityPresentation: Sendable, Equatable {
             timer = nil
             segmentRatingTarget = nil
         }
+    }
+
+    /// The earliest change after `date` whose weather this build knows.
+    private static func firstChange(in upcoming: [UpcomingWeather], after date: Date) -> FocusActivityWeather? {
+        let ahead: [UpcomingWeather] = upcoming.filter { $0.at > date }.sorted { $0.at < $1.at }
+        for item in ahead {
+            if let weather = Weather(rawValue: item.weather) {
+                return FocusActivityWeather(at: item.at, weather: weather)
+            }
+        }
+        return nil
     }
 
     /// 页边里的姿势小人：收尾站着等你评分；进行中按这一段（读段坐在石头上读书、走动段走、运动戴头巾跑）；没有当前段时按内容里的姿态

@@ -355,6 +355,31 @@ docs) were traced through their callers; each fix below was checked against the 
       `TimeZoneChangeTests.swapWaitIsBoundedAndDeferred`, `ActionWiringTests.hungActionStepIsNotRecordedAsDone`,
       `TokenRejectionTests.secondRejection` (updated) and `staleRejectionAfterRefreshDoesNotLatch`, the AppCore and WhoopClient
       suites; device: a manual time-zone change while a sync runs.
+  - **App (`826e193`, `6f43317`, `3597007`).** Three findings of the app review, all confirmed:
+    - **A held session-end summary re-reads the session before it opens.** A Live Activity rating does not bump `sceneRevision`, so a
+      summary held while Settings was open (the session ended from the widget) asked for a rating already given on the Lock Screen
+      when Settings closed within the minute before the next reload. `SceneScreenModel.otherSheetDismissed()` is now async and
+      re-reads the session first (a session that ended unseen meanwhile now opens its summary at once). Home's sheet openers tell the
+      model in the same turn (`SceneScreenContent.openSheet`), not at the next view update, so a summary a reload presents in
+      between is held instead of reaching SwiftUI with the new sheet. Mac: `SceneScreenFocusTests`
+      (`otherSheetDismissalReadsTheSessionFirst`); device: check 67 in `docs/field-validation.md`.
+    - **A stale Live Activity names no weather change.** Going stale is a content's last drawing until the app sends a new one: an
+      exercise card stale at its first change (14:40) still said "Rain at 16:00" at 17:30. `FocusActivityPresentation` now shows no
+      upcoming change on a stale content (a reading card's stale drawing, the walk, too); each clock check while the app runs still
+      sends the changes ahead, with an exercise card's `staleDate` at the next one. The cost: from going stale until the app next runs
+      the card names no change (an exercise session's compact Dynamic Island trailing is then empty). Unchanged: a reading card can
+      show a passed change until its segment ends (moving its `staleDate` would switch the segment early). Mac:
+      `FocusActivityPresentationTests` (`staleExerciseNamesNoLaterChange`; two stale expectations are now nil); device: check 67.
+    - **"See an example" builds its sample day once.** `ExampleHomeScreen` built a whole example day (`ExampleDay.make`, the reports,
+      a 28-night series) and two models in `init`, which SwiftUI runs on every update of the page under it (each second of a
+      session), and threw them away; the day is now built when the page first appears. Mac: `ExampleTests` and the tour's example
+      stops, unchanged.
+    - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, AppPresentation, WidgetCore and
+      AppCore SIL: 0 errors, 0 warnings; UITests only the 5 known Linux gaps); `WidgetCoreTests` and `AppPresentationTests`
+      type-check clean against the same stubs (compiled for testing; they run only on the Mac, first in Roger's next round);
+      `run.sh --filter VitalsCoreTests` (the source guards) 229 tests passed. Parallel lanes share the session's scratch directory:
+      a type-check whose `OUT` another lane also used lost its modules mid-run, so each lane gives `OUT` and `LINUX_CHECK_DIR` a path
+      of its own.
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records

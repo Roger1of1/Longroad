@@ -76,6 +76,7 @@ struct SceneScreenContent: View {
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
         sheets(over: covered)
             // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` (`sheets(over:)`) opens it after.
+            // The openers tell the model at once (`openSheet`); this keeps it current as sheets close.
             .onChange(of: otherSheetPresented) { _, presented in
                 model.otherSheetPresented = presented
             }
@@ -138,7 +139,7 @@ struct SceneScreenContent: View {
     /// in reasonable time).
     private func sheets<Page: View>(over page: Page) -> some View {
         page
-            .sheet(isPresented: paywallPresented, onDismiss: { model.otherSheetDismissed() }) {
+            .sheet(isPresented: paywallPresented, onDismiss: { otherSheetDismissed() }) {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
             .sheet(item: $model.endSheet, onDismiss: { endSheetDismissed() }) { summary in
@@ -146,19 +147,19 @@ struct SceneScreenContent: View {
                     Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }
-            .sheet(isPresented: $showsSettings, onDismiss: { model.otherSheetDismissed() }) {
+            .sheet(isPresented: $showsSettings, onDismiss: { otherSheetDismissed() }) {
                 SettingsScreen(route: settingsRoute)
             }
-            .sheet(isPresented: $showsCheckIn, onDismiss: { model.otherSheetDismissed() }) {
+            .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
             }
-            .sheet(item: $detail, onDismiss: { model.otherSheetDismissed() }) { route in
+            .sheet(item: $detail, onDismiss: { otherSheetDismissed() }) { route in
                 HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
                     detail = nil
                 }
             }
             // Its own models on sample data, its own sheets; it covers Home as a sheet does (`otherSheetPresented`).
-            .fullScreenCover(isPresented: $showsExample, onDismiss: { model.otherSheetDismissed() }) {
+            .fullScreenCover(isPresented: $showsExample, onDismiss: { otherSheetDismissed() }) {
                 ExampleHomeScreen(origin: .home) {
                     showsExample = false
                 }
@@ -174,9 +175,9 @@ struct SceneScreenContent: View {
                 model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
                 refreshInterval: refreshInterval, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
                 restore: { Task { await model.restorePurchases() } },
-                openPaywallFromScene: { model.requestPaywall(from: .sceneTap) },
-                openPaywallFromCard: { model.requestPaywall(from: .locked) },
-                openIncludedFromCard: { model.requestPaywall(from: .lockedIncluded) }
+                openPaywallFromScene: { openSheet { model.requestPaywall(from: .sceneTap) } },
+                openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
+                openIncludedFromCard: { openSheet { model.requestPaywall(from: .lockedIncluded) } }
             )
         } else {
             HomePage(
@@ -255,6 +256,21 @@ struct SceneScreenContent: View {
         paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil || showsExample
     }
 
+    /// Opens one of Home's other sheets (`open` sets its state) and tells the model in the same main-actor turn. Left to
+    /// `onChange(of: otherSheetPresented)`, the model would hear of it only at the next view update: a session-end summary that a
+    /// reload presented in between would reach SwiftUI in the same update as this sheet, and SwiftUI would show one of the two
+    /// and leave the other's binding set. Read back from `otherSheetPresented`, so a paywall request in the purchase-free build,
+    /// which presents nothing, holds nothing.
+    private func openSheet(_ open: () -> Void) {
+        open()
+        model.otherSheetPresented = otherSheetPresented
+    }
+
+    /// Another sheet has closed: the model re-reads the session before it opens a held summary (`otherSheetDismissed()`).
+    private func otherSheetDismissed() {
+        Task { await model.otherSheetDismissed() }
+    }
+
     /// What Home's sheets leave of its picture.
     private var sheetCover: HomeSheetCover {
         HomeSheetCover.resolve(
@@ -294,26 +310,34 @@ struct SceneScreenContent: View {
     private var actions: HomeActions {
         HomeActions(
             openSettings: {
-                settingsRoute = nil
-                showsSettings = true
+                openSheet {
+                    settingsRoute = nil
+                    showsSettings = true
+                }
             },
-            openSetup: { openSettings(for: model.chrome) },
-            openTrialPaywall: { model.requestPaywall(from: .settings) },
-            startFocus: { Task { await model.startFocus() } },
+            openSetup: { openSheet { openSettings(for: model.chrome) } },
+            openTrialPaywall: { openSheet { model.requestPaywall(from: .settings) } },
+            // Locked, Start focus requests the paywall (no suspension before it, so the model hears of it in the same turn).
+            startFocus: {
+                Task {
+                    await model.startFocus()
+                    model.otherSheetPresented = otherSheetPresented
+                }
+            },
             endFocus: { Task { await model.endFocus() } },
-            checkIn: { openCheckIn() },
+            checkIn: { openSheet { openCheckIn() } },
             revealBodyAge: { bodyAgeRevealed = true },
             toggleNotes: {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                     notesExpanded.toggle()
                 }
             },
-            openDetail: { page in detail = HomeDetailRoute(page: page) },
+            openDetail: { page in openSheet { detail = HomeDetailRoute(page: page) } },
             rateSegment: { prompt, rating, walk in
                 notedSegment = NotedSegment(walk: walk, rating: rating)
                 Task { await model.rateSegment(prompt, rating: rating) }
             },
-            seeExample: { showsExample = true }
+            seeExample: { openSheet { showsExample = true } }
         )
     }
 
@@ -355,9 +379,9 @@ struct SceneScreenContent: View {
     private func runDebugLaunch() async {
         switch DebugLaunchScreen.current {
         case let screen? where screen.opensSettings:
-            showsSettings = true
+            openSheet { showsSettings = true }
         case .checkIn:
-            openCheckIn()
+            openSheet { openCheckIn() }
         case .focus:
             if !model.isSessionActive { await model.startFocus() }
         case .sessionEnd:
@@ -366,9 +390,9 @@ struct SceneScreenContent: View {
         case .homeMore:
             notesExpanded = true
         case .example, .exampleRain:
-            showsExample = true
+            openSheet { showsExample = true }
         case let screen?:
-            if let page = screen.detailPage { detail = HomeDetailRoute(page: page) }
+            if let page = screen.detailPage { openSheet { detail = HomeDetailRoute(page: page) } }
         case nil:
             break
         }
