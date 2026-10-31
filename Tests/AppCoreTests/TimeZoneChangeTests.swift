@@ -65,6 +65,41 @@ struct TimeZoneChangeTests {
         #expect(try await scene.latestSnapshot().snapshot.eveningEntryAt == Fixture.at(day: 0, hour: 9))
     }
 
+    @Test(
+        "A swap waits for a pipeline in flight only up to its own limit, not the gate's 30 s (31 October 2026); the deferred swap's wait for an idle gate refuses no entry",
+        .timeLimit(.minutes(1))
+    )
+    func swapWaitIsBoundedAndDeferred() async throws {
+        let gate = PipelineGate(handoverTimeout: 30)
+        let generation = gate.issueGeneration()
+        // A pipeline that kept its pass across a suspension.
+        let held = try #require(await gate.enter(generation: generation))
+        let swapped = TestFlag(false)
+        let clock = ContinuousClock()
+        let started = clock.now
+        await #expect(throws: PipelineMaintenanceRefusal.pipelinesBusy) {
+            try await gate.performLocalMaintenance(waitingAtMost: 0.2) { swapped.set(true) }
+        }
+        #expect(clock.now - started < .seconds(10), "refused at its own limit")
+        await #expect(throws: PipelineMaintenanceRefusal.pipelinesBusy) {
+            try await gate.performLocalMaintenance(waitingAtMost: 0) { swapped.set(true) }
+        }
+        #expect(!swapped.isOn)
+        #expect(await gate.admits(generation: generation), "a refused swap holds nothing: pipelines are admitted again")
+
+        // The retry waits for the gate to be idle (`drain`) while pipelines keep entering, then swaps without waiting.
+        let idle = Task { await gate.drain(timeout: 5) }
+        try await Task.sleep(for: .milliseconds(50))
+        let entered = await gate.enter(generation: generation)
+        #expect(entered != nil, "waiting for an idle gate refuses no entry")
+        if let entered { gate.release(entered) }
+        gate.release(held)
+        #expect(await idle.value)
+        try await gate.performLocalMaintenance(waitingAtMost: 0) { swapped.set(true) }
+        #expect(swapped.isOn)
+        #expect(AppCoreConstants.Pipeline.timeZoneSwapWait < AppCoreConstants.Pipeline.handoverTimeout)
+    }
+
     @Test("A check-in after adopt(calendar:) takes its slot and zone offset from the new zone; earlier ones keep theirs")
     func checkInFollowsTheAdoptedCalendar() async throws {
         let store = try Fixture.makeStore()

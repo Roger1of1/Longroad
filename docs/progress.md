@@ -324,6 +324,30 @@ docs) were traced through their callers; each fix below was checked against the 
     (recommended), an address and phone on the support page for the EU, user-emailed diagnostics (not collection), and Methods'
     "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
     references `systemUptime`.
+- **Pipeline review fixes (31 October 2026).** Four findings of a pipeline review, each checked against the code first:
+  - A refresh whose intraday bucket read fails (HR_base still cached) no longer clears recognition's recent pass: it advanced over
+    no buckets, saved `recent = nil`, and Home, the widget and the focus service fell back to the final state, up to an hour
+    behind, until the next good read. With no buckets the stored snapshot is kept (`SceneService.loadContext`).
+  - A time-zone swap no longer stalls a trigger for up to 30 s behind a pipeline that kept its pass across a suspension (the
+    background refresh lost its whole 25 s budget, the foreground trigger started late, entries were refused meanwhile). It waits
+    at most `AppCoreConstants.Pipeline.timeZoneSwapWait` (3 s; in a background refresh no longer than leaves the settlement its 20 s
+    before the deadline) through `PipelineGate.performLocalMaintenance(waitingAtMost:)`; still busy, the trigger runs in the old
+    zone and the swap is retried once the gate is idle (`retryTimeZoneSwapWhenIdle`: `drain` waits without refusing entries; in
+    the foreground trigger 3 then runs in the new zone). Every foreground and background trigger checks the zone too.
+  - A foreground action decision or report past its limit no longer counts as done (`TriggerHub.runStep`): the cycle is not
+    recorded, so if the app is suspended before the step finishes, the next `.alreadySettled` trigger runs the steps again (each is
+    idempotent: sticky decision, report written only when it changes). A step that keeps hanging now costs each later trigger its
+    5 s limit until it completes once.
+  - WHOOP (internal build): a 401 with the token a refresh has just returned latches the session's `needsReauthorization`
+    (`WhoopSession.rejectedAfterRefresh`, a defaulted `AccessTokenProviding` requirement); later calls send nothing until the user
+    reconnects, where each cost a request, a refresh rotating the refresh token and a request again. The keychain keeps the tokens.
+  - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0 warnings; UITests only
+    the 5 known Linux gaps); against the same stubs WhoopClient with full bodies, WhoopClientTests and AppCoreTests type-check with
+    0 errors and 0 warnings. No file in the Linux package (`run.sh`) changed.
+  - No engine output or storage change. Mac (next round): `SceneServiceRobustnessTests.failedBucketReadKeepsRecentRecognition`,
+    `TimeZoneChangeTests.swapWaitIsBoundedAndDeferred`, `ActionWiringTests.hungActionStepIsNotRecordedAsDone`,
+    `TokenRejectionTests.secondRejection` (updated) and `staleRejectionAfterRefreshDoesNotLatch`, the AppCore and WhoopClient
+    suites; device: a manual time-zone change while a sync runs.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

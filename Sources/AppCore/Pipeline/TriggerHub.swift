@@ -73,10 +73,11 @@ import VitalsCore
 /// at its time limit, or the system ends the background task, the settlement still finishes and writes its row, and every later
 /// trigger gets `.alreadySettled`: those steps would never run for that cycle. So the hub records in the App Group (`followUps`,
 /// `AppCoreConstants.Pipeline.followUpsDoneDefaultsKey`) the last cycle whose steps ran to the end (not when the task was
-/// cancelled), and a trigger that gets `.alreadySettled(X)` for another cycle runs them as for `.settled(X)`, once even when
-/// triggers come together. Every step is idempotent (sticky action decision, report written only when it changes, acute push once
-/// per cycle, weekly jobs once per week, late fill only for units still open), so a rerun, for instance once after an upgrade or a
-/// backup import, costs time only.
+/// cancelled, nor, since 31 October 2026, when a foreground action decision or report ran past its limit: it runs on in the pass,
+/// but the app may be suspended or ended before it finishes), and a trigger that gets `.alreadySettled(X)` for another cycle
+/// runs them as for `.settled(X)`, once even when triggers come together. Every step is idempotent (sticky action decision,
+/// report written only when it changes, acute push once per cycle, weekly jobs once per week, late fill only for units still
+/// open), so a rerun, for instance once after an upgrade or a backup import, costs time only.
 ///
 /// **Background time budget** (29 October 2026): a background refresh has one deadline, set at the task handler's entry
 /// (`AppCoreConstants.Background.taskBudget`, about 25 s of the system's roughly 30 s window), so the cold launch, the readiness
@@ -435,10 +436,12 @@ public actor TriggerHub {
 
     /// One step after a settlement; returns whether it counts as done for the follow-up record (`recordFollowUps`).
     ///
-    /// Without a deadline: within `limit` when there is one (past it the pipeline goes on and the step runs on in the pass, which
-    /// counts as done), otherwise awaited in place. With one (background refresh, type doc "Background time budget"): within the
-    /// shorter of `limit` and the time left, not started when none is left; done only when it finished in time, because the
-    /// system may suspend the app right after the handler returns.
+    /// Without a deadline: within `limit` when there is one (past it the pipeline goes on and the step runs on in the pass, but
+    /// does not count as done: the app may be suspended or ended before it finishes, 31 October 2026), otherwise awaited in place.
+    /// With one (background refresh, type doc "Background time budget"): within the shorter of `limit` and the time left, not
+    /// started when none is left; done only when it finished in time, because the system may suspend the app right after the
+    /// handler returns. A step not done leaves the cycle unrecorded, so the next trigger that gets `.alreadySettled` for it runs
+    /// the steps again (each is idempotent, type doc "Follow-ups after a lost settlement").
     private func runStep(
         _ name: String, limit: TimeInterval?, deadline: Date?, pass: PipelinePass?, _ operation: @escaping @Sendable () async -> Void
     ) async -> Bool {
@@ -447,8 +450,9 @@ public actor TriggerHub {
                 await operation()
                 return true
             }
-            if await bounded(seconds: limit, pass: pass, operation) == nil {
-                logger.notice("Step \(name, privacy: .public) past \(limit, privacy: .public) s: the pipeline goes on, the step runs on in its pass")
+            guard await bounded(seconds: limit, pass: pass, operation) != nil else {
+                logger.notice("Step \(name, privacy: .public) past \(limit, privacy: .public) s: the pipeline goes on, the step runs on in its pass, not counted as done")
+                return false
             }
             return true
         }

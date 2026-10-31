@@ -246,6 +246,8 @@ final class AppEnvironment {
     /// The time-zone swap in flight (`adoptTimeZoneIfChanged`); the notifications that may report a change
     /// (`startTimeZoneObservation`).
     @ObservationIgnored var timeZoneSwap: Task<Bool, Never>?
+    /// A swap deferred because pipelines were busy, waiting for the gate to be idle (`retryTimeZoneSwapWhenIdle`).
+    @ObservationIgnored var timeZoneRetry: Task<Void, Never>?
     @ObservationIgnored var timeZoneObservation: [Task<Void, Never>] = []
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
@@ -574,8 +576,9 @@ final class AppEnvironment {
         // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
         if let authorization { await authorization.value }
         let ready = await ensureHealthReady()
-        // A warm process woken after a flight: the calendar follows the zone before the pipeline (`AppEnvironment+TimeZone.swift`).
-        await adoptTimeZoneIfChanged()
+        // A warm process woken after a flight: the calendar follows the zone before the pipeline (`AppEnvironment+TimeZone.swift`),
+        // waiting for pipelines in flight no longer than leaves the settlement its time before `deadline`.
+        await adoptTimeZoneIfChanged(deadline: deadline)
         guard ready, let backgroundRefresh else {
             logger.notice("依赖 HealthKit 的一半未就绪（档案缺失、锁屏冷启动或来源缓存没刷上），后台刷新跳过；重新提交下一次")
             await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
