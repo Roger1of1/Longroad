@@ -72,15 +72,20 @@ struct FigureActionsRenderingTests {
     @Test("Attachments: a hidden part draws nothing, a bundled attachment its own image and rect, any other its part's")
     func attachmentArt() {
         let all = Set(FigurePartArt.attachmentKeys)
-        #expect(all == ["features@eyesHalf", "features@eyesClosed", "eye_hi@eyesHalf"])
+        // The eyes cut from her lid stroke and the hands tools/art_fill.py derives from hers (round 6); the hands' other shapes are
+        // copies of the drawn hand and have no image.
+        #expect(all == ["features@eyesHalf", "features@eyesClosed", "eye_hi@eyesHalf", "hand_near@open", "hand_near@fist",
+                        "hand_near@scratch", "hand_near@hold", "hand_far@fist", "hand_far@scratch"])
         let half = PartPose(part: .features, strips: [], attachment: "eyesHalf")
         #expect(FigurePartArt.drawnAttachment(half, available: all) == "features@eyesHalf")
         #expect(FigurePartArt.drawnAttachment(half, available: []) == nil, "an image that did not load: the part's own")
-        #expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "scratch"), available: all) == nil)
+        #expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "palm_up"), available: all) == nil)
+        #expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "scratch"), available: all) == "hand_near@scratch")
         #expect(FigurePartArt.drawnAttachment(PartPose(part: .eyeHighlight, strips: [], attachment: PartPose.hidden), available: all) == nil)
         #expect(FigurePartArt.imageRect(.features, attachment: "features@eyesHalf") == FigurePartArt.imageRect(.features))
         #expect(FigurePartArt.imageRect(.features, attachment: nil) == FigurePartArt.imageRect(.features))
         #expect(FigurePartArt.imageRect(.handNear, attachment: "features@eyesHalf") == FigurePartArt.imageRect(.handNear))
+        #expect(FigurePartArt.imageRect(.handNear, attachment: "hand_near@open") != FigurePartArt.imageRect(.handNear), "its own box")
         for key in all {
             let attachment = FigurePartArt.attachment(key)
             #expect(attachment?.isStandIn == true, "\(key)")

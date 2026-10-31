@@ -1,7 +1,7 @@
 {
  "version": 2,
  "standIns": true,
- "note": "Stand-ins made by tools/make_standins.py from the first PSD's parts until the illustrator's step 2 parts arrive. Not final art.",
+ "note": "Stand-ins made by tools/make_standins.py from the first PSD's parts until the illustrator's step 2 parts arrive. Not final art. Entries with `interim` are derived by tools/art_fill.py; `fills` are rig v2's limbs with their joint ends filled.",
  "canvas": [
   2571,
   1668
@@ -51,10 +51,19 @@
    "bbox": [
     967,
     383,
-    1018,
-    461
+    1016,
+    449
    ],
-   "from": "copy of eye.open"
+   "from": "derived from her features (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "features"
+    ],
+    "method": "the closed eye (her lid stroke at the bottom of the eye) raised 4 px and bowed into a happier arch (a warp of her stroke)",
+    "replacedBy": "eye.smile",
+    "rating": "good: a happy closed eye from her own lid stroke"
+   }
   },
   "eye.up": {
    "bbox": [
@@ -63,16 +72,35 @@
     1018,
     461
    ],
-   "from": "copy of eye.open"
+   "from": "derived from her features (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "features",
+     "eye_hi"
+    ],
+    "method": "her eye with the black under the lid raised 5 px under her eye white (a crop and move of her features layer)",
+    "replacedBy": "eye.up",
+    "rating": "subtle: the black moves 5 px; invisible at Home's size, where the head's tilt carries the look"
+   }
   },
   "hand_far.fist": {
    "bbox": [
     1042,
     903,
-    1143,
-    1012
+    1139,
+    1001
    ],
-   "from": "copy of hand_far"
+   "from": "derived from hand_far (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_far"
+    ],
+    "method": "her drawn hand: the thumb turned 14 degrees in about its base; the fingers shortened to 40 % from the knuckle line (they curl away from the viewer); the knuckles 10 % thicker (warps of her pixels, her outline carried along; her wrist end as drawn)",
+    "replacedBy": "hand_far.fist",
+    "rating": "good: reads as a fist at both sizes"
+   }
   },
   "hand_far.open": {
    "bbox": [
@@ -92,32 +120,77 @@
    ],
    "from": "copy of hand_far (the drawn hand)"
   },
+  "hand_far.scratch": {
+   "bbox": [
+    1042,
+    903,
+    1151,
+    1014
+   ],
+   "from": "derived from hand_far (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_far"
+    ],
+    "method": "her drawn hand: the fingers bent 75 degrees at the knuckle line round a 34 px cylinder (an arc warp), drawn over the palm (warps of her pixels, her outline carried along; her wrist end as drawn)",
+    "replacedBy": "hand_far.scratch",
+    "rating": "fair: the fingers curl onto the head; her fingertip outline is broken there, as she drew it"
+   }
+  },
   "hand_near.fist": {
    "bbox": [
-    587,
-    936,
-    680,
-    1063
+    578,
+    933,
+    683,
+    1036
    ],
-   "from": "copy of hand_near"
+   "from": "derived from hand_near (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_near"
+    ],
+    "method": "her drawn hand: hand_far's drawing in this hand's frame (her other hand, whose thumb stands clear of the fingers); the thumb turned 14 degrees in about its base; the fingers shortened to 40 % from the knuckle line (they curl away from the viewer); the knuckles 10 % thicker (warps of her pixels, her outline carried along; her wrist end as drawn)",
+    "replacedBy": "hand_near.fist",
+    "rating": "fair: reads as a fist from the side; the knuckle end is a squashed fingertip, not drawn knuckles"
+   }
   },
   "hand_near.hold": {
    "bbox": [
-    587,
+    589,
     936,
-    680,
-    1063
+    696,
+    1050
    ],
-   "from": "copy of hand_near"
+   "from": "derived from hand_near (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_near"
+    ],
+    "method": "her drawn hand: the thumb turned 22 degrees in about its base; the fingers shortened to 68 % from the knuckle line (warps of her pixels, her outline carried along; her wrist end as drawn)",
+    "replacedBy": "hand_near.hold",
+    "rating": "fair: a shorter hand with the thumb closed, reads as holding something small"
+   }
   },
   "hand_near.open": {
    "bbox": [
-    587,
-    936,
-    680,
-    1063
+    575,
+    933,
+    683,
+    1060
    ],
-   "from": "copy of hand_near"
+   "from": "derived from hand_near (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_near"
+    ],
+    "method": "her drawn hand: hand_far's drawing in this hand's frame (her other hand, whose thumb stands clear of the fingers); the thumb turned 14 degrees out about its base (warps of her pixels, her outline carried along; her wrist end as drawn)",
+    "replacedBy": "hand_near.open",
+    "rating": "fair: reads as an open hand at Home's size; her far hand's outline is broken at the fingertips, as she drew it"
+   }
   },
   "hand_near.palm_up": {
    "bbox": [
@@ -139,12 +212,21 @@
   },
   "hand_near.scratch": {
    "bbox": [
-    587,
+    576,
     936,
     680,
-    1063
+    1059
    ],
-   "from": "copy of hand_near"
+   "from": "derived from hand_near (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_near"
+    ],
+    "method": "her drawn hand: the fingers bent 75 degrees at the knuckle line round a 34 px cylinder (an arc warp), drawn over the palm (warps of her pixels, her outline carried along; her wrist end as drawn)",
+    "replacedBy": "hand_near.scratch",
+    "rating": "fair: the fingers hook onto the head; the bend shows a soft crease, not a drawn knuckle"
+   }
   },
   "mouth.content": {
    "bbox": [
@@ -166,12 +248,22 @@
   },
   "mouth.yawn": {
    "bbox": [
-    996,
-    488,
-    1032,
-    503
+    1003,
+    478,
+    1026,
+    514
    ],
-   "from": "copy of mouth.smile"
+   "from": "derived from her features (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "features",
+     "scarf_tail"
+    ],
+    "method": "her smile stroke narrowed to 62 % as the lower lip, 11 px lower, and turned over as the upper lip 11 px higher, the opening filled with a deep red of her scarf [132, 50, 54]",
+    "replacedBy": "mouth.yawn",
+    "rating": "fair: an open O from her mouth stroke; the clip covers it with the hand"
+   }
   },
   "pelvis": {
    "bbox": [
@@ -192,6 +284,324 @@
    "from": "soft round cap of the paint at the near shoulder"
   }
  },
+ "fills": {
+  "farm_far": {
+   "bbox": [
+    915,
+    761,
+    1098,
+    964
+   ],
+   "from": "farm_far with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "farm_far"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "farm_far",
+    "ends": [
+     {
+      "pastBefore": 32.5,
+      "pastAfter": 55.0,
+      "cut": -12.7,
+      "radius": 36.0,
+      "capRadius": 36.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 204,
+      "end": "elbow (elbowF)",
+      "covered": true,
+      "under": "the far upper arm",
+      "spec": 55
+     }
+    ]
+   }
+  },
+  "neck": {
+   "bbox": [
+    891,
+    465,
+    961,
+    585
+   ],
+   "from": "neck with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "neck"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "neck",
+    "ends": [
+     {
+      "pastBefore": 9.9,
+      "pastAfter": 30.0,
+      "cut": -16.6,
+      "radius": 20.0,
+      "capRadius": 20.0,
+      "mirrorBand": 12.0,
+      "contourPixelsLifted": 132,
+      "end": "neck (neckBase)",
+      "covered": true,
+      "under": "the chest and the collar",
+      "spec": 30
+     },
+     {
+      "pastBefore": 13.2,
+      "pastAfter": 30.0,
+      "cut": -15.8,
+      "radius": 20.0,
+      "capRadius": 20.0,
+      "mirrorBand": 12.0,
+      "contourPixelsLifted": 34,
+      "end": "neck (headBase)",
+      "covered": true,
+      "under": "the face",
+      "spec": 30
+     }
+    ]
+   }
+  },
+  "shin_far": {
+   "bbox": [
+    583,
+    1148,
+    821,
+    1357
+   ],
+   "from": "shin_far with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "shin_far"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "shin_far",
+    "ends": [
+     {
+      "pastBefore": 26.3,
+      "pastAfter": 45.0,
+      "cut": -15.5,
+      "radius": 29.0,
+      "capRadius": 29.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 117,
+      "end": "knee (kneeF)",
+      "covered": true,
+      "under": "the far thigh",
+      "spec": 45
+     },
+     {
+      "pastBefore": 11.3,
+      "pastAfter": 25.0,
+      "cut": -2.0,
+      "radius": 11.0,
+      "capRadius": 11.0,
+      "mirrorBand": 10.0,
+      "contourPixelsLifted": 86,
+      "end": "ankle (ankleF)",
+      "covered": true,
+      "under": "the far shoe",
+      "spec": 25
+     }
+    ]
+   }
+  },
+  "shin_near": {
+   "bbox": [
+    903,
+    1171,
+    1105,
+    1423
+   ],
+   "from": "shin_near with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "shin_near"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "shin_near",
+    "ends": [
+     {
+      "pastBefore": 41.9,
+      "pastAfter": 45.0,
+      "cut": -4.0,
+      "radius": 34.0,
+      "capRadius": 34.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 175,
+      "end": "knee (kneeN)",
+      "covered": true,
+      "under": "the near thigh",
+      "spec": 45
+     },
+     {
+      "pastBefore": 13.3,
+      "pastAfter": 25.0,
+      "cut": -2.0,
+      "radius": 11.0,
+      "capRadius": 11.0,
+      "mirrorBand": 10.0,
+      "contourPixelsLifted": 77,
+      "end": "ankle (ankleN)",
+      "covered": true,
+      "under": "the near shoe",
+      "spec": 25
+     }
+    ]
+   }
+  },
+  "thigh_far": {
+   "bbox": [
+    722,
+    913,
+    923,
+    1244
+   ],
+   "from": "thigh_far with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "thigh_far"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "thigh_far",
+    "ends": [
+     {
+      "pastBefore": 8.5,
+      "pastAfter": 80.0,
+      "cut": -31.5,
+      "radius": 44.0,
+      "capRadius": 44.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 0,
+      "end": "hip (hip)",
+      "covered": true,
+      "under": "the pelvis and the near thigh",
+      "spec": 80
+     }
+    ]
+   }
+  },
+  "thigh_near": {
+   "bbox": [
+    739,
+    914,
+    1021,
+    1270
+   ],
+   "from": "thigh_near with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "thigh_near"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "thigh_near",
+    "ends": [
+     {
+      "pastBefore": 69.3,
+      "pastAfter": 80.0,
+      "cut": -7.1,
+      "radius": 72.0,
+      "capRadius": 72.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 405,
+      "end": "hip (hip)",
+      "covered": true,
+      "under": "the pelvis",
+      "spec": 80
+     }
+    ]
+   }
+  },
+  "uarm_far": {
+   "bbox": [
+    884,
+    602,
+    1014,
+    865
+   ],
+   "from": "uarm_far with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "uarm_far"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "uarm_far",
+    "ends": [
+     {
+      "pastBefore": 43.7,
+      "pastAfter": 60.0,
+      "cut": -4.0,
+      "radius": 34.0,
+      "capRadius": 34.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 155,
+      "end": "shoulder (shoulderF)",
+      "covered": true,
+      "under": "the chest",
+      "spec": 60
+     },
+     {
+      "pastBefore": 45.8,
+      "pastAfter": 55.0,
+      "warpFrom": -12.0,
+      "end": "elbow (elbowF)",
+      "covered": false,
+      "spec": 55
+     }
+    ]
+   }
+  },
+  "uarm_near": {
+   "bbox": [
+    698,
+    550,
+    930,
+    815
+   ],
+   "from": "uarm_near with its covered ends continued (tools/art_fill.py)",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "uarm_near"
+    ],
+    "method": "each covered end: her outline lifted from the paint near the end, the limb continued straight from a cut line inside the end's rounding to a round cap reaching the spec's length past the pivot (the hull of her end, the joint disc and the cap), coloured with her paint mirrored about the cut at the same share across the limb, faded into her part over 12 px; the far upper arm's elbow end (on top) stretched along the bone with her outline",
+    "replacedBy": "uarm_near",
+    "ends": [
+     {
+      "pastBefore": 54.7,
+      "pastAfter": 60.0,
+      "cut": -4.0,
+      "radius": 41.0,
+      "capRadius": 41.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 163,
+      "end": "shoulder (shoulderN)",
+      "covered": true,
+      "under": "the shoulder cap",
+      "spec": 60
+     },
+     {
+      "pastBefore": 48.3,
+      "pastAfter": 55.0,
+      "cut": -4.3,
+      "radius": 45.0,
+      "capRadius": 45.0,
+      "mirrorBand": 44.0,
+      "contourPixelsLifted": 161,
+      "end": "elbow (elbowN)",
+      "covered": true,
+      "under": "the near forearm",
+      "spec": 55
+     }
+    ]
+   }
+  }
+ },
  "slots": {
   "hand_near": {
    "default": "relaxed",
@@ -209,7 +619,8 @@
    "attachments": [
     "relaxed",
     "open",
-    "fist"
+    "fist",
+    "scratch"
    ]
   },
   "eye": {

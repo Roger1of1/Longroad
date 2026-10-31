@@ -257,7 +257,7 @@ enum FigureRigArt {
 
     /// The step 2 images by key: the illustrator's step 2 art (art/parts.json version 2) over the stand-ins (art/standins).
     /// A key not here may still be a first-PSD part of that name (`FigurePart`).
-    static let slotImageKeys: [String] = ["chest", "eye.closed", "eye.half", "eye.open", "eye.smile", "eye.up", "hand_far.fist", "hand_far.open", "hand_far.relaxed", "hand_near.fist", "hand_near.hold", "hand_near.open", "hand_near.palm_up", "hand_near.relaxed", "hand_near.scratch", "mouth.content", "mouth.smile", "mouth.yawn", "pelvis", "shoulder_near"]
+    static let slotImageKeys: [String] = ["chest", "eye.closed", "eye.half", "eye.open", "eye.smile", "eye.up", "farm_far", "hand_far.fist", "hand_far.open", "hand_far.relaxed", "hand_far.scratch", "hand_near.fist", "hand_near.hold", "hand_near.open", "hand_near.palm_up", "hand_near.relaxed", "hand_near.scratch", "mouth.content", "mouth.smile", "mouth.yawn", "neck", "pelvis", "shin_far", "shin_near", "shoulder_near", "thigh_far", "thigh_near", "uarm_far", "uarm_near"]
 
     static func slotImage(_ key: String) -> SlotImage? {
         switch key {
@@ -286,17 +286,26 @@ enum FigureRigArt {
                 ffe7ffbffe03f000000000000401f01f81fc0ff0ff87fc3fe1ff0ff83fc1fc03c
                 """))
         case "eye.smile":
-            SlotImage(box: RigRect(x: 967, y: 383, width: 51, height: 78), standIn: true, paint: PaintMask(columns: 13, rows: 20, hex: """
-                ffe7ffbffe03f000000000000401f01f81fc0ff0ff87fc3fe1ff0ff83fc1fc03c
+            SlotImage(box: RigRect(x: 967, y: 383, width: 49, height: 66), standIn: true, paint: PaintMask(columns: 13, rows: 17, hex: """
+                ffe7ffbffe03f0000000000000000000000000000000780fc0fe07f0
                 """))
         case "eye.up":
             SlotImage(box: RigRect(x: 967, y: 383, width: 51, height: 78), standIn: true, paint: PaintMask(columns: 13, rows: 20, hex: """
-                ffe7ffbffe03f000000000000401f01f81fc0ff0ff87fc3fe1ff0ff83fc1fc03c
+                ffe7ffbffe03f000000000000c01f01f83fe1ff0ff87fc3fe1ff0ff83f81fc03c
+                """))
+        case "farm_far":
+            SlotImage(box: RigRect(x: 915, y: 761, width: 183, height: 203), standIn: true, paint: PaintMask(columns: 46, rows: 51, hex: """
+                07f8000000007ff800000003fff80000001ffff80000007ffff0000003ffffe000000fffffc000003fffff800000ffffff000003fffffc00\
+                000ffffff800003ffffff00000ffffffe00003ffffff800007ffffff00001ffffffe00003ffffffc00007ffffff80001fffffff00003ffff\
+                ffc0000fffffff80001fffffff00007ffffffe0000fffffffc0003fffffff80007fffffff0001fffffffe0003fffffffc0007fffffff8001\
+                ffffffff0003fffffffe0007fffffffc001ffffffff8003ffffffff0007fffffffc000ffffffff0001fffffffc0003fffffff00007ffffff\
+                80001ffffffe00003ffffff000007fffffc00000fffffe000001fffff0000003ffffc0000007fffe00000007fff00000000fff800000001f\
+                fc000000001fc0000000003e000
                 """))
         case "hand_far.fist":
-            SlotImage(box: RigRect(x: 1042, y: 903, width: 101, height: 109), standIn: true, paint: PaintMask(columns: 26, rows: 28, hex: """
-                1fc0000fffc007fffe01ffffe0fffffe3fffffcffffffbfffffeffffffffffffeffffffbfffff07ffffe1fffffc3fffff07ffffe0fffff81\
-                ffffe03ffff807fffe00ffff801fffe007fff800fffe001fff0001ff80018f80002000
+            SlotImage(box: RigRect(x: 1042, y: 903, width: 97, height: 98), standIn: true, paint: PaintMask(columns: 25, rows: 25, hex: """
+                1fc4001fffc01ffff00ffffe0fffffc7fffffbffffffffffffffffff7fffffbfffff1fffff87ffffc3ffffe0fffff03ffff00ffff803fff8\
+                01fff8007ff8001ff8000ff00003f0000000000000000
                 """))
         case "hand_far.open":
             SlotImage(box: RigRect(x: 1042, y: 903, width: 101, height: 109), standIn: true, paint: PaintMask(columns: 26, rows: 28, hex: """
@@ -308,20 +317,25 @@ enum FigureRigArt {
                 1fc0000fffc007fffe01ffffe0fffffe3fffffcffffffbfffffeffffffffffffeffffffbfffff07ffffe1fffffc3fffff07ffffe0fffff81\
                 ffffe03ffff807fffe00ffff801fffe007fff800fffe001fff0001ff80018f80002000
                 """))
+        case "hand_far.scratch":
+            SlotImage(box: RigRect(x: 1042, y: 903, width: 109, height: 111), standIn: true, paint: PaintMask(columns: 28, rows: 28, hex: """
+                1fc00003fff0007fffe007ffff80fffffe0ffffff0ffffff8ffffffcffffffeffffffeffffffeffffffe7fffffe7fffffe3fffffe1ffffe0\
+                0fffff007ffff003ffff001ffff000ffff0007fff0007ffe0003ffe0003ffe0001ffc0001ff80000fe00
+                """))
         case "hand_near.fist":
-            SlotImage(box: RigRect(x: 587, y: 936, width: 93, height: 127), standIn: true, paint: PaintMask(columns: 24, rows: 32, hex: """
-                001f80003fe0007ffc007ffe00fffe01fffe03fffe07ffff07ffff0fffff1ffffe3ffffe3ffffe7ffffe7ffffe7ffffefffffcfffffcffff\
-                fcfffffcfffffcfffff8fffff8fffff8fffff07ff9f07ff9e03ff8001ff0000ff00003e00001e000
+            SlotImage(box: RigRect(x: 578, y: 933, width: 105, height: 103), standIn: true, paint: PaintMask(columns: 27, rows: 26, hex: """
+                0007f00003ffc000fff8003fff800ffff001fffe007fffc00ffff803ffff007fffe01fffff03ffffe0fffffc3fffffcffffff1fffffebfff\
+                ffc7fffff8ffffff0fffffc0fffff80fffff00ffffe007fffc003fdf800001e0
                 """))
         case "hand_near.hold":
-            SlotImage(box: RigRect(x: 587, y: 936, width: 93, height: 127), standIn: true, paint: PaintMask(columns: 24, rows: 32, hex: """
-                001f80003fe0007ffc007ffe00fffe01fffe03fffe07ffff07ffff0fffff1ffffe3ffffe3ffffe7ffffe7ffffe7ffffefffffcfffffcffff\
-                fcfffffcfffffcfffff8fffff8fffff8fffff07ff9f07ff9e03ff8001ff0000ff00003e00001e000
+            SlotImage(box: RigRect(x: 589, y: 936, width: 107, height: 114), standIn: true, paint: PaintMask(columns: 27, rows: 29, hex: """
+                001f80000ff80001fff0007ffe001fffe603fffdc0fffff83fffff0fffffe3fffff8ffffff1fffffe7fffff8ffffff3fffffc7fffff0ffff\
+                fe1fffff83fffff07ffffc0fffff00ffffe01ffff801fffe001fff8001ff00001fc00000f800000e0000
                 """))
         case "hand_near.open":
-            SlotImage(box: RigRect(x: 587, y: 936, width: 93, height: 127), standIn: true, paint: PaintMask(columns: 24, rows: 32, hex: """
-                001f80003fe0007ffc007ffe00fffe01fffe03fffe07ffff07ffff0fffff1ffffe3ffffe3ffffe7ffffe7ffffe7ffffefffffcfffffcffff\
-                fcfffffcfffffcfffff8fffff8fffff8fffff07ff9f07ff9e03ff8001ff0000ff00003e00001e000
+            SlotImage(box: RigRect(x: 575, y: 933, width: 108, height: 127), standIn: true, paint: PaintMask(columns: 27, rows: 32, hex: """
+                0003f80001ffc0007ffc001fffc007fff800ffff003fffe007fffc01ffff803ffff00ffffe01ffffc07ffff80fffff83fffff0fffffe1fff\
+                ffe3fffffcffffffdffffffbfffffe7fffffcffffff9ffffff3ffff7c7fffe707fffc00ffff000fffe000ff7800060e000001800
                 """))
         case "hand_near.palm_up":
             SlotImage(box: RigRect(x: 587, y: 936, width: 93, height: 127), standIn: true, paint: PaintMask(columns: 24, rows: 32, hex: """
@@ -334,9 +348,9 @@ enum FigureRigArt {
                 fcfffffcfffffcfffff8fffff8fffff8fffff07ff9f07ff9e03ff8001ff0000ff00003e00001e000
                 """))
         case "hand_near.scratch":
-            SlotImage(box: RigRect(x: 587, y: 936, width: 93, height: 127), standIn: true, paint: PaintMask(columns: 24, rows: 32, hex: """
-                001f80003fe0007ffc007ffe00fffe01fffe03fffe07ffff07ffff0fffff1ffffe3ffffe3ffffe7ffffe7ffffe7ffffefffffcfffffcffff\
-                fcfffffcfffffcfffff8fffff8fffff8fffff07ff9f07ff9e03ff8001ff0000ff00003e00001e000
+            SlotImage(box: RigRect(x: 576, y: 936, width: 104, height: 123), standIn: true, paint: PaintMask(columns: 26, rows: 31, hex: """
+                0003f00001fe0000fff8007fff001fffc00ffff007fffc03ffff01ffffc0fffff03ffffc1fffff07ffffc3fffff0fffffc1ffffe0fffff83\
+                ffffe1fffff87ffffc3fffff1fffffc7fffff1fffff87ffffe3fffff8fffffc3ffcfe0ffe3f01f81f800007c00
                 """))
         case "mouth.content":
             SlotImage(box: RigRect(x: 996, y: 488, width: 36, height: 15), standIn: true, paint: PaintMask(columns: 9, rows: 4, hex: """
@@ -347,8 +361,13 @@ enum FigureRigArt {
                 e1ffdfe3c
                 """))
         case "mouth.yawn":
-            SlotImage(box: RigRect(x: 996, y: 488, width: 36, height: 15), standIn: true, paint: PaintMask(columns: 9, rows: 4, hex: """
-                e1ffdfe3c
+            SlotImage(box: RigRect(x: 1003, y: 478, width: 23, height: 36), standIn: true, paint: PaintMask(columns: 6, rows: 9, hex: """
+                7bffffffffff78
+                """))
+        case "neck":
+            SlotImage(box: RigRect(x: 891, y: 465, width: 70, height: 120), standIn: true, paint: PaintMask(columns: 18, rows: 30, hex: """
+                03f801ff007fe03ff81ffe0fffc3fff1fffe7fff9fffe7fffdfffffffffffffffffbfffeffffbfffcffff3fffcffff3fffcfffe3fff87ffc\
+                1ffe07ff01ffc03fe007f00
                 """))
         case "pelvis":
             SlotImage(box: RigRect(x: 712, y: 726, width: 234, height: 351), standIn: true, paint: PaintMask(columns: 59, rows: 88, hex: """
@@ -365,12 +384,85 @@ enum FigureRigArt {
                 01fffffffffff0000ffffffffff800003ffffffff8000000fffffffc0000000fffffff80000001fffffff00000001ffffffc00000001ffff\
                 ff000000003fffffc000000001ffffe0000000000ffff000000000003ff0000000
                 """))
+        case "shin_far":
+            SlotImage(box: RigRect(x: 583, y: 1148, width: 238, height: 209), standIn: true, paint: PaintMask(columns: 60, rows: 53, hex: """
+                000000000000ff0000000000003ff8000000000007ffc00000000001fffe00000000007fffe0000000003fffff0000000007fffff0000000\
+                01ffffff000000007ffffff00000001fffffff00000003ffffffe0000000fffffffe0000001fffffffe0000003fffffffe0000007fffffff\
+                e000000ffffffffc000001ffffffffc000003ffffffffc000003ffffffffc000007ffffffffc000007ffffffff800000fffffffff000001f\
+                ffffffff000001ffffffffc000003ffffffff8000003ffffffff0000007fffffffe000000ffffffff8000000ffffffff0000001fffffffc0\
+                000003fffffff80000003ffffffe00000007ffffffc0000000fffffff80000001ffffffe00000003ffffff800000003ffffff000000007ff\
+                fffc00000000ffffff000000001fffffc000000007fffff800000000fffffe000000001fffff8000000003fffff0000000003ffffe000000\
+                0007ffff80000000007ffff0000000000ffff00000000000fffc00000000000fff800000000000ffe000000000000ff00000000000003000\
+                00000000000
+                """))
+        case "shin_near":
+            SlotImage(box: RigRect(x: 903, y: 1171, width: 202, height: 252), standIn: true, paint: PaintMask(columns: 51, rows: 63, hex: """
+                000ffe0000000007fff000000001ffff800000007ffff80000000fffff80000003fffff00000007fffff0000000ffffff0000001ffffff00\
+                00003fffffe0000007fffffe000000ffffffc000081ffffffc000101ffffff8000003ffffff8000003ffffff8000007ffffff0000007ffff\
+                fe000000ffffffe000001ffffffc000003ffffffc000007ffffff800000fffffff800000fffffff000001fffffff000001ffffffe000003f\
+                fffffc000007ffffffc000007ffffff800000fffffff000000fffffff000001ffffffe000001ffffffe000001ffffffc000001ffffff8000\
+                003ffffff8000003ffffff0000003fffffe0000001fffffe0000001fffffc0000001fffff80000001fffff00000001ffffe00000000ffffe\
+                00000000ffffc00000000ffffc000000007fff8000000003fff8000000003fff0000000007fff0000000007ffe000000000fffc000000000\
+                fffc000000001fffc000000001fff8000000001fff0000000003ffe0000000003ffc0000000003ff80000000003ff00000000003fe000000\
+                00003f800000000001f0
+                """))
         case "shoulder_near":
             SlotImage(box: RigRect(x: 804, y: 533, width: 147, height: 147), standIn: true, paint: PaintMask(columns: 37, rows: 37, hex: """
                 0000fe0000000ff8000000fff000000fffe00000ffffe00007ffff80007ffffe0007fffff0007fffffc003ffffff003ffffff801ffffffe0\
                 1fffffff01fffffff80fffffffc1ffffffff1ffffffff9ffffffffdffffffffffffffffffffffffffffffffffffbffffffffdffffffffe7f\
                 fffffff3ffffffff0ffffffff87fffffff81fffffffc0fffffffc03ffffffc00ffffffc003fffffc0007ffffc0001ffff800003fff000000\
                 1f80000
+                """))
+        case "thigh_far":
+            SlotImage(box: RigRect(x: 722, y: 913, width: 201, height: 331), standIn: true, paint: PaintMask(columns: 51, rows: 83, hex: """
+                000007fc0000000003ffe000000001fffe000000007fffe00000000ffffe00000003ffffc00000007ffffc0000001fffffc0000003fffff8\
+                0000007fffff8000000ffffff8000003ffffff0000007ffffff000000ffffffe000001ffffffe000003ffffffe00000fffffffc00001ffff\
+                fffc00003fffffff800007fffffff80000ffffffff80001ffffffff00003ffffffff00007ffffffff00007fffffffe0000ffffffffe0000f\
+                fffffffc0001ffffffffc0003ffffffff8000fffffffff0001ffffffffe0003ffffffffe000fffffffffc001fffffffff8003fffffffff80\
+                0ffffffffff001fffffffffe007fffffffffc00ffffffffff001fffffffffe007fffffffffc00ffffffffff003fffffffffe007fffffffff\
+                c01ffffffffff003fffffffffe00ffffffffffc01ffffffffff007fffffffffe00ffffffffff801ffffffffff007fffffffffc00ffffffff\
+                ff803ffffffffff007fffffffffc01ffffffffff803fffffffffe007fffffffffc01ffffffffff003fffffffffc007fffffffff800ffffff\
+                fffe003fffffffffc007fffffffff000fffffffffc001fffffffff0003ffffffffe0007ffffffff8000ffffffffe0001ffffffff80003fff\
+                fffff00007fffffffc0000ffffffff00001fffffffc00001fffffff000003ffffffc000003ffffff0000003fffffc0000003ffffe0000000\
+                7ffff800000003fffe000000003fff80000000007f800000000
+                """))
+        case "thigh_near":
+            SlotImage(box: RigRect(x: 739, y: 914, width: 282, height: 356), standIn: true, paint: PaintMask(columns: 71, rows: 89, hex: """
+                000fff000000000000007fffc0000000000003ffffc000000000000fffffe000000000007fffffe00000000001ffffffe00000000007ffff\
+                ffe0000000000fffffffe0000000003fffffffc0000000007fffffffc000000001ffffffffc000000003ffffffffc00000000fffffffffc0\
+                0000001fffffffffc00000003fffffffffc00000007fffffffffc0000000ffffffffffc0000001ffffffffff80000003ffffffffff800000\
+                07ffffffffff8000000fffffffffff0000001fffffffffff0000003fffffffffff0000007fffffffffff0000007ffffffffffe000000ffff\
+                fffffffe000001fffffffffffe000001fffffffffffc000003fffffffffffc000003fffffffffff8000003fffffffffff8000007ffffffff\
+                fff8000007fffffffffff000000ffffffffffff000000ffffffffffff000001fffffffffffe000001fffffffffffe000001fffffffffffc0\
+                00003fffffffffffc000003fffffffffff8000007fffffffffff8000007fffffffffff0000007fffffffffff000000fffffffffffe000000\
+                fffffffffffe000000fffffffffffe000001fffffffffffc000001fffffffffffc000001fffffffffff8000003fffffffffff8000003ffff\
+                fffffff0000003fffffffffff0000003ffffffffffe0000003ffffffffffe0000007ffffffffffc0000007ffffffffffc0000007ffffffff\
+                ff80000007ffffffffff00000007ffffffffff0000000ffffffffffe0000000ffffffffffe0000000ffffffffffc0000000ffffffffffc00\
+                00000ffffffffff80000000ffffffffff00000000ffffffffff00000000fffffffffe00000001fffffffffc00000001fffffffffc0000000\
+                1fffffffff800000001fffffffff800000001fffffffff000000001ffffffffe000000001ffffffffc000000001ffffffff8000000001fff\
+                fffff0000000001fffffffe0000000001fffffffc0000000001fffffff80000000001ffffffe00000000001ffffffc00000000001ffffff8\
+                00000000001fffffe000000000001fffffc000000000000fffff00000000000007fffe00000000000003fff800000000000001ffe0000000\
+                00000000ff80
+                """))
+        case "uarm_far":
+            SlotImage(box: RigRect(x: 884, y: 602, width: 130, height: 263), standIn: true, paint: PaintMask(columns: 33, rows: 66, hex: """
+                07f800000ffe00000fff80000fffe00007fff80007fffc0003ffff0001ffff8000ffffe0007ffff0003ffffc001ffffe000fffff0007ffff\
+                8001ffffe000fffff0007ffff8003ffffc000fffff000fffff8007ffffc003fffff001fffff800fffffc007ffffe003fffff801fffffc00f\
+                ffffe003fffff801fffffc00fffffe007fffff803fffffc01ffffff00ffffff803fffffc01ffffff00ffffff807fffffe03ffffff00fffff\
+                f807fffffc03fffffe01ffffff807fffffc03fffffe01ffffff80ffffffc03ffffff01ffffff807fffffc03ffffff00ffffff803fffffc01\
+                fffffe007fffff003fffff800fffffc003ffffc000ffffe0007ffff0001ffff00007fff80001fff800007ff8000007f00
+                """))
+        case "uarm_near":
+            SlotImage(box: RigRect(x: 698, y: 550, width: 232, height: 265), standIn: true, paint: PaintMask(columns: 58, rows: 67, hex: """
+                00000000001ff000000000001fff00000000000fffe00000000007fffc0000000003ffff8000000001fffff000000000fffffc000000003f\
+                ffff000000003fffffc00000001ffffff00000000ffffffc0000000fffffff00000007ffffffc0000003fffffff0000001fffffffc000000\
+                ffffffff0000007fffffff8000003fffffffe000001ffffffff800000ffffffffc000007ffffffff000003ffffffff800001ffffffffc000\
+                00ffffffffe000007ffffffff800003ffffffffc00001ffffffffe00000fffffffff000003ffffffffc00001ffffffffe00000fffffffff0\
+                00007ffffffff800001ffffffffc00000ffffffffe000007ffffffff800001ffffffffc00000ffffffffe000003ffffffff000001fffffff\
+                f800000ffffffffe000003ffffffff000001ffffffff8000007fffffffc000003ffffffff000000ffffffff8000007fffffffc000003ffff\
+                fffe000000ffffffff8000007fffffffc000001fffffffe000000ffffffff0000003fffffffc000000fffffffe0000003fffffff0000000f\
+                ffffff80000003ffffffc0000000fffffff00000003ffffff80000000ffffffc00000003fffffe000000007fffff000000001fffff800000\
+                0003ffffe0000000007fffe0000000000ffff00000000000ffe0000000000007c00000000000
                 """))
         default: nil
         }
@@ -380,7 +472,7 @@ enum FigureRigArt {
     static func slotManifest(_ slot: String) -> (default: String?, attachments: [String])? {
         switch slot {
         case "eye": ("open", ["open", "half", "closed", "up", "smile"])
-        case "hand_far": ("relaxed", ["relaxed", "open", "fist"])
+        case "hand_far": ("relaxed", ["relaxed", "open", "fist", "scratch"])
         case "hand_near": ("relaxed", ["relaxed", "open", "fist", "scratch", "hold", "palm_up"])
         case "mouth": ("smile", ["smile", "yawn", "content"])
         default: nil

@@ -3,7 +3,10 @@
 //   landmarks:   art/landmarks.json
 //   attachments: version 1 part swaps, art/attachments/<part>@<name>.png { 'part:name': { bbox? } }
 //   images:      rig v2 images by key (`slot` or `slot.attachment`): the step 2 art (art/parts.json version 2, art/<key>.png) over the
-//                stand-ins (art/standins/parts.json, art/standins/<key>.png, standIn: true) { key: { bbox, standIn? } }
+//                stand-ins (art/standins/parts.json, art/standins/<key>.png, standIn: true) { key: { bbox, standIn? } }, and over the
+//                joint fills (the stand-ins' `fills`: her limbs with their covered ends filled, tools/art_fill.py; fill: true), which
+//                rig v2 draws instead of the first PSD's part of the same name (version 1 keeps her part; tools/pose/lab.js, the
+//                pose maker's art, leaves them out so its contact masks stay her drawing)
 //   slots:       rig v2 slot manifests (default, attachments), the step 2 art's over the stand-ins'
 // With { src: 'data' } every image also gets a data URL (src), for pages built in a browser.
 //   const ART = require('./load_art.js').loadArt();
@@ -29,6 +32,7 @@ function loadDir(art, o) {
   if (fs.existsSync(sp)) {
     const S = read(sp);
     for (const [k, m] of Object.entries(S.images)) if (!out.images[k]) out.images[k] = { bbox: m.bbox, standIn: true, ...src(path.join(art, 'standins', `${k}.png`)) };
+    for (const [k, m] of Object.entries(S.fills || {})) if (!out.images[k]) out.images[k] = { bbox: m.bbox, standIn: true, fill: true, ...src(path.join(art, 'standins', `${k}.png`)) };
     out.slots = Object.assign({}, S.slots, meta.slots || {});
   }
   const ad = path.join(art, 'attachments');
@@ -58,4 +62,4 @@ function loadArt(opts) {
   out.character = Object.assign({}, c.info, { reference: { landmarks: read(path.join(ROOT, 'art', 'landmarks.json')) } });
   return out;
 }
-module.exports = { loadArt, characters, characterInfo, ROOT, CHARACTERS };
+module.exports = { loadArt, loadArtDir: loadDir, characters, characterInfo, ROOT, CHARACTERS };
