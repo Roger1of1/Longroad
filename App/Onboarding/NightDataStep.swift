@@ -26,7 +26,7 @@ import VitalsCore
 /// On the aged pad (D-UI-15 v3; 28 October 2026): each source on the WHOOP path is a card of its own (like Home's Notes entries),
 /// the connection form and its notes stay on the pad under them; the Apple Watch path's three lines share one card.
 ///
-/// "See an example" (31 October 2026, `ExampleEntry`): the Apple Watch path's footer starts with the pen link that opens Home on
+/// "See an example" (31 October 2026, `ExampleEntry`): the Apple Watch path's footer carries the pen link that opens Home on
 /// sample data (`ExampleHomeScreen`, full screen over this page; nothing is read or saved). It is the page that says nights come
 /// from a watch worn to sleep, so it is where someone without those nights (an App Review reviewer, a new user) looks; it is in
 /// the footer, on screen without scrolling, on the only path the App Store build has. Closing the example comes back here.

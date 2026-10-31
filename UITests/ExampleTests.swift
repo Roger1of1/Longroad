@@ -42,12 +42,17 @@ final class ExampleTests: XCTestCase {
         AppLaunch.reveal(AccessibilityID.Scene.exampleLink, in: app).tap()
 
         let example = Self.openedExample(in: app)
-        let toggle = Self.element(AccessibilityID.Scene.notesToggle, under: example)
-        XCTAssertTrue(toggle.waitForExistence(timeout: AppLaunch.timeout) && toggle.isHittable)
+        let toggle = Self.reveal(AccessibilityID.Scene.notesToggle, under: example)
+        XCTAssertTrue(toggle.exists && toggle.isHittable, "the example has Home's Notes toggle")
         toggle.tap()
-        let slope = Self.element(AccessibilityID.Scene.entry("slope"), under: example)
-        XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout), "Notes unfolds the sample readouts")
-        AppLaunch.settle(0.5)
+        XCTAssertTrue(
+            Self.element(AccessibilityID.Scene.entry("slope"), under: example).waitForExistence(timeout: AppLaunch.timeout),
+            "Notes unfolds the sample readouts"
+        )
+        // Opening Notes scrolls the verdict's card to the top; let the page come to rest before the tap.
+        AppLaunch.settle(1)
+        let slope = Self.reveal(AccessibilityID.Scene.entry("slope"), under: example)
+        XCTAssertTrue(slope.isHittable)
         slope.tap()
         let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app).waitForExistence(timeout: AppLaunch.timeout))
@@ -80,5 +85,18 @@ final class ExampleTests: XCTestCase {
     @MainActor
     private static func element(_ identifier: String, under container: XCUIElement) -> XCUIElement {
         container.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// That element, once the page has been swiped up until it is hittable (at most `AppLaunch.maxSwipes` times), as
+    /// `AppLaunch.reveal` does for the whole app.
+    @MainActor
+    private static func reveal(_ identifier: String, under container: XCUIElement) -> XCUIElement {
+        let target = element(identifier, under: container)
+        var swipes = 0
+        while !(target.exists && target.isHittable), swipes < AppLaunch.maxSwipes {
+            container.swipeUp()
+            swipes += 1
+        }
+        return target
     }
 }
