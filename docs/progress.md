@@ -28,7 +28,8 @@ Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己
   - Three head scratches: `scratch_head_far_behind`, `scratch_head_far_close` (recommended) and `scratch_head_near_nape`.
   - New operations: `fade`, `ik`, `order`, `swap`, `key`.
   - A `pose` wrapping bug is fixed, along with the scene GIFs for seated and over-the-walk gestures.
-  - A player defect: the stop/start hop (backlog 11). It waits for Roger since it changes fingerprints.
+  - A player defect: the stop/start hop (backlog 11). Fixed in `lab/rig.js` and the Swift player on `claude/stop-start-hop` (the
+    walk unchanged; the stop/start fingerprints and goldens changed); it waits for Roger's OK and is not merged.
   - Review: `docs/specs/ui-mocks/actions/transitions/index.html`.
 - **Poses:** `hand_head` and `wipe_brow` were rebuilt with the far hand, and the pose check now errors on a raised near arm folded back (133 poses, 0 failing).
 - **`main` into the animation work** (`claude/animation-main`, a separate branch; `b468f5b`, round 6 included):

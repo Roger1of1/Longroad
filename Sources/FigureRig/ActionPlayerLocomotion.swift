@@ -265,17 +265,27 @@ extension FigureActionPlayer {
             }
         }
         // As in the walk, the hip stays within reach of the feet on the ground: a smooth minimum of its height and what they allow.
-        let r = RigSkeleton.leg * 0.993, softness = 0.03, hipWorldX = p[ChannelPose.rootX] + p[ChannelPose.hipX]
-        var candidates = [groundY(p[ChannelPose.rootX]) + p[ChannelPose.rootY] + p[ChannelPose.hipY]]
-        for foot in feet where foot.lift < 1e-3 {
+        // A soft minimum sits below its lowest candidate even where no leg binds, so the clamp eases in over the transition's
+        // first `edge` and out over its last (the hip leaves the walk or the stand, and meets the other, where it is), and a foot
+        // counts in full once it is down, easing in from `land` above the ground (none joins or leaves the minimum in one step).
+        // Applied in full from the first substep to the last, it hopped the whole figure 2 to 7 px in one step (backlog 11).
+        let r = RigSkeleton.leg * 0.993, softness = 0.03, land = 0.02, edge = 0.25
+        let hipWorldX = p[ChannelPose.rootX] + p[ChannelPose.hipX]
+        var candidates = [groundY(p[ChannelPose.rootX]) + p[ChannelPose.rootY] + p[ChannelPose.hipY]], weights = [1.0]
+        for foot in feet where foot.lift < land {
             let a = ClipKinematics.foot(FootContact(x: foot.x, y: groundY(foot.x), roll: foot.roll), support: th).ankle
             let dx = max(-0.97 * r, min(0.97 * r, a.x - hipWorldX))
             candidates.append(a.y + (r * r - dx * dx).squareRoot())
+            weights.append(1 - RigMath.smoother((foot.lift / land).squareRoot()))
         }
         if candidates.count > 1 {
             let m = candidates.min()!
-            let hy = m - softness * log(candidates.reduce(0) { $0 + exp(-($1 - m) / softness) })
-            p[ChannelPose.hipY] = min(p[ChannelPose.hipY], hy - groundY(p[ChannelPose.rootX]) - p[ChannelPose.rootY])
+            var sum = 0.0
+            for k in candidates.indices { sum += weights[k] * exp(-(candidates[k] - m) / softness) }
+            let hy = m - softness * log(sum)
+            let ease = RigMath.smoother(u / edge) * RigMath.smoother((1 - u) / edge)
+            let clamped = min(p[ChannelPose.hipY], hy - groundY(p[ChannelPose.rootX]) - p[ChannelPose.rootY])
+            p[ChannelPose.hipY] = RigMath.lerp(p[ChannelPose.hipY], clamped, ease)
         }
         let bow = Sides(RigMath.lerp(walkJoints.arms.near.bow, standJoints.arms.near.bow, ws),
                         RigMath.lerp(walkJoints.arms.far.bow, standJoints.arms.far.bow, ws))

@@ -235,7 +235,7 @@ test('fade, ik, order and key: exact, refusing what they cannot do', () => {
 });
 
 // ---------- The transition audit (tools/motion/transitions.js) ----------
-test('transition audit: the seated elbow flip, the swoop over the walk and the player\'s hops; their fixes are quiet', () => {
+test('transition audit: the seated elbow flip, the swoop over the walk and the player\'s own findings; the fixes are quiet', () => {
   const { auditTransitions } = require('./motion/transitions.js');
   const { seatedLeadIn } = require('./motion.js');
   const T = path.join(EXAMPLES, 'transitions'), ex = n => JSON.parse(fs.readFileSync(path.join(T, `${n}.json`), 'utf8'));
@@ -247,8 +247,9 @@ test('transition audit: the seated elbow flip, the swoop over the walk and the p
   const s = audit(clips.shrug), s2 = audit(ex('shrug_soft_entry'));
   assert(s.findings.some(f => f.check === 'crossfade' && f.scene === 'over the walk' && f.boundary === 'in'), 'the shrug flicks in over the walk');
   assert(!s2.findings.some(f => f.check === 'crossfade' && f.vis >= 1), 'shrug_soft_entry fades in');
-  // the walk's stop and start hop the whole body under every clip: reported as the player's, outside the clip's score
-  assert(a.player.some(f => f.point === 'whole body' && f.boundary === 'start' && f.value > 1000), 'the start\'s hop');
+  // the walk's stop and start: what the player does there is reported as the player's, outside the clip's score; the whole body
+  // no longer hops at them (it did by 600 to 1700 px/s under every clip until lab/rig.js's hip clamp eased in and out, backlog 11)
+  assert(!a.player.some(f => f.point === 'whole body' || f.point === 'hip'), 'the stop or the start hops the whole body');
   assert(!a.findings.some(f => f.player), 'the player\'s findings are kept apart');
   // deterministic
   assert.strictEqual(JSON.stringify(audit(clips.shrug).findings), JSON.stringify(s.findings));

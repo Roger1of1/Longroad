@@ -80,7 +80,8 @@ Each entry:
   needed: a player walking, `stop()`, `walk()`). Cause in `lab/rig.js` `locoPose()`: the hip-height soft minimum (KS 0.03) over the
   planted feet's reach applies only in `toStand`/`toWalk`, and a soft minimum always sits below its smallest candidate (up to KS ln 3, 8
   px), so the hip runs about 4 px lower through the transition and steps at both ends; in the start's last substep the landing foot
-  joins the minimum. Not a clip edit; reported to the rig lane (the stop and start would change, not the walk).
+  joins the minimum. Not a clip edit; reported to the rig lane (the stop and start would change, not the walk). Fixed on
+  `claude/stop-start-hop` (the clamp eases in and out, feet join it as they land), waiting for Roger's OK: backlog 11.
 - Variants (`docs/specs/ui-mocks/actions/tuning-examples/transitions/`, each with its edit list; canonical clips untouched):
   - `sit_look_around_elbow`: the far-hand target's elbow fixed forward (`ik` fold). Out of `sit_idle`, whose far arm is straight, the
     solve nearer the FK elbow took the backward bend during the crossfade and flipped when `sit_idle` left the track. 71 -> 0.7.
