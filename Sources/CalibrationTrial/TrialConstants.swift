@@ -8,7 +8,11 @@ import Foundation
 public enum TrialConstants {
 
     /// The analysis version, printed in every report. Bump it with any change to what a report computes.
-    public static let version = "lp6-analysis 1.0.0"
+    /// 1.1.0 (31 October 2026, review fixes): export nights read like a store's (`aw-` cycles are Apple Watch nights); a cohort
+    /// participant without a matched response holds the development run open until D_dev + 28 days; development missingness counts
+    /// drops and undecodable events of the development period only; B-freq trains before the stored C1 cutoff; a participant-week
+    /// is the week a stored cutoff opens.
+    public static let version = "lp6-analysis 1.1.0"
 
     // MARK: Endpoint and matching (section 3)
 
@@ -52,7 +56,8 @@ public enum TrialConstants {
     public static let developmentDays = 28
     /// D_dev = 8 weeks after the first enrolment (LP6-Q5), unless the plan names a date.
     public static let developmentCutoffAfterFirstEnrolment: TimeInterval = 56 * 86_400
-    /// A cohort participant with no matched response by D_dev + 28 days contributes nothing to selection (section 9 step 1).
+    /// A cohort participant with no matched response by D_dev + 28 days contributes nothing to selection (section 9 step 1); until
+    /// that instant has passed it stays in the cohort and holds the development run open.
     public static let cohortFirstResponseGrace: TimeInterval = 28 * 86_400
     /// The development analysis runs no later than D_dev + 56 days (section 9 step 1).
     public static let developmentAnalysisLatest: TimeInterval = 56 * 86_400
@@ -83,9 +88,10 @@ public enum TrialConstants {
     /// m = 0.05 bands (LP6-Q1).
     public static let margin = 0.05
     /// Condition 4: after a participant's fourth week, the weekly δ moves by at most one step in ≥ 90 % of participant-weeks.
-    /// **Analysis choice:** a participant's weeks are the distinct estimation cutoffs of their stored locked-λ estimates (fallback
-    /// entries are not estimates) at or after the cutoff of their enrolment week, in order; the changes counted are those into the
-    /// fifth week and later, each against the previous estimate.
+    /// **Analysis choice:** a participant's weeks are the distinct weeks of their stored locked-λ estimates (fallback entries are
+    /// not estimates) from their enrolment week on, in order: the week a stored cutoff opens under the record's issue-time offset,
+    /// so two cutoffs in one week (a daylight-saving change, a flight) are one week, with its first record's estimate; the changes
+    /// counted are those into the fifth week and later, each against the previous estimate.
     public static let stableWeeksAfter = 4
     public static let stableShare = 0.9
     public static let stableMaximumStep = 1

@@ -173,21 +173,25 @@ public struct TrialParticipantData: Sendable, Equatable {
     public let records: [TrialRecord]
     public let answers: [TrialAnswer]
     public let calibratorRuns: [TrialCalibratorRun]
-    /// Stored issued-forecast records and check-ins that could not be decoded (section 14).
-    public let decodingFailures: Int
+    /// When each stored issued-forecast record and check-in that could not be decoded was recorded (the event table's time; section
+    /// 14). The development report counts them by period.
+    public let decodingFailureTimes: [Date]
     /// Where the data came from (printed; never used in a computation).
     public let source: String
 
     public init(
         studyID: String, enrolledAt: Date, records: [TrialRecord], answers: [TrialAnswer], calibratorRuns: [TrialCalibratorRun] = [],
-        decodingFailures: Int = 0, source: String = ""
+        decodingFailureTimes: [Date] = [], source: String = ""
     ) {
         self.studyID = studyID
         self.enrolledAt = enrolledAt
         self.records = records
         self.answers = answers
         self.calibratorRuns = calibratorRuns
-        self.decodingFailures = decodingFailures
+        self.decodingFailureTimes = decodingFailureTimes
         self.source = source
     }
+
+    /// Stored issued-forecast records and check-ins that could not be decoded, over the whole history.
+    public var decodingFailures: Int { decodingFailureTimes.count }
 }

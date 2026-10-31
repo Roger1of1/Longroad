@@ -768,7 +768,8 @@ public actor SceneService {
         )
         guard let issued else { return }
         let fence = writeFence
-        await issuedForecasts.record(issued, cycleID: context.cycleID, admit: { fence.admits(ticket) })
+        // LP6: the C1 week starts on Monday 00:00 in the zone the forecast was issued in (the zone its inputs' offset came from).
+        await issuedForecasts.record(issued, cycleID: context.cycleID, timeZone: calendar.timeZone, admit: { fence.admits(ticket) })
     }
 
     /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档

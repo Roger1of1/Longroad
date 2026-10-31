@@ -203,6 +203,15 @@ extension IssuedForecast {
             self.band = band
             self.resistanceAtTarget = resistanceAtTarget
         }
+
+        /// Whether `recomputed` (from the stored record) reproduces this stored value: the same parameters, weather and band
+        /// exactly, R(target) within `IssuedForecast.referenceResistanceTolerance` (the stored instants' JSON round trip can move
+        /// it by a few ulps; see there).
+        public func isReproduced(by recomputed: ReferenceForecast?) -> Bool {
+            guard let recomputed else { return false }
+            return recomputed.parameters == parameters && recomputed.weather == weather && recomputed.band == band
+                && abs(recomputed.resistanceAtTarget - resistanceAtTarget) <= IssuedForecast.referenceResistanceTolerance
+        }
     }
 
     /// One entry of the shadow block, `[candidateID, version, band, auxiliary]` (LP6 protocol section 11, LP3 item 1): a candidate's
@@ -246,8 +255,8 @@ extension IssuedForecast {
             public let delta: Double
             /// θ₀ + δ, the threshold the band was classified with.
             public let theta: Double
-            /// The week's estimation cutoff (Monday 00:00 local under the issue-time UTC offset): only answers available before it
-            /// trained this δ.
+            /// The week's estimation cutoff (Monday 00:00 local: in the device's zone at issue since candidate version 1.1.0, under
+            /// the issue-time UTC offset before): only answers available before it trained this δ.
             public let estimationCutoff: Date
             /// Matched pairs the objective summed over.
             public let trainingCount: Int

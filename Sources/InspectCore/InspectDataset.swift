@@ -83,9 +83,11 @@ public struct InspectDataset: Sendable {
     public let feelCheckIns: [FeelCheckIn]
     /// Check-in label events that link to their check-in (`ForecastLabel.checkInID`, 31 October 2026). Section 6d.
     public let linkedCheckInLabelCount: Int
-    /// LP6 trial analysis (`lr-inspect lp6`, protocol section 14): how many `issuedForecast` and `feelCheckIn` events could not be
-    /// decoded. The analysis reads `feelCheckIns` above for the energy answers and their entry surface.
-    public let undecodableTrialEvents: Int
+    /// LP6 trial analysis (`lr-inspect lp6`, protocol section 14): when each `issuedForecast` and `feelCheckIn` event that could not
+    /// be decoded was recorded (the analysis counts them by period). It reads `feelCheckIns` above for the energy answers and their
+    /// entry surface.
+    public let undecodableTrialEventTimes: [Date]
+    public var undecodableTrialEvents: Int { undecodableTrialEventTimes.count }
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -104,14 +106,14 @@ public struct InspectDataset: Sendable {
         nightSourceTimeline: NightSourceTimeline = .empty,
         issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = [],
         issuedForecastStorage: IssuedForecastStorage = IssuedForecastStorage(), feelCheckIns: [FeelCheckIn] = [],
-        linkedCheckInLabelCount: Int = 0, undecodableTrialEvents: Int = 0
+        linkedCheckInLabelCount: Int = 0, undecodableTrialEventTimes: [Date] = []
     ) {
         self.issuedForecasts = issuedForecasts
         self.energyResponses = energyResponses
         self.issuedForecastStorage = issuedForecastStorage
         self.feelCheckIns = feelCheckIns
         self.linkedCheckInLabelCount = linkedCheckInLabelCount
-        self.undecodableTrialEvents = undecodableTrialEvents
+        self.undecodableTrialEventTimes = undecodableTrialEventTimes
         self.appleNights = appleNights
         self.nightSourceTimeline = nightSourceTimeline
         self.experimentAnalyses = experimentAnalyses

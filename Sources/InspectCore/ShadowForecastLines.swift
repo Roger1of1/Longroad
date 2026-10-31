@@ -78,7 +78,8 @@ enum ShadowForecastLines {
                 if reference.band != record.predictedBand { summary.divergent += 1 }
                 if record.forecastInputs != nil {
                     summary.referenceChecked += 1
-                    if record.recomputedReferenceForecast == reference { summary.referenceReproduced += 1 } else { reproduced = false }
+                    // Weather and band exactly, R(target) within a tolerance: the stored instants' JSON round trip moves it by ulps.
+                    if record.reproducesReferenceForecast == true { summary.referenceReproduced += 1 } else { reproduced = false }
                 }
             }
             if let entries = record.shadowForecasts {
@@ -104,14 +105,16 @@ enum ShadowForecastLines {
     }
 
     /// The block `record` should hold, recomputed from the stored data: the fallback entries when the stored block fell back, else
-    /// the week's estimates (computed once per cutoff and reference) applied to the record's inputs.
+    /// the week's estimates (computed once per cutoff and reference) applied to the record's inputs. The week's cutoff is the one
+    /// the entries store when it is that week's Monday 00:00 (`PersonalOffsetCalibration.estimationCutoff(of:)`: the device takes
+    /// it in its zone, which the record does not name).
     private static func recomputed(
         _ record: IssuedForecast, entries: [IssuedForecast.ShadowForecast], records: [IssuedForecast],
         answers: [PersonalOffsetCalibration.Response],
         weekly: inout [Date: (reference: ForecastParameters, estimates: [PersonalOffsetCalibration.Estimate])]
     ) -> [IssuedForecast.ShadowForecast]? {
-        guard let inputs = record.forecastInputs, let reference = record.referenceForecast else { return nil }
-        let cutoff = PersonalOffsetCalibration.weekCutoff(at: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
+        guard let inputs = record.forecastInputs, let reference = record.referenceForecast,
+              let cutoff = PersonalOffsetCalibration.estimationCutoff(of: record) else { return nil }
         if let reason = entries.lazy.compactMap({ $0.auxiliary.personalOffset?.fallback }).first {
             return PersonalOffsetCalibration.fallbackShadowForecasts(reference: reference, cutoff: cutoff, reason: reason)
         }
@@ -164,7 +167,7 @@ enum ShadowForecastLines {
             )
         }
         lines.append(
-            "Recomputed from the stored data, bit for bit: F0-display \(summary.displayReproduced) / \(summary.displayChecked), "
+            "Recomputed from the stored data, bit for bit (F0-fixed's R(target) within 1e-9): F0-display \(summary.displayReproduced) / \(summary.displayChecked), "
                 + "F0-fixed \(summary.referenceReproduced) / \(summary.referenceChecked), "
                 + "C1 entries \(summary.entriesReproduced) / \(summary.entriesChecked)."
         )

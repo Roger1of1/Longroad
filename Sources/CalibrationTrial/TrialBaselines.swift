@@ -4,8 +4,10 @@ import Foundation
 ///
 /// - B-mid: always mid.
 /// - B-freq: the person's most frequent band among training responses, add-one smoothing, ties → mid. **Interpretation:** the
-///   training responses are C1's: the cleaned answers available before the record's weekly estimation cutoff (Monday 00:00 local
-///   under the issue-time offset), all of them, not only matched ones. A tie between any bands gives mid.
+///   training responses are C1's: the cleaned answers available before the record's weekly estimation cutoff, all of them, not
+///   only matched ones. The cutoff is the one the record's C1 entries store (Monday 00:00 in the device's zone), so a week with a
+///   daylight-saving change trains both on the same answers; a record without entries uses Monday 00:00 under the issue-time
+///   offset. A tie between any bands gives mid.
 /// - B-clock: the same, among those training responses in the target's clock slot (target under the issue-time offset, each
 ///   answer under its own offset); none in that slot → B-freq.
 /// - B-persist: the band of the latest answer with availableAt ≤ issuedAt and answer time ≥ issuedAt − 6 h, cleaned among the
@@ -30,7 +32,7 @@ struct TrialBaselines {
     }
 
     mutating func predict(for record: TrialRecord) -> Prediction {
-        let cutoff = TrialCalendar.weekCutoff(record.issuedAt, offset: record.timezoneOffset)
+        let cutoff = record.entries?.first?.cutoff ?? TrialCalendar.weekCutoff(record.issuedAt, offset: record.timezoneOffset)
         let trained: [TrialAnswer]
         if let known = training[cutoff] {
             trained = known

@@ -324,6 +324,28 @@ docs) were traced through their callers; each fix below was checked against the 
     (recommended), an address and phone on the support page for the EU, user-emailed diagnostics (not collection), and Methods'
     "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
     references `systemUptime`.
+- **LP6 review fixes (31 October 2026; `lp6-analysis 1.1.0`, C1 candidate version 1.1.0; no trial data existed).** Six review findings,
+  each checked against the code first, all confirmed. (1) Encrypted and plaintext exports read every `cycle` observation as a WHOOP
+  night; an Apple Watch night is an `aw-` cycle plus an `appleNight` row at the same time and the tie went to WHOOP, so Apple-only
+  participants landed in the WHOOP stratum. Exports now classify cycles by id like stores and ignore `appleNight` rows. (2) A cohort
+  participant without a matched response yet left the cohort at once, so the development run could say "due" (and pick another λ)
+  before D_dev + 28 days. Such a participant now stays in the cohort and holds the run open until then; the run is due the first day
+  after every cohort period ends, never before D_dev (the protocol's rule: when everyone has answered and finished it does not wait
+  for D_dev + 28 days). (3) lr-inspect 6d's F0-fixed check failed on about half of records with sub-second times: the JSON round trip
+  moves such instants by one ulp, R(target) by about 10⁻¹². Weather and band are still compared exactly, R within 10⁻⁹
+  (`IssuedForecast.referenceResistanceTolerance`); no stored value changed. (4) The C1 cutoff was Monday 00:00 under the issue-time
+  offset, so the Sunday of a daylight-saving change got a second cutoff and the stability count an extra participant-week. The device
+  has its zone at issue (SceneService's calendar), so C1 1.1.0 takes Monday 00:00 there, as the protocol's "same cutoff as
+  `ExperimentAnalysisJob.weekStart`" says; nothing in storage or encoding changed (the cutoff was already stored). Offline
+  recomputation reads the stored cutoff back (`PersonalOffsetCalibration.estimationCutoff(of:)`), B-freq trains before it, and a
+  participant-week is the week a cutoff opens, so 1.0.0 entries and a flight to another zone count each week once. (5) The
+  development missingness counted dropped answers and undecodable events over the whole history; it now counts the development
+  period (undecodable events carry their recorded time). (6) The matching test now compares against the device on records issued
+  one per 30-minute slot at any time in it, with equal-time twins, and checks that the latest-taken, tie and displaced paths occur.
+  How-to note §6 lists the changes. Linux: full `run.sh` 2,405 tests, exit 0, only the 16 known bitwise-fingerprint tests fail; the
+  export, due-date, B-freq and exact-R tests were seen to fail with their fix reverted. AppCore, AppCoreTests, InspectCore and InspectCoreTests type-check clean against
+  the stub SDK (not run). Mac, next round: `TrialStoreReadingTests`, `ShadowForecastLinesTests`, `PersonalOffsetShadowTests` (new
+  `cutoffInTheIssueZone`).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

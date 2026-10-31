@@ -28,7 +28,7 @@ struct TrialStoreReadingTests {
         let dataset = InspectDataset(
             cycles: cycles, sleeps: [], recoveries: [:], appleDailies: [], settlements: [], degradedEvents: [], undecodableDegradedEvents: 0,
             eventCount: 0, rawCounts: [:], storedSnapshot: nil, source: .inMemory, issuedForecasts: Self.output.records,
-            feelCheckIns: Self.output.checkIns, undecodableTrialEvents: 2
+            feelCheckIns: Self.output.checkIns, undecodableTrialEventTimes: [TrialSynthetic.at(day: 1, hour: 9), TrialSynthetic.at(day: 2, hour: 9)]
         )
         let participant = TrialStoreReading.participant(dataset, studyID: "S", enrolledAt: Self.output.participant.enrolledAt, source: "store x")
         let expected = Self.output.records.map { record in
@@ -37,9 +37,14 @@ struct TrialStoreReadingTests {
         #expect(participant.records == expected)
         #expect(participant.answers == Self.output.participant.answers)
         #expect(participant.decodingFailures == 2 && participant.studyID == "S" && participant.source == "store x")
+        #expect(participant.decodingFailureTimes == [TrialSynthetic.at(day: 1, hour: 9), TrialSynthetic.at(day: 2, hour: 9)])
     }
 
-    @Test("An encrypted export decrypts with the passphrase from the environment variable the manifest names; none is refused")
+    static func observation(_ kind: String, _ externalID: String, at date: Date) -> ExportEnvelope.Observation {
+        ExportEnvelope.Observation(kind: kind, externalID: externalID, payload: Data(), observedAt: date, fetchedAt: date, sourceUpdatedAt: date)
+    }
+
+    @Test("An encrypted export decrypts with the passphrase from the environment variable the manifest names; none is refused; nights as in a store")
     func encryptedExport() async throws {
         var events: [ExportEnvelope.Event] = []
         for record in Self.output.records {
@@ -48,9 +53,19 @@ struct TrialStoreReadingTests {
         for checkIn in Self.output.checkIns {
             events.append(.init(recordedAt: checkIn.recordedAt, cycleID: "", kind: FeelCheckIn.eventKind, detail: try CanonicalJSON.encode(checkIn)))
         }
+        let undecodable = TrialSynthetic.at(day: 3, hour: 9)
+        events.append(.init(recordedAt: undecodable, cycleID: "", kind: IssuedForecast.eventKind, detail: Data("{".utf8)))
+        // A WHOOP night, then from day 5 an Apple Watch night, stored as the store stores it: its synthesized `aw-` cycle and its raw
+        // `appleNight` observation at the same time.
+        let switchDay = TrialSynthetic.at(day: 5, hour: 0)
+        let observations = [
+            Self.observation("cycle", "8a4c5f1e-whoop", at: TrialSynthetic.at(day: -1, hour: 23)),
+            Self.observation("cycle", "aw-2026-11-07", at: switchDay),
+            Self.observation("appleNight", "aw-2026-11-07", at: switchDay),
+        ]
         let envelope = ExportEnvelope(
-            schemaVersion: 4, engineVersion: "test", exportedAt: TrialSynthetic.epoch, observations: [], settlements: [], events: events,
-            journalTags: []
+            schemaVersion: 4, engineVersion: "test", exportedAt: TrialSynthetic.epoch, observations: observations, settlements: [],
+            events: events, journalTags: []
         )
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lp6-export-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -61,8 +76,11 @@ struct TrialStoreReadingTests {
         """.utf8))
         let enrolledAt = Self.output.participant.enrolledAt
         let read = try await TrialStoreReading.loader(environment: ["LP6_S": "pw"])(entry, enrolledAt, folder)
-        #expect(read?.records == Self.output.records.map { TrialAdapters.record($0, nightSource: nil) })
+        #expect(read?.records == Self.output.records.map { record in
+            TrialAdapters.record(record, nightSource: record.issuedAt < switchDay ? "whoop" : "appleWatch")
+        })
         #expect(read?.answers == Self.output.participant.answers)
+        #expect(read?.decodingFailureTimes == [undecodable])
         await #expect(throws: TrialStoreReading.Failure.self) {
             _ = try await TrialStoreReading.loader(environment: [:])(entry, enrolledAt, folder)
         }

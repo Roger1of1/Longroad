@@ -48,17 +48,19 @@ public enum TrialStoreReading {
         payloads.forecasts = dataset.issuedForecasts
         payloads.checkIns = dataset.feelCheckIns
         payloads.calibratorRuns = dataset.forecastCalibrationRuns
-        payloads.decodingFailures = dataset.undecodableTrialEvents
+        payloads.decodingFailureTimes = dataset.undecodableTrialEventTimes
         return TrialAdapters.participant(
             studyID: studyID, enrolledAt: enrolledAt, payloads: payloads, source: source,
             nightSource: TrialAdapters.nightSource(timeline: dataset.nightSourceTimeline, nights: nights)
         )
     }
 
-    /// One participant from a decrypted export.
+    /// One participant from a decrypted export: the same reading as a store's (`TrialExportReader`: nights are the `cycle`
+    /// observations, an `aw-` external id is an Apple Watch night).
     static func participant(_ envelope: ExportEnvelope, studyID: String, enrolledAt: Date, source: String) -> TrialParticipantData {
         TrialExportReader.participant(
-            events: envelope.events.map { ($0.kind, $0.detail) }, observations: envelope.observations.map { ($0.kind, $0.observedAt) },
+            events: envelope.events.map { ($0.kind, $0.detail, $0.recordedAt) },
+            observations: envelope.observations.map { ($0.kind, $0.externalID, $0.observedAt) },
             studyID: studyID, enrolledAt: enrolledAt, source: source
         )
     }

@@ -10,11 +10,14 @@ import Foundation
 struct PreparedParticipant: Sendable {
 
     enum Role: String, Sendable, CaseIterable {
-        /// Development-allocated, enrolled on or before D_dev, first matched response by D_dev + 28 days: selects λ.
+        /// Development-allocated, enrolled on or before D_dev, first matched response by D_dev + 28 days: selects λ. Until
+        /// D_dev + 28 days has passed, a participant without a matched response yet is still in the cohort (it can still give one);
+        /// its development period has not begun, so it has not ended.
         case developmentCohort = "development cohort"
         /// Development-allocated, enrolled after D_dev: the first 28 days are read by no analysis.
         case developmentLate = "development, enrolled after D_dev"
-        /// Development cohort without a matched response by D_dev + 28 days: treated like `developmentLate` (section 9 step 1).
+        /// Development cohort without a matched response by D_dev + 28 days, once that instant has passed: treated like
+        /// `developmentLate` from then on (section 9 step 1).
         case developmentWithoutEarlyResponse = "development, no matched response by D_dev + 28 days"
         case heldOut = "held out"
 
@@ -82,9 +85,17 @@ struct PreparedParticipant: Sendable {
     struct Counts: Sendable, Equatable {
         var answersBeforeEnrolment = 0
         var answersOutsideBlockDates = 0
+        /// Answers dropped in cleaning over the whole history (available before the as-of instant).
         var invalidAnswers = 0
         var duplicateAnswers = 0
         var correctedAnswers = 0
+        /// The same drops and the stored events that could not be decoded, by period: those at or after enrolment and inside the
+        /// block's dates, placed like the eligible answers (a dropped answer on its own local day; an undecodable event, which has
+        /// no offset of its own, at its recorded time under the first matched response's offset).
+        var invalidByPeriod: [String: Int] = [:]
+        var duplicatesByPeriod: [String: Int] = [:]
+        var correctionsByPeriod: [String: Int] = [:]
+        var decodingFailuresByPeriod: [String: Int] = [:]
         /// Cleaned answers that are possible outcomes, by period.
         var eligible: [String: Int] = [:]
         var matched: [String: Int] = [:]
@@ -152,21 +163,39 @@ struct PreparedParticipant: Sendable {
         let firstMatched = matchedOutcomes.first.map { matching.answers[$0] }
         let firstDay = firstMatched.map { TrialCalendar.day($0.observedAt, offset: $0.timezoneOffset) }
 
+        // Section 9 step 1: a cohort participant with no matched response by D_dev + 28 days leaves the cohort from then on. Before
+        // every answer up to that instant can have been read (the data run to just before `asOf`), one without a matched response
+        // yet stays in the cohort: it can still give one and begin its 28 days.
+        let graceEnd = developmentCutoff.addingTimeInterval(TrialConstants.cohortFirstResponseGrace)
         let role: Role
         if arm == .heldOut {
             role = .heldOut
         } else if data.enrolledAt > developmentCutoff {
             role = .developmentLate
-        } else if let first = firstMatched, first.observedAt <= developmentCutoff.addingTimeInterval(TrialConstants.cohortFirstResponseGrace) {
-            role = .developmentCohort
+        } else if let first = firstMatched {
+            role = first.observedAt <= graceEnd ? .developmentCohort : .developmentWithoutEarlyResponse
         } else {
-            role = .developmentWithoutEarlyResponse
+            role = asOf > graceEnd ? .developmentWithoutEarlyResponse : .developmentCohort
         }
         func period(day: Int) -> Period {
             if role == .heldOut { return .final }
             guard let firstDay else { return .unread }
             if day - firstDay >= TrialConstants.developmentDays { return .final }
             return role == .developmentCohort ? .development : .unread
+        }
+        // The drops and undecodable events of section 14, by period (`Counts`).
+        let isTrialTime = { (date: Date) in date >= data.enrolledAt && plan.block.contains(date) }
+        func tally(_ drops: [TrialMatching.Drop], into counts: inout [String: Int]) {
+            for drop in drops where isTrialTime(drop.observedAt) {
+                counts[period(day: TrialCalendar.day(drop.observedAt, offset: drop.timezoneOffset)).rawValue, default: 0] += 1
+            }
+        }
+        tally(cleaning.invalidDrops, into: &counts.invalidByPeriod)
+        tally(cleaning.duplicateDrops, into: &counts.duplicatesByPeriod)
+        tally(cleaning.correctionDrops, into: &counts.correctionsByPeriod)
+        let failureOffset = firstMatched?.timezoneOffset ?? 0
+        for time in data.decodingFailureTimes where time < asOf && isTrialTime(time) {
+            counts.decodingFailuresByPeriod[period(day: TrialCalendar.day(time, offset: failureOffset)).rawValue, default: 0] += 1
         }
 
         var baselines = TrialBaselines(answers: available)

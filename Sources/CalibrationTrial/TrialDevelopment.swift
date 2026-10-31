@@ -30,6 +30,8 @@ public struct TrialDevelopmentReport: Sendable, Equatable {
         public var recordsWithoutShadowBlock = 0
         /// Stored C1 entries that fell back to F0-fixed, by candidate.
         public var fallbackEntries: [String: Int] = [:]
+        /// Answers dropped in cleaning and stored events that could not be decoded, in the development period only (as every count
+        /// here: `PreparedParticipant.Counts`).
         public var invalidAnswers = 0
         public var duplicateAnswers = 0
         public var correctedAnswers = 0
@@ -54,17 +56,22 @@ public struct TrialDevelopmentReport: Sendable, Equatable {
     public let differenceSD: Double?
     public let differenceSDParticipants: Int
     public let missingness: Missingness
-    /// The registered run date: the first day after every cohort participant's development period has ended.
-    public let dueAt: Date?
+    /// The registered run date (section 9 step 1): the first day after every cohort participant's development period has ended,
+    /// and never before D_dev (the cohort enrols until then). While `awaitingFirstResponse` > 0 it is a lower bound: such a
+    /// participant either gives a matched response by D_dev + 28 days and its period ends 28 local days later, or leaves the
+    /// cohort at D_dev + 28 days.
+    public let dueAt: Date
     /// No later than D_dev + 56 days.
     public let latestAt: Date
-    /// Cohort participants whose development period has not ended at `asOf`.
+    /// Cohort participants whose development period has not ended at `asOf`, including those whose period has not begun.
     public let openPeriods: Int
+    /// Cohort participants without a matched response yet (before D_dev + 28 days); counted in `openPeriods`.
+    public let awaitingFirstResponse: Int
     public let notes: [String]
     public let duplicateStudyIDs: [String]
 
-    /// The registered development analysis: every cohort period has ended (or D_dev + 56 days has passed).
-    public var isDue: Bool { openPeriods == 0 || asOf >= latestAt }
+    /// The registered development analysis: every cohort period has ended, at or after `dueAt` (or D_dev + 56 days has passed).
+    public var isDue: Bool { (openPeriods == 0 && asOf >= dueAt) || asOf >= latestAt }
 }
 
 public enum TrialDevelopmentAnalysis {
@@ -100,10 +107,10 @@ public enum TrialDevelopmentAnalysis {
             missing.uncoveredResponses += counts.uncovered[key, default: 0]
             missing.displacedResponses += counts.displaced[key, default: 0]
             missing.matchedOutsideBlock += counts.matchedOutsideBlock[key, default: 0]
-            missing.invalidAnswers += counts.invalidAnswers
-            missing.duplicateAnswers += counts.duplicateAnswers
-            missing.correctedAnswers += counts.correctedAnswers
-            missing.decodingFailures += participant.data.decodingFailures
+            missing.invalidAnswers += counts.invalidByPeriod[key, default: 0]
+            missing.duplicateAnswers += counts.duplicatesByPeriod[key, default: 0]
+            missing.correctedAnswers += counts.correctionsByPeriod[key, default: 0]
+            missing.decodingFailures += counts.decodingFailuresByPeriod[key, default: 0]
             missing.scoredPairs += participant.pairs.filter { $0.period == .development }.count
             for item in participant.records where item.period == .development {
                 missing.records += 1
@@ -123,17 +130,34 @@ public enum TrialDevelopmentAnalysis {
         }
         missing.incomplete = cohortIncomplete(cohort, period: .development)
 
-        let ends = cohort.compactMap(\.developmentEnd)
         let latest = trial.developmentCutoff.addingTimeInterval(TrialConstants.developmentAnalysisLatest)
         return TrialDevelopmentReport(
             version: TrialConstants.version, blockID: trial.plan.block.id, asOf: trial.asOf, developmentCutoff: trial.developmentCutoff,
             roles: roles, selectionParticipants: selecting.count, selectionPairs: selecting.map(\.count).reduce(0, +),
             lambdaErrors: errors, selected: selection.selected, tied: selection.tied,
             differenceSD: TrialStatistics.sampleSD(differences), differenceSDParticipants: differences.count, missingness: missing,
-            dueAt: ends.max(), latestAt: latest, openPeriods: ends.filter { $0 > trial.asOf }.count,
+            dueAt: dueAt(trial), latestAt: latest,
+            openPeriods: cohort.filter { $0.developmentEnd.map { $0 > trial.asOf } ?? true }.count,
+            awaitingFirstResponse: cohort.filter { $0.developmentEnd == nil }.count,
             notes: TrialNotes.notes(trial.participants.filter { $0.role == .developmentCohort }),
             duplicateStudyIDs: trial.duplicateStudyIDs
         )
+    }
+
+    /// The first day after every cohort participant's development period has ended (section 9 step 1), never before D_dev. A
+    /// participant enrolled by D_dev without a matched response holds the cohort open until D_dev + 28 days: while it is still in
+    /// the cohort (its period has not begun), and once it has left at that instant (`developmentWithoutEarlyResponse`).
+    static func dueAt(_ trial: PreparedTrial) -> Date {
+        let graceEnd = trial.developmentCutoff.addingTimeInterval(TrialConstants.cohortFirstResponseGrace)
+        var bounds = [trial.developmentCutoff]
+        for participant in trial.participants {
+            switch participant.role {
+            case .developmentCohort: bounds.append(participant.developmentEnd ?? graceEnd)
+            case .developmentWithoutEarlyResponse: bounds.append(graceEnd)
+            case .developmentLate, .heldOut: continue
+            }
+        }
+        return bounds.max() ?? trial.developmentCutoff
     }
 
     /// The lowest error wins; candidates within the tie tolerance of it are tied and the larger λ among them is selected.

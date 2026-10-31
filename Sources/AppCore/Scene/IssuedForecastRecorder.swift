@@ -41,10 +41,13 @@ public struct IssuedForecastRecorder: Sendable {
     }
 
     /// Appends `forecast` on `cycleID` unless this cycle already has an issued forecast in the same slot or `admit()` refuses.
-    /// A forecast without a shadow block gets one first (nil when it has no stored inputs); one with inputs is stored with its sleep
-    /// history apart (type doc "Stored form"). Returns whether it wrote the record.
+    /// A forecast without a shadow block gets one first (nil when it has no stored inputs), its week's cutoff taken in `timeZone`
+    /// (the zone it was issued in; nil uses the issue-time offset); one with inputs is stored with its sleep history apart (type
+    /// doc "Stored form"). Returns whether it wrote the record.
     @discardableResult
-    public func record(_ forecast: IssuedForecast, cycleID: String, admit: @escaping @Sendable () -> Bool) async -> Bool {
+    public func record(
+        _ forecast: IssuedForecast, cycleID: String, timeZone: TimeZone? = nil, admit: @escaping @Sendable () -> Bool
+    ) async -> Bool {
         let slotStart = IssuedForecast.slotStart(forecast.issueSlot)
         let slotEnd = IssuedForecast.slotStart(forecast.issueSlot + 1)
         var complete = forecast
@@ -52,7 +55,7 @@ public struct IssuedForecastRecorder: Sendable {
             let taken: Bool = await slotIsTaken(cycleID: cycleID, slotStart: slotStart, slotEnd: slotEnd)
             if !taken {
                 if forecast.shadowForecasts == nil {
-                    let entries: [IssuedForecast.ShadowForecast]? = await shadow.shadowForecasts(for: forecast)
+                    let entries: [IssuedForecast.ShadowForecast]? = await shadow.shadowForecasts(for: forecast, timeZone: timeZone)
                     complete = forecast.withShadowForecasts(entries)
                 }
                 if let split = complete.storageForm(),

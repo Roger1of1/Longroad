@@ -122,6 +122,94 @@ struct TrialAnalysisTests {
         #expect(report.selectionParticipants == 1 && report.roles["development cohort"] == 1)
     }
 
+    @Test("Due (section 9 step 1): a cohort participant without a matched response yet holds the run open until D_dev + 28 days")
+    func dueWaitsForTheCohort() throws {
+        let ids = F.studyIDs(.development, count: 3)
+        // P1, enrolled on day 0 (D_dev = day 56): λ 1 right every time, λ 0.5 right on half the slots.
+        let first = F.participant(ids[0], days: 30) { day, slot in
+            let observed = F.cycle(day + slot)
+            let wrong = F.cycle(day + slot + 1)
+            return F.Slot(observed: observed, display: wrong, fixed: wrong, c1: [wrong, slot % 2 == 0 ? observed : wrong, observed, wrong])
+        }
+        // P2, enrolled on day 50, answers from day 62 (before D_dev + 28 = day 84): λ 0.5 right every time, λ 1 always one band off.
+        let answering = F.participant(ids[1], days: 40, enrolmentDay: 62) { day, slot in
+            let observed = F.cycle(day + slot)
+            let wrong = F.cycle(day + slot + 1)
+            return F.Slot(observed: observed, display: wrong, fixed: wrong, c1: [wrong, observed, wrong])
+        }
+        let second = TrialParticipantData(studyID: ids[1], enrolledAt: F.at(day: 50, hour: 0), records: answering.records, answers: answering.answers)
+        // P3, enrolled on day 1, never answers.
+        let silent = TrialParticipantData(studyID: ids[2], enrolledAt: F.at(day: 1, hour: 0), records: [], answers: [])
+        let all = [first, second, silent]
+        func run(day: Int) -> TrialDevelopmentReport { TrialDevelopmentAnalysis.run(plan: F.plan(asOf: F.at(day: day, hour: 0)), participants: all) }
+
+        // Day 60: P1's period ended on day 28, but P2 and P3 have no matched response yet and may still give one.
+        let early = run(day: 60)
+        #expect(!early.isDue, "the reviewer's probe: due on day 60, selecting λ 1 from P1 alone")
+        #expect(early.roles["development cohort"] == 3 && early.openPeriods == 2 && early.awaitingFirstResponse == 2)
+        #expect(early.dueAt == F.at(day: 84, hour: 0), "not before D_dev + 28 days")
+        #expect(TrialReportText.markdown(early).contains("**Provisional:** 2 cohort development period(s) still open (2 not begun"))
+        // Day 70: P2's period runs from day 62 to the end of day 89; P3 still has until day 84.
+        let middle = run(day: 70)
+        #expect(!middle.isDue && middle.openPeriods == 2 && middle.awaitingFirstResponse == 1)
+        // Day 90: P3 left the cohort at day 84, P2's period has ended; both cohort participants select λ, and λ 0.5 wins.
+        let due = run(day: 90)
+        #expect(due.isDue && due.openPeriods == 0 && due.awaitingFirstResponse == 0 && due.dueAt == F.at(day: 90, hour: 0))
+        #expect(due.roles["development cohort"] == 2 && due.roles["development, no matched response by D_dev + 28 days"] == 1)
+        #expect(due.selectionParticipants == 2 && due.selected?.candidateID == "C1-λ0.5")
+        #expect(run(day: 89).isDue == false)
+
+        // Nobody in the cohort answers (alone, P3 sets D_dev = day 57): not due before D_dev + 28 days, due then with nothing to
+        // select.
+        #expect(!TrialDevelopmentAnalysis.run(plan: F.plan(asOf: F.at(day: 85, hour: 0)), participants: [silent]).isDue)
+        let empty = TrialDevelopmentAnalysis.run(plan: F.plan(asOf: F.at(day: 86, hour: 0)), participants: [silent])
+        #expect(empty.isDue && empty.selected == nil && empty.dueAt == F.at(day: 85, hour: 0))
+
+        // Every cohort participant answered: due the first day after the last period ends, here before D_dev + 28 days; never
+        // before D_dev (the cohort enrols until then).
+        let prompt = F.participant(ids[1], days: 40, enrolmentDay: 50) { day, slot in
+            F.Slot(observed: F.cycle(day + slot), display: .mid, fixed: .mid, c1: [.mid])
+        }
+        let both = [first, prompt]
+        let onTime = TrialDevelopmentAnalysis.run(plan: F.plan(asOf: F.at(day: 78, hour: 0)), participants: both)
+        #expect(onTime.isDue && onTime.dueAt == F.at(day: 78, hour: 0))
+        #expect(!TrialDevelopmentAnalysis.run(plan: F.plan(asOf: F.at(day: 77, hour: 0)), participants: both).isDue)
+        let beforeCutoff = TrialDevelopmentAnalysis.run(plan: F.plan(asOf: F.at(day: 40, hour: 0)), participants: [first])
+        #expect(!beforeCutoff.isDue && beforeCutoff.dueAt == F.at(day: 56, hour: 0))
+        #expect(TrialReportText.markdown(beforeCutoff).contains("the cohort enrols until D_dev"))
+    }
+
+    @Test("Development missingness counts dropped answers and undecodable events of the development period only")
+    func missingnessByPeriod() throws {
+        let id = F.studyIDs(.development, count: 1)[0]
+        let base = Self.perfectC1(id, days: 35)
+        // Development is days 0–27, final from day 28. On day 2 and day 30 each: an energy outside 1–5, an extra copy of an id
+        // (earlier, so not kept) and a correction (2 minutes before the 10:00 answer).
+        var answers = base.answers
+        for day in [2, 30] {
+            let kept = try #require(answers.first { $0.observedAt == F.at(day: day, hour: 13) })
+            answers.append(F.answer(day: day, hour: 7, energy: 9, id: "invalid.\(day)"))
+            answers.append(TrialAnswer(
+                id: kept.id, observedAt: kept.observedAt.addingTimeInterval(-60), availableAt: kept.observedAt.addingTimeInterval(-60),
+                timezoneOffset: 0, energy: kept.energy, surface: "app"
+            ))
+            answers.append(F.answer(day: day, hour: 10, energy: 3, plus: -120, id: "corrected.\(day)"))
+        }
+        // Undecodable events recorded before enrolment, in the development period and in the final period.
+        let failures = [F.at(day: -1, hour: 12), F.at(day: 5, hour: 9), F.at(day: 33, hour: 9)]
+        let data = TrialParticipantData(
+            studyID: id, enrolledAt: base.enrolledAt, records: base.records, answers: answers, decodingFailureTimes: failures
+        )
+        let report = TrialDevelopmentAnalysis.run(plan: F.plan(), participants: [data])
+        let missing = report.missingness
+        #expect(missing.invalidAnswers == 1 && missing.duplicateAnswers == 1 && missing.correctedAnswers == 1)
+        #expect(missing.decodingFailures == 1)
+        #expect(missing.scoredPairs == 28 * 4, "the drops took no development pair")
+        let participant = try #require(PreparedTrial.prepare(plan: F.plan(), participants: [data]).participants.first)
+        #expect(participant.counts.invalidAnswers == 2 && participant.counts.duplicateAnswers == 2 && participant.counts.correctedAnswers == 2)
+        #expect(participant.counts.decodingFailuresByPeriod == ["development": 1, "final": 1])
+    }
+
     static func shift(_ record: TrialRecord, days: Int) -> TrialRecord {
         let issuedAt = record.issuedAt.addingTimeInterval(Double(days) * 86_400)
         return TrialRecord(
@@ -257,6 +345,61 @@ struct TrialAnalysisTests {
         #expect(condition5.met == true, "a tenth of one participant's records is under 5 % overall: \(condition5.detail)")
     }
 
+    /// A record issued at `hourUTC` on fixture day `day` under `offset`, its five entries storing `cutoff` and `steps`.
+    static func zoned(day: Int, hourUTC: Double, offset: TimeInterval, cutoff: Date, steps: Int) -> TrialRecord {
+        let issuedAt = F.at(day: day, hour: hourUTC)
+        let entries = TrialConstants.candidates.map { candidate in
+            TrialEntry(
+                candidateID: candidate.id, lambda: candidate.lambda, band: .mid, deltaSteps: steps, cutoff: cutoff, trainingCount: 3,
+                fallback: nil, version: "1.0.0"
+            )
+        }
+        return TrialRecord(
+            id: "issued.\(issuedAt.timeIntervalSince1970)", issuedAt: issuedAt, targetTime: issuedAt.addingTimeInterval(3_600), horizon: 3_600,
+            timezoneOffset: offset, sceneVersion: F.version, display: .mid, fixed: .mid, hasInputs: true, entries: entries, nightSource: "whoop"
+        )
+    }
+
+    @Test("Daylight saving and travel: two stored cutoffs in one week are one participant-week; B-freq trains before the stored cutoff")
+    func weeksAcrossZoneChanges() throws {
+        // Fixture day 0 is Monday 2 November 2026 (UTC). A Berlin-like person: +2 h until Sunday of week 1 (day 13), +1 h from
+        // then on. Candidate version 1.0.0 stored Monday 00:00 under the issue-time offset, so Sunday day 13 got a second cutoff of
+        // week 1 (an hour later); from week 2 on every record is +1 h.
+        let weekZero = F.at(day: 0, hour: -2)
+        let weekOne = F.at(day: 7, hour: -2)
+        var records: [TrialRecord] = []
+        for day in 0..<21 {
+            let offset: TimeInterval = day < 13 ? 7_200 : 3_600
+            let cutoff = day < 7 ? weekZero : day < 13 ? weekOne : day < 14 ? weekOne.addingTimeInterval(3_600) : F.at(day: 14, hour: -1)
+            records.append(Self.zoned(day: day, hourUTC: 10, offset: offset, cutoff: cutoff, steps: day < 13 ? 0 : 1))
+        }
+        let id = F.studyIDs(.heldOut, count: 1)[0]
+        let data = TrialParticipantData(studyID: id, enrolledAt: F.at(day: 0, hour: -2), records: records, answers: [])
+        let participant = try #require(PreparedTrial.prepare(plan: F.plan(), participants: [data]).participants.first)
+        let weeks = TrialFinalAnalysis.weeks(participant, lockedID: "C1-λ1")
+        #expect(weeks.map(\.cutoff) == [weekZero, weekOne, F.at(day: 14, hour: -1)], "three weeks, not four")
+        #expect(weeks.map(\.steps) == [0, 0, 1], "a week keeps its first record's estimate")
+
+        // A flight from +2 h to +8 h on day 3: the new zone's Monday 00:00 (six hours earlier) is the same week.
+        let flown = (0..<7).map { day in
+            Self.zoned(day: day, hourUTC: 10, offset: day < 3 ? 7_200 : 28_800, cutoff: day < 3 ? weekZero : F.at(day: 0, hour: -8), steps: 0)
+        }
+        let traveller = TrialParticipantData(studyID: id, enrolledAt: F.at(day: 0, hour: -2), records: flown, answers: [])
+        let away = try #require(PreparedTrial.prepare(plan: F.plan(), participants: [traveller]).participants.first)
+        #expect(TrialFinalAnalysis.weeks(away, lockedID: "C1-λ1").count == 1)
+
+        // B-freq reads the cutoff the record's entries store: an answer between Monday 00:00 in the zone (22:00 UTC) and Monday
+        // 00:00 under the issue-time offset (23:00 UTC) is this week's, so it does not train.
+        let sunday = Self.zoned(day: 13, hourUTC: 10, offset: 3_600, cutoff: weekOne, steps: 0)
+        let between = TrialAnswer(
+            id: "between", observedAt: weekOne.addingTimeInterval(1_800), availableAt: weekOne.addingTimeInterval(1_800), timezoneOffset: 7_200,
+            energy: 5
+        )
+        var baselines = TrialBaselines(answers: [between])
+        #expect(baselines.predict(for: sunday).frequency == .mid, "no answer before the stored cutoff")
+        #expect(TrialCalendar.weekCutoff(sunday.issuedAt, offset: 3_600) == weekOne.addingTimeInterval(3_600), "premise: the fixed-offset cutoff is later")
+    }
+
     @Test("Blocks: records of another SceneEngine version are left out, answers matched to them are not outcomes")
     func blocks() throws {
         let id = F.studyIDs(.development, count: 1)[0]
@@ -269,7 +412,10 @@ struct TrialAnalysisTests {
         let participant = try #require(trial.participants.first)
         #expect(participant.counts.recordsOutsideBlock == 35 * 4 && participant.pairs.isEmpty)
         #expect(participant.counts.matchedOutsideBlock.values.reduce(0, +) == 35 * 4, "every answer took a record of another version")
-        #expect(participant.role == .developmentWithoutEarlyResponse, "no matched in-block response, so no development period")
+        // No matched in-block response, so no development period: in the cohort, waiting, until D_dev + 28 days (day 84), then out.
+        #expect(participant.role == .developmentCohort && participant.developmentEnd == nil)
+        let later = PreparedTrial.prepare(plan: F.plan(asOf: F.at(day: 85, hour: 0), versions: ["4.0.0"]), participants: [data])
+        #expect(later.participants.first?.role == .developmentWithoutEarlyResponse)
         #expect(TrialDevelopmentAnalysis.run(plan: F.plan(), participants: [data]).selectionPairs == 28 * 4)
     }
 

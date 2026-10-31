@@ -439,17 +439,20 @@ public enum TrialFinalAnalysis {
         return result
     }
 
-    /// The participant's locked-λ weekly estimates (non-fallback entries), one per estimation cutoff at or after the cutoff of the
-    /// enrolment week, ascending.
+    /// The participant's locked-λ weekly estimates (non-fallback entries), one per week from the enrolment week on, ascending. A
+    /// week is the one its stored cutoff opens under the record's issue-time offset (`TrialCalendar.week(ofCutoff:offset:)`), so
+    /// two cutoffs of one week (a daylight-saving change under candidate version 1.0.0, a flight to another zone) are one
+    /// participant-week; it keeps the estimate of its first record.
     static func weeks(_ participant: PreparedParticipant, lockedID: String) -> [TrialFinalReport.Week] {
-        var byCutoff: [Date: TrialFinalReport.Week] = [:]
+        var byWeek: [Int: TrialFinalReport.Week] = [:]
         for item in participant.records {
             guard let entry = item.record.entry(lockedID), entry.fallback == nil else { continue }
-            let first = TrialCalendar.weekCutoff(participant.data.enrolledAt, offset: item.record.timezoneOffset)
-            guard entry.cutoff >= first, byCutoff[entry.cutoff] == nil else { continue }
-            byCutoff[entry.cutoff] = .init(cutoff: entry.cutoff, steps: entry.deltaSteps, trainingCount: entry.trainingCount)
+            let offset = item.record.timezoneOffset
+            let week = TrialCalendar.week(ofCutoff: entry.cutoff, offset: offset)
+            guard week >= TrialCalendar.week(participant.data.enrolledAt, offset: offset), byWeek[week] == nil else { continue }
+            byWeek[week] = .init(cutoff: entry.cutoff, steps: entry.deltaSteps, trainingCount: entry.trainingCount)
         }
-        return byCutoff.keys.sorted().compactMap { byCutoff[$0] }
+        return byWeek.keys.sorted().compactMap { byWeek[$0] }
     }
 
     /// Why a record has no usable locked-λ prediction of its own (section 14); nil when the entry was estimated.
