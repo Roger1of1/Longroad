@@ -303,9 +303,34 @@ menus, the graph, ghosts and motion paths, poses, the checker, the state machine
   joints, keys and states (right-click with a mouse), and a resizable timeline. 「?」 opens the help in Chinese, with a five-step
   「怎么做一个新动作」.
 
+**Editor and clip format version 3** (31 October 2026, branch `claude/editor-v3`): the editor authors what it reads and exports.
+
+- Feet by side (近侧 · 远侧) or by stance (前脚 · 后脚) in the 姿势 panel's IK box; an existing target switches to another foot.
+  A clip names its feet one way (FORMAT.md): asking for the other way explains the rule in Chinese and offers to convert every
+  target and lock, for the stand being previewed (the near foot in front: `foot0` ↔ `footFront`).
+- 相对当前位置 (`relative: true`): the keys move by the captured contact, so the motion stays as it is. The stage draws the start
+  (a diamond, the contact when the weight rose, as the player captures it), the offset (a line) and the target (a ring); dragging the
+  ring keys the offset. The values at the playhead can be typed (前后, 上下, 脚掌).
+- 前脚：近侧 / 远侧 (the stage's pill, the IK box, 场景与显示) previews the clip over either stand; the checker checks the stand shown.
+- Foot locks (`pins`, by side or by stance): rows on the timeline, 锁住 / 放开 at the playhead.
+- The version follows the keys on every edit (`clipMinVersion`); a file opened with a lower version than its keys need opens anyway,
+  and 检查 says in Chinese which keys need which version, with a one-tap fix (export waits for it); a higher one is a warning.
+- Fixed on the way: every clip that names its feet by stance threw while drawing (the handles read `footBack` as a side) and showed no
+  IK rows; hand `rot` keys and version 2 draw orders were missed by the timeline tools and the ghosts; the checker counted a foot
+  within 2.9 px of the ground as standing on it, so landing steps read as slides (now within 1 px).
+- **Other bodies: edited on her, shown beside her.** Picking a body in 人物 stands it to her right, on the same ground and scale,
+  doing the same frame as its own player retargets the clip. The clip is one for every body and in her units, so it is edited on her:
+  handles on the other body would have to be mapped back through the retargeting, and the legs a clip moves are re-solved there to
+  keep their contacts (`keepContacts`), so a dragged knee would not follow the pointer. Side by side, one fix shows on both.
+- The pose library (`clips/poses.json`, 133 poses): grouped by the catalogue's nine families (folding), a search box (Chinese title,
+  name, tags), stick-figure thumbnails drawn once, and 等画 on the poses that wait for art, with what they wait for.
+
 `node tools/editor_check.js build/action-editor.html [shots/]` drives all of it on a desktop viewport and with iPad touch emulation
-(landscape and portrait), and checks the director and the checker in Node. `node tools/editor_tour.js build/action-editor.html
-docs/specs/ui-mocks/actions/editor-v2-tour.gif` records the tour GIF with Chinese captions.
+(landscape and portrait), and checks the director and the checker in Node: every clip in `clips/` opens, draws from either stand and
+exports byte for byte, and a clip authored in the editor with feet by stance, a relative target and a lock plays through rig.js's
+player exactly as the editor shows it, from either stand. `node tools/editor_tour.js build/action-editor.html
+docs/specs/ui-mocks/actions/editor-v3-tour.gif --only v3` records the version 3 tour (`--only v2` the earlier one) with Chinese
+captions.
 
 **Reference video → draft clip** (on a Mac, macOS 14 or later):
 
@@ -364,8 +389,9 @@ the retargeting rules are in [`clips/FORMAT.md`](clips/FORMAT.md), "Characters a
   stands', rotations against the stand, IK targets by their space's scale), and the feet and the hands near the ground follow where
   the reference's would be, scaled, so contacts hold on other proportions (FORMAT.md). Characters' clips can also play at their own
   tempo (`style.tempo`).
-- **Pickers.** The lab page has a 人物 row (the body and its walk); the action editor's header has 人物 for 「场景预览」 and 「状态机」
-  (editing stays on the reference body, the clips' units). `tools/motion/context.js` takes `lab({ character })` for the motion tools.
+- **Pickers.** The lab page has a 人物 row (the body and its walk); the action editor's header has 人物 for 「场景预览」 and 「状态机」,
+  and while editing it stands the picked body beside her (editing stays on the reference body, the clips' units; "Editor and clip
+  format version 3" above). `tools/motion/context.js` takes `lab({ character })` for the motion tools.
 - **TEST-ONLY bodies.** No second illustration exists yet, so `tools/make_test_bodies.py` makes two from her own parts by
   deterministic transforms (never shipped, not art, no AI imagery), writes each as a layered delivery with a `pivots` layer, and
   imports it with `character.py add`: `test_elder` (legs 0.95, torso 1.05, arms 0.97, the chest turned 14° forward at the waist,

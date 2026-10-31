@@ -1,16 +1,21 @@
-// Checks the action editor (v2) the way a person would use it, and the pieces of it that run without a page.
+// Checks the action editor (v2, and clip format version 3) the way a person would use it, and the pieces of it that run without a
+// page.
 //   node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html [screenshot dir]
 // 1. Node: clips/states.json against the clips and its format; the director (lab/editor-states.js) driving the action player
 //    through scripted triggers (chains, travel, weighted choices, waits); the checker (lab/editor-check.js) on the shipped clips
-//    and on planted problems.
+//    and on planted problems (a version lower or higher than the keys need, leg keys under feet named by stance).
 // 2. Desktop Chromium (1280 x 860, mouse): posing (FK, IK), keys on the timeline, curves, undo, copy and paste, export and import,
 //    autosave, the reference video (made here with ffmpeg) and the preview (v1); then auto-key and key filters, the dopesheet
 //    (groups, filters, summary row, box select, copy and paste of ranges, retime, nudge, ripple, stagger), the graph editor
 //    (selection across channels, ease presets, aligned handles, scaling, frame all, velocity), motion paths, ghosts and seams,
 //    the pose library (apply, mirror, blend, breakdown), the checker panel, the state machine (triggers, travel, editing,
-//    export), right-click menus and the help overlay.
+//    export), right-click menus and the help overlay. Format version 3: every clip in clips/ opens, draws from either stand
+//    and exports byte for byte; a clip authored with feet by stance, a relative target and a lock exports as version 3 and plays
+//    the same through rig.js's player as in the editor, from either stand; converting the feet's naming, switching a target's
+//    foot, the version explained and fixed; the pose library's families, search and 等画 marks; another body beside her.
 // 3. Touch (iPad Pro 11 in landscape, then portrait; touch emulation): tap and drag a joint, pinch the stage and the timeline,
-//    two-finger scrub, long-press menus on a joint, a key and a state, the graph's pinch, the triggers, hit targets of 44 px.
+//    two-finger scrub, long-press menus on a joint, a key and a state, the graph's pinch, the triggers, hit targets of 44 px;
+//    a relative foot target by touch, the stand toggle, the pose search.
 // Build-time only: Playwright with Chromium, and ffmpeg for the test video. Exit status 1 on a failed check.
 'use strict';
 const { chromium, devices } = require('playwright');
@@ -115,6 +120,23 @@ function nodeChecks() {
   const kinds = new Set(C.checkClip(bad, ctx).map(i => i.kind));
   for (const [k, what] of [['pastEnd', 'a key past the end'], ['limit', 'a knee bent backwards'], ['slip', 'a foot sliding along the ground'], ['missingArt', 'a missing attachment']])
     check(kinds.has(k), `the checker finds ${what} (${k})`);
+
+  // Format version 3 in the checker: the version against the keys, in words; leg keys under feet named by stance; the stand
+  const names = { eff: { footBack: '后脚钉' } };
+  const low = { ...clips.kick_stone, version: 2 };
+  const lowIssue = C.checkClip(low, { ...ctx, names }).find(i => i.kind === 'version');
+  check(lowIssue && lowIssue.level === 'error' && lowIssue.need === 3 && /第 2 版.*第 3 版.*按前后叫的脚（后脚钉）.*相对当前位置/.test(lowIssue.text),
+    `a version lower than the keys need is an error, explained in words (${lowIssue && lowIssue.text})`);
+  check(!C.checkClip(low, ctx).some(i => i.kind === 'invalid'), 'and is not reported again as a format problem');
+  const high = { ...clips.wave, version: 3 }, highIssue = C.checkClip(high, ctx).find(i => i.kind === 'version');
+  check(highIssue && highIssue.level === 'warn' && highIssue.need === 1, `a version higher than the keys need is a warning with the fix to version 1 (${highIssue && highIssue.text})`);
+  check(Object.values(clips).every(c => !C.checkClip(c, ctx).some(i => i.kind === 'version')), 'the shipped clips say the version their keys need');
+  const legs = R.parseClip({ ...JSON.parse(JSON.stringify(clips.kick_stone)), bones: { ...clips.kick_stone.bones, thigh0: { rot: [{ t: 0, v: 18 }, { t: 1, v: 30 }] } },
+    layer: { ...clips.kick_stone.layer, mask: { ...clips.kick_stone.layer.mask, thigh0: 1 } } });
+  check(C.checkClip(legs, ctx).some(i => i.kind === 'stanceLeg'), 'leg keys under feet named by stance are a warning (the other stand would move the other leg)');
+  const v3 = ['kick_stone', 'step_forward', 'step_back', 'shift_weight', 'sit_stretch_legs'];
+  const slips = v3.flatMap(n => [0, 1].map(front => [n, front, C.checkClip(clips[n], { ...ctx, front }).filter(i => i.kind === 'slip' || i.level === 'error').length])).filter(([, , k]) => k);
+  check(!slips.length, `the version 3 clips have no errors and no sliding feet from either stand (${slips.map(s => s.join(' ')).join(', ') || 'none'})`);
 }
 
 // =====================================================================================================================
@@ -456,9 +478,13 @@ async function desktop(b, tmp, video) {
   check(ok, 'the exported states.json parses and keeps the edit');
   await p.click('#mEdit');
 
+  await versionThree(p, E, files, tmp, handle, drag);
+
   // ---------- Help ----------
   await p.click('#bHelp');
   check(await p.locator('#help').isVisible() && await p.locator('#help ol li').count() === 5 && (await p.locator('#help').textContent()).includes('怎么做一个新动作'), 'the help overlay shows the five steps');
+  const helpFeet = await p.locator('#helpFeet').textContent();
+  check(['前脚 · 后脚', '相对当前位置', '换人物', '等画'].every(w => helpFeet.includes(w)), 'the help explains the feet by stance, relative targets, the other body and the pose library');
   if (shots) await p.screenshot({ path: path.join(shots, 'v2-help.png') });
   await p.keyboard.press('Escape');
   check(!(await p.locator('#help').isVisible()), 'Escape closes it');
@@ -467,6 +493,226 @@ async function desktop(b, tmp, video) {
   await p.keyboard.press('Escape');
   check(!errors.length, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await ctx.close();
+}
+
+// =====================================================================================================================
+// 2b. Desktop: clip format version 3 (feet by stance, relative foot targets, locks), the version, the pose library, other bodies
+// =====================================================================================================================
+async function versionThree(p, E, files, tmp, handle, drag) {
+  console.log('-- desktop: format version 3, the pose library, another body');
+  const R = require('../lab/rig.js');
+  const read = (...q) => JSON.parse(fs.readFileSync(path.join(ROOT, ...q), 'utf8'));
+  const keys = (e, ch) => E(([a, c]) => { const s = window.__editor.clip.ik[a]; return s && s[c] ? s[c].map(k => ({ t: +k.t.toFixed(4), v: k.v })) : []; }, [e, ch]);
+  const shot = async name => { if (!shots) return; await p.waitForTimeout(400); await p.screenshot({ path: path.join(shots, name) }); };   // after the checker's pause
+  const contact = (front, t, leg) => E(([f, tt, i]) => { const ed = window.__editor; ed.front(f); const K = ed.player.rig.kin, c = K.contactOf(ed.pose(tt).J.leg[i], ed.clip.stage.slope); return { x: c.x, y: c.y, roll: c.roll }; }, [front, t, leg]);
+
+  // ---------- Every clip opens, draws from either stand and exports as its file ----------
+  const opened = await E(fl => {
+    const ed = window.__editor, bad = [];
+    for (const n of Object.keys(fl)) {
+      try {
+        ed.open(n);
+        for (const f of [1, 0]) { ed.front(f); ed.seek(Math.min(0.9, ed.clip.duration)); ed.draw(); }
+        if (ed.clipJSON(ed.clip) !== fl[n]) bad.push(`${n} (opened)`);
+        ed.E.edit(() => {});
+        if (ed.clipJSON(ed.clip) !== fl[n]) bad.push(`${n} (after an edit)`);
+      } catch (err) { bad.push(`${n}: ${err.message}`); }
+    }
+    return bad;
+  }, files);
+  check(!opened.length, `every clip in clips/ opens, draws from either stand and exports byte for byte, also after an edit (${opened.join(', ') || `${Object.keys(files).length} clips`})`);
+  check(['kick_stone', 'step_forward', 'step_back', 'shift_weight', 'sit_stretch_legs'].every(n => files[n] && JSON.parse(files[n]).version === 3), 'they include the five version 3 clips');
+
+  // kick_stone: the back foot's relative target, from either stand; its start is the stand's back foot
+  await E(() => { const ed = window.__editor; ed.open('kick_stone'); ed.front(0); ed.seek(0.9); ed.openTab('pose'); });
+  const kh = await E(() => window.__editor.handles().filter(q => q.kind === 'target').map(q => `${q.eff}${q.rel ? ' rel' : ''} ${q.bone}`));
+  check(kh.includes('footBack rel shin1'), `kick_stone's relative back-foot target is drawn and dragged on the far leg when the near foot leads (${kh})`);
+  for (const front of [0, 1]) {
+    const tg = await E(f => { const ed = window.__editor; ed.front(f); ed.seek(0.9); return ed.target('footBack'); }, front);
+    const moved = await contact(front, 0.9, 1 - front), start = await contact(front, 0, 1 - front);
+    check(near(tg.cap.x, -0.22, 1e-3) && near(tg.cap.y, 0, 1e-6) && near(tg.pos.x - tg.cap.x, 0.75, 1e-6) && near(tg.pos.y - tg.cap.y, 0.24, 1e-6),
+      `front ${front}: the target is drawn at the back foot's start plus the keyed offset (start ${tg.cap.x.toFixed(3)}, offset ${(tg.pos.x - tg.cap.x).toFixed(3)}, ${(tg.pos.y - tg.cap.y).toFixed(3)})`);
+    check(near((moved.x - start.x) * 240, 0.75 * 240, 0.5) && near(moved.x, tg.pos.x, 0.5 / 240), `front ${front}: the ${front ? 'near' : 'far'} foot kicks 0.75 forward from where it stood (${((moved.x - start.x) * 240).toFixed(1)} px)`);
+  }
+  check(await E(() => !document.getElementById('frontPill').hidden && document.getElementById('frontPill').textContent === '前脚：远侧'), 'the stage shows the stand toggle on a version 3 clip');
+  await E(() => { window.__editor.front(0); Object.assign(window.__editor.ui.cam, { zoom: 1.25, panX: -40, panY: 0 }); window.__editor.draw(); });
+  await p.locator('#feetBox').scrollIntoViewIfNeeded();
+  await shot('v3-feet.png');
+  await E(() => { window.__editor.front(1); window.__editor.draw(); });
+  await p.locator('#feetBox').scrollIntoViewIfNeeded();
+  await shot('v3-feet-far.png');
+  await E(() => { window.__editor.front(0); Object.assign(window.__editor.ui.cam, { zoom: 1, panX: 0, panY: 0 }); });
+
+  // ---------- Authoring: the upper body keyed, the back foot by stance and relative, a lock on the front foot ----------
+  await p.click('#bNew');
+  await p.click('#tabs [data-tab="pose"]');
+  await p.click('#panel-pose .chips button:has-text("上半身")');
+  await p.locator('#panel-pose .maskgrid label:has-text("胯") input').check();
+  await p.click('#kPose');   // every masked bone keyed at 0: the clip owns the whole upper body, as the player will play it
+  await E(() => window.__editor.seek(0.8));
+  let el = await handle('hip');
+  let stage = await p.locator('#cFg').boundingBox();
+  await drag(stage, el, { x: el.x + 3, y: el.y + 2 }, 3);
+  await p.click('#feetBox [data-feet="stance"]');
+  check(await E(() => window.__editor.ui.feet === 'stance') && await p.locator('#feetBox [data-eff="footBack"]').count() === 1 && await p.locator('#feetBox [data-eff="foot0"]').count() === 0,
+    'choosing 前脚 · 后脚 lists the front and back foot');
+  await E(() => window.__editor.seek(0));
+  await p.click('#feetBox [data-eff="footBack"] [data-act="pin"]');
+  await p.locator('#feetBox [data-rel="footBack"]').check();
+  await p.click('#feetBox [data-eff="footBack"] [data-act="key"]');
+  const k0 = [...await keys('footBack', 'x'), ...await keys('footBack', 'y'), ...await keys('footBack', 'roll')];
+  check(await E(() => window.__editor.clip.ik.footBack.relative === true) && k0.length === 3 && k0.every(k => k.t === 0 && Math.abs(k.v) < 1e-3),
+    `a relative target keyed where the foot stands has offsets 0 (${k0.map(k => k.v)})`);
+  await E(() => window.__editor.seek(0.6));
+  const ring = await E(() => { const q = window.__editor.handles().find(x => x.kind === 'target' && x.eff === 'footBack'); return q && { x: q.sx, y: q.sy }; });
+  stage = await p.locator('#cFg').boundingBox();
+  await drag(stage, ring, { x: ring.x + 40, y: ring.y - 24 }, 6);
+  const tg = await E(() => window.__editor.target('footBack')), kx = await keys('footBack', 'x'), ky = await keys('footBack', 'y');
+  const at06 = (list) => (list.find(k => near(k.t, 0.6, 1e-3)) || {}).v;
+  check(near(tg.cap.x, -0.22, 1e-3) && at06(kx) > 0.5 && near(at06(kx), tg.pos.x - tg.cap.x, 1e-3) && at06(ky) > 0.3 && near(at06(ky), tg.pos.y - tg.cap.y, 1e-3),
+    `dragging the target keys its offset from the start, not its position (${at06(kx)}, ${at06(ky)})`);
+  const rollIn = p.locator('#feetBox [data-vals="footBack"] input').nth(2);
+  await rollIn.fill('12'); await rollIn.dispatchEvent('change');
+  await E(() => window.__editor.seek(1.2));
+  for (const i of [0, 1, 2]) { const inp = p.locator('#feetBox [data-vals="footBack"] input').nth(i); await inp.fill('0'); await inp.dispatchEvent('change'); }
+  await E(() => window.__editor.seek(0));
+  await p.click('#feetBox [data-pin="footFront"] [data-act="lock"]');
+  const made = await E(() => { const c = window.__editor.clip; return { v: c.version, ik: Object.keys(c.ik), pins: Object.keys(c.pins || {}), roll: c.ik.footBack.roll.map(k => k.v) }; });
+  check(made.v === 3 && made.ik.join() === 'footBack' && made.pins.join() === 'footFront' && made.roll.join() === '0,12,0', `the clip says version 3, as its keys need (${JSON.stringify(made)})`);
+  await E(() => { const ed = window.__editor; ed.ui.fold.legs = false; ed.E.refreshAll(); });
+  const rowIds = await E(() => window.__editor.rows().filter(r => r.path).map(r => r.path));
+  await p.selectOption('#tlFilter', 'ik');
+  const ikRows = await E(() => window.__editor.rows().filter(r => r.path).map(r => r.path));
+  await p.selectOption('#tlFilter', 'all');
+  check(['ik.footBack.x', 'ik.footBack.roll', 'pins.footFront'].every(r => rowIds.includes(r)) && ['ik.footFront.weight', 'pins.footBack'].every(r => ikRows.includes(r)) &&
+    !ikRows.some(r => /foot[01]/.test(r)), 'the timeline lists the feet by stance and their locks (and not by side)');
+  await E(() => { window.__editor.ui.fold.legs = true; window.__editor.E.refreshAll(); });
+  // From either stand the back foot moves by the offsets from where it stood
+  for (const front of [0, 1]) {
+    const a = await contact(front, 0, 1 - front), b = await contact(front, 0.6, 1 - front), f0 = await contact(front, 0, front), f1 = await contact(front, 0.6, front);
+    check(near(b.x - a.x, at06(kx), 1e-3) && near(b.y - a.y, at06(ky), 1e-3) && near(b.roll - a.roll, 12, 0.05) && near(f1.x, f0.x, 1e-6),
+      `front ${front}: the ${front ? 'near' : 'far'} foot moves by the offsets, the other stays (${(b.x - a.x).toFixed(3)}, ${(b.y - a.y).toFixed(3)}, ${(b.roll - a.roll).toFixed(1)}°)`);
+  }
+  await E(() => window.__editor.front(0));
+  // Export, then play the file through rig.js's player: every joint as the editor shows it, from either stand
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bExport')]);
+  const file = path.join(tmp, 'v3-authored.json'); await dl.saveAs(file);
+  const text = fs.readFileSync(file, 'utf8'), raw = JSON.parse(text);
+  let parsed = null; try { parsed = R.parseClip(raw); } catch (err) { /* below */ }
+  check(parsed && raw.version === 3 && /"footBack": \{\n {6}"space": "ground",\n {6}"relative": true,/.test(text) && raw.pins && raw.pins.footFront,
+    'the export is a version 3 file rig.js reads, the target written as the shipped clips write theirs');
+  const ART = { parts: read('art', 'parts.json').parts, landmarks: read('art', 'landmarks.json') }, WALKS = read('walk-variants.json');
+  const pts = J => [J.hip, J.spineMid, J.neck, J.head, ...J.leg.flatMap(L => [L.knee, L.ankle]), ...J.arm.flatMap(A => [A.elbow, A.wrist, A.hand])].map(q => [q.x, q.y]);
+  const times = []; for (let f = 10; f <= 35; f++) times.push(f / 30);
+  for (const front of [0, 1]) {
+    const shown = await E(([f, ts]) => { const ed = window.__editor; ed.front(f); return ts.map(t => { const J = ed.pose(t).J; return [J.hip, J.spineMid, J.neck, J.head, ...J.leg.flatMap(L => [L.knee, L.ankle]), ...J.arm.flatMap(A => [A.elbow, A.wrist, A.hand])].map(q => [q.x, q.y]); }); }, [front, times]);
+    const pl = R.createActionPlayer(ART, WALKS, { clips: { [parsed.name]: parsed }, breathing: false, blinks: false, secondary: false, seed: 1 });
+    pl.startStanding(0, front); pl.update(1 / 240); pl.play(parsed.name);
+    let worst = 0, j = 0;
+    for (let i = 1; i <= Math.round(times[times.length - 1] * 240); i++) {
+      const F = pl.update(1 / 240);
+      if (j < times.length && i === Math.round(times[j] * 240)) { const a = pts(F.J); a.forEach((q, n) => { worst = Math.max(worst, Math.hypot(q[0] - shown[j][n][0], q[1] - shown[j][n][1]) * 240); }); j++; }
+    }
+    check(j === times.length && worst < 0.01, `front ${front}: the exported clip plays the same through rig.js's player as in the editor (worst joint ${worst.toFixed(4)} px over ${j} frames)`);
+  }
+  await E(() => window.__editor.front(0));
+
+  // ---------- One naming per clip: convert, switch a target's foot, refuse a mix ----------
+  await E(() => { const ed = window.__editor; ed.load({ format: 'longroad-clip', version: 1, name: 'side_feet', duration: 1, ik: { foot0: { space: 'ground', weight: [{ t: 0, v: 1 }] } } }); ed.openTab('pose'); });
+  await p.click('#feetBox [data-feet="stance"]');
+  const notice = await p.locator('#feetNotice').textContent().catch(() => '');
+  check(notice.includes('只能用一种') && notice.includes('近脚 → 前脚'), 'asking for 前脚 · 后脚 on a clip that names its feet by side explains the rule and offers to convert');
+  await p.locator('#feetNotice').scrollIntoViewIfNeeded();
+  await shot('v3-feet-convert.png');
+  await p.click('#feetNotice [data-act="convert"]');
+  check(await E(() => { const c = window.__editor.clip; return Object.keys(c.ik).join() === 'footFront' && c.version === 3 && !document.getElementById('feetNotice'); }), 'converting renames 近脚钉 to 前脚钉 (the near foot leads) and the clip becomes version 3');
+  await p.selectOption('#feetBox [data-which="footFront"]', 'footBack');
+  check(await E(() => Object.keys(window.__editor.clip.ik).join() === 'footBack'), 'a target switches to the other foot of the same naming');
+  await p.click('#feetBox [data-pin="footFront"] [data-act="lock"]');
+  await p.selectOption('#feetBox [data-which="footBack"]', 'foot0');
+  const refuse = await p.locator('#feetNotice').textContent().catch(() => '');
+  check(refuse.includes('不能单独改成'), 'switching one target to the other naming while a lock names a foot is refused, with the offer to convert all');
+  await p.click('#feetNotice [data-act="keep"]');
+  check(await E(() => { const c = window.__editor.clip; return Object.keys(c.ik).join() === 'footBack' && Object.keys(c.pins).join() === 'footFront'; }), '不改 leaves the clip as it was');
+  await p.click('#feetBox [data-feet="side"]');
+  await p.click('#feetNotice [data-act="convert"]');
+  check(await E(() => { const c = window.__editor.clip; return Object.keys(c.ik).join() === 'foot1' && Object.keys(c.pins).join() === 'foot0' && c.version === 2; }),
+    'converting back to 近侧 · 远侧 renames the target and the lock, and the version drops to 2 (the lock)');
+
+  // ---------- The version of an opened file ----------
+  const vlow = path.join(tmp, 'v_low.json');
+  fs.writeFileSync(vlow, JSON.stringify({ format: 'longroad-clip', version: 2, name: 'v_low', duration: 1,
+    ik: { footBack: { space: 'ground', relative: true, x: [{ t: 0, v: 0 }, { t: 0.5, v: 0.2 }, { t: 1, v: 0 }], y: [{ t: 0, v: 0 }, { t: 0.5, v: 0.15 }, { t: 1, v: 0 }], weight: [{ t: 0, v: 1 }] } } }));
+  await p.setInputFiles('#fileIn', vlow);
+  await p.waitForFunction(() => window.__editor.clip.name === 'v_low');
+  await p.waitForTimeout(450);
+  const vi = await E(() => window.__editor.checker.issues.find(i => i.kind === 'version'));
+  check(vi && vi.level === 'error' && vi.text.includes('第 3 版') && vi.text.includes('按前后叫的脚'), `a file that says version 2 but uses version 3 keys opens, and 检查 explains it (${vi && vi.text})`);
+  await p.click('#bExport');
+  check(await E(() => window.__editor.ui.tab === 'check'), 'its export waits for the fix');
+  await shot('v3-version.png');
+  await p.click('#panel-check button:has-text("改成第 3 版")');
+  await p.waitForTimeout(400);
+  check(await E(() => window.__editor.clip.version === 3 && !window.__editor.checker.issues.some(i => i.kind === 'version') && window.__editor.E.clipError() === null), 'the fix sets version 3');
+  const vhigh = path.join(tmp, 'v_high.json');
+  fs.writeFileSync(vhigh, JSON.stringify({ format: 'longroad-clip', version: 3, name: 'v_high', duration: 1, bones: { neck: { rot: [{ t: 0, v: 0 }, { t: 0.5, v: 8 }, { t: 1, v: 0 }] } } }));
+  await p.setInputFiles('#fileIn', vhigh);
+  await p.waitForFunction(() => window.__editor.clip.name === 'v_high');
+  await p.waitForTimeout(450);
+  const vh = await E(() => window.__editor.checker.issues.find(i => i.kind === 'version'));
+  check(vh && vh.level === 'warn' && vh.text.includes('只用到第 1 版'), `a file that says a higher version than it needs gets a warning (${vh && vh.text})`);
+  await E(() => window.__editor.openTab('check'));
+  await p.click('#panel-check button:has-text("改成第 1 版")');
+  check(await E(() => window.__editor.clip.version === 1), 'and the fix to version 1');
+  await E(() => { window.__editor.open('kick_stone'); window.__editor.openTab('clip'); });
+  const vline = await p.locator('#clipVersion').textContent();
+  check(vline.includes('第 3 版') && vline.includes('按前后叫的脚') && vline.includes('相对当前位置'), `the 片段 panel shows the version and what needs it (${vline})`);
+
+  // ---------- The pose library: families, search, 等画, thumbnails ----------
+  const lib = read('clips', 'poses.json').poses, waiting = lib.filter(q => q.waits).length;
+  await p.click('#tabs [data-tab="poses"]');
+  await p.fill('#poseFind', '');
+  const fams = await p.locator('#panel-poses .famHead').evaluateAll(els => els.map(x => x.dataset.family));
+  check(['standing', 'walking', 'sitting', 'crouching', 'reaching', 'gestures', 'emotions', 'resting', 'age'].every(f => fams.includes(f)), `the poses are grouped in the nine families (${fams})`);
+  check(await p.locator('#panel-poses .poses[data-family="standing"] .pose canvas').count() === lib.filter(q => q.family === 'standing').length, 'an open family shows each pose with a thumbnail');
+  await p.click('#panel-poses .famHead[data-family="standing"]');
+  check(await p.locator('#panel-poses .poses[data-family="standing"]').count() === 0, 'tapping a family\'s title folds it');
+  for (const f of fams) if (await p.locator(`#panel-poses .poses[data-family="${f}"]`).count() === 0) await p.click(`#panel-poses .famHead[data-family="${f}"]`);
+  check(await p.locator('#panel-poses .pose .wait').count() === waiting && waiting > 0, `poses that wait for art are marked 等画 (${await p.locator('#panel-poses .pose .wait').count()} of ${waiting})`);
+  await p.fill('#poseFind', 'kneel');
+  const kneel = await p.locator('#panel-poses .pose').evaluateAll(els => els.map(x => x.dataset.pose));
+  const want = lib.filter(q => [q.name, q.title, ...(q.tags || [])].join(' ').toLowerCase().includes('kneel')).map(q => q.name);
+  check(kneel.length > 0 && kneel.sort().join() === want.sort().join(), `searching "kneel" finds the poses named or tagged so (${kneel})`);
+  await p.fill('#poseFind', '挥手');
+  const wave = await p.locator('#panel-poses .pose').evaluateAll(els => els.map(x => x.dataset.pose));
+  check(wave.includes('wave_high') && wave.includes('wave_low') && wave.length < 6, `searching 挥手 finds the waves by their Chinese titles (${wave})`);
+  await p.fill('#poseFind', '坐');
+  await p.click('#panel-poses .pose[data-pose="sit_read_book"]');
+  check((await p.locator('#poseInfo').textContent()).includes('等画：一本书'), 'the chosen pose says what art it waits for');
+  await shot('v3-poses.png');
+  await p.fill('#poseFind', '');
+
+  // ---------- Another body beside her ----------
+  const others = await E(() => [...document.querySelectorAll('#charSel option')].map(o => o.value));
+  if (others.includes('test_elder')) {
+    await E(() => { window.__editor.open('sit_stretch_legs'); window.__editor.seek(1.0); window.__editor.openTab('stage'); });
+    await p.selectOption('#charSel', 'test_elder');
+    await p.waitForTimeout(300);
+    const c1 = await E(() => window.__editor.companion());
+    check(c1 && c1.id === 'test_elder' && await E(() => !document.getElementById('cGl2').hidden), 'picking another body in 人物 stands it beside her while editing');
+    await shot('v3-companion.png');
+    const c0 = await E(() => { window.__editor.seek(0.2); return window.__editor.companion(); });
+    check(Math.hypot(c0.ankle.x - c1.ankle.x, c0.ankle.y - c1.ankle.y) > 0.1, `it does the same frame as she does (its near ankle at ${c0.ankle.x.toFixed(2)} at 0.2 s, ${c1.ankle.x.toFixed(2)} at 1.0 s, as the legs stretch out)`);
+    check(await E(() => window.__editor.handles().every(q => q.sx < window.__editor.companion().x - 30)), 'the handles stay on her: she is the one edited');
+    for (const id of ['test_child', 'test_elder', 'test_child', 'test_elder']) await p.selectOption('#charSel', id);
+    check(await E(() => window.__editor.companion().id === 'test_elder' && document.querySelectorAll('#stage canvas').length === 4),
+      'switching bodies back and forth reuses each body\'s renderer (one canvas in the stage for the other body)');
+    await p.click('#compToggle');
+    check(await E(() => window.__editor.companion() === null), '「并排看」 turns it off');
+    await p.click('#compToggle');
+    await p.selectOption('#charSel', 'young');
+    check(await E(() => window.__editor.companion() === null), 'back on her own body, nobody stands beside her');
+  } else check(false, 'the test bodies are in the 人物 list');
 }
 
 // =====================================================================================================================
@@ -561,6 +807,32 @@ async function touch(b, device, label) {
   check(true, 'the menu sends the figure to the stretch');
   if (shots) { await p.waitForTimeout(900); await p.screenshot({ path: path.join(shots, `touch-${label}-states.png`) }); }
   await p.locator('#mEdit').tap();
+  // Version 3 by touch: feet by stance, a relative target dragged with a finger, the stand toggle, big enough targets
+  await E(() => { const ed = window.__editor; ed.load({ format: 'longroad-clip', version: 1, name: 'touch_v3', duration: 1.2 }); ed.front(0); ed.openTab('pose'); ed.seek(0); });
+  await p.locator('#feetBox [data-feet="stance"]').tap();
+  await p.locator('#feetBox [data-eff="footBack"] [data-act="pin"]').tap();
+  await p.locator('#feetBox [data-rel="footBack"]').tap();
+  check(await E(() => { const s = window.__editor.clip.ik.footBack; return s && s.relative === true && window.__editor.clip.version === 3; }), 'taps make the back foot\'s target relative (version 3)');
+  const smallFeet = await E(() => [...document.querySelectorAll('#feetBox button')].map(b2 => [b2.textContent.trim(), b2.getBoundingClientRect().height]).filter(([, hh]) => hh < 43.5));
+  check(!smallFeet.length, `the feet's buttons are at least 44 px tall (${smallFeet.map(([t, hh]) => `${t} ${hh}`).join(', ') || 'all'})`);
+  await E(() => window.__editor.seek(0.5));
+  await p.locator('#stagewrap').scrollIntoViewIfNeeded();   // portrait: the panel is below the stage
+  const rq = await E(() => { const q = window.__editor.handles().find(x => x.kind === 'target' && x.eff === 'footBack'); return q && { x: q.sx, y: q.sy }; });
+  const ra = await abs('#cFg', rq);
+  await swipe([ra], [{ x: ra.x + 40, y: ra.y - 30 }], 8);
+  const tx = await E(() => { const k = window.__editor.clip.ik.footBack.x; return k ? k.map(q => q.v) : []; });
+  check(tx.length === 1 && tx[0] > 0.3, `a finger drags the relative target: its offset is keyed (${tx})`);
+  if (shots) { await p.locator('#feetBox').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, `touch-${label}-feet.png`) }); }
+  await p.locator('#frontPill').tap();
+  check(await E(() => window.__editor.ui.front === 1 && window.__editor.handles().some(x => x.kind === 'target' && x.bone === 'shin0')), 'tapping 前脚 switches the stand: the near foot is now the back one');
+  await p.locator('#frontPill').tap();
+  // The pose search by touch
+  await p.locator('#tabs [data-tab="poses"]').tap();
+  await p.locator('#poseFind').tap();
+  await p.keyboard.type('坐');
+  check(await p.locator('#panel-poses .pose[data-pose="sit_read_book"]').count() === 1, 'the pose search works with the on-screen keyboard');
+  await p.locator('#poseFind').fill('');
+  await p.locator('#tabs [data-tab="pose"]').tap();
   // Help by tap
   await p.locator('#bHelp').tap();
   check(await p.locator('#help').isVisible(), 'the help opens with a tap');

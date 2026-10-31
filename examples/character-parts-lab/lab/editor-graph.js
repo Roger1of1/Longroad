@@ -13,7 +13,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
   const ui = E.ui, FPS = E.FPS, hit = E.COARSE ? 15 : 9;
 
   // ---------- Channels ----------
-  const numericRows = () => channelRows(E.clip, E.K.MOVES).filter(r => !r.step);
+  const numericRows = () => channelRows(E.clip, E.K.MOVES, ui.feet).filter(r => !r.step);
   const keysOf = r => E.trackOf(r.path, false) || [];
   const colorOf = (() => { const ids = {}; let n = 0; return r => { const id = pathId(r.path); if (!(id in ids)) ids[id] = n++; return CURVE_COLORS[ids[id] % CURVE_COLORS.length]; }; })();
   function visibleRows() {
@@ -22,7 +22,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
     const bones = new Set([...ui.boneSel, ui.bone].filter(Boolean));
     const selRow = ui.row ? pathId(ui.row) : null;
     const pick = rows.filter(r => (r.bone && bones.has(r.bone)) || pathId(r.path) === selRow || keysOf(r).some(k => ui.sel.has(k)) ||
-      (r.eff && bones.has({ hand0: 'farm0', hand1: 'farm1', foot0: 'shin0', foot1: 'shin1', hip: 'hip' }[r.eff])));
+      (r.eff || r.pin) && bones.has(E.limbBone(r.eff || r.pin)));   // a target's or a lock's channels with its limb (a foot by stance: the leg it is now)
     return pick.length ? pick : rows;
   }
   // The value range of each channel's curve (for "各自缩放", each curve fills the same height)

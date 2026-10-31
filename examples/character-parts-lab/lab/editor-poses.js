@@ -1,15 +1,25 @@
 // Action editor, the pose library: named poses saved from a frame, applied to the selected bones (or a body part) at the playhead,
 // mirrored near <-> far, and blended between two poses with a slider; plus the breakdown slider (a new key part-way between the
-// neighbouring keys). Starter poses come from the pose library clips/poses.json (build.py embeds it; clips/LIBRARY.md lists them),
-// grouped by posture. Poses are kept in this device's browser with the editor's save, and can be exported and imported as JSON in
-// the same format. A pose stores the solved pose (after IK) as channel values, without the root.
+// neighbouring keys). Starter poses come from the pose library clips/poses.json (build.py embeds it; compiled from clips/pose-recipes/,
+// clips/POSES.md), shown by family (站, 走, 坐, …) with small stick-figure thumbnails, a search box (Chinese title, name, tags) and a
+// 等画 mark on poses that wait for art. Poses are kept in this device's browser with the editor's save, and can be exported and
+// imported as JSON in the same format. A pose stores the solved pose (after IK) as channel values, without the root.
 'use strict';
 
 const POSES_FORMAT = 'longroad-poses';
 // The pose library (clips/poses.json), filled in by build.py; null in a page built without it
 const LIBRARY_POSES = /*POSES_JSON*/null;
-// The panel's groups, by a pose's posture; poses without one (saved or imported) are the user's own
-const POSE_GROUPS = [['stand', '站着'], ['crouch', '弯腰 · 蹲'], ['seated', '坐着'], ['ground', '地上'], [null, '自己存的']];
+// The catalogue's families in its own order, with the Chinese titles of clips/pose-recipes/<family>.json (a new family shows by its
+// id until it is added here); then the user's own poses
+const POSE_FAMILIES = [['standing', '站'], ['walking', '走'], ['sitting', '坐'], ['crouching', '蹲 · 跪'], ['reaching', '弯腰 · 够 · 捡 · 搬'],
+  ['gestures', '手势'], ['emotions', '情绪'], ['resting', '休息 · 躺'], ['age', '年龄']];
+const POSTURE_NAMES = { stand: '站着', seated: '坐着', crouch: '蹲着', ground: '在地上' };
+// What a pose waits for (poses.json `waits`, in English for agents), in words for the panel
+function waitsText(w) {
+  const known = [[/cane/, '拐杖（画师画）'], [/book/, '一本书'], [/box/, '箱子'], [/sack/, '麻袋'], [/bag/, '包']];
+  for (const [re, t] of known) if (re.test(w)) return t;
+  return w;
+}
 // Without the library: a clip and a time in it (skipped if the clip is missing). The library starts with these four.
 const STARTER_POSES = [
   { name: 'stand', title: '站着', clip: null, t: 0 },
@@ -20,12 +30,12 @@ const STARTER_POSES = [
 
 function createPoseLibrary(E, savedPoses) {
   const ui = E.ui, K = E.K;
-  const lib = { poses: [], a: null, b: null, blend: 0.5, target: '全身', mirror: false, breakdown: 0.5 };
+  const lib = { poses: [], a: null, b: null, blend: 0.5, target: '全身', mirror: false, breakdown: 0.5, query: '', open: new Set(['standing', 'library', 'own']) };
   const channelsOf = P => { const out = {}; for (const b of RIG_BONES) if (b !== 'root') for (const ch of E.chansOf(b)) out[`${b}.${ch}`] = E.round4(P[`${b}.${ch}`]); return out; };
   // The solved pose of a clip at a time, as channels (IK and pins included)
   const solvedAt = (c, t) => { const o = E.evalClip(c, t); return channelsOf(K.decompose(o.J, o.P['root.x'])); };
   if (LIBRARY_POSES && LIBRARY_POSES.format === POSES_FORMAT) {
-    for (const p of LIBRARY_POSES.poses) lib.poses.push({ name: p.name, title: p.title, posture: p.posture, note: p.note, P: p.P, builtin: true });
+    for (const p of LIBRARY_POSES.poses) lib.poses.push({ name: p.name, title: p.title, posture: p.posture, family: p.family, tags: p.tags, waits: p.waits, note: p.note, P: p.P, builtin: true });
   } else for (const s of STARTER_POSES) {
     const c = s.clip ? E.builtin[s.clip] : null;
     if (s.clip && !c) continue;
@@ -90,34 +100,71 @@ function createPoseLibrary(E, savedPoses) {
     }
     return n;
   }
-  // A small stick-figure picture of a pose
-  function thumb(P) {
+  // A small stick-figure picture of a pose, drawn once per pose (they are cheap: forward kinematics and a few lines)
+  const thumbs = new Map();
+  function thumb(p) {
+    if (thumbs.has(p.name)) return thumbs.get(p.name);
     const cv = h('canvas', { width: 128, height: 152 }), c = cv.getContext('2d');
-    const full = { 'root.x': 0, 'root.y': 0, ...P };
+    const full = { 'root.x': 0, 'root.y': 0, ...p.P };
     for (const b of RIG_BONES) for (const ch of E.chansOf(b)) if (full[`${b}.${ch}`] === undefined) full[`${b}.${ch}`] = 0;
     const J = K.fk(full), pts = [J.hip, J.head, J.spineMid, ...J.leg.flatMap(L => [L.knee, L.ankle]), ...J.arm.flatMap(A => [A.elbow, A.wrist, A.hand])];
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs, -0.3), x1 = Math.max(...xs, 0.3), y0 = Math.min(...ys, 0), y1 = Math.max(...ys);
+    const xs = pts.map(q => q.x), ys = pts.map(q => q.y), x0 = Math.min(...xs, -0.3), x1 = Math.max(...xs, 0.3), y0 = Math.min(...ys, 0), y1 = Math.max(...ys);
     const s = Math.min(112 / (x1 - x0), 136 / (y1 - y0 + 0.3)), ox = 64 - (x0 + x1) / 2 * s, oy = 144 + y0 * s;
-    strokeSkeleton(c, J, p => ({ x: ox + p.x * s, y: oy - p.y * s }), css('--ink-2'), 4);
+    strokeSkeleton(c, J, q => ({ x: ox + q.x * s, y: oy - q.y * s }), css('--ink-2'), 4);
+    thumbs.set(p.name, cv);
     return cv;
+  }
+  // The panel's groups: the catalogue's families, then the user's own (a library without families: by posture)
+  function groups() {
+    const own = { id: 'own', title: '自己存的', poses: lib.poses.filter(p => !p.builtin) };
+    const built = lib.poses.filter(p => p.builtin);
+    if (!built.some(p => p.family)) return [{ id: 'library', title: '自带的', poses: built }, own];
+    const ids = [...POSE_FAMILIES.map(f => f[0]), ...new Set(built.map(p => p.family).filter(f => f && !POSE_FAMILIES.some(g => g[0] === f)))];
+    return [...ids.map(id => ({ id, title: (POSE_FAMILIES.find(f => f[0] === id) || [id, id])[1], poses: built.filter(p => p.family === id) })), own];
+  }
+  // A pose matches the search by its Chinese title, its name, its tags or its family's title
+  function matches(p, g, q) {
+    if (!q) return true;
+    const hay = [p.title, p.name, ...(p.tags || []), g.title, POSTURE_NAMES[p.posture] || ''].join(' ').toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  }
+  // The grids: open families (all of them that match while searching), each pose a thumbnail with its title and a 等画 mark
+  function renderList(el, P) {
+    el.replaceChildren();
+    const q = lib.query.trim();
+    let shown = 0;
+    for (const g of groups()) {
+      const list = g.poses.filter(p => matches(p, g, q));
+      if (!list.length) continue;
+      const open = q ? true : lib.open.has(g.id), waiting = list.filter(p => p.waits).length;
+      el.append(h('button', { type: 'button', class: 'famHead', 'data-family': g.id, 'aria-expanded': String(open),
+        onclick: () => { if (lib.open.has(g.id)) lib.open.delete(g.id); else lib.open.add(g.id); renderList(el, P); } },
+        `${open ? '▾' : '▸'} ${g.title}`, h('span', { class: 'n' }, `${list.length}${waiting ? ` · ${waiting} 个等画` : ''}`)));
+      if (!open) continue;
+      const grid = h('div', { class: 'poses small', 'data-family': g.id });
+      for (const p of list) {
+        grid.append(h('button', { type: 'button', class: 'pose', 'data-pose': p.name, 'aria-pressed': String(lib.a === p.name), title: p.waits ? `${p.title}（等画：${waitsText(p.waits)}）` : p.title,
+          onclick: () => { lib.a = p.name; panel(P); }, ondblclick: () => apply(p.name) },
+          thumb(p), p.title, p.waits ? h('span', { class: 'wait' }, '等画') : null));
+        shown++;
+      }
+      el.append(grid);
+    }
+    if (!el.childNodes.length) el.append(h('p', { class: 'hint' }, q ? `没有找到「${q}」。试试别的字，比如「坐」「挥手」「wave」。` : '还没有姿势。'));
+    return shown;
   }
 
   function panel(P) {
     P.replaceChildren();
     P.append(h('h3', {}, '姿势库'));
-    P.append(h('p', { class: 'hint' }, '点一个姿势选中它（作为「姿势 A」）；「套用」把它放到播放头这一帧，只改下面选的身体部位。'));
-    for (const [posture, label] of POSE_GROUPS) {
-      const group = lib.poses.filter(p => (POSE_GROUPS.some(g => g[0] === p.posture) ? p.posture : null) === posture);
-      if (!group.length) continue;
-      if (lib.poses.length > 6) P.append(h('p', { class: 'hint' }, label));
-      const grid = h('div', { class: 'poses' });
-      for (const p of group) {
-        const b = h('button', { type: 'button', class: 'pose', 'aria-pressed': String(lib.a === p.name), title: p.note ? `${p.title}：${p.note}` : p.title, onclick: () => { lib.a = p.name; panel(P); },
-          ondblclick: () => apply(p.name) }, thumb(p.P), p.title);
-        grid.append(b);
-      }
-      P.append(grid);
-    }
+    P.append(h('p', { class: 'hint' }, `${lib.poses.filter(p => p.builtin).length} 个自带的姿势，按种类放。点一个选中它（作为「姿势 A」），双击或「套用」放到播放头这一帧，只改下面选的身体部位。`));
+    const find = h('input', { type: 'search', class: 'poseFind', id: 'poseFind', placeholder: '找姿势：坐、挥手、kneel…', value: lib.query, 'aria-label': '找姿势' });
+    const list = h('div', { id: 'poseList' });
+    find.addEventListener('input', () => { lib.query = find.value; renderList(list, P); });
+    P.append(find, list);
+    renderList(list, P);
+    const chosen = byName(lib.a);
+    if (chosen) P.append(h('p', { class: 'hint', id: 'poseInfo' }, `选中：${chosen.title}${chosen.family ? ` · ${(POSE_FAMILIES.find(f => f[0] === chosen.family) || [0, chosen.family])[1]}` : ''}${POSTURE_NAMES[chosen.posture] ? ` · ${POSTURE_NAMES[chosen.posture]}` : ''}${chosen.waits ? ` · 等画：${waitsText(chosen.waits)}` : ''}`));
     const chip = (label, on, fn, title) => h('button', { type: 'button', 'aria-pressed': on === null ? null : String(!!on), onclick: fn, title }, label);
     P.append(h('div', { class: 'chips' }, h('span', { class: 'hint' }, '套用到'), ...['全身', '上半身', '手臂', '腿', '头', '选中的'].map(t => chip(t, lib.target === t, () => { lib.target = t; panel(P); }))));
     P.append(h('div', { class: 'row' },
