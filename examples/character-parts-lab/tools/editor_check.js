@@ -704,6 +704,9 @@ async function versionThree(p, E, files, tmp, handle, drag) {
     const c0 = await E(() => { window.__editor.seek(0.2); return window.__editor.companion(); });
     check(Math.hypot(c0.ankle.x - c1.ankle.x, c0.ankle.y - c1.ankle.y) > 0.1, `it does the same frame as she does (its near ankle at ${c0.ankle.x.toFixed(2)} at 0.2 s, ${c1.ankle.x.toFixed(2)} at 1.0 s, as the legs stretch out)`);
     check(await E(() => window.__editor.handles().every(q => q.sx < window.__editor.companion().x - 30)), 'the handles stay on her: she is the one edited');
+    for (const id of ['test_child', 'test_elder', 'test_child', 'test_elder']) await p.selectOption('#charSel', id);
+    check(await E(() => window.__editor.companion().id === 'test_elder' && document.querySelectorAll('#stage canvas').length === 4),
+      'switching bodies back and forth reuses each body\'s renderer (one canvas in the stage for the other body)');
     await p.click('#compToggle');
     check(await E(() => window.__editor.companion() === null), '「并排看」 turns it off');
     await p.click('#compToggle');

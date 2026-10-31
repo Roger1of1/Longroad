@@ -677,20 +677,24 @@ const drawStats = { ghosts: 0, pathDots: 0, companion: null };
 // back through the retargeting, and the legs a clip moves are re-solved there to keep their contacts, so a dragged knee would not
 // follow the pointer: editing stays on her.
 const COMP_GAP = 2.6;
-let comp = null;   // { id, title, player, fig, canvas, k }
+const comps = new Map();   // body id -> { id, title, player, fig, canvas, k }, made once: a renderer keeps its WebGL context
 const cGl2 = () => document.getElementById('cGl2');
 const charTitle = id => (CHARS && (CHARS.list.find(c => c.id === id) || {}).title) || id;
 function companionOn() { return ui.mode === 'edit' && ui.companion && !!CHARS && !!ui.character && artOf(ui.character) !== ART; }
 function companion() {
   if (!companionOn()) return null;
-  if (comp && comp.id === ui.character) return comp;
-  // A body's renderer keeps its WebGL context: a fresh canvas for each body
-  const fresh = document.createElement('canvas'); fresh.id = 'cGl2'; fresh.width = cGl.width; fresh.height = cGl.height;
-  cGl2().replaceWith(fresh);
-  const A = artOf(ui.character), pl = createActionPlayer(A, WALKS, { slope: clip.stage.slope, clips: {} });
-  comp = { id: ui.character, title: charTitle(ui.character), player: pl, fig: createFigureGL(fresh, A, pl.rig.meshes), canvas: fresh, k: pl.rig.consts.LEG / rig.consts.LEG };
-  makeEyeStandIns(A).then(requestDraw);
-  return comp;
+  let C2 = comps.get(ui.character);
+  if (!C2) {
+    const cv = document.createElement('canvas');
+    const A = artOf(ui.character), pl = createActionPlayer(A, WALKS, { slope: clip.stage.slope, clips: {} });
+    C2 = { id: ui.character, title: charTitle(ui.character), player: pl, fig: createFigureGL(cv, A, pl.rig.meshes), canvas: cv, k: pl.rig.consts.LEG / rig.consts.LEG };
+    comps.set(ui.character, C2);
+    makeEyeStandIns(A).then(requestDraw);
+  }
+  // Each body draws on its own canvas, put in the stage's place for the other body
+  const cur = cGl2();
+  if (cur !== C2.canvas) { C2.canvas.width = cGl.width; C2.canvas.height = cGl.height; cur.removeAttribute('id'); C2.canvas.id = 'cGl2'; cur.replaceWith(C2.canvas); }
+  return C2;
 }
 // Her figure's order of parts for a frame: an arrangement's name or (format version 2) the arrangement itself
 const orderOf = (f, o) => o.order ? f.orderFor(o.order) : null;
@@ -1956,6 +1960,7 @@ function setMode(m) {
   for (const [id, mm] of [['mEdit', 'edit'], ['mPreview', 'preview'], ['mStates', 'states']]) $(id).setAttribute('aria-pressed', String(m === mm));
   document.body.classList.toggle('mode-states', m === 'states'); document.body.classList.toggle('mode-preview', m === 'preview');
   $('stage').hidden = m !== 'edit'; hud.hidden = warnEl.hidden = $('checkPill').hidden = m !== 'edit';
+  if (m !== 'edit') $('frontPill').hidden = true;   // the stage shows it again when it draws
   if (m === 'preview') {
     $('previewwrap').hidden = false;
     const holder = $('previewpic'); holder.replaceChildren();
