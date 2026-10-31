@@ -40,7 +40,7 @@ purchase-free build. Package code never reads the flags.
 | Beta | `LONGROAD_FREE` | no | no | `<commits>.2` | The public experience without any purchase, for TestFlight (scheme `Longroad Beta`; decision of 27 October 2026). Unlocked for good: no trial page, lock card, paywall, "Longroad Unlock" section, price or restore; the StoreKit purchase store is not constructed and `Transaction.updates` is not observed. Never added to an App Store version |
 | Internal | `LONGROAD_WHOOP LONGROAD_FREE` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only). Never submitted for App Store review |
 
-Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、19 个测试 target，另有只给测试用的 `TestSupport` 与 SceneRendering 带进来的 `FigureRig` target（不单独出库）。
+Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 20 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab` and `CalibrationTrial` (no products of their own).
 
 ## 3. 包的分层
 
@@ -79,6 +79,7 @@ flowchart TB
   subgraph tools["Mac 端工具（不进 app）"]
     InspectCore["InspectCore / lr-inspect"]
     EngineReplayLab["EngineReplayLab / EngineReplayCLI"]
+    CalibrationTrial["CalibrationTrial / CalibrationTrialCLI (LP6 trial analysis)"]
   end
 
   App --> AppPresentation --> AppCore
@@ -94,7 +95,8 @@ flowchart TB
   ActionEngine --> ModelEngine & AgeEngine & FocusSession
   Experiment --> FocusSession
   Insights --> ModelEngine & AgeEngine
-  InspectCore --> Ingestion & Insights & Experiment
+  InspectCore --> Ingestion & Insights & Experiment & CalibrationTrial
+  CalibrationTrial --> SceneEngine & Insights
   EngineReplayLab --> Ingestion & ActionEngine & Insights
   engines --> VitalsCore
   io --> VitalsCore
@@ -123,6 +125,7 @@ flowchart TB
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
 | 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
+| | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
 
 大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
 `Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；

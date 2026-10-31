@@ -189,8 +189,8 @@ public enum InspectStoreLoader {
         let checkInLabelEvents = try await store.events(kind: ForecastLabel.checkInEventKind)
         let sessionLabels = sessionLabelEvents.count
         let checkInLabels = checkInLabelEvents.count
-        let checkIns = try await store.events(kind: FeelCheckIn.eventKind)
-            .compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+        let checkInEvents = try await store.events(kind: FeelCheckIn.eventKind)
+        let checkIns = checkInEvents.compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
         // LP2: labels by outcome, legacy meaning recovered from the retained check-ins as in `ForecastCalibrationJob`.
         let checkInAnswers = checkIns.map { checkIn -> ForecastLabelRecovery.CheckInAnswers in
             ForecastLabelRecovery.CheckInAnswers(recordedAt: checkIn.recordedAt, feel: checkIn.feel, energy: checkIn.energy)
@@ -246,7 +246,8 @@ public enum InspectStoreLoader {
             energyResponses: energyResponses,
             issuedForecastStorage: issuedStorage,
             feelCheckIns: checkIns,
-            linkedCheckInLabelCount: linkedLabels
+            linkedCheckInLabelCount: linkedLabels,
+            undecodableTrialEvents: (issuedEvents.count - decodedForecasts.count) + (checkInEvents.count - checkIns.count)
         )
     }
 

@@ -174,14 +174,20 @@ let package = Package(
         .target(
             name: "InspectCore",
             // 阶段 7 T28：加 Experiment（第 12 节读 `experimentAnalysis` 事件里的有效性门，实机第 32 项的按臂应答率）。
-            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment"]
+            // LP6: CalibrationTrial (`lr-inspect lp6 <manifest>` runs the trial analysis on copied stores and encrypted exports).
+            dependencies: [
+                "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment", "CalibrationTrial",
+            ]
         ),
         .testTarget(
             name: "InspectCoreTests",
             // 阶段 7 Task 19：加 Insights（第 12 节「数据产品分布」的样本报告）。
-            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment"]
+            dependencies: [
+                "InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment",
+                "CalibrationTrial",
+            ]
         ),
-        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore"]),
+        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore", "CalibrationTrial"]),
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
         // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
         // 实地核对 1（裁定 R-F1 的回放对照）：加 AgeEngine（坡度档 `StatusItem.tier`）与 ActionEngine（动作 D 单夜骤降的阈值），只读常量与纯函数。
@@ -192,5 +198,14 @@ let package = Package(
         .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]),
         // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
+        // LP6 personal-calibration trial analysis (docs/plans/2026-10-22-lp6-calibration-trial-protocol.md; how to run it:
+        // docs/plans/2026-10-31-lp6-trial-analysis.md). Pure and deterministic, Foundation only, Linux-tested; not a product and not
+        // in project.yml, so never linked into the app or widget. The analysis works on its own neutral types; the adapters from
+        // the stored records (SceneEngine) and check-ins (Insights) are one file, `TrialAdapters.swift`.
+        .target(name: "CalibrationTrial", dependencies: ["VitalsCore", "SceneEngine", "Insights"]),
+        .testTarget(name: "CalibrationTrialTests", dependencies: ["CalibrationTrial", "SceneEngine", "Insights", "VitalsCore"]),
+        // `swift run -c release CalibrationTrialCLI synthetic` (any platform) or `... development|final <manifest.json>` on decrypted
+        // exports. Copied stores go through `lr-inspect lp6 <manifest.json>` (macOS: it opens SwiftData stores).
+        .executableTarget(name: "CalibrationTrialCLI", dependencies: ["CalibrationTrial"]),
     ]
 )
