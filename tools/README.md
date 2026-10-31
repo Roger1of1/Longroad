@@ -18,6 +18,8 @@
 | [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
 | [rig-assets/import_psd.py](rig-assets/import_psd.py) | 画师 PSD → 零件 PNG + `manifest.json` + 检查图（要 `psd-tools`） | 任意 |
 | [run-simulator.sh](run-simulator.sh) | Builds the app (Debug) and opens it in the iOS Simulator with sample data (the UI tests' `-DVUITest <scenario>`, optional `light`/`dark`), to look at the picture without Xcode's UI | macOS |
+| [store-screenshots.sh](store-screenshots.sh) | The App Store screenshots in one command ([below](#app-store-screenshots)): one simulator per display size, a 9:41 status bar, only `StoreScreenshotTests`, checked shots and contact sheets → `docs/store-screenshots/` | macOS |
+| [store-screenshots.py](store-screenshots.py) | Its helper (standard library, Python 3.9): picks or creates the simulators, checks the shots (PNG, exact size, no alpha; none missing, alike or blank), removes an all-opaque alpha channel, draws the contact sheets; `selftest` runs its checks on synthetic data | Any |
 | [watercolor-art/build_scene_art.py](watercolor-art/build_scene_art.py) | The watercolor picture's art (D-UI-13): the procedural sky, hill, sun, cloud and rain, light and dark → `Sources/SceneRendering/Resources/watercolor-*.png`; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`). Until 28 October 2026 it also cut the PSD into the figure's five pieces | Any |
 | [watercolor-art/build_figure_parts.py](watercolor-art/build_figure_parts.py) | The figure's 20 part images (the illustrator's PSD as cut by the parts lab, `examples/character-parts-lab/art`; or `--parts DIR`, `--ref REV`) at 0.375 image px per PSD px → `Sources/SceneRendering/Resources/figure-part-*.png`, the generated table `Sources/SceneRendering/FigurePartArt.swift` and `figure-parts.json` for the Python tools; `--check` compares pixels and both tables; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
 | [watercolor-art/figure_parts.py](watercolor-art/figure_parts.py) | Module: the part images composed as the app draws the PSD's drawn pose, any pose drawn strip by strip as `WatercolorFigure` draws it (`draw_pose`), and the former five pieces for the mock-ups' compositors (`docs/specs/ui-mocks/*/src/picture.py`) | Any |
@@ -44,6 +46,45 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 | `LONGROAD_BRANCH=<分支>` | The branch to validate (default: the checked-out branch; `main` is refused). After its pull the script runs the branch's own copy |
 
 链接失败时脚本先留下链接器的原话，再 `swift package clean` 重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
+
+## App Store screenshots
+
+Run it once the illustrator's final art is in the app ([release doc, section 4](../docs/release/app-store-submission.md)):
+store screenshots of placeholder art read as an unfinished app. About 15–25 minutes.
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/store-screenshots.sh
+```
+
+| Option | Effect |
+|---|---|
+| `--locales en-US,zh-Hans` | Also Simplified Chinese (default: `en-US` only) |
+| `--devices iPhone-17-Pro` | One display size (default: both, `iPhone-17-Pro-Max,iPhone-17-Pro`) |
+| `--push` | Then commit `docs/store-screenshots/` and push the checked-out work branch (refuses `main`) |
+| `LONGROAD_STORE_TMP=<dir>` | Where logs, result bundles and build products go (default `/tmp`) |
+
+- **Devices.** One simulator per App Store display size, created on the first run on the newest iOS runtime and reused:
+  "Longroad Store iPhone 17 Pro Max" (1320 × 2868, Dynamic Island large display, 6.9-inch) and "Longroad Store iPhone 17
+  Pro" (1206 × 2622, Dynamic Island medium display, 6.3-inch: the size App Store Connect requires). Each boots in the light
+  appearance with the status bar set to 9:41, full Wi-Fi and cellular bars and a full battery
+  (`xcrun simctl status_bar … override`).
+- **Stops.** The app and its UI tests are built once (Debug); then only `StoreScreenshotTests` runs, once per simulator. Its
+  stops are in `UITests/Support/StoreScreenshots.swift`, one line each, numbered in product-page order; every stop runs as
+  the public build (`-DVPublicBuild`), light, at the default text size, with the UI tests' synthetic data, and fails if its
+  screen shows WHOOP, trial wording or a price. The test is skipped in every other run, so the close-out round does not take
+  the set.
+- **Checks.** `store-screenshots.py collect` reads the manifest the test attaches and fails on a missing stop, a size other
+  than the display's exact pixels, anything but a PNG, transparency (an all-opaque alpha channel is removed, since App Store
+  Connect refuses alpha channels), two identical shots or more than 10 per size; the contact sheet fails on a blank shot.
+  Any failure leaves `docs/store-screenshots/` as it was and keeps the logs and the shots that passed in
+  `/tmp/longroad-store-screenshots/`.
+- **Output.** `docs/store-screenshots/<locale>/<device>/NN-<stop>.png` (upload each folder's files in order to the matching
+  display size), `docs/store-screenshots/<locale>/contact-sheet-<device>.png` and `docs/store-screenshots/last-run.txt`
+  (commit, Xcode, runtime, stops).
+- The times inside the app (the weather, the focus session's start) follow the Mac's clock; the script warns when it runs
+  outside 08:00–19:00.
+- Off the Mac: `python3 -I tools/store-screenshots.py selftest` checks the PNG handling, the alpha removal and the simulator
+  choice.
 
 ## 云端 Linux 自查
 
