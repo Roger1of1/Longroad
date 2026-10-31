@@ -6,6 +6,38 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Round 6: interim joint and hand art, transitions, the main reconciliation (31 October 2026, `claude/animation`)
+
+Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己生成补齐吗，这个还是有点怪异，动作库里有很多衔接都不自然", then "还能做什么，我要睡了不要停" and
+"达到上限了定时检查重启". An hourly scheduled task resumes the lanes after a usage limit and integrates them.
+- **Interim art from her own paint** (`claude/art-fill`), made with NumPy and Pillow only: no generative model, D-UI-2. Each piece is marked `interim`, with the step 2 layer that replaces it.
+  - Joint ends, now at the spec's minimum: hips, knees, ankles, the upper-arm ends, the far elbow and the neck. They are drawn by the step 2 rig only; the walk still draws her original parts.
+  - Six hand shapes: near open, fist, scratch and hold; far fist and scratch. Also a yawning mouth, and smiling and upward eyes.
+  - Left for her: the wrists (cuffs too short), a palm-up hand, the far open hand and a pointing hand.
+  - The app bundles 9 attachments (19,956 bytes); they show only in DEBUG previews.
+  - The fold on the inside of a deep bend is the rig's skinning, not art (backlog 3).
+  - Review: `docs/specs/ui-mocks/art-fill/index.html`.
+- **Transitions** (`claude/transitions`):
+  - `node tools/motion.js audit --transitions` plays each clip in context and ranks visible seams.
+  - Variants for Roger in `tuning-examples/transitions/`:
+    - `sit_look_around_elbow` (the far elbow flipped 147 px in a step);
+    - `wipe_sweat_far_soft`;
+    - `shrug_soft_entry`, `wave_soft_entry` and `yawn_soft_entry` (the arms were flicked in from the walk in 0.12 s);
+    - `shade_eyes_order`;
+    - `stand_up_release`.
+  - Three head scratches: `scratch_head_far_behind`, `scratch_head_far_close` (recommended) and `scratch_head_near_nape`.
+  - New operations: `fade`, `ik`, `order`, `swap`, `key`.
+  - A `pose` wrapping bug is fixed, along with the scene GIFs for seated and over-the-walk gestures.
+  - A player defect: the stop/start hop (backlog 11). It waits for Roger since it changes fingerprints.
+  - Review: `docs/specs/ui-mocks/actions/transitions/index.html`.
+- **Poses:** `hand_head` and `wipe_brow` were rebuilt with the far hand, and the pose check now errors on a raised near arm folded back (133 poses, 0 failing).
+- **`main` into the animation work** (`claude/animation-main`, a separate branch): in progress.
+- **Checks (Linux, after both merges):**
+  - FigureRigTests|VitalsCoreTests: 303 passed.
+  - `build_figure_parts`, `gen_art` and `make_standins --check`: all match. `app-probe check`: all passed.
+  - `test_player` 38, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8.
+  - `clip_check`: exit 0. `audit`: 43 clips, 8 with side-view warnings (all known; fixes wait for Roger).
+
 ## The reversed head scratch; this branch as the animation entry point (31 October 2026, `claude/animation`)
 
 Roger: "播放器你能调用就行，推到一个分支并告诉其他agent以后涉及动画可以调用。这个挠头还是反关节不合理".
