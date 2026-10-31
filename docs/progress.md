@@ -269,6 +269,13 @@ docs) were traced through their callers; each fix below was checked against the 
   work. `main` now has a Swift clip player (`FigureActionPlayer`, golden-matched to the lab), the stretch after a focus session, the
   shared origin rule (`FigureOrigin`) and the paused walk; those branches overlap part of it (a Swift player, actions in the app, the
   posture jump) and must reconcile with `main` before they merge. From here this session keeps to the backend.
+- **Launch preparation (31 October 2026; Roger: "可以去做"):**
+  - **App Store screenshot pipeline (`28d1b71`, `ad35c95`, `1f55f7d`).** `tools/store-screenshots.sh` takes eight store stops
+    (`UITests/Support/StoreScreenshots.swift`; public build, light, default size; en-US, zh-Hans optional) on iPhone 17 Pro Max
+    (1320 × 2868) and iPhone 17 Pro (1206 × 2622, the required medium Dynamic Island size; no 6.5-inch set needed, per Apple's
+    "Screenshot specifications" read on 31 October 2026) with a 9:41 status bar; each stop fails if it shows WHOOP, trial wording or a
+    price, and the run checks sizes, PNG, alpha, duplicates and blanks before writing `docs/store-screenshots/` with contact sheets.
+    The Live Activity and the widget are not in the set. Waits for the final art; a trial Mac run without `--push` first.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
