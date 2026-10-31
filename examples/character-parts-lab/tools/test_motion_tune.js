@@ -334,13 +334,20 @@ test('the worked beat sheets reproduce their clips byte for byte (and their vari
   console.log(`   (${files.length} beat sheets, ${n} clips)`);
 });
 
-test('side view: the broken-looking stretch is flagged and its fix is not; elbows and a hand inside the head are caught', () => {
+test('side view: the broken-looking stretch and the reversed raised elbow are flagged and their fixes are not; elbows and a hand inside the head are caught', () => {
   const { sideViewOf } = require('./motion/stats.js');
   const ex = n => JSON.parse(fs.readFileSync(path.join(EXAMPLES, `${n}.json`), 'utf8'));
   const flags = c => sideViewOf(L, c).filter(f => f.level === 'warning').map(f => f.text);
   assert(flags(ex('stretch_big_b')).some(t => /past vertical/.test(t) && /wrist bent back/.test(t)), 'stretch_big_b must flag');
   assert.deepStrictEqual(flags(ex('stretch_big_b2')), [], 'stretch_big_b2 must not flag');
-  for (const name of names.filter(n => n !== 'wipe_sweat')) assert.deepStrictEqual(flags(clips[name]), [], `${name} is clean`);
+  // Canonical clips the check flags until Roger adopts their fixes (31 October 2026: a raised near arm with its elbow folded back
+  // reads as a reversed joint; the far-hand variants are the fixes)
+  const FLAGGED = ['scratch_head', 'wipe_sweat'];
+  for (const name of names.filter(n => !FLAGGED.includes(n))) assert.deepStrictEqual(flags(clips[name]), [], `${name} is clean`);
+  for (const name of FLAGGED) {
+    assert(flags(clips[name]).some(t => /reversed joint/.test(t)), `${name} must flag the reversed elbow`);
+    assert.deepStrictEqual(flags(ex(`${name}_far_hand`)), [], `${name}_far_hand must not flag`);
+  }
   const elbow = MT.apply(clips.stretch, { op: 'offset', channels: ['farm0.rot'], by: -22, from: 1.0, to: 1.6 }, L.ctx).clip;
   assert(flags(elbow).some(t => /elbow bends/.test(t)), 'a backwards elbow');
   const s = JSON.parse(JSON.stringify(clips.scratch_head));

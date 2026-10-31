@@ -1,8 +1,31 @@
 # Figure animation: handoff
 
-Updated 30 October 2026. **Branch: `claude/animation`.** It holds all of this work and is not merged into `main`. Start here
+Updated 31 October 2026. **Branch: `claude/animation`.** It holds all of this work and is not merged into `main`. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
+
+## For any agent: use this player for anything animated
+
+Roger, 31 October 2026: "播放器你能调用就行，推到一个分支并告诉其他agent以后涉及动画可以调用". When a task touches the figure's
+motion (an action, a pose, a trigger in the app, a new figure or age), **call what is on this branch; do not build another player**.
+`main` has an older, separate Swift player (`FigureActionPlayer` for clip format version 1, wired for the stretch after a focus
+session, takeover branch `claude/sleepy-meitner-fcf9up`). Bringing the two together is open: this branch is 119 commits behind `main`
+and 23 files conflict (31 October 2026). Until that is done, branch from `claude/animation` for motion work. **Do not delete this
+branch**: a cleanup of stale branches removed it once (31 October 2026) and it was pushed back.
+
+| To | Call | Where |
+| --- | --- | --- |
+| Play a clip in Swift | `var p = FigureActionPlayer()` (bundled clips: `FigureClipLibrary.bundled`), `p.play(clip: "wave")`, `p.advance(to: t)`, `p.pose()` (drawable parts) or `p.joints()` | `Sources/FigureRig/FigureActionPlayer.swift`; clip format versions 1–3 |
+| Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(.recommended), states:, time:)`, `advance(to:)`, `cue(.focusEnded)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
+| Sequence actions by rules | `FigureDirector(states:, player:)`, `start()`, `fire("idle")`, `travel(to:)`; the table is `clips/states.json` (bundled) | `Sources/FigureRig/FigureDirector.swift` |
+| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>`; Release is unchanged | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
+| Turn on product triggers (after Roger approves the table) | `FigurePoseSources.triggers` from `nil` to `.recommended` | `Sources/SceneRendering/FigurePoseSource.swift` |
+| Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
+| Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id>`; every tool then takes `--character <id>` | [characters.md](characters.md) |
+| Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests | `tools/figure-rig/` |
+
+The library: 25 actions (`clips/LIBRARY.md`) and 133 poses (`clips/POSES.md`). Every clip passes `node tools/motion.js audit`'s
+side-view checks except those waiting on Roger (`clips/TUNING-LOG.md`).
 
 Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the art). Roger's taste for motion is in
 [working-with-roger.md](../working-with-roger.md) ("Product taste"). The older timer-font widget work is a separate handoff,

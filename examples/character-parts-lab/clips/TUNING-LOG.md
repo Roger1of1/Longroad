@@ -20,9 +20,48 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-10-31 · scratch_head · "这个挠头还是反关节不合理"
+
+- Status: shown to Roger
+- Read as: the near arm reads reverse-jointed. Measured as played (the chosen B): through the scratch the upper arm stands 42 degrees
+  past vertical and the elbow is bent about 80 degrees backwards (`farm0` −75 to −81; the hand target had `fold: back`, and the FK
+  keys were built that way), so the forearm folds against the joint onto the crown.
+- Before: the side-view audit stayed quiet: its backward-elbow window was −30 to −8 degrees, and anything past −30 counted as "an
+  elbow pointing back by design". New check (`tools/motion/stats.js`, `SIDE.raisedReversed`): a near upper arm raised above
+  horizontal with its elbow folded back past −30 degrees is a warning. It flags `scratch_head`, its two tuning variants and
+  `wipe_sweat` (and its two variants).
+- Tried and dropped (scratch files, not kept):
+  - the near hand with the elbow forward and up, the arm drawn over the head: the arm covers the whole face (63–73 px, the
+    face check), because the rig's shoulder sits at the front of the neck and the bones do not foreshorten;
+  - the elbow up beside the ear with the hand bent behind the head: drawn behind, the upper arm disappears and the arm seems to
+    come out of the back of the head; drawn in front, it wraps the head and the hand lands at the nape;
+  - the hand above the ear with the elbow forward and down (as 侧耳听 holds it), three placements: the arm still covers the face.
+- Variant: `scratch_head_far_hand` (`scratch_head_far_hand.edits.json`: `mirror` on the arms): the far hand scratches. Its arm is
+  drawn behind the head, so the elbow never shows; the hand rests tilted on the crown, drawn over the hair (`farHandFront`); the near
+  arm hangs; the face stays clear. It rises in front of the body and comes down in front, never past the face.
+- Checks: `check` 0 errors, one warning (the far hand's target at full reach from 0.61 s: the far arm is drawn 26 % shorter; the hand
+  still sits on the crown in the frames); `stats`: no side-view warning.
+- Judgement: the only reading here that is both anatomically right and leaves the face visible. Recommend it; the far-hand
+  `scratch` attachment has no art yet (the stand-in falls back to the drawn hand).
+- Roger: not yet
+- Media: [`scratch_head_far_hand.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_far_hand.gif),
+  [`scratch_head_far_hand-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/scratch_head_far_hand-sheet.png)
+
+## 2026-10-31 · wipe_sweat · (the same reversed joint, found by the new check)
+
+- Status: shown to Roger
+- Read as: as in the head scratch: the near arm 20 degrees past vertical with the elbow bent about 110 degrees backwards.
+- Tried and dropped: the elbow forward with the near forearm across the forehead (two placements): the arm covers the face.
+- Variant: `wipe_sweat_far_hand` (`mirror` on the arms): the far hand sweeps across the forehead, drawn over the head, its arm hidden.
+- Checks: `check` 0 errors, 0 warnings; `stats`: no side-view warning.
+- Judgement: recommend it over `wipe_sweat_face_a/b`, which keep the reversed elbow.
+- Roger: not yet
+- Media: [`wipe_sweat_far_hand.gif`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_far_hand.gif),
+  [`wipe_sweat_far_hand-sheet.png`](../../../docs/specs/ui-mocks/actions/tuning-examples/wipe_sweat_far_hand-sheet.png)
+
 ## 2026-10-31 · wipe_sweat · (no prompt: `node tools/motion.js audit` flagged it)
 
-- Status: shown to Roger (pending)
+- Status: shown to Roger; superseded by `wipe_sweat_far_hand` (below): both variants keep the near elbow folded back about 107 degrees with the arm raised, the reversed joint Roger named in the head scratch
 - Read as: the audit's side-view check, not Roger's words: while the wrist wipes the brow (0.64–1.0 s) the near forearm runs behind
   the front of the face by 48 px (eye, nose, mouth) for 11 frames, so in the side view the face cuts through the arm and the hand
   sits over the eyes. The audit's fixes: the arm beside the head, or the hand in front of the forehead only. Flow (a) of the skill.

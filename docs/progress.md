@@ -6,6 +6,21 @@
 >
 > Last updated: 28 October 2026 (merged into `main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## The reversed head scratch; this branch as the animation entry point (31 October 2026, `claude/animation`)
+
+Roger: "播放器你能调用就行，推到一个分支并告诉其他agent以后涉及动画可以调用。这个挠头还是反关节不合理".
+- **The branch.**
+  - `claude/animation` was deleted on GitHub by the takeover session's branch cleanup (its list in this file on `main`, item "Remote branch cleanup") and pushed back from this session with all of rounds 2–5. Nothing was lost.
+  - `main` has its own older Swift player and the focus-end stretch. Merging `main` in gives 23 conflicts, so it was aborted pending reconciliation. Roger does not need the two players merged now: he asked that the player be callable from this branch, and that other agents use it.
+  - The handoff now opens with "For any agent": which calls to make, the DEBUG switches, the tools, and "do not delete this branch".
+- **The head scratch.**
+  - As played, the chosen B held the near upper arm 42° past vertical with the elbow bent about 80° backwards, keyed that way, with the hand target's `fold: back`.
+  - The side-view audit missed it: it treated elbows past −30° as "pointing back by design". New check `SIDE.raisedReversed`: a raised near arm with its elbow folded back past −30° is a warning. It flags `scratch_head` and `wipe_sweat` (and their earlier variants).
+  - Near-hand fixes all cover the face in this side view, because the shoulder sits at the front of the neck and the bones don't foreshorten. Tried: elbow forward and up, elbow up behind the head, and the hand above the ear in three placements.
+  - So `scratch_head_far_hand` and `wipe_sweat_far_hand` (`mirror` on the arms) use the far hand, whose arm is drawn behind the head. Both have no side-view warnings. They wait for Roger; `test_motion_tune` lists the two canonical clips as flagged until he adopts the fixes.
+- **Checks:** `test_motion_tune` 20 passed; `clip_check` and `check` on both variants 0 errors (the far scratch hand's target is at full reach, a warning).
+- **Next:** Roger's choice on the two far-hand variants. The catalogue pose `hand_head`, captured from the old scratch, has the same reversed elbow and should follow; the pose maker's own check does not catch it yet.
+
 ## Animation round 5: actions in the app (DEBUG), rig loose ends, editor version 3 (31 October 2026, merged into `claude/animation`)
 
 Roger: "继续？" Three lanes on what did not wait for his answers, merged into `claude/animation`:

@@ -187,6 +187,8 @@ const SIDE = {
   behindHead: 25,       // degrees past vertical with a straight wrist: a note (the arm swings behind the head)
   elbowBack: [-30, -8], // a forearm angle in this window reads as an elbow bent backwards (below it: an elbow pointing back by design)
   elbowFrames: 4,       // ... for at least this many frames
+  raisedReversed: 90,   // degrees: the near upper arm above horizontal with its elbow bent back past elbowBack[0] reads as a reversed
+                        // joint (Roger, 31 October 2026: "这个挠头还是反关节不合理"); the far arm, drawn behind, is not checked
   faceCover: 0.08,      // units (19 PSD px): how far the near upper arm or forearm may cover the front of the face (nose to brow) ...
   faceFrames: 10,       // ... for this many frames (an arm sweeping past the face on its way up is fine; a held one is not)
   handInHead: 0.3,      // units from the head's middle: a hand this deep inside the head, drawn behind it, disappears into it
@@ -240,6 +242,15 @@ function sideView(L, rec, frames) {
     const elbow = runs(f => { const a = f.P[`farm${i}.rot`]; return a > SIDE.elbowBack[0] && a < SIDE.elbowBack[1] ? { score: -a, a } : null; }, SIDE.elbowFrames);
     if (elbow) out.push({ level: 'warning', check: 'side view', t: elbow.worst.t, value: elbow.worst.a,
       text: `at ${fmt2(elbow.worst.t, 2)} s the ${NAME[i]} elbow bends ${fmt2(-elbow.worst.a)}° backwards for ${elbow.n} frames: a hyperextended elbow reads as broken; keep it straight or bent forward (or clearly pointing back, past ${-SIDE.elbowBack[0]}°, with fold: back)` });
+    if (i === 0) {
+      const K = rec.player.rig.kin;
+      const rev = runs(f => {
+        const A = f.J.arm[0], up = (K.angDown(A.shoulder, A.elbow) + 360) % 360, a = f.P['farm0.rot'];   // 0 hanging, 180 straight up
+        return up > SIDE.raisedReversed && up < 300 && a <= SIDE.elbowBack[0] ? { score: -a, a, up } : null;
+      }, SIDE.elbowFrames);
+      if (rev) out.push({ level: 'warning', check: 'side view', t: rev.worst.t, value: rev.worst.a,
+        text: `at ${fmt2(rev.worst.t, 2)} s the near arm is raised (${fmt2(rev.worst.up)}° from hanging) with its elbow bent ${fmt2(-rev.worst.a)}° backwards for ${rev.n} frames: from the side a raised near arm folding back reads as a reversed joint; bend the elbow forward (fold: forward), or do it with the far hand, which is drawn behind the head` });
+    }
   }
   // The near upper arm or forearm over the front half of the face (the eye, nose, mouth): hidden behind the face by the draw order, or
   // covering it with nearArmFront. A hand at the face (a touch) is fine and not checked here.

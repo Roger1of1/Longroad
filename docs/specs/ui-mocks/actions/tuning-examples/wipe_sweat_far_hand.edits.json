@@ -1,0 +1,11 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "（擦汗：与挠头同样的反关节）",
+  "source": "wipe_sweat",
+  "edits": [
+    { "op": "mirror", "bones": "arms" },
+    { "op": "rename" },
+    { "op": "rename", "name": "wipe_sweat_far_hand", "title": "擦汗（用远侧手）", "note": "wipe_sweat with the far hand, for the same reversed joint the side-view check found after Roger's head-scratch note (31 October 2026): the near arm stood 20 degrees past vertical with the elbow bent 110 degrees backwards; with the elbow forward it covers the face. The far arm is drawn behind the head and only the hand sweeps across the forehead." }
+  ]
+}
