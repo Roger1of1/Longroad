@@ -4,7 +4,8 @@ import SceneEngine
 
 /// Section 6d: issued forecasts scored against later explicit energy responses (LP3 pilot, preregistered in
 /// docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md). Reports the locked metrics only; no p-values, no winner. The LP6 part
-/// (issue-time inputs, F0-fixed and the C1 shadow block, operations only) follows (`ShadowForecastLines`).
+/// (issue-time inputs, F0-fixed and the C1 shadow block, operations only) follows (`ShadowForecastLines`), then how the records
+/// are stored (`IssuedForecastStorageLines`); `ForecastSection` adds LP2's typed energy record (`EnergyRecordLines`).
 enum IssuedForecastLines {
 
     /// The scored part of a stored record. The band was saved at issue time (R-P7-32 mapping); nothing is recomputed.
@@ -64,6 +65,8 @@ enum IssuedForecastLines {
         lines.append(contentsOf: ShadowForecastLines.lines(
             records: dataset.issuedForecasts, responses: dataset.energyResponses, offset: offset
         ))
+        lines.append("")
+        lines.append(contentsOf: IssuedForecastStorageLines.lines(dataset.issuedForecastStorage))
         return lines
     }
 

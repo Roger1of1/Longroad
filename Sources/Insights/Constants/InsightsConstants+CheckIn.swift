@@ -22,5 +22,12 @@ extension InsightsConstants {
         ///（`FeelAgreementReport.directionalDisagreement`；只提示，不改阈值）。
         public static let directionalDisagreementRate = 0.40
         public static let directionalDisagreementLowerBound = 0.30
+        /// The feel question of the check-in sheet, version 1: "How do you feel right now?" with the five rating figures, 1…5
+        /// (R-P7-40). Stored with each check-in since 31 October 2026 (LP6 protocol section 11, LP2 item 1).
+        public static let feelQuestion = CheckInQuestion(id: "checkIn.feel", version: 1)
+        /// The energy question of the check-in sheet, version 1: "And your energy?", optional, five boxes 1…5 with the ends "Dragging"
+        /// and "Full of energy". The version LP4-D5's band mapping covers (SceneEngine `SceneConstants.Scene.CurrentEnergy
+        /// .questionVersion`, the same number; AppCoreTests compare them).
+        public static let energyQuestion = CheckInQuestion(id: "checkIn.energy", version: 1)
     }
 }

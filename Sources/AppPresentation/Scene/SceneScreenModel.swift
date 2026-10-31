@@ -2,6 +2,7 @@ import AppCore
 import FocusSession
 import Foundation
 import Ingestion
+import Insights
 import Observation
 import os
 import SceneEngine
@@ -171,6 +172,15 @@ public final class SceneScreenModel {
             return SceneScreenFrame.noDataParameters(at: date, session: session)
         }
         return SceneScreenFrame.parameters(snapshot: snapshot, at: date)
+    }
+
+    /// What the picture shows at `date`, for a check-in opened then (LP6 protocol section 3, exposure; 31 October 2026): the same
+    /// chrome, parameters and drawn snapshot the picture uses (`HomePicture`: `parameters(at:under:)` under `chrome`), not a
+    /// recomputation. The locked and first-run pictures are line art: no sky, no snapshot.
+    public func checkInExposure(at date: Date) -> CheckInExposure {
+        let chrome: SceneChromeState = self.chrome
+        let parameters: SceneParameters = self.parameters(at: date, under: chrome)
+        return CheckInExposure(drawn: parameters, snapshot: drawnSnapshot(under: chrome), shownAt: date)
     }
 
     /// 专注中的会话条目（段名、计时、三档读法、接下来走几分钟、走动段的分段自评条）；没有进行中的会话为 nil。

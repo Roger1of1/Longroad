@@ -290,7 +290,7 @@ struct InsightsServiceTests {
         #expect(drank.readiness?.contributors.first?.evidence == .logged && drank.readiness?.driver == .contributors)
 
         let feel = FeelCheckInService(store: store, labels: nil, calendar: Fixture.calendar, insights: service)
-        _ = try await feel.record(feel: 2, energy: nil, entry: .app, at: Fixture.at(day: 0, hour: 9))
+        _ = try await feel.record(feel: 2, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 0, hour: 9))
         let latest = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0")))
         #expect(latest.feel?.latest.feel == 2)
         #expect(latest.readiness?.contributors.map(\.signal) == [.feelCheckIn], "记下的至多一条，按声明顺序打卡在前")

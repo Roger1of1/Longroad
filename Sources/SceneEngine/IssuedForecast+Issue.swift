@@ -112,7 +112,8 @@ extension IssuedForecast {
             outcome: outcome, predictedWeather: predictedWeather, predictedBand: predictedBand, shownWeather: shownWeather,
             resistanceAtIssue: resistanceAtIssue, resistanceAtTarget: resistanceAtTarget, sceneVersion: sceneVersion,
             parameters: parameters, inputs: inputs, forecastInputs: forecastInputs, inputsAvailableAt: inputsAvailableAt,
-            referenceForecast: referenceForecast, issueTrigger: issueTrigger, shadowForecasts: entries
+            referenceForecast: referenceForecast, issueTrigger: issueTrigger, shadowForecasts: entries,
+            sharedSleepInputs: sharedSleepInputs
         )
     }
 

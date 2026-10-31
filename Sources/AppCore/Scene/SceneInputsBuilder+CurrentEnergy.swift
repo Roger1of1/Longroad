@@ -16,14 +16,16 @@ extension SceneInputsBuilder {
     /// The check-in's explicit `energy` field is the typed energy answer: LP2 writes the same value as the `.energy` forecast label
     /// and LP3 reads it as an `EnergyResponse`. `observedAt` = `availableAt` = the check-in's `recordedAt` (every current surface
     /// records in the app process at answer time; the event is stored at that instant). `surface` = the entry's raw value,
-    /// `recordID` = the check-in id, `questionVersion` = the one the band mapping covers (stored check-ins carry none yet).
-    /// Input order does not matter (the policy sorts).
+    /// `recordID` = the check-in id, `questionVersion` = the stored energy question's version (31 October 2026); a check-in stored
+    /// before then carries none and was asked version 1, the one the band mapping covers. Input order does not matter (the policy
+    /// sorts).
     public static func currentEnergyReports(checkIns: [FeelCheckIn], dayStart: Date, now: Date) -> [CurrentEnergyReport] {
         checkIns.compactMap { checkIn -> CurrentEnergyReport? in
             guard let energy = checkIn.energy, checkIn.recordedAt >= dayStart, checkIn.recordedAt <= now else { return nil }
             return CurrentEnergyReport(
                 value: energy, observedAt: checkIn.recordedAt, availableAt: checkIn.recordedAt, surface: checkIn.entry.rawValue,
-                questionVersion: SceneConstants.Scene.CurrentEnergy.questionVersion, recordID: checkIn.id
+                questionVersion: checkIn.energyQuestion?.version ?? SceneConstants.Scene.CurrentEnergy.questionVersion,
+                recordID: checkIn.id
             )
         }
     }

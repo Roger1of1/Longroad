@@ -41,6 +41,30 @@ struct ForecastLabelOutcomeTests {
         )) } == [.energy])
     }
 
+    @Test("Check-in labels link to their check-in (31 October 2026): both carry its id; recovery keeps it; nil writes no key")
+    func checkInLink() throws {
+        let labels = ForecastLabel.checkInLabels(
+            feel: 2, energy: 4, referenceTime: Self.reference, inputs: Self.inputs, checkInID: "feel.1772332200"
+        )
+        #expect(labels.map(\.checkInID) == ["feel.1772332200", "feel.1772332200"])
+        for label in labels {
+            let data = try CanonicalJSON.encode(label)
+            #expect(String(decoding: data, as: UTF8.self).contains(#""checkInID":"feel.1772332200""#))
+            #expect(try CanonicalJSON.decode(ForecastLabel.self, from: data) == label)
+            #expect(label.with(outcome: .legacyUnknown).checkInID == label.checkInID)
+        }
+        // Without an id (session ratings, labels written before then) the key is absent and the bytes are the old ones.
+        let unlinked = ForecastLabel.checkInLabels(feel: 2, energy: 4, referenceTime: Self.reference, inputs: Self.inputs)
+        #expect(unlinked.allSatisfy { $0.checkInID == nil })
+        let session = ForecastLabel.sessionRating(4, referenceTime: Self.reference, inputs: Self.inputs)
+        for label in unlinked + [session] {
+            let text = String(decoding: try CanonicalJSON.encode(label), as: UTF8.self)
+            #expect(!text.contains("checkInID"))
+            #expect(try CanonicalJSON.decode(ForecastLabel.self, from: Data(text.utf8)).checkInID == nil)
+        }
+        #expect(zip(labels, unlinked).allSatisfy { $0.outcome == $1.outcome && $0.rating == $1.rating && $0.inputs == $1.inputs })
+    }
+
     // MARK: - Encoding
 
     @Test("New payloads carry the outcome and round-trip; the key is always written")

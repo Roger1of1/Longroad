@@ -71,10 +71,18 @@ public struct InspectDataset: Sendable {
     /// 车道 I T32 缺口 ②：换夜间来源的时间线（`VitalsStore.nightSourceTimeline()`）。上面的周期与睡眠已经按它取舍过（读的一侧只留生效来源）；
     /// 这里为硬件更换按来源归段（与 `HardwareChanges.all` 同一口径）与第 13 节列出换了几次。
     public let nightSourceTimeline: NightSourceTimeline
-    /// LP3: issued energy forecasts (`issuedForecast` events, ascending by issue time; undecodable ones skipped). Section 6d.
+    /// LP3: issued energy forecasts (`issuedForecast` events, ascending by issue time; undecodable ones skipped), made whole with
+    /// their sleep histories (31 October 2026). Section 6d.
     public let issuedForecasts: [IssuedForecast]
     /// LP3: explicit energy answers of check-ins (`feelCheckIn` events with an energy answer; feeling-only ones excluded). Section 6d.
     public let energyResponses: [EnergyResponse]
+    /// How the issued forecasts are stored (sleep histories, embedded inputs, bytes). Section 6d.
+    public let issuedForecastStorage: IssuedForecastStorage
+    /// LP2's typed energy record: every decodable check-in (`feelCheckIn` events, in record order), with its questions, surface and
+    /// exposure. Section 6d.
+    public let feelCheckIns: [FeelCheckIn]
+    /// Check-in label events that link to their check-in (`ForecastLabel.checkInID`, 31 October 2026). Section 6d.
+    public let linkedCheckInLabelCount: Int
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -91,10 +99,15 @@ public struct InspectDataset: Sendable {
         feelAgreementReports: [FeelAgreementReport] = [],
         userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
         nightSourceTimeline: NightSourceTimeline = .empty,
-        issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = []
+        issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = [],
+        issuedForecastStorage: IssuedForecastStorage = IssuedForecastStorage(), feelCheckIns: [FeelCheckIn] = [],
+        linkedCheckInLabelCount: Int = 0
     ) {
         self.issuedForecasts = issuedForecasts
         self.energyResponses = energyResponses
+        self.issuedForecastStorage = issuedForecastStorage
+        self.feelCheckIns = feelCheckIns
+        self.linkedCheckInLabelCount = linkedCheckInLabelCount
         self.appleNights = appleNights
         self.nightSourceTimeline = nightSourceTimeline
         self.experimentAnalyses = experimentAnalyses

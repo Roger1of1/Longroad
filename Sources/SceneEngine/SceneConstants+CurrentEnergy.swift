@@ -19,8 +19,9 @@ extension SceneConstants.Scene {
         public static let validity: TimeInterval = 3 * 3_600
         /// LP4-D15: a report followed by a newer one at most 5 minutes later is a correction and is never shown again.
         public static let correctionWindow: TimeInterval = 5 * 60
-        /// The energy question the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the check-in). Stored
-        /// check-ins carry no question version yet; AppCore stamps this one. A future question gets a new number and its own mapping.
+        /// The energy question the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the check-in). Check-ins
+        /// store their energy question's version since 31 October 2026 (Insights `InsightsConstants.CheckIn.energyQuestion`, the
+        /// same number); AppCore reads older ones as this one. A future question gets a new number and its own mapping.
         public static let questionVersion: Int = 1
 
         /// LP4-D10 (Roger, 30 October 2026): without a valid answer, spirit is predicted from the two-process forecast R(t) with the

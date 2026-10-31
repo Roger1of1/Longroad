@@ -2,6 +2,7 @@ import AppCore
 import FocusSession
 import Foundation
 import Ingestion
+import Insights
 import SceneEngine
 import Testing
 import VitalsCore
@@ -416,6 +417,62 @@ struct SceneScreenModelTests {
         h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Awaiting WHOOP score"))
         await h.model.load()
         #expect(h.model.verdictLine(under: h.model.chrome)?.label == .now)
+    }
+
+    // MARK: - LP6: the check-in's exposure (31 October 2026)
+
+    @Test("Check-in exposure: the sky and the figure's spirit vector the picture draws at that instant, from the drawn snapshot")
+    func checkInExposureFollowsTheDrawnPicture() async throws {
+        let h = try Harness()
+        let base = Self.snapshot()
+        let rainAt = Self.start.addingTimeInterval(1_800)
+        let snapshot = SceneSnapshot(
+            base: base.base, generatedAt: base.generatedAt, weatherTimeline: [WeatherTransition(at: rainAt, weather: .rain)],
+            postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
+        )
+        h.scene.snapshotResult = .success(snapshot)
+        await h.model.load()
+
+        let now = h.model.checkInExposure(at: Self.start)
+        #expect(now == CheckInExposure(
+            shownAt: Self.start, sky: .cloudy, spirit: .low, snapshotGeneratedAt: snapshot.generatedAt, sceneVersion: SceneEngine.version
+        ))
+        // The same parameters the picture draws: after the transition it rains in the picture and in the exposure.
+        let later = h.model.checkInExposure(at: rainAt)
+        #expect(h.model.parameters(at: rainAt, under: h.model.chrome).weather == .rain)
+        #expect(later.sky == .rain && later.shownAt == rainAt && later.spirit == .low)
+    }
+
+    @Test("Check-in exposure: line art (no snapshot yet, or locked) has no sky and no snapshot; a blank sky is no sky")
+    func checkInExposureOfLineArt() async throws {
+        let first = try Harness()
+        await first.model.load()
+        #expect(first.model.checkInExposure(at: Self.start) == CheckInExposure(
+            shownAt: Self.start, sky: nil, spirit: .steady, snapshotGeneratedAt: nil, sceneVersion: SceneEngine.version
+        ))
+
+        let locked = try Harness(entitlement: .trialExpired(endedAt: Self.start.addingTimeInterval(-60)))
+        locked.scene.snapshotResult = .success(Self.snapshot())
+        await locked.model.load()
+        let exposure = locked.model.checkInExposure(at: Self.start)
+        #expect(exposure.sky == nil && exposure.snapshotGeneratedAt == nil && exposure.spirit == .steady, "never the last scene")
+
+        let blank = try Harness()
+        let sketched = Self.snapshot().base
+        let emptySky = SceneParameters(
+            slopeTier: sketched.slopeTier, position: sketched.position, projectedPosition: sketched.projectedPosition, weather: nil,
+            body: sketched.body, spirit: SceneConstants.Scene.SpiritByTier.go, posture: sketched.posture, keyframePhase: 0,
+            sketch: [.emptySky, .dashedGround], figureOpacity: 1, subtitle: sketched.subtitle, ageLine: sketched.ageLine,
+            sceneVersion: sketched.sceneVersion
+        )
+        let drawn = SceneSnapshot(
+            base: emptySky, generatedAt: Self.start.addingTimeInterval(-60), weatherTimeline: [], postureTimeline: [],
+            eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
+        )
+        blank.scene.snapshotResult = .success(drawn)
+        await blank.model.load()
+        let open = blank.model.checkInExposure(at: Self.start)
+        #expect(open.sky == nil && open.spirit == .high && open.snapshotGeneratedAt == drawn.generatedAt)
     }
 
     @Test("还没有快照：未结算为 false、照旧读回填进度（与改前一样）")
