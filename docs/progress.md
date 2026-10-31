@@ -276,6 +276,19 @@ docs) were traced through their callers; each fix below was checked against the 
     "Screenshot specifications" read on 31 October 2026) with a 9:41 status bar; each stop fails if it shows WHOOP, trial wording or a
     price, and the run checks sizes, PNG, alpha, duplicates and blanks before writing `docs/store-screenshots/` with contact sheets.
     The Live Activity and the widget are not in the set. Waits for the final art; a trial Mac run without `--push` first.
+  - **Release preparation (`f6da011`, `5f12b2a`, `42b9766`, `1ba73c8`).** `tools/check-release-harness.sh` builds and checks Release,
+    Internal and Beta (it checked only Release) for every DEBUG-only name and for complete privacy manifests; `mac-close-out.sh
+    --with-app` runs it on the builds it has made and reports it. Three findings that would have stopped the submission are fixed:
+    the app's privacy manifest did not declare the system boot time API the store compaction uses (now SystemBootTime 35F9.1,
+    guarded by `PrivacyManifestGuardTests`; App Store Connect refuses such uploads); the in-app purchase descriptions were about 150
+    characters against Apple's 45 (now 43 and 42); the store description named "$12.99", which the EU stores would show as a dollar
+    price (now "a one-time purchase"). A support page (`docs/privacy-site/support.html`; Roger copies it to `Roger1of1/longroad-privacy`
+    and fills the Support URL and the email placeholder). The release doc has current store text, rewritten review notes (with the
+    "See an example" paragraph ready to drop in) and a pre-submission self-check (section 9) with six calls for Roger: the long HealthKit
+    permission text (keep for 1.0), "See an example" (approved since), mentioning the unreachable WHOOP code in the review notes
+    (recommended), an address and phone on the support page for the EU, user-emailed diagnostics (not collection), and Methods'
+    "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
+    references `systemUptime`.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
