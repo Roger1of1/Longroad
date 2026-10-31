@@ -29,7 +29,8 @@ if [ ! -d "$CHECK" ]; then
     git -C "$ROOT" worktree add --detach "$CHECK" HEAD -q
 fi
 # examples/: the source guards scan it too (ThirdPartyDependencyGuardTests), and the parts lab lives there since 28 October 2026.
-for d in Sources Tests App Widget Shared UITests tools docs examples; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
+# ci_scripts/: the Xcode Cloud scripts, checked by ProjectSchemeGuardTests.
+for d in Sources Tests App Widget Shared UITests tools docs examples ci_scripts; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 # 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
 cp "$ROOT/project.yml" "$CHECK/project.yml"

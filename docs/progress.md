@@ -486,6 +486,16 @@ docs) were traced through their callers; each fix below was checked against the 
   0 warnings; UITests only the 5 known Linux gaps); WidgetCoreTests, AppPresentationTests, IngestionTests, AppCoreTests,
   CalibrationTrial, InspectCore and InspectCoreTests type-check clean against the stubs. Next: Roger's Mac round on this branch
   (section 6), which runs every new Mac-only test named above for the first time.
+- **Xcode Cloud weekend check, prepared (31 October 2026; Roger: "你教我一下xcode周末自动跑", "你能全帮我做吗").** The repository
+  side is done: `ci_scripts/ci_post_clone.sh` generates `Longroad.xcodeproj` after the clone (it is never committed), and
+  `ci_scripts/ci_post_xcodebuild.sh` runs `swift test --no-parallel` on the macOS host after a test action's build for testing,
+  so one Test action (scheme `Longroad`, the UI tests) also runs the package tests. The `LongroadKit-Package` scheme had left out
+  `FigureRigTests` and `CalibrationTrialTests`; it lists all 20 again, and `ProjectSchemeGuardTests` (Linux too) fails when a
+  test folder is missing from it or a Cloud script is not executable (seen failing with one target removed). Workflows live in
+  Xcode or App Store Connect, not in the repository, so Roger does the one-time setup with his accounts:
+  [xcode-cloud.md](xcode-cloud.md) (a weekly schedule on Saturday and Sunday, notify on failure; about 8–9 of the 25 included
+  hours a month). It complements the Mac close-out and replaces no part of it. Not yet run on Xcode Cloud: the first run checks
+  the scripts (the action name the post-build script waits for, Homebrew, signing).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
@@ -1202,6 +1212,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
+- Between rounds, an Xcode Cloud workflow can run the UI and package tests every weekend and email a failure
+  ([xcode-cloud.md](xcode-cloud.md)); the close-out above stays the check before a merge.
 - `--slow` before a merge into `main` (the full suite, about 15 minutes); drop `--skip-replay` when replay numbers are needed (the
   four final presets, 30–40 minutes). A full round takes about 40–50 minutes.
 - The script validates the checked-out branch (or `LONGROAD_BRANCH`), refuses `main`, and after its pull runs the branch's own copy.

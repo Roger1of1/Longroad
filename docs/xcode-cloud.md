@@ -1,0 +1,67 @@
+# Xcode Cloud: the weekend check
+
+A scheduled Xcode Cloud workflow builds the app and runs its tests on Apple's machines every weekend, so a break shows up by
+email before the next Mac round. It complements the Mac close-out (`tools/mac-close-out.sh`, CLAUDE.md "Build and validation"),
+which stays the validation before a merge: the slow suite (`DV_SLOW_TESTS=1`), the three shipping builds with zero warnings,
+the release harness, replay, and the results committed back to the branch are only there.
+
+Xcode Cloud is Apple's service, part of the developer membership (25 compute hours a month at no extra cost, checked 31 October
+2026); it adds no package or SDK to the repository. The code stays on GitHub: Xcode Cloud clones it for each run and reports
+back as a check on the commit. Workflows are configured in Xcode or App Store Connect, not in the repository, so the one-time
+setup below is done by Roger with his Apple and GitHub accounts.
+
+## What the repository provides
+
+- `ci_scripts/ci_post_clone.sh`: `Longroad.xcodeproj` is generated from `project.yml` and never committed, so right after the
+  clone the script installs XcodeGen with Homebrew and runs `tools/generate-project.sh`.
+- `ci_scripts/ci_post_xcodebuild.sh`: after a test action's build for testing, it runs `swift test --no-parallel` on the macOS
+  host, the same package tests as the Mac close-out (a failing test fails the run). Workflow environment variables:
+  `LONGROAD_PACKAGE_TESTS=0` skips them; `DV_SLOW_TESTS=1` runs the full suite (about 15 minutes more).
+- The `Longroad` scheme's test action runs the UI tests (`LongroadUITests`); the `LongroadKit-Package` scheme lists all 20
+  package test targets (`ProjectSchemeGuardTests` keeps it so).
+
+## One-time setup (about 10 minutes, on the Mac)
+
+1. Open the project:
+
+   ```sh
+   cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase && tools/generate-project.sh && open Longroad.xcodeproj
+   ```
+
+2. In Xcode, open the Report navigator (⌘9), choose **Cloud**, then **Get Started** (in some Xcode versions: **Integrate →
+   Create Workflow**). Choose the product **Longroad**.
+3. When Xcode asks for access to the repository, allow it: GitHub opens and installs the Xcode Cloud app; grant it only
+   `Roger1of1/Longroad`.
+4. **Edit Workflow**:
+   - **Name:** `Weekend full check`.
+   - **Start Conditions:** delete **Branch Changes** (otherwise every push runs and uses the hours); add **On a Schedule**,
+     branch `claude/sleepy-meitner-fcf9up` (after the merge into `main`: `main`), weekly on Saturday at 09:00; if only one day
+     can be picked, add a second schedule for Sunday.
+   - **Environment:** Xcode **Latest Release** (or the Mac's version, 26.3 on 31 October 2026).
+   - **Actions:** delete **Archive**; add **Test**, scheme `Longroad`, an iPhone 17 Pro simulator (any recent iPhone if that one
+     is not offered).
+   - **Post-Actions:** **Notify**, **Only on failure**, Roger's email.
+   - **Save**.
+5. Start the first run by hand: right-click the workflow, **Start Build**, the same branch.
+
+## Reading a run
+
+- Xcode: ⌘9 → **Cloud**: each run, its logs, failing tests and UI-test screenshots. The commit on GitHub gets a check.
+- The log of the **Test** action shows `== swift test --no-parallel` when the package tests ran. If it shows
+  `ci_post_xcodebuild: action '…', no package tests after it` and never the `==` line, the action name Xcode Cloud passes has
+  changed: tell Claude.
+- The bitwise fingerprint tests hold macOS constants; a fingerprint failure on Xcode Cloud only (green on Roger's Mac) points to
+  a different macOS math library there, not to a code change.
+
+## Cost
+
+A run is expected to take about an hour (first runs are slower). Two weekend runs are about 8–9 runs and 8–9 hours a month,
+inside the 25 included hours. When the hours run out, scheduled runs wait for the next month (or more hours can be bought in App
+Store Connect); nothing else changes, and the Mac close-out works as before.
+
+## When a run fails at the start
+
+- **"No project found" / the generated project is missing:** check the `ci_post_clone.sh` log (Homebrew or XcodeGen).
+- **Signing errors:** add an environment variable `DEVELOPMENT_TEAM` with the team ID to the workflow
+  (`tools/generate-project.sh` passes it to both targets).
+- **Simulator not available:** pick another iPhone in the Test action.
