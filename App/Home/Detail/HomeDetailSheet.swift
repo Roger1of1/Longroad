@@ -28,6 +28,8 @@ struct HomeDetailSheet: View {
     @Binding var bodyAgeRevealed: Bool
     /// 时钟（与首页同一个，`AppEnvironment.now`）。
     let now: @Sendable () -> Date
+    /// The moment the page stands at instead of the clock's (the example: one moment of a day, as its Home); nil on Home.
+    var fixedTime: Date? = nil
     let onClose: () -> Void
 
     @Environment(\.calendar) private var calendar
@@ -53,7 +55,7 @@ struct HomeDetailSheet: View {
     /// `homeFrame(at:)` 一样取它与时钟里较晚的那个：同一个读数在首页与详情页不差一分钟，换天气的那一分钟也不各说各的。
     /// The slope page adds its 28-night series to the slope readout (the band while the report's is not filled in, SDNN nights).
     private func readoutValues(at scheduled: Date, under chrome: SceneChromeState) -> HomeReadouts {
-        let date: Date = max(scheduled, now())
+        let date: Date = fixedTime ?? max(scheduled, now())
         let slopeSeries: MetricSeries? = page == .slope ? readouts.series(.hrv) : nil
         return HomeReadouts.make(
             scene: scene, chrome: chrome, readouts: readouts, calendar: calendar, at: date, slopeSeries: slopeSeries

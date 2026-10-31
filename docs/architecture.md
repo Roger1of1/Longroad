@@ -135,7 +135,7 @@ Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`A
 
 app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
 通知、后台任务、StoreKit、Live Activity…）、各区的视图（`App/Home`（首页与四个详情页）、`App/Focus`、`App/Screens`（首页的宿主、打卡、落点卡片）、
-`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`），以及只在 DEBUG 编进来的 UI 测试工装
+`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`、`App/Example`（"See an example", below)），以及只在 DEBUG 编进来的 UI 测试工装
 （`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。`App/Chrome/` 只剩 `AccessibilityID.swift`（UI 测试 target 按路径编它）。
 
 **Field Notebook 设计系统**（D-UI-9、D-UI-10，2026-10-10 起；app 外框的唯一一套样式，画面本身归画师与 SceneRendering）：
@@ -151,6 +151,16 @@ app target 自己只放组合根与系统框架的适配器：`App/AppEnvironmen
 判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、置信刻痕、
 数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
 所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择、遮罩与否都来自模型与纯函数。
+
+**See an example** (Roger, 31 October 2026; App Review guideline 2.1, and 2.5.19 against hidden features): a visible pen link on the
+onboarding night-data page (Apple Watch path, in the footer) and on Home until the first settled picture (on the verdict card, or
+under the lock card when the trial was skipped; `ExampleEntry`) opens Home on sample data, full screen, in every build. `Sources/AppPresentation/Example/` holds the sample day
+(`ExampleDay`: deterministic, plausible, a calm day and a steep, rainy one, each at one moment of today) and `ExampleHome`, which
+answers every port Home's two models read from it, holds no store, HealthKit, notification, widget, Live Activity or App Store
+service, and refuses every write. `App/Example/` draws it with Home's own views (`HomePage` with the example's header and footer,
+`HomeDetailSheet` with an "Example" stamp). The DEBUG harness's Home scenarios read the same `ExampleDay` scripts; only their
+mapping from launch scenarios (`App/Debug/UITest/UITestReadouts.swift`) stays in DEBUG, so the release harness check still finds
+none of its names in Release.
 
 ## 4. 数据流
 

@@ -119,3 +119,10 @@ extension View {
         _Modified<Self>()
     }
 }
+
+// "See an example" (31 October 2026): the example covers the page it opens from.
+extension View {
+    public func fullScreenCover<Content: View>(
+        isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Content
+    ) -> some View { _Modified<Self>() }
+}
