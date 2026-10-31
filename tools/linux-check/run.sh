@@ -51,8 +51,8 @@ failed=$( { grep -E "^✘ Test .* failed after" test.log | grep -v "^✘ Test ru
     grep -E "^Test Case .* failed" test.log; } | sort -u || true)
 [ -z "$failed" ] || echo "$failed"
 tail -1 test.log
-# Exit 1 on any failure other than the known bitwise-fingerprint tests (named with 指纹 or 逐位, see above), and on a run that
-# failed without naming a test (a crash): the full log is $CHECK/test.log.
+# Exit 1 on any failure other than the known bitwise-fingerprint tests (named with 指纹 or 逐位, see above), on a run that
+# failed without naming a test, and on a run that never reached its summary (a crash): the full log is $CHECK/test.log.
 unexpected=$(grep -vE '指纹|逐位' <<<"$failed" || true)
 if [ -n "$unexpected" ]; then
     echo "linux-check: failures beyond the known fingerprint tests (log: $CHECK/test.log)" >&2
@@ -60,5 +60,11 @@ if [ -n "$unexpected" ]; then
 fi
 if [ "$status" != 0 ] && [ -z "$failed" ]; then
     echo "linux-check: swift test exited with status $status without naming a failed test (log: $CHECK/test.log)" >&2
+    exit 1
+fi
+# A test that traps after the fingerprint tests have failed ends the run before Swift Testing prints its summary; the checks above
+# then see only known failures. Every finished run prints the summary line, so its absence is a crash.
+if ! grep -qE "^(✔|✘) Test run with" test.log; then
+    echo "linux-check: the run ended before the Swift Testing summary, status $status (a crash?): log $CHECK/test.log" >&2
     exit 1
 fi

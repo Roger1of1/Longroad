@@ -324,6 +324,13 @@ docs) were traced through their callers; each fix below was checked against the 
     (recommended), an address and phone on the support page for the EU, user-emailed diagnostics (not collection), and Methods'
     "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
     references `systemUptime`.
+- **Night review, 31 October 2026 (Roger: "我要睡了不要停").** Three read-only reviews of `6874be4..80a6dc0` (pipeline and
+  storage; engines, CalibrationTrial and InspectCore; app, widget and tools) found 17 issues, none in engine output. Each is
+  verified against the code before it is fixed; the fixes land below as they merge.
+  - **Linux check scripts.** `run.sh` passed a run in which a test crashed after the known fingerprint tests had failed (the crash
+    check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
+    `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
+    be marked ready.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

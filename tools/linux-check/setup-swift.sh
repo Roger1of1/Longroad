@@ -21,8 +21,13 @@ if [ ! -x /opt/swift-root/usr/bin/swift ]; then
     trap 'rm -rf "$TMP"' EXIT
     curl -fsS -L --retry 4 -o "$TMP/toolchain.tar.gz" "https://mirror.gcr.io/v2/library/swift/blobs/$LAYER"
     echo "${LAYER#sha256:}  $TMP/toolchain.tar.gz" | sha256sum -c -
-    mkdir -p /opt/swift-root
-    tar -xzf "$TMP/toolchain.tar.gz" -C /opt/swift-root
+    # Unpack beside the target and move it into place: an interrupted unpack then leaves no swift binary in /opt/swift-root, so
+    # the next run downloads again instead of finishing on a half-unpacked toolchain.
+    rm -rf /opt/swift-root.partial
+    mkdir -p /opt/swift-root.partial
+    tar -xzf "$TMP/toolchain.tar.gz" -C /opt/swift-root.partial
+    rm -rf /opt/swift-root
+    mv /opt/swift-root.partial /opt/swift-root
 fi
 /opt/swift-root/usr/bin/swift --version
 touch "$READY"
