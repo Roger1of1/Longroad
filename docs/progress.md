@@ -325,8 +325,10 @@ docs) were traced through their callers; each fix below was checked against the 
     "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
     references `systemUptime`.
 - **Night review, 31 October 2026 (Roger: "我要睡了不要停").** Three read-only reviews of `6874be4..80a6dc0` (pipeline and
-  storage; engines, CalibrationTrial and InspectCore; app, widget and tools) found 17 issues, none in engine output. Each is
-  verified against the code before it is fixed; the fixes land below as they merge.
+  storage; engines, CalibrationTrial and InspectCore; app, widget and tools) found 17 issues, none in engine output. All 17 were
+  confirmed against the code and fixed (merged by `768686e`); the gaps left on purpose are named in each entry (the reverse
+  sheet window, a reading card's passed change until its segment ends, an Apple night's cycle ID after a time-zone change pending
+  device check 64).
   - **Linux check scripts.** `run.sh` passed a run in which a test crashed after the known fingerprint tests had failed (the crash
     check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
     `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
@@ -503,6 +505,18 @@ docs) were traced through their callers; each fix below was checked against the 
      [SWC early phase after a cold-start reset](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) (the rule never
      applies after any reset; untested by the standard populations, which hardly ever have a 61-night gap). Each would bump
      ModelEngine only on adoption. Mac rounds keep `--skip-replay`: the close-out's replay step rewrites section 37.
+  6. LP4 Step C, spirit from the body on screen: since 31 October each check-in records what it would have shown, and lr-inspect
+     section 6f scores it against the energy answered. [Decide after two to three weeks of check-ins on Roger's phone and a look
+     on the device.]
+  7. Faster cold replay (backup import, an engine version bump; about 1.3 s on Linux for two years): caching the calibration
+     normals would halve it but holds 38.5 MB during the replay; keying the calibration memo on a calibration version would skip
+     most cold replays but changes the memo's contract. [Leave until device numbers say otherwise; research note
+     `research/2026-10-31-two-year-performance.md`.]
+  8. The Apple night reader decodes every stored night and cycle on each trigger (about 11 ms at two years on Linux, plus about
+     5.5 ms a year); a cached assembly needs a store revision of its own for Apple nights. [Leave; revisit with device numbers.]
+  9. LP6 development run: due on the first day after every cohort period has ended (protocol section 9), which can be before
+     D_dev + 28 days when everyone answered; the stricter "never before D_dev + 28 days" is a one-line change. [Keep the
+     protocol's rule.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
