@@ -259,6 +259,9 @@ docs) were traced through their callers; each fix below was checked against the 
   the real slope the observed reloads are exactly the expected behaviour (rounds 2 and 4 reload, 1 and 3 do not). Fix: 288-step
   moves (0.0076, 0.0152, 0.0228: the third shows) and 1,080-step moves (0.0285 each). AppCoreTests type-check clean against the
   stubs. Everything else in waves 3 and 4 passed on the Mac (the inputs-cache and golden fixes included).
+- **Merge into `main` approved (Roger, 31 October 2026: "合并"), after the targeted re-run of `UpdateLatencyTests` on his Mac.**
+  `main` is fast-forwarded to `fefef69` from Roger's Mac (this session can push only its own branch): the animation, the takeover
+  fixes, Insights 1.3.0, waves 3 and 4. The earlier approval for `cf43ec0` is superseded (that push was never made).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
@@ -928,9 +931,9 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 
 ## 5. Next steps (rewritten 29 October 2026; the earlier list is in git history)
 
-1. **Now:** `main` is at `cf43ec0` (the animation and the takeover fixes, green on the Mac, merged with Roger's approval on
-   30 October 2026). Next: a Mac round on wave 3 (section 6), then its merge with Roger's approval; the device check of the walk
-   (30 fps, CPU and battery).
+1. **Now:** `main` at `fefef69` (merged with Roger's approval on 31 October 2026, from his Mac). Next: the device checks listed in the
+   wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), then LP4 Step C
+   (spirit from the body on screen) when Roger has seen it on a device.
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
 3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
