@@ -94,6 +94,13 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
     }
 
+    /// "See an example" (31 October 2026) in the public build: the example's Home over Home's first-run state, with its marker
+    /// (the anchor), the sample readouts and its own footer (the way out and the day switch).
+    @MainActor
+    func testExample() throws {
+        try audit(LaunchScenario(.homeFirstRun, screen: "example").publicBuild(), anchor: AccessibilityID.Example.marker)
+    }
+
     /// 一个详情页（坡度：四档的铅笔圈、大读数与置信刻痕、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
     @MainActor
     func testHomeDetail() throws {
