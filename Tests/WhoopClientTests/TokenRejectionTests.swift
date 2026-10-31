@@ -116,7 +116,7 @@ struct TokenRejectionTests {
         #expect(await endpoint.callCount == 2)
     }
 
-    @Test("The fresh token is rejected too → needsReauthorization, tokens kept, one refresh only")
+    @Test("The fresh token is rejected too → needsReauthorization, latched in the session (31 October 2026): later calls send nothing, tokens kept, one refresh only")
     func secondRejection() async throws {
         let (api, session, data, endpoint, store) = make(tokenStatus: 200, rejecting: ["old", "fresh"])
         await #expect(throws: WhoopError.needsReauthorization) {
@@ -124,8 +124,27 @@ struct TokenRejectionTests {
         }
         #expect(await data.bearers == ["old", "fresh"])
         #expect(await endpoint.callCount == 1)
-        #expect(await session.needsReauthorization == false)
+        #expect(await session.needsReauthorization)
         #expect(try store.tokens()?.accessToken == "fresh")
+
+        // Before the latch every call cost a request, a refresh (rotating the refresh token) and a request again.
+        for _ in 0..<3 {
+            await #expect(throws: WhoopError.needsReauthorization) {
+                _ = try await api.recovery(forCycle: CycleID("93845"))
+            }
+        }
+        #expect(await data.bearers == ["old", "fresh"], "no data request after the latch")
+        #expect(await endpoint.callCount == 1, "no refresh after the latch")
+        #expect(try store.tokens()?.refreshToken == "r2", "the refresh token is not rotated again")
+    }
+
+    @Test("A rejection reported for a token the session no longer holds (replaced by a newer refresh) does not latch")
+    func staleRejectionAfterRefreshDoesNotLatch() async throws {
+        let (_, session, _, _, _) = make(tokenStatus: 200, rejecting: [])
+        #expect(try await session.validAccessToken() == "old")
+        await session.rejectedAfterRefresh("an-older-token")
+        #expect(await session.needsReauthorization == false)
+        #expect(try await session.validAccessToken() == "old")
     }
 
     @Test("Concurrent requests rejected with the same token share one refresh")

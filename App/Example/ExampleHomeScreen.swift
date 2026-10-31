@@ -21,11 +21,15 @@ import SwiftUI
 ///   same whenever the example is opened, so its times read as an ordinary day's (woken at 7:00, to bed about 23:30). Home's
 ///   views draw it at that moment (`HomeExampleChrome.time`, the detail sheets' `fixedTime`); only the figure walks. Switching
 ///   the day builds a new `ExampleHome` and the two models over it, and starts the page over (Notes closed, body age veiled).
+/// - **Built once:** the day and its models (`ExampleSession`: the sample day, its reports, a 28-night series) are made when the
+///   page first appears, not in `init`. SwiftUI makes this view again on every update of the page that presents it (Home
+///   redraws every second in a session), and a `State` initial value would be built each time and thrown away.
 struct ExampleHomeScreen: View {
     let origin: ExampleEntry.Origin
     let onClose: () -> Void
 
-    @State private var shown: ExampleSession
+    /// The day shown; nil until the page first appears (`onAppear`).
+    @State private var shown: ExampleSession?
     @State private var detail: HomeDetailRoute?
     @State private var notesExpanded = false
     @State private var bodyAgeRevealed = false
@@ -35,7 +39,6 @@ struct ExampleHomeScreen: View {
     init(origin: ExampleEntry.Origin, onClose: @escaping () -> Void) {
         self.origin = origin
         self.onClose = onClose
-        _shown = State(initialValue: ExampleSession(day: Self.firstDay))
     }
 
     /// The calm day; DEBUG's `-DVScreen exampleRain` starts on the steep, rainy one (screenshot tour).
@@ -47,24 +50,44 @@ struct ExampleHomeScreen: View {
     }
 
     var body: some View {
-        HomePage(
-            model: shown.scene, homeFrame: { date in frame(at: date) }, homeLayout: { date in layout(at: date) },
+        content
+            .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Example.screen)
+            .accessibilityAction(.escape) {
+                onClose()
+            }
+            .sheet(item: $detail) { route in
+                if let shown {
+                    detailSheet(route, of: shown)
+                }
+            }
+            .onAppear {
+                if shown == nil { shown = ExampleSession(day: Self.firstDay) }
+            }
+    }
+
+    /// Home on the example's day; the bare page until the day is built (`onAppear`, before the first frame at the latest).
+    @ViewBuilder
+    private var content: some View {
+        if let shown {
+            page(shown)
+        } else {
+            Color.clear
+        }
+    }
+
+    /// The page reads its day once it is up, and again for each day switched to (`task(id:)` runs the latest `shown`).
+    private func page(_ shown: ExampleSession) -> some View {
+        let chrome = HomeExampleChrome(
+            day: shown.home.day, time: shown.home.now, origin: origin, switchDay: switchDay, close: onClose
+        )
+        return HomePage(
+            model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, homeLayout: { date in layout(at: date, of: shown) },
             refreshInterval: SceneScreenModel.reloadInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
-            mentionsWhoop: false, noted: nil, actions: actions,
-            example: HomeExampleChrome(
-                day: shown.home.day, time: shown.home.now, origin: origin, switchDay: switchDay, close: onClose
-            )
+            mentionsWhoop: false, noted: nil, actions: actions, example: chrome
         )
         .modifier(HomePictureCover(hidesPicture: detail != nil))
-        .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Example.screen)
-        .accessibilityAction(.escape) {
-            onClose()
-        }
-        .sheet(item: $detail) { route in
-            detailSheet(route)
-        }
         .task(id: shown.home.day) {
             await shown.scene.load()
             await shown.readouts.load()
@@ -75,7 +98,7 @@ struct ExampleHomeScreen: View {
 
     /// What the example's Home draws: at the example's moment whatever the schedule says (`scheduled` is not read), always
     /// open, never in a session, and it never offers itself.
-    private func frame(at scheduled: Date) -> HomeFrame {
+    private func frame(at scheduled: Date, of shown: ExampleSession) -> HomeFrame {
         HomeFrame.make(
             scene: shown.scene, readouts: shown.readouts, chrome: shown.scene.chrome, access: .open, panel: nil, calendar: calendar,
             at: shown.home.now, offersExample: false
@@ -83,7 +106,7 @@ struct ExampleHomeScreen: View {
     }
 
     /// A detail page of the example: at the example's moment, its stamp saying "Example".
-    private func detailSheet(_ route: HomeDetailRoute) -> some View {
+    private func detailSheet(_ route: HomeDetailRoute, of shown: ExampleSession) -> some View {
         let instant: Date = shown.home.now
         return HomeDetailSheet(
             page: route.page, scene: shown.scene, readouts: shown.readouts, bodyAgeRevealed: $bodyAgeRevealed, now: { instant },
@@ -94,7 +117,7 @@ struct ExampleHomeScreen: View {
         .environment(\.marksExample, true)
     }
 
-    private func layout(at scheduled: Date) -> HomeLayout.Layout {
+    private func layout(at scheduled: Date, of shown: ExampleSession) -> HomeLayout.Layout {
         HomeFrame.layout(readouts: shown.readouts, access: .open, panel: nil)
     }
 
@@ -118,9 +141,10 @@ struct ExampleHomeScreen: View {
     }
 
     private func switchDay() {
+        guard let current = shown else { return }
         notesExpanded = false
         bodyAgeRevealed = false
-        shown = ExampleSession(day: shown.home.day.other)
+        shown = ExampleSession(day: current.home.day.other)
     }
 }
 

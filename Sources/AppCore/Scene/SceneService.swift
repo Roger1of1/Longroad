@@ -264,8 +264,9 @@ public actor SceneService {
 
     /// LP4 Step B (shadow): the current-energy reading of the last written snapshot's inputs — what the figure's spirit would show
     /// under `.currentEnergy` (a valid energy answer, else the prediction from the body marked `.predicted`, else unknown). It
-    /// writes nothing, requests no reload and reads no store; the snapshot itself is unchanged under `.morningTier`. nil before the
-    /// first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
+    /// writes nothing, requests no reload and reads no store; nothing the snapshot draws changes under `.morningTier` (it carries the
+    /// inputs undrawn, `SceneSnapshot.currentEnergyInputs`, from which the check-in's exposure takes the reading at its opening). nil
+    /// before the first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
     public func shadowSpiritReading() -> SpiritReading? {
         lastShadowSpiritReading
     }
@@ -470,7 +471,9 @@ public actor SceneService {
         // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
         // 不会被旧快照覆盖。Final buckets are advanced once, the last hour's again on every refresh (type doc); 没有变化时不写。
         var activity = recognition.load()
-        if let baseline {
+        // No buckets (the read failed, or an empty range) leave the stored snapshot as it is: advancing over nothing would only
+        // clear `recent` and put the picture, the widget and the session service back on the final state, up to an hour behind.
+        if let baseline, !buckets.isEmpty {
             let advanced = Self.advanceRecognition(
                 activity, buckets: buckets, now: now, baseline: baseline.value,
                 isIntermittentWorkout: Self.isIntermittent(workouts, since: lookback)
@@ -731,7 +734,10 @@ public actor SceneService {
                 activity: context.activity, statusTier: context.facts.effectiveStatusTier, habitualBedtime: context.habitualBedtime,
                 session: override, exerciseRecovery: { exerciseRecovery(context, at: $0) },
                 from: now, until: WidgetReloadRecord.widgetHorizon(after: now, calendar: calendar)
-            )
+            ),
+            // LP4 (31 October 2026): the current-energy reading's inputs, undrawn under `.morningTier`; the check-in's exposure
+            // takes the shadow reading from them at the check-in's opening (`SceneSnapshot.spiritReading(at:)`).
+            currentEnergyInputs: CurrentEnergyInputs(inputs)
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,

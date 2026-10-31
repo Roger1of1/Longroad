@@ -63,7 +63,8 @@ struct FocusLiveActivity: Widget {
 
     /// 此刻画什么：内容状态 + 是否过期 + 设置里的自评开关（App Group 拿不到按开，与 `AppPreferences` 的缺省相同）。
     /// The moment drawn for is the clock when the system renders the activity: `ActivityViewContext` carries no date, and the
-    /// system renders again when the content changes or goes stale, which is when a passed weather change has to drop off.
+    /// system renders again when the content changes or goes stale, which is when a passed weather change has to drop off. A
+    /// stale drawing is the last one until the app sends a new content, so it names no weather change at all.
     private nonisolated static func presentation(content: FocusActivityAttributes.ContentState, isStale: Bool) -> FocusActivityPresentation {
         let selfRatingEnabled = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).map(SelfRatingPreference.isEnabled(in:)) ?? true
         return FocusActivityPresentation(content: content, isStale: isStale, now: Date(), selfRatingEnabled: selfRatingEnabled)

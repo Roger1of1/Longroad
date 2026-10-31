@@ -331,10 +331,59 @@ docs) were traced through their callers; each fix below was checked against the 
     check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
     `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
     be marked ready.
-  - **Apple nights: a restored night is not a deleted one, and a restamped cycle is not lost.** Since 29 October a stored night
-    the read no longer formed counted as deleted in Apple Health once any Watch sleep source existed, while the backup import
-    restores every Apple night. On a new iPhone whose Health has no copy of the last days (Watch paired again, Health not synced
-    from iCloud), the next settlement removed the restored nights in its 72-hour read with their cycles, recoveries, sleeps,
+  - **Pipeline (merge of `2487855`).** Four findings of the pipeline review, all confirmed:
+    - A refresh whose intraday bucket read fails (HR_base still cached) no longer clears recognition's recent pass: it advanced over
+      no buckets, saved `recent = nil`, and Home, the widget and the focus service fell back to the final state, up to an hour
+      behind, until the next good read. With no buckets the stored snapshot is kept (`SceneService.loadContext`).
+    - A time-zone swap no longer stalls a trigger for up to 30 s behind a pipeline that kept its pass across a suspension (the
+      background refresh lost its whole 25 s budget, the foreground trigger started late, entries were refused meanwhile). It waits
+      at most `AppCoreConstants.Pipeline.timeZoneSwapWait` (3 s; in a background refresh no longer than leaves the settlement its 20 s
+      before the deadline) through `PipelineGate.performLocalMaintenance(waitingAtMost:)`; still busy, the trigger runs in the old
+      zone and the swap is retried once the gate is idle (`retryTimeZoneSwapWhenIdle`: `drain` waits without refusing entries; in
+      the foreground trigger 3 then runs in the new zone). Every foreground and background trigger checks the zone too.
+    - A foreground action decision or report past its limit no longer counts as done (`TriggerHub.runStep`): the cycle is not
+      recorded, so if the app is suspended before the step finishes, the next `.alreadySettled` trigger runs the steps again (each is
+      idempotent: sticky decision, report written only when it changes). A step that keeps hanging now costs each later trigger its
+      5 s limit until it completes once.
+    - WHOOP (internal build): a 401 with the token a refresh has just returned latches the session's `needsReauthorization`
+      (`WhoopSession.rejectedAfterRefresh`, a defaulted `AccessTokenProviding` requirement); later calls send nothing until the user
+      reconnects, where each cost a request, a refresh rotating the refresh token and a request again. The keychain keeps the tokens.
+    - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0 warnings; UITests only
+      the 5 known Linux gaps); against the same stubs WhoopClient with full bodies, WhoopClientTests and AppCoreTests type-check with
+      0 errors and 0 warnings. No file in the Linux package (`run.sh`) changed.
+    - No engine output or storage change. Mac (next round): `SceneServiceRobustnessTests.failedBucketReadKeepsRecentRecognition`,
+      `TimeZoneChangeTests.swapWaitIsBoundedAndDeferred`, `ActionWiringTests.hungActionStepIsNotRecordedAsDone`,
+      `TokenRejectionTests.secondRejection` (updated) and `staleRejectionAfterRefreshDoesNotLatch`, the AppCore and WhoopClient
+      suites; device: a manual time-zone change while a sync runs.
+  - **App (`826e193`, `6f43317`, `3597007`).** Three findings of the app review, all confirmed:
+    - **A held session-end summary re-reads the session before it opens.** A Live Activity rating does not bump `sceneRevision`, so a
+      summary held while Settings was open (the session ended from the widget) asked for a rating already given on the Lock Screen
+      when Settings closed within the minute before the next reload. `SceneScreenModel.otherSheetDismissed()` is now async and
+      re-reads the session first (a session that ended unseen meanwhile now opens its summary at once). Home's sheet openers tell the
+      model in the same turn (`SceneScreenContent.openSheet`), not at the next view update, so a summary a reload presents in
+      between is held instead of reaching SwiftUI with the new sheet. Mac: `SceneScreenFocusTests`
+      (`otherSheetDismissalReadsTheSessionFirst`); device: check 67 in `docs/field-validation.md`.
+    - **A stale Live Activity names no weather change.** Going stale is a content's last drawing until the app sends a new one: an
+      exercise card stale at its first change (14:40) still said "Rain at 16:00" at 17:30. `FocusActivityPresentation` now shows no
+      upcoming change on a stale content (a reading card's stale drawing, the walk, too); each clock check while the app runs still
+      sends the changes ahead, with an exercise card's `staleDate` at the next one. The cost: from going stale until the app next runs
+      the card names no change (an exercise session's compact Dynamic Island trailing is then empty). Unchanged: a reading card can
+      show a passed change until its segment ends (moving its `staleDate` would switch the segment early). Mac:
+      `FocusActivityPresentationTests` (`staleExerciseNamesNoLaterChange`; two stale expectations are now nil); device: check 67.
+    - **"See an example" builds its sample day once.** `ExampleHomeScreen` built a whole example day (`ExampleDay.make`, the reports,
+      a 28-night series) and two models in `init`, which SwiftUI runs on every update of the page under it (each second of a
+      session), and threw them away; the day is now built when the page first appears. Mac: `ExampleTests` and the tour's example
+      stops, unchanged.
+    - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, AppPresentation, WidgetCore and
+      AppCore SIL: 0 errors, 0 warnings; UITests only the 5 known Linux gaps); `WidgetCoreTests` and `AppPresentationTests`
+      type-check clean against the same stubs (compiled for testing; they run only on the Mac, first in Roger's next round);
+      `run.sh --filter VitalsCoreTests` (the source guards) 229 tests passed. Parallel lanes share the session's scratch directory:
+      a type-check whose `OUT` another lane also used lost its modules mid-run, so each lane gives `OUT` and `LINUX_CHECK_DIR` a path
+      of its own.
+  - **Apple nights: a restored night is not a deleted one, and a restamped cycle is not lost (`2ed54f1`).** Since 29 October a
+    stored night the read no longer formed counted as deleted in Apple Health once any Watch sleep source existed, while the backup
+    import restores every Apple night. On a new iPhone whose Health has no copy of the last days (Watch paired again, Health not
+    synced from iCloud), the next settlement removed the restored nights in its 72-hour read with their cycles, recoveries, sleeps,
     dailies and settlements, and each catch-up then reached further back. A night now counts as deleted only while HealthKit
     still holds the Watch's heart rate in its first and its last hour (`AppleNightRead.Coverage.heartRateSpans`, one more
     5-minute bucket query per read): deleting a sleep in Health keeps that heart rate; a night this HealthKit never had, or had
@@ -348,12 +397,42 @@ docs) were traced through their callers; each fix below was checked against the 
     handed out, so a settlement that threw before storing it, a relaunch or a removal by the backfill's reader left it closed at
     the removed night's start wherever catch-up did not close the gap. The daily page now carries every earlier assembled cycle
     newer than the stored one, asked of the store each time; a store with older cycles left open before the 29 October stamp fix
-    has them stored once, with one replay. No engine output, schema or storage change. Linux: `run.sh` 2,402 tests, exit 0, only
-    the 16 known fingerprint tests fail (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe
-    type-checked Ingestion's bodies and all of IngestionTests against its stub modules, 0 errors and 0 warnings
-    (`AppleNightlyReader` and its tests are Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`,
-    `restampedCycleStaysInThePage`, `restampSurvivesAFailedSettlement` and the earlier deletion cases); device: checks 63, 64 and
-    66 (new lines).
+    has them stored once, with one replay. After the merge with the end-to-end lane, `AppleWatchWorld` reports the heart rate of
+    every night that reached its HealthKit, deleted or not, so morning 16 still removes night 13. No engine output, schema or
+    storage change. Linux (before the merge): `run.sh` 2,402 tests, exit 0, only the 16 known fingerprint tests fail
+    (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe type-checked Ingestion's bodies and
+    all of IngestionTests against its stub modules, 0 errors and 0 warnings (`AppleNightlyReader` and its tests are Mac-only).
+    Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`, `restampSurvivesAFailedSettlement` and
+    the earlier deletion cases), `AppleWatchMorningsTests`; device: checks 63, 64 and 66 (new lines).
+- **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
+  carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
+  sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records
+  the shadow spirit at its opening (`CheckInExposure.shadowSpirit`: reported / predicted / unknown, band, the body's prediction alone,
+  rules version 1; older check-ins decode it as not recorded). It is read from the snapshot Home is drawing, so the answer being
+  given and anything recorded later never take part. `SpiritShadowEvaluation` (Insights, `lp4-spirit-shadow 1.0.0`, rules fixed in
+  code before any data) scores each energy answer against it and against the morning-tier spirit the figure wore, by source (exact
+  matches, mean ordinal error, bias, a 4 × 4 table; a group reads from 20 pairs); `lr-inspect` prints it as section 6f. This is the
+  evidence for Roger's Step C call (spirit on screen). `SceneCurrentEnergyTests.shadowReadingLeavesSnapshotUnchanged` now compares
+  the snapshot with the new inputs removed. Linux: 2,411 tests, only the 16 known fingerprint failures; type-checks clean. Mac:
+  `SceneCurrentEnergyTests`, `SceneScreenModelTests`, `SpiritShadowLinesTests` and the rest of AppCore, AppPresentation and
+  InspectCore; on a device, a stored check-in carries `shadowSpirit`.
+- **Apple Watch end-to-end regression test, and a catch-up gap it found (31 October 2026, `d5968d7`–`dab0d6c`).** `AppleWatchMorningsTests` (AppCore)
+  drives 21 mornings of an Apple Watch-only user through the production pipeline (trigger hub behind the pipeline gate, settlement
+  coordinator with the Apple night reader, backfill, age service, `EngineRunnerDriver`) over one in-memory store, with a fake
+  HealthKit (`AppleWatchWorld`): 14 nights backfilled at install, a night synced at noon, a late heart-rate sync (pending, then
+  settled), a failed morning, a flight Shanghai → London (pending at 08:30 London, provisional at 15:00, final at 17:00), a night
+  deleted in Health, and a background refresh past its time limit. Each trigger checks the coordinator's results, the HealthKit
+  night reads (one 72-hour read; the catch-up only from the last closed cycle) and an untouched WHOOP budget; each morning that every
+  cycle but the latest is stored closed with the day's load in its row's strain slot (L1) and that the steps after the settlement ran
+  once; seven times that the engine's state equals a full replay of a copy of the store, byte for byte; at the end that each night is
+  filed under its own local day and zone, the deleted night left one placeholder row and the first London nights carry TRAVEL. Each
+  check would have caught one of the bugs fixed since 29 October. **Found and fixed (`d5968d7`):** a cycle's Apple day was read only
+  by the settlement that had it as "yesterday", so after a day without a successful settlement the catch-up closed the cycle but its
+  row kept no steps and no daytime load for good. The catch-up now aggregates the days of the cycles it brings back
+  (`CatchUpDaytimes`, the backfill's rule; a locked device keeps the gap for the next trigger). No engine changed. Linux: the
+  IngestionTests and AppCoreTests bodies type-check clean against the stubs; `CatchUpDaytimesTests` (2) pass (`run.sh --filter
+  IngestionTests` runs 164 tests and passes, but skips that suite and `AppleNightAssemblerTests`: filter them by name). Mac: the new test (expected a
+  few seconds), `SettlementAgeAndCatchUpTests.catchUpStoresTheDaysItBringsBack`, and the Ingestion and AppCore suites.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

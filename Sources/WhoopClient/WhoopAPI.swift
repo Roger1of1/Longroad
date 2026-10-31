@@ -202,6 +202,11 @@ public struct WhoopAPI: Sendable {
             (data, response) = try await transport.get(url: url, bearer: refreshed)
             rateLimit = RateLimitHeaders(response: response)
             observer?.observe(status: response.statusCode, rateLimit: rateLimit)
+            if response.statusCode == 401 {
+                // The fresh token is rejected too (31 October 2026): latch it in the session, so later calls send nothing until
+                // the user reconnects, instead of a request, a refresh that rotates the refresh token and a request each time.
+                await tokenProvider.rejectedAfterRefresh(refreshed)
+            }
         }
 
         switch response.statusCode {
