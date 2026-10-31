@@ -1,0 +1,15 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "这个还是有点怪异",
+  "source": "../scratch_head_far_hand.json",
+  "edits": [
+    { "op": "order", "at": 0, "value": null },
+    { "op": "swap", "part": "hand_far", "at": 0.6, "until": 2.1333, "value": "open" },
+    { "op": "offset", "channels": ["ik.hand1.y"], "by": 0.1, "keepEnds": false },
+    { "op": "offset", "channels": ["ik.hand1.x"], "by": -0.06, "keepEnds": false }
+  ],
+  "name": "scratch_head_far_behind",
+  "title": "挠头（远侧手在头后面）",
+  "note": "scratch_head_far_hand with the far hand left behind the head, as a far hand is (Roger, 31 October 2026: 这个还是有点怪异). The far-hand version drew the hand over the hair from 0.67 s (farHandFront), so a hand with no arm sat pasted on the near side of the head and jumped in front of it in one frame. Drawn in the rig's own order, the head hides the hand where it overlaps it: the fingers hook over the top of the crown and the far sleeve shows behind the back of the head, so the hand has an arm. The target sits 0.1 higher and 0.06 further back so the fingers clear the hair (the far arm is at full reach there, so the hand settles on the crown's outline). While it scratches the far hand shows its open shape: the far hand has no scratch attachment (the lints refused the far-hand version's hand_far: scratch)."
+}

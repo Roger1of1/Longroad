@@ -17,6 +17,11 @@
 //        [--against <clip>] [--labels A,B] [--out dir] [--name slug] [--gif scene|plain|none] [--paths] [--preview false]
 //                                                              # compose (or take the clip), style, check, stats, pictures; a plain report
 //   node tools/motion.js audit [<clip> ...]                    # the side-view checks (default: clips/ and the worked examples)
+//   node tools/motion.js audit --transitions [<clip> ...] [--json] [--min 1] [--top 4] [--strips dir]
+//                                                              # every clip played in context (walk in, stop, act, walk on; over the walk;
+//                                                              # sit down, rest, act, stand up) and its boundaries measured, ranked by how
+//                                                              # visible the worst problem is (tools/motion/transitions.js); --strips: a
+//                                                              # PNG per clip and context, a row of frames over each boundary
 //
 // preview writes <name>.gif (the scene of the review GIFs: walk in, stop, act, walk on), <name>-sheet.png (a contact sheet: frames
 // across the clip with onion skin) and <name>-paths.png (the paths of the head, hands, hip and ankles, and their speeds). compare
@@ -177,15 +182,15 @@ async function cmdPreview(L, argv, compare) {
   if (compare && pos.length < 2) die('compare: give two or three clips');
   const labels = opts.labels ? String(opts.labels).split(',') : opts.label ? [String(opts.label)] : [];
   const items = pos.map((arg, k) => {
-    const { clip, file } = L.resolve(arg), clips = L.setWith(...chainBeside(L, clip, file), clip);
-    return { clips, name: clip.name, label: labels[k] || path.basename(file, '.json'), file, play: chainHead(clips, clip.name) };
+    const { clip, file } = L.resolve(arg), lead = seatedLeadIn(L.setWith(...chainBeside(L, clip, file), clip), clip.name);
+    return { clips: lead.clips, name: clip.name, label: labels[k] || path.basename(file, '.json'), file, play: lead.play };
   });
   const base = opts.name || (compare ? `compare-${items.map(i => path.basename(i.file, '.json')).join('-')}` : path.basename(items[0].file, '.json'));
   const moves = items.map(i => L.MT.findMoves(i.clips[i.name], 'body'));
   const { render } = require('./motion/render.js');
   const out = opts.out || path.join(L.ROOT, 'build', 'motion');
   const r = await render(items.map(({ clips, name, label, play }) => ({ clips, name, label, play })), { out, base, gif: opts.gif || 'scene', count: opts.count || 12, moves, slope: opts.slope === undefined ? 5 : opts.slope,
-    sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}) });
+    sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}), ...(opts.width ? { width: +opts.width } : {}) });
   for (const f of r.written) console.log(f);
 }
 
@@ -257,6 +262,16 @@ function chainHead(clips, name) {
   }
   return head;
 }
+// A seated clip that no clip chains into (the library's seated actions) plays as the app plays it (FigureActionStage: sit_down, a
+// rest on sit_idle, the clip, then sit_idle and stand_up by its own exit), not crossfaded in from the stand: the scene and the sheets
+// get copies of sit_down and sit_idle chained into it (<name>_sit, <name>_rest). Returns { clips, play: the clip the scene starts }
+function seatedLeadIn(clips, name) {
+  const c = clips[name], copy = x => JSON.parse(JSON.stringify(x));
+  if (!c || !c.entry || c.entry.posture !== 'seated' || chainHead(clips, name) !== name || !clips.sit_down || !clips.sit_idle) return { clips, play: chainHead(clips, name) };
+  const rest = { ...copy(clips.sit_idle), name: `${name}_rest`, exit: { ...clips.sit_idle.exit, next: name } };
+  const sit = { ...copy(clips.sit_down), name: `${name}_sit`, exit: { ...clips.sit_down.exit, next: rest.name } };
+  return { clips: { ...clips, [sit.name]: sit, [rest.name]: rest }, play: sit.name };
+}
 // make --variants for a beat sheet: amounts and seeds of the compiler's options
 const SHEET_VARIANTS = [
   { label: 'A', note: 'as written', o: {} },
@@ -321,8 +336,8 @@ async function cmdMake(L, argv, character) {
     // (a beat sheet's reference and labels are the defaults for --against and --labels)
     const doc = input.kind === 'beats' ? input.doc : {}, against = opts.against || doc.reference;
     const labels = opts.labels ? String(opts.labels).split(',') : doc.labels ? [].concat(doc.labels) : null, items = [];
-    if (against) { const { clip } = L.resolve(String(against)), set = L.setWith(clip); items.push({ clips: set, name: clip.name, label: '原来', play: chainHead(set, clip.name) }); }
-    for (const m of made) { const set = L.setWith(m.clip, ...m.extras); items.push({ clips: set, name: m.clip.name, label: m.label, play: chainHead(set, m.clip.name) }); }
+    if (against) { const { clip } = L.resolve(String(against)), lead = seatedLeadIn(L.setWith(clip), clip.name); items.push({ clips: lead.clips, name: clip.name, label: '原来', play: lead.play }); }
+    for (const m of made) { const lead = seatedLeadIn(L.setWith(m.clip, ...m.extras), m.clip.name); items.push({ clips: lead.clips, name: m.clip.name, label: m.label, play: lead.play }); }
     if (labels) items.forEach((it, k) => { if (labels[k]) it.label = labels[k]; });
     const r = await render(items, { out, base: items.length > 1 ? `${slug}-compare` : slug, gif: opts.gif || 'scene', count: opts.count || 12,
       moves: items.map(i => MT.findMoves(i.clips[i.name], 'body')), slope: opts.slope === undefined ? 5 : opts.slope, sheet: true, paths: !!opts.paths, character });
@@ -347,8 +362,44 @@ async function cmdMake(L, argv, character) {
   if (character && !L.character) console.log(`Note: --character ${character} was ignored: tools/motion/context.js did not load that figure; the clips were made and drawn on the default figure.\n`);
   console.log(`Files:\n${files.map(f => `  ${path.relative(process.cwd(), f)}`).join('\n')}`);
 }
+// audit --transitions: every clip played in context (walk in, stop, act, walk on; over the walk; the sit chain) and its boundaries
+// measured (tools/motion/transitions.js), ranked by how visible the worst problem is. A variant file is played with the clips beside
+// it that chain into it, in place of the canonical clip of the same name
+function cmdAuditTransitions(L, argv) {
+  const { pos, opts } = parseArgs(argv);
+  const { auditTransitions, formatTransitions } = require('./motion/transitions.js');
+  const args = pos.length ? pos : Object.keys(L.clips);
+  const results = [], sets = [];
+  for (const a of args) {
+    const { clip, file } = L.resolve(a), clips = L.setWith(...chainBeside(L, clip, file), clip);
+    const r = auditTransitions(L, clip, { clips });
+    r.file = path.relative(process.cwd(), file);
+    results.push(r); sets.push(clips);
+    if (!opts.json) console.error(`- ${clip.name}: score ${r.score.toFixed(1)}`);
+  }
+  // --strips <dir>: a PNG per clip and context, a row of frames over each of the clip's boundaries (the whole chain for a seated
+  // context), and around its two most visible findings inside it, to look at what the numbers say
+  if (opts.strips) {
+    const { renderStrips } = require('./motion/render.js'), items = [], cols = 12, min = opts.min === undefined ? 1 : opts.min;
+    const row = (label, a, b) => { const n = Math.max(2, Math.min(cols, Math.round((b - a) * 30) + 1)), times = []; for (let k = 0; k < n; k++) times.push(a + (b - a) * k / (n - 1)); return { label, times }; };
+    results.forEach((r, k) => r.scenes.forEach(s => {
+      const seated = ['seat', 'seated'].includes(s.kind), rows = [];
+      for (const b of s.boundaries) if (['in', 'chain', 'out'].includes(b.kind) && (b.clip === r.name || seated)) rows.push(row(`${b.where} (${b.T0.toFixed(2)}–${b.T1.toFixed(2)} s)`, b.T0 - 0.2, b.T1 + 0.3));
+      for (const f of s.findings.filter(x => x.boundary === 'inside' && x.vis >= min).slice(0, 2)) rows.push(row(`${f.where}: ${f.check}`, f.T - 0.4, f.T + 0.4));
+      if (rows.length) items.push({ clips: sets[k], name: r.name, scene: { kind: s.kind }, rows, file: path.join(String(opts.strips), `${r.name}-${s.kind}.png`) });
+    }));
+    renderStrips(items).then(x => x.written.forEach(f => console.error(`wrote ${f}`)));
+  }
+  if (opts.json) {
+    const slim = results.map(r => ({ name: r.name, title: r.title, file: r.file, score: r.score,
+      scenes: r.scenes.map(s => ({ kind: s.kind, label: s.label, boundaries: s.boundaries })),
+      findings: r.findings.map(f => ({ vis: f.vis, scene: f.scene, where: f.where, boundary: f.boundary, clip: f.clip, check: f.check, point: f.point, T: f.T, value: f.value, text: f.text })) }));
+    console.log(JSON.stringify(slim, (k, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v, 1));
+  } else console.log(formatTransitions(results, { top: opts.top || 4, min: opts.min === undefined ? 1 : opts.min }));
+}
 // audit: the side-view checks on many clips at once (a seated clip with the clips beside it that chain into it)
 function cmdAudit(L, argv) {
+  if (argv.includes('--transitions')) return cmdAuditTransitions(L, argv.filter(a => a !== '--transitions'));
   const { pos } = parseArgs(argv);
   const { sideViewOf } = require('./motion/stats.js');
   const EX = path.join(L.REPO, 'docs', 'specs', 'ui-mocks', 'actions');
@@ -388,4 +439,4 @@ async function main() {
   }
 }
 if (require.main === module) main().catch(e => die(e.stack || String(e)));
-module.exports = { parseArgs, loadEdits, composeCtx, chainHead, checkClip, sheetVariant, SHEET_VARIANTS };
+module.exports = { parseArgs, loadEdits, composeCtx, chainHead, seatedLeadIn, chainBeside, checkClip, sheetVariant, SHEET_VARIANTS };
