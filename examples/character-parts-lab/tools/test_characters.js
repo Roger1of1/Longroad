@@ -116,9 +116,10 @@ test('a body with a bent-knee stand and a stoop keeps its feet and hands on the 
   const a = R.createActionPlayer(scaledBody(0.9, { stand: { hipHeight: 0.94, lean: [0, 14, 0] } }), WALKS, { clips: {} });
   const C = a.rig.consts, U = 240;
   for (const p of POSES) {
-    const J = a.evalStatic(CC.poseClip(p), 0.5).J;
-    for (const L of J.leg) { const h = Math.min(L.ankle.y - C.ANK, L.ankle.y); assert(h > -2 / U, `${p.name}: a foot ${(-h * U).toFixed(1)} px under the ground`); }
-    for (const A of J.arm) assert(A.hand.y > -2 / U, `${p.name}: a hand under the ground`);
+    a.setSlope(p.slope || 0);   // a pose made on a slope (the walk's uphill and downhill keys) stands on it
+    const J = a.evalStatic(CC.poseClip(p), 0.5).J, g = x => a.rig.groundY(x);
+    for (const L of J.leg) { const h = Math.min(L.ankle.y - C.ANK, L.ankle.y) - g(L.ankle.x); assert(h > -2 / U, `${p.name}: a foot ${(-h * U).toFixed(1)} px under the ground`); }
+    for (const A of J.arm) assert(A.hand.y - g(A.hand.x) > -2 / U, `${p.name}: a hand under the ground`);
   }
 });
 

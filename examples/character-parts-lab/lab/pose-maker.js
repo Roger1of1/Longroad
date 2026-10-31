@@ -727,10 +727,13 @@
       }
       return out;
     }
-    // The rig's own literal limits (what tools/clip_check.js lints in a clip that uses the pose)
+    // The rig's own limits as tools/clip_check.js lints them in a clip that uses the pose (a thigh against the pelvis: K.jointAngle)
     function rigLimits(P) {
       const out = [];
-      for (const [c, [lo, hi]] of Object.entries(LIMITS)) if (P[c] < lo - 0.5 || P[c] > hi + 0.5) out.push(`${c} ${r4(P[c])} outside [${lo}, ${hi}]`);
+      for (const [c, [lo, hi]] of Object.entries(LIMITS)) {
+        const v = K.jointAngle ? K.jointAngle(P, c) : P[c];
+        if (v < lo - 0.5 || v > hi + 0.5) out.push(`${c} ${r4(v)} outside [${lo}, ${hi}]`);
+      }
       return out;
     }
     function check(Pin, ctx) {

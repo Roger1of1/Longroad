@@ -823,8 +823,14 @@ async function touch(b, device, label) {
   const tx = await E(() => { const k = window.__editor.clip.ik.footBack.x; return k ? k.map(q => q.v) : []; });
   check(tx.length === 1 && tx[0] > 0.3, `a finger drags the relative target: its offset is keyed (${tx})`);
   if (shots) { await p.locator('#feetBox').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, `touch-${label}-feet.png`) }); }
+  // A tap while the drag above still has momentum only stops it, with no click (pointerdown and pointerup reach the pill, click
+  // does not; about one run in four): let it settle first, as a finger would
+  await p.waitForTimeout(600);
   await p.locator('#frontPill').tap();
-  check(await E(() => window.__editor.ui.front === 1 && window.__editor.handles().some(x => x.kind === 'target' && x.bone === 'shin0')), 'tapping 前脚 switches the stand: the near foot is now the back one');
+  const switched = await p.waitForFunction(() => window.__editor.ui.front === 1 && window.__editor.handles().some(x => x.kind === 'target' && x.bone === 'shin0'), null, { timeout: 3000 }).then(() => true, () => false);
+  const why = switched ? '' : await E(() => { const e = window.__editor, r = document.querySelector('#frontPill').getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return ` (front ${e.ui.front}, targets ${e.handles().filter(x => x.kind === 'target').map(x => x.eff + ':' + x.bone).join(' ')}, pill at ${Math.round(r.x)},${Math.round(r.y)} under ${top && (top.id || top.className || top.tagName)})`; });
+  check(switched, 'tapping 前脚 switches the stand: the near foot is now the back one' + why);
   await p.locator('#frontPill').tap();
   // The pose search by touch
   await p.locator('#tabs [data-tab="poses"]').tap();

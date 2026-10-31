@@ -60,16 +60,19 @@ function poseClip(p) {
   for (const [ch, v] of Object.entries(p.P)) { const [b, k] = ch.split('.'); if (b === 'root') continue; (bones[b] = bones[b] || {})[k] = [{ t: 0, v }]; }
   return { format: R.CLIP_FORMAT, version: 1, name: 'pose_' + p.name, duration: 1, bones };
 }
-// The lowest point of each foot over the ground (heel or toe tip; px) and the hip's height, for a pose on a player
-function footHeights(player, clip) {
-  const o = player.evalStatic(clip, 0.5), C = player.rig.consts, J = o.J;
+// The lowest point of each foot over the ground (heel or toe tip; px) and the hip's height, for a pose on a player. A pose made on a
+// slope (`slope`, the walk's uphill and downhill keys) is measured on that slope, against the ground under each point.
+function footHeights(player, clip, slope) {
+  player.setSlope(slope || 0);
+  const o = player.evalStatic(clip, 0.5), C = player.rig.consts, J = o.J, g = x => player.rig.groundY(x);
   const rot = (v, a) => { a *= Math.PI / 180; return { x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) }; };
   const feet = J.leg.map(L => {
-    const hv = rot({ x: C.HEEL, y: C.ANK }, L.pitch), heel = L.ankle.y - hv.y;
-    const bv = rot({ x: C.BALL, y: -C.ANK }, L.pitch), tv = rot({ x: C.TOE, y: 0 }, L.pitch + (L.toe || 0)), tip = L.ankle.y + bv.y + tv.y;
-    return Math.min(heel, tip) * U;
+    const hv = rot({ x: C.HEEL, y: C.ANK }, L.pitch), heel = { x: L.ankle.x - hv.x, y: L.ankle.y - hv.y };
+    const bv = rot({ x: C.BALL, y: -C.ANK }, L.pitch), tv = rot({ x: C.TOE, y: 0 }, L.pitch + (L.toe || 0));
+    const tip = { x: L.ankle.x + bv.x + tv.x, y: L.ankle.y + bv.y + tv.y };
+    return Math.min(heel.y - g(heel.x), tip.y - g(tip.x)) * U;
   });
-  return { feet, hands: J.arm.map(a => a.hand.y * U), hip: J.hip.y * U };
+  return { feet, hands: J.arm.map(a => (a.hand.y - g(a.hand.x)) * U), hip: (J.hip.y - g(J.hip.x)) * U };
 }
 function lint(id, quiet) {
   const ART = loadArt({ character: id }), REF = loadArt(), clips = rawClips(), parsed = {};
@@ -94,10 +97,11 @@ function lint(id, quiet) {
   let poseFails = 0;
   for (const p of ps) {
     if (!p.P) continue;
-    const c = poseClip(p), a = footHeights(player, c), b = footHeights(refPlayer, c), errs = [];
+    const c = poseClip(p), a = footHeights(player, c, p.slope), b = footHeights(refPlayer, c, p.slope), errs = [];
     a.feet.forEach((h, i) => {
-      if (h < -2) errs.push(`foot ${i} ${(-h).toFixed(1)} px under the ground`);
-      else if (b.feet[i] <= 2 && h > 2 + Math.max(0, b.feet[i]) * k) errs.push(`foot ${i} ${h.toFixed(1)} px over the ground (on it on the reference)`);
+      // (a pose's own depth on the reference, such as the walk's push-off toe, is the pose checks' business: tools/pose.js check)
+      if (h < -2 && h < Math.min(0, b.feet[i]) * k - 2) errs.push(`foot ${i} ${(-h).toFixed(1)} px under the ground`);
+      else if (Math.abs(b.feet[i]) <= 2 && h > 2 + Math.max(0, b.feet[i]) * k) errs.push(`foot ${i} ${h.toFixed(1)} px over the ground (on it on the reference)`);
     });
     a.hands.forEach((h, i) => { if (h < -2) errs.push(`hand ${i} under the ground`); });
     if (errs.length) poseFails++;
