@@ -14,6 +14,11 @@
 //                             the pose source playing actions at 30 fps, for render_figure_walk.py
 //   export-focus-end OUT.json Home at a focus session's end (reading, the stretch, the walk), for render_figure_action.py
 //   export-clips OUT.json     the lab's three action scenes played by the Swift player, for render_figure_action.py
+//   export-walk-change OUT.json [cut]
+//                             Home's walk changing to an older body at 0.8 s, blended (or cut, as before 1 November 2026)
+//   export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
+//                             the sit chain within the strip budget (or the rule until 1 November 2026), for
+//                             render_figure_pair.py
 import FigureRig
 import Foundation
 import SceneEngine
@@ -1180,6 +1185,86 @@ func exportClips(_ path: String) -> Int32 {
     return write(document, to: path, what: counts.joined(separator: ", ") + " frames")
 }
 
+// MARK: - export-walk-change, export-seated: the smooth-render notes' before-and-after media
+
+/// Home's walk (young body, Steady, 5°) changing to `to` at 0.8 s, at 30 fps for `seconds`, as the pose source shows it (`blend`:
+/// the new walk blends in, 1 November 2026) or as it showed it before (the new walk at once, at the phase shown), for
+/// render_figure_pair.py.
+func exportWalkChange(_ path: String, to: WalkParameters, label: String, blend: Bool, seconds: Double = 2.4) -> Int32 {
+    let t0 = 800_000_000.0
+    let change = t0 + 0.8
+    var caches = RigPoseSource.Caches()
+    var cut: RigPoseSource.Walk?
+    var frames: [[[String: Any]]] = []
+    for frame in 0..<Int((seconds * 30).rounded()) {
+        let time = t0 + Double(frame) / 30
+        if time < change - 1e-9 {
+            frames.append(json(caches.walkingPose(WalkParameters(), at: time)))
+        } else if blend {
+            frames.append(json(caches.walkingPose(to, at: time)))
+        } else {
+            if cut == nil { cut = RigPoseSource.Walk(parameters: to, firstTime: time, phase: caches.walks.last!.phase(at: time)) }
+            frames.append(json(cut!.pose(at: time)))
+        }
+    }
+    let document: [String: Any] = [
+        "state": "Home's walk (young body, Steady, 5°) changing to \(label) at 0.8 s, " + (blend ? "blended over 0.5 s" : "cut (before 1 November 2026)"),
+        "slopeDegrees": 5.0, "fps": 30, "frames": frames,
+    ]
+    return write(document, to: path, what: "\(frames.count) frames")
+}
+
+/// The previous strip budget (until 1 November 2026): the strips at fine against `high`, the strips at coarse against `low`,
+/// decided on every frame asked for; for the before-and-after media only.
+struct LegacyStripBudget {
+    var isCoarse = false
+    mutating func pose(_ layout: (Double) -> FigurePose) -> FigurePose {
+        if isCoarse {
+            let pose = layout(6)
+            guard pose.stripCount < 150 else { return pose }
+            isCoarse = false
+            return layout(3)
+        }
+        let pose = layout(3)
+        guard pose.stripCount > 260 else { return pose }
+        isCoarse = true
+        return layout(6)
+    }
+}
+
+/// The sit chain (`sit_idle` as the DEBUG preview plays it) at `rate` frames a second from `from` to `to` seconds, cut within the
+/// strip budget (`legacy`: the rule until 1 November 2026, decided on every frame), for render_figure_pair.py.
+func exportSeated(_ path: String, rate: Double, from: Double, to: Double, legacy: Bool) -> Int32 {
+    let t0 = 800_000_000.0
+    let walk = WalkParameters()
+    var staged = RigPoseSource.Staged(parameters: walk, actions: FigureActions(program: .clip("sit_idle"), freezeAt: nil), firstTime: t0)
+    var stage = FigureActionStage(program: .clip("sit_idle"), parameters: walk, clips: .bundled, states: FigureStates.bundled,
+                                  stripTolerance: RigPoseSource.stripTolerance, time: t0)
+    var old = LegacyStripBudget()
+    var frames: [[[String: Any]]] = []
+    var tolerances: [Double] = []
+    for frame in 0...Int(((to - from) * rate).rounded()) {
+        let time = t0 + from + Double(frame) / rate
+        if legacy {
+            stage.advance(to: time)
+            let now = stage
+            frames.append(json(old.pose { now.pose(stripTolerance: $0) }))
+            tolerances.append(old.isCoarse ? 6 : 3)
+        } else {
+            frames.append(json(staged.pose(at: time)))
+            tolerances.append(staged.budget.tolerance)
+        }
+    }
+    let switches = zip(tolerances, tolerances.dropFirst()).filter { $0 != $1 }.count
+    let document: [String: Any] = [
+        "state": String(format: "sit_idle as the DEBUG preview plays it, %.2f to %.2f s at %.0f fps, ", from, to, rate)
+            + (legacy ? "the strip budget until 1 November 2026" : "the steady strip budget"),
+        "slopeDegrees": 5.0, "fps": rate, "frames": frames, "tolerances": tolerances,
+    ]
+    print("app-probe export-seated: \(switches) tolerance switches")
+    return write(document, to: path, what: "\(frames.count) frames")
+}
+
 // MARK: - main
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -1232,9 +1317,19 @@ case "export-actions" where arguments.count >= 4:
         : arguments[2] == "triggers" ? .triggers(.recommended) : .clip(arguments[2])
     exit(exportActions(arguments[1], program: program, seconds: Double(arguments[3]) ?? 5,
                        freezeAt: arguments.count >= 5 ? Double(arguments[4]) : nil))
+case "export-walk-change" where arguments.count >= 2:
+    // The body tier 0 -> 2 change: the young figure to a stooping one, the clearest of Home's changes.
+    let older = RigPoseSource.walk(for: request(sceneParameters(bodyTier: 2), time: nil))!
+    exit(exportWalkChange(arguments[1], to: older, label: "body tier 2 (older)", blend: !arguments.contains("cut")))
+case "export-seated" where arguments.count >= 2:
+    func value(_ flag: String, _ fallback: Double) -> Double {
+        arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil } ?? fallback
+    }
+    exit(exportSeated(arguments[1], rate: value("--rate", 50), from: value("--from", 0.4), to: value("--to", 0.8),
+                      legacy: arguments.contains("--legacy-budget")))
 case "export" where arguments.count >= 2:
     exit(export(arguments[1], frames: arguments.count >= 3 ? Int(arguments[2]) ?? 90 : 90))
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]")
     exit(2)
 }

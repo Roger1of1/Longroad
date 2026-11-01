@@ -23,6 +23,11 @@
 #                                                               # the pose source playing actions, for render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
+#   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
+#                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)
+#   tools/figure-rig/app-probe/run.sh export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
+#                                                               # the sit chain within the strip budget (or the old rule)
+#                                                               # (both for tools/watercolor-art/render_figure_pair.py)
 #
 # SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
 set -euo pipefail
