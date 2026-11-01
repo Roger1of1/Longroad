@@ -1,6 +1,6 @@
 // The app's pure figure code off the Mac (built by run.sh beside it, in one module with SceneRendering's pure files).
-//   check                     the adapter's mapping and caches, the stretch at a focus session's end, the placement maths;
-//                             exits 1 on a failure
+//   check                     the adapter's mapping and caches, the stretch at a focus session's end, a walk changing body,
+//                             spirit or slope (the blend), the placement maths; exits 1 on a failure
 //   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
 //   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
 //   clips [--adaptive]        each bundled clip as the DEBUG preview plays it: strips per pose, a frame's time, the root's move
@@ -263,9 +263,129 @@ func check() -> Int32 {
         expect(FigurePartArt.attachment(key)?.isStandIn == true, "\(key) is a stand-in")
     }
     checkStretch()
+    checkWalkChanges()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
+}
+
+// MARK: - A new body, spirit or slope while the figure walks (the smooth-player research, item 4)
+
+/// The joints a walk's motion is judged by: head, hip, knees, ankles, elbows, wrists and hands.
+func trackedPoints(_ j: FigureJoints) -> [FigureJoints.Point] {
+    [j.head, j.hip] + j.legs.flatMap { [$0.knee, $0.ankle] } + j.arms.flatMap { [$0.elbow, $0.wrist, $0.hand] }
+}
+
+/// Over frames `dt` apart: the largest move of a tracked joint from one frame to the next (PSD px), and the largest change of a
+/// joint's velocity between two consecutive moves (PSD px/s).
+func motionPeaks(_ frames: [FigureJoints], dt: Double) -> (step: Double, velocityJump: Double) {
+    let points = frames.map(trackedPoints)
+    var step = 0.0, jump = 0.0
+    for k in 1..<points.count {
+        for i in points[k].indices {
+            let vx = (points[k][i].x - points[k - 1][i].x) / dt, vy = (points[k][i].y - points[k - 1][i].y) / dt
+            step = max(step, (vx * vx + vy * vy).squareRoot() * dt)
+            guard k >= 2 else { continue }
+            let ux = (points[k - 1][i].x - points[k - 2][i].x) / dt, uy = (points[k - 1][i].y - points[k - 2][i].y) / dt
+            jump = max(jump, ((vx - ux) * (vx - ux) + (vy - uy) * (vy - uy)).squareRoot())
+        }
+    }
+    return (step, jump)
+}
+
+/// A walk on Home changing from `from` to `to` at `switchAt` (s), as `RigPoseSource.Caches.walkingPose` shows it: `from` started
+/// at gait `phase` 0.2 s before and drawn a frame before, the new walk asked for at `switchAt`; the shown skeleton from `switchAt − before` to
+/// `switchAt + after`, every `dt` seconds. `blends`: false replays the cut the pose source made before 1 November 2026 (the new
+/// walk at once, at the phase shown).
+func walkChange(from: WalkParameters, to: WalkParameters, phase: Double, switchAt: Double, before: Double = 0.1, after: Double = 0.9,
+                dt: Double, blends: Bool = true) -> [FigureJoints] {
+    // The walk starts 0.2 s before the change (its first frame fast-forwards the warm-up; from then on any times give the same
+    // frames), is drawn, and is drawn again a frame before the change.
+    let begin = switchAt - max(0.2, before + 0.05)
+    var caches = RigPoseSource.Caches()
+    caches.walks = [RigPoseSource.Walk(parameters: from, firstTime: begin, phase: phase)]
+    _ = caches.walkingPose(from, at: begin)
+    var same = caches.walks[0]
+    var frames: [FigureJoints] = []
+    for k in stride(from: Int((before / dt).rounded()), to: 0, by: -1) { frames.append(same.frame(at: switchAt - Double(k) * dt).figureJoints) }
+    _ = caches.walkingPose(from, at: switchAt - 1.0 / 30)
+    let old = caches.walks.last!
+    var shown: RigPoseSource.Walk
+    if blends {
+        _ = caches.walkingPose(to, at: switchAt)
+        shown = caches.walks.last!
+    } else {
+        shown = RigPoseSource.Walk(parameters: to, firstTime: switchAt, phase: old.phase(at: switchAt))
+    }
+    for k in 0...Int((after / dt).rounded()) { frames.append(shown.frame(at: switchAt + Double(k) * dt).figureJoints) }
+    return frames
+}
+
+/// The changes Home makes while the figure walks (a data refresh: a new body tier, a new spirit, a new slope), each at 20 moments
+/// of the cycle: with the blend, no joint's velocity changes by more than 600 px/s between two 240 Hz steps (the transition
+/// audit's threshold), and no tracked joint moves more in a 30 fps frame than the walks' own fastest point (sampled at the same
+/// moments; 0.05 px of slack for the sampling). A new slope moves the feet onto the steeper ground (about 40 px at the swing foot
+/// from 5° to 11°), which the half-second blend adds to the walk's own motion: it may exceed the walks' fastest by up to 10 %
+/// (measured: 61.3 px against 56.5), smoothly. Prints the cut each replaced.
+func checkWalkChanges() {
+    // The blend starts from the walk shown and ends in the new walk's own pose; a walk not on screen is not blended
+    // (SceneRenderingTests' RigPoseSourceTests.blendEnds).
+    let t0 = 800_000_000.0
+    let older = RigPoseSource.walk(for: request(sceneParameters(bodyTier: 1), time: nil))!
+    var caches = RigPoseSource.Caches()
+    caches.walks = [RigPoseSource.Walk(parameters: WalkParameters(), firstTime: t0 - 1.0 / 30, phase: 0.3)]
+    _ = caches.walkingPose(WalkParameters(), at: t0 - 1.0 / 30)
+    var outgoing = caches.walks[0]
+    let carried = outgoing.phase(at: t0)
+    let first = caches.walkingPose(older, at: t0)
+    let blending = caches.walks[caches.walks.count - 1]
+    expect(blending.blendStart == t0 && blending.blendWeight(at: t0) == 0, "a new walk blends in from its first frame")
+    expect(first == blending.rig.pose(outgoing.frame(at: t0)), "the blend starts from the walk shown")
+    let later = caches.walkingPose(older, at: t0 + 0.6)
+    // (asked at the same times: a rig's first advance fast-forwards its warm-up, so its frames follow from when it started)
+    var alone = RigPoseSource.Walk(parameters: older, firstTime: t0, phase: carried)
+    _ = alone.pose(at: t0)
+    expect(later == alone.pose(at: t0 + 0.6), "after the blend, the new walk's own pose")
+    var away = RigPoseSource.Caches()
+    _ = away.walkingPose(WalkParameters(), at: t0 - 1)
+    let cut = away.walkingPose(older, at: t0)
+    var fresh = RigPoseSource.Walk(parameters: older, firstTime: t0, phase: away.walks[0].phase(at: t0))
+    expect(cut == fresh.pose(at: t0), "a walk not on screen: the new walk at once")
+
+    let steady = RigPoseSource.walk(for: request(sceneParameters(), time: nil))!
+    let changes: [(String, WalkParameters, WalkParameters)] = [
+        ("body 0 → 1", steady, RigPoseSource.walk(for: request(sceneParameters(bodyTier: 1), time: nil))!),
+        ("body 1 → 2", RigPoseSource.walk(for: request(sceneParameters(bodyTier: 1), time: nil))!,
+         RigPoseSource.walk(for: request(sceneParameters(bodyTier: 2), time: nil))!),
+        ("spirit Go → Steady", RigPoseSource.walk(for: request(sceneParameters(spirit: SceneConstants.Scene.SpiritByTier.go), time: nil))!, steady),
+        ("spirit Steady → Care", steady, RigPoseSource.walk(for: request(sceneParameters(spirit: SceneConstants.Scene.SpiritByTier.care), time: nil))!),
+        (String(format: "slope %.0f° → %.0f°", steady.slopeDegrees, SlopeTier.uphill.degrees), steady,
+         RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, spirit: SceneConstants.Scene.SpiritByTier.steady), time: nil))!),
+    ]
+    let start = 800_000_000.0
+    for (name, from, to) in changes {
+        var blended = (step: 0.0, jump: 0.0), cut = (step: 0.0, jump: 0.0)
+        // The walks' own: either walk on its own (no change), sampled at the same moments.
+        var own30 = 0.0, own240 = 0.0
+        for moment in 0..<20 {
+            let phase = Double(moment) / 20
+            for walk in [from, to] {
+                own30 = max(own30, motionPeaks(walkChange(from: walk, to: walk, phase: phase, switchAt: start, dt: 1.0 / 30), dt: 1.0 / 30).step)
+                own240 = max(own240, motionPeaks(walkChange(from: walk, to: walk, phase: phase, switchAt: start, dt: 1.0 / 240), dt: 1.0 / 240).velocityJump)
+            }
+            let a30 = motionPeaks(walkChange(from: from, to: to, phase: phase, switchAt: start, dt: 1.0 / 30), dt: 1.0 / 30)
+            let a240 = motionPeaks(walkChange(from: from, to: to, phase: phase, switchAt: start, dt: 1.0 / 240), dt: 1.0 / 240)
+            let c30 = motionPeaks(walkChange(from: from, to: to, phase: phase, switchAt: start, dt: 1.0 / 30, blends: false), dt: 1.0 / 30)
+            let c240 = motionPeaks(walkChange(from: from, to: to, phase: phase, switchAt: start, dt: 1.0 / 240, blends: false), dt: 1.0 / 240)
+            blended = (max(blended.step, a30.step), max(blended.jump, a240.velocityJump))
+            cut = (max(cut.step, c30.step), max(cut.jump, c240.velocityJump))
+        }
+        let allowed = from.slopeDegrees == to.slopeDegrees ? own30 + 0.05 : own30 * 1.1
+        expect(blended.step <= allowed, String(format: "%@: a joint moves %.2f px in a frame (the walks' own fastest: %.2f)", name, blended.step, own30))
+        expect(blended.jump <= 600, String(format: "%@: a velocity jump of %.0f px/s", name, blended.jump))
+        print(String(format: "app-probe check: walk change %@: the cut moved a joint %5.1f px in a frame, velocity jump %5.0f px/s; blended %5.2f px (walks' own fastest %5.2f), %4.0f px/s (own %3.0f)",
+                     (name as NSString).padding(toLength: 20, withPad: " ", startingAt: 0) as NSString, cut.step, cut.jump, blended.step, own30, blended.jump, own240))
+    }
 }
 
 // MARK: - measure

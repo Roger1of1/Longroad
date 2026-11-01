@@ -19,9 +19,12 @@ import Synchronization
 /// - **Moving** (`time` set): one rig per walk, advanced to the request's time (seconds since the reference date, the same
 ///   clock for every view, so a walk shared by two views is one figure). A new rig starts `FigureRig.warmUpCycles` cycles before
 ///   its first request, so the figure is already walking, springs settled, when it first shows, at the phase the walk shown
-///   last had reached (a new body, spirit or slope does not restart the step). A time a little earlier than the rig's gives
-///   the rig's latest pose; a clock set back by more than `Walk.clockSetBack` starts the walk again at the phase it was at.
-///   The latest pose is kept with its time, so views asking for the same frame share it.
+///   last had reached (a new body, spirit or slope does not restart the step). Such a new walk blends in over the walk shown
+///   for `Walk.blend` seconds when that walk was being drawn (`Walk.blend(from:at:)`; the smooth-player research, item 4,
+///   1 November 2026): both rigs advance from the same phase and are mixed joint by joint with smootherstep, as the stretch's
+///   hand-over mixes the player into the walk, instead of the cut of 13–28 PSD px it was. A time a little earlier than the
+///   rig's gives the rig's latest pose; a clock set back by more than `Walk.clockSetBack` starts the walk again at the phase
+///   it was at. The latest pose is kept with its time, so views asking for the same frame share it.
 /// - **The stretch at a focus session's end** (Roger, 30 October 2026: "a stretch when a focus session ends, then the figure
 ///   walks on"): a moving walk whose request carries the session's end (`focusEnd`, the app screen's
 ///   `SceneRenderContext.focusEnd`) shows, from that moment, the clip player (`FigureActionPlayer`) standing with
@@ -169,8 +172,10 @@ final class RigPoseSource: FigurePoseSource {
                 walk = walks.remove(at: index)
             } else {
                 // A new body, spirit or slope (a data refresh while Home is open) takes over from the walk shown last at the
-                // phase that walk has reached, so the figure walks on instead of snapping back to the contact pose.
+                // phase that walk has reached, so the figure walks on instead of snapping back to the contact pose, and blends in
+                // over it while that walk was on screen.
                 walk = Walk(parameters: parameters, firstTime: time, phase: walks.last?.phase(at: time) ?? 0)
+                if let shown = walks.last, shown.isShowing(at: time) { walk.blend(from: shown, at: time) }
             }
             return show(&walk, at: time)
         }
@@ -193,8 +198,10 @@ final class RigPoseSource: FigurePoseSource {
             } else {
                 walks.removeAll { $0.parameters == parameters }
                 if let last = walks.last, last.anchor == end {
-                    // A new body, spirit or slope after the hand-over: walk on at the phase shown, as `walkingPose` does.
+                    // A new body, spirit or slope after the hand-over: walk on at the phase shown and blend in, as `walkingPose`
+                    // does (from the walk's own frames: during the hand-over itself, the stretch's blend draws the new rig).
                     walk = Walk(parameters: parameters, firstTime: time, phase: last.phase(at: time), anchor: end)
+                    if last.isShowing(at: time) { walk.blend(from: last, at: time) }
                 } else {
                     // The walk the stretch hands over to: from the hand-over, at the phase the player's walk had reached there.
                     // Brought to the hand-over first, so its first seconds are the same whenever it is first asked for.
@@ -292,16 +299,25 @@ final class RigPoseSource: FigurePoseSource {
         }
     }
 
-    /// One walk's rig and its latest pose.
+    /// One walk's rig and its latest pose; while it takes over from another walk, that walk too.
     struct Walk: Sendable {
         /// How far (s) the clock may go back before the walk starts again: a request a frame or two behind gets the latest pose.
         static let clockSetBack: Double = 1
+        /// How long (s) a new walk blends in over the walk shown before it: the stretch's hand-over's half second, about half a
+        /// step of the normal walk.
+        static let blend: Double = Handover.blend
+        /// A walk drawn this recently (s) is on screen, and a new walk blends in over it; one drawn longer ago is not (the
+        /// picture was held or away), and the new walk starts at once, as before.
+        static let showing: Double = 0.25
 
         let parameters: WalkParameters
         /// The focus session's end (s) whose stretch this walk follows, or nil for a walk started on its first request.
         let anchor: Double?
         private(set) var rig: FigureRig
         private var latest: (time: Double, pose: FigurePose)?
+        /// The walk this one blends in over (one at most; it may itself still be blending), and when the blend started.
+        private var outgoing: [Walk] = []
+        private(set) var blendStart: Double = -.infinity
 
         /// Already walking at `firstTime`, at gait `phase` (0: the near heel striking): started `FigureRig.warmUpCycles` cycles
         /// and `phase` of one earlier.
@@ -323,6 +339,43 @@ final class RigPoseSource: FigurePoseSource {
         /// Whether `time` lies so far before the rig's that the walk would start again (`clockSetBack`).
         func isAhead(of time: Double) -> Bool { time < rig.time - Self.clockSetBack }
 
+        /// Whether the walk was drawn within `showing` seconds before `time` (so it is on screen).
+        func isShowing(at time: Double) -> Bool {
+            guard let shown = latest?.time else { return false }
+            return shown <= time && time - shown <= Self.showing
+        }
+
+        /// Blends this walk in over `walk` (the walk shown) from `time` for `blend` seconds: both advance, from the same phase
+        /// (this walk starts where `walk` is in its step), and the frames mix joint by joint, smootherstep (`Handover.ease`),
+        /// each rig about its own origin. A frame of the blend depends on the time and on when the blend started.
+        mutating func blend(from walk: Walk, at time: Double) {
+            outgoing = [walk]
+            blendStart = time
+            latest = nil
+        }
+
+        /// How far the blend has gone at `time`, in [0, 1), or nil when there is none (or it is over).
+        func blendWeight(at time: Double) -> Double? {
+            guard !outgoing.isEmpty else { return nil }
+            let share: Double = (time - blendStart) / Self.blend
+            return share < 1 ? max(0, share) : nil
+        }
+
+        /// The skeleton shown at `time` (the rigs advanced to it): this rig's, or, while blending in, the outgoing walk's mixed
+        /// toward it.
+        mutating func frame(at time: Double) -> FigureRigFrame {
+            advance(to: time)
+            let own: FigureRigFrame = rig.frame()
+            guard let weight = blendWeight(at: rig.time) else {
+                outgoing = []
+                return own
+            }
+            var from: Walk = outgoing[0]
+            let old: FigureRigFrame = from.frame(at: rig.time)
+            outgoing[0] = from
+            return old.blended(to: own, weight: Handover.ease(weight))
+        }
+
         /// Moves the rig to `time`. The rig never runs backwards: a clock set back (by hand, or corrected by the network) would
         /// hold the figure still until it caught up, so the walk starts again where the figure is in its step.
         mutating func advance(to time: Double) {
@@ -335,7 +388,9 @@ final class RigPoseSource: FigurePoseSource {
         mutating func pose(at time: Double) -> FigurePose {
             advance(to: time)
             if let latest, latest.time == rig.time { return latest.pose }
-            let pose: FigurePose = rig.pose()
+            // Outside a blend, the rig's own pose, as before.
+            let pose: FigurePose = blendWeight(at: rig.time) == nil ? rig.pose() : rig.pose(frame(at: rig.time))
+            if blendWeight(at: rig.time) == nil { outgoing = [] }
             latest = (rig.time, pose)
             return pose
         }
