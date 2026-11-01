@@ -193,6 +193,10 @@ flowchart LR
   **一天上屏的判定不回改**（R-P7-3），重算只追加记录。
 - **事件口径（R-17-2）**：每次运行把逐日输出写成事件表里的 `engineRun`（发现 `finding`、降级 `degraded`）；同一周期可以有多条，消费方一律取
   记录时刻最新的一条。全量重放重写全部天的 `engineRun`，`finding` 与 `degraded` 只写新天、按键去重，不重复推送。
+- **Issued records** (scored later, never drawn): the energy forecast each snapshot issues (`issuedForecast`, LP3, one per
+  30-minute slot) and, since 1 November 2026, the readiness tier as first drawn (`issuedReadiness`, EV-1): the scene's first
+  drawing of a cycle's tier writes the `dailyReportShown` mark and this record in one store call (`IssuedReadinessLog`), one per
+  cycle, never rewritten. Both sit behind the erasure write fence and are read only by lr-inspect and the evaluations.
 - **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
 
 ## 5. 存储

@@ -755,7 +755,7 @@ public actor SceneService {
             latestWritten = snapshot
         }
         await recordIssuedForecast(context, snapshot: snapshot, reason: reason, ticket: ticket)
-        await markReportShown(context)
+        await markReportShown(context, reason: reason, ticket: ticket)
         return snapshot
     }
 
@@ -779,12 +779,21 @@ public actor SceneService {
     }
 
     /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档
-    /// 上过屏——每个周期只记第一次，查重在库的 actor 里原子地做（`DailyReportLog.markShown`）。不在本实例里另记「记过了」：数据删除之后
+    /// 上过屏——每个周期只记第一次，查重在库的 actor 里原子地做。不在本实例里另记「记过了」：数据删除之后
     /// 同一个周期号重新连上还要再记（风险名单审查第 3 条）。落不成只记日志：少一条记号只会让之后的修正直接替换而不是粘住，不能让场景刷新失败。
-    private func markReportShown(_ context: Context) async {
+    ///
+    /// EV-1 (1 November 2026): the mark goes with the cycle's issued-readiness record, in the same store call
+    /// (`IssuedReadinessLog.markShown`): the tier as drawn, its provenance and the inputs known now, saved once and never rewritten,
+    /// so the tier can be scored later. The mark is written exactly as before; the record also needs this refresh's erasure-fence
+    /// ticket to be admitted (asked inside that call). `reason` (the snapshot row's) is the record's issue trigger. Nothing that
+    /// draws reads the record.
+    private func markReportShown(_ context: Context, reason: String, ticket: ErasureWriteFence.Ticket) async {
         guard let report = context.report, report.displayTier != nil, context.freshness == .current else { return }
+        let fence = writeFence
         do {
-            try await DailyReportLog.markShown(report, at: context.now, store: store)
+            try await IssuedReadinessLog.markShown(
+                report, at: context.now, trigger: reason, store: store, admit: { fence.admits(ticket) }
+            )
         } catch {
             logger.error("记报告上屏失败：\(String(describing: error), privacy: .public)")
         }

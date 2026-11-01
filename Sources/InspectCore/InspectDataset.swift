@@ -88,6 +88,12 @@ public struct InspectDataset: Sendable {
     /// entry surface.
     public let undecodableTrialEventTimes: [Date]
     public var undecodableTrialEvents: Int { undecodableTrialEventTimes.count }
+    /// EV-1: issued-readiness records, one per cycle (the earliest, `IssuedReadinessLog.records`), in issue order. Section 12.
+    public let issuedReadiness: [IssuedReadiness]
+    /// Every `issuedReadiness` event, including duplicates per cycle and undecodable ones. Section 12.
+    public let issuedReadinessEventCount: Int
+    /// Cycles with a `dailyReportShown` mark but no issued-readiness record (marked before EV-1, or the record was refused). Section 12.
+    public let shownCyclesWithoutIssuedReadiness: Int
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -106,8 +112,12 @@ public struct InspectDataset: Sendable {
         nightSourceTimeline: NightSourceTimeline = .empty,
         issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = [],
         issuedForecastStorage: IssuedForecastStorage = IssuedForecastStorage(), feelCheckIns: [FeelCheckIn] = [],
-        linkedCheckInLabelCount: Int = 0, undecodableTrialEventTimes: [Date] = []
+        linkedCheckInLabelCount: Int = 0, undecodableTrialEventTimes: [Date] = [],
+        issuedReadiness: [IssuedReadiness] = [], issuedReadinessEventCount: Int = 0, shownCyclesWithoutIssuedReadiness: Int = 0
     ) {
+        self.issuedReadiness = issuedReadiness
+        self.issuedReadinessEventCount = issuedReadinessEventCount
+        self.shownCyclesWithoutIssuedReadiness = shownCyclesWithoutIssuedReadiness
         self.issuedForecasts = issuedForecasts
         self.energyResponses = energyResponses
         self.issuedForecastStorage = issuedForecastStorage
