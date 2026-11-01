@@ -40,7 +40,7 @@ purchase-free build. Package code never reads the flags.
 | Beta | `LONGROAD_FREE` | no | no | `<commits>.2` | The public experience without any purchase, for TestFlight (scheme `Longroad Beta`; decision of 27 October 2026). Unlocked for good: no trial page, lock card, paywall, "Longroad Unlock" section, price or restore; the StoreKit purchase store is not constructed and `Transaction.updates` is not observed. Never added to an App Store version |
 | Internal | `LONGROAD_WHOOP LONGROAD_FREE` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only). Never submitted for App Store review |
 
-Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 20 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab` and `CalibrationTrial` (no products of their own).
+Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 21 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab`, `CalibrationTrial` and `ForecastScoring` (no products of their own).
 
 ## 3. 包的分层
 
@@ -80,6 +80,7 @@ flowchart TB
     InspectCore["InspectCore / lr-inspect"]
     EngineReplayLab["EngineReplayLab / EngineReplayCLI"]
     CalibrationTrial["CalibrationTrial / CalibrationTrialCLI (LP6 trial analysis)"]
+    ForecastScoring["ForecastScoring (EV-3 proper scores)"]
   end
 
   App --> AppPresentation --> AppCore
@@ -97,6 +98,7 @@ flowchart TB
   Insights --> ModelEngine & AgeEngine
   InspectCore --> Ingestion & Insights & Experiment & CalibrationTrial
   CalibrationTrial --> SceneEngine & Insights
+  ForecastScoring --> ModelEngine
   EngineReplayLab --> Ingestion & ActionEngine & Insights
   engines --> VitalsCore
   io --> VitalsCore
@@ -126,6 +128,7 @@ flowchart TB
 | 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
 | | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
+| | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. No report calls it yet: probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
 
 大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
 `Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
@@ -241,7 +244,7 @@ in every case. The widget's read-only path never compacts.
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 

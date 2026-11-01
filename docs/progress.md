@@ -603,6 +603,17 @@ docs) were traced through their callers; each fix below was checked against the 
   public user has a store. Then 27 changes without output change (records, tests, diagnostics), 10 shadow experiments and 9
   output changes for Roger's decision and a preregistration. Several figures come from abstracts or search summaries (hosts were
   blocked); the report lists which to check against full texts before any preregistration. Proposals only: nothing is adopted.
+- **EV-3 scoring harness (1 November 2026; the report's lane a, no engine output changes).** A new target, `ForecastScoring`
+  (`Sources/ForecastScoring`, `Tests/ForecastScoringTests`, reference values from `tools/forecast_scoring_reference.py`), of its
+  own so that the replay lab, lr-inspect and the LP6 analysis can each use it; built and tested on Linux, not linked into the app
+  or widget, ModelEngine's Student-t CDF the only engine code it calls. It holds the RPS (the sum of the Brier scores of the
+  cumulative events; a point forecast's RPS is its absolute ordinal error), the classical skill score and Weigel et al.'s (2007)
+  debiased RPSS_D for M-member ensembles (persistence is M = 1; a reference climatology estimated from few days is not corrected,
+  which EV-4 has to decide), CORP reliability for binary events (pool-adjacent-violators bins in exact integers, with the MCB, DSC
+  and UNC split), the Student-t and normal CRPS and log score, the PIT, interval coverage and a PIT histogram. No report uses it
+  yet: LP3's issued bands are point forecasts, whose RPS is the mean absolute error section 6d already prints, and LP3 section 6
+  and LP6 section 8.2 ask for a preregistration before any probabilistic metric. Linux: `run.sh --filter ForecastScoringTests`
+  24 passed; the full `run.sh` 2,457 tests, 16 failing, all of them the known bitwise-fingerprint tests (B3).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

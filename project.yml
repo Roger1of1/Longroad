@@ -227,7 +227,8 @@ schemes:
   # test 段列出包的全部测试 target，与 Package.swift 的 testTarget 逐个对应（阶段 4 Task 8 补上 ExperimentTests；
   # 阶段 4 收口补上 InspectCoreTests、EngineReplayLabTests——它们测的 InspectCore / EngineReplayLab 不进 app，但测试照样在这里跑；
   # 阶段 4b Task 13 补上 ActionEngineTests；阶段 6 Task 1 补上 AppPresentationTests；阶段 7 Task 3 补上 InsightsTests；
-  # 31 October 2026: FigureRigTests and CalibrationTrialTests, which had been left out, so all 20 are listed again).
+  # 31 October 2026: FigureRigTests and CalibrationTrialTests, which had been left out, so all 20 are listed again; 1 November 2026:
+  # ForecastScoringTests, EV-3's scoring harness, the 21st).
   # xcodegen 的 build 段只能引用本工程 target，包 target 只能进 test 段。TestSupport（慢测试门控）是测试 target 的依赖，不是测试 target。
   # `xcodebuild test -scheme LongroadKit-Package -destination …` 即在模拟器上跑全部包测试（默认快速套件；环境变量
   # DV_SLOW_TESTS=1 的全量模式走 `swift test`，见 README「测试」）。
@@ -261,6 +262,7 @@ schemes:
         - package: LongroadKit/InsightsTests
         - package: LongroadKit/FigureRigTests
         - package: LongroadKit/CalibrationTrialTests
+        - package: LongroadKit/ForecastScoringTests
 
   Longroad:
     build:

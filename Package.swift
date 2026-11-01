@@ -209,5 +209,12 @@ let package = Package(
         // `swift run -c release CalibrationTrialCLI synthetic` (any platform) or `... development|final <manifest.json>` on decrypted
         // exports. Copied stores go through `lr-inspect lp6 <manifest.json>` (macOS: it opens SwiftData stores).
         .executableTarget(name: "CalibrationTrialCLI", dependencies: ["CalibrationTrial"]),
+        // EV-3 (docs/research/2026-11-01-backend-and-prediction-research.md): proper scores for offline evaluation (the RPS and its
+        // skill scores, CORP reliability for binary events, Student-t and normal CRPS and log score, PIT and interval coverage). Pure
+        // and deterministic, Linux-tested; not a product and not in project.yml, so never linked into the app or widget. A target of
+        // its own so that the replay lab, lr-inspect and the LP6 trial analysis can each use it without depending on one another.
+        // ModelEngine: the engine's Student-t CDF and quantile (`DeterministicStats`, a VitalsCore type), so a PIT is the engine's own.
+        .target(name: "ForecastScoring", dependencies: ["ModelEngine", "VitalsCore"]),
+        .testTarget(name: "ForecastScoringTests", dependencies: ["ForecastScoring", "ModelEngine", "VitalsCore"]),
     ]
 )
