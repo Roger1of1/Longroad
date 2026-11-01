@@ -39,8 +39,7 @@ struct SceneTimelineProvider: TimelineProvider {
         var entries: [SceneEntry] = []
         entries.reserveCapacity(timeline.entries.count)
         for (content, relevance) in zip(timeline.entries, relevances) {
-            let systemRelevance = TimelineEntryRelevance(score: relevance.score, duration: relevance.duration)
-            entries.append(SceneEntry(content: content, relevance: systemRelevance))
+            entries.append(SceneEntry(content: content, smartStack: relevance))
         }
         return entries
     }

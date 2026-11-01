@@ -887,6 +887,12 @@ docs) were traced through their callers; each fix below was checked against the 
   - Validation: Linux `run.sh` 2,521 tests passed (the 3 known issues aside), exit 0; `app-typecheck/run-all.sh` status 0;
     `WidgetCoreTests` and `AppCoreTests` type-check with bodies against the stubs, no error or warning. The Mac-only tests run
     first on Xcode Cloud after the merge.
+  - **Xcode Cloud build 11 (`6e8a5935`, Xcode 27.1): FAILED**, 8 errors and nothing else: the widget previews' static entries
+    ("not concurrency-safe because non-'Sendable' type 'SceneEntry'"). WidgetKit's `TimelineEntryRelevance` is not Sendable in
+    the SDK, and storing it made `SceneEntry` non-Sendable; the type-check stub had declared it Sendable, so Linux did not see it.
+    Fix: `SceneEntry` keeps the Sendable `SceneWidgetRelevance` (`smartStack`) and builds `relevance` when WidgetKit asks; the
+    stub's `TimelineEntryRelevance` is no longer Sendable, so the stub type-check now catches this. `app-typecheck/run-all.sh`
+    status 0. Build 12 checks it.
 - **BG-1 from that report: the backend measurable on a device (1 November 2026; no engine output change, nothing on screen,
   storage additive in the App Group only).**
   - Signposts (`OSSignposter`, subsystem `com.longroad.app`, one file per subsystem: `AppCoreSignposts`, `IngestionSignposts`,
