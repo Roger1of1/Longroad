@@ -20,6 +20,16 @@ setup below is done by Roger with his Apple and GitHub accounts.
 - The `Longroad` scheme's test action runs the UI tests (`LongroadUITests`); the `LongroadKit-Package` scheme lists all 20
   package test targets (`ProjectSchemeGuardTests` keeps it so).
 
+## Set up on 1 November 2026
+
+Roger accepted Apple's updated Program License Agreement (Xcode Cloud refuses a product until the Account Holder has), granted
+the Xcode Cloud GitHub app access to `Roger1of1/Longroad` only, and created the workflow **weekend full check**: a weekly
+schedule on `claude/sleepy-meitner-fcf9up` (until the merge into `main`), Xcode **Latest Release** (27.1 that day), one action
+**Test - iOS** (scheme `Longroad`), and **Notify - Failures** by email (no email on success). Build 1 was started by hand the same
+day. Latest Release is kept on purpose: Roger's Mac validates Xcode 26.3, and Xcode Cloud previews Xcode 27, which 1.0 is to be
+built with (`docs/release/xcode27-upgrade-and-energy.md`) and which the Mac cannot run until macOS is upgraded; a failure there
+that the Mac round does not show is a toolchain change to look at before the upgrade.
+
 ## One-time setup (about 10 minutes, on the Mac)
 
 1. Open the project:
@@ -37,7 +47,7 @@ setup below is done by Roger with his Apple and GitHub accounts.
    - **Start Conditions:** delete **Branch Changes** (otherwise every push runs and uses the hours); add **On a Schedule**,
      branch `claude/sleepy-meitner-fcf9up` (after the merge into `main`: `main`), weekly on Saturday at 09:00; if only one day
      can be picked, add a second schedule for Sunday.
-   - **Environment:** Xcode **Latest Release** (or the Mac's version, 26.3 on 31 October 2026).
+   - **Environment:** Xcode **Latest Release** (see above for why not the Mac's 26.3).
    - **Actions:** delete **Archive**; add **Test**, scheme `Longroad`, an iPhone 17 Pro simulator (any recent iPhone if that one
      is not offered).
    - **Post-Actions:** **Notify**, **Only on failure**, Roger's email.
