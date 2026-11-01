@@ -51,10 +51,13 @@ final class RigPoseSource: FigurePoseSource {
     /// How far a bending part's strip may stray from the lab's deformation (PSD px). 3 px: about 195 strips a pose for the
     /// normal walk (2 px: about 260; 4 px: about 165), and 3 PSD px is 0.3 pt on Home, a third of the smallest device pixel.
     static let stripTolerance: Double = 3
-    /// Actions' strips (`FigureStripBudget`): at the walk's 3 px, unless a pose needs more than 260 strips (the walk's most is
-    /// about 220; seated poses 350–630), which is then cut at 6 px (seated: 210–350) until a pose at 6 px needs fewer than 150
-    /// (the stand needs about 110 there). Measured with `tools/figure-rig/app-probe/run.sh clips`.
-    static let stripBudget = FigureStripBudget(fine: stripTolerance, coarse: 6, high: 260, low: 150)
+    /// Actions' strips (`FigureStripBudget`): at the walk's 3 px, unless a pose needs more than 300 strips there (the walk's
+    /// most is about 220, the standing gestures' 250–275; seated poses 350–630), which is then cut at 6 px (seated: 210–350)
+    /// until a pose needs fewer than 220 at 3 px again, at least half a second in each state, decided every 0.1 s of the stage's
+    /// clock. A sitting chain switches once on the way down and once on the way up, at any frame rate; no standing gesture
+    /// switches (with 260, `cheer`, `scratch_head` and `yawn` went coarse for half a second). Measured with
+    /// `tools/figure-rig/app-probe/run.sh clips --adaptive` and `shimmer` (the smooth-render notes, 1 November 2026).
+    static let stripBudget = FigureStripBudget(fine: stripTolerance, coarse: 6, high: 300, low: 220, dwell: 0.5, every: 0.1)
     /// The gait phase of a still: 0, the near heel striking with the stride at its widest (the walk's contact pose), as the
     /// illustrator drew the figure.
     static let stillPhase: Double = 0
@@ -464,7 +467,7 @@ final class RigPoseSource: FigurePoseSource {
         let parameters: WalkParameters
         let actions: FigureActions
         private(set) var stage: FigureActionStage
-        private var budget: FigureStripBudget = RigPoseSource.stripBudget
+        private(set) var budget: FigureStripBudget = RigPoseSource.stripBudget
         private var latest: (time: Double, pose: FigurePose)?
 
         /// Starting at `firstTime`, with the bundled clips and state table.
@@ -481,11 +484,12 @@ final class RigPoseSource: FigurePoseSource {
             stage.cue(cue)
         }
 
+        /// The stage at `time`, cut at the tolerance the budget's decisions on its grid up to then put in force.
         mutating func pose(at time: Double) -> FigurePose {
-            stage.advance(to: time)
+            budget.advance(&stage, to: time)
             if let latest, latest.time == stage.time { return latest.pose }
             let now: FigureActionStage = stage
-            let pose: FigurePose = budget.pose { now.pose(stripTolerance: $0) }
+            let pose: FigurePose = now.pose(stripTolerance: budget.tolerance)
             latest = (now.time, pose)
             return pose
         }

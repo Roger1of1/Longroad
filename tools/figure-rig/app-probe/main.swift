@@ -221,10 +221,9 @@ func check() -> Int32 {
     let seated = acting.pose(for: acted(.walking, t0 + 3.5, actions))
     var stage = FigureActionStage(program: .clip("sit_down"), parameters: WalkParameters(), states: FigureStates.bundled,
                                   stripTolerance: RigPoseSource.stripTolerance, time: t0)
-    stage.advance(to: t0 + 3.5)
     var budget = RigPoseSource.stripBudget
-    let staged = stage
-    expect(seated == budget.pose { staged.pose(stripTolerance: $0) }, "actions: the stage's pose within the budget")
+    budget.advance(&stage, to: t0 + 3.5)
+    expect(seated == stage.pose(stripTolerance: budget.tolerance), "actions: the stage's pose within the budget")
     expect(budget.isCoarse && seated.stripCount < 360, "a seated pose is cut coarser: \(seated.stripCount) strips")
     expect(seated != RigPoseSource().pose(for: request(sceneParameters(), time: t0 + 3.5)), "actions: not the walk")
     expect(acting.pose(for: acted(.walking, nil, actions)) == still, "actions: a still stays the walk's still")
@@ -339,9 +338,13 @@ func clipCosts(tolerances: [Double], adaptive: Bool) -> Int32 {
             let clock = ContinuousClock()
             var pose: FigurePose?
             let elapsed = clock.measure {
-                stage.advance(to: t0 + Double(frame) / fps)
-                let now = stage
-                pose = tolerance == nil ? budget.pose { now.pose(stripTolerance: $0) } : now.pose()
+                if tolerance == nil {
+                    budget.advance(&stage, to: t0 + Double(frame) / fps)
+                    pose = stage.pose(stripTolerance: budget.tolerance)
+                } else {
+                    stage.advance(to: t0 + Double(frame) / fps)
+                    pose = stage.pose()
+                }
             }
             let s = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18
             total += s
@@ -439,12 +442,13 @@ func drawnDifference(_ a: FigurePose, _ b: FigurePose, insetA: Double = 0, inset
 /// drawing moves from the tolerance alone (the same pose cut at `fine` and at `coarse`, `drawnDifference`): at each switch, and over
 /// every third frame (what a switch there would cost). The walk (`FigureRig`, 3 px, no budget) and the director's tour for
 /// comparison. Prints a table; with a path, writes the numbers as JSON for `tools/motion.js smooth --shimmer`.
-func shimmer(_ path: String?) -> Int32 {
+func shimmer(_ path: String?, fps: Double = 30) -> Int32 {
     let library = FigureClipLibrary.bundled
     let rule = RigPoseSource.stripBudget
-    let fps = 30.0
-    print(String(format: "Strip shimmer, 30 fps, young, Steady, 5°; budget fine %.0f px, coarse %.0f px, high %d, low %d strips.",
-                 rule.fine, rule.coarse, rule.high, rule.low))
+    // The drawn change over "every third frame" at 30 fps: every 0.1 s at any rate.
+    let sampleEvery = max(1, Int((fps / 10).rounded()))
+    print(String(format: "Strip shimmer, %.0f fps, young, Steady, 5°; budget fine %.0f px, coarse %.0f px: coarse above %d strips at fine, fine below %d, at least %.2f s in a state, decided every %.2f s.",
+                 fps, rule.fine, rule.coarse, rule.high, rule.low, rule.dwell, rule.every))
     print("Per clip: frames, tolerance switches, frames cut coarse, strip-count changes between frames at one tolerance (mean |change|),")
     print("the largest drawn change of a part at a switch (fine against coarse, same pose, each strip's own tile; PSD px), over every")
     print("third frame (max, median), and over every third frame counting the strips' overlaps and folds too (max: an upper bound).")
@@ -465,9 +469,9 @@ func shimmer(_ path: String?) -> Int32 {
         var switchTimes: [Double] = []
         let frames = Int((seconds * fps).rounded(.up))
         for frame in 1...frames {
-            stage.advance(to: t0 + Double(frame) / fps)
+            budget.advance(&stage, to: t0 + Double(frame) / fps)
             let now = stage
-            let pose = budget.pose { now.pose(stripTolerance: $0) }
+            let pose = now.pose(stripTolerance: budget.tolerance)
             let coarse = budget.isCoarse, count = pose.stripCount
             if coarse { coarseFrames += 1 }
             let switched = lastCoarse.map { $0 != coarse } ?? false
@@ -480,12 +484,12 @@ func shimmer(_ path: String?) -> Int32 {
             }
             lastCoarse = coarse
             lastCount = count
-            guard switched || frame % 3 == 0 else { continue }
+            guard switched || frame % sampleEvery == 0 else { continue }
             let fine = now.pose(stripTolerance: rule.fine), coarsePose = now.pose(stripTolerance: rule.coarse)
             let drawn = drawnDifference(fine, coarsePose, insetA: insetFine, insetB: insetCoarse)
             let worst = drawn.max { $0.max < $1.max } ?? (part: "", max: 0)
             if switched, worst.max > switchMax { switchMax = worst.max; switchPart = worst.part }
-            guard frame % 3 == 0 else { continue }
+            guard frame % sampleEvery == 0 else { continue }
             anys.append(worst.max)
             anyMax = max(anyMax, worst.max)
             boundMax = max(boundMax, drawnDifference(fine, coarsePose).map(\.max).max() ?? 0)
@@ -524,8 +528,9 @@ func shimmer(_ path: String?) -> Int32 {
     run("director tour", .director, seconds: 60)
     guard let path else { return 0 }
     let document: [String: Any] = [
-        "note": String(format: "tools/figure-rig/app-probe/run.sh shimmer: RigPoseSource.stripBudget (fine %.0f px, coarse %.0f px, high %d, low %d strips) on each bundled clip as the DEBUG preview plays it (FigureActionStage .clip, one turn), 30 fps, young, Steady, 5°. Drawn change: the same pose cut at fine and at coarse, the largest move of a part's drawing on a 4 px grid of each strip's own tile (its source less the overlap; PSD px; tiles, not painted pixels); withOverlapsMax counts the whole sources, overlaps and folds included (an upper bound).", rule.fine, rule.coarse, rule.high, rule.low),
-        "budget": ["fine": rule.fine, "coarse": rule.coarse, "high": rule.high, "low": rule.low],
+        "note": String(format: "tools/figure-rig/app-probe/run.sh shimmer: RigPoseSource.stripBudget (fine %.0f px, coarse %.0f px; coarse above %d strips at fine, fine below %d, %.2f s dwell, decided every %.2f s) on each bundled clip as the DEBUG preview plays it (FigureActionStage .clip, one turn), %.0f fps, young, Steady, 5°. Drawn change: the same pose cut at fine and at coarse, the largest move of a part's drawing on a 4 px grid of each strip's own tile (its source less the overlap; PSD px; tiles, not painted pixels); withOverlapsMax counts the whole sources, overlaps and folds included (an upper bound).", rule.fine, rule.coarse, rule.high, rule.low, rule.dwell, rule.every, fps),
+        "budget": ["fine": rule.fine, "coarse": rule.coarse, "high": rule.high, "low": rule.low, "dwell": rule.dwell, "every": rule.every],
+        "fps": fps,
         "clips": rows,
     ]
     return write(document, to: path, what: "\(rows.count) rows")
@@ -915,7 +920,9 @@ case "measure":
 case "clips":
     exit(clipCosts(tolerances: [3, 4, 5, 6], adaptive: arguments.contains("--adaptive")))
 case "shimmer":
-    exit(shimmer(arguments.count >= 2 ? arguments[1] : nil))
+    let rate = arguments.firstIndex(of: "--rate").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil } ?? 30
+    let out = arguments.dropFirst().first { $0.hasSuffix(".json") }
+    exit(shimmer(out, fps: rate))
 case "trace" where arguments.count >= 3:
     let program: FigureActionStage.Program = arguments[1] == "director" ? .director : .clip(arguments[1])
     var stage = FigureActionStage(program: program, states: FigureStates.bundled, time: 0)

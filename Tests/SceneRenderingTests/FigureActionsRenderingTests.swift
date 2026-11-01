@@ -36,10 +36,10 @@ struct FigureActionsRenderingTests {
             program: .clip("sit_down"), parameters: RigPoseSource.parameters(for: Self.request(time: Self.t0)), states: FigureStates.bundled,
             stripTolerance: RigPoseSource.stripTolerance, time: Self.t0
         )
-        stage.advance(to: Self.t0 + 3.5)
         var budget = RigPoseSource.stripBudget
-        let now = stage
-        #expect(seated == budget.pose { now.pose(stripTolerance: $0) }, "the stage's pose within the budget")
+        budget.advance(&stage, to: Self.t0 + 3.5)
+        #expect(budget.isCoarse, "seated: cut coarse")
+        #expect(seated == stage.pose(stripTolerance: budget.tolerance), "the stage's pose within the budget")
         #expect(source.pose(for: Self.request(time: nil, actions: actions)) == source.pose(for: Self.request(time: nil)), "still")
         for posture in [Posture.standing, .reading] {
             #expect(source.pose(for: Self.request(posture: posture, time: Self.t0 + 4, actions: actions)) != Self.drawn)
