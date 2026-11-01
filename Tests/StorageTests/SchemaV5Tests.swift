@@ -134,9 +134,13 @@ struct SchemaV5Tests {
     // MARK: - Version hashes
 
     /// The six models 5.0.0 shares with 4.0.0 are the same classes, so their hashes are 4.0.0's (`SchemaV4Tests`, pinned from
-    /// Xcode Cloud build 3 and equal on Xcode 26.3, run 17). `DailySettlement` and `EngineStateRecord` get new hashes: pin them
-    /// here from the `schema-v5 version hashes:` line of the first Mac or Xcode Cloud run, then check them on the other Xcode.
+    /// Xcode Cloud build 3 and equal on Xcode 26.3, run 17). `DailySettlement` and `EngineStateRecord` get new hashes, pinned
+    /// from the `schema-v5 version hashes:` lines of the two Xcode Cloud store checks, which agree.
     private static let pinnedVersionHashes: [String: String] = [
+        // The two changed entities, pinned from Xcode Cloud store checks #20 (Xcode 27.1, macOS 27.0.1) and #21 (Xcode 26.3,
+        // macOS 15.6) of 1 November 2026, which gave the same values.
+        "DailySettlement": "gzEgjAhun6vASCPdi8ubI3vKYkhsuqehsRZdxAO/DDM=",
+        "EngineStateRecord": "QUJRKQ4S5CRCBGHfT+RC7wMub8QjNRILIBSHqfdr47c=",
         "EventLogEntry": "L01hi6Cv9fxTbtWynkTQ39kZ0LJHnWgJt5FmEWeb+p4=",
         "ExperimentUnitRecord": "b05EcTM01G/1+9/r/WOxgbKWdz9maA4TDhyFjdwXLy4=",
         "FocusSessionRecord": "58mgcWibnEGbzAdLbc7OQ9g1v+/eAnMlalNAqzvMNWc=",
