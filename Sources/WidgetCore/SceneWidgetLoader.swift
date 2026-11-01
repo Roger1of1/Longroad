@@ -14,6 +14,8 @@ import Storage
 /// 4. 没有快照 → 「打开 Longroad」（有进行中的会话时改为线稿 + 会话姿态，`SceneWidgetPlanner.sessionWithoutSceneTimeline`）；载荷经 `SceneSnapshotCodec` 解不开（app 已更新、还没打开过）→ 「完成更新」。
 ///    **只用 `SceneSnapshotCodec` 解**：日期口径 secondsSince1970、键序 sortedKeys，自己 `JSONDecoder()` 会静默解错。
 /// 5. `SceneWidgetPlanner.timeline` 展开（带上设置里的「隐藏年龄行」，`AgeLinePreference`）。
+/// 6. WG-1 (1 November 2026): the snapshot row's cycle gives the fresh-picture window (`freshPictureSince`, `FreshPictureMark`),
+///    which sets the entries' Smart Stack relevance only (`SceneWidgetTimeline.relevances`); the entries are those of step 5.
 ///
 /// 内存（规格 11.6 < 15 MB）：只读一行快照、一行会话，不缓存、不解码历史行；容器随本次调用释放。
 public struct SceneWidgetLoader: Sendable {
@@ -22,17 +24,21 @@ public struct SceneWidgetLoader: Sendable {
     private let ageLineFlag: @Sendable () -> Date?
     private let hidesAgeLine: @Sendable () -> Bool
     private let access: @Sendable () -> EntitlementAccess?
+    private let freshPictureSince: @Sendable (_ cycleID: String, _ now: Date) -> Date?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app.widget", category: "timeline")
 
     /// - `access`：主 app 最近一次判定的权益（阶段 5 B 线 R-P5-B6，`EntitlementAccess.load`）；nil = 没判定过，按没锁。
+    /// - `freshPictureSince` (WG-1): when the widget first drew the snapshot row's cycle (`FreshPictureMark.since(cycleID:now:in:)`
+    ///   on the App Group); nil = no fresh-picture window. Only the entries' Smart Stack relevance reads it. Default: never.
     public init(
         gate: @escaping @Sendable () -> SceneWidgetStoreGate,
         open: @escaping @Sendable () async throws -> any SceneWidgetSource,
         ageLineFlag: @escaping @Sendable () -> Date?,
         hidesAgeLine: @escaping @Sendable () -> Bool = { false },
         access: @escaping @Sendable () -> EntitlementAccess? = { nil },
+        freshPictureSince: @escaping @Sendable (_ cycleID: String, _ now: Date) -> Date? = { _, _ in nil },
         now: @escaping @Sendable () -> Date,
         calendar: Calendar
     ) {
@@ -41,6 +47,7 @@ public struct SceneWidgetLoader: Sendable {
         self.ageLineFlag = ageLineFlag
         self.hidesAgeLine = hidesAgeLine
         self.access = access
+        self.freshPictureSince = freshPictureSince
         self.now = now
         self.calendar = calendar
     }
@@ -97,7 +104,7 @@ public struct SceneWidgetLoader: Sendable {
             return .placeholder(.needsAppUpdate, at: at)
         }
 
-        return SceneWidgetPlanner.timeline(
+        let timeline = SceneWidgetPlanner.timeline(
             snapshot: snapshot,
             focus: await activeFocus(in: source),
             ageLineFlagUntil: ageLineFlag(),
@@ -105,6 +112,7 @@ public struct SceneWidgetLoader: Sendable {
             now: at,
             calendar: calendar
         )
+        return timeline.withFreshPicture(freshPictureSince(row.cycleID, at).map(FreshPictureMark.window(since:)))
     }
 
     private func activeFocus(in source: any SceneWidgetSource) async -> SceneWidgetFocus? {

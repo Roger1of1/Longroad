@@ -4,6 +4,8 @@ import WidgetKit
 
 /// 组件的 timeline provider（规格 10.6「刷新」、11.6）：标记比对 → 只读最新快照与进行中的会话 → 展开到有效期终点 → `.atEnd`。
 /// 占位（版本不符、没有快照、快照过期）→ `.never`，等主 app 写完快照显式 reload；库暂时打不开 → 30 分钟后再要。
+/// Each timeline entry carries its Smart Stack relevance (WG-1, `WidgetCore.SceneWidgetRelevance`): high while the morning's new
+/// picture is fresh, low otherwise; it changes nothing drawn.
 ///
 /// 用 `StaticConfiguration` + `TimelineProvider`（计划原稿写 `AppIntentTimelineProvider`）：组件没有任何可配置项，
 /// 按钮交互（`Button(intent:)`）不需要配置 intent；配一个空的 `WidgetConfigurationIntent` 只会在编辑组件时多一页空白。
@@ -27,8 +29,20 @@ struct SceneTimelineProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<SceneEntry>) -> Void) {
         Task {
             let timeline = await WidgetStoreAccess.loader().timeline()
-            completion(Timeline(entries: timeline.entries.map(SceneEntry.init), policy: Self.policy(timeline.policy)))
+            completion(Timeline(entries: Self.entries(timeline), policy: Self.policy(timeline.policy)))
         }
+    }
+
+    /// The timeline's entries with their Smart Stack relevance (WG-1, `SceneWidgetTimeline.relevances`, one per entry).
+    private static func entries(_ timeline: SceneWidgetTimeline) -> [SceneEntry] {
+        let relevances: [SceneWidgetRelevance] = timeline.relevances
+        var entries: [SceneEntry] = []
+        entries.reserveCapacity(timeline.entries.count)
+        for (content, relevance) in zip(timeline.entries, relevances) {
+            let systemRelevance = TimelineEntryRelevance(score: relevance.score, duration: relevance.duration)
+            entries.append(SceneEntry(content: content, relevance: systemRelevance))
+        }
+        return entries
     }
 
     private static func policy(_ policy: SceneWidgetTimeline.ReloadPolicy) -> TimelineReloadPolicy {

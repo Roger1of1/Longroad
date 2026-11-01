@@ -70,6 +70,8 @@ struct AppStateBackupTests {
         AppCoreConstants.Reload.lastReloadDefaultsKey,
         AppCoreConstants.Events.degradationLedgerDefaultsKey,
         "widget.ageLineUntil",
+        // WG-1: `WidgetCoreConstants.Defaults.freshPictureKey`, the widget's Smart Stack relevance mark.
+        "widget.freshPicture",
         // 阶段 4b 收口闸：校准状态照已导出的校准事件恢复（`ActionServiceTests.recordedCalibrationIsTheSourceOfState`）；周候选是缓存。
         AppCoreConstants.Action.calibrationDefaultsKey,
         AppCoreConstants.Action.weeklyCacheDefaultsKey,

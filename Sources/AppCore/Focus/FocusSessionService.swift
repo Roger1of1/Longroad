@@ -14,6 +14,8 @@ import VitalsCore
 /// 已结束、无句的内容，`computeCost` 拉桶（失败也回喂空桶）后 `reduce(.costComputed)`，再用带句的内容真 `end`，
 /// `retention` = 到 `dismissLiveActivity(after:)` 的剩余时长（结束 + 15 分钟）。自评在那之后只改记录与事件，Live Activity 不再动。
 /// Live Activity 内容携带未来 3 h 的天气转换（`upcomingWeather`），取自最新场景快照的天气时刻表。
+/// When the service loads its session (first use in a process, or after Delete All Data), it ends every card that session does not
+/// account for and a leftover card of an ended session (`reconcileLiveActivities(at:)`, WG-1, 1 November 2026).
 ///
 /// **会话操作串行执行**（跨组核验第 6 条）：开始、结束、自评、兜底检查、运动自动收尾各自在 guard 之后、归约之前都有挂起点
 ///（天气取快照、识别状态、载入），收尾的 effects 与成本回喂里还有更多；actor 可重入，两次操作交错时后到的那次会拿挂起前捕获的
@@ -502,22 +504,43 @@ public actor FocusSessionService {
         }
     }
 
-    /// 进行中的会话，或最近 5 小时内开始、已结束的那场（重启后仍能在保留期内自评）。
+    /// 进行中的会话，或最近 5 小时内开始、已结束的那场（重启后仍能在保留期内自评）。Then the Live Activities are brought in line
+    /// with what was loaded (`reconcileLiveActivities(at:)`).
     private func loadFromStore() async throws {
         let at = now()
         if let active = try await store.activeFocusSession() {
-            guard let state = FocusSessionRecordMapper.state(active) else {
+            if let state = FocusSessionRecordMapper.state(active) {
+                current = state
+            } else {
                 logger.error("进行中的会话记录解不开，按无会话处理")
-                return
             }
-            current = state
-            return
+        } else {
+            let recent = try await store.focusSessions(from: at.addingTimeInterval(-(FocusConstants.exerciseTimeout + FocusConstants.endStateRetention)), to: at.addingTimeInterval(1))
+            if let last = recent.last, let state = FocusSessionRecordMapper.state(last) {
+                current = state
+                activityEnded = true
+            }
         }
-        let recent = try await store.focusSessions(from: at.addingTimeInterval(-(FocusConstants.exerciseTimeout + FocusConstants.endStateRetention)), to: at.addingTimeInterval(1))
-        if let last = recent.last, let state = FocusSessionRecordMapper.state(last) {
-            current = state
-            activityEnded = true
-        }
+        await reconcileLiveActivities(at: at)
+    }
+
+    /// WG-1 (1 November 2026): after a load, no Live Activity is left showing a session the store does not hold as current, or a
+    /// session as running after it has ended. ActivityKit keeps a card it is never told to end for eight hours, then up to four
+    /// more on the Lock Screen, and only this process ends cards. So every card but the loaded session's ends at once
+    /// (`endAll(except:)`; every card when none was loaded, as for a session that ended before the load window). When the loaded
+    /// session has ended, its own card is ended with the session's end state for what is left of its retention (at once when that
+    /// has passed): the process can die between writing the end and ending the card, which waits for the cost's heart-rate read,
+    /// and nothing else would end it; a card that had been ended already keeps its content (`LiveActivityPresenting.end`). A
+    /// running session's card stays, and the next clock check redraws it (`lastPresented` is nil after a load).
+    private func reconcileLiveActivities(at: Date) async {
+        await activity.endAll(except: current?.id)
+        guard let ended = current, ended.isEnded, let end = ended.end else { return }
+        let drawnAt = max(at, end)
+        let content = LiveActivityContentBuilder.content(
+            for: ended, at: drawnAt, cost: ended.cost, upcomingWeather: await upcomingWeather(at: drawnAt), language: language
+        )
+        let dismissal = end.addingTimeInterval(FocusConstants.endStateRetention)
+        await activity.end(sessionID: ended.id, content: content, retention: max(0, dismissal.timeIntervalSince(at)))
     }
 
     /// 今晨坡度：此刻的结算事实（新鲜度已改写）已 SCORED、非临时、非 TRAVEL 时的状态档；否则 nil（节奏按 Steady）。

@@ -40,6 +40,10 @@ enum WidgetStoreAccess {
                     UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap(EntitlementAccess.load(from:))
                 }
             },
+            freshPictureSince: { cycleID, now in
+                guard let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else { return nil }
+                return FreshPictureMark.since(cycleID: cycleID, now: now, in: defaults)
+            },
             now: { Date() },
             calendar: .current
         )
