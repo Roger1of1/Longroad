@@ -279,6 +279,10 @@ private final class RawConnection {
             sqlite3_close(handle)
             throw Failure(code: code)
         }
+        // Wait for locks as the widget's Core Data connection does, rather than failing at once: SwiftData 27 closes a store
+        // a little after its container goes, and the close's own checkpoint briefly locks the file (Xcode Cloud build 5,
+        // 1 November 2026: the first read here came back SQLITE_BUSY).
+        sqlite3_busy_timeout(handle, 5_000)
         self.handle = handle
     }
 

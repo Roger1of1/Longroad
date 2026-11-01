@@ -569,6 +569,10 @@ docs) were traced through their callers; each fix below was checked against the 
   budget, all three attempts were busy at the first checkpoint, because SwiftData 27 lets go of the store a little after its
   container goes; the test now waits until the store is quiet first (the app compacts before it opens a container, with a
   budget that waits for locks).
+  Build 5: the time-out test passes; `busyWithReadOnlyContainerOpen` failed with SQLITE_BUSY on the test's raw connection (the
+  widget's stand-in), which now waits for locks as Core Data does; and the two new `AppleNightlyReaderTests` from `49d2a67`
+  failed on their first run (a moved onset leaves the first cycle's day on its old window): a lane is finding whether the code
+  or the expectations are wrong.
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed
