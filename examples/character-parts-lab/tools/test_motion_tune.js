@@ -190,10 +190,10 @@ test('vary and micro are seeded; moves are found where the actions move', () => 
   assert(moves.some(mv => mv.start >= 1.4 && mv.start <= 1.8 && mv.end >= 2.2), 'the release');
 });
 
-test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/)', () => {
+test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/, the smoothness variants in smooth/)', () => {
   const { loadEdits } = require('./motion.js');
   let n = 0;
-  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions')]) {
+  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions'), path.join(EXAMPLES, 'smooth')]) {
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.edits.json')) : [];
     for (const f of files) {
       const { clip, edits } = loadEdits(L, path.join(dir, f));

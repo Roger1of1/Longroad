@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "wipe_sweat",
+  "edits": [
+    { "op": "retime", "from": 0.3333, "to": 0.8, "factor": 1.4 },
+    { "op": "key", "channel": "ik.hand1.weight", "at": 0.6667, "v": 0 },
+    { "op": "key", "channel": "ik.hand1.weight", "at": 0.8, "v": 0.3 }
+  ],
+  "name": "wipe_sweat_slow_reach",
+  "title": "擦汗（抬手慢一点）",
+  "note": "wipe_sweat with a slower, longer reach (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md). The arm's rise from rest to the brow (0.33-0.80 s) is retimed x1.4, so the hand arrives at 1.0 s instead of 0.8 s; and the far hand's target fades in over 0.33 s from 0.67 s, while the rising hand passes within about 60 px of the brow, instead of over 0.13 s from 0.67 s, when the hand was 250 px above it. The 816 px/s acceleration step at the IK switch goes without the player's c2Weights option. Everything after the contact plays as before, 0.2 s later."
+}
