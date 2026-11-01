@@ -24,12 +24,18 @@
 - **预注册**（[阶段 7 计划](docs/plans/2026-09-25-phase7-algorithms-and-data.md)第 6.2 节）：凡是会触发推送或通知的参数（急性层、确认层、长期层、
   行为层的周报），先提交目标、约束、候选网格与平局规则，再在回放实验室里跑；看过结果后不改网格，要改就新预注册、换新种子。
   只影响画面的参数（坡度档、带宽、样式、文案）可直接取文献值或看一轮调参种子定，写明依据、留出种子照跑确认（R-P7-I22 ⑤）。
+- Templates (1 November 2026): [replay preregistration](docs/plans/templates/replay-preregistration.md), whose evaluation-design
+  section (Nestor et al. 2023's four criteria and the null set, EV-5) is required for any alert layer, and
+  [validation targets](docs/plans/templates/validation-targets.md) for a readiness signal (EV-4).
 - 回放先在 Linux 上预览（[docs/replay-previews-linux.md](docs/replay-previews-linux.md)，非正式），正式数字在 macOS 上跑、写进
   [docs/replay-results.md](docs/replay-results.md)（CLI 按节标记替换，节首写着命令）。
 
 ## 引擎与契约
 
 - 改了引擎输出就升该包的版本（`ModelEngine.version` 等），更新按位指纹测试，并在提交信息里写明升版的理由。
+- Every version bump (an engine, a shadow candidate, an analysis or a record version) adds one line, in the same commit, to the
+  "Changed outputs" list of the current entry in [CHANGELOG.md](CHANGELOG.md): the old and new version, what output changed and why,
+  which fingerprint or golden tests moved, and whether replay numbers move (TS-5; the convention is at the top of that file).
 - 存储与编码契约只追加：`FeatureKey` 追加在末尾、事件 detail 的 JSON 缺键按旧口径解、`lnRMSSD` 这类键名不改；回放实验室的随机流编号只追加。
 - 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights、FigureRig）不读时钟、不用系统随机源、
   不 import SwiftData / HealthKit / os；时刻与种子从参数进来。
