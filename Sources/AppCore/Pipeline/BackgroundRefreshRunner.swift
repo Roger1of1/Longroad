@@ -42,23 +42,32 @@ public actor BackgroundRefreshRunner {
     /// 处理器本体。返回给 `BGTask.setTaskCompleted(success:)` 的值。开始与成败记进 `BackgroundRefreshStats`（被到期取消的只有「开始」）。
     /// `deadline`: the end of the task's time budget, from the handler's entry (`TriggerHub.backgroundRefresh`); nil = the hub's
     /// default from its own entry.
-    public func run(deadline: Date? = nil) async -> Bool {
-        if let statsDefaults { BackgroundRefreshStats.recordStart(in: statsDefaults, at: now(), calendar: calendar) }
+    ///
+    /// `grantedAt`: the task handler's entry, which names the run in the record (research BG-1); nil = this call's entry. The grant
+    /// is recorded before the resubmission, so its delay is measured after the request it answers; the end records the hub's
+    /// result (`TriggerHub.backgroundRefreshResult`: the ending and the steps that lacked time).
+    public func run(deadline: Date? = nil, grantedAt: Date? = nil) async -> Bool {
+        let startedAt = grantedAt ?? now()
+        if let statsDefaults { BackgroundRefreshStats.recordGrant(in: statsDefaults, startedAt: startedAt, calendar: calendar) }
         // 先提交（规格 11.4 触发 4「必须重新 submit」）：否则处理器一旦被系统到期取消，系统不会再唤醒。
         await submitNext()
-        let success = await hub.backgroundRefresh(timeout: timeout, deadline: deadline)
-        if let statsDefaults { BackgroundRefreshStats.recordFinish(in: statsDefaults, success: success) }
-        return success
+        let result = await hub.backgroundRefreshResult(timeout: timeout, deadline: deadline)
+        if let statsDefaults {
+            BackgroundRefreshStats.recordFinish(in: statsDefaults, startedAt: startedAt, at: now(), result: result, calendar: calendar)
+        }
+        return result.succeeded
     }
 
     /// 按近 14 天主睡眠结束中位数 + 20 分钟的下一次提交（无历史 → now + 8 h）。
     public func submitNext() async {
-        await Self.submitNext(scheduler: scheduler, store: store, now: now, calendar: calendar)
+        await Self.submitNext(scheduler: scheduler, store: store, now: now, calendar: calendar, statsDefaults: statsDefaults)
     }
 
-    /// 同上，不依赖 runner 实例（组合根在引擎未就绪、没有触发中枢时用它续链）。
+    /// 同上，不依赖 runner 实例（组合根在引擎未就绪、没有触发中枢时用它续链）。`statsDefaults`: where a submitted request's
+    /// earliest begin date is recorded (`BackgroundRefreshStats.recordRequest`, research BG-1); nil = not recorded.
     public static func submitNext(
-        scheduler: any BackgroundTaskScheduling, store: VitalsStore, now: @Sendable () -> Date, calendar: Calendar
+        scheduler: any BackgroundTaskScheduling, store: VitalsStore, now: @Sendable () -> Date, calendar: Calendar,
+        statsDefaults: SharedDefaults? = nil
     ) async {
         let at = now()
         let windowStart = at.addingTimeInterval(-Double(AppCoreConstants.Background.medianWindowDays) * 86_400)
@@ -73,6 +82,7 @@ public actor BackgroundRefreshRunner {
         do {
             try scheduler.submit(identifier: AppCoreConstants.Background.taskIdentifier, earliestBeginDate: earliest)
             logger.info("后台刷新已提交，最早 \(earliest, privacy: .public)")
+            if let statsDefaults { BackgroundRefreshStats.recordRequest(in: statsDefaults, earliestBeginDate: earliest) }
         } catch {
             logger.error("后台刷新提交失败：\(String(describing: error), privacy: .public)")
         }

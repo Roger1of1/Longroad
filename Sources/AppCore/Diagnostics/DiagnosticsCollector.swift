@@ -68,6 +68,7 @@ public enum DiagnosticsCollector {
         inputs.gateClosed = traffic?.gateUntil.map { $0 > now } ?? false
         inputs.backfill = backfill
         inputs.backgroundRefresh = BackgroundRefreshStats.load(from: defaults)
+        inputs.observerDeliveries = ObserverDeliveryCounts.load(from: defaults)
         inputs.pipeline = pipeline
         inputs.healthSources = healthSources
         if let archive {

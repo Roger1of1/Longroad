@@ -38,6 +38,8 @@ import VitalsCore
 /// - `"whoop.traffic"`（`WhoopTrafficState`，阶段 5 C 线）：WHOOP 退避闸、轮询记号与限流计数——本机的请求节奏与运维统计。
 /// - `"diagnostics.backgroundRefresh"`（`BackgroundRefreshStats`）与 App Group 下的 `Diagnostics/` 目录（MetricKit 载荷，
 ///   `DiagnosticsArchive`）：本机的运维诊断，带到新设备只会误导（裁定 R-P5-C2；目录另外排除 iCloud 备份）。
+/// - `"diagnostics.observerDeliveries"` (`ObserverDeliveryCounts`, research BG-1, 1 November 2026): this device's HealthKit
+///   observer deliveries per type and day, diagnostics for the same reason.
 /// - `"entitlement.access"`（`EntitlementAccessCache`）、`"entitlement.highWaterMark"`、`"entitlement.lockedSince"`（阶段 5 B 线，
 ///   裁定 R-P5-B8）：权益的真相在 App Store，访问缓存每次判定都重写；本机见过的最晚时刻是这台设备时钟的下限，带到新设备没有意义；
 ///   锁定起点只在本机判断要不要重开回填。

@@ -66,6 +66,7 @@ let package = Package(
             dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
         ),
         // HealthKitSource 在 HealthKit 之外只缺 os 的 Logger：给它一个什么也不记的替身（run.sh 从 tools/linux-check/os-shim/ 放进 Sources/os/）。
+        // Since research BG-1 (1 November 2026) also OSSignposter (`HealthKitSignposts`), a no-op in the stand-in as well.
         // HealthKit 本身都在 `#if canImport(HealthKit)` 里，那几个文件与它们的测试在 Linux 上编不进来、跳过。
         .target(name: "os", path: "Sources/os"),
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine", "os"]),

@@ -53,7 +53,11 @@ public struct SceneWidgetLoader: Sendable {
     }
 
     /// 权益锁定时不打开库，只给锁定条目；试用中的时间线截到试用结束（阶段 5 B 线 R-P5-B6）。
+    /// Within a `widgetTimeline` signpost interval (research BG-1, `WidgetSignposts`).
     public func timeline() async -> SceneWidgetTimeline {
+        let signposter = WidgetSignposts.widget
+        let interval = signposter.beginInterval("widgetTimeline", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("widgetTimeline", interval) }
         let at = now()
         let access = self.access()
         if access?.isLocked(at: at) == true {

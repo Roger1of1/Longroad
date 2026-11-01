@@ -566,11 +566,29 @@ final class AppEnvironment {
     /// `spent`: seconds the task handler spent before this call (building the composition root). The task's one deadline
     /// (`AppCoreConstants.Background.taskBudget` from the handler's entry, `TriggerHub` type doc "Background time budget") is set
     /// here, so the wait for the authorization sheet and the readiness work below count against it.
-    func runBackgroundRefresh(spent: TimeInterval = 0) async -> Bool {
+    ///
+    /// `grant` (research BG-1, 1 November 2026): the system's grant of this run. Its start, its expiration and the ends decided
+    /// here (`paused`, `notReady`) are recorded in `BackgroundRefreshStats`, the others by the runner with the hub's result.
+    /// Nothing is recorded while a deletion is in progress: its purge of the App Group could otherwise be followed by a record.
+    func runBackgroundRefresh(grant: BackgroundTaskGrant, spent: TimeInterval = 0) async -> Bool {
         let deadline = now().addingTimeInterval(AppCoreConstants.Background.taskBudget - spent)
         // 阶段 5 R-P5-B5：锁定或删除进行中时不跑、也不续链（锁定转换已取消 BG 请求；放行时重新提交）。
-        guard !erasure.isPending, await entitlements.admitsPipelines() else {
-            logger.notice("权益锁定或删除进行中，后台刷新不跑、不续链")
+        guard !erasure.isPending else {
+            logger.notice("A deletion is in progress: the background refresh neither runs nor resubmits")
+            return false
+        }
+        // The record's local days follow the calendar at the grant (a time zone adopted below does not move this run's day).
+        let defaults = self.defaults
+        let statsCalendar = calendar
+        let startedAt = grant.startedAt
+        BackgroundRefreshStats.recordGrant(in: defaults, startedAt: startedAt, calendar: statsCalendar)
+        grant.onExpiration { expiredAt in
+            BackgroundRefreshStats.recordExpiration(in: defaults, startedAt: startedAt, at: expiredAt, calendar: statsCalendar)
+        }
+        guard await entitlements.admitsPipelines() else {
+            logger.notice("The entitlement is locked: the background refresh neither runs nor resubmits")
+            let result = BackgroundRefreshResult(ending: .paused)
+            BackgroundRefreshStats.recordFinish(in: defaults, startedAt: startedAt, at: now(), result: result, calendar: statsCalendar)
             return false
         }
         // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
@@ -581,11 +599,15 @@ final class AppEnvironment {
         await adoptTimeZoneIfChanged(deadline: deadline)
         guard ready, let backgroundRefresh else {
             logger.notice("依赖 HealthKit 的一半未就绪（档案缺失、锁屏冷启动或来源缓存没刷上），后台刷新跳过；重新提交下一次")
-            await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
+            await BackgroundRefreshRunner.submitNext(
+                scheduler: backgroundScheduler, store: store, now: now, calendar: calendar, statsDefaults: defaults
+            )
+            let result = BackgroundRefreshResult(ending: .notReady)
+            BackgroundRefreshStats.recordFinish(in: defaults, startedAt: startedAt, at: now(), result: result, calendar: statsCalendar)
             return false
         }
         let signpost = WorkSignpost.begin("backgroundRefresh")
-        let succeeded = await backgroundRefresh.run(deadline: deadline)
+        let succeeded = await backgroundRefresh.run(deadline: deadline, grantedAt: startedAt)
         signpost.end()
         return succeeded
     }
@@ -1082,6 +1104,11 @@ final class AppEnvironment {
     }
 
     private func healthObserverFired(_ identifier: String) async {
+        // Research BG-1: how often each type wakes the app, per day (`ObserverDeliveryCounts`, in the diagnostics report); not
+        // while a deletion is in progress (its purge of the App Group could otherwise be followed by a count).
+        if !erasure.isPending {
+            ObserverDeliveryCounts.record(identifier, in: defaults, at: now(), calendar: calendar)
+        }
         let signpost = WorkSignpost.begin("healthObserver")
         await hub?.healthObserverFired(identifier: identifier)
         signpost.end()

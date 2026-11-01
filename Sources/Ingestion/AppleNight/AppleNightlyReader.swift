@@ -161,7 +161,12 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     /// 库里全部 Apple 夜合成一遍；换过夜间来源时校准夜从每次换到 Apple 的那一刻起重新数（T32 缺口 ②）。周期与睡眠照旧全给——
     /// 落库是原始观测，哪些算数由读的一侧按时间线定（`VitalsStore.cycles`；结算只认生效来源的周期，`SettlementCoordinator`）。
+    /// Within a `nightAssembly` signpost interval (research BG-1, `IngestionSignposts.store`): it reads and decodes every stored
+    /// Apple night, on every settlement.
     private func assembleStored() async throws -> AssembledNights {
+        let signposter = IngestionSignposts.store
+        let interval = signposter.beginInterval("nightAssembly", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("nightAssembly", interval) }
         let restarts = try await store.nightSourceTimeline().starts(of: .appleWatch)
         return AppleNightAssembler.assemble(
             try await store.appleNights(from: .distantPast, to: .distantFuture), calibrationRestarts: restarts

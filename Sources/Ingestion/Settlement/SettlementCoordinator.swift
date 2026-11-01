@@ -274,7 +274,32 @@ public actor SettlementCoordinator {
         return result
     }
 
+    /// One settlement, within a `settlement` signpost interval (research BG-1): the trigger as its message, the result's case at
+    /// its end.
     private func settleUnmerged(trigger: SettlementTrigger) async -> SettlementResult {
+        let signposter = IngestionSignposts.pipeline
+        let interval = signposter.beginInterval("settlement", id: signposter.makeSignpostID(), "\(trigger.rawValue, privacy: .public)")
+        let result = await settleGoverned(trigger: trigger)
+        signposter.endInterval("settlement", interval, "\(Self.signpostLabel(result), privacy: .public)")
+        return result
+    }
+
+    /// The result's case for the settlement's signpost: no cycle ID, no time.
+    static func signpostLabel(_ result: SettlementResult) -> String {
+        switch result {
+        case .settled: "settled"
+        case .alreadySettled: "alreadySettled"
+        case .pending: "pending"
+        case .provisional: "provisional"
+        case .corrected: "corrected"
+        case .noData: "noData"
+        case .needsReauthorization: "needsReauthorization"
+        case .rateLimited: "rateLimited"
+        }
+    }
+
+    /// `settleUnmerged` without its signpost: the traffic governor's decision, then the settlement.
+    private func settleGoverned(trigger: SettlementTrigger) async -> SettlementResult {
         let governed = await governedDecision(trigger: trigger)
         if case .skip(let skipped) = governed { return skipped }
         let probe: CycleID? = if case .probe(let settled) = governed { settled } else { nil }
@@ -880,6 +905,9 @@ public actor SettlementCoordinator {
         kind: SettlementKind, cycle: CycleRecord, row: FeatureRow, output: DailyEngineOutput?, mainSleep: SleepRecord,
         apple: AppleDailyRecord?, isAgeCalibrating: Bool, at timestamp: Date
     ) async -> DailyReport? {
+        let signposter = IngestionSignposts.pipeline
+        let interval = signposter.beginInterval("reportAssembly", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("reportAssembly", interval) }
         guard let output else {
             await recordReportFailure(cycle: cycle, reason: "引擎没有当夜输出：结算退回持续档，不落 dailyReport", at: timestamp)
             return nil
