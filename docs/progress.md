@@ -1005,6 +1005,10 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Xcode Cloud build 22 (`8df2240a`, Xcode 27.1): SUCCEEDED**, every package test and every UI test on the head with
+  everything of 1 November merged: schema 5.0.0 (decision 10), decisions 12 and 14, BG-2, PR-3, the store fixtures. The UI tests
+  launch the app on a fresh simulator, so its store is created at 5.0.0. Next: Roger's Mac round on this head, then device checks
+  76–78 on a phone (78 first exports a backup: the update to 5.0.0 is one way).
 - **Xcode Cloud build 19 (`803ac37f`, Xcode 27.1, iOS 27 simulator): SUCCEEDED** with decisions 12 and 14 and BG-2 merged:
   every package test (the first run of `AcutePushPolicyTests`' one push per cluster and card updates,
   `NotificationCoordinatorTests.laterRedNightUpdatesTheCardWithoutAPush`, the secondary channel's encoding and copy,
