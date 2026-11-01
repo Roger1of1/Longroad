@@ -589,6 +589,9 @@ docs) were traced through their callers; each fix below was checked against the 
   allowance (now 60 minutes for that test); `AccessibilityAuditTests.testCheckIn` and `testCheckInDark` failed iOS 27's new
   "Potentially inaccessible text" check (the result bundle's tree and screenshot showed the energy scale's end words, hidden
   from VoiceOver because the buttons read them): that row is now one element reading as the scale's legend.
+  **Build 7 (`0c7e2d3f`, Xcode 27.1, iOS 27.0 simulator): SUCCEEDED** — every package test and every UI test, the first green run
+  on the toolchain 1.0 is to be built with. Seven builds in one night, each read, fixed and restarted by the session through the
+  App Store Connect API, without a screenshot from Roger after build 2.
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed
