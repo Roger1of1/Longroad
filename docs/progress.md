@@ -688,6 +688,17 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Linux check of the merged research lanes (`69e621e9`, 1 November 2026):** `run.sh` 2,498 tests, exit 0, only the 16 known
   bitwise-fingerprint failures and the 3 known issues held by `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`;
   `app-typecheck/run-all.sh` status 0. The lanes' Mac-only tests run first on Xcode Cloud (build 8).
+- **PR-2 wellness wording audit (1 November 2026; a report only, no string, code or test changed):**
+  [research/2026-11-01-wellness-wording-audit.md](research/2026-11-01-wellness-wording-audit.md). It covers 799 catalog keys, 468
+  Swift copy pairs and the store metadata, in English and Chinese, checked against FDA's January 2026 wellness wording and guideline
+  1.4.1. No condition name, "abnormal" or clinical cut-off appears anywhere. One high finding: the "Consider checking your blood
+  pressure" push relays Apple Watch's hypertension notification and asks for a cuff reading (the research's rule says those
+  notifications are not read, but spec 6.3 and the code read them). Six medium findings: that push is a fourth notification kind
+  that onboarding ("only three kinds") and the store text don't list; a long red cluster can push again once a week (spec 7.1), so
+  it is not one push per cluster; the push names only sleeping heart rate, not the breathing rate or skin temperature the gate
+  required; "a short-lived immune response"; systolic blood pressure "adds years" to body age; body age's mortality-based framing
+  (App Review question 2). Ten low ones, mostly Chinese wording (「急性」「临床」「门槛」). Each row has a suggested wording for
+  Roger, and the note drafts the CONTRIBUTING checklist. EU MDR texts remain unread.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
@@ -732,6 +743,10 @@ docs) were traced through their callers; each fix below was checked against the 
      spill counts as awake on the next covered day, so a perfectly regular night-shift sleeper scores 96.7 instead of 100
      (`AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`, held as a known issue). The fix (compare only minutes covered
      on both days) changes AgeEngine output. [Fix with an AgeEngine bump in the next engine round.]
+  12. Wellness wording (PR-2 audit, 1 November 2026): 17 rows, each with a suggested wording, plus notification behaviour.
+     [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
+     call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
+     stays in body age for 1.0 (F6); take the suggested wording for the rest.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
