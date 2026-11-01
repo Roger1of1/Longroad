@@ -122,13 +122,30 @@ struct PreparedParticipant: Sendable {
     /// The answers' question ids and versions, and the C1 entries' versions, seen in the block (a change closes a block).
     let questions: Set<String>
     let entryVersions: Set<String>
+    /// The first instant after the development period: local day firstMatchedDay + 28 under the smallest UTC offset among the
+    /// first matched response and the answers and records (before the as-of instant) whose own local day lies in the period
+    /// (`developmentEnd(firstDay:offset:answers:records:)`); nil without a matched response.
+    let developmentEnd: Date?
 
     var studyID: String { data.studyID }
 
-    /// The first instant after the development period (local day firstMatchedDay + 28 under the first response's offset).
-    var developmentEnd: Date? {
-        guard let firstMatchedDay, let firstMatched else { return nil }
-        return TrialCalendar.start(ofDay: firstMatchedDay + TrialConstants.developmentDays, offset: firstMatched.timezoneOffset)
+    /// The development period ends when its last local day has ended under every offset the participant showed in it. An answer's
+    /// period follows its own local day (and a record's its issue-time one), so after a fall-back during the 28 days (+2 h → +1 h)
+    /// an answer up to 23:00 UTC still falls on the last day although midnight under the first response's offset was 22:00 UTC:
+    /// the period, the due date and the open-period count use the end under the smallest such offset. An offset first shown after
+    /// the as-of instant (no answer or record between a change and the period's end) is not known to that run.
+    static func developmentEnd(
+        firstDay: Int, offset: TimeInterval, answers: [TrialAnswer], records: [TrialRecord]
+    ) -> Date {
+        let days = firstDay...(firstDay + TrialConstants.developmentDays - 1)
+        var smallest = offset
+        for answer in answers where days.contains(TrialCalendar.day(answer.observedAt, offset: answer.timezoneOffset)) {
+            smallest = min(smallest, answer.timezoneOffset)
+        }
+        for record in records where days.contains(TrialCalendar.day(record.issuedAt, offset: record.timezoneOffset)) {
+            smallest = min(smallest, record.timezoneOffset)
+        }
+        return TrialCalendar.start(ofDay: firstDay + TrialConstants.developmentDays, offset: smallest)
     }
 
     static func prepare(
@@ -267,9 +284,15 @@ struct PreparedParticipant: Sendable {
 
         let questions = Set(outcomes.compactMap { matching.answers[$0].question })
         let versions = Set(blockRecords.flatMap { $0.record.entries ?? [] }.map(\.version))
+        var developmentEnd: Date?
+        if let firstDay, let firstMatched {
+            developmentEnd = Self.developmentEnd(
+                firstDay: firstDay, offset: firstMatched.timezoneOffset, answers: available, records: records
+            )
+        }
         return PreparedParticipant(
             data: data, arm: arm, role: role, firstMatchedDay: firstDay, firstMatched: firstMatched, pairs: pairs,
-            records: blockRecords, counts: counts, questions: questions, entryVersions: versions
+            records: blockRecords, counts: counts, questions: questions, entryVersions: versions, developmentEnd: developmentEnd
         )
     }
 

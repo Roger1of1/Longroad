@@ -92,6 +92,9 @@ public struct TrialFinalReport: Sendable, Equatable {
         public let pendingRecords: Int
         public let uncovered: Int
         public let displaced: Int
+        /// Stored events that could not be decoded, recorded before the as-of instant in the participant's final-evaluation period
+        /// (at or after enrolment, inside the block's dates; placed as the development report places them,
+        /// `PreparedParticipant.Counts.decodingFailuresByPeriod`).
         public let decodingFailures: Int
     }
 
@@ -442,15 +445,18 @@ public enum TrialFinalAnalysis {
     /// The participant's locked-λ weekly estimates (non-fallback entries), one per week from the enrolment week on, ascending. A
     /// week is the one its stored cutoff opens under the record's issue-time offset (`TrialCalendar.week(ofCutoff:offset:)`), so
     /// two cutoffs of one week (a daylight-saving change under candidate version 1.0.0, a flight to another zone) are one
-    /// participant-week; it keeps the estimate of its first record.
+    /// participant-week; it keeps the estimate of its first record. The locked entry's stored cutoff is read by the rule B-freq
+    /// reads it with (`TrialRecord.estimationCutoff(of:)`), so an implausible one (after the issue, or more than three hours from
+    /// that week's Monday 00:00) counts in the record's own week.
     static func weeks(_ participant: PreparedParticipant, lockedID: String) -> [TrialFinalReport.Week] {
         var byWeek: [Int: TrialFinalReport.Week] = [:]
         for item in participant.records {
             guard let entry = item.record.entry(lockedID), entry.fallback == nil else { continue }
             let offset = item.record.timezoneOffset
-            let week = TrialCalendar.week(ofCutoff: entry.cutoff, offset: offset)
+            let cutoff = item.record.estimationCutoff(of: entry)
+            let week = TrialCalendar.week(ofCutoff: cutoff, offset: offset)
             guard week >= TrialCalendar.week(participant.data.enrolledAt, offset: offset), byWeek[week] == nil else { continue }
-            byWeek[week] = .init(cutoff: entry.cutoff, steps: entry.deltaSteps, trainingCount: entry.trainingCount)
+            byWeek[week] = .init(cutoff: cutoff, steps: entry.deltaSteps, trainingCount: entry.trainingCount)
         }
         return byWeek.keys.sorted().compactMap { byWeek[$0] }
     }
@@ -559,7 +565,7 @@ public enum TrialFinalAnalysis {
             weeksAtEdge: weeks.filter { edges.contains($0.steps) }.count, fallbacks: fallbacks,
             unmatchedRecords: finalRecords.filter { !$0.matched && !$0.pending }.count, pendingRecords: finalRecords.filter(\.pending).count,
             uncovered: counts.uncovered[key, default: 0], displaced: counts.displaced[key, default: 0],
-            decodingFailures: participant.data.decodingFailures
+            decodingFailures: counts.decodingFailuresByPeriod[key, default: 0]
         )
     }
 }

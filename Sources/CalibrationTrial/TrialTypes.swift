@@ -151,6 +151,19 @@ public struct TrialRecord: Sendable, Equatable {
     public func entry(_ candidateID: String) -> TrialEntry? {
         entries?.first { $0.candidateID == candidateID }
     }
+
+    /// The weekly cutoff its C1 entries were estimated at, by the rule offline recomputation reads it back with
+    /// (`TrialAdapters.acceptedCutoff`, the device's rule): the cutoff the entries store when it is at or before the issue and
+    /// within three hours of Monday 00:00 under the issue-time offset, else that Monday 00:00, also for a record without entries.
+    /// All five entries store the same cutoff; this reads the first, as offline recomputation does (B-freq and B-clock, which no λ
+    /// owns), and `estimationCutoff(of:)` a given entry's (the locked λ's stability weeks). The analysis never reads a stored
+    /// cutoff unchecked: one after the issue would train the baselines on later answers.
+    var estimationCutoff: Date { estimationCutoff(of: entries?.first) }
+
+    /// `estimationCutoff` from `entry`'s stored cutoff (nil: Monday 00:00 under the issue-time offset).
+    func estimationCutoff(of entry: TrialEntry?) -> Date {
+        TrialAdapters.acceptedCutoff(stored: entry?.cutoff, issuedAt: issuedAt, timezoneOffset: timezoneOffset)
+    }
 }
 
 /// One run of the production four-parameter calibrator (comparator divergence, section 7).

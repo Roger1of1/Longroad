@@ -400,6 +400,132 @@ struct TrialAnalysisTests {
         #expect(TrialCalendar.weekCutoff(sunday.issuedAt, offset: 3_600) == weekOne.addingTimeInterval(3_600), "premise: the fixed-offset cutoff is later")
     }
 
+    @Test("A stored cutoff is read by the recomputation rule: one after the issue trains no baseline on later answers")
+    func storedCutoffAfterTheIssue() throws {
+        // The reviewer's probe: issued Thursday day 3 09:00 (offset 0), its entries storing Saturday day 5 00:00 as the cutoff,
+        // three answers of 5 on day 4. They came after the issue, so they train nothing; the week's cutoff is Monday day 0 00:00.
+        let record = Self.zoned(day: 3, hourUTC: 9, offset: 0, cutoff: F.at(day: 5, hour: 0), steps: 2)
+        let after = (0..<3).map { F.answer(day: 4, hour: 9 + Double($0) * 2, energy: 5) }
+        #expect(record.estimationCutoff == F.at(day: 0, hour: 0))
+        var probe = TrialBaselines(answers: after)
+        let alone = probe.predict(for: record)
+        #expect(alone.frequency == .mid && alone.clock == .mid, "was high: trained on the three answers after the issue")
+        // With two low answers of the week before (one in the target's morning slot), both baselines read those alone.
+        let before = [F.answer(day: -2, hour: 9, energy: 1), F.answer(day: -2, hour: 15, energy: 1)]
+        var baselines = TrialBaselines(answers: before + after)
+        let prediction = baselines.predict(for: record)
+        #expect(prediction.frequency == .low && prediction.clock == .low && !prediction.clockFellBack)
+        // A stored cutoff before the issue but a day off Monday 00:00 is not that week's either; within three hours it is kept.
+        #expect(Self.zoned(day: 3, hourUTC: 9, offset: 0, cutoff: F.at(day: 1, hour: 0), steps: 0).estimationCutoff == F.at(day: 0, hour: 0))
+        #expect(Self.zoned(day: 3, hourUTC: 9, offset: 0, cutoff: F.at(day: 0, hour: -2), steps: 0).estimationCutoff == F.at(day: 0, hour: -2))
+
+        // Stability weeks read the locked entry's cutoff by the same rule: Saturday day 5 storing the next Monday counts in week 0
+        // (it was week 1), Tuesday day 8 storing Sunday day 6 in week 1 (it was week 0).
+        let records = [
+            Self.zoned(day: 1, hourUTC: 10, offset: 0, cutoff: F.at(day: 0, hour: 0), steps: 0),
+            Self.zoned(day: 5, hourUTC: 10, offset: 0, cutoff: F.at(day: 7, hour: 0), steps: 3),
+            Self.zoned(day: 8, hourUTC: 10, offset: 0, cutoff: F.at(day: 6, hour: 0), steps: 1),
+        ]
+        let id = F.studyIDs(.heldOut, count: 1)[0]
+        let data = TrialParticipantData(studyID: id, enrolledAt: F.at(day: 0, hour: 0), records: records, answers: [])
+        let participant = try #require(PreparedTrial.prepare(plan: F.plan(), participants: [data]).participants.first)
+        let weeks = TrialFinalAnalysis.weeks(participant, lockedID: "C1-λ1")
+        #expect(weeks.map(\.cutoff) == [F.at(day: 0, hour: 0), F.at(day: 7, hour: 0)])
+        #expect(weeks.map(\.steps) == [0, 1])
+    }
+
+    /// `record` under the fixed UTC offset `offset`, its entries storing Monday 00:00 under it.
+    static func zoned(_ record: TrialRecord, offset: TimeInterval) -> TrialRecord {
+        let cutoff = TrialCalendar.weekCutoff(record.issuedAt, offset: offset)
+        return TrialRecord(
+            id: record.id, issuedAt: record.issuedAt, targetTime: record.targetTime, horizon: record.horizon, timezoneOffset: offset,
+            sceneVersion: record.sceneVersion, display: record.display, fixed: record.fixed, hasInputs: record.hasInputs,
+            entries: record.entries?.map { entry in
+                TrialEntry(
+                    candidateID: entry.candidateID, lambda: entry.lambda, band: entry.band, deltaSteps: entry.deltaSteps, cutoff: cutoff,
+                    trainingCount: entry.trainingCount, fallback: entry.fallback, version: entry.version
+                )
+            },
+            nightSource: record.nightSource, tieKey: record.tieKey
+        )
+    }
+
+    static func zoned(_ answer: TrialAnswer, offset: TimeInterval) -> TrialAnswer {
+        TrialAnswer(
+            id: answer.id, observedAt: answer.observedAt, availableAt: answer.availableAt, timezoneOffset: offset, energy: answer.energy,
+            surface: answer.surface, exposure: answer.exposure, question: answer.question
+        )
+    }
+
+    @Test("The development period ends after its last local day under every offset shown in it (a fall-back during the 28 days)")
+    func developmentEndAcrossFallBack() throws {
+        let ids = F.studyIDs(.development, count: 2)
+        // A: enrolled on day 0 (D_dev = day 56), answers on days 0–27 at offset 0.
+        let first = F.participant(ids[0], days: 28) { day, slot in F.Slot(observed: F.cycle(day + slot), display: .mid, fixed: .mid, c1: [.mid]) }
+        // B (the reviewer's probe): enrolled on day 40, answers from day 50 to day 80; +2 h until day 70, +1 h from then on. Its
+        // period is local days 50–77.
+        let raw = F.participant(ids[1], days: 31, enrolmentDay: 50) { day, slot in
+            F.Slot(observed: F.cycle(day + slot), display: .mid, fixed: .mid, c1: [F.cycle(day + slot), .mid])
+        }
+        func offset(_ date: Date) -> TimeInterval { date < F.at(day: 70, hour: 0) ? 7_200 : 3_600 }
+        var records = raw.records.map { Self.zoned($0, offset: offset($0.issuedAt)) }
+        var answers = raw.answers.map { Self.zoned($0, offset: offset($0.observedAt)) }
+        // Day 77, 22:30 UTC is 23:30 under +1 h: still local day 77, the period's last; midnight under +2 h was 22:00 UTC.
+        records.append(Self.zoned(F.record(day: 77, hour: 21.5, display: .mid, fixed: .mid, c1: [.high, .high]), offset: 3_600))
+        answers.append(TrialAnswer(
+            id: "late", observedAt: F.at(day: 77, hour: 22.5), availableAt: F.at(day: 77, hour: 22.5), timezoneOffset: 3_600, energy: 5
+        ))
+        let second = TrialParticipantData(studyID: ids[1], enrolledAt: F.at(day: 40, hour: 0), records: records, answers: answers)
+        let all = [first, second]
+        func run(_ asOf: Date) -> TrialDevelopmentReport { TrialDevelopmentAnalysis.run(plan: F.plan(asOf: asOf), participants: all) }
+
+        let lastDayEnd = F.at(day: 77, hour: 23)
+        let prepared = PreparedTrial.prepare(plan: F.plan(asOf: F.at(day: 78, hour: 0)), participants: all)
+        let late = try #require(prepared.participants.first { $0.studyID == ids[1] })
+        #expect(late.developmentEnd == lastDayEnd && late.pairs.first { $0.answerID == "late" }?.period == .development)
+        let early = try #require(prepared.participants.first { $0.studyID == ids[0] })
+        #expect(early.developmentEnd == F.at(day: 28, hour: 0), "no offset change: midnight under its own offset")
+
+        #expect(run(F.at(day: 90, hour: 0)).dueAt == lastDayEnd, "was 22:00 UTC")
+        let beforeEnd = run(F.at(day: 77, hour: 22))
+        #expect(!beforeEnd.isDue && beforeEnd.openPeriods == 1, "the probe: due here, missing the 22:30 answer")
+        let atDue = run(lastDayEnd)
+        let later = run(F.at(day: 78, hour: 0))
+        #expect(atDue.isDue && atDue.selectionPairs == 225 && later.selectionPairs == 225)
+        #expect(atDue.lambdaErrors == later.lambdaErrors && atDue.differenceSD == later.differenceSD)
+    }
+
+    @Test("Final report: decoding failures of the final-evaluation period before the as-of instant, as the development report counts")
+    func finalDecodingFailures() throws {
+        let development = F.studyIDs(.development, count: 1)[0]
+        let heldOut = F.studyIDs(.heldOut, count: 1)[0]
+        // Development is days 0–27 for the first, final from day 28; the held-out participant is all final.
+        let base = Self.perfectC1(development, days: 35)
+        let three = Self.perfectC1(heldOut, days: 3)
+        let data = [
+            TrialParticipantData(
+                studyID: development, enrolledAt: base.enrolledAt, records: base.records, answers: base.answers,
+                decodingFailureTimes: [F.at(day: 10, hour: 12), F.at(day: 30, hour: 12), F.at(day: 36, hour: 12)]
+            ),
+            TrialParticipantData(
+                studyID: heldOut, enrolledAt: three.enrolledAt, records: three.records, answers: three.answers,
+                decodingFailureTimes: [F.at(day: -1, hour: 12), F.at(day: 1, hour: 12), F.at(day: 40, hour: 0)]
+            ),
+        ]
+        let asOf = F.at(day: 35, hour: 0)
+        let report = try TrialFinalAnalysis.run(plan: F.plan(lock: F.lock(target: 3), asOf: asOf), participants: data)
+        let rows = Dictionary(uniqueKeysWithValues: report.participants.map { ($0.studyID, $0.decodingFailures) })
+        #expect(rows == [development: 1, heldOut: 1], "day 30 and day 1; not development, before enrolment or after as-of")
+        #expect(TrialDevelopmentAnalysis.run(plan: F.plan(asOf: asOf), participants: data).missingness.decodingFailures == 1)
+        // The reviewer's probe: a failure on day 30, as of day 3, is not counted.
+        let probe = TrialParticipantData(
+            studyID: heldOut, enrolledAt: three.enrolledAt, records: three.records, answers: three.answers,
+            decodingFailureTimes: [F.at(day: 30, hour: 0)]
+        )
+        let early = try TrialFinalAnalysis.run(plan: F.plan(lock: F.lock(), asOf: F.at(day: 3, hour: 0)), participants: [probe])
+        #expect(early.participants.map(\.decodingFailures) == [0])
+    }
+
     @Test("Blocks: records of another SceneEngine version are left out, answers matched to them are not outcomes")
     func blocks() throws {
         let id = F.studyIDs(.development, count: 1)[0]

@@ -131,9 +131,17 @@ public enum PersonalOffsetCalibration {
     /// that Monday 00:00 itself (so an implausible stored cutoff shows as a mismatch). nil without stored inputs.
     public static func estimationCutoff(of record: IssuedForecast) -> Date? {
         guard let inputs = record.forecastInputs else { return nil }
-        let fixed = weekCutoff(at: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
-        guard let stored = record.shadowForecasts?.lazy.compactMap({ $0.auxiliary.personalOffset?.estimationCutoff }).first,
-              stored <= record.issuedAt, abs(stored.timeIntervalSince(fixed)) <= storedCutoffSlack else { return fixed }
+        let stored = record.shadowForecasts?.lazy.compactMap { $0.auxiliary.personalOffset?.estimationCutoff }.first
+        return estimationCutoff(stored: stored, issuedAt: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
+    }
+
+    /// The acceptance rule of `estimationCutoff(of:)` on plain values, so that the LP6 analysis applies the same rule to the cutoff
+    /// it reads back (`TrialRecord.estimationCutoff`, 1 November 2026): `stored` when it is at or before `issuedAt` and within
+    /// `storedCutoffSlack` of Monday 00:00 under the issue-time offset `timezoneOffset`, else that Monday 00:00 (also without a
+    /// stored cutoff).
+    public static func estimationCutoff(stored: Date?, issuedAt: Date, timezoneOffset: TimeInterval) -> Date {
+        let fixed = weekCutoff(at: issuedAt, timezoneOffset: timezoneOffset)
+        guard let stored, stored <= issuedAt, abs(stored.timeIntervalSince(fixed)) <= storedCutoffSlack else { return fixed }
         return stored
     }
 
