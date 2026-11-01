@@ -1005,6 +1005,12 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Xcode Cloud build 19 (`803ac37f`, Xcode 27.1, iOS 27 simulator): SUCCEEDED** with decisions 12 and 14 and BG-2 merged:
+  every package test (the first run of `AcutePushPolicyTests`' one push per cluster and card updates,
+  `NotificationCoordinatorTests.laterRedNightUpdatesTheCardWithoutAPush`, the secondary channel's encoding and copy,
+  `FocusActivityPresentationTests.lastSegmentStaleAtTimeoutDrawsTheEnd`, `DataJobBackgroundTests`) and 71 UI tests (1
+  skipped, 0 failures). Schema 5.0.0 came after it and passed the store checks #20 and #21 (decision 10 entry); the next full
+  build and Roger's next Mac round run everything together.
 - **Mac round on `154e6d8c` (1 November 2026, `8b01d8ad`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
   with `DV_SLOW_TESTS=1`: 4,413 tests in 693 suites, 0 failures (4 known issues); app and widget built in Debug, Release,
   Internal and Beta with 0 warnings; release harness clean in all three release configurations (privacy manifests complete);
