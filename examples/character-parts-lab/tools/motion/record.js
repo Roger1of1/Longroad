@@ -13,7 +13,8 @@ function recordClip(R, ART, WALKS, clips, name, opts) {
   for (const [k, v] of Object.entries(clips)) parsed[k] = v.layer ? v : R.parseClip(v);
   const c = parsed[name];
   if (!c) throw new Error(`no clip "${name}"`);
-  const player = R.createActionPlayer(ART, WALKS, { slope: o.slope === null ? c.stage.slope : o.slope, clips: parsed, seed: o.seed, parts: o.parts });
+  // o.player: more player options (the motion tools' --player)
+  const player = R.createActionPlayer(ART, WALKS, Object.assign({ slope: o.slope === null ? c.stage.slope : o.slope, clips: parsed, seed: o.seed, parts: o.parts }, o.player || {}));
   const K = player.rig.kin;
   const nextsOf = x => Array.isArray(x.exit.next) ? x.exit.next.map(n => n.name) : x.exit.next ? [x.exit.next] : [];
   let head = name;

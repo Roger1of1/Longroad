@@ -122,7 +122,8 @@ const BASELINES = [
 function playScene(L, clips, scene, o) {
   const R = L.R, parsed = {};
   for (const [k, v] of Object.entries(clips)) parsed[k] = v.layer ? v : R.parseClip(v);
-  const player = R.createActionPlayer(L.ART, L.WALKS, { slope: 5, seed: 7, clips: parsed, parts: 'v2', secondary: !o || o.secondary !== false });
+  // L.playerOptions: more player options (motion.js --player)
+  const player = R.createActionPlayer(L.ART, L.WALKS, Object.assign({ slope: 5, seed: 7, clips: parsed, parts: 'v2' }, L.playerOptions || {}, { secondary: !o || o.secondary !== false }));
   const walkIn = walkInTime(L), frames = [], events = [], loops = (o && o.loops) || 2, name = scene.name, kind = scene.kind;
   if (kind === 'baseStand') player.startStanding(0); else player.startWalking(0);
   let phase = 'walkIn', played = false, pauseAt = null, walkingAt = null, clipGoneAt = null, stoodAt = null;

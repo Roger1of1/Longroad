@@ -1992,7 +1992,7 @@ $('mStates').addEventListener('click', () => setMode('states'));
 // An IK target's keys in one order (the shipped clips' own): the space, the options, the channels, the weight
 const IK_KEY_ORDER = ['space', 'relative', 'reach', 'fold', 'eyes', 'x', 'y', 'rot', 'roll', 'weight'];
 function clipJSON(c) {
-  const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
+  const order = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'overlap', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
   const o = {}; for (const k of order) if (c[k] !== undefined) o[k] = c[k];
   o.$schema = './clip.schema.json';
   o.ik = Object.fromEntries(Object.entries(o.ik || {}).map(([e, s]) => [e, Object.fromEntries([...IK_KEY_ORDER.filter(k => s[k] !== undefined),

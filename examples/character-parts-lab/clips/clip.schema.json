@@ -1,8 +1,8 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/Roger1of1/Longroad/examples/character-parts-lab/clips/clip.schema.json",
- "title": "Longroad action clip, format versions 1 to 3",
- "description": "A keyframed action for the illustrator's figure, layered over the procedural walk and stand. Versions 2 and 3 add optional keys (FORMAT.md, \"Version 2\" and \"Version 3\"); a file says the lowest version that has every key it uses (version 1 when it uses none). The rules the schema cannot say (that version rule, key times increasing, the loop inside the clip, Bézier x in 0..1, a hand not in its own arm's space, the feet named by side or by stance but not both, and how a player samples, blends and solves) are in FORMAT.md; lab/rig.js parseClip checks all of them.",
+ "title": "Longroad action clip, format versions 1 to 4",
+ "description": "A keyframed action for the illustrator's figure, layered over the procedural walk and stand. Versions 2, 3 and 4 add optional keys (FORMAT.md, \"Version 2\", \"Version 3\" and \"Version 4\"); a file says the lowest version that has every key it uses (version 1 when it uses none). The rules the schema cannot say (that version rule, key times increasing, the loop inside the clip, Bézier x in 0..1, a hand not in its own arm's space, the feet named by side or by stance but not both, and how a player samples, blends and solves) are in FORMAT.md; lab/rig.js parseClip checks all of them.",
  "type": "object",
  "required": [
   "format",
@@ -22,9 +22,10 @@
    "enum": [
     1,
     2,
-    3
+    3,
+    4
    ],
-   "description": "1; 2 when the clip uses a version 2 key; 3 when it uses a version 3 key (feet by stance, relative foot targets)."
+   "description": "1; 2 when the clip uses a version 2 key; 3 when it uses a version 3 key (feet by stance, relative foot targets); 4 when it uses a version 4 key (loop.cyclic, overlap)."
   },
   "name": {
    "type": "string",
@@ -69,11 +70,21 @@
       "end": {
        "type": "number",
        "exclusiveMinimum": 0
+      },
+      "cyclic": {
+       "type": "boolean",
+       "description": "Version 4: the keys at start and end are one key across the wrap; their automatic tangent is taken across the seam (FORMAT.md, \"Cyclic loops\"). Default false."
       }
      }
     }
    ],
    "description": "While held, time wraps from end back to start. Default null."
+  },
+  "overlap": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 4,
+   "description": "Version 4: overlap, 0 (the default) to 4: the neck, the head, the forearms and the hands are sampled later down each chain (0.02, 0.04, 0.03 and 0.06 s per unit), giving way by an IK target's weight on that limb (FORMAT.md, \"Overlap\")."
   },
   "layer": {
    "type": "object",

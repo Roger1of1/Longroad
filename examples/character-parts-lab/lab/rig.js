@@ -726,18 +726,46 @@ function decompose(J, rootX) {
   return P;
 }
 // A foot on its support as the rig's stance model has it: the flat-heel point (where the heel would touch if the sole were flat; world),
-// and the roll from the support's angle th (+ toes up, turning about the heel; - heel up, turning about the ball with the toe flat)
+// and the roll from the support's angle th (+ toes up, turning about the heel; - heel up, turning about the ball with the toe flat).
+// A foot in the air (its flat-heel point above the ground) turns about a pivot that moves smoothly from the ball to the heel within a
+// band of degrees around flat (0 itself excepted): the ankle's offset from the flat-heel point is the two pivots' offsets blended by
+// smoother over the band (the toe's bend too), so a roll that crosses 0 while it changes moves the ankle with no break in its velocity.
+// Turning about one point and then the other, it broke by (HEEL + BALL) x the roll rate in one step: 557 px/s at the knee in every
+// start of the walk, 815 px/s in kick_stone (1 November 2026). The band grows from 0 with the flat-heel point on the ground to
+// PIVOT_BAND degrees at PIVOT_LIFT units above it, so a foot on the ground pivots on its heel or its ball exactly, as before, bit for
+// bit (a loaded foot rolls on the edge it stands on). The rolls cross 0 in the air 10 to 40 px up (the start's step, the kick).
+const PIVOT_BAND = 15;
+const PIVOT_LIFT = CHAR ? 0.06 * KB : 0.06;   // (on another body, its legs' length over the reference's)
+const pivotWidth = lift => lift > 0 ? PIVOT_BAND * smoother(lift / PIVOT_LIFT) : 0;
+// The ankle's offset from the flat-heel point at a roll for a band of width w (0: the heel or the ball as before), and the toe's bend
+function footOffset(roll, th, w) {
+  const pitch = th + roll;
+  if (roll === 0 || !(Math.abs(roll) < w)) {
+    if (roll >= 0) return { off: rot({ x: HEEL, y: ANK }, pitch), toe: 0 };
+    return { off: add(mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL), rot({ x: -BALL, y: ANK }, pitch)), toe: -roll };
+  }
+  const s = smoother((roll + w) / (2 * w));
+  const h = rot({ x: HEEL, y: ANK }, pitch), b = add(mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL), rot({ x: -BALL, y: ANK }, pitch));
+  return { off: { x: b.x + (h.x - b.x) * s, y: b.y + (h.y - b.y) * s }, toe: -roll * (1 - s) };
+}
 function footFromContact(c, th) {
-  const pitch = th + c.roll, heelG = { x: c.x, y: c.y };
+  const pitch = th + c.roll, heelG = { x: c.x, y: c.y }, w = c.roll !== 0 ? pivotWidth(c.y - groundY(c.x)) : 0;
+  if (Math.abs(c.roll) < w) { const f = footOffset(c.roll, th, w); return { ankle: add(heelG, f.off), pitch, toe: f.toe }; }
   if (c.roll >= 0) return { ankle: add(heelG, rot({ x: HEEL, y: ANK }, pitch)), pitch, toe: 0 };
   const ball = add(heelG, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL));
   return { ankle: add(ball, rot({ x: -BALL, y: ANK }, pitch)), pitch, toe: -c.roll };
 }
+// The inverse: on the ground as before; in the air the band's width depends on the flat-heel point being found, so it is found by eight
+// steps of fixed-point iteration from the pivot outside the band (a contact read back misses the one a foot was made from by at most
+// 0.003 px)
 function contactOf(leg, th) {
   const roll = leg.pitch - th;
-  if (roll >= 0) { const h = sub(leg.ankle, rot({ x: HEEL, y: ANK }, leg.pitch)); return { x: h.x, y: h.y, roll }; }
-  const ball = sub(leg.ankle, rot({ x: -BALL, y: ANK }, leg.pitch));
-  const h = sub(ball, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL));
+  let h;
+  if (roll >= 0) h = sub(leg.ankle, rot({ x: HEEL, y: ANK }, leg.pitch));
+  else { const ball = sub(leg.ankle, rot({ x: -BALL, y: ANK }, leg.pitch)); h = sub(ball, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL)); }
+  if (roll !== 0 && Math.abs(roll) < pivotWidth(h.y - groundY(h.x))) {
+    for (let k = 0; k < 8; k++) h = sub(leg.ankle, footOffset(roll, th, pivotWidth(h.y - groundY(h.x))).off);
+  }
   return { x: h.x, y: h.y, roll };
 }
 // Two-bone IK; of its two solutions, the one whose middle joint lies nearer the FK pose's (pole), so knees and elbows keep their side
@@ -960,7 +988,8 @@ const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far',
 // ---------- Format version 2 (clips/FORMAT.md, "Version 2"): additive; a file that uses none of it stays version 1 ----------
 // CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs).
 // Version 3 (FORMAT.md, "Version 3"): feet named by stance and foot targets relative to the foot's contact.
-const CLIP_VERSIONS = [1, 2, 3], CLIP_VERSION_MAX = 3;
+// Version 4 (FORMAT.md, "Version 4"): cyclic loops (loop.cyclic).
+const CLIP_VERSIONS = [1, 2, 3, 4], CLIP_VERSION_MAX = 4;
 const CLIP_SLOTS = RIG_SLOTS.map(s => s.slot);
 // Swap keys a clip may use: the first PSD's parts and the step 2 slots
 const CLIP_SWAP_KEYS = [...new Set([...CLIP_PARTS, ...CLIP_SLOTS])];
@@ -1037,10 +1066,15 @@ const SPRING_DEFAULTS = {
 };
 const SPRING_NAMES = Object.keys(SPRING_DEFAULTS);
 const CLIP_POSTURES = ['stand', 'seated'];
-// The lowest format version a clip (raw or parsed) needs: 3 if it uses a version 3 key, 2 if it uses a version 2 key, else 1.
-// uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
+// Version 4, overlap (FORMAT.md, "Overlap"): how much later down each chain a bone's channels are sampled, s per unit of overlap
+// (the "successive breaking of joints": the head after the neck, the hand after the forearm), and the bones an IK target or the
+// look-at takes over, where the lag gives way by the target's weight so contacts hold
+const OVERLAP_LAG = { neck: 0.02, head: 0.04, farm0: 0.03, hand0: 0.06, farm1: 0.03, hand1: 0.06 };
+const OVERLAP_IK = { hand0: ['uarm0', 'farm0', 'hand0'], hand1: ['uarm1', 'farm1', 'hand1'], look: ['neck', 'head'] };
+// The lowest format version a clip (raw or parsed) needs: 4 if it uses a version 4 key, 3 if a version 3 key, 2 if a version 2
+// key, else 1. uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
 function clipMinVersion(c) {
-  const v2 = [], v3 = [];
+  const v2 = [], v3 = [], v4 = [];
   const keysOf = o => Object.values(o || {});
   for (const chans of keysOf(c.bones)) for (const keys of keysOf(chans)) if (keys.some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   for (const [e, s] of Object.entries(c.ik || {})) {
@@ -1058,8 +1092,10 @@ function clipMinVersion(c) {
   if (c.exit && Array.isArray(c.exit.next)) v2.push('exit.next');
   if (c.entry && c.entry.posture !== undefined) v2.push('entry.posture');
   if (c.exit && c.exit.posture !== undefined) v2.push('exit.posture');
-  const u2 = [...new Set(v2)], u3 = [...new Set(v3)];
-  return { version: u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3], byVersion: { 2: u2, 3: u3 } };
+  if (c.loop && c.loop.cyclic !== undefined) v4.push('loop.cyclic');
+  if (c.overlap !== undefined) v4.push('overlap');
+  const u2 = [...new Set(v2)], u3 = [...new Set(v3)], u4 = [...new Set(v4)];
+  return { version: u4.length ? 4 : u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3, ...u4], byVersion: { 2: u2, 3: u3, 4: u4 } };
 }
 
 // ---------- Characters: clips on another body (clips/FORMAT.md, "Characters and retargeting") ----------
@@ -1117,9 +1153,29 @@ function bezierEase(e, u) {
   if (Math.abs(X(s) - u) > 1e-7) { let lo = 0, hi = 1; s = u; for (let i = 0; i < 50; i++) { if (X(s) < u) lo = s; else hi = s; s = (lo + hi) / 2; } }
   return ((ay * s + by) * s + cy) * s;
 }
+// Version 4: a clip's cyclic seam, its loop when `loop.cyclic` is set (FORMAT.md, "Cyclic loops"), else null. Sampling a channel
+// with it makes the keys at loop.start and loop.end one key across the wrap.
+const clipSeam = c => c && c.loop && c.loop.cyclic === true ? c.loop : null;
+// Version 4: the tangent of a cyclic loop's seam key (the key at loop.start or at loop.end, which the loop lint holds equal): the
+// automatic rule across the wrap, from the last key before loop.end through the seam to the first key after loop.start, so the
+// entry into the loop, the wrap and the exit after release() all pass the seam at one speed. null when key j is not at the seam
+// or the channel lacks a key at either end (it then keeps the rule below).
+function seamTangent(keys, j, seam) {
+  const t = keys[j].t;
+  if (Math.abs(t - seam.start) > 1e-9 && Math.abs(t - seam.end) > 1e-9) return null;
+  const i0 = keys.findIndex(k => Math.abs(k.t - seam.start) <= 1e-9), i1 = keys.findIndex(k => Math.abs(k.t - seam.end) <= 1e-9);
+  if (i0 < 0 || i1 <= i0) return null;
+  const a = keys[i1 - 1], b = keys[i0 + 1], ha = seam.end - a.t, hb = b.t - seam.start;
+  const dl = (keys[i1].v - a.v) / ha, dr = (b.v - keys[i0].v) / hb;
+  if (dl * dr <= 0) return 0;
+  const m = (b.v - a.v) / (ha + hb), lim = 3 * Math.min(Math.abs(dl), Math.abs(dr));
+  return Math.abs(m) > lim ? Math.sign(m) * lim : m;
+}
 // Tangent (value per second) of key j for 'smooth' segments: zero at the first and last key and at turning points; otherwise the
-// slope between its neighbours, limited to three times the smaller adjacent slope so a segment never overshoots (monotone cubic)
-function keyTangent(keys, j) {
+// slope between its neighbours, limited to three times the smaller adjacent slope so a segment never overshoots (monotone cubic).
+// seam (version 4, clipSeam): a cyclic loop's seam keys take seamTangent instead
+function keyTangent(keys, j, seam) {
+  if (seam) { const s = seamTangent(keys, j, seam); if (s !== null) return s; }
   if (j <= 0 || j >= keys.length - 1) return 0;
   const a = keys[j - 1], k = keys[j], b = keys[j + 1];
   const dl = (k.v - a.v) / (k.t - a.t), dr = (b.v - k.v) / (b.t - k.t);
@@ -1127,8 +1183,11 @@ function keyTangent(keys, j) {
   const m = (b.v - a.v) / (b.t - a.t), lim = 3 * Math.min(Math.abs(dl), Math.abs(dr));
   return Math.abs(m) > lim ? Math.sign(m) * lim : m;
 }
-// A numeric channel at time t: constant before the first key and after the last; between keys, the outgoing key's easing
-function sampleKeys(keys, t) {
+// A numeric channel at time t: constant before the first key and after the last; between keys, the outgoing key's easing.
+// seam (version 4): the clip's cyclic seam (clipSeam), or absent. weight (the player's option c2Weights, for an IK weight or a foot
+// lock; FORMAT.md, "Player"): a smooth segment that leaves and arrives flat is the quintic smoother, C2 at both keys, so a limb blended
+// towards a far target starts and stops without a step in its acceleration
+function sampleKeys(keys, t, seam, weight) {
   const n = keys.length;
   if (t <= keys[0].t) return keys[0].v;
   if (t >= keys[n - 1].t) return keys[n - 1].v;
@@ -1139,7 +1198,8 @@ function sampleKeys(keys, t) {
   if (e === 'linear') return a.v + (b.v - a.v) * u;
   if (e === 'smooth') {
     // Version 2: a key's own slopes (value per second) replace the automatic tangent, `tout` leaving it and `tin` arriving at it
-    const m0 = (a.tout !== undefined ? a.tout : keyTangent(keys, lo)) * h, m1 = (b.tin !== undefined ? b.tin : keyTangent(keys, lo + 1)) * h, u2 = u * u, u3 = u2 * u;
+    const m0 = (a.tout !== undefined ? a.tout : keyTangent(keys, lo, seam)) * h, m1 = (b.tin !== undefined ? b.tin : keyTangent(keys, lo + 1, seam)) * h, u2 = u * u, u3 = u2 * u;
+    if (weight && m0 === 0 && m1 === 0) return a.v + (b.v - a.v) * u3 * (u * (6 * u - 15) + 10);
     return (2 * u3 - 3 * u2 + 1) * a.v + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b.v + (u3 - u2) * m1;
   }
   return a.v + (b.v - a.v) * bezierEase(Array.isArray(e) ? e : CLIP_EASES[e], u);
@@ -1155,7 +1215,8 @@ function parseClip(src) {
   const known = (obj, keys, where) => { for (const k of Object.keys(obj || {})) if (!keys.includes(k)) err.push(`${where}: unknown key "${k}"`); };
   const NAME = /^[a-z][a-z0-9_]*$/;
   if (!c || typeof c !== 'object') throw new Error('clip: not an object');
-  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'], 'clip');
+  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs', 'overlap'], 'clip');
+  if (c.overlap !== undefined && (!num(c.overlap) || c.overlap < 0 || c.overlap > 4)) err.push('overlap must be a number 0..4');
   if (c.format !== CLIP_FORMAT) err.push(`format must be "${CLIP_FORMAT}"`);
   if (!CLIP_VERSIONS.includes(c.version)) err.push(`version must be ${CLIP_VERSIONS.join(', ')} (this player reads versions 1 to ${CLIP_VERSION_MAX})`);
   else {
@@ -1173,8 +1234,9 @@ function parseClip(src) {
   if (!num(c.fps) || c.fps <= 0) err.push('fps must be positive');
   c.loop = c.loop === undefined ? null : c.loop;
   if (c.loop !== null) {
-    known(c.loop, ['start', 'end'], 'loop');
+    known(c.loop, ['start', 'end', 'cyclic'], 'loop');
     if (!num(c.loop.start) || !num(c.loop.end) || c.loop.start < 0 || c.loop.end <= c.loop.start || c.loop.end > D + 1e-9) err.push('loop needs 0 <= start < end <= duration');
+    if (c.loop.cyclic !== undefined && typeof c.loop.cyclic !== 'boolean') err.push('loop.cyclic must be true or false');
   }
   c.layer = Object.assign({ track: 'body', mode: 'override' }, c.layer || {});
   known(c.layer, ['track', 'mode', 'mask', 'reference'], 'layer');
@@ -1278,29 +1340,36 @@ function parseClip(src) {
   if (err.length) throw new Error(`clip ${typeof name === 'string' ? name : '?'}: ${err.join('; ')}`);
   return c;
 }
-// A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps
-function sampleClip(c, t) {
-  const ch = {}, ik = {}, swaps = {};
+// A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps.
+// Every numeric channel is sampled with the clip's cyclic seam (version 4), if it has one; c2w (the player's c2Weights): the IK weights
+// and the foot locks with C2 ramps. Version 4, overlap: a bone in OVERLAP_LAG is sampled lag x overlap x (1 - its IK weight) earlier
+// (wrapped: the instance has wrapped its loop, so inside the loop the lagging time wraps too)
+function sampleClip(c, t, c2w, wrapped) {
+  const ch = {}, ik = {}, swaps = {}, seam = clipSeam(c), ov = c.overlap || 0, ikw = {};
+  if (ov > 0) for (const [e, spec] of Object.entries(c.ik)) for (const b of OVERLAP_IK[e] || []) ikw[b] = Math.max(ikw[b] || 0, Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam, c2w))));
   for (const [b, chans] of Object.entries(c.bones)) {
     if (!(c.layer.mask[b] > 0)) continue;
-    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, t);
+    const lag = ov > 0 && OVERLAP_LAG[b] ? OVERLAP_LAG[b] * ov * (1 - (ikw[b] || 0)) : 0;
+    let tb = t;
+    if (lag > 0) { tb = t - lag; if (wrapped && c.loop && t >= c.loop.start && tb < c.loop.start) tb += c.loop.end - c.loop.start; }
+    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, tb, seam);
   }
   for (const [e, spec] of Object.entries(c.ik)) {
-    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t))) };
-    for (const k of CLIP_EFFECTORS_V2[e].channels) if (k !== 'weight' && spec[k]) out[k] = sampleKeys(spec[k], t);
+    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam, c2w))) };
+    for (const k of CLIP_EFFECTORS_V2[e].channels) if (k !== 'weight' && spec[k]) out[k] = sampleKeys(spec[k], t, seam);
     for (const op of Object.keys(CLIP_EFFECTORS_V2[e].options)) if (spec[op] !== undefined) out[op] = spec[op];
     ik[e] = out;
   }
   for (const [part, keys] of Object.entries(c.swaps)) swaps[part] = sampleStep(keys, t);
   const out = { ch, ik, swaps, order: c.order.length ? sampleStep(c.order, t) : null };
   // Version 2: the stand's foot locks and the springs' settings, mix sampled at t
-  if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t))); }
-  if (c.springs) { out.springs = {}; for (const [s, set] of Object.entries(c.springs)) { const o = out.springs[s] = { ...set }; if (set.mix) o.mix = sampleKeys(set.mix, t); } }
+  if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t, seam, c2w))); }
+  if (c.springs) { out.springs = {}; for (const [s, set] of Object.entries(c.springs)) { const o = out.springs[s] = { ...set }; if (set.mix) o.mix = sampleKeys(set.mix, t, seam); } }
   return out;
 }
 // When the effector's current activation began: the start of the run of positive weight that contains t (0 if it runs from the start)
-function activationStart(keys, t) {
-  if (sampleKeys(keys, t) <= 0) return null;
+function activationStart(keys, t, seam, c2w) {
+  if (sampleKeys(keys, t, seam, c2w) <= 0) return null;
   let ta = 0;
   for (let i = 0; i < keys.length && keys[i].t <= t; i++) if (keys[i].v <= 0) ta = keys[i].ease === 'hold' && i + 1 < keys.length ? keys[i + 1].t : keys[i].t;
   return Math.min(ta, t);
@@ -1320,19 +1389,34 @@ const breathCurve = p => 0.5 - 0.5 * Math.cos(2 * Math.PI * (p < 0.4 ? p / 0.4 *
 // An underdamped spring (frequency f Hz, damping ratio z) for follow-through that overshoots and settles
 function dampedSpring(s, target, f, z, dt) { const w = 2 * Math.PI * f; s.v += (-w * w * (s.x - target) - 2 * z * w * s.v) * dt; s.x += s.v * dt; return s.x; }
 
+// The layered idle (the player's option idle, opt-in; FORMAT.md, "Player"): small sines with mutually unrelated periods added like the
+// breath, so a standing or seated figure never visibly repeats or freezes: [channel, amplitude at idle 1 (degrees, or units), period s]
+const IDLE_LAYERS = [['head.rot', 0.6, 5.3], ['chest.rot', 0.4, 11.7], ['hip.x', 1 / 240, 7.9], ['neck.rot', 0.3, 3.7]];
 // The player's tunable numbers (FORMAT.md, "Player"): fades, the stop step, breathing, blinks, follow-through
 const PLAYER_DEFAULTS = {
   stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22, tempo: 1,
   breathPeriod: 4, breathJitter: 0.1, breathChest: -1.6, breathShoulder: 0.03, breathHead: 1.2, breathWalking: 0.3,
   blinkFirst: [1.5, 3.5], blinkGap: [3, 6], blinkDur: [0.1, 0.15], blinkDouble: 0.15, blinkDoubleGap: 0.15,
   legSoft: 0.997, armSoft: 0.99,
+  // Fades sized by the pose gap (FORMAT.md, "Player", "Fades from the gap"): a crossfade over a gap g peaks at 1.875 g / fade, so a
+  // clip's fade in or out is at least 1.875 g / fadeSpeed (800 PSD px/s, about 1.2 m/s at life size; tuned with the transition
+  // audit on the round 6 clips before their fixes), up to fadeLongest seconds, and never shorter than the clip's own
+  fadeSpeed: 800 / 240, fadeLongest: 0.6,
 };
 
 function createActionPlayer(ART, WALKS, opts) {
   // Rig v2 options: parts ('v1' or 'v2', the art set the final rig draws; default as createRig), capGain (the shoulder cap), springs
   // (per-bone spring settings over SPRING_DEFAULTS, { name: { field: value } })
+  // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026);
+  // c2Weights: IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat (off by default);
+  // idle: the layered idle's amplitude (0, the default: off; 1: IDLE_LAYERS as written); blinkShape: 'even' (the default: half,
+  // closed, half over 30/40/30 % of 0.10-0.15 s) or 'asymmetric' (closing fast, opening slowly: 20/30/50 % of 0.16-0.24 s)
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
-    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {} }, PLAYER_DEFAULTS, opts || {});
+    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false, idle: 0,
+    blinkShape: 'even' }, PLAYER_DEFAULTS, opts || {});
+  if (o.gapFades === undefined) o.gapFades = true;
+  if (o.blinkShape === undefined) o.blinkShape = 'even';
+  if (!['even', 'asymmetric'].includes(o.blinkShape)) throw new Error(`blinkShape must be even or asymmetric, not ${o.blinkShape}`);
   const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
   const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
@@ -1562,13 +1646,70 @@ function createActionPlayer(ART, WALKS, opts) {
     const x = frame.J.leg.map(l => K.contactOf(l, slope).x);
     return Math.abs(x[0] - x[1]) < 1e-9 ? rigStand.state.standFront : x[0] > x[1] ? 0 : 1;
   }
+  // ---------- Fades sized by the pose gap (FORMAT.md, "Player", "Fades from the gap") ----------
+  // The points a clip moves, as the transition audit measures a crossfade (tools/motion/transitions.js): the head with the spine or
+  // neck (or a look), an arm's hand and elbow with that arm (or its hand target), the hip with the hip or pelvis (or a hip target)
+  const GAP_POINTS = [['head', J => J.head], ['hand0', J => J.arm[0].hand], ['hand1', J => J.arm[1].hand], ['elbow0', J => J.arm[0].elbow],
+    ['elbow1', J => J.arm[1].elbow], ['hip', J => J.hip]];
+  const gapOwned = new WeakMap();
+  function gapPoints(c) {
+    if (gapOwned.has(c)) return gapOwned.get(c);
+    const m = c.layer.mask, has = (...bs) => bs.some(b => m[b] > 0) && bs.some(b => c.bones[b]);
+    const owns = n => n === 'head' ? has('chest', 'neck', 'head') || !!c.ik.look : n === 'hip' ? has('hip', 'pelvis') || !!c.ik.hip
+      : n.endsWith('0') ? has('uarm0', 'farm0', 'hand0') || !!c.ik.hand0 : has('uarm1', 'farm1', 'hand1') || !!c.ik.hand1;
+    const out = GAP_POINTS.filter(([n]) => owns(n));
+    gapOwned.set(c, out);
+    return out;
+  }
+  // The gap (units) between two poses over the points a clip moves: the arms and the head from the neck, the hip from the root on the
+  // ground (each pose from its own root and neck)
+  function poseGap(pts, JA, rootA, JB, rootB) {
+    let g = 0;
+    for (const [n, get] of pts) {
+      const a = get(JA), b = get(JB), hip = n === 'hip';
+      const ax = a.x - (hip ? rootA : JA.neck.x), ay = a.y - (hip ? groundY(rootA) : JA.neck.y);
+      const bx = b.x - (hip ? rootB : JB.neck.x), by = b.y - (hip ? groundY(rootB) : JB.neck.y);
+      g = Math.max(g, Math.hypot(ax - bx, ay - by));
+    }
+    return g;
+  }
+  // A fade over a gap: at least the clip's own, long enough that the crossfade's peak speed stays at fadeSpeed, at most fadeLongest
+  const gapFade = (own, g) => o.gapFades ? Math.max(own, Math.min(o.fadeLongest, 1.875 * g / o.fadeSpeed)) : own;
+  // The still poses a gap is measured against (evalStatic), kept per clip, time, front and slope (the clip's own seat)
+  const STILL_STAND = parseClip({ format: CLIP_FORMAT, version: 1, name: 'still_stand', duration: 1 });
+  const stills = new WeakMap();
+  function stillOf(c, t, front) {
+    if (!stills.has(c)) stills.set(c, new Map());
+    const m = stills.get(c), key = `${t}|${front}|${slope}`;
+    if (!m.has(key)) { const r = api.evalStatic(c, t, { front }); m.set(key, { J: r.J, root: r.P['root.x'] }); }
+    return m.get(key);
+  }
+  // A clip's fade in: from the figure as it is (an additive clip: from the still stand, the reference it adds to)
+  function fadeInFor(clip, front) {
+    if (!o.gapFades) return clip.fade.in;
+    const pts = gapPoints(clip);
+    if (!pts.length) return clip.fade.in;
+    const own = stillOf(clip, 0, front), from = clip.layer.mode === 'additive' || !frame ? stillOf(STILL_STAND, 0, front) : { J: frame.J, root: lastP['root.x'] };
+    return gapFade(clip.fade.in, poseGap(pts, own.J, own.root, from.J, from.root));
+  }
+  // A clip's way out, decided when it starts: into its next clip (that clip's fade in, over the gap between this clip's end and that
+  // clip's start) or to the stand (its fade out, over the gap between its end and the still stand)
+  function fadeOutFor(clip, next, front) {
+    const own = next ? next.fade.in : clip.fade.out;
+    if (!o.gapFades) return own;
+    const pts = next ? [...new Set([...gapPoints(clip), ...gapPoints(next)])] : gapPoints(clip);
+    if (!pts.length) return own;
+    const end = stillOf(clip, clip.duration, front), to = next && next.layer.mode !== 'additive' ? stillOf(next, 0, front) : stillOf(STILL_STAND, 0, front);
+    return gapFade(own, poseGap(pts, end.J, end.root, to.J, to.root));
+  }
   function startInstance(name, fade, events) {
     const clip = clips[name], P = lastP || locoPose().P;
     const r0 = clip.bones.root && clip.bones.root.x ? sampleKeys(clip.bones.root.x, 0) : 0;
     // Version 3: a clip that names its feet by stance plays with them named by side, front being the foot in front now
     const front = stanceClip(clip, 0) === clip ? null : frontNow();
-    const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? clip.fade.in : fade }, fadeOut: null,
-      anchorX: P['root.x'] - r0, held: !!clip.loop, exiting: false, cap: {}, act: {}, next: pickNext(clip), ref: referenceOf(clip) };
+    const next = pickNext(clip), nextClip = next && clips[next];
+    const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? fadeInFor(clip, front || 0) : fade }, fadeOut: null,
+      anchorX: P['root.x'] - r0, held: !!clip.loop, wrapped: false, exiting: false, cap: {}, act: {}, next, ref: referenceOf(clip), out: fadeOutFor(clip, nextClip, front || 0) };
     if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
     tracks[clip.layer.track].push(inst);
     events.push({ t: time, name: 'clipStart', source: name });
@@ -1590,10 +1731,26 @@ function createActionPlayer(ART, WALKS, opts) {
   function beginExit(inst, events) {
     inst.exiting = true;
     const next = inst.next && clips[inst.next];
-    if (next) { queue.unshift({ name: inst.next, fade: next.fade.in, chain: inst.clip.layer.track }); return; }
-    inst.fadeOut = { t: 0, dur: inst.clip.fade.out };
+    if (next) { queue.unshift({ name: inst.next, fade: inst.out, chain: inst.clip.layer.track }); return; }
+    inst.fadeOut = { t: 0, dur: exitFade(inst, inst.out, false) };
     handOff(inst, () => inst.anchorX + sampleKeys(inst.clip.bones.root.x, inst.clip.duration));
     events.push({ t: time, name: 'clipEnd', source: inst.name });
+  }
+  // What a clip fades out to when no other clip is under it on any track: the locomotion as it is now (the walk's swinging arms, or
+  // the stand), without IK; null when a clip is under it (its fade out stays as decided when it started)
+  function belowNow(inst) {
+    if (tracks[inst.clip.layer.track].indexOf(inst) > 0 || (inst.clip.layer.track === 'gesture' && tracks.body.length)) return null;
+    const P = locoPose().P;
+    return { J: K.fk(P), root: P['root.x'] };
+  }
+  // A fade out as it begins: at least the one decided when the clip started, and long enough for the gap to what it fades to (the
+  // locomotion now, the walk's swinging arms or the stand; with a clip under it, the still stand). From the clip's last pose at its
+  // end (the clip moves on while it fades), or, cut, from the figure as it is now
+  function exitFade(inst, own, cut) {
+    const c = inst.clip, pts = gapPoints(c), below = belowNow(inst);
+    if (!o.gapFades || !pts.length || !frame || (!cut && !below)) return own;
+    const to = below || stillOf(STILL_STAND, 0, inst.front || 0), from = cut ? { J: frame.J, root: lastP['root.x'] } : stillOf(c, c.duration, inst.front || 0);
+    return gapFade(own, poseGap(pts, from.J, from.root, to.J, to.root));
   }
   // Fades out every clip on a track now, looping or not, past canInterrupt or not, without starting its exit.next (a chained clip
   // not yet started is dropped); the top clip hands over to the stand where the figure is
@@ -1602,7 +1759,7 @@ function createActionPlayer(ART, WALKS, opts) {
     for (const inst of tracks[track]) {
       if (inst.fadeOut) continue;
       inst.held = false; inst.exiting = true;
-      inst.fadeOut = { t: 0, dur: fade === undefined || fade === null ? inst.clip.fade.out : fade };
+      inst.fadeOut = { t: 0, dur: fade === undefined || fade === null ? exitFade(inst, inst.clip.fade.out, true) : fade };
       if (inst === topOf(track)) handOff(inst, () => lastP ? lastP['root.x'] : null);
       events.push({ t: time, name: 'clipEnd', source: inst.name, data: { cut: true } });
     }
@@ -1614,9 +1771,9 @@ function createActionPlayer(ART, WALKS, opts) {
       const top = topOf(clip.layer.track);
       if (top && !interruptible(top)) continue;
       queue.splice(k--, 1);
-      startInstance(q.name, q.fade, events);
+      const started = startInstance(q.name, q.fade, events);
       // play(name, { cut }): the clip fades out the clips on the other tracks as it fades in
-      if (q.cut) for (const tr of q.cut === true ? CLIP_TRACKS : q.cut) if (tr !== clip.layer.track) cutTrack(tr, q.fade === undefined ? clip.fade.in : q.fade, events);
+      if (q.cut) for (const tr of q.cut === true ? CLIP_TRACKS : q.cut) if (tr !== clip.layer.track) cutTrack(tr, started.fadeIn.dur, events);
     }
     const busy = CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length;
     if (loco.walkReq && loco.mode === 'stand' && !busy) beginWalk();
@@ -1627,9 +1784,13 @@ function createActionPlayer(ART, WALKS, opts) {
         const c = inst.clip, t0 = inst.t;
         let t1 = t0 + DT / o.tempo;   // clip time: tempo 1 plays as written (a character's style may play slower)
         const cross = (a, b) => { for (const e of c.events) if (e.t > a && e.t <= b) events.push({ t: time, name: e.name, source: inst.name, data: e.data }); };
-        if (inst.held && c.loop && t1 >= c.loop.end) {
+        // Held, time wraps at loop.end. Version 4: a released cyclic loop that ends with the clip keeps wrapping while it leaves
+        // (its seam keys carry speed, and at the clip's end the motion would stop at once), without a loopStart event
+        if (c.loop && t1 >= c.loop.end && (inst.held || (clipSeam(c) && c.loop.end >= c.duration - 1e-9))) {
           cross(t0, c.loop.end); t1 = c.loop.start + (t1 - c.loop.end);
-          events.push({ t: time, name: 'loopStart', source: inst.name }); cross(c.loop.start - 1e-12, t1);
+          if (inst.held) events.push({ t: time, name: 'loopStart', source: inst.name });
+          inst.wrapped = true;
+          cross(c.loop.start - 1e-12, t1);
         } else cross(t0, t1);
         inst.t = Math.min(t1, c.duration);
         if (inst.fadeIn) { inst.fadeIn.t += DT; if (inst.fadeIn.t >= inst.fadeIn.dur) inst.fadeIn = null; }
@@ -1641,8 +1802,7 @@ function createActionPlayer(ART, WALKS, opts) {
       tracks[tr] = list.filter(i => !(i.fadeOut && i.fadeOut.t >= i.fadeOut.dur));
       const top = topOf(tr);
       if (top && !top.exiting && !top.held) {
-        const next = top.next && clips[top.next];
-        if (top.t >= top.clip.duration - (next ? next.fade.in : top.clip.fade.out) - 1e-9) beginExit(top, events);
+        if (top.t >= top.clip.duration - top.out - 1e-9) beginExit(top, events);
       }
     }
   }
@@ -1697,10 +1857,13 @@ function createActionPlayer(ART, WALKS, opts) {
 
   // ---------- Automatic secondary motion ----------
   // (Re)started by reset(): the generators, the breath and blink schedules, the follow-through springs and the final pose's scarf
-  let rngBlink, rngBreath, breath, blink, FT, S2;
+  let rngBlink, rngBreath, breath, blink, FT, S2, idlePhase;
   const uni = (rng, [a, b]) => a + (b - a) * rng();
   function initAuto() {
     rngBlink = mulberry32(o.seed); rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0); rngExit = mulberry32((o.seed ^ 0x85EBCA6B) >>> 0);
+    // The layered idle's phases, from a generator of their own (seed ^ 0x27D4EB2F), so the other draws are as before
+    const rngIdle = mulberry32((o.seed ^ 0x27D4EB2F) >>> 0);
+    idlePhase = IDLE_LAYERS.map(() => 2 * Math.PI * rngIdle());
     breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
     blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
     FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
@@ -1716,9 +1879,17 @@ function createActionPlayer(ART, WALKS, opts) {
       const end = blink.start + blink.dur; blink.start = -1;
       blink.next = end + (blink.dbl ? o.blinkDoubleGap : uni(rngBlink, o.blinkGap));
     }
-    if (blink.start < 0 && time >= blink.next) { blink.start = blink.next; blink.dur = uni(rngBlink, o.blinkDur); blink.dbl = rngBlink() < o.blinkDouble; }
+    // (an asymmetric blink lasts 1.6 times the drawn length, 0.16-0.24 s, from the same draw: the schedule draws as before)
+    if (blink.start < 0 && time >= blink.next) { blink.start = blink.next; blink.dur = uni(rngBlink, o.blinkDur) * (o.blinkShape === 'asymmetric' ? 1.6 : 1); blink.dbl = rngBlink() < o.blinkDouble; }
   }
-  const blinkState = () => { if (blink.start < 0) return null; const u = (time - blink.start) / blink.dur; return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed'; };
+  // The eyes during a blink: half closed for its first and last 30 % and closed between; asymmetric (as people blink, and as Live2D
+  // times it): half for the first 20 %, closed to 50 %, half for the last 50 %
+  const blinkState = () => {
+    if (blink.start < 0) return null;
+    const u = (time - blink.start) / blink.dur;
+    if (o.blinkShape === 'asymmetric') return u < 0.2 || u >= 0.5 ? 'eyesHalf' : 'eyesClosed';
+    return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed';
+  };
 
   // ---------- One substep's final pose ----------
   function compose() {
@@ -1730,7 +1901,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const below = { ...P };
       for (const inst of tracks[tr]) {
         const w = weightOf(inst);
-        const smp = sampleClip(inst.clip, inst.t), mask = inst.clip.layer.mask, ref = inst.ref;
+        const smp = sampleClip(inst.clip, inst.t, o.c2Weights, inst.wrapped), mask = inst.clip.layer.mask, ref = inst.ref;
         if ('root.x' in smp.ch && !ref) smp.ch['root.x'] += inst.anchorX;
         if (inst.clip.layer.mode === 'additive') {
           // Version 2: with layer.reference the keys are absolute and the clip adds its difference from the reference
@@ -1764,6 +1935,11 @@ function createActionPlayer(ART, WALKS, opts) {
       const b = (breathCurve(breath.phase) - 0.5) * (1 - (1 - o.breathWalking) * L.walkW);
       P['chest.rot'] += o.breathChest * b; P['shoulder0.y'] += o.breathShoulder * b; P['shoulder1.y'] += o.breathShoulder * b;
       P['head.rot'] += o.breathHead * b;
+    }
+    // The layered idle (opt-in): the sines, less while walking (none in the walk itself); the stand's pinned feet hold the legs
+    if (o.idle > 0) {
+      const a = o.idle * (1 - L.walkW);
+      for (let k = 0; k < IDLE_LAYERS.length; k++) { const [c, amp, period] = IDLE_LAYERS[k]; P[c] += a * amp * Math.sin(2 * Math.PI * time / period + idlePhase[k]); }
     }
     // Hip targets move the hip before FK
     for (const f of effs) if (f.e === 'hip' && f.w > 0) {
@@ -1877,7 +2053,7 @@ function createActionPlayer(ART, WALKS, opts) {
     lastP = frame.P;
   }
 
-  return {
+  const api = {
     rig, clips, options: o,
     // Characters: the map of the clips onto this body (null on the reference figure), and a clip as this player plays it
     retargetMap: RT, retarget,
@@ -1887,8 +2063,10 @@ function createActionPlayer(ART, WALKS, opts) {
     get loco() { return loco.mode; },
     get root() { return lastP ? lastP['root.x'] : 0; },
     get walkSpeed() { const g = rigWalk.gaitInfo(); return g.D / g.T; },
-    // front (version 3): the side a clip that names its feet by stance took as the front foot, else null
-    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held, front: i.front }))])),
+    // front (version 3): the side a clip that names its feet by stance took as the front foot, else null; fadeIn: its fade in (s,
+    // while it fades in, else null); out: the fade it leaves with (s; into its next clip or to the stand), as the gap sized them
+    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held, front: i.front,
+      fadeIn: i.fadeIn ? i.fadeIn.dur : null, out: i.fadeOut ? i.fadeOut.dur : i.out }))])),
     busy: () => CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length > 0,
     addClip(c) { const p = retarget(parseClip(c)); clips[p.name] = p; return p; },
     setSeat(s) { seat = s ? { ...s } : null; userSeat = seat ? { ...seat } : null; },
@@ -1946,13 +2124,13 @@ function createActionPlayer(ART, WALKS, opts) {
       const inst = { clip: c, anchorX: 0, cap: {}, t };
       const ref = referenceOf(c);
       const poseAt = (tt, upto) => {
-        const smp = sampleClip(c, tt), P = { ...base };
+        const smp = sampleClip(c, tt, o.c2Weights, false), P = { ...base };
         for (const [ch, v] of Object.entries(smp.ch)) P[ch] = c.layer.mode === 'additive' ? base[ch] + (ref ? v - ref[ch] : v) * c.layer.mask[boneOf(ch)] : lerp(base[ch], v, c.layer.mask[boneOf(ch)]);
         const ik = Object.entries(smp.ik);
         const resolve = (e, sp, J) => {
           const need = sp.relative === true || CLIP_EFFECTORS_V2[e].capture.some(k => sp[k] === undefined);
           if (need && !inst.cap[e]) {
-            const ta = activationStart(c.ik[e].weight, tt);
+            const ta = activationStart(c.ik[e].weight, tt, clipSeam(c), o.c2Weights);
             const org0 = spaceOrigin(sp.space, inst, P, J);
             if (ta === null || !org0) return null;
             if (Math.abs(ta - tt) < 1e-9 || upto === e) inst.cap[e] = captureOf(e, sp.space, org0, P, J, sp);
@@ -2026,10 +2204,13 @@ function createActionPlayer(ART, WALKS, opts) {
       seat = saveSeat; return org ? toWorld(org, x, y) : null;
     },
   };
+  return api;
 }
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
   // Rig v2 and format version 2
   sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, retargetMap, retargetClip, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS,
   jointAngle: rigJointAngle, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
-  CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };
+  CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES,
+  // Format version 4
+  clipSeam, keyTangent };

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 3) over the walk and the stand: sit down, sit idle, stand
+/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 4) over the walk and the stand: sit down, sit idle, stand
 /// up, scratch the head, stretch, kick a stone, step forward or back. A port of the parts lab's `createActionPlayer`
 /// (`lab/rig.js`, rig v2), matching it within 0.01 px.
 ///
@@ -48,17 +48,39 @@ public struct FigureActionPlayer: Sendable {
 
     /// The automatic motion that can be switched off (the lab player's `breathing` and `blinks`), and (rig v2) the player's
     /// spring settings over the defaults (the lab's `springs` option). Follow-through and the scarf follow
-    /// `WalkParameters.secondary`.
+    /// `WalkParameters.secondary`. `gapFades` (the lab's option of the same name, on by default): a clip's fades are sized by
+    /// the pose gap they cover (FORMAT.md, "Player", "Fades from the gap"); off, every fade is the clip's own. `c2Weights` (the
+    /// lab's, off by default): IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat.
+    /// `idle` (the lab's, 0 by default: off): the layered idle's amplitude, small sines with unrelated periods on the head, the
+    /// chest, the neck and the hip, less while walking (FORMAT.md, "Player"). `blinkShape` (the lab's): how a blink closes and
+    /// opens.
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
         public var springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]]
+        public var gapFades: Bool
+        public var c2Weights: Bool
+        public var idle: Double
+        public var blinkShape: BlinkShape
 
-        public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:]) {
+        public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
+                    gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0, blinkShape: BlinkShape = .even) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
+            self.gapFades = gapFades
+            self.c2Weights = c2Weights
+            self.idle = idle.isFinite ? max(0, idle) : 0
+            self.blinkShape = blinkShape
         }
+    }
+
+    /// How a blink closes and opens (the lab's `blinkShape`).
+    public enum BlinkShape: String, Sendable, Equatable {
+        /// Half closed, closed, half closed over 30, 40 and 30 % of 0.10–0.15 s (the default).
+        case even
+        /// Closing fast, opening slowly (as people blink): 20, 30 and 50 % of 0.16–0.24 s.
+        case asymmetric
     }
 
     /// What the legs are doing.
@@ -154,6 +176,8 @@ public struct FigureActionPlayer: Sendable {
     var standReference: ChannelPose?
     /// Events raised between steps (`cut`), returned with the next `advance`.
     var pendingEvents: [Event] = []
+    /// The stills the gap fades measure against (the lab's `stillOf`), by clip name, time, front and slope.
+    var stillCache: [String: (joints: LabJoints, rootX: Double)] = [:]
 
     static let dt = 1 / stepRate
     private static let defaultLayout = StripLayout(tolerance: FigureRig.defaultStripTolerance, hairBends: true)
@@ -231,6 +255,7 @@ public struct FigureActionPlayer: Sendable {
     public mutating func play(clip: FigureClip, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         library.add(clip)
         playable[clip.name] = PlayableClip(clip)
+        stillCache = stillCache.filter { !$0.key.hasPrefix(clip.name + "|") }
         return play(clip: clip.name, fade: fade, cut: cut)
     }
 

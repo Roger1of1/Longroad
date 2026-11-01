@@ -74,7 +74,10 @@ function load() {
 // ground or the seat (the hand point the errors check is the palm, 0.2 units past the wrist; the drawn hand reaches rig.consts.HAND_TIP),
 // a fade longer than half the clip, a long clip without canInterrupt, keys off the clip's fps grid.
 const LINT = { slidePx: 0.5, groundPx: 0.25, belowPx: 2, missPx: 1, missFrames: 24, reach: 0.99, kink: 2.5, loopValue: 0.5, loopSlope: 20, chainDeg: 5, chainUnits: 0.02,
-  longClip: 2.5, hipInSeat: 0.2, fingersPx: 12 };
+  longClip: 2.5, hipInSeat: 0.2, fingersPx: 12,
+  // a loop's seam: a channel moves inside the loop when its range there passes seamMove (° or px); it is at rest at the seam when its
+  // speed there is at most seamRest of its fastest inside the loop
+  seamMove: 0.2, seamRest: 0.02 };
 function lintClip(name, clips, ART, WALKS, opts) {
   const o = Object.assign({ slope: null, parts: 'v2' }, opts || {}), c = clips[name], errors = [], warnings = [];
   const slope = o.slope === null ? c.stage.slope : o.slope;
@@ -102,11 +105,27 @@ function lintClip(name, clips, ART, WALKS, opts) {
       if (lo < lim[0] || hi > lim[1]) warnings.push(`${ch}${hip ? ' (the hip: the thigh against the pelvis)' : ''} reaches ${fmt(lo < lim[0] ? lo : hi)}°, outside the joint's ${lim[0]}..${lim[1]}°`); }
     for (const k of keys) if (Math.abs(k.t * c.fps - Math.round(k.t * c.fps)) > 0.01) { warnings.push(`${ch}: key at ${k.t} s is off the ${c.fps} fps grid`); break; }
   }
-  if (c.loop) for (const [ch, keys] of chans) {
-    const a = c.loop.start, b = c.loop.end, h = 1e-3, rotCh = ch.endsWith('.rot');
-    const dv = R.sampleKeys(keys, b) - R.sampleKeys(keys, a), ds = (R.sampleKeys(keys, b) - R.sampleKeys(keys, b - h)) / h - (R.sampleKeys(keys, a + h) - R.sampleKeys(keys, a)) / h;
-    if (Math.abs(dv) > (rotCh ? LINT.loopValue : LINT.loopValue / U)) warnings.push(`loop seam: ${ch} is ${fmt(dv)} ${rotCh ? '°' : 'units'} apart at the loop's ends`);
-    else if (Math.abs(ds) > (rotCh ? LINT.loopSlope : LINT.loopSlope / U)) warnings.push(`loop seam: ${ch}'s speed jumps by ${fmt(ds)} ${rotCh ? '°' : 'units'}/s at the wrap`);
+  if (c.loop) {
+    // (version 4: a cyclic loop's seam keys are sampled with their slope across the wrap, as the player plays them)
+    const a = c.loop.start, b = c.loop.end, seam = R.clipSeam(c), at = (keys, t) => R.sampleKeys(keys, t, seam);
+    for (const [ch, keys] of chans) {
+      const h = 1e-3, rotCh = ch.endsWith('.rot');
+      const dv = at(keys, b) - at(keys, a), ds = (at(keys, b) - at(keys, b - h)) / h - (at(keys, a + h) - at(keys, a)) / h;
+      if (Math.abs(dv) > (rotCh ? LINT.loopValue : LINT.loopValue / U)) warnings.push(`loop seam: ${ch} is ${fmt(dv)} ${rotCh ? '°' : 'units'} apart at the loop's ends`);
+      else if (Math.abs(ds) > (rotCh ? LINT.loopSlope : LINT.loopSlope / U)) warnings.push(`loop seam: ${ch}'s speed jumps by ${fmt(ds)} ${rotCh ? '°' : 'units'}/s at the wrap`);
+    }
+    // A loop that stops at its seam: every channel that moves inside the loop comes to rest as it reaches loop.end (or leaves
+    // loop.start from rest), so the whole figure freezes for a moment at every wrap. The value-and-slope check above passes it
+    // (zero against zero); a cyclic loop (version 4) carries the speed across the seam.
+    const h = 1e-4, speed = (keys, t0, t1) => Math.abs((at(keys, t1) - at(keys, t0)) / (t1 - t0));
+    const moving = chans.map(([ch, keys]) => {
+      let lo = Infinity, hi = -Infinity, peak = 0;
+      for (let t = a; t <= b + 1e-9; t += 1 / 120) { const v = at(keys, t); lo = Math.min(lo, v); hi = Math.max(hi, v); peak = Math.max(peak, speed(keys, Math.max(a, t - h), Math.min(b, t + h))); }
+      return { ch, keys, peak, moves: hi - lo > (ch.endsWith('.rot') ? LINT.seamMove : LINT.seamMove / U) };
+    }).filter(m => m.moves);
+    const still = side => moving.every(m => speed(m.keys, side === 'end' ? b - h : a, side === 'end' ? b : a + h) <= LINT.seamRest * m.peak);
+    if (moving.length && (still('end') || still('start')))
+      warnings.push(`loop seam stops: all ${moving.length} channels that move inside the loop ${still('end') ? 'come to rest at its end' : 'leave its start from rest'}, so the figure freezes at every wrap (FORMAT.md, "Cyclic loops": loop.cyclic, version 4)`);
   }
   const nexts = Array.isArray(c.exit.next) ? c.exit.next.map(n => n.name) : c.exit.next ? [c.exit.next] : [];
   for (const nn of nexts) {
