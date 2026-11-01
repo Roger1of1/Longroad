@@ -21,6 +21,16 @@ extension AppCoreConstants {
         public static let reportedPayloads = 5
         /// App Group UserDefaults 里后台刷新计数的键（`BackgroundRefreshStats`）。不进加密备份。
         public static let backgroundRefreshStatsKey = "diagnostics.backgroundRefresh"
+        /// Ruled value (research BG-1, 1 November 2026): `BackgroundRefreshStats` keeps the latest this many runs (about seven
+        /// weeks at one grant a day; a run is a few hundred bytes of JSON).
+        public static let backgroundRunsKept = 50
+        /// The report lists the latest this many of the kept runs one by one (two weeks at one a day); its summary covers all.
+        public static let reportedBackgroundRuns = 14
+        /// App Group UserDefaults key of the HealthKit observer deliveries per type and day (`ObserverDeliveryCounts`, BG-1).
+        /// Device-local diagnostics, not in the encrypted backup.
+        public static let observerDeliveriesKey = "diagnostics.observerDeliveries"
+        /// `ObserverDeliveryCounts` keeps the local days of the latest two weeks, today included.
+        public static let observerDeliveryDays = 14
         /// 事件种类、降级 key 这类「代码里的标识」在报告里的最大长度；超过或不像标识的归到「其它」。
         public static let identifierLength = 64
     }

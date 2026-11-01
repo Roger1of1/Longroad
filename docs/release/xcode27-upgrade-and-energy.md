@@ -69,6 +69,14 @@ iOS 27 才有的功能按系统版本自动开关。
 Xcode 里 Product › Profile（⌘I）→ 模板选 **Blank** → 点「+」加 **Power Profiler** → 设备选你的手机、进程选 Longroad → 录。
 要看整机功耗的话，用无线调试连（Window › Devices and Simulators 里勾「Connect via network」），不然线在充电、整机一栏是 0。
 
+Since research BG-1 (1 November 2026) also add the **os_signpost** instrument and filter on the subsystem `com.longroad.app`:
+each trigger (`foreground`, `backgroundRefresh`, `sleepObserver`…), the settlement, the engine run (`engineReplay` against
+`engineAdvance`), the HealthKit reads, the report, the scene refresh, the widget reloads and timeline builds, and the launch
+compaction are intervals, in the categories `pipeline`, `healthkit`, `engine`, `store` and `widget`. On iOS 27.0 traces from the
+Control Center widget may fail to record: record with the phone attached to Xcode, as here. The shareable run report
+(Settings › Data) now also lists the latest background refreshes (day, delay after the requested start, time used, expiration,
+steps skipped for lack of time) and the HealthKit observer deliveries per type.
+
 ### 录哪三段、看什么
 
 | 段 | 怎么用 | 看什么 |

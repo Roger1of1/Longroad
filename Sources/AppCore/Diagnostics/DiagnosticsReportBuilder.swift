@@ -10,6 +10,10 @@ import Ingestion
 /// 回填停在哪个周期）、任何自由文本（降级的 reason、回填的问题详情、MetricKit 的终止原因与调用栈）。事件种类与降级 key 是代码里的
 /// 标识，长得不像标识的归到 `(other)`。最后整篇过一遍 `DiagnosticsRedactor`，替换数写在末尾（正常为 0）。
 ///
+/// Research BG-1 (1 November 2026) adds the background refresh's latest runs and the HealthKit observer deliveries. A run
+/// shows its start as its local day only; its other times are durations (the delay after the requested earliest begin date,
+/// the time used, the time until the system's expiration handler), never a time of day.
+///
 /// 报告用英文（给客服与开发者看，不是界面文案，不走本地化）。
 public enum DiagnosticsReportBuilder {
 
@@ -35,12 +39,11 @@ public enum DiagnosticsReportBuilder {
             lines += section("WHOOP requests", whoop(inputs))
         }
         lines += section("First-launch backfill", backfill(inputs.backfill))
-        let background = inputs.backgroundRefresh
-        lines += section("Background refresh", [
-            "- Runs: \(background.runs), succeeded: \(background.succeeded), failed: \(background.failed), "
-                + "unfinished (expired or killed): \(background.unfinished)",
-            "- Last run on: \(background.lastRunDay.map(safe) ?? "never")",
-        ])
+        lines += section("Background refresh", backgroundRefresh(inputs.backgroundRefresh))
+        lines += section(
+            "HealthKit observer deliveries (last \(AppCoreConstants.Diagnostics.observerDeliveryDays) days)",
+            observerDeliveries(inputs.observerDeliveries)
+        )
         lines += section("Pipeline gate (since launch)", inputs.pipeline.map { gate in
             [
                 "- Generations issued: \(gate.generationsIssued), handover waits: \(gate.handoverWaits), "
@@ -57,6 +60,90 @@ public enum DiagnosticsReportBuilder {
     }
 
     // MARK: - 各节
+
+    /// The lifetime counts, then over the kept runs (research BG-1): expirations, runs short of time, the time used and the delay
+    /// after the request (median and longest), the steps that lacked time, and the latest runs one by one, newest first.
+    private static func backgroundRefresh(_ stats: BackgroundRefreshStats) -> [String] {
+        var lines = [
+            "- Runs: \(stats.runs), succeeded: \(stats.succeeded), failed: \(stats.failed), "
+                + "unfinished (expired or killed): \(stats.unfinished)",
+            "- Expired (the system's expiration handler): \(stats.expired)",
+            "- Last run on: \(stats.lastRunDay.map(safe) ?? "never")",
+        ]
+        let runs = stats.recent
+        guard !runs.isEmpty else { return lines }
+        let short = runs.filter { !$0.skipped.isEmpty || !$0.pastLimit.isEmpty }.count
+        lines.append(
+            "- Kept runs: \(runs.count) (at most \(AppCoreConstants.Diagnostics.backgroundRunsKept)), "
+                + "expired: \(runs.filter(\.expired).count), short of time: \(short)"
+        )
+        let used = runs.compactMap(\.secondsUsed).sorted()
+        let delays = runs.compactMap(\.afterRequest).sorted()
+        lines.append(
+            "- Time used: median \(duration(median(used))), longest \(duration(used.last)); "
+                + "after the requested start: median \(duration(median(delays))), longest \(duration(delays.last))"
+        )
+        var skipped: [String: Int] = [:]
+        var pastLimit: [String: Int] = [:]
+        for run in runs {
+            for step in run.skipped { skipped[identifier(step), default: 0] += 1 }
+            for step in run.pastLimit { pastLimit[identifier(step), default: 0] += 1 }
+        }
+        let shortSteps = Set(skipped.keys).union(pastLimit.keys).sorted()
+        if !shortSteps.isEmpty {
+            lines += ["", "Steps short of time (kept runs):", ""]
+            lines += table(["step", "skipped", "past limit"], shortSteps.map { step in
+                [step, String(skipped[step] ?? 0), String(pastLimit[step] ?? 0)]
+            })
+        }
+        let latest = runs.suffix(AppCoreConstants.Diagnostics.reportedBackgroundRuns).reversed()
+        lines += ["", "Latest runs (newest first):", ""]
+        lines += table(
+            ["day", "after request", "used", "ending", "expired after", "skipped", "past limit"],
+            latest.map { run in
+                [
+                    safe(run.day), duration(run.afterRequest), duration(run.secondsUsed), run.ending.map(identifier) ?? "unfinished",
+                    duration(run.expiredAfter), steps(run.skipped), steps(run.pastLimit),
+                ]
+            }
+        )
+        return lines
+    }
+
+    /// Step names as identifiers, comma-separated; none is "-".
+    private static func steps(_ names: [String]) -> String {
+        names.isEmpty ? "-" : names.map(identifier).joined(separator: ", ")
+    }
+
+    /// The middle value of sorted `values` (the mean of the two middle ones for an even count); nil when empty.
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let middle = values.count / 2
+        return values.count.isMultiple(of: 2) ? (values[middle - 1] + values[middle]) / 2 : values[middle]
+    }
+
+    /// Per type over the kept days (research BG-1): days with deliveries, deliveries, the most in one day.
+    private static func observerDeliveries(_ counts: ObserverDeliveryCounts) -> [String] {
+        let summaries = counts.perType
+        guard !summaries.isEmpty else { return ["- None recorded"] }
+        var merged: [String: ObserverDeliveryCounts.TypeSummary] = [:]
+        for summary in summaries {
+            let type = identifier(summary.type)
+            guard var known = merged[type] else {
+                merged[type] = summary
+                continue
+            }
+            // Two raw types that are not identifiers both show as (other): their numbers add up.
+            known.days += summary.days
+            known.deliveries += summary.deliveries
+            known.mostInADay = max(known.mostInADay, summary.mostInADay)
+            merged[type] = known
+        }
+        return table(["type", "days", "deliveries", "most in a day"], merged.keys.sorted().map { type in
+            let summary = merged[type]
+            return [type, String(summary?.days ?? 0), String(summary?.deliveries ?? 0), String(summary?.mostInADay ?? 0)]
+        })
+    }
 
     /// 实地核对 1：每个量的每个来源——脱敏写法（`SourceAllowlist.redactedBundle`：没有设备 UUID、没有第三方 app 名）、分类、进不进白名单、
     /// 型号标识与 `HKDevice.model`、近 7 天有样本的天数。都过 `safe` / `identifier`。

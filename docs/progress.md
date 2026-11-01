@@ -824,6 +824,42 @@ docs) were traced through their callers; each fix below was checked against the 
     value: the marker string written into every row was in neither file). `deleteAllRows()` now also deletes the change history
     (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion); build 10 checks it.
     Pruning old history after the mornings is a follow-up.
+- **BG-1 from that report: the backend measurable on a device (1 November 2026; no engine output change, nothing on screen,
+  storage additive in the App Group only).**
+  - Signposts (`OSSignposter`, subsystem `com.longroad.app`, one file per subsystem: `AppCoreSignposts`, `IngestionSignposts`,
+    `HealthKitSignposts`, `StorageSignposts`, `WidgetSignposts`). `pipeline`: every `TriggerHub` entry as a whole, the gate's
+    wait included (`foreground`, `unlock`, `backgroundRefresh`, `sleepObserver`, `activityObserver`…), the settlement (trigger
+    in, result out), the report core and its completion, the scene refresh with `sceneContext` and `sceneSnapshot`, and events
+    when a background step is skipped or runs past its time. `healthkit`: source refresh, night read, daily aggregate, intraday
+    and heart-rate buckets, the sleep-write check. `engine`: `engineRun`, `engineInputs` (store read and decode),
+    `engineReplay` / `engineResume` / `engineAdvance` (rows or days computed), `engineWrite`. `store`: the Apple night assembly
+    and the launch compaction. `widget`: each reload request (plus `reloadOverBudget`, `reloadUnchanged`) and the widget's
+    timeline build. No interval sits inside a per-day, per-bucket or per-sample loop. MetricKit's `WorkSignpost` intervals are
+    unchanged. The Linux `os` stand-in and the type-check stub gained `OSSignposter` with the SDK's signatures.
+  - Background record, `BackgroundRefreshStats` (same key; a value written before BG-1 decodes with its counts): every grant is
+    recorded under its handler's entry time (`BackgroundTaskGrant`, made when the system launches the task; it also carries the
+    system's expiration handler to the record when that fires before the composition root exists). The composition root records
+    the ends it decides itself (`notReady`, `paused`); the runner records the others with the hub's new
+    `backgroundRefreshResult`: `succeeded`, `locked`, `gateClosed` or `outOfTime`, plus the steps skipped or past their limit,
+    noted by `BackgroundBudget` in `runStep`. The record keeps the
+    latest 50 runs: local day, delay after the requested earliest begin date, time used, time to expiration, ending and steps.
+    Counted too: HealthKit observer deliveries per type and day, 14 days (`ObserverDeliveryCounts`, new key
+    `diagnostics.observerDeliveries`, not in the backup). Nothing is recorded while a deletion is in progress. The shareable run
+    report gains both sections; a run's start appears only as its day, the rest as durations.
+  - MetricKit on iOS 27: not migrated (the target stays iOS 26). Follow-up: behind `#available(iOS 27, *)`, one shared
+    `MetricManager` (never two: each would get a random subset of the reports) feeding `MetricKitSummarizer`, keeping the MX
+    path for iOS 26; check then whether `SignpostIntervalMetric` still needs `MXMetricManager.makeLogHandle`. Nothing new uses
+    MX API. `OSSignposter` is not deprecated, and build 9 already built the existing MX code with Xcode 27.1.
+  - Tests: `SignpostGuardTests` (Linux and Mac: no `os` or signpost in the pure packages; every signposter in its file, with a
+    known category); `BackgroundRefreshRecordTests` (the 50-run window, encoding of old and later values, the delay after the
+    request, the steps skipped with a deadline near, the `outOfTime`, `locked` and `gateClosed` endings with the hub harness and
+    fakes, the expiration handed over, observer deliveries); `DiagnosticsReportTests` (both sections; no clock time leaks;
+    redactions 0). AppCore tests are Mac-only and run on Xcode Cloud after the merge.
+  - Validation (Linux): `run.sh` 2,519 tests in 381 suites, exit 0, no failure (the 3 known issues aside);
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; the known
+    Linux-only UITests errors aside); AppCore and Ingestion with bodies, `AppCoreTests` and `IngestionTests` type-check clean;
+    `VitalsStoreCompaction` type-checks with bodies (only `VitalsExport`'s crypto stub gap remains there). Instruments traces and
+    the Mac-only tests come with the next Xcode Cloud build and Roger's device round.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

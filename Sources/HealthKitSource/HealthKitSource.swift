@@ -74,6 +74,9 @@ public actor HealthKitSource {
 
     /// One refresh (`refreshSourceCache()`).
     private func enumerateAllSources() async throws -> Bool {
+        let signposter = HealthKitSignposts.healthKit
+        let interval = signposter.beginInterval("sourceRefresh", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("sourceRefresh", interval) }
         var cache: [HealthQuantity: [SourceDescriptor]] = [:]
         var raw: [HealthQuantity: [SourceDescriptor]] = [:]
         var seen: Set<SourceDescriptor> = []
@@ -231,6 +234,9 @@ public actor HealthKitSource {
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
     ) async throws -> AppleDailyRecord {
+        let signposter = HealthKitSignposts.healthKit
+        let interval = signposter.beginInterval("dailyRead", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("dailyRead", interval) }
         try await requireAuthorizedHistory(from: window.lowerBound)
         async let stepsTotal = windowTotal(.stepCount, window: window)
         async let standTotal = windowTotal(.appleStandTime, window: window)
@@ -422,6 +428,9 @@ public actor HealthKitSource {
     /// 夜间来源最近 `within` 秒内写过睡眠（阶段 7 车道 I Task 32）：WHOOP 来源同 `hasRecentWhoopSleepWrite`；Apple Watch 来源 =
     /// 手表自己写的 `sleepAnalysis` 样本里最晚的 `endDate ≥ now − within`（WHOOP 与第三方写的不算）。
     public func hasRecentSleepWrite(nightSource: NightSource, within: TimeInterval, now: Date) async throws -> Bool {
+        let signposter = HealthKitSignposts.healthKit
+        let interval = signposter.beginInterval("sleepWriteCheck", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("sleepWriteCheck", interval) }
         switch nightSource {
         case .whoop:
             return try await hasRecentWhoopSleepWrite(within: within, now: now)
@@ -468,6 +477,9 @@ public actor HealthKitSource {
         from: Date, to: Date, bucketLength: TimeInterval = HealthKitSource.heartRateBucketLength
     ) async throws -> [ActivityBucket] {
         guard to > from, bucketLength > 0 else { return [] }
+        let signposter = HealthKitSignposts.healthKit
+        let interval = signposter.beginInterval("intradayBuckets", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("intradayBuckets", interval) }
         // 两个量互不依赖，并发发出；按步数、心率的顺序取结果（同时抛错时浮出步数那个，与串行时一致）。
         async let stepColumn = bucketStatistics(.stepCount, from: from, to: to, bucketLength: bucketLength)
         async let heartRateColumn = bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
@@ -484,6 +496,9 @@ public actor HealthKitSource {
         from: Date, to: Date, bucketLength: TimeInterval = HealthKitSource.heartRateBucketLength
     ) async throws -> [HeartRateBucket] {
         guard to > from, bucketLength > 0 else { return [] }
+        let signposter = HealthKitSignposts.healthKit
+        let interval = signposter.beginInterval("heartRateBuckets", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("heartRateBuckets", interval) }
         let heartRate = try await bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
         return Self.assembleHeartRateBuckets(from: from, to: to, bucketLength: bucketLength, heartRate: heartRate)
     }
@@ -626,6 +641,9 @@ public actor HealthKitSource {
     /// Watch sleep source, when the limited-history bound could not be queried (the nights read as full history then could
     /// be missing only because the bound hides them), or for a window wholly before the bound.
     public func appleNightRead(from: Date, to: Date, now: Date) async throws -> AppleNightRead {
+        let signposter = HealthKitSignposts.healthKit
+        let interval = signposter.beginInterval("nightRead", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("nightRead", interval) }
         let sleepSources = try await querying.sources(forCategory: .sleepAnalysis)
             .filter { SourceAllowlist.classify($0) == .appleWatch }
         guard !sleepSources.isEmpty else { return AppleNightRead(nights: [], coverage: nil) }

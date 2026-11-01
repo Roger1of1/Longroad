@@ -76,6 +76,7 @@ struct AppStateBackupTests {
         // 阶段 5 收口闸：B、C 两线新加的键（`AppStateBackup` 类型注释「不进备份」逐个给了理由）。
         UserDefaultsWhoopTrafficStore.defaultsKey,
         AppCoreConstants.Diagnostics.backgroundRefreshStatsKey,
+        AppCoreConstants.Diagnostics.observerDeliveriesKey,
         AppCoreConstants.Entitlement.accessDefaultsKey,
         AppCoreConstants.Entitlement.highWaterMarkDefaultsKey,
         AppCoreConstants.Entitlement.lockedSinceDefaultsKey,

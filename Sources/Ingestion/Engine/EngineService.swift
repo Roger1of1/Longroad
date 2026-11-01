@@ -306,8 +306,13 @@ public actor EngineService: EngineRunning {
         return try await task.value
     }
 
-    /// 一次运行的本体；只经 `run` 排队进来。
+    /// 一次运行的本体；只经 `run` 排队进来。Signposts (research BG-1, `IngestionSignposts.engine`): `engineRun` around the whole
+    /// run, `engineInputs` around the store read, one of `engineReplay` / `engineResume` / `engineAdvance` around the computation
+    /// (with the rows or days it computed) and `engineWrite` around the writes; never inside the per-day loop.
     private func runSerially(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
+        let signposter = IngestionSignposts.engine
+        let runInterval = signposter.beginInterval("engineRun", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("engineRun", runInterval) }
         let timestamp = now()
         let cycle = await loadCycle()
         let rule = engine.menstrual.phaseRule
@@ -320,7 +325,12 @@ public actor EngineService: EngineRunning {
         // 设置里登记的 WHOOP 更换 ∪ 只戴 Apple Watch 时合成出来的换表时刻（车道 I T32 的缺口 ③，裁定 R-P7-I16）：两种都是「新设备的第一夜」，
         // 引擎同样处理（过程噪声放大、SWC 带重建）。换表是从库里的 Apple 夜现算的，补读到更早的换表同样改变已处理行 → 全量重放。
         let hardwareChanges = try await HardwareChanges.all(registered: self.hardwareChanges(), store: store)
-        let inputs = try await loadInputs()
+        let inputs: Inputs
+        do {
+            let inputsInterval = signposter.beginInterval("engineInputs", id: signposter.makeSignpostID())
+            defer { signposter.endInterval("engineInputs", inputsInterval) }
+            inputs = try await loadInputs()
+        }
 
         // 主睡眠配对索引建一次，建行、标签序列器、配对不一致检查三处共用（与逐周期 `DayBoundary.mainSleep` 逐项相等）。
         let mainSleeps = MainSleepIndex(sleeps: inputs.sleeps)
@@ -388,10 +398,14 @@ public actor EngineService: EngineRunning {
 
         switch mode {
         case .replay(let reason, let previousLastDayIndex):
+            let computeInterval = signposter.beginInterval(
+                "engineReplay", id: signposter.makeSignpostID(), "\(rows.count, privacy: .public) rows"
+            )
             let result = engine.replay(
                 rows: rows, profile: profile, seed: seed, anchor: anchor, cycle: engineCycle, memo: &memo.memo,
                 capturingAt: EngineCheckpointPolicy.replayCaptureIndices(target: targetIndex)
             )
+            signposter.endInterval("engineReplay", computeInterval)
             snapshot = result.snapshot
             computed = result.outputs
             computedFrom = 0
@@ -432,10 +446,14 @@ public actor EngineService: EngineRunning {
             var captured: [Int: EngineSnapshot] = [:]
             computed = []
             computed.reserveCapacity(targetIndex - start + 1)
+            let computeInterval = signposter.beginInterval(
+                "engineResume", id: signposter.makeSignpostID(), "\(targetIndex - start + 1, privacy: .public) days"
+            )
             for t in start...targetIndex {
                 computed.append(engine.advance(&snapshot, rows: rows, at: t, memo: &memo.memo))
                 if capture.contains(t) { captured[t] = snapshot }
             }
+            signposter.endInterval("engineResume", computeInterval)
             computedFrom = start
             firstNewIndex = previousLastDayIndex
             checkpointUpdate = CheckpointUpdate(keepThrough: start - 1, captured: captured)
@@ -460,9 +478,13 @@ public actor EngineService: EngineRunning {
             firstNewIndex = stored.lastDayIndex + 1
             computedFrom = firstNewIndex
             computed = []
+            let computeInterval = signposter.beginInterval(
+                "engineAdvance", id: signposter.makeSignpostID(), "\(targetIndex - firstNewIndex + 1, privacy: .public) days"
+            )
             for t in firstNewIndex...targetIndex {
                 computed.append(engine.advance(&snapshot, rows: rows, at: t, memo: &memo.memo))
             }
+            signposter.endInterval("engineAdvance", computeInterval)
         }
         // 各路径都算到目标这一天为止（全量从 0、续跑从检查点下一行、增量从 lastDayIndex + 1，起点都 ≤ 目标），最后一个就是目标。
         guard let targetOutput = computed.last, computedFrom + computed.count - 1 == targetIndex else {
@@ -554,6 +576,10 @@ public actor EngineService: EngineRunning {
             ))
         }
 
+        let writeInterval = signposter.beginInterval(
+            "engineWrite", id: signposter.makeSignpostID(), "\(entries.count, privacy: .public) events"
+        )
+        defer { signposter.endInterval("engineWrite", writeInterval) }
         try await store.appendEvents(entries)
         let stored = StoredEngineSnapshot(snapshot: snapshot, observationsDigest: Self.observationsDigest(of: unlabeled, through: targetIndex))
         try await store.saveEngineSnapshot(

@@ -1,4 +1,4 @@
-// Stub of Apple's `os` module (Logger, OSLog interpolation, OSAllocatedUnfairLock, signpost ids) for Linux type-checking.
+// Stub of Apple's `os` module (Logger, OSLog interpolation, OSAllocatedUnfairLock, signpost ids, OSSignposter) for Linux type-checking.
 // Interpolation follows the SDK: values must be String, CustomStringConvertible, numeric, Bool, NSObject or a metatype.
 import Foundation
 
@@ -85,6 +85,30 @@ public struct OSSignpostID: Sendable, Equatable, Hashable, Comparable {
 }
 
 public enum OSSignpostType: Sendable { case event, begin, end }
+
+// OSSignposter (iOS 15+), the SDK's signatures: the message parameter is `SignpostMetadata` (an `OSLogMessage`).
+public typealias SignpostMetadata = OSLogMessage
+
+public final class OSSignpostIntervalState: Codable, Sendable {}
+
+public struct OSSignposter: Sendable {
+    public init() {}
+    public init(subsystem: String, category: String) {}
+    public init(logger: Logger) {}
+    public init(logHandle: OSLog) {}
+    public static var disabled: OSSignposter { OSSignposter() }
+    public var isEnabled: Bool { false }
+    public func makeSignpostID() -> OSSignpostID { .exclusive }
+    public func makeSignpostID(from object: AnyObject) -> OSSignpostID { .exclusive }
+    public func emitEvent(_ name: StaticString, id: OSSignpostID = .exclusive) {}
+    public func emitEvent(_ name: StaticString, id: OSSignpostID = .exclusive, _ message: SignpostMetadata) {}
+    public func beginInterval(_ name: StaticString, id: OSSignpostID = .exclusive) -> OSSignpostIntervalState { fatalError() }
+    public func beginInterval(_ name: StaticString, id: OSSignpostID = .exclusive, _ message: SignpostMetadata) -> OSSignpostIntervalState { fatalError() }
+    public func endInterval(_ name: StaticString, _ state: OSSignpostIntervalState) {}
+    public func endInterval(_ name: StaticString, _ state: OSSignpostIntervalState, _ message: SignpostMetadata) {}
+    public func withIntervalSignpost<T>(_ name: StaticString, id: OSSignpostID = .exclusive, around task: () throws -> T) rethrows -> T { try task() }
+    public func withIntervalSignpost<T>(_ name: StaticString, id: OSSignpostID = .exclusive, _ message: SignpostMetadata, around task: () throws -> T) rethrows -> T { try task() }
+}
 
 public struct OSAllocatedUnfairLock<State>: @unchecked Sendable {
     public init(uncheckedState initialState: State) {}

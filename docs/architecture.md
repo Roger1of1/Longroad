@@ -280,7 +280,10 @@ sentence is Roger's to update.
 - **源码守门**（`Tests/VitalsCoreTests`、`Tests/InsightsTests`）：字串目录的语义键与双语齐全、界面字面量无中文、不写死字号、
   Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」、随包字体、记号目录与颜色令牌（`NotebookFontTests`、
   `NotebookMarkCatalogTests`、`NotebookColorTests` 核对令牌表、colorset 与对比度，`NotebookTextStyleTests` 核对字样的缩放；
-  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。
+  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。Since research BG-1 (1 November 2026)
+  `SignpostGuardTests` keeps `os` and signposts out of the pure packages and every `OSSignposter` in its subsystem's one file
+  (`AppCoreSignposts`, `IngestionSignposts`, `HealthKitSignposts`, `StorageSignposts`, `WidgetSignposts`: subsystem
+  `com.longroad.app`, categories `pipeline`, `healthkit`, `engine`, `store`, `widget`).
 - **金标准**：实验分析与 Joseph 更新的期望值由 `tools/*.py` 参考实现生成，测试里写明出处。
 - **UI 测试**（`UITests/`）：app 以 `-DVUITest <场景>` 启动 DEBUG 专用组合（临时库、桩数据源、脚本化购买），只按 `AccessibilityID` 定位；
   另有截图巡览与无障碍审计（审计规则写在 `AccessibilityAuditTests` 的类型注释里）。

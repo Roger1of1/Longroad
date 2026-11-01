@@ -139,6 +139,9 @@ public actor SceneService {
 
     /// 结算后：算天气时刻表、合成基参数、写 `SceneSnapshot`（reason "settlement"）、reload(.settlement)。
     public func refreshAfterSettlement() async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "settlement")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.settlement.rawValue, ageLineUntil: nil, ticket: ticket)
@@ -150,11 +153,15 @@ public actor SceneService {
     /// 识别判定的运动结束记在识别状态的 `lastExerciseEnd` 里（`ActivityRecognizer.advance`），会话服务的兜底检查读它收尾，
     /// 这里不另设返回值——两条收尾路径只剩一条，且那一条带「晚于会话开始」守卫。
     public func refreshPosition(reason: ReloadBudget.Reason) async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "\(reason.rawValue, privacy: .public)")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         let snapshot = try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
         if reason == .postureOrPosition, !lastReload.changes(to: snapshot, at: context.now, calendar: calendar) {
             logger.debug("Posture / position refresh: the widget would draw the same picture, no reload")
+            AppCoreSignposts.widget.emitEvent("reloadUnchanged")
             return
         }
         await reload(reason, cycleID: context.cycleID)
@@ -164,6 +171,9 @@ public actor SceneService {
     /// `reload(_:cycleID:)`。返回合成所用结算的周期号，会话服务记事件、reload 时直接用，不再各取一次最新结算。
     @discardableResult
     public func refreshForSession(_ session: FocusSessionState?) async throws -> String {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "session")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), session: .given(session), ticket: ticket)
         try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
@@ -172,6 +182,9 @@ public actor SceneService {
 
     /// 运动结束（HealthKit `workoutType` 交付或识别判定）：记下结束时刻让 E(t) 从这一刻回落，重算、写快照、reload(.exerciseEnd)。
     public func exerciseEnded(at end: Date) async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "exerciseEnd")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         var snapshot = recognition.load()
         var changed = false
@@ -194,6 +207,9 @@ public actor SceneService {
 
     /// 点小人：年龄行显示到 `until`（3 秒收回条目由时间线展开自补），写快照、reload(.ageLine)。
     public func showAgeLine(until: Date) async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "ageLine")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.ageLine.rawValue, ageLineUntil: until, ticket: ticket)
@@ -209,6 +225,7 @@ public actor SceneService {
         let budgeted = Self.budgetReason(for: reason, appInForeground: appInForeground())
         guard let countsToday = await budget.permit(budgeted) else {
             logger.notice("reload(\(reason.rawValue, privacy: .public)) 超预算，跳过")
+            AppCoreSignposts.widget.emitEvent("reloadOverBudget", "\(reason.rawValue, privacy: .public)")
             try? await recordDegradationOncePerDay(
                 cycleID: cycleID, key: AppCoreConstants.Events.reloadBudgetExceededKey,
                 ledgerKey: AppCoreConstants.Events.reloadBudgetExceededKey + "." + reason.rawValue,
@@ -216,7 +233,7 @@ public actor SceneService {
             )
             return
         }
-        await reloader.reloadAll()
+        await signpostedReload(budgeted.rawValue)
         recordReloadedSnapshot()
         let eventReason = budgeted == reason ? reason.rawValue : reason.rawValue + "." + budgeted.rawValue
         await recordReloadEvent(reason: eventReason, countsToday: countsToday, cycleID: cycleID, at: at)
@@ -231,6 +248,15 @@ public actor SceneService {
         }
     }
 
+    /// `reloader.reloadAll()` within a `widgetReload` signpost interval (research BG-1); `reason` (the budget reason it went as, or
+    /// `widgetButton`) is the interval's message.
+    private func signpostedReload(_ reason: String) async {
+        let signposter = AppCoreSignposts.widget
+        let interval = signposter.beginInterval("widgetReload", id: signposter.makeSignpostID(), "\(reason, privacy: .public)")
+        await reloader.reloadAll()
+        signposter.endInterval("widgetReload", interval)
+    }
+
     /// A reload was sent: the widget now reads the latest written snapshot (type doc "Widget reloads").
     private func recordReloadedSnapshot() {
         guard let latestWritten else { return }
@@ -243,7 +269,7 @@ public actor SceneService {
     /// 事件照落，原因带 `.widgetButton` 后缀，计数是当日原样（不因这次变化）。
     public func reloadForWidgetButton(_ reason: ReloadBudget.Reason, cycleID: String) async {
         let at = now()
-        await reloader.reloadAll()
+        await signpostedReload("widgetButton")
         recordReloadedSnapshot()
         let countsToday = await budget.countsToday()
         await recordReloadEvent(reason: reason.rawValue + ".widgetButton", countsToday: countsToday, cycleID: cycleID, at: at)
@@ -433,6 +459,9 @@ public actor SceneService {
     private func loadContext(
         at now: Date, session sessionSource: SessionSource = .stored, ticket: ErasureWriteFence.Ticket
     ) async throws -> Context {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneContext", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("sceneContext", interval) }
         guard await protectedDataAvailable() else {
             logger.notice("设备锁定，HealthKit 读不到：场景刷新静默跳过")
             throw AppCoreError.healthDataLocked
@@ -685,6 +714,9 @@ public actor SceneService {
     private func writeSnapshot(
         _ context: Context, reason: String, ageLineUntil: Date?, ticket: ErasureWriteFence.Ticket
     ) async throws -> SceneSnapshot {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneSnapshot", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("sceneSnapshot", interval) }
         let now = context.now
         let stepsNow = SceneInputsBuilder.stepsNow(buckets: context.buckets)
         let sessionPhase = context.session.map { FocusSessionMachine.phase(of: $0, at: now) }
