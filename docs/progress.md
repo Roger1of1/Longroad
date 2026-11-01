@@ -903,6 +903,11 @@ docs) were traced through their callers; each fix below was checked against the 
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
      stays in body age for 1.0 (F6); take the suggested wording for the rest.]
+  13. Two Apple Watch models worn on alternate nights (found while writing device check 75, 1 November 2026; not yet seen on a
+     device): a night whose Watch model differs from the night before counts as a hardware change, and each change resets the
+     acute detectors and the SWC band (`EngineSnapshot.applyHardwareChange`), so such a person never gets a settled band. Any fix
+     (e.g. a change only after a model persists for several nights) changes ModelEngine output. [Confirm with check 75 first; then
+     a preregistered fix if it happens.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
