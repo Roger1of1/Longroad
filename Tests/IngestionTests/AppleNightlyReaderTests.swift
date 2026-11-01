@@ -44,6 +44,8 @@ struct AppleNightlyReaderTests {
         private let vouches: Bool
         /// Every night given so far (`init`, `set`): where this HealthKit holds Watch heart rate.
         private var held: [AppleNightRecord]
+        /// Thrown by every read while set, after the call is recorded (a locked device: `HealthSourceError.protectedDataUnavailable`).
+        private var failure: (any Error)?
         init(_ nights: [AppleNightRecord], vouches: Bool = false) {
             self.nights = nights
             self.vouches = vouches
@@ -53,8 +55,10 @@ struct AppleNightlyReaderTests {
             self.nights = nights
             held += nights
         }
+        func setFailure(_ error: (any Error)?) { failure = error }
         func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
             calls.append(from..<to)
+            if let failure { throw failure }
             return nights.filter { $0.main.start >= from && $0.main.start < to && $0.main.end <= now }
         }
         func appleNightRead(from: Date, to: Date, now: Date) async throws -> AppleNightRead {
@@ -596,6 +600,57 @@ struct AppleNightlyReaderTests {
     }
 
     private struct SettlementFailedAfterRead: Error {}
+
+    @Test("A night read that meets the lock (research HK-1): the settlement stores nothing of the page, removes no stored night, writes no row and returns noData; after the unlock the same morning settles")
+    func lockedNightReadKeepsTheGap() async throws {
+        let store = try makeStore()
+        let engine = FakeEngine()
+        let health = FakeAppleNights((0..<3).map { Self.night($0) }, vouches: true)
+        for hour in [32.0, 56, 80] { _ = await settle(health, store: store, engine: engine, at: hour) }
+        let nights = try await store.appleNights(from: .distantPast, to: .distantFuture)
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        let engineCalls = await engine.calls.count
+        #expect(nights.count == 3)
+
+        // Night 3 is in Apple Health and night 1 is gone from it; the morning's read meets the lock.
+        await health.set([Self.night(0), Self.night(2), Self.night(3)])
+        await health.setFailure(HealthSourceError.protectedDataUnavailable)
+        #expect(await settle(health, store: store, engine: engine, at: 104) == .noData)
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture) == nights, "nothing stored, nothing removed")
+        #expect(try await store.cycles(from: .distantPast, to: .distantFuture) == cycles)
+        #expect(try await store.settlement(forCycle: CycleID("aw-1970-01-04")) == nil, "no row for a night the lock hid")
+        #expect(await engine.calls.count == engineCalls)
+
+        await health.setFailure(nil)
+        await health.set((0..<4).map { Self.night($0) })
+        #expect(await settle(health, store: store, engine: engine, at: 104) == .settled(CycleID("aw-1970-01-04")))
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).count == 4)
+    }
+
+    @Test("The backfill of the Apple Watch night source on a locked device (research HK-1): it pauses at the page boundary as healthLocked with nothing stored, no longer as a store failure; after the unlock it reads the nights")
+    func lockedBackfillPausesAtThePage() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights((0..<4).map { Self.night($0) })
+        await health.setFailure(HealthSourceError.protectedDataUnavailable)
+        let now = Self.h(105)
+        let backfill = BackfillService(
+            whoop: AppleNightlyReader(health: health, store: store, now: { now }), store: store,
+            health: FakeHealthSummary(fetchStamp: now), now: { now }
+        )
+        guard case .inProgress(let paused) = await backfill.run(engine: FakeEngine()) else {
+            Issue.record("a locked night page pauses the backfill")
+            return
+        }
+        #expect(paused.phase == .whoop && paused.issue == .healthLocked)
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).isEmpty)
+        #expect(try await store.cycles(from: .distantPast, to: .distantFuture).isEmpty)
+
+        await health.setFailure(nil)
+        let resumed = await backfill.run(engine: FakeEngine())
+        if case .failed(let message) = resumed { Issue.record("unlocked, the backfill runs on: \(message)") }
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).count == 4)
+        #expect(await backfill.progress()?.issue != .healthLocked)
+    }
 
     /// The Apple reader inside a settlement that throws once after the daily read, before it stores anything (the night
     /// source timeline, the reauthorization flag or an ingest failing).

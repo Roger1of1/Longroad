@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import HealthKitSource
 import ModelEngine
 import os
 import SceneEngine
@@ -30,6 +31,11 @@ import VitalsCore
 /// - 周更的 VO2 max：近 180 天的 Apple 锻炼进 `AgeInputsBuilder`（高温剔除与个体 SD），证据随 `ageWeekly` 事件留痕。读不到按没有锻炼。
 /// - 周更的血压（2026-10-08，规格 4.2、6.3）：近 30 天的收缩压读数（≥ 3 次才进年龄）与近 90 天的 Apple Watch 血压提示事件（区间上界 +2 岁），
 ///   经 `health` 现查；读不到按没有。
+/// - A locked device is not "unreadable" here (research HK-1, 1 November 2026): when one of these reads (the workouts, the counts
+///   inside them, the heat-window workouts, the blood pressure) throws `HealthSourceError.protectedDataUnavailable`, `settle`
+///   throws it before the day's activity event or the week's estimate is stored, so the settlement writes nothing and the next
+///   trigger after the unlock settles with every input (`SettlementCoordinator`, "设备锁定"). Other failures keep the tolerance
+///   above.
 ///
 /// 状态行的 `updatedAt` 是结算时刻；`engineVersion` 是 `AgeEngine.version`——版本不等时 `_ageWeekly` 视为过期
 ///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）；本周已推进过的话，重算对两者是空操作（`IntegerLag` 与
@@ -143,7 +149,7 @@ public actor AgeService: AgeSettling {
 
         let totalSleepTime = mainSleep.scoreState.hasScore ? mainSleep.totalSleepTime : nil
         let labels = output?.labels ?? row?.labels ?? []
-        let activityDay = await activityEquivalents(previousDaytime)
+        let activityDay = try await activityEquivalents(previousDaytime)
         let daily = DailyMicrolifeSettler.settle(
             activity: activityDay?.equivalents, totalSleepTime: totalSleepTime,
             labels: labels, profile: profile, lifeTable: lifeTable
@@ -168,8 +174,11 @@ public actor AgeService: AgeSettling {
     // MARK: - 活动步数（阶段 7 Task 7）
 
     /// 上一周期白天的活动步数与折了当量的锻炼条数；没有白天聚合为 nil（步数项缺失）。锻炼或窗内计数读不到 → 不折（只看步数 / 推动），
-    /// 记日志：扣不掉窗内已计的步就可能重复计，宁可少折。
-    private func activityEquivalents(_ daytime: AppleDailyRecord?) async -> (equivalents: ActivityEquivalents, creditedWorkouts: Int)? {
+    /// 记日志：扣不掉窗内已计的步就可能重复计，宁可少折。A locked device throws instead (type doc): the day is settled after the
+    /// unlock with its workouts, not stored without them.
+    private func activityEquivalents(
+        _ daytime: AppleDailyRecord?
+    ) async throws -> (equivalents: ActivityEquivalents, creditedWorkouts: Int)? {
         guard let daytime else { return nil }
         let plain = ActivityEquivalents.compute(
             steps: daytime.steps, stepsDuringWorkouts: 0, workouts: [], pushCount: daytime.pushCount, usesWheelchair: usesWheelchair
@@ -191,6 +200,8 @@ public actor AgeService: AgeSettling {
                 pushCount: daytime.pushCount, usesWheelchair: usesWheelchair
             )
             return (equivalents, credited.count)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("锻炼或锻炼窗内的步数读不到，活动步数按只看步数：\(String(describing: error), privacy: .public)")
             return (plain, 0)
@@ -239,8 +250,8 @@ public actor AgeService: AgeSettling {
         let appleDailies = try await store.appleDailies(from: sampleStart, to: .distantFuture)
         // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天），每周一次。
         let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
-        let workouts = await heatWindowWorkouts(now: now)
-        let bloodPressure = await bloodPressureSources(now: now)
+        let workouts = try await heatWindowWorkouts(now: now)
+        let bloodPressure = try await bloodPressureSources(now: now)
         return WeeklySources(
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
             appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts,
@@ -249,19 +260,24 @@ public actor AgeService: AgeSettling {
     }
 
     /// 血压两项（规格 4.2、6.3）：近 `systolicWindowDays` 天的收缩压读数、近 90 天的提示事件。读不到（没授权读出来本就是空的；
-    /// 锁屏、查询失败）按没有，记日志——血压是加项，不能让周更跟着失败（与 `heatWindowWorkouts` 同一取舍）。
-    private func bloodPressureSources(now: Date) async -> (systolic: [(date: Date, value: Double)], events: [Date]) {
+    /// 查询失败）按没有，记日志——血压是加项，不能让周更跟着失败（与 `heatWindowWorkouts` 同一取舍）。A locked device throws instead
+    /// (type doc): the week's estimate would otherwise be stored without blood pressure until the next week.
+    private func bloodPressureSources(now: Date) async throws -> (systolic: [(date: Date, value: Double)], events: [Date]) {
         let systolicStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.systolicWindowDays) * 86_400)
         let eventStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400)
         var systolic: [(date: Date, value: Double)] = []
         var events: [Date] = []
         do {
             systolic = try await health.systolicBloodPressureSamples(from: systolicStart, to: now)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("血压读数读不到，本周年龄不含血压项：\(String(describing: error), privacy: .public)")
         }
         do {
             events = try await health.hypertensionEventDates(from: eventStart, to: now)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("血压提示事件读不到，本周按没有：\(String(describing: error), privacy: .public)")
         }
@@ -269,11 +285,14 @@ public actor AgeService: AgeSettling {
     }
 
     /// VO2 max 个体 SD 窗（180 天，多留 1 天给窗首样本前结束的锻炼）里的 Apple 锻炼；没有依赖或读不到为空（不剔除，记日志）。
-    private func heatWindowWorkouts(now: Date) async -> [WorkoutRecord] {
+    /// A locked device throws instead (type doc).
+    private func heatWindowWorkouts(now: Date) async throws -> [WorkoutRecord] {
         guard let activity else { return [] }
         let from = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.vo2SampleSDWindowDays + 1) * 86_400)
         do {
             return try await activity.appleWorkouts(from: from, to: now)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("锻炼读不到，本周 VO2 max 不做高温剔除：\(String(describing: error), privacy: .public)")
             return []

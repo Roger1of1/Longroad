@@ -26,6 +26,17 @@ struct DiagnosticsArchiveTests {
         }
     }
 
+    @Test("The directory carries Data Protection class C, not A (research PR-1: MetricKit hands payloads over in background launches while locked): read back wherever the volume reports a class")
+    func directoryIsClassC() throws {
+        #expect(AppCoreConstants.Diagnostics.archiveProtection == .completeUntilFirstUserAuthentication)
+        try withArchive { archive, _ in
+            let value = try FileManager.default.attributesOfItem(atPath: archive.directory.path)[.protectionKey]
+            if let protection = (value as? FileProtectionType)?.rawValue ?? (value as? String) {
+                #expect(protection == FileProtectionType.completeUntilFirstUserAuthentication.rawValue)
+            }
+        }
+    }
+
     @Test("存 35 个：只留最新的 30 个，最新在前；同一毫秒两个载荷都留下")
     func keepsNewestThirty() throws {
         try withArchive { archive, _ in

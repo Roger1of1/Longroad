@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 /// 把存储文件排除出 iCloud 备份。
@@ -40,8 +41,16 @@ public enum VitalsStoreLocation: Sendable {
         return url
     }
 
+    /// The store's Data Protection class (research PR-1, 1 November 2026): class C, complete until the first unlock after a
+    /// restart. Apple's default for app files, now set explicitly so the choice is visible and survives a change of default.
+    /// Class A (complete protection) would break three readers that run while the phone is locked: the Lock Screen widget
+    /// (`ReadOnlyVitalsStore`), the settlement a HealthKit delivery starts after an unlock and a new lock, and BGAppRefresh.
+    /// Files created in the directory afterwards (the store, its `-wal` and `-shm`, the markers) take the directory's class on iOS.
+    public static let storeProtection: FileProtectionType = .completeUntilFirstUserAuthentication
+
     /// 在给定的 App Group 容器目录里准备一个专用子目录，对该目录本身设
-    /// `isExcludedFromBackup = true`，返回目录内的存储文件 URL。
+    /// `isExcludedFromBackup = true`，返回目录内的存储文件 URL。Also sets `storeProtection` on the directory
+    /// (`setProtection(_:onDirectory:)`).
     ///
     /// 幂等：子目录已存在时不报错，重复调用同样成功。
     public static func prepareStoreDirectory(inContainer containerURL: URL) throws -> URL {
@@ -53,8 +62,26 @@ public enum VitalsStoreLocation: Sendable {
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
         try mutableDirectory.setResourceValues(resourceValues)
+        setProtection(storeProtection, onDirectory: directory)
 
         return storeURL
+    }
+
+    /// Sets the Data Protection class `protection` on `directory`, so that files created in it from now on take that class
+    /// (research PR-1). Best effort: a volume or platform without Data Protection (the Linux check, some macOS volumes) refuses
+    /// the attribute, and the files then keep the system default, which for app files is the same class C; so a refusal is
+    /// logged and never stops the store from opening. Returns whether the attribute was set.
+    @discardableResult
+    public static func setProtection(_ protection: FileProtectionType, onDirectory directory: URL) -> Bool {
+        do {
+            try FileManager.default.setAttributes([.protectionKey: protection], ofItemAtPath: directory.path)
+            return true
+        } catch {
+            Logger(subsystem: "com.longroad.app", category: "store").notice(
+                "Data protection class \(protection.rawValue, privacy: .public) not set on \(directory.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)"
+            )
+            return false
+        }
     }
 
     /// 容器内存储文件的 URL（`<容器>/VitalsStore/default.store`），**不碰文件系统**。

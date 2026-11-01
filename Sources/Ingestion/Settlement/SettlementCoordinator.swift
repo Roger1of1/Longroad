@@ -151,6 +151,9 @@ public extension HealthSummarising {
 /// 本次返回 `.noData`：写下去的话，「读不到」会被当成「昨天没戴表」定稿（`watchWornYesterday = false`、缺昨日步数、`partial`），
 /// 解锁后来源戳没变走 `.alreadySettled`，这一天再也补不上。ingest 与引擎照常：这一次 ingest 才出现一次的重放信号不能丢，
 /// 引擎只读库。`.alreadySettled` 与等打分两条路径本来就不写，照旧。解锁后的触发 3 按完整数据结算。
+/// The same holds wherever else the settlement meets the lock (research HK-1, 1 November 2026): the Apple night read of the
+/// Apple Watch night source (`AppleNightlyReader`, before anything of the page is stored) and the age service's own reads
+/// (workouts, blood pressure: `AgeService` throws the lock before the day is stored).
 ///
 /// # 退避闸与轮询节制（阶段 5 C 线，裁定 R-P5-C4；只在注入了 `traffic` 时生效：WHOOP 夜间来源的生产组合注入，测试与 Apple 夜间来源不注入）
 ///

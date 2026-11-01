@@ -295,10 +295,15 @@ public actor TriggerHub {
     }
 
     /// 两道过滤（承接清单第一节第 7 条）：夜间来源写的、`endDate` 在 12 小时内才结算；过滤失败（读不到）也不结算。
+    /// A locked device (research HK-1, 1 November 2026) is no failure and no "no recent sleep": the delivery settles nothing and
+    /// nothing is stored, and trigger 3 after the unlock settles the night.
     private func sleepObserverFired() async {
         let recent: Bool
         do {
             recent = try await health.hasRecentSleepWrite(nightSource: nightSource, within: Self.sleepWriteWindow, now: now())
+        } catch HealthSourceError.protectedDataUnavailable {
+            logger.notice("Sleep observer: the device is locked, HealthKit cannot be read; the unlock trigger settles the night")
+            return
         } catch {
             logger.error("睡眠观察者过滤失败，不结算：\(String(describing: error), privacy: .public)")
             return

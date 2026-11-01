@@ -620,6 +620,23 @@ docs) were traced through their callers; each fix below was checked against the 
   yet: LP3's issued bands are point forecasts, whose RPS is the mean absolute error section 6d already prints, and LP3 section 6
   and LP6 section 8.2 ask for a preregistration before any probabilistic metric. Linux: `run.sh --filter ForecastScoringTests`
   24 passed; the full `run.sh` 2,457 tests, 16 failing, all of them the known bitwise-fingerprint tests (B3).
+- **HK-1 and PR-1 from that report (1 November 2026, no engine output change, no version bump).** HK-1, locked HealthKit reads:
+  the audit of every read found `HealthKitQuerying` and `HealthKitSource` already passing the lock on as
+  `HealthSourceError.protectedDataUnavailable`, and these places taking it for "no data": `HealthKitProfileReader` (sex, date of
+  birth, wheelchair use, the legacy cycle length threw the raw `HKError`), the composition root's re-read of the health facts
+  (a lock after its check rebuilt the engine without a cycle length or wheelchair use), `AgeService` (a locked workout, count,
+  heat-window or blood-pressure read was settled as "none", and a week's estimate stored without them), and the Apple Watch
+  backfill's night pages (a lock ended the run as a store failure). Each now throws or pauses (`healthLocked`) and the next
+  trigger after the unlock reads again; the sleep observer's filter logs a lock as one. PR-1, file protection: the store
+  directory and the MetricKit archive get class C explicitly (`VitalsStoreLocation.setProtection`, best effort, never fails the
+  open); exports were already class A, now one constant (`AppCoreConstants.DataRights.exportWritingOptions`). The MetricKit archive
+  stays C because MetricKit delivers in locked background launches; the shared diagnostics report is text, not a file. Not done:
+  deleting the temporary export after the share sheet (ShareLink reports no completion). Remaining gaps, left for a design: a focus
+  session ended from the Live Activity while locked gets its cost from no heart rate; under the anchored cycle rule (not adopted)
+  a failed authorization-status query would read as no reproductive data. Linux: `LockedReadTests` (every `HealthKitSource`
+  reader, one query locked at a time) and `LockedReadAndFileProtectionGuardTests`; Mac: the new `AgeServiceTests`,
+  `SettlementAgeAndCatchUpTests`, `AppleNightlyReaderTests`, `TriggerHubTests`, `HealthKitProfileReaderTests`,
+  `VitalsStoreLocationTests`, `DiagnosticsArchiveTests` and `DataErasureTests` cases.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

@@ -1,4 +1,5 @@
 import Foundation
+import Storage
 
 /// MetricKit 载荷的本机存档（阶段 5 C 线，裁定 R-P5-C2）：App Group 容器下 `Diagnostics/` 目录，每个载荷一个文件
 ///（`<kind>-<收到时刻的毫秒>[-n].json`），保留最近 `maximumPayloads` 个且不超过 `maximumAgeDays` 天（两者取严，每次存入后裁剪）。
@@ -74,13 +75,15 @@ public struct DiagnosticsArchive: Sendable {
 
     // MARK: - 私有
 
-    /// 建目录（幂等）并设目录级 `isExcludedFromBackup`。
+    /// 建目录（幂等）并设目录级 `isExcludedFromBackup`, and its Data Protection class (`AppCoreConstants.Diagnostics.archiveProtection`,
+    /// best effort as for the store: `VitalsStoreLocation.setProtection`).
     private func createExcludedDirectory() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         var url = directory
         try url.setResourceValues(values)
+        VitalsStoreLocation.setProtection(AppCoreConstants.Diagnostics.archiveProtection, onDirectory: directory)
     }
 
     private struct Entry {

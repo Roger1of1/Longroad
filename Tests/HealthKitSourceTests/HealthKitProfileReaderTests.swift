@@ -50,5 +50,26 @@ struct HealthKitProfileReaderTests {
         let starts = [day(0), day(0).addingTimeInterval(3600), day(28)]
         #expect(HealthKitProfileReader.medianCycleLengthDays(cycleStarts: starts, calendar: utc) == 28)
     }
+
+    @Test("A characteristic or date-of-birth read on a locked device throws protectedDataUnavailable, never nil; no date of birth is nil, other errors as they are (research HK-1)")
+    func lockedProfileReadsAreNormalized() throws {
+        let locked = HKError(.errorDatabaseInaccessible)
+        let denied = HKError(.errorAuthorizationDenied)
+        #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            try HealthKitProfileReader.normalizingLock { () throws -> HKBiologicalSex in throw locked }
+        }
+        #expect(throws: denied) {
+            try HealthKitProfileReader.normalizingLock { () throws -> HKBiologicalSex in throw denied }
+        }
+        #expect(try HealthKitProfileReader.normalizingLock { HKWheelchairUse.yes } == .yes)
+
+        #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            try HealthKitProfileReader.dateOfBirthOutcome { throw locked }
+        }
+        #expect(throws: denied) { try HealthKitProfileReader.dateOfBirthOutcome { throw denied } }
+        #expect(try HealthKitProfileReader.dateOfBirthOutcome { throw HKError(.errorNoData) } == nil)
+        let born = DateComponents(year: 1990, month: 1, day: 1)
+        #expect(try HealthKitProfileReader.dateOfBirthOutcome { born } == born)
+    }
 }
 #endif
