@@ -41,12 +41,16 @@ struct LocalMaintenanceTests {
         }
 
         /// 导入：维护体里的 App Group 采纳记「进」，重放的引擎运行记「出」（表的写入在这两者之前，由编排器进出时的行数核对）。
-        func runImport(engineFor engineDuration: Duration = .milliseconds(150)) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
+        /// `job`: the background run of the import (research BG-2, `DataJobBackgroundTests`); nil = none.
+        func runImport(
+            engineFor engineDuration: Duration = .milliseconds(150), job: DataJobRun? = nil
+        ) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
             let probe = self.probe
             return try await BackupImport.run(
                 LocalMaintenanceTests.envelope, store: store, defaults: defaults, gate: gate,
                 adoptRestoredState: { _ in probe.enter("import") },
-                engine: { ProbedEngine(probe: probe, duration: engineDuration) }
+                engine: { ProbedEngine(probe: probe, duration: engineDuration) },
+                job: job
             )
         }
 

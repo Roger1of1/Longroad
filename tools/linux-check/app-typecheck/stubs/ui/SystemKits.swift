@@ -234,28 +234,57 @@ open class UNUserNotificationCenter: NSObject, @unchecked Sendable {
 }
 // MODULE: BackgroundTasks
 @_exported import Foundation
-open class BGTask: NSObject, @unchecked Sendable {
+// Research BG-2 (1 November 2026): Apple's documentation lists no Sendable conformance for BGTask, BGTaskRequest, BGTaskScheduler
+// or their subclasses, and the launch handler is `@escaping (BGTask) -> Void` without `@Sendable`; the stubs were more permissive
+// before (`@unchecked Sendable`, a `@Sendable` handler) and now match.
+open class BGTask: NSObject {
     open var identifier: String { "" }
     open var expirationHandler: (() -> Void)?
     open func setTaskCompleted(success: Bool) {}
 }
-open class BGAppRefreshTask: BGTask, @unchecked Sendable {}
-open class BGProcessingTask: BGTask, @unchecked Sendable {}
-open class BGTaskRequest: NSObject, @unchecked Sendable {
+open class BGAppRefreshTask: BGTask {}
+open class BGProcessingTask: BGTask {}
+@available(iOS 26.0, *)
+open class BGContinuedProcessingTask: BGTask, ProgressReporting {
+    open var title: String { "" }
+    open var subtitle: String { "" }
+    open func updateTitle(_ title: String, subtitle: String) {}
+    open var progress: Progress { fatalError() }
+}
+open class BGTaskRequest: NSObject {
     open var identifier: String { "" }
     open var earliestBeginDate: Date?
 }
-open class BGAppRefreshTaskRequest: BGTaskRequest, @unchecked Sendable {
+open class BGAppRefreshTaskRequest: BGTaskRequest {
     public init(identifier: String) {}
 }
-open class BGProcessingTaskRequest: BGTaskRequest, @unchecked Sendable {
+open class BGProcessingTaskRequest: BGTaskRequest {
     public init(identifier: String) {}
     open var requiresNetworkConnectivity: Bool = false
     open var requiresExternalPower: Bool = false
 }
-open class BGTaskScheduler: NSObject, @unchecked Sendable {
+@available(iOS 26.0, *)
+open class BGContinuedProcessingTaskRequest: BGTaskRequest {
+    public init(identifier: String, title: String, subtitle: String) {}
+    open var title: String = ""
+    open var subtitle: String = ""
+    open var strategy: BGContinuedProcessingTaskRequest.SubmissionStrategy = .queue
+    open var requiredResources: BGContinuedProcessingTaskRequest.Resources = []
+    public enum SubmissionStrategy: Int, Sendable {
+        case fail
+        case queue
+    }
+    public struct Resources: OptionSet, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static var gpu: BGContinuedProcessingTaskRequest.Resources { Resources(rawValue: 1) }
+    }
+}
+open class BGTaskScheduler: NSObject {
     open class var shared: BGTaskScheduler { fatalError() }
-    open func register(forTaskWithIdentifier identifier: String, using queue: DispatchQueue?, launchHandler: @escaping @Sendable (BGTask) -> Void) -> Bool { false }
+    @available(iOS 26.0, *)
+    open class var supportedResources: BGContinuedProcessingTaskRequest.Resources { [] }
+    open func register(forTaskWithIdentifier identifier: String, using queue: DispatchQueue?, launchHandler: @escaping (BGTask) -> Void) -> Bool { false }
     open func submit(_ taskRequest: BGTaskRequest) throws {}
     open func cancel(taskRequestWithIdentifier identifier: String) {}
     open func cancelAllTaskRequests() {}

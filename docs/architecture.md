@@ -209,10 +209,21 @@ SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`c
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
+**Import and export in the background** (research BG-2, 1 November 2026). Both keep running when the person leaves the app: the
+tap starts a `DataJobRun` (AppCore, `DataRights/`) that holds iOS 26's continued-processing task (the system's progress display,
+per stage) with UIKit's background-task assertion as the bridge and the fallback; the system calls are in
+`App/Adapters/DataJobBackgroundAdapter.swift`, the decisions in `DataJobCover`. The work is unchanged. When the time runs out,
+or the person stops the job in the system's display, the job stops at its next safe point: before the import writes anything,
+after its records and settings are in (the replay is then left to the next engine run, with the snapshot dropped, as when no
+engine is available), between the export's stages (the file is written atomically). Settings shows the result it already shows
+for a failure.
+
 **Data Protection.** (Research PR-1, 1 November 2026.) The store directory and the MetricKit archive are class C (complete until the
 first unlock), set explicitly (`VitalsStoreLocation.storeProtection`), because the widget and background work (HealthKit
 deliveries, BGAppRefresh, MetricKit's deliveries) read or write them while the phone is locked; export files are class A (`AppCoreConstants.DataRights.exportWritingOptions`),
-written in the foreground for the share sheet. `LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
+written for the share sheet when the person asks. Since BG-2 an export can finish in the background; once the phone has been
+locked for about 10 seconds a class A file cannot be created, and the export fails as any failed export does (field check 77).
+`LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
 
 **Schema versions.** The store is at schema 4.0.0 (`VitalsSchema.V4`, eight tables), and **V4 is the floor**. V1–V3 (1.0.0–3.0.0),
 their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling of

@@ -84,6 +84,7 @@ extension AppEnvironment {
             activityPresenter: NoopLiveActivityPresenter(),
             notifications: RecordingNotificationScheduler(permission: scenario.onboardingCompleted ? .allowed : .notDetermined),
             backgroundScheduler: NoopBackgroundScheduler(),
+            dataJobBackground: NoopDataJobBackground(),
             purchases: purchases,
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,

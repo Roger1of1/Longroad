@@ -217,6 +217,8 @@ final class AppEnvironment {
     @ObservationIgnored let systemCleaner: any SystemDataClearing
     /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
     @ObservationIgnored let exportDirectory: URL
+    /// Research BG-2: the background time of "Import backup" and "Export encrypted backup" (`AppEnvironment+Data.swift`).
+    @ObservationIgnored let dataJobs: DataJobBackground
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
     /// app 此刻是否在前台（通知协调器选横幅通道; the scene service sends widget reloads as foreground ones, which WidgetKit does
     /// not count).
@@ -274,6 +276,7 @@ final class AppEnvironment {
         activityPresenter: any LiveActivityPresenting,
         notifications: any NotificationScheduling & NotificationAuthorizing,
         backgroundScheduler: any BackgroundTaskScheduling,
+        dataJobBackground: any DataJobBackgroundProviding,
         purchases: (any PurchaseStoreProviding)?,
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
@@ -302,6 +305,7 @@ final class AppEnvironment {
         self.defaults = defaults
         self.notifications = notifications
         self.backgroundScheduler = backgroundScheduler
+        dataJobs = DataJobBackground(provider: dataJobBackground, now: now)
         self.whoopAuthorizer = whoopAuthorizer
         self.healthAuthorizer = healthAuthorizer
         self.metricKitArchive = metricKitArchive
@@ -500,6 +504,7 @@ final class AppEnvironment {
             activityPresenter: ActivityKitPresenter(now: now),
             notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
+            dataJobBackground: DataJobBackgroundAdapter(),
             purchases: purchasesAvailable ? StoreKitPurchaseStore() : nil,
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,

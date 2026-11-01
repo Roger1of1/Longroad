@@ -23,17 +23,27 @@ public enum BackupImport {
     /// 见类型注释。拒绝时（删除进行中、在飞的流水线挂住）什么都没写，抛 `PipelineMaintenanceRefusal`；表导入的错误原样抛出。
     /// 给医生 / 教练的导出文件（`WellnessExportFile`）不是备份：抛 `WellnessExportFile.NotABackup`，什么都没写。
     /// 重放失败不让整次导入失败（`ImportReplay` 自己退回删快照；连删快照也失败只记日志）。
+    ///
+    /// `job` (research BG-2, 1 November 2026): the run that keeps the import going after the person leaves the app (`DataJobRun`;
+    /// nil = none, as in tests). It shows the stages and has two safe points here. Before the first write, once the maintenance
+    /// pass is held: a job whose time is gone stops there and throws `DataJobInterrupted`, with nothing written. After the
+    /// records and the settings are in (the table import is one save and the settings follow it at once, so nothing stops in
+    /// between): the replay is left to the next engine run, exactly as when no engine is available (`ImportReplay` with no
+    /// engine drops the snapshot, so that run replays in full), and the import returns its summary as a success.
     public static func run(
         _ envelope: ExportEnvelope,
         store: VitalsStore,
         defaults: SharedDefaults,
         gate: PipelineGate,
         adoptRestoredState: @Sendable (AppStateRestore) async -> Void,
-        engine: @Sendable () async -> (any EngineRunning)?
+        engine: @Sendable () async -> (any EngineRunning)?,
+        job: DataJobRun? = nil
     ) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
         // 给医生 / 教练的导出文件与备份同一种加密格式，但不是备份（阶段 7 Task 24）：什么都不写，直接拒绝。
         guard !WellnessExportFile.isWellnessExport(envelope) else { throw WellnessExportFile.NotABackup() }
         return try await gate.performLocalMaintenance {
+            try job?.checkpoint()
+            job?.enter(.importRecords)
             let summary = try await store.importEnvelope(envelope)
             let restore = envelope.appState.map { AppStateBackup.restore($0, into: defaults) }
             // 备份可能带进旧版本算的每日报告：忘掉「查过历史的版本」记号，下次补齐再查一次（阶段 7 Task 19 风险名单审查第 7 条）。
@@ -44,7 +54,13 @@ public enum BackupImport {
                 await adoptRestoredState(restore)
             }
             do {
-                _ = try await ImportReplay.run(store: store, engine: await engine())
+                if job?.isExpired == true {
+                    logger.notice("Backup import: the background time is gone, so the replay is left to the next engine run")
+                    _ = try await ImportReplay.run(store: store, engine: nil)
+                } else {
+                    job?.enter(.replay)
+                    _ = try await ImportReplay.run(store: store, engine: await engine())
+                }
             } catch {
                 // 只有删快照行也失败才到这里；表与 App Group 都已导入，不让整次导入报失败。
                 logger.error("备份导入后既没能重放、也没能删掉快照：\(String(describing: error), privacy: .public)")

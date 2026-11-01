@@ -69,9 +69,14 @@
 	<array>
 		<string>fetch</string>
 	</array>
+	<!-- Research BG-2 (1 November 2026): "Import backup" and "Export encrypted backup" keep running in the background as
+	     BGContinuedProcessingTask, one identifier per run under this wildcard (AppCoreConstants.DataRights
+	     .continuedProcessingIdentifierPrefix); a continued-processing task needs no UIBackgroundModes entry.
+	     BackgroundTaskIdentifierGuardTests keeps this list, the constants and the adapters in step. -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.longroad.app.refresh</string>
+		<string>com.longroad.app.datajob.*</string>
 	</array>
 	<!-- 规格 10.5：读书专注的 Live Activity。 -->
 	<key>NSSupportsLiveActivities</key>

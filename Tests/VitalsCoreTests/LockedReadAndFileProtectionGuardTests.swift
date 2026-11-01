@@ -9,8 +9,9 @@ import Testing
 ///   take the lock for "no data". The behaviour is tested in HealthKitSourceTests (`LockedReadTests`, every reader on Linux;
 ///   `HealthKitQueryingOutcomeTests` and `HealthKitProfileReaderTests`, the normalization itself on macOS).
 /// - **PR-1, file protection.** The store and the diagnostics archive stay at Data Protection class C, set explicitly, because
-///   background work reads or writes them while the phone is locked; exports, written in the foreground and only handed to
-///   the share sheet, get class A. Class A appears nowhere else.
+///   background work reads or writes them while the phone is locked; exports, written when the person asks and only handed
+///   to the share sheet, get class A (since BG-2 an export may finish after the person left the app; see
+///   `AppCoreConstants.DataRights.exportWritingOptions`). Class A appears nowhere else.
 @Suite("Source: locked HealthKit reads are normalized at one place; class A only for exports, class C for the store (research HK-1, PR-1)")
 struct LockedReadAndFileProtectionGuardTests {
 
