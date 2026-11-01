@@ -23,33 +23,45 @@ public enum VitalsSchema {
     // | 2.0.0 | phase 2 | `EngineStateRecord.payload` |
     // | 3.0.0 | phase 3 | 13 age and microlife columns on `DailySettlement`; `SceneSnapshotRecord`, `FocusSessionRecord` |
     // | 4.0.0 | phase 4, 24 September 2026 | `ExperimentUnitRecord` |
+    // | 4.1.0 | 1 November 2026 | migration bridge only (`V4_1`): 4.0.0 plus the three `Data` columns of 5.0.0 |
+    // | 5.0.0 | 1 November 2026 | the three array columns stored as explicit `Data` (owner decision 10, research ST-1): |
+    // |       |                 | `DailySettlement.contextLabelsPayload`, `EngineStateRecord.meanPayload` and `.covariancePayload` |
     //
-    // Every step was additive and lightweight. V1–V3, the frozen classes that kept their layouts and the three migration
-    // stages were removed before launch on Roger's ruling of 28 October 2026 (an exception to the additive storage rule).
-    // No store below 4.0.0 can reach this app: 4.0.0 existed before the App Group moved to `group.com.longroad.app` on
+    // Steps up to 4.0.0 were additive and lightweight. V1–V3, the frozen classes that kept their layouts and the three
+    // migration stages were removed before launch on Roger's ruling of 28 October 2026 (an exception to the additive storage
+    // rule). No store below 4.0.0 can reach this app: 4.0.0 existed before the App Group moved to `group.com.longroad.app` on
     // 25 September 2026 (`79bbf1f`), a separate app whose stores start empty (`docs/field-validation.md`), and backups are
     // imported by the envelope's own `schemaVersion` (`importEnvelope`), not by SwiftData migration.
     //
-    // **V4 is the floor.** It never changes. Every later schema migrates from V4: add `V5` with the next
-    // `versionIdentifier`, list it after `V4` in `MigrationPlan.schemas`, add the `V4 → V5` stage, and add a test that
-    // opens a store written with `Schema(versionedSchema: V4.self)` through `container(at:)`. Changes stay additive: new
-    // tables, and new columns with defaults.
+    // 5.0.0 replaces the three Swift array columns, which SwiftData maps to a transformable attribute of its own choosing (the
+    // mapping iOS 26.1 changed, leaving shipped stores unopenable), with `Data` columns in a format Longroad fixes
+    // (`ArrayColumnCoding`); typed accessors keep the old names, so no caller changed. Every value of a 4.0.0 store is carried
+    // over by the plan below (`V4 → V4_1 → V5`, crash-safe at each step: `V4_1`). After 5.0.0 the schema holds no array and no
+    // transformable attribute (`SchemaV5Tests`), and new array-like values are stored as `Data` from the start.
+    //
+    // **V4 is the floor.** It never changes, and its classes stay frozen (`V2`, `V3`). Every later schema migrates from V4
+    // through the chain: add `V6` with the next `versionIdentifier`, list it after `V5` in `MigrationPlan.schemas`, add the
+    // `V5 → V6` stage, and keep the test that opens a store written with `Schema(versionedSchema: V4.self)` through
+    // `container(at:)` (`SchemaV4Tests`, `SchemaMigrationV5Tests`) and the committed V4 fixture stores. Changes stay additive:
+    // new tables, and new columns with defaults. (5.0.0's three replaced columns are the one exception, decided before launch,
+    // and the plan carries every value across.)
 
-    /// Namespace of the current `EngineStateRecord` (the alias in `EngineState.swift`). It was the 2.0.0 `VersionedSchema`;
+    /// Namespace of the frozen 4.0.0 `EngineStateRecord` (`EngineStateRecordV4.swift`). It was the 2.0.0 `VersionedSchema`;
     /// it is now a plain namespace and keeps its name on purpose (see `V3`).
     public enum V2 {}
 
-    /// Namespace of the current `DailySettlement` (the alias in `DailySettlement.swift`). It was the 3.0.0
-    /// `VersionedSchema`; it is now a plain namespace.
+    /// Namespace of the frozen 4.0.0 `DailySettlement` (`DailySettlementV4.swift`). It was the 3.0.0 `VersionedSchema`; it is
+    /// now a plain namespace.
     ///
-    /// `V2` and `V3` keep their names because the two classes stay where they are. SwiftData names an entity after the
-    /// class's simple name, so the store's entities are `EngineStateRecord` and `DailySettlement` wherever the classes
-    /// live; but the nesting is part of each class's Swift identity (its qualified and runtime class names), and leaving
-    /// it untouched means the 4.0.0 store on Roger's phone never depends on SwiftData ignoring it. `SchemaV4Tests` pins
-    /// the nesting. Do not move either class or rename either namespace.
+    /// `V2` and `V3` keep their names because the two 4.0.0 classes, which wrote every 4.0.0 store, stay where they are and
+    /// unchanged. SwiftData names an entity after the class's simple name, so the store's entities are `EngineStateRecord` and
+    /// `DailySettlement` wherever the classes live, and the 4.1.0 and 5.0.0 classes (`V4_1`, `V5`) use the same simple names;
+    /// but the nesting is part of each class's Swift identity (its qualified and runtime class names), and leaving the 4.0.0
+    /// classes untouched means opening the 4.0.0 store on Roger's phone, to migrate it, never depends on SwiftData ignoring
+    /// it. `SchemaV4Tests` pins the nesting. Do not move either class or rename either namespace.
     public enum V3 {}
 
-    /// The current layout, 4.0.0: eight tables. **Frozen**: a layout change is a new version (see the history above).
+    /// The 4.0.0 layout: eight tables. **Frozen**: it is the floor every store migrates from (see the history above).
     /// `SchemaV4Tests.layoutIsPinned` pins its version, entity names, columns and column types.
     public enum V4: VersionedSchema {
         public static var versionIdentifier: Schema.Version { .init(4, 0, 0) }
@@ -67,21 +79,54 @@ public enum VitalsSchema {
         }
     }
 
-    /// The migration plan: V4 alone, no stages. It stays attached to the app's container (`container(configuration:)`,
-    /// pinned by `SchemaV4Tests`) as the chain the next schema joins.
+    /// The current layout, 5.0.0: the eight tables of 4.0.0, with the three array columns stored as explicit `Data`
+    /// (`DailySettlement.contextLabelsPayload`, `EngineStateRecord.meanPayload` and `.covariancePayload`; `ArrayColumnCoding`).
+    /// The six other models are the same classes as in V4. **Frozen** once a public build ships it: a layout change is a new
+    /// version. `SchemaV5Tests` pins its layout, which has no array and no transformable attribute.
+    public enum V5: VersionedSchema {
+        public static var versionIdentifier: Schema.Version { .init(5, 0, 0) }
+        public static var models: [any PersistentModel.Type] {
+            [
+                RawObservation.self,
+                V5.EngineStateRecord.self,
+                EventLogEntry.self,
+                V5.DailySettlement.self,
+                JournalTag.self,
+                SceneSnapshotRecord.self,
+                FocusSessionRecord.self,
+                ExperimentUnitRecord.self,
+            ]
+        }
+    }
+
+    /// The migration plan: V4 → V4_1 → V5. It is attached to the app's container (`container(configuration:)`, pinned by
+    /// `SchemaV5Tests`); SwiftData finds the store's version among `schemas` and runs the stages from there.
+    ///
+    /// 1. `V4 → V4_1`, lightweight: adds the three `Data` columns beside the arrays.
+    /// 2. `V4_1 → V5`, custom: `willMigrate` copies each row's arrays into them (`V4_1.copyArraysIntoPayloads`), then the
+    ///    stage's lightweight part drops the arrays. Why two steps, and why each is safe to interrupt: `V4_1`.
     ///
     /// Measured with the old multi-version plan (19 September 2026, Xcode 26.2 / macOS 15): once `schemas` lists more than
     /// one version, every adjacent pair needs an explicit stage. SwiftData does not infer a missing one; it fails in
     /// `ModelContainer(for:migrationPlan:configurations:)` with "Cannot use staged migration with an unknown coordinator
     /// model version." (`SwiftDataError.loadIssueModelContainer`).
     public enum MigrationPlan: SchemaMigrationPlan {
-        public static var schemas: [any VersionedSchema.Type] { [V4.self] }
-        public static var stages: [MigrationStage] { [] }
+        public static var schemas: [any VersionedSchema.Type] { [V4.self, V4_1.self, V5.self] }
+        public static var stages: [MigrationStage] {
+            [
+                .lightweight(fromVersion: V4.self, toVersion: V4_1.self),
+                .custom(
+                    fromVersion: V4_1.self, toVersion: V5.self,
+                    willMigrate: { context in try V4_1.copyArraysIntoPayloads(in: context) },
+                    didMigrate: nil
+                ),
+            ]
+        }
     }
 
     /// 当前 schema。**永远指向最新版本**——落盘容器与内存容器都用它；
     /// `exportEnvelope()` 的 `schemaVersion` 取它的 `version.major`（R-15-3）。
-    public static var schema: Schema { Schema(versionedSchema: V4.self) }
+    public static var schema: Schema { Schema(versionedSchema: V5.self) }
 
     public static func configuration(inMemory: Bool) throws -> ModelConfiguration {
         if inMemory {

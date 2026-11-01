@@ -1031,6 +1031,55 @@ docs) were traced through their callers; each fix below was checked against the 
   still opens. Its own fixture is committed as `xcode-27.1-macos-27.0.1/`. **Decision 10 therefore takes option B**, as
   recommended for this evidence: a V5 with explicit `Data` columns, migrated from V4 (next). The store fixture mode now runs the
   whole `StorageTests` target (about ten minutes), so the V5 work iterates on Xcode Cloud without the hour of UI tests.
+- **Decision 10 (ST-1) done with option B: schema 5.0.0 (1 November 2026, written on Linux; needs the Xcode Cloud check below).**
+  - **What changed (Storage only).** `DailySettlement.contextLabels`, `EngineStateRecord.mean` and `.covariance` are stored as
+    explicit `Data`: `contextLabelsPayload`, `meanPayload`, `covariancePayload`, in formats fixed by `ArrayColumnCoding` (labels: a
+    JSON array in their stored order; doubles: little-endian IEEE 754 binary64; an empty array is zero bytes; bit for bit). Typed
+    accessors keep the old names and the inits keep their parameters, so no caller outside Storage changed and no test call site
+    either; no `#Predicate` or sort names the three (checked). The live classes are `VitalsSchema.V5.DailySettlement` and
+    `.EngineStateRecord` (the aliases point there); the 4.0.0 classes stay frozen and code-identical in `V3` / `V2`
+    (`DailySettlementV4.swift`, `EngineStateRecordV4.swift`), so the classes that wrote every 4.0.0 store are the ones V4's model
+    opens it with. The six other models are shared. Entity names are unchanged.
+  - **Migration (`VitalsSchema.MigrationPlan`: V4 → V4_1 → V5, not one custom stage).** A single custom stage would have to carry
+    the values from V4's context to V5's outside the store and match them to rows across the model change, and a process dying in
+    between would leave a 5.0.0 store without its labels. Instead a bridge schema 4.1.0 (`VitalsSchema.V4_1`, `VitalsSchemaBridge.swift`,
+    used only inside the plan) holds both: stage 1 (lightweight) adds the three `Data` columns beside the arrays; stage 2 (custom)
+    copies each row's arrays into them in `willMigrate`, in one save, then its lightweight part drops the arrays. Every state an
+    interrupted migration leaves (4.0.0; 4.1.0 before the copy; 4.1.0 after it) is a whole store the next open resumes from, and
+    the copy is idempotent (the arrays stay the source until dropped). No sidecar file, no row matching.
+  - **What depends on the version:** the schema marker and the widget's read-only container follow `VitalsSchema.schema` (5.0.0;
+    a store still marked 4.0.0 is refused until the app has migrated it, so the widget never migrates); the backup envelope's
+    `schemaVersion` is 5, its JSON shape is unchanged, and backups 1–5 import (`ImportTests.v4BackupImportsIntoV5`); the
+    compaction names no column (nothing to change); InspectCore migrates pulled copies through `container(at:)` as before.
+    Diagnostics now report "Schema 5.0.0". No engine changed, so no version bump and no fingerprint change. No index added (ST-4
+    stays open).
+  - **Tests:** `SchemaV5Tests` (layout pinned with no array and no `@Attribute` option anywhere; the Core Data model has no
+    transformable attribute and the three columns are binary data inside the file; version hashes: the six shared entities keep
+    their 4.0.0 hashes, the two changed ones differ from 4.0.0's and 4.1.0's and are printed for pinning; the plan's two stages;
+    the bridge's layout; the byte formats with golden bytes; the accessors), `SchemaMigrationV5Tests` (a 4.0.0 store of the fixture
+    seed's 13 rows migrates bit for bit, then the file is a 5.0.0 store whose `Data` columns hold exactly the format's bytes, read
+    with SQLite; a store left at 4.1.0 in each of three states resumes; the widget neither opens nor migrates a 4.0.0-marked store
+    and opens the migrated one read-only). `SchemaV4Tests` now pins V4 through `Schema(versionedSchema: V4.self)` and seeds with the
+    frozen classes; its reopen test migrates to 5.0.0. `StoreFixtureTests`: a 4.0.0 fixture's metadata is checked against the V4
+    model, then it migrates on a copy and every value is compared with its sidecar, then the opened file is checked as above;
+    the writer writes 5.0.0 fixtures named `…-schema5` (so Xcode Cloud's log extraction never overwrites a 4.0.0 fixture);
+    `v4FixturesAreKept`. `ReadOnlyStoreTests`, `ExportTests` (5) and the InspectCore marker pin follow 5.0.0.
+  - **Linux validation:** Storage type-checks with full bodies against the stub SDKs (no error outside the existing crypto stub gaps
+    of `VitalsExport.swift`), and every StorageTests file type-checks in Swift 6 mode, 0 errors and 0 warnings (scratch stand-ins
+    for Core Data and SwiftData's schema reflection); `tools/linux-check/app-typecheck/run-all.sh` status 0 (App and Widget in
+    four configurations and the packages, 0 errors and 0 warnings; the UITests' known Linux-only errors as before);
+    `tools/linux-check/run.sh` exit 0, 2,524 tests in 382 suites passed, 3 known issues. Both ran in private directories
+    (`OUT`, `LINUX_CHECK_DIR`): another lane shared the default `/tmp/longroad-linux-check` at the same time. SwiftData itself
+    cannot run on Linux.
+  - **What Xcode Cloud must confirm** (store fixture check, the whole `StorageTests` target, on Xcode 27.1 and 26.3): every
+    `SchemaV5Tests`, `SchemaMigrationV5Tests`, `SchemaV4Tests` and `StoreFixtureTests` case passes; `committedFixturesOpen` prints, for
+    both 4.0.0 fixtures, "migrated from 4.0.0 to 5.0.0 … all 13 rows decode bit for bit" and "once opened, the store is at 5.0.0";
+    the `schema-v5 version hashes:` line gives `DailySettlement` and `EngineStateRecord` the same hashes on both Xcodes (then pin
+    them in `SchemaV5Tests.pinnedVersionHashes`); and the run's own `-schema5` fixture is committed from the log, so the next run
+    on the other Xcode opens a 5.0.0 store written by this one. Then a device check: a build with 4.0.0 on Roger's phone, updated
+    to this build, keeps its history (the travel labels in the picture) and its widget. One-way: once a phone's store is at
+    5.0.0, a 4.0.0 build installed over it cannot open it (its plan knows no 5.0.0); go back only by reinstalling and importing a
+    backup, which a 4.0.0 build refuses too (`schemaVersion` 5), so do not install an older TestFlight build after this one.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
@@ -1049,7 +1098,7 @@ docs) were traced through their callers; each fix below was checked against the 
   **Roger, 1 November 2026, on the morning summary: "可以，继续"**, read as yes to every recommendation below and to the three
   items that waited for his yes (BG-2 with the system's progress display, the EU source pass, TS-6). Item 12's F6 has no
   recommendation and stays open. Where each stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now);
-  10 evidence from Xcode Cloud first (below, "Decision 10 (ST-1) evidence"), then the change; 11 waits for the next engine
+  10 done with option B, schema 5.0.0, pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 waits for the next engine
   round, as recommended; 12 in a lane; 13 waits for device check 75; 14 done.
   1. When a sick user's slope band is unavailable (five or more nights tagged unwell), a yellow or red acute night shows dashed
      Steady instead of Recover (`AgeEngine.StatusItem` returns nil before the recover check; spec 6.5 and 10.1 say R2 forces the
@@ -1086,7 +1135,8 @@ docs) were traced through their callers; each fix below was checked against the 
   10. SwiftData's array columns (research report ST-1, 1 November 2026): store `DailySettlement.contextLabels` (live: the scene's
      travel flag) and the empty legacy `EngineStateRecord.mean`/`covariance` as explicit `Data` before any public user has a
      store, folded into V4 or as V5 in 1.0; iOS 26.1's same remapping left shipped apps unable to open their stores. [Do it before
-     launch; the version-hash test and committed fixture stores decide which form.]
+     launch; the version-hash test and committed fixture stores decide which form.] Done on 1 November 2026: option B, schema
+     5.0.0 (above).
   11. The sleep regularity index for a sleep that crosses the 12:00 grid line (a night shift 06:00–14:00): with a missed night the
      spill counts as awake on the next covered day, so a perfectly regular night-shift sleeper scores 96.7 instead of 100
      (`AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`, held as a known issue). The fix (compare only minutes covered

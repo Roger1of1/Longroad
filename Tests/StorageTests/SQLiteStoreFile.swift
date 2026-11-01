@@ -2,8 +2,9 @@ import Foundation
 import SQLite3
 
 /// A plain SQLite connection to a store file, for the tests that look at what SwiftData wrote (`StoreHistoryTests`,
-/// `StoreFixtureTests`): the tables and their row counts, a table's columns, a column's raw bytes, pragmas, and the log
-/// checkpoint. It reads only; the checkpoint copies the log into the file and changes no row. Closed on deinit.
+/// `StoreFixtureTests`, `SchemaMigrationV5Tests`): the tables and their row counts, a table's columns, a column's raw bytes,
+/// pragmas, and the log checkpoint. It reads only; the checkpoint copies the log into the file and changes no row. Closed on
+/// deinit.
 final class SQLiteStoreFile {
     struct Failure: Error, CustomStringConvertible {
         let code: Int32
@@ -98,6 +99,35 @@ final class SQLiteStoreFile {
                 result.append(Data(bytes: bytes, count: length))
             } else {
                 result.append(Data())
+            }
+        }
+        return result
+    }
+
+    /// `keyColumn` as text and the bytes of `column`, for every row of `table` in row order (NULL as nil).
+    func keyedBlobs(table: String, keyColumn: String, column: String) throws -> [(key: String?, bytes: Data?)] {
+        var statement: OpaquePointer?
+        let sql = "SELECT \(Self.quoted(keyColumn)), \(Self.quoted(column)) FROM \(Self.quoted(table)) ORDER BY rowid"
+        let prepared = sqlite3_prepare_v2(handle, sql, -1, &statement, nil)
+        defer { sqlite3_finalize(statement) }
+        guard prepared == SQLITE_OK, let statement else { throw failure(prepared) }
+        var result: [(key: String?, bytes: Data?)] = []
+        while true {
+            let stepped = sqlite3_step(statement)
+            if stepped == SQLITE_DONE { break }
+            guard stepped == SQLITE_ROW else { throw failure(stepped) }
+            let key: String? = sqlite3_column_text(statement, 0).map { String(cString: $0) }
+            if sqlite3_column_type(statement, 1) == SQLITE_NULL {
+                result.append((key: key, bytes: nil))
+                continue
+            }
+            // The pointer first, then the length (SQLite's documented order for one conversion).
+            let bytes: UnsafeRawPointer? = sqlite3_column_blob(statement, 1)
+            let length = Int(sqlite3_column_bytes(statement, 1))
+            if let bytes, length > 0 {
+                result.append((key: key, bytes: Data(bytes: bytes, count: length)))
+            } else {
+                result.append((key: key, bytes: Data()))
             }
         }
         return result

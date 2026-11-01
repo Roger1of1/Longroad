@@ -6,8 +6,9 @@ import VitalsCore
 @testable import Storage
 
 /// Schema 4.0.0 is the floor (the history is in `VitalsSchema`). These tests replace the V1 → V2, V2 → V3 and V3 → V4
-/// migration tests, removed with V1–V3 on 27 October 2026: they pin the 4.0.0 layout and prove that a store written at
-/// 4.0.0, like the one on Roger's phone, opens through the production factory with every row intact.
+/// migration tests, removed with V1–V3 on 27 October 2026: they pin the frozen 4.0.0 layout and prove that a store written at
+/// 4.0.0, like the one on Roger's phone, opens through the production factory with every row intact (migrated to 5.0.0 since
+/// 1 November 2026; the migration's own tests are `SchemaMigrationV5Tests`).
 ///
 /// Serialized like every suite that builds a `ModelContainer` (see `SchemaTests`); on-disk stores live in temporary
 /// directories.
@@ -17,8 +18,10 @@ struct SchemaV4Tests {
     // MARK: - The pinned layout
 
     /// Column name → Swift type (`String(describing:)` of the attribute's value type, optionals as `Optional<…>`), written
-    /// out by hand from the eight `@Model` classes, whose layout has not changed since 24 September 2026. A failure here
-    /// means the layout of the 4.0.0 store would change: make that a new schema version that migrates from V4 instead.
+    /// out by hand from the eight 4.0.0 `@Model` classes (the two frozen copies `VitalsSchema.V2.EngineStateRecord` and
+    /// `VitalsSchema.V3.DailySettlement`, and the six shared ones), whose layout has not changed since 24 September 2026. A
+    /// failure here means the layout of the 4.0.0 store would change, which would leave every 4.0.0 store without a model to
+    /// migrate from: put the change in the current schema instead (`SchemaV5Tests`).
     private static let rawObservationColumns: [String: String] = [
         "kind": "String", "externalID": "String", "payload": "Data",
         "observedAt": "Date", "fetchedAt": "Date", "sourceUpdatedAt": "Date",
@@ -126,9 +129,9 @@ struct SchemaV4Tests {
     @Test("V4 layout pinned column by column: version 4.0.0, the 8 entity names, each column's name and Swift type; no relationships, uniqueness, indices or @Attribute options")
     func layoutIsPinned() throws {
         #expect(VitalsSchema.V4.versionIdentifier == Schema.Version(4, 0, 0))
-        #expect(VitalsSchema.schema.version == Schema.Version(4, 0, 0))
 
-        let schema = VitalsSchema.schema
+        let schema = Schema(versionedSchema: VitalsSchema.V4.self)
+        #expect(schema.version == Schema.Version(4, 0, 0))
         #expect(schema.entities.count == Self.v4Layout.count)
         #expect(Set(schema.entities.map(\.name)) == Set(Self.v4Layout.keys))
         for entity in schema.entities {
@@ -167,15 +170,14 @@ struct SchemaV4Tests {
         ]
         let actual: [String] = VitalsSchema.V4.models.map { String(reflecting: $0) }
         #expect(actual == expected)
-        #expect(Schema.entityName(for: EngineStateRecord.self) == "EngineStateRecord")
-        #expect(Schema.entityName(for: DailySettlement.self) == "DailySettlement")
+        #expect(Schema.entityName(for: VitalsSchema.V2.EngineStateRecord.self) == "EngineStateRecord")
+        #expect(Schema.entityName(for: VitalsSchema.V3.DailySettlement.self) == "DailySettlement")
     }
 
-    @Test("The migration plan is V4 alone with no stages: the next version migrates from V4")
-    func planIsV4Alone() {
-        let schemas: [ObjectIdentifier] = VitalsSchema.MigrationPlan.schemas.map { ObjectIdentifier($0) }
-        #expect(schemas == [ObjectIdentifier(VitalsSchema.V4.self)])
-        #expect(VitalsSchema.MigrationPlan.stages.isEmpty)
+    @Test("V4 is the floor: the first schema of the migration plan, the one every store migrates from")
+    func planStartsAtV4() {
+        let first: ObjectIdentifier? = VitalsSchema.MigrationPlan.schemas.first.map { ObjectIdentifier($0) }
+        #expect(first == ObjectIdentifier(VitalsSchema.V4.self))
     }
 
     // MARK: - A 4.0.0 store reopens intact
@@ -192,8 +194,8 @@ struct SchemaV4Tests {
     }
 
     /// Writes one row into each of the eight tables, every field off its default, with the bare V4 schema and no
-    /// migration plan. SwiftData has no explicit close: the container and context are released when this returns, so the
-    /// next open is a real reopen.
+    /// migration plan, the two changed models as their frozen 4.0.0 classes. SwiftData has no explicit close: the container
+    /// and context are released when this returns, so the next open is a real reopen.
     private func seedV4Store(at storeURL: URL) throws {
         let schema = Schema(versionedSchema: VitalsSchema.V4.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
@@ -206,7 +208,7 @@ struct SchemaV4Tests {
             fetchedAt: Date(timeIntervalSince1970: 2_000),
             sourceUpdatedAt: Date(timeIntervalSince1970: 1_500)
         ))
-        context.insert(EngineStateRecord(
+        context.insert(VitalsSchema.V2.EngineStateRecord(
             featureKey: EngineStateRecord.snapshotFeatureKey, engineVersion: "2.19.0",
             mean: [3.9, 4.1], covariance: [0.25, 0.5],
             degreesOfFreedom: 12, scale: 0.0225,
@@ -216,7 +218,7 @@ struct SchemaV4Tests {
             recordedAt: Date(timeIntervalSince1970: 4_000), cycleID: "93845", kind: "engineRun",
             detail: Data(#"{"d":1}"#.utf8)
         ))
-        context.insert(DailySettlement(
+        context.insert(VitalsSchema.V3.DailySettlement(
             cycleID: "93845", sleepID: "s1",
             sourceUpdatedAt: Date(timeIntervalSince1970: 100),
             settledAt: Date(timeIntervalSince1970: 5_000),
@@ -254,16 +256,17 @@ struct SchemaV4Tests {
         try context.save()
     }
 
-    /// Opens the seeded store the way the app does (`container(at:)`: current schema, migration plan, schema marker),
-    /// checks every field of every row, and adds one experiment unit through `VitalsStore`.
+    /// Opens the seeded store the way the app does (`container(at:)`: current schema, migration plan, schema marker), which
+    /// migrates it to 5.0.0, checks every field of every row through the current classes, and adds one experiment unit
+    /// through `VitalsStore`.
     private func openAndCheckSeededStore(at storeURL: URL) async throws {
         let container = try VitalsSchema.container(at: storeURL)
-        #expect(container.schema.version == Schema.Version(4, 0, 0))
+        #expect(container.schema.version == Schema.Version(5, 0, 0))
         let plan = try #require(container.migrationPlan)
         #expect(ObjectIdentifier(plan) == ObjectIdentifier(VitalsSchema.MigrationPlan.self))
         // The widget's read-only path opens the store only when this marker matches.
         let directory = storeURL.deletingLastPathComponent()
-        #expect(try VitalsStoreLocation.readSchemaMarker(inStoreDirectory: directory) == Schema.Version(4, 0, 0))
+        #expect(try VitalsStoreLocation.readSchemaMarker(inStoreDirectory: directory) == Schema.Version(5, 0, 0))
 
         let context = ModelContext(container)
         let observation = try #require(try context.fetch(FetchDescriptor<RawObservation>()).first)
@@ -372,7 +375,7 @@ struct SchemaV4Tests {
         "JournalTag": 1, "SceneSnapshotRecord": 1, "FocusSessionRecord": 1, "ExperimentUnitRecord": 1,
     ]
 
-    @Test("A store written with the bare V4 schema (no plan), one row per table, opens through the production factory (plan attached): every field of every row intact, marker 4.0.0; a new row survives the next open")
+    @Test("A store written with the bare V4 schema (no plan), one row per table, opens through the production factory (plan attached), migrated to 5.0.0: every field of every row intact, the array columns included, marker 5.0.0; a new row survives the next open")
     func v4StoreReopensThroughProductionFactory() async throws {
         let storeURL = try makeStoreURL()
         defer { removeStore(at: storeURL) }

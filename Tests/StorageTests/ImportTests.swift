@@ -428,6 +428,32 @@ struct ImportTests {
         #expect(summary == ImportSummary(inserted: 1, updated: 0, unchanged: 0, skipped: 0))
     }
 
+    @Test("A backup made by a 4.0.0 build (schemaVersion 4) imports into the 5.0.0 store: the context labels arrive in their order, through the Data column, and a new backup carries them as before with schemaVersion 5")
+    func v4BackupImportsIntoV5() async throws {
+        let target = try makeStore()
+        var labelled = exportSettlement(cycle: "c9", settledAt: 9_000, microlives: 1.5, quality: "partial", provisional: false)
+        labelled = ExportEnvelope.Settlement(
+            cycleID: labelled.cycleID, sleepID: labelled.sleepID,
+            sourceUpdatedAt: labelled.sourceUpdatedAt, settledAt: labelled.settledAt,
+            microlives: labelled.microlives, microlivesLower: labelled.microlivesLower, microlivesUpper: labelled.microlivesUpper,
+            baselineAgeLower: labelled.baselineAgeLower, baselineAgeUpper: labelled.baselineAgeUpper,
+            statusTier: labelled.statusTier, contextLabels: ["WEEKEND", "TRAVEL", "LUTEAL"],
+            headline: labelled.headline, advice: labelled.advice,
+            dataQuality: labelled.dataQuality, isProvisional: labelled.isProvisional
+        )
+        let unlabelled = exportSettlement(cycle: "c10", settledAt: 10_000, microlives: 0.5, quality: "complete", provisional: false)
+        let backup = envelope(settlements: [labelled, unlabelled], schemaVersion: 4)
+
+        let summary = try await target.store.importEnvelope(backup)
+        #expect(summary.inserted == 2)
+        #expect(try await target.store.settlement(forCycle: CycleID("c9"))?.contextLabels == ["WEEKEND", "TRAVEL", "LUTEAL"])
+        #expect(try await target.store.settlement(forCycle: CycleID("c10"))?.contextLabels == ["TRAVEL", "WEEKEND"])
+
+        let exported = try await target.store.exportEnvelope()
+        #expect(exported.schemaVersion == 5)
+        #expect(exported.settlements.map(\.contextLabels) == [["WEEKEND", "TRAVEL", "LUTEAL"], ["TRAVEL", "WEEKEND"]])
+    }
+
     // MARK: - 观测：按 sourceUpdatedAt 判新旧
 
     @Test("备份里的观测比本地旧：不覆盖、计 skipped")

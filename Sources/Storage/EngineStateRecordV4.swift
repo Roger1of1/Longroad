@@ -1,0 +1,73 @@
+import Foundation
+import SwiftData
+
+extension VitalsSchema.V2 {
+    /// The 4.0.0 `EngineStateRecord`, **frozen**: the class that wrote every 4.0.0 store. It exists for `VitalsSchema.V4` and
+    /// the migration to 5.0.0 only; code uses the current class through the `EngineStateRecord` alias
+    /// (`VitalsSchema.V5.EngineStateRecord`).
+    ///
+    /// It stays nested in `V2`, under its simple name, and its code is unchanged since phase 2 (it moved to this file on
+    /// 1 November 2026); `VitalsSchema.V3` says why. `SchemaV4Tests` pins its 8 columns, its nesting and its version hash.
+    /// **Do not change it.**
+    ///
+    /// 第二层：引擎状态（8 列）。
+    ///
+    /// **V2 起（阶段 2 计划「命名与版本」表）多一列 `payload`**：
+    /// `featureKey == snapshotFeatureKey`（`"_snapshot"`）的那一行把 `ModelEngine` 的
+    /// `EngineSnapshot` 整体存成 JSON 放在 `payload` 里。Storage 不 import ModelEngine，
+    /// 这里的 `payload` 是不透明字节，编解码是 Ingestion 层 `EngineService` 的事。
+    ///
+    /// **遗留列**（R-15-2）：`mean` / `covariance` / `degreesOfFreedom` / `scale` 是阶段 1
+    /// 按规格 11.1「每特征的 (m, C, n, S) 以 `[Double]` 存」设计的每特征一行布局。
+    /// 阶段 2 起引擎状态整体进 `payload`，这四列不再写、对快照行保持默认值。
+    @Model
+    public final class EngineStateRecord {
+        /// 引擎快照那一行的 `featureKey`。下划线开头，避免与任何 `FeatureKey.rawValue` 撞名。
+        public static let snapshotFeatureKey = "_snapshot"
+
+        /// 「WHOOP 需要重新授权」标志的状态行（审查第三步 S1 第 4 条）。`payload` = `Bool` 的 JSON（`true` / `false`），
+        /// `updatedAt` = `Date.distantPast`（不是周期状态）。
+        ///
+        /// 它是事件表里「最近一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件」的**缓存**，真相仍在事件表：
+        /// - 写：编排器在标志翻转时先落 degraded 事件（复盘用）、再写这一行；
+        /// - 失效：任何路径往事件表里加进这个 key 的 degraded 事件（`appendEvents`、`importEnvelope`）都在同一次 `save()` 里删掉
+        ///   这一行——绕过编排器直接写事件的调用方（测试、将来的别处）不会让它读到过期值；
+        /// - 读：`VitalsStore.whoopReauthorizationNeeded()` 先取这一行（fetchLimit 1）；没有这一行
+        ///   （旧库、刚被失效）时回退一次事件扫描，并顺手把结果写成这一行（迁移式自愈）。
+        public static let whoopReauthFeatureKey = "_whoopReauth"
+
+        /// 特征键，如 "lnRMSSD"、"sleepRHR"、"steps"；或 `snapshotFeatureKey`。
+        public var featureKey: String = ""
+        /// 产出这一行的引擎版本（`ModelEngine.version`）。快照的版本与当前引擎不等时整段重放。
+        public var engineVersion: String = ""
+        /// 遗留列：后验均值 m。阶段 2 不再写。
+        public var mean: [Double] = []
+        /// 遗留列：后验协方差 C，按行优先扁平化。阶段 2 不再写。
+        public var covariance: [Double] = []
+        /// 遗留列：观测方差的自由度 n。阶段 2 不再写。
+        public var degreesOfFreedom: Double = 0
+        /// 遗留列：观测方差的尺度 S。阶段 2 不再写。
+        public var scale: Double = 0
+        /// The start of the last cycle this row covers, or `Date.distantPast` for a row that is not cycle state (see the type).
+        public var updatedAt: Date = Date(timeIntervalSince1970: 0)
+        /// V2 新增：结构化负载（JSON）。快照行放 `EngineSnapshot`；其它行为空。
+        public var payload: Data = Data()
+
+        public init(
+            featureKey: String = "", engineVersion: String = "",
+            mean: [Double] = [], covariance: [Double] = [],
+            degreesOfFreedom: Double = 0, scale: Double = 0,
+            updatedAt: Date = Date(timeIntervalSince1970: 0),
+            payload: Data = Data()
+        ) {
+            self.featureKey = featureKey
+            self.engineVersion = engineVersion
+            self.mean = mean
+            self.covariance = covariance
+            self.degreesOfFreedom = degreesOfFreedom
+            self.scale = scale
+            self.updatedAt = updatedAt
+            self.payload = payload
+        }
+    }
+}

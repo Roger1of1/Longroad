@@ -29,8 +29,17 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 - A 21-morning Apple Watch end-to-end test; a two-year performance pass (warm replay about twice as fast, the report history
   linear instead of quadratic, every output byte-identical); an Xcode Cloud weekend check (`docs/xcode-cloud.md`).
 - `SceneViewportTests.figureReach`, failing since `169542b` and missed in the round on `66e0869`, is fixed (`e26dd09`).
+- The store at schema 5.0.0 (owner decision 10, option B, research ST-1): the three Swift array columns, whose storage SwiftData
+  chooses and iOS 26.1 once changed, are explicit `Data` in a format Longroad fixes; every 4.0.0 store migrates with every value
+  intact, through a crash-safe bridge (`VitalsSchema.MigrationPlan`).
 
 ### Changed outputs
+
+- Storage schema 4.0.0 → 5.0.0 (`VitalsSchema.V5`; decision 10): `DailySettlement.contextLabels`, `EngineStateRecord.mean` and
+  `.covariance` are stored as `contextLabelsPayload`, `meanPayload` and `covariancePayload` (`ArrayColumnCoding`: a JSON array of
+  the labels in their order; little-endian binary64; empty = zero bytes), migrated from 4.0.0 value for value; the schema marker is
+  5.0.0 and the backup envelope's `schemaVersion` 5, with the same JSON shape (backups 1–5 import). No engine output, fingerprint or
+  replay number moves; the version hashes of `DailySettlement` and `EngineStateRecord` change by design (`SchemaV5Tests`).
 
 - `lp6-analysis`, new 1.0.0, then 1.1.0 and 1.2.0 (`Sources/CalibrationTrial`, not linked into the app; `da6a071`, `56ccc62`,
   `8333b3c`): the LP6 trial reports. 1.1.0: exports read Apple Watch nights as Apple (Apple-only participants had landed in the

@@ -80,7 +80,7 @@ struct InspectStoreLoaderTests {
         #expect(try Self.fingerprint(directory) == before)
         #expect(try Self.contents(directory) == bytesBefore)
         #expect(dataset.source.hasWAL)
-        #expect(dataset.source.schemaMarker == "4.0.0")
+        #expect(dataset.source.schemaMarker == "5.0.0")
         #expect(dataset.source.openMode.hasPrefix("只读容器"))
         #expect(dataset.cycles.count == history.cycles.count)
         #expect(dataset.sleeps.count == history.sleeps.count)

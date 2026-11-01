@@ -214,15 +214,30 @@ first unlock), set explicitly (`VitalsStoreLocation.storeProtection`), because t
 deliveries, BGAppRefresh, MetricKit's deliveries) read or write them while the phone is locked; export files are class A (`AppCoreConstants.DataRights.exportWritingOptions`),
 written in the foreground for the share sheet. `LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
 
-**Schema versions.** The store is at schema 4.0.0 (`VitalsSchema.V4`, eight tables), and **V4 is the floor**. V1–V3 (1.0.0–3.0.0),
-their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling of
-28 October 2026: every store the app can open was created at 4.0.0, which predates the App Group move to `group.com.longroad.app` on
-25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–4 are accepted), not by SwiftData migration.
-`MigrationPlan` lists V4 alone, with no stages, and stays attached to the app's container. A later schema migrates from V4: add `V5`,
-list it after `V4`, add the `V4 → V5` stage and a test that opens a store written with `Schema(versionedSchema: V4.self)`. Changes stay
-additive (new tables, new columns with defaults); V4's layout never changes and `SchemaV4Tests` pins it column by column.
-`EngineStateRecord` and `DailySettlement` stay nested in the `V2` / `V3` namespaces, so that their identity in the store never moves
-(see `VitalsSchema`).
+**Schema versions.** The store is at schema 5.0.0 (`VitalsSchema.V5`, eight tables), and **V4 (4.0.0) is the floor**. V1–V3
+(1.0.0–3.0.0), their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling
+of 28 October 2026: every store the app can open was created at 4.0.0 or later, 4.0.0 predates the App Group move to
+`group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–5 are accepted),
+not by SwiftData migration. V4's layout never changes: its two changed classes stay frozen in the `V2` / `V3` namespaces
+(`EngineStateRecordV4.swift`, `DailySettlementV4.swift`), exactly the classes that wrote every 4.0.0 store, and `SchemaV4Tests` pins
+the layout column by column. Changes stay additive (new tables, new columns with defaults), with the one deliberate exception below.
+
+**5.0.0: no array columns** (owner decision 10, option B, research ST-1, 1 November 2026). 4.0.0 declared three Swift array columns
+(`DailySettlement.contextLabels`, the legacy `EngineStateRecord.mean` and `.covariance`), which SwiftData maps to a transformable
+attribute of its own choosing; iOS 26.1 changed that mapping once and left shipped stores unopenable. 5.0.0 stores them as explicit
+`Data` (`contextLabelsPayload`, `meanPayload`, `covariancePayload`) in formats fixed by `ArrayColumnCoding`: the labels as a JSON array
+in their stored order, the doubles as little-endian IEEE 754 binary64, an empty array as zero bytes, every value bit for bit. Typed
+accessors keep the old names (`contextLabels: [String]`, `mean`, `covariance`), so no caller outside Storage changed; no `#Predicate` or
+sort names them, and none may (they are not columns). The schema holds no array and no transformable attribute (`SchemaV5Tests`
+pins it); a new array-like value is stored as `Data` from the start. `MigrationPlan` is `V4 → V4_1 → V5`: a lightweight stage adds
+the three `Data` columns beside the arrays (4.1.0, a bridge that exists only inside the plan), then a custom stage's `willMigrate`
+copies each row's arrays into them in one save and the stage's lightweight part drops the arrays. Every state an interrupted
+migration can leave (4.0.0, 4.1.0 before the copy, 4.1.0 after it) is a whole store from which the next open resumes, and the copy
+is idempotent (`SchemaMigrationV5Tests` opens each). The 4.0.0 fixture stores committed from Xcode 26.3 and Xcode 27.1
+(`Tests/StorageTests/Fixtures/`) migrate with every value intact on every toolchain that runs the tests, and are kept for good. The
+widget's read-only container opens only a store whose marker is 5.0.0, so it never migrates; until the app has migrated a store, the
+widget shows its "open Longroad" placeholder. A later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures,
+and freezes V5's classes as V4's are frozen.
 
 **Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
 overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
@@ -253,7 +268,10 @@ in every case. The widget's read-only path never compacts.
   multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
   source of the difference.
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
-  The one exception is the pre-launch removal of schemas V1–V3 (28 October 2026, section 5); from V4 on, schema changes are additive.
+  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
+  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
+  otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
+  schema's major (5), and backups from 1 to 5 import.
 - 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
 - macOS 的 debug 构建以 `-O` 编 ModelEngine 与 Experiment（缘由写在 `Package.swift`），不改语义。
 
