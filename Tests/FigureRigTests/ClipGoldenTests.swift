@@ -18,7 +18,7 @@ struct ClipGoldenTests {
         return hypot(w[0] - q[0], w[1] - q[1])
     }
 
-    static let sequenceCount = 15
+    static let sequenceCount = 16
 
     @Test("joints, events, attachments, look-at and locomotion follow the lab, step for step", arguments: 0..<sequenceCount)
     func sequence(_ index: Int) throws {

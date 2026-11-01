@@ -1377,6 +1377,9 @@ const breathCurve = p => 0.5 - 0.5 * Math.cos(2 * Math.PI * (p < 0.4 ? p / 0.4 *
 // An underdamped spring (frequency f Hz, damping ratio z) for follow-through that overshoots and settles
 function dampedSpring(s, target, f, z, dt) { const w = 2 * Math.PI * f; s.v += (-w * w * (s.x - target) - 2 * z * w * s.v) * dt; s.x += s.v * dt; return s.x; }
 
+// The layered idle (the player's option idle, opt-in; FORMAT.md, "Player"): small sines with mutually unrelated periods added like the
+// breath, so a standing or seated figure never visibly repeats or freezes: [channel, amplitude at idle 1 (degrees, or units), period s]
+const IDLE_LAYERS = [['head.rot', 0.6, 5.3], ['chest.rot', 0.4, 11.7], ['hip.x', 1 / 240, 7.9], ['neck.rot', 0.3, 3.7]];
 // The player's tunable numbers (FORMAT.md, "Player"): fades, the stop step, breathing, blinks, follow-through
 const PLAYER_DEFAULTS = {
   stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22, tempo: 1,
@@ -1393,9 +1396,10 @@ function createActionPlayer(ART, WALKS, opts) {
   // Rig v2 options: parts ('v1' or 'v2', the art set the final rig draws; default as createRig), capGain (the shoulder cap), springs
   // (per-bone spring settings over SPRING_DEFAULTS, { name: { field: value } })
   // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026);
-  // c2Weights: IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat (off by default)
+  // c2Weights: IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat (off by default);
+  // idle: the layered idle's amplitude (0, the default: off; 1: IDLE_LAYERS as written)
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
-    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false }, PLAYER_DEFAULTS, opts || {});
+    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false, idle: 0 }, PLAYER_DEFAULTS, opts || {});
   const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
   const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
@@ -1835,10 +1839,13 @@ function createActionPlayer(ART, WALKS, opts) {
 
   // ---------- Automatic secondary motion ----------
   // (Re)started by reset(): the generators, the breath and blink schedules, the follow-through springs and the final pose's scarf
-  let rngBlink, rngBreath, breath, blink, FT, S2;
+  let rngBlink, rngBreath, breath, blink, FT, S2, idlePhase;
   const uni = (rng, [a, b]) => a + (b - a) * rng();
   function initAuto() {
     rngBlink = mulberry32(o.seed); rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0); rngExit = mulberry32((o.seed ^ 0x85EBCA6B) >>> 0);
+    // The layered idle's phases, from a generator of their own (seed ^ 0x27D4EB2F), so the other draws are as before
+    const rngIdle = mulberry32((o.seed ^ 0x27D4EB2F) >>> 0);
+    idlePhase = IDLE_LAYERS.map(() => 2 * Math.PI * rngIdle());
     breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
     blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
     FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
@@ -1902,6 +1909,11 @@ function createActionPlayer(ART, WALKS, opts) {
       const b = (breathCurve(breath.phase) - 0.5) * (1 - (1 - o.breathWalking) * L.walkW);
       P['chest.rot'] += o.breathChest * b; P['shoulder0.y'] += o.breathShoulder * b; P['shoulder1.y'] += o.breathShoulder * b;
       P['head.rot'] += o.breathHead * b;
+    }
+    // The layered idle (opt-in): the sines, less while walking (none in the walk itself); the stand's pinned feet hold the legs
+    if (o.idle > 0) {
+      const a = o.idle * (1 - L.walkW);
+      for (let k = 0; k < IDLE_LAYERS.length; k++) { const [c, amp, period] = IDLE_LAYERS[k]; P[c] += a * amp * Math.sin(2 * Math.PI * time / period + idlePhase[k]); }
     }
     // Hip targets move the hip before FK
     for (const f of effs) if (f.e === 'hip' && f.w > 0) {

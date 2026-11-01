@@ -766,6 +766,18 @@ test('c2Weights (opt-in): an IK weight or foot lock ramp that leaves and arrives
   assert(Math.max(...d.slice(0, Math.round(0.83 * 240))) === 0 && Math.max(...d) > 1, 'only the IK ramp changes');
 });
 
+test('the layered idle (opt-in): small unrelated sines on a standing figure, none in the walk, the feet held; off, as before', () => {
+  const stand = (idle, n) => { const p = R.createActionPlayer(ART, WALKS, { slope: 5, seed: 4, clips: {}, idle }); p.startStanding(0); const out = []; for (let k = 0; k < n; k++) out.push(p.update(1 / 240).J); return out; };
+  const off = stand(0, 240 * 12), on = stand(1, 240 * 12), base = stand(undefined, 240 * 12);
+  assert.strictEqual(JSON.stringify(off), JSON.stringify(base), 'idle 0 is the default');
+  const d = off.map((J, k) => Math.hypot(J.head.x - on[k].head.x, J.head.y - on[k].head.y) * 240), feet = off.map((J, k) => Math.max(...[0, 1].map(i => Math.hypot(J.leg[i].ankle.x - on[k].leg[i].ankle.x, J.leg[i].ankle.y - on[k].leg[i].ankle.y))) * 240);
+  assert(Math.max(...d) > 1 && Math.max(...d) < 8, `the head moves by up to ${Math.max(...d)} px`);
+  assert(Math.max(...feet) < 0.01, `the feet stay: ${Math.max(...feet)} px`);
+  const walk = idle => { const p = R.createActionPlayer(ART, WALKS, { slope: 5, seed: 4, clips: {}, idle }); p.startWalking(0); let J; for (let k = 0; k < 480; k++) J = p.update(1 / 240).J; return J; };
+  assert.strictEqual(JSON.stringify(walk(1)), JSON.stringify(walk(0)), 'nothing in the walk');
+  assert.strictEqual(JSON.stringify(stand(1, 600)), JSON.stringify(on.slice(0, 600)), 'deterministic');
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

@@ -128,6 +128,7 @@ struct ClipFixture: Decodable {
             var o = FigureActionPlayer.Options()
             if let gapFades { o.gapFades = gapFades }
             if let c2Weights { o.c2Weights = c2Weights }
+            if let idle { o.idle = idle }
             return o
         }
     }

@@ -313,7 +313,7 @@ on the head while the arm passes behind it). The topmost instance with weight �
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights })` in
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle })` in
 `lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
 `smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
 the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
@@ -352,6 +352,11 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
   `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the
   chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`.
+- **Layered idle** (opt-in, the option `idle`, 0 by default; Swift `Options.idle`; 1 November 2026): small sines with mutually
+  unrelated periods, added like the breath, scaled by `idle × (1 − walkShare)`: head `0.6° · sin(2π t / 5.3 + φ0)`, chest
+  `0.4° · sin(2π t / 11.7 + φ1)`, hip x `1 px · sin(2π t / 7.9 + φ2)`, neck `0.3° · sin(2π t / 3.7 + φ3)` (`IDLE_LAYERS`), the phases
+  drawn when the player starts from a mulberry32 of their own (seed `^ 0x27D4EB2F`; the other draws are unchanged). The stand's
+  pinned feet hold the legs, so the feet do not move.
 - **Blinks**: the first after `1.5 + 2r` s, then every `3 + 3r` s; each lasts `0.10 + 0.05r` s: `eyesHalf` for its first and
   last 30 %, `eyesClosed` between, `eye_hi` `eyesHalf` then `none`; with probability 0.15 a second blink follows 0.15 s later.
 - **Random numbers**: mulberry32 (`a = a + 0x6D2B79F5` mod 2³²; `t = imul(a ^ a >>> 15, a | 1)`;

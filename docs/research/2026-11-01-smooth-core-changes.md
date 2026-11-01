@@ -24,6 +24,7 @@ Units: PSD px (the figure is 1,168 px tall; 1 px is 0.1 pt on Home).
 | 2 | Fades sized by the pose gap (research item 5) | done; the "best walk phase" part not done | on (`gapFades`); no library clip changes |
 | A | The foot's pivot in the air (baseline report, item 2) | done | on; feet on the ground and the walk unchanged |
 | B | IK blends over large gaps (baseline report, item 3) | done as an option: it trades the snaps for a faster middle | off (`c2Weights`) |
+| 3 | Layered idle (research item 6) | done | off (`idle: 0`); `idle: 1` or `2` to compare |
 
 ## 1. Cyclic loop seams
 
@@ -197,3 +198,26 @@ through `wipe_sweat`'s and `pick_up`'s IK ramps, cubic (orange) and quintic (blu
 
 **For Roger.** Whether to retune `wipe_sweat` and `pick_up` (longer, earlier reaches) through the figure-motion flow; the option stays
 off unless he prefers it after seeing them.
+
+## 3. Layered idle (opt-in)
+
+**What changed.** A player option `idle` (lab and Swift, **0 by default: nothing changes**): four small sines with mutually unrelated
+periods are added like the breath, scaled by `idle × (1 − the walk's share)`: the head ±0.6° every 5.3 s, the chest ±0.4° every
+11.7 s, the hip ±1 px along the ground every 7.9 s, the neck ±0.3° every 3.7 s (the research's own numbers, not Live2D's), their
+phases drawn from the seed with a generator of their own, so blinks, breaths and weighted exits draw as before. The stand's pinned
+feet hold the legs. ([FORMAT.md, "Player"](../../examples/character-parts-lab/clips/FORMAT.md#player).) A clip-level switch (a clip
+that wants stillness turning it off) is not added: it would be a new format key, and the option is a matter of taste first.
+
+- Where: `IDLE_LAYERS`, `idlePhase` (`initAuto`) and the lines after the breath in `compose` (`lab/rig.js`); `Automatic.idleLayers`,
+  `idlePhase` and the same place in `compose` (Swift), `Options.idle`.
+- Numbers (standing 24 s): the head is up to 3.9 px from where it would be without the layers at `idle: 1` (7.8 px at `idle: 2`),
+  the near hand 3.0 px (5.9), the feet not at all (under 0.01 px), nothing in the walk; the head's mean speed standing goes from 5.4
+  to 5.9 px/s at `idle: 1` (the breath is most of it). One new golden sequence (`opt_idle_layers`, `idle: 1.5`: 8 s standing, `idle_breathe`, walking on), Swift within
+  0.0007 px.
+
+**Media.** [`3-idle-layers.gif`](../specs/ui-mocks/actions/smooth/core/3-idle-layers.gif): `idle_breathe` in the Home picture, 原来,
+微动 1 (`idle: 1`) and 微动 2 (`idle: 2`). [`3-idle-head-speed.png`](../specs/ui-mocks/actions/smooth/core/3-idle-head-speed.png): the
+standing head's speed over 24 s, breath only against `idle: 1`.
+
+**For Roger.** Stillness or life (the research's open question 4): should a standing or seated figure always move a little? `idle: 1`
+is very quiet next to the breath; `idle: 2` reads as a person shifting slightly. Off unless he wants it.

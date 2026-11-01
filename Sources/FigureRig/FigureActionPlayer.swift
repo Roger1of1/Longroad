@@ -51,20 +51,24 @@ public struct FigureActionPlayer: Sendable {
     /// `WalkParameters.secondary`. `gapFades` (the lab's option of the same name, on by default): a clip's fades are sized by
     /// the pose gap they cover (FORMAT.md, "Player", "Fades from the gap"); off, every fade is the clip's own. `c2Weights` (the
     /// lab's, off by default): IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat.
+    /// `idle` (the lab's, 0 by default: off): the layered idle's amplitude, small sines with unrelated periods on the head, the
+    /// chest, the neck and the hip, less while walking (FORMAT.md, "Player").
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
         public var springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]]
         public var gapFades: Bool
         public var c2Weights: Bool
+        public var idle: Double
 
         public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
-                    gapFades: Bool = true, c2Weights: Bool = false) {
+                    gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
             self.gapFades = gapFades
             self.c2Weights = c2Weights
+            self.idle = idle.isFinite ? max(0, idle) : 0
         }
     }
 

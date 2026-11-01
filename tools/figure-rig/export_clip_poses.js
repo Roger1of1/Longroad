@@ -414,6 +414,19 @@ const SEQUENCES = [
       };
     },
   },
+  {
+    name: 'opt_idle_layers', clips: 'lab', slope: 5, seed: 16, start: { op: 'startStanding', x: 0, front: 1 }, options: { idle: 1.5 },
+    note: 'the player option idle (the layered idle) at 1.5: standing for 8 s, idle_breathe for a turn, then walking on (none in the walk)',
+    driver() {
+      let loops = 0, walkAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 240 * 8) cmd('play', { clip: 'idle_breathe' });
+        for (const e of events) if (e.name === 'loopStart' && e.source === 'idle_breathe' && ++loops === 1) { cmd('release', { track: 'body' }); cmd('walk'); }
+        if (walkAt === null && loops >= 1 && p.loco === 'walk') walkAt = step;
+        return walkAt !== null && step >= walkAt + 240;
+      };
+    },
+  },
 ];
 const MAX_STEPS = 240 * 40;
 // The slots whose meshes are recorded: the waist's two (rigid with a blend across it), the shoulder cap, the face's new slots,

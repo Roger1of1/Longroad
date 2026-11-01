@@ -701,6 +701,13 @@ extension FigureActionPlayer {
             p[C.shoulderY(1)] += Tuning.breathShoulder * b
             p[C.head] += Tuning.breathHead * b
         }
+        // The layered idle (opt-in): the sines, less while walking; the stand's pinned feet hold the legs.
+        if options.idle > 0 {
+            let a = options.idle * (1 - base.walkShare)
+            for (k, layer) in Automatic.idleLayers.enumerated() {
+                p[layer.channel] += a * layer.amplitude * sin(2 * Double.pi * clock / layer.period + auto.idlePhase[k])
+            }
+        }
         // Hip targets move the hip before the forward kinematics.
         for s in targets where s.effector == .hip && s.weight > 0 {
             guard let tg = resolve(s, p, nil) else { continue }

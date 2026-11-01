@@ -175,6 +175,14 @@ struct Automatic: Sendable {
     var blinkRandom: Mulberry32
     var breathRandom: Mulberry32
     var exitRandom: Mulberry32
+    /// The layered idle's phases (radians, one per `idleLayers`), from a generator of their own (seed ^ 0x27D4EB2F).
+    var idlePhase: [Double]
+
+    /// The layered idle (the lab's `IDLE_LAYERS`, the player's opt-in `Options.idle`): the channel, the amplitude at idle 1
+    /// (degrees, or lab units) and the period (s), mutually unrelated so a standing or seated figure never visibly repeats.
+    static let idleLayers: [(channel: Int, amplitude: Double, period: Double)] = [
+        (ChannelPose.head, 0.6, 5.3), (ChannelPose.chest, 0.4, 11.7), (ChannelPose.hipX, 1 / 240, 7.9), (ChannelPose.neck, 0.3, 3.7),
+    ]
     var breathPhase = 0.0
     var breathPeriod: Double
     /// The next blink's start; the current blink's start (−1 between blinks), length and whether a second follows.
@@ -208,6 +216,8 @@ struct Automatic: Sendable {
         blinkRandom = Mulberry32(seed: seed)
         breathRandom = Mulberry32(seed: seed ^ 0x9E37_79B9)
         exitRandom = Mulberry32(seed: seed ^ 0x85EB_CA6B)
+        var idleRandom = Mulberry32(seed: seed ^ 0x27D4_EB2F)
+        idlePhase = Self.idleLayers.map { _ in 2 * Double.pi * idleRandom.next() }
         breathPeriod = 0
         blinkNext = 0
         breathPeriod = nextBreathPeriod()
