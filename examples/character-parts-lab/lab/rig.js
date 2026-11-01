@@ -1178,8 +1178,10 @@ function keyTangent(keys, j, seam) {
   return Math.abs(m) > lim ? Math.sign(m) * lim : m;
 }
 // A numeric channel at time t: constant before the first key and after the last; between keys, the outgoing key's easing.
-// seam (version 4): the clip's cyclic seam (clipSeam), or absent
-function sampleKeys(keys, t, seam) {
+// seam (version 4): the clip's cyclic seam (clipSeam), or absent. weight (the player's option c2Weights, for an IK weight or a foot
+// lock; FORMAT.md, "Player"): a smooth segment that leaves and arrives flat is the quintic smoother, C2 at both keys, so a limb blended
+// towards a far target starts and stops without a step in its acceleration
+function sampleKeys(keys, t, seam, weight) {
   const n = keys.length;
   if (t <= keys[0].t) return keys[0].v;
   if (t >= keys[n - 1].t) return keys[n - 1].v;
@@ -1191,6 +1193,7 @@ function sampleKeys(keys, t, seam) {
   if (e === 'smooth') {
     // Version 2: a key's own slopes (value per second) replace the automatic tangent, `tout` leaving it and `tin` arriving at it
     const m0 = (a.tout !== undefined ? a.tout : keyTangent(keys, lo, seam)) * h, m1 = (b.tin !== undefined ? b.tin : keyTangent(keys, lo + 1, seam)) * h, u2 = u * u, u3 = u2 * u;
+    if (weight && m0 === 0 && m1 === 0) return a.v + (b.v - a.v) * u3 * (u * (6 * u - 15) + 10);
     return (2 * u3 - 3 * u2 + 1) * a.v + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b.v + (u3 - u2) * m1;
   }
   return a.v + (b.v - a.v) * bezierEase(Array.isArray(e) ? e : CLIP_EASES[e], u);
@@ -1331,15 +1334,16 @@ function parseClip(src) {
   return c;
 }
 // A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps.
-// Every numeric channel is sampled with the clip's cyclic seam (version 4), if it has one
-function sampleClip(c, t) {
+// Every numeric channel is sampled with the clip's cyclic seam (version 4), if it has one; c2w (the player's c2Weights): the IK weights
+// and the foot locks with C2 ramps
+function sampleClip(c, t, c2w) {
   const ch = {}, ik = {}, swaps = {}, seam = clipSeam(c);
   for (const [b, chans] of Object.entries(c.bones)) {
     if (!(c.layer.mask[b] > 0)) continue;
     for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, t, seam);
   }
   for (const [e, spec] of Object.entries(c.ik)) {
-    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam))) };
+    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam, c2w))) };
     for (const k of CLIP_EFFECTORS_V2[e].channels) if (k !== 'weight' && spec[k]) out[k] = sampleKeys(spec[k], t, seam);
     for (const op of Object.keys(CLIP_EFFECTORS_V2[e].options)) if (spec[op] !== undefined) out[op] = spec[op];
     ik[e] = out;
@@ -1347,13 +1351,13 @@ function sampleClip(c, t) {
   for (const [part, keys] of Object.entries(c.swaps)) swaps[part] = sampleStep(keys, t);
   const out = { ch, ik, swaps, order: c.order.length ? sampleStep(c.order, t) : null };
   // Version 2: the stand's foot locks and the springs' settings, mix sampled at t
-  if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t, seam))); }
+  if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t, seam, c2w))); }
   if (c.springs) { out.springs = {}; for (const [s, set] of Object.entries(c.springs)) { const o = out.springs[s] = { ...set }; if (set.mix) o.mix = sampleKeys(set.mix, t, seam); } }
   return out;
 }
 // When the effector's current activation began: the start of the run of positive weight that contains t (0 if it runs from the start)
-function activationStart(keys, t, seam) {
-  if (sampleKeys(keys, t, seam) <= 0) return null;
+function activationStart(keys, t, seam, c2w) {
+  if (sampleKeys(keys, t, seam, c2w) <= 0) return null;
   let ta = 0;
   for (let i = 0; i < keys.length && keys[i].t <= t; i++) if (keys[i].v <= 0) ta = keys[i].ease === 'hold' && i + 1 < keys.length ? keys[i + 1].t : keys[i].t;
   return Math.min(ta, t);
@@ -1388,9 +1392,10 @@ const PLAYER_DEFAULTS = {
 function createActionPlayer(ART, WALKS, opts) {
   // Rig v2 options: parts ('v1' or 'v2', the art set the final rig draws; default as createRig), capGain (the shoulder cap), springs
   // (per-bone spring settings over SPRING_DEFAULTS, { name: { field: value } })
-  // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026)
+  // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026);
+  // c2Weights: IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat (off by default)
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
-    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true }, PLAYER_DEFAULTS, opts || {});
+    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false }, PLAYER_DEFAULTS, opts || {});
   const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
   const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
@@ -1863,7 +1868,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const below = { ...P };
       for (const inst of tracks[tr]) {
         const w = weightOf(inst);
-        const smp = sampleClip(inst.clip, inst.t), mask = inst.clip.layer.mask, ref = inst.ref;
+        const smp = sampleClip(inst.clip, inst.t, o.c2Weights), mask = inst.clip.layer.mask, ref = inst.ref;
         if ('root.x' in smp.ch && !ref) smp.ch['root.x'] += inst.anchorX;
         if (inst.clip.layer.mode === 'additive') {
           // Version 2: with layer.reference the keys are absolute and the clip adds its difference from the reference
@@ -2081,13 +2086,13 @@ function createActionPlayer(ART, WALKS, opts) {
       const inst = { clip: c, anchorX: 0, cap: {}, t };
       const ref = referenceOf(c);
       const poseAt = (tt, upto) => {
-        const smp = sampleClip(c, tt), P = { ...base };
+        const smp = sampleClip(c, tt, o.c2Weights), P = { ...base };
         for (const [ch, v] of Object.entries(smp.ch)) P[ch] = c.layer.mode === 'additive' ? base[ch] + (ref ? v - ref[ch] : v) * c.layer.mask[boneOf(ch)] : lerp(base[ch], v, c.layer.mask[boneOf(ch)]);
         const ik = Object.entries(smp.ik);
         const resolve = (e, sp, J) => {
           const need = sp.relative === true || CLIP_EFFECTORS_V2[e].capture.some(k => sp[k] === undefined);
           if (need && !inst.cap[e]) {
-            const ta = activationStart(c.ik[e].weight, tt, clipSeam(c));
+            const ta = activationStart(c.ik[e].weight, tt, clipSeam(c), o.c2Weights);
             const org0 = spaceOrigin(sp.space, inst, P, J);
             if (ta === null || !org0) return null;
             if (Math.abs(ta - tt) < 1e-9 || upto === e) inst.cap[e] = captureOf(e, sp.space, org0, P, J, sp);

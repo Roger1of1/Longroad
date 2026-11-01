@@ -329,7 +329,7 @@ extension FigureActionPlayer {
         let key = "\(clip.name)|\(t)|\(front)|\(parameters.slopeDegrees)"
         if let hit = stillCache[key] { return hit }
         let (frame, _) = Self.stillFrame(of: clip, at: t, parameters: parameters, seat: nil, front: front,
-                                         stripTolerance: FigureRig.defaultStripTolerance)
+                                         stripTolerance: FigureRig.defaultStripTolerance, c2Weights: options.c2Weights)
         let value = (joints: frame.joints, rootX: frame.channels[ChannelPose.rootX])
         stillCache[key] = value
         return value
@@ -649,7 +649,7 @@ extension FigureActionPlayer {
                     for (b, m) in clip.maskBones { own[b] = 1 - (1 - own[b]) * (1 - w * m) }
                 }
                 for (e, target) in instance.targets {
-                    let clipWeight = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam)))
+                    let clipWeight = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam, weight: options.c2Weights)))
                     targets.append(TargetSample(
                         effector: e, space: target.space, clipWeight: clipWeight,
                         x: target.x.map { FigureClip.value(of: $0, at: t, seam: seam) }, y: target.y.map { FigureClip.value(of: $0, at: t, seam: seam) },
@@ -668,7 +668,9 @@ extension FigureActionPlayer {
                     if !clip.clip.order.isEmpty, let v = FigureClip.value(of: clip.clip.order, at: t) { drawOrder = v }
                 }
                 // Version 2: the stand's foot locks and the spring settings, blended in the order the instances started.
-                for (side, keys) in instance.pins { locks.append((side, min(1, max(0, FigureClip.value(of: keys, at: t, seam: seam))), w)) }
+                for (side, keys) in instance.pins {
+                    locks.append((side, min(1, max(0, FigureClip.value(of: keys, at: t, seam: seam, weight: options.c2Weights))), w))
+                }
                 if !clip.springs.isEmpty {
                     let settings = clip.springs.map { spring -> (FigureClip.SpringName, [(FigureClip.SpringField?, Double)]) in
                         var fields: [(FigureClip.SpringField?, Double)] = spring.fields.map { ($0.0, $0.1) }

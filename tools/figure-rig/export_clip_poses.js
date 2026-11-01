@@ -392,6 +392,28 @@ const SEQUENCES = [
       };
     },
   },
+  {
+    name: 'opt_c2_weights', clips: 'lab', slope: 0, seed: 15, start: { op: 'startStanding', x: 0, front: 0 }, options: { c2Weights: true },
+    note: 'the player option c2Weights: pick_up and wipe_sweat, their IK weight ramps and stand_up\'s (after sit_down) with the quintic',
+    driver() {
+      const order = ['pick_up', 'wipe_sweat'];
+      let k = 0, quietSince = null, sat = false, loops = 0, doneAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 30) { cmd('play', { clip: order[k++] }); return false; }
+        if (step < 30) return false;
+        for (const e of events) if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1) cmd('release', { track: 'body' });
+        if (doneAt !== null) return step >= doneAt + 120;
+        if (p.busy()) { quietSince = null; return false; }
+        if (quietSince === null) quietSince = step;
+        if (step === quietSince + 60) {
+          quietSince = null;
+          if (k < order.length) cmd('play', { clip: order[k++] });
+          else if (!sat) { cmd('play', { clip: 'sit_down' }); sat = true; } else doneAt = step;
+        }
+        return false;
+      };
+    },
+  },
 ];
 const MAX_STEPS = 240 * 40;
 // The slots whose meshes are recorded: the waist's two (rigid with a blend across it), the shoulder cap, the face's new slots,
@@ -406,7 +428,8 @@ const jointsKey = J => JSON.stringify([J.hip, J.spineMid, J.neck, J.headBase, J.
 
 function run(seq) {
   const clips = LIBRARIES[seq.clips];
-  const opts = { ...PLAYER, slope: seq.slope, seed: seq.seed, clips };
+  // seq.options: player options a sequence plays with (the opt-in ones: c2Weights, idle, blinkShape), recorded for the Swift replay
+  const opts = { ...PLAYER, slope: seq.slope, seed: seq.seed, clips, ...(seq.options || {}) };
   const p = R.createActionPlayer(ART, WALKS, opts), p2 = R.createActionPlayer(ART2, WALKS, { ...opts, parts: 'v2' });
   if (p.partSet !== 'v1' || p2.partSet !== 'v2') throw new Error('art sets');
   const script = [{ step: 0, ...seq.start }];
@@ -464,7 +487,7 @@ function run(seq) {
     if (drive(step, F.events, cmd, p)) break;
     if (step >= MAX_STEPS) throw new Error(`${seq.name}: did not finish in ${MAX_STEPS} steps`);
   }
-  return { name: seq.name, note: seq.note, clips: seq.clips, slopeDegrees: seq.slope, seed: seq.seed, steps: step, script, samples, events,
+  return { name: seq.name, note: seq.note, clips: seq.clips, slopeDegrees: seq.slope, seed: seq.seed, options: seq.options || null, steps: step, script, samples, events,
     attachments, slotAttachments, locomotion, slotMeshes: meshes };
 }
 

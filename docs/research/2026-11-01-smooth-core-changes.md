@@ -23,6 +23,7 @@ Units: PSD px (the figure is 1,168 px tall; 1 px is 0.1 pt on Home).
 | 1 | Cyclic loop seams (research item 2) | done | on for the three loops that use it (format version 4, `loop.cyclic`) |
 | 2 | Fades sized by the pose gap (research item 5) | done; the "best walk phase" part not done | on (`gapFades`); no library clip changes |
 | A | The foot's pivot in the air (baseline report, item 2) | done | on; feet on the ground and the walk unchanged |
+| B | IK blends over large gaps (baseline report, item 3) | done as an option: it trades the snaps for a faster middle | off (`c2Weights`) |
 
 ## 1. Cyclic loop seams
 
@@ -163,3 +164,36 @@ through a start from the stand and through `kick_stone`, before (orange: the ver
 would not show it: the break lasts one 1/240 s step.
 
 **For Roger.** Nothing to decide: a one-step knee "click" in every start of the walk (and in the kick) is gone; nothing else moves.
+
+## B. IK weight ramps over large gaps
+
+From the [smoothness baseline](2026-11-01-smoothness-baseline.md) (its cause 3). **What was asked.** An IK weight that ramps from 0
+to 1 (or back) over a short time while the target is far from the limb's own pose makes a step in the hand's acceleration at the
+ramp's ends: `wipe_sweat`'s far hand 816 px/s (0.13 s over about 600 px), `pick_up` 377 and 331, `crouch_tie_shoe`'s elbow 317,
+`stand_up` 184. The ramps are `smooth` key segments from 0 to 1 with flat slopes: a cubic, C1 but not C2 at its ends.
+
+**What changed.** A player option, `c2Weights` (lab and Swift, **off by default**): an IK weight or foot-lock segment that leaves and
+arrives flat follows the quintic `smoother` (C2 at both keys) instead of the cubic. Other segments and every held weight are
+unchanged. The lab's tools take it as `--player '{"c2Weights":true}'`; one new golden sequence (`opt_c2_weights`: `pick_up`,
+`wipe_sweat`, `sit_down` → `sit_idle` → `stand_up`) plays with it, Swift within 0.0007 px.
+
+**Why off.** Measured with the smoothness tool, it removes the snaps but makes the middle of each ramp 25 % faster:
+
+| Clip | Off (cubic) | On (quintic) |
+| --- | --- | --- |
+| `wipe_sweat` | worst pop 816 px/s, worst break 628 | no pop, worst break 98; 30 fps jerk 3,605k → 5,056k px/s³ |
+| `pick_up` | 2 pops (377, 331) | 3 pops; jerk 1,523k → 2,501k; largest 30 fps step 61 → 74 px |
+| `stand_up` | worst break 181 (184 at the hand-over from `sit_idle`) | 78 (0 at the hand-over); jerk 1,044k → 1,353k |
+| `sit_down`, `hands_on_knees` | | jerk up 12 % and 39 %, one more 60 px frame in `hands_on_knees` |
+
+Against the baseline: 26 scores better and 14 worse with it on (0 worse with it off). The cause is in the clips, not the curve: a
+hand pulled 400–600 px to its target in 0.10–0.13 s moves at 3,000–4,000 px/s whatever the ramp's shape. The fix that removes both
+the snap and the speed is in the clips: start those IK ramps earlier and make them longer (about 0.3 s), or key the arm's own pose
+closer to the target so the gap is small. Sizing the ramp by the gap in the player (as item 2 sizes fades) would stretch
+`wipe_sweat`'s ramp past its own hold (about 1.4 s for 600 px at 800 px/s), so it was not done.
+
+**Media.** [`B-c2-weight-ramps.png`](../specs/ui-mocks/actions/smooth/core/B-c2-weight-ramps.png): the hand's speed at 240 Hz
+through `wipe_sweat`'s and `pick_up`'s IK ramps, cubic (orange) and quintic (blue).
+
+**For Roger.** Whether to retune `wipe_sweat` and `pick_up` (longer, earlier reaches) through the figure-motion flow; the option stays
+off unless he prefers it after seeing them.

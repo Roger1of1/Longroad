@@ -229,6 +229,17 @@ struct FigureClipTests {
         #expect(FigureClip.tangent(partial, 0, seam: seam) == 0)
     }
 
+    @Test("c2Weights: a weight ramp that leaves and arrives flat is the quintic smoother (the lab's sampleKeys with weight)")
+    func quinticWeights() {
+        let ramp = [FigureClip.Key(t: 0, v: 0), FigureClip.Key(t: 1, v: 1), FigureClip.Key(t: 2, v: 1)]
+        for u in [0.1, 0.25, 0.5, 0.9] {
+            #expect(abs(FigureClip.value(of: ramp, at: u, weight: true) - RigMath.smoother(u)) < 1e-12)
+            #expect(abs(FigureClip.value(of: ramp, at: u) - (3 * u * u - 2 * u * u * u)) < 1e-12)
+        }
+        let sloped = [FigureClip.Key(t: 0, v: 0), FigureClip.Key(t: 1, v: 0.5), FigureClip.Key(t: 2, v: 1)]
+        for t in [0.5, 1.5] { #expect(FigureClip.value(of: sloped, at: t, weight: true) == FigureClip.value(of: sloped, at: t)) }
+    }
+
     @Test("version 3 keys: feet by stance and relative foot targets read in a version 3 file, refused in older ones")
     func versionThreeKeys() throws {
         let json = #"""

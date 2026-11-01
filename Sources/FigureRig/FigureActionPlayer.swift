@@ -49,19 +49,22 @@ public struct FigureActionPlayer: Sendable {
     /// The automatic motion that can be switched off (the lab player's `breathing` and `blinks`), and (rig v2) the player's
     /// spring settings over the defaults (the lab's `springs` option). Follow-through and the scarf follow
     /// `WalkParameters.secondary`. `gapFades` (the lab's option of the same name, on by default): a clip's fades are sized by
-    /// the pose gap they cover (FORMAT.md, "Player", "Fades from the gap"); off, every fade is the clip's own.
+    /// the pose gap they cover (FORMAT.md, "Player", "Fades from the gap"); off, every fade is the clip's own. `c2Weights` (the
+    /// lab's, off by default): IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat.
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
         public var springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]]
         public var gapFades: Bool
+        public var c2Weights: Bool
 
         public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
-                    gapFades: Bool = true) {
+                    gapFades: Bool = true, c2Weights: Bool = false) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
             self.gapFades = gapFades
+            self.c2Weights = c2Weights
         }
     }
 

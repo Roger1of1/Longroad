@@ -41,11 +41,13 @@ extension FigureActionPlayer {
     }
 
     /// The still's frame (lab space: the still stand's root at x = 0) and the player whose spaces and layout made it.
+    /// `c2Weights`: the posing player's option of that name (its gap fades pose stills as it plays).
     static func stillFrame(
-        of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double
+        of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double,
+        c2Weights: Bool = false
     ) -> (PlayerFrame, FigureActionPlayer) {
         var player = FigureActionPlayer(
-            parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false),
+            parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false, c2Weights: c2Weights),
             stripTolerance: stripTolerance
         )
         if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = clip.stageSeat }
@@ -107,7 +109,7 @@ struct StillEvaluation {
     /// The target's sample at `t` (weight clamped to 0…1, as the player samples it), at full instance weight.
     func sample(_ e: FigureClip.Effector, _ target: FigureClip.Target, at t: Double) -> TargetSample {
         let seam = clip.seam
-        let weight = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam)))
+        let weight = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam, weight: player.options.c2Weights)))
         return TargetSample(
             effector: e, space: target.space, clipWeight: weight,
             x: target.x.map { FigureClip.value(of: $0, at: t, seam: seam) }, y: target.y.map { FigureClip.value(of: $0, at: t, seam: seam) },
@@ -120,8 +122,8 @@ struct StillEvaluation {
 
     /// When the effector's current activation began (the lab's `activationStart`): the start of the run of positive weight
     /// that holds `t` (0 when it runs from the start), or nil when the weight at `t` is not positive.
-    static func activationStart(_ keys: [FigureClip.Key], _ t: Double, seam: FigureClip.Loop? = nil) -> Double? {
-        guard FigureClip.value(of: keys, at: t, seam: seam) > 0 else { return nil }
+    static func activationStart(_ keys: [FigureClip.Key], _ t: Double, seam: FigureClip.Loop? = nil, c2Weights: Bool = false) -> Double? {
+        guard FigureClip.value(of: keys, at: t, seam: seam, weight: c2Weights) > 0 else { return nil }
         var start = 0.0
         for (i, k) in keys.enumerated() where k.t <= t && k.v <= 0 {
             start = k.ease == .hold && i + 1 < keys.count ? keys[i + 1].t : k.t
@@ -144,7 +146,7 @@ struct StillEvaluation {
         -> (origin: SpaceOrigin, x: Double, y: Double, roll: Double)? {
         let e = s.effector, spec = targets.first { $0.effector == e }!.target
         if needsCapture(s) && captures[e.index] == nil {
-            guard let start = Self.activationStart(spec.weight, t, seam: clip.seam), let origin = player.origin(s.space, anchorX: 0, p, j) else { return nil }
+            guard let start = Self.activationStart(spec.weight, t, seam: clip.seam, c2Weights: player.options.c2Weights), let origin = player.origin(s.space, anchorX: 0, p, j) else { return nil }
             if abs(start - t) < 1e-9 || upto == e {
                 captures[e.index] = player.capture(s, origin, p, j)
             } else if case .capture(let held) = pose(at: start, upto: e) {
@@ -199,7 +201,8 @@ struct StillEvaluation {
         }
         var j = ClipKinematics.forward(p, tangent: player.tangent)
         let th = player.parameters.slopeDegrees
-        let locks = pins.map { (side: $0.side, value: min(1, max(0, FigureClip.value(of: $0.keys, at: t, seam: clip.seam))), weight: 1.0) }
+        let c2 = player.options.c2Weights
+        let locks = pins.map { (side: $0.side, value: min(1, max(0, FigureClip.value(of: $0.keys, at: t, seam: clip.seam, weight: c2))), weight: 1.0) }
         for i in 0...1 {
             let c = contacts[i]
             var w = 1 - max(own[FigureClip.Bone.thigh(i).index], own[FigureClip.Bone.shin(i).index])

@@ -1225,7 +1225,10 @@ extension FigureClip {
     /// A numeric channel at time `t`: the first key's value before it, the last key's after it; between keys, the outgoing
     /// key's easing. A smooth segment uses the keys' own slopes (version 2 `tout` leaving, `tin` arriving) where given.
     /// `seam` (version 4): the clip's cyclic loop (`cyclicSeam`), whose seam keys take their tangent across the wrap.
-    public static func value(of keys: [Key], at t: Double, seam: Loop? = nil) -> Double {
+    /// `weight` (the player's `Options.c2Weights`, for an IK weight or a foot lock): a smooth segment that leaves and arrives
+    /// flat is the quintic smoother, C2 at both keys, so a limb blended towards a far target starts and stops without a step in
+    /// its acceleration.
+    public static func value(of keys: [Key], at t: Double, seam: Loop? = nil, weight: Bool = false) -> Double {
         let n = keys.count
         if t <= keys[0].t { return keys[0].v }
         if t >= keys[n - 1].t { return keys[n - 1].v }
@@ -1241,7 +1244,9 @@ extension FigureClip {
         case .linear:
             return a.v + (b.v - a.v) * u
         case .smooth:
-            return RigMath.hermite(a.v, b.v, (a.tout ?? tangent(keys, lo, seam: seam)) * h, (b.tin ?? tangent(keys, lo + 1, seam: seam)) * h, u)
+            let m0 = (a.tout ?? tangent(keys, lo, seam: seam)) * h, m1 = (b.tin ?? tangent(keys, lo + 1, seam: seam)) * h
+            if weight && m0 == 0 && m1 == 0 { return a.v + (b.v - a.v) * (u * u * u * (u * (6 * u - 15) + 10)) }
+            return RigMath.hermite(a.v, b.v, m0, m1, u)
         case .named(let preset):
             let p = preset.controlPoints
             return a.v + (b.v - a.v) * bezier(p.x1, p.y1, p.x2, p.y2, u)

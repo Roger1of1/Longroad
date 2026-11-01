@@ -116,12 +116,29 @@ struct ClipFixture: Decodable {
         let parts: [String: MeshPart]
     }
 
+    /// Player options a sequence plays with (the lab's names; nil: the default).
+    struct PlayerOptions: Decodable {
+        let gapFades: Bool?
+        let c2Weights: Bool?
+        let idle: Double?
+        let blinkShape: String?
+
+        /// As the Swift player's options.
+        var options: FigureActionPlayer.Options {
+            var o = FigureActionPlayer.Options()
+            if let gapFades { o.gapFades = gapFades }
+            if let c2Weights { o.c2Weights = c2Weights }
+            return o
+        }
+    }
+
     struct Sequence: Decodable {
         let name: String
         /// "lab": the lab's clips/ and the test clips; "v1": the frozen version 1 copies.
         let clips: String
         let slopeDegrees: Double
         let seed: UInt32
+        let options: PlayerOptions?
         let steps: Int
         let script: [Command]
         let samples: [Sample]
@@ -260,7 +277,7 @@ struct ClipReplay {
     init(_ sequence: ClipFixture.Sequence, clips: FigureClipLibrary) {
         self.sequence = sequence
         player = FigureActionPlayer(parameters: WalkParameters(labBody: 0, labSpirit: 1, gait: .c, slopeDegrees: sequence.slopeDegrees),
-                                    clips: clips, seed: sequence.seed)
+                                    clips: clips, seed: sequence.seed, options: sequence.options?.options ?? FigureActionPlayer.Options())
         let start = sequence.script[0]
         if start.op == "startWalking" {
             player.placeWalking(at: start.x ?? 0, phase: start.phase ?? 0)

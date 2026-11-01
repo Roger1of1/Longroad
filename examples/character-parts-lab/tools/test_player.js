@@ -752,6 +752,20 @@ test('fades sized by the pose gap: a short fade over a large gap grows (up to 0.
   }
 });
 
+test('c2Weights (opt-in): an IK weight or foot lock ramp that leaves and arrives flat is the quintic smoother; off, as before', () => {
+  const ramp = [{ t: 0, v: 0 }, { t: 1, v: 1 }, { t: 2, v: 1 }], sm = u => u * u * u * (u * (6 * u - 15) + 10);
+  for (const u of [0.1, 0.25, 0.5, 0.9]) {
+    near(R.sampleKeys(ramp, u, null, true), sm(u), 1e-12, `quintic at ${u}`);
+    near(R.sampleKeys(ramp, u), 3 * u * u - 2 * u * u * u, 1e-12, `cubic at ${u}`);
+  }
+  const sloped = [{ t: 0, v: 0 }, { t: 1, v: 0.5 }, { t: 2, v: 1 }];   // the middle key has a slope: its segments stay Hermite
+  for (const t of [0.5, 1.5]) assert.strictEqual(R.sampleKeys(sloped, t, null, true), R.sampleKeys(sloped, t));
+  // played: the default player is as before; with the option the IK ramps change and nothing else
+  const play = c2Weights => { const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: { pick_up: CLIPS.pick_up }, c2Weights }); p.startStanding(0); p.play('pick_up'); const out = []; for (let k = 0; k < 240 * 2; k++) out.push(p.update(1 / 240).J.arm[0].hand); return out; };
+  const off = play(false), on = play(true), d = off.map((h, k) => Math.hypot(h.x - on[k].x, h.y - on[k].y) * 240);
+  assert(Math.max(...d.slice(0, Math.round(0.83 * 240))) === 0 && Math.max(...d) > 1, 'only the IK ramp changes');
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

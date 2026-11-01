@@ -313,7 +313,11 @@ on the head while the arm passes behind it). The topmost instance with weight �
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades })` in `lab/rig.js`.
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights })` in
+`lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
+`smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
+the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
+rate).
 It steps at a fixed 240 Hz (`update(dt)` runs `round(dt · 240)` substeps, at least one), like the walk tools and the Swift rig,
 and is deterministic: the same clips, options, seed and calls give the same frames. Each substep, in order:
 
