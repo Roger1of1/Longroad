@@ -109,6 +109,14 @@ struct PersonalOffsetCalibrationTests {
         #expect(Calibration.estimationCutoff(of: stored(fixed.addingTimeInterval(-86_400))) == fixed, "another day is not this week's")
         #expect(Calibration.estimationCutoff(of: stored(record.issuedAt.addingTimeInterval(60))) == fixed, "after the issue")
         #expect(Calibration.estimationCutoff(of: IssuedForecastReproducibilityTests.legacy(record)) == nil)
+        // The same rule on plain values (the LP6 analysis reads its stored cutoffs with it).
+        for cutoff in [fixed.addingTimeInterval(-3_600), fixed.addingTimeInterval(-86_400), record.issuedAt.addingTimeInterval(60)] {
+            #expect(
+                Calibration.estimationCutoff(stored: cutoff, issuedAt: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
+                    == Calibration.estimationCutoff(of: stored(cutoff))
+            )
+        }
+        #expect(Calibration.estimationCutoff(stored: nil, issuedAt: record.issuedAt, timezoneOffset: inputs.timezoneOffset) == fixed)
     }
 
     // MARK: - Training answers

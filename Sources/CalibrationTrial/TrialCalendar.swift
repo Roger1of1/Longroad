@@ -18,7 +18,8 @@ enum TrialCalendar {
 
     /// The latest Monday 00:00 at or before `date`, local under `offset` (the device's C1 weekly cutoff in SceneEngine under a
     /// fixed offset; `TrialEndToEndTests.adapters` checks it against a stored entry). The device takes the cutoff in its zone, so
-    /// in a week with a daylight-saving change a stored cutoff can differ from this by the shift; the analysis reads the stored one.
+    /// in a week with a daylight-saving change a stored cutoff can differ from this by the shift; the analysis reads the stored one
+    /// by offline recomputation's acceptance rule (`TrialRecord.estimationCutoff`).
     static func weekCutoff(_ date: Date, offset: TimeInterval) -> Date {
         let local = day(date, offset: offset)
         let sinceMonday = ((local - TrialConstants.epochMondayDay) % 7 + 7) % 7

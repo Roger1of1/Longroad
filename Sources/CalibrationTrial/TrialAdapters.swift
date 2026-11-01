@@ -31,6 +31,15 @@ public enum TrialAdapters {
         )
     }
 
+    /// The cutoff a record's C1 entries were estimated at, from the one they store, by the rule offline recomputation applies on
+    /// the device's side (`PersonalOffsetCalibration.estimationCutoff(stored:issuedAt:timezoneOffset:)`): `stored` when it is at or
+    /// before the issue and within `storedCutoffSlack` (three hours) of Monday 00:00 under the issue-time offset, else that Monday
+    /// 00:00. `TrialRecord.estimationCutoff` reads every stored cutoff through it, so the analysis and the recomputation accept the
+    /// same cutoffs.
+    static func acceptedCutoff(stored: Date?, issuedAt: Date, timezoneOffset: TimeInterval) -> Date {
+        PersonalOffsetCalibration.estimationCutoff(stored: stored, issuedAt: issuedAt, timezoneOffset: timezoneOffset)
+    }
+
     /// A C1 entry of the shadow block; nil for an entry of another candidate family.
     public static func entry(_ shadow: IssuedForecast.ShadowForecast) -> TrialEntry? {
         guard let details = shadow.auxiliary.personalOffset else { return nil }

@@ -308,7 +308,7 @@ public enum TrialReportText {
         lines += TrialText.table(
             [
                 "Study", "Weekly k (training pairs); δ = k · 0.02", "Changes", "Weeks at a grid edge", "Fallbacks",
-                "Records: no outcome / window open", "Answers: uncovered / displaced", "Decoding failures",
+                "Records: no outcome / window open", "Answers: uncovered / displaced", "Decoding failures (final evaluation)",
             ],
             report.participants.map { row in
                 [

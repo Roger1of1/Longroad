@@ -12,7 +12,11 @@ public enum TrialConstants {
     /// participant without a matched response holds the development run open until D_dev + 28 days; development missingness counts
     /// drops and undecodable events of the development period only; B-freq trains before the stored C1 cutoff; a participant-week
     /// is the week a stored cutoff opens.
-    public static let version = "lp6-analysis 1.1.0"
+    /// 1.2.0 (1 November 2026, second review): a stored C1 cutoff is read by offline recomputation's acceptance rule (at or before
+    /// the issue, within three hours of Monday 00:00 under the issue-time offset), for B-freq, B-clock and the stability weeks; the
+    /// development period ends after its last local day under the smallest offset shown in it; the final report's decoding
+    /// failures are those of the final-evaluation period before the as-of instant.
+    public static let version = "lp6-analysis 1.2.0"
 
     // MARK: Endpoint and matching (section 3)
 

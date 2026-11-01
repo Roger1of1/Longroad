@@ -435,6 +435,17 @@ docs) were traced through their callers; each fix below was checked against the 
     report as done, though for an Apple Watch night the morning settlement often arrives that way: it now passes both steps' results
     on, as the foreground does. Mac: `ActionWiringTests.hungActionStepOnTheSleepObserverIsNotRecordedAsDone`; AppCore and
     AppCoreTests type-check clean against the stubs.
+    - **LP6 analysis `lp6-analysis 1.2.0` and a readiness test (no trial data existed).** Four findings, all confirmed. (1) B-freq,
+      B-clock and the stability weeks read the stored C1 cutoff unchecked, so a record storing one after its issue trained the
+      baselines on later answers; they now apply offline recomputation's acceptance rule, which SceneEngine exposes as
+      `PersonalOffsetCalibration.estimationCutoff(stored:issuedAt:timezoneOffset:)` (no engine output changed). (2) A development
+      period ended at midnight under the first response's offset, so after a fall-back during the 28 days the run was due an hour
+      before its last local day ended and missed that day's late answers; it now ends under the smallest offset shown in the
+      period. (3) The final report's per-participant decoding failures counted the whole history; now those of the
+      final-evaluation period before as-of. (4) `ReadinessNightHistoryTests` compared `measured(history:at:)` with
+      `measured(nights:)`, which now calls it; both are compared with a frozen copy of the code before `34a79ae`, and the test fails
+      when the 7-day measure reads the whole history or the bedtime window drops a day (the old check missed the second).
+      Analysis note §7. Linux: `run.sh` 2,427 tests, only the 16 known fingerprint tests fail.
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records

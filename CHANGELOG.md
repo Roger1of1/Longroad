@@ -7,7 +7,7 @@
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
 
-- LP2 typed energy records on check-ins and smaller shadow records; the LP6 trial analysis (`lp6-analysis` 1.1.0, not run on
+- LP2 typed energy records on check-ins and smaller shadow records; the LP6 trial analysis (`lp6-analysis` 1.2.0, not run on
   real data); LP4 Step C evidence: each check-in records the spirit the body would have shown (lr-inspect section 6f). No visible
   change, SceneEngine stays 3.9.0; the C1 shadow candidate is 1.1.0 (its weekly cutoff in the device's time zone).
 - Launch preparation: "See an example" (App Review 2.1), the App Store screenshot pipeline, the release harness for Release,
