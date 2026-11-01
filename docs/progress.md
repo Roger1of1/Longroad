@@ -1004,6 +1004,14 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Decision 10 (ST-1) evidence without Roger's Mac (1 November 2026):** Roger approved "change before launch; A or B on the
+  evidence". Xcode Cloud offers Xcode 26.3 on macOS Sequoia 15.6, close to Roger's Mac (Xcode 26.3, macOS 15.7), so the 26.3 side
+  can come from there. `ci_scripts/ci_post_xcodebuild.sh` gains a store fixture mode: in a workflow whose name contains "store
+  fixture", after a Build action, it writes a fixture store named after the Xcode and macOS versions, prints it into the log and
+  runs only `StoreFixtureTests` and `SchemaV4Tests` (about ten minutes, no UI tests). `tools/xcode-cloud.py` leaves such a
+  workflow out of its default, so the weekend check and the daily check-in keep working unnamed. A manual-only workflow "store
+  fixture check" is created through the App Store Connect API for Xcode 26.3 / macOS 15.6, then for Xcode 27.1 / macOS 27;
+  the fixtures rebuilt from the logs are committed (`Tests/StorageTests/Fixtures/README.md`).
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode

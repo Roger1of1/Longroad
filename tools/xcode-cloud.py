@@ -22,7 +22,8 @@ Commands:
   start --branch B [--workflow W] start a build of branch B (the workflow must allow manual starts of that branch)
   selftest                        sign and verify a token with a throwaway key; check the signature conversion
 
-A workflow is named by its name (case-insensitive) or ID; without --workflow the only workflow of the only product is used.
+A workflow is named by its name (case-insensitive) or ID; without --workflow the only workflow of the only product is used,
+leaving out a store fixture workflow (a name containing "store fixture"), which must be named.
 Exit status: 0, or 1 on an API or argument error (the message says which); `runs` and `show` do not fail on a failed build.
 """
 
@@ -178,6 +179,10 @@ class Client:
         return items
 
 
+# A workflow whose name contains this runs in store fixture mode (ci_scripts/ci_post_xcodebuild.sh) and is never the default.
+FIXTURE_WORKFLOW_MARK = "store fixture"
+
+
 def workflow(client, name):
     products = client.get_all("/v1/ciProducts")
     found = []
@@ -187,7 +192,8 @@ def workflow(client, name):
     if name:
         chosen = [pair for pair in found if pair[1]["id"] == name or pair[1]["attributes"].get("name", "").lower() == name.lower()]
     else:
-        chosen = found
+        # The store fixture workflow (Tests/StorageTests/Fixtures/README.md) is a manual one-off: name it to use it.
+        chosen = [pair for pair in found if FIXTURE_WORKFLOW_MARK not in pair[1]["attributes"].get("name", "").lower()]
     if len(chosen) != 1:
         names = ", ".join("'{}' ({})".format(w["attributes"].get("name"), w["id"]) for _, w in found) or "none"
         raise Failure("{} workflow(s) match {}; the workflows are: {}".format(len(chosen), repr(name) if name else "(no name)", names))

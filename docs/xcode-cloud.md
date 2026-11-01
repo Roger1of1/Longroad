@@ -19,7 +19,8 @@ setup below is done by Roger with his Apple and GitHub accounts.
   `LONGROAD_PACKAGE_TESTS=0` skips them; `DV_SLOW_TESTS=1` runs the full suite (about 15 minutes more). For one run only,
   `LONGROAD_WRITE_STORE_FIXTURE`, `LONGROAD_STORE_FIXTURE_NAME` and `LONGROAD_STORE_FIXTURE_PRINT=1` make the package tests
   write a fixture store with this Xcode and print it into the log (research ST-2). The steps, and how to rebuild the files from
-  the downloaded log, are in `Tests/StorageTests/Fixtures/README.md`.
+  the downloaded log, are in `Tests/StorageTests/Fixtures/README.md`. A workflow whose name contains "store fixture" does this
+  by itself after a Build action and runs only the store's schema and fixture tests (about ten minutes, no UI tests).
 - The `Longroad` scheme's test action runs the UI tests (`LongroadUITests`); the `LongroadKit-Package` scheme lists all 20
   package test targets (`ProjectSchemeGuardTests` keeps it so).
 
