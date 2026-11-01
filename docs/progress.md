@@ -1011,7 +1011,10 @@ docs) were traced through their callers; each fix below was checked against the 
   runs only `StoreFixtureTests` and `SchemaV4Tests` (about ten minutes, no UI tests). `tools/xcode-cloud.py` leaves such a
   workflow out of its default, so the weekend check and the daily check-in keep working unnamed. A manual-only workflow "store
   fixture check" is created through the App Store Connect API for Xcode 26.3 / macOS 15.6, then for Xcode 27.1 / macOS 27;
-  the fixtures rebuilt from the logs are committed (`Tests/StorageTests/Fixtures/README.md`).
+  the fixtures rebuilt from the logs are committed (`Tests/StorageTests/Fixtures/README.md`). First run (#16, Xcode 26.3 /
+  macOS 15.6): stopped in `ci_post_clone.sh`, before any test: that image's Homebrew poured XcodeGen 2.45.4, below
+  `project.yml`'s minimum 2.46.0. The script now compares the two and, when XcodeGen is older, updates Homebrew once and
+  upgrades it (dry-run with stand-ins for 2.45.4, 2.46.0 and 2.47.1).
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
