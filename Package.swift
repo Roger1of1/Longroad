@@ -68,7 +68,8 @@ let package = Package(
             name: "ModelEngine", dependencies: ["VitalsCore"],
             swiftSettings: [.unsafeFlags(["-O"], .when(platforms: [.macOS], configuration: .debug))]
         ),
-        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
+        // TS-1 (1 November 2026): adds TestSupport (the DLM's simulation-based calibration has a full-size run behind `.slowGate`).
+        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore", "TestSupport"]),
         // 阶段 3 三个纯值语义引擎包（依赖边界见阶段 3 计划 Global Constraints）。
         // AgeEngine 带 `Resources/LifeTables.json`（阶段 3 Task 5 寿命表，`LifeTable.bundled(region:)` 经 Bundle.module 读）。
         .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),

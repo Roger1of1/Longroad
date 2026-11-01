@@ -47,7 +47,7 @@ let package = Package(
         // USFederalHolidaysTests 用 CryptoKit（Linux 没有）。
         .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"], exclude: ["USFederalHolidaysTests.swift"]),
         .target(name: "ModelEngine", dependencies: ["VitalsCore"], swiftSettings: optimized),
-        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
+        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore", "TestSupport"]),
         .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
