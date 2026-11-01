@@ -12,7 +12,8 @@ import SwiftUI
 /// the figure can draw (`PlaceholderLayout.figureReach`) is scrolled out of sight. Widgets, the onboarding example and Reduce
 /// Motion (the context has already turned the clock off) ask once, for the settled still pose. Each moving request carries
 /// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
-/// instead of the walk; only the app's DEBUG launch arguments set one).
+/// instead of the walk; only the app's DEBUG launch arguments set one). With the environment's frame log (`SceneFrameLog`, the
+/// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at.
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
     let drivesLimbClock: Bool
@@ -25,6 +26,8 @@ struct WatercolorFigureLayer: View {
     let poseSource: any FigurePoseSource
 
     @Environment(\.sceneFigurePreview) private var figurePreview
+    /// The frame-pacing log (DEBUG launch argument `-DVFrameLog` only): the moving figure's draws are recorded in it.
+    @Environment(\.sceneFrameLog) private var frameLog
 
     var body: some View {
         if drivesLimbClock {
@@ -58,7 +61,9 @@ struct WatercolorFigureLayer: View {
             placement: placement.relative(to: box.origin),
             size: box.size,
             theme: theme,
-            silhouette: silhouette
+            silhouette: silhouette,
+            frameLog: time == nil ? nil : frameLog,
+            frameTime: time
         )
         .overlay(alignment: .topLeading) {
             Color.clear
