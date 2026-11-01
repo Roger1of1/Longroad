@@ -1025,6 +1025,12 @@ docs) were traced through their callers; each fix below was checked against the 
   additive rule; option A would leave every existing V4 store unopenable. The fixture is committed as
   `Tests/StorageTests/Fixtures/StoreFixtures/xcode-26.3-macos-15.6/` (rebuilt from the log; SQLite integrity check ok). The
   Xcode 27.1 / macOS 27 run comes next: its `committedFixturesOpen` opens the 26.3 store with 27.1.
+  **Run #18 (Xcode 27.1 build 27A9275, macOS 27.0.1, Swift 6.4): SUCCEEDED.** 27.1 opened the store 26.3 wrote: compatible,
+  every version hash the same, all 13 rows bit for bit. One difference shows the drift ST-1 is about: 26.3 records the array
+  columns' value class (`Array<String>`, `Array<Double>`), 27.1 records none; the version hash does not cover it, so the store
+  still opens. Its own fixture is committed as `xcode-27.1-macos-27.0.1/`. **Decision 10 therefore takes option B**, as
+  recommended for this evidence: a V5 with explicit `Data` columns, migrated from V4 (next). The store fixture mode now runs the
+  whole `StorageTests` target (about ten minutes), so the V5 work iterates on Xcode Cloud without the hour of UI tests.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode

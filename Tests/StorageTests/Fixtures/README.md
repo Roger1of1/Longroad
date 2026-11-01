@@ -62,7 +62,7 @@ Files written on Xcode Cloud's machine cannot be copied off it, so the generator
 The simplest way (1 November 2026): a separate, manual-only workflow whose name contains "store fixture" (for example "store
 fixture check"), with a single Build action of the `Longroad` scheme for any iOS simulator and the Xcode and macOS to cover.
 `ci_scripts/ci_post_xcodebuild.sh` sees the name, sets the variables below itself (the name becomes
-`xcode-<Xcode version>-macos-<macOS version>`), and runs only `StoreFixtureTests` and `SchemaV4Tests`: about ten minutes, no UI
+`xcode-<Xcode version>-macos-<macOS version>`), and runs only the `StorageTests` target: about ten minutes, no UI
 tests. Start it with `python3 -I tools/xcode-cloud.py start --workflow "store fixture check" --branch <work branch>`, then go to
 step 4. Changing the workflow's Xcode or macOS gives the next fixture.
 

@@ -6,9 +6,9 @@
 # On a failure the end of this script's log names the errors and failing tests, so the log's last screen is enough to act on.
 #
 # Store fixture mode (research ST-2): in a workflow whose name contains "store fixture" (any case), after its build or build
-# for testing, the script writes a fixture store for this Xcode and macOS, prints it into the log, and runs only the store's
-# schema and fixture tests (`Tests/StorageTests/Fixtures/README.md`, "Making one on Xcode Cloud"). Such a workflow needs only
-# a Build action, so no UI tests run.
+# for testing, the script writes a fixture store for this Xcode and macOS, prints it into the log, and runs only the
+# StorageTests target (`Tests/StorageTests/Fixtures/README.md`, "Making one on Xcode Cloud"): a ten-minute store check. Such a
+# workflow needs only a Build action, so no UI tests run.
 set -e
 workflow=$(printf '%s' "${CI_WORKFLOW:-}" | tr '[:upper:]' '[:lower:]')
 case "$workflow" in
@@ -43,8 +43,8 @@ if [ "$fixture_mode" = 1 ]; then
     export LONGROAD_STORE_FIXTURE_NAME="xcode-${xcode:-unknown}-macos-${macos:-unknown}"
     export LONGROAD_STORE_FIXTURE_PRINT=1
     export LONGROAD_STORE_FIXTURE_TOOLCHAIN="$(xcodebuild -version 2>/dev/null | tr '\n' ' ')on Xcode Cloud, macOS ${macos:-unknown}; $(swift --version 2>&1 | head -1)"
-    echo "== store fixture mode: $LONGROAD_STORE_FIXTURE_NAME; swift test --no-parallel --filter 'StoreFixtureTests|SchemaV4Tests'"
-    swift test --no-parallel --filter 'StoreFixtureTests|SchemaV4Tests' > "$LOG" 2>&1
+    echo "== store fixture mode: $LONGROAD_STORE_FIXTURE_NAME; swift test --no-parallel --filter StorageTests"
+    swift test --no-parallel --filter StorageTests > "$LOG" 2>&1
 else
     echo "== swift test --no-parallel (DV_SLOW_TESTS=${DV_SLOW_TESTS:-0}), full output in $LOG and below"
     swift test --no-parallel > "$LOG" 2>&1
