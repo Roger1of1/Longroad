@@ -27,9 +27,11 @@ enum SceneViewport {
             && reach.minY < viewport.maxY && viewport.minY < reach.maxY
     }
 
-    /// The smallest rectangle that holds every one of `rects`; `.zero` for none.
+    /// The smallest rectangle that holds every one of `rects`; `.zero` for none. A single rectangle comes back as it is: rebuilt
+    /// from its edges, `(x + width) − x` can miss `width` by an ulp (the standing figure's reach, `SceneViewportTests.figureReach`).
     static func enclosing(_ rects: [CGRect]) -> CGRect {
         guard let first = rects.first else { return .zero }
+        guard rects.count > 1 else { return first }
         var minX: CGFloat = first.minX
         var minY: CGFloat = first.minY
         var maxX: CGFloat = first.maxX

@@ -8,8 +8,10 @@
   - Required-reason APIs (Apple, "Describing use of required reason API"):
     - UserDefaults: the settings it shares with the app through the App Group (1C8F.1): the age-line preference, the self-rating
       preference and the access cache. It does not use its own standard defaults.
-    - System boot time: not used. The widget opens the store read-only (VitalsSchema.readOnlyContainer), which never compacts,
-      so the app's use of ProcessInfo.systemUptime (App/PrivacyInfo.xcprivacy) is not on its path.
+    - System boot time (35F9.1): the widget links Storage, and with it the store compaction, which times itself with
+      ProcessInfo.systemUptime (App/PrivacyInfo.xcprivacy). The widget opens the store read-only
+      (VitalsSchema.readOnlyContainer) and never compacts, but its executable references the API, which is what App Store
+      Connect checks (the release harness found it on 1 November 2026), so it is declared with the app's reason.
     - File timestamps, disk space and active keyboards: not used.
     tools/check-release-harness.sh fails when the widget's executable references an API category this file does not declare
     (for example, if the linker kept the compaction code); a new use needs its reason added here by hand.
@@ -30,6 +32,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
 			</array>
 		</dict>
 	</array>

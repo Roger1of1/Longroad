@@ -125,10 +125,12 @@ struct PrivacyManifestGuardTests {
         }
     }
 
-    @Test("The widget declares the App Group defaults it reads (1C8F.1) and not the app-only reason")
+    @Test("The widget declares the App Group defaults it reads (1C8F.1) and not the app-only reason, and the boot time its linked Storage references (35F9.1)")
     func widgetDeclaresTheAppGroupDefaults() throws {
         let declared = try Self.declaredCategories("Widget/PrivacyInfo.xcprivacy")
         #expect(declared["NSPrivacyAccessedAPICategoryUserDefaults"] == ["1C8F.1"], "\(declared)")
+        // The widget links Storage, so its executable references the compaction's systemUptime (release harness, 1 November 2026).
+        #expect(declared["NSPrivacyAccessedAPICategorySystemBootTime"] == ["35F9.1"], "\(declared)")
         let widget = try RepositorySources.swiftFiles(in: ["Widget"])
         #expect(!widget.contains { $0.source.contains("UserDefaults.standard") }, "the widget reads its own standard defaults (CA92.1)")
     }

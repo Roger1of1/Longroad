@@ -496,6 +496,16 @@ docs) were traced through their callers; each fix below was checked against the 
   [xcode-cloud.md](xcode-cloud.md) (a weekly schedule on Saturday and Sunday, notify on failure; about 8–9 of the 25 included
   hours a month). It complements the Mac close-out and replaces no part of it. Not yet run on Xcode Cloud: the first run checks
   the scripts (the action name the post-build script waits for, Homebrew, signing).
+- **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
+  0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
+  - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed
+    then: `SceneViewport.enclosing` rebuilt a single rectangle from its edges, and `(x + width) − x` missed `width` by an ulp, so
+    the standing figure's reach was not exactly its canvas. A single rectangle now comes back as it is. No visible change.
+  - The widget's executable references `systemUptime` (it links Storage, so the compaction code comes along, though the widget
+    never compacts): `Widget/PrivacyInfo.xcprivacy` now declares SystemBootTime with 35F9.1, as the app does, and
+    `PrivacyManifestGuardTests` holds it. The next round's harness should report no finding.
+  - The three SwiftData "Code=513" lines are the read-only store tests, the same in every round. Linux: `run.sh --filter
+    VitalsCoreTests` 231 tests passed.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
