@@ -1015,6 +1015,21 @@ docs) were traced through their callers; each fix below was checked against the 
   re-read of the whole backfill window on every deletion. Which is right depends on how often Apple itself deletes sleep samples
   (for example when it revises a recent night's stages), which no public source says. Next: a DEBUG-only count of anchored
   sleep deletions per day during a device week, then the choice.
+- **TS-6, replay realism against open wearable data (1 November 2026, approved by Roger; a check only: no generator, engine or
+  replay output changed):** [research/2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md). New tools in
+  `tools/replay-realism/` (standard-library Python, run with `python3 -I`; raw data stays outside the repository): `fetch.py`
+  takes only the needed members by HTTP range requests, `dump-synthetic.sh` writes the `full` population's null nights (WHOOP and
+  Apple paths) through the generator's public entry points from a scratch package, `realism.py` computes the same statistics on
+  both. Data: LifeSnaps (Fitbit Sense, CC BY 4.0; 54 records from 52 people, about two months each) and sleep-accel (Apple Watch,
+  ODC-By, overnight wear only); BIDSleep not reachable (PhysioNet HTTP 500 all day); PMData skipped, its licence statements
+  conflict (CC BY 4.0 on the Simula page, CC BY-NC 4.0 in the authors' OSF `license.txt`). Headline: median coverage matches
+  (89.6 % against 92.6 %), but real missing nights are far burstier (P(missing ∣ missing) 0.60 against 0.29; 43 % of missing
+  nights in gaps of 8+ nights against 13 %; 37 % of people below 80 % coverage against 5 %); nightly noise is too clean (sleep
+  duration SD 83 against 47 min, skin temperature 0.49 against 0.26 °C, ln RMSSD 0.236 against 0.180, with four times the real
+  tails in ln RMSSD and respiratory rate), while sleep heart rate's tails and autocorrelation already match; the weekly rhythm is
+  twice too strong (weekend midpoint +34 against +71 min, sleep heart rate +1.3 against +2.7 bpm); people differ more (onset SD of
+  means 72 against 37 min). Eight candidate generator changes (G1–G8) with expected effects are listed for a later
+  preregistration, as new null data variants on new streams first; they wait for Roger's decision.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

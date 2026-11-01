@@ -1,0 +1,122 @@
+// The replay lab's synthetic nights as one CSV row per user-night, for tools/replay-realism/realism.py (research TS-6).
+//
+// Built by tools/replay-realism/dump-synthetic.sh in a scratch SwiftPM package outside the repository, with the repository's
+// own EngineReplayLab and the packages it imports linked in. It only calls the generator's public entry points, exactly as the
+// lab's null replay does (`ReplayLab.evaluateUser`, `UserReplay.run`): `SyntheticUser.generate`, then `PhysiologyModel.observe`
+// with no injected effects, for the WHOOP path (production data variant, integer RHR) and for the Apple Watch path
+// (`.appleWatch` variant, then `AppleDeviceProfile.sample` and `AppleReadingModel.readings`), plus `DaytimeHeartModel` for
+// Apple's daytime resting heart rate. Nothing here changes what the generator draws: this is a read-only check.
+//
+// Usage: Probe [--preset full|holdout] [--users N] OUT.csv
+import EngineReplayLab
+import Foundation
+import ModelEngine
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+
+func value(after flag: String) -> String? {
+    guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
+    return arguments[index + 1]
+}
+
+guard let output = arguments.last, output.hasSuffix(".csv") else {
+    FileHandle.standardError.write(Data("usage: Probe [--preset full|holdout] [--users N] OUT.csv\n".utf8))
+    exit(2)
+}
+
+var configuration: ReplayConfiguration
+switch value(after: "--preset") ?? "full" {
+case "full": configuration = .full
+case "holdout": configuration = .holdout
+default:
+    FileHandle.standardError.write(Data("unknown preset (full or holdout)\n".utf8))
+    exit(2)
+}
+if let users = value(after: "--users").flatMap(Int.init), users > 0 {
+    configuration.usersPerSeed = users
+}
+
+/// Days since 1970-01-01 as an ISO date (proleptic Gregorian; Howard Hinnant's civil_from_days).
+func isoDate(dayNumber: Int) -> String {
+    let z = dayNumber + 719_468
+    let era = (z >= 0 ? z : z - 146_096) / 146_097
+    let doe = z - era * 146_097
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp = (5 * doy + 2) / 153
+    let day = doy - (153 * mp + 2) / 5 + 1
+    let month = mp < 10 ? mp + 3 : mp - 9
+    let year = yoe + era * 400 + (month <= 2 ? 1 : 0)
+    return String(format: "%04d-%02d-%02d", year, month, day)
+}
+
+func number(_ value: Double?, _ digits: Int = 3) -> String {
+    guard let value, value.isFinite else { return "" }
+    return String(format: "%.\(digits)f", value)
+}
+
+/// Minutes after local midnight at the start of the night's evening date (23:30 is 1410, 00:30 the next morning 1470).
+func localMinutes(_ date: Date, offsetSeconds: Int, dayNumber: Int) -> Double {
+    (date.timeIntervalSince1970 + Double(offsetSeconds)) / 60 - Double(dayNumber) * 1_440
+}
+
+let header = [
+    "seed", "user", "cohort", "record_status", "sex", "age", "trained", "night", "date", "weekday",
+    "whoop_recorded", "whoop_scored", "rhr", "ln_rmssd", "resp", "skin_temp", "onset_min", "wake_min", "tst_min",
+    "apple_worn", "apple_device", "apple_rhr", "apple_ln_rmssd", "apple_ln_sdnn", "apple_resp", "apple_wrist_temp",
+    "apple_tst_min", "apple_day_rhr",
+].joined(separator: ",")
+
+var lines: [String] = [header]
+for seed in configuration.populationSeeds {
+    for index in 0..<configuration.usersPerSeed {
+        let user = SyntheticUser.generate(
+            populationSeed: seed, userIndex: index, dayRange: configuration.dayRange, population: configuration.population
+        )
+        let traits = user.traits
+        let whoop = PhysiologyModel.observe(user: user, effects: [], data: .production)
+        let latent = PhysiologyModel.observe(user: user, effects: [], data: .appleWatch)
+        let profile = AppleDeviceProfile.sample(user: user)
+        let apple = AppleReadingModel.readings(user: user, observations: latent, effects: [], profile: profile)
+        let daytime = DaytimeHeartModel.generate(user: user, effects: [], data: .appleWatch)
+        for night in user.nights.indices {
+            let plan = user.nights[night]
+            let observation = whoop[night]
+            // What the WHOOP path hands the engine: a recorded night, and RHR / HRV only when the recovery is scored
+            // (`RecordAssembler`); skin temperature can be missing on its own.
+            let recorded = observation.isRecorded
+            let scored = recorded && !observation.isRecoveryUnscored
+            let reading = apple[night]
+            let fields: [String] = [
+                String(seed), String(index), traits.cohort.rawValue, traits.recordStatus.rawValue, traits.sex.rawValue,
+                String(traits.ageYears), traits.isRegularlyTrained ? "1" : "0", String(night),
+                isoDate(dayNumber: plan.dayNumber), String(plan.nightWeekday),
+                recorded ? "1" : "0", scored ? "1" : "0",
+                scored ? number(observation.restingHeartRate, 1) : "",
+                scored ? number(log(observation.hrvRMSSD), 4) : "",
+                recorded ? number(observation.respiratoryRate, 3) : "",
+                scored ? number(observation.skinTemp, 3) : "",
+                recorded ? number(localMinutes(observation.onset, offsetSeconds: observation.timezoneOffsetSeconds, dayNumber: plan.dayNumber), 1) : "",
+                recorded ? number(localMinutes(observation.sleepEnd, offsetSeconds: observation.timezoneOffsetSeconds, dayNumber: plan.dayNumber), 1) : "",
+                recorded ? number(observation.totalSleepMinutes, 1) : "",
+                reading == nil ? "0" : "1", profile.deviceClass.rawValue,
+                number(reading?.sleepRHR, 1),
+                number(reading?.rmssd.map { log($0) }, 4),
+                number(reading.map { log($0.sdnn) }, 4),
+                number(reading?.respiratoryRate, 3),
+                number(reading?.wristTemperature, 3),
+                number(reading?.totalSleepMinutes, 1),
+                number(daytime.appleRestingHeartRate(day: night), 2),
+            ]
+            lines.append(fields.joined(separator: ","))
+        }
+    }
+}
+
+do {
+    try (lines.joined(separator: "\n") + "\n").write(toFile: output, atomically: true, encoding: .utf8)
+    print("wrote \(lines.count - 1) user-nights to \(output)")
+} catch {
+    FileHandle.standardError.write(Data("could not write \(output): \(error)\n".utf8))
+    exit(1)
+}
