@@ -960,3 +960,24 @@ until after waking; the other stays off the wrist (on the charger is fine). Reco
 - same model only: mean sleeping RHR on A nights minus B nights ___ bpm (record only the difference)
 - result: □ every switch is a Watch change (a design question for Roger, since any fix changes engine output, for example a
   baseline per known Watch)　□ no change marked
+
+## 76. HealthKit observers on a background launch (HK-2, 1 November 2026)
+
+Apple says to execute observer queries as soon as the app launches: when background delivery wakes the app, HealthKit calls the
+matching handlers once their queries run ([enableBackgroundDelivery](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery(for:frequency:withcompletion:))).
+Longroad executes them once its trigger hub exists, after the launch has opened the store and read the Health profile
+(`AppEnvironment.startObserversIfNeeded`), and since HK-2 before it re-registers background delivery (`HealthObserverAdapter.start`).
+This item measures that delay and checks that no delivery is lost. Use a DEBUG build or the **Longroad Beta** scheme, the iPhone
+on a cable to the Mac, Console filtered to subsystem `com.longroad.app` with Action → Include Info Messages on.
+
+Setup: do not force-quit the app, which stops background launches until it is opened again (Apple DTS, thread 803365).
+Open the app once, leave it with the Home button or gesture, lock the phone and wait at least 10 minutes, so the system suspends
+and then ends the process (Console shows no more `com.longroad.app` lines). Then trigger a delivery: on the iPhone add a sample
+in Health (Sleep → Add Data, a 10-minute sleep), or finish a short workout on the Watch. Record:
+- the time of the first `com.longroad.app` line of the new process ___; of 「已执行 N 个 HealthKit 观察者」 (category
+  `hk-observer`) ___; the delay between them ___ s
+- the day's count for that type (sleep or workout) in the diagnostics report's "HealthKit observer deliveries" section goes up
+  by one: □ yes　□ no delivery recorded
+- repeat twice more; the delays ___ s, ___ s
+- result: □ every delivery reached the app　□ a delivery was lost (then the observers should be executed before the store and
+  profile work at launch, a change in `AppEnvironment` for Roger's round)

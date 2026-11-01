@@ -22,19 +22,22 @@ actor HealthObserverAdapter {
         self.onUpdate = onUpdate
     }
 
-    /// 开后台交付并执行观察者。重复调用（含挂起期间重入）无副作用。
+    /// 执行观察者并开后台交付。重复调用（含挂起期间重入）无副作用。
+    /// The observers run first (research HK-2): on a background launch HealthKit calls the matching handlers as soon as their
+    /// queries execute, so they should not wait behind the registration's round trips (one per type, kept across launches by the
+    /// system, so re-enabling here only refreshes it).
     func start() async {
         guard !started else { return }
         started = true
-        do {
-            try await delivery.enable(store: store)
-        } catch {
-            logger.error("后台交付注册失败：\(String(describing: error), privacy: .public)")
-        }
         queries = delivery.observers(store: store, onUpdate: onUpdate)
         for query in queries {
             store.execute(query)
         }
         logger.info("已执行 \(self.queries.count) 个 HealthKit 观察者")
+        do {
+            try await delivery.enable(store: store)
+        } catch {
+            logger.error("后台交付注册失败：\(String(describing: error), privacy: .public)")
+        }
     }
 }

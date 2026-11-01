@@ -9,5 +9,7 @@ extension AppCoreConstants {
         /// 每个作业上次**成功**时的周序号（`WeekIndex`，周一起）存在 App Group defaults 的「前缀 + 作业 id」下
         ///（阶段 4 计划「SharedDefaults 新键」：`"weeklyJobs.lastWeek.<jobID>"`）。
         public static let lastWeekKeyPrefix = "weeklyJobs.lastWeek."
+        /// SwiftData change history younger than this survives the weekly prune (`StoreHistoryPruneJob`): seven days.
+        public static let historyRetention: TimeInterval = 7 * 86_400
     }
 }

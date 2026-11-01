@@ -453,6 +453,10 @@ final class AppEnvironment {
         }
 
         let healthStore = HKHealthStore()
+        // Research HK-2: Apple asks apps to check `isHealthDataAvailable()` before authorization. Where Health data is unavailable
+        // (an iPhone app run on a Mac or on Apple Vision Pro, while its availability there is left on), the authorizer and the
+        // observers get nil: the app shows the unsupported state instead of failing the request, and reads fail as unauthorized ones.
+        let availableHealthStore: HKHealthStore? = HKHealthStore.isHealthDataAvailable() ? healthStore : nil
         let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting =
             whoopAvailable ? KeychainCredentialStore() : WhoopUnavailable.Credentials()
         // 阶段 5 R-P5-B13：全新安装先删上一次安装留在 Keychain 里的 WHOOP 凭据（iOS 删 app 不删 Keychain），在任何读凭据的代码之前。
@@ -483,7 +487,7 @@ final class AppEnvironment {
             whoopAvailable: whoopAvailable,
             store: VitalsStore(modelContainer: container),
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
-            healthStore: healthStore,
+            healthStore: availableHealthStore,
             whoop: whoopReader,
             whoopSession: session,
             credentials: credentials,
@@ -497,7 +501,7 @@ final class AppEnvironment {
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
             whoopAuthorizer: whoopAuthorizer,
-            healthAuthorizer: HealthKitAuthorizer(store: healthStore),
+            healthAuthorizer: HealthKitAuthorizer(store: availableHealthStore),
             revokeTransport: revokeTransport,
             entitlementOverride: DebugEntitlementOverride.current,
             appGroupSuiteName: VitalsSchema.appGroupIdentifier,

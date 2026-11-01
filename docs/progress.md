@@ -825,7 +825,7 @@ docs) were traced through their callers; each fix below was checked against the 
     (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion). **Build 10 (`93b628c7`):
     SUCCEEDED**; after Delete All Data the history tables hold 0 change and 0 transaction rows (only Core Data's one-row string
     table of author and bundle names remains, no data of the person's).
-    Pruning old history after the mornings is a follow-up.
+    Pruning old history: see "ST-3 follow-up, HK-2 remainder and TS-3" below.
 - **HK-5, EV-4, EV-5 and the documentation part of TS-5 (1 November 2026; documents and templates only: no code, engine, test or
   string change, no version bump).**
   - HK-5: [field-validation.md](field-validation.md) items 70–75, each with steps and what to record: the source the US
@@ -929,6 +929,35 @@ docs) were traced through their callers; each fix below was checked against the 
     Linux-only UITests errors aside); AppCore and Ingestion with bodies, `AppCoreTests` and `IngestionTests` type-check clean;
     `VitalsStoreCompaction` type-checks with bodies (only `VitalsExport`'s crypto stub gap remains there). Instruments traces and
     the Mac-only tests come with the next Xcode Cloud build and Roger's device round.
+- **ST-3 follow-up, HK-2 remainder and TS-3 (1 November 2026; no engine output change, no schema change):**
+  - History pruning: a weekly job, `StoreHistoryPruneJob` (AppCore, registered with the other weekly jobs), deletes SwiftData's
+    change history older than `AppCoreConstants.WeeklyJobs.historyRetention` (7 days) through the new
+    `VitalsStore.pruneChangeHistory(before:)` (a `deleteHistory` with a predicate on the transaction's save time). A week is kept
+    so that a process reading history (none today) never loses an unread transaction. Without it the log grew for as long as the
+    app was used (about 1.1 MB after two years). Tests: `StoreHistoryTests.pruneKeepsRecentHistoryAndTheRows` (StorageTests: a
+    cutoff before every write keeps all of it, one after them leaves no transaction or change, the rows unchanged) and
+    `StoreHistoryPruneJobTests` (AppCoreTests); both Mac-only, first run on the next Xcode Cloud build.
+  - HK-2, what needed no decision: the composition root checks `HKHealthStore.isHealthDataAvailable()` before anything asks for
+    authorization; where Health data is unavailable (the iPhone app on a Mac or on Apple Vision Pro, if that availability is
+    left on; the submission doc asks Roger to turn it off) the authorizer and the observers get no store, so the app shows its
+    existing unsupported state instead of failing the request. `HealthObserverAdapter.start` now executes the observer queries
+    before it re-registers background delivery (one round trip per type), so a background launch's handlers are ready sooner.
+    Device check 76 (`field-validation.md`) measures the delay from launch to the observers and whether a delivery is lost.
+    Not done, waiting on decision 12: requesting diastolic with systolic blood pressure (iOS 26.1's single switch) and not
+    reading the iOS 26.2 hypertension notifications both depend on F1 and F6 of the wording audit. Already covered before:
+    the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
+  - TS-3, golden vectors from independent oracles: already in place, so nothing new was added. The Student-t and normal CRPS
+    have golden values from numerical integration of the definition (`PredictiveScoreTests`, EV-3); the sleep regularity index
+    has hand-worked fixtures (`SleepRegularityIndexTests`: a regular schedule with missed nights, random 0, complementary −100,
+    an hour late gives 60 minutes of disagreement); the two-process model has the spec's golden example
+    (`ForecastTests`). Two of the report's four sources do not apply yet: Longroad reads HRV from HealthKit and WHOOP and computes
+    none from beat-to-beat intervals (that comes only with HK-7), and SceneEngine uses no Forger or Skeldon circadian model
+    (that comes only with EN-4).
+  - Validation (Linux): `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations, 0 errors, 0 warnings; the
+    known Linux-only UITests errors aside); AppCore with bodies and `AppCoreTests` type-check clean; `StoreHistoryTests`
+    type-checks against the Storage sources and the stubs, and the history predicate against the SwiftData stub. `run.sh` is
+    unaffected (no package it builds changed). Whether SwiftData accepts the predicate at run time is the next Xcode Cloud
+    build's `pruneKeepsRecentHistoryAndTheRows`.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

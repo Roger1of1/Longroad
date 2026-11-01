@@ -6,8 +6,9 @@ import VitalsCore
 
 /// ST-3 (`docs/research/2026-11-01-backend-and-prediction-research.md`, "Storage at multi-year scale"): what SwiftData's
 /// history (Core Data's persistent history, the tables `ATRANSACTION`, `ACHANGE` and `ATRANSACTIONSTRING`) holds in the store
-/// file, how fast it grows with the app's mornings, and what of it is left after "Delete All Data" and the compaction. The app
-/// never reads or prunes history (no `fetchHistory` or `deleteHistory` call anywhere), so whatever SwiftData records stays.
+/// file, how fast it grows with the app's mornings, what of it is left after "Delete All Data" and the compaction, and what the
+/// weekly prune leaves. The app reads no history: "Delete All Data" deletes all of it (`deleteAllRows()`, since build 10) and
+/// `StoreHistoryPruneJob` deletes what is older than a week (`pruneChangeHistory(before:)`).
 ///
 /// The store is built through the production factory and written through `VitalsStore` as the pipeline writes it
 /// (`writeMorning`). After each phase the container is released and the test waits until the file is quiet, then reads it
@@ -16,7 +17,8 @@ import VitalsCore
 /// It asserts only what must hold whatever SwiftData records: the raw entity tables count what `VitalsStore.rowCounts()`
 /// counts, and after Delete All Data and the compaction the eight tables are empty and a marker string written into every
 /// kind of row is gone from the file and its log (a history row that kept a deleted value, a tombstone, would fail that).
-/// History rows that remain are reported as a known issue: pruning them is a follow-up (`docs/progress.md`, ST-3).
+/// History rows that remain are reported as a known issue (build 10: only Core Data's one-row string table of author and
+/// bundle names). The prune test asserts that a cutoff before every write keeps the log and one after them empties it.
 ///
 /// Serialized like every suite that builds on-disk containers (see `SchemaTests`); the store lives in a temporary directory.
 @Suite("Storage: SwiftData history in the store file (ST-3)", .serialized)
@@ -173,6 +175,12 @@ struct StoreHistoryTests {
         return try await store.rowCounts()
     }
 
+    /// The weekly prune's call (`StoreHistoryPruneJob`) through the production factory; the container is released on return.
+    private func pruneHistory(at storeURL: URL, before cutoff: Date) async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(at: storeURL))
+        try await store.pruneChangeHistory(before: cutoff)
+    }
+
     /// "Delete All Data" as `DataErasureService` does it: every row deleted in one save, then the compaction scheduled.
     private func deleteAllData(at storeURL: URL) async throws -> Int {
         let store = VitalsStore(modelContainer: try VitalsSchema.container(at: storeURL))
@@ -292,12 +300,13 @@ struct StoreHistoryTests {
             print("store-history: growth: bytes per table unavailable (this SQLite has no dbstat)")
         }
         if grows {
-            print("store-history: FINDING (ST-3): the history grows with every morning and nothing in the app prunes it")
+            print("store-history: FINDING (ST-3): the history grows with every morning; the weekly StoreHistoryPruneJob keeps one week of it")
         }
     }
 
-    /// History rows left after Delete All Data and the compaction are a known issue until the deletion prunes history (the
-    /// follow-up in `docs/progress.md`); with none left, nothing is recorded. Synchronous, so `withKnownIssue` is not the
+    /// History rows left after Delete All Data and the compaction are a known issue: since build 10 the deletion removes the
+    /// transactions and changes, and only Core Data's string table (author and bundle names) kept a row; with none left,
+    /// nothing is recorded. Synchronous, so `withKnownIssue` is not the
     /// async overload.
     private static func expectNoHistoryLeft(_ remaining: [String: Int]) {
         let rows = remaining.values.reduce(0, +)
@@ -306,7 +315,7 @@ struct StoreHistoryTests {
             print("store-history: FINDING (ST-3): after Delete All Data and the compaction \(rows) history rows remain (\(listing))")
         }
         withKnownIssue(
-            "ST-3: Delete All Data leaves SwiftData's history rows (which rows changed, and when) in the store; pruning is a follow-up",
+            "ST-3: after Delete All Data, Core Data's history string table (author and bundle names, no data of the person's) can keep a row",
             isIntermittent: true
         ) {
             #expect(rows == 0, "history rows left after Delete All Data and the compaction: \(listing)")
@@ -357,5 +366,42 @@ struct StoreHistoryTests {
             remaining[table] = final.counts[table] ?? 0
         }
         Self.expectNoHistoryLeft(remaining)
+    }
+
+    /// Rows of the history tables that hold transactions and changes; Core Data's string table (author and bundle names, one
+    /// row after a full deletion on build 10) is left out, since deleting history need not empty it.
+    private static func transactionRows(_ look: FileLook) -> [String: Int] {
+        var rows: [String: Int] = [:]
+        for table in look.historyTables where !table.uppercased().contains("STRING") {
+            rows[table] = look.counts[table] ?? 0
+        }
+        return rows
+    }
+
+    @Test("Pruning the change history (StoreHistoryPruneJob's call): a cutoff before every write keeps all of it; one after them deletes every transaction and change; the rows themselves stay")
+    func pruneKeepsRecentHistoryAndTheRows() async throws {
+        let storeURL = try makeStoreURL()
+        defer { removeStore(at: storeURL) }
+        // History timestamps are the wall-clock times of the saves, not the dates of the rows written.
+        let started = Date()
+        let storeCounts = try await writeMornings(0..<Self.firstLook, at: storeURL)
+        let written = try await look(at: storeURL, phase: "prune: after \(Self.firstLook) mornings")
+        let history = Self.transactionRows(written)
+        guard history.values.reduce(0, +) > 0 else {
+            print("store-history: prune: no history rows to prune: SwiftData keeps no history in this store on this toolchain")
+            return
+        }
+
+        try await pruneHistory(at: storeURL, before: started.addingTimeInterval(-3_600))
+        let kept = try await look(at: storeURL, phase: "prune: cutoff an hour before the first write")
+        #expect(Self.transactionRows(kept) == history, "a cutoff before every write deleted history")
+
+        try await pruneHistory(at: storeURL, before: Date().addingTimeInterval(60))
+        let pruned = try await look(at: storeURL, phase: "prune: cutoff after the last write")
+        let left = Self.transactionRows(pruned)
+        #expect(left.values.reduce(0, +) == 0, "history left after a cutoff past every write: \(left)")
+        for entity in Self.entityNames {
+            #expect(pruned.counts[Self.table(of: entity)] == storeCounts[entity], "\(entity): the prune changed the rows")
+        }
     }
 }

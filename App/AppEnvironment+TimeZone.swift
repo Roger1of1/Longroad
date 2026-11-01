@@ -49,6 +49,8 @@ extension AppEnvironment {
                 WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
                 // 2026-10-08：感觉打卡的一致率（裁定 R-P7-40：≥ 60 条后每 4 周一份，只记录）。
                 FeelAgreementJob(store: store, now: now),
+                // Research ST-3 follow-up (1 November 2026): SwiftData's change history older than a week.
+                StoreHistoryPruneJob(store: store, now: now),
             ]
         )
     }
