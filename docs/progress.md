@@ -593,6 +593,16 @@ docs) were traced through their callers; each fix below was checked against the 
     `PrivacyManifestGuardTests` holds it. The next round's harness should report no finding.
   - The three SwiftData "Code=513" lines are the read-only store tests, the same in every round. Linux: `run.sh --filter
     VitalsCoreTests` 231 tests passed.
+- **Backend and prediction research (1 November 2026; Roger: "在我睡觉时继续做一些搜索 … 我醒来会检查").** Six research passes
+  (readiness and HRV scoring, energy and circadian forecasting, illness and cycle signals, Apple Watch data quality, open-source
+  algorithms and testing, iOS platform engineering) and one report:
+  [research/2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md), 48
+  recommendations, each mapped to an engine with its evidence, benefit, cost and whether it changes output. First, a decision
+  before launch (ST-1): SwiftData now treats the three array columns as transformable, the same remapping that in iOS 26.1 left
+  shipped apps unable to open their stores (Apple DTS, forum thread 806161); storing them as explicit `Data` is cheap before any
+  public user has a store. Then 27 changes without output change (records, tests, diagnostics), 10 shadow experiments and 9
+  output changes for Roger's decision and a preregistration. Several figures come from abstracts or search summaries (hosts were
+  blocked); the report lists which to check against full texts before any preregistration. Proposals only: nothing is adopted.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
