@@ -892,7 +892,8 @@ docs) were traced through their callers; each fix below was checked against the 
     the SDK, and storing it made `SceneEntry` non-Sendable; the type-check stub had declared it Sendable, so Linux did not see it.
     Fix: `SceneEntry` keeps the Sendable `SceneWidgetRelevance` (`smartStack`) and builds `relevance` when WidgetKit asks; the
     stub's `TimelineEntryRelevance` is no longer Sendable, so the stub type-check now catches this. `app-typecheck/run-all.sh`
-    status 0. Build 12 checks it.
+    status 0. **Build 12 (`9f331c1f`): SUCCEEDED**, every package and UI test, so the third wave (WG-1, BG-1 and the documents)
+    is validated on Xcode 27.1.
 - **BG-1 from that report: the backend measurable on a device (1 November 2026; no engine output change, nothing on screen,
   storage additive in the App Group only).**
   - Signposts (`OSSignposter`, subsystem `com.longroad.app`, one file per subsystem: `AppCoreSignposts`, `IngestionSignposts`,
@@ -957,7 +958,7 @@ docs) were traced through their callers; each fix below was checked against the 
     known Linux-only UITests errors aside); AppCore with bodies and `AppCoreTests` type-check clean; `StoreHistoryTests`
     type-checks against the Storage sources and the stubs, and the history predicate against the SwiftData stub. `run.sh` is
     unaffected (no package it builds changed). Whether SwiftData accepts the predicate at run time is the next Xcode Cloud
-    build's `pruneKeepsRecentHistoryAndTheRows`.
+    build's `pruneKeepsRecentHistoryAndTheRows`. Xcode Cloud build 13 runs this entry and EV-2 below.
 - **EV-2, context on each check-in (1 November 2026, the report's recommendation 9; no engine output change, no schema change):**
   each check-in also records what the person had just been doing, so the energy forecasts can be scored fairly later (LP3, LP6):
   the steps of the 10 minutes before it and the minutes since a workout that ended in the 90 minutes before it
