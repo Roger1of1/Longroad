@@ -76,6 +76,17 @@ struct VitalsStoreCompactionTests {
         ))
     }
 
+    /// Until no other connection's read keeps the store's log from being emptied (at most 5 s): a checkpoint of our own
+    /// that empties it.
+    private func waitUntilQuiet(_ storeURL: URL) async throws {
+        let connection = try RawConnection(storeURL)
+        for _ in 0..<100 {
+            if try connection.checkpoint() { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        Issue.record("another connection kept the store busy for 5 s")
+    }
+
     private func pending(_ storeURL: URL) -> Bool {
         VitalsStoreCompaction.isPending(inStoreDirectory: storeURL.deletingLastPathComponent())
     }
@@ -190,6 +201,10 @@ struct VitalsStoreCompactionTests {
         defer { removeStore(at: storeURL) }
         try await writeResidue(at: storeURL)
         try await deleteEverything(at: storeURL)
+        // With no budget an attempt does not wait for locks, so wait here until the containers above have let go of the
+        // store: under Xcode 27.1 SwiftData closes it a little after the container goes, and all three attempts came back
+        // busy at the first checkpoint (Xcode Cloud build 4, 1 November 2026). The VACUUM still has the deleted pages to drop.
+        try await waitUntilQuiet(storeURL)
 
         var attempts: [VitalsStoreCompaction.Attempt] = []
         for _ in 0..<VitalsStoreCompaction.maxTimedOutAttempts {
@@ -284,6 +299,17 @@ private final class RawConnection {
 
     func endRead() throws {
         try exec("COMMIT")
+    }
+
+    /// `PRAGMA main.wal_checkpoint(TRUNCATE)`; true when the log was emptied (no other connection's read in the way).
+    func checkpoint() throws -> Bool {
+        var statement: OpaquePointer?
+        let prepared = sqlite3_prepare_v2(handle, "PRAGMA main.wal_checkpoint(TRUNCATE)", -1, &statement, nil)
+        defer { sqlite3_finalize(statement) }
+        guard prepared == SQLITE_OK else { throw Failure(code: prepared) }
+        let stepped = sqlite3_step(statement)
+        guard stepped == SQLITE_ROW else { throw Failure(code: stepped) }
+        return sqlite3_column_int(statement, 0) == 0
     }
 
     func count(_ sql: String) throws -> Int {

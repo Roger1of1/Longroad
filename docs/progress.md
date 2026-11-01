@@ -561,6 +561,14 @@ docs) were traced through their callers; each fix below was checked against the 
   two renders of `.accessoryCircular` light differ (max channel 255), now reported with where they differ and whether a third
   render matches; (3) `RobustBaselineTests` timing: Swift 6.4 makes the skin branch far cheaper (2.9 times, not 20), so the
   threshold is 2 times (an unskipped branch measures about 1).
+  Builds 3 and 4 (Xcode 27.1): the version hashes were pinned from build 3 (the three array columns are `attributeType` 1800,
+  transformable, with `NSSecureUnarchiveFromData`; whether 26.3 gives the same hashes is the next Mac round's
+  `versionHashesArePinned`); the layout test now allows that implicit option on those three columns only; the render smoke test
+  throws away a first render (the first circular accessory lacked its SF Symbol figure, loaded on first use, while later renders
+  matched to the byte; the system draws real widgets). Build 4 failed only `timedOutVacuumIsRolledBackThenGivenUp`: with no
+  budget, all three attempts were busy at the first checkpoint, because SwiftData 27 lets go of the store a little after its
+  container goes; the test now waits until the store is quiet first (the app compacts before it opens a container, with a
+  budget that waits for locks).
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed
