@@ -1022,3 +1022,24 @@ Before each item open the app and stay in Settings › Your data until the job h
 - **Which time.** Over these runs Console's job line says `time continued processing`. A run that says `background assertion`
   was refused by the system: note the `continued processing not submitted (…)` line before it ___. No run ends the app at the
   tap (a submission whose identifier has no launch handler would): □ none　□ the app ended ___
+
+## 78. Schema 5.0.0 over an existing store (decision 10, 1 November 2026)
+
+The first build with schema 5.0.0 migrates the store on the phone from 4.0.0: the three array columns become `Data`
+(`VitalsSchema.V4_1`, `docs/progress.md`, "Decision 10 (ST-1) done with option B"). Xcode Cloud checked the migration on
+macOS with Xcode 26.3 and 27.1; this item checks it on an iPhone. **The step is one way:** once a phone's store is at 5.0.0,
+an older build (4.0.0) cannot open it or import its backups, so after this item never install an older TestFlight build on
+that phone.
+
+Setup: the phone has the current TestFlight build (schema 4.0.0) with at least a week of nights. Export a backup first (Settings,
+Your data, Export all data) and keep the file. Then install the 5.0.0 build over it, without deleting the app. Record:
+- first launch after the update: □ opens normally　□ hangs or shows an error (then the backup is the way back: reinstall the
+  older build only after deleting the app, and import the file)
+- Home shows the same picture, slope and age line as before the update: □ yes　□ no; the history (nights, the week's slope,
+  the check-ins) is all there: □ yes　□ no
+- a travel day before the update still counts as one (the scene's travel flag comes from the migrated column): □ yes　□ not
+  checked (no travel day)
+- the widget redraws after the first launch: □ yes　□ stays blank until ___
+- the next morning settles as usual: □ yes　□ no
+- Console (subsystem `com.longroad.app`, category `store`): the line "Store migration to 5.0.0: array columns copied into Data
+  for N settlements and M engine-state rows": N = ___, M = ___
