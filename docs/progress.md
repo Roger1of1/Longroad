@@ -1107,6 +1107,15 @@ docs) were traced through their callers; each fix below was checked against the 
     to this build, keeps its history (the travel labels in the picture) and its widget. One-way: once a phone's store is at
     5.0.0, a 4.0.0 build installed over it cannot open it (its plan knows no 5.0.0); go back only by reinstalling and importing a
     backup, which a 4.0.0 build refuses too (`schemaVersion` 5), so do not install an older TestFlight build after this one.
+  - **Xcode Cloud store check, run #20 (Xcode 27.1, macOS 27.0.1, `f2be6e5a`): SUCCEEDED** (190 StorageTests, the one known
+    issue is `StoreHistoryTests`' string table). A V4 store migrates to 5.0.0 and reads back all 13 rows bit for bit on the first
+    open, from each interrupted state (4.1.0 after adding the columns, after the copy, with stale bytes) and on a second open; the
+    three array columns are gone from the SQLite tables; the new columns are `attributeType` 1000 (binary, `NSData`, not
+    external). Both committed 4.0.0 fixtures (written by Xcode 26.3 and 27.1) migrate through `VitalsSchema.container(at:)` with
+    every value bit for bit. V5 version hashes on 27.1: `DailySettlement` `gzEgjAhun6vASCPdi8ubI3vKYkhsuqehsRZdxAO/DDM=`,
+    `EngineStateRecord` `QUJRKQ4S5CRCBGHfT+RC7wMub8QjNRILIBSHqfdr47c=` (the six other entities as in 4.0.0); pinned once 26.3
+    gives the same. The 5.0.0 fixture this run wrote is committed as `xcode-27.1-macos-27.0.1-schema5/`; the Xcode 26.3 run
+    comes next.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
