@@ -61,7 +61,7 @@ public struct DailySettlementSnapshot: Sendable, Equatable {
     public var dataQuality: DataQuality
     public var isProvisional: Bool
 
-    // MARK: - 阶段 3 Task 10 新增（与 `VitalsSchema.V3.DailySettlement` 的新列逐一对应）
+    // MARK: - 阶段 3 Task 10 新增（与 `DailySettlement` 的 13 个年龄与微生命列逐一对应）
 
     public var ageDelta: Double
     public var ageDisplayDelta: Int?

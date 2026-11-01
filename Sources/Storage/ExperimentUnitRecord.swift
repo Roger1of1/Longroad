@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// 第四层（阶段 4 Task 8）：规格 9.2 个人随机化实验的一个单元 = 读书专注里的一个读段（「逐段入库」；规格 13
-/// 「随机化日志：每个单位恰好一条」）。只在 `VitalsSchema.V4` 出现，普通顶层 `@Model` 类，不需要按版本嵌套。
+/// 「随机化日志：每个单位恰好一条」）。从 `VitalsSchema.V4` 起出现（V4、V4_1、V5 共用这个类），普通顶层 `@Model` 类，不需要按版本嵌套。
 ///
 /// Storage 不 import `Experiment` 包：单元的全部字段（臂、p、结局、自评、心率补填状态）在 `payload` 里，是
 /// `Experiment.ExperimentUnit` 的 JSON，编解码**只经** `Experiment.ExperimentCodec`（`.sortedKeys` + 日期 `.secondsSince1970`）。

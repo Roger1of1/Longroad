@@ -118,6 +118,8 @@ extension VitalsStore {
         // 载荷布局在 1 与 2 之间没有变（V1 → V2 只给不导出的 EngineStateRecord 加了一列），
         // 所以 ≤ 当前 major 的载荷全部直接导，不需要逐版本升级分支。将来载荷字段增删时，
         // 在这个 guard 之后按 envelope.schemaVersion 分支升级，并同步更新黄金向量测试。
+        // 4 → 5 changed only how the store keeps three columns (explicit `Data`), not the payload: a backup made by a 4.0.0
+        // build imports as it is (`ImportTests.v4BackupImportsIntoV5`).
         let currentMajor = VitalsSchema.schema.version.major
         guard envelope.schemaVersion <= currentMajor else {
             throw ExportError.unsupportedVersion(envelope.schemaVersion)

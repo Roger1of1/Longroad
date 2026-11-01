@@ -14,6 +14,7 @@ struct SchemaTests {
     func inMemoryContainer() throws {
         let container = try VitalsSchema.container(inMemory: true)
         // V4 起 8 个实体：阶段 1/2 的 5 个 + 阶段 3 新增 SceneSnapshotRecord、FocusSessionRecord + 阶段 4 新增 ExperimentUnitRecord。
+        // V5 (5.0.0) keeps the same 8.
         #expect(container.schema.entities.count == 8)
     }
 

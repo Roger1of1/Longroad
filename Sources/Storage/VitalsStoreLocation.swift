@@ -128,7 +128,7 @@ public enum VitalsStoreLocation: Sendable {
     public static let schemaMarkerFileName = "schema-version"
 
     /// 主 app 每次成功建容器后调用（`VitalsSchema` 的私有 `container(configuration:)`），
-    /// 把当前 schema 版本（阶段 4 Task 8 起 V4 → "4.0.0"）写进 `inStoreDirectory` 下的标记文件。原子写入：widget 进程
+    /// 把当前 schema 版本（1 November 2026 起 V5 → "5.0.0"）写进 `inStoreDirectory` 下的标记文件。原子写入：widget 进程
     /// 并发读到的要么是完整的旧内容、要么是完整的新内容，不会读到半份。
     public static func writeSchemaMarker(inStoreDirectory directory: URL, version: Schema.Version) throws {
         let text = "\(version.major).\(version.minor).\(version.patch)"
