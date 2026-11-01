@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -235,7 +236,12 @@ struct LongTermHRVTests {
     }
 
     /// `everythingButHRVLongTermMatchesTwoPointTen` 的常量：2.10.0 源码上 `EngineFingerprint.of` 的值。
-    static let twoPointTenFingerprints: [UInt64] = [9_320_766_679_158_551_457, 7_072_665_650_724_810_198]
+    /// TS-4 (1 November 2026): the macOS values stay the authority; the glibc values beside them (`PlatformFingerprint`) were
+    /// computed on Linux from the ModelEngine 2.19.0 source and only guard the Linux check.
+    static let twoPointTenFingerprints: [UInt64] = PlatformFingerprint.expected(
+        macOS: [9_320_766_679_158_551_457, 7_072_665_650_724_810_198],
+        linux: [3_427_474_555_655_115_113, 10_069_744_464_031_654_730]
+    )
 
     /// 专用滤波器与 ln rMSSD 长期发现本身的指纹（2.11.0 源码上跑两次相同后钉住）：以后改动专用滤波器的数值路径会在这里翻红。
     @Test("专用滤波器的指纹：两条 300 天序列的 `longTermTrends` 快照与 ln rMSSD 长期发现")
@@ -244,7 +250,11 @@ struct LongTermHRVTests {
         for rows in Self.fingerprintSequences() {
             hashes.append(try EngineFingerprint.longTermTrend(replay(rows)))
         }
-        #expect(hashes == [4_278_486_736_836_630_164, 1_972_153_997_936_321_121])
+        // TS-4: macOS values (the authority) and the glibc values computed on Linux from the 2.19.0 source (`PlatformFingerprint`);
+        // the calm sequence's trend fingerprint has the same bits on both platforms.
+        let macOS: [UInt64] = [4_278_486_736_836_630_164, 1_972_153_997_936_321_121]
+        let linux: [UInt64] = [4_278_486_736_836_630_164, 13_940_241_318_116_716_682]
+        #expect(hashes == PlatformFingerprint.expected(macOS: macOS, linux: linux))
     }
 
     // MARK: - 快照、增量 = 全量

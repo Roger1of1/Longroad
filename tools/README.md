@@ -96,8 +96,9 @@ LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（�
 ```
 
 `run.sh` 先核对 Field Notebook 记号的生成物（`notebook-icons/build.py --check`，有出入即停），再把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
-HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。按位指纹一类（名字里带「指纹」「逐位」，约 16 条）
-在 Linux 上已知是红的（数学库末位不同，以 macOS 为准）；其余失败都当真的看。
+HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。Every failure counts: since TS-4
+(1 November 2026) the bitwise fingerprint tests carry a glibc value beside the macOS one (the macOS value stays the authority),
+so the run is expected to be fully green (`docs/architecture.md`, sections 6 and 7).
 
 ## 真实数据核对（`lr-inspect`）
 

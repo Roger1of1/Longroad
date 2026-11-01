@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 @testable import SceneEngine
 
 /// 慢性睡眠债项 D（阶段 7 Task 26，裁定 R-P7-32、R-P7-F1、R-P7-F2）。
@@ -201,22 +202,62 @@ struct ForecastVersionParityTests {
     }
 
     /// 3.4.0 上记下的指纹。
+    ///
+    /// TS-4 (1 November 2026): each hash is the macOS value recorded on 3.4.0, which stays the authority, with the glibc value
+    /// beside it (`PlatformFingerprint`): R goes through `exp`, which glibc rounds differently in the last place. The Linux value
+    /// was computed on Linux from the 3.9.0 source, whose macOS values are these, and only guards the Linux check. The weather
+    /// timelines these hashes feed are pinned once for both platforms (`weatherTimelinesArePlatformIndependent`).
     static let recorded: [(name: String, inputs: ForecastInputs, hash: UInt64, transitions: Int)] = [
-        ("golden", GoldenDay.inputs(), 0x7c6e_1da7_82c6_2ee3, 5),
-        ("golden14", GoldenDay.inputs(nights: 14), 0x26df_5eeb_df78_7f35, 5),
-        ("sleep9", GoldenDay.inputs(lastNightHours: 9), 0x30ea_51c8_03c1_44d8, 7),
-        ("late9", GoldenDay.inputs(wakeHour: 9, habitualWakeHour: 7), 0xc4bf_ab63_6a0a_a1f6, 5),
-        ("nap", GoldenDay.inputs(nap: SleepEpisode(start: GoldenDay.at(day: -1, hour: 14), end: GoldenDay.at(day: -1, hour: 15))), 0x7930_f03d_c2a0_5a03, 7),
-        ("skip", GoldenDay.inputs(skippingNightEndingOnDay: -3), 0x7c6e_1da7_82c6_2ee3, 5),
-        ("steadyStart", GoldenDay.inputs(lastNightHours: 3, usesSteadyStateStart: true), 0x75b1_4c10_3e4e_c49e, 5),
+        ("golden", GoldenDay.inputs(), PlatformFingerprint.expected(macOS: 0x7c6e_1da7_82c6_2ee3, linux: 0x0108_8d99_a86e_3940), 5),
+        ("golden14", GoldenDay.inputs(nights: 14), PlatformFingerprint.expected(macOS: 0x26df_5eeb_df78_7f35, linux: 0x2fdb_1331_df9c_239e), 5),
+        ("sleep9", GoldenDay.inputs(lastNightHours: 9), PlatformFingerprint.expected(macOS: 0x30ea_51c8_03c1_44d8, linux: 0xbb57_8d86_fcfa_b17f), 7),
+        ("late9", GoldenDay.inputs(wakeHour: 9, habitualWakeHour: 7), PlatformFingerprint.expected(macOS: 0xc4bf_ab63_6a0a_a1f6, linux: 0x2a47_a2aa_f925_8e25), 5),
+        ("nap", GoldenDay.inputs(nap: SleepEpisode(start: GoldenDay.at(day: -1, hour: 14), end: GoldenDay.at(day: -1, hour: 15))), PlatformFingerprint.expected(macOS: 0x7930_f03d_c2a0_5a03, linux: 0x0f28_1950_e2ce_6d41), 7),
+        ("skip", GoldenDay.inputs(skippingNightEndingOnDay: -3), PlatformFingerprint.expected(macOS: 0x7c6e_1da7_82c6_2ee3, linux: 0x0108_8d99_a86e_3940), 5),
+        ("steadyStart", GoldenDay.inputs(lastNightHours: 3, usesSteadyStateStart: true), PlatformFingerprint.expected(macOS: 0x75b1_4c10_3e4e_c49e, linux: 0x66f7_526f_81e3_4d54), 5),
         // SceneEngine 3.8.0 (LP1): a same-day nap not yet available at issue time must leave the golden day unchanged.
         ("napNotYetKnown", DaytimeSleepTests.with(GoldenDay.inputs(), ObservedDaytimeSleep(
             issuedAt: GoldenDay.at(day: 0, hour: 14.75),
             episodes: [ObservedSleepEpisode(
                 start: GoldenDay.at(day: 0, hour: 14), end: GoldenDay.at(day: 0, hour: 14.5), availableAt: GoldenDay.at(day: 0, hour: 15)
             )]
-        )), 0x7c6e_1da7_82c6_2ee3, 5),
+        )), PlatformFingerprint.expected(macOS: 0x7c6e_1da7_82c6_2ee3, linux: 0x0108_8d99_a86e_3940), 5),
     ]
+
+    /// The weather timeline (05:00–30:00 on the 5-minute grid) of each recorded scenario, the decision the hashes above feed:
+    /// the sky the picture and the widget show. It holds no double, so one value holds on every platform (TS-4). On the Linux
+    /// run the smallest distance of R from the rain thresholds θ ± h on these grids is 7.9e-7 (golden), far above a last-place
+    /// difference, and moving every libm result by one ULP changed the hashes but no timeline (`docs/progress.md`, TS-4). If the
+    /// two libms ever move a weather change, this fails on both platforms.
+    static let weatherTimelines: [String: String] = [
+        "golden": "5:00 rain, 6:45 cloudy, 6:50 clear, 11:25 cloudy, 20:00 rain",
+        "golden14": "5:00 rain, 6:45 cloudy, 6:50 clear, 11:25 cloudy, 20:00 rain",
+        "sleep9": "5:00 rain, 6:20 cloudy, 6:25 clear, 12:05 cloudy, 16:35 clear, 17:40 cloudy, 20:15 rain",
+        "late9": "5:00 rain, 6:45 cloudy, 6:50 clear, 18:45 cloudy, 20:50 rain",
+        "nap": "5:00 rain, 6:30 cloudy, 6:35 clear, 11:40 cloudy, 17:05 clear, 17:25 cloudy, 20:05 rain",
+        "skip": "5:00 rain, 6:45 cloudy, 6:50 clear, 11:25 cloudy, 20:00 rain",
+        "steadyStart": "5:00 rain, 6:40 cloudy, 6:45 clear, 11:25 cloudy, 20:05 rain",
+        "napNotYetKnown": "5:00 rain, 6:45 cloudy, 6:50 clear, 11:25 cloudy, 20:00 rain",
+    ]
+
+    /// `h:mm weather` per transition, the clock time counted from day 0's local midnight (past 24:00 the next day continues).
+    static func weatherTimeline(_ inputs: ForecastInputs) -> String {
+        GoldenDay.timeline(inputs, fromHour: 5, toHour: 30).map { transition -> String in
+            let minutes = Int(transition.at.timeIntervalSince(GoldenDay.day0) / 60)
+            let minute = minutes % 60
+            return "\(minutes / 60):\(minute < 10 ? "0" : "")\(minute) \(transition.weather.rawValue)"
+        }.joined(separator: ", ")
+    }
+
+    @Test("TS-4: the eight scenarios' weather timelines equal one pinned value on every platform")
+    func weatherTimelinesArePlatformIndependent() {
+        #expect(Set(Self.weatherTimelines.keys) == Set(Self.recorded.map(\.name)))
+        for scenario in Self.recorded {
+            let timeline = Self.weatherTimeline(scenario.inputs)
+            #expect(timeline == Self.weatherTimelines[scenario.name], "\(scenario.name)")
+            #expect(timeline.components(separatedBy: ", ").count == scenario.transitions, "\(scenario.name)")
+        }
+    }
 
     @Test("八个场景的 R 与时刻表指纹与 3.4.0 相同；一般锻炼（E₀ 初值 0）等同没有运动")
     func matchesRecordedFingerprints() {

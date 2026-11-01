@@ -688,6 +688,34 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Linux check of the merged research lanes (`69e621e9`, 1 November 2026):** `run.sh` 2,498 tests, exit 0, only the 16 known
   bitwise-fingerprint failures and the 3 known issues held by `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`;
   `app-typecheck/run-all.sh` status 0. The lanes' Mac-only tests run first on Xcode Cloud (build 8).
+- **TS-4, platform-tagged fingerprints and a decision-level check (1 November 2026; the report's option B; tests and tooling only,
+  no engine output change, no version bump, no macOS value changed).** The 16 Linux-only failures were the bitwise fingerprint
+  tests of `EngineVersionFingerprintTests` (6), `AcuteTuningParityTests`, `LongTermHRVTests` (2), `LongTermTrendTuningTests`,
+  `LevelFreezeCapTests`, `CovariateMarginalizationTests` (2), `RegressionOnlyJosephTests` (2) and SceneEngine's
+  `ForecastVersionParityTests`: 43 pinned values in all. Each now reads `PlatformFingerprint.expected(macOS:linux:)`
+  (`Tests/TestSupport`, `#if os(Linux)`). The macOS literal is unchanged and stays the authority; the glibc value beside it was
+  computed on Linux from this source (Swift 6.2.4, glibc 2.39, x86_64 with FMA) and only guards the Linux check. Two
+  fingerprints have the same bits on both platforms (the long-term trend filter's on the calm 300-day sequence and on
+  `covariateGaps`). The decisions these replays feed are pinned once for both platforms, so a macOS/Linux decision divergence
+  fails on both. `CrossPlatformDecisionTests` (15 replays, the
+  fingerprint suites' exact rows and settings, 7 distinct summaries) pins `EngineDecisions.summary`: active layers, labels and
+  relabels, acute verdicts, yellow, red and the withheld gate, band and sustained-band positions (with yellow and red they make
+  the status tier), the Kiviniemi trigger, recalibration, degradation keys, long-term and behaviour findings, the δ reselection
+  and the snapshot's evaluation days. `ForecastVersionParityTests.weatherTimelinesArePlatformIndependent` pins the eight
+  scenarios' weather timelines. Robustness probe on Linux (not committed): an `LD_PRELOAD` shim moved the results of `exp`,
+  `log`, `sin`, `cos`, `tan`, `pow`, `atan2`, `lgamma`, `erf`, `erfc` and `log1p` by one ULP (half of the calls, then all of
+  them). All 16 fingerprint tests failed, so libm alone moves every one of them, and no pinned decision or weather timeline
+  changed. Margins on the plain run: the CUSUM statistic is never within 11% of its threshold, and R is never within 7.9e-7 of
+  the rain thresholds θ ± h. Not covered: `RegressionOnlyJosephTests` steps a bare DLM and makes no decision.
+  FMA finding: swiftc keeps `a*b + c` as a separate multiply and add (no `contract` flag in the IR) for arm64-apple-macosx,
+  aarch64 Linux and x86_64 Linux, even with an FMA-capable CPU, so the compiler adds no platform difference; the libm calls are
+  the source. `tools/linux-check/run.sh` no longer excuses tests named with 指纹 or 逐位: any failed test fails the run, and
+  the crash and summary checks stay. The Linux run is now expected to be fully green (architecture sections 6 and 7,
+  CONTRIBUTING's validation table, `tools/README.md`). Roger may want to update the `CLAUDE.md` sentence about "roughly 16
+  bitwise fingerprint tests are known Linux failures"; this change leaves `CLAUDE.md` alone. Linux: before the change, `run.sh`
+  on `5b0c9d37` ran 2,498 tests with the 16 failures; after it, 2,501 tests in 379 suites, exit 0, no failure, only the 3 known
+  issues of `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`. The macOS values and the shared decisions must still
+  pass on Xcode Cloud after the merge (a decision that differs on macOS would fail there; that is the check working).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
@@ -1369,8 +1397,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 | # | 项 | 状态 |
 |---|---|---|
 | B1 | Mac 上中断的车道未推送 | 已解除（2026-09-26 推送、全部接续合入） |
-| B2 | 云端没有 Swift 工具链 | 有替代：`tools/linux-check/`（mirror.gcr.io 的官方镜像层）。Linux 上能编、跑的范围见 [architecture.md](architecture.md) 第 7 节；最近一次全量 2,108 条，只红已知的约 16 条按位指纹 |
-| B3 | 回放数字的平台差异 | 已定：Linux 与 macOS 的数学库末位可能不同，写进 `replay-results.md` 的数字与合入验证一律在 macOS 上跑；Linux 只做预览 |
+| B2 | 云端没有 Swift 工具链 | 有替代：`tools/linux-check/`（mirror.gcr.io 的官方镜像层）。Linux 上能编、跑的范围见 [architecture.md](architecture.md) 第 7 节；since TS-4 (1 November 2026) the full run is expected to be fully green (the fingerprints carry a glibc value) |
+| B3 | 回放数字的平台差异 | 已定：Linux 与 macOS 的数学库末位可能不同，写进 `replay-results.md` 的数字与合入验证一律在 macOS 上跑；Linux 只做预览。TS-4 (1 November 2026): the fingerprint tests pin a glibc value beside the macOS authority and the decisions once for both platforms; bit-identity would need Longroad's own elementary functions (the report's option A, Roger's decision) |
 | B4 | WHOOP API 条款（缓存期限） | 已解除（2026-10-07，书面许可） |
 | B5 | WHOOP 应用审批（10 人上限） | 已解除（2026-10-08） |
 | B6 | GitHub Actions 的 macOS runner 起不来 | 2026-10-02 起（run #53、#54 都没分到 runner，多半是花费上限）。**现行流程是 owner 的 Mac**（第 6 节）。owner 有空可在 GitHub Settings → Billing and plans 看 Actions 用量；恢复后 `macos-verify.yml` 照旧可用 |

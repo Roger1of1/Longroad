@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -395,7 +396,11 @@ struct CovariateMarginalizationTests {
             try EngineFingerprint.withoutCovariateFilters(replay(gaps, tuning: .legacy)),
             try EngineFingerprint.withoutCovariateFilters(replay(gaps, profile: female, tuning: .legacy)),
         ]
-        #expect(hashes == [13_399_386_331_203_710_865, 6_730_417_136_727_371_705, 16_655_745_342_687_873_367])
+        // TS-4: the macOS values (2.11.0) stay the authority; the glibc values (`PlatformFingerprint`, computed on Linux from the
+        // 2.19.0 source) only guard the Linux check.
+        let macOS: [UInt64] = [13_399_386_331_203_710_865, 6_730_417_136_727_371_705, 16_655_745_342_687_873_367]
+        let linux: [UInt64] = [11_974_607_137_092_278_150, 319_391_421_030_654_201, 12_103_339_024_508_950_625]
+        #expect(hashes == PlatformFingerprint.expected(macOS: macOS, linux: linux))
     }
 
     /// 同一夹具上整份指纹（含两个协变量键）必须变：边缘化正是要改这两个 DLM 在缺列夜的更新。新值在本任务源码上跑两次相同后钉住；
@@ -409,7 +414,12 @@ struct CovariateMarginalizationTests {
         let female = replay(gaps, profile: female, tuning: .legacy)
         let old: [UInt64] = [2_232_414_827_114_262_228, 17_494_547_351_785_318_932, 12_443_015_076_765_542_064]
         let new = [try EngineFingerprint.of(male), try EngineFingerprint.of(female), try EngineFingerprint.longTermTrend(male)]
+        // The 2.11.0 values are macOS values, so this inequality bites on macOS; on Linux the glibc bits differ from them anyway.
         #expect(zip(old, new).allSatisfy { $0 != $1 })
-        #expect(new == [6_341_519_827_248_992_955, 9_883_851_151_525_644_332, 1_496_017_733_922_003_900])
+        // TS-4: the macOS values stay the authority; the glibc values (`PlatformFingerprint`, computed on Linux from the 2.19.0
+        // source) only guard the Linux check. The long-term trend fingerprint has the same bits on both platforms.
+        let macOS: [UInt64] = [6_341_519_827_248_992_955, 9_883_851_151_525_644_332, 1_496_017_733_922_003_900]
+        let linux: [UInt64] = [16_971_729_951_090_917_563, 13_418_556_327_412_817_159, 1_496_017_733_922_003_900]
+        #expect(new == PlatformFingerprint.expected(macOS: macOS, linux: linux))
     }
 }
