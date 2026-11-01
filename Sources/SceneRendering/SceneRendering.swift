@@ -17,6 +17,11 @@ import SwiftUI
 /// (`FigurePoseSource`) and drawn strip by strip in a `Canvas`, in place of the five pieces with their bob and scarf swing. The
 /// walk is the skeleton's (`RigPoseSource` over FigureRig, walk set C): moving on the app screen at up to 30 fps, a settled still
 /// in widgets and under Reduce Motion; the other postures keep the PSD's drawn pose.
+///
+/// 3.4.0 (1 November 2026, the smooth-player research, item 4): a new body, spirit or slope while the figure walks on the app
+/// screen blends in over half a second (`RigPoseSource.Walk.blend(from:at:)`, the old and the new walk mixed joint by joint)
+/// instead of replacing the walk in one frame (13–28 PSD px at the largest joint). Every other frame, every still and the widgets
+/// draw as in 3.3.0.
 public enum SceneRendering {
-    public static let version = "3.3.0"
+    public static let version = "3.4.0"
 }

@@ -39,7 +39,7 @@ public struct FigureRig: Sendable {
     private var steps = 0
     private var previous: LabJoints
     private var current: LabJoints
-    private let layout: StripLayout
+    let layout: StripLayout
 
     private static let defaultLayout = StripLayout(tolerance: defaultStripTolerance)
     /// The most steps the rig counts (2⁶², well inside `Int`).

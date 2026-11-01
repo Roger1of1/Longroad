@@ -13,13 +13,21 @@
 #                                                               # tools/watercolor-art/render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh clips [--adaptive]        # each bundled clip as the DEBUG preview plays it: strips per
 #                                                               # pose and a frame's time, per tolerance or with the budget
-#   tools/figure-rig/app-probe/run.sh shimmer [OUT.json]        # the strip budget's tolerance switches and strip-count changes
-#                                                               # per clip at 30 fps, and a part's drawn change from the
-#                                                               # tolerance alone (for tools/motion.js smooth --shimmer)
+#   tools/figure-rig/app-probe/run.sh shimmer [OUT.json] [--rate HZ]
+#                                                               # the strip budget's tolerance switches and strip-count changes
+#                                                               # per clip at 30 fps (or HZ), a part's drawn change from the
+#                                                               # tolerance alone, and the re-cut jump (the same pose drawn with
+#                                                               # the previous frame's tiles and its own) for the walk, the
+#                                                               # stretch and the actions (for tools/motion.js smooth --shimmer)
 #   tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
 #                                                               # the pose source playing actions, for render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
+#   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
+#                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)
+#   tools/figure-rig/app-probe/run.sh export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
+#                                                               # the sit chain within the strip budget (or the old rule)
+#                                                               # (both for tools/watercolor-art/render_figure_pair.py)
 #
 # SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
 set -euo pipefail
