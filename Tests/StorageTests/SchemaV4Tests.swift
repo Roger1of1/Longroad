@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import SwiftData
 import Testing
@@ -72,6 +73,36 @@ struct SchemaV4Tests {
         let name = String(describing: attribute.valueType)
         guard attribute.isOptional, !name.hasPrefix("Optional<") else { return name }
         return "Optional<\(name)>"
+    }
+
+    // MARK: - The store's version hashes
+
+    /// Core Data opens a store file with a model only if each entity's version hash matches the hash the store recorded
+    /// (`NSStoreModelVersionHashes`). Xcode 27.1's SwiftData reports the three array columns (`DailySettlement.contextLabels`,
+    /// `EngineStateRecord.mean`, `EngineStateRecord.covariance`) as transformable with `NSSecureUnarchiveFromData`, where
+    /// Xcode 26.3 reported no option (Xcode Cloud builds 1 and 2, 1 November 2026). The hashes tell a change in what SwiftData
+    /// reports from a change in the file: pinned from one Xcode, this passes on the other only if stores written by apps built
+    /// with either open with both.
+    private static let pinnedVersionHashes: [String: String] = [:]
+
+    @Test("The V4 entities' Core Data version hashes are pinned, so a store written by an app built with one Xcode opens with the other")
+    func versionHashesArePinned() throws {
+        let made: NSManagedObjectModel? = NSManagedObjectModel.makeManagedObjectModel(for: VitalsSchema.V4.models)
+        let model = try #require(made)
+        var hashes: [String: String] = [:]
+        for entity in model.entities {
+            guard let name = entity.name else { continue }
+            hashes[name] = entity.versionHash.base64EncodedString()
+            for attributeName in ["contextLabels", "mean", "covariance"] {
+                guard let attribute = entity.attributesByName[attributeName] else { continue }
+                let transformer: String = attribute.valueTransformerName ?? "none"
+                let valueClass: String = attribute.attributeValueClassName ?? "none"
+                print("schema-v4: \(name).\(attributeName) attributeType \(attribute.attributeType.rawValue) transformer \(transformer) class \(valueClass)")
+            }
+        }
+        let listing: String = hashes.sorted { $0.key < $1.key }.map { "\"\($0.key)\": \"\($0.value)\"" }.joined(separator: ", ")
+        print("schema-v4 version hashes: [\(listing)]")
+        #expect(hashes == Self.pinnedVersionHashes, "version hashes: [\(listing)]")
     }
 
     @Test("V4 layout pinned column by column: version 4.0.0, the 8 entity names, each column's name and Swift type; no relationships, uniqueness, indices or @Attribute options")

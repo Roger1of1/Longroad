@@ -510,6 +510,15 @@ docs) were traced through their callers; each fix below was checked against the 
   through the App Store Connect API (self-test: ES256 tokens verify with openssl); a daily Claude routine will read results, fix,
   push and start the next build. Waits for Roger's one-time setup (an API key in the environment's secrets and
   `api.appstoreconnect.apple.com` allowed; `docs/xcode-cloud.md`, "Automatic checks").
+  **Set up and working (1 November 2026):** Roger gave the key file and opened the network; the tool reads the runs, issues and
+  log bundles. Builds 1 and 2 (Xcode 27.1, Swift 6.4) failed the same three package tests, all toolchain differences that the
+  Mac on 26.3 does not show: (1) `SchemaV4Tests.layoutIsPinned`: SwiftData now reports the three array columns
+  (`DailySettlement.contextLabels`, `EngineStateRecord.mean`, `.covariance`) as transformable with `NSSecureUnarchiveFromData`;
+  whether stores written by 26.3 builds open with 27 builds is checked by a new test that pins each entity's Core Data version
+  hash (`versionHashesArePinned`, pinned from Xcode Cloud first, then compared on the Mac); (2) `SceneRendererSelectionTests`:
+  two renders of `.accessoryCircular` light differ (max channel 255), now reported with where they differ and whether a third
+  render matches; (3) `RobustBaselineTests` timing: Swift 6.4 makes the skin branch far cheaper (2.9 times, not 20), so the
+  threshold is 2 times (an unskipped branch measures about 1).
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed

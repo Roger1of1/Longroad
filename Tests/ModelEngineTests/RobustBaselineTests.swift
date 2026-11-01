@@ -532,7 +532,7 @@ struct RobustBaselineTests {
         #expect(RobustBaseline.assess(rows: rows, at: 39, options: tiny) == standard)
     }
 
-    @Test("channels 只含 sleepRHR 时不算皮温去趋势：结果只有 RHR 通道且与全算的 RHR 逐位相同；110 行夹具上省算 ≥ 3 倍")
+    @Test("channels 只含 sleepRHR 时不算皮温去趋势：结果只有 RHR 通道且与全算的 RHR 逐位相同；110 行夹具上省算 ≥ 2 倍")
     func channelSubsetSkipsSkinTempDetrending() throws {
         // 110 行：RHR 递增 + 皮温缓慢漂移（driftingSkinRows 的皮温 + linearRHRRows 的 RHR 形状）
         let rows: [FeatureRow] = (0..<110).map { day in
@@ -573,8 +573,10 @@ struct RobustBaselineTests {
                 for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions) }
             })
         }
-        // 实测差 20 倍以上；阈 3 倍留给机器负载。若皮温分支没被跳过，两者同量级。
-        #expect(allDuration >= rhrDuration * 3, "全算 \(allDuration) vs 只算 RHR \(rhrDuration)（各 \(rounds) 轮取最短）")
+        // 实测差 20 倍以上（Xcode 26.3）；Xcode 27.1 (Swift 6.4, Xcode Cloud, 1 November 2026) makes the skin branch far cheaper
+        // and measures 2.9 times in two runs. Not skipped, the branch would make both the same order (about 1 time), so 2 times
+        // still tells the two apart with room for machine load.
+        #expect(allDuration >= rhrDuration * 2, "全算 \(allDuration) vs 只算 RHR \(rhrDuration)（各 \(rounds) 轮取最短）")
     }
 
     @Test("阶段 3 Task 2 的基线常量：皮温下限 0.3、分层窗起点 49、同相位夜门槛 10（= minimumValidNights）")

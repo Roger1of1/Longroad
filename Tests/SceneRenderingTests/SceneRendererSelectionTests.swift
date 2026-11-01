@@ -91,7 +91,14 @@ struct SceneRendererSelectionTests {
                 #expect(first.width == Int(canvas.referenceSize.width * 2))
                 #expect(first.height == Int(canvas.referenceSize.height * 2))
                 let delta = try #require(Self.maxChannelDelta(first, second), "\(canvas) \(scheme) 取不到像素")
-                #expect(delta <= Self.renderJitterTolerance, "\(canvas) \(scheme) 两次渲染不同（最大通道差 \(delta)）")
+                // On a failure, say where the renders differ and whether a third render matches the second (a first render that
+                // misses something loaded later, or two renders that differ every time): Xcode 27.1 on Xcode Cloud, 1 November 2026.
+                var detail = ""
+                if delta > Self.renderJitterTolerance, let third = Self.render(parameters, canvas: canvas, scheme: scheme) {
+                    let againDelta: String = Self.maxChannelDelta(second, third).map(String.init) ?? "?"
+                    detail = "; first vs second: \(Self.differenceSummary(first, second)); a third render differs from the second by \(againDelta)"
+                }
+                #expect(delta <= Self.renderJitterTolerance, "\(canvas) \(scheme) 两次渲染不同（最大通道差 \(delta)）\(detail)")
             }
         }
     }
@@ -115,6 +122,34 @@ struct SceneRendererSelectionTests {
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
         return renderer.cgImage
+    }
+
+    /// Where two renders of one size differ, for a failure message: how many pixels differ and their bounding box in pixels.
+    private static func differenceSummary(_ a: CGImage, _ b: CGImage) -> String {
+        guard a.width == b.width, a.height == b.height, a.bytesPerRow == b.bytesPerRow,
+              let lhs = a.dataProvider?.data as Data?, let rhs = b.dataProvider?.data as Data?, lhs.count == rhs.count else {
+            return "no comparable pixel data"
+        }
+        let left: [UInt8] = Array(lhs)
+        let right: [UInt8] = Array(rhs)
+        let bytesPerPixel: Int = max(1, a.bitsPerPixel / 8)
+        var count = 0
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        for y in 0..<a.height {
+            for x in 0..<a.width {
+                let offset: Int = y * a.bytesPerRow + x * bytesPerPixel
+                guard offset + bytesPerPixel <= left.count else { continue }
+                if left[offset..<(offset + bytesPerPixel)] != right[offset..<(offset + bytesPerPixel)] {
+                    count += 1
+                    minX = min(minX, x)
+                    minY = min(minY, y)
+                    maxX = max(maxX, x)
+                    maxY = max(maxY, y)
+                }
+            }
+        }
+        guard count > 0 else { return "no differing pixels" }
+        return "\(count) differing pixels in x \(minX)...\(maxX), y \(minY)...\(maxY) of \(a.width) × \(a.height)"
     }
 
     /// 两张同尺寸图逐字节的最大差；尺寸或行宽不同、取不到数据为 nil。
