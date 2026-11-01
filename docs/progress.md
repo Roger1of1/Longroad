@@ -1009,10 +1009,10 @@ docs) were traced through their callers; each fix below was checked against the 
   with `DV_SLOW_TESTS=1`: 4,413 tests in 693 suites, 0 failures (4 known issues); app and widget built in Debug, Release,
   Internal and Beta with 0 warnings; release harness clean in all three release configurations (privacy manifests complete);
   71 UI tests, 0 failures (1 skipped); 155 screenshots brought back to `docs/ui-screenshots/`. It covers everything up to the
-  morning summary, including both research waves, the history prune's Delete All Data part and the third wave; it is also the
+  morning summary, including the three research waves, the history prune, EV-2, PR-3 and the trigger hub fix; it is also the
   Mac side of decision 10's evidence (`SchemaV4Tests.versionHashesArePinned` passes on Roger's Mac). The work after
-  `154e6d8c` (PR-3's later parts, the trigger hub fix, decisions 12 and 14, BG-2, TS-6, the EU research, the fixtures, and the
-  V5 schema in progress) comes with the next Mac round.
+  `154e6d8c` (decisions 12 and 14, BG-2, TS-6, the EU research, the store fixture mode and fixtures, and the V5 schema in
+  progress) comes with the next Mac round.
 - **Decision 10 (ST-1) evidence without Roger's Mac (1 November 2026):** Roger approved "change before launch; A or B on the
   evidence". Xcode Cloud offers Xcode 26.3 on macOS Sequoia 15.6, close to Roger's Mac (Xcode 26.3, macOS 15.7), so the 26.3 side
   can come from there. `ci_scripts/ci_post_xcodebuild.sh` gains a store fixture mode: in a workflow whose name contains "store
