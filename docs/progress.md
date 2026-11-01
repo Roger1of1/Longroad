@@ -958,7 +958,10 @@ docs) were traced through their callers; each fix below was checked against the 
     known Linux-only UITests errors aside); AppCore with bodies and `AppCoreTests` type-check clean; `StoreHistoryTests`
     type-checks against the Storage sources and the stubs, and the history predicate against the SwiftData stub. `run.sh` is
     unaffected (no package it builds changed). Whether SwiftData accepts the predicate at run time is the next Xcode Cloud
-    build's `pruneKeepsRecentHistoryAndTheRows`. Xcode Cloud build 13 runs this entry and EV-2 below.
+    build's `pruneKeepsRecentHistoryAndTheRows`. **Xcode Cloud build 13 (`74780567`): SUCCEEDED**, every package and UI test,
+    with this entry and EV-2 below: SwiftData accepts the predicate on the transaction's save time. After 7 mornings the store
+    held 102 change and 88 transaction rows; a cutoff an hour before the first write kept all of them, one after the last write
+    left 0 and 0 (only Core Data's one-row string table of author and bundle names stays), and every entity table kept its rows.
 - **EV-2, context on each check-in (1 November 2026, the report's recommendation 9; no engine output change, no schema change):**
   each check-in also records what the person had just been doing, so the energy forecasts can be scored fairly later (LP3, LP6):
   the steps of the 10 minutes before it and the minutes since a workout that ended in the 90 minutes before it
