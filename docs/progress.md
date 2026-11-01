@@ -1015,6 +1015,16 @@ docs) were traced through their callers; each fix below was checked against the 
   macOS 15.6): stopped in `ci_post_clone.sh`, before any test: that image's Homebrew poured XcodeGen 2.45.4, below
   `project.yml`'s minimum 2.46.0. The script now compares the two and, when XcodeGen is older, updates Homebrew once and
   upgrades it (dry-run with stand-ins for 2.45.4, 2.46.0 and 2.47.1).
+  **Run #17 (Xcode 26.3 build 17C529, macOS 15.6, Swift 6.2.4, SwiftData 98.1, Core Data 1448.1, SQLite 3.43.2): SUCCEEDED.**
+  The evidence: this toolchain also maps the three array columns as `attributeType` 1800, transformable through
+  `NSSecureUnarchiveFromData` (`Array<String>`, `Array<Double>`), and stores them as keyed-archiver binary plists, as 27.1 does;
+  every entity's version hash equals the pins taken from Xcode 27.1 (`SchemaV4Tests.versionHashesArePinned` passed), and all
+  13 rows read back bit for bit. So today the two toolchains agree, and a V4 store opens on both. The hazard ST-1 names is a
+  later OS or SDK mapping arrays differently, as iOS 26.1 did. That points to option B (a V5 with explicit `Data`, migrated
+  from V4 while every toolchain still reads V4 the same way): it keeps the stores on Roger's and testers' devices and the
+  additive rule; option A would leave every existing V4 store unopenable. The fixture is committed as
+  `Tests/StorageTests/Fixtures/StoreFixtures/xcode-26.3-macos-15.6/` (rebuilt from the log; SQLite integrity check ok). The
+  Xcode 27.1 / macOS 27 run comes next: its `committedFixturesOpen` opens the 26.3 store with 27.1.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
