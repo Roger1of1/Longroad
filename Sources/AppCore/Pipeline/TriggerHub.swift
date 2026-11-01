@@ -153,6 +153,11 @@ public actor TriggerHub {
 
     private var sceneRefresh: SceneRefresh?
     private var nextSceneRefreshID: UInt64 = 0
+    /// How many scene refreshes this hub has started (the latest refresh's ID): a trigger notes it when it begins
+    /// (`refreshScene`'s `coveredSince`).
+    private var sceneRefreshesStarted: UInt64 { nextSceneRefreshID }
+    /// The ID of the latest refresh made for a new settlement (`lastSceneSettlement`'s).
+    private var lastSettlementRefreshID: UInt64?
     /// When the latest scene refresh of this hub started (type doc "Live refresh while the app is open").
     private var lastSceneRefreshAt: Date?
     /// 最近一次按「新结算」刷新场景所用的结算结果。
@@ -228,8 +233,9 @@ public actor TriggerHub {
         }
         let result = await backfill()
         if result.requiresResettlement {
+            let refreshesBefore = sceneRefreshesStarted
             let settlement = await settle(.backfill)
-            await afterSettle(settlement, pass: pass)
+            await afterSettle(settlement, pass: pass, refreshesBefore: refreshesBefore)
         }
         return result
     }
@@ -239,8 +245,9 @@ public actor TriggerHub {
     /// 触发 2（前台）+ 一次场景刷新（新结算按结算、否则按位置 / 姿态）+ 会话兜底；这次没有结算成功时确认与重算周报（类型注释「检测器通知」）。
     public func appBecameActive() async {
         await gated("前台", signpost: "foreground") { pass in
+            let refreshesBefore = self.sceneRefreshesStarted
             let result = await self.settle(.foreground)
-            await self.afterSettle(result, pass: pass)
+            await self.afterSettle(result, pass: pass, refreshesBefore: refreshesBefore)
             if !Self.isSuccessfulSettlement(result) {
                 await self.notifications?.appBecameActive()
             }
@@ -250,8 +257,9 @@ public actor TriggerHub {
     /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
         await gated("解锁", signpost: "unlock") { pass in
+            let refreshesBefore = self.sceneRefreshesStarted
             let result = await self.settle(.protectedDataAvailable)
-            await self.afterSettle(result, pass: pass)
+            await self.afterSettle(result, pass: pass, refreshesBefore: refreshesBefore)
         }
     }
 
@@ -412,6 +420,7 @@ public actor TriggerHub {
             return budget.result(.outOfTime)
         }
         let coordinator = self.coordinator
+        let refreshesBefore = sceneRefreshesStarted
         guard let settled = await bounded(seconds: settleLimit, pass: pass, {
             await self.refreshHealthSources()
             return await coordinator.settle(trigger: .backgroundRefresh)
@@ -421,7 +430,7 @@ public actor TriggerHub {
             return budget.result(.outOfTime)
         }
         let result = resumingFollowUps(settled)
-        await afterSettle(result, pass: pass, budget: budget)
+        await afterSettle(result, pass: pass, budget: budget, refreshesBefore: refreshesBefore)
         if backfill != nil {
             _ = await runOptionalStep(.backfill, limit: backfillTimeout, budget: budget, pass: pass) {
                 _ = await self.runBackfill(pass: pass, refreshesSources: false)
@@ -434,13 +443,20 @@ public actor TriggerHub {
 
     /// 结算之后的固定顺序（类型注释「当天的报告」的完整顺序）：动作决定 → 报告 → 场景刷新（新结算按结算、否则按位置 / 姿态）→
     /// 检测器通知、迟到补填、周任务。睡眠观察者只在有新结算时刷场景，不走这里。`budget`: the background refresh's (type doc
-    /// "Background time budget"); nil elsewhere.
-    private func afterSettle(_ result: SettlementResult, pass: PipelinePass?, budget: BackgroundBudget? = nil) async {
+    /// "Background time budget"); nil elsewhere. `refreshesBefore`: `sceneRefreshesStarted` when the trigger began, before its
+    /// settlement; when the result is the settlement the latest settlement refresh was for, that refresh covers this trigger's
+    /// position refresh if it started since (`refreshScene`'s `coveredSince`).
+    private func afterSettle(
+        _ result: SettlementResult, pass: PipelinePass?, budget: BackgroundBudget? = nil, refreshesBefore: UInt64? = nil
+    ) async {
         let decided = await decideActions(after: result, pass: pass, budget: budget)
         let reported = await assembleReport(after: result, pass: pass, budget: budget)
         let changed = takeNewSettlement(result)
+        // The same settlement as the latest refresh for one (two triggers sharing the coordinator's merged settlement): that
+        // refresh covers this trigger if it started after the trigger began (`refreshScene`'s `coveredSince`).
+        let coveredSince: UInt64? = !changed && result == lastSceneSettlement ? refreshesBefore : nil
         let refreshed = await runStep(.sceneRefresh, limit: nil, budget: budget, pass: pass) {
-            await self.refreshScene(settlementChanged: changed)
+            await self.refreshScene(settlementChanged: changed, coveredSince: coveredSince)
         }
         if changed, !refreshed, lastSceneSettlement == result {
             // Not refreshed for this settlement in time: the rerun of these steps refreshes for it again.
@@ -679,7 +695,19 @@ public actor TriggerHub {
 
     /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它; with `freshRead` (the
     /// trigger has just stored something the picture reads: a check-in, a sleep) it refreshes again after it.
-    private func refreshScene(settlementChanged: Bool, freshRead: Bool = false) async {
+    ///
+    /// `coveredSince` (1 November 2026): given only when this trigger's settlement result is the one the latest settlement refresh
+    /// was for (`afterSettle`), with `sceneRefreshesStarted` as the trigger began. If that refresh started after the trigger began,
+    /// it read the store after this very settlement was stored and HealthKit after the trigger began, so a position refresh now
+    /// would only repeat it, in flight (waited for below) or ended (skipped here). Without this, two triggers sharing one
+    /// settlement (unlock on returning to the app) refreshed twice whenever the second got here after the first's refresh had
+    /// ended (Xcode Cloud build 14, `TriggerHubTests.concurrentTriggersShareOneSettlementRefresh`). Any other result, such as an
+    /// `.alreadySettled` whose re-read stored a nap, still refreshes.
+    private func refreshScene(settlementChanged: Bool, freshRead: Bool = false, coveredSince: UInt64? = nil) async {
+        if !settlementChanged, !freshRead, sceneRefresh == nil, let coveredSince,
+           let settlementRefresh = lastSettlementRefreshID, settlementRefresh > coveredSince {
+            return
+        }
         if let inFlight = sceneRefresh {
             await inFlight.task.value
             if !settlementChanged && !freshRead { return }
@@ -694,6 +722,9 @@ public actor TriggerHub {
         lastSceneRefreshAt = now()
         nextSceneRefreshID &+= 1
         let id = nextSceneRefreshID
+        if settlementChanged {
+            lastSettlementRefreshID = id
+        }
         let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, id: id) }
         sceneRefresh = SceneRefresh(id: id, task: task)
         await task.value

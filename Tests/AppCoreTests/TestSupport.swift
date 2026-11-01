@@ -221,6 +221,9 @@ final class FakeBackgroundTaskScheduler: BackgroundTaskScheduling, Sendable {
 actor FakeSettlementPerformer: SettlementPerforming {
     var result: SettlementResult
     var delay: Duration?
+    /// Delays for the first settlements, one per call in call order, used up before `delay` applies (a settlement that returns
+    /// later than a concurrent one).
+    var delays: [Duration] = []
     private(set) var triggers: [SettlementTrigger] = []
 
     init(result: SettlementResult = .alreadySettled(CycleID("cycle-0")), delay: Duration? = nil) {
@@ -236,10 +239,15 @@ actor FakeSettlementPerformer: SettlementPerforming {
         self.delay = delay
     }
 
+    func setDelays(_ delays: [Duration]) {
+        self.delays = delays
+    }
+
     func settle(trigger: SettlementTrigger) async -> SettlementResult {
         triggers.append(trigger)
-        if let delay {
-            try? await Task.sleep(for: delay)
+        let wait: Duration? = delays.isEmpty ? delay : delays.removeFirst()
+        if let wait {
+            try? await Task.sleep(for: wait)
         }
         return result
     }

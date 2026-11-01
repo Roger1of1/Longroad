@@ -158,6 +158,21 @@ struct TriggerHubTests {
         #expect(await Self.intradayQueries(harness) == 2)
     }
 
+    @Test("Two triggers sharing one settlement, the second returning after the first's refresh has ended: still one refresh (Xcode Cloud build 14)")
+    func lateSecondTriggerIsCoveredByTheEndedRefresh() async throws {
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")))
+        // Whichever settles first returns at once and refreshes the scene; the other returns 1.5 s later, long after that refresh.
+        await harness.coordinator.setDelays([.milliseconds(10), .milliseconds(1_500)])
+        async let foreground: Void = harness.hub.appBecameActive()
+        async let unlocked: Void = harness.hub.protectedDataAvailable()
+        _ = await (foreground, unlocked)
+
+        #expect(await harness.coordinator.triggers.count == 2)
+        #expect(await harness.scene.budget.countsToday() == [.settlement: 1], "no position refresh after it")
+        #expect(await harness.scene.reloader.reloadCount == 1)
+        #expect(await Self.intradayQueries(harness) == 2, "one full refresh")
+    }
+
     @Test("连续的需重授权：只有第一次按结算刷新（扣结算预算、换字幕），之后降为位置刷新")
     func repeatedReauthorizationDowngradesToPositionRefresh() async throws {
         let harness = try await Harness(result: .needsReauthorization)

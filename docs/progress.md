@@ -991,6 +991,18 @@ docs) were traced through their callers; each fix below was checked against the 
     Space) before an EU submission. It is a research task for Roger to start when the EU launch is near.
   - Validation (Linux): `app-typecheck/run-all.sh` status 0; AppCore with bodies and `AppCoreTests` type-check clean;
     `PrivacyManifestGuardTests` pass. Xcode Cloud build 14 runs the Mac-only test.
+  - **Xcode Cloud build 14 (`7339c56e`): FAILED**, one test not touched by PR-3:
+    `TriggerHubTests.concurrentTriggersShareOneSettlementRefresh` (unlock on returning to the app: two triggers share the
+    coordinator's merged settlement and should refresh the scene once) saw a second refresh, an extra widget reload and two
+    extra HealthKit bucket queries. It passed on builds 7, 9, 10, 12 and 13: a race, real in the app too. The second trigger
+    takes the same result, so it asks only for a position refresh, which an in-flight refresh covers; when the second
+    trigger's settlement came back after the first trigger's refresh had already ended, nothing was in flight and it
+    refreshed again. Fix (`TriggerHub.refreshScene`, `coveredSince`): a trigger notes how many refreshes had started when it
+    began; if its result is the settlement the latest settlement refresh was for and that refresh started after the trigger
+    began, the refresh covers it, ended or not. Any other result (an `.alreadySettled` whose re-read stored a nap, a later
+    trigger) still refreshes. New deterministic test `lateSecondTriggerIsCoveredByTheEndedRefresh` (the second settlement
+    returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
+    path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. Build 15 checks it.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
