@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -151,7 +152,12 @@ struct LongTermTrendTuningTests {
     }
 
     /// 2.11.0 源码（main df28f7f）上 `LongTermHRVTests.trendFilterFingerprint` 钉住的值。
-    static let twoPointElevenTrendFingerprints: [UInt64] = [4_278_486_736_836_630_164, 1_972_153_997_936_321_121]
+    /// TS-4 (1 November 2026): the macOS values stay the authority; the glibc values beside them (`PlatformFingerprint`) were
+    /// computed on Linux from the ModelEngine 2.19.0 source and only guard the Linux check.
+    static let twoPointElevenTrendFingerprints: [UInt64] = PlatformFingerprint.expected(
+        macOS: [4_278_486_736_836_630_164, 1_972_153_997_936_321_121],
+        linux: [4_278_486_736_836_630_164, 13_940_241_318_116_716_682]
+    )
 
     // MARK: - 节拍在引擎里
 

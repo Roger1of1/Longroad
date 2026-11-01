@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -365,8 +366,19 @@ struct RegressionOnlyJosephTests {
         #expect(hashes == Self.withoutRegressionFingerprints)
     }
 
-    private static let allPathFingerprint: UInt64 = 6_689_824_995_356_088_301
-    private static let withoutRegressionFingerprints: [UInt64] = [
-        11_328_508_111_867_462_955, 17_184_839_218_929_075_364, 2_002_203_964_306_592_713, 2_046_417_432_849_263_455,
-    ]
+    /// TS-4 (1 November 2026): the macOS values stay the authority; the glibc values beside them (`PlatformFingerprint`) were
+    /// computed on Linux from the ModelEngine 2.19.0 source and only guard the Linux check. Here the inputs differ too: the
+    /// sequences draw from `SeededGenerator.nextGaussian()` (Box–Muller, `log` and `cos`). A bare DLM makes no decision, so no
+    /// cross-platform decision check stands beside these values.
+    private static let allPathFingerprint: UInt64 = PlatformFingerprint.expected(
+        macOS: 6_689_824_995_356_088_301, linux: 9_488_355_183_752_859_009
+    )
+    private static let withoutRegressionFingerprints: [UInt64] = PlatformFingerprint.expected(
+        macOS: [
+            11_328_508_111_867_462_955, 17_184_839_218_929_075_364, 2_002_203_964_306_592_713, 2_046_417_432_849_263_455,
+        ],
+        linux: [
+            17_550_995_714_449_460_699, 12_874_187_150_091_808_194, 11_213_541_251_074_726_436, 17_098_243_234_373_714_224,
+        ]
+    )
 }

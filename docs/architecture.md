@@ -243,7 +243,15 @@ in every case. The widget's read-only path never compacts.
 | Experiment | 1.2.0 | 周分析口径 |
 | Insights | 1.3.0 | 历史报告重算一次; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
 
-- 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
+- 改引擎输出的提交必须升版，并在测试里更新按位指纹。Since TS-4 (1 November 2026) each bitwise fingerprint carries two values,
+  selected by `PlatformFingerprint.expected(macOS:linux:)` (`Tests/TestSupport`), because Darwin's libm and glibc round some
+  results differently in the last place (B3). The macOS value is the authority: re-pin it from a Mac run. The glibc value only
+  guards the Linux check: recompute it on Linux from the same source. The decisions the fingerprints feed are pinned once for
+  both platforms (`CrossPlatformDecisionTests` and `EngineDecisions` in ModelEngineTests; the weather timelines in
+  `ForecastVersionParityTests`, SceneEngineTests). Re-pin those only when a decision changes; a decision that differs between the
+  platforms fails on both. Swift does not fuse `a*b + c` into an FMA on either platform (checked 1 November 2026: separate
+  multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
+  source of the difference.
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
   The one exception is the pre-launch removal of schemas V1–V3 (28 October 2026, section 5); from V4 on, schema changes are additive.
 - 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
@@ -256,6 +264,14 @@ in every case. The widget's read-only path never compacts.
 | VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
+
+Since TS-4 (1 November 2026) the full Linux run (`tools/linux-check/run.sh`) is expected to be fully green. The bitwise
+fingerprint tests carry a glibc value beside the macOS one (section 6), so `run.sh` no longer skips tests named with 指纹 or 逐位:
+any failed test, a non-zero exit without a named test, or a run without the Swift Testing summary (a crash) fails it. Known
+issues (`withKnownIssue`) are not failures. The glibc values were computed with Swift 6.2.4 on Ubuntu 24.04 (glibc 2.39, x86_64
+with FMA), the image `setup-swift.sh` installs; another glibc or CPU may round differently again. Linux numbers stay previews:
+the macOS values remain the authority. `CLAUDE.md` still says that roughly 16 fingerprint tests are known Linux failures; that
+sentence is Roger's to update.
 
 ## 8. 测试
 
