@@ -183,6 +183,72 @@ struct AppleNightReadTests {
         #expect(afterTolerated.heartBucketCount == 0 && afterTolerated.hrvSDNN == nil, "the heart-rate and HRV lists follow HealthKit")
     }
 
+    @Test("HK-4: the night's quality from what the read already has, with no further query: heart-rate coverage of the main sleep and its halves from its buckets, the watchOS version from its sleep samples")
+    func recordsQuality() async throws {
+        let stages = Self.nightSamples.map {
+            SleepStageSample(
+                stage: $0.stage, start: $0.start, end: $0.end, timezoneOffset: 0, sourceProductType: "Watch7,1",
+                sourceOSVersion: "11.6.1"
+            )
+        }
+        let fake = NightFakeQuerying(
+            quantitySources: [Self.watch], sleepSources: [Self.watch], stages: stages, buckets: Self.heartBuckets(synced: true),
+            samplesByQuantity: [.heartRateVariabilitySDNN: [(Self.h(24), 40), (Self.h(26), 60)]], rmssd: nil
+        )
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+        let night = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        // 20 buckets of 96 in 23:00–07:00; 12 of 48 before the 03:00 midpoint, 8 of 48 after it.
+        #expect(night.quality == AppleNightQuality(
+            watchOSVersion: "11.6.1",
+            heartRateCoverage: AppleNightQuality.HeartRateCoverage(whole: 0.2083, firstHalf: 0.25, secondHalf: 0.1667)
+        ))
+        #expect(night.quality?.watchOSMajorVersion == 11)
+        #expect(night.sdnnSampleCount == 2, "the SDNN sample count was already recorded")
+        // The heart-rate queries of before HK-4, none for the quality: the main sleep's buckets, the sync probe after the wake
+        // and the read's deletion evidence (`AppleNightRead.Coverage.heartRateSpans`).
+        #expect(await fake.heartRateBucketQueries == 3)
+    }
+
+    @Test("HK-4: samples written without a system version give no watchOS version; no Watch heart-rate source gives no coverage (unreadable, not absent)")
+    func qualityUnknowns() async throws {
+        let fake = Self.fake()
+        await fake.setQuantitySources([Self.phone, Self.whoop])
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+        let night = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(night.heartBucketCount == 0)
+        #expect(night.quality == AppleNightQuality(watchOSVersion: nil, heartRateCoverage: nil))
+
+        // A Watch heart-rate source with no bucket in the night: coverage 0, not nil.
+        let empty = NightFakeQuerying(
+            quantitySources: [Self.watch], sleepSources: [Self.watch], stages: Self.nightSamples, buckets: [:],
+            samplesByQuantity: [:], rmssd: nil
+        )
+        let emptySource = HealthKitSource(querying: empty)
+        try await emptySource.refreshSourceCache()
+        let bare = try #require(try await emptySource.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(bare.quality?.heartRateCoverage == AppleNightQuality.HeartRateCoverage(whole: 0, firstHalf: 0, secondHalf: 0))
+    }
+
+    @Test("HK-4: on a night two Watches wrote, the watchOS version is the night's Watch's (the most common product type), not the most common version overall")
+    func watchOSVersionFollowsTheNightsWatch() {
+        func sample(_ product: String?, _ version: String?) -> SleepStageSample {
+            SleepStageSample(
+                stage: .asleepCore, start: Self.h(23), end: Self.h(24), timezoneOffset: 0, sourceProductType: product,
+                sourceOSVersion: version
+            )
+        }
+        let asleep = [
+            sample("Watch7,1", "11.6.1"), sample("Watch7,1", "11.6.1"), sample("Watch7,1", "26.0.0"),
+            sample("Watch8,1", "26.0.0"), sample("Watch8,1", "26.0.0"),
+        ]
+        #expect(HealthKitSource.watchOSVersion(asleep, product: "Watch7,1") == "11.6.1")
+        #expect(HealthKitSource.watchOSVersion(asleep, product: "Watch8,1") == "26.0.0")
+        #expect(HealthKitSource.watchOSVersion(asleep, product: nil) == "26.0.0", "no product type: the most common of all")
+        #expect(HealthKitSource.watchOSVersion([sample("Watch7,1", nil)], product: "Watch7,1") == nil)
+    }
+
     @Test("设备型号取出现最多的；并列取字典序最小的；空为 nil")
     func mostCommonProductType() {
         #expect(HealthKitSource.mostCommon(["Watch8,1", "Watch7,1", "Watch8,1"]) == "Watch8,1")
@@ -254,10 +320,14 @@ actor NightFakeQuerying: HealthQuerying {
         return (samplesByQuantity[quantity] ?? []).filter { $0.date >= from && $0.date < to }
     }
 
+    /// How many heart-rate bucket queries were asked.
+    private(set) var heartRateBucketQueries = 0
+
     func bucketStatistics(
         quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval, allowedSources: [SourceDescriptor]
     ) async throws -> [Date: Double] {
         guard quantity == .heartRate else { return [:] }
+        heartRateBucketQueries += 1
         return buckets.filter { $0.key >= from && $0.key < to }
     }
 

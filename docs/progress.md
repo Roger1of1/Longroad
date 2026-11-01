@@ -734,6 +734,31 @@ docs) were traced through their callers; each fix below was checked against the 
   on `5b0c9d37` ran 2,498 tests with the 16 failures; after it, 2,501 tests in 379 suites, exit 0, no failure, only the 3 known
   issues of `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`. The macOS values and the shared decisions must still
   pass on Xcode Cloud after the merge (a decision that differs on macOS would fail there; that is the check working).
+- **HK-4: per-night quality of Apple Watch nights, recorded only (1 November 2026, the report's recommendation 12; additive, no
+  engine output change, no version bump).** Each Apple night now carries `AppleNightRecord.quality` (`AppleNightQuality`, an
+  optional payload key): the watchOS version ("major.minor.patch") of the Watch that wrote the main sleep's asleep stages, from
+  each sleep sample's `HKSourceRevision.operatingSystemVersion` (else `HKDevice.softwareVersion`), the most common among the
+  samples of the night's Watch (`watchProductType`, which already recorded the hardware); and the heart-rate coverage of the
+  main sleep and of each half, the share inside 5-minute buckets holding Watch heart rate (0 with a heart-rate source but no
+  bucket, nil without a source). Both come from what the read already had (the main sleep's bucket table and its sleep
+  samples): no further HealthKit query. The SDNN sample count was already stored (`sdnnSampleCount`). Not done: the report's
+  "aggregation policy per source", which is a code constant today, not per-night data. Comparison rule: `hasSameMeasurements`
+  leaves `quality` out, so a re-read that differs only there (above all every night stored before HK-4) is `.unchanged`, and
+  `ingest(appleNight:)` writes the new quality into the stored payload in place, keeping both version stamps: the assembled
+  cycle, sleep and recovery stay bit for bit, so the settlement stores nothing `.replaced` and nothing replays
+  (`observationRevision` moves, the rule for any raw-observation write). A changed measurement replaces the night as before;
+  a read without quality leaves the stored one; restamping keeps it. Nights older than the 72-hour re-read keep nil until a
+  backfill reads them again. Nothing reads it yet (DQ-1 and DQ-2 would, after Roger's decision and a preregistration);
+  lr-inspect section 13 gains one line (nights carrying it, median coverage, nights DQ-1's draft gate would fail, watchOS
+  majors). Tests: `AppleNightQualityTests` (coverage: no heart rate, every bucket, one half only, partial and repeated buckets,
+  rounding), `AppleNightRecordTests` (old payloads decode with nil, a night without quality encodes the keys it had before),
+  `AppleNightReadTests` (the read records it with no extra query; the two-Watch rule) and
+  `AppleNightAssemblerTests.qualityChangesNothing` run on Linux; `AppleNightIngestTests`, `ObservationRevisionTests`,
+  `AppleNightlyReaderTests.qualityAloneIsNoCorrection` and `AppleNightsSectionTests.qualityLine` are Mac-only.
+  Linux: `run.sh --filter AppleNight` 54 tests passed; the full `run.sh` 2,514 tests, exit 0, only the 16 known
+  bitwise-fingerprint failures and the 3 known issues; `app-typecheck/run-all.sh` status 0; `IngestionTests` and `AppCoreTests`
+  type-check with bodies; `HealthKitQuerying`, `VitalsStore`, `StorageTests`, `InspectCore` and `InspectCoreTests` type-check with bodies
+  against the stubs, with no error in HK-4's code (the HealthKit stub gained `HKSourceRevision.operatingSystemVersion`).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

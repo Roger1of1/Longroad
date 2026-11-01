@@ -14,7 +14,8 @@ struct AppleNightAssemblerTests {
 
     private func night(
         _ k: Int, sleepRHR: Double? = 52, rmssd: Double? = 48, sdnn: Double? = 60,
-        synced: Bool = true, product: String? = "Watch7,1", naps: [SleepSession] = [], fetchedAt: Double? = nil
+        synced: Bool = true, product: String? = "Watch7,1", naps: [SleepSession] = [], fetchedAt: Double? = nil,
+        quality: AppleNightQuality? = nil
     ) -> AppleNightRecord {
         let start = 23 + 24 * Double(k)
         let anchor = SleepSessionBuilder.anchorDay(start: h(start), offset: 0)
@@ -27,7 +28,7 @@ struct AppleNightAssemblerTests {
             sleepRHR: sleepRHR, heartBucketCount: 90,
             hrvRMSSD: rmssd, rmssdSampleCount: rmssd == nil ? 0 : 10, hrvSDNN: sdnn, sdnnSampleCount: sdnn == nil ? 0 : 4,
             respiratoryRate: 14.5, wristTemperatureCelsius: 34.2, spo2Percentage: 96, watchProductType: product,
-            isSyncedAfterWake: synced, fetchedAt: h(fetchedAt ?? (start + 9))
+            isSyncedAfterWake: synced, fetchedAt: h(fetchedAt ?? (start + 9)), quality: quality
         )
     }
 
@@ -218,5 +219,32 @@ struct AppleNightAssemblerTests {
         )
         #expect(rows.map(\.lnSDNN) == [log(60.0), log(58.0), nil, nil])
         #expect(rows.map(\.swcHRVIsSDNN) == [true, true, false, false])
+    }
+
+    @Test("HK-4: the night quality is recorded only. Nights with any quality (none, full, a dead Watch at 03:00, a watchOS 11 → 26 step) assemble and build rows bit for bit as without it")
+    func qualityChangesNothing() {
+        func quality(_ version: String?, _ whole: Double, _ first: Double, _ second: Double) -> AppleNightQuality {
+            AppleNightQuality(
+                watchOSVersion: version,
+                heartRateCoverage: AppleNightQuality.HeartRateCoverage(whole: whole, firstHalf: first, secondHalf: second)
+            )
+        }
+        let qualities: [AppleNightQuality?] = [
+            nil, quality("11.6.1", 1, 1, 1), quality("11.6.1", 0.5, 1, 0), quality("26.0.0", 0, 0, 0),
+            AppleNightQuality(watchOSVersion: nil, heartRateCoverage: nil), quality("26.1.0", 0.95, 0.9, 1),
+        ]
+        let without = (0..<qualities.count).map { night($0, rmssd: $0 == 4 ? nil : 48) }
+        let with = qualities.enumerated().map { night($0.offset, rmssd: $0.offset == 4 ? nil : 48, quality: $0.element) }
+        let plain = AppleNightAssembler.assemble(without, calibrationRestarts: [h(40)])
+        let annotated = AppleNightAssembler.assemble(with, calibrationRestarts: [h(40)])
+        #expect(annotated == plain)
+        #expect(
+            FeatureRowBuilder.rows(
+                cycles: annotated.cycles, sleeps: annotated.sleeps, recoveries: annotated.recoveries, appleDailies: [:], labels: [:]
+            ) == FeatureRowBuilder.rows(
+                cycles: plain.cycles, sleeps: plain.sleeps, recoveries: plain.recoveries, appleDailies: [:], labels: [:]
+            )
+        )
+        #expect(annotated.deviceChanges.isEmpty, "a watchOS step is not a hardware change")
     }
 }
