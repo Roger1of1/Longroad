@@ -11,7 +11,7 @@
 
 **Longroad Privacy Policy**
 
-Last updated October 23, 2026
+Last updated November 1, 2026
 
 ### The Short Version
 
@@ -45,7 +45,7 @@ Notifications are created on this iPhone. Longroad doesn't use a push notificati
 
 The only way to copy your data off this iPhone is the encrypted export in Settings. A backup is made only when you ask for one, is encrypted with a passphrase you choose, and goes only where you send it. Longroad never exports anything on its own.
 
-If you choose to share diagnostics from Settings, Longroad first shows you the full report. It covers how the app is running (versions, counts, error codes, and how much processor time and memory it used) and contains no health values, account IDs or tokens. It's shared only if you send it.
+If you choose to share diagnostics from Settings, Longroad first shows you the full report. It covers how the app is running (versions, counts, error codes, and how much processor time and memory it used), including how many strain alerts and weekly summaries it sent each month. It contains no health readings such as heart rate or sleep, no account IDs or tokens, and no times finer than a day. It's shared only if you send it.
 
 If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us under Apple's terms.
 
@@ -79,7 +79,7 @@ For general wellness only. Not a medical device. Talk with your doctor about med
 
 **Longroad 隐私政策**
 
-最后更新：2026 年 10 月 23 日
+最后更新：2026 年 11 月 1 日
 
 ### 简要说明
 
@@ -113,7 +113,7 @@ Longroad 的数据存在这台 iPhone 上它自己的存储里，只有 app 和�
 
 把数据带出这台 iPhone 的唯一途径，是设置里的加密导出。备份只在你要求时生成，用你设的口令加密，只去你发送的地方。Longroad 从不自行导出任何东西。
 
-在设置里选择分享运行报告时，Longroad 会先给你看报告全文。报告只讲 app 的运行情况（版本、计数、错误码，以及用了多少处理器时间与内存），不含任何健康数值，也不含账户编号或令牌；只有你自己发送才会分享出去。
+在设置里选择分享运行报告时，Longroad 会先给你看报告全文。报告只讲 app 的运行情况（版本、计数、错误码，以及用了多少处理器时间与内存），其中包括每个月发了几条负荷提醒和每周小结。报告不含任何健康读数（比如心率或睡眠），不含账户编号或令牌，时间只记到哪一天；只有你自己发送才会分享出去。
 
 如果你在 iPhone 的「分析与改进」设置里打开了与 App 开发者共享，Apple 可能按它的条款把崩溃报告提供给我们。
 

@@ -1055,6 +1055,15 @@ docs) were traced through their callers; each fix below was checked against the 
     0, no failure (the 3 known issues aside); `tools/strings.py check` clean; `app-typecheck/run-all.sh` status 0 (App and
     Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors);
     AppCore with bodies and `AppCoreTests` type-check clean, no warning. The Mac-only tests run on the next Xcode Cloud build.
+- **The diagnostics report says it counts the alerts (1 November 2026; found by the EU launch research, no behaviour change):**
+  since PR-3 the shareable report counts the strain alerts and weekly summaries sent per month, so "contains no health values"
+  was no longer the whole story. Every description of the report now says, in English and Chinese: no health readings such as
+  heart rate or sleep, no identifiers or tokens, no times finer than a day, and those monthly counts. Changed: the report's
+  header line (`DiagnosticsReportBuilder`), Settings' `settings.data.diagnostics.detail` and `.detail.public`, the privacy
+  policy word for word in `PrivacyPolicyContent`, `docs/privacy-policy.md` and the hosted `docs/privacy-site/index.html` (now
+  "Last updated November 1, 2026"), and the support page. `PrivacyPolicyContentTests` checks the new sentence (Mac-only,
+  type-checked on Linux). Roger copies `index.html` and `support.html` into `Roger1of1/longroad-privacy` again. Validation:
+  the Linux run above.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
