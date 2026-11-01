@@ -670,6 +670,21 @@ docs) were traced through their callers; each fix below was checked against the 
   - Runtime added to the default suite: about 2 s on Linux (SBC 0.7, ModelEngine relations 0.6, AgeEngine 0.5, SceneEngine 0.2);
     the full SBC run adds about 8 s under `DV_SLOW_TESTS=1`. Linux (`tools/linux-check/run.sh`): 2,453 tests, the only failures
     the 16 known fingerprint tests. The `Package.swift` change and the Mac run wait for the next Mac round.
+- **EV-1: an issued-readiness record for every tier shown (1 November 2026, the report's recommendation 4; additive).** The
+  shown tier is fixed when the scene first draws it (the `dailyReportShown` mark, R-P7-3: from then on `ReportStickiness` keeps it
+  and later recomputations only add a `revision` to the report), so that is where the record is written: the same store call
+  that writes the mark appends one immutable `issuedReadiness` event (`Insights.IssuedReadiness`, record version 1,
+  `CanonicalJSON`; written by `Ingestion.IssuedReadinessLog`, called from `SceneService`). It holds the tier drawn and its
+  provenance (sustained and daily tiers, display rule, band-unavailable reason, confidence, haze, the report's own revision), the
+  report's generation time, settlement kind and engine versions, the 7-night ln HRV mean, the SWC band's edges and position, the
+  baseline depth, coverage and data-note kinds, "something's off", the acute and band flags of the cycle's latest `engineRun` by
+  then, the night source, RMSSD or SDNN, and the snapshot's trigger. At most one per cycle (atomic with the mark); the record
+  also needs the refresh's erasure-fence ticket (the mark is written exactly as before); a cycle marked without a record (before
+  EV-1, or refused) never gets one later, and readers keep the earliest per cycle after a merged backup. A new event kind only: no
+  schema change, no engine output or display change (`IssuedReadinessGuardTests`), so no version bump. Backups carry it (all
+  events are exported); lr-inspect section 12 lists the records. Tests: `IssuedReadinessTests` (Insights) and
+  `IssuedReadinessGuardTests` (VitalsCore) run on Linux; `IssuedReadinessLogTests` (Ingestion), `IssuedReadinessSceneTests`
+  (AppCore) and `IssuedReadinessLinesTests` (InspectCore) are Mac-only and type-checked on Linux.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

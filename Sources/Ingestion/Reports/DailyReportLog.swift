@@ -122,6 +122,8 @@ public enum DailyReportLog {
     }
 
     /// 记下这个周期的档上过屏（每个周期只记第一次，库的 actor 里原子查重）。返回是否新记了一条。
+    /// Since EV-1 (1 November 2026) the scene writes the mark through `IssuedReadinessLog.markShown`, which writes this same mark
+    /// together with the cycle's issued-readiness record; this one writes the mark alone (tests, and the form before EV-1).
     @discardableResult
     public static func markShown(_ report: DailyReport, at: Date, store: VitalsStore) async throws -> Bool {
         guard let tier = report.displayTier else { return false }

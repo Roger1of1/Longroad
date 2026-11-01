@@ -159,7 +159,12 @@ public enum InspectStoreLoader {
         }
         let reports = reportEvents.keys.sorted().compactMap { DailyReportLog.reports(in: reportEvents[$0] ?? []).last }
             .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
-        let shownCycles = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID)).count
+        let shownCycleIDs = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID))
+        let shownCycles = shownCycleIDs.count
+        // EV-1: the issued-readiness records (one per cycle) and the shown cycles that have none.
+        let issuedReadinessEvents = try await store.events(kind: IssuedReadiness.eventKind)
+        let issuedReadiness = IssuedReadinessLog.records(in: issuedReadinessEvents)
+        let shownWithoutRecord = shownCycleIDs.subtracting(issuedReadiness.map(\.cycleID.rawValue)).count
         var digests: [Int: WeeklyDigest] = [:]
         for event in try await store.events(kind: WeeklyDigest.eventKind) {
             if let digest = try? CanonicalJSON.decode(WeeklyDigest.self, from: event.detail) { digests[digest.weekIndex] = digest }
@@ -247,7 +252,10 @@ public enum InspectStoreLoader {
             issuedForecastStorage: issuedStorage,
             feelCheckIns: checkIns,
             linkedCheckInLabelCount: linkedLabels,
-            undecodableTrialEventTimes: undecodableForecastTimes + undecodableCheckInTimes
+            undecodableTrialEventTimes: undecodableForecastTimes + undecodableCheckInTimes,
+            issuedReadiness: issuedReadiness,
+            issuedReadinessEventCount: issuedReadinessEvents.count,
+            shownCyclesWithoutIssuedReadiness: shownWithoutRecord
         )
     }
 
