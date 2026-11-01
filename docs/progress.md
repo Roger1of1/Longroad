@@ -813,6 +813,17 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Linux check of the merged second wave (`1b296fc6`, 1 November 2026):** `run.sh` 2,517 tests passed, 0 failed (the 3 known
   issues of `nightShiftMissingNightKnownIssue` aside) — the first Linux run with no failure at all, now that the fingerprints are
   platform-tagged (TS-4) and `run.sh` fails on any failed test. Xcode Cloud build 9 runs the second wave's Mac-only tests.
+- **Xcode Cloud build 9 (`69ab7265`, Xcode 27.1): SUCCEEDED** — every test of both research waves, including the first run of
+  the issued-readiness, locked-read, fixture-store and history tests. What the storage diagnostics found:
+  - ST-2 (Xcode 27.1, macOS 27.0.1, Swift 6.4, SQLite 3.54): the three array columns are `attributeType` 1800, transformable through
+    `NSSecureUnarchiveFromData`, stored as keyed-archiver binary plists (`bplist00…`); the store's recorded version hashes equal the
+    pinned ones, and all 13 seed rows read back bit for bit. The 26.3 side comes from Roger's next Mac round (the same test prints
+    it), which decides ST-1 on evidence.
+  - ST-3: SwiftData keeps persistent history: about 18 change rows and 13 transactions a morning (about 1.1 MB after two years),
+    and "Delete All Data" plus the compaction left 1,059 history rows (which rows of which model changed, and when; no health
+    value: the marker string written into every row was in neither file). `deleteAllRows()` now also deletes the change history
+    (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion); build 10 checks it.
+    Pruning old history after the mornings is a follow-up.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 /// 数据权利的两种删除（阶段 5 B 线，裁定 R-P5-B10、B11）。两个方法都是**一次 `save()`**：SQLite 一个事务，进程在中途被杀要么全删、
@@ -49,9 +50,24 @@ extension VitalsStore {
         deleted += try deleteEvery(FocusSessionRecord.self)
         deleted += try deleteEvery(ExperimentUnitRecord.self)
         try modelContext.save()
+        deleteChangeHistory()
         forgetDegradationReasons()
         forgetNightSourceTimeline()
         return deleted
+    }
+
+    /// SwiftData's persistent history: the store keeps a log of every insert, update and delete (which row of which model, the
+    /// columns changed, when), about 18 changes a morning, and "Delete All Data" left 1,059 such rows behind even after the
+    /// compaction (ST-3, `StoreHistoryTests` on Xcode Cloud build 9, 1 November 2026). No health value is in it, but when and what
+    /// the app wrote is the person's data too, so the deletion removes the log as well. Best effort, after the rows' own save: a
+    /// failure here is logged and never undoes or fails the deletion.
+    private func deleteChangeHistory() {
+        do {
+            try modelContext.deleteHistory(HistoryDescriptor<DefaultHistoryTransaction>(predicate: nil))
+        } catch {
+            Logger(subsystem: "com.longroad.app", category: "store")
+                .error("Delete All Data: the change history could not be deleted: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// Asks the next launch to compact the store file (`VitalsStoreCompaction`): deleted rows stay in SQLite's free pages
