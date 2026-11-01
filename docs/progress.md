@@ -603,6 +603,39 @@ docs) were traced through their callers; each fix below was checked against the 
   public user has a store. Then 27 changes without output change (records, tests, diagnostics), 10 shadow experiments and 9
   output changes for Roger's decision and a preregistration. Several figures come from abstracts or search summaries (hosts were
   blocked); the report lists which to check against full texts before any preregistration. Proposals only: nothing is adopted.
+- **TS-1 and TS-2, the report's two test-only recommendations (1 November 2026; tests only, no engine output changes):**
+  - TS-1, `DLMSimulationBasedCalibrationTests` (ModelEngineTests): simulation-based calibration of `DiscountDLM.step` on the two
+    single-block production layouts (level: respiratory rate, skin temperature, SpO₂; trend: VO₂ max, walking speed). Each series
+    draws the noise precision and the state from the filter's own prior, then simulates the discount evolution with missing nights,
+    ×4 noise nights and the hardware-change ×10. The plain conjugate arm (δ_v 1, no t weight, no clip) must rank uniformly (χ², KS
+    and 50/90% coverage, each at the upper 0.1% point). This covers the level at nights 1, 7, 30 and 60, the slope and the precision
+    at night 60, the pooled one-step predictive PIT and Modrák's joint log predictive density. All pass at 1,000 and 10,000 series,
+    and the engine's log predictive densities match the normal-gamma marginal likelihood to 1.5e-15. The production arm stays inside
+    the bound declared before the first run: at night 60 its 90% level intervals cover 0.88–0.89 and the predictive PIT from night
+    15 covers 0.90. Unbounded but worth knowing: the first nights under-cover (night-1 level 0.79–0.82, nights 1–14 predictive
+    0.85–0.86), because the prior's n₀ = 1 makes early residuals heavy-tailed and the t weight and clip act on them. Multi-block
+    layouts are out of scope: component discounting gives no positive semi-definite evolution to simulate from. `ModelEngineTests`
+    now depends on `TestSupport` (both manifests) for the `.slowGate` full run.
+  - TS-2, metamorphic relations, one file per engine:
+    - `ModelEngineMetamorphicTests`: robust z is unchanged by a constant shift on every scale path, and by x → a·x + b on the
+      paths without absolute floors; scaling up keeps z where no floor binds. CUSUM stays at 0 while every z ≤ k, and R1, R2 and
+      R4 stay silent inside their triggers. A missing night leaves more uncertainty than an observed one for the next night (in
+      noise-scale units). Over a 14-night gap the level variance never shrinks, and neither does the predictive variance outside
+      the menstrual-cycle layouts. There the rotating Fourier state moves phase uncertainty by design: 122 dips in 10,920 gap
+      nights, all in those layouts.
+    - `AgeEngineMetamorphicTests`: SRI is 100 for every missing-night pattern of a regular sleeper with at least 4 comparable
+      pairs (five schedules, five offsets). Δ_base and its systematic range never get older as any one input improves.
+    - `SceneEngineMetamorphicTests`: the same local schedule at eight other UTC offsets gives bitwise the same S, C, W, E, D and
+      weather timeline. Control: the same instants under another label move C.
+  - **Defect found, not fixed (AgeEngine, a known issue in the test):** SRI coverage is decided per sleep day, but a main sleep that
+    crosses the 12:00 grid boundary (a night shift, 06:00–14:00) spills into the next sleep day. When that night is missed, the next
+    covered day's 12:00–14:00 counts as awake, so a perfectly regular night-shift sleeper scores 96.7 with one missed night (95.8
+    with two, 100 when fully worn). `nightShiftMissingNightKnownIssue` holds it with `withKnownIssue`, so runs now end "with 3
+    known issues". It fails once the engine is fixed. The fix, comparing only minutes covered on both days (GGIR's rule), changes
+    AgeEngine output and is Roger's decision.
+  - Runtime added to the default suite: about 2 s on Linux (SBC 0.7, ModelEngine relations 0.6, AgeEngine 0.5, SceneEngine 0.2);
+    the full SBC run adds about 8 s under `DV_SLOW_TESTS=1`. Linux (`tools/linux-check/run.sh`): 2,453 tests, the only failures
+    the 16 known fingerprint tests. The `Package.swift` change and the Mac run wait for the next Mac round.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
