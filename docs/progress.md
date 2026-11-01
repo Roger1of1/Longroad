@@ -810,6 +810,9 @@ docs) were traced through their callers; each fix below was checked against the 
     SwiftData and `os` stubs, the system SQLite header and a Core Data stub written from Apple's documentation;
     `SQLiteStoreFile` also ran against a sample WAL database. The Linux check (`run.sh`, which does not build Storage) is
     unchanged: 2,498 tests, exit 0, only the 16 known bitwise-fingerprint failures and the 3 known issues.
+- **Linux check of the merged second wave (`1b296fc6`, 1 November 2026):** `run.sh` 2,517 tests passed, 0 failed (the 3 known
+  issues of `nightShiftMissingNightKnownIssue` aside) — the first Linux run with no failure at all, now that the fingerprints are
+  platform-tagged (TS-4) and `run.sh` fails on any failed test. Xcode Cloud build 9 runs the second wave's Mac-only tests.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
