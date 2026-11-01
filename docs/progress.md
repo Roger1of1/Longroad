@@ -430,6 +430,37 @@ docs) were traced through their callers; each fix below was checked against the 
     Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`,
     `restampSurvivesAFailedSettlement`, `openCycleIsLeftToTheCatchUp` and the earlier deletion cases), `AppleWatchMorningsTests`;
     device: checks 63, 64 and 66 (new lines).
+  - **Re-closed cycles, second review (1 November 2026).** A second review of the re-closed cycles in the Apple daily page
+    (`82430a5`) reported three issues; each was checked against the code and the test fixtures, and all three hold. (1) A re-closed
+    cycle hid the catch-up's gap: mornings at hours 32 and 56 settle, 80 is missed, and at 104 the 72-hour read finds night 1's
+    onset moved to 46, so night 0's cycle (stored closed at 47) joins the page; the catch-up measures its gap from the page's
+    earliest start (`CatchUpPlanner.cycleFetchStart`), sees none, and night 1's cycle stays open for good with a stale start, its
+    sleep and day never read. The page now carries re-closed cycles only while the cycle just before the latest two is stored
+    closed (`ReclosedCycles`, pure); otherwise it is the latest two, and the catch-up pages from the last closed cycle and stores
+    the rest with their days. Rejected: measuring the planner's gap from the target and its previous cycle (it changes the planner
+    WHOOP shares, and every removal would page a catch-up from the restamped cycle, now 48 hours long, which the end-to-end test's
+    morning 16 rules out); dropping them whenever any earlier cycle is open (an older cycle a failed catch-up left open, which the
+    latest two do not show either, would keep them out of the store for good). (2) Internal build: after Apple → WHOOP → Apple the
+    store joins the segments (`NightSourceTimeline.apply`), so the earlier Apple segment's last cycle reads closed at the first
+    WHOOP cycle; on the day back it looked re-closed, was the only cycle the settlement admitted, and was settled months late
+    (`.noData` before). Candidates now come from the current Apple segment only, none while WHOOP is in effect. (3) A re-closed
+    cycle's day was not read again when its window moved (night 1 deleted: night 0's day now runs 18 hours from the wake, not to
+    night 1's onset), so its steps and daytime load (L1) kept the old window; nor was its main sleep stored when its own onset
+    moved before the main path's 48 hours, so its row could lose its sleep. The settlement now stores the page's earlier cycles
+    after their sleeps (those before the main path's window) and their days (read again when the window differs,
+    `CatchUpDaytimes`), under the catch-up's rule: a locked device stores none of it, and the next page carries them again
+    (`SettlementCoordinator.storeEarlierCycles`). WHOOP's page never has earlier cycles, so its path is unchanged. No engine
+    output, schema or storage change. Two expectations moved: `deletedNightLeavesTheStore` and `restampSurvivesAFailedSettlement`
+    see the earliest change at hour 22.5 (night 0's restamped sleep, half an hour before its onset). Noted, not fixed
+    (pre-existing, Internal build): on the day back, if the Watch was worn only on the last night, that night is in the WHOOP
+    segment and the earlier segment's last cycle is one of the latest two, so the settlement still settles it and runs the engine
+    to it; a guard on the current segment in `performSettlement` would close it. Linux: `run.sh` 2,430 tests, exit 0, only the
+    16 known fingerprint tests fail; `ReclosedCyclesTests` (5) and the new `CatchUpDaytimesTests` case pass, and three fail with
+    the two bounds reverted; `app-typecheck/run-all.sh` exit 0 (UITests only the 5 known Linux gaps); Ingestion's bodies,
+    IngestionTests and AppCoreTests type-check against the stubs with 0 errors and 0 warnings. Mac: `AppleNightlyReaderTests`
+    (new `movedOnsetAfterAMissedMorning`, `movedOnsetStoresTheSleepAndDays`,
+    `restampedCycleRereadsItsDay`, `lockedDeviceKeepsTheReclosedCycle`, `switchBackLeavesTheEarlierSegment`), the Ingestion suite
+    and `AppleWatchMorningsTests` (unchanged; morning 16 now also reads night 12's day again).
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records

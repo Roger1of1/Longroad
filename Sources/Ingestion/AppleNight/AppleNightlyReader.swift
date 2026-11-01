@@ -26,8 +26,8 @@ import WhoopClient
 ///   from it (`VitalsStore.removeAppleNights`). A failed read throws before this, and a read without coverage (no Apple
 ///   Watch sleep source, which is also what HealthKit answers when sleep access is off) removes nothing. The night before
 ///   each removed one is restamped, so its cycle (closed by the next night now, or open again) is newer than the stored
-///   one; every daily page carries such a cycle until the store has it (`recentCycles()`), the settlement stores it
-///   `.replaced`, and the engine replays from it (`SettlementCoordinator`'s replay signal).
+///   one; the daily pages carry such a cycle until the store has it (`recentCycles()`, `ReclosedCycles`), the settlement
+///   stores it `.replaced` after its day, and the engine replays from it (`SettlementCoordinator`'s replay signal).
 public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     /// 日常读取往回重读的窗。
@@ -52,13 +52,15 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     /// The page also carries each earlier cycle the store holds closed at another start or end than the nights now give
     /// (31 October 2026), above all the cycle a removal restamped (type comment; `reclosedSinceStored`). It is found by asking
     /// the store on every call, not remembered from the removal, so it stays in the page until a settlement has stored it:
-    /// through a settlement that throws after this read, a relaunch, or a removal by the backfill's own reader. The settlement
-    /// stores the whole page and selects by start (`CycleSelection`), so an older cycle only adds a `.replaced` history change.
+    /// through a settlement that throws after this read, a relaunch, or a removal by the backfill's own reader. Not while the
+    /// cycle before the latest two is missing from the store or stored open, and only from the current Apple segment of the
+    /// night-source timeline (1 November 2026, `ReclosedCycles`: the catch-up's gap, and a months-old cycle settled after a
+    /// switch back). The settlement selects by start (`CycleSelection`), so an older cycle only adds a `.replaced` history
+    /// change; it stores it after its day (`SettlementCoordinator.storeEarlierCycles`).
     public func recentCycles() async throws -> [CycleRecord] {
         let current = now()
         try await read(from: current.addingTimeInterval(-Self.recentWindow), to: current, force: true)
-        let latest = Array(assembled.cycles.suffix(2))
-        return try await reclosedSinceStored(assembled.cycles.dropLast(latest.count)) + latest
+        return try await reclosedSinceStored() + assembled.cycles.suffix(2)
     }
 
     public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
@@ -149,21 +151,12 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
         )
     }
 
-    /// The cycles in `cycles` that the store holds closed, with an older stamp and another start or end (`recentCycles()`): the
-    /// cycle before a removed night, or one whose own or next night moved its onset. A stored cycle that is still open, or one
-    /// the store does not hold, is left to the catch-up as before: an earlier cycle in the page would hide the gap it pages
-    /// from (the last closed cycle), and with it the days it brings back (`CatchUpDaytimes`). A cycle whose stamp alone moved
-    /// (the one before a restamped night) is left as it is.
-    private func reclosedSinceStored(_ cycles: ArraySlice<CycleRecord>) async throws -> [CycleRecord] {
-        guard let first = cycles.first else { return [] }
-        var stored: [CycleID: CycleRecord] = [:]
-        for cycle in try await store.cycles(from: first.start, to: .distantFuture) {
-            stored[cycle.cycleID] = cycle
-        }
-        return cycles.filter { cycle in
-            guard let old = stored[cycle.cycleID], old.end != nil, old.updatedAt < cycle.updatedAt else { return false }
-            return old.start != cycle.start || old.end != cycle.end
-        }
+    /// The earlier assembled cycles the daily page carries (`recentCycles()`): those re-closed since the store had them, within
+    /// the bounds `ReclosedCycles` explains. Asked of the store's cycles from the first candidate's start on.
+    private func reclosedSinceStored() async throws -> [CycleRecord] {
+        let candidates = ReclosedCycles.candidates(assembled.cycles, timeline: try await store.nightSourceTimeline())
+        guard let first = candidates.first else { return [] }
+        return ReclosedCycles.select(candidates, stored: try await store.cycles(from: first.start, to: .distantFuture))
     }
 
     /// 库里全部 Apple 夜合成一遍；换过夜间来源时校准夜从每次换到 Apple 的那一刻起重新数（T32 缺口 ②）。周期与睡眠照旧全给——
