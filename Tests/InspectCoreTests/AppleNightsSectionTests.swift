@@ -15,7 +15,8 @@ struct AppleNightsSectionTests {
 
     private static func night(
         _ k: Int, sleepRHR: Double? = 52, buckets: Int = 90, rmssd: Double? = 48, rmssdSamples: Int = 10, sdnn: Double? = 60,
-        respiratoryRate: Double? = 14.5, wrist: Double? = 34.2, spo2: Double? = 96, product: String? = "Watch7,1", synced: Bool = true
+        respiratoryRate: Double? = 14.5, wrist: Double? = 34.2, spo2: Double? = 96, product: String? = "Watch7,1", synced: Bool = true,
+        quality: AppleNightQuality? = nil
     ) -> AppleNightRecord {
         let start = 23 + 24 * Double(k)
         let anchor = SleepSessionBuilder.anchorDay(start: h(start), offset: 0)
@@ -28,7 +29,7 @@ struct AppleNightsSectionTests {
             sleepRHR: sleepRHR, heartBucketCount: buckets,
             hrvRMSSD: rmssd, rmssdSampleCount: rmssd == nil ? 0 : rmssdSamples, hrvSDNN: sdnn, sdnnSampleCount: sdnn == nil ? 0 : 4,
             respiratoryRate: respiratoryRate, wristTemperatureCelsius: wrist, spo2Percentage: spo2, watchProductType: product,
-            isSyncedAfterWake: synced, fetchedAt: h(start + 9)
+            isSyncedAfterWake: synced, fetchedAt: h(start + 9), quality: quality
         )
     }
 
@@ -68,6 +69,36 @@ struct AppleNightsSectionTests {
         for value in ["52", "48", "60", "14.5", "34.2", "96"] {
             #expect(!text.contains(value), "生理数值不该出现在报告里：\(value)")
         }
+    }
+
+    @Test("HK-4 night quality: nights carrying it, the median heart-rate coverage, the nights DQ-1's draft gate would fail, the watchOS majors; nights without it say so")
+    func qualityLine() {
+        func quality(_ version: String?, _ whole: Double, _ first: Double, _ second: Double) -> AppleNightQuality {
+            AppleNightQuality(
+                watchOSVersion: version,
+                heartRateCoverage: AppleNightQuality.HeartRateCoverage(whole: whole, firstHalf: first, secondHalf: second)
+            )
+        }
+        let nights = [
+            Self.night(0),                                                        // stored before HK-4
+            Self.night(1, quality: quality("11.6.1", 0.875, 0.75, 1)),
+            Self.night(2, quality: quality("11.6.1", 0.375, 0.75, 0)),            // the Watch died at 03:00
+            Self.night(3, quality: quality("26.0.0", 0.75, 0.5, 1)),
+            Self.night(4, quality: quality("26.1.0", 0.75, 0, 1)),                 // nothing in the first half
+            Self.night(5, quality: AppleNightQuality(watchOSVersion: nil, heartRateCoverage: nil)),
+        ]
+        let summary = AppleNightsSection.summary(nights)
+        #expect(summary.withQuality == 5)
+        #expect(summary.heartRateCoverageMedian == 0.75)
+        #expect(summary.belowDraftCoverageGate == 2)
+        #expect(summary.watchOSMajors == [11: 2, 26: 2])
+        #expect(AppleNightsSection.render(summary).contains(
+            "- Night quality (HK-4, recorded only): 5 of 6 nights; heart-rate coverage of the main sleep, median 75%; under 50% or a "
+                + "half without heart rate 2 (DQ-1's draft gate, not applied); watchOS 11 on 2, watchOS 26 on 2 nights."
+        ))
+        #expect(AppleNightsSection.render(AppleNightsSection.summary(Self.fourNights)).contains(
+            "- Night quality (HK-4, recorded only): no stored night carries it yet"
+        ))
     }
 
     @Test("首尾夜之间缺的夜按天数算进分母（跨月、跨年也按日历天数）")

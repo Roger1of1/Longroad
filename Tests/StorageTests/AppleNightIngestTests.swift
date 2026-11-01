@@ -15,7 +15,9 @@ struct AppleNightIngestTests {
 
     private func h(_ hours: Double) -> Date { Date(timeIntervalSince1970: hours * 3600) }
 
-    private func night(anchor: String, start: Double, sleepRHR: Double? = 52, fetchedAt: Double) -> AppleNightRecord {
+    private func night(
+        anchor: String, start: Double, sleepRHR: Double? = 52, fetchedAt: Double, quality: AppleNightQuality? = nil
+    ) -> AppleNightRecord {
         let main = SleepSession(
             start: h(start), end: h(start + 8), timezoneOffset: 0, asleepTime: 7.5 * 3600,
             remTime: 5400, deepTime: 3600, awakeTime: 1800, anchorDay: anchor
@@ -24,7 +26,14 @@ struct AppleNightIngestTests {
             cycleID: AppleNightRecord.cycleID(anchorDay: anchor), main: main, naps: [],
             sleepRHR: sleepRHR, heartBucketCount: 90, hrvRMSSD: 48, rmssdSampleCount: 10, hrvSDNN: nil, sdnnSampleCount: 0,
             respiratoryRate: 14.5, wristTemperatureCelsius: nil, spo2Percentage: nil, watchProductType: "Watch7,1",
-            isSyncedAfterWake: true, fetchedAt: h(fetchedAt)
+            isSyncedAfterWake: true, fetchedAt: h(fetchedAt), quality: quality
+        )
+    }
+
+    private func quality(_ version: String?, whole: Double) -> AppleNightQuality {
+        AppleNightQuality(
+            watchOSVersion: version,
+            heartRateCoverage: AppleNightQuality.HeartRateCoverage(whole: whole, firstHalf: whole, secondHalf: whole)
         )
     }
 
@@ -50,6 +59,50 @@ struct AppleNightIngestTests {
         #expect(try await store.ingest(appleNight: changed, fetchedAt: h(40)) == .replaced(previousUpdatedAt: h(32)))
         #expect(try await store.appleNights(from: h(0), to: h(48)) == [changed])
         #expect(try await store.observationCount(kind: .appleNight, before: .distantFuture) == 1)
+    }
+
+    @Test("HK-4: a re-read that differs only in quality is .unchanged; the stored night takes the quality in place and keeps its version stamps, so nothing replays; a read without quality leaves it; a changed measurement still replaces")
+    func qualityIsWrittenInPlace() async throws {
+        let store = try makeStore()
+        // Stored before HK-4: no quality.
+        let first = night(anchor: "1970-01-01", start: 23, fetchedAt: 32)
+        _ = try await store.ingest(appleNight: first, fetchedAt: h(32))
+        let before = await store.observationRevision
+
+        let annotated = night(anchor: "1970-01-01", start: 23, fetchedAt: 36, quality: quality("11.6.1", whole: 0.9))
+        #expect(try await store.ingest(appleNight: annotated, fetchedAt: h(36)) == .unchanged)
+        #expect(try await store.appleNights(from: h(0), to: h(48)) == [first.with(quality: annotated.quality)])
+        #expect(try await store.appleNights(from: h(0), to: h(48)).first?.fetchedAt == h(32), "the version stamp stays")
+        #expect(await store.observationRevision != before, "a raw observation was written")
+        #expect(try await store.observationCount(kind: .appleNight, before: .distantFuture) == 1)
+
+        // The same quality again: nothing is written.
+        let written = await store.observationRevision
+        let again = night(anchor: "1970-01-01", start: 23, fetchedAt: 40, quality: quality("11.6.1", whole: 0.9))
+        #expect(try await store.ingest(appleNight: again, fetchedAt: h(40)) == .unchanged)
+        #expect(await store.observationRevision == written)
+        // A read without quality (a record built without HealthKit) leaves the stored one.
+        #expect(try await store.ingest(appleNight: night(anchor: "1970-01-01", start: 23, fetchedAt: 41), fetchedAt: h(41)) == .unchanged)
+        #expect(try await store.appleNights(from: h(0), to: h(48)).first?.quality == annotated.quality)
+        // Another quality, the measurements the same: written in place again, the stamp still the first read's.
+        let updated = night(anchor: "1970-01-01", start: 23, fetchedAt: 42, quality: quality("11.6.1", whole: 0.95))
+        #expect(try await store.ingest(appleNight: updated, fetchedAt: h(42)) == .unchanged)
+        #expect(try await store.appleNights(from: h(0), to: h(48)) == [first.with(quality: updated.quality)])
+
+        // A changed measurement replaces the night, its quality with it.
+        let changed = night(anchor: "1970-01-01", start: 23, sleepRHR: 51, fetchedAt: 44, quality: quality("26.0.0", whole: 1))
+        #expect(try await store.ingest(appleNight: changed, fetchedAt: h(44)) == .replaced(previousUpdatedAt: h(32)))
+        #expect(try await store.appleNights(from: h(0), to: h(48)) == [changed])
+    }
+
+    @Test("HK-4: restamping the night before a removed one keeps its quality")
+    func restampKeepsQuality() async throws {
+        let store = try makeStore()
+        let kept = night(anchor: "1970-01-01", start: 23, fetchedAt: 32, quality: quality("26.1.0", whole: 0.8))
+        _ = try await store.ingest(appleNight: kept, fetchedAt: h(32))
+        _ = try await store.ingest(appleNight: night(anchor: "1970-01-02", start: 47, fetchedAt: 56), fetchedAt: h(56))
+        #expect(try await store.removeAppleNights([CycleID("aw-1970-01-02")], restampingPredecessorsAt: h(100)) == [kept.cycleID])
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture) == [kept.restamped(at: h(100))])
     }
 
     @Test("多夜按入睡时刻升序")

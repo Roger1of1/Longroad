@@ -93,6 +93,7 @@ open class HKSourceRevision: NSObject, @unchecked Sendable {
     open var source: HKSource { fatalError() }
     open var version: String? { nil }
     open var productType: String? { nil }
+    open var operatingSystemVersion: OperatingSystemVersion { OperatingSystemVersion(majorVersion: 0, minorVersion: 0, patchVersion: 0) }
 }
 open class HKDevice: NSObject, @unchecked Sendable {
     open var name: String? { nil }

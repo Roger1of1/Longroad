@@ -17,7 +17,8 @@ struct AppleNightlyReaderTests {
     /// 第 k 夜（k 从 0 起）23:00 + 24k 入睡、睡 7.5 h；`synced` 为 false 的夜手表还没同步。`hours`: main sleep length. `onset`:
     /// another onset hour (on the same anchor day).
     static func night(
-        _ k: Int, synced: Bool = true, sleepRHR: Double? = 52, fetchedAt: Double? = nil, hours: Double = 8, onset: Double? = nil
+        _ k: Int, synced: Bool = true, sleepRHR: Double? = 52, fetchedAt: Double? = nil, hours: Double = 8, onset: Double? = nil,
+        quality: AppleNightQuality? = nil
     ) -> AppleNightRecord {
         let start = onset ?? 23 + 24 * Double(k)
         let anchor = SleepSessionBuilder.anchorDay(start: h(start), offset: 0)
@@ -29,7 +30,7 @@ struct AppleNightlyReaderTests {
             ),
             naps: [], sleepRHR: sleepRHR, heartBucketCount: 90, hrvRMSSD: 48, rmssdSampleCount: 10, hrvSDNN: 60, sdnnSampleCount: 4,
             respiratoryRate: 14.5, wristTemperatureCelsius: 34.2, spo2Percentage: 96, watchProductType: "Watch7,1",
-            isSyncedAfterWake: synced, fetchedAt: h(fetchedAt ?? (start + 9))
+            isSyncedAfterWake: synced, fetchedAt: h(fetchedAt ?? (start + 9)), quality: quality
         )
     }
 
@@ -235,6 +236,31 @@ struct AppleNightlyReaderTests {
         #expect(await corrected.settle(trigger: .foreground) == .corrected(CycleID("aw-1970-01-02")))
         #expect(try await store.rowCounts()["DailySettlement"] == 1)
         #expect(try await store.recovery(forCycle: CycleID("aw-1970-01-02"))?.restingHeartRate == 55)
+    }
+
+    @Test("HK-4: nights stored before the quality record, read again with one, are not corrections: the settlement stays settled with its cycles and recovery as stored (no .replaced, so no replay); the stored nights carry the quality")
+    func qualityAloneIsNoCorrection() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)])
+        let first = Self.h(58)
+        let settle = coordinator(AppleNightlyReader(health: health, store: store, now: { first }), store: store, now: first)
+        #expect(await settle.settle(trigger: .foreground) == .settled(CycleID("aw-1970-01-02")))
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        let recovery = try await store.recovery(forCycle: CycleID("aw-1970-01-02"))
+
+        let quality = AppleNightQuality(
+            watchOSVersion: "26.1.0",
+            heartRateCoverage: AppleNightQuality.HeartRateCoverage(whole: 0.4, firstHalf: 0.8, secondHalf: 0)
+        )
+        await health.set([Self.night(0, fetchedAt: 59, quality: quality), Self.night(1, fetchedAt: 59, quality: quality)])
+        let again = Self.h(59)
+        let reread = coordinator(AppleNightlyReader(health: health, store: store, now: { again }), store: store, now: again)
+        #expect(await reread.settle(trigger: .foreground) == .alreadySettled(CycleID("aw-1970-01-02")))
+        #expect(try await store.cycles(from: .distantPast, to: .distantFuture) == cycles)
+        #expect(try await store.recovery(forCycle: CycleID("aw-1970-01-02")) == recovery)
+        let nights = try await store.appleNights(from: .distantPast, to: .distantFuture)
+        #expect(nights.map(\.quality) == [quality, quality])
+        #expect(nights.map(\.fetchedAt) == [Self.h(32), Self.h(56)], "the first reads' stamps")
     }
 
     @Test("Apple Watch reads are not WHOOP requests: a day of settlements leaves the request budget full, so catch-up, recovery refetch and workouts are never cut off (29 October 2026)")

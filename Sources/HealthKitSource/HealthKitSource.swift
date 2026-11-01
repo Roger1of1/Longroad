@@ -662,9 +662,12 @@ public actor HealthKitSource {
 
     /// 一夜的汇总：主睡眠区间内的心率桶 → 睡眠 RHR；SDNN、RMSSD（有类型才有）、呼吸率、SpO2 取区间内样本，腕温前后放宽；
     /// 起床后 6 小时内有手表心率算已同步；设备型号取主睡眠内睡眠样本最多的那个。
+    /// The night's quality (HK-4, 1 November 2026, `AppleNightQuality`) comes from what this already reads, with no further
+    /// query: the heart-rate coverage from the same main-sleep buckets, the watchOS version from the same sleep samples.
     private func appleNight(_ night: NightSessions, samples: [SleepStageSample], now: Date) async throws -> AppleNightRecord {
         let main = night.main
-        let buckets = try await heartRateBucketTable(from: main.start, to: main.end) ?? [:]
+        let bucketTable = try await heartRateBucketTable(from: main.start, to: main.end)
+        let buckets = bucketTable ?? [:]
         let sdnn = try await nightSamples(.heartRateVariabilitySDNN, from: main.start, to: main.end)
         let rmssd = try await querying.rmssdSamples(from: main.start, to: main.end)?.map(\.value) ?? []
         let respiratory = try await nightSamples(.respiratoryRate, from: main.start, to: main.end)
@@ -679,9 +682,16 @@ public actor HealthKitSource {
             let after = try await heartRateBucketTable(from: main.end, to: probeEnd) ?? [:]
             synced = !after.isEmpty
         }
-        let products = samples
-            .filter { $0.stage.isAsleep && $0.start >= main.start && $0.end <= main.end }
-            .compactMap(\.sourceProductType)
+        let asleep = samples.filter { $0.stage.isAsleep && $0.start >= main.start && $0.end <= main.end }
+        let product = Self.mostCommon(asleep.compactMap(\.sourceProductType))
+        let quality = AppleNightQuality(
+            watchOSVersion: Self.watchOSVersion(asleep, product: product),
+            heartRateCoverage: bucketTable.flatMap {
+                AppleNightQuality.HeartRateCoverage(
+                    bucketStarts: $0.keys, bucketLength: Self.heartRateBucketLength, start: main.start, end: main.end
+                )
+            }
+        )
         return AppleNightRecord(
             cycleID: AppleNightRecord.cycleID(anchorDay: night.anchorDay), main: main, naps: night.naps,
             sleepRHR: AppleNightPhysiology.sleepRestingHeartRate(bucketMeans: buckets.keys.sorted().compactMap { buckets[$0] }),
@@ -691,9 +701,15 @@ public actor HealthKitSource {
             respiratoryRate: AppleNightPhysiology.respiratoryRate(samples: respiratory),
             wristTemperatureCelsius: AppleNightPhysiology.wristTemperature(samples: temperature),
             spo2Percentage: AppleNightPhysiology.spo2Percentage(fractions: spo2),
-            watchProductType: Self.mostCommon(products),
-            isSyncedAfterWake: synced, fetchedAt: now
+            watchProductType: product,
+            isSyncedAfterWake: synced, fetchedAt: now, quality: quality
         )
+    }
+
+    /// The most common system version among `asleep` samples written by the night's Watch (`product`; all of them when the
+    /// samples name none), so the version and the product type describe the same Watch on a night two Watches wrote.
+    static func watchOSVersion(_ asleep: [SleepStageSample], product: String?) -> String? {
+        mostCommon(asleep.filter { product == nil || $0.sourceProductType == product }.compactMap(\.sourceOSVersion))
     }
 
     /// 一个 Apple 夜间量在区间内的逐条样本值；没有手表来源为空数组。

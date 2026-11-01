@@ -375,25 +375,20 @@ public struct HealthKitQuerying: HealthQuerying {
         return descriptors
     }
 
-    /// 睡眠分期样本。回调里只带出 (值, 起止, 时区名, 设备型号)：`HKSample` 不保证 Sendable。
+    /// 睡眠分期样本。回调里只带出 (值, 起止, 时区名, 设备型号, system version)：`HKSample` 不保证 Sendable。
     public func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] {
         let type = Self.categoryType(.sleepAnalysis)
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
         let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
         ])
-        let rows: [(value: Int, start: Date, end: Date, zone: String?, product: String?)] = try await withCheckedThrowingContinuation { continuation in
+        let rows: [SleepRow] = try await withCheckedThrowingContinuation { continuation in
             let query = HKSampleQuery(
                 sampleType: type, predicate: combined, limit: HKObjectQueryNoLimit,
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
             ) { _, samples, error in
                 continuation.resume(with: Self.outcome(error: error, empty: []) {
-                    ((samples as? [HKCategorySample]) ?? []).map {
-                        (
-                            value: $0.value, start: $0.startDate, end: $0.endDate,
-                            zone: $0.metadata?[HKMetadataKeyTimeZone] as? String, product: $0.sourceRevision.productType
-                        )
-                    }
+                    ((samples as? [HKCategorySample]) ?? []).map(Self.sleepRow(_:))
                 })
             }
             store.execute(query)
@@ -404,9 +399,35 @@ public struct HealthKitQuerying: HealthQuerying {
             let zone = row.zone.flatMap(TimeZone.init(identifier:)) ?? deviceZone
             return SleepStageSample(
                 stage: stage, start: row.start, end: row.end,
-                timezoneOffset: TimeInterval(zone.secondsFromGMT(for: row.start)), sourceProductType: row.product
+                timezoneOffset: TimeInterval(zone.secondsFromGMT(for: row.start)), sourceProductType: row.product,
+                sourceOSVersion: row.osVersion
             )
         }
+    }
+
+    /// What `sleepStageSamples` keeps of one sample.
+    private typealias SleepRow = (value: Int, start: Date, end: Date, zone: String?, product: String?, osVersion: String?)
+
+    private static func sleepRow(_ sample: HKCategorySample) -> SleepRow {
+        (
+            value: sample.value, start: sample.startDate, end: sample.endDate,
+            zone: sample.metadata?[HKMetadataKeyTimeZone] as? String, product: sample.sourceRevision.productType,
+            osVersion: osVersion(of: sample)
+        )
+    }
+
+    /// The system version of the device that wrote `sample` (HK-4, 1 November 2026): its source revision's
+    /// `operatingSystemVersion`, else its device's `softwareVersion` in the same "major.minor.patch" form; nil when neither
+    /// is set (`AppleNightQuality.versionText`).
+    private static func osVersion(of sample: HKSample) -> String? {
+        let version: OperatingSystemVersion = sample.sourceRevision.operatingSystemVersion
+        if let text = AppleNightQuality.versionText(
+            major: version.majorVersion, minor: version.minorVersion, patch: version.patchVersion
+        ) {
+            return text
+        }
+        guard let software = sample.device?.softwareVersion else { return nil }
+        return AppleNightQuality.versionText(softwareVersion: software)
     }
 
     /// RMSSD 的原始标识符（iOS 27；当前 SDK 没有符号，裁定 R-P7-I12）。字符串按 HealthKit 的命名惯例拼，实机第 36 项核实。

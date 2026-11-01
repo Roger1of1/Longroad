@@ -106,6 +106,16 @@ struct ObservationRevisionTests {
         let night = Self.night(anchor: "1970-01-03", start: 71, fetchedAt: 80)
         try await step("Apple night inserted", moves: true) { try await store.ingest(appleNight: night, fetchedAt: Self.h(80)) }
         try await step("Apple night unchanged", moves: false) { try await store.ingest(appleNight: night, fetchedAt: Self.h(81)) }
+        // HK-4: only the quality differs. The outcome is .unchanged (nothing replays) but the payload is written in place.
+        let annotated = night.with(quality: AppleNightQuality(watchOSVersion: "26.1.0", heartRateCoverage: nil))
+        try await step("Apple night quality written in place", moves: true) {
+            let outcome = try await store.ingest(appleNight: annotated, fetchedAt: Self.h(82))
+            #expect(outcome == .unchanged)
+            return outcome
+        }
+        try await step("Apple night quality unchanged", moves: false) {
+            try await store.ingest(appleNight: annotated, fetchedAt: Self.h(83))
+        }
     }
 
     @Test("Writes that change no observation leave it alone: an ordinary event, a state row, the engine snapshot")
