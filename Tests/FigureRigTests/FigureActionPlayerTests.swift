@@ -79,7 +79,7 @@ struct FigureActionPlayerTests {
             let j = p.current.joints
             hips.append(j.hip.x)
             if p.locomotion == .standing {
-                standing.append(j.legs.map { ClipKinematics.contact($0, support: 5).x })
+                standing.append(j.legs.map { ClipKinematics.contact($0, support: 5, ground: p.tangent).x })
             }
         }
         #expect(p.locomotion == .walking)

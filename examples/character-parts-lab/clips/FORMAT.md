@@ -366,6 +366,14 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   leaves them. They no longer drift with the stand's sway (up to 0.5 px before) and no planted foot jumps at the stop → stand and
   stand → start hand-overs (0.8–1.9 px before); the start's planted foot is pinned at the same point. Ankles of standing poses
   move by up to 1.9 px from the first version, knees by up to 6.4 px.
+- **The foot's pivot in the air** (1 November 2026, `claude/smooth-core`, both players): a foot turns about its heel when its roll is
+  above 0 and about its ball below (`footFromContact`, `contactOf`), continuous in position but not in velocity, so a roll crossing 0
+  while it changes broke the ankle's speed in one step (557 px/s at the knee in every start of the walk, 815 in `kick_stone`). A foot
+  whose flat-heel point is above the ground now turns about a pivot that moves from the ball to the heel within a band around flat:
+  the two pivots' offsets blended by `smoother((roll + w) / 2w)` for `|roll| < w`, `w = 15° · smoother(lift / 0.06)` (full from about
+  14 px up; the rolls cross 0 in the air 10 to 40 px up). A foot on the ground pivots on its heel or its ball exactly, as before (a
+  loaded foot rolls on the edge it stands on); `contactOf` finds a contact in the band by eight steps of fixed-point iteration
+  (within 0.003 px of the one the foot was made from). The walk itself has its own stance model and does not change.
 - **v2 foot locks** (`pins`): while a clip plays, a foot's lock (0..1, a key track) replaces the stand's automatic pin weight
   `1 − max(owned thigh, owned shin)` for that foot, blended by the clip's weight in the order clips started: 0 frees the foot to
   follow the pose, 1 holds it on the stand's contact.

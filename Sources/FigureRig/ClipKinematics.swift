@@ -124,9 +124,37 @@ enum ClipKinematics {
         return p
     }
 
-    /// The foot for a contact on a support of angle `th` (degrees) (the lab's `footFromContact`).
-    static func foot(_ c: FootContact, support th: Double) -> WalkSolver.Foot {
+    /// A foot in the air turns about a pivot that moves smoothly from the ball to the heel within a band of degrees around
+    /// flat (0 itself excepted), so a roll crossing 0 while it changes moves the ankle with no break in its velocity (the lab's
+    /// `PIVOT_BAND`, `PIVOT_LIFT`, `pivotWidth`): the band grows from 0 with the flat-heel point on the ground (a foot on the
+    /// ground pivots on its heel or its ball exactly, as before) to `pivotBand` degrees at `pivotLift` units above it.
+    static let pivotBand = 15.0
+    static let pivotLift = 0.06   // (the reference body; the lab scales it on another body by its legs)
+
+    static func pivotWidth(lift: Double) -> Double { lift > 0 ? pivotBand * RigMath.smoother(lift / pivotLift) : 0 }
+
+    /// The ankle's offset from the flat-heel point at `roll` for a band of width `w` (0: the heel or the ball as before), and the
+    /// toe's bend (the lab's `footOffset`).
+    static func footOffset(_ roll: Double, support th: Double, width w: Double) -> (offset: Vec2, toe: Double) {
+        let pitch = th + roll
+        let along = Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree)) * (K.heel + K.ball)
+        if roll == 0 || !(abs(roll) < w) {
+            if roll >= 0 { return (RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitch), 0) }
+            return (along + RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), pitch), -roll)
+        }
+        let s = RigMath.smoother((roll + w) / (2 * w))
+        let h = RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitch), b = along + RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), pitch)
+        return (Vec2(x: b.x + (h.x - b.x) * s, y: b.y + (h.y - b.y) * s), -roll * (1 - s))
+    }
+
+    /// The foot for a contact on a support of angle `th` (degrees) (the lab's `footFromContact`); `tangent`: the ground's.
+    static func foot(_ c: FootContact, support th: Double, ground tangent: Double) -> WalkSolver.Foot {
         let pitch = th + c.roll, heel = Vec2(x: c.x, y: c.y)
+        let w = c.roll != 0 ? pivotWidth(lift: c.y - c.x * tangent) : 0
+        if abs(c.roll) < w {
+            let f = footOffset(c.roll, support: th, width: w)
+            return WalkSolver.Foot(ankle: heel + f.offset, pitch: pitch, toe: f.toe)
+        }
         if c.roll >= 0 {
             return WalkSolver.Foot(ankle: heel + RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitch), pitch: pitch, toe: 0)
         }
@@ -134,15 +162,21 @@ enum ClipKinematics {
         return WalkSolver.Foot(ankle: ball + RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), pitch), pitch: pitch, toe: -c.roll)
     }
 
-    /// A leg's contact on a support of angle `th` (the lab's `contactOf`).
-    static func contact(_ leg: LabJoints.Leg, support th: Double) -> FootContact {
+    /// A leg's contact on a support of angle `th` (the lab's `contactOf`); `tangent`: the ground's. On the ground as before; in
+    /// the air the band depends on the contact being found, so eight steps of fixed-point iteration from the pivot outside the
+    /// band find it (within 0.003 px of the contact the foot was made from).
+    static func contact(_ leg: LabJoints.Leg, support th: Double, ground tangent: Double) -> FootContact {
         let roll = leg.pitch - th
+        var h: Vec2
         if roll >= 0 {
-            let h = leg.ankle - RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), leg.pitch)
-            return FootContact(x: h.x, y: h.y, roll: roll)
+            h = leg.ankle - RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), leg.pitch)
+        } else {
+            let ball = leg.ankle - RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), leg.pitch)
+            h = ball - Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree)) * (K.heel + K.ball)
         }
-        let ball = leg.ankle - RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), leg.pitch)
-        let h = ball - Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree)) * (K.heel + K.ball)
+        if roll != 0 && abs(roll) < pivotWidth(lift: h.y - h.x * tangent) {
+            for _ in 0..<8 { h = leg.ankle - footOffset(roll, support: th, width: pivotWidth(lift: h.y - h.x * tangent)).offset }
+        }
         return FootContact(x: h.x, y: h.y, roll: roll)
     }
 

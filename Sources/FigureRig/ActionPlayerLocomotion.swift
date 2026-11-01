@@ -153,7 +153,7 @@ extension FigureActionPlayer {
         guard let j = loco.walkJoints else { return }
         let g = WalkSolver.stepGeometry(parameters, slope: parameters.slopeDegrees)
         let th = parameters.slopeDegrees
-        let planted = ClipKinematics.contact(j.legs[lead], support: th), trailing = ClipKinematics.contact(j.legs[1 - lead], support: th)
+        let planted = ClipKinematics.contact(j.legs[lead], support: th, ground: tangent), trailing = ClipKinematics.contact(j.legs[1 - lead], support: th, ground: tangent)
         let root = planted.x - Tuning.standFront, h0 = loco.walk.hipX, v = g.distance / g.cycle, d = root - h0
         let duration = min(0.8, max(0.35, 2 * d / v))
         warmStand(x: root, front: lead)
@@ -246,7 +246,7 @@ extension FigureActionPlayer {
         var feet: [LocoFoot] = []
         for i in 0...1 {
             guard let pin = loco.pins[i] else { continue }
-            let cw = ClipKinematics.contact(walkJoints.legs[i], support: th)
+            let cw = ClipKinematics.contact(walkJoints.legs[i], support: th, ground: tangent)
             switch pin {
             case .planted(let x):
                 feet.append(LocoFoot(i: i, x: x, lift: 0, roll: RigMath.lerp(0, cw.roll, 1 - ws), w: 1))
@@ -278,7 +278,7 @@ extension FigureActionPlayer {
         let hipWorldX = p[ChannelPose.rootX] + p[ChannelPose.hipX]
         var candidates = [groundY(p[ChannelPose.rootX]) + p[ChannelPose.rootY] + p[ChannelPose.hipY]], weights = [1.0]
         for foot in feet where foot.lift < land {
-            let a = ClipKinematics.foot(FootContact(x: foot.x, y: groundY(foot.x), roll: foot.roll), support: th).ankle
+            let a = ClipKinematics.foot(FootContact(x: foot.x, y: groundY(foot.x), roll: foot.roll), support: th, ground: tangent).ankle
             let dx = max(-0.97 * r, min(0.97 * r, a.x - hipWorldX))
             candidates.append(a.y + (r * r - dx * dx).squareRoot())
             weights.append(1 - RigMath.smoother((foot.lift / land).squareRoot()))

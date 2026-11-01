@@ -22,6 +22,7 @@ Units: PSD px (the figure is 1,168 px tall; 1 px is 0.1 pt on Home).
 | --- | --- | --- | --- |
 | 1 | Cyclic loop seams (research item 2) | done | on for the three loops that use it (format version 4, `loop.cyclic`) |
 | 2 | Fades sized by the pose gap (research item 5) | done; the "best walk phase" part not done | on (`gapFades`); no library clip changes |
+| A | The foot's pivot in the air (baseline report, item 2) | done | on; feet on the ground and the walk unchanged |
 
 ## 1. Cyclic loop seams
 
@@ -124,3 +125,41 @@ is (the walk's swinging arms), which the old fade could not see. A fade the call
 
 **For Roger.** Nothing to decide for the library as it is: it plays exactly as he approved. The rule is a guard, so that a clip made
 from his words later does not swoop in or out even when its fade is short.
+
+## A. The foot's pivot in the air
+
+From the [smoothness baseline](2026-11-01-smoothness-baseline.md) (its cause 2). **What changed.** `footFromContact` and `contactOf`
+turn a foot about its heel when its roll is above 0 and about its ball below: continuous in position, not in velocity, so a roll that
+crosses 0 while it changes broke the ankle's speed in one 1/240 s step. Every crossing in the library happens with the foot in the
+air (the start's stepping foot 41 px up at 197°/s, `kick_stone`'s kick 10 and 28 px up, `step_forward`'s 18 px up). A foot whose
+flat-heel point is above the ground now turns about a pivot that moves from the ball to the heel within a band around flat (the
+two pivots' offsets blended by smoother; the band 15° wide either side from about 14 px up, narrowing to nothing on the ground). A
+foot on the ground pivots exactly as before, since a loaded foot rolls on the edge it stands on (a first try that blended on the
+ground too made the stepping clips' planted feet skate and their 30 fps jerk worse, so it was dropped). The inverse (`contactOf`)
+finds a contact in the band by eight steps of fixed-point iteration, within 0.003 px. On another body the band's height scales with
+its legs.
+
+- Where: `PIVOT_BAND`, `PIVOT_LIFT`, `pivotWidth`, `footOffset`, `footFromContact`, `contactOf` (`lab/rig.js`); `pivotBand`,
+  `pivotLift`, `pivotWidth`, `footOffset`, `foot(_:support:ground:)`, `contact(_:support:ground:)` (`ClipKinematics.swift`; the
+  callers pass the ground's tangent).
+- **The walk**: the steady walk (`FigureRig`, `WalkSolver`, Release's walk on Home) has its own stance model and never calls these;
+  its `walk`, `meshes` and `metrics` fingerprints are unchanged, bit for bit. Its own heel-to-ball switch happens with the foot flat
+  and at rest, so it has no break to fix.
+- **Release**: the app plays one clip in Release, the version 1 stretch after a focus session, then walks on with one start step;
+  that step's foot in the air changes by up to about 2 px for a few frames (the knee's 557 px/s break goes). `FigureRig` is not one of
+  the versioned engines (`docs/architecture.md`, section 6), and the stop and start fix of 31 October set the precedent (no version
+  change for the player's output); the app probe's stretch check still passes (hand-over 3.571 s after the end at phase 0.501). The
+  `player` fingerprint in `test_player.js` moved (`a6aadc1d…` → `fb0d1f25…`): only feet in the air within 15° of flat changed.
+
+**Numbers.** Smoothness tool against the baseline: 0 worse; the walk starting 1 pop → 0 (worst 557 → 0 px/s), its 30 fps jerk 1,053k
+→ 927k px/s³; `kick_stone` 1 pop → 0 (815 → 0 px/s), its breaks at instants 5 → 4; the stop-and-start baseline 555 → 0 px/s.
+Transition audit: the player's own finding "the walk starting: the near ankle jumps in speed by 344 px/s" (under all 25 clips) is
+gone; `kick_stone` 0.7 → 0.6; nothing new. Goldens: the sequences with a stop or a start or a stepping clip change by up to 2.8 px
+in a few samples where a foot is in the air near flat (none in the others), and 12 stills of `kick_stone`, `step_forward`,
+`step_back` and the test steps by up to 2.8 px; Swift matches within 0.0007 px.
+
+**Media.** [`A-foot-pivot-knee.png`](../specs/ui-mocks/actions/smooth/core/A-foot-pivot-knee.png): the faster knee's speed at 240 Hz
+through a start from the stand and through `kick_stone`, before (orange: the vertical steps are the breaks) and after (blue). A GIF
+would not show it: the break lasts one 1/240 s step.
+
+**For Roger.** Nothing to decide: a one-step knee "click" in every start of the walk (and in the kick) is gone; nothing else moves.

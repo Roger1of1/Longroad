@@ -205,14 +205,14 @@ struct StillEvaluation {
             var w = 1 - max(own[FigureClip.Bone.thigh(i).index], own[FigureClip.Bone.shin(i).index])
             for lock in locks where lock.side == i { w = RigMath.lerp(w, lock.value, lock.weight) }
             guard w > 0 else { continue }
-            let foot = ClipKinematics.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th)
+            let foot = ClipKinematics.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th, ground: player.tangent)
             ClipKinematics.leg(&j, i, to: foot, weight: w, soft: PlayerTuning.legSoft)
         }
         for s in samples where s.effector.isFoot && active(s) {
             if upto == s.effector { return capture(s, p, j) }
             guard let tg = resolve(s, at: t, p, j, upto: upto) else { continue }
             let q = player.world(tg.origin, tg.x, tg.y)
-            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: player.supportAngle(s.space))
+            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: player.supportAngle(s.space), ground: player.tangent)
             ClipKinematics.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: PlayerTuning.legSoft)
         }
         // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.

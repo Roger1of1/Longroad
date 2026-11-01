@@ -273,7 +273,7 @@ extension FigureActionPlayer {
     func frontNow() -> Int {
         guard let j = lastJoints else { return loco.standFront }
         let th = parameters.slopeDegrees
-        let x0 = ClipKinematics.contact(j.legs[0], support: th).x, x1 = ClipKinematics.contact(j.legs[1], support: th).x
+        let x0 = ClipKinematics.contact(j.legs[0], support: th, ground: tangent).x, x1 = ClipKinematics.contact(j.legs[1], support: th, ground: tangent).x
         return abs(x0 - x1) < 1e-9 ? loco.standFront : x0 > x1 ? 0 : 1
     }
 
@@ -561,7 +561,7 @@ extension FigureActionPlayer {
             return Instance.Capture(x: q.x, y: q.y, roll: 0)
         }
         if e.isFoot {
-            let c = ClipKinematics.contact(j!.legs[e.side], support: supportAngle(s.space))
+            let c = ClipKinematics.contact(j!.legs[e.side], support: supportAngle(s.space), ground: tangent)
             let q = local(origin, Vec2(x: c.x, y: c.y))
             return Instance.Capture(x: q.x, y: q.y, roll: c.roll)
         }
@@ -716,13 +716,13 @@ extension FigureActionPlayer {
         let th = parameters.slopeDegrees
         let feet = loco.mode == .stand ? standPins(own: own, locks: locks) : base.feet
         for f in feet {
-            let foot = ClipKinematics.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th)
+            let foot = ClipKinematics.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th, ground: tangent)
             ClipKinematics.leg(&j, f.i, to: foot, weight: f.w, soft: Tuning.legSoft)
         }
         for s in targets where s.effector.isFoot && s.weight > 0 {
             guard let tg = resolve(s, p, j) else { continue }
             let q = world(tg.origin, tg.x, tg.y)
-            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: supportAngle(s.space))
+            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: supportAngle(s.space), ground: tangent)
             ClipKinematics.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: Tuning.legSoft)
         }
         // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.

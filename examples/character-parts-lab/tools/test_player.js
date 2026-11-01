@@ -30,10 +30,30 @@ test('channels decompose and rebuild the walk and the stand exactly', () => {
 
 test('foot contacts round-trip through the stance model', () => {
   const rig = R.createRig(ART, WALKS, { walk: 'C', posture: 'walking' });
-  for (const th of [0, 5, 18]) for (const roll of [-50, -10, 0, 12, 25]) {
-    const f = rig.kin.footFromContact({ x: 0.3, y: 0.1, roll }, th), c = rig.kin.contactOf(f, th);
-    near(c.x, 0.3, 1e-12, 'x'); near(c.y, 0.1, 1e-12, 'y'); near(c.roll, roll, 1e-12, 'roll');
+  // on the ground exactly; in the air outside the pivot band exactly, inside it (15 degrees of flat, found by iteration) within 2e-5
+  // units (0.005 px)
+  for (const th of [0, 5, 18]) for (const roll of [-50, -10, 0, 12, 25]) for (const lift of [0, 0.1]) {
+    rig.setSlope(th);
+    const y = 0.3 * Math.tan(th * Math.PI / 180) + lift, f = rig.kin.footFromContact({ x: 0.3, y, roll }, th), c = rig.kin.contactOf(f, th);
+    const eps = lift > 0 && roll !== 0 && Math.abs(roll) < 15 ? 2e-5 : 1e-12;
+    near(c.x, 0.3, eps, 'x'); near(c.y, y, eps, 'y'); near(c.roll, roll, 1e-12, 'roll');
   }
+});
+test('a foot in the air turns about a pivot that moves from the ball to the heel near flat: no break in the ankle\'s speed', () => {
+  const rig = R.createRig(ART, WALKS, { walk: 'C', posture: 'walking' }), K = rig.kin;
+  rig.setSlope(0);
+  // the roll sweeping through 0 at 200 deg/s, 0.1 units up and on the ground: the ankle's velocity change per 1/240 s step
+  const worst = lift => {
+    let w = 0, prev = null, pv = null;
+    for (let k = 0; k <= 120; k++) {
+      const a = K.footFromContact({ x: 0.3, y: lift, roll: -25 + 200 * k / 240 }, 0).ankle;
+      if (prev) { const v = { x: (a.x - prev.x) * 240, y: (a.y - prev.y) * 240 }; if (pv) w = Math.max(w, Math.hypot(v.x - pv.x, v.y - pv.y) * 240); pv = v; }
+      prev = a;
+    }
+    return w;
+  };
+  assert(worst(0.1) < 40, `in the air: ${worst(0.1)} px/s per step`);
+  assert(worst(0) > 300, `on the ground the foot still rolls on its heel or its ball: ${worst(0)} px/s per step`);
 });
 
 test('easing: keys, smooth tangents without overshoot, Béziers, hold, linear', () => {
@@ -144,11 +164,15 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // eases in and out at their ends, so only the stops and starts change; walk, meshes and metrics, the static evaluation and every
 // frame before the first stop are bit for bit as they were, and so are the walk's and the stand's own joints after a transition
 // (what springs carry, the hair, tufts and scarf and a clip's follow-through, differs for a second or so without the hop's kick).
+// player, 1 November 2026 (claude/smooth-core; was a6aadc1d…): a foot in the air turns about a pivot that moves smoothly from the
+// ball to the heel near flat (footFromContact, PIVOT_BAND), so the start's stepping foot no longer breaks the knee's speed (557 px/s)
+// where its roll crosses 0. Only feet in the air with a roll within 15 degrees of flat change (the stepping feet of the stops and the
+// starts); feet on the ground, the walk, its meshes and metrics, and every frame before the first stop are as they were.
 const GOLDEN = {
   walk: '561849b174d1067a441a0e5d5a82260d03c972cec643d93519f66b1a3cdfe88a',
   meshes: '66227aed035bc26454bcfa21975f0cba4c76e93642d7bb3c5f95c029a5d38d06',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: 'a6aadc1dda6c3e57cff380dd5c849890e0b9f88f0430ffc626170413429de8e2',
+  player: 'fb0d1f25b920dbe2155f583607fe5e10972cc97ebf1402ebb52bf034ee90cba2',
 };
 const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },

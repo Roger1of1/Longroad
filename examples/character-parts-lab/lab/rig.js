@@ -726,18 +726,46 @@ function decompose(J, rootX) {
   return P;
 }
 // A foot on its support as the rig's stance model has it: the flat-heel point (where the heel would touch if the sole were flat; world),
-// and the roll from the support's angle th (+ toes up, turning about the heel; - heel up, turning about the ball with the toe flat)
+// and the roll from the support's angle th (+ toes up, turning about the heel; - heel up, turning about the ball with the toe flat).
+// A foot in the air (its flat-heel point above the ground) turns about a pivot that moves smoothly from the ball to the heel within a
+// band of degrees around flat (0 itself excepted): the ankle's offset from the flat-heel point is the two pivots' offsets blended by
+// smoother over the band (the toe's bend too), so a roll that crosses 0 while it changes moves the ankle with no break in its velocity.
+// Turning about one point and then the other, it broke by (HEEL + BALL) x the roll rate in one step: 557 px/s at the knee in every
+// start of the walk, 815 px/s in kick_stone (1 November 2026). The band grows from 0 with the flat-heel point on the ground to
+// PIVOT_BAND degrees at PIVOT_LIFT units above it, so a foot on the ground pivots on its heel or its ball exactly, as before, bit for
+// bit (a loaded foot rolls on the edge it stands on). The rolls cross 0 in the air 10 to 40 px up (the start's step, the kick).
+const PIVOT_BAND = 15;
+const PIVOT_LIFT = CHAR ? 0.06 * KB : 0.06;   // (on another body, its legs' length over the reference's)
+const pivotWidth = lift => lift > 0 ? PIVOT_BAND * smoother(lift / PIVOT_LIFT) : 0;
+// The ankle's offset from the flat-heel point at a roll for a band of width w (0: the heel or the ball as before), and the toe's bend
+function footOffset(roll, th, w) {
+  const pitch = th + roll;
+  if (roll === 0 || !(Math.abs(roll) < w)) {
+    if (roll >= 0) return { off: rot({ x: HEEL, y: ANK }, pitch), toe: 0 };
+    return { off: add(mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL), rot({ x: -BALL, y: ANK }, pitch)), toe: -roll };
+  }
+  const s = smoother((roll + w) / (2 * w));
+  const h = rot({ x: HEEL, y: ANK }, pitch), b = add(mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL), rot({ x: -BALL, y: ANK }, pitch));
+  return { off: { x: b.x + (h.x - b.x) * s, y: b.y + (h.y - b.y) * s }, toe: -roll * (1 - s) };
+}
 function footFromContact(c, th) {
-  const pitch = th + c.roll, heelG = { x: c.x, y: c.y };
+  const pitch = th + c.roll, heelG = { x: c.x, y: c.y }, w = c.roll !== 0 ? pivotWidth(c.y - groundY(c.x)) : 0;
+  if (Math.abs(c.roll) < w) { const f = footOffset(c.roll, th, w); return { ankle: add(heelG, f.off), pitch, toe: f.toe }; }
   if (c.roll >= 0) return { ankle: add(heelG, rot({ x: HEEL, y: ANK }, pitch)), pitch, toe: 0 };
   const ball = add(heelG, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL));
   return { ankle: add(ball, rot({ x: -BALL, y: ANK }, pitch)), pitch, toe: -c.roll };
 }
+// The inverse: on the ground as before; in the air the band's width depends on the flat-heel point being found, so it is found by eight
+// steps of fixed-point iteration from the pivot outside the band (a contact read back misses the one a foot was made from by at most
+// 0.003 px)
 function contactOf(leg, th) {
   const roll = leg.pitch - th;
-  if (roll >= 0) { const h = sub(leg.ankle, rot({ x: HEEL, y: ANK }, leg.pitch)); return { x: h.x, y: h.y, roll }; }
-  const ball = sub(leg.ankle, rot({ x: -BALL, y: ANK }, leg.pitch));
-  const h = sub(ball, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL));
+  let h;
+  if (roll >= 0) h = sub(leg.ankle, rot({ x: HEEL, y: ANK }, leg.pitch));
+  else { const ball = sub(leg.ankle, rot({ x: -BALL, y: ANK }, leg.pitch)); h = sub(ball, mul({ x: Math.cos(th * D2R), y: Math.sin(th * D2R) }, HEEL + BALL)); }
+  if (roll !== 0 && Math.abs(roll) < pivotWidth(h.y - groundY(h.x))) {
+    for (let k = 0; k < 8; k++) h = sub(leg.ankle, footOffset(roll, th, pivotWidth(h.y - groundY(h.x))).off);
+  }
   return { x: h.x, y: h.y, roll };
 }
 // Two-bone IK; of its two solutions, the one whose middle joint lies nearer the FK pose's (pole), so knees and elbows keep their side
