@@ -83,7 +83,17 @@ struct SchemaV4Tests {
     /// Xcode 26.3 reported no option (Xcode Cloud builds 1 and 2, 1 November 2026). The hashes tell a change in what SwiftData
     /// reports from a change in the file: pinned from one Xcode, this passes on the other only if stores written by apps built
     /// with either open with both.
-    private static let pinnedVersionHashes: [String: String] = [:]
+    /// Pinned from Xcode Cloud build 3 (Xcode 27.1, macOS SDK 27, 1 November 2026); the Mac on Xcode 26.3 checks them next.
+    private static let pinnedVersionHashes: [String: String] = [
+        "DailySettlement": "EplPyO4AI5GRzAE/QSzCqGpYjJ3TAO3cO14IHyerWMo=",
+        "EngineStateRecord": "a9ceXtyK2DOQB4c4VGieUE9MPMFRZDMA3keODfhbcTQ=",
+        "EventLogEntry": "L01hi6Cv9fxTbtWynkTQ39kZ0LJHnWgJt5FmEWeb+p4=",
+        "ExperimentUnitRecord": "b05EcTM01G/1+9/r/WOxgbKWdz9maA4TDhyFjdwXLy4=",
+        "FocusSessionRecord": "58mgcWibnEGbzAdLbc7OQ9g1v+/eAnMlalNAqzvMNWc=",
+        "JournalTag": "Yrc2xoyal53miIr4yav1duM2NkXmlrh+nc4u84G72l4=",
+        "RawObservation": "DWBFAq0Cuzt07qu9f9ekbTaC3trRAV2QFq1XXuSgDn8=",
+        "SceneSnapshotRecord": "+AR91ai6bD0kYC8C0rSmF0mAFcLuH2NvlLPr0UyCW1A=",
+    ]
 
     @Test("The V4 entities' Core Data version hashes are pinned, so a store written by an app built with one Xcode opens with the other")
     func versionHashesArePinned() throws {
@@ -105,6 +115,14 @@ struct SchemaV4Tests {
         #expect(hashes == Self.pinnedVersionHashes, "version hashes: [\(listing)]")
     }
 
+    /// Xcode 27.1's SwiftData reports the three array columns as transformable through `NSSecureUnarchiveFromData`, an option
+    /// no model writes (Xcode 26.3 reported none); whether the file is the same is `versionHashesArePinned`'s question. Any
+    /// other option, or this one on another column, still fails.
+    private static let arrayColumns: Set<String> = [
+        "DailySettlement.contextLabels", "EngineStateRecord.mean", "EngineStateRecord.covariance",
+    ]
+    private static let implicitArrayOption = "transformable with Optional(\"NSSecureUnarchiveFromData\")"
+
     @Test("V4 layout pinned column by column: version 4.0.0, the 8 entity names, each column's name and Swift type; no relationships, uniqueness, indices or @Attribute options")
     func layoutIsPinned() throws {
         #expect(VitalsSchema.V4.versionIdentifier == Schema.Version(4, 0, 0))
@@ -118,7 +136,9 @@ struct SchemaV4Tests {
             var actual: [String: String] = [:]
             for (name, attribute) in entity.attributesByName {
                 actual[name] = Self.typeName(of: attribute)
-                #expect(attribute.options.isEmpty, "\(entity.name).\(name) has @Attribute options")
+                let options: [String] = attribute.options.map { String(describing: $0) }
+                let allowed: [String] = Self.arrayColumns.contains("\(entity.name).\(name)") ? [Self.implicitArrayOption] : []
+                #expect(options.isEmpty || options == allowed, "\(entity.name).\(name) has @Attribute options \(options)")
                 #expect(!attribute.isUnique, "\(entity.name).\(name) is unique")
                 #expect(!attribute.isTransient, "\(entity.name).\(name) is transient")
             }

@@ -197,9 +197,10 @@ struct VitalsStoreCompactionTests {
             attempts.append(attempt)
         }
 
-        #expect(attempts.allSatisfy { $0.outcome == .timedOut(.vacuum) })
-        #expect(attempts.dropLast().allSatisfy { $0.stillPending })
-        #expect(attempts.last?.stillPending == false && !pending(storeURL))
+        let outcomes: String = attempts.map { "\($0.outcome) pending \($0.stillPending)" }.joined(separator: "; ")
+        #expect(attempts.allSatisfy { $0.outcome == .timedOut(.vacuum) }, "\(outcomes)")
+        #expect(attempts.dropLast().allSatisfy { $0.stillPending }, "\(outcomes)")
+        #expect(attempts.last?.stillPending == false && !pending(storeURL), "\(outcomes)")
         let store = VitalsStore(modelContainer: try VitalsSchema.container(at: storeURL))
         #expect(try await store.latestSceneSnapshot()?.payload == Data("after".utf8))
     }

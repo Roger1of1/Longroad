@@ -86,13 +86,16 @@ struct SceneRendererSelectionTests {
         let parameters = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .walking)
         for canvas in SceneCanvas.allCases {
             for scheme in [ColorScheme.light, .dark] {
+                // One render first, thrown away: the SDK of Xcode 27.1 loads an SF Symbol the first time a process draws it, and
+                // ImageRenderer does not wait, so the first circular accessory came out without its figure while every later render
+                // matched to the byte (Xcode Cloud build 3, 1 November 2026). What this checks is that our drawing is the same twice.
+                _ = Self.render(parameters, canvas: canvas, scheme: scheme)
                 let first = try #require(Self.render(parameters, canvas: canvas, scheme: scheme))
                 let second = try #require(Self.render(parameters, canvas: canvas, scheme: scheme))
                 #expect(first.width == Int(canvas.referenceSize.width * 2))
                 #expect(first.height == Int(canvas.referenceSize.height * 2))
                 let delta = try #require(Self.maxChannelDelta(first, second), "\(canvas) \(scheme) 取不到像素")
-                // On a failure, say where the renders differ and whether a third render matches the second (a first render that
-                // misses something loaded later, or two renders that differ every time): Xcode 27.1 on Xcode Cloud, 1 November 2026.
+                // On a failure, say where the renders differ and whether a third render matches the second.
                 var detail = ""
                 if delta > Self.renderJitterTolerance, let third = Self.render(parameters, canvas: canvas, scheme: scheme) {
                     let againDelta: String = Self.maxChannelDelta(second, third).map(String.init) ?? "?"
