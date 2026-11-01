@@ -284,7 +284,10 @@ struct AppleNightlyReaderTests {
     // MARK: - Nights deleted in Apple Health (29 October 2026)
 
     /// One settlement at `hour` with a fresh reader, as each trigger runs one (`coordinator(_:store:now:)`), recording the
-    /// engine's calls in `engine`.
+    /// engine's calls in `engine`. Its day reads are stamped `hour`, as production stamps a read with the time of the read
+    /// (`HealthKitSummaryAdapter`; 1 November 2026): with the fake's default stamp, the window's end, a day read again for a
+    /// window that ends earlier (a moved onset) was older than the stored one and one that ends at the same instant (an earlier
+    /// wake) was as old, so the store kept the old window (`VitalsStore.ingest(appleDaily:)` takes only a newer stamp).
     private func settle(
         _ health: FakeAppleNights, store: VitalsStore, engine: FakeEngine, at hour: Double
     ) async -> SettlementResult {
@@ -293,7 +296,7 @@ struct AppleNightlyReaderTests {
         let now = Self.h(hour)
         let reader = AppleNightlyReader(health: health, store: store, now: { now })
         let coordinator = SettlementCoordinator(
-            whoop: reader, store: store, health: FakeHealthSummary(), engine: engine, now: { now }, calendar: utc
+            whoop: reader, store: store, health: FakeHealthSummary(fetchStamp: now), engine: engine, now: { now }, calendar: utc
         )
         return await coordinator.settle(trigger: .foreground)
     }
@@ -471,6 +474,8 @@ struct AppleNightlyReaderTests {
         #expect(cycles.map(\.end) == [Self.h(46), Self.h(71), Self.h(95), nil])
         let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
         #expect(sleeps.first { $0.sleepID.rawValue == "aw-1970-01-02-main" }?.start == Self.h(46))
+        // A day runs from its wake to the next onset, at most 18 hours: night 0's is read again for 31–46 (stored 31–47), night
+        // 1's is read by the catch-up for 54–71, and night 2's is yesterday's, 79–95.
         let days = try await store.appleDailies(from: .distantPast, to: .distantFuture)
         #expect(days.map(\.cycleID.rawValue) == ["aw-1970-01-01", "aw-1970-01-02", "aw-1970-01-03"])
         #expect(days.map { $0.windowStart..<$0.windowEnd } == [Self.h(31)..<Self.h(46), Self.h(54)..<Self.h(71), Self.h(79)..<Self.h(95)])
@@ -493,6 +498,7 @@ struct AppleNightlyReaderTests {
         // Night 1's sleep starts before the main path's 48 hours (back from night 3's onset, hour 95): stored with its cycle.
         let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
         #expect(sleeps.first { $0.sleepID.rawValue == "aw-1970-01-02-main" }?.start == Self.h(46))
+        // Night 0's day is read again for 31–46 and night 1's for 54–71, its wake moved with its onset (stored 31–47 and 55–71).
         let days = try await store.appleDailies(from: .distantPast, to: .distantFuture)
         #expect(days.map { $0.windowStart..<$0.windowEnd } == [Self.h(31)..<Self.h(46), Self.h(54)..<Self.h(71), Self.h(79)..<Self.h(95)])
         #expect(await engine.calls.last == FakeEngine.Call(cycleID: CycleID("aw-1970-01-04"), forceReplay: true))
@@ -517,15 +523,17 @@ struct AppleNightlyReaderTests {
         #expect(after.map { $0.windowStart..<$0.windowEnd } == Self.h(31)..<Self.h(49))
     }
 
-    /// Day reads that fail as on a locked device until `unlock()`.
+    /// Day reads that fail as on a locked device until `unlock()`, stamped `fetchStamp` (the read's time, as `settle`).
     private actor LockableSummary: HealthSummarising {
         private var locked = true
+        private let fetchStamp: Date
+        init(fetchStamp: Date) { self.fetchStamp = fetchStamp }
         func unlock() { locked = false }
         func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
             if locked { throw HealthSourceError.protectedDataUnavailable }
             return AppleDailyRecord(
                 cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound, steps: 8_200, walkingSpeed: nil,
-                vo2Max: nil, standHours: nil, heartSampleCount: 150, fetchedAt: window.upperBound
+                vo2Max: nil, standHours: nil, heartSampleCount: 150, fetchedAt: fetchStamp
             )
         }
         func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
@@ -540,7 +548,7 @@ struct AppleNightlyReaderTests {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
         let now = Self.h(105)
-        let summary = LockableSummary()
+        let summary = LockableSummary(fetchStamp: now)
         let coordinator = SettlementCoordinator(
             whoop: AppleNightlyReader(health: health, store: store, now: { now }), store: store, health: summary,
             engine: FakeEngine(), now: { now }, calendar: utc
@@ -623,7 +631,7 @@ struct AppleNightlyReaderTests {
         let now = Self.h(105)
         let reading = FailsOnceAfterRead(AppleNightlyReader(health: health, store: store, now: { now }))
         let coordinator = SettlementCoordinator(
-            whoop: reading, store: store, health: FakeHealthSummary(), engine: engine, age: nil,
+            whoop: reading, store: store, health: FakeHealthSummary(fetchStamp: now), engine: engine, age: nil,
             backfill: BackfillStillRunning(), now: { now }, calendar: utc
         )
         #expect(await coordinator.settle(trigger: .foreground) == .noData)

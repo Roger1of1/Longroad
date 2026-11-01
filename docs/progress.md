@@ -446,6 +446,16 @@ docs) were traced through their callers; each fix below was checked against the 
       `measured(nights:)`, which now calls it; both are compared with a frozen copy of the code before `34a79ae`, and the test fails
       when the 7-day measure reads the whole history or the bedtime window drops a day (the old check missed the second).
       Analysis note §7. Linux: `run.sh` 2,427 tests, only the 16 known fingerprint tests fail.
+    - **The two moved-onset tests that failed on Xcode Cloud: the fake's stamp, not the code.** `movedOnsetAfterAMissedMorning`
+      and `movedOnsetStoresTheSleepAndDays` (`49d2a67`) found night 0's day still at 31–47 h (the second also night 1's at
+      55–71). The coordinator asks for the right windows, 31–46 and 54–71 (wake to the next onset, under 18 hours; checked on
+      Linux through `CatchUpDaytimes`), but `FakeHealthSummary` stamped each read with its window's end, and the store takes a
+      changed day only under a newer stamp (`VitalsStore.ingest(appleDaily:)`): 46 is older than 47, 71 no newer than 71.
+      Production stamps the time of the read (`HealthKitSummaryAdapter`). The fake now takes a stamp (`fetchStamp`, as
+      `FakeBackfillHealth`), and the settlements of the file's deleted-night and moved-onset tests stamp their reads at their own
+      hour; expectations unchanged, no code change. Linux: `run.sh --filter IngestionTests` 170 tests pass;
+      `app-typecheck/run-all.sh` exit 0; Ingestion's bodies, IngestionTests and AppCoreTests type-check against the stubs with 0
+      errors and 0 warnings. Mac: `AppleNightlyReaderTests` on Xcode Cloud.
   - **Re-closed cycles, second review (1 November 2026, `49d2a67`).** A second review of the re-closed cycles in the Apple daily page
     (`82430a5`) reported three issues; each was checked against the code and the test fixtures, and all three hold. (1) A re-closed
     cycle hid the catch-up's gap: mornings at hours 32 and 56 settle, 80 is missed, and at 104 the 72-hour read finds night 1's
