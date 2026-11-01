@@ -84,5 +84,8 @@ let package = Package(
         .target(name: "CalibrationTrial", dependencies: ["VitalsCore", "SceneEngine", "Insights"]),
         .testTarget(name: "CalibrationTrialTests", dependencies: ["CalibrationTrial", "SceneEngine", "Insights", "VitalsCore"]),
         .executableTarget(name: "CalibrationTrialCLI", dependencies: ["CalibrationTrial"]),
+        // EV-3 forecast scoring (pure; the real Package.swift explains it).
+        .target(name: "ForecastScoring", dependencies: ["ModelEngine", "VitalsCore"]),
+        .testTarget(name: "ForecastScoringTests", dependencies: ["ForecastScoring", "ModelEngine", "VitalsCore"]),
     ]
 )

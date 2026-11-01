@@ -13,6 +13,7 @@
 | [whoop_probe.py](whoop_probe.py) | WHOOP API v2 的运行时行为实测（PKCE、打分延迟分布；实机清单第 0–3 项） | 任意，要 WHOOP 开发者凭据 |
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
 | [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
+| [forecast_scoring_reference.py](forecast_scoring_reference.py) | Independent reference values for the EV-3 scoring harness (`Sources/ForecastScoring`): Student-t and normal CRPS by numerical integration of the definition, elementary log scores, PIT values and the t₂ quantile, a CORP example with a brute-force isotonic fit, and Weigel's ensemble expectation in exact rationals; `Tests/ForecastScoringTests` pins what it prints (numpy) | Any |
 | [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
 | [linux-check/app-typecheck/](linux-check/app-typecheck/) | Type-checks App, Widget, UITests and the Mac-only packages on Linux against stub Apple frameworks (`run-all.sh`, about 10 minutes); a pre-flight for the Mac round, not a substitute | Linux |
 | [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
