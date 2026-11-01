@@ -7,26 +7,33 @@ import VitalsCore
 /// 禁用词（`ForbiddenList` 三张表：规格 7.4 / 8.5 的疾病、风险、死亡、应该、必须与统计术语，FDA 一般健康口径的病症名与诊疗动词）。
 ///
 /// 两种语言（阶段 5 copy-en）：通知在主 app 调度时渲染（`NotificationCoordinator` 收组合根给的语言），记录里只存结构化的
-/// `NotificationFacts`。急性通知按健康框架写（裁定 R-P5-A7，规格 7.4 同步）：标题说「身体出现了负荷信号」，列常见的日常原因
-///（规格 7.1「文案：按 Apple 做法列出良性原因」），最后是四要素的「一件事」——今天放轻松（急性日动作集合只剩 D / E，规格 8.1）。
-/// 不下任何判断、不提任何病症。数字只有「连续 N 晚」「N 周」（规格 7.4「有多确定」，裁定 R-P5-A9）。
+/// `NotificationFacts`。急性通知按健康框架写（裁定 R-P5-A7，规格 7.4 同步）：标题说「这几晚显示身体负荷偏大」（decision 12, F12），
+/// 列常见的日常原因（规格 7.1「文案：按 Apple 做法列出良性原因」），最后是四要素的「一件事」——今天放轻松（急性日动作集合只剩 D / E，
+/// 规格 8.1）。不下任何判断、不提任何病症。数字只有「连续 N 晚」「N 周」（规格 7.4「有多确定」，裁定 R-P5-A9）。
+///
+/// Roger, 1 November 2026, decision 12 (the wellness wording audit): the acute text also names the secondary channel the gate
+/// saw (F4), and a cluster's first push, only that one, ends with the health-professional line (F13). There is no blood pressure
+/// prompt any more (F1).
 public enum NotificationCopy {
 
+    /// The text for these facts as a landing card shows them, and as any push but an acute cluster's first one reads: without
+    /// the health-professional line (F13). A push renders its record (`render(_:language:)` with a `NotificationRecord`).
     public static func render(_ facts: NotificationFacts, language: CopyLanguage) -> (title: String, body: String) {
-        switch facts.layer {
-        case .acute: acute(facts, language: language)
-        case .longTerm, .behavior: weekly(facts, language: language)
-        }
+        render(facts, language: language, firstPushOfCluster: false)
     }
 
-    /// 「建议测血压」（规格 6.3：Apple Watch 给过血压提示时触发一次）的标题与正文。不点病名、不下判断（健康框架）。
-    public static func bloodPressurePrompt(language: CopyLanguage) -> (title: String, body: String) {
-        (BloodPressure.title.text(language), BloodPressure.body.text(language))
+    /// A sent notification's text: an acute cluster's first push (`acuteInitial`) ends with the health-professional line (F13);
+    /// an escalation (only in records from before decision 12) and the weekly summary do not. The push and the landing card of
+    /// a record that no later night has updated (`NotificationLandingResolver`) both read it.
+    public static func render(_ record: NotificationRecord, language: CopyLanguage) -> (title: String, body: String) {
+        render(record.facts, language: language, firstPushOfCluster: record.kind == .acuteInitial)
     }
 
-    /// R3 改写过的急性通知（`NotificationRevision`）点开时的标题与正文：`label` 是改标（目前只有 TRANSIENT_IMMUNE），按 `labelName` 说原因。
+    /// R3 改写过的急性通知（`NotificationRevision`）点开时的标题与正文。Since decision 12 (F5) the text names no cause: it lists
+    /// what short changes often follow instead of saying what this one was, so `label` (only TRANSIENT_IMMUNE today) no longer
+    /// changes the words.
     public static func renderRevision(label: String, language: CopyLanguage) -> (title: String, body: String) {
-        (Acute.revisedTitle.text(language), Acute.revisedBody.text(language, ["cause": labelName(label).text(language)]))
+        (Acute.revisedTitle.text(language), Acute.revisedBody.text(language))
     }
 
     /// 全部句子与名字（目录测试逐条核对两种语言齐全、占位符配对、禁用词、数字只来自占位符）；含「有用 / 无关」两个通知动作的标题。
@@ -34,11 +41,13 @@ public enum NotificationCopy {
         var entries: [CopyEntry] = [
             CopyEntry("notification.acute.title", Acute.title),
             CopyEntry("notification.acute.change", Acute.change),
+            CopyEntry("notification.acute.secondaryChannel", Acute.secondaryChannel),
             CopyEntry("notification.acute.labelCause", Acute.labelCause),
             CopyEntry("notification.acute.covariateCause", Acute.covariateCause),
             CopyEntry("notification.acute.commonCause", Acute.commonCause),
             CopyEntry("notification.acute.everydayReasons", Acute.everydayReasons),
             CopyEntry("notification.acute.oneThing", Acute.oneThing),
+            CopyEntry("notification.acute.healthProfessional", Acute.healthProfessional),
             CopyEntry("notification.acute.revisedTitle", Acute.revisedTitle),
             CopyEntry("notification.acute.revisedBody", Acute.revisedBody),
             CopyEntry("notification.weekly.actionTitle", Weekly.actionTitle),
@@ -51,8 +60,6 @@ public enum NotificationCopy {
             CopyEntry("notification.weekly.hrvEveryday", Weekly.hrvEveryday),
             CopyEntry("notification.weekly.covariate", Weekly.covariate),
             CopyEntry("notification.weekly.oneThing", Weekly.oneThing),
-            CopyEntry("notification.bloodPressure.title", BloodPressure.title),
-            CopyEntry("notification.bloodPressure.body", BloodPressure.body),
             CopyEntry("notification.feedback.useful", AppCoreConstants.Notification.usefulActionTitle),
             CopyEntry("notification.feedback.irrelevant", AppCoreConstants.Notification.irrelevantActionTitle),
         ]
@@ -60,16 +67,28 @@ public enum NotificationCopy {
         entries.append(CopyEntry("notification.label.unknown", labelName("")))
         entries += FeatureKey.allCases.map { CopyEntry("notification.feature.\($0.rawValue)", featureName($0.rawValue)) }
         entries.append(CopyEntry("notification.feature.unknown", featureName("")))
+        entries += secondaryChannels.compactMap { key in
+            channelName(key.rawValue).map { CopyEntry("notification.channel.\(key.rawValue)", $0) }
+        }
         return entries
     }
 
     // MARK: - 句子
 
     enum Acute {
-        static let title = LocalizedCopy(en: "Your body is showing signs of strain", zhHans: "身体出现了负荷信号")
+        /// Decision 12, F12: the audit's alternative, in onboarding's words ("When your nights point to unusual strain"); "signs"
+        /// echoed "signs and symptoms". Until 1 November 2026: "Your body is showing signs of strain" / 「身体出现了负荷信号」.
+        static let title = LocalizedCopy(en: "Your nights point to extra strain", zhHans: "这几晚显示身体负荷偏大")
         static let change = LocalizedCopy(
             en: "Your sleeping resting heart rate has been above your usual range for {nights} nights in a row.",
             zhHans: "睡眠静息心率连续 {nights} 晚高于你平常的范围。"
+        )
+        /// Decision 12, F4: the secondary channel the confirmation layer's gate saw (spec 7.1: breathing rate or skin temperature
+        /// above the person's range on the night or one of the two before it), after the sleeping heart rate sentence.
+        /// `{channel}` is `channelName`.
+        static let secondaryChannel = LocalizedCopy(
+            en: "Your {channel} was also above your usual range.",
+            zhHans: "{channel}也高于你平常的范围。"
         )
         static let labelCause = LocalizedCopy(
             en: "Most likely reason: {cause}. Other common everyday reasons: {everyday}.",
@@ -81,28 +100,29 @@ public enum NotificationCopy {
         )
         static let commonCause = LocalizedCopy(en: "Common everyday reasons: {everyday}.", zhHans: "常见的日常原因：{everyday}。")
         /// 规格 7.1「文案：按 Apple 做法列出良性原因」。
+        /// Decision 12, F11: a short night joins the list (the look-alike that moves several channels at once).
         static let everydayReasons = LocalizedCopy(
-            en: "alcohol, travel, hard training, a recent vaccine, your menstrual cycle, a warm bedroom",
-            zhHans: "饮酒、旅行、大强度训练、疫苗、月经周期、卧室过热"
+            en: "alcohol, a short night, travel, hard training, a recent vaccine, your menstrual cycle, a warm bedroom",
+            zhHans: "饮酒、睡得少、旅行、大强度训练、疫苗、月经周期、卧室过热"
         )
         /// 四要素之四「一件事」（规格 7.4）：急性日只留 D / E（规格 8.1），字幕行不写（R-A4），这里说一次。
         static let oneThing = LocalizedCopy(en: "Take it easy today and rest well.", zhHans: "今天放轻松，好好休息。")
-        /// R3 改写（规格 7.1：推送后第 3–4 夜全部通道回到带内，该簇改标 TRANSIENT_IMMUNE，通知历史改写为「短暂扰动，已恢复」）：
-        /// 点开已改写的急性通知时落点卡片的标题与正文（不另推送，`renderRevision`）。占位：定稿随 UI。
-        static let revisedTitle = LocalizedCopy(en: "Update: a brief disturbance, now settled", zhHans: "更新：短暂扰动，已恢复")
-        static let revisedBody = LocalizedCopy(
-            en: "Your sleeping resting heart rate came back into your usual range within a few nights, which looks like {cause}. "
-                + "The earlier alert no longer applies.",
-            zhHans: "睡眠静息心率几晚之内就回到了你平常的范围，看起来是{cause}。之前的提醒不再适用。"
+        /// Decision 12, F13: the one "a health professional can help" line FDA's wellness guidance allows, without naming a
+        /// condition: on a cluster's first push only (and the landing card that repeats it), never on an escalation or a card
+        /// update. Last, after the one thing.
+        static let healthProfessional = LocalizedCopy(
+            en: "If you feel unwell or this continues, a health professional can help.",
+            zhHans: "如果你觉得不舒服，或这种情况持续，可以找医生或其他健康专业人员聊聊。"
         )
-    }
-
-    /// 「建议测血压」（规格 6.3）。占位：定稿随 UI。
-    enum BloodPressure {
-        static let title = LocalizedCopy(en: "Consider checking your blood pressure", zhHans: "可以量一次血压")
-        static let body = LocalizedCopy(
-            en: "Your Apple Watch gave a blood pressure notification. When you have a moment, take a reading with a blood pressure cuff.",
-            zhHans: "你的 Apple Watch 给过一次血压提示。方便的时候，用血压计量一次。"
+        /// R3 改写（规格 7.1：推送后第 3–4 夜全部通道回到带内，该簇改标 TRANSIENT_IMMUNE，通知历史改写）：点开已改写的急性通知时
+        /// 落点卡片的标题与正文（不另推送，`renderRevision`）。Decision 12, F5: it no longer infers "a short-lived immune
+        /// response", a cause the app cannot observe; it lists what such short changes often follow.
+        static let revisedTitle = LocalizedCopy(en: "Update: a short change, now settled", zhHans: "更新：短暂的变化，已回稳")
+        static let revisedBody = LocalizedCopy(
+            en: "Your sleeping resting heart rate came back into your usual range within a few nights. "
+                + "Short changes like this often follow a late night, a hard session, drinks or a recent vaccine. "
+                + "The earlier alert no longer applies.",
+            zhHans: "睡眠静息心率几晚之内就回到了你平常的范围。这样的短暂变化常见于晚睡、大强度训练、饮酒或刚打过疫苗之后。之前的提醒不再适用。"
         )
     }
 
@@ -112,21 +132,22 @@ public enum NotificationCopy {
         static let title = LocalizedCopy(en: "This week's change", zhHans: "本周变化")
         static let worse = LocalizedCopy(
             en: "Your {feature} has trended worse over the past {weeks} weeks, by more than a meaningful amount.",
-            zhHans: "{feature} {weeks} 周累计变差，幅度超过了有意义的门槛。"
+            zhHans: "{feature} {weeks} 周累计变差，变化大于日常的起伏。"
         )
         static let better = LocalizedCopy(
             en: "Your {feature} has trended better over the past {weeks} weeks, by more than a meaningful amount.",
-            zhHans: "{feature} {weeks} 周累计变好，幅度超过了有意义的门槛。"
+            zhHans: "{feature} {weeks} 周累计变好，变化大于日常的起伏。"
         )
         /// 走低 / 走高（裁定 R-F2，夜间 ln rMSSD）：HRV 的高低本身不是好坏，周报只陈述方向、不说「变差」，更温和；
-        /// 「有意义的门槛」与别的特征同一句式（规格 7.4）。用哪句由 `directionalFeatures` 决定。
+        /// 与别的特征同一句式（规格 7.4）。用哪句由 `directionalFeatures` 决定。The Chinese ending says 「变化大于日常的起伏」 since
+        /// decision 12 (F10): 「门槛」 read as a clinical threshold, and this is the person's own minimal important change.
         static let lower = LocalizedCopy(
             en: "Your {feature} has trended lower over the past {weeks} weeks, by more than a meaningful amount.",
-            zhHans: "{feature} {weeks} 周累计走低，幅度超过了有意义的门槛。"
+            zhHans: "{feature} {weeks} 周累计走低，变化大于日常的起伏。"
         )
         static let higher = LocalizedCopy(
             en: "Your {feature} has trended higher over the past {weeks} weeks, by more than a meaningful amount.",
-            zhHans: "{feature} {weeks} 周累计走高，幅度超过了有意义的门槛。"
+            zhHans: "{feature} {weeks} 周累计走高，变化大于日常的起伏。"
         )
         /// 夜间 HRV 走低、同窗没有可指名的步数 / TST 发现时，四要素之三给常见的日常因素（规格 7.4「协变量或常见外因」；
         /// 与急性通知列常见日常原因同一做法，不下判断）。R-F2 同步进规格 7.4。
@@ -143,10 +164,26 @@ public enum NotificationCopy {
 
     // MARK: - 私有
 
-    private static func acute(_ facts: NotificationFacts, language: CopyLanguage) -> (title: String, body: String) {
+    private static func render(
+        _ facts: NotificationFacts, language: CopyLanguage, firstPushOfCluster: Bool
+    ) -> (title: String, body: String) {
+        switch facts.layer {
+        case .acute: acute(facts, language: language, firstPushOfCluster: firstPushOfCluster)
+        case .longTerm, .behavior: weekly(facts, language: language)
+        }
+    }
+
+    /// Change (sleeping heart rate, then the secondary channel when the record names one, F4), cause, one thing, and on a
+    /// cluster's first push the health-professional line (F13).
+    private static func acute(
+        _ facts: NotificationFacts, language: CopyLanguage, firstPushOfCluster: Bool
+    ) -> (title: String, body: String) {
         let nights = facts.consecutiveNights ?? EngineParameters.CUSUM.redConfirmationNights
         let everyday = Acute.everydayReasons.text(language)
         var sentences = [Acute.change.text(language, ["nights": String(nights)])]
+        if let channel = facts.secondaryChannel.flatMap(channelName) {
+            sentences.append(Acute.secondaryChannel.text(language, ["channel": channel.text(language)]))
+        }
         switch facts.cause {
         case .label(let label):
             sentences.append(Acute.labelCause.text(language, ["cause": labelName(label).text(language), "everyday": everyday]))
@@ -156,6 +193,9 @@ public enum NotificationCopy {
             sentences.append(Acute.commonCause.text(language, ["everyday": everyday]))
         }
         sentences.append(Acute.oneThing.text(language))
+        if firstPushOfCluster {
+            sentences.append(Acute.healthProfessional.text(language))
+        }
         return (Acute.title.text(language), sentences.joined(separator: separator(language)))
     }
 
@@ -202,13 +242,29 @@ public enum NotificationCopy {
         case .late: LocalizedCopy(en: "a later bedtime than usual last night", zhHans: "昨晚比平常晚睡")
         case .weekend: LocalizedCopy(en: "a weekend schedule", zhHans: "周末作息")
         case .travel: LocalizedCopy(en: "travel and jet lag", zhHans: "旅行与时差")
-        case .luteal: LocalizedCopy(en: "the luteal phase of your cycle", zhHans: "月经周期的黄体期")
+        // Decision 12, F15: plain words, as the off-signal line says it (`offsignal.reason.lutealPhase`). Latent: LUTEAL is not
+        // in `acuteCauseLabels`, so no push names it today.
+        case .luteal: LocalizedCopy(en: "the second half of your cycle", zhHans: "周期的后半段")
         case .exogenous: LocalizedCopy(en: "a one-night outside factor, such as alcohol", zhHans: "单夜外因（如饮酒）")
         case .transientImmune: LocalizedCopy(en: "a short-lived immune response, such as after a vaccine", zhHans: "短暂的免疫反应（如疫苗）")
         case .altitude: LocalizedCopy(en: "being at high altitude", zhHans: "在高原")
         case .clockShift: LocalizedCopy(en: "a clock change, such as daylight saving time", zhHans: "时钟拨动（如夏令时）")
         case .feelingUnwell: LocalizedCopy(en: "feeling unwell, as you marked", zhHans: "你标了身体不适")
         case nil: LocalizedCopy(en: "a change in routine", zhHans: "作息变化")
+        }
+    }
+
+    /// The secondary channels of the confirmation layer's gate (spec 7.1), the only values `NotificationFacts.secondaryChannel`
+    /// takes.
+    static let secondaryChannels: [FeatureKey] = [.respiratoryRate, .skinTemp]
+
+    /// The channel's name in the secondary-channel sentence (decision 12, F4: "breathing rate" / 「呼吸率」, "skin temperature" /
+    /// 「皮温」). nil for anything that is not a secondary channel, and the sentence is then left out.
+    static func channelName(_ rawValue: String) -> LocalizedCopy? {
+        switch FeatureKey(rawValue: rawValue) {
+        case .respiratoryRate: LocalizedCopy(en: "breathing rate", zhHans: "呼吸率")
+        case .skinTemp: LocalizedCopy(en: "skin temperature", zhHans: "皮温")
+        default: nil
         }
     }
 

@@ -12727,13 +12727,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Used for the life table and public holidays."
+            "value" : "Used for age comparisons and public holidays."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于寿命表与公共假日。"
+            "value" : "用于年龄对照与公共假日。"
           }
         }
       }
@@ -12780,13 +12780,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Life tables & holidays"
+            "value" : "Age comparisons & holidays"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寿命表与假日"
+            "value" : "年龄对照与假日"
           }
         }
       }

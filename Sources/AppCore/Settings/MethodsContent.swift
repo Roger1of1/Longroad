@@ -118,7 +118,7 @@ public enum MethodsContent {
             ),
             LocalizedCopy(
                 en: "Walking speed: each +0.1 m/s carries HR 0.88 (Studenski 2011, pooled from nine cohorts, gait speed measured at study visits in adults 65 and older); about −1.4 years. Under 50 it doesn't count toward age and is only tracked as a trend; w = 0.3 from 50 to 64 and w = 0.5 from 65 on.",
-                zhHans: "步速：每 +0.1 m/s HR 0.88（Studenski 2011，九队列汇总，≥65 岁的临床步速）；约 −1.4 岁。50 岁以下不计入年龄、只看趋势，50–64 岁 w = 0.3，65 岁及以上 w = 0.5。"
+                zhHans: "步速：每 +0.1 m/s HR 0.88（Studenski 2011，九队列汇总，≥65 岁人群在研究随访时测的步速）；约 −1.4 岁。50 岁以下不计入年龄、只看趋势，50–64 岁 w = 0.3，65 岁及以上 w = 0.5。"
             ),
             LocalizedCopy(
                 en: "Blood pressure: each +20 mmHg ≈ HR 1.4, inferred from vascular mortality in Lewington 2002; low confidence. Only cuff readings count, and only with at least 3 in the last 30 days (their average is used); w = 0.5, times 0.75 from age 60. An Apple Watch blood pressure notification in the last 90 days doesn't move the estimate; it widens the upper end of the range by 2 years.",
@@ -254,29 +254,29 @@ public enum MethodsContent {
             ]
         ),
         MethodsSection(
-            topic: .acuteBenignCauses, title: LocalizedCopy(en: "Everyday reasons behind short-term alerts", zhHans: "急性提示的日常原因"),
+            topic: .acuteBenignCauses, title: LocalizedCopy(en: "Everyday reasons behind short-term alerts", zhHans: "短期提醒的日常原因"),
             paragraphs: [
                 LocalizedCopy(
-                    en: "When overnight measures (HRV, resting heart rate, respiratory rate, skin temperature) suddenly shift, common everyday reasons include alcohol, travel and jet lag, hard training, a vaccine response, your menstrual cycle, and a warm bedroom. These alerts only describe changes in your data; they aren't a judgment about your health.",
-                    zhHans: "夜间指标（HRV、静息心率、呼吸率、皮温）突然偏离，常见的日常原因有：饮酒、旅行与时差、大强度训练、疫苗反应、月经周期、卧室过热。这些提示只描述数据的变化，不是对身体状况的判断。"
+                    en: "When overnight measures (HRV, resting heart rate, respiratory rate, skin temperature) suddenly shift, common everyday reasons include alcohol, a short night, travel and jet lag, hard training, a vaccine response, your menstrual cycle, and a warm bedroom. These alerts only describe changes in your data; they aren't a judgment about your health.",
+                    zhHans: "夜间指标（HRV、静息心率、呼吸率、皮温）突然偏离，常见的日常原因有：饮酒、睡得少、旅行与时差、大强度训练、疫苗反应、月经周期、卧室过热。这些提示只描述数据的变化，不是对身体状况的判断。"
                 ),
                 LocalizedCopy(
                     en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain alerts and have this app watch only long-term trends.",
-                    zhHans: "急性层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
+                    zhHans: "短期层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
                 ),
             ]
         ),
         MethodsSection(
             topic: .transientImmuneCost,
-            title: LocalizedCopy(en: "The cost of relabeling a \"short-lived disturbance\"", zhHans: "「短暂扰动」撤销的代价"),
+            title: LocalizedCopy(en: "The cost of relabeling a \"short change\"", zhHans: "「短暂的变化」撤销的代价"),
             paragraphs: [
                 LocalizedCopy(
-                    en: "If every channel is back to normal by the third or fourth night after a short-term alert, the app relabels those nights as a \"short-lived disturbance, recovered\" (a vaccine response, for example), and they don't count toward long-term trends.",
-                    zhHans: "如果一次急性提示之后第 3–4 夜所有通道都回到常态，app 会把那几夜改标为「短暂扰动，已恢复」（例如疫苗反应），不进入长期趋势。"
+                    en: "If every channel is back to normal by the third or fourth night after a short-term alert, the app relabels those nights as a \"short change, now settled\" (a vaccine response, for example), and they don't count toward long-term trends.",
+                    zhHans: "如果一次负荷提醒之后第 3–4 夜所有通道都回到常态，app 会把那几夜改标为「短暂的变化，已回稳」（例如疫苗反应），不进入长期趋势。"
                 ),
                 LocalizedCopy(
-                    en: "The cost: a real but quickly passing strain on your body gets relabeled the same way; in the first two nights of summary data, a vaccine response can't be told apart from other kinds of strain. There's no data yet to quantify how often this misses something.",
-                    zhHans: "代价：一段真实但很快就过去的身体负荷也会这样被撤销；疫苗反应与其它负荷在前两夜的汇总数据上分不开。这个漏报代价目前没有数据可以量化。"
+                    en: "The cost: a real but quickly passing strain on your body gets relabeled the same way; in the first two nights of summary data, a vaccine response can't be told apart from other kinds of strain. There's no data yet on how often a real strain gets relabeled this way.",
+                    zhHans: "代价：一段真实但很快就过去的身体负荷也会这样被撤销；疫苗反应与其它负荷在前两夜的汇总数据上分不开。这样被撤销的真实负荷有多少，目前没有数据。"
                 ),
             ]
         ),
@@ -340,7 +340,7 @@ public enum MethodsContent {
             paragraphs: [
                 LocalizedCopy(
                     en: "In reading focus, the walk break length (5 or 10 minutes) and the reading block length (25 or 50 minutes) are each randomized independently with 50% probability; for the first 12 months the probabilities are fixed and never adjusted based on results. Effects are compared using your rating at the end of each block. A session isn't randomized on a day with a short-term alert, if you've changed today's rhythm for that level in Settings, or if you've turned the experiment off in Settings.",
-                    zhHans: "读书专注里，走动段的长短（5 或 10 分钟）与读段的长短（25 或 50 分钟）各按 50% 的概率独立随机安排；前 12 个月概率固定，不看结果调整。用读完那一段时的自评比较效果。急性提示那天、你在设置里改过今天那一档的节奏、或在设置里关掉实验时，那一场不随机化。"
+                    zhHans: "读书专注里，走动段的长短（5 或 10 分钟）与读段的长短（25 或 50 分钟）各按 50% 的概率独立随机安排；前 12 个月概率固定，不看结果调整。用读完那一段时的自评比较效果。有负荷提醒的那天、你在设置里改过今天那一档的节奏、或在设置里关掉实验时，那一场不随机化。"
                 ),
                 LocalizedCopy(
                     en: "Randomizing within one person has very little power. Results can be checked at any time, and you can stop as soon as you see one (confidence sequences); the price is this: the effect detectable with 80% certainty is about 1.0 standard deviation with 60 qualifying reading blocks, about 0.64 with 150, and about 0.42 with 365. A test checked only once at a fixed sample size would give 0.7 / 0.5 / 0.3, so being able to look and stop anytime costs about 1.5 times as much. Within a year you can probably only tell \"clearly helps\" from \"doesn't help.\"",

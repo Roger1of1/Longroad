@@ -145,7 +145,8 @@ struct HomePage: View {
                     NotificationLandingCard(
                         landing: landing,
                         onFeedback: { useful in Task { await model.landingFeedback(useful: useful) } },
-                        onDismiss: { model.dismissLanding() }
+                        onDismiss: { model.dismissLanding() },
+                        onCheckIn: actions.checkIn
                     )
                     .padding(.horizontal, NotebookMetrics.trailingGutter)
                     .padding(.bottom, 12)

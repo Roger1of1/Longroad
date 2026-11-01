@@ -60,7 +60,6 @@ struct AppStateBackupTests {
         UserDefaultsRequestBudgetStore.defaultsKey,
         AppCoreConstants.Notification.acuteBudgetDefaultsKey,
         AppCoreConstants.Notification.weeklyPendingDefaultsKey,
-        AppCoreConstants.Notification.bloodPressurePromptDefaultsKey,
         AppCoreConstants.Settings.ratingPromptDismissalsKey,
         WeeklyJobRunner.key(ExperimentAnalysisJob.jobID),
         WeeklyJobRunner.key(ForecastCalibrationJob.jobID),

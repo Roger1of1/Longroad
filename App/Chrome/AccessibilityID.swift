@@ -67,6 +67,8 @@ enum AccessibilityID {
         static let checkInLink = "scene.checkInLink"
         static let chromeLine = "scene.chromeLine"
         static let landingCard = "scene.landingCard"
+        /// "How do you feel?" under an acute landing card (decision 12, F14), which opens the check-in as Home's footer link does.
+        static let landingCheckIn = "scene.landingCheckIn"
         static let landingDismiss = "scene.landingDismiss"
         static let landingNotRelevant = "scene.landingNotRelevant"
         static let landingUseful = "scene.landingUseful"

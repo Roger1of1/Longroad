@@ -6,4 +6,7 @@ public enum AcutePushDecision: Sendable, Equatable {
     case none(reason: String)
     /// 推这一条（之后还要过 `AcuteNotificationGate` 的日上限）。
     case deliver(NotificationRecord)
+    /// No push: a later red night of a cluster that already had its push, which updates that push's landing card (decision 12,
+    /// F3). Not subject to the daily cap, since nothing is sent.
+    case updateCard(NotificationUpdate)
 }

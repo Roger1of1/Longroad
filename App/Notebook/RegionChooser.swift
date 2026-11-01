@@ -31,7 +31,7 @@ enum RegionLabel {
 
 /// 选地区的半高弹层（样稿 first-launch 的 region sheet；设置「You」页与引导的档案一步共用）：页边栏 `globe`、标签「Region」+ 小注
 /// 「life tables & holidays」、关闭键；一列单选（第一项跟随这台 iPhone，其余是内置的几张表），选中的那一项后面一个钢笔蓝的勾；
-/// 底下一句「Used for the life table and public holidays.」。点一项即写回并收起（写回经调用方的绑定：`ProfileSettingsModel.region`
+/// 底下一句「Used for age comparisons and public holidays.」（decision 12, F7）。点一项即写回并收起（写回经调用方的绑定：`ProfileSettingsModel.region`
 /// 每改一次经 `updateProfileSettings` 写一次）。读屏：每一项是按钮，选中的那一项带「已选」。
 /// The options and the footnote are one card on the sheet (D-UI-15 carried to the sheets, 28 October 2026); the rule that
 /// opened the list on the bare sheet is gone, the card's top edge does that now.

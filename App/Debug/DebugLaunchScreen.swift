@@ -213,20 +213,24 @@ enum DebugLaunchScreen: String {
     private static let sampleSessionID = UUID()
 
     /// `-DVScreen landing` 的样例落点（截图巡览与审计对照样稿 p7 / p8 用）：缺省是周报（步行心率走高、本周的一件事），
-    /// 加 `-DVLanding acute` 是 Apple 夜的负荷提醒（连续 3 晚、常见日常原因）。标题与正文按此刻的 app 语言经 `NotificationCopy.render`
+    /// 加 `-DVLanding acute` 是 Apple 夜的负荷提醒（连续 3 晚、呼吸率、常见日常原因，a first push）。标题与正文按此刻的 app 语言经 `NotificationCopy.render`
     /// 渲染——与真落点同一个渲染，事实是示例数据；id 让卡片推得出日子（周报第 351 周 = 2026-10-04 星期日，Apple 夜 2026-10-08）。
     static var sampleLanding: NotificationLanding {
         let language = AppLanguage.current
         if landingSample == "acute" {
+            // A cluster's first push as it is sent since decision 12: the breathing rate the gate saw (F4) and the
+            // health-professional line (F13).
             let facts = NotificationFacts(
                 layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 3, windowWeeks: nil, cause: .commonExternal,
-                action: nil
+                action: nil, secondaryChannel: "respiratoryRate"
             )
-            let copy = NotificationCopy.render(facts, language: language)
-            return NotificationLanding(
-                notificationID: AppCoreConstants.Notification.acuteIDPrefix + "aw-2026-10-08", kind: .acuteInitial,
-                title: copy.title, body: copy.body
+            let id: String = AppCoreConstants.Notification.acuteIDPrefix + "aw-2026-10-08"
+            let record = NotificationRecord(
+                id: id, kind: .acuteInitial, cycleID: "aw-2026-10-08", dayIndex: nil, deliverAt: Date(timeIntervalSince1970: 0),
+                channel: .push, facts: facts
             )
+            let copy = NotificationCopy.render(record, language: language)
+            return NotificationLanding(notificationID: id, kind: .acuteInitial, title: copy.title, body: copy.body)
         }
         let facts = NotificationFacts(
             layer: .longTerm, featureKey: "walkingHeartRate", worsening: true, consecutiveNights: nil, windowWeeks: 8, cause: nil,
