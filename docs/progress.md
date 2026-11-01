@@ -4,7 +4,45 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 1 November 2026 (the Mac round on `claude/animation-main` and its three fixes). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 1 November 2026 (the smooth player on `claude/player-smooth`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
+
+Roger: "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画". Branched from `claude/animation-main` at `720b0f4`
+(green Mac round); four lanes, merged here; nothing is in `main`, and none of it has been through a Mac round yet.
+- **Research** (`e35a834`, `docs/research/2026-11-01-smooth-player-research.md`): Spine 4.2, DragonBones, Rive, Live2D Cubism,
+  Lottie, inertialization and dead blending, curve continuity, spring bones, Apple frame pacing, tessellation stability, smoothness
+  metrics. Our curves, fades and substeps already match or beat the reference runtimes; the roughness is in loop seams, strip
+  re-cuts, hard switches, frame pacing and 30 fps strobing of fast gestures. Ranked 11 changes with sources and licenses (nothing
+  copied, no packages).
+- **Measurement** (`16e6b2f`): `node tools/motion.js smooth [--compare docs/research/smoothness-baseline.json] [--pacing]
+  [--shimmer F]` (lab, 240 Hz and 30 fps: pops, C1 breaks, jerk, skate, jitter, swaps, eyes) and `app-probe/run.sh shimmer`
+  (strip budget switches and re-cut jumps); `tools/test_smoothness.js`. Baseline: `docs/research/2026-11-01-smoothness-baseline.md`.
+- **Rendering** (`claude/smooth-render`, `docs/research/2026-11-01-smooth-render-changes.md`): the strip budget decides on one
+  measure with real hysteresis (coarse above 300 strips at 3 px, fine below 220, 0.5 s dwell, every 0.1 s from the stage's
+  start): tolerance switches 153 → 27 at 240 Hz (sit chain 24 → 4), cost unchanged at the worst pose (383 strips). A new body,
+  spirit or slope blends into the walk over 0.5 s (SceneRendering 3.4.0): velocity jumps 4,500–12,650 → 156–397 px/s; a slope
+  change still peaks 8.5 % above the walk's own fastest point, smoothly. A DEBUG-only `-DVFrameLog YES|<seconds>` logs frame
+  intervals and hitches for a device run. Steady tiles (step B) are a design note only (about twice the pose cost).
+- **Player** (`claude/smooth-core`, `docs/research/2026-11-01-smooth-core-changes.md`; lab and Swift together, goldens within
+  0.0007 px): cyclic loop seams (format version 4, `loop.cyclic`; `idle_breathe`, `sit_idle`, `hands_on_knees`; a seam-stop
+  lint), fades sized by the pose gap (no library clip changes today), the foot's pivot blended in the air (the walk's start and
+  `kick_stone` lose their 557 and 815 px/s knee breaks; the walk itself is bit for bit; the start step after Release's stretch
+  moves up to about 2 px, noted under SceneRendering 3.4.0), and opt-in, off by default: C2 IK ramps (`c2Weights`), a layered idle
+  (`idle`), per-bone overlap (`overlap`, format version 4), an asymmetric blink (`blinkShape`).
+- **Before and after** (`motion.js smooth --compare`): 0 worse, 16 better (walk start and stop pops 557 → 0, `kick_stone` 815 → 0,
+  the `hands_on_knees` seam 172 → 0 px/s). Left: `wipe_sweat` and `pick_up` reach fast (IK switch 816 px/s; the clips need longer,
+  earlier reaches), key snaps in `scratch_head`, `kick_stone`, `shrug`, instant eye swaps in `sit_stretch_legs` and `pick_up`.
+- **Fast gestures at 30 fps**: `cheer` moves a hand 23 pt between frames, `wave` 13 pt. Side by side at 30 and 60 fps, real time and
+  half speed: `docs/specs/ui-mocks/actions/smooth/fps/` (lab render; Roger's cap stays 30 until he decides).
+- **Checks (Linux, merged head):** FigureRig and VitalsCore 330 tests passed; `app-probe check` all passed with the seam check
+  (51 and 55 doubled outline px, no holes, as before); `app-typecheck/run-all.sh` exit 0 (0 errors, 0 warnings; UITests only the
+  5 known gaps); lab `test_player` 46, `test_motion_tune` 22, `clip_check`, `test_pose_maker --editor` 12, `test_characters` 8,
+  `test_smoothness` 11, `pose.js check` 0 failing; `motion.js audit` identical to before; `sync_clips.py --check` clean.
+- **For Roger:** the 300/220 budget; steady tiles now (about 2 × pose cost) or a GPU mesh later; the 0.5 s walk blend; a
+  `-DVFrameLog` run on a phone before any clock change; the 30 fps cap for fast gestures (slow them, 60 fps only during them, or
+  keep); `idle` off/1/2, `overlap` per gesture, blink shape, `c2Weights` or retuning `wipe_sweat`/`pick_up`; one look at the three
+  cyclic idles. Then a Mac round before any merge.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 

@@ -20,8 +20,10 @@ import SwiftUI
 ///
 /// 3.4.0 (1 November 2026, the smooth-player research, item 4): a new body, spirit or slope while the figure walks on the app
 /// screen blends in over half a second (`RigPoseSource.Walk.blend(from:at:)`, the old and the new walk mixed joint by joint)
-/// instead of replacing the walk in one frame (13–28 PSD px at the largest joint). Every other frame, every still and the widgets
-/// draw as in 3.3.0.
+/// instead of replacing the walk in one frame (13–28 PSD px at the largest joint). With it, from FigureRig's player (not a
+/// versioned engine): the start step after the focus-end stretch turns its foot in the air about a blended pivot near flat, so
+/// that foot moves by up to about 2 PSD px for a few frames and the knee no longer breaks its speed (557 px/s). Every other frame,
+/// every still and the widgets draw as in 3.3.0.
 public enum SceneRendering {
     public static let version = "3.4.0"
 }
