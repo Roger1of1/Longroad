@@ -38,6 +38,8 @@
 // by default: the clip(s), <name>.gif and <name>-sheet.png (with variants or --against: <name>-compare.gif and -sheet.png), and prints one
 // paragraph per clip ending in a verdict (ready to show, look closely, fix first). --character <id> picks the figure
 // (tools/motion/context.js lab({ character }); docs/handoffs/characters.md).
+// --player '<json>' (audit --transitions, smooth, preview, compare): options for the players they make, e.g. '{"gapFades":false}';
+// compare --players '[{...}, {...}]': per clip, so one clip can be shown with a player option off and on side by side.
 // Needs Node; preview, compare and make's pictures also Playwright with Chromium, and ffmpeg.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -188,9 +190,12 @@ async function cmdPreview(L, argv, compare) {
   if (!pos.length) die(`${compare ? 'compare' : 'preview'}: which clip${compare ? 's' : ''}?`);
   if (compare && pos.length < 2) die('compare: give two or three clips');
   const labels = opts.labels ? String(opts.labels).split(',') : opts.label ? [String(opts.label)] : [];
+  // --player <json>: player options for every item; --players <json list>: per item (a player option off and on, side by side)
+  const players = Array.isArray(opts.players) ? opts.players : null;
   const items = pos.map((arg, k) => {
     const { clip, file } = L.resolve(arg), lead = seatedLeadIn(L.setWith(...chainBeside(L, clip, file), clip), clip.name);
-    return { clips: lead.clips, name: clip.name, label: labels[k] || path.basename(file, '.json'), file, play: lead.play };
+    const player = Object.assign({}, opts.player && typeof opts.player === 'object' ? opts.player : {}, players && players[k] ? players[k] : {});
+    return { clips: lead.clips, name: clip.name, label: labels[k] || path.basename(file, '.json'), file, play: lead.play, player };
   });
   const base = opts.name || (compare ? `compare-${items.map(i => path.basename(i.file, '.json')).join('-')}` : path.basename(items[0].file, '.json'));
   const moves = items.map(i => L.MT.findMoves(i.clips[i.name], 'body'));
@@ -456,6 +461,9 @@ async function main() {
   const ci = argv.indexOf('--character'), character = ci >= 0 ? argv[ci + 1] : null;
   if (ci >= 0) argv.splice(ci, 2);
   const L = lab(character ? { character } : undefined);
+  // --player <json> (audit --transitions, smooth): player options for every player the measures make, e.g. '{"gapFades":false}'
+  const pi = argv.indexOf('--player');
+  if (pi >= 0 && cmd !== 'preview' && cmd !== 'compare') { L.playerOptions = JSON.parse(argv[pi + 1]); argv.splice(pi, 2); }
   switch (cmd) {
     case 'ops': return cmdOps(L);
     case 'poses': return cmdPoses(L);

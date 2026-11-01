@@ -48,16 +48,20 @@ public struct FigureActionPlayer: Sendable {
 
     /// The automatic motion that can be switched off (the lab player's `breathing` and `blinks`), and (rig v2) the player's
     /// spring settings over the defaults (the lab's `springs` option). Follow-through and the scarf follow
-    /// `WalkParameters.secondary`.
+    /// `WalkParameters.secondary`. `gapFades` (the lab's option of the same name, on by default): a clip's fades are sized by
+    /// the pose gap they cover (FORMAT.md, "Player", "Fades from the gap"); off, every fade is the clip's own.
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
         public var springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]]
+        public var gapFades: Bool
 
-        public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:]) {
+        public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
+                    gapFades: Bool = true) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
+            self.gapFades = gapFades
         }
     }
 
@@ -154,6 +158,8 @@ public struct FigureActionPlayer: Sendable {
     var standReference: ChannelPose?
     /// Events raised between steps (`cut`), returned with the next `advance`.
     var pendingEvents: [Event] = []
+    /// The stills the gap fades measure against (the lab's `stillOf`), by clip name, time, front and slope.
+    var stillCache: [String: (joints: LabJoints, rootX: Double)] = [:]
 
     static let dt = 1 / stepRate
     private static let defaultLayout = StripLayout(tolerance: FigureRig.defaultStripTolerance, hairBends: true)
@@ -231,6 +237,7 @@ public struct FigureActionPlayer: Sendable {
     public mutating func play(clip: FigureClip, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         library.add(clip)
         playable[clip.name] = PlayableClip(clip)
+        stillCache = stillCache.filter { !$0.key.hasPrefix(clip.name + "|") }
         return play(clip: clip.name, fade: fade, cut: cut)
     }
 

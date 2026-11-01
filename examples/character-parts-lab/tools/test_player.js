@@ -699,6 +699,35 @@ test('format version 4: a cyclic loop shares one tangent across its seam; other 
   assert(times.some(t => t < 0.2), 'the released loop wrapped while it faded out');
 });
 
+test('fades sized by the pose gap: a short fade over a large gap grows (up to 0.6 s), a small gap keeps the clip\'s own; off, as before', () => {
+  // the near arm raised straight forward at once: a gap of about 0.9 units at the hand over a 0.1 s fade
+  const raise = { format: 'longroad-clip', version: 1, name: 'raise', duration: 2, fade: { in: 0.1, out: 0.1 }, layer: { track: 'gesture' }, entry: { locomotion: 'any' },
+    bones: { uarm0: { rot: [{ t: 0, v: 90 }, { t: 2, v: 90 }] }, farm0: { rot: [{ t: 0, v: 10 }, { t: 2, v: 10 }] } } };
+  const fadesOf = opts => {
+    const p = R.createActionPlayer(ART, WALKS, Object.assign({ slope: 0, seed: 1, clips: { raise } }, opts));
+    p.startStanding(0); p.update(1 / 240); p.play('raise'); p.update(1 / 240);
+    const inst = p.tracks().gesture[0];
+    return { in: inst.fadeIn, out: inst.out };
+  };
+  const on = fadesOf({}), off = fadesOf({ gapFades: false }), slow = fadesOf({ fadeSpeed: 0.1 });
+  assert(on.in > 0.3 && on.in <= 0.6 && on.out > 0.3 && on.out <= 0.6, `gap fades ${JSON.stringify(on)}`);
+  assert.deepStrictEqual(off, { in: 0.1, out: 0.1 }, 'gapFades: false keeps the clip\'s own fades');
+  assert.deepStrictEqual(slow, { in: 0.6, out: 0.6 }, 'at most fadeLongest');
+  // the speed of the crossfade: 1.875 x gap / fade stays at fadeSpeed (800 px/s) or below
+  assert.strictEqual(R.PLAYER_DEFAULTS.fadeSpeed, 800 / 240); assert.strictEqual(R.PLAYER_DEFAULTS.fadeLongest, 0.6);
+  // an explicit fade is played as asked
+  const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: { raise } });
+  p.startStanding(0); p.update(1 / 240); p.play('raise', { fade: 0.05 }); p.update(1 / 240);
+  assert.strictEqual(p.tracks().gesture[0].fadeIn, 0.05);
+  // the library's clips keep their own fades from the stand (round 6 tuned them; no gap asks for more)
+  for (const name of ['wave', 'shrug', 'yawn', 'stretch', 'scratch_head']) {
+    const q = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: CLIPS, parts: 'v2' });
+    q.startStanding(0); q.update(1 / 240); q.play(name); q.update(1 / 240);
+    const c = R.parseClip(CLIPS[name]), i = Object.values(q.tracks()).flat()[0];
+    assert.strictEqual(i.fadeIn, c.fade.in, `${name} fades in over its own fade`); assert.strictEqual(i.out, c.fade.out, `${name} leaves with its own fade`);
+  }
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

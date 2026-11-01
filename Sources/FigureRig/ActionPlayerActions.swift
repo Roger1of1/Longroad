@@ -22,10 +22,13 @@ struct PlayableClip: Sendable {
     let springs: [(name: FigureClip.SpringName, fields: [(FigureClip.SpringField, Double)], mix: [FigureClip.Key]?)]
     /// Version 4: the cyclic loop every numeric channel is sampled with (`FigureClip.cyclicSeam`), or nil.
     let seam: FigureClip.Loop?
+    /// The points whose gap sizes the clip's fades (the lab's `gapPoints`).
+    let gapPoints: [GapPoint]
 
     init(_ clip: FigureClip) {
         self.clip = clip
         seam = clip.cyclicSeam
+        gapPoints = GapPoint.owned(by: clip)
         var channels: [(index: Int, keys: [FigureClip.Key])] = []
         var channelMask = [Double](repeating: 0, count: ChannelPose.count)
         for bone in FigureClip.Bone.allCases {
@@ -70,6 +73,39 @@ struct PlayableClip: Sendable {
     }
 }
 
+/// A point a fade's pose gap is measured at (the lab's `GAP_POINTS`, as the transition audit measures a crossfade): the head,
+/// the hands and elbows from the neck, the hip from the root on the ground.
+enum GapPoint: CaseIterable, Sendable {
+    case head, hand0, hand1, elbow0, elbow1, hip
+
+    func point(_ j: LabJoints) -> Vec2 {
+        switch self {
+        case .head: j.head
+        case .hand0: j.arms[0].hand
+        case .hand1: j.arms[1].hand
+        case .elbow0: j.arms[0].elbow
+        case .elbow1: j.arms[1].elbow
+        case .hip: j.hip
+        }
+    }
+
+    /// The points a clip moves: the head with the spine or the neck (or a look), an arm's hand and elbow with that arm (or its
+    /// hand target), the hip with the hip or the pelvis (or a hip target).
+    static func owned(by clip: FigureClip) -> [GapPoint] {
+        func has(_ bones: [FigureClip.Bone]) -> Bool {
+            bones.contains { (clip.mask[$0] ?? 0) > 0 } && bones.contains { clip.bones[$0] != nil }
+        }
+        return allCases.filter { p in
+            switch p {
+            case .head: has([.chest, .neck, .head]) || clip.ik[.look] != nil
+            case .hip: has([.hip, .pelvis]) || clip.ik[.hip] != nil
+            case .hand0, .elbow0: has([.uarm0, .farm0, .hand0]) || clip.ik[.hand0] != nil
+            case .hand1, .elbow1: has([.uarm1, .farm1, .hand1]) || clip.ik[.hand1] != nil
+            }
+        }
+    }
+}
+
 /// A clip on a track (the lab's instance).
 struct Instance: Sendable {
     struct Fade: Sendable {
@@ -104,6 +140,9 @@ struct Instance: Sendable {
     let next: String?
     /// Version 2, an additive clip with `layer.reference`: each channel's reference value (the others are unused).
     let reference: [Double]?
+    /// The fade it leaves with, decided when it starts (the lab's `inst.out`): into its next clip (that clip's fade in) or to the
+    /// stand (its fade out), sized by the gap.
+    let out: Double
 
     /// smoother(fade-in progress) × (1 − smoother(fade-out progress)).
     var weight: Double {
@@ -220,10 +259,10 @@ extension FigureActionPlayer {
                 continue
             }
             queue.remove(at: k)
-            startInstance(clip, fade: request.fade, &events)
+            let fade = startInstance(clip, fade: request.fade, &events)
             // play(clip:cut:): the clip fades out the clips on the other tracks as it fades in.
             for other in request.cut where other != clip.clip.track {
-                cutTrack(other == .body ? 0 : 1, fade: request.fade ?? clip.clip.fadeIn, &events)
+                cutTrack(other == .body ? 0 : 1, fade: fade, &events)
             }
         }
         if loco.walkRequested && loco.mode == .stand && !isBusy { beginWalk() }
@@ -238,20 +277,114 @@ extension FigureActionPlayer {
         return abs(x0 - x1) < 1e-9 ? loco.standFront : x0 > x1 ? 0 : 1
     }
 
-    mutating func startInstance(_ clip: PlayableClip, fade: Double?, _ events: inout [Event]) {
+    /// Starts an instance of `clip`; returns its fade in.
+    @discardableResult
+    mutating func startInstance(_ clip: PlayableClip, fade: Double?, _ events: inout [Event]) -> Double {
         let p = lastPose ?? locomotionPose().channels
         let anchorX = p[ChannelPose.rootX] - clip.rootStart
-        let next = pickNext(clip.clip), reference = reference(clip)
         // Version 3: a clip that names its feet by stance plays with them by side, the front foot being the one in front now.
         let front = clip.feetByStance ? frontNow() : nil
+        let next = pickNext(clip.clip)
+        let fadeIn = fade ?? fadeIn(for: clip, front: front ?? 0)
+        let reference = reference(clip)
+        let out = fadeOut(for: clip, next: next.flatMap { playable[$0] }, front: front ?? 0)
         let instance = Instance(clip: clip, front: front, targets: clip.targets(front: front ?? 0), pins: clip.pins(front: front ?? 0),
-                                fadeIn: Instance.Fade(t: 0, duration: fade ?? clip.clip.fadeIn), anchorX: anchorX,
-                                held: clip.clip.loop != nil, next: next, reference: reference)
+                                fadeIn: Instance.Fade(t: 0, duration: fadeIn), anchorX: anchorX,
+                                held: clip.clip.loop != nil, next: next, reference: reference, out: out)
         if seatPlace == nil && clip.clip.usesSeat, let s = clip.clip.stageSeat {
             seatPlace = FigureClip.Seat(x: anchorX + s.x, height: s.height, depth: s.depth)
         }
         tracks[clip.clip.track == .body ? 0 : 1].append(instance)
         events.append(Event(time: stepTime, name: "clipStart", source: clip.clip.name))
+        return fadeIn
+    }
+
+    // MARK: - Fades sized by the pose gap (FORMAT.md, "Player", "Fades from the gap")
+
+    /// The gap (lab units) between two poses over `points`: the arms and the head from the neck, the hip from the root on the
+    /// ground (each pose from its own root and neck).
+    func poseGap(_ points: [GapPoint], _ a: LabJoints, _ rootA: Double, _ b: LabJoints, _ rootB: Double) -> Double {
+        var g = 0.0
+        for point in points {
+            let p = point.point(a), q = point.point(b), hip = point == .hip
+            let ax = p.x - (hip ? rootA : a.neck.x), ay = p.y - (hip ? groundY(rootA) : a.neck.y)
+            let bx = q.x - (hip ? rootB : b.neck.x), by = q.y - (hip ? groundY(rootB) : b.neck.y)
+            g = max(g, hypot(ax - bx, ay - by))
+        }
+        return g
+    }
+
+    /// A fade over gap `g`: at least `own`, long enough that the crossfade's peak speed stays at `fadeSpeed`, at most
+    /// `fadeLongest` (the lab's `gapFade`).
+    func gapFade(_ own: Double, _ g: Double) -> Double {
+        options.gapFades ? max(own, min(Tuning.fadeLongest, 1.875 * g / Tuning.fadeSpeed)) : own
+    }
+
+    /// The empty clip whose still is the still stand.
+    static let stillStand = FigureClip(name: "still_stand", duration: 1)
+
+    /// `clip`'s still at `t` with `front` in front, on the player's slope and with the clip's own seat (the lab's `stillOf`,
+    /// its `evalStatic`), kept.
+    mutating func still(_ clip: FigureClip, at t: Double, front: Int) -> (joints: LabJoints, rootX: Double) {
+        let key = "\(clip.name)|\(t)|\(front)|\(parameters.slopeDegrees)"
+        if let hit = stillCache[key] { return hit }
+        let (frame, _) = Self.stillFrame(of: clip, at: t, parameters: parameters, seat: nil, front: front,
+                                         stripTolerance: FigureRig.defaultStripTolerance)
+        let value = (joints: frame.joints, rootX: frame.channels[ChannelPose.rootX])
+        stillCache[key] = value
+        return value
+    }
+
+    /// A clip's fade in (the lab's `fadeInFor`): from the figure as it is (an additive clip, or before any step: from the still
+    /// stand) to the clip's first still.
+    mutating func fadeIn(for clip: PlayableClip, front: Int) -> Double {
+        let own = clip.clip.fadeIn
+        guard options.gapFades, !clip.gapPoints.isEmpty else { return own }
+        let first = still(clip.clip, at: 0, front: front)
+        let from: (joints: LabJoints, rootX: Double)
+        if clip.clip.mode == .additive || lastJoints == nil {
+            from = still(Self.stillStand, at: 0, front: front)
+        } else {
+            from = (lastJoints!, lastPose![ChannelPose.rootX])
+        }
+        return gapFade(own, poseGap(clip.gapPoints, first.joints, first.rootX, from.joints, from.rootX))
+    }
+
+    /// A clip's way out, decided when it starts (the lab's `fadeOutFor`): into `next` (its fade in, over the gap from this clip's
+    /// last still to that clip's first) or to the stand (its own fade out, over the gap from its last still to the still stand).
+    mutating func fadeOut(for clip: PlayableClip, next: PlayableClip?, front: Int) -> Double {
+        let own = next?.clip.fadeIn ?? clip.clip.fadeOut
+        guard options.gapFades else { return own }
+        var points = clip.gapPoints
+        if let next { points += next.gapPoints.filter { !points.contains($0) } }
+        guard !points.isEmpty else { return own }
+        let end = still(clip.clip, at: clip.clip.duration, front: front)
+        let to: (joints: LabJoints, rootX: Double)
+        if let next, next.clip.mode != .additive {
+            to = still(next.clip, at: 0, front: front)
+        } else {
+            to = still(Self.stillStand, at: 0, front: front)
+        }
+        return gapFade(own, poseGap(points, end.joints, end.rootX, to.joints, to.rootX))
+    }
+
+    /// What instance `k` of track `tr` fades out to when no other clip is under it (the lab's `belowNow`): the locomotion as it
+    /// is now, without IK; nil when a clip is under it.
+    func belowNow(track tr: Int, _ k: Int) -> (joints: LabJoints, rootX: Double)? {
+        if k > 0 || (tr == 1 && !tracks[0].isEmpty) { return nil }
+        let p = locomotionPose().channels
+        return (ClipKinematics.forward(p, tangent: tangent), p[ChannelPose.rootX])
+    }
+
+    /// A fade out as it begins (the lab's `exitFade`): at least `own`, long enough for the gap to what it fades to (the
+    /// locomotion now; with a clip under it, the still stand), from the clip's last still, or (`cut`) from the figure as it is.
+    mutating func exitFade(track tr: Int, _ k: Int, own: Double, cut: Bool) -> Double {
+        let instance = tracks[tr][k], clip = instance.clip
+        let below = belowNow(track: tr, k)
+        guard options.gapFades, !clip.gapPoints.isEmpty, let joints = lastJoints, cut || below != nil else { return own }
+        let to = below ?? still(Self.stillStand, at: 0, front: instance.front ?? 0)
+        let from = cut ? (joints: joints, rootX: lastPose![ChannelPose.rootX]) : still(clip.clip, at: clip.clip.duration, front: instance.front ?? 0)
+        return gapFade(own, poseGap(clip.gapPoints, from.joints, from.rootX, to.joints, to.rootX))
     }
 
     /// The clip that follows (the lab's `pickNext`): `next`, or one drawn from the weighted list (version 2): the first whose
@@ -303,11 +436,11 @@ extension FigureActionPlayer {
         let last = tracks[tr].count - 1
         tracks[tr][last].exiting = true
         let instance = tracks[tr][last], clip = instance.clip.clip
-        if let name = instance.next, let next = playable[name] {
-            queue.insert(Request(name: name, fade: next.clip.fadeIn, chain: tr), at: 0)
+        if let name = instance.next, playable[name] != nil {
+            queue.insert(Request(name: name, fade: instance.out, chain: tr), at: 0)
             return
         }
-        tracks[tr][last].fadeOut = Instance.Fade(t: 0, duration: clip.fadeOut)
+        tracks[tr][last].fadeOut = Instance.Fade(t: 0, duration: exitFade(track: tr, last, own: instance.out, cut: false))
         handOff(instance) { clip.bones[.root]?[.x].map { instance.anchorX + FigureClip.value(of: $0, at: clip.duration) } }
         events.append(Event(time: stepTime, name: "clipEnd", source: clip.name))
     }
@@ -320,7 +453,7 @@ extension FigureActionPlayer {
             tracks[tr][k].held = false
             tracks[tr][k].exiting = true
             let instance = tracks[tr][k]
-            tracks[tr][k].fadeOut = Instance.Fade(t: 0, duration: fade ?? instance.clip.clip.fadeOut)
+            tracks[tr][k].fadeOut = Instance.Fade(t: 0, duration: fade ?? exitFade(track: tr, k, own: instance.clip.clip.fadeOut, cut: true))
             if k == tracks[tr].count - 1 {
                 let root = lastPose?[ChannelPose.rootX]
                 handOff(instance) { root }
@@ -371,8 +504,7 @@ extension FigureActionPlayer {
             list.removeAll { $0.fadeOut.map { $0.t >= $0.duration } ?? false }
             tracks[tr] = list
             if let top = list.last, !top.exiting, !top.held {
-                let lead = top.next.flatMap { playable[$0] }?.clip.fadeIn ?? top.clip.clip.fadeOut
-                if top.t >= top.clip.clip.duration - lead - 1e-9 { beginExit(track: tr, &events) }
+                if top.t >= top.clip.clip.duration - top.out - 1e-9 { beginExit(track: tr, &events) }
             }
         }
     }

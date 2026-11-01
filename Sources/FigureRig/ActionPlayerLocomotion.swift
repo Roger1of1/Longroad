@@ -86,6 +86,11 @@ enum PlayerTuning {
     /// Soft reach of the clips' IK: legs and arms.
     static let legSoft = 0.997
     static let armSoft = 0.99
+    /// Fades sized by the pose gap (the lab's `fadeSpeed`, `fadeLongest`; FORMAT.md, "Player", "Fades from the gap"): a clip's
+    /// fade is at least 1.875 × gap / `fadeSpeed` (800 PSD px/s, in lab units per second), at most `fadeLongest` seconds, and
+    /// never shorter than its own.
+    static let fadeSpeed = 800.0 / 240.0
+    static let fadeLongest = 0.6
 }
 
 extension FigureActionPlayer {

@@ -63,7 +63,7 @@ async function render(items, opts) {
   const written = [];
   try {
     const page = await openPage(browser, o.character);
-    const info = await page.evaluate(([its, p]) => window.__motion.prepare(its, p), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label })), { pre: 0.4, post: 0.6 }]);
+    const info = await page.evaluate(([its, p]) => window.__motion.prepare(its, p), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, player: i.player })), { pre: 0.4, post: 0.6 }]);
     await page.waitForFunction(() => window.__motion.ready());
     if (o.moves) await page.evaluate(m => window.__motion.setMoves(m), o.moves);
     if (o.sheet) {
@@ -83,7 +83,7 @@ async function render(items, opts) {
         for (let k = 0; k < n; k++) writePNG(path.join(dir, `f${String(k).padStart(4, '0')}.png`), await page.evaluate(i => window.__motion.stripFrame(i), k));
       } else {
         const width = o.width || (o.tall ? (items.length > 2 ? 330 : 380) : items.length > 1 ? 470 : 600);
-        const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, play: i.play })), { width, slope: o.slope, wide: !o.tall }]);
+        const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, play: i.play, player: i.player })), { width, slope: o.slope, wide: !o.tall }]);
         await page.waitForFunction(() => window.__motion.sceneReady());
         await page.evaluate(() => window.__motion.sceneAdvance(0));
         const row = page.locator('#row');

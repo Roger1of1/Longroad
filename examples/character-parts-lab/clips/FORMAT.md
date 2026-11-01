@@ -313,7 +313,7 @@ on the head while the arm passes behind it). The topmost instance with weight �
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary })` in `lab/rig.js`.
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades })` in `lab/rig.js`.
 It steps at a fixed 240 Hz (`update(dt)` runs `round(dt · 240)` substeps, at least one), like the walk tools and the Swift rig,
 and is deterministic: the same clips, options, seed and calls give the same frames. Each substep, in order:
 
@@ -383,6 +383,32 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   clip starts, over its fade in: a body clip that must end a gesture. `reset()` returns the player to the state it was made in.
 - **v2 weighted exits**: a weighted `exit.next` is drawn once when the instance starts, from a mulberry32 seeded with
   `seed ^ 0x85EBCA6B` (one draw `r`; the first entry whose running sum of weights exceeds `r × total`).
+
+### Fades from the gap
+
+(1 November 2026, `claude/smooth-core`; both players; a player behaviour, no clip key.) A crossfade of weight `smoother(u)` over a
+pose gap `g` moves the figure at up to `1.875 g / fade`: a short fade over a large gap is a swoop (the transition audit's
+"crossfade" finding). So the player sizes a fade the clip does not get from its caller by the gap it covers, over the points the
+clip moves (the head with the spine or the neck or a look; an arm's hand and elbow with that arm or its hand target; the hip with
+the hip or the pelvis or a hip target), the arms and the head measured from the neck, the hip from the root on the ground:
+
+```text
+fade = max(own, min(fadeLongest, 1.875 · g / fadeSpeed))      fadeSpeed = 800 PSD px/s (about 1.2 m/s at life size), fadeLongest = 0.6 s
+```
+
+- **In**: `own` is the clip's `fade.in`; `g` is from the figure as it is (the last step's joints) to the clip's still at time 0
+  (`evalStatic`, with the front foot it starts with); an additive clip, or a clip started before the first step, from the still stand.
+- **Out**, decided when the clip starts: into its `exit.next`, `own` is that clip's `fade.in` and `g` from this clip's still at its
+  `duration` to that clip's still at 0; to the stand, `own` is its `fade.out` and `g` from its last still to the still stand. The exit
+  begins that long before the clip's end (and a chained clip starts with that fade).
+- **As the fade out begins** (the exit, or a `cut` with no fade given): when no other clip is under it, it is at least long enough for
+  the gap to the locomotion as it is then (the walk's swinging arms, or the stand), from the clip's last still (cut: from the figure as
+  it is). A fade longer than what is left of the clip holds the clip's last pose while it ends.
+- A fade given by the caller (`play(name, { fade })`, the director's `crossfade`) is played as given. The option `gapFades: false`
+  (Swift `Options.gapFades`) gives every clip its own fades, as before.
+
+Round 6 (31 October 2026) lengthened the fades of `shrug`, `wave`, `yawn` and others by hand; with these fades none of the library's
+clips changes (each gap asks for less than its fade), while the clips as they were before round 6 lose their swoops by themselves.
 
 ### Springs (v2)
 

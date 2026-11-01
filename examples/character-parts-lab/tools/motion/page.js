@@ -15,7 +15,7 @@ function installMotionPage(ART, WALKS, BACK) {
   function prepare(items, opts) {
     recs.length = 0;
     for (const it of items) {
-      const rec = recordClip(R, ART, WALKS, it.clips, it.name, Object.assign({ step: 8, parts: 'v2' }, opts || {}));
+      const rec = recordClip(R, ART, WALKS, it.clips, it.name, Object.assign({ step: 8, parts: 'v2' }, opts || {}, it.player ? { player: it.player } : {}));
       const gc = document.createElement('canvas'); gc.width = 8; gc.height = 8;
       rec.gc = gc; rec.fig = createFigureGL(gc, ART, rec.player.rig.meshes, { preserve: true }); rec.label = it.label || it.name;
       rec.keyTimes = keyTimes(rec.clip); rec.events = rec.clip.events;
@@ -207,7 +207,7 @@ function installMotionPage(ART, WALKS, BACK) {
       const fig = document.createElement('figure'), pic = document.createElement('div'), cap = document.createElement('figcaption');
       fig.style.width = `${o.width}px`; cap.textContent = it.label || it.name; fig.append(pic, cap); host.append(fig);
       const clips = {}; for (const [k, v] of Object.entries(it.clips)) clips[k] = parseClip(v);
-      const opts = { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2' };
+      const opts = { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2', player: it.player };
       const scene = createActionScene(pic, ART, WALKS, BACK, opts);
       scene.restart(); scene.render(); scenes.push(scene);
       scene.count = () => sceneFrames(host, o.width, opts, 30);

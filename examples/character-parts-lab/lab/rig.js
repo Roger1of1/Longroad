@@ -1351,13 +1351,18 @@ const PLAYER_DEFAULTS = {
   breathPeriod: 4, breathJitter: 0.1, breathChest: -1.6, breathShoulder: 0.03, breathHead: 1.2, breathWalking: 0.3,
   blinkFirst: [1.5, 3.5], blinkGap: [3, 6], blinkDur: [0.1, 0.15], blinkDouble: 0.15, blinkDoubleGap: 0.15,
   legSoft: 0.997, armSoft: 0.99,
+  // Fades sized by the pose gap (FORMAT.md, "Player", "Fades from the gap"): a crossfade over a gap g peaks at 1.875 g / fade, so a
+  // clip's fade in or out is at least 1.875 g / fadeSpeed (800 PSD px/s, about 1.2 m/s at life size; tuned with the transition
+  // audit on the round 6 clips before their fixes), up to fadeLongest seconds, and never shorter than the clip's own
+  fadeSpeed: 800 / 240, fadeLongest: 0.6,
 };
 
 function createActionPlayer(ART, WALKS, opts) {
   // Rig v2 options: parts ('v1' or 'v2', the art set the final rig draws; default as createRig), capGain (the shoulder cap), springs
   // (per-bone spring settings over SPRING_DEFAULTS, { name: { field: value } })
+  // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026)
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
-    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {} }, PLAYER_DEFAULTS, opts || {});
+    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true }, PLAYER_DEFAULTS, opts || {});
   const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
   const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
@@ -1587,13 +1592,70 @@ function createActionPlayer(ART, WALKS, opts) {
     const x = frame.J.leg.map(l => K.contactOf(l, slope).x);
     return Math.abs(x[0] - x[1]) < 1e-9 ? rigStand.state.standFront : x[0] > x[1] ? 0 : 1;
   }
+  // ---------- Fades sized by the pose gap (FORMAT.md, "Player", "Fades from the gap") ----------
+  // The points a clip moves, as the transition audit measures a crossfade (tools/motion/transitions.js): the head with the spine or
+  // neck (or a look), an arm's hand and elbow with that arm (or its hand target), the hip with the hip or pelvis (or a hip target)
+  const GAP_POINTS = [['head', J => J.head], ['hand0', J => J.arm[0].hand], ['hand1', J => J.arm[1].hand], ['elbow0', J => J.arm[0].elbow],
+    ['elbow1', J => J.arm[1].elbow], ['hip', J => J.hip]];
+  const gapOwned = new WeakMap();
+  function gapPoints(c) {
+    if (gapOwned.has(c)) return gapOwned.get(c);
+    const m = c.layer.mask, has = (...bs) => bs.some(b => m[b] > 0) && bs.some(b => c.bones[b]);
+    const owns = n => n === 'head' ? has('chest', 'neck', 'head') || !!c.ik.look : n === 'hip' ? has('hip', 'pelvis') || !!c.ik.hip
+      : n.endsWith('0') ? has('uarm0', 'farm0', 'hand0') || !!c.ik.hand0 : has('uarm1', 'farm1', 'hand1') || !!c.ik.hand1;
+    const out = GAP_POINTS.filter(([n]) => owns(n));
+    gapOwned.set(c, out);
+    return out;
+  }
+  // The gap (units) between two poses over the points a clip moves: the arms and the head from the neck, the hip from the root on the
+  // ground (each pose from its own root and neck)
+  function poseGap(pts, JA, rootA, JB, rootB) {
+    let g = 0;
+    for (const [n, get] of pts) {
+      const a = get(JA), b = get(JB), hip = n === 'hip';
+      const ax = a.x - (hip ? rootA : JA.neck.x), ay = a.y - (hip ? groundY(rootA) : JA.neck.y);
+      const bx = b.x - (hip ? rootB : JB.neck.x), by = b.y - (hip ? groundY(rootB) : JB.neck.y);
+      g = Math.max(g, Math.hypot(ax - bx, ay - by));
+    }
+    return g;
+  }
+  // A fade over a gap: at least the clip's own, long enough that the crossfade's peak speed stays at fadeSpeed, at most fadeLongest
+  const gapFade = (own, g) => o.gapFades ? Math.max(own, Math.min(o.fadeLongest, 1.875 * g / o.fadeSpeed)) : own;
+  // The still poses a gap is measured against (evalStatic), kept per clip, time, front and slope (the clip's own seat)
+  const STILL_STAND = parseClip({ format: CLIP_FORMAT, version: 1, name: 'still_stand', duration: 1 });
+  const stills = new WeakMap();
+  function stillOf(c, t, front) {
+    if (!stills.has(c)) stills.set(c, new Map());
+    const m = stills.get(c), key = `${t}|${front}|${slope}`;
+    if (!m.has(key)) { const r = api.evalStatic(c, t, { front }); m.set(key, { J: r.J, root: r.P['root.x'] }); }
+    return m.get(key);
+  }
+  // A clip's fade in: from the figure as it is (an additive clip: from the still stand, the reference it adds to)
+  function fadeInFor(clip, front) {
+    if (!o.gapFades) return clip.fade.in;
+    const pts = gapPoints(clip);
+    if (!pts.length) return clip.fade.in;
+    const own = stillOf(clip, 0, front), from = clip.layer.mode === 'additive' || !frame ? stillOf(STILL_STAND, 0, front) : { J: frame.J, root: lastP['root.x'] };
+    return gapFade(clip.fade.in, poseGap(pts, own.J, own.root, from.J, from.root));
+  }
+  // A clip's way out, decided when it starts: into its next clip (that clip's fade in, over the gap between this clip's end and that
+  // clip's start) or to the stand (its fade out, over the gap between its end and the still stand)
+  function fadeOutFor(clip, next, front) {
+    const own = next ? next.fade.in : clip.fade.out;
+    if (!o.gapFades) return own;
+    const pts = next ? [...new Set([...gapPoints(clip), ...gapPoints(next)])] : gapPoints(clip);
+    if (!pts.length) return own;
+    const end = stillOf(clip, clip.duration, front), to = next && next.layer.mode !== 'additive' ? stillOf(next, 0, front) : stillOf(STILL_STAND, 0, front);
+    return gapFade(own, poseGap(pts, end.J, end.root, to.J, to.root));
+  }
   function startInstance(name, fade, events) {
     const clip = clips[name], P = lastP || locoPose().P;
     const r0 = clip.bones.root && clip.bones.root.x ? sampleKeys(clip.bones.root.x, 0) : 0;
     // Version 3: a clip that names its feet by stance plays with them named by side, front being the foot in front now
     const front = stanceClip(clip, 0) === clip ? null : frontNow();
-    const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? clip.fade.in : fade }, fadeOut: null,
-      anchorX: P['root.x'] - r0, held: !!clip.loop, exiting: false, cap: {}, act: {}, next: pickNext(clip), ref: referenceOf(clip) };
+    const next = pickNext(clip), nextClip = next && clips[next];
+    const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? fadeInFor(clip, front || 0) : fade }, fadeOut: null,
+      anchorX: P['root.x'] - r0, held: !!clip.loop, exiting: false, cap: {}, act: {}, next, ref: referenceOf(clip), out: fadeOutFor(clip, nextClip, front || 0) };
     if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
     tracks[clip.layer.track].push(inst);
     events.push({ t: time, name: 'clipStart', source: name });
@@ -1615,10 +1677,26 @@ function createActionPlayer(ART, WALKS, opts) {
   function beginExit(inst, events) {
     inst.exiting = true;
     const next = inst.next && clips[inst.next];
-    if (next) { queue.unshift({ name: inst.next, fade: next.fade.in, chain: inst.clip.layer.track }); return; }
-    inst.fadeOut = { t: 0, dur: inst.clip.fade.out };
+    if (next) { queue.unshift({ name: inst.next, fade: inst.out, chain: inst.clip.layer.track }); return; }
+    inst.fadeOut = { t: 0, dur: exitFade(inst, inst.out, false) };
     handOff(inst, () => inst.anchorX + sampleKeys(inst.clip.bones.root.x, inst.clip.duration));
     events.push({ t: time, name: 'clipEnd', source: inst.name });
+  }
+  // What a clip fades out to when no other clip is under it on any track: the locomotion as it is now (the walk's swinging arms, or
+  // the stand), without IK; null when a clip is under it (its fade out stays as decided when it started)
+  function belowNow(inst) {
+    if (tracks[inst.clip.layer.track].indexOf(inst) > 0 || (inst.clip.layer.track === 'gesture' && tracks.body.length)) return null;
+    const P = locoPose().P;
+    return { J: K.fk(P), root: P['root.x'] };
+  }
+  // A fade out as it begins: at least the one decided when the clip started, and long enough for the gap to what it fades to (the
+  // locomotion now, the walk's swinging arms or the stand; with a clip under it, the still stand). From the clip's last pose at its
+  // end (the clip moves on while it fades), or, cut, from the figure as it is now
+  function exitFade(inst, own, cut) {
+    const c = inst.clip, pts = gapPoints(c), below = belowNow(inst);
+    if (!o.gapFades || !pts.length || !frame || (!cut && !below)) return own;
+    const to = below || stillOf(STILL_STAND, 0, inst.front || 0), from = cut ? { J: frame.J, root: lastP['root.x'] } : stillOf(c, c.duration, inst.front || 0);
+    return gapFade(own, poseGap(pts, from.J, from.root, to.J, to.root));
   }
   // Fades out every clip on a track now, looping or not, past canInterrupt or not, without starting its exit.next (a chained clip
   // not yet started is dropped); the top clip hands over to the stand where the figure is
@@ -1627,7 +1705,7 @@ function createActionPlayer(ART, WALKS, opts) {
     for (const inst of tracks[track]) {
       if (inst.fadeOut) continue;
       inst.held = false; inst.exiting = true;
-      inst.fadeOut = { t: 0, dur: fade === undefined || fade === null ? inst.clip.fade.out : fade };
+      inst.fadeOut = { t: 0, dur: fade === undefined || fade === null ? exitFade(inst, inst.clip.fade.out, true) : fade };
       if (inst === topOf(track)) handOff(inst, () => lastP ? lastP['root.x'] : null);
       events.push({ t: time, name: 'clipEnd', source: inst.name, data: { cut: true } });
     }
@@ -1639,9 +1717,9 @@ function createActionPlayer(ART, WALKS, opts) {
       const top = topOf(clip.layer.track);
       if (top && !interruptible(top)) continue;
       queue.splice(k--, 1);
-      startInstance(q.name, q.fade, events);
+      const started = startInstance(q.name, q.fade, events);
       // play(name, { cut }): the clip fades out the clips on the other tracks as it fades in
-      if (q.cut) for (const tr of q.cut === true ? CLIP_TRACKS : q.cut) if (tr !== clip.layer.track) cutTrack(tr, q.fade === undefined ? clip.fade.in : q.fade, events);
+      if (q.cut) for (const tr of q.cut === true ? CLIP_TRACKS : q.cut) if (tr !== clip.layer.track) cutTrack(tr, started.fadeIn.dur, events);
     }
     const busy = CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length;
     if (loco.walkReq && loco.mode === 'stand' && !busy) beginWalk();
@@ -1669,8 +1747,7 @@ function createActionPlayer(ART, WALKS, opts) {
       tracks[tr] = list.filter(i => !(i.fadeOut && i.fadeOut.t >= i.fadeOut.dur));
       const top = topOf(tr);
       if (top && !top.exiting && !top.held) {
-        const next = top.next && clips[top.next];
-        if (top.t >= top.clip.duration - (next ? next.fade.in : top.clip.fade.out) - 1e-9) beginExit(top, events);
+        if (top.t >= top.clip.duration - top.out - 1e-9) beginExit(top, events);
       }
     }
   }
@@ -1905,7 +1982,7 @@ function createActionPlayer(ART, WALKS, opts) {
     lastP = frame.P;
   }
 
-  return {
+  const api = {
     rig, clips, options: o,
     // Characters: the map of the clips onto this body (null on the reference figure), and a clip as this player plays it
     retargetMap: RT, retarget,
@@ -1915,8 +1992,10 @@ function createActionPlayer(ART, WALKS, opts) {
     get loco() { return loco.mode; },
     get root() { return lastP ? lastP['root.x'] : 0; },
     get walkSpeed() { const g = rigWalk.gaitInfo(); return g.D / g.T; },
-    // front (version 3): the side a clip that names its feet by stance took as the front foot, else null
-    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held, front: i.front }))])),
+    // front (version 3): the side a clip that names its feet by stance took as the front foot, else null; fadeIn: its fade in (s,
+    // while it fades in, else null); out: the fade it leaves with (s; into its next clip or to the stand), as the gap sized them
+    tracks: () => Object.fromEntries(CLIP_TRACKS.map(tr => [tr, tracks[tr].map(i => ({ name: i.name, t: i.t, w: weightOf(i), held: i.held, front: i.front,
+      fadeIn: i.fadeIn ? i.fadeIn.dur : null, out: i.fadeOut ? i.fadeOut.dur : i.out }))])),
     busy: () => CLIP_TRACKS.some(tr => tracks[tr].length) || queue.length > 0,
     addClip(c) { const p = retarget(parseClip(c)); clips[p.name] = p; return p; },
     setSeat(s) { seat = s ? { ...s } : null; userSeat = seat ? { ...seat } : null; },
@@ -2054,6 +2133,7 @@ function createActionPlayer(ART, WALKS, opts) {
       seat = saveSeat; return org ? toWorld(org, x, y) : null;
     },
   };
+  return api;
 }
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,

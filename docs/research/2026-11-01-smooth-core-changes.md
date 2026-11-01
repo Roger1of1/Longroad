@@ -21,6 +21,7 @@ Units: PSD px (the figure is 1,168 px tall; 1 px is 0.1 pt on Home).
 | # | Item | State | Default |
 | --- | --- | --- | --- |
 | 1 | Cyclic loop seams (research item 2) | done | on for the three loops that use it (format version 4, `loop.cyclic`) |
+| 2 | Fades sized by the pose gap (research item 5) | done; the "best walk phase" part not done | on (`gapFades`); no library clip changes |
 
 ## 1. Cyclic loop seams
 
@@ -70,3 +71,56 @@ at the seam, `hands_on_knees` no longer drops and jumps. [`1-sit_idle-seam.gif`]
 **For Roger.** The three idles now keep moving through their seams; the look of the loops is otherwise unchanged. One look at the
 GIF is enough. `idle_breathe` reads as almost still between its sways by design (its amplitude); item 3 below is the opt-in that adds
 a little life to a standing figure.
+
+## 2. Fades sized by the pose gap
+
+**What changed.** The player sizes a clip's fade by the pose gap it covers ([FORMAT.md, "Fades from the gap"](../../examples/character-parts-lab/clips/FORMAT.md#fades-from-the-gap)):
+`fade = max(own, min(0.6 s, 1.875 × g / 800 px/s))`, `g` measured as the transition audit measures a crossfade (hands, elbows and
+head from the neck, the hip from the root; only the points the clip moves). At the start, from the figure as it is to the clip's first
+still; the way out (into the next clip, or to the stand) decided when the clip starts, from its last still, so the exit begins that
+long before the end; and as a fade out begins with nothing under the clip, at least long enough for the gap to the locomotion as it
+is (the walk's swinging arms), which the old fade could not see. A fade the caller gives (`play(name, { fade })`, the director's
+`crossfade`) is played as given; `gapFades: false` (Swift `Options.gapFades`) restores the clips' own fades.
+
+- Where: `gapPoints`, `poseGap`, `gapFade`, `stillOf`, `fadeInFor`, `fadeOutFor`, `belowNow`, `exitFade`, and their use in
+  `startInstance`, `beginExit`, `cutTrack`, `processQueue`, `stepActions` (`lab/rig.js`); `GapPoint`, `Instance.out`,
+  `fadeIn(for:)`, `fadeOut(for:)`, `belowNow`, `exitFade` and `PlayerTuning.fadeSpeed`/`fadeLongest` (`ActionPlayerActions.swift`,
+  `ActionPlayerLocomotion.swift`), `Options.gapFades`. `tracks()` now also reports each instance's `fadeIn` and `out`. The motion tools
+  take `--player '{"gapFades":false}'` (audit, smooth) and `compare --players` (an option off and on, side by side).
+- **The speed, tuned with the audit.** The research suggested about 1,000 px/s. Played over the walk, the clips as they were before
+  round 6 (frozen in `tuning-examples/sources/`) still showed one swoop at 1,000 (the old `shrug`'s exit to the walk, 2.1 m/s at life
+  size); at 800 px/s (about 1.2 m/s) none. Round 6's own hand-set fades work out at 690–790 px/s, so 800 is what Roger already
+  approved by eye.
+- Not done: entering a gesture at the walk phase with the smallest gap (wait up to half a cycle). It is not needed for any clip now
+  (the gaps over the walk are covered by the fades), and it would delay a gesture by up to 0.54 s, which Roger may not want; it can
+  follow if a gesture needs it.
+
+**Numbers.**
+
+- The library: **no clip changes**. Every gap asks for less than the clip's fade (the largest: `shrug`, `wave` and `yawn` from the walk,
+  146–148 px, asking 0.34–0.35 s of 0.35–0.40 s; `sit_look_around` into `sit_idle`, 76 px, 0.18 of 0.20 s). The `player`, `walk`,
+  `meshes` and `metrics` fingerprints are unchanged, and so is the version 1 stretch the app plays in Release (its gap from the stand is
+  7 px). The transition audit and the smoothness tool show no change against item 1.
+- The clips before round 6, transition audit with each clip's own fades → with gap fades (over the walk, as the audit plays a gesture
+  that may start anywhere):
+
+  | Clip (before round 6) | Own fade in / out | Gap fade in / out | Audit findings, own → gap |
+  | --- | --- | --- | --- |
+  | `shrug` | 0.12 / 0.25 s | 0.32 / 0.38 s | score 3.9 → 0.0; both swoops (3.4 and 2.6 m/s) and both snaps gone |
+  | `wave` | 0.15 / 0.30 s | 0.32 / 0.30 s | the swoop (2.8 m/s) gone; a snap at the fade in (vis 2.0) remains: round 6 also changed its keys |
+  | `wipe_sweat` | 0.15 s in | about 0.34 s (147 px) | its swoop (2.8 m/s) gone |
+
+  The fastest hand's speed relative to the neck in the first 0.15 s of the fade in: `shrug` 1,720 → 1,327 px/s, `wave` 1,662 →
+  1,369 px/s; at `shrug`'s exit to the walk 2,107 → 1,370 px/s.
+- Goldens: Swift matches the lab within 0.0007 px. The library's sequences are bit-identical; three changed where the test clips
+  have short fades over large gaps (`v2_reach_order`'s `t_reach` leaves earlier and the run ends at step 662 instead of 734;
+  `t_look` fades in longer over the walk in `v2_cut`; the frozen version 1 `scratch_head` over `sit_idle` in `v1_frozen_clips`,
+  steps 1032–1872, before its stretch, which is unchanged).
+
+**Media.** [`2-gap-fades-speed.png`](../specs/ui-mocks/actions/smooth/core/2-gap-fades-speed.png): the fastest hand's speed through
+`shrug` and `wave` (as they were before round 6) over the walk, own fades (orange) against gap fades (blue): the spikes at the start
+(and `shrug`'s at its exit) are the swoops. [`2-shrug-gap-fade.gif`](../specs/ui-mocks/actions/smooth/core/2-shrug-gap-fade.gif): that
+`shrug` over the walk, 原来（固定淡入） and 按姿势差定长.
+
+**For Roger.** Nothing to decide for the library as it is: it plays exactly as he approved. The rule is a guard, so that a clip made
+from his words later does not swoop in or out even when its fade is short.

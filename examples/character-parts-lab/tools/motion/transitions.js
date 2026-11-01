@@ -99,7 +99,8 @@ function walkInTime(L, clips) {
 function playScene(L, clips, name, scene, opts) {
   const R = L.R, parsed = {};
   for (const [k, v] of Object.entries(clips)) parsed[k] = v.layer ? v : R.parseClip(v);
-  const player = R.createActionPlayer(L.ART, L.WALKS, { slope: (opts && opts.slope) === undefined ? 5 : opts.slope, seed: 7, clips: parsed, parts: 'v2' });
+  // L.playerOptions: more player options (motion.js --player)
+  const player = R.createActionPlayer(L.ART, L.WALKS, Object.assign({ slope: (opts && opts.slope) === undefined ? 5 : opts.slope, seed: 7, clips: parsed, parts: 'v2' }, L.playerOptions || {}));
   const walkIn = walkInTime(L, parsed), frames = [], events = [];
   player.startWalking(0);
   let step = 0, phase = 'walkIn', played = false, heldSince = {}, pauseAt = null, walkingAt = null, clipGoneAt = null, stoodAt = null;
