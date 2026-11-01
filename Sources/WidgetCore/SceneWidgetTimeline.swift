@@ -14,10 +14,24 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
 
     public let entries: [SceneWidgetEntry]
     public let policy: ReloadPolicy
+    /// WG-1 (1 November 2026): the window in which today's picture is new (`FreshPictureMark`); nil = none. Only the entries'
+    /// Smart Stack relevance reads it (`relevances`), never the drawing.
+    public let freshPicture: DateInterval?
 
-    public init(entries: [SceneWidgetEntry], policy: ReloadPolicy) {
+    public init(entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil) {
         self.entries = entries
         self.policy = policy
+        self.freshPicture = freshPicture
+    }
+
+    /// One Smart Stack relevance per entry, in order (`SceneWidgetRelevance.relevances(for:freshPicture:)`).
+    public var relevances: [SceneWidgetRelevance] {
+        SceneWidgetRelevance.relevances(for: entries, freshPicture: freshPicture)
+    }
+
+    /// The same timeline with `freshPicture` as its window.
+    public func withFreshPicture(_ freshPicture: DateInterval?) -> SceneWidgetTimeline {
+        SceneWidgetTimeline(entries: entries, policy: policy, freshPicture: freshPicture)
     }
 
     /// 单条占位的时间线。

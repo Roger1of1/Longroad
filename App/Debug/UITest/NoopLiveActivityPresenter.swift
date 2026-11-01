@@ -8,5 +8,6 @@ struct NoopLiveActivityPresenter: LiveActivityPresenting {
     func start(sessionID: UUID, content: LiveActivityContent) async throws {}
     func update(sessionID: UUID, content: LiveActivityContent) async {}
     func end(sessionID: UUID, content: LiveActivityContent, retention: TimeInterval) async {}
+    func endAll(except sessionID: UUID?) async {}
 }
 #endif

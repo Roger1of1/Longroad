@@ -714,4 +714,75 @@ struct FocusSessionServiceTests {
         #expect(result.state.id == state.id)
         #expect(await presenter.endCalls.count == 1)
     }
+
+    // MARK: - Relaunch reconciliation (WG-1)
+
+    @Test("WG-1: a load with no session in the store ends every leftover Live Activity at once and draws none; it runs once per load")
+    func loadWithoutSessionEndsLeftoverCards() async throws {
+        let harness = try await Harness()
+
+        #expect(try await harness.service.currentSession() == nil)
+        #expect(await harness.presenter.endAllCalls == [nil])
+        #expect(await harness.presenter.calls.isEmpty)
+
+        _ = try await harness.service.start(kind: .reading)
+        #expect(await harness.presenter.endAllCalls == [nil], "already loaded: starting does not reconcile again")
+    }
+
+    @Test("WG-1: a relaunch during a running session keeps its card, ends every other one, and the next clock check redraws it")
+    func relaunchDuringSessionKeepsItsCard() async throws {
+        let harness = try await Harness()
+        let state = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 5 * 60)
+
+        let presenter = FakeLiveActivityPresenter()
+        let fresh = harness.freshService(presenter: presenter)
+        #expect(try await fresh.currentSession() == state)
+        #expect(await presenter.endAllCalls == [state.id])
+        #expect(await presenter.calls.isEmpty)
+
+        try await fresh.checkTimeout()
+        guard case .update(let id, let content) = await presenter.calls.last else {
+            Issue.record("the first clock check after a load redraws the running card")
+            return
+        }
+        #expect(id == state.id)
+        #expect(content.current == state.plannedSegments.first && !content.isEnded)
+    }
+
+    @Test("WG-1: a relaunch after a session ended ends its card with the end state for what is left of the 15 minutes, at once after them")
+    func relaunchAfterEndEndsTheEndedSessionsCard() async throws {
+        let harness = try await Harness()
+        _ = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 50 * 60)
+        let result = try #require(try await harness.service.end(reason: .user))
+        let end = try #require(result.state.end)
+
+        // The process may have died between writing the end and ending the card; the store looks the same either way, and the
+        // production presenter leaves a card that had been ended as it is.
+        harness.scene.clock.set(end.addingTimeInterval(5 * 60))
+        let presenter = FakeLiveActivityPresenter()
+        let fresh = harness.freshService(presenter: presenter)
+        let loaded = try #require(try await fresh.currentSession())
+        #expect(loaded.id == result.state.id && loaded.end == end)
+        #expect(await presenter.endAllCalls == [result.state.id])
+        let ends = await presenter.endCalls
+        try #require(ends.count == 1)
+        #expect(await presenter.calls.first == .end(result.state.id, ends[0].content, ends[0].retention))
+        #expect(ends[0].content.isEnded && ends[0].content.awaitingRating)
+        #expect(ends[0].content.current == nil && ends[0].content.staleDate == nil)
+        let sentence = try #require(loaded.cost.map { FocusCostCalculator.sentence($0, language: .zhHans) })
+        #expect(ends[0].content.costSentence == (sentence.isEmpty ? nil : sentence))
+        #expect(isApproximatelyEqual(ends[0].retention, 10 * 60, tolerance: 1e-6))
+
+        // A rating after the relaunch changes the record, not the card (ActivityKit cannot update an ended card).
+        try await fresh.rate(try #require(SelfRating(rawValue: 4)), sessionID: result.state.id)
+        #expect(await presenter.calls.count == 1)
+
+        // Past the 15 minutes: at once.
+        harness.scene.clock.set(end.addingTimeInterval(20 * 60))
+        let late = FakeLiveActivityPresenter()
+        _ = try await harness.freshService(presenter: late).currentSession()
+        #expect(await late.endCalls.map(\.retention) == [0])
+    }
 }

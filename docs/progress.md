@@ -824,6 +824,36 @@ docs) were traced through their callers; each fix below was checked against the 
     value: the marker string written into every row was in neither file). `deleteAllRows()` now also deletes the change history
     (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion); build 10 checks it.
     Pruning old history after the mornings is a follow-up.
+- **WG-1, widget and Live Activity hygiene (1 November 2026, the report's recommendation 23; no engine output change, nothing
+  the widget draws changes):**
+  - Live Activity size: `LiveActivityLimitsTests` (FocusSessionTests, runs on Linux) encodes the largest content the app can
+    build, every optional field set at once (both segments, the longest cost sentence in either language, 36 weather changes, one
+    per 5-minute grid point of the 3-hour window, ten-digit fractional timestamps) plus the attributes. With the default
+    `JSONEncoder` (the form a push's `content-state` must take; ActivityKit does not document its local encoding) that is 2,012
+    bytes in English and 2,023 in Chinese, 49% of ActivityKit's 4 KB; the test fails above 3 KB, a 1 KB margin. It also reads
+    `Shared/FocusActivityAttributes.swift` so the stand-in attributes stay in step, and `FocusActivitySizeAssumptionsTests`
+    (WidgetCoreTests) pins the SceneEngine values it restates.
+  - Live Activity lifetime: every session ends by its timeout (3 h reading, 4 h exercise; with the 15-minute end state still under
+    ActivityKit's eight hours), and no running content goes stale after it (same file). Gap closed: nothing ended a card the
+    process did not get to end itself, for example when the app died between writing a session's end and ending its card (the cost
+    read sits in between), so ActivityKit kept it up to eight hours, then four on the Lock Screen. `FocusSessionService` now
+    reconciles when it loads its session: every card of another session ends at once (`LiveActivityPresenting.endAll(except:)`,
+    which `ActivityKitPresenter.start` now also uses), and an ended session's card is ended with its end state for what is left of
+    the 15 minutes; `ActivityKitPresenter.end` leaves a card that has already ended as it is. Three `FocusSessionServiceTests`
+    cases (Mac-only). Not closed, a drawing decision (item 13 below): a card whose app does not run between the timeout and
+    eight hours keeps its last segment.
+  - Widget relevance: entries now carry `TimelineEntryRelevance` (`WidgetCore.SceneWidgetRelevance`): 100 for a scene entry in
+    the two hours after the widget first draws a new cycle (the morning settlement's snapshot; `FreshPictureMark`, App Group key
+    `widget.freshPicture`, written by the widget process only, device-local), 1 for every other entry and for placeholders (0 would
+    bar rotation altogether). The window survives the day's later reloads, and placing the widget opens none. Checked by
+    `SceneWidgetRelevanceTests` (WidgetCoreTests, Mac-only) and the stub type-check of the widget; whether the Smart Stack rotates
+    is a device check.
+  - Reloads for kinds not placed: not done. The bundle has one timeline kind, so `reloadAllTimelines` reloads only it; an unplaced
+    widget spends no WidgetKit budget, a Smart Stack suggestion can show it unplaced, and a wrong placement list would freeze it.
+    Follow-up when a second kind arrives (`WidgetCenterReloader` doc).
+  - Validation: Linux `run.sh` 2,521 tests passed (the 3 known issues aside), exit 0; `app-typecheck/run-all.sh` status 0;
+    `WidgetCoreTests` and `AppCoreTests` type-check with bodies against the stubs, no error or warning. The Mac-only tests run
+    first on Xcode Cloud after the merge.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
@@ -872,6 +902,12 @@ docs) were traced through their callers; each fix below was checked against the 
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
      stays in body age for 1.0 (F6); take the suggested wording for the rest.]
+  13. A focus card whose app does not run between the session's timeout and ActivityKit's eight hours (force-quit, or the phone
+     locked throughout, which defers the end for the cost's heart-rate read) keeps drawing its last segment: spec 10.5 has the last
+     segment stay as drawn when it goes stale (WG-1). [When the content goes stale at its session's timeout (the last segment's,
+     `staleDate` = timeout), draw the end state without rating figures: a few lines in `FocusActivityPresentation`. A content
+     built before the last segment cannot redraw then (one stale date per content), so the next launch's reconciliation stays the
+     backstop.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 

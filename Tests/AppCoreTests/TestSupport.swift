@@ -150,10 +150,17 @@ actor FakeLiveActivityPresenter: LiveActivityPresenting {
     }
 
     private(set) var calls: [Call] = []
+    /// Each `endAll(except:)` (WG-1: once per load of the service, the relaunch reconciliation). Kept out of `calls`, whose counts
+    /// and order the session tests read from the first session operation on.
+    private(set) var endAllCalls: [UUID?] = []
     var startError: (any Error)?
 
     func setStartError(_ error: (any Error)?) {
         startError = error
+    }
+
+    func endAll(except sessionID: UUID?) async {
+        endAllCalls.append(sessionID)
     }
 
     func start(sessionID: UUID, content: LiveActivityContent) async throws {
