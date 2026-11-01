@@ -685,6 +685,9 @@ docs) were traced through their callers; each fix below was checked against the 
   events are exported); lr-inspect section 12 lists the records. Tests: `IssuedReadinessTests` (Insights) and
   `IssuedReadinessGuardTests` (VitalsCore) run on Linux; `IssuedReadinessLogTests` (Ingestion), `IssuedReadinessSceneTests`
   (AppCore) and `IssuedReadinessLinesTests` (InspectCore) are Mac-only and type-checked on Linux.
+- **Linux check of the merged research lanes (`69e621e9`, 1 November 2026):** `run.sh` 2,498 tests, exit 0, only the 16 known
+  bitwise-fingerprint failures and the 3 known issues held by `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`;
+  `app-typecheck/run-all.sh` status 0. The lanes' Mac-only tests run first on Xcode Cloud (build 8).
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
