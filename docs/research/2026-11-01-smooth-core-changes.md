@@ -26,6 +26,7 @@ Units: PSD px (the figure is 1,168 px tall; 1 px is 0.1 pt on Home).
 | B | IK blends over large gaps (baseline report, item 3) | done as an option: it trades the snaps for a faster middle | off (`c2Weights`) |
 | 3 | Layered idle (research item 6) | done | off (`idle: 0`); `idle: 1` or `2` to compare |
 | 4 | Overlap by a per-bone lag (research item 7) | done | off: a clip key, `overlap` (version 4), 0 in every clip |
+| 5 | Asymmetric blink (research item 9) | done | off (`blinkShape: 'even'`) |
 
 ## 1. Cyclic loop seams
 
@@ -248,3 +249,61 @@ and nothing jumps as the target fades in or out; in a held loop that has wrapped
 
 **For Roger.** Whether the gestures should "bend rather than swing" this way, and how much (1 or 2): if yes, the clips he picks get
 `overlap` in their files (version 4) through the figure-motion flow; `scratch_head` is the one to leave out.
+
+## 5. Asymmetric blink (opt-in)
+
+**What changed.** A player option `blinkShape` (`'even'`, the default, as before; or `'asymmetric'`). An asymmetric blink closes
+fast and opens slowly, as people blink (and as Live2D times it): it lasts 1.6 times the drawn length (0.16 to 0.24 s instead of 0.10
+to 0.15 s), half closed for its first 20 %, closed to 50 %, half closed for the last 50 %. The random draws are the same, so the
+blinks come at the same moments and nothing else moves. ([FORMAT.md, "Player", Blinks](../../examples/character-parts-lab/clips/FORMAT.md#player).)
+
+- Where: the options, the blink's length and `blinkState` (`lab/rig.js`); `FigureActionPlayer.Options.blinkShape`,
+  `FigureActionPlayer.BlinkShape`, `blinkState(clock:shape:)` (`ActionPlayerAutomatic.swift`).
+- Checks: a test in `test_player.js` (same number of blinks, each 0.16 to 0.24 s, closed after at most 22 % and half for the last
+  45 % or more); the golden sequence `opt_idle_layers` now also plays `blinkShape: 'asymmetric'`, and Swift matches it frame for
+  frame (327 Swift tests pass on Linux).
+
+**Numbers.** What a viewer sees at 30 fps (20,000 blinks of each shape, random lengths and frame phases; H half, C closed):
+
+| | Frames a blink | Of them closed | Most common patterns |
+| --- | --- | --- | --- |
+| even (now) | 3.74 | 1.49 | HCCH 45 %, HCH 32 %, HHCH 7 % |
+| asymmetric | 6.01 | 1.80 | HCCHHH 37 %, HCHHH 14 %, HCCHH 14 % |
+
+Every blink still shows a closed frame. The even blink opens as fast as it closes (often one half frame each side); the asymmetric
+one closes in one half frame and opens through three.
+
+**Media.** [`5-blink-strip.png`](../specs/ui-mocks/actions/smooth/core/5-blink-strip.png): the head at 30 fps from 2.70 s in
+`idle_breathe` (seed 1), the same blink, even on top, asymmetric below.
+[`5-blink-shape-quarter-speed.gif`](../specs/ui-mocks/actions/smooth/core/5-blink-shape-quarter-speed.gif): 原来（眨眼对称） and
+慢睁眼 side by side, 2.5 to 3.2 s at a quarter of the speed.
+
+**For Roger.** Which blink he prefers; one look at the strip or the GIF is enough. It costs nothing to switch.
+
+## Not done, and the baseline's other findings
+
+These are notes for Roger; this branch does not change them.
+
+- **The best walk phase to enter a clip** (research item 5's second half): not done. Clips still enter at the walk's phase of the
+  moment; the fade sized by the gap (item 2) covers what this would have avoided.
+- **Acceleration steps at keys on short, fast segments** (baseline finding 4; research item 10, C2 tangents): not done.
+  `scratch_head`'s far hand (242 px/s at its key at 1.633 s), `kick_stone`'s foot (222 at 0.700 s) and `shrug`'s wrist (112) still
+  snap at a key. The clip curves are cubic Hermite, smooth in speed but not in acceleration. Two ways: retime or add keys in those
+  three clips through the figure-motion flow (no format change), or a C2 tangent rule as a new opt-in key (a clip format version
+  and both players). The first is smaller.
+- **Instant eye swaps without a half frame** (baseline finding 5): not changed. `sit_stretch_legs` closes the eyes open → closed in
+  one frame, and `pick_up` swaps the eye open → smile while the head is nearly still. A one-frame `eyesHalf` key before each swap in
+  those two clips would soften it (a clip edit, no format change); a player rule that puts a half frame between any open and closed
+  eye swap is the other way (it changes the default frames, so fingerprints).
+- **`idle_breathe` still audits as slow** (the stillness warning, 1.8): its loop is long and quiet by design; the cyclic seam (item 1)
+  removed its stop at the wrap, not its slowness.
+
+## What Roger decides
+
+1. Items 2 and A are on by default. Item 2 changes no library clip (it guards clips made later). Item A changes the start step
+   after Release's stretch by up to about 2 px for a few frames, with no version change (as the 31 October stop and start fix).
+2. `c2Weights` (B): leave off, and retune `wipe_sweat` and `pick_up` instead?
+3. `idle` (3): off, 1 or 2.
+4. `overlap` (4): which gestures, 1 or 2 (not `scratch_head`).
+5. `blinkShape` (5): even or asymmetric.
+6. The three cyclic idles (1): one look on the Mac.

@@ -325,7 +325,7 @@ on the head while the arm passes behind it). The topmost instance with weight �
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle })` in
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape })` in
 `lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
 `smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
 the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
@@ -371,6 +371,9 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   pinned feet hold the legs, so the feet do not move.
 - **Blinks**: the first after `1.5 + 2r` s, then every `3 + 3r` s; each lasts `0.10 + 0.05r` s: `eyesHalf` for its first and
   last 30 %, `eyesClosed` between, `eye_hi` `eyesHalf` then `none`; with probability 0.15 a second blink follows 0.15 s later.
+  `blinkShape: 'asymmetric'` (opt-in, 1 November 2026; Swift `Options.blinkShape`; the default is `'even'`, as above): closing fast
+  and opening slowly, as people blink: the blink lasts 1.6 times the drawn length (0.16 to 0.24 s), `eyesHalf` for its first 20 %,
+  `eyesClosed` to 50 %, `eyesHalf` for the last 50 %. The draws are the same, so the blinks come at the same times.
 - **Random numbers**: mulberry32 (`a = a + 0x6D2B79F5` mod 2³²; `t = imul(a ^ a >>> 15, a | 1)`;
   `t ^= t + imul(t ^ t >>> 7, t | 61)`; result `((t ^ t >>> 14) >>> 0) / 2³²`), seeded with `seed` for the blinks and with
   `seed ^ 0x9E3779B9` for the breaths. Draw order: blinks: first gap; per blink: duration, double; then the next gap.

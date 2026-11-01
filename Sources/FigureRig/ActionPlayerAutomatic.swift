@@ -233,10 +233,12 @@ struct Automatic: Sendable {
         0.5 - 0.5 * cos(2 * Double.pi * (p < 0.4 ? p / 0.4 * 0.5 : 0.5 + (p - 0.4) / 0.6 * 0.5))
     }
 
-    /// The eyes during a blink: half closed for its first and last 30 %, closed between; nil between blinks.
-    func blinkState(clock: Double) -> String? {
+    /// The eyes during a blink: half closed for its first and last 30 %, closed between; `asymmetric` (closing fast, opening
+    /// slowly): half for the first 20 %, closed to 50 %, half for the last 50 %; nil between blinks.
+    func blinkState(clock: Double, shape: FigureActionPlayer.BlinkShape = .even) -> String? {
         guard blinkStart >= 0 else { return nil }
         let u = (clock - blinkStart) / blinkDuration
+        if shape == .asymmetric { return u < 0.2 || u >= 0.5 ? Self.eyesHalf : Self.eyesClosed }
         return u < 0.3 || u > 0.7 ? Self.eyesHalf : Self.eyesClosed
     }
 }
@@ -257,7 +259,8 @@ extension FigureActionPlayer {
         }
         if auto.blinkStart < 0 && clock >= auto.blinkNext {
             auto.blinkStart = auto.blinkNext
-            auto.blinkDuration = auto.blinkRandom.uniform(PlayerTuning.blinkDuration)
+            // (an asymmetric blink lasts 1.6 times the drawn length, from the same draw: the schedule draws as before)
+            auto.blinkDuration = auto.blinkRandom.uniform(PlayerTuning.blinkDuration) * (options.blinkShape == .asymmetric ? 1.6 : 1)
             auto.blinkDouble = auto.blinkRandom.next() < PlayerTuning.blinkDouble
         }
     }

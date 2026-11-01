@@ -52,7 +52,8 @@ public struct FigureActionPlayer: Sendable {
     /// the pose gap they cover (FORMAT.md, "Player", "Fades from the gap"); off, every fade is the clip's own. `c2Weights` (the
     /// lab's, off by default): IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat.
     /// `idle` (the lab's, 0 by default: off): the layered idle's amplitude, small sines with unrelated periods on the head, the
-    /// chest, the neck and the hip, less while walking (FORMAT.md, "Player").
+    /// chest, the neck and the hip, less while walking (FORMAT.md, "Player"). `blinkShape` (the lab's): how a blink closes and
+    /// opens.
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
@@ -60,16 +61,26 @@ public struct FigureActionPlayer: Sendable {
         public var gapFades: Bool
         public var c2Weights: Bool
         public var idle: Double
+        public var blinkShape: BlinkShape
 
         public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
-                    gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0) {
+                    gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0, blinkShape: BlinkShape = .even) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
             self.gapFades = gapFades
             self.c2Weights = c2Weights
             self.idle = idle.isFinite ? max(0, idle) : 0
+            self.blinkShape = blinkShape
         }
+    }
+
+    /// How a blink closes and opens (the lab's `blinkShape`).
+    public enum BlinkShape: String, Sendable, Equatable {
+        /// Half closed, closed, half closed over 30, 40 and 30 % of 0.10–0.15 s (the default).
+        case even
+        /// Closing fast, opening slowly (as people blink): 20, 30 and 50 % of 0.16–0.24 s.
+        case asymmetric
     }
 
     /// What the legs are doing.

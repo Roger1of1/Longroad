@@ -804,6 +804,20 @@ test('format version 4: overlap samples the neck, head, forearms and hands later
   near(R.sampleClip(loop, 0.02, false, true).ch['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, 1.96), 1e-12, 'wrapped');
 });
 
+test('blinkShape asymmetric (opt-in): closing fast, opening slowly, 0.16-0.24 s; the schedule draws as before', () => {
+  const runs = blinkShape => { const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 3, clips: {}, blinkShape }); p.startStanding(0);
+    const out = []; for (let k = 0; k < 240 * 30; k++) out.push(p.update(1 / 240).swaps.features || null); return out; };
+  const blinks = seq => { const list = []; let cur = null; seq.forEach((v, k) => { if (v && !cur) { cur = { start: k, states: [] }; list.push(cur); } if (cur) { if (v) cur.states.push(v); else cur = null; } }); return list; };
+  const even = blinks(runs(undefined)), asym = blinks(runs('asymmetric'));
+  assert(even.length >= 5 && even.length === asym.length, `${even.length} and ${asym.length} blinks`);
+  for (const b of asym) {
+    const n = b.states.length, closed = b.states.indexOf('eyesClosed'), reopen = b.states.lastIndexOf('eyesClosed');
+    assert(n / 240 >= 0.159 && n / 240 <= 0.241, `an asymmetric blink lasts ${n / 240} s`);
+    assert(closed / n < 0.22 && (n - reopen - 1) / n > 0.45, `half ${closed} closed to ${reopen} of ${n}`);
+  }
+  assert.throws(() => R.createActionPlayer(ART, WALKS, { blinkShape: 'slow' }), /blinkShape/);
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

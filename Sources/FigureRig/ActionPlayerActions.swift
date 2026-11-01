@@ -793,7 +793,7 @@ extension FigureActionPlayer {
         }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
-                           blink: auto.blinkState(clock: clock), look: look, drawOrder: drawOrder, walkShare: base.walkShare,
+                           blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,
                            springs: springs)
     }
 }

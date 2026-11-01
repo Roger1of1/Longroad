@@ -1409,9 +1409,14 @@ function createActionPlayer(ART, WALKS, opts) {
   // (per-bone spring settings over SPRING_DEFAULTS, { name: { field: value } })
   // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026);
   // c2Weights: IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat (off by default);
-  // idle: the layered idle's amplitude (0, the default: off; 1: IDLE_LAYERS as written)
+  // idle: the layered idle's amplitude (0, the default: off; 1: IDLE_LAYERS as written); blinkShape: 'even' (the default: half,
+  // closed, half over 30/40/30 % of 0.10-0.15 s) or 'asymmetric' (closing fast, opening slowly: 20/30/50 % of 0.16-0.24 s)
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
-    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false, idle: 0 }, PLAYER_DEFAULTS, opts || {});
+    breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false, idle: 0,
+    blinkShape: 'even' }, PLAYER_DEFAULTS, opts || {});
+  if (o.gapFades === undefined) o.gapFades = true;
+  if (o.blinkShape === undefined) o.blinkShape = 'even';
+  if (!['even', 'asymmetric'].includes(o.blinkShape)) throw new Error(`blinkShape must be even or asymmetric, not ${o.blinkShape}`);
   const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
   const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
@@ -1874,9 +1879,17 @@ function createActionPlayer(ART, WALKS, opts) {
       const end = blink.start + blink.dur; blink.start = -1;
       blink.next = end + (blink.dbl ? o.blinkDoubleGap : uni(rngBlink, o.blinkGap));
     }
-    if (blink.start < 0 && time >= blink.next) { blink.start = blink.next; blink.dur = uni(rngBlink, o.blinkDur); blink.dbl = rngBlink() < o.blinkDouble; }
+    // (an asymmetric blink lasts 1.6 times the drawn length, 0.16-0.24 s, from the same draw: the schedule draws as before)
+    if (blink.start < 0 && time >= blink.next) { blink.start = blink.next; blink.dur = uni(rngBlink, o.blinkDur) * (o.blinkShape === 'asymmetric' ? 1.6 : 1); blink.dbl = rngBlink() < o.blinkDouble; }
   }
-  const blinkState = () => { if (blink.start < 0) return null; const u = (time - blink.start) / blink.dur; return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed'; };
+  // The eyes during a blink: half closed for its first and last 30 % and closed between; asymmetric (as people blink, and as Live2D
+  // times it): half for the first 20 %, closed to 50 %, half for the last 50 %
+  const blinkState = () => {
+    if (blink.start < 0) return null;
+    const u = (time - blink.start) / blink.dur;
+    if (o.blinkShape === 'asymmetric') return u < 0.2 || u >= 0.5 ? 'eyesHalf' : 'eyesClosed';
+    return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed';
+  };
 
   // ---------- One substep's final pose ----------
   function compose() {

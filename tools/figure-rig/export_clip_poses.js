@@ -441,8 +441,8 @@ const SEQUENCES = [
     },
   },
   {
-    name: 'opt_idle_layers', clips: 'lab', slope: 5, seed: 16, start: { op: 'startStanding', x: 0, front: 1 }, options: { idle: 1.5 },
-    note: 'the player option idle (the layered idle) at 1.5: standing for 8 s, idle_breathe for a turn, then walking on (none in the walk)',
+    name: 'opt_idle_layers', clips: 'lab', slope: 5, seed: 16, start: { op: 'startStanding', x: 0, front: 1 }, options: { idle: 1.5, blinkShape: 'asymmetric' },
+    note: 'the player options idle (the layered idle) at 1.5 and blinkShape asymmetric: standing for 8 s, idle_breathe for a turn, then walking on (no idle in the walk)',
     driver() {
       let loops = 0, walkAt = null;
       return (step, events, cmd, p) => {
