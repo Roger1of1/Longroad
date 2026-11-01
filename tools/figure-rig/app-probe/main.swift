@@ -4,8 +4,11 @@
 //   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
 //   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
 //   clips [--adaptive]        each bundled clip as the DEBUG preview plays it: strips per pose, a frame's time, the root's move
-//   shimmer [OUT.json]        the strip budget's tolerance switches and strip-count changes per clip at 30 fps, and how far a
-//                             part's drawing moves from the tolerance alone; OUT.json for tools/motion.js smooth --shimmer
+//   shimmer [OUT.json] [--rate HZ]
+//                             the strip budget's tolerance switches and strip-count changes per clip at 30 fps (or HZ), how far a
+//                             part's drawing moves from the tolerance alone, and the re-cut jump (the same pose drawn with the
+//                             previous frame's tiles and with its own) for the walk, the stretch and the actions; OUT.json for
+//                             tools/motion.js smooth --shimmer
 //   seated                  a seated pose's strips per part at several tolerances
 //   export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
 //                             the pose source playing actions at 30 fps, for render_figure_walk.py
@@ -526,14 +529,166 @@ func shimmer(_ path: String?, fps: Double = 30) -> Int32 {
         run(name, .clip(name), seconds: seconds)
     }
     run("director tour", .director, seconds: 60)
+    let recut = recutJumps(fps: fps)
     guard let path else { return 0 }
     let document: [String: Any] = [
         "note": String(format: "tools/figure-rig/app-probe/run.sh shimmer: RigPoseSource.stripBudget (fine %.0f px, coarse %.0f px; coarse above %d strips at fine, fine below %d, %.2f s dwell, decided every %.2f s) on each bundled clip as the DEBUG preview plays it (FigureActionStage .clip, one turn), %.0f fps, young, Steady, 5°. Drawn change: the same pose cut at fine and at coarse, the largest move of a part's drawing on a 4 px grid of each strip's own tile (its source less the overlap; PSD px; tiles, not painted pixels); withOverlapsMax counts the whole sources, overlaps and folds included (an upper bound).", rule.fine, rule.coarse, rule.high, rule.low, rule.dwell, rule.every, fps),
         "budget": ["fine": rule.fine, "coarse": rule.coarse, "high": rule.high, "low": rule.low, "dwell": rule.dwell, "every": rule.every],
         "fps": fps,
         "clips": rows,
+        "recut": recut,
     ]
     return write(document, to: path, what: "\(rows.count) rows")
+}
+
+// MARK: - shimmer: the jump a re-cut makes
+
+/// How far each part's drawing moves when a frame is drawn with `a`'s strips instead of `b`'s, the same pose cut two ways:
+/// for each painted 4 px cell of the part (`FigurePart.paintedPoints`), the strip that draws it in each (the last strip whose
+/// source holds the point: a part's strips replace one another in order, `FigureDrawing`), the distance between where the two
+/// strips put it; per part, the largest (PSD px). Only `parts` are measured (the others' strips did not change).
+func recutJump(_ a: FigurePose, _ b: FigurePose, parts: Set<FigurePart>) -> (max: Double, part: FigurePart?, p99: Double) {
+    var worst = 0.0
+    var worstPart: FigurePart?
+    var moves: [Double] = []
+    for pa in a.parts where parts.contains(pa.part) && !pa.isHidden {
+        guard let pb = b.parts.first(where: { $0.part == pa.part }) else { continue }
+        let points = paintedPointsCache[pa.part] ?? pa.part.paintedPoints
+        paintedPointsCache[pa.part] = points
+        let box = pa.part.artBox
+        let columns = Int((box.width / 4).rounded(.up)), rows = Int((box.height / 4).rounded(.up))
+        func owners(_ strips: [StripPose]) -> [Int32] {
+            var own = [Int32](repeating: -1, count: columns * rows)
+            for (k, s) in strips.enumerated() {
+                // Cells whose centre ((c + 0.5) × 4) lies in the source.
+                let c0 = max(0, Int((s.source.x / 4 - 0.5).rounded(.up))), c1 = min(columns - 1, Int(((s.source.x + s.source.width) / 4 - 0.5).rounded(.down)))
+                let r0 = max(0, Int((s.source.y / 4 - 0.5).rounded(.up))), r1 = min(rows - 1, Int(((s.source.y + s.source.height) / 4 - 0.5).rounded(.down)))
+                guard c0 <= c1, r0 <= r1 else { continue }
+                for r in r0...r1 {
+                    for c in c0...c1 { own[r * columns + c] = Int32(k) }
+                }
+            }
+            return own
+        }
+        let oa = owners(pa.strips), ob = owners(pb.strips)
+        for p in points {
+            let index = Int(p.y / 4) * columns + Int(p.x / 4)
+            guard index < oa.count, oa[index] >= 0, ob[index] >= 0 else { continue }
+            let u = pa.strips[Int(oa[index])].transform.apply(x: p.x, y: p.y)
+            let v = pb.strips[Int(ob[index])].transform.apply(x: p.x, y: p.y)
+            let d = ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y)).squareRoot()
+            moves.append(d)
+            if d > worst { worst = d; worstPart = pa.part }
+        }
+    }
+    moves.sort()
+    let p99 = moves.isEmpty ? 0 : moves[min(moves.count - 1, Int(Double(moves.count - 1) * 0.99))]
+    return (worst, worstPart, p99)
+}
+
+nonisolated(unsafe) var paintedPointsCache: [FigurePart: [(x: Double, y: Double)]] = [:]
+
+/// One frame of a sequence the re-cut probe follows: the pose drawn, its tiles, the same pose with the previous frame's tiles,
+/// and whether the strip budget switched.
+struct RecutFrame {
+    let pose: FigurePose
+    let tiling: FigureTiling
+    let withPrevious: FigurePose?
+    let switched: Bool
+}
+
+/// The re-cut jump (the smooth-player research, items 3 and 11): for the sequences Home shows or will show, frame by frame at
+/// `fps`, the same pose drawn with the previous frame's tiles and with its own (`FigureTiling`), so the difference is the
+/// tessellation alone: how often the tiles change, and how far a part's drawing jumps when they do (p95 and max over the
+/// frames, the worst part each frame), with the strip budget's switches. Rows for the shimmer JSON (`recut`).
+func recutJumps(fps: Double) -> [[String: Any]] {
+    let t0 = 800_000_000.0
+    let walk = WalkParameters()
+    print("")
+    print(String(format: "Re-cut jump, %.0f fps: the same pose drawn with the previous frame's tiles and with its own, the largest move of a", fps))
+    print("part's drawing over its painted 4 px cells (PSD px; 1 PSD px = 0.1 pt on Home). Frames whose tiles changed; the jump over")
+    print("all frames (p95, max) and over the frames whose tiles changed (median, p95); the same for each frame's 99th percentile")
+    print("over the moved parts' cells (without the few cells in a fold, where strips overlap with different maps at any cut);")
+    print("the worst part; budget switches a second; strips a pose.")
+    var rows: [[String: Any]] = []
+    func measure(_ label: String, seconds: Double, _ next: (Double, FigureTiling?) -> RecutFrame) {
+        let frames = Int((seconds * fps).rounded())
+        var previous: FigureTiling?
+        var changed = 0, switches = 0
+        var all: [Double] = [], whenChanged: [Double] = [], typical: [Double] = []
+        var parts: [FigurePart: Double] = [:]
+        var strips: [Int] = []
+        for frame in 0..<frames {
+            let f = next(t0 + Double(frame) / fps, previous)
+            strips.append(f.pose.stripCount)
+            if f.switched { switches += 1 }
+            defer { previous = f.tiling }
+            guard let before = previous, let drawn = f.withPrevious else { continue }
+            let moved = Set(f.tiling.changedParts(from: before))
+            guard !moved.isEmpty else {
+                all.append(0)
+                typical.append(0)
+                continue
+            }
+            changed += 1
+            let jump = recutJump(f.pose, drawn, parts: moved)
+            all.append(jump.max)
+            typical.append(jump.p99)
+            whenChanged.append(jump.max)
+            if let part = jump.part { parts[part, default: 0] = max(parts[part, default: 0], jump.max) }
+        }
+        func q(_ values: [Double], _ p: Double) -> Double {
+            guard !values.isEmpty else { return 0 }
+            let s = values.sorted()
+            return s[min(s.count - 1, Int((Double(s.count - 1) * p).rounded()))]
+        }
+        let compared = max(all.count, 1)
+        let worst = parts.max { $0.value < $1.value }?.key.rawValue ?? "-"
+        let r2 = { (x: Double) in (x * 100).rounded() / 100 }
+        print(String(format: "  %@ %5d frames  tiles changed %5.1f %%  jump p95 %5.2f, max %5.2f  when changed: median %5.2f, p95 %5.2f  cells' p99: p95 %5.2f, max %5.2f  worst %@  switches %.2f/s  strips %.0f",
+                     (label as NSString).padding(toLength: 22, withPad: " ", startingAt: 0) as NSString, frames,
+                     Double(changed) / Double(compared) * 100, q(all, 0.95), all.max() ?? 0, q(whenChanged, 0.5), q(whenChanged, 0.95),
+                     q(typical, 0.95), typical.max() ?? 0, worst as NSString, Double(switches) / seconds,
+                     Double(strips.reduce(0, +)) / Double(max(strips.count, 1))))
+        rows.append(["name": label, "fps": fps, "frames": frames, "tilesChangedShare": r2(Double(changed) / Double(compared)),
+                     "jumpP95": r2(q(all, 0.95)), "jumpMax": r2(all.max() ?? 0), "changedMedian": r2(q(whenChanged, 0.5)),
+                     "changedP95": r2(q(whenChanged, 0.95)), "cellsP99P95": r2(q(typical, 0.95)), "cellsP99Max": r2(typical.max() ?? 0),
+                     "worstPart": worst, "switchesPerSecond": r2(Double(switches) / seconds),
+                     "meanStrips": r2(Double(strips.reduce(0, +)) / Double(max(strips.count, 1)))])
+    }
+    // Home's walk (Release): the pose source's rig at 3 px, its own tiles every frame.
+    var caches = RigPoseSource.Caches()
+    measure("walk (Home)", seconds: fps > 60 ? 3 : 8) { time, previous in
+        let pose = caches.walkingPose(walk, at: time)
+        let rig = caches.walks.last!.rig
+        if time == t0 { expect(rig.pose(tiling: rig.tiling()) == pose, "recut: the walk's own tiles draw its pose") }
+        return RecutFrame(pose: pose, tiling: rig.tiling(), withPrevious: previous.map { rig.pose(tiling: $0) }, switched: false)
+    }
+    // The stretch at a focus session's end (Release), from the end to where the walk takes over: the clip player at 3 px.
+    if let clip = FigureActionClips.stretch, let handover = RigPoseSource.Handover.find(walk, clip: clip) {
+        var player = RigPoseSource.Stretch.player(walk, clip: clip)
+        var shown = 0.0
+        measure("stretch (focus end)", seconds: handover.elapsed) { time, previous in
+            RigPoseSource.Stretch.run(&player, from: shown, to: time - t0)
+            shown = time - t0
+            return RecutFrame(pose: player.pose(), tiling: player.tiling(), withPrevious: previous.map { player.pose(tiling: $0) }, switched: false)
+        }
+    }
+    // Actions as the DEBUG preview (and the trigger table) play them: the stage within the strip budget.
+    for (label, name, seconds) in [("sit chain (sit_idle)", "sit_idle", 7.8), ("pick_up", "pick_up", 4.4), ("idle_breathe", "idle_breathe", 8.0),
+                                   ("hands_on_knees", "hands_on_knees", 4.5)] {
+        var staged = RigPoseSource.Staged(parameters: walk, actions: FigureActions(program: .clip(name), freezeAt: nil), firstTime: t0)
+        measure(label, seconds: seconds) { time, previous in
+            let wasCoarse = staged.budget.isCoarse
+            let pose = staged.pose(at: time)
+            let stage = staged.stage
+            let tiling = stage.tiling(stripTolerance: staged.budget.tolerance)
+            if time == t0 + 1 { expect(stage.pose(tiling: tiling) == pose, "recut: \(label)'s own tiles draw its pose") }
+            return RecutFrame(pose: pose, tiling: tiling, withPrevious: previous.map { stage.pose(tiling: $0) },
+                              switched: staged.budget.isCoarse != wasCoarse)
+        }
+    }
+    return rows
 }
 
 // MARK: - export
@@ -922,7 +1077,8 @@ case "clips":
 case "shimmer":
     let rate = arguments.firstIndex(of: "--rate").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil } ?? 30
     let out = arguments.dropFirst().first { $0.hasSuffix(".json") }
-    exit(shimmer(out, fps: rate))
+    let status = shimmer(out, fps: rate)
+    exit(failures == 0 ? status : 1)
 case "trace" where arguments.count >= 3:
     let program: FigureActionStage.Program = arguments[1] == "director" ? .director : .clip(arguments[1])
     var stage = FigureActionStage(program: program, states: FigureStates.bundled, time: 0)

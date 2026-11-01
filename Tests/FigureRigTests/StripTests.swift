@@ -44,6 +44,26 @@ struct StripTests {
         }
     }
 
+    @Test("a frame's tiles draw its pose; another frame's tiles draw the same skeleton cut differently (FigureTiling)")
+    func tiling() {
+        var rig = FigureRig()
+        rig.advance(to: 4.3)
+        let own = rig.tiling()
+        #expect(rig.pose(tiling: own) == rig.pose())
+        #expect(own.tileCount + 8 == rig.pose().stripCount, "the bending parts' tiles and the eight rigid parts")
+        rig.advance(to: 4.3 + 1.0 / 30)
+        #expect(!own.changedParts(from: rig.tiling()).isEmpty, "the walk re-cuts some part between two frames")
+        let previous = rig.pose(tiling: own)
+        #expect(previous != rig.pose() && previous.stripCount == own.tileCount + 8)
+        // The action player and the stage, at their own tolerance and another.
+        var stage = FigureActionStage(program: .clip("sit_idle"), stripTolerance: 3, time: 0)
+        stage.advance(to: 3.5)
+        for tolerance in [3.0, 6.0] {
+            #expect(stage.pose(tiling: stage.tiling(stripTolerance: tolerance)) == stage.pose(stripTolerance: tolerance), "\(tolerance)")
+        }
+        #expect(stage.tiling(stripTolerance: 6).tileCount < stage.tiling(stripTolerance: 3).tileCount)
+    }
+
     @Test("tiles split where the limb bends: a bent knee gets small tiles, the straight torso top keeps large ones")
     func adaptive() {
         let walk = WalkParameters()
