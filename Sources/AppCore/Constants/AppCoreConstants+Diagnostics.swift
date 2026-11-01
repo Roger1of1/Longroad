@@ -5,6 +5,12 @@ extension AppCoreConstants {
     public enum Diagnostics {
         /// App Group 容器下放 MetricKit 载荷的目录（目录级排除 iCloud 备份，不进加密导出）。
         public static let directoryName = "Diagnostics"
+        /// The Data Protection class of that directory (research PR-1, 1 November 2026): class C, as the store
+        /// (`VitalsStoreLocation.storeProtection`), set explicitly. Not class A: MetricKit hands its payloads over whenever the
+        /// app runs, a background launch with the phone locked included (a HealthKit delivery, BGAppRefresh), and a class A file
+        /// cannot be created then, so that payload would be lost (MetricKit does not deliver it again). The payloads hold no
+        /// health data, and the report the person shares is text built in the foreground, not a file.
+        public static let archiveProtection: FileProtectionType = .completeUntilFirstUserAuthentication
         /// 至多保留这么多个载荷（MetricKit 一天至多各一个指标、诊断载荷，30 个约两周多）。
         public static let maximumPayloads = 30
         /// 载荷最久保留这么多天（与上一条两者取严）。

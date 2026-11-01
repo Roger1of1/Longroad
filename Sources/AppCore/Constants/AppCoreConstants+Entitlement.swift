@@ -58,5 +58,12 @@ extension AppCoreConstants {
         /// 改名 Longroad 时前后缀随之换（裁定 R-P6-33）。导入不看后缀（文件选择器收 `.data`），改名前导出的备份照样能导入。
         public static let exportFilePrefix = "Longroad-"
         public static let exportFileExtension = "lrbackup"
+        /// How an export file (the encrypted backup and the wellness export, `AppEnvironment.writeExportFile`) is written:
+        /// atomically, with Data Protection class A (complete protection; research PR-1, 1 November 2026). An export is written
+        /// in the foreground when the person asks for it and only handed to the share sheet; nothing reads it in the background,
+        /// so the class costs nothing, and the copy left in the temporary directory is unreadable about 10 seconds after the
+        /// phone locks. Never for the store, the App Group defaults or the diagnostics archive, which background work reads or
+        /// writes while the phone is locked (`VitalsStoreLocation.storeProtection`, `Diagnostics.archiveProtection`).
+        public static let exportWritingOptions: Data.WritingOptions = [.atomic, .completeFileProtection]
     }
 }

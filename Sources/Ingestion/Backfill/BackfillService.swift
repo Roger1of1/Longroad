@@ -22,6 +22,8 @@ import WhoopClient
 ///    `X-RateLimit-Reset` 之后；未连接、需要重新授权、瞬时失败、被拒 → 停在页边界，下次触发同一游标重试。每类有页数上限
 ///   （合计 20，规格 11.3「至多 20 次」），这是回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget` 碰都不碰）。
 ///    锻炼不进引擎，它的落库不算「改变了历史」（不因它全量重放、重结算）。
+///    For the Apple Watch night source these pages are read from HealthKit (`AppleNightlyReader`): a locked device stops at the
+///    page boundary as well (`healthLocked`, nothing of the page stored), and the next trigger reads the page again.
 ///    窗口在**第一页真正拉到之前**每次运行都重新对齐到这次运行的时刻：首启引导里点了「稍后再连」的用户，回填从那时起就开了、
 ///    停在等连接，几天后连上时窗口若还停在第一次判定那一刻，最前面几天白拉、最近几天反倒留给追赶。
 /// 2. **HealthKit**：库里窗内每个已闭合、还没有日聚合（或日聚合的窗口与现行白天窗不同）、算得出白天窗的周期，调 `HealthSummarising.appleDaily`
@@ -367,6 +369,13 @@ public actor BackfillService: BackfillGating {
                 // 这一类放弃了：记截断，接着拉下一类。
                 try await save(progress)
                 continue
+            } catch let error as HealthSourceError where Self.deferral(for: error) != nil {
+                // The Apple Watch night source reads these pages from HealthKit (`AppleNightlyReader`): a locked device (or source
+                // lists not ready) stops at the page boundary like the HealthKit step, nothing of the page stored, and the next
+                // trigger reads it again (research HK-1, 1 November 2026). It used to end the run as a store failure.
+                progress.issue = Self.deferral(for: error)
+                progress.issueDetail = String(describing: error)
+                return false
             }
             traffic?.noteSuccess()
             progress.failureStreak = 0

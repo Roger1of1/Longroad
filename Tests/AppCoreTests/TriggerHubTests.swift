@@ -58,6 +58,24 @@ struct TriggerHubTests {
         #expect(await harness.scene.reloader.reloadCount == 1)
     }
 
+    @Test("Sleep observer on a locked device (research HK-1): the filter's read throws the lock, nothing settles and no scene is written; after the unlock the next delivery settles")
+    func sleepObserverWhileLockedSettlesNothing() async throws {
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")))
+        await harness.scene.querying.setLatestCategoryEnd(Fixture.at(day: 0, hour: 7.2))
+        await harness.scene.querying.setLatestCategoryEndError(HealthSourceError.protectedDataUnavailable)
+
+        await harness.hub.healthObserverFired(identifier: "sleepAnalysis")
+        #expect(await harness.coordinator.triggers.isEmpty, "a locked read is not taken for a recent or an absent night")
+        #expect(await harness.scene.querying.latestSampleEndCalls.count == 1)
+        #expect(try await harness.scene.store.latestSceneSnapshot() == nil)
+        #expect(await harness.scene.reloader.reloadCount == 0)
+
+        await harness.scene.querying.setLatestCategoryEndError(nil)
+        await harness.hub.healthObserverFired(identifier: "sleepAnalysis")
+        #expect(await harness.coordinator.triggers == [.healthKitSleepObserver])
+        #expect(try await harness.scene.store.latestSceneSnapshot()?.reason == "settlement")
+    }
+
     @Test("触发中枢：workoutType 交付触发 exerciseEnded（只认最近 1 小时内结束的 Apple 锻炼）")
     func workoutDeliveryTriggersExerciseEnded() async throws {
         let harness = try await Harness()

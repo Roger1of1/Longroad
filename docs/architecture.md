@@ -202,6 +202,11 @@ SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`c
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
+**Data Protection.** (Research PR-1, 1 November 2026.) The store directory and the MetricKit archive are class C (complete until the
+first unlock), set explicitly (`VitalsStoreLocation.storeProtection`), because the widget and background work (HealthKit
+deliveries, BGAppRefresh, MetricKit's deliveries) read or write them while the phone is locked; export files are class A (`AppCoreConstants.DataRights.exportWritingOptions`),
+written in the foreground for the share sheet. `LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
+
 **Schema versions.** The store is at schema 4.0.0 (`VitalsSchema.V4`, eight tables), and **V4 is the floor**. V1–V3 (1.0.0–3.0.0),
 their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling of
 28 October 2026: every store the app can open was created at 4.0.0, which predates the App Group move to `group.com.longroad.app` on

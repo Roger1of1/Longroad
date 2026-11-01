@@ -475,6 +475,24 @@ struct DataErasureTests {
         #expect(!DataErasureService.isExportFile("Longroad-20260924.txt"))
         #expect(!DataErasureService.isExportFile("backup.lrbackup"))
     }
+
+    @Test("Export files are written atomically with Data Protection class A, exactly (research PR-1): read back wherever the volume reports a class")
+    func exportFilesAreClassA() throws {
+        let options = AppCoreConstants.DataRights.exportWritingOptions
+        #expect(options.contains(.atomic))
+        #expect(options.intersection(.fileProtectionMask) == .completeFileProtection, "class A, not B, C or none")
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("export-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent(AppCoreConstants.DataRights.exportFilePrefix + "20261101.lrbackup")
+        // A Mac volume without Data Protection may refuse class A; the app writes exports on iOS, where every volume has it.
+        guard (try? Data("sealed".utf8).write(to: file, options: options)) != nil else { return }
+        let value = try FileManager.default.attributesOfItem(atPath: file.path)[.protectionKey]
+        if let protection = (value as? FileProtectionType)?.rawValue ?? (value as? String) {
+            #expect(protection == FileProtectionType.complete.rawValue)
+        }
+    }
 }
 
 /// 墓碑读法（与组合根的准入同一个口径）。

@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import HealthKitSource
 import ModelEngine
 import Testing
 import VitalsCore
@@ -198,6 +199,54 @@ struct SettlementAgeAndCatchUpTests {
         let ladder = try JSONDecoder().decode(MicrolifeLadder.self, from: settlement.ladderPayload)
         #expect(ladder.stepKnots == [0, 4_000, 6_000, 8_000, 10_000])
         #expect(settlement.ageEngineVersion == AgeEngine.version)
+        #expect(try await store.events(kind: AgeService.weeklyEventKind).count == 1)
+    }
+
+    /// The day read as `FakeHealthSummary` reads it; the two blood-pressure reads of the weekly update meet the lock until
+    /// `unlock()` (research HK-1).
+    private actor BloodPressureLockedSummary: HealthSummarising {
+        private var locked = true
+        func unlock() { locked = false }
+        func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
+            AppleDailyRecord(
+                cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound, steps: 8200, walkingSpeed: nil,
+                vo2Max: nil, standHours: nil, heartSampleCount: 150, fetchedAt: window.upperBound
+            )
+        }
+        func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
+        func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+            if locked { throw HealthSourceError.protectedDataUnavailable }
+            return []
+        }
+        func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+            if locked { throw HealthSourceError.protectedDataUnavailable }
+            return []
+        }
+    }
+
+    @Test("A lock met by the age service's own reads (blood pressure, research HK-1): no settlement row, no week's estimate, noData; after the unlock the morning settles")
+    func lockedAgeReadDefersTheSettlement() async throws {
+        let store = try makeStore()
+        let whoop = await whoop(day: 9)
+        let health = BloodPressureLockedSummary()
+        let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let age = AgeService(
+            store: store, profile: profile, settings: ProfileSettings(),
+            lifeTable: try LifeTable.bundled(region: "US"), health: health, calendar: calendar
+        )
+        let now = morning(day: 9)
+        let coordinator = SettlementCoordinator(
+            whoop: whoop, store: store, health: health, engine: FakeEngine(), age: age, now: { now }, calendar: calendar
+        )
+
+        #expect(await coordinator.settle(trigger: .foreground) == .noData)
+        #expect(try await store.settlement(forCycle: CycleID("10")) == nil, "no row from a day the lock left half read")
+        #expect(try await store.events(kind: AgeService.weeklyEventKind).isEmpty)
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
+
+        await health.unlock()
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("10")))
+        #expect(try await store.settlement(forCycle: CycleID("10")) != nil)
         #expect(try await store.events(kind: AgeService.weeklyEventKind).count == 1)
     }
 

@@ -246,6 +246,8 @@ actor FakeHealthQuerying: HealthQuerying {
     var bucketStatisticsByQuantity: [HealthQuantity: [Date: Double]] = [:]
     var workoutRecords: [WorkoutRecord] = []
     var latestCategoryEnd: Date?
+    /// Non-nil: `latestSampleEnd` records the call and throws it (the sleep observer's filter on a locked device).
+    var latestCategoryEndError: (any Error)?
     var bucketError: (any Error)?
     /// 非 nil 时 `bucketError` 只对起点早于它的区间生效（例如只让 HR_base 的 14 天桶出错、当日的日内桶照常）。
     var bucketErrorCutoff: Date?
@@ -273,6 +275,10 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func setLatestCategoryEnd(_ end: Date?) {
         latestCategoryEnd = end
+    }
+
+    func setLatestCategoryEndError(_ error: (any Error)?) {
+        latestCategoryEndError = error
     }
 
     func setBucketError(_ error: (any Error)?, forRangesStartingBefore cutoff: Date? = nil) {
@@ -325,6 +331,7 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? {
         latestSampleEndCalls.append((category, allowedSources))
+        if let latestCategoryEndError { throw latestCategoryEndError }
         return latestCategoryEnd
     }
 

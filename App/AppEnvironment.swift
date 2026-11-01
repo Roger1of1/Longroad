@@ -706,6 +706,8 @@ final class AppEnvironment {
     }
 
     /// 重读健康 app 里的性别、生日与经期（设置页「重新读取」、档案缺失时回前台）。锁屏或读失败保留上次的读数。
+    /// A lock met by any of the reads (after the check at the start, research HK-1, 1 November 2026) keeps the last readings
+    /// too: a cycle length or wheelchair use read as absent would rebuild the engine on another profile.
     func reloadHealthFacts() async {
         guard UIApplication.shared.isProtectedDataAvailable else { return }
         let sex: Sex?
@@ -717,9 +719,17 @@ final class AppEnvironment {
             logger.notice("重读性别 / 生日失败：\(String(describing: error), privacy: .public)")
             return
         }
-        let cycleLength = try? await menstrualCycleLength()
+        let cycleLength: Double?
+        let usesWheelchair: Bool?
+        do {
+            cycleLength = try await optionalMenstrualCycleLength()
+            usesWheelchair = try readWheelchairUse()
+        } catch {
+            logger.notice("Protected data unavailable (locked) while re-reading the health facts: the last readings stay")
+            return
+        }
         let facts = HealthProfileFacts(
-            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
+            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: usesWheelchair
         )
         // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
         let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
@@ -924,36 +934,34 @@ final class AppEnvironment {
     /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与后台刷新（档案缺失时这些保持 nil）→ 刷来源缓存 → 注册观察者。全部成功返回 true。
     /// 观察者的注册（开后台交付约 7 次 IPC + 执行查询）放进独立任务，不挡首屏与首次结算；它首次执行时的即时交付由触发中枢合并。
     ///
-    /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`errorDatabaseInaccessible`）不是——返回 false，不 apply，稍后再读。
-    /// 经期查询失败只是周期项为 nil（锁屏同样稍后再读）。来源缓存刷不上也返回 false：之后的日内桶、锻炼、Apple 日聚合都要它。
+    /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`HealthSourceError.protectedDataUnavailable`，profile reader 与查询层都把
+    /// `errorDatabaseInaccessible` 归一成它）不是——返回 false，不 apply，稍后再读。
+    /// 经期查询失败只是周期项为 nil（锁屏同样稍后再读，轮椅使用也是）。来源缓存刷不上也返回 false：之后的日内桶、锻炼、Apple 日聚合都要它。
     private func prepareHealth() async -> Bool {
         var sex: Sex?
         var dateOfBirth: DateComponents?
         do {
             sex = try profileReader.biologicalSex()
             dateOfBirth = try profileReader.dateOfBirthComponents()
-        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+        } catch HealthSourceError.protectedDataUnavailable {
             logger.notice("受保护数据不可读（锁屏），档案稍后再读")
             return false
         } catch {
             logger.error("读取性别 / 生日失败，档案缺失：\(String(describing: error), privacy: .public)")
         }
 
-        var cycleLength: Double?
+        let cycleLength: Double?
+        let usesWheelchair: Bool?
         do {
-            cycleLength = try await menstrualCycleLength()
-        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
-            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
-            return false
-        } catch HealthSourceError.protectedDataUnavailable {
-            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
-            return false
+            cycleLength = try await optionalMenstrualCycleLength()
+            usesWheelchair = try readWheelchairUse()
         } catch {
-            logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
+            logger.notice("受保护数据不可读（锁屏），经期与轮椅使用稍后再读")
+            return false
         }
 
         let facts = HealthProfileFacts(
-            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
+            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: usesWheelchair
         )
         // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
         let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
@@ -973,13 +981,30 @@ final class AppEnvironment {
         return true
     }
 
-    /// 健康 app 里的轮椅使用（阶段 7 Task 4）。只进档案事实、不进引擎档案；读不到（未授权、没设置、锁屏）就是 nil，
-    /// 不挡档案的其余部分。
-    private func readWheelchairUse() -> Bool? {
+    /// 健康 app 里的轮椅使用（阶段 7 Task 4）。只进档案事实、不进引擎档案；读不到（未授权、没设置）就是 nil，
+    /// 不挡档案的其余部分。Throws only on a locked device (`HealthSourceError.protectedDataUnavailable`, research HK-1): read
+    /// as nil, the lock would rebuild the age side as if the person used no wheelchair.
+    private func readWheelchairUse() throws -> Bool? {
         do {
             return try profileReader.wheelchairUse()
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("读取轮椅使用失败，按没设置处理：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The profile's cycle length (`menstrualCycleLength()`), a failed read taken as no record. Throws only on a locked device
+    /// (`HealthSourceError.protectedDataUnavailable`, research HK-1): the caller keeps its last readings instead of a profile
+    /// without a cycle.
+    private func optionalMenstrualCycleLength() async throws -> Double? {
+        do {
+            return try await menstrualCycleLength()
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
             return nil
         }
     }

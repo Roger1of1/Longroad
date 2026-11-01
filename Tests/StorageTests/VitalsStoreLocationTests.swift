@@ -39,6 +39,30 @@ struct VitalsStoreLocationTests {
     }
     #endif
 
+    /// The Data Protection class of a file or directory as its name (`FileProtectionType.rawValue`); nil when the volume reports
+    /// none.
+    static func protectionClass(of url: URL) throws -> String? {
+        let value = try FileManager.default.attributesOfItem(atPath: url.path)[.protectionKey]
+        return (value as? FileProtectionType)?.rawValue ?? (value as? String)
+    }
+
+    @Test("The store directory carries Data Protection class C, set explicitly (research PR-1): read back wherever the volume reports a class, and preparing never fails over it")
+    func storeDirectoryIsClassC() throws {
+        let containerDirectory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: containerDirectory) }
+
+        #expect(VitalsStoreLocation.storeProtection == .completeUntilFirstUserAuthentication)
+        let directory = try VitalsStoreLocation.prepareStoreDirectory(inContainer: containerDirectory).deletingLastPathComponent()
+        if let protection = try Self.protectionClass(of: directory) {
+            #expect(protection == FileProtectionType.completeUntilFirstUserAuthentication.rawValue)
+        }
+        // Again on the existing directory (every launch): the same class.
+        _ = try VitalsStoreLocation.prepareStoreDirectory(inContainer: containerDirectory)
+        if let protection = try Self.protectionClass(of: directory) {
+            #expect(protection == FileProtectionType.completeUntilFirstUserAuthentication.rawValue)
+        }
+    }
+
     @Test("目录已存在时重复调用不报错，返回同一个存储文件 URL")
     func prepareStoreDirectoryIsIdempotent() throws {
         let containerDirectory = try makeTempDirectory()
