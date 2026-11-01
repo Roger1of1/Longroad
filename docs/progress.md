@@ -43,6 +43,20 @@ Roger: "去github研究优化动作播放器因为最终要做成业内顶级流
   `-DVFrameLog` run on a phone before any clock change; the 30 fps cap for fast gestures (slow them, 60 fps only during them, or
   keep); `idle` off/1/2, `overlap` per gesture, blink shape, `c2Weights` or retuning `wipe_sweat`/`pick_up`; one look at the three
   cyclic idles. Then a Mac round before any merge.
+- **Clip variants for Roger to pick** (`ce7de57`, `docs/research/2026-11-01-smooth-clip-variants.md`; variants only, no canonical
+  clip, Swift resource or golden changed): `wipe_sweat_slow_reach` (pop 816 → none), `pick_up_slow_reach` (377 and 331 → none),
+  `cheer_calm` / `stretch_calm` / `scratch_head_calm` / `wave_calm` (fastest step per 30 fps frame 244 / 165 / 152 / 142 → 93 / 94
+  / 90 / 89 PSD px, 0.3–0.63 s longer, less snap), `kick_stone_soft_keys` (key snap 223 → 94), `shrug_soft_keys` (112 → none),
+  `sit_stretch_legs_eye_half`, `pick_up_eye_half` (two half-closed frames; the latter not for the app yet: the app's eyes have no
+  smile art). GIFs in `docs/specs/ui-mocks/actions/smooth/clips/`.
+- **GPU mesh and frame pacing plan** (`92389e3`, `docs/research/2026-11-01-gpu-mesh-and-pacing-plan.md`, measuring tool
+  `tools/figure-rig/mesh-probe/`): draw the moving figure as fixed meshes with Metal (`CAMetalLayer` in the picture, a
+  `CADisplayLink` at 30 fps posing at `targetTimestamp`, vertices from `FigureSkin.deform`); widgets, Reduce Motion and stills keep
+  the strips. Measured on Linux (release): strips jump up to 10–11 px per 240 Hz step, a graded mesh (3,593 vertices) at most
+  0.11 px; CPU 0.25 ms (walk) and 0.36–0.41 ms (actions) per frame against 0.15 and 0.30–0.44 ms for strips. Estimated: GPU well
+  under 1 ms, about 4 MB. Phases P0 phone measurement, P1 pure mesh with goldens, P2 Metal renderer behind a DEBUG switch, P3 pixel
+  diff and power, P4 optional 60 fps for the seven fastest gestures, P5 Release after Roger: about 13–16 days, 3 Mac rounds, 2
+  phone sessions. Five questions for Roger at the end of the plan.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 
