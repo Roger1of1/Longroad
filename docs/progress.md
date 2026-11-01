@@ -95,6 +95,11 @@ was resolved, so a lane still on `claude/animation` can repeat it.
     app-typecheck stubs with Storage's prepared sources (an injected error is caught); the test itself runs only on macOS.
   - Checks (Linux): `app-typecheck/run-all.sh` exit 0 (App and Widget in all four configurations and through SIL, 0 errors,
     0 warnings; UITests only the 5 known Linux gaps); `app-probe/run.sh check` all passed.
+- **Mac round on `720b0f4` (`5f60e01`, 1 November 2026): green.** `swift test` with DV_SLOW_TESTS=1: 4,197 tests in 658
+  suites passed (the three fixes above hold, the compaction time-out test included); App and Widget in Debug, Release,
+  Internal and Beta built with 0 warnings. UI tests were not rerun: they passed on `ef0e6db` (68, 0 failures) and the fixes
+  touch only tests and the single-rectangle case of `SceneViewport.enclosing`. `main` (`8373f6f`) is contained in this branch.
+  Ready for Roger's approval to merge into `main`.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
