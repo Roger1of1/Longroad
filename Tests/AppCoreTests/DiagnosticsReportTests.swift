@@ -336,4 +336,64 @@ struct DiagnosticsReportTests {
         let stats = await gate.statistics()
         #expect(stats.generationsIssued == 2 && stats.handoverWaits == 1 && stats.supersededEntries == 1 && stats.handoverTimeouts == 0)
     }
+
+    // MARK: - Notifications sent (research PR-3, 1 November 2026)
+
+    @Test("Notifications sent: counted per local month and kind from the stored notificationSent events, the latest 12 months; totals beside the replay budget; no time or cycle shown")
+    func notificationsPerMonth() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let facts = NotificationFacts(
+            layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 2, windowWeeks: nil, cause: nil, action: nil
+        )
+        func record(_ id: String, _ kind: NotificationKind, daysAgo: Double) -> NotificationRecord {
+            NotificationRecord(
+                id: id, kind: kind, cycleID: kind == .weekly ? nil : Self.cycleID, dayIndex: kind == .weekly ? nil : 4,
+                deliverAt: now.addingTimeInterval(-daysAgo * 86_400), channel: .push, facts: facts
+            )
+        }
+        // Now is 2026-09-24: two acute alerts in September, a weekly summary on 31 August, and fourteen more about a month
+        // apart back to June 2025, so 16 months have one and the oldest four fall outside the 12 kept.
+        var records = [
+            record("acute.\(Self.cycleID)", .acuteInitial, daysAgo: 2), record("acute.e", .acuteEscalation, daysAgo: 1),
+            record("weekly.1", .weekly, daysAgo: 24),
+        ]
+        records += (2...15).map { record("weekly.old\($0)", .weekly, daysAgo: Double($0) * 30.5) }
+        try await store.appendEvents(try records.map { record in
+            (cycleID: record.cycleID ?? "", kind: AppCoreConstants.Notification.sentEventKind,
+             detail: try CanonicalJSON.encode(record), at: record.deliverAt)
+        })
+        try await store.appendEvent(
+            cycleID: "", kind: AppCoreConstants.Notification.sentEventKind, detail: Data("not a record".utf8), at: now
+        )
+
+        let counts = NotificationMonthCounts.count(records, calendar: calendar)
+        #expect(counts.months.count == 12, "the latest 12 months with any")
+        #expect(counts.months["2026-09"] == [.acuteInitial: 1, .acuteEscalation: 1])
+        #expect(counts.months["2026-08"] == [.weekly: 1] && counts.months["2025-10"] == [.weekly: 1])
+        #expect(counts.months["2025-09"] == nil, "older than the 12 latest months with any")
+        #expect(counts.total([.acuteInitial]) == 1)
+
+        let text = try await withDefaults { defaults in
+            let inputs = await DiagnosticsCollector.collect(
+                store: store, defaults: defaults, environment: DiagnosticsEnvironment(
+                    appVersion: "1.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"
+                ), traffic: nil, backfill: nil, pipeline: nil, archive: nil, now: now, calendar: calendar
+            )
+            #expect(inputs.notificationMonths == counts, "the undecodable event is left out")
+            return DiagnosticsReportBuilder.markdown(inputs)
+        }
+        #expect(text.contains("## Notifications sent (latest 12 months with any)"))
+        #expect(text.contains("| month | acute first | acute escalation | weekly |"))
+        #expect(text.contains("| 2026-09 | 1 | 1 | 0 |") && text.contains("| 2026-08 | 0 | 0 | 1 |"))
+        #expect(text.contains("- Over these 12 months: acute alerts 1, notifications in all 13. Replay budget for a person"))
+        #expect(!text.contains(Self.cycleID) && !text.contains("sleepRHR"), "no cycle or content")
+        #expect(text.hasSuffix("Redactions applied: 0\n"))
+
+        var empty = DiagnosticsInputs(environment: DiagnosticsEnvironment(
+            appVersion: "1.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"
+        ), generatedOn: "2026-09-24", versions: [:], schemaVersion: "4.0.0")
+        #expect(DiagnosticsReportBuilder.markdown(empty).contains("- None sent"))
+        empty.notificationMonths = nil
+        #expect(DiagnosticsReportBuilder.markdown(empty).contains("Notifications sent (latest 12 months with any)\n\n- Not available"))
+    }
 }

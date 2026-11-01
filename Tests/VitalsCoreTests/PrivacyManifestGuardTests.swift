@@ -10,7 +10,8 @@ import Testing
 @Suite("Source: the privacy manifests declare the required-reason APIs the code uses")
 struct PrivacyManifestGuardTests {
 
-    /// The approved reasons per category, as Apple lists them (NSPrivacyAccessedAPITypeReasons, checked 31 October 2026).
+    /// The approved reasons per category, as Apple lists them (NSPrivacyAccessedAPITypeReasons, checked 31 October 2026; re-read
+    /// on 1 November 2026 for research PR-3: still these five categories and 17 reasons).
     static let approvedReasons: [String: Set<String>] = [
         "NSPrivacyAccessedAPICategoryFileTimestamp": ["DDA9.1", "C617.1", "3B52.1", "0A2A.1"],
         "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1", "8FFB.1", "3D61.1"],

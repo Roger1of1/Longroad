@@ -44,6 +44,10 @@ public enum DiagnosticsReportBuilder {
             "HealthKit observer deliveries (last \(AppCoreConstants.Diagnostics.observerDeliveryDays) days)",
             observerDeliveries(inputs.observerDeliveries)
         )
+        lines += section(
+            "Notifications sent (latest \(AppCoreConstants.Diagnostics.notificationMonths) months with any)",
+            notifications(inputs.notificationMonths)
+        )
         lines += section("Pipeline gate (since launch)", inputs.pipeline.map { gate in
             [
                 "- Generations issued: \(gate.generationsIssued), handover waits: \(gate.handoverWaits), "
@@ -143,6 +147,27 @@ public enum DiagnosticsReportBuilder {
             let summary = merged[type]
             return [type, String(summary?.days ?? 0), String(summary?.deliveries ?? 0), String(summary?.mostInADay ?? 0)]
         })
+    }
+
+    /// Research PR-3: per local month, the acute alerts (first pushes and escalations) and the weekly summaries, then the totals
+    /// beside the replay's budget for a person with nothing going on (spec 7.1, R-P7-I20: red events ≤ 3.0 and pushes ≤ 6.0 a
+    /// person-year). Real use includes true alerts, so the budget only flags a rate far above it.
+    private static func notifications(_ counts: NotificationMonthCounts?) -> [String] {
+        guard let counts else { return ["- Not available"] }
+        guard !counts.months.isEmpty else { return ["- None sent"] }
+        let rows: [[String]] = counts.months.keys.sorted().map { month in
+            let kinds = counts.months[month] ?? [:]
+            return [
+                safe(month), String(kinds[.acuteInitial] ?? 0), String(kinds[.acuteEscalation] ?? 0), String(kinds[.weekly] ?? 0),
+            ]
+        }
+        let acute = counts.total([.acuteInitial])
+        let pushes = counts.total([.acuteInitial, .acuteEscalation, .weekly])
+        return table(["month", "acute first", "acute escalation", "weekly"], rows) + [
+            "",
+            "- Over these \(counts.months.count) months: acute alerts \(acute), notifications in all \(pushes). Replay budget for a "
+                + "person with nothing going on: red events at most 3.0 and pushes at most 6.0 a person-year.",
+        ]
     }
 
     /// 实地核对 1：每个量的每个来源——脱敏写法（`SourceAllowlist.redactedBundle`：没有设备 UUID、没有第三方 app 名）、分类、进不进白名单、

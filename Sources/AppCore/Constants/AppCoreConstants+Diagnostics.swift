@@ -31,6 +31,9 @@ extension AppCoreConstants {
         public static let observerDeliveriesKey = "diagnostics.observerDeliveries"
         /// `ObserverDeliveryCounts` keeps the local days of the latest two weeks, today included.
         public static let observerDeliveryDays = 14
+        /// The report counts the notifications sent in the latest this many local months that have any (`NotificationMonthCounts`,
+        /// research PR-3): a year, the span of the replay's per-person-year alert budget.
+        public static let notificationMonths = 12
         /// 事件种类、降级 key 这类「代码里的标识」在报告里的最大长度；超过或不像标识的归到「其它」。
         public static let identifierLength = 64
     }

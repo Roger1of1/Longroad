@@ -977,6 +977,20 @@ docs) were traced through their callers; each fix below was checked against the 
   (Linux): `run.sh` 2,524 tests in 382 suites, exit 0, no failure (the 3 known issues aside); `app-typecheck/run-all.sh` status
   0 (App and Widget, 0 errors, 0 warnings; the known Linux-only UITests errors aside); AppCore, CalibrationTrial and InspectCore
   with bodies, `AppCoreTests` and `InspectCoreTests` type-check clean. The Mac-only tests run on the next Xcode Cloud build.
+- **PR-3, release compliance (1 November 2026; no engine output change, nothing new stored):**
+  - Notifications per month: the shareable diagnostics report gains "Notifications sent", per local month (the latest 12 with
+    any) the acute alerts (first pushes and escalations) and the weekly summaries, with the totals beside the replay's budget for
+    a person with nothing going on (red events at most 3.0 and pushes at most 6.0 a person-year, R-P7-I20). Counted from the
+    stored `notificationSent` events (`NotificationMonthCounts`), so TestFlight can check the alert budget in real use without
+    anything leaving the phone; only months and counts appear. Test: `DiagnosticsReportTests.notificationsPerMonth` (Mac-only).
+  - Required-reason APIs re-read against Apple's page today: still the five categories and the same 17 reasons as
+    `PrivacyManifestGuardTests` holds (which runs on Linux and checks the shipped sources against both manifests). The shipped
+    code uses `UserDefaults` (CA92.1, and 1C8F.1 for the App Group) and `ProcessInfo.systemUptime` (35F9.1, the compaction's
+    budget); no file timestamp, disk space or keyboard API. Nothing this round added one (`fileSizeKey` is not on the list).
+  - Not done: the EU source pass (EU MDR Recital 19, MDCG 2019-11, the AI Act on generated text, the European Health Data
+    Space) before an EU submission. It is a research task for Roger to start when the EU launch is near.
+  - Validation (Linux): `app-typecheck/run-all.sh` status 0; AppCore with bodies and `AppCoreTests` type-check clean;
+    `PrivacyManifestGuardTests` pass. Xcode Cloud build 14 runs the Mac-only test.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
