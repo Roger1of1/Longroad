@@ -430,6 +430,11 @@ docs) were traced through their callers; each fix below was checked against the 
     Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`,
     `restampSurvivesAFailedSettlement`, `openCycleIsLeftToTheCatchUp` and the earlier deletion cases), `AppleWatchMorningsTests`;
     device: checks 63, 64 and 66 (new lines).
+  - **Second review of the night's fixes (1 November 2026).** Two read-only reviews of `80a6dc0..HEAD`; findings are verified
+    before they are fixed. The sleep observer's path (`TriggerHub.sleepObserverFired`) still counted a timed-out action decision or
+    report as done, though for an Apple Watch night the morning settlement often arrives that way: it now passes both steps' results
+    on, as the foreground does. Mac: `ActionWiringTests.hungActionStepOnTheSleepObserverIsNotRecordedAsDone`; AppCore and
+    AppCoreTests type-check clean against the stubs.
 - **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
   carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
   sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records

@@ -309,13 +309,15 @@ public actor TriggerHub {
         }
         await gated("睡眠观察者") { pass in
             let result = await self.settle(.healthKitSleepObserver)
-            await self.decideActions(after: result, pass: pass)
-            await self.assembleReport(after: result, pass: pass)
+            // A step past its limit does not count as done here either (`runStep`, 1 November 2026): for an Apple Watch night
+            // the morning settlement often arrives through this path, in a background delivery the app may be suspended after.
+            let decided = await self.decideActions(after: result, pass: pass)
+            let reported = await self.assembleReport(after: result, pass: pass)
             // No new settlement (a nap, a wake still waiting for its score): the settlement's re-read stored the sleep, which moves
             // the day's start and the sky, so the position is refreshed from a fresh read (type doc).
             let changed = self.takeNewSettlement(result)
             await self.refreshScene(settlementChanged: changed, freshRead: !changed)
-            await self.afterSuccessfulSettlement(result)
+            await self.afterSuccessfulSettlement(result, pass: pass, earlierStepsDone: decided && reported)
         }
     }
 
