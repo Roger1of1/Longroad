@@ -44,8 +44,10 @@ struct FigureActionsRenderingTests {
         for posture in [Posture.standing, .reading] {
             #expect(source.pose(for: Self.request(posture: posture, time: Self.t0 + 4, actions: actions)) != Self.drawn)
         }
-        // A preview plays over the stretch after a focus session too.
+        // A preview plays over the stretch after a focus session too. Its stage starts at the preview's first request, as
+        // `source`'s did at t0: a fresh source asked first at t0 + 3.5 would draw the clip's first frame there.
         let previewed = RigPoseSource()
+        _ = previewed.pose(for: Self.request(time: Self.t0, actions: actions))
         let stretching = previewed.pose(for: Self.request(time: Self.t0 + 3.5, actions: actions, focusEnd: Self.t0 + 2))
         #expect(stretching == seated, "the preview's frame, not the stretch's")
     }

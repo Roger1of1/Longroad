@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 31 October 2026 (`main` merged into the animation work on `claude/animation-main`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 1 November 2026 (the Mac round on `claude/animation-main` and its three fixes). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 
@@ -74,6 +74,27 @@ was resolved, so a lane still on `claude/animation` can repeat it.
 - **Open for Roger** (none changes Release today): the app's stretch could move to the library's version 2 `stretch` (retuned
   chest and head: up to 4.5 PSD px at the hands), and draw its closed eyes and the blinks (`stretchAttachments`); the trigger
   table is still his call (the figure-animation handoff, open question 2).
+- **Mac round on `ef0e6db` (`a5f73cf`, 31 October 2026; macOS 15.7.7, Xcode 26.3).** An earlier attempt the same day was
+  void: the checkout was switched to another branch mid-build (`error: fatalError`), and its result commit landed on that branch
+  unpushed; Roger dropped it and ran again alone. The rerun: App and Widget in Debug, Release, Internal and Beta built
+  with 0 warnings; UI tests 68 executed, 0 failures, 150 screenshots. `swift test` (DV_SLOW_TESTS=1): 4,197 tests, 3 failed:
+  - `FigureActionsRenderingTests.playsActions` ("a preview over the stretch", added by this branch's merge): the test's
+    second pose source was first asked at t0 + 3.5, so its stage started there and drew the clip's first frame, not the
+    3.5 s seated frame. The test now asks it at t0 first, as the first source was. `app-probe check` holds the same case
+    (passes on Linux; without the first request it differs, confirming the cause).
+  - `SceneViewportTests.figureReach` (from `main`): `SceneViewport.enclosing` rebuilt a single rectangle from its edges and
+    missed its width by an ulp. Ported `claude/sleepy-meitner-fcf9up`'s fix (`e26dd09`) verbatim: a single rectangle comes
+    back as it is.
+  - `VitalsStoreCompactionTests.timedOutVacuumIsRolledBackThenGivenUp` (from `main`; passed on the earlier Mac rounds of
+    `887cd37` and `b830ecc`, failed here): after three zero-budget attempts the marker was still pending, so at least one
+    attempt was not a timed-out VACUUM. The likely cause: a budget of 0 waits for no lock, and the containers the test used
+    just before close their connections when SwiftData lets them go, not always at once. The test now waits (at most 5 s)
+    until a raw connection can checkpoint the log in full and take a write lock, and names each attempt's outcome on a
+    failure (that line ported from `cb41863`). The wait's SQLite logic was checked with Python's sqlite3 (a reader
+    mid-read or a writer holding the lock: not free; idle connections: free); the test file type-checks clean against the
+    app-typecheck stubs with Storage's prepared sources (an injected error is caught); the test itself runs only on macOS.
+  - Checks (Linux): `app-typecheck/run-all.sh` exit 0 (App and Widget in all four configurations and through SIL, 0 errors,
+    0 warnings; UITests only the 5 known Linux gaps); `app-probe/run.sh check` all passed.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 

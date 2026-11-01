@@ -76,6 +76,20 @@ struct VitalsStoreCompactionTests {
         ))
     }
 
+    /// Waits (at most 5 s) until no other connection holds the store file. `writeResidue` and `deleteEverything` release their
+    /// containers on return, but SwiftData closes a container's connection when it lets the container go, not always before
+    /// the next line; a compaction with a budget of 0 waits for no lock, so it would report busy instead of timing out. The
+    /// likely reason the time-out test failed on the Mac round of claude/animation-main (31 October 2026), after passing on
+    /// earlier rounds: its marker was still pending after the three attempts.
+    private func waitUntilReleased(_ storeURL: URL) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            let probe = try RawConnection(storeURL)
+            if probe.isFree() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
     private func pending(_ storeURL: URL) -> Bool {
         VitalsStoreCompaction.isPending(inStoreDirectory: storeURL.deletingLastPathComponent())
     }
@@ -190,6 +204,8 @@ struct VitalsStoreCompactionTests {
         defer { removeStore(at: storeURL) }
         try await writeResidue(at: storeURL)
         try await deleteEverything(at: storeURL)
+        // A budget of 0 waits for no lock: first let the containers above let the file go.
+        try await waitUntilReleased(storeURL)
 
         var attempts: [VitalsStoreCompaction.Attempt] = []
         for _ in 0..<VitalsStoreCompaction.maxTimedOutAttempts {
@@ -197,9 +213,10 @@ struct VitalsStoreCompactionTests {
             attempts.append(attempt)
         }
 
-        #expect(attempts.allSatisfy { $0.outcome == .timedOut(.vacuum) })
-        #expect(attempts.dropLast().allSatisfy { $0.stillPending })
-        #expect(attempts.last?.stillPending == false && !pending(storeURL))
+        let outcomes: String = attempts.map { "\($0.outcome) pending \($0.stillPending)" }.joined(separator: "; ")
+        #expect(attempts.allSatisfy { $0.outcome == .timedOut(.vacuum) }, "\(outcomes)")
+        #expect(attempts.dropLast().allSatisfy { $0.stillPending }, "\(outcomes)")
+        #expect(attempts.last?.stillPending == false && !pending(storeURL), "\(outcomes)")
         let store = VitalsStore(modelContainer: try VitalsSchema.container(at: storeURL))
         #expect(try await store.latestSceneSnapshot()?.payload == Data("after".utf8))
     }
@@ -283,6 +300,15 @@ private final class RawConnection {
 
     func endRead() throws {
         try exec("COMMIT")
+    }
+
+    /// Whether no other connection holds the file, without waiting: the log checkpoints in full (no reader keeps it) and a
+    /// write lock can be taken at once.
+    func isFree() -> Bool {
+        sqlite3_busy_timeout(handle, 0)
+        guard (try? count("PRAGMA main.wal_checkpoint(TRUNCATE)")) == 0 else { return false }
+        guard sqlite3_exec(handle, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK else { return false }
+        return (try? exec("ROLLBACK")) != nil
     }
 
     func count(_ sql: String) throws -> Int {

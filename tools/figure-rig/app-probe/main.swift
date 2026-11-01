@@ -228,6 +228,12 @@ func check() -> Int32 {
     expect(acting.pose(for: acted(.walking, nil, actions)) == still, "actions: a still stays the walk's still")
     let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
     expect(acting.pose(for: acted(.standing, t0 + 4, actions)) != drawn, "actions on any posture")
+    // A preview plays over the stretch after a focus session too: from the preview's first request, as without the session.
+    var ended = acted(.walking, t0 + 3.5, actions)
+    ended.focusEnd = t0 + 2
+    let previewed = RigPoseSource()
+    _ = previewed.pose(for: acted(.walking, t0, actions))
+    expect(previewed.pose(for: ended) == seated, "actions: a preview plays over the stretch")
     expect(FigurePoseSources.triggers == nil, "no product triggers until Roger decides")
     let triggered = RigPoseSource(triggers: .recommended)
     expect(triggered.pose(for: request(sceneParameters(posture: .standing), time: t0)) != drawn, "triggers: the stand plays")
