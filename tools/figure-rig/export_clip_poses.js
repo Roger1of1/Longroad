@@ -150,11 +150,24 @@ const TEST_CLIPS = [
     ik: { footFront: { space: 'ground', relative: true, y: K([0, 0], [0.4, 0], [1.2, 0.2]), roll: K([0, 0], [1.2, 25]), weight: K([0, 1], [2.6, 1], [3, 0]) } },
     pins: { footBack: K([0, 1], [0.8, 1], [1.4, 0.5]) },
   },
+  // Version 4: overlap, with a hand target that takes the arm halfway through (the lag gives way by its weight)
+  {
+    format: 'longroad-clip', version: 4, name: 't_overlap', title: '挥两下',
+    note: 'Test clip: overlap 1.5 on a two-beat arm swing and a nod; the near hand then reaches the chest by IK (its arm\'s lag gives way).',
+    duration: 2.4, overlap: 1.5, fade: { in: 0.25, out: 0.3 }, entry: { locomotion: 'any' },
+    layer: { track: 'gesture', mask: { neck: 1, head: 1, uarm0: 1, farm0: 1, hand0: 1 } },
+    bones: {
+      uarm0: { rot: K([0, 4], [0.4, 80], [0.8, 30], [1.2, 80], [1.6, 20], [2.4, 4]) }, farm0: { rot: K([0, 10], [0.4, 50], [0.8, 20], [1.2, 50], [2.4, 10]) },
+      hand0: { rot: K([0, 6], [0.4, 30], [0.8, -10], [1.2, 30], [2.4, 6]) },
+      neck: { rot: K([0, 0], [0.5, 8], [1, -2], [2.4, 0]) }, head: { rot: K([0, -3], [0.6, 6], [1.1, -6], [2.4, -3]) },
+    },
+    ik: { hand0: { space: 'chest', reach: 'hand', x: K([0, 0.35]), y: K([0, 0.55]), weight: K([0, 0], [1.4, 0], [1.7, 1], [2.0, 1], [2.3, 0]) } },
+  },
 ];
 const TEST = {};
 for (const c of TEST_CLIPS) {
   R.parseClip(c);
-  if (R.clipMinVersion(c).version !== c.version || c.version < 2) throw new Error(`${c.name} does not need version ${c.version}`);
+  if (R.clipMinVersion(c).version !== c.version || c.version < 2) throw new Error(`${c.name} does not need version ${c.version}`);   // (t_overlap: 4)
   TEST[c.name] = c;
 }
 const LIBRARIES = { lab: { ...LAB_CLIPS, ...TEST }, v1: V1_CLIPS };
@@ -411,6 +424,19 @@ const SEQUENCES = [
           else if (!sat) { cmd('play', { clip: 'sit_down' }); sat = true; } else doneAt = step;
         }
         return false;
+      };
+    },
+  },
+  {
+    name: 'v4_overlap', clips: 'lab', slope: 0, seed: 17, start: { op: 'startWalking', x: 0, phase: 0.2 },
+    note: 'version 4, overlap: t_overlap over the walk (an arm swing, a nod, then a hand target on the chest), then from the stand',
+    driver() {
+      let ends = 0, walkAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 120) cmd('play', { clip: 't_overlap' });
+        for (const e of events) if (e.name === 'clipEnd' && e.source === 't_overlap' && ++ends === 1) cmd('stop');
+        if (ends === 1 && p.loco === 'stand' && walkAt === null) { walkAt = step; cmd('play', { clip: 't_overlap' }); }
+        return ends >= 2 && !p.busy() && step >= walkAt + 240;
       };
     },
   },

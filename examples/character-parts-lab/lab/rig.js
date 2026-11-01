@@ -1066,6 +1066,11 @@ const SPRING_DEFAULTS = {
 };
 const SPRING_NAMES = Object.keys(SPRING_DEFAULTS);
 const CLIP_POSTURES = ['stand', 'seated'];
+// Version 4, overlap (FORMAT.md, "Overlap"): how much later down each chain a bone's channels are sampled, s per unit of overlap
+// (the "successive breaking of joints": the head after the neck, the hand after the forearm), and the bones an IK target or the
+// look-at takes over, where the lag gives way by the target's weight so contacts hold
+const OVERLAP_LAG = { neck: 0.02, head: 0.04, farm0: 0.03, hand0: 0.06, farm1: 0.03, hand1: 0.06 };
+const OVERLAP_IK = { hand0: ['uarm0', 'farm0', 'hand0'], hand1: ['uarm1', 'farm1', 'hand1'], look: ['neck', 'head'] };
 // The lowest format version a clip (raw or parsed) needs: 4 if it uses a version 4 key, 3 if a version 3 key, 2 if a version 2
 // key, else 1. uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
 function clipMinVersion(c) {
@@ -1088,6 +1093,7 @@ function clipMinVersion(c) {
   if (c.entry && c.entry.posture !== undefined) v2.push('entry.posture');
   if (c.exit && c.exit.posture !== undefined) v2.push('exit.posture');
   if (c.loop && c.loop.cyclic !== undefined) v4.push('loop.cyclic');
+  if (c.overlap !== undefined) v4.push('overlap');
   const u2 = [...new Set(v2)], u3 = [...new Set(v3)], u4 = [...new Set(v4)];
   return { version: u4.length ? 4 : u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3, ...u4], byVersion: { 2: u2, 3: u3, 4: u4 } };
 }
@@ -1209,7 +1215,8 @@ function parseClip(src) {
   const known = (obj, keys, where) => { for (const k of Object.keys(obj || {})) if (!keys.includes(k)) err.push(`${where}: unknown key "${k}"`); };
   const NAME = /^[a-z][a-z0-9_]*$/;
   if (!c || typeof c !== 'object') throw new Error('clip: not an object');
-  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'], 'clip');
+  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs', 'overlap'], 'clip');
+  if (c.overlap !== undefined && (!num(c.overlap) || c.overlap < 0 || c.overlap > 4)) err.push('overlap must be a number 0..4');
   if (c.format !== CLIP_FORMAT) err.push(`format must be "${CLIP_FORMAT}"`);
   if (!CLIP_VERSIONS.includes(c.version)) err.push(`version must be ${CLIP_VERSIONS.join(', ')} (this player reads versions 1 to ${CLIP_VERSION_MAX})`);
   else {
@@ -1335,12 +1342,17 @@ function parseClip(src) {
 }
 // A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps.
 // Every numeric channel is sampled with the clip's cyclic seam (version 4), if it has one; c2w (the player's c2Weights): the IK weights
-// and the foot locks with C2 ramps
-function sampleClip(c, t, c2w) {
-  const ch = {}, ik = {}, swaps = {}, seam = clipSeam(c);
+// and the foot locks with C2 ramps. Version 4, overlap: a bone in OVERLAP_LAG is sampled lag x overlap x (1 - its IK weight) earlier
+// (wrapped: the instance has wrapped its loop, so inside the loop the lagging time wraps too)
+function sampleClip(c, t, c2w, wrapped) {
+  const ch = {}, ik = {}, swaps = {}, seam = clipSeam(c), ov = c.overlap || 0, ikw = {};
+  if (ov > 0) for (const [e, spec] of Object.entries(c.ik)) for (const b of OVERLAP_IK[e] || []) ikw[b] = Math.max(ikw[b] || 0, Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam, c2w))));
   for (const [b, chans] of Object.entries(c.bones)) {
     if (!(c.layer.mask[b] > 0)) continue;
-    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, t, seam);
+    const lag = ov > 0 && OVERLAP_LAG[b] ? OVERLAP_LAG[b] * ov * (1 - (ikw[b] || 0)) : 0;
+    let tb = t;
+    if (lag > 0) { tb = t - lag; if (wrapped && c.loop && t >= c.loop.start && tb < c.loop.start) tb += c.loop.end - c.loop.start; }
+    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, tb, seam);
   }
   for (const [e, spec] of Object.entries(c.ik)) {
     const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam, c2w))) };
@@ -1692,7 +1704,7 @@ function createActionPlayer(ART, WALKS, opts) {
     const front = stanceClip(clip, 0) === clip ? null : frontNow();
     const next = pickNext(clip), nextClip = next && clips[next];
     const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? fadeInFor(clip, front || 0) : fade }, fadeOut: null,
-      anchorX: P['root.x'] - r0, held: !!clip.loop, exiting: false, cap: {}, act: {}, next, ref: referenceOf(clip), out: fadeOutFor(clip, nextClip, front || 0) };
+      anchorX: P['root.x'] - r0, held: !!clip.loop, wrapped: false, exiting: false, cap: {}, act: {}, next, ref: referenceOf(clip), out: fadeOutFor(clip, nextClip, front || 0) };
     if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
     tracks[clip.layer.track].push(inst);
     events.push({ t: time, name: 'clipStart', source: name });
@@ -1772,6 +1784,7 @@ function createActionPlayer(ART, WALKS, opts) {
         if (c.loop && t1 >= c.loop.end && (inst.held || (clipSeam(c) && c.loop.end >= c.duration - 1e-9))) {
           cross(t0, c.loop.end); t1 = c.loop.start + (t1 - c.loop.end);
           if (inst.held) events.push({ t: time, name: 'loopStart', source: inst.name });
+          inst.wrapped = true;
           cross(c.loop.start - 1e-12, t1);
         } else cross(t0, t1);
         inst.t = Math.min(t1, c.duration);
@@ -1875,7 +1888,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const below = { ...P };
       for (const inst of tracks[tr]) {
         const w = weightOf(inst);
-        const smp = sampleClip(inst.clip, inst.t, o.c2Weights), mask = inst.clip.layer.mask, ref = inst.ref;
+        const smp = sampleClip(inst.clip, inst.t, o.c2Weights, inst.wrapped), mask = inst.clip.layer.mask, ref = inst.ref;
         if ('root.x' in smp.ch && !ref) smp.ch['root.x'] += inst.anchorX;
         if (inst.clip.layer.mode === 'additive') {
           // Version 2: with layer.reference the keys are absolute and the clip adds its difference from the reference
@@ -2098,7 +2111,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const inst = { clip: c, anchorX: 0, cap: {}, t };
       const ref = referenceOf(c);
       const poseAt = (tt, upto) => {
-        const smp = sampleClip(c, tt, o.c2Weights), P = { ...base };
+        const smp = sampleClip(c, tt, o.c2Weights, false), P = { ...base };
         for (const [ch, v] of Object.entries(smp.ch)) P[ch] = c.layer.mode === 'additive' ? base[ch] + (ref ? v - ref[ch] : v) * c.layer.mask[boneOf(ch)] : lerp(base[ch], v, c.layer.mask[boneOf(ch)]);
         const ik = Object.entries(smp.ik);
         const resolve = (e, sp, J) => {

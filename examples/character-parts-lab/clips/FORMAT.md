@@ -39,6 +39,7 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 | `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. **v4** `cyclic` (`true` or `false`, default `false`): the keys at `start` and `end` are one key across the wrap ([Cyclic loops](#cyclic-loops-v4)). |
 | `layer` | | `track` (`body` or `gesture`, default `body`), `mode` (`override` or `additive`, default `override`), `mask` (bone → weight 0..1; default every bone with keys, at 1); **v2** `reference` (additive clips: `stand` or `start`, [Layering](#layering)). |
 | `fade` | `{ in: 0.3, out: 0.3 }` | Crossfade seconds into the clip and out of it. |
+| `overlap` | `0` | **v4**: 0 to 4: the neck, the head, the forearms and the hands sampled later down each chain ([Overlap](#overlap-v4)). |
 | `entry` | `{ locomotion: "stand" }` | `stand`: the player stops the walk on a foot plant before the clip starts. `any`: it may start over the walk. **v2** `posture`: `stand` or `seated`, the posture the clip starts from (for routes and the chain-seam lint; the player does not read it). |
 | `exit` | `{ next: null }` | The clip that follows (crossfaded with its `fade.in`), or `null` to fade back to the stand. **v2**: `next` may be a weighted list `[{ name, weight > 0 }]`, drawn when the clip starts ([Player](#player)); `posture` as in `entry`, the posture it ends in. |
 | `stage` | `{ slope: 0, seat: null }` | The ground and seat the clip was authored on (editor, previews). `seat` = `{ x, height, depth }` relative to where the clip starts; a player whose scene has no seat uses it. |
@@ -147,6 +148,17 @@ seam keys carry speed; stopped at the clip's end it would stop at once), without
 end as before. `clip_check.js` warns when every channel that moves inside a loop comes to rest at its seam.
 
 Step tracks (swaps, order) hold the value of the last key at or before `t`, and `null` before the first key.
+
+### Overlap (v4)
+
+`overlap` (a number, 0 to 4; absent or 0: none) is the animator's "successive breaking of joints" done by the player: a masked
+bone's channels are sampled at `t − lag × overlap`, with `lag` growing down each chain: the neck 0.02 s, the head 0.04 s, a forearm
+0.03 s, a hand 0.06 s (the chest, the upper arms, the spine, the legs and the root lead: 0). Where an IK target takes the limb over
+(`hand0` the near arm, `hand1` the far arm, `look` the neck and the head), the lag gives way by the target's weight
+(`lag × overlap × (1 − weight)`), so contacts hold and nothing jumps as a target fades in or out. In a held loop that has wrapped, a
+lagging time inside the loop wraps too. The clip's last pose arrives that much later (the lagging bones are still on their way when
+the clip ends), which the fade covers. `OVERLAP_LAG` and `OVERLAP_IK` in `lab/rig.js` (`PlayableClip.overlapLag` and
+`overlapIK` in Swift) hold the numbers; no clip in the library uses it yet.
 
 ## Layering
 
@@ -588,6 +600,7 @@ The complete list (each optional; absent, version 3's behaviour):
 | Where | Key | Values |
 | --- | --- | --- |
 | `loop` | `cyclic` | `true`: the seam keys share one tangent across the wrap ([Cyclic loops](#cyclic-loops-v4)) |
+| top level | `overlap` | 0 to 4: later sampling down the neck, head, forearms and hands ([Overlap](#overlap-v4)) |
 
 `idle_breathe`, `sit_idle` and `hands_on_knees` use it (1 November 2026). `idle_breathe` had shared slopes set by hand at its seam
 (`tin`/`tout`); the cyclic rule replaces them with the slope across the wrap.

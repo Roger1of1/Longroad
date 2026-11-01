@@ -24,6 +24,15 @@ struct PlayableClip: Sendable {
     let seam: FigureClip.Loop?
     /// The points whose gap sizes the clip's fades (the lab's `gapPoints`).
     let gapPoints: [GapPoint]
+    /// Version 4, `overlap`: each channel's lag (s, the lab's `OVERLAP_LAG` × overlap; 0 for none) and its bone's index.
+    let channelLag: [Double]
+    let channelBone: [Int]
+
+    /// The lab's `OVERLAP_LAG` and `OVERLAP_IK` (FORMAT.md, "Overlap").
+    static let overlapLag: [FigureClip.Bone: Double] = [.neck: 0.02, .head: 0.04, .farm0: 0.03, .hand0: 0.06, .farm1: 0.03, .hand1: 0.06]
+    static let overlapIK: [FigureClip.Effector: [FigureClip.Bone]] = [
+        .hand0: [.uarm0, .farm0, .hand0], .hand1: [.uarm1, .farm1, .hand1], .look: [.neck, .head],
+    ]
 
     init(_ clip: FigureClip) {
         self.clip = clip
@@ -41,6 +50,9 @@ struct PlayableClip: Sendable {
         }
         self.channels = channels
         self.channelMask = channelMask
+        let overlap = clip.overlap ?? 0
+        channelBone = channels.map { ChannelPose.bone[$0.index].index }
+        channelLag = channels.map { overlap > 0 ? (Self.overlapLag[ChannelPose.bone[$0.index]] ?? 0) * overlap : 0 }
         maskBones = FigureClip.Bone.allCases.compactMap { b in clip.mask[b].map { (b.index, $0) } }
         targets = clip.ikOrder.compactMap { e in clip.ik[e].map { (e, $0) } }
         swaps = clip.swaps.keys.sorted().map { ($0, clip.swaps[$0]!) }
@@ -52,6 +64,29 @@ struct PlayableClip: Sendable {
             let fields = FigureClip.SpringField.allCases.compactMap { f in setting.fields[f].map { (f, $0) } }
             return (name, fields, setting.mix)
         }
+    }
+
+    /// Version 4, `overlap`: each bone's IK weight at `t` (the largest of the targets that take it over), or nil without overlap.
+    func overlapWeights(_ targets: [(effector: FigureClip.Effector, target: FigureClip.Target)], at t: Double, c2Weights: Bool) -> [Double]? {
+        guard (clip.overlap ?? 0) > 0 else { return nil }
+        var w = [Double](repeating: 0, count: FigureClip.Bone.allCases.count)
+        for (e, target) in targets {
+            guard let bones = Self.overlapIK[e] else { continue }
+            let v = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam, weight: c2Weights)))
+            for b in bones { w[b.index] = max(w[b.index], v) }
+        }
+        return w
+    }
+
+    /// The time channel `k` is sampled at (the lab's `sampleClip`): `t`, or with overlap `t` less its lag, given way by its bone's
+    /// IK weight; once the instance has wrapped its loop, a lagging time inside the loop wraps too.
+    func time(_ k: Int, at t: Double, ik: [Double]?, wrapped: Bool) -> Double {
+        guard let ik else { return t }
+        let lag = channelLag[k] * (1 - ik[channelBone[k]])
+        guard lag > 0 else { return t }
+        var tb = t - lag
+        if wrapped, let loop = clip.loop, t >= loop.start, tb < loop.start { tb += loop.end - loop.start }
+        return tb
     }
 
     /// The clip's root x at time 0 (its anchor is the pose's root minus this), or 0 without root x keys.
@@ -134,6 +169,8 @@ struct Instance: Sendable {
     /// `root.x` keys are relative to this; ground-space targets start from it.
     let anchorX: Double
     var held: Bool
+    /// Version 4, `overlap`: whether the instance has wrapped its loop.
+    var wrapped = false
     var exiting = false
     var captures = [Capture?](repeating: nil, count: FigureClip.Effector.allCases.count)
     /// The clip that follows: its `next`, or (version 2) the one drawn from its weighted list when it started.
@@ -483,6 +520,7 @@ extension FigureActionPlayer {
                     cross(t0, loop.end)
                     t1 = loop.start + (t1 - loop.end)
                     if instance.held { events.append(Event(time: stepTime, name: "loopStart", source: clip.name)) }
+                    instance.wrapped = true
                     cross(loop.start - 1e-12, t1)
                 } else {
                     cross(t0, t1)
@@ -625,23 +663,25 @@ extension FigureActionPlayer {
             let below = p
             for k in tracks[tr].indices {
                 let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t, seam = clip.seam
+                let lagIK = clip.overlapWeights(instance.targets, at: t, c2Weights: options.c2Weights), wrapped = instance.wrapped
                 if clip.clip.mode == .additive {
                     if let reference = instance.reference {
                         // Version 2: the keys are absolute; the clip adds its difference from the reference (no anchor).
-                        for (c, keys) in clip.channels {
-                            p[c] += (FigureClip.value(of: keys, at: t, seam: seam) - reference[c]) * w * clip.channelMask[c]
+                        for (n, (c, keys)) in clip.channels.enumerated() {
+                            let tc = clip.time(n, at: t, ik: lagIK, wrapped: wrapped)
+                            p[c] += (FigureClip.value(of: keys, at: tc, seam: seam) - reference[c]) * w * clip.channelMask[c]
                         }
                     } else {
-                        for (c, keys) in clip.channels {
-                            var v = FigureClip.value(of: keys, at: t, seam: seam)
+                        for (n, (c, keys)) in clip.channels.enumerated() {
+                            var v = FigureClip.value(of: keys, at: clip.time(n, at: t, ik: lagIK, wrapped: wrapped), seam: seam)
                             if c == C.rootX { v += instance.anchorX }
                             p[c] += v * w * clip.channelMask[c]
                         }
                     }
                 } else {
                     var full = below
-                    for (c, keys) in clip.channels {
-                        var v = FigureClip.value(of: keys, at: t, seam: seam)
+                    for (n, (c, keys)) in clip.channels.enumerated() {
+                        var v = FigureClip.value(of: keys, at: clip.time(n, at: t, ik: lagIK, wrapped: wrapped), seam: seam)
                         if c == C.rootX { v += instance.anchorX }
                         full[c] = RigMath.lerp(below[c], v, clip.channelMask[c])
                     }

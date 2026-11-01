@@ -186,8 +186,9 @@ struct StillEvaluation {
         typealias C = ChannelPose
         let additive = clip.clip.mode == .additive
         var p = base
-        for (c, keys) in clip.channels {
-            let v = FigureClip.value(of: keys, at: t, seam: clip.seam), m = clip.channelMask[c]
+        let lagIK = clip.overlapWeights(targets, at: t, c2Weights: player.options.c2Weights)
+        for (n, (c, keys)) in clip.channels.enumerated() {
+            let v = FigureClip.value(of: keys, at: clip.time(n, at: t, ik: lagIK, wrapped: false), seam: clip.seam), m = clip.channelMask[c]
             p[c] = additive ? base[c] + (reference.map { v - $0[c] } ?? v) * m : RigMath.lerp(base[c], v, m)
         }
         let samples = targets.map { sample($0.effector, $0.target, at: t) }

@@ -778,6 +778,32 @@ test('the layered idle (opt-in): small unrelated sines on a standing figure, non
   assert.strictEqual(JSON.stringify(stand(1, 600)), JSON.stringify(on.slice(0, 600)), 'deterministic');
 });
 
+test('format version 4: overlap samples the neck, head, forearms and hands later, giving way to an IK target; 0, as before', () => {
+  const k = (t, v) => ({ t, v });
+  const base = { format: 'longroad-clip', version: 4, name: 'swing', duration: 2, layer: { track: 'gesture' }, entry: { locomotion: 'any' }, fade: { in: 0, out: 0 },
+    bones: { uarm0: { rot: [k(0, 4), k(1, 90), k(2, 4)] }, farm0: { rot: [k(0, 10), k(1, 40), k(2, 10)] }, hand0: { rot: [k(0, 6), k(1, 30), k(2, 6)] } } };
+  assert.strictEqual(R.clipMinVersion({ ...base, overlap: 1 }).version, 4);
+  assert.throws(() => R.parseClip({ ...base, version: 3, overlap: 1 }), /set version 4/);
+  assert.throws(() => R.parseClip({ ...base, overlap: 5 }), /overlap/);
+  const c0 = R.parseClip({ ...base, version: 1 }), c1 = R.parseClip({ ...base, overlap: 1 }), c2 = R.parseClip({ ...base, overlap: 2 });
+  for (const t of [0.3, 0.9, 1.4]) {
+    const a = R.sampleClip(c0, t).ch, b = R.sampleClip(c1, t).ch, d = R.sampleClip(c2, t).ch;
+    assert.strictEqual(a['uarm0.rot'], b['uarm0.rot'], 'the upper arm leads');
+    near(b['farm0.rot'], R.sampleKeys(c0.bones.farm0.rot, t - 0.03), 1e-12, 'the forearm 0.03 s later');
+    near(b['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, t - 0.06), 1e-12, 'the hand 0.06 s later');
+    near(d['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, t - 0.12), 1e-12, 'overlap 2: twice the lag');
+  }
+  assert.deepStrictEqual(R.sampleClip(R.parseClip({ ...base, overlap: 0 }), 0.9).ch, R.sampleClip(c0, 0.9).ch, 'overlap 0 is none');
+  // a hand target at full weight takes the arm: no lag; at half weight, half the lag
+  const held = R.parseClip({ ...base, overlap: 1, ik: { hand0: { space: 'chest', x: [k(0, 0.3)], y: [k(0, 0.6)], weight: [k(0, 1)] } } });
+  assert.strictEqual(R.sampleClip(held, 0.9).ch['hand0.rot'], R.sampleClip(c0, 0.9).ch['hand0.rot']);
+  const half = R.parseClip({ ...base, overlap: 1, ik: { hand0: { space: 'chest', x: [k(0, 0.3)], y: [k(0, 0.6)], weight: [k(0, 0.5)] } } });
+  near(R.sampleClip(half, 0.9).ch['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, 0.9 - 0.03), 1e-12, 'half the lag');
+  // a held loop that has wrapped wraps the lagging time too (no jump at the seam)
+  const loop = R.parseClip({ ...base, overlap: 1, loop: { start: 0, end: 2 } });
+  near(R.sampleClip(loop, 0.02, false, true).ch['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, 1.96), 1e-12, 'wrapped');
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

@@ -209,6 +209,18 @@ struct FigureClipTests {
         #expect(off.minimumVersion == 4 && off.cyclicSeam == nil)
     }
 
+    @Test("version 4: overlap reads in a version 4 file (0…4), is refused in older ones and out of range, and writes back")
+    func overlapKey() throws {
+        let json = #"{ "format": "longroad-clip", "version": 4, "name": "o", "duration": 1, "overlap": 1.5 }"#
+        let c = try Self.clip(json)
+        #expect(c.overlap == 1.5 && c.minimumVersion == 4 && c.versionFourUses == ["overlap"])
+        #expect(try FigureClip(parsing: c.tree).overlap == 1.5)
+        #expect(throws: FigureClip.FormatError.self) { try Self.clip(json.replacingOccurrences(of: #""version": 4"#, with: #""version": 3"#)) }
+        #expect(throws: FigureClip.FormatError.self) { try Self.clip(json.replacingOccurrences(of: "1.5", with: "5")) }
+        let lagging = PlayableClip(c)
+        #expect(lagging.channelLag.isEmpty)
+    }
+
     @Test("version 4: a cyclic loop's seam keys share one tangent across the wrap (the lab's seamTangent); other keys keep theirs")
     func cyclicTangents() throws {
         let k = [FigureClip.Key(t: 0, v: 0), FigureClip.Key(t: 0.5, v: 4), FigureClip.Key(t: 1.5, v: -4), FigureClip.Key(t: 2, v: 0)]

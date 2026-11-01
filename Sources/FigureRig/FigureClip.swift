@@ -569,6 +569,9 @@ public struct FigureClip: Sendable, Equatable {
     public var pins: Pins?
     /// Version 2: spring settings while the clip plays.
     public var springs: [SpringName: SpringSetting]?
+    /// Version 4: overlap (0…4; nil, absent): the neck, the head, the forearms and the hands sampled a little later down each
+    /// chain (FORMAT.md, "Overlap").
+    public var overlap: Double?
 
     public init(
         name: String, duration: Double, title: String? = nil, note: String? = nil, fps: Double = 30, loop: Loop? = nil,
@@ -577,7 +580,7 @@ public struct FigureClip: Sendable, Equatable {
         bones: [Bone: [Channel: [Key]]] = [:], ik: [Effector: Target] = [:], swaps: [String: [StepKey]] = [:],
         order: [OrderKey] = [], events: [Event] = [], reference: Reference? = nil, entryPosture: Posture? = nil,
         exitPosture: Posture? = nil, nextChoices: [NextChoice]? = nil, ikOrder: [Effector]? = nil, pins: Pins? = nil,
-        springs: [SpringName: SpringSetting]? = nil
+        springs: [SpringName: SpringSetting]? = nil, overlap: Double? = nil
     ) {
         version = 1
         self.name = name
@@ -607,6 +610,7 @@ public struct FigureClip: Sendable, Equatable {
         self.events = events
         self.pins = pins
         self.springs = springs
+        self.overlap = overlap
         version = Double(minimumVersion)
     }
 
@@ -621,7 +625,7 @@ public struct FigureClip: Sendable, Equatable {
 
     /// The version 4 keys the clip uses (the lab's `clipMinVersion(c).byVersion[4]`): a cyclic loop.
     public var versionFourUses: [String] {
-        loop?.cyclic != nil ? ["loop.cyclic"] : []
+        (loop?.cyclic != nil ? ["loop.cyclic"] : []) + (overlap != nil ? ["overlap"] : [])
     }
 
     /// Version 4: the loop when it is cyclic (the lab's `clipSeam`), else nil: every numeric channel is sampled with it.
@@ -797,6 +801,7 @@ extension FigureClip: Codable {
         ]
         if let title { o["title"] = .string(title) }
         if let note { o["note"] = .string(note) }
+        if let overlap { o["overlap"] = .number(overlap) }
         if let pins {
             var p: [String: Value] = [:]
             if let k = pins.foot0 { p["foot0"] = keys(k) }
@@ -846,6 +851,11 @@ private struct ClipReader {
         let span = duration.isFinite ? duration : 0
         let fps = number(o["fps"], default: 30, "fps")
         if !(fps > 0) { problem("fps must be positive") }
+        var overlap: Double?
+        if let v = o["overlap"] {
+            overlap = v.number
+            if !(overlap.map { $0 >= 0 && $0 <= 4 } ?? false) { problem("overlap must be a number 0..4") }
+        }
         for key in ["title", "note"] where o[key] != nil && o[key]?.string == nil { problem("\(key) must be text") }
 
         var loop: FigureClip.Loop?
@@ -1032,7 +1042,7 @@ private struct ClipReader {
             track: track, mode: mode, mask: mask, fadeIn: fadeIn, fadeOut: fadeOut, entry: entry, next: next,
             stageSlope: stageSlope, stageSeat: seat, bones: bones, ik: ik, swaps: swaps, order: order, events: events,
             reference: reference, entryPosture: entryPosture, exitPosture: exitPosture, nextChoices: nextChoices,
-            ikOrder: listed, pins: pins, springs: springs
+            ikOrder: listed, pins: pins, springs: springs, overlap: overlap
         )
         // A file must not use keys of a later version than it says: a reader of that version would misread it (FORMAT.md,
         // "Versioning").

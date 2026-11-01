@@ -25,7 +25,7 @@
     3,
     4
    ],
-   "description": "1; 2 when the clip uses a version 2 key; 3 when it uses a version 3 key (feet by stance, relative foot targets); 4 when it uses a version 4 key (loop.cyclic)."
+   "description": "1; 2 when the clip uses a version 2 key; 3 when it uses a version 3 key (feet by stance, relative foot targets); 4 when it uses a version 4 key (loop.cyclic, overlap)."
   },
   "name": {
    "type": "string",
@@ -79,6 +79,12 @@
     }
    ],
    "description": "While held, time wraps from end back to start. Default null."
+  },
+  "overlap": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 4,
+   "description": "Version 4: overlap, 0 (the default) to 4: the neck, the head, the forearms and the hands are sampled later down each chain (0.02, 0.04, 0.03 and 0.06 s per unit), giving way by an IK target's weight on that limb (FORMAT.md, \"Overlap\")."
   },
   "layer": {
    "type": "object",

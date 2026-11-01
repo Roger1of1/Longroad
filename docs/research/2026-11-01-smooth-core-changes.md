@@ -25,6 +25,7 @@ Units: PSD px (the figure is 1,168 px tall; 1 px is 0.1 pt on Home).
 | A | The foot's pivot in the air (baseline report, item 2) | done | on; feet on the ground and the walk unchanged |
 | B | IK blends over large gaps (baseline report, item 3) | done as an option: it trades the snaps for a faster middle | off (`c2Weights`) |
 | 3 | Layered idle (research item 6) | done | off (`idle: 0`); `idle: 1` or `2` to compare |
+| 4 | Overlap by a per-bone lag (research item 7) | done | off: a clip key, `overlap` (version 4), 0 in every clip |
 
 ## 1. Cyclic loop seams
 
@@ -221,3 +222,29 @@ standing head's speed over 24 s, breath only against `idle: 1`.
 
 **For Roger.** Stillness or life (the research's open question 4): should a standing or seated figure always move a little? `idle: 1`
 is very quiet next to the breath; `idle: 2` reads as a person shifting slightly. Off unless he wants it.
+
+## 4. Overlap by a per-bone lag (opt-in)
+
+**What changed.** A clip key `overlap` (clip format version 4; 0 to 4; absent or 0 in every clip, so nothing plays differently):
+the neck, the head, the forearms and the hands are sampled `lag × overlap` later, the lag growing down each chain (neck 0.02 s, head
+0.04 s, forearm 0.03 s, hand 0.06 s; the research's numbers), so the parts further out follow the ones they hang from. Under an IK
+target on that limb (a hand target, or the look-at for the neck and head) the lag gives way by the target's weight, so contacts hold
+and nothing jumps as the target fades in or out; in a held loop that has wrapped the lagging time wraps too. ([FORMAT.md,
+"Overlap"](../../examples/character-parts-lab/clips/FORMAT.md#overlap-v4).)
+
+- Where: `OVERLAP_LAG`, `OVERLAP_IK`, `sampleClip` (and the instance's `wrapped`), `parseClip`, `clipMinVersion` (`lab/rig.js`); the
+  schema; `FigureClip.overlap`, `PlayableClip.overlapLag`, `overlapIK`, `overlapWeights`, `time(_:at:ik:wrapped:)`, `Instance.wrapped`
+  (Swift). The motion tools write the key after `fade`.
+- Checks: a test clip `t_overlap` (overlap 1.5: an arm swing, a nod, then a hand target on the chest that takes the arm) plays in a new
+  golden sequence `v4_overlap` (over the walk, then from the stand) and in the stills; Swift within 0.0007 px.
+- Seen on two gestures (`wave`, `scratch_head` at overlap 1 and 2): `wave` audits clean at both (side view and transitions).
+  `scratch_head` at overlap 1 gets a side-view warning: its far elbow, which the clip swings from pointing back (−47°) to forward
+  (+38°) as the hand leaves the head, stays bent backwards 17° for 4 frames (22° at overlap 2), because the forearm lags through that
+  flip. A clip whose elbow flips like that should keep overlap 0 (or have it tuned per bone, which the key does not offer).
+
+**Media.** [`4-wave-overlap.gif`](../specs/ui-mocks/actions/smooth/core/4-wave-overlap.gif) and
+[`4-scratch_head-overlap.gif`](../specs/ui-mocks/actions/smooth/core/4-scratch_head-overlap.gif): 原来, 跟随 1 (`overlap: 1`) and
+跟随 2 (`overlap: 2`) side by side in the Home picture.
+
+**For Roger.** Whether the gestures should "bend rather than swing" this way, and how much (1 or 2): if yes, the clips he picks get
+`overlap` in their files (version 4) through the figure-motion flow; `scratch_head` is the one to leave out.

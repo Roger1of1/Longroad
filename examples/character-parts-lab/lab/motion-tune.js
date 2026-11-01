@@ -1335,7 +1335,7 @@ function createMotionTune(R) {
   }
   // The clip as the editor's 导出 writes it (lab/editor.html clipJSON and prettyJSON): its keys in the format's order, one key per
   // line, numbers to four decimals; version 2's pins and springs after the events
-  const KEY_ORDER = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
+  const KEY_ORDER = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'overlap', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
   function prettyJSON(o) {
     const num = v => typeof v === 'number' ? Math.round(v * 10000) / 10000 : v;
     const inline = v => JSON.stringify(v, (k, x) => num(x)).replace(/,"/g, ', "').replace(/":/g, '": ').replace(/^\{"/, '{ "').replace(/\}$/, ' }');
