@@ -3,6 +3,62 @@
 按阶段记 `main` 上的合入。逐任务的结论、裁定与回放数字见各阶段计划（[docs/plans/](docs/plans/)）与 [docs/replay-results.md](docs/replay-results.md)；
 完整历史：`git log --first-parent main`。引擎版本号见各包的 `version` 常量。
 
+## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `8373f6f`
+
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
+
+- LP2 typed energy records on check-ins and smaller shadow records; the LP6 trial analysis (`lp6-analysis` 1.1.0, not run on
+  real data); LP4 Step C evidence: each check-in records the spirit the body would have shown (lr-inspect section 6f). No visible
+  change, SceneEngine stays 3.9.0; the C1 shadow candidate is 1.1.0 (its weekly cutoff in the device's time zone).
+- Launch preparation: "See an example" (App Review 2.1), the App Store screenshot pipeline, the release harness for Release,
+  Internal and Beta, the privacy manifests (boot time declared by the app and, since 1 November, the widget), the support page and
+  the review notes.
+- The night review of 31 October: 17 findings fixed, among them restored Apple nights no longer deleted after a backup import on
+  a new phone, the daytime of cycles a catch-up brings back now read, Apple nights read as Apple in trial exports, and a held
+  session-end sheet that no longer asks for a rating already given.
+- A 21-morning Apple Watch end-to-end test; a two-year performance pass (warm replay about twice as fast, the report history
+  linear instead of quadratic, every output byte-identical); an Xcode Cloud weekend check (`docs/xcode-cloud.md`).
+- `SceneViewportTests.figureReach`, failing since `169542b` and missed in the round on `66e0869`, is fixed (`e26dd09`).
+
+## 2026-10-31 · Takeover fixes, the figure animation, personal-calibration shadow and fast updates (`8373f6f`)
+
+- Fixes from the takeover audit: Apple Watch cycles close in the store, a backup restores all 28 settlement fields, a background
+  settlement past its limit keeps its follow-up steps, nights deleted in Apple Health leave the store, HealthKit reads follow
+  time-zone changes, the store compacts after "Delete All Data", and the tooling scripts (`mac-close-out.sh` among them) stop on
+  real failures.
+- The walking figure from the illustrator's parts (D-UI-16), its action clips, the drawn pose on the walk's origin, the walk
+  paused while out of sight, and a stretch at a focus session's end.
+- The picture follows the body within minutes (SceneEngine 3.9.0, foreground widget reloads), LP4 Steps A and B (a current-energy
+  axis, not drawn), and the LP6 shadow groundwork (the C1 personal offset recorded, not shown).
+- Insights 1.3.0 (a sick night whose band is unavailable shows Recover), a backup passphrase of at least 8 characters, and the
+  Live Activity's cost sentence redacted on a locked phone.
+- Validated on Roger's Mac (rounds on `cf43ec0`, `e36257e` and `66e0869`, and a re-run of `UpdateLatencyTests`); merged with
+  Roger's approval (31 October 2026). The `66e0869` round also failed `SceneViewportTests.figureReach`, which was missed then;
+  see the entry above.
+
+## 2026-10-28 · Cards on every screen, a purchase-free Beta build, the new icon and the storage cleanup (`6874be4`)
+
+- Every screen on the yellow pad's white cards and the pen-outlined primary button (D-UI-15); the purchase-free Beta
+  configuration and scheme for TestFlight (Internal also free); the illustrator's painting as the app icon (D-UI-11).
+- The unused schemas V1–V3 and the test-only store APIs removed (Roger's one exception to the additive storage rule; V4 is the
+  floor). Mac: 3,874 unit tests, four configurations with 0 warnings, 63 of 63 UI tests.
+
+## 2026-10-27 · The yellow pad (`5400e75`)
+
+- Home and the slope page on an aged pad with round white cards, the picture recessed along its wash edge, Notes cards, Start
+  focus as a pen-outlined button (D-UI-15); the Health update purpose string and `ITSAppUsesNonExemptEncryption = NO`. Mac:
+  3,871 unit tests, 0 warnings, 57 of 57 UI tests.
+
+## 2026-10-26 · The Field Notebook app, the watercolor picture and a clear public Home (`e3d392e`)
+
+- The Field Notebook UI replacing the gray box, with LP1–LP5, the public Apple-Watch-only build and the UI refresh; the watercolor
+  picture after the illustrator's painting (D-UI-13); the clear public Home and hand-drawn detail pages (D-UI-14). Mac: 3,870 unit
+  tests, 0 warnings, 57 of 57 UI tests.
+
+## 2026-10-09 · English README and the UI design discussion (`6e8b368`)
+
+- Documents and tooling only: the English README (Roger, 9 October 2026) and the UI design notes D-UI-1 to D-UI-9.
+
 ## 2026-10-09 · 清理与重整
 
 - 文档：目录分层（`docs/specs`、`docs/plans`、`docs/research`、`docs/release`、`docs/history`）；新 README、CONTRIBUTING、架构文档、文档索引、
