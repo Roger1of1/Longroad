@@ -592,6 +592,10 @@ docs) were traced through their callers; each fix below was checked against the 
   **Build 7 (`0c7e2d3f`, Xcode 27.1, iOS 27.0 simulator): SUCCEEDED** — every package test and every UI test, the first green run
   on the toolchain 1.0 is to be built with. Seven builds in one night, each read, fixed and restarted by the session through the
   App Store Connect API, without a screenshot from Roger after build 2.
+  Build 8 (`10aad46a`, the four merged research lanes): every Mac-only test of the lanes passed except
+  `DataErasureTests.exportFilesAreClassA`, whose `options ∩ .fileProtectionMask == .completeFileProtection` did not hold on the
+  macOS 27 SDK although the options are exactly [.atomic, .completeFileProtection]; it now asks option by option (class A, not
+  B, C or D) and prints the raw values. The next build carries it with the second wave.
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed

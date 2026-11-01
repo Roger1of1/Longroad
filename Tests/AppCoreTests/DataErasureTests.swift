@@ -480,7 +480,14 @@ struct DataErasureTests {
     func exportFilesAreClassA() throws {
         let options = AppCoreConstants.DataRights.exportWritingOptions
         #expect(options.contains(.atomic))
-        #expect(options.intersection(.fileProtectionMask) == .completeFileProtection, "class A, not B, C or none")
+        // Class A and no other class, asked option by option: on Xcode 27.1's macOS SDK `options ∩ .fileProtectionMask` was not
+        // `.completeFileProtection` although the options are exactly [.atomic, .completeFileProtection] (Xcode Cloud build 8,
+        // 1 November 2026), so the raw values are printed on a failure.
+        let raw = "options \(options.rawValue), mask \(Data.WritingOptions.fileProtectionMask.rawValue), A \(Data.WritingOptions.completeFileProtection.rawValue)"
+        #expect(options.contains(.completeFileProtection), "class A: \(raw)")
+        #expect(!options.contains(.completeFileProtectionUnlessOpen), "not class B: \(raw)")
+        #expect(!options.contains(.completeFileProtectionUntilFirstUserAuthentication), "not class C: \(raw)")
+        #expect(!options.contains(.noFileProtection), "not class D: \(raw)")
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("export-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
