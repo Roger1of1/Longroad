@@ -3,6 +3,7 @@ import AppPresentation
 import FocusSession
 import SceneRendering
 import SwiftUI
+import VitalsCore
 
 /// 会话结束的弹层（Field Notebook 第 3 步；样稿 focus-and-feeling p5「Focus ended」；规格 10.5「结束时的一句话」与「自评」）：
 /// 72% 高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻，标题是成本句，下面一句「这不是打分」、事实行

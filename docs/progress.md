@@ -496,8 +496,11 @@ docs) were traced through their callers; each fix below was checked against the 
   [xcode-cloud.md](xcode-cloud.md) (a weekly schedule on Saturday and Sunday, notify on failure; about 8–9 of the 25 included
   hours a month). It complements the Mac close-out and replaces no part of it. **Set up by Roger on 1 November 2026** (workflow
   "weekend full check", Xcode Latest Release = 27.1, so it also previews the Xcode 27 upgrade; details in the doc); Build 1 started
-  by hand, its result pending. It checks the scripts for the first time (the action name the post-build script waits for,
-  Homebrew, signing).
+  by hand. **Build 1 (Xcode 27.1):** the app built for testing; the post-build script exited 1 (`swift test` on Xcode Cloud,
+  cause not in the screenshot), and Xcode 27 reported 8 warnings, "cannot use enum 'CopyLanguage' in a property declaration …
+  'VitalsCore' was not imported by this file": seven files used `@Environment(\.copyLanguage)` without importing VitalsCore,
+  which Swift 6.2 accepted. They import it now (0 warnings expected on Xcode 27; nothing changes on 26.3), and the script prints
+  the errors and failing tests at the end of its log on a failure, so Build 2's last screen names the cause.
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed

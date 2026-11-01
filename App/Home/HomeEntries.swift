@@ -2,6 +2,7 @@ import AppPresentation
 import Insights
 import SceneEngine
 import SwiftUI
+import VitalsCore
 
 /// 首页读数此刻的值（`SceneScreenContent` 按时刻从场景屏模型与首页读数模型现取，视图只排版；D-UI-8、D-UI-10 第 3–9 条）。
 struct HomeReadouts {
