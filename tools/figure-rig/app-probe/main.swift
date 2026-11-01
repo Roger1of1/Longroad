@@ -4,7 +4,9 @@
 //   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
 //   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
 //   clips [--adaptive]        each bundled clip as the DEBUG preview plays it: strips per pose, a frame's time, the root's move
-//   seated                    a seated pose's strips per part at several tolerances
+//   shimmer [OUT.json]        the strip budget's tolerance switches and strip-count changes per clip at 30 fps, and how far a
+//                             part's drawing moves from the tolerance alone; OUT.json for tools/motion.js smooth --shimmer
+//   seated                  a seated pose's strips per part at several tolerances
 //   export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
 //                             the pose source playing actions at 30 fps, for render_figure_walk.py
 //   export-focus-end OUT.json Home at a focus session's end (reading, the stretch, the walk), for render_figure_action.py
@@ -372,6 +374,161 @@ func clipCosts(tolerances: [Double], adaptive: Bool) -> Int32 {
         print(String(format: "    %-18@ strips %5.1f (max %3d)  frame %.3f ms (max %.2f)  60 s", "director tour" as NSString, d.mean, d.max, d.ms, d.maxMs))
     }
     return 0
+}
+
+// MARK: - shimmer
+
+/// How far each part's drawing moves between two cuts of the same pose (`a` and `b`, as `pose(stripTolerance:)` gives them, cut at
+/// `insetA` and `insetB` px of overlap): points on a 4 px grid in part space, each drawn by the strip whose own tile holds it (its
+/// source less the overlap it reaches past the tile; the last such strip, as the strips are drawn in order), mapped through that
+/// strip in each cut; per part, the largest distance (PSD px) over the points both cuts hold. With insets of 0 the whole sources
+/// count, overlaps and folds included (an upper bound). Rigid parts (one strip at any tolerance) read 0. Over the tiles, not the
+/// painted pixels.
+func drawnDifference(_ a: FigurePose, _ b: FigurePose, insetA: Double = 0, insetB: Double = 0) -> [(part: String, max: Double)] {
+    var out: [(part: String, max: Double)] = []
+    let step = 4.0
+    for pa in a.parts {
+        guard !pa.isHidden, let pb = b.parts.first(where: { $0.part == pa.part }), !pb.isHidden else { continue }
+        guard pa.strips.count > 1 || pb.strips.count > 1 else {
+            out.append((pa.part.rawValue, 0))
+            continue
+        }
+        var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
+        for s in pa.strips + pb.strips {
+            x0 = min(x0, s.source.x)
+            y0 = min(y0, s.source.y)
+            x1 = max(x1, s.source.x + s.source.width)
+            y1 = max(y1, s.source.y + s.source.height)
+        }
+        let cols = Int(((x1 - x0) / step).rounded(.down)) + 1, rows = Int(((y1 - y0) / step).rounded(.down)) + 1
+        func owners(_ strips: [StripPose], inset: Double) -> [Int32] {
+            var own = [Int32](repeating: -1, count: cols * rows)
+            for (k, s) in strips.enumerated() {
+                let e = strips.count > 1 ? inset : 0
+                let c0 = max(0, Int(((s.source.x + e - x0) / step).rounded(.up)))
+                let c1 = min(cols - 1, Int(((s.source.x + s.source.width - e - x0) / step).rounded(.down)))
+                let r0 = max(0, Int(((s.source.y + e - y0) / step).rounded(.up)))
+                let r1 = min(rows - 1, Int(((s.source.y + s.source.height - e - y0) / step).rounded(.down)))
+                guard c0 <= c1, r0 <= r1 else { continue }
+                for r in r0...r1 {
+                    for c in c0...c1 { own[r * cols + c] = Int32(k) }
+                }
+            }
+            return own
+        }
+        let oa = owners(pa.strips, inset: insetA), ob = owners(pb.strips, inset: insetB)
+        var worst = 0.0
+        for r in 0..<rows {
+            for c in 0..<cols {
+                let ia = oa[r * cols + c], ib = ob[r * cols + c]
+                guard ia >= 0, ib >= 0 else { continue }
+                let x = x0 + Double(c) * step, y = y0 + Double(r) * step
+                let p = pa.strips[Int(ia)].transform.apply(x: x, y: y)
+                let q = pb.strips[Int(ib)].transform.apply(x: x, y: y)
+                worst = max(worst, ((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)).squareRoot())
+            }
+        }
+        out.append((pa.part.rawValue, worst))
+    }
+    return out
+}
+
+/// The strip budget's shimmer (`RigPoseSource.stripBudget`): each bundled clip as the DEBUG preview plays it (as `clips --adaptive`,
+/// one turn, a seated clip sitting down first), at 30 fps: how often the budget switches tolerance from one frame to the next, how
+/// often the strip count changes between frames at one tolerance (the tiles re-cut as the pose bends), and how far a part's
+/// drawing moves from the tolerance alone (the same pose cut at `fine` and at `coarse`, `drawnDifference`): at each switch, and over
+/// every third frame (what a switch there would cost). The walk (`FigureRig`, 3 px, no budget) and the director's tour for
+/// comparison. Prints a table; with a path, writes the numbers as JSON for `tools/motion.js smooth --shimmer`.
+func shimmer(_ path: String?) -> Int32 {
+    let library = FigureClipLibrary.bundled
+    let rule = RigPoseSource.stripBudget
+    let fps = 30.0
+    print(String(format: "Strip shimmer, 30 fps, young, Steady, 5°; budget fine %.0f px, coarse %.0f px, high %d, low %d strips.",
+                 rule.fine, rule.coarse, rule.high, rule.low))
+    print("Per clip: frames, tolerance switches, frames cut coarse, strip-count changes between frames at one tolerance (mean |change|),")
+    print("the largest drawn change of a part at a switch (fine against coarse, same pose, each strip's own tile; PSD px), over every")
+    print("third frame (max, median), and over every third frame counting the strips' overlaps and folds too (max: an upper bound).")
+    // The overlap each cut's tiles reach past their sides (StripLayout: the tolerance, at least 2 px)
+    let insetFine = max(2, rule.fine), insetCoarse = max(2, rule.coarse)
+    var rows: [[String: Any]] = []
+    let padded = { (s: String) in (s as NSString).padding(toLength: 18, withPad: " ", startingAt: 0) as NSString }
+    func run(_ label: String, _ program: FigureActionStage.Program, seconds: Double) {
+        let t0 = 800_000_000.0
+        var stage = FigureActionStage(program: program, parameters: WalkParameters(), clips: library, states: FigureStates.bundled,
+                                      stripTolerance: RigPoseSource.stripTolerance, time: t0)
+        var budget = rule
+        var switches = 0, coarseFrames = 0, countChanges = 0, countDelta = 0
+        var lastCoarse: Bool?
+        var lastCount: Int?
+        var switchMax = 0.0, switchPart = "", anyMax = 0.0, boundMax = 0.0
+        var anys: [Double] = []
+        var switchTimes: [Double] = []
+        let frames = Int((seconds * fps).rounded(.up))
+        for frame in 1...frames {
+            stage.advance(to: t0 + Double(frame) / fps)
+            let now = stage
+            let pose = budget.pose { now.pose(stripTolerance: $0) }
+            let coarse = budget.isCoarse, count = pose.stripCount
+            if coarse { coarseFrames += 1 }
+            let switched = lastCoarse.map { $0 != coarse } ?? false
+            if switched {
+                switches += 1
+                switchTimes.append((Double(frame) / fps * 1000).rounded() / 1000)
+            } else if let last = lastCount, last != count {
+                countChanges += 1
+                countDelta += abs(count - last)
+            }
+            lastCoarse = coarse
+            lastCount = count
+            guard switched || frame % 3 == 0 else { continue }
+            let fine = now.pose(stripTolerance: rule.fine), coarsePose = now.pose(stripTolerance: rule.coarse)
+            let drawn = drawnDifference(fine, coarsePose, insetA: insetFine, insetB: insetCoarse)
+            let worst = drawn.max { $0.max < $1.max } ?? (part: "", max: 0)
+            if switched, worst.max > switchMax { switchMax = worst.max; switchPart = worst.part }
+            guard frame % 3 == 0 else { continue }
+            anys.append(worst.max)
+            anyMax = max(anyMax, worst.max)
+            boundMax = max(boundMax, drawnDifference(fine, coarsePose).map(\.max).max() ?? 0)
+        }
+        anys.sort()
+        let median = anys.isEmpty ? 0 : anys[anys.count / 2]
+        let meanChange = countChanges > 0 ? Double(countDelta) / Double(countChanges) : 0
+        print(String(format: "  %@ %4d frames  switches %2d  coarse %4d  count changes %4d (mean %4.1f)  at a switch %5.2f px %@  any frame max %5.2f, median %5.2f, with overlaps %5.2f",
+                     padded(label), frames, switches, coarseFrames, countChanges, meanChange, switchMax, switchPart as NSString, anyMax, median, boundMax))
+        let r3 = { (x: Double) in (x * 1000).rounded() / 1000 }
+        rows.append(["name": label, "frames": frames, "switches": switches, "switchTimes": switchTimes, "coarseFrames": coarseFrames,
+                     "countChanges": countChanges, "meanCountChange": r3(meanChange), "switchDrawnMax": r3(switchMax), "switchPart": switchPart,
+                     "anyDrawnMax": r3(anyMax), "anyDrawnMedian": r3(median), "withOverlapsMax": r3(boundMax)])
+    }
+    // The walk: FigureRig at 3 px, no budget (strip-count changes only)
+    var walk = FigureRig(parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance)
+    var walkChanges = 0, walkDelta = 0
+    var walkLast: Int?
+    for frame in 0..<90 {
+        walk.advance(to: 8 + Double(frame) / fps)
+        let count = walk.pose().stripCount
+        if let last = walkLast, last != count { walkChanges += 1; walkDelta += abs(count - last) }
+        walkLast = count
+    }
+    print(String(format: "  %@   90 frames  (3 px, no budget)  count changes %4d (mean %4.1f)", padded("walk (FigureRig)"),
+                 walkChanges, walkChanges > 0 ? Double(walkDelta) / Double(walkChanges) : 0))
+    rows.append(["name": "walk (FigureRig, 3 px)", "frames": 90, "switches": 0, "switchTimes": [Double](), "coarseFrames": 0, "countChanges": walkChanges,
+                 "meanCountChange": walkChanges > 0 ? Double(walkDelta) / Double(walkChanges) : 0, "switchDrawnMax": 0, "switchPart": "",
+                 "anyDrawnMax": 0, "anyDrawnMedian": 0, "withOverlapsMax": 0])
+    for name in library.names {
+        guard let clip = library[name] else { continue }
+        let seated = clip.entryPosture == .seated || name == "sit_down"
+        let seconds = clip.duration + (seated ? 1.84 + 1.5 + 3.2 + 1.4 + 0.5 : 0) + (clip.loop.map { max(2.5, $0.end - $0.start) } ?? 0) + 0.6
+        run(name, .clip(name), seconds: seconds)
+    }
+    run("director tour", .director, seconds: 60)
+    guard let path else { return 0 }
+    let document: [String: Any] = [
+        "note": String(format: "tools/figure-rig/app-probe/run.sh shimmer: RigPoseSource.stripBudget (fine %.0f px, coarse %.0f px, high %d, low %d strips) on each bundled clip as the DEBUG preview plays it (FigureActionStage .clip, one turn), 30 fps, young, Steady, 5°. Drawn change: the same pose cut at fine and at coarse, the largest move of a part's drawing on a 4 px grid of each strip's own tile (its source less the overlap; PSD px; tiles, not painted pixels); withOverlapsMax counts the whole sources, overlaps and folds included (an upper bound).", rule.fine, rule.coarse, rule.high, rule.low),
+        "budget": ["fine": rule.fine, "coarse": rule.coarse, "high": rule.high, "low": rule.low],
+        "clips": rows,
+    ]
+    return write(document, to: path, what: "\(rows.count) rows")
 }
 
 // MARK: - export
@@ -757,6 +914,8 @@ case "measure":
     exit(measure())
 case "clips":
     exit(clipCosts(tolerances: [3, 4, 5, 6], adaptive: arguments.contains("--adaptive")))
+case "shimmer":
+    exit(shimmer(arguments.count >= 2 ? arguments[1] : nil))
 case "trace" where arguments.count >= 3:
     let program: FigureActionStage.Program = arguments[1] == "director" ? .director : .clip(arguments[1])
     var stage = FigureActionStage(program: program, states: FigureStates.bundled, time: 0)
@@ -793,6 +952,6 @@ case "export-actions" where arguments.count >= 4:
 case "export" where arguments.count >= 2:
     exit(export(arguments[1], frames: arguments.count >= 3 ? Int(arguments[2]) ?? 90 : 90))
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json")
     exit(2)
 }
