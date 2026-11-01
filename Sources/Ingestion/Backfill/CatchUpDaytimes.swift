@@ -8,7 +8,9 @@ import VitalsCore
 /// morning), the paged catch-up brings the cycle back closed but nothing read its day, so its row kept no steps and, for the Apple
 /// Watch night source, no daytime load in its strain slot (L1). Pure; the same rule as the backfill's HealthKit step
 /// (`BackfillPlanner.dailyTargets`): a closed cycle whose main sleep is found and whose stored daily is missing or has another
-/// window. The main sleep is matched by onset, as the main path matches yesterday's (`ingestPreviousDaytime`).
+/// window. The main sleep is matched by onset, as the main path matches yesterday's (`ingestPreviousDaytime`). The same rule picks
+/// the days to read again for the earlier cycles of an Apple daily page (1 November 2026, `SettlementCoordinator.storeEarlierCycles`):
+/// a removed night or a moved onset can change a cycle's window after its day was read.
 public enum CatchUpDaytimes {
 
     public struct Target: Sendable, Equatable {
