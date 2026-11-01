@@ -506,6 +506,10 @@ docs) were traced through their callers; each fix below was checked against the 
   'VitalsCore' was not imported by this file": seven files used `@Environment(\.copyLanguage)` without importing VitalsCore,
   which Swift 6.2 accepted. They import it now (0 warnings expected on Xcode 27; nothing changes on 26.3), and the script prints
   the errors and failing tests at the end of its log on a failure, so Build 2's last screen names the cause.
+  **Automatic checks (Roger: "我参与的越少，之后自动化越多越好"):** `tools/xcode-cloud.py` reads and starts Xcode Cloud builds
+  through the App Store Connect API (self-test: ES256 tokens verify with openssl); a daily Claude routine will read results, fix,
+  push and start the next build. Waits for Roger's one-time setup (an API key in the environment's secrets and
+  `api.appstoreconnect.apple.com` allowed; `docs/xcode-cloud.md`, "Automatic checks").
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed

@@ -30,6 +30,31 @@ day. Latest Release is kept on purpose: Roger's Mac validates Xcode 26.3, and Xc
 built with (`docs/release/xcode27-upgrade-and-energy.md`) and which the Mac cannot run until macOS is upgraded; a failure there
 that the Mac round does not show is a toolchain change to look at before the upgrade.
 
+## Automatic checks (Roger, 1 November 2026: "我参与的越少，之后自动化越多越好")
+
+A scheduled Claude routine reads Xcode Cloud's results through the App Store Connect API, fixes what failed on the work branch,
+starts the next build itself and reads it again, with no screenshots from Roger. `tools/xcode-cloud.py` does the API side
+(standard library and the system `openssl`; `python3 -I tools/xcode-cloud.py --help`): `runs`, `show RUN` (actions, issues,
+failing tests), `logs RUN` (downloads the log bundles and prints the end of the custom scripts' logs and every error line),
+`start --branch B`, and `selftest`. Its API fields follow Apple's App Store Connect API reference; the first run against the live
+API checks them.
+
+**Roger's one-time setup:**
+
+1. App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+**: name `Longroad Claude CI`,
+   access **Developer** (enough to read and start Xcode Cloud builds; App Manager if the API answers 403). Download the `.p8` (it
+   can be downloaded once) and note the Key ID and the Issuer ID.
+2. In this cloud environment's settings (the environment menu in the session's title bar → Edit):
+   - Network access: add `api.appstoreconnect.apple.com` under Allowed domains (keep "Allow package managers" ticked). The log
+     bundles download from another Apple host; `logs` names it if it is blocked, and that host is added the same way.
+   - Secrets (Network secrets, or environment variables): `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_PRIVATE_KEY` (the whole `.p8`
+     text, its BEGIN and END lines included). Never paste the key into a chat. A new session reads them, not one already running.
+
+**The routine's rules:** it works only on `claude/sleepy-meitner-fcf9up` (never `main`: merging still needs Roger's word); it
+starts a build only when the branch has commits the latest build did not include, or after pushing a fix; it tries one problem at
+most three times, then stops and writes what it found in `docs/progress.md`; fixes are validated on Linux first (the Linux check
+and the app type-check), as any other change.
+
 ## One-time setup (about 10 minutes, on the Mac)
 
 1. Open the project:
