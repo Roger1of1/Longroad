@@ -141,6 +141,8 @@ Line numbers are on `5b0c9d37`. "Latent" means the copy exists but no screen or 
    retrieved in either research pass (EUR-Lex was unreachable). The AI Act's treatment of generated text does not apply today (Longroad generates no text with a
    model). A source pass with EU sites reachable should check F1, F6 and F7 in particular, since EU qualification turns on
    intended purpose as stated in the labelling, which includes the store text and the Methods page.
+   Answered by the [EU launch regulatory research](2026-11-01-eu-launch-regulatory.md) (1 November 2026): F1 blocks the EU launch,
+   F6 is borderline (leave cuff blood pressure out for 1.0), F7 stays wellness with one added Methods sentence.
 2. **FDA blood-pressure conditions.** The 2026 guidance's specific conditions for blood pressure outputs, and the draft guidance
    on cuffless blood pressure (23 January 2026 per the App Store note, unverified there), were not read. F1 and F6 should be rechecked against them; the 2025 warning letter
    to WHOOP concerned a blood-pressure feature.

@@ -987,8 +987,8 @@ docs) were traced through their callers; each fix below was checked against the 
     `PrivacyManifestGuardTests` holds (which runs on Linux and checks the shipped sources against both manifests). The shipped
     code uses `UserDefaults` (CA92.1, and 1C8F.1 for the App Group) and `ProcessInfo.systemUptime` (35F9.1, the compaction's
     budget); no file timestamp, disk space or keyboard API. Nothing this round added one (`fileSizeKey` is not on the list).
-  - Not done: the EU source pass (EU MDR Recital 19, MDCG 2019-11, the AI Act on generated text, the European Health Data
-    Space) before an EU submission. It is a research task for Roger to start when the EU launch is near.
+  - The EU source pass (EU MDR Recital 19, MDCG 2019-11, the AI Act on generated text, the European Health Data Space) was
+    done later the same day as PR-3 part 2; see the next entry.
   - Validation (Linux): `app-typecheck/run-all.sh` status 0; AppCore with bodies and `AppCoreTests` type-check clean;
     `PrivacyManifestGuardTests` pass. Xcode Cloud build 14 runs the Mac-only test.
   - **Xcode Cloud build 14 (`7339c56e`): FAILED**, one test not touched by PR-3:
@@ -1004,6 +1004,24 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **PR-3 part 2, EU launch regulatory research (1 November 2026; Roger approved it that day; a report only, no code, string or
+  test changed):** [research/2026-11-01-eu-launch-regulatory.md](research/2026-11-01-eu-launch-regulatory.md), from the Official
+  Journal texts (read through the Publications Office's Cellar, since EUR-Lex shows this environment a bot check), MDCG 2019-11
+  rev.1 (June 2025), the Borderline Manual v5 (April 2026), EDPB guidelines and Apple's pages. Verdict: as labelled, Longroad is
+  a wellness product (MDR Recital 19, Article 2(12)), except one function. Blocking the EU storefronts, in our assessment: the
+  blood-pressure push (audit F1), which can be read as an accessory assisting Apple's regulated hypertension feature (MDR
+  Articles 1(4), 2(2)); App Store Connect's DSA trader status (confirm Roger's verification) and regulated medical device status
+  (No); and a privacy policy without the controller's identity, legal bases, rights and right to complain (GDPR Article 13; Roger
+  is at least the controller of support mail and diagnostics reports he receives). Recommended before the EU launch: the rest of
+  decision 12, cuff blood pressure out of body age for 1.0 (F6), no longer reading hypertension notifications into body age's
+  range (AgeEngine bump), an intended-purpose statement that mirrors the MDR's list (adds "monitor, predict"), a body-age sentence
+  that it predicts neither lifespan nor disease risk, accurate diagnostics wording (it counts strain alerts per month), and a
+  one-page Cyber Resilience Act reporting procedure (Article 14 has applied since 11 September 2026). Nothing applies today
+  under the AI Act; FM-1 wording would need Article 50(2) marking from its first day (Regulation (EU) 2026/1744 gives a
+  transition only to systems on the market before 2 August 2026). The EHDS binds wellness apps only when they claim EHR
+  interoperability (Articles 47–49, from 26 March 2029). Open for Roger: his country of establishment, which decides the GDPR
+  representative (Article 27) and the GPSR responsible person, with counsel. Section 8 maps 21 items to files and keys;
+  section 9 lists 13 claims not verified from a primary source.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
@@ -1062,7 +1080,9 @@ docs) were traced through their callers; each fix below was checked against the 
   12. Wellness wording (PR-2 audit, 1 November 2026): 17 rows, each with a suggested wording, plus notification behaviour.
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
-     stays in body age for 1.0 (F6); take the suggested wording for the rest.]
+     stays in body age for 1.0 (F6); take the suggested wording for the rest.] The EU research (PR-3 part 2, 1 November 2026)
+     makes F1 a blocker for the EU storefronts and recommends, for the EU, dropping the hypertension read and leaving cuff blood
+     pressure out of body age for 1.0.
   13. Two Apple Watch models worn on alternate nights (found while writing device check 75, 1 November 2026; not yet seen on a
      device): a night whose Watch model differs from the night before counts as a hardware change, and each change resets the
      acute detectors and the SWC band (`EngineSnapshot.applyHardwareChange`), so such a person never gets a settled band. Any fix
