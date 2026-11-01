@@ -16,7 +16,10 @@ setup below is done by Roger with his Apple and GitHub accounts.
   clone the script installs XcodeGen with Homebrew and runs `tools/generate-project.sh`.
 - `ci_scripts/ci_post_xcodebuild.sh`: after a test action's build for testing, it runs `swift test --no-parallel` on the macOS
   host, the same package tests as the Mac close-out (a failing test fails the run). Workflow environment variables:
-  `LONGROAD_PACKAGE_TESTS=0` skips them; `DV_SLOW_TESTS=1` runs the full suite (about 15 minutes more).
+  `LONGROAD_PACKAGE_TESTS=0` skips them; `DV_SLOW_TESTS=1` runs the full suite (about 15 minutes more). For one run only,
+  `LONGROAD_WRITE_STORE_FIXTURE`, `LONGROAD_STORE_FIXTURE_NAME` and `LONGROAD_STORE_FIXTURE_PRINT=1` make the package tests
+  write a fixture store with this Xcode and print it into the log (research ST-2). The steps, and how to rebuild the files from
+  the downloaded log, are in `Tests/StorageTests/Fixtures/README.md`.
 - The `Longroad` scheme's test action runs the UI tests (`LongroadUITests`); the `LongroadKit-Package` scheme lists all 20
   package test targets (`ProjectSchemeGuardTests` keeps it so).
 

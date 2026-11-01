@@ -39,7 +39,9 @@ let package = Package(
         .target(name: "WhoopClient", dependencies: ["VitalsCore"]),
         .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),
         .target(name: "Storage", dependencies: ["VitalsCore"]),
-        .testTarget(name: "StorageTests", dependencies: ["Storage"]),
+        // ST-2 (1 November 2026): `Tests/StorageTests/Fixtures/` holds fixture stores and their README. `StoreFixtureTests`
+        // reads them by path (`#filePath`); they are neither compiled nor bundled.
+        .testTarget(name: "StorageTests", dependencies: ["Storage"], exclude: ["Fixtures"]),
         // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
         // 阶段 3 Task 12：`HealthKitSource.intradayBuckets` 返回 `SceneEngine.ActivityBucket`，故加 SceneEngine（它只依赖 VitalsCore）。
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine"]),
