@@ -688,6 +688,57 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Linux check of the merged research lanes (`69e621e9`, 1 November 2026):** `run.sh` 2,498 tests, exit 0, only the 16 known
   bitwise-fingerprint failures and the 3 known issues held by `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`;
   `app-typecheck/run-all.sh` status 0. The lanes' Mac-only tests run first on Xcode Cloud (build 8).
+- **ST-3 and the groundwork of ST-2 from that report (1 November 2026; tests and diagnostics only: no storage layout change,
+  no engine output change, no version bump).** Both are Mac-only Storage tests that print what they find; they run first on
+  Xcode Cloud after the merge.
+  - ST-3, `StoreHistoryTests`: a store built through `VitalsSchema.container(at:)` gets 28 mornings written through
+    `VitalsStore` as the pipeline writes them (cycles inserted, then closed; the recovery; the engine snapshot updated in place;
+    checkpoint rows replaced and removed; three events; a settlement saved provisional, then scored; four scene snapshots
+    trimmed to 48; each week the age state and a focus session with its unit). Then comes Delete All Data, as
+    `DataErasureService` does it, and the launch compaction. After 7 and 28 mornings, after the deletion and after the
+    compaction, the test waits until the file is quiet and reads it with SQLite. It prints every table with its row count (and
+    bytes where SQLite has `dbstat`), the history tables' columns, their changes by entity and type and the time span they
+    record, and the growth per morning projected to 730 mornings. Look for `store-history:` lines, and a `FINDING (ST-3)` line
+    when history grows or survives the deletion. Asserted: the raw entity tables count what `rowCounts()` counts. After the
+    deletion and the compaction the eight tables are empty. A marker written into every kind of row (payloads, details,
+    headlines, labels, notes) is then in neither `default.store` nor its log, so no history row kept a deleted value. History
+    rows left after Delete All Data are a known issue (`withKnownIssue`, intermittent): the run stays green and says so.
+  - **Expected finding, to confirm on that first run.** Apple's history article says SwiftData writes transactions into the
+    store with the model data and leaves their clean-up to the app, and Longroad never reads or prunes history. If the run shows
+    `ATRANSACTION` and `ACHANGE` rows, they grow with every morning. Delete All Data plus VACUUM then keeps them, because they are
+    live rows: no values, but which entity rows were inserted, changed and deleted, and when. **Follow-up, not done here:**
+    delete all history in `deleteAllRows()` after its save, best effort (a failure is logged and never fails the deletion),
+    before the compaction; then prune transactions older than a few days after the morning settlement. The test's known issue
+    then becomes a plain expectation. Not done now for two reasons. The code would first run after the merge with no test
+    behind it, and how SwiftData's own history readers (the widget's read-only container, cross-process change tracking) take
+    deleted history is unmeasured. The API also needs care across the two Xcodes: `ModelContext.deleteHistory(_:)` and
+    `HistoryDescriptor.init(predicate:)` are iOS 18 / macOS 15, but `init(predicate:sortBy:)` and `sortBy` are iOS 26 /
+    macOS 26 only (Apple's documentation, 1 November 2026), so a bare `HistoryDescriptor()` may resolve to the newer one.
+  - ST-2 groundwork, `StoreFixtureTests` with `StoreFixture.swift`. A fixture is a V4 store written by one toolchain and
+    checkpointed into a single `default.store`, with a sidecar, `fixture.json`. The sidecar records the toolchain (a
+    `LONGROAD_STORE_FIXTURE_TOOLCHAIN` label, the OS, the Swift compiler by `#if compiler`, the SwiftData, Core Data and SQLite
+    versions), the store's version hashes and metadata, how the array columns were mapped and what bytes were stored for them,
+    and all 13 rows. Every column of the eight tables is covered; doubles and dates are bit patterns; the arrays hold π and 1/3,
+    one empty array and nil optionals. Three tests:
+    - `roundTripOnThisToolchain` (every run) writes a fixture into a temporary directory and reads it back, so each Xcode
+      Cloud and Mac log shows how that toolchain maps and encodes the arrays.
+    - `writeFixture` runs only with `LONGROAD_WRITE_STORE_FIXTURE=<directory>`. `LONGROAD_STORE_FIXTURE_NAME` names the
+      fixture, `LONGROAD_STORE_FIXTURE_PRINT=1` prints both files as base64 for Xcode Cloud, and an existing fixture is never
+      replaced.
+    - `committedFixturesOpen` (every run) checks each fixture under `Tests/StorageTests/Fixtures/StoreFixtures/` on a copy.
+      It runs SQLite's integrity check, then `metadataForPersistentStore(type:at:options:)` against the current model
+      (`isConfiguration(withName:compatibleWithStoreMetadata:)` and each entity's version hash), then opens the store with
+      `VitalsSchema.container(at:)` and compares every value with the sidecar bit for bit. With none committed, as now, it
+      passes and says so.
+
+    How to make a fixture on the Mac or in a one-off Xcode Cloud run, and how to rebuild the files from the log:
+    `Tests/StorageTests/Fixtures/README.md` (pointer in `xcode-cloud.md`). `Package.swift`: `StorageTests` excludes
+    `Fixtures/`. **Next:** Roger's Mac (Xcode 26.3, macOS 15.7) and one Xcode Cloud run (Xcode 27.1, macOS 27) each write a
+    fixture to commit. The iOS simulator axis is not covered yet (README).
+  - Validation: the four new files type-check under Swift 6 on Linux against the real Storage sources, the repository's
+    SwiftData and `os` stubs, the system SQLite header and a Core Data stub written from Apple's documentation;
+    `SQLiteStoreFile` also ran against a sample WAL database. The Linux check (`run.sh`, which does not build Storage) is
+    unchanged: 2,498 tests, exit 0, only the 16 known bitwise-fingerprint failures and the 3 known issues.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
