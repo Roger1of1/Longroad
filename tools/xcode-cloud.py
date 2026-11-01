@@ -7,7 +7,8 @@ Standard library only (Python 3.9 compatible), plus the system `openssl` to sign
 Credentials come from the environment, never from the command line or the repository:
   ASC_KEY_ID       the API key's ID (App Store Connect, Users and Access, Integrations, Team Keys)
   ASC_ISSUER_ID    the issuer ID shown on the same page
-  ASC_PRIVATE_KEY  the contents of the downloaded .p8 file (PEM; "\\n" escapes and a bare base64 body are accepted)
+  ASC_PRIVATE_KEY  the contents of the downloaded .p8 file (PEM; "\\n" escapes and a bare base64 body are accepted), or
+  ASC_PRIVATE_KEY_PATH  the path of that file (outside the repository), when the key is not in the environment itself
 The key needs a role that can see and start Xcode Cloud builds (Developer or higher). The host api.appstoreconnect.apple.com
 must be allowed by the environment's network policy.
 
@@ -118,10 +119,20 @@ def token(key_id, issuer_id, pem, now=None):
 
 
 def credentials():
-    missing = [name for name in ("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_PRIVATE_KEY") if not os.environ.get(name)]
+    key = os.environ.get("ASC_PRIVATE_KEY")
+    path = os.environ.get("ASC_PRIVATE_KEY_PATH")
+    if not key and path:
+        try:
+            with open(os.path.expanduser(path)) as handle:
+                key = handle.read()
+        except OSError as error:
+            raise Failure("ASC_PRIVATE_KEY_PATH: " + str(error))
+    missing = [name for name in ("ASC_KEY_ID", "ASC_ISSUER_ID") if not os.environ.get(name)]
+    if not key:
+        missing.append("ASC_PRIVATE_KEY (or ASC_PRIVATE_KEY_PATH)")
     if missing:
         raise Failure("missing environment variables: " + ", ".join(missing) + " (docs/xcode-cloud.md, \"Automatic checks\")")
-    return os.environ["ASC_KEY_ID"].strip(), os.environ["ASC_ISSUER_ID"].strip(), normalized_pem(os.environ["ASC_PRIVATE_KEY"])
+    return os.environ["ASC_KEY_ID"].strip(), os.environ["ASC_ISSUER_ID"].strip(), normalized_pem(key)
 
 
 # MARK: - API

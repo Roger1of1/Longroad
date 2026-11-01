@@ -48,7 +48,9 @@ API checks them.
    - Network access: add `api.appstoreconnect.apple.com` under Allowed domains (keep "Allow package managers" ticked). The log
      bundles download from another Apple host; `logs` names it if it is blocked, and that host is added the same way.
    - Secrets (Network secrets, or environment variables): `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_PRIVATE_KEY` (the whole `.p8`
-     text, its BEGIN and END lines included). Never paste the key into a chat. A new session reads them, not one already running.
+     text, its BEGIN and END lines included). A new session reads them, not one already running. The tool also takes
+     `ASC_PRIVATE_KEY_PATH`, the path of the `.p8` file, for a key kept as a file outside the repository (Roger gave the session
+     the file on 1 November 2026). The key never goes into the repository.
 
 **The routine's rules:** it works only on `claude/sleepy-meitner-fcf9up` (never `main`: merging still needs Roger's word); it
 starts a build only when the branch has commits the latest build did not include, or after pushing a fix; it tries one problem at
