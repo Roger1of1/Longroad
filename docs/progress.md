@@ -969,9 +969,10 @@ docs) were traced through their callers; each fix below was checked against the 
   from the same recommendation: spreading the prompts across three windows of the day (no check-in prompt exists yet), and no
   default caffeine, light or social-jet-lag terms (the report advises against them). `lr-inspect` section 6d counts the energy
   answers with a context. Tests: `FeelCheckInTests.contextRoundTrips` (Linux), `FeelCheckInServiceTests` (context stored, none
-  without a provider, none past the limit without waiting for the read), `EnergyRecordLinesTests` (Mac-only). Validation at
-  commit: the Insights check-in tests pass on Linux (`run.sh --filter`); the full `run.sh`, the stub type-check of App, AppCore,
-  AppCoreTests and InspectCoreTests, and the next Xcode Cloud build were still running.
+  without a provider, none past the limit without waiting for the read), `EnergyRecordLinesTests` (Mac-only). Validation
+  (Linux): `run.sh` 2,524 tests in 382 suites, exit 0, no failure (the 3 known issues aside); `app-typecheck/run-all.sh` status
+  0 (App and Widget, 0 errors, 0 warnings; the known Linux-only UITests errors aside); AppCore, CalibrationTrial and InspectCore
+  with bodies, `AppCoreTests` and `InspectCoreTests` type-check clean. The Mac-only tests run on the next Xcode Cloud build.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
