@@ -822,7 +822,9 @@ docs) were traced through their callers; each fix below was checked against the 
   - ST-3: SwiftData keeps persistent history: about 18 change rows and 13 transactions a morning (about 1.1 MB after two years),
     and "Delete All Data" plus the compaction left 1,059 history rows (which rows of which model changed, and when; no health
     value: the marker string written into every row was in neither file). `deleteAllRows()` now also deletes the change history
-    (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion); build 10 checks it.
+    (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion). **Build 10 (`93b628c7`):
+    SUCCEEDED**; after Delete All Data the history tables hold 0 change and 0 transaction rows (only Core Data's one-row string
+    table of author and bundle names remains, no data of the person's).
     Pruning old history after the mornings is a follow-up.
 - **HK-5, EV-4, EV-5 and the documentation part of TS-5 (1 November 2026; documents and templates only: no code, engine, test or
   string change, no version bump).**
