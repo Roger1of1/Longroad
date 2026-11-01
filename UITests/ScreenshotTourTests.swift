@@ -10,6 +10,9 @@ final class ScreenshotTourTests: XCTestCase {
     @MainActor
     func testTour() {
         continueAfterFailure = true
+        // Over a hundred stops take far longer than the 10 minutes Xcode Cloud allows a test when it runs with test timeouts on
+        // (Xcode Cloud build 6, 1 November 2026); a stop that hangs still fails at its own anchor wait.
+        executionTimeAllowance = 60 * 60
         for variant in ScreenshotTour.variants {
             for stop in ScreenshotTour.selectedStops where variant.includes(stop) {
                 capture(stop, variant: variant)

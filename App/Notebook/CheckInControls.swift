@@ -86,7 +86,9 @@ struct CheckInEnergyScale: View {
         .accessibilityIdentifier(AccessibilityID.CheckIn.energy + "." + String(value))
     }
 
-    /// 两端的词与选中的词（样稿 `.tick-ends`：1fr | auto | 1fr）。按钮已经各自读了自己的词，这一行读屏不读。
+    /// 两端的词与选中的词（样稿 `.tick-ends`：1fr | auto | 1fr）。The buttons read their own words; this row is one element that
+    /// reads as the scale's legend ("Dragging, Full of energy"), not hidden: iOS 27's accessibility audit reports visible text no
+    /// element carries ("Potentially inaccessible text", Xcode Cloud build 6, 1 November 2026).
     private var ends: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: word(Self.values.first ?? 1))
@@ -103,7 +105,7 @@ struct CheckInEnergyScale: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .combine)
     }
 
     private func word(_ value: Int) -> String {

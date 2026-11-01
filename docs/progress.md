@@ -583,6 +583,12 @@ docs) were traced through their callers; each fix below was checked against the 
   widget's stand-in), which now waits for locks as Core Data does; and the two new `AppleNightlyReaderTests` from `49d2a67`
   failed on their first run (a moved onset leaves the first cycle's day on its old window): a lane is finding whether the code
   or the expectations are wrong.
+  Build 6: every package test passed on Xcode 27.1 (the Apple night and 21-morning tests ran for the first time anywhere; the
+  lane found the two failures came from the test's fake summary stamping its reads with the window's end, `1f6e432`), and the UI
+  tests ran for the first time: 68 of 71 passed. `ScreenshotTourTests.testTour` exceeded Xcode Cloud's 10-minute test
+  allowance (now 60 minutes for that test); `AccessibilityAuditTests.testCheckIn` and `testCheckInDark` failed iOS 27's new
+  "Potentially inaccessible text" check (the result bundle's tree and screenshot showed the energy scale's end words, hidden
+  from VoiceOver because the buttons read them): that row is now one element reading as the scale's legend.
 - **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
   0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
   - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed
