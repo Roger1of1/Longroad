@@ -84,6 +84,8 @@ struct BackupModelTests {
             (ExportError.invalidIterations, .other),
             (ExportError.keyDerivationFailed, .other),
             (FakePortError.scripted, .other),
+            // Research BG-2: the export stopped at a safe point before its file was written.
+            (DataJobInterrupted(job: .backupExport), .other),
         ]
         for row in rows {
             let port = FakeDataRightsPort()
@@ -133,6 +135,8 @@ struct BackupModelTests {
             (ExportError.keyDerivationFailed, .other),
             (CocoaError(.fileReadNoPermission), .other),
             (FakePortError.scripted, .other),
+            // Research BG-2: the background time ran out or the person stopped it before anything was written.
+            (DataJobInterrupted(job: .backupImport), .other),
         ]
         for row in rows {
             let port = FakeDataRightsPort()

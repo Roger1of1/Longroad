@@ -981,3 +981,43 @@ in Health (Sleep → Add Data, a 10-minute sleep), or finish a short workout on 
 - repeat twice more; the delays ___ s, ___ s
 - result: □ every delivery reached the app　□ a delivery was lost (then the observers should be executed before the store and
   profile work at launch, a change in `AppEnvironment` for Roger's round)
+
+## 77. Import and export keep running in the background (BG-2, 1 November 2026)
+
+Since BG-2 "Import backup" and "Export encrypted backup" ask iOS 26 for a continued-processing task when the person taps them
+(`DataJobBackgroundAdapter`, identifiers `com.longroad.app.datajob.<import|export>-<UUID>` under the `Info.plist` wildcard), with
+UIKit's background-task assertion as the bridge until the task starts and as the fallback when the system refuses it. The work
+is unchanged; the task only keeps it running and shows its progress stage by stage. When the time is gone the job stops at its
+next safe point (`DataJobRun`): before the import writes anything, before the import's replay (left to the next engine run),
+between the export's stages. Use the **Longroad Beta** scheme, a backup of several months, the iPhone on a cable, Console
+filtered to subsystem `com.longroad.app` (category `backup` has the job's last line, `bg-task` the system's side).
+
+Before each item open the app and stay in Settings › Your data until the job has started.
+- **Import, leave the app.** Choose the backup, enter its passphrase, tap Import, go to the Home Screen at once. The system shows
+  the job (Lock Screen, Dynamic Island or the notification area) titled "Importing backup" (「正在导入备份」 in Chinese), its
+  subtitle moving from "Opening the encrypted file" to "Adding your records" to "Updating your history", the bar moving with
+  it: □ yes　□ nothing shown　□ shown, the bar never moves
+- Wait until the system's display finishes, then return: Settings shows "Backup imported. Added: …", and Console has
+  `Data job import ended: succeeded, time continued processing, expired no, … s (decrypt … s, importRecords … s, replay … s)`:
+  □ yes　□ no. The three durations ___ s, ___ s, ___ s (they set the bar's shares, `DataJobStage.units`: 20, 45, 35)
+- **Export, leave the app.** Export with a passphrase, go to the Home Screen at once: "Exporting backup", then "Gathering your
+  data", "Encrypting your data", "Saving the file". Return: "Your encrypted backup is ready", the share button works, the file
+  imports on another device: □ yes　□ no. Durations ___ s, ___ s, ___ s (shares 45, 45, 10)
+- **Export, phone locked.** Start an export of the largest store at hand and lock the phone at once. The file is written with
+  Data Protection class A (PR-1), which cannot be created once the phone has been locked for about 10 seconds: □ "Your encrypted
+  backup is ready" on return　□ "The backup couldn't be created, and no file was saved" (then class B for the export file, or
+  waiting for the unlock before the write, is Roger's decision)
+- **Stopped in the system's display.** Start an import, leave the app, stop the job with the display's stop control. Return:
+  either "The backup couldn't be imported. Nothing was changed. Try again." with the store's row counts unchanged
+  (`lr-inspect` section 1), or, when the records were already in, "Backup imported" and Console's "the replay is left to the
+  next engine run", after which the next run is a full replay (Console, category `engine`: 「引擎全量重放 … 原因 noSnapshot」):
+  □ yes　□ another result ___
+- The same for an export: "The backup couldn't be created, and no file was saved", and no `Longroad-*.lrbackup` left in the
+  app's temporary folder (Xcode → Devices → Download Container): □ yes　□ no
+- **Swiped away.** Start an import, leave the app and swipe it away in the app switcher (the system then cancels the task
+  without telling the app). Relaunch: the app opens normally; the import happened either completely or not at all (record
+  counts in `lr-inspect` section 1 before ___, after ___); importing the same backup again reports the merged rows as
+  "Already here": □ yes　□ no
+- **Which time.** Over these runs Console's job line says `time continued processing`. A run that says `background assertion`
+  was refused by the system: note the `continued processing not submitted (…)` line before it ___. No run ends the app at the
+  tap (a submission whose identifier has no launch handler would): □ none　□ the app ended ___

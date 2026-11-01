@@ -46,6 +46,16 @@ import Foundation
     public static let significantTimeChangeNotification = Notification.Name("UIApplicationSignificantTimeChangeNotification")
     open var isProtectedDataAvailable: Bool { true }
     open func registerForRemoteNotifications() {}
+    // Background-task assertions (research BG-2): nonisolated in the SDK, the expiration handler main-actor and Sendable.
+    nonisolated open func beginBackgroundTask(withName taskName: String?, expirationHandler handler: (@MainActor @Sendable () -> Void)? = nil) -> UIBackgroundTaskIdentifier { .invalid }
+    nonisolated open func endBackgroundTask(_ identifier: UIBackgroundTaskIdentifier) {}
+    nonisolated open var backgroundTimeRemaining: TimeInterval { 0 }
+}
+
+public struct UIBackgroundTaskIdentifier: RawRepresentable, Hashable, Sendable {
+    public var rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let invalid = UIBackgroundTaskIdentifier(rawValue: 0)
 }
 
 @MainActor open class UIDevice: NSObject {

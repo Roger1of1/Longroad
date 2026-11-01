@@ -10525,6 +10525,150 @@
         }
       }
     },
+    "settings.data.background.collect" : {
+      "comment" : "Subtitle of the export's progress display: reading everything that goes into the backup (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gathering your data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在整理你的数据"
+          }
+        }
+      }
+    },
+    "settings.data.background.decrypt" : {
+      "comment" : "Subtitle of the import's progress display: reading and decrypting the chosen backup (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the encrypted file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打开加密文件"
+          }
+        }
+      }
+    },
+    "settings.data.background.encrypt" : {
+      "comment" : "Subtitle of the export's progress display: encrypting the backup with its passphrase (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypting your data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加密你的数据"
+          }
+        }
+      }
+    },
+    "settings.data.background.export.title" : {
+      "comment" : "Title of the system's progress display (Live Activity) while the encrypted backup export runs, also after the person leaves the app (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导出备份"
+          }
+        }
+      }
+    },
+    "settings.data.background.import.title" : {
+      "comment" : "Title of the system's progress display (Live Activity) while a backup import runs, also after the person leaves the app (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入备份"
+          }
+        }
+      }
+    },
+    "settings.data.background.importRecords" : {
+      "comment" : "Subtitle of the import's progress display: merging the backup into this iPhone's data (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding your records"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加入你的记录"
+          }
+        }
+      }
+    },
+    "settings.data.background.replay" : {
+      "comment" : "Subtitle of the import's progress display: recalculating the history from the imported data (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating your history"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新历史记录"
+          }
+        }
+      }
+    },
+    "settings.data.background.save" : {
+      "comment" : "Subtitle of the export's progress display: writing the backup file (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving the file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存文件"
+          }
+        }
+      }
+    },
     "settings.data.deleteAll.button" : {
       "comment" : "数据页：删除全部数据按钮（与隐私政策同名）",
       "extractionState" : "manual",

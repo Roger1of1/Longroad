@@ -1015,6 +1015,57 @@ docs) were traced through their callers; each fix below was checked against the 
   re-read of the whole backfill window on every deletion. Which is right depends on how often Apple itself deletes sleep samples
   (for example when it revises a recent night's stages), which no public source says. Next: a DEBUG-only count of anchored
   sleep deletions per day during a device week, then the choice.
+- **BG-2, import and export keep running in the background (1 November 2026, the report's BG-2; Roger approved it on
+  1 November, "系统会显示一个进度条"; no engine output change, no storage change):**
+  - Why: neither "Import backup" (decrypt, merge, cold replay) nor "Export encrypted backup" asked iOS for any background time,
+    so both stopped seconds after the person left the app.
+  - What: the tap starts a `DataJobRun` (AppCore `DataRights/`, made by `DataJobBackground.begin` on the main actor before any
+    work). It submits an iOS 26 `BGContinuedProcessingTaskRequest` (identifier `com.longroad.app.datajob.<import|export>-<UUID>`
+    under the new `Info.plist` wildcard `com.longroad.app.datajob.*`; the launch handler registered for exactly that identifier
+    just before `submit`, as Apple DTS requires; strategy `.fail`, since the job runs either way), so the system shows the job
+    with a title and a per-stage subtitle (String Catalog `settings.data.background.*`, English and Chinese) and a bar per stage
+    (import: decrypt 20, records 45, replay 35; export: collect 45, encrypt 45, save 10 of 100; ruled shares, no stage exposes a
+    finer count; the job's last log line gives the real durations). UIKit's `beginBackgroundTask` covers the job from the tap
+    until the task starts and is the fallback when the request is refused or never starts. Every path gives the time back: the
+    end completes the task (the full bar first when it succeeded), ends the assertion and withdraws a request that never
+    started; a task that starts late is completed at once. The decisions are a pure value (`DataJobCover`); the system calls
+    are in `App/Adapters/DataJobBackgroundAdapter.swift` behind `DataJobBackgroundProviding` (UI tests: a no-op). The work is
+    the same calls in the same order.
+  - Expiration (the system needs the time back, or the person stops the job in the system's display): the job stops at its
+    next safe point, using what import and replay already do: before the import writes anything (`DataJobInterrupted`, shown as
+    the existing "Nothing was changed" failure), after its records and settings are in (the replay is left to the next engine
+    run with the snapshot dropped, as `ImportReplay` does without an engine; the import reports its summary), between the
+    export's stages (no file; "no file was saved"). Inside the table import, the replay or the write it cannot stop; it
+    finishes when the app runs again, and a process ended there recovers as after any interruption (one save; the engine's own
+    preconditions replay).
+  - Also changed: the import's follow-up trigger (`appBecameActive`) runs only while the app is in the foreground, because it
+    marks the app as in the foreground (the notification coordinator chooses the banner by that flag) and an import can now
+    end in the background; the return to the app runs the same trigger. The BackgroundTasks type-check stub now matches the
+    SDK (`BGTask`, `BGTaskRequest` and `BGTaskScheduler` are not Sendable, the launch handler is not `@Sendable`; before, they
+    were more permissive and would have hidden a capture of the task) and has the continued-processing API; the UIKit stub has
+    `beginBackgroundTask`/`endBackgroundTask` with the SDK's isolation. Docs: architecture section 5, submission doc 9.2 and
+    one sentence in the review notes (3,751 bytes; 3,955 with the optional paragraph), device check 77, decision 15 below.
+    The spec (section 11.1, "没有定时、后台或任何自动导出") and the privacy policy ("Longroad never exports anything on its
+    own") still hold: an export starts only at the person's tap and only continues in the background; the spec's wording is
+    Roger's to sharpen if he wants it to say so.
+  - Tests: `DataJobBackgroundTests` (AppCoreTests: the progress and identifiers, every `DataJobCover` path, the run against a
+    fake system, and the import's two safe points through the real gate and store: nothing written when expired before; the
+    records and settings kept, no engine built and the snapshot dropped when expired during the records);
+    `BackupModelTests` (the interruption maps to the existing failure); `BackgroundTaskIdentifierGuardTests` (VitalsCoreTests,
+    runs on Linux: the plist's identifiers and the single `fetch` mode, the constants, each background API in its adapter).
+  - Validation (Linux): `run.sh` 2,527 tests in 383 suites, exit 0, no failure (the 3 known issues aside);
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only
+    the known Linux-only UITests errors, the same six as before the change); AppCore with bodies, `AppCoreTests` and
+    `AppPresentationTests` type-check clean; the pure part (`DataJob`, `DataJobCover`, `DataJobRun` with the fake system, 15
+    of the 18 new AppCore tests) also ran on Linux in a throwaway package and passed. The stubs now report a non-Sendable
+    capture of a `BGTask`, which the old ones accepted. The AppCore and AppPresentation tests are Mac-only and run on the next
+    Xcode Cloud build.
+  - Device-only (check 77): that the system accepts the `.fail` submission and shows the display without a background mode,
+    that the bar and subtitle move, the stop control and its result, a swipe-away, and an export that finishes on a locked
+    phone (class A, decision 15).
+  - Not done: the report's third job, a re-backfill after limited Health history is lifted, because no tap in the app starts
+    one and a continued-processing task must start from a person's action; the wellness export for a doctor or coach (a few
+    chosen days) stays as it was.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
@@ -1074,6 +1125,11 @@ docs) were traced through their callers; each fix below was checked against the 
      `staleDate` = timeout), draw the end state without rating figures: a few lines in `FocusActivityPresentation`. A content
      built before the last segment cannot redraw then (one stale date per content), so the next launch's reconciliation stays the
      backstop.]
+  15. A backup export that finishes on a locked phone (BG-2, 1 November 2026): the file is Data Protection class A (PR-1), which
+     cannot be created once the phone has been locked for about 10 seconds, so an export that reaches its write after that fails
+     with "no file was saved". [See device check 77 first; if it fails there, write the export file as class B
+     (`completeFileProtectionUnlessOpen`: it can be created while locked and cannot be opened again until the next unlock once
+     closed), which keeps the copy left in the temporary folder unreadable on a locked phone.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
