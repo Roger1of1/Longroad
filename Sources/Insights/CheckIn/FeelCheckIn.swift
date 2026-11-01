@@ -8,6 +8,8 @@ import Foundation
 /// (`entry`), and the exposure (`exposure`). The `.energy` forecast label written with it links back by `ForecastLabel.checkInID`.
 /// The three fields added then are optional and decode as nil ("not recorded") from older payloads; nil is not encoded, so a check-in
 /// without them keeps the bytes it had (and so do the daily reports that embed one).
+///
+/// `context` (1 November 2026, research EV-2) follows the same rule: optional, nil not encoded, nil from older payloads.
 public struct FeelCheckIn: Sendable, Equatable, Codable {
     /// `feel.<秒>`。
     public let id: String
@@ -26,10 +28,13 @@ public struct FeelCheckIn: Sendable, Equatable, Codable {
     public let energyQuestion: CheckInQuestion?
     /// What Home's picture showed when the check-in was opened; nil = not recorded (older check-ins, or no picture was known).
     public let exposure: CheckInExposure?
+    /// What the person had just been doing (`CheckInContext`); nil = not recorded (older check-ins, or no reader was given).
+    public let context: CheckInContext?
 
     public init(
         id: String, recordedAt: Date, timezoneOffset: TimeInterval, slot: CheckInSlot, feel: Int, energy: Int?, entry: CheckInEntry,
-        feelQuestion: CheckInQuestion? = nil, energyQuestion: CheckInQuestion? = nil, exposure: CheckInExposure? = nil
+        feelQuestion: CheckInQuestion? = nil, energyQuestion: CheckInQuestion? = nil, exposure: CheckInExposure? = nil,
+        context: CheckInContext? = nil
     ) {
         self.id = id
         self.recordedAt = recordedAt
@@ -41,5 +46,6 @@ public struct FeelCheckIn: Sendable, Equatable, Codable {
         self.feelQuestion = feelQuestion
         self.energyQuestion = energyQuestion
         self.exposure = exposure
+        self.context = context
     }
 }

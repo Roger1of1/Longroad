@@ -3,8 +3,8 @@ import Insights
 
 /// Section 6d, LP2 part: coverage of the typed energy record (31 October 2026; LP6 protocol section 11, LP2 items 1 and 3): how
 /// many check-ins carry their questions (id and version), the surface they were answered on, the exposure (the sky and spirit Home
-/// showed when the check-in opened), and labels that link back to their check-in. Counts only: no answer is compared with what
-/// was shown (that is the trial's locked exposure analysis).
+/// showed when the check-in opened), the context (research EV-2: steps and a recent workout), and labels that link back to their
+/// check-in. Counts only: no answer is compared with what was shown (that is the trial's locked exposure analysis).
 enum EnergyRecordLines {
 
     /// Counts over the stored check-ins (pure; `lines` formats it).
@@ -25,6 +25,12 @@ enum EnergyRecordLines {
         var fromSnapshot = 0
         /// Seconds from the check-in's opening to the answer, over exposed energy answers, ascending.
         var openToAnswer: [TimeInterval] = []
+        /// Energy answers with a context (research EV-2), with the steps read, with the workouts read, and with a workout ended
+        /// in the 90 minutes before.
+        var withContext = 0
+        var stepsRead = 0
+        var workoutsRead = 0
+        var afterWorkout = 0
     }
 
     static func summary(_ checkIns: [FeelCheckIn]) -> Summary {
@@ -39,6 +45,12 @@ enum EnergyRecordLines {
             guard checkIn.energy != nil else { continue }
             summary.withEnergy += 1
             summary.surfaces[checkIn.entry, default: 0] += 1
+            if let context = checkIn.context {
+                summary.withContext += 1
+                if context.stepsBefore != nil { summary.stepsRead += 1 }
+                if context.workoutsRead { summary.workoutsRead += 1 }
+                if context.minutesSinceWorkoutEnd != nil { summary.afterWorkout += 1 }
+            }
             guard let exposure = checkIn.exposure else { continue }
             summary.exposed += 1
             summary.skies[exposure.sky, default: 0] += 1
@@ -77,6 +89,11 @@ enum EnergyRecordLines {
                     + "median \(InspectFormat.number(median, 0)) s, longest \(InspectFormat.number(longest, 0)) s."
             )
         }
+        lines.append(
+            "Context recorded for \(summary.withContext) of \(summary.withEnergy) energy answers (research EV-2; earlier ones: not "
+                + "recorded): steps read \(summary.stepsRead), workouts read \(summary.workoutsRead), a workout ended in the 90 minutes "
+                + "before \(summary.afterWorkout)."
+        )
         lines.append(
             "Check-in labels linked to their check-in: \(dataset.linkedCheckInLabelCount) of \(dataset.forecastCheckInLabelCount)."
         )

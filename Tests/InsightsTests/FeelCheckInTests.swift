@@ -213,7 +213,7 @@ struct FeelCheckInTests {
         // The exact bytes the service wrote before (synthesized Codable, sorted keys).
         let old = #"{"energy":3,"entry":"widget","feel":4,"id":"feel.1790000000","recordedAt":1790000000,"slot":"morning","timezoneOffset":-28800}"#
         let decoded = try CanonicalJSON.decode(FeelCheckIn.self, from: Data(old.utf8))
-        #expect(decoded.feelQuestion == nil && decoded.energyQuestion == nil && decoded.exposure == nil)
+        #expect(decoded.feelQuestion == nil && decoded.energyQuestion == nil && decoded.exposure == nil && decoded.context == nil)
         #expect(decoded.energy == 3 && decoded.entry == .widget)
         #expect(String(decoding: try CanonicalJSON.encode(decoded), as: UTF8.self) == old, "nil adds no key: old bytes unchanged")
         // A daily report embedding a check-in keeps its bytes too; with the new fields it round-trips.
@@ -221,6 +221,31 @@ struct FeelCheckInTests {
         #expect(!String(decoding: try CanonicalJSON.encode(summary), as: UTF8.self).contains("exposure"))
         let typedSummary = FeelSummary(latest: Self.typed(exposure: Self.exposure), agreement: .agrees)
         #expect(try CanonicalJSON.decode(FeelSummary.self, from: CanonicalJSON.encode(typedSummary)) == typedSummary)
+    }
+
+    @Test("Context (EV-2): round-trips with its keys; unknown steps and no workout leave their keys out; unread workouts drop the minutes; nil adds no key")
+    func contextRoundTrips() throws {
+        let base = Self.typed(exposure: Self.exposure)
+        func with(_ context: CheckInContext?) -> FeelCheckIn {
+            FeelCheckIn(
+                id: base.id, recordedAt: base.recordedAt, timezoneOffset: base.timezoneOffset, slot: base.slot, feel: base.feel,
+                energy: base.energy, entry: base.entry, feelQuestion: base.feelQuestion, energyQuestion: base.energyQuestion,
+                exposure: base.exposure, context: context
+            )
+        }
+        let walked = CheckInContext(stepsBefore: 412, minutesSinceWorkoutEnd: 35, workoutsRead: true)
+        let still = CheckInContext(stepsBefore: 0, minutesSinceWorkoutEnd: nil, workoutsRead: true)
+        let unread = CheckInContext(stepsBefore: nil, minutesSinceWorkoutEnd: 20, workoutsRead: false)
+        for context in [walked, still, unread] {
+            let checkIn = with(context)
+            #expect(try CanonicalJSON.decode(FeelCheckIn.self, from: CanonicalJSON.encode(checkIn)) == checkIn)
+        }
+        let text = String(decoding: try CanonicalJSON.encode(with(walked)), as: UTF8.self)
+        #expect(text.contains(#""context":{"minutesSinceWorkoutEnd":35,"stepsBefore":412,"workoutsRead":true}"#))
+        let unreadText = String(decoding: try CanonicalJSON.encode(with(unread)), as: UTF8.self)
+        #expect(unreadText.contains(#""context":{"workoutsRead":false}"#), "unknown steps and unread workouts leave only the flag")
+        #expect(unread.minutesSinceWorkoutEnd == nil)
+        #expect(try CanonicalJSON.encode(with(nil)) == CanonicalJSON.encode(base), "no context: the bytes of a check-in without it")
     }
 
     @Test("确定性与编码：同一组打卡两次整理逐位相同；FeelCheckIn 事件 CanonicalJSON 往返")

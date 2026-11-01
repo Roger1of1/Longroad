@@ -363,9 +363,12 @@ final class AppEnvironment {
             language: AppLanguage.current
         )
         self.focus = focus
+        // Research EV-2: each check-in also records the steps of the last 10 minutes and a workout ended in the last 90.
+        let checkInContext = CheckInContextReader(health: health)
         feelCheckIns = FeelCheckInService(
             store: store, labels: ForecastLabelRecorder(store: store, inputs: { await scene.currentForecastInputs() }),
-            calendar: calendar, insightsProvider: { insightsSlot.current }
+            calendar: calendar, insightsProvider: { insightsSlot.current },
+            contextProvider: { time in await checkInContext.context(at: time) }
         )
         let tagChanges = UserStateTagChangeRelay()
         userStateTagChanges = tagChanges

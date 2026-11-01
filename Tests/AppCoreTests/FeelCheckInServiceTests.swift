@@ -198,4 +198,49 @@ struct FeelCheckInServiceTests {
         let envelope = try await store.exportEnvelope()
         #expect(envelope.events.contains { $0.kind == FeelCheckIn.eventKind })
     }
+
+    // MARK: - Context (research EV-2, 1 November 2026)
+
+    @Test("Context (EV-2): the provider's context is stored with the check-in at its time; without a provider, or past the read limit, the check-in is stored without one")
+    func contextIsRecordedWithinItsLimit() async throws {
+        let store = try Fixture.makeStore()
+        let at = Fixture.at(day: 1, hour: 8)
+        let context = CheckInContext(stepsBefore: 412, minutesSinceWorkoutEnd: 35, workoutsRead: true)
+        let asked = TestClock(.distantPast)
+        let withContext = FeelCheckInService(
+            store: store, labels: nil, calendar: Fixture.calendar, insightsProvider: { nil },
+            contextProvider: { time in
+                asked.set(time)
+                return context
+            }
+        )
+        let recorded = try await withContext.record(feel: 4, energy: 3, entry: .app, exposure: nil, at: at)
+        #expect(recorded.context == context && asked.closure() == at, "read at the check-in's own time")
+
+        let without = try await service(store, now: at).record(feel: 3, energy: nil, entry: .app, exposure: nil, at: at + 3_600)
+        #expect(without.context == nil)
+
+        let slow = FeelCheckInService(
+            store: store, labels: nil, calendar: Fixture.calendar, insightsProvider: { nil },
+            contextProvider: { _ in
+                try? await Task.sleep(for: .seconds(30))
+                return context
+            }
+        )
+        let started = Date()
+        let late = try await slow.record(feel: 2, energy: 2, entry: .app, exposure: nil, at: at + 7_200)
+        #expect(late.context == nil, "past the limit the check-in is stored without context")
+        #expect(Date().timeIntervalSince(started) < FeelCheckInService.contextReadLimit + 10, "the check-in does not wait for the read")
+        #expect(try await checkInEvents(store) == [recorded, without, late], "stored as returned")
+    }
+
+    @Test("Context reader: whole minutes since a workout's end, rounded down; nil without one; unread workouts drop the minutes")
+    func contextMinutes() {
+        let at = Fixture.at(day: 1, hour: 8)
+        #expect(CheckInContextReader.minutes(since: at - 35 * 60 - 59, at: at) == 35)
+        #expect(CheckInContextReader.minutes(since: at, at: at) == 0)
+        #expect(CheckInContextReader.minutes(since: nil, at: at) == nil)
+        #expect(CheckInContext(stepsBefore: nil, minutesSinceWorkoutEnd: 12, workoutsRead: false).minutesSinceWorkoutEnd == nil)
+        #expect(InsightsConstants.CheckIn.contextStepsWindow == 600 && InsightsConstants.CheckIn.contextWorkoutWindow == 5_400)
+    }
 }

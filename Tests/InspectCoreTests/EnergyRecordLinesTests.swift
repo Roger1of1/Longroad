@@ -46,12 +46,13 @@ struct EnergyRecordLinesTests {
     }
 
     private static func checkIn(
-        _ id: String, hour: Double, energy: Int?, entry: CheckInEntry = .app, typed: Bool, exposure: CheckInExposure? = nil
+        _ id: String, hour: Double, energy: Int?, entry: CheckInEntry = .app, typed: Bool, exposure: CheckInExposure? = nil,
+        context: CheckInContext? = nil
     ) -> FeelCheckIn {
         FeelCheckIn(
             id: id, recordedAt: at(hour), timezoneOffset: 0, slot: .morning, feel: 3, energy: energy, entry: entry,
             feelQuestion: typed ? InsightsConstants.CheckIn.feelQuestion : nil,
-            energyQuestion: typed ? InsightsConstants.CheckIn.energyQuestion : nil, exposure: exposure
+            energyQuestion: typed ? InsightsConstants.CheckIn.energyQuestion : nil, exposure: exposure, context: context
         )
     }
 
@@ -64,9 +65,18 @@ struct EnergyRecordLinesTests {
     private static let checkIns: [FeelCheckIn] = [
         checkIn("feel.old", hour: 9, energy: 4, entry: .widget, typed: false),
         checkIn("feel.a", hour: 10, energy: 2, typed: true, exposure: exposures[0]),
-        checkIn("feel.b", hour: 11, energy: 3, typed: true, exposure: exposures[1]),
-        checkIn("feel.c", hour: 12, energy: 5, typed: true, exposure: exposures[2]),
-        checkIn("feel.d", hour: 13, energy: nil, typed: true, exposure: exposures[2]),
+        checkIn(
+            "feel.b", hour: 11, energy: 3, typed: true, exposure: exposures[1],
+            context: CheckInContext(stepsBefore: 380, minutesSinceWorkoutEnd: 25, workoutsRead: true)
+        ),
+        checkIn(
+            "feel.c", hour: 12, energy: 5, typed: true, exposure: exposures[2],
+            context: CheckInContext(stepsBefore: nil, minutesSinceWorkoutEnd: nil, workoutsRead: false)
+        ),
+        checkIn(
+            "feel.d", hour: 13, energy: nil, typed: true, exposure: exposures[2],
+            context: CheckInContext(stepsBefore: 0, minutesSinceWorkoutEnd: nil, workoutsRead: true)
+        ),
     ]
 
     @Test("Typed energy record: questions, surfaces, exposure and label links counted; old check-ins are 'not recorded'")
@@ -79,6 +89,8 @@ struct EnergyRecordLinesTests {
         #expect(summary.exposed == 3 && summary.fromSnapshot == 2)
         #expect(summary.skies == [.clear: 1, nil: 1, .rain: 1])
         #expect(summary.openToAnswer == [20, 30, 40])
+        // Context counts energy answers only: feel.d (no energy) is left out.
+        #expect(summary.withContext == 2 && summary.stepsRead == 1 && summary.workoutsRead == 1 && summary.afterWorkout == 1)
 
         let dataset = InspectDataset(
             cycles: [], sleeps: [], recoveries: [:], appleDailies: [], settlements: [], degradedEvents: [], undecodableDegradedEvents: 0,
@@ -91,6 +103,10 @@ struct EnergyRecordLinesTests {
         #expect(text.contains("Exposure recorded for 3 of 4 energy answers"))
         #expect(text.contains("Sky shown: clear 1, cloudy 0, rain 1, blank 1. Spirit worn: high 2, steady 1, low 0, drained 0."))
         #expect(text.contains("From a drawn snapshot 2, line art 1; opening to answer: median 30 s, longest 40 s."))
+        #expect(text.contains(
+            "Context recorded for 2 of 4 energy answers (research EV-2; earlier ones: not recorded): steps read 1, workouts read 1, "
+                + "a workout ended in the 90 minutes before 1."
+        ))
         #expect(text.contains("Check-in labels linked to their check-in: 7 of 9."))
         let empty = InspectDataset(
             cycles: [], sleeps: [], recoveries: [:], appleDailies: [], settlements: [], degradedEvents: [], undecodableDegradedEvents: 0,

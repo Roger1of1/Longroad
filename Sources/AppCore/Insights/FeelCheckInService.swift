@@ -12,7 +12,9 @@ import VitalsCore
 /// 1. 落一条 `feelCheckIn` 事件（全留；时段按注入日历的当地钟点，`FeelCheckInRules.slot`；周期号取打卡时库里最新的周期，只作归档）。
 ///    It is the typed energy record (31 October 2026, LP6 protocol section 11): the surface (`entry`) and the exposure come from the
 ///    entry point; the questions are the sheet's (`InsightsConstants.CheckIn.feelQuestion` and `.energyQuestion`, version 1), which
-///    every entry point asks, the energy one recorded also when it was left blank;
+///    every entry point asks, the energy one recorded also when it was left blank. With a `contextProvider` the event also carries
+///    what the person had just been doing (research EV-2, `CheckInContext`: steps of the last 10 minutes, a workout ended in the
+///    last 90), read for at most `contextReadLimit`; past it, or without a provider, the check-in is stored without context;
 /// 2. Forecast labels, reference time = check-in time (`ForecastLabelRecorder`, own event kind): an `.energy` label when the energy
 ///    question was answered and a `.feeling` label for the feel answer, both linked to the check-in (`ForecastLabel.checkInID`).
 ///    Only the energy label calibrates and scores the energy forecast (SceneEngine 3.7.0, research handoff LP2); a check-in without
@@ -31,7 +33,13 @@ public actor FeelCheckInService {
     private var calendar: Calendar
     /// 每次打卡时现取的数据产品服务（组合根随档案重建它，`InsightsServiceSlot`）。
     private let insightsProvider: @Sendable () -> InsightsService?
+    /// Reads the check-in's context at its time (`CheckInContextReader.context(at:)` in production); nil = none recorded.
+    private let contextProvider: (@Sendable (Date) async -> CheckInContext?)?
     private let logger = Logger(subsystem: "com.longroad.app", category: "insights")
+
+    /// How long a check-in waits for its context before it is stored without one: HealthKit answers a 10-minute step total and
+    /// a 90-minute workout query in milliseconds, and the sheet closes only once the check-in is stored.
+    static let contextReadLimit: TimeInterval = 1
 
     /// - `labels`：预报标签的落点（生产传与自评同一个 `ForecastLabelRecorder`）；nil = 不落标签。
     /// - `calendar`：app 的日历（打卡的当地时段与时区偏移）。
@@ -41,20 +49,34 @@ public actor FeelCheckInService {
     }
 
     /// 同上，数据产品服务每次打卡时现取（组合根：服务随档案重建，本服务不随它重建）。
+    /// - `contextProvider`: reads what the person had just been doing (research EV-2); nil = check-ins carry no context.
     public init(
         store: VitalsStore, labels: ForecastLabelRecorder?, calendar: Calendar,
-        insightsProvider: @escaping @Sendable () -> InsightsService?
+        insightsProvider: @escaping @Sendable () -> InsightsService?,
+        contextProvider: (@Sendable (Date) async -> CheckInContext?)? = nil
     ) {
         self.store = store
         self.labels = labels
         self.calendar = calendar
         self.insightsProvider = insightsProvider
+        self.contextProvider = contextProvider
     }
 
     /// The device's time zone changed (30 October 2026, composition root `adoptCalendar`): check-ins recorded from now on take
     /// their slot and zone offset from `calendar`. Stored check-ins keep the offset they recorded (their local day follows it).
     public func adopt(calendar: Calendar) {
         self.calendar = calendar
+    }
+
+    /// The check-in's context, read for at most `contextReadLimit` (type comment); nil without a provider or past the limit.
+    private func readContext(at time: Date) async -> CheckInContext? {
+        guard let contextProvider else { return nil }
+        let read: CheckInContext?? = await withTimeout(seconds: Self.contextReadLimit) { await contextProvider(time) }
+        guard let read else {
+            logger.notice("Check-in context: the read ran past its limit; the check-in is stored without it")
+            return nil
+        }
+        return read
     }
 
     // MARK: - 写
@@ -65,11 +87,12 @@ public actor FeelCheckInService {
     public func record(feel: Int, energy: Int?, entry: CheckInEntry, exposure: CheckInExposure?, at: Date) async throws -> FeelCheckIn {
         guard FeelCheckInRules.isValid(feel: feel, energy: energy) else { throw FeelCheckInError.outOfRange }
         let offset = TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+        let context = await readContext(at: at)
         let checkIn = FeelCheckIn(
             id: "feel.\(Int(at.timeIntervalSince1970.rounded(.down)))", recordedAt: at, timezoneOffset: offset,
             slot: FeelCheckInRules.slot(recordedAt: at, timezoneOffset: offset), feel: feel, energy: energy, entry: entry,
             feelQuestion: InsightsConstants.CheckIn.feelQuestion, energyQuestion: InsightsConstants.CheckIn.energyQuestion,
-            exposure: exposure
+            exposure: exposure, context: context
         )
         let cycleID = try await store.latestCycle(before: at.addingTimeInterval(1))?.cycleID.rawValue ?? ""
         try await store.appendEvent(cycleID: cycleID, kind: FeelCheckIn.eventKind, detail: try CanonicalJSON.encode(checkIn), at: at)

@@ -958,6 +958,31 @@ docs) were traced through their callers; each fix below was checked against the 
     type-checks against the Storage sources and the stubs, and the history predicate against the SwiftData stub. `run.sh` is
     unaffected (no package it builds changed). Whether SwiftData accepts the predicate at run time is the next Xcode Cloud
     build's `pruneKeepsRecentHistoryAndTheRows`.
+- **EV-2, context on each check-in (1 November 2026, the report's recommendation 9; no engine output change, no schema change):**
+  each check-in also records what the person had just been doing, so the energy forecasts can be scored fairly later (LP3, LP6):
+  the steps of the 10 minutes before it and the minutes since a workout that ended in the 90 minutes before it
+  (`Insights.CheckInContext`, an optional field of the `feelCheckIn` event's JSON: nil is not encoded, so older check-ins and
+  the daily reports that embed one keep their bytes). `CheckInContextReader` (AppCore) reads both from HealthKit, each on its
+  own (a failed step read keeps the workouts); `FeelCheckInService` waits at most 1 s for it and otherwise stores the check-in
+  without context. Unknown steps and unread workouts are recorded as such (HealthKit cannot tell 0 steps from no samples; over
+  10 minutes no sample counts as 0). The local hour is not stored: it follows from the check-in's time and zone offset. Not done
+  from the same recommendation: spreading the prompts across three windows of the day (no check-in prompt exists yet), and no
+  default caffeine, light or social-jet-lag terms (the report advises against them). `lr-inspect` section 6d counts the energy
+  answers with a context. Tests: `FeelCheckInTests.contextRoundTrips` (Linux), `FeelCheckInServiceTests` (context stored, none
+  without a provider, none past the limit without waiting for the read), `EnergyRecordLinesTests` (Mac-only). Validation at
+  commit: the Insights check-in tests pass on Linux (`run.sh --filter`); the full `run.sh`, the stub type-check of App, AppCore,
+  AppCoreTests and InspectCoreTests, and the next Xcode Cloud build were still running.
+- **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
+  Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
+  The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
+  Cloud build, which runs Xcode 27.1 (builds 7, 9 and 10 green with every package and UI test); the Mac's own move stays in
+  `release/xcode27-upgrade-and-energy.md`.
+- **HK-3, late deletions in Health, not built (1 November 2026):** HealthKit's deleted objects carry only their UUID and two
+  sync metadata keys, no dates, and Longroad stores no sample UUIDs (nights are compared by content). Mapping a deletion older
+  than the 72-hour re-read to its night needs either a UUID index of every night's sleep samples (about 30 a night) or a
+  re-read of the whole backfill window on every deletion. Which is right depends on how often Apple itself deletes sleep samples
+  (for example when it revises a recent night's stages), which no public source says. Next: a DEBUG-only count of anchored
+  sleep deletions per day during a device week, then the choice.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

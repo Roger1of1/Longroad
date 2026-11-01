@@ -29,5 +29,10 @@ extension InsightsConstants {
         /// and "Full of energy". The version LP4-D5's band mapping covers (SceneEngine `SceneConstants.Scene.CurrentEnergy
         /// .questionVersion`, the same number; AppCoreTests compare them).
         public static let energyQuestion = CheckInQuestion(id: "checkIn.energy", version: 1)
+        /// The steps window of a check-in's context (`CheckInContext.stepsBefore`, research EV-2): the 10 minutes before it.
+        public static let contextStepsWindow: TimeInterval = 10 * 60
+        /// The workout window of a check-in's context (`CheckInContext.minutesSinceWorkoutEnd`): a workout that ended in the
+        /// 90 minutes before it, the spirit forecast's exercise time constant (τ_E, SceneEngine `SceneConstants.Forecast`).
+        public static let contextWorkoutWindow: TimeInterval = 90 * 60
     }
 }
