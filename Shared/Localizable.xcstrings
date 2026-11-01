@@ -10888,13 +10888,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You see the full report first. It has no health values, WHOOP IDs or tokens."
+            "value" : "You see the full report first. It has no health readings, WHOOP IDs or tokens, though it does count the alerts and summaries sent each month."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先看到报告全文。里面没有健康读数、WHOOP 的 ID 或令牌。"
+            "value" : "先看到报告全文。里面没有健康读数、WHOOP 的 ID 或令牌，但会写每个月发了几条提醒和小结。"
           }
         }
       }
@@ -10906,13 +10906,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You see the full report first. It has no health values or identifiers."
+            "value" : "You see the full report first. It has no health readings or identifiers, though it does count the alerts and summaries sent each month."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先看到报告全文。里面没有健康读数或标识符。"
+            "value" : "先看到报告全文。里面没有健康读数或标识符，但会写每个月发了几条提醒和小结。"
           }
         }
       }
@@ -12727,13 +12727,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Used for the life table and public holidays."
+            "value" : "Used for age comparisons and public holidays."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于寿命表与公共假日。"
+            "value" : "用于年龄对照与公共假日。"
           }
         }
       }
@@ -12780,13 +12780,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Life tables & holidays"
+            "value" : "Age comparisons & holidays"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寿命表与假日"
+            "value" : "年龄对照与假日"
           }
         }
       }

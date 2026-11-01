@@ -4,19 +4,24 @@ import VitalsCore
 
 /// 急性红色的推送决定（规格 7.1 推送规则、7.4 推送通道；阶段 4 Task 12 规则 A）。纯函数：同一输入逐位相同，时刻与日历由调用方给。
 ///
-/// 引擎只逐夜输出 `cusumIsRed`（红后清零、持续病程约每 3–4 天再红一次）；「红色后同一事件 7 天内最多再报 1 次升级」归这里：
+/// 引擎只逐夜输出 `cusumIsRed`（红后清零、持续病程约每 3–4 天再红一次）；把红夜分成事件、每个事件推几条归这里。
+/// **One push per red cluster** (Roger, 1 November 2026, decision 12, F3; spec 7.1, 7.4): until then a cluster could push again
+/// once in each 7 days after its first push (`acuteEscalation`); now its later red nights only update the landing card.
 ///
 /// 1. **事件分段**：红夜与上一个红夜（按行下标）相隔 > 7 天 → 新事件，否则同一事件（链式）。被抑制、被日闸挡下的红夜照样是红夜，
 ///    照样把事件连起来——它们只是没送出。
 /// 2. **首推**：事件里还没有任何送出的红夜 → `acuteInitial`。所以抑制解除后，同一事件的下一个红夜按首推发。
-/// 3. **升级**：以首推日 p0 为锚，W_j = (p0 + 7(j−1), p0 + 7j]；今夜所在的窗里还没送出过 → `acuteEscalation`，否则不推。
-///    窗不随红夜滑动：清零后的持续病程每 3–4 天再红一次，实际是每周至多一条跟进。
+/// 3. **Later red nights**: the event already has a sent acute notification → no push, `.updateCard` for the event's latest sent
+///    one (the only one for events that began after decision 12; older events may also hold an `acuteEscalation`, which still
+///    decodes and still chains the event). The card then shows tonight's facts.
 /// 4. **幂等**：id = `"acute.<cycleID>"` 已送出过（临时 → 正式、修正）→ 不推。
-/// 5. **抑制**（不推，但仍算进事件）：readiness 不含急性层；急性交给 WHOOP；设备不一致（急性主通道是睡眠 RHR，规格 4.4 / 12）；
-///    收紧级 L > 0 时统计量要 ≥ (1 + 0.25 L) × 当夜阈值（阈值缺失 → 不推）。
+/// 5. **抑制**（不推、不更新卡片，但仍算进事件）：readiness 不含急性层；急性交给 WHOOP；设备不一致（急性主通道是睡眠 RHR，
+///    规格 4.4 / 12）；收紧级 L > 0 时统计量要 ≥ (1 + 0.25 L) × 当夜阈值（阈值缺失 → 不推）。
 /// 5′. **身体不适**（阶段 7 Task 15，裁定 R-P7-25）：今夜带 FEELING_UNWELL（用户标签覆盖的夜）不推；事件的第一个红夜带它（事件起于标签期内）
 ///    则整件不推（7 天链）。只看引擎输出的标签——标签是引擎运行时读到的，事后补标让重算的夜带上，之后的红夜照此判。
 /// 6. **时刻**：当地 [07:00, 22:00) 内立即，否则顺延到下一个 07:00；立即送达且 app 在前台 → 横幅通道。
+/// 7. **Secondary channel** (decision 12, F4): the facts name the breathing rate or skin temperature the gate saw
+///    (`secondaryChannel(tonight:earlier:)`), read from the engine's own nightly outputs; no engine output changes.
 ///
 /// 日上限（≤ 1 条 / 当地日）不在这里：协调器在「推」之后再过 `AcuteNotificationGate`（按送达日计）。
 public enum AcutePushPolicy {
@@ -30,13 +35,13 @@ public enum AcutePushPolicy {
         public static let deviceInconsistent = "deviceInconsistent"
         public static let thresholdMissing = "thresholdMissing"
         public static let tightened = "tightened"
-        public static let escalationWindowUsed = "escalationWindowUsed"
         public static let userMarkedUnwell = "userMarkedUnwell"
     }
 
     /// - `tonight`：要决定的这一夜（最新结算的周期）。
     /// - `history`：此前的夜（顺序不限；与今夜同下标或更晚的忽略）。只有红夜参与事件分段；越阈的非红夜参与「连续 N 晚」。
     /// - `delivered`：已送出的通知（`notificationSent` 事件；周报与别的种类忽略）。
+    /// - Returns `.updateCard` for a later red night of an event that has had its push (rule 3), dated `now`.
     public static func decide(
         tonight: AcuteNight, history: [AcuteNight], delivered: [NotificationRecord],
         guards: NotificationGuards, now: Date, calendar: Calendar
@@ -49,36 +54,61 @@ public enum AcutePushPolicy {
         }
 
         let earlier = history.filter { $0.dayIndex < tonight.dayIndex }
-        let pushedDays = delivered.filter(\.isAcute).compactMap(\.dayIndex).filter { $0 < tonight.dayIndex }
+        let pushed: [(day: Int, id: String)] = delivered.filter(\.isAcute).compactMap { record in
+            record.dayIndex.map { (day: $0, id: record.id) }
+        }.filter { $0.day < tonight.dayIndex }
         let eventStart = eventStartDay(
-            tonight: tonight.dayIndex, earlierRedDays: earlier.filter(\.isRed).map(\.dayIndex) + pushedDays
+            tonight: tonight.dayIndex, earlierRedDays: earlier.filter(\.isRed).map(\.dayIndex) + pushed.map(\.day)
         )
         if isMarkedUnwell(tonight) || earlier.contains(where: { $0.dayIndex == eventStart && isMarkedUnwell($0) }) {
             return .none(reason: Reason.userMarkedUnwell)
         }
-        let pushedInEvent = pushedDays.filter { $0 >= eventStart }.sorted()
-        let kind: NotificationKind
-        if let firstPush = pushedInEvent.first {
-            let window = escalationWindow(firstPush: firstPush, tonight: tonight.dayIndex)
-            guard !pushedInEvent.contains(where: { window.contains($0) }) else {
-                return .none(reason: Reason.escalationWindowUsed)
-            }
-            kind = .acuteEscalation
-        } else {
-            kind = .acuteInitial
-        }
 
-        let deliverAt = deliveryTime(now: now, calendar: calendar)
-        let channel: DeliveryChannel = deliverAt == now && guards.appInForeground ? .banner : .push
         let facts = NotificationFacts(
             layer: .acute, featureKey: FeatureKey.sleepRHR.rawValue, worsening: true,
             consecutiveNights: consecutiveNights(tonight: tonight, history: earlier), windowWeeks: nil,
-            cause: cause(labels: tonight.labels), action: nil
+            cause: cause(labels: tonight.labels), action: nil,
+            secondaryChannel: secondaryChannel(tonight: tonight, earlier: earlier)?.rawValue
         )
+        // Rule 3: the event's latest push (by night) is the card to update.
+        let pushedInEvent = pushed.filter { $0.day >= eventStart }
+        if let latest = pushedInEvent.max(by: { $0.day < $1.day }) {
+            return .updateCard(NotificationUpdate(
+                notificationID: latest.id, cycleID: tonight.cycleID, dayIndex: tonight.dayIndex, facts: facts, updatedAt: now
+            ))
+        }
+        let deliverAt = deliveryTime(now: now, calendar: calendar)
+        let channel: DeliveryChannel = deliverAt == now && guards.appInForeground ? .banner : .push
         return .deliver(NotificationRecord(
-            id: id, kind: kind, cycleID: tonight.cycleID, dayIndex: tonight.dayIndex, deliverAt: deliverAt, channel: channel,
+            id: id, kind: .acuteInitial, cycleID: tonight.cycleID, dayIndex: tonight.dayIndex, deliverAt: deliverAt, channel: channel,
             facts: facts
         ))
+    }
+
+    /// The secondary channel the confirmation layer's gate saw for tonight's red (spec 7.1: on the night or one of the
+    /// `secondaryGateNights − 1` nights before it, a respiratory rate or skin temperature baseline z ≥ `secondaryGateZ`; a hot
+    /// night's skin temperature does not count, R4). It repeats the engine's gate rule on the engine's own nightly outputs
+    /// (`EngineRunner.secondaryGateOpen` with the production gate) and changes nothing the engine computes. The latest such
+    /// night counts, and on it the higher z (breathing rate on a tie). nil when the nights at hand show none, for example when
+    /// a night of the window has no engine run in the lookback (the push then names sleeping heart rate only, as before).
+    static func secondaryChannel(tonight: AcuteNight, earlier: [AcuteNight]) -> FeatureKey? {
+        let gateZ = EngineParameters.CUSUM.secondaryGateZ
+        let byDay = Dictionary(earlier.map { ($0.dayIndex, $0) }, uniquingKeysWith: { _, later in later })
+        for back in 0..<EngineParameters.CUSUM.secondaryGateNights {
+            guard let night = back == 0 ? tonight : byDay[tonight.dayIndex - back] else { continue }
+            var evidence: [(key: FeatureKey, z: Double)] = []
+            if let z = night.respiratoryZ, z >= gateZ {
+                evidence.append((key: .respiratoryRate, z: z))
+            }
+            if night.verdict != .hotNight, let z = night.skinTempZ, z >= gateZ {
+                evidence.append((key: .skinTemp, z: z))
+            }
+            // `max(by:)` keeps the first of equal elements: breathing rate on a tie.
+            if let strongest = evidence.max(by: { $0.z < $1.z }) {
+                return strongest.key
+            }
+        }
+        return nil
     }
 
     /// 急性通知的 id（也是系统本地通知的 identifier）。
@@ -125,13 +155,6 @@ public enum AcutePushPolicy {
             start = day
         }
         return start
-    }
-
-    /// 今夜所在的升级窗 W_j = (p0 + 7(j−1), p0 + 7j]，j = ⌈(今夜 − p0) / 7⌉（今夜 > p0）。
-    private static func escalationWindow(firstPush: Int, tonight: Int) -> ClosedRange<Int> {
-        let length = AppCoreConstants.Notification.acuteEventWindowDays
-        let j = (tonight - firstPush + length - 1) / length
-        return (firstPush + length * (j - 1) + 1)...(firstPush + length * j)
     }
 
     /// 「连续 N 晚」：从今夜往回逐夜（行下标相连）统计量越过当夜阈值的夜数；至少是确认所需的连续夜数（2）——

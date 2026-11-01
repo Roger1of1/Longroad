@@ -1,18 +1,30 @@
 import Foundation
+import ModelEngine
 import Testing
+import VitalsCore
 @testable import AppCore
 
 /// 急性红色的推送决定（规格 7.1 推送规则、7.4；阶段 4 Task 12 规则 A）：红夜按 7 天链式分事件；事件里第一个实际送出的红夜首推；
-/// 以首推日为锚每 7 天一个窗、每窗至多一条升级；抑制的红夜不推但仍算进事件；07:00–22:00 立即，否则顺延到下一个 07:00。
+/// one push per event since decision 12 (F3, 1 November 2026): its later red nights update the landing card and push nothing;
+/// 抑制的红夜不推但仍算进事件；07:00–22:00 立即，否则顺延到下一个 07:00。The facts name the secondary channel the gate saw (F4).
 @Suite("急性推送决定（规格 7.1 / 7.4）")
 struct AcutePushPolicyTests {
     /// day 0 09:00 +08:00：时段内。
     static let morning = Fixture.at(day: 0, hour: 9)
 
     static func night(
-        _ day: Int, red: Bool = true, statistic: Double = 5, threshold: Double? = 4, labels: [String] = []
+        _ day: Int, red: Bool = true, statistic: Double = 5, threshold: Double? = 4, labels: [String] = [],
+        respiratoryZ: Double? = nil, skinTempZ: Double? = nil, verdict: AcuteVerdict? = nil
     ) -> AcuteNight {
-        AcuteNight(cycleID: "c\(day)", dayIndex: day, isRed: red, statistic: statistic, threshold: threshold, labels: labels)
+        AcuteNight(
+            cycleID: "c\(day)", dayIndex: day, isRed: red, statistic: statistic, threshold: threshold, labels: labels,
+            respiratoryZ: respiratoryZ, skinTempZ: skinTempZ, verdict: verdict
+        )
+    }
+
+    /// The outcome string of a card update in `simulate`: "update:<notification id>".
+    static func updated(_ notificationID: String) -> String {
+        "update:" + notificationID
     }
 
     static func decide(
@@ -24,7 +36,7 @@ struct AcutePushPolicyTests {
         )
     }
 
-    /// 按夜序逐个红夜决定，送出的记进 `delivered`（协调器的做法）；返回每个红夜的结果（首推 / 升级 / 不推的理由）。
+    /// 按夜序逐个红夜决定，送出的记进 `delivered`（协调器的做法）；返回每个红夜的结果（首推、card update `update:<id>`、不推的理由）。
     /// 红夜之间的非红夜不影响决定（只有红夜进事件分段），这里不放。
     static func simulate(
         redDays: [Int], guards: (Int) -> NotificationGuards = { _ in NotificationGuards() }
@@ -38,6 +50,8 @@ struct AcutePushPolicyTests {
             case .deliver(let record):
                 delivered.append(record)
                 outcome[day] = record.kind.rawValue
+            case .updateCard(let update):
+                outcome[day] = updated(update.notificationID)
             case .none(let reason):
                 outcome[day] = reason
             }
@@ -64,6 +78,7 @@ struct AcutePushPolicyTests {
             layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 3, windowWeeks: nil,
             cause: .label("TRAINING"), action: nil
         ))
+        #expect(record.facts.secondaryChannel == nil, "no z in these nights: no channel named")
 
         // 原因的优先级：没有 TRAINING 取 LATE，再取 WEEKEND；都没有 → 常见外因。
         let late = Self.decide(Self.night(100, labels: ["LATE", "WEEKEND"]))
@@ -88,34 +103,80 @@ struct AcutePushPolicyTests {
         #expect(Self.decide(Self.night(100, red: false)) == .none(reason: AcutePushPolicy.Reason.notRed))
     }
 
-    @Test("7 天内第二个红夜推一次升级，第三个不推")
-    func secondRedWithinSevenDaysEscalatesThirdDoesNot() {
+    @Test("One push per red cluster (decision 12, F3): the later red nights of the event update the first push's card, never push")
+    func laterRedNightsOfTheEventUpdateTheCard() throws {
         let outcome = Self.simulate(redDays: [100, 102, 105])
         #expect(outcome[100] == NotificationKind.acuteInitial.rawValue)
-        #expect(outcome[102] == NotificationKind.acuteEscalation.rawValue)
-        #expect(outcome[105] == AcutePushPolicy.Reason.escalationWindowUsed)
+        #expect(outcome[102] == Self.updated("acute.c100"))
+        #expect(outcome[105] == Self.updated("acute.c100"))
+
+        // The update carries tonight's night and facts, dated now; nothing about it is a push.
+        guard case .deliver(let first) = Self.decide(Self.night(100)) else {
+            Issue.record("the first red night should push")
+            return
+        }
+        let later = Self.decide(
+            Self.night(102, labels: ["LATE"]), history: [Self.night(100), Self.night(101, red: false, statistic: 4.5)],
+            delivered: [first]
+        )
+        guard case .updateCard(let update) = later else {
+            Issue.record("a later red night should update the card, got \(later)")
+            return
+        }
+        #expect(update == NotificationUpdate(
+            notificationID: "acute.c100", cycleID: "c102", dayIndex: 102,
+            facts: NotificationFacts(
+                layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 3, windowWeeks: nil,
+                cause: .label("LATE"), action: nil
+            ),
+            updatedAt: Self.morning
+        ))
     }
 
-    @Test("第 8–14 天窗口再允许一次升级（窗以首推日为锚，不随红夜滑动）")
-    func secondWindowAllowsAnotherEscalation() {
-        // 首推 100：W1 = (100, 107]、W2 = (107, 114]、W3 = (114, 121]。
-        let outcome = Self.simulate(redDays: [100, 103, 106, 109, 111, 114, 115])
+    @Test("A long cluster (red every 3 days for 15 days) still has one push; every later red night updates the same card")
+    func longClusterHasOnePush() {
+        // Until decision 12 this pushed escalations on 103, 109 and 115 (one per 7-day window anchored at 100).
+        let days = [100, 103, 106, 109, 111, 114, 115]
+        let outcome = Self.simulate(redDays: days)
         #expect(outcome[100] == NotificationKind.acuteInitial.rawValue)
-        #expect(outcome[103] == NotificationKind.acuteEscalation.rawValue)
-        #expect(outcome[106] == AcutePushPolicy.Reason.escalationWindowUsed)
-        #expect(outcome[109] == NotificationKind.acuteEscalation.rawValue, "第 9 天落在 W2，距上一条推送只有 6 天也照推")
-        #expect(outcome[111] == AcutePushPolicy.Reason.escalationWindowUsed)
-        #expect(outcome[114] == AcutePushPolicy.Reason.escalationWindowUsed, "W2 右端含 114")
-        #expect(outcome[115] == NotificationKind.acuteEscalation.rawValue)
+        for day in days.dropFirst() {
+            #expect(outcome[day] == Self.updated("acute.c100"), "night \(day)")
+        }
+        #expect(!outcome.values.contains(NotificationKind.acuteEscalation.rawValue))
     }
 
-    @Test("相隔 > 7 天无红 → 新事件，重新首推；恰好 7 天仍是同一事件")
+    @Test("相隔 > 7 天无红 → 新事件，重新首推；恰好 7 天仍是同一事件（只更新卡片）")
     func gapOverSevenDaysStartsNewEvent() {
         let outcome = Self.simulate(redDays: [100, 107, 115])
         #expect(outcome[100] == NotificationKind.acuteInitial.rawValue)
-        #expect(outcome[107] == NotificationKind.acuteEscalation.rawValue, "相隔 7 天：同一事件")
+        #expect(outcome[107] == Self.updated("acute.c100"), "相隔 7 天：同一事件")
         #expect(outcome[115] == NotificationKind.acuteInitial.rawValue, "相隔 8 天：新事件")
         #expect(Self.simulate(redDays: [100, 108])[108] == NotificationKind.acuteInitial.rawValue)
+    }
+
+    @Test("An escalation sent before decision 12 still chains its event, and the event's latest push is the card a later night updates")
+    func oldEscalationRecordsStillChainTheEvent() throws {
+        let facts = NotificationFacts(
+            layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 2, windowWeeks: nil, cause: .commonExternal,
+            action: nil
+        )
+        func record(_ day: Int, _ kind: NotificationKind) -> NotificationRecord {
+            NotificationRecord(
+                id: "acute.c\(day)", kind: kind, cycleID: "c\(day)", dayIndex: day, deliverAt: Self.morning, channel: .push,
+                facts: facts
+            )
+        }
+        // Old records: a first push on 100 and an escalation on 106; no engine run of either night is in the window any more.
+        let delivered = [record(100, .acuteInitial), record(106, .acuteEscalation)]
+        let decision = Self.decide(Self.night(112), delivered: delivered)
+        guard case .updateCard(let update) = decision else {
+            Issue.record("112 is 6 nights after the pushed 106: the same event, so a card update, got \(decision)")
+            return
+        }
+        #expect(update.notificationID == "acute.c106")
+        // And an old escalation record still decodes.
+        let json = try CanonicalJSON.encode(record(106, .acuteEscalation))
+        #expect(try CanonicalJSON.decode(NotificationRecord.self, from: json).kind == .acuteEscalation)
     }
 
     @Test("同一周期重结算不重推（临时 → 正式、修正：id 相同）")
@@ -127,13 +188,13 @@ struct AcutePushPolicyTests {
         let again = Self.decide(Self.night(100, statistic: 7.5), history: [], delivered: [first], now: Self.morning.addingTimeInterval(3_600))
         #expect(again == .none(reason: AcutePushPolicy.Reason.alreadyDelivered))
 
-        // 临时结算时红、已推；正式结算时这一夜不红了。推过的夜仍把事件连着：3 天后的红夜是升级，不是又一条首推。
+        // 临时结算时红、已推；正式结算时这一夜不红了。推过的夜仍把事件连着：3 天后的红夜更新那张卡片，不是又一条首推。
         let later = Self.decide(Self.night(103), history: [Self.night(100, red: false, statistic: 2)], delivered: [first])
-        guard case .deliver(let escalation) = later else {
-            Issue.record("应推送升级，得到 \(later)")
+        guard case .updateCard(let update) = later else {
+            Issue.record("应更新卡片，得到 \(later)")
             return
         }
-        #expect(escalation.kind == .acuteEscalation)
+        #expect(update.notificationID == "acute.c100")
     }
 
     @Test("设备不一致期间的红夜不推；解除后同一事件的下一个红夜按首推发；被抑制的红夜仍算进事件")
@@ -143,15 +204,15 @@ struct AcutePushPolicyTests {
         }
         #expect(suppressedFirst[100] == AcutePushPolicy.Reason.deviceInconsistent)
         #expect(suppressedFirst[102] == NotificationKind.acuteInitial.rawValue)
-        #expect(suppressedFirst[104] == NotificationKind.acuteEscalation.rawValue, "首推日 102 起的 W1 = (102, 109]")
+        #expect(suppressedFirst[104] == Self.updated("acute.c102"))
 
-        // 100 首推、106 被抑制、112：112 距 100 有 12 天，只靠被抑制的 106 才连成同一事件 → 升级（W2 = (107, 114]），不是首推。
+        // 100 首推、106 被抑制、112：112 距 100 有 12 天，只靠被抑制的 106 才连成同一事件 → 更新 100 的卡片，不是首推。
         let chained = Self.simulate(redDays: [100, 106, 112]) { day in
             NotificationGuards(deviceInconsistent: day == 106)
         }
         #expect(chained[100] == NotificationKind.acuteInitial.rawValue)
-        #expect(chained[106] == AcutePushPolicy.Reason.deviceInconsistent)
-        #expect(chained[112] == NotificationKind.acuteEscalation.rawValue)
+        #expect(chained[106] == AcutePushPolicy.Reason.deviceInconsistent, "a suppressed night updates no card either")
+        #expect(chained[112] == Self.updated("acute.c100"))
     }
 
     @Test("身体不适（T15）：标签夜的红夜不推；起于标签期内的事件整件不推（7 天链）；事件中途的标签夜只挡那一夜；隔 > 7 天的新事件照推")
@@ -176,6 +237,8 @@ struct AcutePushPolicyTests {
             case .deliver(let record):
                 delivered.append(record)
                 outcome[tonight.dayIndex] = record.kind.rawValue
+            case .updateCard(let update):
+                outcome[tonight.dayIndex] = Self.updated(update.notificationID)
             case .none(let reason):
                 outcome[tonight.dayIndex] = reason
             }
@@ -183,7 +246,7 @@ struct AcutePushPolicyTests {
         }
         #expect(outcome[100] == NotificationKind.acuteInitial.rawValue)
         #expect(outcome[102] == AcutePushPolicy.Reason.userMarkedUnwell)
-        #expect(outcome[104] == NotificationKind.acuteEscalation.rawValue)
+        #expect(outcome[104] == Self.updated("acute.c100"))
     }
 
     @Test("急性交给 WHOOP 时不推；readiness 关掉急性层时不推")
@@ -234,6 +297,39 @@ struct AcutePushPolicyTests {
         #expect(now.channel == .banner)
         #expect(deferred.channel == .push)
         #expect(deferred.deliverAt == Fixture.at(day: 1, hour: 7))
+    }
+
+    @Test("Secondary channel (decision 12, F4): the gate's evidence on tonight or the two nights before; the latest night, then the higher z")
+    func secondaryChannelNamesWhatTheGateSaw() throws {
+        func channel(_ tonight: AcuteNight, _ history: [AcuteNight] = []) -> String? {
+            guard case .deliver(let record) = Self.decide(tonight, history: history) else { return "no push" }
+            return record.facts.secondaryChannel
+        }
+        let gateZ = EngineParameters.CUSUM.secondaryGateZ
+        #expect(channel(Self.night(100, respiratoryZ: gateZ)) == "respiratoryRate", "z = 2 meets the gate (≥)")
+        #expect(channel(Self.night(100, respiratoryZ: gateZ - 0.01)) == nil)
+        #expect(channel(Self.night(100, skinTempZ: 2.4)) == "skinTemp")
+        // A hot night's skin temperature is no gate evidence (R4); its breathing rate still is.
+        #expect(channel(Self.night(100, skinTempZ: 3, verdict: .hotNight)) == nil)
+        #expect(channel(Self.night(100, respiratoryZ: 2.1, skinTempZ: 3, verdict: .hotNight)) == "respiratoryRate")
+        // Both on one night: the higher z; a tie names breathing rate.
+        #expect(channel(Self.night(100, respiratoryZ: 2.2, skinTempZ: 2.6)) == "skinTemp")
+        #expect(channel(Self.night(100, respiratoryZ: 2.5, skinTempZ: 2.5)) == "respiratoryRate")
+        // The two nights before tonight count, the latest first; three nights back is outside the gate's window.
+        #expect(channel(Self.night(100), [Self.night(98, red: false, skinTempZ: 2.5)]) == "skinTemp")
+        #expect(channel(Self.night(100), [
+            Self.night(98, red: false, skinTempZ: 3), Self.night(99, red: false, respiratoryZ: 2.1),
+        ]) == "respiratoryRate")
+        #expect(channel(Self.night(100), [Self.night(97, red: false, respiratoryZ: 3)]) == nil)
+        // Tonight before the nights before it, even with a lower z.
+        #expect(channel(Self.night(100, skinTempZ: 2.1), [Self.night(99, red: false, respiratoryZ: 4)]) == "skinTemp")
+        // A card update names it as well.
+        guard case .deliver(let first) = Self.decide(Self.night(100)),
+              case .updateCard(let update) = Self.decide(Self.night(103, respiratoryZ: 2.3), delivered: [first]) else {
+            Issue.record("a push, then a card update")
+            return
+        }
+        #expect(update.facts.secondaryChannel == "respiratoryRate")
     }
 }
 

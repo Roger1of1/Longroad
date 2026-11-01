@@ -60,14 +60,16 @@ extension AppEnvironment: ScenePort {
 
     /// 点开了一条通知（默认动作，不是「有用 / 无关」）：急性与周报留一张落点卡片；走动提醒、未知 id 不留，也不清掉已有的那张。
     /// 已送出的记录之外，算上预约着、已过送达时刻还没确认的那条周报（`NotificationCoordinator.landingRecords`）；R3 改写过的急性
-    /// 通知显示改写后的一版（`landingRevisions`）。读库失败只记日志。
+    /// 通知显示改写后的一版（`landingRevisions`）；an acute push whose cluster had later red nights shows the latest of them
+    /// (`landingUpdates`, decision 12 F3). 读库失败只记日志。
     func receiveNotificationTap(id: String) async {
         do {
             let records = try await NotificationCoordinator.landingRecords(store: store, defaults: defaults, at: now())
-            // R3 改写读不到不挡落点：按原文显示。
+            // R3 改写读不到不挡落点：按原文显示。The same for the cluster's later nights.
             let revisions = (try? await NotificationCoordinator.landingRevisions(store: store)) ?? []
+            let updates = (try? await NotificationCoordinator.landingUpdates(store: store)) ?? []
             guard let landing = NotificationLandingResolver.landing(
-                notificationID: id, records: records, revisions: revisions, language: AppLanguage.current
+                notificationID: id, records: records, revisions: revisions, updates: updates, language: AppLanguage.current
             ) else {
                 logger.notice("点开的通知没有落点（走动提醒或找不到记录），不留卡片")
                 return

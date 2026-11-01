@@ -19,8 +19,10 @@ extension AppCoreConstants.Notification {
     // 裁定值，规格未给：同上；入睡中位数按 Roger 作息再改（校准清单第 13 条）。（2026-09-24）
     public static let acuteWindowEndHour = 22
 
-    /// 事件分段：红夜与上一个红夜相隔超过这么多天（按行下标）即新事件；也是升级窗的长度（以首推日为锚，每窗至多一条升级）。
-    /// 规格 7.1「红色后同一事件 7 天内最多再报 1 次升级」，与引擎侧的 `EngineParameters.AcuteRules.redEscalationWindowDays` 同一常量。
+    /// 事件分段：红夜与上一个红夜相隔超过这么多天（按行下标）即新事件。The same constant as the engine's
+    /// `EngineParameters.AcuteRules.redEscalationWindowDays`. Until 1 November 2026 it was also the escalation window (at most one
+    /// more push in each 7 days after the first); since Roger's decision 12 (F3) a cluster has one push and its later red nights
+    /// only update the landing card (`AcutePushPolicy`, spec 7.1).
     public static let acuteEventWindowDays = EngineParameters.AcuteRules.redEscalationWindowDays
 
     /// 急性通知「最可能的原因」按当夜标签的优先级取第一个；都没有时给「常见外因」（规格 7.4 四要素之三）。
@@ -65,23 +67,15 @@ extension AppCoreConstants.Notification {
     public static let scheduledEventKind = "notificationScheduled"
     /// 已推送的急性通知被 R3 改写为短暂扰动（detail = `NotificationRevision`）。
     public static let revisedEventKind = "notificationRevised"
+    /// A later red night of a cluster whose push has gone out (detail = `NotificationUpdate`; decision 12, F3): no push, the
+    /// cluster's landing card shows that night. Not counted as a notification (`NotificationMonthCounts` reads only `sentEventKind`).
+    public static let updatedEventKind = "notificationUpdated"
     /// 一次「有用 / 无关」反馈（detail = `NotificationFeedback`）。
     public static let feedbackEventKind = "notificationFeedback"
     /// 哪些层可以推送（`NotificationReadiness`；Roger 看过真实数据回放后在调试页关掉不达标的层，规格 13 / 校准清单第 5 条）。
     public static let readinessDefaultsKey = "notification.readiness"
     /// 当前预约着、还没确认送达的那条周报（`NotificationRecord`，`CanonicalJSON`）。取消时删掉，确认送达后删掉。
     public static let weeklyPendingDefaultsKey = "notification.weeklyPending"
-
-    // MARK: - 规格 6.3：「建议测血压」（2026-10-08）
-
-    /// 「建议测血压」的通知 id 前缀：`"bloodPressure.<事件结束时刻的整秒>"`。没有落点卡片、不带反馈动作、不进 PPV。
-    public static let bloodPressureIDPrefix = "bloodPressure."
-    /// 已提示过的最近一次 Apple Watch 血压提示事件（App Group，`BloodPressurePromptMarker`）：同一次事件只提示一次。
-    /// 设备本地、不进备份（同 `acuteBudgetDefaultsKey`：通知送达的是这台设备）。
-    public static let bloodPressurePromptDefaultsKey = "notification.bloodPressurePrompted"
-    /// 事件结束超过这么多天才读到（升级后第一次结算读到几周前的旧事件、手表很久没同步）：只记下、不提。
-    // 裁定值，规格未给：一周之内的提示还算「刚收到」；年龄区间照样按近 90 天加宽（规格 6.3），只是不为旧事件补发通知。
-    public static let bloodPressurePromptMaxAgeDays = 7
 
     // MARK: - 规格 7.4：PPV 收紧（`DetectorTightening`）
 

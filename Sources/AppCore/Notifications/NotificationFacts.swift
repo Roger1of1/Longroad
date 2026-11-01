@@ -24,11 +24,17 @@ public struct NotificationFacts: Sendable, Equatable, Codable {
     /// 一件事的措辞序号（周动作 W 的 variant；阶段 5 copy-en，裁定 R-P5-A5）。没有周动作、或这一版之前的记录为 nil
     ///（旧记录按文字对回，`weeklyActionVariant`）。
     public let actionVariant: Int?
+    /// What changed, acute only: the secondary channel the confirmation layer's gate saw (`FeatureKey.rawValue`,
+    /// `respiratoryRate` or `skinTemp`; spec 7.1, decision 12 F4), which the push names after sleeping heart rate. nil when the
+    /// nights at hand show none, for the weekly summary, and in every record from before 1 November 2026: nil is not encoded
+    /// (`encodeIfPresent`), so such records keep their bytes, and they decode with nil (`decodeIfPresent`).
+    public let secondaryChannel: String?
 
     /// `actionID`、`actionVariant` 放在最后且缺省 nil：急性与没有周动作的周报不必改调用点；写它们的只有 `WeeklyDigestPolicy.select`。
+    /// `secondaryChannel` follows them, also nil by default; only `AcutePushPolicy.decide` writes it.
     public init(
         layer: NotificationLayer, featureKey: String?, worsening: Bool?, consecutiveNights: Int?, windowWeeks: Int?,
-        cause: CauseHint?, action: String?, actionID: String? = nil, actionVariant: Int? = nil
+        cause: CauseHint?, action: String?, actionID: String? = nil, actionVariant: Int? = nil, secondaryChannel: String? = nil
     ) {
         self.layer = layer
         self.featureKey = featureKey
@@ -39,5 +45,6 @@ public struct NotificationFacts: Sendable, Equatable, Codable {
         self.action = action
         self.actionID = actionID
         self.actionVariant = actionVariant
+        self.secondaryChannel = secondaryChannel
     }
 }

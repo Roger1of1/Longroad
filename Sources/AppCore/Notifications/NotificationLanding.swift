@@ -12,7 +12,7 @@ public struct NotificationLanding: Sendable, Equatable {
     public let kind: NotificationKind
     public let title: String
     public let body: String
-    /// 这条急性通知已被 R3 改写为「短暂扰动，已恢复」（规格 7.1）：标题与正文是改写后的那一版，不是送出时的原文。
+    /// 这条急性通知已被 R3 改写（规格 7.1；「更新：短暂的变化，已回稳」since decision 12, F5）：标题与正文是改写后的那一版，不是送出时的原文。
     public let isRevised: Bool
 
     public init(notificationID: String, kind: NotificationKind, title: String, body: String, isRevised: Bool = false) {

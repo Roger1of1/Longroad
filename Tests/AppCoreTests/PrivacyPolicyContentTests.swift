@@ -87,7 +87,10 @@ struct PrivacyPolicyContentTests {
         #expect(try body(.storage, .en).contains("excluded from iCloud Backup"))
         #expect(try body(.storage, .zhHans).contains("排除在 iCloud 备份之外"))
         #expect(try body(.backupsAndDiagnostics, .en).contains("never exports anything on its own"))
-        #expect(try body(.backupsAndDiagnostics, .en).contains("no health values"))
+        #expect(try body(.backupsAndDiagnostics, .en).contains("no health readings"))
+        // The report counts the notifications sent per month (research PR-3), and the policy says so.
+        #expect(try body(.backupsAndDiagnostics, .en).contains("how many strain alerts and weekly summaries it sent each month"))
+        #expect(try body(.backupsAndDiagnostics, .zhHans).contains("每个月发了几条负荷提醒和每周小结"))
         #expect(try body(.purchases, .en).contains("14-day free trial"))
         #expect(try body(.purchases, .zhHans).contains("14 天免费试用"))
         #expect(try body(.purchases, .en).contains("payment details or Apple ID"))

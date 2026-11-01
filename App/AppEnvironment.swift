@@ -1337,17 +1337,12 @@ final class AppEnvironment {
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
         insightsSlot.set(insights)
-        // 规格 6.3「建议测血压」：近 90 天最新一次 Apple Watch 血压提示（读不到按没有；本系统没有这个类型时恒为空）。
-        let healthSource = health
-        let noticeWindow = TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400
+        // No blood pressure prompt (Roger, 1 November 2026, decision 12, F1): Apple Watch's hypertension notifications are read for
+        // body age's range only (`AgeService`), and nothing here passes them on.
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
             weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) },
-            latestBloodPressureNotice: { at in
-                let events = (try? await healthSource.hypertensionEventDates(from: at.addingTimeInterval(-noticeWindow), to: at)) ?? []
-                return events.last
-            },
             language: AppLanguage.current
         )
         self.notificationCoordinator = notificationCoordinator

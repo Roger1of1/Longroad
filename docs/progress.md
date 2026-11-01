@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 29 October 2026 (takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 1 November 2026 (decision 12, the wellness wording, applied; takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -945,7 +945,8 @@ docs) were traced through their callers; each fix below was checked against the 
     before it re-registers background delivery (one round trip per type), so a background launch's handlers are ready sooner.
     Device check 76 (`field-validation.md`) measures the delay from launch to the observers and whether a delivery is lost.
     Not done, waiting on decision 12: requesting diastolic with systolic blood pressure (iOS 26.1's single switch) and not
-    reading the iOS 26.2 hypertension notifications both depend on F1 and F6 of the wording audit. Already covered before:
+    reading the iOS 26.2 hypertension notifications both depend on F1 and F6 of the wording audit (F1 was applied on 1 November
+    2026 without touching the read, so both now wait on F6 and the separate decision on the read). Already covered before:
     the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
   - TS-3, golden vectors from independent oracles: already in place, so nothing new was added. The Student-t and normal CRPS
     have golden values from numerical integration of the definition (`PredictiveScoreTests`, EV-3); the sleep regularity index
@@ -1084,6 +1085,59 @@ docs) were traced through their callers; each fix below was checked against the 
   recommendation and stays open. Where each stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now);
   10 evidence from Xcode Cloud first (below, "Decision 10 (ST-1) evidence"), then the change; 11 waits for the next engine
   round, as recommended; 12 in a lane; 13 waits for device check 75; 14 done.
+- **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open; no engine
+  output change, no version bump, storage additive):** the rows of the
+  [wellness wording audit](research/2026-11-01-wellness-wording-audit.md), spec 4.2, 6.3, 7.1, 7.4, 10.6 and 15 updated.
+  - F1, the blood pressure push is gone: `NotificationCoordinator.promptBloodPressureCheck`, its copy, `BloodPressurePromptMarker`,
+    its constants and the composition root's `latestBloodPressureNotice`. Apple Watch's hypertension notifications are still read
+    and still widen body age's range (an AgeEngine output, not decided). Nothing writes the App Group key
+    `notification.bloodPressurePrompted` any more; an old value stays unread until Delete All Data. F2: onboarding ("only three
+    kinds"), the Settings footer, the store description and the review notes are true again as they stand (release doc 9.5 and
+    9.6 rechecked); device check 52 no longer expects the prompt.
+  - F3, one push per red cluster: for a later red night of an event that has had its push, `AcutePushPolicy` returns
+    `.updateCard`. The coordinator then logs a new event kind, `notificationUpdated` (`NotificationUpdate`: the push's id, the
+    night, its facts; one per night and content), schedules nothing and spends no daily cap. Opening the push shows the latest
+    night (`NotificationLandingResolver`, `landingUpdates`; an R3 revision still shows when it came later). Suppressed nights update
+    nothing. `acuteEscalation` is no longer written; old records still decode, chain their event and count in the diagnostics
+    report. The wellness export's alert days follow the pushes, so a long cluster lists its first night only.
+  - F4: the push names the secondary channel the gate saw, "Your breathing rate / skin temperature was also above your usual
+    range." / 「呼吸率 / 皮温也高于你平常的范围。」. It is read from the `baselineZ` and acute verdict of tonight and the two
+    nights before, in the `engineRun` events, with the engine's gate rule (z ≥ 2; a hot night's skin temperature does not count).
+    `NotificationFacts.secondaryChannel` is a new optional field: nil is not encoded, so older records keep their bytes and
+    decode with nil (`NotificationCopyTests.secondaryChannelEncodingIsAdditive`).
+  - Wording as suggested: F5 (the R3 card names no cause; Methods quotes the card's new title), F7 (Settings region "Used for age
+    comparisons and public holidays." / "Age comparisons & holidays"), F8 and F9 (Methods ZH), F10 (weekly ZH
+    「变化大于日常的起伏」), F11 ("a short night" in the push and Methods), F12 ("Your nights point to extra strain" /
+    「这几晚显示身体负荷偏大」), F13 (the health-professional line, on a cluster's first push only, and on the card that repeats
+    it), F14 ("How do you feel?" under an acute landing card, `scene.landingCheckIn`, no new string), F15, F16 (export title
+    "Wellness summary to share"), F17.
+  - Left as they are: the latent weekly digest's blood-oxygen trend sentence (F16: review before the digest ships); the latent
+    `TRANSIENT_IMMUNE` label name ("a short-lived immune response"), which no text uses since F5; the off-signal line's own
+    everyday list (`offsignal.genericEverydayReasons`, which already has "a late night"); the replay lab, whose push count is
+    red events merged over 7 days (exactly the push rule now; its upper bound and report text still mention escalations); and
+    the landing card's stamp, which stays the pushed night.
+  - Tests (Mac-only, type-checked on Linux): `AcutePushPolicyTests` (later red nights update the card; a long cluster has one
+    push; an old escalation still chains its event; the secondary channel), `NotificationCoordinatorTests`
+    (`laterRedNightUpdatesTheCardWithoutAPush`, `firstPushNamesTheChannelAndOffersHelp`), `NotificationCopyTests`,
+    `NotificationLandingResolverTests`, `AppStateBackupTests`; `BloodPressurePromptTests` removed.
+  - Validation (Linux, on the tree that also holds the diagnostics wording below): `run.sh` 2,524 tests in 382 suites, exit
+    0, no failure (the 3 known issues aside); `tools/strings.py check` clean; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors);
+    AppCore with bodies and `AppCoreTests` type-check clean, no warning. The Mac-only tests run on the next Xcode Cloud build.
+- **The diagnostics report says it counts the alerts (1 November 2026; found by the EU launch research, no behaviour change):**
+  since PR-3 the shareable report counts the strain alerts and weekly summaries sent per month, so "contains no health values"
+  was no longer the whole story. Every description of the report now says, in English and Chinese: no health readings such as
+  heart rate or sleep, no identifiers or tokens, no times finer than a day, and those monthly counts. Changed: the report's
+  header line (`DiagnosticsReportBuilder`), Settings' `settings.data.diagnostics.detail` and `.detail.public`, the privacy
+  policy word for word in `PrivacyPolicyContent`, `docs/privacy-policy.md` and the hosted `docs/privacy-site/index.html` (now
+  "Last updated November 1, 2026"), and the support page. `PrivacyPolicyContentTests` checks the new sentence (Mac-only,
+  type-checked on Linux). Roger copies `index.html` and `support.html` into `Roger1of1/longroad-privacy` again. Validation:
+  the Linux run above.
+- **Not done in this round, by choice:**
+  - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
+    masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
+- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, and 12
+  except its F6, see above):
   1. When a sick user's slope band is unavailable (five or more nights tagged unwell), a yellow or red acute night shows dashed
      Steady instead of Recover (`AgeEngine.StatusItem` returns nil before the recover check; spec 6.5 and 10.1 say R2 forces the
      lowest tier and likely means Recover). [Show Recover on the display tier only, in `DailyReportBuilder`, with an Insights bump
@@ -1127,9 +1181,12 @@ docs) were traced through their callers; each fix below was checked against the 
   12. Wellness wording (PR-2 audit, 1 November 2026): 17 rows, each with a suggested wording, plus notification behaviour.
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
-     stays in body age for 1.0 (F6); take the suggested wording for the rest.] The EU research (PR-3 part 2, 1 November 2026)
-     makes F1 a blocker for the EU storefronts and recommends, for the EU, dropping the hypertension read and leaving cuff blood
-     pressure out of body age for 1.0.
+     stays in body age for 1.0 (F6); take the suggested wording for the rest.] **Decided by Roger on 1 November 2026: the
+     recommendations, applied the same day (entry "Decision 12, wellness wording, applied" above).** Still open: F6, whether cuff
+     blood pressure stays in body age for 1.0 (leaving it out changes AgeEngine output), and the separate call on reading the
+     hypertension notifications at all. The EU research (PR-3 part 2, 1 November 2026) made F1 a blocker for the EU storefronts
+     (now removed) and recommends, for the EU, dropping the hypertension read and leaving cuff blood pressure out of body age for
+     1.0.
   13. Two Apple Watch models worn on alternate nights (found while writing device check 75, 1 November 2026; not yet seen on a
      device): a night whose Watch model differs from the night before counts as a hardware change, and each change resets the
      acute detectors and the SWC band (`EngineSnapshot.applyHardwareChange`), so such a person never gets a settled band. Any fix

@@ -19,7 +19,7 @@ import VitalsCore
 public enum PrivacyPolicyContent {
 
     /// 最后更新日期（页首）。改正文时一并改这里与 `docs/privacy-policy.md`。
-    public static let lastUpdated = LocalizedCopy(en: "Last updated October 23, 2026", zhHans: "最后更新：2026 年 10 月 23 日")
+    public static let lastUpdated = LocalizedCopy(en: "Last updated November 1, 2026", zhHans: "最后更新：2026 年 11 月 1 日")
 
     /// 页尾的免责（与方法页、首启同一句）。
     public static let disclaimer: LocalizedCopy = MethodsContent.disclaimer
@@ -82,8 +82,8 @@ public enum PrivacyPolicyContent {
                     zhHans: "把数据带出这台 iPhone 的唯一途径，是设置里的加密导出。备份只在你要求时生成，用你设的口令加密，只去你发送的地方。Longroad 从不自行导出任何东西。"
                 ),
                 LocalizedCopy(
-                    en: "If you choose to share diagnostics from Settings, Longroad first shows you the full report. It covers how the app is running (versions, counts, error codes, and how much processor time and memory it used) and contains no health values, account IDs or tokens. It's shared only if you send it.",
-                    zhHans: "在设置里选择分享运行报告时，Longroad 会先给你看报告全文。报告只讲 app 的运行情况（版本、计数、错误码，以及用了多少处理器时间与内存），不含任何健康数值，也不含账户编号或令牌；只有你自己发送才会分享出去。"
+                    en: "If you choose to share diagnostics from Settings, Longroad first shows you the full report. It covers how the app is running (versions, counts, error codes, and how much processor time and memory it used), including how many strain alerts and weekly summaries it sent each month. It contains no health readings such as heart rate or sleep, no account IDs or tokens, and no times finer than a day. It's shared only if you send it.",
+                    zhHans: "在设置里选择分享运行报告时，Longroad 会先给你看报告全文。报告只讲 app 的运行情况（版本、计数、错误码，以及用了多少处理器时间与内存），其中包括每个月发了几条负荷提醒和每周小结。报告不含任何健康读数（比如心率或睡眠），不含账户编号或令牌，时间只记到哪一天；只有你自己发送才会分享出去。"
                 ),
                 LocalizedCopy(
                     en: "If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us under Apple's terms.",

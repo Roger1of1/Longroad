@@ -2,6 +2,16 @@
 
 Audit note · 1 November 2026 · branch `claude/sleepy-meitner-fcf9up` (from `5b0c9d37`)
 
+> **Applied on 1 November 2026.** Roger approved the recommendations the same day (decision 12 in
+> [progress.md](../progress.md)). Done: F1 (the blood pressure push is gone; Apple Watch's notifications are still read and still
+> widen body age's range; no in-app line added), F2 (nothing to change: three kinds is true again), F3 (one push per red
+> cluster; later red nights update the landing card through a new `notificationUpdated` event, no push), F4 (the push names the
+> breathing rate or skin temperature the gate saw), and the suggested wording for F5, F7 (Settings), F8–F11 (F11 also in
+> Methods), F12 (the alternative title), F13 (first push only), F14 (the existing check-in link under an acute card), F15, F16
+> (the export title; the latent blood-oxygen digest sentence is left as is, to review before the digest ships) and F17. **F6 is
+> still open**: nothing changed for cuff blood pressure in body age. No engine output changed. Section 6's checklist is still a
+> proposal. Line numbers below are those of `5b0c9d37`, before these changes.
+
 Scope: every user-facing sentence in Longroad, in English and Simplified Chinese, checked against the wellness
 (non-diagnostic) boundary. This is recommendation **PR-2** of the
 [backend and prediction research](2026-11-01-backend-and-prediction-research.md#privacy-wellness-wording-and-app-store-readiness).

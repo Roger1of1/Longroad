@@ -16,14 +16,19 @@ import SwiftUI
 ///   落在模型的 `heldLanding` 守卫上，不会记两次。
 /// - 样稿的量值行（「98 bpm」+ 四个周日的小图）不画：`NotificationLanding` 不带度量，要另读 Insights（未做、待 owner 定，
 ///   记在 docs/progress.md 第 7 节）。
-/// - 初始化器不变（首页照旧 `NotificationLandingCard(landing:onFeedback:onDismiss:)`；DEBUG 的 `-DVScreen landing` 把样例落点放进落点端口，
+/// - 初始化器（首页 `NotificationLandingCard(landing:onFeedback:onDismiss:onCheckIn:)`；DEBUG 的 `-DVScreen landing` 把样例落点放进落点端口，
 ///   走同一条路径，不直接调它）。
+/// - **Check-in** (decision 12, F14, 1 November 2026): under an acute card, the existing "How do you feel?" link
+///   (`scene.link.checkIn`, Home's footer link and the same check-in), so the alert offers the one-tap feel check-in. Not on a
+///   weekly card, and not without `onCheckIn`.
 ///
 /// `onFeedback` 的参数为 true = 有用。
 struct NotificationLandingCard: View {
     let landing: NotificationLanding
     let onFeedback: (Bool) -> Void
     let onDismiss: () -> Void
+    /// Opens the check-in (Home's `HomeActions.checkIn`); nil shows no link.
+    var onCheckIn: (() -> Void)? = nil
 
     /// 答了之后停多久再交出（样稿 1.1 秒）。
     static let notedHold: Duration = .milliseconds(1_100)
@@ -95,7 +100,24 @@ struct NotificationLandingCard: View {
                 actions
                     .padding(.top, 10)
             }
+            if let onCheckIn, landing.kind != .weekly {
+                checkInLink(onCheckIn)
+                    .padding(.top, 10)
+            }
         }
+    }
+
+    /// "How do you feel?" with the check-in mark, as on Home's footer (decision 12, F14).
+    private func checkInLink(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                Text("scene.link.checkIn")
+            } icon: {
+                MarkImage(.checkIn)
+            }
+        }
+        .buttonStyle(.notebookSecondary)
+        .accessibilityIdentifier(AccessibilityID.Scene.landingCheckIn)
     }
 
     /// Useful / Not relevant（样稿 `.card-acts .pill`：最小宽 96）；一行放不下就上下排。On the card (D-UI-15), with no ruled lines
@@ -167,10 +189,10 @@ private struct NotificationLandingCardPreview: View {
             NotificationLandingCard(
                 landing: NotificationLanding(
                     notificationID: AppCoreConstants.Notification.acuteIDPrefix + "4f1c2b9e", kind: .acuteInitial,
-                    title: "Your body is showing signs of strain",
-                    body: "Your sleeping resting heart rate has been above your usual range for 3 nights in a row. Take it easy today and rest well."
+                    title: "Your nights point to extra strain",
+                    body: "Your sleeping resting heart rate has been above your usual range for 3 nights in a row. Your breathing rate was also above your usual range. Take it easy today and rest well."
                 ),
-                onFeedback: { _ in }, onDismiss: {}
+                onFeedback: { _ in }, onDismiss: {}, onCheckIn: {}
             )
         }
         .padding(.horizontal, NotebookMetrics.pieceInset)

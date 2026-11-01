@@ -9,6 +9,9 @@ import Ingestion
 /// 不读）、细于「日」的时刻（闸的截止、上次轮询、回填窗口的时刻）、任何标识符（周期号、睡眠号、WHOOP 用户号、令牌、回填游标、
 /// 回填停在哪个周期）、任何自由文本（降级的 reason、回填的问题详情、MetricKit 的终止原因与调用栈）。事件种类与降级 key 是代码里的
 /// 标识，长得不像标识的归到 `(other)`。最后整篇过一遍 `DiagnosticsRedactor`，替换数写在末尾（正常为 0）。
+/// Since research PR-3 the report also counts the notifications sent per local month (strain alerts and weekly summaries,
+/// `NotificationMonthCounts`), so it says so wherever it is described (its header line, Settings, the privacy policy, the
+/// support page; 1 November 2026): no health readings, but those counts.
 ///
 /// Research BG-1 (1 November 2026) adds the background refresh's latest runs and the HealthKit observer deliveries. A run
 /// shows its start as its local day only; its other times are durations (the delay after the requested earliest begin date,
@@ -27,7 +30,8 @@ public enum DiagnosticsReportBuilder {
         lines.append("- Device: \(safe(env.deviceModel)), \(safe(env.osVersion))")
         let versions = inputs.versions.keys.sorted().map { "\(identifier($0)) \(safe(inputs.versions[$0] ?? ""))" }
         lines.append("- Components: " + (versions + ["Schema \(safe(inputs.schemaVersion))"]).joined(separator: ", "))
-        lines.append("- Contains no health values, no identifiers and no times finer than a day.")
+        lines.append("- Contains no health readings, no identifiers and no times finer than a day. "
+            + "It does count the strain alerts and weekly summaries sent each month.")
 
         lines += section("Events by kind", table(["kind", "count"], counted(inputs.eventCounts)))
         lines += section("Degradation keys", table(["key", "count"], counted(inputs.degradationKeys)))

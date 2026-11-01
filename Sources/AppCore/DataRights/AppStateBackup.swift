@@ -48,8 +48,9 @@ import VitalsCore
 /// - 数据删除的墓碑（`"dataRights.pendingErasure"`）在 app 私有的 `UserDefaults.standard`、不在 App Group，本来就不在这里的取舍范围。
 /// - `"notification.acuteBudget"`：急性红色的日上限计数；通知送达的是旧设备，带过来会错压新设备当天该推的一条。
 /// - `"notification.weeklyPending"`：本机通知中心里预约着的那条周报，旧设备的预约在新设备上不存在。
-/// - `"notification.bloodPressurePrompted"`（`BloodPressurePromptMarker`，2026-10-08）：已提示过「建议测血压」的那次 Apple Watch 血压提示；
-///   通知送达的是旧设备，新设备上对同一次事件至多再提一次，无害。
+/// - `"notification.bloodPressurePrompted"` (2026-10-08 to 1 November 2026): the Apple Watch blood pressure notification already
+///   followed by the "Consider checking your blood pressure" prompt. The prompt is gone (decision 12, F1), so nothing writes or
+///   reads the key any more; a value an earlier build left stays unread until Delete All Data clears the App Group.
 /// - `"app.ratingPromptDismissals"`：收尾弹层 15 分钟保留期内的「已关掉」记忆。
 /// - `"insights.historyCheckedVersions"`（`AppCoreConstants.Reports.historyCheckedDefaultsKey`）：「查过历史报告的版本」记号；
 ///   导入时 `BackupImport` 把它清掉，下次补齐按导入的库再查一次。
