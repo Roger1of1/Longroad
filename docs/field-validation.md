@@ -826,3 +826,137 @@ a check says so. Each line has a pass condition.
 ### 69. Store compaction timing
 - Note the launch time after Delete All Data on a store with months of history (the first launch runs the compaction, bounded at
   0.5 s): the launch does not feel slower than usual: □ yes　□ slower
+
+## 70–75. Apple Watch data the research could not settle (HK-5, 1 November 2026)
+
+Six questions from the [backend and prediction research](research/2026-11-01-backend-and-prediction-research.md) (HK-5) that no
+public source answers. Each one decides a later change, named in its item; none changes the app by itself. Use a DEBUG build or the
+**Longroad Beta** scheme from the branch being checked. Where to read things:
+- the DEBUG build's `healthkit` debug log and the diagnostics report's "HealthKit sources" section list, per quantity, each source's
+  bundle form, `productType` and `HKDevice.model`, and how `SourceAllowlist` classified it (item 5b);
+- `lr-inspect` section 13 counts, over the Apple nights in the store, the nights with a value in each channel, the RMSSD samples per
+  night (median, fewest), the nights per Watch model, the detected Watch changes and (since HK-4) the watchOS versions and
+  heart-rate coverage;
+- in Health, Show All Data → one sample shows its source and device.
+
+For every item, record the dates, the Watch model, the watchOS and iOS versions and the country the Watch was bought in.
+
+### 70. Which source the US iPhone-calculated SpO₂ carries
+Since August 2025, US Series 9, Series 10 and Ultra 2 units that lacked Blood Oxygen measure on the Watch and calculate on the
+paired iPhone (iOS 18.6.1 and watchOS 11.6.1; [Apple Newsroom, August 2025](https://www.apple.com/newsroom/2025/08/an-update-on-blood-oxygen-for-apple-watch-in-the-us/)).
+Units with the original feature, and units bought outside the US, are unchanged. `SourceAllowlist` takes `oxygenSaturation` from
+the Watch only. If these samples carry the iPhone as their source, such users have no SpO₂ in Longroad at all. Item 38 asked only
+"readable, and from which source"; this item records the fields the allowlist reads. It decides HK-6 (allow that one source for
+this one type) or "SpO₂ stays missing for them".
+
+Setup: a US Series 9, Series 10 or Ultra 2 with the redesigned Blood Oxygen, and Blood Oxygen on with background measurements. A
+non-US unit, or one with the original feature, is the control if one is at hand. Wear the Watch for two nights, then record:
+- Health → Respiratory → Blood Oxygen → Show All Data, one sample from each night: source ___, device (name, model, hardware,
+  software) ___
+- the DEBUG log line for `oxygenSaturation`: bundle form ___, `productType` ___, `HKDevice.model` ___, classified as
+  □ Apple Watch　□ iPhone　□ other Apple device　□ no source listed
+- `lr-inspect` section 13: nights with SpO₂ ___ of ___ (□ Health shows samples and the log lists an iPhone source, but Longroad has
+  none: the allowlist drops them　□ Health shows samples and the log lists no source: a third-party app cannot read them)
+- the control unit's samples come from the Watch: □ yes　□ no control
+
+### 71. Wrist temperature before Apple's baseline exists
+Apple sets a wrist-temperature baseline after about five nights ([Apple Support 102674](https://support.apple.com/en-us/102674)); a
+secondary source says each of those nights needs at least about 4 hours of Sleep Focus. Apple does not say whether HealthKit
+receives `appleSleepingWristTemperature` before the baseline exists. If it does not, a new user or a new Watch has no temperature
+for about five nights, and the engine's own lagged baseline (days 21–7 before the night) starts later still. Skin-temperature
+confirmation would then be missing for roughly the first three weeks per Watch (research report, "Apple Watch signals are sparse and
+shifting"). Item 37 asked from which night temperature appears; this item ties that night to Apple's baseline.
+
+Setup: a Watch with no temperature baseline yet, with Sleep Focus and Track Sleep on: a new Watch, or one set up again as new (note
+which; restoring from a backup may carry the baseline over). For nights 1 to 8, record:
+- hours in Sleep Focus: ___ / ___ / ___ / ___ / ___ / ___ / ___ / ___
+- Health → Body Measurements → Wrist Temperature → Show All Data has a sample for the night: □ □ □ □ □ □ □ □
+- the first night with a sample in Health ___; after night 8, `lr-inspect` section 13's nights with wrist temperature ___ of ___
+  (the same count as in Health: □ yes　□ no)
+- a night with under 4 h of Sleep Focus has a sample: □ yes　□ no　□ no night that short
+- result: □ samples from night 1 (no warm-up in HealthKit)　□ samples only from night ___ (expect no temperature confirmation for
+  that many nights plus the lagged baseline after every new Watch; say so in Methods and in lr-inspect)
+
+### 72. Series 12 and Ultra 4: product type and the five-minute HRV
+Series 12 and Ultra 4 check HRV every five minutes and heart rate every five seconds
+([Apple Newsroom, September 2026](https://www.apple.com/newsroom/2026/09/introducing-apple-watch-series-12-with-the-all-new-health-sensing-system/)).
+One developer counted about 88 RMSSD samples in a night of sleep ([airlift PR #28](https://github.com/santekotturi/airlift/pull/28)).
+Apple documents neither the window nor the cadence of `heartRateVariabilityRMSSD`
+([Apple docs](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilityrmssd)). Longroad marks
+a Watch change when a night's `productType` differs from the last one (`AppleNightAssembler`, R-P7-I16). A Watch that ever wrote
+RMSSD gives the slope ln RMSSD, never SDNN (lane I T38). Denser heart rate should lift the lowest-10 % sleeping RHR a little; the
+`hardwareChanged` step absorbs that only if the change is detected. This item checks item 36 on the new hardware and gives DQ-1 its
+inputs (RMSSD as the median over asleep stages, low weight under 12 samples).
+
+Setup: a Series 12 or Ultra 4 on watchOS 27, the iPhone on iOS 27, and a build from Xcode 27 (item 36); ideally the nights before
+were worn with an older Watch. After 7 nights, record:
+- `productType` and `HKDevice.model` of the new Watch (DEBUG log; Health sample details) ___; of the older Watch ___
+- the first night on the new Watch is listed under 「Apple 换表」 in the `lr-inspect` report header, and the first four scored nights
+  from it calibrate: □ yes　□ no
+- one night in Health → Heart → Heart Rate Variability → Show All Data: SDNN samples ___, RMSSD samples ___; one sample's duration
+  (start to end) ___ s; spacing between samples ___ min; samples that fall in awake stages (Health → Sleep, the same night) ___
+- both types are written: □ SDNN and RMSSD　□ RMSSD only　□ SDNN only; `lr-inspect` section 13 RMSSD per night: median ___,
+  fewest ___; the slope reads ln RMSSD: □ yes　□ no
+- heart rate: samples in one hour of sleep (Health → Heart Rate → Show All Data) ___ (every 5 s would be 720; whether HealthKit keeps
+  every reading is unverified)
+- sleeping RHR, the mean of the first 7 nights on the new Watch minus the last 7 on the older one: ___ bpm (record only the
+  difference)
+
+### 73. Can a third-party app read `HKHeartbeatSeriesSample`?
+For a background HRV reading the Watch can save the beat times as a heartbeat series
+([`HKHeartbeatSeriesSample`](https://developer.apple.com/documentation/healthkit/hkheartbeatseriessample)). RMSSD from those beats
+would give every Watch, not only Series 12, the same construct as WHOOP. One developer could not read a series back
+([Apple Developer Forums 746218](https://developer.apple.com/forums/thread/746218)). This item decides whether HK-7 (a lane (c)
+change, Roger's decision) is possible at all.
+
+Setup: this needs a probe that is not in the repository today: a DEBUG-only read authorization for `HKSeriesType.heartbeat()` and an
+`HKHeartbeatSeriesQuery`. Keep it out of the Beta, Internal and Release builds: the public build must not ask for this read type,
+which App Review would see. Use a Series 9, 10 or 11 for 7 nights (the report's HK-7 trial), and one Series 12 night if at hand.
+Record:
+- the authorization sheet lists the heartbeat series type, and access was granted: □ yes　□ no
+- Health → Heart → Heart Rate Variability → Show All Data → one night-time sample lists beat-to-beat measurements: □ yes　□ no
+- per night: series in the main sleep ___; beats per series ___; beats preceded by a gap ___ %; seconds between each series' start
+  and the nearest SDNN sample's start ___
+- the probe's read: □ series and beats returned　□ series but no beats　□ nothing, while Health shows the beats
+- the iOS and watchOS versions where this holds ___
+
+### 74. How long after waking the night's samples are readable
+Watch-to-iPhone sync is opportunistic, and no API forces it. Apple publishes no figure for the delay; the spec's "up to about an
+hour" is an internal assumption (spec 11.5; [update-latency note](research/2026-10-30-update-latency.md)). Longroad leans on it three
+times: a night is scored only once Watch heart rate after the wake has arrived (`isSyncedAfterWake`, R-P7-I15), nights are re-read for
+72 hours (`AppleNightlyReader.recentWindow`), and a provisional settlement comes at 14:00. The types may not arrive together. Item 39
+measures wake to settlement; this item measures when each type arrives.
+
+Setup: 5 mornings. The Watch stays on the wrist after waking, and Longroad stays closed until the first look. Each morning, note
+whether the iPhone was unlocked and near the Watch, whether either was in Low Power Mode, and whether the Watch went on the charger.
+Record:
+- the wake time (Health → Sleep, the night's end) ___
+- look at +10, +30, +60 and +120 minutes. Each time, open Longroad's debug page first: 「最新结算」 is scored (not PENDING) from
+  +___ min; the sleep observer's first delivery after waking (the debug page's observer time) ___. Then, in Health → Show All Data,
+  the first look at which last night's samples are there: sleep stages ___, heart rate during sleep ___, HRV ___, respiratory rate
+  ___, SpO₂ ___, wrist temperature ___ (opening Health may itself start a fetch, so Longroad comes first)
+- every type had arrived within 60 minutes of waking on every morning: □ yes　□ no, worst ___ min (→ revisit the 60-minute
+  assumption and `AppCoreConstants.Intraday.recognitionRereadWindow`); provisional 14:00 settlements in the 5 mornings ___
+
+### 75. Two Watches worn on alternate nights
+Nothing public says whether each night's samples carry the right `productType` when one iPhone has two Watches worn on different
+nights, or whether HealthKit de-duplicates them (research report, HK-5). It matters for the engine. Longroad marks a Watch change
+whenever a night's `productType` differs from the night before (`AppleNightAssembler.deviceChanges`, R-P7-I16). Each change resets
+the acute detectors and the SWC band, and the lagged baseline and the band then use only nights from that change on
+(`EngineSnapshot.applyHardwareChange`, spec 5.7); the Apple night's four calibrating nights restart too
+(`AppleNightScoring.calibratingNights`). With two models on alternate nights every night is a change, so the band and the detectors
+would never settle. With two Watches of the same model nothing is marked, and any offset between them goes into the baseline unseen.
+Item 64 checked one switch to a second Watch; this item checks alternation.
+
+Setup: two Watches paired with the same iPhone, ideally two models; 6 nights in the order A, B, A, B, A, B. Wear the night's Watch
+until after waking; the other stays off the wrist (on the charger is fine). Record:
+- each night's Watch in Health (a sleep sample's details) ___ (each night shows the Watch actually worn: □ yes　□ no);
+  `lr-inspect` section 13's nights per Watch model ___ (3 and 3 expected for two models)
+- samples written that night by the Watch that was not worn: □ none　□ some (types ___)
+- 「Apple 换表」 in the `lr-inspect` report header: ___ changes in 6 nights (5 expected for two models, 0 for one model); nights
+  calibrating ___; the slope's tier on night 6 ___
+- the morning after a switch, the night's samples from the Watch worn that night arrive while the other Watch is the active one:
+  □ yes, within ___ min　□ only once it is active again
+- same model only: mean sleeping RHR on A nights minus B nights ___ bpm (record only the difference)
+- result: □ every switch is a Watch change (a design question for Roger, since any fix changes engine output, for example a
+  baseline per known Watch)　□ no change marked

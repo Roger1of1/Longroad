@@ -824,6 +824,37 @@ docs) were traced through their callers; each fix below was checked against the 
     value: the marker string written into every row was in neither file). `deleteAllRows()` now also deletes the change history
     (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion); build 10 checks it.
     Pruning old history after the mornings is a follow-up.
+- **HK-5, EV-4, EV-5 and the documentation part of TS-5 (1 November 2026; documents and templates only: no code, engine, test or
+  string change, no version bump).**
+  - HK-5: [field-validation.md](field-validation.md) items 70–75, each with steps and what to record: the source the US
+    iPhone-calculated SpO₂ carries and whether `SourceAllowlist` drops it (item 38 asked only for the source); wrist temperature
+    before Apple's five-night baseline; the Series 12 / Ultra 4 product type and their five-minute HRV and RMSSD samples; whether a
+    third-party app can read `HKHeartbeatSeriesSample` (this needs a DEBUG-only probe that is not in the repository and must stay
+    out of the public build); how long after waking each type of the night's samples becomes readable; two Watches worn on
+    alternate nights. Item 75 records a risk traced in the code, not yet seen on a device: a night whose Watch model differs from
+    the night before is a Watch change (`AppleNightAssembler.deviceChanges`, R-P7-I16), which resets the acute detectors and the
+    SWC band (`EngineSnapshot.applyHardwareChange`), so two models worn on alternate nights would never let the band settle. Any
+    fix changes engine output and is Roger's decision. If another lane adds field-validation items first, renumber at the merge.
+  - EV-4: [plans/templates/validation-targets.md](plans/templates/validation-targets.md), filled in and committed before any data
+    is read: the record (EV-1's `issuedReadiness`), one primary target (tomorrow's tier or the same-morning energy answer), the
+    four endpoints (concordance with the morning energy answer, the tier's response to tagged stressors, skill against "same as
+    yesterday" and personal climatology with `Sources/ForecastScoring`, stability), success margins, the minimum data per
+    participant, leakage and exposure. LP3 and LP6 are its models. It makes two traps explicit: today's issued tier is itself the
+    persistence forecast, so the skill endpoint needs a separate forecast of tomorrow's tier; and EXOGENOUS and TRANSIENT_IMMUNE
+    come from the acute rules, so they cannot serve as stressor labels.
+  - EV-5: no replay preregistration template existed, so
+    [plans/templates/replay-preregistration.md](plans/templates/replay-preregistration.md) is new, built from the two 30 October
+    drafts and phase 7 plan 6.2. Its section 7, required for any alert layer, has Nestor et al.'s (2023) four criteria as rows
+    (in the lab and on real data) and the null set: always-healthy users and the benign look-alikes alcohol, hard training,
+    luteal nights and vaccination. The lab's null has no vaccination today (`EffectSchedule.vaccineAnchors` feeds only the acute
+    injection scenario), so the template asks for a vaccination-only null variant or for the vaccine clusters reported apart.
+  - TS-5, the documentation part: `CHANGELOG.md` states the "Changed outputs" convention at the top and lists the changed outputs
+    of the work-branch entry (`lp6-analysis` 1.0.0 to 1.2.0, the C1 candidate 1.1.0, the new `lp4-spirit-shadow`,
+    `forecast-scoring` and `issuedReadiness` versions; no macOS fingerprint moved) and of the 31 October entry (Insights 1.3.0,
+    SceneEngine 3.9.0, the C1 candidate 1.0.0, SceneRendering 3.3.0, the sorted label encoding). `CONTRIBUTING.md` ("引擎与契约")
+    says every version bump adds a line there in the same commit, and its preregistration bullet points to the two templates. The
+    Longroad-owned JSON Schema for export and backup is a separate, larger task, not started.
+  - Checks: `python3 tools/strings.py check` unchanged; `run.sh --filter VitalsCoreTests` (the source guards): 251 tests passed.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.

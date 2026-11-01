@@ -3,6 +3,16 @@
 按阶段记 `main` 上的合入。逐任务的结论、裁定与回放数字见各阶段计划（[docs/plans/](docs/plans/)）与 [docs/replay-results.md](docs/replay-results.md)；
 完整历史：`git log --first-parent main`。引擎版本号见各包的 `version` 常量。
 
+**Changed outputs (since 1 November 2026; TS-5 in the
+[backend and prediction research](docs/research/2026-11-01-backend-and-prediction-research.md)).** Each entry ends with a "Changed
+outputs" list, modelled on scikit-learn's "Changed models" section
+([scikit-learn 1.3 notes](https://scikit-learn.org/stable/_sources/whats_new/v1.3.rst.txt)), so the version-bump rule can be
+audited here. One line per versioned output that moved in the change set: an engine (`ModelEngine.version` and the others), a shadow
+candidate, an analysis or a record version. Each line gives the old and new version and the commit, what output changed and why,
+which fingerprint or golden tests moved, and whether replay numbers move. A new versioned output gets a line too, and so does a
+change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
+(CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
+
 ## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `8373f6f`
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
@@ -20,6 +30,26 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   linear instead of quadratic, every output byte-identical); an Xcode Cloud weekend check (`docs/xcode-cloud.md`).
 - `SceneViewportTests.figureReach`, failing since `169542b` and missed in the round on `66e0869`, is fixed (`e26dd09`).
 
+### Changed outputs
+
+- `lp6-analysis`, new 1.0.0, then 1.1.0 and 1.2.0 (`Sources/CalibrationTrial`, not linked into the app; `da6a071`, `56ccc62`,
+  `8333b3c`): the LP6 trial reports. 1.1.0: exports read Apple Watch nights as Apple (Apple-only participants had landed in the
+  WHOOP stratum); a cohort participant without a matched response holds the development run open until D_dev + 28 days; the
+  development missingness counts the development period only. 1.2.0: the baselines and the stability weeks apply the stored-cutoff
+  acceptance rule; a development period ends under the smallest offset shown in it; the final report's decoding failures count the
+  final period only. No trial data existed, so no participant's report changed. No engine fingerprint or replay number is involved.
+- C1 shadow candidate 1.0.0 → 1.1.0 (`SceneConstants.PersonalOffset.candidateVersion`, `56ccc62`): the weekly cutoff is Monday
+  00:00 in the device's zone at issue, no longer under the issue-time offset, so a week with a daylight-saving change has one
+  cutoff. Shadow only, never shown; SceneEngine stays 3.9.0, no fingerprint moved, and the replay lab does not run it. Storage is
+  unchanged (the cutoff was already stored, and 1.0.0 entries are read back with their stored cutoff).
+- New, with no earlier version: `lp4-spirit-shadow` 1.0.0 (`SpiritShadowEvaluation` in Insights, `ff760d7`; lr-inspect section 6f;
+  Insights stays 1.3.0); `forecast-scoring` 1.0.0 (EV-3, `02af6ce`; not linked into the app or the widget); the `issuedReadiness`
+  event, record version 1 (EV-1, `9cae55b`; a new event kind, no engine output).
+- Fingerprints: no macOS value moved, and no replay number moved. TS-4 (`169b86e`) put a glibc value beside each macOS literal
+  (`PlatformFingerprint.expected(macOS:linux:)`): Linux checks its own value, and the macOS one stays the authority.
+- Unchanged: ModelEngine 2.19.0, AgeEngine 3.6.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0,
+  FocusSession 3.2.0.
+
 ## 2026-10-31 · Takeover fixes, the figure animation, personal-calibration shadow and fast updates (`8373f6f`)
 
 - Fixes from the takeover audit: Apple Watch cycles close in the store, a backup restores all 28 settlement fields, a background
@@ -35,6 +65,29 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 - Validated on Roger's Mac (rounds on `cf43ec0`, `e36257e` and `66e0869`, and a re-run of `UpdateLatencyTests`); merged with
   Roger's approval (31 October 2026). The `66e0869` round also failed `SceneViewportTests.figureReach`, which was missed then;
   see the entry above.
+
+### Changed outputs
+
+- Insights 1.2.0 → 1.3.0 (`8cc6b42`, Roger's decision of 29 October 2026). On a scored, non-TRAVEL night whose band position alone
+  is unavailable, an acute yellow, a confirmed red or a likely off-signal now shows Recover instead of dashed Steady; the new
+  optional `ReadinessSummary.bandUnavailable` keeps the reason. The same bump makes `BandCalculator.wrap` return 0 instead of 1440
+  for bedtimes on both sides of midnight. Knock-on: the settlement's `statusTier` column and an experiment unit's tier follow the
+  display tier. Every stored report is rebuilt once, with an `engineUpgraded` revision. No engine fingerprint moved (the engines and
+  every push are unchanged); the replay lab does not read the report builder, so no replay number moved. `ContractCodableTests`
+  pins the version and the additive key.
+- SceneEngine 3.8.0 → 3.9.0 (`163b690`, update latency). New snapshots carry `basePostureTimeline`, the pose's own time changes
+  (reading 10 minutes into sitting, resting from habitual bedtime − 30 minutes, reading again when E(t) falls to 0.1), so Home and
+  the widget change the pose on the minute. Snapshots without the field expand bitwise as 3.8.0. The composer, the forecast and the
+  recognizer are unchanged, so no forecast fingerprint moved, and the replay lab does not use SceneEngine. `SceneEnginePackageTests`
+  pins the version; the LP4 golden (`MorningTierGoldenTests`) had hashed the version string and now pins the one it was recorded
+  under (`66e0869`).
+- New, with no earlier version: the C1 shadow candidate 1.0.0 (`6df8ce9`; LP6 groundwork, stored in issued forecasts, never shown)
+  and the figure clip format, version 1 (`FigureClip`, `6e191f4`).
+- SceneRendering 3.2.0 → 3.3.0 (`dfd1627`, 28 October 2026): the figure is drawn from the illustrator's 20 parts (D-UI-16).
+  Rendering only, no engine output.
+- Stored bytes, no version (`577b970`): engine outputs, feature rows and action days encode their label sets sorted, so the bytes no
+  longer follow the per-launch hash seed. No value changed, and no fingerprint moved (`EngineFingerprint` hashes its own numeric
+  projection, not these encodings).
 
 ## 2026-10-28 · Cards on every screen, a purchase-free Beta build, the new icon and the storage cleanup (`6874be4`)
 
