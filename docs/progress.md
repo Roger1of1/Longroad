@@ -1002,7 +1002,8 @@ docs) were traced through their callers; each fix below was checked against the 
     began, the refresh covers it, ended or not. Any other result (an `.alreadySettled` whose re-read stored a nap, a later
     trigger) still refreshes. New deterministic test `lateSecondTriggerIsCoveredByTheEndedRefresh` (the second settlement
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
-    path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. Build 15 checks it.
+    path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
+    package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
 - **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
   Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
   The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
