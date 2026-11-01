@@ -52,7 +52,7 @@ struct FocusActivityPresentationTests {
         #expect(presentation.progressLabel(language: .en) == "Walk break progress")
     }
 
-    @Test("走动段过期：回到下一读段；最后一段过期（没有下一段）停在当前段")
+    @Test("走动段过期：回到下一读段；最后一段过期（没有下一段）在终点之前停在当前段")
     func staleWalkingAndLastSegment() {
         let backToReading = FocusActivityPresentation(
             content: Self.content(current: Self.walking, next: Self.nextReading, posture: FocusConstants.Posture.walking), isStale: true, now: Self.start
@@ -63,6 +63,37 @@ struct FocusActivityPresentationTests {
         let last = FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: true, now: Self.start)
         #expect(last.posture == .reading)
         #expect(last.timer?.interval == Self.reading.start...Self.reading.end)
+    }
+
+    @Test("Decision 14: the last segment stale at its end (the session's timeout) draws the end state with no rating figures; an exercise stale at a weather change keeps running")
+    func lastSegmentStaleAtTimeoutDrawsTheEnd() {
+        let ended = FocusActivityPresentation(
+            content: Self.content(current: Self.reading, next: nil), isStale: true, now: Self.reading.end
+        )
+        #expect(ended.ending == FocusActivityPresentation.Ending(sentence: nil, awaitingRating: false))
+        #expect(ended.posture == .standing && ended.pose == .standing && ended.timer == nil && ended.segmentRatingTarget == nil)
+        #expect(ended.label(language: .en) == FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, isEnded: true), isStale: false, now: Self.start
+        ).label(language: .en), "the same label as an ended session")
+        #expect(ended.say(language: .en) == nil, "no rating to ask for, no cost sentence")
+
+        let walkingLast = FocusActivityPresentation(
+            content: Self.content(current: Self.walking, next: nil, posture: FocusConstants.Posture.walking), isStale: true,
+            now: Self.walking.end.addingTimeInterval(3_600)
+        )
+        #expect(walkingLast.ending != nil && walkingLast.segmentRatingTarget == nil, "no segment rating on the end state either")
+
+        let notStale = FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: false, now: Self.reading.end)
+        #expect(notStale.ending == nil && notStale.posture == .reading, "only a stale content draws the end on its own")
+        let withNext = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: true, now: Self.reading.end)
+        #expect(withNext.ending == nil && withNext.posture == .walking, "not the last segment: the next one")
+
+        let exercise = Segment(kind: .exercising, start: Self.start, end: Self.start.addingTimeInterval(FocusConstants.exerciseTimeout))
+        let atWeatherChange = FocusActivityPresentation(
+            content: Self.content(current: exercise, next: nil, posture: FocusConstants.Posture.running), isStale: true,
+            now: Fixture.minutes(40, after: Self.start)
+        )
+        #expect(atWeatherChange.ending == nil && atWeatherChange.posture == .running, "stale before its end: still running")
     }
 
     @Test("运动会话：戴头巾跑，不给进度（位置不连续动）")

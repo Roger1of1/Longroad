@@ -7,7 +7,11 @@ import VitalsCore
 /// Live Activity / 灵动岛此刻画什么（规格 10.5「Live Activity」、10.6 家族表最后一行）。纯函数，视图只照着画。
 ///
 /// - **不需要 app 醒来**：内容状态一次带上当前段与下一段，`staleDate` = 当前段结束。`isStale` 时改画下一段的姿态与进度
-///   （读段过期 → 走动姿态 + 走动段进度；走动段过期 → 下一读段）。没有下一段（最后一段、运动会话）就停在当前段。
+///   （读段过期 → 走动姿态 + 走动段进度；走动段过期 → 下一读段）。没有下一段（最后一段、运动会话）就停在当前段，直到它的终点：
+///   The last segment going stale at its end is the session's timeout (decision 14, Roger, 1 November 2026). Nothing redraws the
+///   content after that until the app ends the activity, so it draws the end state without rating figures, not the last
+///   segment. A content that went stale earlier (an exercise session at a weather change) cannot redraw at the timeout: one
+///   stale date per content, so the app's reconciliation at its next launch stays the backstop (`FocusSessionService`).
 /// - **进度只用形状**：读段、走动段的区间（`SceneFocusTimer`，与组件计时细线同一口径）交给系统 `ProgressView(timerInterval:)`；
 ///   Live Activity 与灵动岛一律正计时、随时间填满（样稿「Every timer fills as time passes」，A2），不看 `countsDown`。
 ///   运动会话不给进度（规格 10.5「位置不连续动」）。
@@ -67,6 +71,14 @@ public struct FocusActivityPresentation: Sendable, Equatable {
             posture = .standing
             timer = nil
             ending = Ending(sentence: content.costSentence, awaitingRating: content.awaitingRating && selfRatingEnabled)
+            segmentRatingTarget = nil
+            return
+        }
+        if isStale, content.next == nil, let last = content.current, now >= last.end {
+            // The session's timeout (type doc): the end state, with no rating to ask for and no cost sentence yet.
+            posture = .standing
+            timer = nil
+            ending = Ending(sentence: nil, awaitingRating: false)
             segmentRatingTarget = nil
             return
         }

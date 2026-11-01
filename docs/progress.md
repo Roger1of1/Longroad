@@ -1029,7 +1029,12 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
-- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above):
+- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above).
+  **Roger, 1 November 2026, on the morning summary: "可以，继续"**, read as yes to every recommendation below and to the three
+  items that waited for his yes (BG-2 with the system's progress display, the EU source pass, TS-6). Item 12's F6 has no
+  recommendation and stays open. Where each stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now);
+  10 evidence from Xcode Cloud first (below, "Decision 10 (ST-1) evidence"), then the change; 11 waits for the next engine
+  round, as recommended; 12 in a lane; 13 waits for device check 75; 14 done.
   1. When a sick user's slope band is unavailable (five or more nights tagged unwell), a yellow or red acute night shows dashed
      Steady instead of Recover (`AgeEngine.StatusItem` returns nil before the recover check; spec 6.5 and 10.1 say R2 forces the
      lowest tier and likely means Recover). [Show Recover on the display tier only, in `DailyReportBuilder`, with an Insights bump
@@ -1079,7 +1084,10 @@ docs) were traced through their callers; each fix below was checked against the 
      acute detectors and the SWC band (`EngineSnapshot.applyHardwareChange`), so such a person never gets a settled band. Any fix
      (e.g. a change only after a model persists for several nights) changes ModelEngine output. [Confirm with check 75 first; then
      a preregistered fix if it happens.]
-  14. A focus card whose app does not run between the session's timeout and ActivityKit's eight hours (force-quit, or the phone
+  14. **Decided 1 November 2026 (Roger: "可以", as recommended), done:** `FocusActivityPresentation` draws the end state without
+     rating figures when the last segment's content goes stale at its end (the session's timeout); spec 10.5 updated;
+     `FocusActivityPresentationTests.lastSegmentStaleAtTimeoutDrawsTheEnd`. The original item: a focus card whose app does not run
+     between the session's timeout and ActivityKit's eight hours (force-quit, or the phone
      locked throughout, which defers the end for the cost's heart-rate read) keeps drawing its last segment: spec 10.5 has the last
      segment stay as drawn when it goes stale (WG-1). [When the content goes stale at its session's timeout (the last segment's,
      `staleDate` = timeout), draw the end state without rating figures: a few lines in `FocusActivityPresentation`. A content
