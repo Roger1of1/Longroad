@@ -197,7 +197,7 @@ function createMotionTune(R) {
       setPath(c, tr.path, dedupe(tr.keys.map(k => ({ ...k, t: mapT(k.t) })), true).keys);
     }
     if (o.events && c.events) c.events = c.events.map(e => ({ ...e, t: mapT(e.t) }));
-    if (o.loop && c.loop) c.loop = { start: mapT(c.loop.start), end: mapT(c.loop.end) };
+    if (o.loop && c.loop) c.loop = { ...c.loop, start: mapT(c.loop.start), end: mapT(c.loop.end) };   // (keeps version 4's cyclic)
     if (o.duration) c.duration = mapT(c.duration);
     return merged;
   }

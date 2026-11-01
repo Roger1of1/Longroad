@@ -53,7 +53,7 @@ test('easing: keys, smooth tangents without overshoot, Béziers, hold, linear', 
 test('parseClip rejects what the format forbids', () => {
   const ok = { format: 'longroad-clip', version: 1, name: 'x', duration: 1 };
   R.parseClip(ok);
-  for (const bad of [{ ...ok, version: 4 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
+  for (const bad of [{ ...ok, version: 5 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
     { ...ok, bones: { uarm0: { rot: [{ t: 0.5, v: 0 }, { t: 0.2, v: 1 }] } } }, { ...ok, ik: { hand0: { space: 'seat' } } },
     { ...ok, ik: { foot0: { space: 'head', weight: [{ t: 0, v: 1 }] } } }, { ...ok, order: [{ t: 0, v: 'sideways' }] }, { ...ok, loop: { start: 0.5, end: 2 } }])
     assert.throws(() => R.parseClip(bad), undefined, JSON.stringify(bad));
@@ -549,7 +549,7 @@ test('format version 3: feet by stance and relative targets need version 3; a cl
     { ik: { footFront: { space: 'ground', weight: k1 } }, pins: { foot1: k1 } }, { ik: { hand0: { space: 'root', relative: true, weight: k1 } } },
     { ik: { foot0: { space: 'ground', relative: 'yes', weight: k1 } } }, { pins: { footSide: k1 } }, { ik: { footFront: { space: 'head', weight: k1 } } }])
     assert.throws(() => R.parseClip({ ...ok, ...bad }), undefined, JSON.stringify(bad));
-  assert.throws(() => R.parseClip({ ...ok, version: 4 }), /versions 1 to 3/);
+  assert.throws(() => R.parseClip({ ...ok, version: 5 }), /versions 1 to 4/);
   for (const c of Object.values(H.clipsV1())) { const pc = R.parseClip(c); assert.strictEqual(R.stanceClip(pc, 1), pc, `${c.name}: a clip without stance names plays as it is`); }
 });
 
@@ -661,6 +661,42 @@ test('the version 3 clips move a foot from either stand, on 0° and 5°: no miss
       near(p.root, sign * 0.5, 1e-9, `${what}: the root`);
     } else near(Math.abs(c[0].x - c[1].x), 0.3, 1e-9, `${what}: the feet back where they stood`);
   }
+});
+
+test('format version 4: a cyclic loop shares one tangent across its seam; other clips sample as before', () => {
+  const k = [{ t: 0, v: 0 }, { t: 0.5, v: 4 }, { t: 1.5, v: -4 }, { t: 2, v: 0 }], seam = { start: 0, end: 2, cyclic: true };
+  // across the wrap: from -4 at 1.5 through 0 to 4 at 0.5: (4 - -4) / (0.5 + 0.5) = 8; the inner keys keep their tangents
+  near(R.keyTangent(k, 0, seam), 8, 1e-12, 'seam start'); near(R.keyTangent(k, 3, seam), 8, 1e-12, 'seam end');
+  assert(R.keyTangent(k, 0) === 0 && R.keyTangent(k, 3) === 0 && R.keyTangent(k, 1, seam) === R.keyTangent(k, 1));
+  const h = 1e-6, at = t => R.sampleKeys(k, t, seam);
+  near((at(2) - at(2 - h)) / h, (at(h) - at(0)) / h, 1e-4, 'the slope arriving at the end leaves the start');
+  assert.strictEqual(R.keyTangent([{ t: 0, v: 0 }, { t: 1, v: 3 }, { t: 2, v: 0 }], 0, seam), 0, 'a turning point across the seam stays flat');
+  for (let t = 0; t <= 2; t += 0.01) assert.strictEqual(R.sampleKeys(k, t), R.sampleKeys(k, t, null), 'no seam: as before');
+  // the format: loop.cyclic needs version 4 and a boolean
+  const ok = { format: 'longroad-clip', version: 4, name: 'sway', duration: 2, loop: { start: 0, end: 2, cyclic: true }, entry: { locomotion: 'any' },
+    layer: { track: 'gesture' }, bones: { chest: { rot: k } } };
+  assert.strictEqual(R.clipMinVersion(ok).version, 4); assert.deepStrictEqual(R.clipMinVersion(ok).byVersion[4], ['loop.cyclic']);
+  for (const v of [1, 2, 3]) assert.throws(() => R.parseClip({ ...ok, version: v }), /set version 4/);
+  assert.throws(() => R.parseClip({ ...ok, loop: { start: 0, end: 2, cyclic: 'yes' } }), /loop.cyclic/);
+  assert(R.clipSeam(R.parseClip(ok)) && !R.clipSeam(R.parseClip({ ...ok, loop: { start: 0, end: 2, cyclic: false } })) && !R.clipSeam(R.parseClip({ ...ok, version: 2, loop: { start: 0, end: 2 } })));
+  // played: the chest's speed is continuous through every wrap; released just before the clip's end, the loop keeps wrapping
+  // while it fades out (no loopStart), so the motion does not stop at the clip's end
+  const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: { sway: ok }, breathing: false, blinks: false, secondary: false });
+  p.startStanding(0); p.play('sway');
+  const chest = J => Math.atan2(J.neck.x - J.spineMid.x, J.neck.y - J.spineMid.y) * 180 / Math.PI;
+  let prev = null, prevV = null, worst = 0, wraps = 0;
+  for (let i = 0; i < 240 * 5; i++) {
+    const F = p.update(1 / 240), a = chest(F.J);
+    if (F.events.some(e => e.name === 'loopStart')) wraps++;
+    if (prev !== null) { const v = (a - prev) * 240; if (prevV !== null && i > 240) worst = Math.max(worst, Math.abs(v - prevV)); prevV = v; }
+    prev = a;
+  }
+  assert(wraps >= 2 && worst < 2, `${wraps} wraps; the chest's speed changes by ${worst} °/s in one step`);
+  while (p.tracks().gesture[0].t < 1.98) p.update(1 / 240);
+  p.release('gesture');
+  const times = [];
+  for (let i = 0; i < 240 * 0.3; i++) { const F = p.update(1 / 240); assert(!F.events.some(e => e.name === 'loopStart'), 'no loopStart once released'); const tr = p.tracks().gesture; if (tr.length) times.push(tr[0].t); }
+  assert(times.some(t => t < 0.2), 'the released loop wrapped while it faded out');
 });
 
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {

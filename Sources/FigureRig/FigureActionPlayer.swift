@@ -1,6 +1,6 @@
 import Foundation
 
-/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 3) over the walk and the stand: sit down, sit idle, stand
+/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 4) over the walk and the stand: sit down, sit idle, stand
 /// up, scratch the head, stretch, kick a stone, step forward or back. A port of the parts lab's `createActionPlayer`
 /// (`lab/rig.js`, rig v2), matching it within 0.01 px.
 ///

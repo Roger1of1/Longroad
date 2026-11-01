@@ -20,9 +20,12 @@ struct PlayableClip: Sendable {
     /// Version 3: whether the clip names a foot by stance.
     let feetByStance: Bool
     let springs: [(name: FigureClip.SpringName, fields: [(FigureClip.SpringField, Double)], mix: [FigureClip.Key]?)]
+    /// Version 4: the cyclic loop every numeric channel is sampled with (`FigureClip.cyclicSeam`), or nil.
+    let seam: FigureClip.Loop?
 
     init(_ clip: FigureClip) {
         self.clip = clip
+        seam = clip.cyclicSeam
         var channels: [(index: Int, keys: [FigureClip.Key])] = []
         var channelMask = [Double](repeating: 0, count: ChannelPose.count)
         for bone in FigureClip.Bone.allCases {
@@ -339,10 +342,14 @@ extension FigureActionPlayer {
                         events.append(Event(time: stepTime, name: e.name, source: clip.name, data: e.data))
                     }
                 }
-                if instance.held, let loop = clip.loop, t1 >= loop.end {
+                // Held, time wraps at the loop's end. Version 4: a released cyclic loop that ends with the clip keeps wrapping
+                // while it leaves (its seam keys carry speed, and at the clip's end the motion would stop at once), without a
+                // `loopStart` event.
+                if let loop = clip.loop, t1 >= loop.end,
+                   instance.held || (loop.cyclic == true && loop.end >= clip.duration - 1e-9) {
                     cross(t0, loop.end)
                     t1 = loop.start + (t1 - loop.end)
-                    events.append(Event(time: stepTime, name: "loopStart", source: clip.name))
+                    if instance.held { events.append(Event(time: stepTime, name: "loopStart", source: clip.name)) }
                     cross(loop.start - 1e-12, t1)
                 } else {
                     cross(t0, t1)
@@ -485,14 +492,16 @@ extension FigureActionPlayer {
         for tr in 0..<2 {
             let below = p
             for k in tracks[tr].indices {
-                let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t
+                let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t, seam = clip.seam
                 if clip.clip.mode == .additive {
                     if let reference = instance.reference {
                         // Version 2: the keys are absolute; the clip adds its difference from the reference (no anchor).
-                        for (c, keys) in clip.channels { p[c] += (FigureClip.value(of: keys, at: t) - reference[c]) * w * clip.channelMask[c] }
+                        for (c, keys) in clip.channels {
+                            p[c] += (FigureClip.value(of: keys, at: t, seam: seam) - reference[c]) * w * clip.channelMask[c]
+                        }
                     } else {
                         for (c, keys) in clip.channels {
-                            var v = FigureClip.value(of: keys, at: t)
+                            var v = FigureClip.value(of: keys, at: t, seam: seam)
                             if c == C.rootX { v += instance.anchorX }
                             p[c] += v * w * clip.channelMask[c]
                         }
@@ -500,7 +509,7 @@ extension FigureActionPlayer {
                 } else {
                     var full = below
                     for (c, keys) in clip.channels {
-                        var v = FigureClip.value(of: keys, at: t)
+                        var v = FigureClip.value(of: keys, at: t, seam: seam)
                         if c == C.rootX { v += instance.anchorX }
                         full[c] = RigMath.lerp(below[c], v, clip.channelMask[c])
                     }
@@ -508,11 +517,12 @@ extension FigureActionPlayer {
                     for (b, m) in clip.maskBones { own[b] = 1 - (1 - own[b]) * (1 - w * m) }
                 }
                 for (e, target) in instance.targets {
-                    let clipWeight = min(1, max(0, FigureClip.value(of: target.weight, at: t)))
+                    let clipWeight = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam)))
                     targets.append(TargetSample(
                         effector: e, space: target.space, clipWeight: clipWeight,
-                        x: target.x.map { FigureClip.value(of: $0, at: t) }, y: target.y.map { FigureClip.value(of: $0, at: t) },
-                        roll: target.roll.map { FigureClip.value(of: $0, at: t) }, rot: target.rot.map { FigureClip.value(of: $0, at: t) },
+                        x: target.x.map { FigureClip.value(of: $0, at: t, seam: seam) }, y: target.y.map { FigureClip.value(of: $0, at: t, seam: seam) },
+                        roll: target.roll.map { FigureClip.value(of: $0, at: t, seam: seam) },
+                        rot: target.rot.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         reach: target.reach, fold: target.fold, eyes: target.eyes, relative: target.relative == true,
                         track: tr, instance: k, weight: clipWeight * w
                     ))
@@ -526,11 +536,11 @@ extension FigureActionPlayer {
                     if !clip.clip.order.isEmpty, let v = FigureClip.value(of: clip.clip.order, at: t) { drawOrder = v }
                 }
                 // Version 2: the stand's foot locks and the spring settings, blended in the order the instances started.
-                for (side, keys) in instance.pins { locks.append((side, min(1, max(0, FigureClip.value(of: keys, at: t))), w)) }
+                for (side, keys) in instance.pins { locks.append((side, min(1, max(0, FigureClip.value(of: keys, at: t, seam: seam))), w)) }
                 if !clip.springs.isEmpty {
                     let settings = clip.springs.map { spring -> (FigureClip.SpringName, [(FigureClip.SpringField?, Double)]) in
                         var fields: [(FigureClip.SpringField?, Double)] = spring.fields.map { ($0.0, $0.1) }
-                        if let mix = spring.mix { fields.append((nil, FigureClip.value(of: mix, at: t))) }
+                        if let mix = spring.mix { fields.append((nil, FigureClip.value(of: mix, at: t, seam: seam))) }
                         return (spring.name, fields)
                     }
                     springList.append((settings, w))

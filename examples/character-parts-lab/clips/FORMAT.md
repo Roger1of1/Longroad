@@ -1,4 +1,4 @@
-# Action clip format, versions 1 to 3
+# Action clip format, versions 1 to 4
 
 Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
 read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
@@ -9,7 +9,8 @@ Schema; `node tools/clip_check.js` checks every clip against the schema and the 
 Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additive, "v1.1": every version 1 file reads as before)
 with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)); version 3 (feet by stance and relative foot
 targets, so a clip moves a foot from wherever it stands) on `claude/feet-relative`, 30 October 2026
-([Version 3](#version-3-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
+([Version 3](#version-3-what-it-adds)); version 4 (cyclic loops, so a held loop does not stop at its seam) on `claude/smooth-core`,
+1 November 2026 ([Version 4](#version-4-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
 `claude/player-v2` and version 3 since `claude/feet-relative`, matching the JS one within 0.01 px on golden frames and stills
 (`tools/figure-rig/export_clip_poses.js`, `Tests/FigureRigTests/ClipGoldenTests.swift`); since `claude/animation-main` (31 October
 2026) it is the app's only player. In the app, Release plays one clip: the stretch at a focus session's end, the version 1
@@ -30,12 +31,12 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `format`, `version` | required | `"longroad-clip"`, and `1`, `2` or `3`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**; [Versioning](#versioning)). |
+| `format`, `version` | required | `"longroad-clip"`, and `1`, `2`, `3` or `4`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**, version 4 keys **v4**; [Versioning](#versioning)). |
 | `name` | required | `lower_snake_case`; the file name. |
 | `title`, `note` | | Chinese title for people; a note for the next animator. |
 | `duration` | required | Seconds. |
 | `fps` | 30 | The authoring grid. |
-| `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. |
+| `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. **v4** `cyclic` (`true` or `false`, default `false`): the keys at `start` and `end` are one key across the wrap ([Cyclic loops](#cyclic-loops-v4)). |
 | `layer` | | `track` (`body` or `gesture`, default `body`), `mode` (`override` or `additive`, default `override`), `mask` (bone → weight 0..1; default every bone with keys, at 1); **v2** `reference` (additive clips: `stand` or `start`, [Layering](#layering)). |
 | `fade` | `{ in: 0.3, out: 0.3 }` | Crossfade seconds into the clip and out of it. |
 | `entry` | `{ locomotion: "stand" }` | `stand`: the player stops the walk on a foot plant before the clip starts. `any`: it may start over the walk. **v2** `posture`: `stand` or `seated`, the posture the clip starts from (for routes and the chain-seam lint; the player does not read it). |
@@ -121,6 +122,29 @@ the first key's value before it, the last key's after it, and between keys `a` a
   0.32, 1.6).
 
 Angles interpolate as plain numbers (no wrapping): 170 → 200 turns 30°, not 330°.
+
+### Cyclic loops (v4)
+
+The automatic tangent is 0 at a channel's first and last key, so a loop whose keys sit at `loop.start` and `loop.end` comes to rest
+at every wrap: in `sit_idle` every channel that moves stopped there, and the figure froze for a moment each 3.2 s; in
+`hands_on_knees` (an inner loop) the channels arrived at `loop.end` at rest and left `loop.start` at speed, a velocity break each
+wrap. With `loop.cyclic: true`, the key at `loop.start` and the key at `loop.end` (whose values the loop lint holds equal) are one
+key across the wrap. Both take the tangent
+
+```text
+m = (v_next − v_prev) / ((t_next − loop.start) + (loop.end − t_prev))
+```
+
+where `prev` is the last key before `loop.end` and `next` the first key after `loop.start`, with the usual rules across the seam:
+`m = 0` where `d_l = (v_end − v_prev) / (loop.end − t_prev)` and `d_r = (v_next − v_start) / (t_next − loop.start)` have opposite
+signs or one is zero (a turning point at the seam), and `|m|` limited to `3 · min(|d_l|, |d_r|)`. So the entry into the loop (the
+segment that arrives at `loop.start` in an inner loop), the wrap and the exit after `release()` all pass the seam at one speed (C1).
+It applies to every numeric channel of the clip (bones, IK channels and weights, `pins`, a spring's `mix`); a key's own `tin` or
+`tout` still wins; a channel without a key at both ends keeps the ordinary rule; other keys are unchanged. Readers pass the seam
+where they sample (`sampleKeys(keys, t, clipSeam(c))` in `lab/rig.js`, `FigureClip.value(of:at:seam:)` in Swift), so the file
+keeps no derived slopes. A cyclic loop that ends at the clip's `duration` keeps wrapping after `release()` while it fades out (its
+seam keys carry speed; stopped at the clip's end it would stop at once), without a `loopStart` event; an inner one plays on to its
+end as before. `clip_check.js` warns when every channel that moves inside a loop comes to rest at its seam.
 
 Step tracks (swaps, order) hold the value of the last key at or before `t`, and `null` before the first key.
 
@@ -283,7 +307,8 @@ on the head while the arm passes behind it). The topmost instance with weight �
   starts crossfading in, or the instance fades out. An `override` clip owning `root` with `root.x` keys hands its final root to the
   stand; an `additive` clip hands nothing over ([Player](#player), "Hand-over").
 - **Loops**: an instance of a clip with a `loop` starts *held*; while held, time wraps at `loop.end`. `release()` ends the hold:
-  a loop that spans the whole clip leaves at once (to `exit.next`, or fading out); an inner loop plays on to the end.
+  a loop that spans the whole clip leaves at once (to `exit.next`, or fading out); an inner loop plays on to the end. **v4**: a
+  cyclic loop that spans to the clip's end keeps wrapping while it leaves ([Cyclic loops](#cyclic-loops-v4)).
 - `entry.locomotion: stand` makes the player stop the walk first (on the next foot plant).
 
 ## Player
@@ -470,14 +495,14 @@ rejecting them; it refuses versions it does not implement, which is why a new ke
 and 3:
 
 1. A file says the lowest version that has every key it uses: a file using no version 2 key stays `1` (and stays byte-identical
-   when written back), one using a version 3 key says `3`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
+   when written back), one using a version 3 key says `3`, one using a version 4 key `4`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
    keys need it (`byVersion`).
-2. A reader accepts 1, 2 and 3, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
+2. A reader accepts 1, 2, 3 and 4, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
    of the version it says): "version 2 cannot use ik.footBack: set version 3".
-3. A reader of version 3 reads version 1 and 2 files exactly as before: their keys keep their meaning and the player plays them as
+3. A reader of version 3 or 4 reads older files exactly as before: their keys keep their meaning and the player plays them as
    before (the walk is unchanged bit for bit). The changes for every version: the standing feet's fix (version 2, above) and the
    additive hand-over (version 3, "Hand-over"), which changes only clips that key `root.x` additively.
-4. Additions within a version are not allowed; a later addition is version 4.
+4. Additions within a version are not allowed; a later addition is version 5.
 
 ## Version 2: what it adds
 
@@ -512,6 +537,17 @@ The complete list (each optional; absent, version 2's behaviour):
 
 Not taken: relative hand and hip targets (a hand already reaches into bone spaces, which move with the body), and stance names for
 the leg bones' channels (a stepping or kicking leg is left to the IK).
+
+## Version 4: what it adds
+
+The complete list (each optional; absent, version 3's behaviour):
+
+| Where | Key | Values |
+| --- | --- | --- |
+| `loop` | `cyclic` | `true`: the seam keys share one tangent across the wrap ([Cyclic loops](#cyclic-loops-v4)) |
+
+`idle_breathe`, `sit_idle` and `hands_on_knees` use it (1 November 2026). `idle_breathe` had shared slopes set by hand at its seam
+(`tin`/`tout`); the cyclic rule replaces them with the slope across the wrap.
 
 ## Example
 

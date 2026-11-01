@@ -1,13 +1,13 @@
 {
   "$schema": "./clip.schema.json",
   "format": "longroad-clip",
-  "version": 2,
+  "version": 4,
   "name": "hands_on_knees",
   "title": "弯腰扶膝喘气",
-  "note": "Bend over: the hips go back and down, the pelvis tips, the chest a few frames behind, the hands land braced on the knees at 0.73 s (hands_on_knees) while the head comes up to look ahead; pant: an inner loop (0.9-3.1 s, two heavy breaths of 1.1 s: a quick lift of the chest and shoulders, a long sag) held while the app wants; then push off the knees, rise with the hips leading and the chest straightening late, a little past upright, and settle.",
+  "note": "Bend over: the hips go back and down, the pelvis tips, the chest a few frames behind, the hands land braced on the knees at 0.73 s (hands_on_knees) while the head comes up to look ahead; pant: an inner loop (0.9-3.1 s, two heavy breaths of 1.1 s: a quick lift of the chest and shoulders, a long sag) held while the app wants, cyclic so the breaths run on through the seam; then push off the knees, rise with the hips leading and the chest straightening late, a little past upright, and settle.",
   "duration": 4.5,
   "fps": 30,
-  "loop": { "start": 0.9, "end": 3.1 },
+  "loop": { "start": 0.9, "end": 3.1, "cyclic": true },
   "layer": {
     "track": "body",
     "mode": "override",

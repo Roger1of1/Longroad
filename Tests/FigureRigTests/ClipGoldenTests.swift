@@ -18,7 +18,7 @@ struct ClipGoldenTests {
         return hypot(w[0] - q[0], w[1] - q[1])
     }
 
-    static let sequenceCount = 13
+    static let sequenceCount = 14
 
     @Test("joints, events, attachments, look-at and locomotion follow the lab, step for step", arguments: 0..<sequenceCount)
     func sequence(_ index: Int) throws {
@@ -113,6 +113,8 @@ struct ClipGoldenTests {
         // Version 3: the library's clips that move a foot from where it stands, and the test clips.
         #expect(started.isSuperset(of: ["kick_stone", "step_back", "step_forward", "shift_weight", "sit_stretch_legs", "t_step", "t_tap", "t_lift"]))
         #expect(fixture.sequences.contains { $0.clips == "v1" })
+        // Version 4: the cyclic loops, an inner one and one to the clip's end released just before its wrap.
+        #expect(started.isSuperset(of: ["hands_on_knees", "idle_breathe"]))
         let names = Set(fixture.sequences.flatMap { $0.events.map(\.name) })
         #expect(names.isSuperset(of: ["stopped", "walking", "loopStart", "clipEnd", "contact", "canInterrupt", "footPlant", "xGaze"]))
         #expect(fixture.sequences.contains { $0.events.contains { $0.data == .object(["cut": .bool(true)]) } })

@@ -24,7 +24,7 @@ struct ClipFormatTests {
               #""bones": { "uarm0": { "rot": [ { "t": 0, "v": 0, "ease": [0.5, 1e9, 0.5, 1] } ] } }"#,
               #""events": [ { "t": 0, "name": "jump" } ]"#, #""events": [ { "t": 0, "name": "xsound" } ]"#,
               #""events": [ { "t": 0, "name": "xSound", "data": 3 } ]"#, #""title": 3"#, #""note": [ "a" ]"#,
-              #""version": 4"#,
+              #""version": 5"#, #""loop": { "start": 0, "end": 1, "cyclic": 1 }"#,
           ])
     func refuses(_ extra: String) {
         #expect(throws: FigureClip.FormatError.self, "\(extra)") { try Self.clip(extra) }

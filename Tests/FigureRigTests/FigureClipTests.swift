@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FigureRig
 
-/// The clip format's reader and sampling (clips/FORMAT.md versions 1 to 3; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
+/// The clip format's reader and sampling (clips/FORMAT.md versions 1 to 4; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
 /// and the bundled clips.
 @Suite("FigureClip")
 struct FigureClipTests {
@@ -22,7 +22,8 @@ struct FigureClipTests {
         #expect(sitDown.stageSeat == FigureClip.Seat(x: -0.45, height: 0.75, depth: 1))
         #expect(sitDown.ik[.hip]?.space == .seat && sitDown.ik[.foot0]?.x == nil)
         #expect(sitDown.ikOrder == [.hip, .foot0, .foot1, .hand0, .hand1])
-        #expect(library["sit_idle"]?.loop == FigureClip.Loop(start: 0, end: 3.2))
+        // Version 4 (1 November 2026): sit_idle's loop is cyclic, so the sway carries on through its seam.
+        #expect(library["sit_idle"]?.loop == FigureClip.Loop(start: 0, end: 3.2, cyclic: true) && library["sit_idle"]?.version == 4)
         let scratch = try #require(library["scratch_head"])
         // The far hand scratches since 31 October 2026 (Roger: a raised near arm folded back read as a reversed joint): its arm
         // is drawn behind the head, in the rig's own order.
@@ -50,8 +51,9 @@ struct FigureClipTests {
             #expect(clip.ik.values.allSatisfy { $0.fold == nil && $0.rot == nil && $0.reach == nil })
             // Version 2 kept each clip's layering and chain, and its timing until Roger had sit_down and scratch_head retuned
             // (30 October 2026, the lab's clips/TUNING-LOG.md).
+            // (Its loop's span: sit_idle's loop became cyclic in version 4, 1 November 2026.)
             let now = try #require(v2[clip.name])
-            #expect(now.track == clip.track && now.next == clip.next && now.loop == clip.loop)
+            #expect(now.track == clip.track && now.next == clip.next && now.loop?.start == clip.loop?.start && now.loop?.end == clip.loop?.end)
             if !Self.retuned.contains(clip.name) { #expect(now.duration == clip.duration, "\(clip.name)") }
         }
         #expect(v1["scratch_head"]?.swaps["features"]?.first?.v == "eyesHalf")
@@ -172,15 +174,59 @@ struct FigureClipTests {
     func versions() throws {
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 2"#)).version == 2)
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 3"#)).version == 3)
-        for version in ["4", "0", "\"1\""] {
+        #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 4"#)).version == 4)
+        for version in ["5", "0", "\"1\""] {
             let json = Self.minimal.replacingOccurrences(of: #""version": 1"#, with: "\"version\": \(version)")
             do {
                 _ = try Self.clip(json)
                 Issue.record("version \(version) was read")
             } catch let error as FigureClip.FormatError {
-                #expect(error.problems.contains { $0.contains("this reader reads versions 1 to 3") }, "\(error)")
+                #expect(error.problems.contains { $0.contains("this reader reads versions 1 to 4") }, "\(error)")
             }
         }
+    }
+
+    @Test("version 4: a cyclic loop reads in a version 4 file, is refused in older ones, and writes back")
+    func versionFourKeys() throws {
+        let json = #"""
+        { "format": "longroad-clip", "version": 4, "name": "sway", "duration": 2, "loop": { "start": 0, "end": 2, "cyclic": true },
+          "bones": { "chest": { "rot": [ { "t": 0, "v": 0 }, { "t": 0.5, "v": 4 }, { "t": 1.5, "v": -4 }, { "t": 2, "v": 0 } ] } } }
+        """#
+        let c = try Self.clip(json)
+        #expect(c.version == 4 && c.minimumVersion == 4 && c.versionFourUses == ["loop.cyclic"] && c.cyclicSeam == c.loop)
+        let back = try FigureClip(parsing: c.tree)
+        #expect(back.loop?.cyclic == true && back.minimumVersion == 4)
+        for older in ["1", "2", "3"] {
+            do {
+                _ = try Self.clip(json.replacingOccurrences(of: #""version": 4"#, with: "\"version\": \(older)"))
+                Issue.record("version \(older) read loop.cyclic")
+            } catch let error as FigureClip.FormatError {
+                #expect(error.problems.contains { $0.contains("cannot use loop.cyclic: set version 4") }, "\(error)")
+            }
+        }
+        // cyclic: false is a version 4 key too, and plays as an ordinary loop
+        let off = try Self.clip(json.replacingOccurrences(of: "true", with: "false"))
+        #expect(off.minimumVersion == 4 && off.cyclicSeam == nil)
+    }
+
+    @Test("version 4: a cyclic loop's seam keys share one tangent across the wrap (the lab's seamTangent); other keys keep theirs")
+    func cyclicTangents() throws {
+        let k = [FigureClip.Key(t: 0, v: 0), FigureClip.Key(t: 0.5, v: 4), FigureClip.Key(t: 1.5, v: -4), FigureClip.Key(t: 2, v: 0)]
+        let seam = FigureClip.Loop(start: 0, end: 2, cyclic: true)
+        // Across the wrap: from -4 at 1.5 through 0 to 4 at 0.5, (4 - -4) / (0.5 + 0.5) = 8, limited to 3 x 8 (not reached).
+        #expect(abs(FigureClip.tangent(k, 0, seam: seam) - 8) < 1e-12 && abs(FigureClip.tangent(k, 3, seam: seam) - 8) < 1e-12)
+        #expect(FigureClip.tangent(k, 0) == 0 && FigureClip.tangent(k, 3) == 0)
+        #expect(FigureClip.tangent(k, 1, seam: seam) == FigureClip.tangent(k, 1) && FigureClip.tangent(k, 2, seam: seam) == FigureClip.tangent(k, 2))
+        // The slope arriving at the end equals the slope leaving the start.
+        let h = 1e-6
+        let arrive = (FigureClip.value(of: k, at: 2, seam: seam) - FigureClip.value(of: k, at: 2 - h, seam: seam)) / h
+        let leave = (FigureClip.value(of: k, at: h, seam: seam) - FigureClip.value(of: k, at: 0, seam: seam)) / h
+        #expect(abs(arrive - leave) < 1e-4 && abs(arrive - 8) < 1e-3)
+        // A turning point across the seam stays flat; a channel without a key at both ends keeps the ordinary rule.
+        let turn = [FigureClip.Key(t: 0, v: 0), FigureClip.Key(t: 1, v: 3), FigureClip.Key(t: 2, v: 0)]
+        #expect(FigureClip.tangent(turn, 0, seam: seam) == 0)
+        let partial = [FigureClip.Key(t: 0, v: 0), FigureClip.Key(t: 1, v: 3), FigureClip.Key(t: 1.8, v: 1)]
+        #expect(FigureClip.tangent(partial, 0, seam: seam) == 0)
     }
 
     @Test("version 3 keys: feet by stance and relative foot targets read in a version 3 file, refused in older ones")

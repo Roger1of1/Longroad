@@ -375,6 +375,23 @@ const SEQUENCES = [
       };
     },
   },
+  {
+    name: 'v4_cyclic_loops', clips: 'lab', slope: 0, seed: 14, start: { op: 'startStanding', x: 0, front: 0 },
+    note: 'version 4, cyclic loops: hands_on_knees (an inner loop) wraps twice and is released to play on to its end; idle_breathe (a loop to the clip\'s end) wraps once and is released 0.05 s before its next wrap, so it keeps wrapping while it fades out',
+    driver() {
+      let kneeLoops = 0, kneeDone = null, idleAt = null, releasedAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 30) cmd('play', { clip: 'hands_on_knees' });
+        for (const e of events) {
+          if (e.name === 'loopStart' && e.source === 'hands_on_knees' && ++kneeLoops === 2) cmd('release', { track: 'body' });
+          if (e.name === 'loopStart' && e.source === 'idle_breathe' && idleAt === null) idleAt = step;
+        }
+        if (kneeLoops >= 2 && kneeDone === null && !p.busy()) { kneeDone = step; cmd('play', { clip: 'idle_breathe' }); }
+        if (idleAt !== null && releasedAt === null && step === idleAt + Math.round(6.35 * STEP_HZ)) { releasedAt = step; cmd('release', { track: 'body' }); }
+        return releasedAt !== null && step >= releasedAt + 240;
+      };
+    },
+  },
 ];
 const MAX_STEPS = 240 * 40;
 // The slots whose meshes are recorded: the waist's two (rigid with a blend across it), the shoulder cap, the face's new slots,

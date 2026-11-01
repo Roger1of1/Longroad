@@ -960,7 +960,8 @@ const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far',
 // ---------- Format version 2 (clips/FORMAT.md, "Version 2"): additive; a file that uses none of it stays version 1 ----------
 // CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs).
 // Version 3 (FORMAT.md, "Version 3"): feet named by stance and foot targets relative to the foot's contact.
-const CLIP_VERSIONS = [1, 2, 3], CLIP_VERSION_MAX = 3;
+// Version 4 (FORMAT.md, "Version 4"): cyclic loops (loop.cyclic).
+const CLIP_VERSIONS = [1, 2, 3, 4], CLIP_VERSION_MAX = 4;
 const CLIP_SLOTS = RIG_SLOTS.map(s => s.slot);
 // Swap keys a clip may use: the first PSD's parts and the step 2 slots
 const CLIP_SWAP_KEYS = [...new Set([...CLIP_PARTS, ...CLIP_SLOTS])];
@@ -1037,10 +1038,10 @@ const SPRING_DEFAULTS = {
 };
 const SPRING_NAMES = Object.keys(SPRING_DEFAULTS);
 const CLIP_POSTURES = ['stand', 'seated'];
-// The lowest format version a clip (raw or parsed) needs: 3 if it uses a version 3 key, 2 if it uses a version 2 key, else 1.
-// uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
+// The lowest format version a clip (raw or parsed) needs: 4 if it uses a version 4 key, 3 if a version 3 key, 2 if a version 2
+// key, else 1. uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
 function clipMinVersion(c) {
-  const v2 = [], v3 = [];
+  const v2 = [], v3 = [], v4 = [];
   const keysOf = o => Object.values(o || {});
   for (const chans of keysOf(c.bones)) for (const keys of keysOf(chans)) if (keys.some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   for (const [e, s] of Object.entries(c.ik || {})) {
@@ -1058,8 +1059,9 @@ function clipMinVersion(c) {
   if (c.exit && Array.isArray(c.exit.next)) v2.push('exit.next');
   if (c.entry && c.entry.posture !== undefined) v2.push('entry.posture');
   if (c.exit && c.exit.posture !== undefined) v2.push('exit.posture');
-  const u2 = [...new Set(v2)], u3 = [...new Set(v3)];
-  return { version: u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3], byVersion: { 2: u2, 3: u3 } };
+  if (c.loop && c.loop.cyclic !== undefined) v4.push('loop.cyclic');
+  const u2 = [...new Set(v2)], u3 = [...new Set(v3)], u4 = [...new Set(v4)];
+  return { version: u4.length ? 4 : u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3, ...u4], byVersion: { 2: u2, 3: u3, 4: u4 } };
 }
 
 // ---------- Characters: clips on another body (clips/FORMAT.md, "Characters and retargeting") ----------
@@ -1117,9 +1119,29 @@ function bezierEase(e, u) {
   if (Math.abs(X(s) - u) > 1e-7) { let lo = 0, hi = 1; s = u; for (let i = 0; i < 50; i++) { if (X(s) < u) lo = s; else hi = s; s = (lo + hi) / 2; } }
   return ((ay * s + by) * s + cy) * s;
 }
+// Version 4: a clip's cyclic seam, its loop when `loop.cyclic` is set (FORMAT.md, "Cyclic loops"), else null. Sampling a channel
+// with it makes the keys at loop.start and loop.end one key across the wrap.
+const clipSeam = c => c && c.loop && c.loop.cyclic === true ? c.loop : null;
+// Version 4: the tangent of a cyclic loop's seam key (the key at loop.start or at loop.end, which the loop lint holds equal): the
+// automatic rule across the wrap, from the last key before loop.end through the seam to the first key after loop.start, so the
+// entry into the loop, the wrap and the exit after release() all pass the seam at one speed. null when key j is not at the seam
+// or the channel lacks a key at either end (it then keeps the rule below).
+function seamTangent(keys, j, seam) {
+  const t = keys[j].t;
+  if (Math.abs(t - seam.start) > 1e-9 && Math.abs(t - seam.end) > 1e-9) return null;
+  const i0 = keys.findIndex(k => Math.abs(k.t - seam.start) <= 1e-9), i1 = keys.findIndex(k => Math.abs(k.t - seam.end) <= 1e-9);
+  if (i0 < 0 || i1 <= i0) return null;
+  const a = keys[i1 - 1], b = keys[i0 + 1], ha = seam.end - a.t, hb = b.t - seam.start;
+  const dl = (keys[i1].v - a.v) / ha, dr = (b.v - keys[i0].v) / hb;
+  if (dl * dr <= 0) return 0;
+  const m = (b.v - a.v) / (ha + hb), lim = 3 * Math.min(Math.abs(dl), Math.abs(dr));
+  return Math.abs(m) > lim ? Math.sign(m) * lim : m;
+}
 // Tangent (value per second) of key j for 'smooth' segments: zero at the first and last key and at turning points; otherwise the
-// slope between its neighbours, limited to three times the smaller adjacent slope so a segment never overshoots (monotone cubic)
-function keyTangent(keys, j) {
+// slope between its neighbours, limited to three times the smaller adjacent slope so a segment never overshoots (monotone cubic).
+// seam (version 4, clipSeam): a cyclic loop's seam keys take seamTangent instead
+function keyTangent(keys, j, seam) {
+  if (seam) { const s = seamTangent(keys, j, seam); if (s !== null) return s; }
   if (j <= 0 || j >= keys.length - 1) return 0;
   const a = keys[j - 1], k = keys[j], b = keys[j + 1];
   const dl = (k.v - a.v) / (k.t - a.t), dr = (b.v - k.v) / (b.t - k.t);
@@ -1127,8 +1149,9 @@ function keyTangent(keys, j) {
   const m = (b.v - a.v) / (b.t - a.t), lim = 3 * Math.min(Math.abs(dl), Math.abs(dr));
   return Math.abs(m) > lim ? Math.sign(m) * lim : m;
 }
-// A numeric channel at time t: constant before the first key and after the last; between keys, the outgoing key's easing
-function sampleKeys(keys, t) {
+// A numeric channel at time t: constant before the first key and after the last; between keys, the outgoing key's easing.
+// seam (version 4): the clip's cyclic seam (clipSeam), or absent
+function sampleKeys(keys, t, seam) {
   const n = keys.length;
   if (t <= keys[0].t) return keys[0].v;
   if (t >= keys[n - 1].t) return keys[n - 1].v;
@@ -1139,7 +1162,7 @@ function sampleKeys(keys, t) {
   if (e === 'linear') return a.v + (b.v - a.v) * u;
   if (e === 'smooth') {
     // Version 2: a key's own slopes (value per second) replace the automatic tangent, `tout` leaving it and `tin` arriving at it
-    const m0 = (a.tout !== undefined ? a.tout : keyTangent(keys, lo)) * h, m1 = (b.tin !== undefined ? b.tin : keyTangent(keys, lo + 1)) * h, u2 = u * u, u3 = u2 * u;
+    const m0 = (a.tout !== undefined ? a.tout : keyTangent(keys, lo, seam)) * h, m1 = (b.tin !== undefined ? b.tin : keyTangent(keys, lo + 1, seam)) * h, u2 = u * u, u3 = u2 * u;
     return (2 * u3 - 3 * u2 + 1) * a.v + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b.v + (u3 - u2) * m1;
   }
   return a.v + (b.v - a.v) * bezierEase(Array.isArray(e) ? e : CLIP_EASES[e], u);
@@ -1173,8 +1196,9 @@ function parseClip(src) {
   if (!num(c.fps) || c.fps <= 0) err.push('fps must be positive');
   c.loop = c.loop === undefined ? null : c.loop;
   if (c.loop !== null) {
-    known(c.loop, ['start', 'end'], 'loop');
+    known(c.loop, ['start', 'end', 'cyclic'], 'loop');
     if (!num(c.loop.start) || !num(c.loop.end) || c.loop.start < 0 || c.loop.end <= c.loop.start || c.loop.end > D + 1e-9) err.push('loop needs 0 <= start < end <= duration');
+    if (c.loop.cyclic !== undefined && typeof c.loop.cyclic !== 'boolean') err.push('loop.cyclic must be true or false');
   }
   c.layer = Object.assign({ track: 'body', mode: 'override' }, c.layer || {});
   known(c.layer, ['track', 'mode', 'mask', 'reference'], 'layer');
@@ -1278,29 +1302,30 @@ function parseClip(src) {
   if (err.length) throw new Error(`clip ${typeof name === 'string' ? name : '?'}: ${err.join('; ')}`);
   return c;
 }
-// A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps
+// A clip at time t: keyed channels of masked bones (raw values; root.x is relative to the clip's anchor), IK targets and swaps.
+// Every numeric channel is sampled with the clip's cyclic seam (version 4), if it has one
 function sampleClip(c, t) {
-  const ch = {}, ik = {}, swaps = {};
+  const ch = {}, ik = {}, swaps = {}, seam = clipSeam(c);
   for (const [b, chans] of Object.entries(c.bones)) {
     if (!(c.layer.mask[b] > 0)) continue;
-    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, t);
+    for (const [k, keys] of Object.entries(chans)) ch[`${b}.${k}`] = sampleKeys(keys, t, seam);
   }
   for (const [e, spec] of Object.entries(c.ik)) {
-    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t))) };
-    for (const k of CLIP_EFFECTORS_V2[e].channels) if (k !== 'weight' && spec[k]) out[k] = sampleKeys(spec[k], t);
+    const out = { space: spec.space, weight: Math.min(1, Math.max(0, sampleKeys(spec.weight, t, seam))) };
+    for (const k of CLIP_EFFECTORS_V2[e].channels) if (k !== 'weight' && spec[k]) out[k] = sampleKeys(spec[k], t, seam);
     for (const op of Object.keys(CLIP_EFFECTORS_V2[e].options)) if (spec[op] !== undefined) out[op] = spec[op];
     ik[e] = out;
   }
   for (const [part, keys] of Object.entries(c.swaps)) swaps[part] = sampleStep(keys, t);
   const out = { ch, ik, swaps, order: c.order.length ? sampleStep(c.order, t) : null };
   // Version 2: the stand's foot locks and the springs' settings, mix sampled at t
-  if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t))); }
-  if (c.springs) { out.springs = {}; for (const [s, set] of Object.entries(c.springs)) { const o = out.springs[s] = { ...set }; if (set.mix) o.mix = sampleKeys(set.mix, t); } }
+  if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t, seam))); }
+  if (c.springs) { out.springs = {}; for (const [s, set] of Object.entries(c.springs)) { const o = out.springs[s] = { ...set }; if (set.mix) o.mix = sampleKeys(set.mix, t, seam); } }
   return out;
 }
 // When the effector's current activation began: the start of the run of positive weight that contains t (0 if it runs from the start)
-function activationStart(keys, t) {
-  if (sampleKeys(keys, t) <= 0) return null;
+function activationStart(keys, t, seam) {
+  if (sampleKeys(keys, t, seam) <= 0) return null;
   let ta = 0;
   for (let i = 0; i < keys.length && keys[i].t <= t; i++) if (keys[i].v <= 0) ta = keys[i].ease === 'hold' && i + 1 < keys.length ? keys[i + 1].t : keys[i].t;
   return Math.min(ta, t);
@@ -1627,9 +1652,12 @@ function createActionPlayer(ART, WALKS, opts) {
         const c = inst.clip, t0 = inst.t;
         let t1 = t0 + DT / o.tempo;   // clip time: tempo 1 plays as written (a character's style may play slower)
         const cross = (a, b) => { for (const e of c.events) if (e.t > a && e.t <= b) events.push({ t: time, name: e.name, source: inst.name, data: e.data }); };
-        if (inst.held && c.loop && t1 >= c.loop.end) {
+        // Held, time wraps at loop.end. Version 4: a released cyclic loop that ends with the clip keeps wrapping while it leaves
+        // (its seam keys carry speed, and at the clip's end the motion would stop at once), without a loopStart event
+        if (c.loop && t1 >= c.loop.end && (inst.held || (clipSeam(c) && c.loop.end >= c.duration - 1e-9))) {
           cross(t0, c.loop.end); t1 = c.loop.start + (t1 - c.loop.end);
-          events.push({ t: time, name: 'loopStart', source: inst.name }); cross(c.loop.start - 1e-12, t1);
+          if (inst.held) events.push({ t: time, name: 'loopStart', source: inst.name });
+          cross(c.loop.start - 1e-12, t1);
         } else cross(t0, t1);
         inst.t = Math.min(t1, c.duration);
         if (inst.fadeIn) { inst.fadeIn.t += DT; if (inst.fadeIn.t >= inst.fadeIn.dur) inst.fadeIn = null; }
@@ -1952,7 +1980,7 @@ function createActionPlayer(ART, WALKS, opts) {
         const resolve = (e, sp, J) => {
           const need = sp.relative === true || CLIP_EFFECTORS_V2[e].capture.some(k => sp[k] === undefined);
           if (need && !inst.cap[e]) {
-            const ta = activationStart(c.ik[e].weight, tt);
+            const ta = activationStart(c.ik[e].weight, tt, clipSeam(c));
             const org0 = spaceOrigin(sp.space, inst, P, J);
             if (ta === null || !org0) return null;
             if (Math.abs(ta - tt) < 1e-9 || upto === e) inst.cap[e] = captureOf(e, sp.space, org0, P, J, sp);
@@ -2032,4 +2060,6 @@ if (typeof module !== 'undefined') module.exports = { createRig, createActionPla
   // Rig v2 and format version 2
   sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, retargetMap, retargetClip, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS,
   jointAngle: rigJointAngle, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
-  CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES };
+  CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES,
+  // Format version 4
+  clipSeam, keyTangent };
