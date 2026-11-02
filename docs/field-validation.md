@@ -1075,3 +1075,28 @@ whether AFib History is on. Record:
   in-bed stages (Health → Sleep, the same night) ___; nights with an awake sample are what rule 3 replaces: over the week,
   section 14 shows ___ replaced of ___ judged
 - section 14's counterfactual tier, all three rules: ___ of ___ days change tier; the pairs ___
+
+## 80. CY-1's temperature shift on real cycles (shadow, 2 November 2026)
+
+CY-1 computes, in shadow only, a retrospective wrist-temperature shift for each completed cycle beside the calendar's LUTEAL
+labels ([design note](plans/2026-11-02-cy1-temperature-ovulation-shadow.md)): a step of at least 0.2 °C held over three nights
+inside cycle days 8–25 (scaled to the expected length), rejected when the sleeping RHR around it rises more than 2.73 bpm (the
+person's amplitude when larger, at most 4 bpm); and the person's cycle RHR amplitude. Its thresholds come from the research and
+from design choices, and the replay lab's temperature noise is a guess. This item gives them real nights before any
+preregistration; nothing in the app changes. It needs a naturally cycling tester (no hormonal contraception) who logs periods in
+Health and sleeps with an Apple Watch that has wrist temperature (Series 8 or later, Ultra; not SE), for at least three cycles.
+Copy the store to the Mac (`tools/pull-device-store.sh`) and read `lr-inspect` sections 10, 13 and 15. Record counts, nights and
+differences only, never a temperature or heart-rate value.
+
+- Watch model ___; cycles logged in Health ___; section 13's nights with wrist temperature ___ of ___ (a new Watch gives none for
+  its first nights, item 71)
+- section 15: completed cycles ___; shift found ___, no shift ___, not judged ___ (reasons ___)
+- Health's retrospective ovulation estimate (Cycle Tracking, with wrist temperature on), per cycle, against section 15's shift
+  night minus one: same night ___, within 2 nights ___, further ___, Health shows none ___
+- section 15's disagreement with production's first LUTEAL night: median ___, cycles 3 nights or more apart ___ of ___; LUTEAL
+  that would be lost ___ and gained ___
+- the fever guard fired in ___ cycles; around each, the tester was □ ill ___　□ drinking ___　□ neither ___ (neither means the
+  bound is too tight for her: tell Roger before the preregistration)
+- the amplitude: ___ bpm over ___ cycles; state ___ (expect "an offset would apply" for a naturally cycling tester); the curve's
+  lowest bin ___ and highest bin ___
+- the counterfactual: ___ rows relabelled; ___ of ___ days change tier; red days ___ → ___

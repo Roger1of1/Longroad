@@ -45,6 +45,10 @@ and "RD-1".
   the confirmation, the lagged baseline, R1, R0, R4's skin veto, the Apple Watch class) and what the false reds look like
   (`EngineReplayCLI --acute-gap`, section 39). It selects nothing; the candidate changes are a preregistration draft awaiting
   Roger, `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`.
+- CY-1 in shadow (2 November 2026, the backend research's recommendation 31, lane b): a retrospective wrist-temperature shift
+  detector for each completed menstrual cycle beside the calendar's LUTEAL labels, with an RHR fever guard, and the person's cycle
+  RHR amplitude with its near-zero fall-back, reported in lr-inspect's new section 15 with a counterfactual replay. Nothing the app
+  shows changes. Design note: `docs/plans/2026-11-02-cy1-temperature-ovulation-shadow.md`; device check 80.
 
 ### Changed outputs
 
@@ -91,6 +95,9 @@ and "RD-1".
   (the existing `--preset smoke` report is byte-identical).
 - Replay lab: a new section 39 (`--acute-gap`, the Apple acute-gap diagnosis). No engine output, existing replay section, preset
   or random stream changed (the existing `--preset smoke` and `--comparators --preset smoke` reports are byte-identical).
+- New shadow candidate `cy1-temperature-ovulation-shadow` 1.0.0 (CY-1): `ModelEngine.TemperatureOvulationShadow`, read only by
+  lr-inspect section 15 and the lab check's tests; no production path calls it, nothing is stored, so no engine output, version,
+  fingerprint, golden or replay number moves, and no lab source, scenario, random stream or report section changed.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

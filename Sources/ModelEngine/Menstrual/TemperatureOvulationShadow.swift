@@ -73,8 +73,8 @@ public enum TemperatureOvulationShadow {
     /// The guard's ceiling, bpm: the published two-night illness rule's rise over baseline (NightSignal, Alavi et al. 2022, +4 bpm,
     /// as the research report quotes it). A person's own amplitude raises the guard up to here and no further, so an RHR cluster that
     /// rule would flag is never accepted as luteal. Using the person's amplitude, and capping it here, is a **design choice**: in
-    /// the replay lab, where the luteal RHR lift is 2–4 bpm (spec 5.1) and reached within three nights, the population value alone
-    /// rejected the true step in many ovulatory cycles (design note, "Lab check").
+    /// the replay lab, where the luteal RHR lift is 2–4 bpm (around spec 5.1's +2.7–3.9) and reached within three nights, the
+    /// population value alone rejected the true step in many ovulatory cycles (design note, "Lab check").
     public static let illnessRuleRHRRise = 4.0
     /// RHR nights the guard needs among three nights of the cluster. **Design choice** (two of three).
     public static let minimumGuardClusterNights = 2

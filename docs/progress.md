@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1273,6 +1273,56 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **CY-1 in shadow: a temperature-anchored ovulation detector beside the calendar LUTEAL window (2 November 2026; the research
+  report's recommendation 31, lane b; shadow only: no engine output, version or fingerprint change, nothing stored).** Design
+  note: [plans/2026-11-02-cy1-temperature-ovulation-shadow.md](plans/2026-11-02-cy1-temperature-ovulation-shadow.md).
+  - **Production today, a correction to the report's wording:** the report describes `CycleModel`'s anchored window (the 13
+    nights before the predicted next period, R-P7-17), which was never adopted (R-P7-M12, M13). Production labels LUTEAL with the
+    legacy calendar (`MenstrualTuning.production = .legacy`: the second half of the cycle from the latest logged start, modulo the
+    profile's length). The shadow compares the temperature window with both.
+  - **The detector (`ModelEngine.TemperatureOvulationShadow`, `cy1-temperature-ovulation-shadow 1.0.0`).** Retrospective, per
+    completed cycle, on the nights the baseline would use, from data already stored (`FeatureRow.skinTemp`: Apple's sleeping wrist
+    temperature, or WHOOP's skin temperature; the sleeping RHR; the snapshot's cycle model). A step is a night that starts a run
+    of three temperature nights (within four) each at least 0.2 °C over the median of the cycle's earlier nights, holds until the
+    next period, and lies in cycle days 8–25 of a 28-night cycle scaled to the expected length (research CY-1; the scaling is a
+    design choice). The fever guard rejects a step when any three consecutive nights among the two before it and the three
+    confirming ones have a median sleeping RHR more than the expected luteal amplitude above the earlier nights': Jasinski et al.
+    2024's 2.73 bpm, the person's own amplitude when established and larger, never above NightSignal's +4 bpm. The person's cycle
+    RHR amplitude is the late-luteal bin (the last five nights) minus cycle days 3–7, pooled over the most recent cycles; three
+    cycles pooling to under 1.0 bpm fall back to "no offset" (a design choice between Jasinski's 0.28 bpm on the pill and 2.73
+    natural). Every constant names its source or says it is a design choice.
+  - **lr-inspect section 15, "Cycle temperature shift in shadow (CY-1)".** Per completed cycle: the window, the temperature nights,
+    the shift and its confirmation night, the step, production's and the anchored rule's first luteal night with the
+    disagreement, the LUTEAL labels that would be lost and gained, the guard's bound, the RHR amplitude; then the spreads, the
+    flipped labels on scored nights, the high phase, the amplitude with its fall-back state and days-since-menses curve, and a
+    counterfactual: section 3's replay against a second full replay with the temperature-anchored labels in the cycles with a
+    shift (tiers changed by pair, red days). Cycles without a shift keep their calendar labels. Section 14's test no longer assumes
+    it is the last section.
+  - **Lab check (`TemperatureOvulationLabTests`; no lab source, scenario, random stream or report section changed, so the
+    existing replay reports are untouched).** On Bull cycles with the lab's luteal ramp and quiet nights the shift was found in 241
+    of 275 ovulatory cycles (203 within two nights after ovulation) and in none of 19 anovulatory ones; an injected follicular
+    infection was never taken for the shift at 0.05–0.2 °C noise. On the lab's own 20 natural women (much noisier nights) the
+    guard costs about half the detections (WHOOP-format 168 of 419 found, 329 without the guard; Apple 116, 211 without, 107 not
+    judged), the median shift is one night after ovulation, and 3 of 204 infected cycles put the shift inside the infection. The
+    guard's bound is open question 1 of the note.
+  - **Tests.** Linux: `TemperatureOvulationShadowTests` (26, ModelEngine: the step and its four tests, the window for 21–45-night
+    cycles, short and long cycles, the fever guard and its bound, missing and sparse nights, input order, the amplitude and the
+    fall-back, the curve, stored rows against the legacy labels and the anchored rule, the counterfactual rows),
+    `TemperatureOvulationLabTests` (3). Mac only: `CycleTemperatureShadowSectionTests` (4, InspectCore), and the changed
+    `AppleNightShadowSectionTests.noNights`.
+  - **Validation (Linux):** `run.sh` 2,625 tests in 390 suites, exit 0, no failure (2,596 in 388 before, plus the 29 new), every
+    bitwise fingerprint and decision test unchanged; `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations
+    and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its modules, InspectCore with
+    bodies and `InspectCoreTests` type-check clean, no warning; section 15's tests also ran green on Linux in a throwaway probe
+    (the section and its formatting helpers over stubbed report types, real `EngineRunner` replays). No lab source changed, so
+    the replay reports, `--preset smoke` included, are untouched by construction.
+  - **Device:** field validation item 80 (a naturally cycling tester with a wrist-temperature Watch and three logged cycles:
+    section 15 against Health's retrospective ovulation estimate, the guard's rejections against illness or drinking, the
+    amplitude and its state).
+  - **Open for Roger** (no decision needed now): the guard's bound, the respiratory-rate luteal rise against `PhaseOffsets`, the
+    female skin-temperature floor (0.3 °C) against the 0.2 °C shift, the window's scaling, as-of against retrospective labels,
+    and the fall-back line, all in the note's "Open calibration questions". Promotion is CY-2: Roger's decision, a preregistration,
+    a ModelEngine bump and new fingerprints.
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
