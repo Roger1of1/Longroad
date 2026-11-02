@@ -22,7 +22,7 @@ struct AgeSectionActivityTests {
         let weekly = AgeWeeklyEvent(
             ageEngineVersion: AgeEngine.version, weekIndex: 1,
             estimate: BaselineAgeEstimate(
-                delta: 0, interval: AgeInterval(systematic: 0...0, statisticalHalfWidth: 0, biasHalfWidth: 0, hypertensionUpperExtension: 0),
+                delta: 0, interval: AgeInterval(systematic: 0...0, statisticalHalfWidth: 0, biasHalfWidth: 0),
                 displayedDelta: nil, isCalibrating: true, contributions: [], weekIndex: 1
             ),
             gate: CalibrationGateInputs(

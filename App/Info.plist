@@ -102,13 +102,14 @@
 	<!-- 只读 HealthKit（性别、生日、月经记录、心率、步数、睡眠等；读项表见 HealthKitSource 的 HealthReadItem）；本 app 不往 Health 写任何数据
 	     （`toShare: []`）。值是英文源串（开发语言 en）；简体中文在 App/InfoPlist.xcstrings（阶段 5 copy-en）。
 	     阶段 7 Task 4 加了轮椅使用、推动次数、步行心率、心率恢复、锻炼详情；新读项必须在两种语言里各有一句（HealthReadRegistryTests）。
-	     2026-10-08 加了血压（收缩压读数）与 Apple Watch 的血压提示（规格 4.2、6.3：只进身体年龄）；说明里不点病名（wellness 禁用表）。 -->
+	     2026-10-08 加了血压（收缩压读数）与 Apple Watch 的血压提示（只进身体年龄）；2 November 2026 (AgeEngine 3.7.0, Roger) both were
+	     removed again: body age no longer uses blood pressure. 说明里不点病名（wellness 禁用表）。 -->
 	<!-- Required by App Store Connect although nothing is written: the validator rejects a build whose code references
 	     `requestAuthorization(toShare:read:)` without this key (upload of 1.0.0 (871), 26 October 2026). The text says that
 	     Longroad writes nothing; iOS never shows it, since the app asks to share no type. -->
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Longroad doesn't save anything to Health. It only reads the data it lists when it asks for access, and works with it on this device.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Longroad reads your date of birth, biological sex, wheelchair use, sleep, heart rate (including walking heart rate and heart rate recovery), steps and wheelchair pushes, and workouts with details such as effort level and weather. If you wear Apple Watch to sleep, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. It uses them to work out today's resistance, your energy forecast, and your long-term trends on this device. If your profile is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle on this device. It also reads blood pressure readings from a cuff and Apple Watch blood pressure notifications, used only for your body age on this device. Your data doesn't leave this device.</string>
+	<string>Longroad reads your date of birth, biological sex, wheelchair use, sleep, heart rate (including walking heart rate and heart rate recovery), steps and wheelchair pushes, and workouts with details such as effort level and weather. If you wear Apple Watch to sleep, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. It uses them to work out today's resistance, your energy forecast, and your long-term trends on this device. If your profile is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle on this device. Your data doesn't leave this device.</string>
 </dict>
 </plist>

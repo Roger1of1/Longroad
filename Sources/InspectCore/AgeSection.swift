@@ -5,7 +5,7 @@ import ModelEngine
 import VitalsCore
 
 /// 第 5 节「年龄」：在重放出的逐日输出上按周重算基准年龄（`AgeInputsBuilder` → `CalibrationGate` → `WeeklyAgeUpdater`，
-/// 与 `AgeService` 的周更同一条链），列出每周的 Δ、区间、显示整数、校准门计数与五个指标的贡献。
+/// 与 `AgeService` 的周更同一条链），列出每周的 Δ、区间、显示整数、校准门计数与四个指标的贡献。
 ///
 /// 与手机上的差别（报告里写明）：
 /// - 周更时刻 = 每周第一个有主睡眠的周期的起床时刻 + `settlementDelayAfterWake`（手机上是那周第一次结算的时刻）；
@@ -203,7 +203,6 @@ enum AgeSection {
         case .sleepRHR: "睡眠 RHR"
         case .sleepRegularity: "SRI"
         case .walkingSpeed: "步速"
-        case .systolicBP: "收缩压"
         }
     }
 }

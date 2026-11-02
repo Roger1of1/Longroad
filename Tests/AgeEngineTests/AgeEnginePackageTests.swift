@@ -7,12 +7,14 @@ import Testing
 struct AgeEnginePackageTests {
     @Test("版本号按计划「命名与版本」表")
     func versionMatchesPlan() {
-        #expect(AgeEngine.version == "3.6.0")
+        #expect(AgeEngine.version == "3.7.0")
     }
 
     /// 阶段 7 Task 6 的版本纪律：3.4.0 只改 SRI 一项（周值的栅格与覆盖、剂量曲线、它的区间）。改动触及不到的输入上与 3.3.0 逐位相同。
     /// 金标准是 3.3.0（main 3252a45）在同一输入上算出的位模式。
-    @Test("AgeEngine 3.4.0 起在无漏戴、SRI 恰为参照值的输入上与 3.3.0 的年龄逐位相同；没有 SRI 时中心与区间都逐位相同（3.5.0 不动基准年龄的式子）")
+    /// AgeEngine 3.7.0 removed blood pressure (the systolic metric and the hypertension notification's +2 years); on inputs without
+    /// either, as here, the centre and the interval stay bit for bit those of 3.3.0–3.6.0.
+    @Test("AgeEngine 3.4.0 起在无漏戴、SRI 恰为参照值的输入上与 3.3.0 的年龄逐位相同；没有 SRI 时中心与区间都逐位相同（3.5.0 不动基准年龄的式子；3.7.0 在没有血压的输入上也不动）")
     func unchangedWhereTheChangeCannotReach() throws {
         let base: [AgeMetric: MetricObservation] = [
             .vo2Max: MetricObservation(value: 47, posteriorSD: 1.1),

@@ -21,7 +21,7 @@ private actor TierAge: AgeSettling {
             daily: DailyMicrolives(value: 0, lower: 0, upper: 0, sleepComponent: 0, stepsComponent: 0, isEvaluable: true, isPartial: false),
             ladder: MicrolifeLadder(sleepMicrolives: 0, sleepMinimum: -1, stepKnots: [0, 4_000, 6_000, 8_000, 10_000], microliveKnots: [-1.6, -1.2, 0, 0.9, 1.5]),
             weekly: BaselineAgeEstimate(
-                delta: -2, interval: AgeInterval(systematic: -3.0...(-1.0), statisticalHalfWidth: 1, biasHalfWidth: 0, hypertensionUpperExtension: 0),
+                delta: -2, interval: AgeInterval(systematic: -3.0...(-1.0), statisticalHalfWidth: 1, biasHalfWidth: 0),
                 displayedDelta: -2, isCalibrating: false, contributions: [], weekIndex: 350
             ),
             status: StatusAdjustment(years: 0, tier: tier), ageLine: ""

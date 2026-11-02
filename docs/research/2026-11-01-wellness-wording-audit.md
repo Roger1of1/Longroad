@@ -8,9 +8,15 @@ Audit note · 1 November 2026 · branch `claude/sleepy-meitner-fcf9up` (from `5b
 > cluster; later red nights update the landing card through a new `notificationUpdated` event, no push), F4 (the push names the
 > breathing rate or skin temperature the gate saw), and the suggested wording for F5, F7 (Settings), F8–F11 (F11 also in
 > Methods), F12 (the alternative title), F13 (first push only), F14 (the existing check-in link under an acute card), F15, F16
-> (the export title; the latent blood-oxygen digest sentence is left as is, to review before the digest ships) and F17. **F6 is
-> still open**: nothing changed for cuff blood pressure in body age. No engine output changed. Section 6's checklist is still a
-> proposal. Line numbers below are those of `5b0c9d37`, before these changes.
+> (the export title; the latent blood-oxygen digest sentence is left as is, to review before the digest ships) and F17. No engine
+> output changed then. Section 6's checklist is still a proposal. Line numbers below are those of `5b0c9d37`, before these
+> changes.
+>
+> **F6 and the hypertension read, done on 2 November 2026** (Roger approved the recommendation; AgeEngine 3.7.0): cuff blood
+> pressure no longer enters body age and Apple Watch's hypertension notifications are no longer read, so the row
+> `detail.bodyAge.metric.systolicBP`, Methods' blood pressure sentences, the purpose string's and the policy's blood pressure
+> sentence are gone (open question 3 is settled in favour of the research rule). See progress, "Body age without blood
+> pressure".
 
 Scope: every user-facing sentence in Longroad, in English and Simplified Chinese, checked against the wellness
 (non-diagnostic) boundary. This is recommendation **PR-2** of the

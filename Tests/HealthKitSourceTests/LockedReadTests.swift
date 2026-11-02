@@ -119,7 +119,7 @@ struct LockedReadTests {
     /// model, the composition root).
     enum Reader: String, CaseIterable, Sendable {
         case intradayBucketsSteps, intradayBucketsHeartRate, heartRateBuckets, appleWorkouts, workoutsEndedAfter, vo2MaxSamples,
-             total, menstrualPeriodStarts, reproductiveStatus, systolicBloodPressure, hypertensionEvents, earliestAuthorizedDate
+             total, menstrualPeriodStarts, reproductiveStatus, earliestAuthorizedDate
 
         var point: Point {
             switch self {
@@ -130,8 +130,6 @@ struct LockedReadTests {
             case .total: Point(.sum, .stepCount)
             case .menstrualPeriodStarts: Point(.menstrualFlowDays)
             case .reproductiveStatus: Point(.reproductiveStatusSamples)
-            case .systolicBloodPressure: Point(.systolicBloodPressureSamples)
-            case .hypertensionEvents: Point(.hypertensionEventDates)
             case .earliestAuthorizedDate: Point(.earliestAuthorizedDate)
             }
         }
@@ -159,10 +157,6 @@ struct LockedReadTests {
                 return try await source.menstrualPeriodStarts(from: from, to: to).count
             case .reproductiveStatus:
                 return try await source.reproductiveStatus(from: from, to: to).count
-            case .systolicBloodPressure:
-                return try await source.systolicBloodPressureSamples(from: from, to: to).count
-            case .hypertensionEvents:
-                return try await source.hypertensionEventDates(from: from, to: to).count
             case .earliestAuthorizedDate:
                 return try await source.earliestAuthorizedDate() == nil ? 0 : 1
             }
@@ -209,8 +203,7 @@ actor LockableHealthQuerying: HealthQuerying {
 
     enum Query: String, Sendable {
         case quantitySources, categorySources, sum, latestSample, workouts, average, latestSampleEnd, samples, bucketStatistics,
-             menstrualFlowDays, sleepStageSamples, rmssdSamples, reproductiveStatusSamples, systolicBloodPressureSamples,
-             hypertensionEventDates, earliestAuthorizedDate
+             menstrualFlowDays, sleepStageSamples, rmssdSamples, reproductiveStatusSamples, earliestAuthorizedDate
     }
 
     /// A query, for one quantity or any, locked from its `after`-th call on.
@@ -348,16 +341,6 @@ actor LockableHealthQuerying: HealthQuerying {
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] {
         try pass(.reproductiveStatusSamples)
         return [ReproductiveStatusSample(category: .contraceptive, start: from, end: to, value: 1)]
-    }
-
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
-        try pass(.systolicBloodPressureSamples)
-        return [(date: from, value: 120)]
-    }
-
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
-        try pass(.hypertensionEventDates)
-        return [from]
     }
 
     func earliestAuthorizedDate() async throws -> Date? {

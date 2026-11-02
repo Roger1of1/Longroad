@@ -54,7 +54,7 @@ struct AgeLineTests {
     func formatterAgrees() {
         let estimate = BaselineAgeEstimate(
             delta: -3.4,
-            interval: AgeInterval(systematic: -5.4 ... -1.4, statisticalHalfWidth: 0, biasHalfWidth: 0, hypertensionUpperExtension: 0),
+            interval: AgeInterval(systematic: -5.4 ... -1.4, statisticalHalfWidth: 0, biasHalfWidth: 0),
             displayedDelta: -3,
             isCalibrating: false,
             contributions: [],

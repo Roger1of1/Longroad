@@ -13,9 +13,38 @@ which fingerprint or golden tests moved, and whether replay numbers move. A new 
 change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
 (CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
 
-## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `8373f6f`
+## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `d61a3106`
 
-Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure".
+
+- Body age without blood pressure (Roger, 2 November 2026: decision 12's F6 and the separate call on the hypertension read, as
+  the wellness wording audit and the EU launch research recommend): cuff readings no longer count, Apple Watch's hypertension
+  notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
+  HealthKit purpose string, the privacy policy (all three copies, dated November 2, 2026), the spec, the release doc and device
+  check 52 say so.
+
+### Changed outputs
+
+- AgeEngine 3.6.0 → 3.7.0 (`1bb200a8`): systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg after
+  Lewington 2002, w 0.5, × 0.75 from 60, counted with at least 3 cuff readings in 30 days), and a hypertension notification in the
+  last 90 days no longer adds 2 years to the range's upper end (`AgeInputs.hasRecentHypertensionEvent`,
+  `AgeInterval.hypertensionUpperExtension` and `AgeParameters.Hypertension` are gone). The centre, the range and the display move
+  only for a person with such readings or such a notification; on every other input they are bit for bit 3.6.0's (the 3.3.0 bit
+  patterns of `AgeEnginePackageTests` still hold). Every estimate has four contributions instead of five, so new `ageWeekly`
+  events and `_ageWeekly` rows lose the fifth, always greyed for those people. Stored estimates and lag states from 3.6.0 and
+  earlier still decode, without the blood pressure entries (`AgeMetric.retiredRawValues`). The bump expires `_ageWeekly` (the
+  current week is recomputed at the next settlement; `IntegerLag` keeps the displayed number until the next week) and rebuilds
+  the stored daily reports once, their body age as shown. Golden tests moved, all in AgeEngineTests and recomputed independently:
+  the typical fixture lost its SBP 112 (centre −3.10943 → −2.36171, half-width 2.06651 → 1.62887, below the spec's "typical
+  ±2–3"), and the clamp, 1-SD, same-sign box and lag cases were rebuilt without blood pressure. No `PlatformFingerprint` value
+  moved (none covers AgeEngine), on macOS or Linux, and no replay number moves (the replay lab never fed blood pressure).
+- Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
+  storage schema 5.0.0 and the backup envelope.
+
+## 2026-11-02 · Backend research lanes, schema 5.0.0, wellness wording and Xcode Cloud automation (`d61a3106`)
+
+Merged into `main` with Roger's approval on 2 November 2026 ([Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3)),
+after the Mac round on `f80b07ee`. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
 
 - LP2 typed energy records on check-ins and smaller shadow records; the LP6 trial analysis (`lp6-analysis` 1.2.0, not run on
   real data); LP4 Step C evidence: each check-in records the spirit the body would have shown (lr-inspect section 6f). No visible

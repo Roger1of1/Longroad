@@ -10,7 +10,7 @@ struct AgeLineFormatterTests {
         // 只有 lower / upper 参与文案：系统项取 [lower, upper]、其余分项 0。
         BaselineAgeEstimate(
             delta: delta,
-            interval: AgeInterval(systematic: lower...upper, statisticalHalfWidth: 0, biasHalfWidth: 0, hypertensionUpperExtension: 0),
+            interval: AgeInterval(systematic: lower...upper, statisticalHalfWidth: 0, biasHalfWidth: 0),
             displayedDelta: displayed,
             isCalibrating: calibrating,
             contributions: [],

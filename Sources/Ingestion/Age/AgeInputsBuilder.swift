@@ -3,9 +3,9 @@ import Foundation
 import ModelEngine
 import VitalsCore
 
-/// 把库里的东西组装成周更器的输入（规格 6.3 五指标的观测摘要 + 6.4 校准中的五个计数）。纯函数，不读时钟、不读库。
+/// 把库里的东西组装成周更器的输入（规格 6.3 四指标的观测摘要 + 6.4 校准中的五个计数）。纯函数，不读时钟、不读库。
 ///
-/// 五指标的来源（阶段 3 Task 11 契约）：
+/// 四指标的来源（阶段 3 Task 11 契约）：
 /// - **sleepRHR / walkingSpeed**：最新一份带该特征的 `DailyEngineOutput` 的 DLM 水平；posteriorSD = 90% 可信区间半宽 ÷ 1.645
 ///   （`AgeParameters.Status.levelPosteriorSD`，与状态项同一换算）。**要有观测**（实地核对 1，AgeEngine 3.3.0）：DLM 对从没观测过的
 ///   特征照样逐日输出水平（就是冷启动先验，每周同一个偏离），不能当成测量。输出里一次观测都没有（`deviationFromLevel` 全 nil）→ 不出现
@@ -20,11 +20,8 @@ import VitalsCore
 ///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 同样这 4 个周值的样本 SD ÷ √4（与均值同一窗）；不足 4 个有效周则不出现。
 ///   阶段 7 Task 6（AgeEngine 3.4.0）起周值是覆盖感知的（睡眠日栅格、只比两日都覆盖的分钟、可比对 ≥ 4，裁定 R-P7-7）：周界、传入的睡眠与
 ///   校准门的「SRI 有效周」口径都不变，只是函数语义换了——没戴的夜不再被算成清醒，漏戴较多的周可能 nil（可比对不足）。
-/// - **systolicBP**（2026-10-08 接上，规格 4.2「仅当用户有袖带且 30 日内 ≥3 次读数」、6.3 血压行）：近 `systolicWindowDays` 日的收缩压读数
-///   ≥ `systolicMinimumReadings` 次 → 均值；posteriorSD = 同窗读数的样本 SD（不低于 `systolicReadingSDFloor`）÷ √n；不够 3 次则不出现
-///   （不标灰：血压不是持续测的量，没量就是没有）。读数来自任何来源（`HealthSummarising.systolicBloodPressureSamples`）。
-/// - **高血压提示事件**（规格 6.3 末行）：近 `AgeParameters.Hypertension.recentWindowDays` 日内有 Apple Watch 的提示事件 →
-///   `hasRecentHypertensionEvent`（不改中心值，区间上界 +2 岁）。
+/// - Blood pressure is not an input (AgeEngine 3.7.0, Roger, 2 November 2026): cuff readings of systolic blood pressure (2026-10-08
+///   to 3.6.0) and Apple Watch's hypertension notifications (the range's upper end +2 years) are no longer read.
 /// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时由 `ProfileSettingsEditor` 一次算好）优先；没存但有校准值时
 /// 按当前 60 日均值临时算（过渡）。
 /// 校准门的累计打分夜数与首个打分周期由 `scoredNights(ledger:cycles:recoveries:now:)` 按账本增量算好传入，不再整表建行。
@@ -40,13 +37,6 @@ public enum AgeInputsBuilder {
     public static let sriWeekCount = 5
     /// 规格 6.5 末条：个体内相关用最近 90 天的日级 d_t。
     public static let correlationWindowDays = 90
-    /// 规格 4.2 血压行：收缩压读数的窗（日）。
-    public static let systolicWindowDays = 30
-    /// 规格 4.2 血压行：窗内至少这么多次读数才进年龄。
-    public static let systolicMinimumReadings = 3
-    /// 裁定值，规格未给（2026-10-08）：单次读数 SD 的下限（mmHg）。读数恰好都一样时样本 SD 是 0，区间会窄得不真实；取血压的显示 MCID
-    /// 5 mmHg（`AgeParameters.Display` 的血压一行）——袖带本身的精度约 ±3 mmHg，日间变异更大。
-    public static let systolicReadingSDFloor: Double = 5
     /// 裁定值，规格未给（实地核对 1，2026-09-24）：睡眠 RHR 的 DLM 水平近这么多行（引擎的天）里没有一次观测 → 标灰（`isStale`）。
     /// 与规格 6.4「VO2 max 超过 4 周无合格样本时该项贡献标灰」同一时长；README 设计原则「绝不用旧值冒充今日值」。
     public static let sleepRHRStaleAfterRows = 28
@@ -143,8 +133,6 @@ public enum AgeInputsBuilder {
         vo2MaxSamples: [(date: Date, value: Double)],
         sleeps: [SleepRecord],
         workouts: [WorkoutRecord] = [],
-        systolicSamples: [(date: Date, value: Double)] = [],
-        hypertensionEvents: [Date] = [],
         now: Date,
         calendar: Calendar
     ) -> (inputs: AgeInputs, gate: CalibrationGateInputs) {
@@ -169,8 +157,6 @@ public enum AgeInputsBuilder {
         let weekly = sriWeeklyValues(sleeps: sleeps, now: now, calendar: calendar)
         if let sri = sriObservation(weekly: weekly) { metrics[.sleepRegularity] = sri }
 
-        if let systolic = systolicObservation(systolicSamples, now: now) { metrics[.systolicBP] = systolic }
-
         let offset = settings.vo2MaxCalibrationOffset
             ?? settings.vo2MaxCalibration.flatMap { vo2MaxCalibrationOffset(calibration: $0, samples: vo2ForMean, now: now) }
 
@@ -178,8 +164,7 @@ public enum AgeInputsBuilder {
             profile: profile,
             metrics: metrics,
             vo2MaxCalibrationOffset: offset,
-            sleepRHRReferenceOverride: settings.sleepRHRReferenceOverride,
-            hasRecentHypertensionEvent: hasRecentHypertensionEvent(hypertensionEvents, now: now)
+            sleepRHRReferenceOverride: settings.sleepRHRReferenceOverride
         )
         let gate = CalibrationGateInputs(
             vo2MaxSamples: recentCount(vo2, since: now.addingTimeInterval(-sampleWindow)),
@@ -260,22 +245,6 @@ public enum AgeInputsBuilder {
             posteriorSD: sampleSD / Double(qualified.count).squareRoot(),
             isStale: recentCount(qualified, since: staleStart) == 0
         )
-    }
-
-    /// 收缩压的观测（类型注释 systolicBP）：近 `systolicWindowDays` 日、不晚于 `now` 的有限读数 ≥ `systolicMinimumReadings` 次 → 均值，
-    /// posteriorSD = max(样本 SD, `systolicReadingSDFloor`) ÷ √n；不够为 nil。截断由 AgeEngine 按 `SystolicBP.clampRange` 做。
-    static func systolicObservation(_ samples: [(date: Date, value: Double)], now: Date) -> MetricObservation? {
-        let start = now.addingTimeInterval(-TimeInterval(systolicWindowDays) * 86_400)
-        let readings = samples.filter { $0.date >= start && $0.date <= now && $0.value.isFinite }.map(\.value)
-        guard readings.count >= systolicMinimumReadings, let mean = DeterministicStats.mean(readings) else { return nil }
-        let spread = max(DeterministicStats.sampleSD(readings) ?? 0, systolicReadingSDFloor)
-        return MetricObservation(value: mean, posteriorSD: spread / Double(readings.count).squareRoot())
-    }
-
-    /// 规格 6.3：近 `AgeParameters.Hypertension.recentWindowDays` 日内（不晚于 `now`）有一次提示事件。
-    static func hasRecentHypertensionEvent(_ events: [Date], now: Date) -> Bool {
-        let start = now.addingTimeInterval(-TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400)
-        return events.contains { $0 >= start && $0 <= now }
     }
 
     static func recentCount(_ samples: [(date: Date, value: Double)], since: Date) -> Int {

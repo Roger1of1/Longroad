@@ -17,21 +17,21 @@ public struct MetricHazardSpec: Sendable, Equatable {
         public let hazardRatioPerUnit: Double
         /// 上述 HR 的 95% CI（Task 4 区间传播用）。
         public let hazardRatioCI: ClosedRange<Double>
-        /// HR 单位对应多少个指标单位：RHR 10 bpm、步速 0.1 m/s、SBP 20 mmHg；
+        /// HR 单位对应多少个指标单位：RHR 10 bpm、步速 0.1 m/s；
         /// VO2 max 为 1 MET（deviation 先经 `metPerMLKgMin` 换成 MET 再乘）。
         public let unitSize: Double
     }
 
     /// 剂量形状。
     public enum Dose: Sendable, Equatable {
-        /// ln HR 对指标线性（VO2 max、睡眠 RHR、步速、SBP）。
+        /// ln HR 对指标线性（VO2 max、睡眠 RHR、步速）。
         case logLinear(LogLinear)
         /// SRI：Windred 2024 五分位中位为节点的分段对数线性、Q1 中位以下与 Q5 中位以上平坦（`SleepRegularityDose`）。
         case sleepRegularityCurve
     }
 
     public let dose: Dose
-    /// 与年龄无关的基础权重 w（步速与 SBP 的年龄修正在 `BaselineAgeCalculator.weight(for:profile:)`）。
+    /// 与年龄无关的基础权重 w（步速的年龄修正在 `BaselineAgeCalculator.weight(for:profile:)`）。
     public let baseWeight: Double
     /// 保留比 r 的三集合。
     public let retention: RetentionTriple

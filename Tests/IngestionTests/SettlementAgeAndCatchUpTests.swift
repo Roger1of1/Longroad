@@ -39,7 +39,7 @@ private actor FakeAge: AgeSettling {
         ladder: MicrolifeLadder(sleepMicrolives: 0, sleepMinimum: -1, stepKnots: [0, 4_000, 6_000, 8_000, 10_000], microliveKnots: [-1.6, -1.2, 0, 0.9, 1.5]),
         weekly: BaselineAgeEstimate(
             delta: -2.4,
-            interval: AgeInterval(systematic: -3.0...(-2.0), statisticalHalfWidth: 1, biasHalfWidth: 0, hypertensionUpperExtension: 0),
+            interval: AgeInterval(systematic: -3.0...(-2.0), statisticalHalfWidth: 1, biasHalfWidth: 0),
             displayedDelta: -2, isCalibrating: false, contributions: [], weekIndex: 350
         ),
         status: StatusAdjustment(years: 0.1, tier: .go),
@@ -202,9 +202,10 @@ struct SettlementAgeAndCatchUpTests {
         #expect(try await store.events(kind: AgeService.weeklyEventKind).count == 1)
     }
 
-    /// The day read as `FakeHealthSummary` reads it; the two blood-pressure reads of the weekly update meet the lock until
-    /// `unlock()` (research HK-1).
-    private actor BloodPressureLockedSummary: HealthSummarising {
+    /// The day read as `FakeHealthSummary` reads it; the VO2 max read of the weekly update, which only the age service makes,
+    /// meets the lock until `unlock()` (research HK-1). (Until AgeEngine 3.7.0 this test locked the blood pressure reads, which are
+    /// gone.)
+    private actor VO2MaxLockedSummary: HealthSummarising {
         private var locked = true
         func unlock() { locked = false }
         func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
@@ -213,22 +214,17 @@ struct SettlementAgeAndCatchUpTests {
                 vo2Max: nil, standHours: nil, heartSampleCount: 150, fetchedAt: window.upperBound
             )
         }
-        func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
-        func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
-            if locked { throw HealthSourceError.protectedDataUnavailable }
-            return []
-        }
-        func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+        func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
             if locked { throw HealthSourceError.protectedDataUnavailable }
             return []
         }
     }
 
-    @Test("A lock met by the age service's own reads (blood pressure, research HK-1): no settlement row, no week's estimate, noData; after the unlock the morning settles")
+    @Test("A lock met by the age service's own reads (VO2 max, research HK-1): no settlement row, no week's estimate, noData; after the unlock the morning settles")
     func lockedAgeReadDefersTheSettlement() async throws {
         let store = try makeStore()
         let whoop = await whoop(day: 9)
-        let health = BloodPressureLockedSummary()
+        let health = VO2MaxLockedSummary()
         let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
         let age = AgeService(
             store: store, profile: profile, settings: ProfileSettings(),

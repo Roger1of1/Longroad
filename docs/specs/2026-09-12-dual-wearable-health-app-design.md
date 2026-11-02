@@ -73,8 +73,8 @@
 | 心率区间 | HealthKit `HKWorkout.zoneGroupsByType`（iOS 27） | 供动作 D 的采纳信号；缺失时回退 WHOOP `workout.score.zone_durations`。Apple 的区间 1–5（`HKWorkoutZone.index` 0–4）进下标 1–5、下标 0 记 0，不是恰好 5 个区间的组按缺失（2026-10-08 接上，Xcode 27 编的版本才生效） |
 | 锻炼记录 | HealthKit `workoutType`，来源 Apple Watch | 与 WHOOP 记录做重叠去重（重叠 ≥50% 且起始差 ≤10 分钟视为同一次，保留 Apple 记录） |
 | 步行稳定性 | HealthKit `appleWalkingSteadiness` | 由 iPhone 计算，约 7 天一个样本，只作展示 |
-| 高血压提示事件 | HealthKit `hypertensionEvent` | 二值事件，只加宽年龄区间，不换算（2026-10-08 接上：近 90 天有事件 → 区间上界 +2 岁，第 6.3 节；类型按原始标识符运行时探测，早于 iOS 26.2 的系统没有就不读）。No notification follows it since Roger, 1 November 2026, decision 12 (F1): the 「建议测血压」 push (2026-10-08) is gone; the read and its effect on the range stay |
-| 血压数值 | HealthKit `bloodPressureSystolic/Diastolic` | 仅当用户有袖带且 30 日内 ≥3 次读数（2026-10-08 接上：只读收缩压，任何来源；近 30 天 ≥ 3 次取均值进年龄，posteriorSD = max(样本 SD, 5 mmHg) ÷ √n；舒张压不读——年龄只用收缩压） |
+| 高血压提示事件 | **Not read** (Roger, 2 November 2026; AgeEngine 3.7.0) | From 2026-10-08 to 3.6.0 HealthKit `hypertensionEvent` (iOS 26.2+, probed at run time) widened body age's range: a notification in the last 90 days added 2 years to the upper end (section 6.3), and until decision 12 (F1, 1 November 2026) it was followed by a 「建议测血压」 push. The app no longer requests or reads the type: Apple's hypertension notifications are a regulated feature, and a wellness number should not depend on them (EU launch research, `docs/research/2026-11-01-eu-launch-regulatory.md`; wellness wording audit) |
+| 血压数值 | **Not read** (Roger, 2 November 2026; AgeEngine 3.7.0) | From 2026-10-08 to 3.6.0 systolic cuff readings (`bloodPressureSystolic`, any source; at least 3 in 30 days, their mean) entered body age (section 6.3). Blood pressure stays out of body age for 1.0 (wellness wording audit F6: a row that says blood pressure "adds years" is a verdict on a vital parameter); the app no longer requests the type |
 | 月经周期（可选） | HealthKit `menstrualFlow` | 仅用于状态模型的周期相位项 |
 | 日间 HRV（iOS 27 起 Apple 每 5 分钟采样） | HealthKit `heartRateVariabilityRMSSD`，来源 Apple Watch | 第一版**不入模**，只记录；第二版作为协变量候选（2026-10-08 接上：白天窗内样本的中位数与个数随 Apple 日聚合落库，`AppleDailyRecord.daytimeRMSSD`，不进引擎；回填补充字段重读第 4 版） |
 | 步行平均心率、一分钟心率恢复（阶段 7） | HealthKit `walkingHeartRateAverage` / `heartRateRecoveryOneMinute`，来源 Apple Watch | 白天窗内样本均值，随 Apple 日聚合落库；2026-10-02 起（阶段 7 T18，ModelEngine 2.18.0）两者都是长期层的心肺通道并进周报（第 7.2 节），不进急性、年龄、行为层与动作 D；窗内有锻炼气温 ≥ 30 °C 的日子步行平均心率置缺（高温剔除，图表同标） |
@@ -152,7 +152,7 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 - `heartRateVariabilityRMSSD` 是 iOS 27 新增的正式标识符，但 Apple 未文档化其采样频率、是否自动产生、是否对应"Recovery HRV"。Recovery HRV、overall HRV、Readiness、Health Age 都是应用层功能，HealthKit 无对应类型。第一版不用 Apple HRV 建基线。
 - Series 12 后台心率每 5 秒一次，可能每天约 1.7 万条样本；所有日间心率派生量用 `HKStatisticsCollectionQuery` 按 5 分钟桶聚合，不用 `HKSampleQuery` 全量拉取。
 - iOS 27 新授权流允许用户只授予"有限历史"或"完整历史"。引导页请求完整历史；检测到有限历史时延长冷启动。
-- `hypertensionEvent` 要求 iOS 26.2+，事件型，不含数值。（2026-10-08：按原始标识符 `HKCategoryTypeIdentifierHypertensionEvent` 在运行时探测，与 iOS 27 的 RMSSD 同一做法，编译用的 SDK 有没有这个符号都不影响；拼错只是读不到，实机清单第 52 项核实。）
+- `hypertensionEvent` 要求 iOS 26.2+，事件型，不含数值。（2026-10-08：按原始标识符 `HKCategoryTypeIdentifierHypertensionEvent` 在运行时探测，与 iOS 27 的 RMSSD 同一做法，编译用的 SDK 有没有这个符号都不影响。Not requested or read since 2 November 2026, AgeEngine 3.7.0: see the source table.）
 - `HKStatisticsQuery` 默认按 Apple 私有算法合并多来源重叠样本，且受用户在健康 app 里的数据源排序影响，不能依赖它剔除 WHOOP 的整批写入；本设计一律显式带来源谓词。启动时用 `HKSourceQuery` 逐类型枚举来源并缓存。
 - **Apple 设备来源的形态**（2026-09-24，实地核对 1 核实）：iPhone 与 Apple Watch 自己记录的样本，来源 bundle id **都是** `com.apple.health.<设备 UUID>`，单看 bundle id 分不出设备；`com.apple.Health` 是健康 app 本身（用户手动添加）。所以 4.2 来源表的「来源 Apple Watch / iPhone」按两步判：bundle id 前缀 `com.apple.health.` 判「是 Apple 设备自己记录的」（第三方 app 即使在 iPhone 上用 `HKDevice.local()` 写入也过不了这一步），设备取该来源一条样本的 `HKSourceRevision.productType`（`Watch…` / `iPhone…`），其次 `HKDevice.model`；认不出的 Apple 设备与健康 app 的手动数据不进任何量（`SourceAllowlist`）。原先把 `com.apple.Health` 当 iPhone，真机上步速 88 / 88 天为空。
 - WHOOP app 写入 Apple Health 的来源 bundle id 为 `com.whoop.iphone`；写入内容：睡眠（asleep/awake 两态）、每日一条 RHR、呼吸率、SpO2、锻炼、仅锻炼与睡眠时段的心率、步数（24 小时整批倾倒）。不写 HRV、Recovery、Strain、皮温。写入发生在 WHOOP 云端打分之后，依赖 WHOOP app 后台运行。
@@ -325,15 +325,20 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 | 睡眠 RHR | 每 +10 bpm 1.12 | +1.3 岁 | 0.6 | 0.75（0.65–1.0） | 60 bpm（男）/ 64 bpm（女） | Zhang 2016 全因 1.09 与 Johansen 2013 夜间 HR 1.17 的几何中值；方法页注明"夜间 HR 口径" |
 | 睡眠规律性 SRI | 分段：Windred 2024 五分位中位 65.1 / 75.6 / 81.0 / 85.2 / 89.8 分 × 全调整 HR 1 / 0.80 / 0.75 / 0.72 / 0.70，节点间 ln HR 线性，Q1 中位以下与 Q5 中位以上平坦 | 70 分 +0.87 岁、88 分 −0.27 岁、≥ 89.8 分 −0.33 岁（r·w 已乘） | 0.5 | 0.85（0.80–0.90） | 81（队列中位） | Windred 2024（Table 1、2）；7 天窗按**睡眠日**（当地正午到次日正午）计算，某睡眠日有主睡眠才算覆盖、只比较两日都覆盖的分钟、可比对 ≥ 4 对（没戴 WHOOP 的夜按缺失，不按清醒），后 4 周平滑；平滑值截断 [60, 95] 只作展示护栏；区间另含「处理方式」带：节点横坐标整体 ±5 分（Fischer 2021、Cribb 2023）；单队列、62 岁人群（2026-09-25 阶段 7 Task 6，AgeEngine 3.4.0；原为每 +10 分 0.87 的线性、参照 80、≥5 有效日） |
 | 步速 | 每 +0.1 m/s 0.88 | −1.4 岁 | <50 岁 0（只展示趋势）；50–64 岁 0.3；≥65 岁 0.5 | 0.55（0.50–0.70） | 1.3 m/s | Studenski 2011，≥65 岁临床步速；样本 ≥4 周；截断 [0.8, 1.6] m/s；由 iPhone 而非手表产生 |
-| 血压 | SBP 每 +20 mmHg ≈1.4 | +3.7 岁 | 0.5 | 1.0 | 120 mmHg | 由 Lewington 2002 血管死亡推断，低置信；仅袖带数据；≥60 岁再乘 0.75 |
-| 高血压提示事件 | — | 区间上界 +2 岁 | — | — | — | 不改中心值。No prompt (Roger, 1 November 2026, decision 12, F1): from 2026-10-08 a newer event than the last one prompted sent one local notification, 「可以量一次血压」 / "Consider checking your blood pressure"; it relayed Apple Watch's own notification as a clinical-style prompt and is removed. The event is still read and still widens the range (an AgeEngine output; keeping or dropping the read is a separate decision) |
 
-不进入年龄：爬楼速度、步行稳定性、站立小时、HRV（第二版候选：60 日 HRV 均值落入人群最低五分位时以 UK Biobank HR 1.16 为上限加入，最多 +1.7 岁）。
+**Blood pressure is not part of body age** (Roger, 2 November 2026; AgeEngine 3.7.0; wellness wording audit F6 and the EU launch
+research). Until 3.6.0 the table had two more rows: systolic blood pressure from a cuff (HR about 1.4 per +20 mmHg, inferred from
+vascular mortality in Lewington 2002, low confidence; +3.7 years per 20 mmHg; w 0.5, × 0.75 from age 60; r 1.0; reference 120 mmHg;
+at least 3 readings in 30 days) and Apple Watch's hypertension notification (no change to the centre; the range's upper end +2
+years for 90 days). Both are gone: the app reads neither (section 4.2), so body age has four signals. Stored estimates from 3.6.0
+and earlier keep the blood pressure entries they were computed with, and the engine skips them when it reads them.
+
+不进入年龄：血压（上段）、爬楼速度、步行稳定性、站立小时、HRV（第二版候选：60 日 HRV 均值落入人群最低五分位时以 UK Biobank HR 1.16 为上限加入，最多 +1.7 岁）。
 
 ### 6.4 显示规则
 
 - 主数字为 Δ（比实际年龄 ±N）；格式"比实际 −3 岁 (35–39)"（英文 "Your age −3 yrs (35–39)"，2026-09-24 阶段 5 copy-en：结算表存中文格式的存储形，显示时解析回结构按语言渲染，第 11.8 节）。这是存储形与组件年龄行的写法。**app 内**（D-UI-8、D-UI-10 第 3、4、7 条，2026-10-09）：首页身体年龄条目出整数年龄（如「37 yrs」，不知道出生年份时出带符号的 Δ）与按呈现类别说的一句（下面「呈现类别」一条），详情页另给「Likely range 35–39 yrs」与实际年龄；区间只写数值，不写「About N yrs either way」（van der Bles 2020 同理）。首页条目默认斜线遮住、点「Tap to show」才显示——每次进入首页的视图状态，不存盘、不改设置；详情页「Hide on Home again」再遮上。
-- 区间 = 各 HR 的 95% CI 代入 ⊕ r 的低/高集合（各 r_i 按贡献符号逐项取端（盒子极值），不假设五个 r 完全相关）⊕ b ∈ [0.085, 0.10] ⊕ 卡尔曼后验 ±1.96 SD ⊕ 传感器系统偏置的联合范围，典型 ±2–3 岁。用数值区间而不是口头模糊（van der Bles 2020：数值区间不损害信任，口头模糊才损害）。方法页把三个主要来源（HR 置信区间、指标重叠、Gompertz 斜率）分别标出。
+- 区间 = 各 HR 的 95% CI 代入 ⊕ r 的低/高集合（各 r_i 按贡献符号逐项取端（盒子极值），不假设各 r 完全相关）⊕ b ∈ [0.085, 0.10] ⊕ 卡尔曼后验 ±1.96 SD ⊕ 传感器系统偏置的联合范围，典型 ±2–3 岁。用数值区间而不是口头模糊（van der Bles 2020：数值区间不损害信任，口头模糊才损害）。方法页把三个主要来源（HR 置信区间、指标重叠、Gompertz 斜率）分别标出。
 - 整数滞后：后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数。
 - **冷启动给最可能的预测，不留空白**（D-UI-10 第 10 条，2026-10-09 修订原「冷启动显示校准中徽章而不是宽区间」）：校准门没过时，app 显示 AgeEngine 每周照算的中心值 Δ 与区间（`BaselineAgeEstimate.delta` / `interval`；校准期 `displayedDelta = nil`、整数滞后不推进，都不变），标「Early estimate / 早期估计」，置信只画一道刻痕；「身体年龄」详情页列出四道门、满足了几道。四道门（`CalibrationGate`）：打分夜 ≥ 21；SRI ≥ 4 个有效周；VO2 max 近 8 周 ≥ 1 条且累计 ≥ 3 条合格估计；步速近 8 周里 ≥ 4 周有样本。后两门有 8 周豁免：首个打分日起满 8 周、该项近 8 周仍没有样本 → 视为这个来源不可用、不再拦着（贡献标灰）；不满 8 周时没有样本仍算没过。解除是一次性的：已经显示过年龄的人，窗内计数之后跌破门槛也不回到校准中。不给「还要几周」（那是新规则）。画面不变：小人仍是线稿、体型锁持平（第 10.2 节），组件年龄行仍是「校准中」。
 - VO2 max 超过 4 周无合格样本时该项贡献标灰。
@@ -462,10 +467,10 @@ Q3 / Q4 有记录女性的红色高于男性（macOS run #42 与 Linux 预览逐
 
 ### 7.2 长期层（双向，第一版不用 BOCPD）
 
-- 对象：各慢指标（VO2 max、步速、睡眠 RHR、SRI、血压）的第 5 节 DLM 加**局部线性趋势**状态；夜间 ln rMSSD 由长期层专用的趋势滤波器评估（裁定 R-F2，见本节末）；2.18.0 起加两个心肺通道——步行平均心率、一分钟心率恢复（阶段 7 T18，见本节末）。
+- 对象：各慢指标（VO2 max、步速、睡眠 RHR、SRI；blood pressure is not read, 2 November 2026）的第 5 节 DLM 加**局部线性趋势**状态；夜间 ln rMSSD 由长期层专用的趋势滤波器评估（裁定 R-F2，见本节末）；2.18.0 起加两个心肺通道——步行平均心率、一分钟心率恢复（阶段 7 T18，见本节末）。
 - 节奏：**每 4 周结算一次**，检验过去 8 周的累计变化，不做每日滚动检验。
 - 判定：累计变化的 90% 可信区间不含 0，且 |Δ| > max(MDC95_week, MCID)。MDC95_week = 2.77 × SEM_single / √n_week（周有效样本 ≥4）。
-- MCID：VO2 max 1.0 mL/kg/min；步速 0.05 m/s（Perera 2006 小有意义变化）；夜间 RHR 2 bpm；夜间 ln rMSSD 0.075（裁定 R-F2）；SRI 5 分；SBP 5 mmHg。
+- MCID：VO2 max 1.0 mL/kg/min；步速 0.05 m/s（Perera 2006 小有意义变化）；夜间 RHR 2 bpm；夜间 ln rMSSD 0.075（裁定 R-F2）；SRI 5 分。
 - 双向：好转与恶化都记入"变化收件箱"并进周报；恶化可进周报的显著位置。
 - 启用时间：第 27 周起（8 周基线 + 4 个月度窗）。
 - BOCPD 留到第二版：≥26 周数据后，λ = 52 周，β0 由用户前 8 周经验方差估计，触发 P(run length ≤ 8 周) > 0.8，且先在回放数据上验证一年内假变点 ≤1。
@@ -1282,7 +1287,6 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 睡眠 RHR HR | 1.12/10 bpm，w 0.6，r 0.75 | Zhang 2016 × Johansen 2013 几何中值 | 中 |
 | SRI 剂量 | Windred 五分位分段对数线性（两端平坦），w 0.5，r 0.85，参照 81（队列中位）；区间含节点 ±5 分的处理方式带（阶段 7 Task 6） | Windred 2024；Fischer 2021；Cribb 2023 | 中 |
 | 步速 HR | 0.88/0.1 m/s；w：<50 岁 0、50–64 岁 0.3、≥65 岁 0.5；r 0.55 | Studenski 2011 | 中 |
-| 血压 HR | 1.4/20 mmHg，w 0.5，仅袖带 | Lewington 2002 推断 | 低 |
 | 步数当量 | ≤4k +2.2；6k 0；8k −1.7；≥10k −2.8；r 0.50 | Paluch 2022 | 高 |
 | 短睡当量 | <6 h +1.3（HR 1.27 × 0.5 折扣），r 0.85 | UK Biobank 设备测量 | 中 |
 | 长睡当量 | 0 | 孟德尔随机化无因果 | 中 |
@@ -1312,7 +1316,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 急性 R3 / R4 | 第 3–4 夜回带内 → TRANSIENT_IMMUNE；皮温↑ 而 RR_z <1 → 热夜（该夜皮温不进 R2、不算确认层门的证据） | Hajduczok 2021；BMC Med 2025；门：第 9.4 节回放 + 控制者裁定 2026-09-24 | 中 |
 | 长期层 | 每 4 周检验 8 周累计变化，90% CrI 不含 0 且 > max(MDC95_week, MCID)；推断方法保留 C0（HAC / GLS 未采纳，T17）；同比不进周报 | West & Harrison 趋势 DLM；回放第 32 节 | 中 |
 | MDC95 单次 | VO2 3.3；步速 0.22 m/s；RHR 4.7 bpm；ln rMSSD 0.23；RR 1.4 rpm；TST 91 min；步行平均心率 6 bpm、一分钟心率恢复 10 bpm（2.18.0，T18） | 2.77 × SEM；心肺两项为裁定值 | 中（心肺两项 低） |
-| MCID | VO2 1.0；步速 0.05 m/s；RHR 2 bpm；ln rMSSD 0.075（R-F2，= 0.5 × 典型日间 SD 0.15）；SRI 5；SBP 5 mmHg；步行平均心率 3 bpm、一分钟心率恢复 3 bpm（2.18.0，T18） | Perera 2006；Kodama；Alavi；Plews 2013、Buchheit 2014（SWC）；心肺两项为裁定值、进校准清单 | 中（心肺两项 低） |
+| MCID | VO2 1.0；步速 0.05 m/s；RHR 2 bpm；ln rMSSD 0.075（R-F2，= 0.5 × 典型日间 SD 0.15）；SRI 5；步行平均心率 3 bpm、一分钟心率恢复 3 bpm（2.18.0，T18） | Perera 2006；Kodama；Alavi；Plews 2013、Buchheit 2014（SWC）；心肺两项为裁定值、进校准清单 | 中（心肺两项 低） |
 | 行为层 | 非重叠日历周均值，最近 8 个合格周（≥4），回归 = 截距 + 周序斜率（无月份项），P(朝坏方向) > 0.95，累计变化 > max(MDC, 步数 −1,000/日或睡眠中点 SD +30 min)；急性红色后 14 天屏蔽 | 抽样分布；误报率回放（`docs/replay-results.md` 第 5、9 节）、控制者裁定 2026-09-24 | 中 |
 | 误报预算 | 无意义通知 ≤1/月：急性 ≤3/年、长期 ≤2/年、行为 ≤4/年 | Mishra；Alavi；alert fatigue 综述 | 中 |
 | 推送通道 | 急性 ≤1/日豁免周预算，每个红色事件 1 条（decision 12, F3, 1 November 2026）；其余合并周日晚周报 1 条/周 | Bidargaddi 2018；Morrison 2017 | 中 |
@@ -1361,7 +1365,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 
 1. **保留比 r 是跨队列拼接的推断**。没有任何已发表队列同时纳入设备测步数、心肺适能、睡眠规律性、静息心率、步速并互相调整；UK Biobank 有 CRF 与加速度计子集的交集但未见相应死亡分析。方法页公开；折扣区间（约 ±15%）与 b 的取值差（18%）同量级，两者一起传播。
 1b. **b = 0.09** 是 0.085–0.10 区间的中值，不同性别、出生队列、国家的 Gompertz 斜率有显著差异。
-2. **血压项** 只有血管死亡 HR 的推断，且 Series 12 不给数值。仅袖带用户可见，标低置信。
+2. **血压项** 只有血管死亡 HR 的推断，且 Series 12 不给数值。Removed on 2 November 2026 (AgeEngine 3.7.0, section 6.3): blood pressure stays out of body age for 1.0.
 3. **步速** 的 HR 来自 ≥65 岁临床步速，<50 岁用户只展示趋势。
 4. **睡眠 RHR 的参照点**（60/64 bpm）来自 WHOOP 的 healthspan 阈值，不是人群中位数；设置页可调。
 5. **Apple VO2 max 的系统偏置** 方向因人而异（高体能人群低估约 6，宽体能样本偏置仅 1.4）；无校准值时显示 ±2.6 岁偏置区间。
@@ -1457,7 +1461,7 @@ Experiment（按读段随机化两个因子、逐段入库、中心化回归、N
 - Kodama S et al. JAMA 2009;301:2024; Mandsager K et al. JAMA Netw Open 2018; Laukkanen JA et al. Mayo Clin Proc 2016.
 - Studenski S et al. JAMA 2011;305:50; Perera S et al. J Am Geriatr Soc 2006;54:743.
 - Zhang D et al. CMAJ 2016;188:E53; Aune D et al. NMCD 2017;27:504.
-- Lewington S et al. Lancet 2002;360:1903.
+- Lewington S et al. Lancet 2002;360:1903. (Body age's blood pressure row until AgeEngine 3.6.0.)
 - Windred DP et al. Sleep 2024;47:zsad253; Phillips AJK et al. Sci Rep 2017;7:3216.
 - Paluch AE et al. Lancet Public Health 2022;7:e219; Jayedi A et al. Sports Med 2022; Del Pozo Cruz B et al. JAMA Intern Med 2022.
 - J Gerontol A 2023;78:1717（UK Biobank 设备测量睡眠时长）; 睡眠性状孟德尔随机化 2025.

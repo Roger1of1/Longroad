@@ -19,7 +19,7 @@ public enum BaselineAgeCalculator {
         return log(hazardRatio) / b
     }
 
-    /// 每指标单位的年数：ln(HR_unit) / b / unitSize。只对线性剂量的四项有意义（SRI 3.4.0 起是分段曲线，走 `SleepRegularityDose`；
+    /// 每指标单位的年数：ln(HR_unit) / b / unitSize。只对线性剂量的三项有意义（SRI 3.4.0 起是分段曲线，走 `SleepRegularityDose`；
     /// 拿 SRI 调这里是编程错误）。
     /// VO2 max 的单位是 MET（`unitSize` = 1），调用方把 mL/kg/min 的偏差乘 `metPerMLKgMin` 后再乘本值。
     public static func yearsPerUnit(for metric: AgeMetric, b: Double) -> Double {
@@ -39,7 +39,6 @@ public enum BaselineAgeCalculator {
         case .sleepRHR: AgeParameters.Metric.SleepRHR.reference(for: profile.sex)
         case .sleepRegularity: AgeParameters.Metric.SleepRegularity.reference
         case .walkingSpeed: AgeParameters.Metric.WalkingSpeed.reference
-        case .systolicBP: AgeParameters.Metric.SystolicBP.reference
         }
     }
 
@@ -51,7 +50,7 @@ public enum BaselineAgeCalculator {
         return reference(for: metric, profile: inputs.profile)
     }
 
-    /// 权重 w（规格 6.3）：步速 <50 岁 0、50–64 岁 0.3、≥65 岁 0.5；SBP ≥60 岁 ×0.75；其余固定。
+    /// 权重 w（规格 6.3）：步速 <50 岁 0、50–64 岁 0.3、≥65 岁 0.5；其余固定。
     public static func weight(for metric: AgeMetric, profile: UserProfile) -> Double {
         let age = profile.ageYears
         switch metric {
@@ -60,9 +59,6 @@ public enum BaselineAgeCalculator {
             if age < W.weightAge50 { return W.weightUnder50 }
             if age < W.weightAge65 { return W.weight50To64 }
             return W.weightFrom65
-        case .systolicBP:
-            typealias S = AgeParameters.Metric.SystolicBP
-            return age >= S.seniorAge ? S.weight * S.seniorWeightFactor : S.weight
         case .vo2Max, .sleepRHR, .sleepRegularity:
             return AgeParameters.Metric.spec(for: metric).baseWeight
         }

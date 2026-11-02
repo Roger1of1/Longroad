@@ -11,7 +11,7 @@
 
 **Longroad Privacy Policy**
 
-Last updated November 1, 2026
+Last updated November 2, 2026
 
 ### The Short Version
 
@@ -25,7 +25,7 @@ Your data leaves this iPhone only when you take it out yourself, as an encrypted
 
 With your permission, Longroad reads these from Apple Health: your date of birth, biological sex and wheelchair use; sleep; heart rate, resting heart rate, walking heart rate and heart rate recovery; steps, wheelchair pushes, stand time and walking speed; VO2 max estimates; workouts, with details such as effort level and weather; and the periods you log in Cycle Tracking.
 
-If Apple Watch is your source for nightly data, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. If your profile in Health is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle. It also reads blood pressure readings from a cuff and Apple Watch blood pressure notifications, used only for your body age.
+If Apple Watch is your source for nightly data, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. If your profile in Health is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle.
 
 Longroad only reads from Apple Health and never writes to it. Health data is used only to draw your scene, energy forecast and trends on this iPhone, and never for advertising or marketing. You can turn off any of these permissions at any time in the Health app under Sharing, then Apps.
 
@@ -79,7 +79,7 @@ For general wellness only. Not a medical device. Talk with your doctor about med
 
 **Longroad 隐私政策**
 
-最后更新：2026 年 11 月 1 日
+最后更新：2026 年 11 月 2 日
 
 ### 简要说明
 
@@ -93,7 +93,7 @@ App 不向我们（开发者）发送任何东西：没有健康数据，没有�
 
 经你允许，Longroad 从 Apple 健康读取：生日、生理性别与轮椅使用；睡眠；心率、静息心率、步行心率与心率恢复；步数、轮椅推动次数、站立时间与步行速度；VO2 max 估计值；锻炼记录及其详情（如运动强度、天气）；以及你在「周期跟踪」里记的经期。
 
-如果夜间数据来自 Apple Watch，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。如果健康 app 里的档案是女性，还读取你在「周期跟踪」里记的避孕、妊娠与哺乳，只用来理解你的周期。另外读取血压计测的血压与 Apple Watch 的血压提示，只用于身体年龄。
+如果夜间数据来自 Apple Watch，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。如果健康 app 里的档案是女性，还读取你在「周期跟踪」里记的避孕、妊娠与哺乳，只用来理解你的周期。
 
 Longroad 只读取 Apple 健康，从不写入。健康数据只用来在这台 iPhone 上画出你的画面、精神预报与趋势，从不用于广告或营销。随时可以在健康 app「共享」里的 App 中关掉任何一项权限。
 

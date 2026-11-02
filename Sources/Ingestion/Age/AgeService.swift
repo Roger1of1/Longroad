@@ -29,10 +29,10 @@ import VitalsCore
 ///   没有这个依赖、或读不到时不折（= 只看步数，与 3.4.0 相同），记日志不让结算失败。与只看步数不同时落一条 `activityEquivalents` 事件，
 ///   动作引擎的触发 2 读同一个数。
 /// - 周更的 VO2 max：近 180 天的 Apple 锻炼进 `AgeInputsBuilder`（高温剔除与个体 SD），证据随 `ageWeekly` 事件留痕。读不到按没有锻炼。
-/// - 周更的血压（2026-10-08，规格 4.2、6.3）：近 30 天的收缩压读数（≥ 3 次才进年龄）与近 90 天的 Apple Watch 血压提示事件（区间上界 +2 岁），
-///   经 `health` 现查；读不到按没有。
+/// - Blood pressure is not read (AgeEngine 3.7.0, Roger, 2 November 2026): neither cuff readings (read here 2026-10-08 to 3.6.0)
+///   nor Apple Watch's hypertension notifications enter body age.
 /// - A locked device is not "unreadable" here (research HK-1, 1 November 2026): when one of these reads (the workouts, the counts
-///   inside them, the heat-window workouts, the blood pressure) throws `HealthSourceError.protectedDataUnavailable`, `settle`
+///   inside them, the heat-window workouts) throws `HealthSourceError.protectedDataUnavailable`, `settle`
 ///   throws it before the day's activity event or the week's estimate is stored, so the settlement writes nothing and the next
 ///   trigger after the unlock settles with every input (`SettlementCoordinator`, "设备锁定"). Other failures keep the tolerance
 ///   above.
@@ -115,7 +115,6 @@ public actor AgeService: AgeSettling {
                 scoredNights: sources.scoredNights, firstScoredCycleStart: sources.firstScoredCycleStart,
                 appleDailies: sources.appleDailies, vo2MaxSamples: sources.vo2MaxSamples,
                 sleeps: sources.sleeps, workouts: sources.workouts,
-                systolicSamples: sources.systolicSamples, hypertensionEvents: sources.hypertensionEvents,
                 now: timestamp, calendar: calendar
             )
             let vo2 = AgeInputsBuilder.vo2Evidence(samples: sources.vo2MaxSamples, workouts: sources.workouts, now: timestamp)
@@ -227,9 +226,6 @@ public actor AgeService: AgeSettling {
         let sleeps: [SleepRecord]
         /// 近 180 天的 Apple 锻炼（VO2 max 高温剔除；阶段 7 Task 7）。读不到为空。
         let workouts: [WorkoutRecord]
-        /// 近 30 天的收缩压读数与近 90 天的血压提示事件（规格 4.2、6.3；2026-10-08）。读不到为空。
-        let systolicSamples: [(date: Date, value: Double)]
-        let hypertensionEvents: [Date]
     }
 
     private func loadWeeklySources(at now: Date, ledger stored: AgeInputsBuilder.ScoredNightsLedger) async throws -> WeeklySources {
@@ -251,37 +247,10 @@ public actor AgeService: AgeSettling {
         // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天），每周一次。
         let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
         let workouts = try await heatWindowWorkouts(now: now)
-        let bloodPressure = try await bloodPressureSources(now: now)
         return WeeklySources(
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
-            appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts,
-            systolicSamples: bloodPressure.systolic, hypertensionEvents: bloodPressure.events
+            appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts
         )
-    }
-
-    /// 血压两项（规格 4.2、6.3）：近 `systolicWindowDays` 天的收缩压读数、近 90 天的提示事件。读不到（没授权读出来本就是空的；
-    /// 查询失败）按没有，记日志——血压是加项，不能让周更跟着失败（与 `heatWindowWorkouts` 同一取舍）。A locked device throws instead
-    /// (type doc): the week's estimate would otherwise be stored without blood pressure until the next week.
-    private func bloodPressureSources(now: Date) async throws -> (systolic: [(date: Date, value: Double)], events: [Date]) {
-        let systolicStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.systolicWindowDays) * 86_400)
-        let eventStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400)
-        var systolic: [(date: Date, value: Double)] = []
-        var events: [Date] = []
-        do {
-            systolic = try await health.systolicBloodPressureSamples(from: systolicStart, to: now)
-        } catch HealthSourceError.protectedDataUnavailable {
-            throw HealthSourceError.protectedDataUnavailable
-        } catch {
-            logger.notice("血压读数读不到，本周年龄不含血压项：\(String(describing: error), privacy: .public)")
-        }
-        do {
-            events = try await health.hypertensionEventDates(from: eventStart, to: now)
-        } catch HealthSourceError.protectedDataUnavailable {
-            throw HealthSourceError.protectedDataUnavailable
-        } catch {
-            logger.notice("血压提示事件读不到，本周按没有：\(String(describing: error), privacy: .public)")
-        }
-        return (systolic, events)
     }
 
     /// VO2 max 个体 SD 窗（180 天，多留 1 天给窗首样本前结束的锻炼）里的 Apple 锻炼；没有依赖或读不到为空（不剔除，记日志）。

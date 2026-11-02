@@ -25,7 +25,7 @@ import VitalsCore
 /// **入口**（`TriggerHub` 调）：
 /// - `afterSettlement()`：结算成功后——确认已过时刻的周报 → R3 改写 → 急性决定（今夜 = 最新结算的周期）→ 周报重算。
 ///   (The blood pressure prompt after an Apple Watch hypertension notification is gone: Roger, 1 November 2026, decision 12, F1.
-///   The notifications are still read, for body age's range only.)
+///   Since AgeEngine 3.7.0, 2 November 2026, the notifications are not read at all.)
 /// - `appBecameActive()`：进前台没有新结算时——确认周报 → 周报重算。
 /// - `recordFeedback(notificationID:useful:)`：app 的通知中心代理转来的动作。
 ///

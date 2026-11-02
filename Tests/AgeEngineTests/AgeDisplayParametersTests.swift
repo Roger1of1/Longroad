@@ -45,7 +45,7 @@ struct AgeDisplayParametersTests {
         #expect(AgeParameters.Status.zeroedLabels.isDisjoint(with: AgeParameters.Status.unavailableLabels))
     }
 
-    @Test("显示：滞后 2 周；MDC95 vo2Max 3.3、walkingSpeed 0.22、sleepRHR 4.7、SRI 5（裁定）、SBP 5（裁定）；1.96")
+    @Test("显示：滞后 2 周；MDC95 vo2Max 3.3、walkingSpeed 0.22、sleepRHR 4.7、SRI 5（裁定）；1.96")
     func displayConstants() {
         typealias D = AgeParameters.Display
         #expect(D.lagConsecutiveWeeks == 2)
@@ -53,7 +53,6 @@ struct AgeDisplayParametersTests {
         #expect(D.mdc95(for: .walkingSpeed) == 0.22)
         #expect(D.mdc95(for: .sleepRHR) == 4.7)
         #expect(D.mdc95(for: .sleepRegularity) == 5)
-        #expect(D.mdc95(for: .systolicBP) == 5)
         #expect(D.posteriorZ == 1.96)
         for metric in AgeMetric.allCases {
             #expect(D.mdc95(for: metric) > 0)

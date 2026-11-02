@@ -12,11 +12,11 @@ import VitalsCore
 ///    comparable pairs, and nil otherwise, for several bedtimes, a regular nap and several fixed UTC offsets. A permanent guard
 ///    for the 3.3.0 bug (1 missed night 100 → 81).
 /// 2. Body age (spec 6.2–6.3; HR per unit: VO₂ max 0.87 per MET, sleep RHR 1.12 per 10 bpm, walking speed 0.88 per 0.1 m/s,
-///    SBP 1.4 per 20 mmHg, SRI the Windred 2024 curve, flat outside its knots): with everything else fixed, a better input never
-///    makes body age older. Δ_base and both ends of its systematic range are non-increasing in VO₂ max (and its lab calibration
-///    offset), SRI and walking speed, and non-decreasing in sleep RHR and SBP, for both sexes, the three walking-speed weight bands
-///    and the SBP senior factor, at the centre (r mid, b 0.09) and the two extreme corners of the r and b box. Not strictly: input
-///    clamps, the SRI curve's flat ends, a zero walking-speed weight under 50 and the ±10 total clamp all hold Δ still.
+///    SRI the Windred 2024 curve, flat outside its knots; no blood pressure since AgeEngine 3.7.0): with everything else fixed, a
+///    better input never makes body age older. Δ_base and both ends of its systematic range are non-increasing in VO₂ max (and its
+///    lab calibration offset), SRI and walking speed, and non-decreasing in sleep RHR, for both sexes and the three walking-speed
+///    weight bands, at the centre (r mid, b 0.09) and the two extreme corners of the r and b box. Not strictly: input clamps, the
+///    SRI curve's flat ends, a zero walking-speed weight under 50 and the ±10 total clamp all hold Δ still.
 /// 3. Known issue found by relation 1 (engine unchanged; see `nightShiftMissingNightKnownIssue`): sleep that crosses the 12:00
 ///    boundary of the sleep-day grid loses minutes when a night is missed.
 @Suite("AgeEngine metamorphic relations (TS-2)")
@@ -156,7 +156,7 @@ struct AgeEngineMetamorphicTests {
 
     // MARK: - 2. Body age: a better input never makes it older
 
-    /// Profiles covering both sexes, walking-speed weights 0 (< 50), 0.3 (50–64) and 0.5 (≥ 65), and the SBP senior factor (≥ 60).
+    /// Profiles covering both sexes and walking-speed weights 0 (< 50), 0.3 (50–64) and 0.5 (≥ 65).
     static let profiles: [UserProfile] = [
         UserProfile(sex: .male, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: nil),
         UserProfile(sex: .female, ageYears: 45, isRegularlyTrained: true, menstrualCycleLengthDays: 28),
@@ -171,15 +171,14 @@ struct AgeEngineMetamorphicTests {
         (.sleepRHR, false, stride(from: 30.0, through: 100, by: 0.5).map { $0 }),
         (.sleepRegularity, true, stride(from: 40.0, through: 100, by: 0.25).map { $0 }),
         (.walkingSpeed, true, stride(from: 0.5, through: 2.0, by: 0.01).map { $0 }),
-        (.systolicBP, false, stride(from: 80.0, through: 210, by: 1).map { $0 }),
     ]
 
     /// Backgrounds for the other inputs: a typical one, a fit one, an unfit one (the last two push Δ toward the ±10 clamp), and
     /// one with most metrics missing or stale.
     static let backgrounds: [[AgeMetric: MetricObservation]] = [
-        [.vo2Max: obs(38), .sleepRHR: obs(60), .sleepRegularity: obs(80), .walkingSpeed: obs(1.3), .systolicBP: obs(122)],
-        [.vo2Max: obs(60), .sleepRHR: obs(45), .sleepRegularity: obs(92), .walkingSpeed: obs(1.6), .systolicBP: obs(105)],
-        [.vo2Max: obs(18), .sleepRHR: obs(85), .sleepRegularity: obs(62), .walkingSpeed: obs(0.85), .systolicBP: obs(175)],
+        [.vo2Max: obs(38), .sleepRHR: obs(60), .sleepRegularity: obs(80), .walkingSpeed: obs(1.3)],
+        [.vo2Max: obs(60), .sleepRHR: obs(45), .sleepRegularity: obs(92), .walkingSpeed: obs(1.6)],
+        [.vo2Max: obs(18), .sleepRHR: obs(85), .sleepRegularity: obs(62), .walkingSpeed: obs(0.85)],
         [.sleepRHR: obs(58), .walkingSpeed: obs(1.1, stale: true)],
     ]
 
