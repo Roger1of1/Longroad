@@ -28,6 +28,7 @@
 | T37 第二部分（Apple 队列复验） | 35 / 35h（AT–AW） | 两组种子三项都过：(a) 按性别硬预算（调参 / 留出：男红色 1.78 / 2.02、推送 4.09 / 4.24、长期层 0.29 / 0.36；女 1.63 / 1.53、3.67 / 3.94、0.28 / 0.50）；(b) T16 生产 (0.1, 1) 在 Apple 轨迹上对 Apple 自己的 (0, 1) 满足 (i)–(iii)、翻档 49.0 → 39.5 / 47.5 → 38.2；(c) T21 生产设置在 Apple 空跑上 possible 5.6 / 6.1（≤ 12 / 13）、likely 一致，Apple 早期命中 31.0% / 35.9%（WHOOP 69.9% / 70.8%，只报告）。WHOOP 对照的 possible 11.1 / 12.0 与第 30b 节（2.16.0）的 11.2 / 12.0 只差 T15₀ 的标签 | **两种来源共用**这些采纳值（R-P7-I23），Apple 不另设参数；macOS 正式回放（run #50，2.19.0：Apple 已用 L1，数略有不同）三项同样都过 |
 | T33b Apple 白天负荷 | 36 / 36h（AJ2 / AJ3） | 两组种子都判 **L1**：Apple 感染检出 L∅ 42.3% / 46.1%、L0 = L1 = 43.0% / 46.6%（247 / 270 簇，负荷只动主滤波、不动急性层，L1 与 L0 的检出相同）；红色 1.71 → 1.73 / 1.80 → 1.78、推送 3.88 → 3.89 / 4.11 → 4.05、长期层 0.28 → 0.26 / 0.42 → 0.38，三行按性别硬预算都过 | **采纳 L1**（R-P7-I24）：`appleLoadProduction = .regressionColumn`、ModelEngine 2.19.0；macOS 正式回放若结论不同就退回预注册给出的那一档。实验室的负荷与 HRV 的关系是假设出来的，进实机清单复核 |
 | T28 收口：终版全量回放 | 37 / 37h / 37a / 37ah（Ω、AJ） | 终版引擎（2.19.0）两组种子硬预算**全过**：红色 2.40 / 2.63（≤ 3.00 / 3.15）、感染检出 67.9% / 66.7%（现行 66.0% / 67.9%，留出容差 −2 点）、推送 4.91 / 5.20、长期 0.45 / 0.54、行为 2.21 / 2.20、possible 11.1 / 12.0（≤ 12 / 13）、likely 一致；Apple 人群按性别 (iii) 全过（男红色 1.79 / 1.98、女 1.67 / 1.51） | 收口闸的数值一条（计划第 8 节）过。**正式回放已确认**（2026-10-07，owner 的 Mac，工作分支 `fdca748`，`tools/mac-close-out.sh`）：第 37 / 37h / 37a / 37ah 节与本预览逐行相同（只差输出路径与 Insights 版本标题） |
+| AC-1 external comparators (2 November 2026) | 38（AC1–AC5） | Longroad's row reproduces section 37 (S0). At Longroad's budget the best external cell detects less on WHOOP-format data (NightSignal δ 6 · n 3: 44.4% / 45.4% against 67.9% / 66.7%; interpolated 56.5% / 51.6%) but as much or more on Apple Watch data (δ 5 · n 3: 50.0% / 49.2% against 43.0% / 46.6%). Published NightSignal: 10.3 red events a year, 1.9 red days per 30 person-days, 87.5% | Mac run of `--comparators --preset full`; no decision (lab only); the Apple result goes to AC-2 / AC-3 / DQ-1 |
 
 
 
@@ -940,3 +941,278 @@ W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.
 | (iii) 女：长期层发现 / 激活人年 | ≤ 2.00 | 0.50 | 过 |
 
 (i)「WHOOP 口径逐字节不变」与第 23 节的 W 列逐行比对，(iv) 留出种子看 `apple-holdout` 的同一张表（红色预算放宽到 3.15）。(ii′) 是看过调参种子之后的修订（R-P7-I21：原 (ii) 的分母含没戴表的夜，Series 12 戴表的夜只有约 77%），原 (ii) 照判、不删；合入要 (i)、(ii) 或 (ii′)、(iii)、(iv) 都过；(iii) 或 (iv) 不过转应急网格（CUSUM 阈值倍数 × 校准夜，预注册见计划 T33）。
+
+## 2 November 2026: AC-1, external comparator arms (section 38; `--comparators`)
+
+> **Not official numbers.** A Linux preview of the AC-1 comparison (research report recommendation 32, lane b), run in a cloud
+> session on the work branch `claude/sleepy-meitner-fcf9up` (code at `8ac7a122`, ModelEngine 2.19.0; Swift 6.2.4, Ubuntu 24.04).
+> Official numbers come from Roger's Mac (`swift run -c release EngineReplayCLI --comparators --preset full --output
+> docs/replay-results.md`, which writes section 38 between the `replay-results-ac1` markers). The grid, the metrics and the matching
+> rule were committed in [the preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) (`ff8c29cf`) before
+> any comparator code or run, and were not changed after these results. The arms are computed offline on the production engine's
+> traces and add no libm call of their own (only +, −, ×, ÷ and √); their input, the synthetic nightly RHR, and Longroad's red come
+> from the same code on both platforms, which can still round differently in the last place (B3). The section 37 preview matched
+> the Mac line for line.
+
+**What the preview says** (tuning seeds, holdout in brackets; red events per active person-year, merged over 7 rows):
+
+- **S0 holds:** Longroad's WHOOP-format row is section 37's: 2.40 (2.63) red events per active person-year and 390/574 (386/579)
+  infection clusters, 67.9% (66.7%).
+- **At the published settings the arms alert far more often.** NightSignal δ 4 bpm, n 2: 10.29 (10.36) red events, 1.91 (2.04) red
+  days per 30 person-days (Alavi et al. report about 3.7), 87.5% (89.8%) of infection clusters, 12.1% (11.8%) alert precision.
+  CuSum short-term (q 0.90, m 1): 4.00 (4.15) red events, 57.0% (58.2%); long-term (q 0.99, m 1): 2.78 (3.01), 44.6% (45.9%).
+- **WHOOP-format data, at Longroad's budget:** the best external cell detects well below Longroad. NightSignal's matched cell
+  (δ 6 bpm, n 3) 44.4% (45.4%) at 1.53 (2.05), −23.5 (−21.2) points; interpolated along n = 3 at the budget, 56.5% (51.6%) against
+  Longroad's 67.9% (66.7%). CuSum's matched cell (q 0.99, m 1.5) 36.2% (37.3%), −31.7 (−29.4) points.
+- **Apple Watch data, at Longroad's budget (1.73, holdout 1.78):** Longroad detects 43.0% (46.6%); NightSignal's matched cell
+  (δ 5 bpm, n 3) detects 50.0% (49.2%) at 1.52 (1.89, over the holdout budget), +7.0 (+2.6) points; interpolated at the budget
+  52.6% (47.4%). So on the public build's data a plain three-night RHR rule matches or beats Longroad at the same alert rate. That
+  fits section 25: Longroad's Apple gap lies in the measurement layer, its largest part in the respiratory-rate noise, which
+  enters Longroad's acute rules (R1, R2, R4 and the secondary gate; section 26's correction) and which an RHR-only rule never
+  reads. CuSum's matched cell 32.8% (34.2%), −10.3 (−12.4) points.
+- **Look-alikes (AC4, tuning seeds, WHOOP-format):** NightSignal's red nights cluster on drinking: 95% of the matched cell's null
+  reds have drinking in the window (that night or the 3 before; 92% on two or more nights), against 51% (27%) of all exposure
+  nights; Longroad's 64% (39%); the CuSum cells' about the base rate (50–54%). Luteal nights are two to three times as likely to be
+  red for every row; hot nights ×2.4 for Longroad, ×1.5 for the matched NightSignal cell.
+- **Other columns:** the median time to first red is 3 nights for Longroad (holdout 2) and the matched NightSignal cell, 1–2 for
+  the published cells; alert precision 37.9% (35.8%) for Longroad and 38.5% (32.1%) for the matched NightSignal cell; the arms'
+  red clusters run longer in infection windows than in the null (published NightSignal 3.0 against 1.5 nights, Alavi et al.
+  report 6.2 against 3.5–3.7; AC-2's persistence measure), while Longroad's red is one firing night by construction.
+- No decision follows (preregistration section 6). Apple's result is a question for the acute-layer work already listed (AC-2,
+  AC-3, DQ-1), each with its own preregistration and Roger's decision.
+
+The CLI output follows, without its marker lines.
+
+### 38.A. Run information
+
+- Engine `ModelEngine` 2.19.0; command `swift run -c release EngineReplayCLI --comparators --preset full --output /tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/ac1-preview.md`
+- Tuning seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years (exposure person-years: WHOOP-format data 277.4, Apple Watch only 273.8)
+- Holdout seeds 20260926, 20260927, 20260928: 120 users, 304.4 person-years (exposure person-years: WHOOP-format data 283.0, Apple Watch only 279.9)
+- 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`; the null and acute runs (WHOOP-format data; Apple Watch only) on the production engine, the arms computed offline on its traces
+- Preregistered in `docs/plans/2026-11-02-ac1-external-comparators-preregistration.md`, unchanged: the arms (section 2, assumptions A1–A12), the 32-cell grid (section 3), the metrics (section 5) and the matching rule (section 6)
+- Exposure = the null run's rows on which Longroad's confirmation layer is active (the denominator of the lab's red-event rate); an arm's red counts only on such rows, in each run. Red events merge reds within 7 rows (Longroad's push count); red days per 30 person-days = red nights ÷ exposure × 30. Detection = an infection cluster with a red night in its window (first night to last + 2)
+
+### 38.AC1. Matched alert budgets: each family's best detection at or under Longroad's red-event rate (tuning seeds select, holdout seeds confirm)
+
+WHOOP-format data. Budget = Longroad's red events per active person-year on the same seeds: tuning 2.40, holdout 2.63.
+
+| Row | Cell (chosen on the tuning seeds) | Red events / active person-year | Infection detection | vs Longroad | Detection at the budget, interpolated | Holdout: red events | Holdout: detection | Holdout: vs Longroad | Holdout: interpolated |
+|---|---|---|---|---|---|---|---|---|---|
+| Longroad | Longroad (production acute rule) | 2.40 | 67.9% (390/574) | — | — | 2.63 | 66.7% (386/579) | — | — |
+| NightSignal-style, n = 2 | NightSignal-style δ 9 bpm, n 2 | 2.09 | 36.1% (207/574) | −31.9 pts | 38.8% | 2.60 | 37.3% (216/579) | −29.4 pts | 37.6% |
+| NightSignal-style, n = 3 | NightSignal-style δ 6 bpm, n 3 | 1.53 | 44.4% (255/574) | −23.5 pts | 56.5% | 2.05 | 45.4% (263/579) | −21.2 pts | 51.6% |
+| **NightSignal-style arm** | NightSignal-style δ 6 bpm, n 3 | 1.53 | 44.4% (255/574) | −23.5 pts | — | 2.05 | 45.4% (263/579) | −21.2 pts | — |
+| CuSum, q = 0.90 | CuSum q 0.90, m 2 | 1.72 | 34.1% (196/574) | −33.8 pts | 42.1% | 1.64 | 34.4% (199/579) | −32.3 pts | 46.0% |
+| CuSum, q = 0.99 | CuSum q 0.99, m 1.5 | 1.76 | 36.2% (208/574) | −31.7 pts | 41.5% | 1.92 | 37.3% (216/579) | −29.4 pts | 42.9% |
+| **CuSum arm** | CuSum q 0.99, m 1.5 | 1.76 | 36.2% (208/574) | −31.7 pts | — | 1.92 | 37.3% (216/579) | −29.4 pts | — |
+
+Apple Watch only. Budget = Longroad's red events per active person-year on the same seeds: tuning 1.73, holdout 1.78.
+
+| Row | Cell (chosen on the tuning seeds) | Red events / active person-year | Infection detection | vs Longroad | Detection at the budget, interpolated | Holdout: red events | Holdout: detection | Holdout: vs Longroad | Holdout: interpolated |
+|---|---|---|---|---|---|---|---|---|---|
+| Longroad | Longroad (production acute rule) | 1.73 | 43.0% (247/574) | — | — | 1.78 | 46.6% (270/579) | — | — |
+| NightSignal-style, n = 2 | NightSignal-style δ 9 bpm, n 2 | 1.33 | 31.7% (182/574) | −11.3 pts | 36.6% | 1.70 | 31.6% (183/579) | −15.0 pts | 32.8% |
+| NightSignal-style, n = 3 | NightSignal-style δ 5 bpm, n 3 | 1.52 | 50.0% (287/574) | +7.0 pts | 52.6% | 1.89 | 49.2% (285/579) | +2.6 pts | 47.4% |
+| **NightSignal-style arm** | NightSignal-style δ 5 bpm, n 3 | 1.52 | 50.0% (287/574) | +7.0 pts | — | 1.89 | 49.2% (285/579) | +2.6 pts | — |
+| CuSum, q = 0.90 | CuSum q 0.90, m 2 | 1.43 | 31.4% (180/574) | −11.7 pts | 35.9% | 1.16 | 32.0% (185/579) | −14.7 pts | 39.2% |
+| CuSum, q = 0.99 | CuSum q 0.99, m 1.5 | 1.60 | 32.8% (188/574) | −10.3 pts | 34.3% | 1.39 | 34.2% (198/579) | −12.4 pts | 38.0% |
+| **CuSum arm** | CuSum q 0.99, m 1.5 | 1.60 | 32.8% (188/574) | −10.3 pts | — | 1.39 | 34.2% (198/579) | −12.4 pts | — |
+
+Matched cell = the highest infection detection among a family's cells with a red-event rate at or under the budget; detection within 0.5 points is a tie (the lower rate wins), rates within 0.05 too (the cell nearer the published one wins); an arm's row is the better of its two families. Interpolated = the family's detection linearly interpolated at the budget between the cells just below and just above it, on each seed set with its own budget (— when the grid does not bracket it). The holdout columns show the tuning seeds' cells unchanged. vs Longroad = the cell's detection minus Longroad's on the same seeds and panel.
+
+### 38.AC2. Detection against alert rate, every cell: WHOOP-format data, tuning seeds
+
+| Row | Red events / active person-year | Red days / 30 person-days | Users with a red event | Per-user red events / year, median [IQR] | Infection detection (95% CI) | Time to first red, nights, median [IQR] | Background hits | Vaccine clusters with a red | Alert precision | Mean red-cluster nights: null / infection |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Longroad (production acute rule) | 2.40 | 0.21 | 120/120 | 2.13 [1.47–3.22] | 67.9% (390/574; 64–72%) | 3.0 [2.0–4.0] | 30 | 24.2% (126/520) | 37.9% (372/981) | 1.0 / 1.0 |
+| NightSignal-style δ 3 bpm, n 2 | 12.74 | 2.89 | 120/120 | 13.23 [11.23–15.09] | 93.7% (538/574; 91–95%) | 1.0 [1.0–2.0] | 246 | 72.1% (375/520) | 9.3% (337/3623) | 1.7 / 3.5 |
+| NightSignal-style δ 4 bpm, n 2 (published) | 10.29 | 1.91 | 120/120 | 11.11 [6.82–13.50] | 87.5% (502/574; 84–90%) | 1.0 [1.0–2.0] | 180 | 60.6% (315/520) | 12.1% (369/3043) | 1.5 / 3.0 |
+| NightSignal-style δ 5 bpm, n 2 | 8.04 | 1.28 | 119/120 | 8.29 [4.11–11.96] | 79.4% (456/574; 76–83%) | 2.0 [1.0–2.0] | 141 | 46.2% (240/520) | 14.8% (363/2451) | 1.4 / 2.6 |
+| NightSignal-style δ 6 bpm, n 2 | 6.23 | 0.87 | 114/120 | 6.60 [2.11–10.14] | 69.9% (401/574; 66–73%) | 2.0 [1.0–3.0] | 110 | 31.7% (165/520) | 17.2% (332/1925) | 1.3 / 2.3 |
+| NightSignal-style δ 7 bpm, n 2 | 4.55 | 0.57 | 101/120 | 3.85 [1.06–7.82] | 58.7% (337/574; 55–63%) | 2.0 [1.0–3.0] | 75 | 22.1% (115/520) | 20.0% (292/1458) | 1.3 / 2.0 |
+| NightSignal-style δ 8 bpm, n 2 | 3.19 | 0.37 | 94/120 | 2.58 [0.40–5.61] | 45.6% (262/574; 42–50%) | 2.0 [1.0–3.0] | 39 | 15.0% (78/520) | 22.8% (241/1057) | 1.2 / 1.8 |
+| NightSignal-style δ 9 bpm, n 2 | 2.09 | 0.23 | 83/120 | 1.23 [0.00–4.13] | 36.1% (207/574; 32–40%) | 2.0 [2.0–3.0] | 22 | 9.6% (50/520) | 26.9% (196/729) | 1.2 / 1.6 |
+| NightSignal-style δ 10 bpm, n 2 | 1.32 | 0.13 | 74/120 | 0.52 [0.00–2.18] | 26.0% (149/574; 23–30%) | 3.0 [2.0–4.0] | 15 | 6.0% (31/520) | 30.4% (143/471) | 1.1 / 1.4 |
+| NightSignal-style δ 3 bpm, n 3 | 6.73 | 1.14 | 119/120 | 6.98 [4.81–8.73] | 82.2% (472/574; 79–85%) | 2.0 [2.0–3.0] | 91 | 43.1% (224/520) | 19.3% (418/2162) | 1.7 / 3.4 |
+| NightSignal-style δ 4 bpm, n 3 | 4.34 | 0.63 | 117/120 | 4.30 [2.18–6.43] | 70.6% (405/574; 67–74%) | 2.0 [2.0–3.0] | 54 | 28.8% (150/520) | 25.2% (374/1484) | 1.6 / 2.9 |
+| NightSignal-style δ 5 bpm, n 3 | 2.61 | 0.35 | 109/120 | 2.25 [0.75–3.96] | 59.2% (340/574; 55–63%) | 2.5 [2.0–3.0] | 33 | 19.4% (101/520) | 32.0% (323/1009) | 1.5 / 2.5 |
+| NightSignal-style δ 6 bpm, n 3 | 1.53 | 0.20 | 89/120 | 1.13 [0.00–2.40] | 44.4% (255/574; 40–49%) | 3.0 [2.0–3.5] | 18 | 10.8% (56/520) | 38.5% (247/642) | 1.5 / 2.3 |
+| NightSignal-style δ 7 bpm, n 3 | 0.93 | 0.12 | 75/120 | 0.49 [0.00–1.51] | 31.9% (183/574; 28–36%) | 3.0 [2.0–4.0] | 8 | 5.6% (29/520) | 43.1% (177/411) | 1.4 / 1.9 |
+| NightSignal-style δ 8 bpm, n 3 | 0.55 | 0.07 | 60/120 | 0.18 [0.00–0.99] | 20.7% (119/574; 18–24%) | 3.0 [2.0–4.0] | 3 | 3.3% (17/520) | 45.2% (118/261) | 1.4 / 1.8 |
+| NightSignal-style δ 9 bpm, n 3 | 0.30 | 0.04 | 43/120 | 0.00 [0.00–0.49] | 13.4% (77/574; 11–16%) | 3.0 [2.0–4.0] | 1 | 2.1% (11/520) | 49.7% (77/155) | 1.4 / 1.7 |
+| NightSignal-style δ 10 bpm, n 3 | 0.14 | 0.02 | 28/120 | 0.00 [0.00–0.00] | 6.6% (38/574; 5–9%) | 3.0 [2.0–4.0] | 0 | 1.0% (5/520) | 52.1% (38/73) | 1.4 / 1.6 |
+| CuSum q 0.90, m 0.5 | 7.19 | 3.51 | 120/120 | 6.72 [4.73–9.76] | 73.9% (424/574; 70–77%) | 2.0 [0.0–2.2] | 161 | 46.9% (244/520) | 14.4% (293/2036) | 4.4 / 7.5 |
+| CuSum q 0.90, m 1 (published, short-term) | 4.00 | 2.02 | 111/120 | 3.02 [1.40–6.28] | 57.0% (327/574; 53–61%) | 2.0 [1.0–3.0] | 88 | 31.2% (162/520) | 21.2% (262/1234) | 4.6 / 7.6 |
+| CuSum q 0.90, m 1.5 | 2.53 | 1.32 | 95/120 | 1.43 [0.38–3.96] | 43.6% (250/574; 40–48%) | 2.0 [1.0–3.0] | 55 | 20.8% (108/520) | 24.1% (204/848) | 4.8 / 7.6 |
+| CuSum q 0.90, m 2 | 1.72 | 0.91 | 77/120 | 0.61 [0.00–2.54] | 34.1% (196/574; 30–38%) | 2.0 [1.0–4.0] | 37 | 14.0% (73/520) | 26.6% (158/594) | 4.8 / 7.5 |
+| CuSum q 0.90, m 3 | 0.90 | 0.48 | 48/120 | 0.00 [0.00–0.91] | 21.8% (125/574; 19–25%) | 3.0 [2.0–4.0] | 21 | 7.5% (39/520) | 31.0% (109/352) | 4.8 / 7.4 |
+| CuSum q 0.90, m 4 | 0.52 | 0.29 | 34/120 | 0.00 [0.00–0.41] | 14.8% (85/574; 12–18%) | 3.0 [2.0–5.0] | 8 | 4.4% (23/520) | 33.5% (74/221) | 5.0 / 6.8 |
+| CuSum q 0.90, m 6 | 0.20 | 0.10 | 16/120 | 0.00 [0.00–0.00] | 6.4% (37/574; 5–9%) | 3.0 [3.0–5.0] | 2 | 1.7% (9/520) | 36.3% (33/91) | 4.7 / 6.0 |
+| CuSum q 0.90, m 8 | 0.08 | 0.05 | 9/120 | 0.00 [0.00–0.00] | 3.1% (18/574; 2–5%) | 4.0 [2.2–5.0] | 1 | 0.6% (3/520) | 43.9% (18/41) | 4.8 / 5.4 |
+| CuSum q 0.99, m 0.5 | 4.70 | 1.45 | 112/120 | 4.00 [2.01–7.00] | 55.4% (318/574; 51–59%) | 2.0 [1.0–3.0] | 83 | 30.8% (160/520) | 18.0% (258/1433) | 3.1 / 5.5 |
+| CuSum q 0.99, m 1 (published, long-term) | 2.78 | 0.92 | 98/120 | 1.90 [0.46–4.31] | 44.6% (256/574; 41–49%) | 2.0 [1.0–3.0] | 47 | 20.6% (107/520) | 23.5% (220/937) | 3.4 / 5.3 |
+| CuSum q 0.99, m 1.5 | 1.76 | 0.63 | 79/120 | 0.78 [0.00–2.38] | 36.2% (208/574; 32–40%) | 2.0 [1.0–3.0] | 26 | 15.8% (82/520) | 27.9% (183/657) | 3.6 / 5.2 |
+| CuSum q 0.99, m 2 | 1.25 | 0.46 | 67/120 | 0.42 [0.00–1.74] | 28.6% (164/574; 25–32%) | 2.0 [2.0–3.0] | 16 | 11.0% (57/520) | 30.2% (146/483) | 3.8 / 5.3 |
+| CuSum q 0.99, m 3 | 0.70 | 0.27 | 51/120 | 0.00 [0.00–0.78] | 16.6% (95/574; 14–20%) | 2.0 [2.0–4.0] | 12 | 5.0% (26/520) | 30.9% (84/272) | 3.9 / 6.2 |
+| CuSum q 0.99, m 4 | 0.42 | 0.17 | 33/120 | 0.00 [0.00–0.40] | 12.9% (74/574; 10–16%) | 3.0 [2.0–4.0] | 4 | 3.8% (20/520) | 35.5% (66/186) | 4.1 / 5.6 |
+| CuSum q 0.99, m 6 | 0.21 | 0.08 | 13/120 | 0.00 [0.00–0.00] | 7.0% (40/574; 5–9%) | 3.0 [2.0–4.0] | 3 | 1.5% (8/520) | 40.7% (37/91) | 4.0 / 5.3 |
+| CuSum q 0.99, m 8 | 0.12 | 0.05 | 9/120 | 0.00 [0.00–0.00] | 4.4% (25/574; 3–6%) | 4.0 [3.0–4.0] | 2 | 1.0% (5/520) | 43.6% (24/55) | 4.3 / 4.8 |
+
+Null run: red events, red days, users and per-user rates. Acute run: detection (Wilson interval), time to first red from the cluster's first night, background hits (the paired null run red in the same window), vaccine clusters (6-night window, reported only), alert precision (the acute run's red events whose first night is in an infection window) and red-cluster lengths (runs of consecutive red nights; infection = clusters starting in an infection window). Longroad's red is the night its confirmation fires (its detector restarts after each red): its red days count firing nights and its clusters are mostly one night long, while an arm stays red as long as its condition holds. Red events, merged over 7 rows, are the unit that compares across rows.
+
+### 38.AC2h. Detection against alert rate, every cell: WHOOP-format data, holdout seeds
+
+| Row | Red events / active person-year | Red days / 30 person-days | Users with a red event | Per-user red events / year, median [IQR] | Infection detection (95% CI) | Time to first red, nights, median [IQR] | Background hits | Vaccine clusters with a red | Alert precision | Mean red-cluster nights: null / infection |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Longroad (production acute rule) | 2.63 | 0.23 | 117/120 | 2.44 [1.56–3.60] | 66.7% (386/579; 63–70%) | 2.0 [1.2–4.0] | 36 | 23.5% (125/533) | 35.8% (372/1039) | 1.0 / 1.0 |
+| NightSignal-style δ 3 bpm, n 2 | 12.65 | 2.98 | 120/120 | 13.38 [11.22–14.67] | 95.5% (553/579; 94–97%) | 1.0 [1.0–2.0] | 260 | 73.4% (391/533) | 9.4% (343/3662) | 1.7 / 3.5 |
+| NightSignal-style δ 4 bpm, n 2 (published) | 10.36 | 2.04 | 120/120 | 11.11 [7.59–14.01] | 89.8% (520/579; 87–92%) | 1.0 [1.0–2.0] | 203 | 59.1% (315/533) | 11.8% (370/3124) | 1.5 / 3.1 |
+| NightSignal-style δ 5 bpm, n 2 | 8.36 | 1.42 | 117/120 | 8.89 [4.85–12.14] | 80.0% (463/579; 77–83%) | 1.0 [1.0–2.0] | 152 | 46.0% (245/533) | 14.3% (370/2587) | 1.4 / 2.5 |
+| NightSignal-style δ 6 bpm, n 2 | 6.65 | 1.01 | 113/120 | 6.68 [3.17–10.14] | 71.7% (415/579; 68–75%) | 2.0 [1.0–3.0] | 112 | 34.1% (182/533) | 16.4% (352/2141) | 1.4 / 2.2 |
+| NightSignal-style δ 7 bpm, n 2 | 5.23 | 0.71 | 109/120 | 4.75 [1.62–8.33] | 60.8% (352/579; 57–65%) | 2.0 [1.0–3.0] | 82 | 26.5% (141/533) | 18.4% (312/1692) | 1.3 / 1.9 |
+| NightSignal-style δ 8 bpm, n 2 | 3.85 | 0.48 | 105/120 | 3.48 [0.87–6.11] | 48.5% (281/579; 44–53%) | 2.0 [1.0–3.0] | 59 | 18.6% (99/533) | 20.5% (258/1261) | 1.3 / 1.7 |
+| NightSignal-style δ 9 bpm, n 2 | 2.60 | 0.30 | 95/120 | 1.75 [0.42–4.11] | 37.3% (216/579; 33–41%) | 2.0 [1.0–4.0] | 35 | 12.4% (66/533) | 23.0% (205/890) | 1.2 / 1.6 |
+| NightSignal-style δ 10 bpm, n 2 | 1.69 | 0.18 | 85/120 | 1.11 [0.00–2.60] | 27.8% (161/579; 24–32%) | 2.0 [1.0–4.0] | 22 | 8.8% (47/533) | 26.1% (154/589) | 1.2 / 1.4 |
+| NightSignal-style δ 3 bpm, n 3 | 6.79 | 1.19 | 120/120 | 7.28 [4.34–8.91] | 82.0% (475/579; 79–85%) | 2.0 [2.0–3.0] | 96 | 39.2% (209/533) | 18.8% (415/2203) | 1.8 / 3.4 |
+| NightSignal-style δ 4 bpm, n 3 | 4.56 | 0.69 | 117/120 | 4.51 [2.32–6.55] | 70.6% (409/579; 67–74%) | 2.0 [2.0–3.0] | 58 | 26.5% (141/533) | 23.4% (376/1605) | 1.6 / 3.0 |
+| NightSignal-style δ 5 bpm, n 3 | 3.02 | 0.42 | 107/120 | 2.76 [1.07–4.70] | 55.8% (323/579; 52–60%) | 2.0 [2.0–3.0] | 41 | 17.4% (93/533) | 28.0% (306/1092) | 1.5 / 2.5 |
+| NightSignal-style δ 6 bpm, n 3 | 2.05 | 0.27 | 96/120 | 1.59 [0.40–3.36] | 45.4% (263/579; 41–49%) | 3.0 [2.0–3.5] | 22 | 11.6% (62/533) | 32.1% (255/794) | 1.5 / 2.2 |
+| NightSignal-style δ 7 bpm, n 3 | 1.35 | 0.17 | 85/120 | 0.94 [0.00–2.22] | 32.3% (187/579; 29–36%) | 3.0 [2.0–3.0] | 14 | 7.9% (42/533) | 33.7% (181/537) | 1.4 / 1.9 |
+| NightSignal-style δ 8 bpm, n 3 | 0.85 | 0.10 | 73/120 | 0.47 [0.00–1.52] | 20.7% (120/579; 18–24%) | 3.0 [2.0–3.0] | 7 | 4.9% (26/533) | 34.2% (117/342) | 1.4 / 1.8 |
+| NightSignal-style δ 9 bpm, n 3 | 0.51 | 0.05 | 55/120 | 0.00 [0.00–0.85] | 12.4% (72/579; 10–15%) | 3.0 [2.0–3.0] | 4 | 2.8% (15/533) | 33.8% (71/210) | 1.3 / 1.8 |
+| NightSignal-style δ 10 bpm, n 3 | 0.31 | 0.03 | 42/120 | 0.00 [0.00–0.42] | 7.1% (41/579; 5–9%) | 3.0 [2.0–3.0] | 2 | 1.7% (9/533) | 33.3% (41/123) | 1.1 / 1.6 |
+| CuSum q 0.90, m 0.5 | 7.22 | 3.44 | 120/120 | 7.45 [4.76–9.46] | 76.9% (445/579; 73–80%) | 1.0 [0.0–2.0] | 176 | 48.6% (259/533) | 15.3% (326/2126) | 4.2 / 7.9 |
+| CuSum q 0.90, m 1 (published, short-term) | 4.15 | 1.96 | 114/120 | 3.57 [1.61–5.91] | 58.2% (337/579; 54–62%) | 2.0 [1.0–3.0] | 99 | 30.4% (162/533) | 21.7% (276/1274) | 4.4 / 7.8 |
+| CuSum q 0.90, m 1.5 | 2.54 | 1.22 | 100/120 | 1.95 [0.47–3.52] | 45.3% (262/579; 41–49%) | 2.0 [1.0–3.8] | 66 | 19.7% (105/533) | 27.9% (229/821) | 4.4 / 7.4 |
+| CuSum q 0.90, m 2 | 1.64 | 0.81 | 88/120 | 1.01 [0.00–2.37] | 34.4% (199/579; 31–38%) | 2.0 [2.0–4.0] | 38 | 13.1% (70/533) | 30.6% (176/576) | 4.5 / 7.4 |
+| CuSum q 0.90, m 3 | 0.71 | 0.39 | 50/120 | 0.00 [0.00–0.76] | 22.1% (128/579; 19–26%) | 3.0 [2.0–4.2] | 18 | 5.8% (31/533) | 41.5% (119/287) | 4.9 / 7.1 |
+| CuSum q 0.90, m 4 | 0.41 | 0.24 | 29/120 | 0.00 [0.00–0.00] | 13.5% (78/579; 11–16%) | 3.0 [2.0–4.0] | 12 | 3.4% (18/533) | 43.5% (73/168) | 5.2 / 6.7 |
+| CuSum q 0.90, m 6 | 0.18 | 0.08 | 11/120 | 0.00 [0.00–0.00] | 4.7% (27/579; 3–7%) | 3.0 [2.0–5.0] | 2 | 0.6% (3/533) | 44.3% (27/61) | 4.4 / 7.7 |
+| CuSum q 0.90, m 8 | 0.06 | 0.03 | 7/120 | 0.00 [0.00–0.00] | 1.9% (11/579; 1–3%) | 3.0 [2.5–5.0] | 1 | 0.4% (2/533) | 47.8% (11/23) | 4.0 / 7.5 |
+| CuSum q 0.99, m 0.5 | 5.06 | 1.54 | 115/120 | 4.96 [2.23–7.39] | 58.5% (339/579; 54–62%) | 1.0 [1.0–2.0] | 96 | 31.1% (166/533) | 17.7% (272/1540) | 3.1 / 5.7 |
+| CuSum q 0.99, m 1 (published, long-term) | 3.01 | 0.96 | 107/120 | 2.49 [0.96–4.84] | 45.9% (266/579; 42–50%) | 2.0 [1.0–3.0] | 52 | 22.1% (118/533) | 23.8% (229/963) | 3.3 / 5.6 |
+| CuSum q 0.99, m 1.5 | 1.92 | 0.65 | 90/120 | 1.38 [0.28–2.67] | 37.3% (216/579; 33–41%) | 2.0 [1.0–3.0] | 41 | 14.8% (79/533) | 29.9% (195/652) | 3.5 / 5.5 |
+| CuSum q 0.99, m 2 | 1.26 | 0.46 | 75/120 | 0.45 [0.00–1.56] | 30.7% (178/579; 27–35%) | 2.0 [2.0–4.0] | 28 | 10.1% (54/533) | 34.7% (161/464) | 3.8 / 5.3 |
+| CuSum q 0.99, m 3 | 0.61 | 0.25 | 48/120 | 0.00 [0.00–0.45] | 18.1% (105/579; 15–21%) | 2.0 [2.0–4.0] | 15 | 4.9% (26/533) | 38.4% (94/245) | 4.1 / 5.6 |
+| CuSum q 0.99, m 4 | 0.40 | 0.17 | 28/120 | 0.00 [0.00–0.00] | 12.6% (73/579; 10–16%) | 3.0 [2.0–4.0] | 8 | 2.6% (14/533) | 42.9% (66/154) | 4.3 / 5.4 |
+| CuSum q 0.99, m 6 | 0.18 | 0.08 | 10/120 | 0.00 [0.00–0.00] | 5.2% (30/579; 4–7%) | 3.0 [2.0–4.0] | 1 | 1.1% (6/533) | 46.2% (30/65) | 4.3 / 6.1 |
+| CuSum q 0.99, m 8 | 0.09 | 0.04 | 7/120 | 0.00 [0.00–0.00] | 2.6% (15/579; 2–4%) | 3.0 [2.0–4.0] | 1 | 0.4% (2/533) | 51.7% (15/29) | 4.0 / 6.9 |
+
+Null run: red events, red days, users and per-user rates. Acute run: detection (Wilson interval), time to first red from the cluster's first night, background hits (the paired null run red in the same window), vaccine clusters (6-night window, reported only), alert precision (the acute run's red events whose first night is in an infection window) and red-cluster lengths (runs of consecutive red nights; infection = clusters starting in an infection window). Longroad's red is the night its confirmation fires (its detector restarts after each red): its red days count firing nights and its clusters are mostly one night long, while an arm stays red as long as its condition holds. Red events, merged over 7 rows, are the unit that compares across rows.
+
+### 38.AC3. Detection against alert rate, every cell: Apple Watch only, tuning seeds
+
+| Row | Red events / active person-year | Red days / 30 person-days | Users with a red event | Per-user red events / year, median [IQR] | Infection detection (95% CI) | Time to first red, nights, median [IQR] | Background hits | Vaccine clusters with a red | Alert precision | Mean red-cluster nights: null / infection |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Longroad (production acute rule) | 1.73 | 0.15 | 112/120 | 1.65 [0.87–2.49] | 43.0% (247/574; 39–47%) | 3.0 [2.0–4.0] | 16 | 13.3% (69/520) | 35.1% (238/679) | 1.0 / 1.0 |
+| NightSignal-style δ 3 bpm, n 2 | 10.45 | 1.81 | 120/120 | 10.66 [8.12–12.72] | 90.4% (519/574; 88–93%) | 1.0 [1.0–2.0] | 182 | 63.1% (328/520) | 12.4% (378/3055) | 1.5 / 3.1 |
+| NightSignal-style δ 4 bpm, n 2 (published) | 8.09 | 1.20 | 120/120 | 8.27 [4.99–11.11] | 82.4% (473/574; 79–85%) | 2.0 [1.0–2.0] | 135 | 50.8% (264/520) | 15.5% (383/2475) | 1.4 / 2.8 |
+| NightSignal-style δ 5 bpm, n 2 | 6.08 | 0.81 | 117/120 | 5.82 [2.81–8.72] | 72.1% (414/574; 68–76%) | 2.0 [1.0–3.0] | 103 | 38.5% (200/520) | 18.7% (358/1916) | 1.3 / 2.4 |
+| NightSignal-style δ 6 bpm, n 2 | 4.39 | 0.54 | 112/120 | 4.09 [1.39–6.63] | 61.7% (354/574; 58–66%) | 2.0 [1.0–3.0] | 70 | 26.3% (137/520) | 22.1% (320/1446) | 1.2 / 2.1 |
+| NightSignal-style δ 7 bpm, n 2 | 3.01 | 0.34 | 101/120 | 2.51 [0.53–4.83] | 51.4% (295/574; 47–55%) | 2.0 [1.0–3.0] | 36 | 18.1% (94/520) | 25.2% (267/1059) | 1.2 / 1.8 |
+| NightSignal-style δ 8 bpm, n 2 | 2.04 | 0.22 | 90/120 | 1.13 [0.27–3.09] | 40.4% (232/574; 36–44%) | 2.0 [2.0–3.2] | 24 | 10.8% (56/520) | 29.7% (222/747) | 1.2 / 1.6 |
+| NightSignal-style δ 9 bpm, n 2 | 1.33 | 0.14 | 76/120 | 0.75 [0.00–2.04] | 31.7% (182/574; 28–36%) | 2.0 [2.0–4.0] | 15 | 8.5% (44/520) | 33.7% (176/522) | 1.2 / 1.5 |
+| NightSignal-style δ 10 bpm, n 2 | 0.81 | 0.08 | 65/120 | 0.39 [0.00–1.38] | 22.6% (130/574; 19–26%) | 3.0 [2.0–4.0] | 11 | 5.4% (28/520) | 37.6% (127/338) | 1.1 / 1.4 |
+| NightSignal-style δ 3 bpm, n 3 | 4.01 | 0.58 | 120/120 | 3.73 [2.21–5.17] | 73.7% (423/574; 70–77%) | 2.0 [2.0–3.0] | 48 | 34.0% (177/520) | 26.0% (385/1480) | 1.6 / 3.0 |
+| NightSignal-style δ 4 bpm, n 3 | 2.47 | 0.32 | 115/120 | 2.04 [1.07–3.53] | 61.5% (353/574; 57–65%) | 2.0 [2.0–3.0] | 27 | 21.5% (112/520) | 33.3% (333/1000) | 1.5 / 2.7 |
+| NightSignal-style δ 5 bpm, n 3 | 1.52 | 0.18 | 97/120 | 1.11 [0.44–2.20] | 50.0% (287/574; 46–54%) | 3.0 [2.0–3.0] | 10 | 13.7% (71/520) | 40.5% (277/684) | 1.4 / 2.3 |
+| NightSignal-style δ 6 bpm, n 3 | 0.93 | 0.11 | 79/120 | 0.54 [0.00–1.48] | 34.7% (199/574; 31–39%) | 3.0 [2.0–4.0] | 6 | 7.3% (38/520) | 44.2% (195/441) | 1.3 / 2.1 |
+| NightSignal-style δ 7 bpm, n 3 | 0.53 | 0.06 | 57/120 | 0.00 [0.00–0.97] | 24.7% (142/574; 21–28%) | 3.0 [2.0–4.0] | 2 | 4.6% (24/520) | 49.0% (140/286) | 1.3 / 1.9 |
+| NightSignal-style δ 8 bpm, n 3 | 0.32 | 0.04 | 41/120 | 0.00 [0.00–0.47] | 16.6% (95/574; 14–20%) | 3.0 [2.0–5.0] | 1 | 1.9% (10/520) | 53.7% (95/177) | 1.3 / 1.7 |
+| NightSignal-style δ 9 bpm, n 3 | 0.18 | 0.02 | 28/120 | 0.00 [0.00–0.00] | 9.8% (56/574; 8–12%) | 3.0 [2.0–4.2] | 1 | 1.3% (7/520) | 57.1% (56/98) | 1.3 / 1.6 |
+| NightSignal-style δ 10 bpm, n 3 | 0.09 | 0.01 | 16/120 | 0.00 [0.00–0.00] | 5.9% (34/574; 4–8%) | 3.0 [2.0–4.8] | 1 | 0.8% (4/520) | 56.7% (34/60) | 1.3 / 1.5 |
+| CuSum q 0.90, m 0.5 | 6.55 | 2.34 | 120/120 | 6.49 [3.86–8.77] | 77.4% (444/574; 74–81%) | 2.0 [1.0–3.0] | 126 | 48.8% (254/520) | 17.0% (336/1978) | 3.2 / 6.7 |
+| CuSum q 0.90, m 1 (published, short-term) | 3.62 | 1.31 | 112/120 | 2.70 [1.05–5.75] | 58.9% (338/574; 55–63%) | 2.0 [1.0–3.0] | 67 | 27.9% (145/520) | 24.1% (280/1161) | 3.2 / 6.7 |
+| CuSum q 0.90, m 1.5 | 2.11 | 0.78 | 92/120 | 1.12 [0.38–3.11] | 41.6% (239/574; 38–46%) | 2.0 [1.0–4.0] | 37 | 17.5% (91/520) | 28.2% (205/726) | 3.4 / 6.6 |
+| CuSum q 0.90, m 2 | 1.43 | 0.49 | 73/120 | 0.53 [0.00–1.58] | 31.4% (180/574; 28–35%) | 3.0 [2.0–4.0] | 25 | 11.0% (57/520) | 32.1% (160/498) | 3.3 / 6.3 |
+| CuSum q 0.90, m 3 | 0.66 | 0.24 | 45/120 | 0.00 [0.00–0.52] | 17.4% (100/574; 15–21%) | 3.0 [2.0–4.0] | 16 | 4.6% (24/520) | 36.5% (91/249) | 3.2 / 6.3 |
+| CuSum q 0.90, m 4 | 0.33 | 0.11 | 19/120 | 0.00 [0.00–0.00] | 9.8% (56/574; 8–12%) | 3.0 [2.0–4.0] | 7 | 1.7% (9/520) | 40.0% (50/125) | 3.1 / 6.8 |
+| CuSum q 0.90, m 6 | 0.11 | 0.04 | 6/120 | 0.00 [0.00–0.00] | 4.9% (28/574; 3–7%) | 3.0 [2.0–4.0] | 2 | 0.8% (4/520) | 42.1% (24/57) | 2.8 / 6.0 |
+| CuSum q 0.90, m 8 | 0.05 | 0.01 | 3/120 | 0.00 [0.00–0.00] | 2.4% (14/574; 1–4%) | 3.0 [2.2–4.0] | 0 | 0.4% (2/520) | 44.8% (13/29) | 2.4 / 6.1 |
+| CuSum q 0.99, m 0.5 | 4.14 | 1.05 | 109/120 | 3.21 [1.51–6.13] | 56.8% (326/574; 53–61%) | 2.0 [1.0–3.0] | 66 | 31.7% (165/520) | 20.8% (276/1327) | 2.6 / 5.3 |
+| CuSum q 0.99, m 1 (published, long-term) | 2.56 | 0.65 | 98/120 | 1.55 [0.48–3.95] | 43.9% (252/574; 40–48%) | 2.0 [1.0–3.0] | 38 | 20.0% (104/520) | 26.3% (230/875) | 2.6 / 5.2 |
+| CuSum q 0.99, m 1.5 | 1.60 | 0.42 | 77/120 | 0.76 [0.00–2.15] | 32.8% (188/574; 29–37%) | 2.0 [1.8–3.0] | 28 | 12.5% (65/520) | 30.3% (171/565) | 2.7 / 5.3 |
+| CuSum q 0.99, m 2 | 1.06 | 0.29 | 62/120 | 0.38 [0.00–1.34] | 23.9% (137/574; 21–28%) | 2.0 [2.0–4.0] | 18 | 7.3% (38/520) | 32.9% (128/389) | 2.7 / 5.6 |
+| CuSum q 0.99, m 3 | 0.53 | 0.15 | 35/120 | 0.00 [0.00–0.42] | 16.6% (95/574; 14–20%) | 3.0 [2.0–4.0] | 9 | 3.1% (16/520) | 42.4% (89/210) | 2.9 / 5.2 |
+| CuSum q 0.99, m 4 | 0.30 | 0.09 | 21/120 | 0.00 [0.00–0.00] | 9.4% (54/574; 7–12%) | 3.0 [2.0–4.0] | 6 | 1.7% (9/520) | 39.4% (50/127) | 2.8 / 5.9 |
+| CuSum q 0.99, m 6 | 0.15 | 0.04 | 8/120 | 0.00 [0.00–0.00] | 4.7% (27/574; 3–7%) | 3.0 [2.0–4.0] | 3 | 1.0% (5/520) | 38.7% (24/62) | 2.6 / 6.1 |
+| CuSum q 0.99, m 8 | 0.10 | 0.03 | 4/120 | 0.00 [0.00–0.00] | 2.8% (16/574; 2–4%) | 3.0 [2.0–3.2] | 1 | 0.8% (4/520) | 35.0% (14/40) | 2.4 / 6.2 |
+
+Null run: red events, red days, users and per-user rates. Acute run: detection (Wilson interval), time to first red from the cluster's first night, background hits (the paired null run red in the same window), vaccine clusters (6-night window, reported only), alert precision (the acute run's red events whose first night is in an infection window) and red-cluster lengths (runs of consecutive red nights; infection = clusters starting in an infection window). Longroad's red is the night its confirmation fires (its detector restarts after each red): its red days count firing nights and its clusters are mostly one night long, while an arm stays red as long as its condition holds. Red events, merged over 7 rows, are the unit that compares across rows.
+
+### 38.AC3h. Detection against alert rate, every cell: Apple Watch only, holdout seeds
+
+| Row | Red events / active person-year | Red days / 30 person-days | Users with a red event | Per-user red events / year, median [IQR] | Infection detection (95% CI) | Time to first red, nights, median [IQR] | Background hits | Vaccine clusters with a red | Alert precision | Mean red-cluster nights: null / infection |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Longroad (production acute rule) | 1.78 | 0.15 | 113/120 | 1.59 [0.81–2.44] | 46.6% (270/579; 43–51%) | 3.0 [2.0–4.0] | 31 | 13.5% (72/533) | 37.6% (268/713) | 1.0 / 1.0 |
+| NightSignal-style δ 3 bpm, n 2 | 11.12 | 1.91 | 120/120 | 11.23 [8.60–13.51] | 91.7% (531/579; 89–94%) | 1.0 [1.0–2.0] | 188 | 64.5% (344/533) | 11.3% (371/3269) | 1.5 / 3.1 |
+| NightSignal-style δ 4 bpm, n 2 (published) | 8.63 | 1.31 | 120/120 | 8.85 [5.83–11.57] | 84.5% (489/579; 81–87%) | 1.0 [1.0–2.0] | 139 | 54.4% (290/533) | 14.1% (378/2683) | 1.4 / 2.7 |
+| NightSignal-style δ 5 bpm, n 2 | 6.67 | 0.93 | 117/120 | 6.64 [3.45–9.41] | 76.0% (440/579; 72–79%) | 2.0 [1.0–2.0] | 106 | 43.0% (229/533) | 17.1% (371/2169) | 1.3 / 2.3 |
+| NightSignal-style δ 6 bpm, n 2 | 4.95 | 0.63 | 112/120 | 4.32 [2.20–7.26] | 66.3% (384/579; 62–70%) | 2.0 [1.0–3.0] | 79 | 30.8% (164/533) | 20.8% (348/1677) | 1.3 / 2.1 |
+| NightSignal-style δ 7 bpm, n 2 | 3.57 | 0.42 | 106/120 | 2.97 [1.22–5.88] | 56.0% (324/579; 52–60%) | 2.0 [1.0–3.0] | 48 | 21.2% (113/533) | 23.6% (298/1262) | 1.2 / 1.8 |
+| NightSignal-style δ 8 bpm, n 2 | 2.57 | 0.29 | 99/120 | 1.95 [0.46–4.30] | 45.3% (262/579; 41–49%) | 2.0 [1.0–3.0] | 36 | 15.8% (84/533) | 26.2% (243/926) | 1.2 / 1.6 |
+| NightSignal-style δ 9 bpm, n 2 | 1.70 | 0.18 | 93/120 | 1.30 [0.38–2.67] | 31.6% (183/579; 28–36%) | 2.0 [1.0–4.0] | 24 | 9.8% (52/533) | 27.9% (171/613) | 1.2 / 1.5 |
+| NightSignal-style δ 10 bpm, n 2 | 0.97 | 0.10 | 78/120 | 0.53 [0.00–1.59] | 23.3% (135/579; 20–27%) | 2.0 [1.0–4.0] | 12 | 6.6% (35/533) | 33.4% (130/389) | 1.2 / 1.4 |
+| NightSignal-style δ 3 bpm, n 3 | 4.20 | 0.61 | 120/120 | 3.97 [2.46–5.60] | 73.4% (425/579; 70–77%) | 2.0 [2.0–3.0] | 66 | 33.6% (179/533) | 25.7% (391/1524) | 1.6 / 3.0 |
+| NightSignal-style δ 4 bpm, n 3 | 2.79 | 0.37 | 112/120 | 2.38 [1.19–4.07] | 61.8% (358/579; 58–66%) | 2.0 [2.0–3.0] | 41 | 23.1% (123/533) | 30.8% (342/1112) | 1.5 / 2.7 |
+| NightSignal-style δ 5 bpm, n 3 | 1.89 | 0.24 | 102/120 | 1.53 [0.47–2.89] | 49.2% (285/579; 45–53%) | 2.0 [2.0–3.0] | 29 | 14.8% (79/533) | 34.5% (275/796) | 1.4 / 2.3 |
+| NightSignal-style δ 6 bpm, n 3 | 1.20 | 0.14 | 86/120 | 0.79 [0.00–1.88] | 38.3% (222/579; 34–42%) | 3.0 [2.0–3.8] | 13 | 10.3% (55/533) | 39.3% (216/549) | 1.4 / 2.1 |
+| NightSignal-style δ 7 bpm, n 3 | 0.72 | 0.08 | 68/120 | 0.41 [0.00–1.12] | 26.3% (152/579; 23–30%) | 3.0 [2.0–4.0] | 8 | 4.9% (26/533) | 43.4% (147/339) | 1.4 / 1.9 |
+| NightSignal-style δ 8 bpm, n 3 | 0.49 | 0.05 | 57/120 | 0.00 [0.00–0.79] | 17.4% (101/579; 15–21%) | 3.0 [2.0–4.0] | 6 | 3.4% (18/533) | 43.2% (99/229) | 1.3 / 1.7 |
+| NightSignal-style δ 9 bpm, n 3 | 0.27 | 0.03 | 41/120 | 0.00 [0.00–0.43] | 10.4% (60/579; 8–13%) | 3.0 [2.0–4.0] | 3 | 2.1% (11/533) | 45.8% (60/131) | 1.2 / 1.6 |
+| NightSignal-style δ 10 bpm, n 3 | 0.14 | 0.02 | 28/120 | 0.00 [0.00–0.00] | 6.4% (37/579; 5–9%) | 3.0 [2.0–4.0] | 2 | 1.3% (7/533) | 47.4% (37/78) | 1.3 / 1.5 |
+| CuSum q 0.90, m 0.5 | 6.29 | 2.16 | 120/120 | 6.15 [4.15–8.10] | 77.5% (449/579; 74–81%) | 1.0 [1.0–2.0] | 129 | 47.7% (254/533) | 17.7% (342/1935) | 3.1 / 7.0 |
+| CuSum q 0.90, m 1 (published, short-term) | 3.53 | 1.17 | 113/120 | 2.53 [1.22–5.11] | 57.3% (332/579; 53–61%) | 2.0 [1.0–3.0] | 82 | 30.2% (161/533) | 24.0% (281/1171) | 3.0 / 6.8 |
+| CuSum q 0.90, m 1.5 | 1.95 | 0.66 | 91/120 | 1.14 [0.36–2.68] | 41.3% (239/579; 37–45%) | 2.0 [1.0–3.0] | 48 | 18.2% (97/533) | 29.7% (213/717) | 3.0 / 6.8 |
+| CuSum q 0.90, m 2 | 1.16 | 0.41 | 67/120 | 0.39 [0.00–1.63] | 32.0% (185/579; 28–36%) | 3.0 [2.0–4.0] | 27 | 10.9% (58/533) | 35.6% (168/472) | 3.1 / 6.7 |
+| CuSum q 0.90, m 3 | 0.48 | 0.16 | 40/120 | 0.00 [0.00–0.44] | 18.3% (106/579; 15–22%) | 3.0 [2.0–4.0] | 11 | 4.7% (25/533) | 45.2% (100/221) | 3.2 / 6.7 |
+| CuSum q 0.90, m 4 | 0.22 | 0.08 | 25/120 | 0.00 [0.00–0.00] | 12.3% (71/579; 10–15%) | 3.0 [2.0–4.0] | 5 | 1.9% (10/533) | 54.9% (67/122) | 3.2 / 6.1 |
+| CuSum q 0.90, m 6 | 0.05 | 0.02 | 9/120 | 0.00 [0.00–0.00] | 4.5% (26/579; 3–6%) | 5.0 [3.0–5.0] | 1 | 0.6% (3/533) | 72.2% (26/36) | 3.9 / 5.8 |
+| CuSum q 0.90, m 8 | 0.01 | 0.00 | 3/120 | 0.00 [0.00–0.00] | 1.2% (7/579; 1–2%) | 5.0 [3.5–6.5] | 0 | 0.2% (1/533) | 77.8% (7/9) | 3.0 / 5.9 |
+| CuSum q 0.99, m 0.5 | 4.01 | 0.98 | 114/120 | 3.41 [1.60–5.82] | 55.8% (323/579; 52–60%) | 1.0 [1.0–2.0] | 80 | 33.8% (180/533) | 20.7% (269/1300) | 2.5 / 5.3 |
+| CuSum q 0.99, m 1 (published, long-term) | 2.34 | 0.57 | 100/120 | 1.56 [0.47–3.46] | 43.7% (253/579; 40–48%) | 2.0 [1.0–3.0] | 48 | 21.6% (115/533) | 27.3% (227/830) | 2.5 / 5.3 |
+| CuSum q 0.99, m 1.5 | 1.39 | 0.36 | 84/120 | 0.78 [0.00–1.79] | 34.2% (198/579; 30–38%) | 2.0 [1.0–3.0] | 33 | 13.5% (72/533) | 33.3% (182/546) | 2.6 / 5.4 |
+| CuSum q 0.99, m 2 | 0.89 | 0.24 | 60/120 | 0.19 [0.00–1.09] | 26.1% (151/579; 23–30%) | 2.0 [1.0–3.0] | 24 | 9.0% (48/533) | 36.7% (139/379) | 2.7 / 5.6 |
+| CuSum q 0.99, m 3 | 0.39 | 0.10 | 38/120 | 0.00 [0.00–0.41] | 17.6% (102/579; 15–21%) | 2.0 [2.0–3.0] | 13 | 4.1% (22/533) | 48.7% (95/195) | 2.6 / 5.5 |
+| CuSum q 0.99, m 4 | 0.18 | 0.05 | 16/120 | 0.00 [0.00–0.00] | 12.6% (73/579; 10–16%) | 3.0 [2.0–4.0] | 6 | 2.3% (12/533) | 59.0% (69/117) | 2.8 / 5.3 |
+| CuSum q 0.99, m 6 | 0.06 | 0.02 | 10/120 | 0.00 [0.00–0.00] | 5.2% (30/579; 4–7%) | 4.0 [2.0–4.0] | 1 | 0.4% (2/533) | 66.7% (30/45) | 2.6 / 5.5 |
+| CuSum q 0.99, m 8 | 0.02 | 0.00 | 3/120 | 0.00 [0.00–0.00] | 2.2% (13/579; 1–4%) | 4.0 [3.0–5.0] | 1 | 0.2% (1/533) | 81.2% (13/16) | 2.6 / 4.9 |
+
+Null run: red events, red days, users and per-user rates. Acute run: detection (Wilson interval), time to first red from the cluster's first night, background hits (the paired null run red in the same window), vaccine clusters (6-night window, reported only), alert precision (the acute run's red events whose first night is in an infection window) and red-cluster lengths (runs of consecutive red nights; infection = clusters starting in an infection window). Longroad's red is the night its confirmation fires (its detector restarts after each red): its red days count firing nights and its clusters are mostly one night long, while an arm stays red as long as its condition holds. Red events, merged over 7 rows, are the unit that compares across rows.
+
+### 38.AC4. Look-alikes behind the null run's red nights (tuning seeds)
+
+WHOOP-format data:
+
+| Cause | All exposure nights | Longroad (production acute rule) (713 red nights) | NightSignal-style δ 4 bpm, n 2 (published) (6457 red nights) | CuSum q 0.90, m 1 (published, short-term) (6821 red nights) | CuSum q 0.99, m 1 (published, long-term) (3107 red nights) | NightSignal-style δ 6 bpm, n 3 (684 red nights) | CuSum q 0.99, m 1.5 (2117 red nights) |
+|---|---|---|---|---|---|---|---|
+| Drinking (that night or the 3 before) | 51% | 64% (×1.2) | 85% (×1.6) | 50% (×1.0) | 54% (×1.1) | 95% (×1.8) | 51% (×1.0) |
+| Drinking on 2 or more of those nights | 27% | 39% (×1.5) | 73% (×2.7) | 34% (×1.3) | 42% (×1.6) | 92% (×3.4) | 37% (×1.4) |
+| Hard training (days d−5…d−1) | 49% | 49% (×1.0) | 53% (×1.1) | 53% (×1.1) | 54% (×1.1) | 50% (×1.0) | 53% (×1.1) |
+| Luteal night | 13% | 29% (×2.2) | 27% (×2.0) | 28% (×2.1) | 35% (×2.6) | 27% (×2.1) | 36% (×2.7) |
+| Travel across 2+ time zones or jet lag | 4% | 4% (×1.1) | 7% (×1.8) | 8% (×2.0) | 9% (×2.2) | 8% (×1.9) | 9% (×2.3) |
+| Hot night in the window | 6% | 15% (×2.4) | 8% (×1.3) | 10% (×1.5) | 11% (×1.8) | 9% (×1.5) | 12% (×2.0) |
+| None of drinking, training, luteal, travel, hot night | 19% | 10% (×0.5) | 2% (×0.1) | 12% (×0.6) | 7% (×0.4) | 0% (×0.0) | 8% (×0.4) |
+
+Causes are not exclusive (`RedAttribution`, table F's definitions); × = share among red nights ÷ share among all exposure nights with a value (about 1: that kind of night is no likelier to be red). Arms: Longroad, the three published cells and the two matched cells of AC1.
+
+Apple Watch only:
+
+| Cause | All exposure nights | Longroad (production acute rule) (493 red nights) | NightSignal-style δ 4 bpm, n 2 (published) (4016 red nights) | CuSum q 0.90, m 1 (published, short-term) (4356 red nights) | CuSum q 0.99, m 1 (published, long-term) (2173 red nights) | NightSignal-style δ 5 bpm, n 3 (607 red nights) | CuSum q 0.99, m 1.5 (1412 red nights) |
+|---|---|---|---|---|---|---|---|
+| Drinking (that night or the 3 before) | 51% | 57% (×1.1) | 87% (×1.7) | 63% (×1.2) | 63% (×1.2) | 94% (×1.9) | 60% (×1.2) |
+| Drinking on 2 or more of those nights | 27% | 35% (×1.3) | 74% (×2.8) | 44% (×1.7) | 47% (×1.8) | 89% (×3.3) | 44% (×1.6) |
+| Hard training (days d−5…d−1) | 49% | 49% (×1.0) | 52% (×1.1) | 50% (×1.0) | 50% (×1.0) | 49% (×1.0) | 51% (×1.0) |
+| Luteal night | 13% | 27% (×2.0) | 27% (×2.0) | 33% (×2.5) | 40% (×3.0) | 32% (×2.4) | 44% (×3.3) |
+| Travel across 2+ time zones or jet lag | 4% | 6% (×1.4) | 7% (×1.8) | 9% (×2.2) | 9% (×2.2) | 7% (×1.8) | 9% (×2.3) |
+| Hot night in the window | 6% | 13% (×2.1) | 8% (×1.3) | 11% (×1.7) | 13% (×2.1) | 11% (×1.8) | 13% (×2.1) |
+| None of drinking, training, luteal, travel, hot night | 20% | 11% (×0.5) | 2% (×0.1) | 7% (×0.4) | 6% (×0.3) | 1% (×0.1) | 6% (×0.3) |
+
+Causes are not exclusive (`RedAttribution`, table F's definitions); × = share among red nights ÷ share among all exposure nights with a value (about 1: that kind of night is no likelier to be red). Arms: Longroad, the three published cells and the two matched cells of AC1.
+
+### 38.AC5. What the comparison can and cannot say
+
+- NightSignal's published cell (δ 4 bpm, n 2) gives 1.91 red days per 30 person-days on the tuning seeds' WHOOP-format null run; Alavi et al. 2022 report 12.3% red days among negative or untested participants (about 3.7 per 30); Longroad's 0.21 counts the nights its confirmation fires, not an alert state (table AC2's note).
+- The arms read the lab's one nightly sleeping-RHR value (WHOOP's integer resting heart rate; Apple's mean of the lowest 10% of 5-minute buckets), not the papers' 00:00–07:00 average or hourly resting heart rate (A6); the CuSum is a nightly adaptation with a 28-value null. Twelve details the available Methods do not fix are assumptions (preregistration A1–A12).
+- The populations and the infections are synthetic: injected clusters of 4–9 nights at +4…9 bpm peak with matching respiratory-rate, skin-temperature and HRV changes, which Longroad's secondary gate can use and the RHR-only arms cannot. Detection here is not a clinical sensitivity, and no number in this section is for Methods copy before A1–A12 are checked against the full texts.
+- No decision follows from this section (preregistration section 6). A change to the acute layer it motivates is a lane (c) item with its own preregistration, new seeds and Roger's decision.

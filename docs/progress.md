@@ -1098,8 +1098,21 @@ docs) were traced through their callers; each fix below was checked against the 
     `AcuteVariantTally` on the same traces.
   - **Validation (Linux):** `run.sh` 2,538 tests in 383 suites, exit 0, no failure (the 3 known issues aside; 2,526 before plus the
     12 new).
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: AC-1"; code `8ac7a122`; about 14 minutes on 4 shared
+    cores, 25 CPU-minutes): S0 holds (Longroad 2.40 / 2.63 red events per active person-year, 390/574 and 386/579 clusters, as
+    section 37). At the published settings NightSignal raises 10.3 red events a year (1.9 red days per 30 person-days; Alavi et
+    al. report about 3.7) and detects 87.5% / 89.8%. At Longroad's budget on WHOOP-format data the best external cell detects
+    less: NightSignal δ 6 · n 3 44.4% / 45.4% (interpolated 56.5% / 51.6%) and CuSum q 0.99 · m 1.5 36.2% / 37.3%, against
+    Longroad's 67.9% / 66.7%. On Apple Watch data a plain three-night rule does as well or better: NightSignal δ 5 · n 3 50.0% /
+    49.2% at 1.52 / 1.89 red events, against Longroad's 43.0% / 46.6% at 1.73 / 1.78 (interpolated 52.6% / 47.4%), which fits
+    section 25 (the largest part of the Apple gap is respiratory-rate noise, which an RHR-only rule never reads). The matched NightSignal
+    cell's null reds follow drinking 95% of the time (base 51%, Longroad 64%). No decision follows; the Apple result is input for
+    AC-2, AC-3 and DQ-1.
+  - **Next:** the Mac run, when Roger next does a replay round: `swift run -c release EngineReplayCLI --comparators --preset full
+    --output docs/replay-results.md` (section 38, both seed sets and panels; nothing else in the file changes). It must reproduce
+    S0 and the matched cells of table 38.AC1; the rest of the numbers should match the preview line for line, as section 37's did.
   - **Not done:** lr-inspect has no comparator section (InspectCore cannot link the lab; the arms would need a small target of their
-    own). The Linux preview follows in the next commit.
+    own); A1–A12 are not yet checked against the papers' full texts.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
