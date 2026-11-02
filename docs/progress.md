@@ -1072,10 +1072,34 @@ docs) were traced through their callers; each fix below was checked against the 
     decisions (the night-shift SRI fix) is also an AgeEngine output change; it could ride on this bump instead of a later one.
 - **AC-1, external comparator arms in the replay lab (2 November 2026; the research report's recommendation 32, lane b; lab only,
   no engine output change).** Roger asked on 2 November to keep working on the research recommendations overnight. The
-  [preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) is committed before any comparator code or run:
-  a NightSignal-style arm (Alavi et al. 2022) and a Snyder-style CuSum arm (Mishra et al. 2020), reimplemented from the papers'
-  Methods with twelve marked assumptions, a 32-cell grid, the matched-alert-budget rule (tuning seeds select, holdout seeds
-  confirm) and the structural checks. Implementation and the Linux preview follow.
+  [preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) (`ff8c29cf`) was committed before any comparator
+  code or run.
+  - **Arms (`Sources/EngineReplayLab`).** `NightSignalArm`: red when the night's sleeping RHR is at least δ bpm above the streaming
+    median of the earlier nights on n calendar-consecutive nights (Alavi et al. 2022: δ 4, n 2; yellow at δ − 1). `RHRCuSumArm`:
+    Mishra et al. 2020's online CuSum in nights: residuals against the 28 nights before, k = ½ of the 90% (or 99%) quantile of a
+    28-night baseline's residuals, C = max(0, C + z − k), significant above every value of the baseline's 28-value null (α 0.01),
+    red on two consecutive significant nights with C rising, a restart after more than 14 nights without data. Twelve details the
+    available Methods do not fix are marked A1–A12 in the preregistration and the code. nature.com and PMC were not reachable from
+    the session, so the rules come from search extracts of the Methods and the team's earlier notes
+    (`research/01-六角度调研.md`); check A1–A12 against the full texts before any Methods sentence or decision uses a number. No
+    code from the authors' repository was read (its licence is unverified).
+  - **Run (`ComparatorGrid`, `ComparatorTally`, `ComparatorSelection`, `ReplayReport+Comparators`).** The production engine's null
+    and acute runs per user, WHOOP-format and Apple Watch panels, tuning and holdout seeds in one CLI run
+    (`EngineReplayCLI --comparators`, `--preset full|smoke`, `--whoop-only`); Longroad and the 32 cells computed offline on the same
+    traces and counted on the rows where Longroad's confirmation layer is active; red events merged over 7 rows; the matched cell
+    = the best detection at or under Longroad's red-event rate on the tuning seeds, reported unchanged on the holdout seeds. New
+    report section 38 (markers `replay-results-ac1`); nothing in `docs/replay-results.md` is written yet.
+  - **Unchanged (S1):** the existing `--preset smoke` report is byte-identical before and after; no engine, scenario, data variant,
+    random stream, tally or existing report section changed (`ReplayReportTests` lists the new section).
+  - **Tests (`ComparatorArmTests`, 12):** hand-worked NightSignal sequences (red on night 2; +3 bpm, a missing night or a skipped
+    night index give no red; n = 3; the median), CuSum sequences (two significant nights with C rising, zero truncation, a dropped
+    candidate, the multiplier, the k floor, the restart after 15 missing nights and not after 14, the residuals), the grid, the
+    matching rule, the parallel run equal to the sequential one, and Longroad's row equal to the lab's own `NullTally` and
+    `AcuteVariantTally` on the same traces.
+  - **Validation (Linux):** `run.sh` 2,538 tests in 383 suites, exit 0, no failure (the 3 known issues aside; 2,526 before plus the
+    12 new).
+  - **Not done:** lr-inspect has no comparator section (InspectCore cannot link the lab; the arms would need a small target of their
+    own). The Linux preview follows in the next commit.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine

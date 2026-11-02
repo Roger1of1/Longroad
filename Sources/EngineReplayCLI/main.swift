@@ -53,6 +53,10 @@ import Foundation
 // fresh → 30bf.，新种子 20261001–03）。
 // --off-signal（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）只跑空跑与急性注入，写「有点不对劲」的 Y 表（生产设置与预注册六格）与判定，
 // 嵌进第 30 节（`full` → 30.，`holdout` → 30h.）。
+// --comparators (AC-1, preregistration docs/plans/2026-11-02-ac1-external-comparators-preregistration.md): Longroad's acute rule beside
+// the NightSignal-style and CuSum comparator arms on the null and acute runs, WHOOP-format and Apple Watch panels, tuning seeds
+// (select) and holdout seeds (confirm) in one run; writes section 38 (marker replay-results-ac1). --preset full (default) or smoke;
+// --whoop-only skips the Apple Watch panel.
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -124,6 +128,10 @@ if arguments.contains("--daytime-gate") {
 }
 if arguments.contains("--cardio") {
     await runCardio(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--comparators") {
+    await runComparators(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -591,4 +599,40 @@ func runCardio(arguments: [String]) async {
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.cardioMarkdown(result, command: command, section: section)
     emit(generated, section: section, arguments: arguments)
+}
+
+/// `--comparators`: AC-1's external comparator arms (preregistration `docs/plans/2026-11-02-ac1-external-comparators-preregistration.md`).
+func runComparators(arguments: [String]) async {
+    var tuning: ReplayConfiguration
+    var holdout: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full":
+        tuning = .full
+        holdout = .holdout
+    case "smoke":
+        tuning = .smoke
+        holdout = .smoke
+        holdout.populationSeeds = tuning.populationSeeds.map { $0 + 3 }
+    case let other:
+        writeLine("--comparators accepts full or smoke (got \(other))")
+        exit(2)
+    }
+    let scenarios: [ReplayScenario] = arguments.contains("--whoop-only") ? [.null, .acute] : ComparatorGrid.scenarios
+    func prepare(_ configuration: inout ReplayConfiguration) {
+        configuration.scenarios = scenarios
+        configuration.levelFreezeCaps = []
+        applyUsers(&configuration, arguments)
+    }
+    prepare(&tuning)
+    prepare(&holdout)
+    let command = commandLine(arguments)
+    writeLine("AC-1 comparators: \(tuning.populationSeeds.count * tuning.usersPerSeed) users per seed set, "
+        + "\(ComparatorGrid.panels(in: tuning).count) panel(s), \(tuning.calibrationSimulations) calibration paths…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await ComparatorGrid.run(tuning: tuning, holdout: holdout) { label, done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(label) \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.comparatorsMarkdown(result, command: command), section: .acComparators, arguments: arguments)
 }

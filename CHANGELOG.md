@@ -22,6 +22,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
   HealthKit purpose string, the privacy policy (all three copies, dated November 2, 2026), the spec, the release doc and device
   check 52 say so.
+- AC-1 in the replay lab (2 November 2026, lane b of the backend research): two external comparator arms, a NightSignal-style
+  rule (Alavi et al. 2022) and a Snyder-style CuSum (Mishra et al. 2020), reimplemented from the papers' Methods and run beside
+  Longroad's acute rule on the lab's null and acute populations, detection against alert rate at matched budgets
+  (`EngineReplayCLI --comparators`, section 38; preregistered in `docs/plans/2026-11-02-ac1-external-comparators-preregistration.md`).
 
 ### Changed outputs
 
@@ -38,6 +42,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   the typical fixture lost its SBP 112 (centre −3.10943 → −2.36171, half-width 2.06651 → 1.62887, below the spec's "typical
   ±2–3"), and the clamp, 1-SD, same-sign box and lag cases were rebuilt without blood pressure. No `PlatformFingerprint` value
   moved (none covers AgeEngine), on macOS or Linux, and no replay number moves (the replay lab never fed blood pressure).
+- Replay lab: a new section 38 (`--comparators`, AC-1). No engine output, existing replay section, preset or random stream changed
+  (the existing `--preset smoke` report is byte-identical).
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
