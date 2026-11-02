@@ -1273,6 +1273,13 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **RD-2: an online changepoint detector for unlabelled level shifts, in shadow (2 November 2026; the research report's
+  recommendation 37, lane b; Apple first; no engine output change, nothing selected or adopted).** Design note with every setting
+  declared before any replay: [plans/2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md). Adams &
+  MacKay's (2007) BOCPD with a Normal-Gamma segment model on sleeping RHR and the slope's nightly HRV (ln RMSSD, or ln SDNN on an
+  SDNN-only Watch), constant hazard 1/180, a per-person prior from 28 warm-up nights, at most 365 run-length hypotheses; an alarm
+  when P(a change 14–56 nights ago) ≥ 0.5 with a shift of at least 0.5 × the reference SD, held on 3 clean nights; restarts at the
+  labelled resets. The code, the tests and the replay evaluation (section 40) follow.
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
