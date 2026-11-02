@@ -53,6 +53,13 @@ import VitalsCore
 /// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
 /// - `discountReselection`（ModelEngine 2.6.0）：δ_level 第 12 周重选的结果（detail = `DiscountReselection`），记在选定日的周期名下。
 ///   这次算过的天里有选定日、且库里没有内容相同的一条才落（见「δ_level 重选」）。
+/// - `bandUncertainty` (RD-1, 2 November 2026; shadow only): for the target day, when it has a band position, the band decision's
+///   uncertainty (`ModelEngine.SWCBandUncertainty.Shadow`: the statistics of its two windows and P(below / within / above), with
+///   and without the tier's hysteresis), computed from this run's rows, the overrides `SWCBand.step` was given and the `SWCState`
+///   before and after the day (the snapshot before the target's `advance`; on a full replay, the captured snapshot of the day
+///   before). Written with the target's `engineRun`, so the two share their `recordedAt`, and only when that `engineRun` is
+///   written. Nothing that draws reads it: the issued-readiness record (EV-1) copies the one of the run behind its engine facts,
+///   and lr-inspect scores it. It is not a `DailyEngineOutput` field, so no engine output, version or fingerprint changes.
 /// 同一次运行的全部事件共用一个 `recordedAt`（注入的时钟），一次 `appendEvents`；先写事件再存快照——
 /// 快照没存成会在下次重放里把事件再写一遍（可去重），事件没写成而快照存了就永远丢了那几天。
 ///
@@ -210,6 +217,8 @@ public actor EngineService: EngineRunning {
     public static let findingEventKind = "finding"
     public static let replayEventKind = "engineReplay"
     public static let discountReselectionEventKind = "discountReselection"
+    /// RD-1's band shadow of the target day (type doc, "事件"); detail = `SWCBandUncertainty.Shadow` JSON (`.sortedKeys`).
+    public static let bandUncertaintyEventKind = "bandUncertainty"
     /// 上次运行用的假日表身份（`HolidayTableIdentity` 的 JSON，`.sortedKeys`）所在的状态行（类型注释「公共假日」）。
     /// 下划线开头，不与 `FeatureKey.rawValue` 撞名；`updatedAt = .distantPast`，不是周期状态。
     public static let holidayTableFeatureKey = "_holidayTable"
@@ -390,6 +399,9 @@ public actor EngineService: EngineRunning {
         var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
         /// 运行结束后检查点这一组怎么换：nil = 不动（增量路径）。
         var checkpointUpdate: CheckpointUpdate?
+        /// RD-1: the SWC state before the target day's step (nil when the run cannot give it: a target at row 0, or a full replay
+        /// whose engine captured no snapshot of the day before).
+        var swcBeforeTarget: SWCState?
 
         /// 导入去重：已有 engineRun 事件的周期（只在 noSnapshot 重放时非空）。
         var alreadyLogged: Set<String> = []
@@ -401,11 +413,16 @@ public actor EngineService: EngineRunning {
             let computeInterval = signposter.beginInterval(
                 "engineReplay", id: signposter.makeSignpostID(), "\(rows.count, privacy: .public) rows"
             )
+            // RD-1 also needs the state before the target's step: the day before is captured with the checkpoints (a snapshot copy;
+            // the checkpoints persisted are still only the retained ones, `persistCheckpoints`).
+            var capture = EngineCheckpointPolicy.replayCaptureIndices(target: targetIndex)
+            if targetIndex > 0 { capture.insert(targetIndex - 1) }
             let result = engine.replay(
                 rows: rows, profile: profile, seed: seed, anchor: anchor, cycle: engineCycle, memo: &memo.memo,
-                capturingAt: EngineCheckpointPolicy.replayCaptureIndices(target: targetIndex)
+                capturingAt: capture
             )
             signposter.endInterval("engineReplay", computeInterval)
+            swcBeforeTarget = targetIndex > 0 ? result.checkpoints[targetIndex - 1]?.swc : nil
             snapshot = result.snapshot
             computed = result.outputs
             computedFrom = 0
@@ -450,6 +467,7 @@ public actor EngineService: EngineRunning {
                 "engineResume", id: signposter.makeSignpostID(), "\(targetIndex - start + 1, privacy: .public) days"
             )
             for t in start...targetIndex {
+                if t == targetIndex { swcBeforeTarget = snapshot.swc }
                 computed.append(engine.advance(&snapshot, rows: rows, at: t, memo: &memo.memo))
                 if capture.contains(t) { captured[t] = snapshot }
             }
@@ -482,6 +500,7 @@ public actor EngineService: EngineRunning {
                 "engineAdvance", id: signposter.makeSignpostID(), "\(targetIndex - firstNewIndex + 1, privacy: .public) days"
             )
             for t in firstNewIndex...targetIndex {
+                if t == targetIndex { swcBeforeTarget = snapshot.swc }
                 computed.append(engine.advance(&snapshot, rows: rows, at: t, memo: &memo.memo))
             }
             signposter.endInterval("engineAdvance", computeInterval)
@@ -532,6 +551,19 @@ public actor EngineService: EngineRunning {
             where !recordedDegradations.contains(DegradationSlot(cycleID: cycleRaw, key: degradation.key)) {
                 let detail = DegradationDetail(key: degradation.key, reason: degradation.reason)
                 entries.append((cycleID: cycleRaw, kind: EventLogEntry.degradedKind, detail: try Self.encoder.encode(detail), at: timestamp))
+            }
+        }
+
+        // RD-1 (type doc, "事件"): the target day's band shadow, beside its engineRun (written above unless import dedupe skipped it).
+        if !alreadyLogged.contains(targetOutput.cycleID.rawValue), let before = swcBeforeTarget,
+           targetOutput.activeLayers.swcBand, targetOutput.band != .unavailable {
+            if let shadow = Self.bandShadow(rows: rows, at: targetIndex, snapshot: snapshot, before: before, output: targetOutput) {
+                entries.append((
+                    cycleID: targetOutput.cycleID.rawValue, kind: Self.bandUncertaintyEventKind,
+                    detail: try Self.encoder.encode(shadow), at: timestamp
+                ))
+            } else {
+                logger.error("RD-1: the band decision of day \(targetIndex, privacy: .public) did not reproduce; no band shadow")
             }
         }
 
@@ -602,6 +634,20 @@ public actor EngineService: EngineRunning {
         runFirstScoredDay = snapshot.firstScoredDay
         relabels = snapshot.relabels
         return targetOutput
+    }
+
+    /// RD-1: day t's band shadow from this run (type doc, "事件"). The overrides are the ones `EngineRunner` gave `SWCBand.step` at t:
+    /// the snapshot's relabels after the day (the day merges its relabels before the band step and changes none after it) plus t's
+    /// provisional EXOGENOUS on an R1 night. nil when the day has no band position or the rebuilt decision does not reproduce the
+    /// engine's (`SWCBandUncertainty.shadow`; the latter would be a bug, and the run logs it).
+    static func bandShadow(
+        rows: [FeatureRow], at t: Int, snapshot: EngineSnapshot, before: SWCState, output: DailyEngineOutput
+    ) -> SWCBandUncertainty.Shadow? {
+        var overrides = snapshot.relabels
+        if output.acute == .exogenousSingleNight { overrides[t] = .exogenous }
+        return SWCBandUncertainty.shadow(
+            rows: rows, at: t, labelOverrides: overrides, before: before, after: snapshot.swc, output: output
+        )
     }
 
     /// 当前快照里的累积改标（`EngineSnapshot.relabels`：R1 次夜确认的 EXOGENOUS、R3 事后撤销的 TRANSIENT_IMMUNE），键是绝对行下标

@@ -16,6 +16,8 @@ import Foundation
 /// - **Continuous forecasts** (`StudentTPredictive`, `NormalPredictive`, `IntervalCoverage`, `PITHistogram`): the closed-form CRPS
 ///   and the log score of a location-scale Student-t (the DLM's one-step predictive) and of a normal, the PIT value, and counters for
 ///   central-interval coverage and the PIT histogram.
+/// - **Issued tiers** (`IssuedTierEvaluation`, 1.1.0): RD-1's tier probabilities against EV-4's target T1, tomorrow's issued tier,
+///   with persistence and a trailing personal climatology as references, built from the pieces above.
 ///
 /// Determinism: every sum runs in a fixed order (case order, or a total order on the values where the result must not depend on the
 /// input order), and no `Dictionary` or `Set` is used. The ordinal and binary scores use only +, −, × and ÷, which IEEE 754 rounds
@@ -25,5 +27,5 @@ import Foundation
 public enum ForecastScoring {
 
     /// The harness version, for a report to name the code that computed its scores. Bump it with any change to what a score computes.
-    public static let version = "forecast-scoring 1.0.0"
+    public static let version = "forecast-scoring 1.1.0"
 }

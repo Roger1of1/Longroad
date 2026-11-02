@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1222,6 +1222,57 @@ docs) were traced through their callers; each fix below was checked against the 
     S0 and the matched cells of table 38.AC1; the rest of the numbers should match the preview line for line, as section 37's did.
   - **Not done:** lr-inspect has no comparator section (InspectCore cannot link the lab; the arms would need a small target of their
     own); A1–A12 are not yet checked against the papers' full texts.
+- **RD-1: the slope tier's probabilities, in shadow (2 November 2026, `0651028d`; the research report's lane b; Roger, 2 November: "继续更新
+  研究优化"). Nothing is shown and no engine output changes: ModelEngine stays 2.19.0, every `engineRun` byte and every
+  `PlatformFingerprint` value is as before.**
+  - **What.** For each tier shown, P(tier = k) for Recover, Care, Steady and Go. ModelEngine's `SWCBandUncertainty` (method
+    `rd1-band-uncertainty 1.0.0`) gives P(below / within / above) of the day's band position, daily and through the tier's
+    hysteresis, from (1) the 7-night mean's uncertainty and (2) the band centre's and SD's. Model: nightly ln HRV in the windows
+    is a stationary Gaussian AR(1). Var(x̄₇ − x̄_b) = σ² aᵀRa over both windows' nights (they share up to six; n_eff after Bayley
+    & Hammersley 1946); s_b gets Satterthwaite's (1946) scaled χ² with ν = tr(MR)²/tr((MR)²) and σ̂² = (n − 1)s²/tr(MR), which
+    is the textbook Jeffreys-prior normal model at φ = 0 (Gelman et al. 2013, §3.2: Student-t centre, scaled inverse χ² SD);
+    P(U ≤ τ) = E_σ[Φ((τ max(0.5σ, f) − d)/(σ√v))], one integral over log χ² (composite Simpson, split at the floor's kink).
+    φ comes from the engine's adjacent-pair estimator (`AdjacentPairPhi`, its shrinkage constants) on the band's own nights.
+    Deviation from the report's wording, on purpose: the CUSUM's own φ̂ is fitted to sleeping-RHR residuals, exists only from
+    56 scored nights (the band starts at 28) and is not recorded per day; the same estimator on the HRV nights has none of those
+    gaps. The acute rule and the display rules (low confidence, "something's off") are applied as the report applies them
+    (`Insights.TierProbabilities`), so the vector puts all its mass on the tier shown as the uncertainty goes to zero.
+  - **Where.** `Ingestion.EngineService` rebuilds the settled day's band decision from the run's own rows, overrides and the
+    SWC state before and after the day (`SWCBand.uncertaintyWindows`; on a full replay the day before is captured with the
+    checkpoints, which are still persisted only at the retained indices) and records it as a `bandUncertainty` event beside the
+    target's `engineRun` (same `recordedAt`); a rebuild that does not reproduce the engine's centre, half-width, 7-night mean and
+    positions bit for bit records nothing. At the first drawing `IssuedReadinessLog` copies the shadow of the run behind the
+    record's engine facts into the record's new optional field `tierProbabilities` (EV-1's record version stays 1; a record
+    without it has its old bytes). `SWCBand`'s window and floor helpers were factored out for this; `step` computes the same.
+    Source guard: the shadow is named only where it is computed, recorded and scored (`IssuedReadinessGuardTests`).
+  - **Scored.** `ForecastScoring.IssuedTierEvaluation` (forecast-scoring 1.0.0 → 1.1.0) against EV-4's T1, tomorrow's issued
+    tier: mean RPS of the vector, of "same as yesterday" and of a 28-day personal climatology (at least 14 issues, all issued
+    before the forecast), classical RPSS against both, persistence's RPSS_D with Weigel et al.'s (2007) one-member correction,
+    and CORP reliability of the cumulative events; nothing below 28 scored cases. lr-inspect section 12 prints it after the
+    issued-readiness lines (`IssuedTierScoreLines`), with counts of records without a vector by reason, or "not enough data
+    yet". The declared choices are in a draft for Roger's approval,
+    [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md) (E3 only); until
+    then the lines are an operations view, not a preregistered result.
+  - **Tests.** `SWCBandUncertaintyTests` (ModelEngine): statistics and P(U ≤ τ) against an independent reference
+    (`tools/rd1_band_uncertainty_reference.py`: numpy matrices, the χ² density integrated over q with Gauss–Legendre; agreement
+    1e-12 and 1e-8) on three fixtures (RMSSD, SDNN with the 0.20 floor binding, a band kept from an earlier day); closed forms
+    (floor binding → Student-t; τ = 0 → Student-t; far-apart nights → the iid values; σ̂ = 0 → a point mass with the engine's
+    tie); metamorphic relations (distributions, monotone in the mean, mirror, collapse to the engine's position, more v → less
+    mass on it, the hysteresis constant inside each threshold interval); determinism; and 150 synthetic days through the real
+    `EngineRunner`, where every day with a band position gets a shadow that reproduces the engine. `TierProbabilitiesTests`
+    (Insights), `IssuedTierEvaluationTests` (ForecastScoring, worked by hand), the guard (VitalsCore) run on Linux;
+    `BandUncertaintyRecordTests` (Ingestion: the event on a full replay and on an advance, the record takes the same run's
+    shadow) and `IssuedTierScoreLinesTests` (InspectCore) are Mac-only and type-checked on Linux.
+  - **Validation (Linux):** `run.sh` 2,556 tests in 385 suites, exit 0, no failure (the 3 known issues aside; 2,526 in 382
+    before), every bitwise fingerprint and decision test unchanged; `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its stubs,
+    Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
+    `InspectCoreTests` type-check clean, no warning; `tools/rd1_band_uncertainty_reference.py` reproduces the pinned values.
+  - **Needs the Mac or a device:** the Mac-only tests above; the libm values of the integral on Darwin (tolerances, no
+    fingerprint); on a device, that the first settlement of a day writes one `bandUncertainty` event and the first drawing a
+    record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
+    after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
+    as a result.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
@@ -2229,6 +2280,9 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
+   - RD-1's draft validation targets (E3 against tomorrow's tier, the 28-day climatology, the 28-case minimum):
+     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md). Approve or
+     edit before any record is read as a result; showing the probabilities stays a separate preregistration.
    - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
    - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).

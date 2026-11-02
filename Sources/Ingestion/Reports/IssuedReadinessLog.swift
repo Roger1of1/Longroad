@@ -18,9 +18,13 @@ import VitalsCore
 /// issued under EV-1", never a reconstruction.
 ///
 /// Cost: a refresh of a cycle already shown (almost every refresh) makes one indexed read of the cycle's marks, as before. Only
-/// the first drawing of a cycle reads the facts beyond the report (the cycle's `engineRun` events and its recovery) and then the
-/// cycle's events in the atomic call. A failed read of those facts leaves them out of the record (`engine` / `nightHRV` nil); it
-/// never stops the mark.
+/// the first drawing of a cycle reads the facts beyond the report (the cycle's `engineRun` and `bandUncertainty` events and its
+/// recovery) and then the cycle's events in the atomic call. A failed read of those facts leaves them out of the record (`engine`
+/// / `nightHRV` / `tierProbabilities` nil); it never stops the mark.
+///
+/// RD-1 (2 November 2026, shadow only): the record's `tierProbabilities` come from the `bandUncertainty` event that the engine run
+/// behind the record's engine facts wrote (`EngineService`: the same run writes both, with one `recordedAt`), so the vector was
+/// computed from what the engine knew when it decided the tier shown, never later.
 public enum IssuedReadinessLog {
 
     private static let logger = Logger(subsystem: "com.longroad.app", category: "insights")
@@ -75,7 +79,7 @@ public enum IssuedReadinessLog {
     static func encodedRecord(_ report: DailyReport, at: Date, trigger: String?, store: VitalsStore) async -> Data? {
         let facts = await issueFacts(cycleID: report.cycleID, at: at, store: store)
         guard let issued = IssuedReadiness.issue(
-            report: report, issuedAt: at, trigger: trigger, engine: facts.engine, nightHRV: facts.nightHRV
+            report: report, issuedAt: at, trigger: trigger, engine: facts.engine, nightHRV: facts.nightHRV, band: facts.band
         ) else { return nil }
         do {
             return try CanonicalJSON.encode(issued)
@@ -86,10 +90,14 @@ public enum IssuedReadinessLog {
     }
 
     /// The facts beyond the report known at `at`: the cycle's latest decodable `engineRun` recorded by then (and its record time),
-    /// and which HRV the cycle's recovery holds. A failed read leaves that fact out (logged).
+    /// the band shadow that the same engine run recorded (RD-1; none when that run wrote none), and which HRV the cycle's recovery
+    /// holds. A failed read leaves that fact out (logged).
     static func issueFacts(
         cycleID: CycleID, at: Date, store: VitalsStore
-    ) async -> (engine: (output: DailyEngineOutput, recordedAt: Date)?, nightHRV: IssuedReadiness.NightHRV?) {
+    ) async -> (
+        engine: (output: DailyEngineOutput, recordedAt: Date)?, nightHRV: IssuedReadiness.NightHRV?,
+        band: SWCBandUncertainty.Shadow?
+    ) {
         var engine: (output: DailyEngineOutput, recordedAt: Date)?
         do {
             let events = try await store.events(kind: EngineService.engineRunEventKind, cycleIDs: [cycleID.rawValue])
@@ -97,13 +105,34 @@ public enum IssuedReadinessLog {
         } catch {
             logger.error("Engine output for issued readiness not readable: \(String(describing: error), privacy: .public)")
         }
+        var band: SWCBandUncertainty.Shadow?
+        if let engine {
+            do {
+                let events = try await store.events(kind: EngineService.bandUncertaintyEventKind, cycleIDs: [cycleID.rawValue])
+                band = bandShadow(in: events, cycleID: cycleID, recordedAt: engine.recordedAt)
+            } catch {
+                logger.error("Band shadow for issued readiness not readable: \(String(describing: error), privacy: .public)")
+            }
+        }
         var nightHRV: IssuedReadiness.NightHRV?
         do {
             nightHRV = IssuedReadiness.NightHRV.of(try await store.recovery(forCycle: cycleID))
         } catch {
             logger.error("Recovery for issued readiness not readable: \(String(describing: error), privacy: .public)")
         }
-        return (engine, nightHRV)
+        return (engine, nightHRV, band)
+    }
+
+    /// The last decodable band shadow of `cycleID` among `events` (record order) that was recorded at `recordedAt` exactly: the
+    /// engine run of the record's engine facts. nil when that run recorded none.
+    static func bandShadow(in events: [EventLogSnapshot], cycleID: CycleID, recordedAt: Date) -> SWCBandUncertainty.Shadow? {
+        let decoder = JSONDecoder()
+        for event in events.reversed() where event.recordedAt == recordedAt {
+            if let shadow = try? decoder.decode(SWCBandUncertainty.Shadow.self, from: event.detail), shadow.cycleID == cycleID {
+                return shadow
+            }
+        }
+        return nil
     }
 
     /// The last decodable output of `cycleID` among `events` (record order) recorded no later than `at`.

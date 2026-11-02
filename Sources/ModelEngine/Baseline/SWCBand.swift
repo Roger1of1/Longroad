@@ -83,11 +83,20 @@ public enum SWCBand {
               let mean = DeterministicStats.mean(values),
               let sd = DeterministicStats.sampleSD(values) else { return nil }
         // 规格 5.5:SWC = 0.5 × SD,下限 0.06(带宽不应窄于设备误差)。
-        // 车道 I T38 第二部分:窗里的有效夜读的是只有 SDNN 的表的 ln SDNN 时,下限提到 `sdnnMinimumHalfWidth`(0.20,第 29 节 AN 表选中)。
-        let usesSDNN = window.contains { rows[$0].swcHRVIsSDNN && eligibleValue(rows, at: $0, overrides: overrides, floor: floor) != nil }
-        let lowerBound = usesSDNN ? max(minimumHalfWidth, EngineParameters.SWC.sdnnMinimumHalfWidth) : minimumHalfWidth
+        let lowerBound = halfWidthLowerBound(
+            rows: rows, in: window, overrides: overrides, floor: floor, minimumHalfWidth: minimumHalfWidth
+        )
         let halfWidth = max(EngineParameters.SWC.sdMultiplier * sd, lowerBound)
         return (halfWidth: halfWidth, mean: mean)
+    }
+
+    /// 半宽下限:车道 I T38 第二部分,窗里的有效夜读的是只有 SDNN 的表的 ln SDNN 时,下限提到 `sdnnMinimumHalfWidth`
+    ///(0.20,第 29 节 AN 表选中);否则 `minimumHalfWidth`。`computeBand` 与 RD-1 的窗口重建(`uncertaintyWindows`)共用。
+    static func halfWidthLowerBound(
+        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int, minimumHalfWidth: Double
+    ) -> Double {
+        let usesSDNN = window.contains { rows[$0].swcHRVIsSDNN && eligibleValue(rows, at: $0, overrides: overrides, floor: floor) != nil }
+        return usesSDNN ? max(minimumHalfWidth, EngineParameters.SWC.sdnnMinimumHalfWidth) : minimumHalfWidth
     }
 
     // MARK: - ② 比较量与位置
@@ -97,13 +106,21 @@ public enum SWCBand {
     private static func rolling7Mean(
         rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
     ) -> Double? {
-        let start = max(0, t - (EngineParameters.SWC.rollingWindowCycles - 1))
-        let values = eligibleValues(rows: rows, in: start..<(t + 1), overrides: overrides, floor: floor)
-        let minimum = t < EngineParameters.SWC.earlyPhaseCycles
+        let values = eligibleValues(rows: rows, in: rollingWindow(at: t), overrides: overrides, floor: floor)
+        guard values.count >= rollingMinimumValidNights(at: t) else { return nil }
+        return DeterministicStats.mean(values)
+    }
+
+    /// 7 日窗 `rows[max(0, t−6)...t]`(含当夜)。`rolling7Mean` 与 RD-1 的窗口重建共用。
+    static func rollingWindow(at t: Int) -> Range<Int> {
+        max(0, t - (EngineParameters.SWC.rollingWindowCycles - 1))..<(t + 1)
+    }
+
+    /// 7 日窗的最少有效夜:t < 56 为 5,之后为 3(规格 5.5)。
+    static func rollingMinimumValidNights(at t: Int) -> Int {
+        t < EngineParameters.SWC.earlyPhaseCycles
             ? EngineParameters.SWC.earlyRollingMinimumValidNights
             : EngineParameters.SWC.rollingMinimumValidNights
-        guard values.count >= minimum else { return nil }
-        return DeterministicStats.mean(values)
     }
 
     /// 带未建立或 7 日均值缺失 → `.unavailable`;严格高于上沿 → `.above`;严格低于下沿 → `.below`;否则 `.within`。
@@ -175,7 +192,7 @@ public enum SWCBand {
     /// TRAINING / LATE / WEEKEND / LUTEAL / CLOCK_SHIFT 不在排除之列。建立窗、每日重算窗、7 日均值、Kiviniemi 都走这里,
     /// 校准夜因此一律不进带的判定。下标 < 硬件更换下界 `floor`(阶段 4 Task 4;0 = 不设)的夜同样不可用。
     /// `sdnn`:没有 ln rMSSD 时退不退到 ln SDNN(带与 7 日均值退,Kiviniemi 不退;车道 I T38 第二部分)。
-    private static func eligibleValue(
+    static func eligibleValue(
         _ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int, sdnn: Bool = true
     ) -> Double? {
         let row = rows[i]
@@ -190,7 +207,7 @@ public enum SWCBand {
     }
 
     /// 一段下标里的有效 ln rMSSD,保持行顺序(求和顺序固定,保证逐位可复现)。
-    private static func eligibleValues(
+    static func eligibleValues(
         rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int, sdnn: Bool = true
     ) -> [Double] {
         window.compactMap { eligibleValue(rows, at: $0, overrides: overrides, floor: floor, sdnn: sdnn) }

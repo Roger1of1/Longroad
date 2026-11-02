@@ -180,8 +180,10 @@ let package = Package(
             name: "InspectCore",
             // 阶段 7 T28：加 Experiment（第 12 节读 `experimentAnalysis` 事件里的有效性门，实机第 32 项的按臂应答率）。
             // LP6: CalibrationTrial (`lr-inspect lp6 <manifest>` runs the trial analysis on copied stores and encrypted exports).
+            // RD-1: ForecastScoring (section 12 scores the issued tier probabilities against tomorrow's issued tier, EV-3 and EV-4).
             dependencies: [
                 "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment", "CalibrationTrial",
+                "ForecastScoring",
             ]
         ),
         .testTarget(
