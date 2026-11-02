@@ -61,6 +61,10 @@ and "RD-1".
   detector for each completed menstrual cycle beside the calendar's LUTEAL labels, with an RHR fever guard, and the person's cycle
   RHR amplitude with its near-zero fall-back, reported in lr-inspect's new section 15 with a counterfactual replay. Nothing the app
   shows changes. Design note: `docs/plans/2026-11-02-cy1-temperature-ovulation-shadow.md`; device check 80.
+- RD-2 in shadow (2 November 2026, lane b of the backend research): an online changepoint detector (Adams & MacKay 2007) on
+  sleeping RHR and the slope's nightly HRV that reports unlabelled level shifts beside production and changes nothing a user sees;
+  its replay evaluation injects unlabelled steps into synthetic people's readings, Apple Watch first (`EngineReplayCLI
+  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
 
 ### Changed outputs
 
@@ -118,6 +122,11 @@ and "RD-1".
 - New shadow candidate `cy1-temperature-ovulation-shadow` 1.0.0 (CY-1): `ModelEngine.TemperatureOvulationShadow`, read only by
   lr-inspect section 15 and the lab check's tests; no production path calls it, nothing is stored, so no engine output, version,
   fingerprint, golden or replay number moves, and no lab source, scenario, random stream or report section changed.
+- New shadow candidate `rd2-level-shift` 1.0.0 (RD-2): `ModelEngine.LevelShiftShadow` on `ModelEngine.OnlineChangepoint`, read only
+  by the replay lab (new section 41, `--level-shift`) and tests. No production path calls it and it is outside `DailyEngineOutput`
+  and `EngineSnapshot`: no engine output, ModelEngine version (2.19.0), `PlatformFingerprint` value, golden or existing replay
+  section, preset or random stream changed (the existing `--preset smoke` report is byte-identical). `UserReplay.run` gains an
+  optional `readingShift` whose nil default leaves every existing run bitwise unchanged.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

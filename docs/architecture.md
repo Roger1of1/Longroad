@@ -112,7 +112,7 @@ flowchart TB
 | 数据源 | **WhoopClient** | OAuth（PKCE）、令牌 actor、v2 端点、分页、429 与退避 | 落库 |
 | | **HealthKitSource** | 读项清单与受众、来源过滤与去重、后台交付、Apple 夜间读项、日内 5 分钟桶 | 写 HealthKit |
 | 存储 | **Storage** | SwiftData `VersionedSchema`、单一写 actor `VitalsStore`、App Group 容器、加密导出 / 导入、清除 | 被 widget 写（widget 只读 `ReadOnlyVitalsStore`） |
-| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint); CY-1's temperature-anchored ovulation detector and cycle RHR amplitude (`TemperatureOvulationShadow`, shadow only, read by lr-inspect section 15) | 读时钟、随机源、SwiftData、HealthKit、os |
+| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint); CY-1's temperature-anchored ovulation detector and cycle RHR amplitude (`TemperatureOvulationShadow`, shadow only, read by lr-inspect section 15); RD-2's changepoint shadow (`LevelShiftShadow` on `OnlineChangepoint`, shadow only: Bayesian online changepoint alarms for unlabelled level shifts in sleeping RHR and nightly HRV, read only by the replay lab's section 41) | 读时钟、随机源、SwiftData、HealthKit、os |
 | | **AgeEngine** | 基准年龄、Δ_base、区间传播、微生命、寿命表 | 同上 |
 | | **SceneEngine** | 坡度 / 位置 / 精神头 / 两过程预报 / 姿态 → `SceneParameters`；活动识别、体型平滑、线稿态 | 同上 |
 | | **FocusSession** | 专注会话状态机、专注成本、自评 | 依赖 ActivityKit |

@@ -64,6 +64,9 @@ import Foundation
 // the variants that passed the realism gate beside production, on the population, users, nights and calibration budget of
 // --preset full (default), holdout, apple or apple-holdout; writes section 40 (markers replay-results-realism, -holdout, -apple,
 // -apple-holdout). It refuses to run before the gate's record is committed (`RealismGateRecord.current`, check S7).
+// --level-shift (RD-2's changepoint shadow, 2 November 2026; lab only): the shadow detector beside production on unlabelled steps
+// injected into the readings of the null runs, Apple Watch panel first; writes section 41 (marker replay-results-rd2). --preset full
+// (default, tuning seeds), holdout or smoke; --whoop-only skips the Apple Watch panel.
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -147,6 +150,10 @@ if arguments.contains("--acute-gap") {
 }
 if arguments.contains("--realism") {
     await runRealism(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--level-shift") {
+    await runLevelShift(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -711,4 +718,31 @@ func runRealism(arguments: [String]) async {
     }
     writeLine("done in \(clock.now - start)")
     emit(ReplayReport.realismMarkdown(results, command: command, section: section), section: section, arguments: arguments)
+}
+
+/// `--level-shift`: RD-2's changepoint shadow (`LevelShiftEvaluation`; design note `docs/plans/2026-11-02-rd2-changepoint-shadow.md`).
+func runLevelShift(arguments: [String]) async {
+    var configuration: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full": configuration = .full
+    case "holdout": configuration = .holdout
+    case "smoke": configuration = .smoke
+    case let other:
+        writeLine("--level-shift accepts full, holdout or smoke (got \(other))")
+        exit(2)
+    }
+    configuration.scenarios = arguments.contains("--whoop-only") ? [.null] : LevelShiftEvaluation.scenarios
+    configuration.levelFreezeCaps = []
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
+    writeLine("RD-2 changepoint shadow: \(configuration.populationSeeds.count * configuration.usersPerSeed) users, "
+        + "\(LevelShiftEvaluation.panels(in: configuration).count) panel(s), \(LevelShiftInjection.allCases.count) steps, "
+        + "\(configuration.calibrationSimulations) calibration paths…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let set = await LevelShiftEvaluation.evaluate(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.levelShiftMarkdown(set, command: command), section: .rd2LevelShift, arguments: arguments)
 }
