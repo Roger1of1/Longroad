@@ -87,8 +87,8 @@ public enum MethodsContent {
                 zhHans: "每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO2 max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
             ),
             LocalizedCopy(
-                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is ±2–3 years, and it's wider without a VO2 max calibration.",
-                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间是 ±2–3 岁；没做 VO2 max 校准时更宽。"
+                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is about ±1–2 years with a VO2 max calibration and about ±4 years without one.",
+                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
             ),
             LocalizedCopy(
                 en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\" with one confidence mark, and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO2 max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure stays a sketch and its build is locked at the middle level.",
@@ -172,8 +172,8 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .uncertainty, title: LocalizedCopy(en: "Uncertainty", zhHans: "不确定度"), paragraphs: [
             LocalizedCopy(
-                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is ±2–3 years. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
-                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度 ±2–3 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
+                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is about ±1–2 years with a VO2 max calibration and about ±4 years without one. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
+                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
             ),
             LocalizedCopy(
                 en: "The app uses a numeric range rather than words like \"about\" or \"maybe\": numeric ranges don't erode trust, while verbal vagueness does (van der Bles 2020).",

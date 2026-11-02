@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import ModelEngine
 import Testing
 import VitalsCore
 @testable import AppCore
@@ -172,6 +173,28 @@ struct MethodsContentTests {
         for hazard in ["HR 0.87", "HR 1.12", "HR 0.88"] {
             #expect(english.contains(hazard) && chinese.contains(hazard), "缺「\(hazard)」")
         }
+    }
+
+    @Test("典型区间按 AgeEngine 3.7.0 说（Roger 2026-11-02）：校准后约 ±1–2 岁、没校准约 ±4 岁，两处两种语言一致；规格 6.4 的回归夹具落在其中")
+    func typicalRangeFollowsTheEngine() throws {
+        let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined(separator: " ")
+        let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
+        #expect(english.components(separatedBy: "about ±1–2 years with a VO2 max calibration and about ±4 years without one").count == 3)
+        #expect(chinese.components(separatedBy: "做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁").count == 3)
+        #expect(!english.contains("±2–3") && !chinese.contains("±2–3"), "the 3.6.0 wording, from a fixture with cuff readings")
+        // Spec 6.4's regression fixture (40-year-old man, about 1 SD better on each of the four signals): ±1.63 with a calibration,
+        // ±4.23 without one (`AgeIntervalPropagatorTests.typicalInputsHalfWidth`).
+        let metrics: [AgeMetric: MetricObservation] = [
+            .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0),
+            .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5),
+            .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
+            .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
+        ]
+        let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let calibrated = AgeIntervalPropagator.interval(AgeInputs(profile: profile, metrics: metrics, vo2MaxCalibrationOffset: 0))
+        let uncalibrated = AgeIntervalPropagator.interval(AgeInputs(profile: profile, metrics: metrics))
+        #expect((1.0...2.0).contains(calibrated.halfWidth), "\(calibrated.halfWidth)")
+        #expect((3.5...4.5).contains(uncalibrated.halfWidth), "\(uncalibrated.halfWidth)")
     }
 
     @Test("血压不进身体年龄（AgeEngine 3.7.0，Roger 2026-11-02）：方法页两种语言都不提血压、血压计、血压提示与 Lewington 2002；身体年龄是四个信号")

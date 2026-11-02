@@ -8,7 +8,8 @@ import VitalsCore
 /// 身体年龄 SRI 项的年数变化。**只写比例、分与年数差**，不列任何一周的 SRI 本身。
 ///
 /// 周更时刻与第 5 节同一钟（每周第一个有主睡眠的周期起床后 1 小时，`AgeSection.settlementDelayAfterWake`），五个周窗与 `AgeInputsBuilder`
-/// 同一周界（最近一窗以昨天为末日、逐窗前推 7 天）。新口径 = `SleepRegularityIndex.weekly`（睡眠日、只比两日都覆盖的分钟、可比对 ≥ 4），
+/// 同一周界（最近一窗以昨天为末日、逐窗前推 7 天）。新口径 = `SleepRegularityIndex.weekly`（睡眠日、只比两日都覆盖的分钟、可比对 ≥ 4；
+/// since AgeEngine 3.7.0 also without the minutes a sleep running past noon fills after an unrecorded night），
 /// 旧口径 = 3.3.0 的 `legacyCalendarDayWeekly`（日历日、有效日 ≥ 5，没戴的夜算清醒）。年数 = r_mid · w · 剂量 / b（收缩之前）：
 /// 新 = Windred 五分位曲线在新平滑值上，旧 = 3.3.0 的线性剂量在旧平滑值上。
 enum SleepRegularitySection {
@@ -143,7 +144,8 @@ enum SleepRegularitySection {
         }
         lines.append(
             "漏戴夜占比：\(summary.unwornShare.map(InspectFormat.percent) ?? "—")（首个到最后一个主睡眠之间 \(summary.spanDays) 个睡眠日里没有主睡眠的）。"
-                + "年龄引擎 \(AgeEngine.version)：没戴的夜按缺失（睡眠日栅格、只比两日都覆盖的分钟，可比对 ≥ 4 才给周值）；"
+                + "年龄引擎 \(AgeEngine.version)：没戴的夜按缺失（睡眠日栅格、只比两日都覆盖的分钟，可比对 ≥ 4 才给周值；"
+                + "3.7.0 起没记的夜之后，跑过正午的睡眠占的那几分钟两日都不比）；"
                 + "3.3.0 把它在相邻两个日历日里算成清醒。"
         )
         lines.append("")

@@ -40,11 +40,17 @@ import Foundation
 ///   uses blood pressure. Systolic blood pressure from a cuff (HR 1.4 per +20 mmHg after Lewington 2002, w 0.5) is no longer a
 ///   metric (`AgeMetric.retiredRawValues`), and an Apple Watch hypertension notification no longer adds 2 years to the range's
 ///   upper end (`AgeInputs.hasRecentHypertensionEvent` and `AgeInterval.hypertensionUpperExtension` are gone). The centre, the
-///   range and the display change only for a person who had at least 3 cuff readings in 30 days or a notification in 90 days;
-///   for everyone else they are bit for bit 3.6.0's, and an estimate has four contributions instead of five (the fifth was
-///   always greyed for them). Stored estimates, lag states and events from 3.6.0 and earlier still decode, without the blood
-///   pressure entries. The version change expires `_ageWeekly`, so the current week is recomputed at the next settlement, and
-///   `IntegerLag` leaves the displayed number as it is until the next week (the existing version-bump path).
+///   range and the display change only for a person who had at least 3 cuff readings in 30 days or a notification in 90 days,
+///   or one the next change reaches; for everyone else they are bit for bit 3.6.0's, and an estimate has four contributions
+///   instead of five (the fifth was always greyed for them). Stored estimates, lag states and events from 3.6.0 and earlier still
+///   decode, without the blood pressure entries.
+///   Same version (open decision 11, Roger, 1 November 2026): the weekly SRI compares only minutes observed on both days. After a
+///   night that was not recorded, the minutes into which the next night's sleep runs past noon are left out of that pair on both
+///   days (`SleepRegularityIndex`), so a regular night-shift sleeper (06:00–14:00) with a missed night scores 100, not 96.7
+///   (95.8 with two). A week without a sleep running past noon after a missed night is bit for bit 3.6.0's;
+///   `SleepRegularityIndex.legacySleepDayWeekly` keeps the old rule for the replay lab's preregistered variant.
+///   The version change expires `_ageWeekly`, so the current week is recomputed at the next settlement, and `IntegerLag` leaves
+///   the displayed number as it is until the next week (the existing version-bump path).
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {

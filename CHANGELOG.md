@@ -22,6 +22,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
   HealthKit purpose string, the privacy policy (all three copies, dated November 2, 2026), the spec, the release doc and device
   check 52 say so.
+- Sleep regularity for a sleep that runs past noon (open decision 11, Roger, 1 November 2026): after a missed night the weekly SRI
+  compares only minutes observed on both days, so a regular night-shift sleeper with a missed night scores 100, not 96.7.
+  `AgeEngineMetamorphicTests` has no known issue any more.
+- Body age's typical range, in Methods and spec 6.4 (Roger, 2 November 2026): about ±1–2 years with a VO2 max calibration and
+  about ±4 years without one, what AgeEngine 3.7.0 gives, instead of "±2–3 years". Wording only.
 
 ### Changed outputs
 
@@ -38,6 +43,16 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   the typical fixture lost its SBP 112 (centre −3.10943 → −2.36171, half-width 2.06651 → 1.62887, below the spec's "typical
   ±2–3"), and the clamp, 1-SD, same-sign box and lag cases were rebuilt without blood pressure. No `PlatformFingerprint` value
   moved (none covers AgeEngine), on macOS or Linux, and no replay number moves (the replay lab never fed blood pressure).
+  Same version (open decision 11, folded in before 3.7.0 left the branch): the weekly SRI leaves out of a pair that follows an
+  unrecorded night the minutes into which the next night's sleep runs past noon, on both days (`SleepRegularityIndex.weekly`).
+  A regular 06:00–14:00 sleeper: 96.67 → 100 with one missed night, 95.83 → 100 with two (the first and the seventh); a week with
+  no sleep past noon after a missed night is bit for bit 3.6.0's. The weekly SRI feeds body age (its SRI term) and the weekly SRI
+  chart (`SeriesInputsAssembler`); lr-inspect section 8 compares the new value with 3.3.0's. Golden tests: the known issue
+  `nightShiftMissingNightKnownIssue` is now the passing `nightShiftMissingNightsKeepHundred` (all 256 patterns at +8 h, the
+  sampled patterns at five offsets), plus `nightShiftUnderTheOldRule`, `shiftWorkerMissedNightStaysHundred`,
+  `carriedOverMinutesAreLeftOutOnlyAfterAMissedNight` (98.29 new, 93.33 old) and `unchangedWithoutSleepPastNoon`. The replay
+  lab does not follow it: its preregistered coverage-aware variant (phase 7 Task 6) now calls the frozen 3.4.0–3.6.0 rule
+  (`SleepRegularityIndex.legacySleepDayWeekly`), so no replay output moves and nothing was rerun.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
