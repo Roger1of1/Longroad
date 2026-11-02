@@ -180,7 +180,9 @@ after Stage A); every engine other than ModelEngine; the app and its stores.
   10⁴ calibration paths.
 - **Scenarios:** `.appleNull` and `.appleAcute` for every cell; `.null` and `.acute` once per cell for S2. Robustness rows (section
   9): `AppleAblation.quietRespiration` (section 25's "+ respiratory rate without noise"), and the realism generator's
-  `appleWatchRealismAllRealWear` (V7ar, wear not forced) if its Stage A is on the branch.
+  `appleWatchRealismAllRealWear` (V7ar, wear not forced) if its Stage A is on the branch. (Update, 2 November 2026: Stage A is
+  on the branch, but V7a failed the realism gate, so V7ar is not run under the realism preregistration; see question 2 for the
+  replacement row R-a′.)
 - **Metrics** (Apple panel, the definitions of AC-1 section 5 and table 37.G): infection-cluster detection (a red night in the first
   night … last + 2), with Wilson interval and the paired count of clusters gained and lost against C0 (exact McNemar p, reported);
   red events per active person-year (null, merged over 7 rows) and red days per 30 person-days; no-meaning pushes per person-year;
@@ -222,7 +224,9 @@ the same seeds: detection ≥ C0's + 1.0 point; red events ≤ C0's + 0.10; (b),
 (d) with ≥ C0's − 1.0 point, (e) ≤ C0's + 0.10. Both sets must pass.
 
 **Robustness:** R-a, wear not forced (V7ar): if V7ar exists when the confirmation runs, adoption also needs the selected cell's
-detection ≥ C0's there on the tuning seeds (binding); if it does not, Roger decides whether to wait (question 2). R-b, no
+detection ≥ C0's there on the tuning seeds (binding); if it does not, Roger decides whether to wait (question 2). R-a′, proposed
+in question 2 because V7ar will not exist: V1a (Apple wear, which passed the realism gate) with wear not forced around injected
+clusters, binding in the same way if Roger accepts it. R-b, no
 respiratory-rate noise: reported, with the gain's change. R-c, by sex and Apple Watch class, time to first red, interpolation:
 reported.
 
@@ -265,8 +269,13 @@ clusters favours the candidates that need consecutive nights.
 1. **Budget.** Is "no more red events than today on Apple" (section 9 (a)) the right bar, or may Apple spend up to the existing
    budget (3.00 per person-year, by sex) when detection rises? Recommendation: today's rate; Apple users would otherwise get more
    alerts than now for a gain that may not survive real wear.
-2. **Forced wear.** If the realism generator's real-wear variant (V7ar) is not built when this runs, wait for it or decide without
-   it? Recommendation: wait; the plain rule's advantage is the kind that forced wear inflates.
+2. **Forced wear.** The realism generator's Apple real-wear variant (V7ar) will not exist: its Stage A is on the branch, but V7a
+   failed the realism gate on wrist temperature (the realism record of 2 November 2026), so the realism preregistration does not
+   run V7ar, and building it would need a new realism preregistration. Wait for that, decide without a real-wear check, or use
+   R-a′ (V1a with wear not forced)? Forced wear only changes the nights around injected clusters, so V1a without it has the gate
+   statistics V1a passed with (the gate reads runs without injected clusters). Recommendation (updated 2 November 2026): R-a′ as
+   the binding real-wear row; the plain rule's advantage is the kind that forced wear inflates, and R-a′ tests that without
+   waiting.
 3. **C1, a plain rule on Apple.** Is replacing Longroad's statistical rule with a NightSignal-style rule on Apple acceptable in
    principle (it would be the published rule, adapted), if it wins? Recommendation: yes as an experiment; Methods copy would say so.
 4. **Fresh seeds.** Confirm 20261102–04 as the fresh set. Recommendation: yes.

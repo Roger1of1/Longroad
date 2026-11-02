@@ -1412,7 +1412,11 @@ docs) were traced through their callers; each fix below was checked against the 
     at least +2.0 points on the tuning seeds, then +1.0 on both the holdout seeds and fresh seeds 20261102–04 (never run); with
     the realism generator's real-wear variant binding if it exists. Adoption would be an engine output change: Roger's decision,
     ModelEngine 2.20.0, new Apple fingerprints. Questions for Roger in its section 13 (the budget, waiting for real wear, a plain
-    rule on Apple, the fresh seeds, and whether to fix the CLOCK_SHIFT defect in the lab first).
+    rule on Apple, the fresh seeds, and whether to fix the CLOCK_SHIFT defect in the lab first). Updated the same day after the realism gate: V7a
+    failed it, so V7ar (the Apple real-wear row the draft named) will not run; question 2 now proposes R-a′, V1a (which passed)
+    with wear not forced around injected clusters. Forced wear only touches the nights from three before to three after an
+    injected acute cluster (`InjectedEffect.forcedWornNights`) and the gate's dumps inject nothing, so R-a′ has V1a's gate
+    statistics.
 - **Merged into `main` on 2 November 2026** (Roger: "合并" after the Mac round on `5430c3d6`): pull request
   [Roger1of1/Longroad#4](https://github.com/Roger1of1/Longroad/pull/4), merge commit `c3f54b8d`. `main` now carries AgeEngine
   3.7.0, DQ-1 and RD-1 in shadow, AC-1's comparator arms and the approved plans. The work branch restarts from it; the two lanes
