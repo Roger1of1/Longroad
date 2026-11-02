@@ -78,6 +78,24 @@ Roger: "去github研究优化动作播放器因为最终要做成业内顶级流
   55 doubled outline px, no holes); `app-typecheck/run-all.sh` exit 0; lab `test_player` 47, `test_motion_tune` 22, `clip_check`,
   `test_pose_maker --editor` 12, `test_characters` 8, `test_smoothness` 11, `test_keypose_fit` 8, `pose.js check` 0 failing;
   `motion.js audit` unchanged; `smooth --compare` 0 worse, 16 better.
+- **How far a Home Screen widget can animate the figure** (`9da3413`, `docs/research/2026-11-02-widget-animation-limits.md`;
+  Roger, 2 November: widgets cannot animate normally, only the open-source timer-font technique gets near 30 fps; find how far it
+  goes for our figure). Ceiling (derived; nothing measured on a Home Screen yet): 30 poses a second in full-colour systemSmall on
+  the Home Screen, the walk in a one-second loop (walk set C's `loopSeconds = 1`, 8 % faster than the app's 1.08 s); tinted and
+  clear Home Screens, StandBy, the Lock Screen and Always-On show a still. The MVP's opaque stack bakes the backdrop into every
+  frame: one watercolor loop at 510 px is 1.43 MB of fonts (measured) and 29.8 MiB decoded (derived), at the reported 30 MB limit
+  by itself. New: a figure-only "exclusive" lane scheme (two shutters, each lane open exactly 1/30 s) allows transparent frames,
+  so sky, weather and position stay live: 0.13–0.76 MB of fonts and 2.7–4.8 MiB decoded per loop (measured/derived), also
+  systemMedium; a timer simulation finds exactly one lane open at every millisecond, but it needs the system to update 180 timers
+  together (unverified). Ranked techniques: entry transitions (up to 2 s) and `ProgressView(timerInterval:)` are documented; the
+  timer-font stack is public API used off-label (an Apple DTS engineer called it an unsupported hack with battery drain, 2024,
+  reported; one unconfirmed breakage report on iOS 26.2); the private `_clockHandRotationEffect` is reported broken for Xcode
+  26.1+ builds: avoid. Prototype (measured, Linux): her walk baked at 510 px (q88 1,428,832 B; q75 841,000 B; 255 px 486,044 B),
+  loop seam 0 pixels, planted shoe within −1.38…+1.05 px of the pencil line. Two test widgets added to the standalone MVP
+  (`examples/widget-animation-mvp/`: the opaque bank and "Figure Overlay (test)"), type-checked against the stub SDK only, with a
+  90-minute device test plan (recording analyser, Instruments memory, Power Profiler; pass: ≥ 27 changes/s, extension < 15 MB,
+  ≤ 5 % more power). Conflicts: spec 10.2/10.6/10.8 (no limb animation in the widget), 11.6 (15 MB target), D-UI-3, R-P6-6 and
+  animation plan step 5 assume a still. Media: `docs/specs/ui-mocks/widget/`.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 
