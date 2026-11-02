@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:longroad:schema:backup-envelope:5",
+  "title": "Longroad backup envelope",
+  "description": "The plaintext JSON inside an encrypted Longroad file (`.lrbackup`): a backup from Settings > Data > Export encrypted backup (`VitalsStore.exportEnvelope`, `ExportEnvelope` in Sources/Storage), and also the wrapper of a wellness export for a doctor or coach (`WellnessExportFile.envelope()`). The encrypted container around it is described in docs/schemas/README.md. Written by `VitalsExport.encrypt` with Foundation's JSONEncoder: dates as seconds since 1970, bytes as base64, non-finite doubles as the strings +inf, -inf and nan, no sorted keys (member order is unspecified and changes between runs). Read by `VitalsExport.decrypt` and merged into the store by `VitalsStore.importEnvelope`; members the reader does not know are ignored, and members added after the first backups are optional, which is what lets every older backup import. This schema describes what this version writes and accepts: objects are closed (`additionalProperties: false`), so any change to the writer's members must change this file in the same commit (docs/schemas/README.md, 'Changing a format').",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "engineVersion", "exportedAt", "observations", "settlements", "events", "journalTags"],
+  "properties": {
+    "schemaVersion": {
+      "description": "The store schema's major version when the file was written (`VitalsSchema.schema.version.major`): 5 since schema 5.0.0 (1 November 2026). It is not a version of this JSON shape: the shape is the same from 4 to 5, and the optional members below were added without a change of this number. An importer rejects a value above its own major (`ExportError.unsupportedVersion`) and accepts every value from 1 up.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "engineVersion": {
+      "description": "Provenance only, never read on import: the ModelEngine version of the engine snapshot when the backup was made (semantic version, for example 2.19.0), the empty string when no snapshot existed yet, or the marker wellness-export-v1 for a wellness export (`WellnessExportFile.envelopeMarker`), which the backup import refuses.",
+      "type": "string",
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+|wellness-export-v1)?$"
+    },
+    "exportedAt": {
+      "description": "When the file was made (the device clock; the wellness export uses its own generation time).",
+      "$ref": "#/$defs/timestamp"
+    },
+    "observations": {
+      "description": "Every raw observation in the store (`RawObservation`), oldest `observedAt` first: the WHOOP and Apple Watch records every engine output is replayed from. Merged by (kind, externalID); a newer local `sourceUpdatedAt` wins. Empty in a wellness export.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/observation" }
+    },
+    "settlements": {
+      "description": "Every daily settlement (`DailySettlement`, all 28 columns), oldest `settledAt` first: what each morning showed, including text a replay need not reproduce word for word. Merged by cycleID. Empty in a wellness export.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/settlement" }
+    },
+    "events": {
+      "description": "Every row of the append-only event log (`EventLogEntry`), oldest `recordedAt` first. Imported as a multiset: a row equal in all four members to a local row is not inserted again. A wellness export carries exactly one event, of kind wellnessExport.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "journalTags": {
+      "description": "Every WHOOP Journal answer imported from WHOOP's journal_entries.csv (`JournalTag`, docs/schemas/journal-entries-csv.md), oldest cycle first. The only data that cannot be replayed from observations. Merged by (cycleStart, question).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/journalTag" }
+    },
+    "sceneSnapshots": {
+      "description": "The latest 48 scene snapshots (`SceneSnapshotRecord`, `VitalsStore.keepSceneSnapshots`), oldest first. Written by every backup since phase 3; absent in older backups, read as empty.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/sceneSnapshot" }
+    },
+    "focusSessions": {
+      "description": "Every focus session (`FocusSessionRecord`), oldest start first. Written since phase 3; absent in older backups, read as empty.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/focusSession" }
+    },
+    "experimentUnits": {
+      "description": "Every personal-experiment unit (`ExperimentUnitRecord`), by plannedStart then unitID. Written since phase 4 (schema 4.0.0); absent in older backups, read as empty.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/experimentUnit" }
+    },
+    "appState": {
+      "description": "The App Group settings that travel with a backup (`ExportEnvelope.AppState`, chosen key by key in `AppStateBackup`). Absent in backups from before the phase 4 close and in envelopes that carry no settings (a wellness export, the journal CSV import); absent means that no setting is restored.",
+      "$ref": "#/$defs/appState"
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "description": "An instant as a JSON number of seconds since 1970-01-01T00:00:00Z (UTC), with a fraction when the instant has one (Foundation's `.secondsSince1970`). No time zone travels with it; local days come from the records themselves (a cycle's timezone offset).",
+      "type": "number"
+    },
+    "double": {
+      "description": "A binary64 value as a JSON number. A non-finite value is written as one of the strings +inf, -inf or nan (the archive's non-conforming float strategy), so that one bad value never stops a backup from being written.",
+      "anyOf": [
+        { "type": "number" },
+        { "enum": ["+inf", "-inf", "nan"] }
+      ]
+    },
+    "bytes": {
+      "description": "Bytes carried verbatim, as canonical padded base64 (Foundation's `.base64`); the empty string is zero bytes. What the bytes hold is named on each member; the importer never parses them.",
+      "type": "string",
+      "contentEncoding": "base64"
+    },
+    "statusTier": {
+      "description": "The four-step tier (`StatusTier`): 0 Recover, 1 Care, 2 Steady, 3 Go.",
+      "enum": [0, 1, 2, 3]
+    },
+    "observation": {
+      "description": "One raw observation (`ExportEnvelope.Observation`, `RawObservation` field for field).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "externalID", "payload", "observedAt", "fetchedAt", "sourceUpdatedAt"],
+      "properties": {
+        "kind": {
+          "description": "The record type (`ObservationKind`): cycle (`CycleRecord`), sleep (`SleepRecord`), recovery (`RecoveryRecord`), workout (`WorkoutRecord`, a phase 1 kind no build wrote, kept so that a backup carrying it still imports), whoopWorkout (`WhoopWorkoutRecord`), appleDaily (`AppleDailyRecord`, one Apple day's daytime aggregate) and appleNight (`AppleNightRecord`, one Apple Watch night). The importer stores any kind verbatim; this version writes and reads only these.",
+          "enum": ["cycle", "sleep", "recovery", "workout", "whoopWorkout", "appleDaily", "appleNight"]
+        },
+        "externalID": {
+          "description": "The record's own identifier: WHOOP's cycle, sleep or workout id, or the app's key for an Apple record (aw-<night anchor day> for a night).",
+          "type": "string"
+        },
+        "payload": {
+          "description": "The record as the store keeps it: the JSON of the kind's VitalsCore type, written by `VitalsStore`'s plain JSONEncoder (its dates are Foundation's default, seconds since 2001-01-01T00:00:00Z, not the envelope's 1970 epoch).",
+          "$ref": "#/$defs/bytes"
+        },
+        "observedAt": {
+          "description": "The moment the record describes (a cycle's or sleep's start, an Apple night's main sleep onset).",
+          "$ref": "#/$defs/timestamp"
+        },
+        "fetchedAt": {
+          "description": "When the app read it from WHOOP or HealthKit (provenance: tells a late read from a late source).",
+          "$ref": "#/$defs/timestamp"
+        },
+        "sourceUpdatedAt": {
+          "description": "The source's last-modified time (WHOOP's updated_at; for Apple records, the read that changed the content). A later value replaces the record and replays the engine from it.",
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "settlement": {
+      "description": "One daily settlement (`ExportEnvelope.Settlement`): the 15 columns of phases 1 and 2 and, in ageColumns, the 13 that phase 3 added.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycleID", "sleepID", "sourceUpdatedAt", "settledAt", "microlives", "microlivesLower", "microlivesUpper",
+        "baselineAgeLower", "baselineAgeUpper", "statusTier", "contextLabels", "headline", "advice", "dataQuality", "isProvisional"
+      ],
+      "properties": {
+        "cycleID": { "description": "The cycle the settlement belongs to; the merge key.", "type": "string" },
+        "sleepID": { "description": "The sleep paired with the cycle.", "type": "string" },
+        "sourceUpdatedAt": {
+          "description": "The recovery's updated_at the settlement was based on; a later one means WHOOP rescored the night.",
+          "$ref": "#/$defs/timestamp"
+        },
+        "settledAt": { "description": "When the morning was settled.", "$ref": "#/$defs/timestamp" },
+        "microlives": { "description": "The day's microlives, in microlives (one is 30 minutes of life expectancy).", "$ref": "#/$defs/double" },
+        "microlivesLower": { "description": "Lower end of the day's microlives interval, in microlives.", "$ref": "#/$defs/double" },
+        "microlivesUpper": { "description": "Upper end of the day's microlives interval, in microlives.", "$ref": "#/$defs/double" },
+        "baselineAgeLower": { "description": "Lower end of the weekly baseline body age interval, in years.", "$ref": "#/$defs/double" },
+        "baselineAgeUpper": { "description": "Upper end of the weekly baseline body age interval, in years.", "$ref": "#/$defs/double" },
+        "statusTier": { "description": "The tier the day's report showed (since Insights 1.3.0 the display tier).", "$ref": "#/$defs/statusTier" },
+        "contextLabels": {
+          "description": "The night's context labels (`ContextLabel` raw values), in their stored order (the settlement stores them sorted).",
+          "type": "array",
+          "items": {
+            "description": "One context label.",
+            "enum": ["TRAVEL", "TRAINING", "LATE", "WEEKEND", "EXOGENOUS", "TRANSIENT_IMMUNE", "LUTEAL", "ALTITUDE", "CLOCK_SHIFT", "FEELING_UNWELL"]
+          }
+        },
+        "headline": { "description": "The headline the person was shown that morning, verbatim.", "type": "string" },
+        "advice": { "description": "The advice the person was shown that morning, verbatim.", "type": "string" },
+        "dataQuality": {
+          "description": "`DataQuality`: complete (every source present), partial (some missing), unavailable (could not be assessed, a travel day). An importer skips a row with any other value.",
+          "enum": ["complete", "partial", "unavailable"]
+        },
+        "isProvisional": { "description": "True for the provisional settlement written at the 14:00 cut-off before the night was scored.", "type": "boolean" },
+        "ageColumns": {
+          "description": "The 13 age and microlife columns, all or none (added 29 October 2026). Absent for a row whose 13 columns are all at their defaults (no age settlement wrote them) and in every older backup; absent means the import keeps a local row's 13 columns.",
+          "$ref": "#/$defs/ageColumns"
+        }
+      }
+    },
+    "ageColumns": {
+      "description": "`ExportEnvelope.Settlement.AgeColumns`: the phase 3 columns of `DailySettlement`, field for field.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ageDelta", "ageIsCalibrating", "ageLine", "ageWeekIndex", "statusAdjustmentYears", "microlivesSleepComponent",
+        "microlivesStepsComponent", "microlivesIsEvaluable", "ladderPayload", "hasSleepRecord", "watchWornYesterday", "ageEngineVersion"
+      ],
+      "properties": {
+        "ageDelta": { "description": "The weekly baseline body age offset Δ_base, in years (`BaselineAgeEstimate.delta`).", "$ref": "#/$defs/double" },
+        "ageDisplayDelta": {
+          "description": "The whole-year offset shown after hysteresis; absent while calibrating.",
+          "type": "integer"
+        },
+        "ageIsCalibrating": { "description": "Whether the baseline body age is still calibrating.", "type": "boolean" },
+        "ageLine": { "description": "The typeset age line shown when the figure is tapped, verbatim.", "type": "string" },
+        "ageWeekIndex": { "description": "The week index of the estimate (`BaselineAgeEstimate.weekIndex`).", "type": "integer" },
+        "statusAdjustmentYears": { "description": "The day's status adjustment, in years (one-sided, clamped to ±0.375).", "$ref": "#/$defs/double" },
+        "microlivesSleepComponent": { "description": "The sleep component of the day's microlives, in microlives.", "$ref": "#/$defs/double" },
+        "microlivesStepsComponent": { "description": "The steps component of the day's microlives, in microlives.", "$ref": "#/$defs/double" },
+        "microlivesIsEvaluable": { "description": "Whether the day's microlives can be evaluated (false on travel days, whose values are still computed).", "type": "boolean" },
+        "ladderPayload": {
+          "description": "The picture's position ladder (`AgeEngine.MicrolifeLadder`) as JSON written by a sorted-keys JSONEncoder; its format follows ageEngineVersion. Zero bytes when no age settlement wrote it (the scene then uses the reference ladder).",
+          "$ref": "#/$defs/bytes"
+        },
+        "hasSleepRecord": { "description": "Whether a sleep record was paired with the night.", "type": "boolean" },
+        "watchWornYesterday": { "description": "Whether the Apple Watch was worn enough the day before.", "type": "boolean" },
+        "ageEngineVersion": {
+          "description": "The AgeEngine version that wrote these columns (semantic version), or empty when no age settlement ran.",
+          "type": "string",
+          "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$"
+        }
+      }
+    },
+    "event": {
+      "description": "One event log row (`ExportEnvelope.Event`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordedAt", "cycleID", "kind", "detail"],
+      "properties": {
+        "recordedAt": { "description": "When the event was recorded.", "$ref": "#/$defs/timestamp" },
+        "cycleID": { "description": "The cycle the event belongs to; empty for events tied to none (a night-source switch, a wellness export).", "type": "string" },
+        "kind": {
+          "description": "The event type, an open set named by each writer (degraded, engineRun, finding, settlement, dailyReport, nightSourceSwitch, issuedReadiness, bandUncertainty, wellnessExport and others); Storage never checks it, so a new kind needs no schema change. The detail's shape is per kind.",
+          "type": "string"
+        },
+        "detail": {
+          "description": "The event's payload, almost always JSON of the writer's type, with the writer's own coder (most use a plain or sorted-keys JSONEncoder, whose dates are seconds since 2001-01-01; `CanonicalJSON` writers use seconds since 1970). For kind wellnessExport it is the document of docs/schemas/wellness-export.schema.json.",
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    },
+    "journalTag": {
+      "description": "One WHOOP Journal answer (`ExportEnvelope.JournalTag`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycleStart", "cycleEnd", "question", "answeredYes", "notes"],
+      "properties": {
+        "cycleStart": { "description": "The start of the WHOOP cycle the answer belongs to; with question, the merge key.", "$ref": "#/$defs/timestamp" },
+        "cycleEnd": { "description": "The cycle's end (the start again when the CSV row had no end, a cycle in progress).", "$ref": "#/$defs/timestamp" },
+        "question": { "description": "The question's text, verbatim from WHOOP (one of the five mapped questions: alcohol, late caffeine, travel, sick, vaccine).", "type": "string" },
+        "answeredYes": { "description": "The answer.", "type": "boolean" },
+        "notes": { "description": "WHOOP's free-text note, verbatim (empty when none).", "type": "string" }
+      }
+    },
+    "sceneSnapshot": {
+      "description": "One scene snapshot (`ExportEnvelope.SceneSnapshot`): the picture's parameters the widget reads.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycleID", "generatedAt", "reason", "payload"],
+      "properties": {
+        "cycleID": { "description": "The cycle the scene was drawn for.", "type": "string" },
+        "generatedAt": { "description": "When the scene was composed; the merge key.", "$ref": "#/$defs/timestamp" },
+        "reason": { "description": "What triggered the refresh (free text from the scene service, for example settlement).", "type": "string" },
+        "payload": {
+          "description": "`SceneEngine.SceneSnapshot` in `CanonicalJSON` (sorted keys, dates as seconds since 1970), via `SceneSnapshotCodec`.",
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    },
+    "focusSession": {
+      "description": "One focus session (`ExportEnvelope.FocusSession`, the 13 columns of `FocusSessionRecord`). Optional members are absent while the session has not reached that step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionID", "kind", "start", "readingMinutes", "walkingMinutes", "segmentsPayload", "hrCoverage"],
+      "properties": {
+        "sessionID": { "description": "The session's identifier (a UUID string in every session the app writes); the merge key.", "type": "string" },
+        "kind": { "description": "`FocusKind`: reading or exercise.", "enum": ["reading", "exercise"] },
+        "start": { "description": "When the session started.", "$ref": "#/$defs/timestamp" },
+        "end": { "description": "When it ended; absent while running.", "$ref": "#/$defs/timestamp" },
+        "endReason": { "description": "`EndReason`: user, auto (exercise ended by activity recognition or a workout) or timeout; absent while running.", "enum": ["user", "auto", "timeout"] },
+        "statusTier": { "description": "The tier when the session started; absent when there was none.", "$ref": "#/$defs/statusTier" },
+        "readingMinutes": { "description": "The first pair's reading segment, in minutes.", "type": "integer", "minimum": 1 },
+        "walkingMinutes": { "description": "The first pair's walking segment, in minutes.", "type": "integer", "minimum": 1 },
+        "segmentsPayload": { "description": "The planned segments (`FocusSessionCodec.encodeSegments`, `CanonicalJSON`).", "$ref": "#/$defs/bytes" },
+        "costPayload": { "description": "The focus cost (`FocusSessionCodec.encodeCost`, `CanonicalJSON`); absent until computed.", "$ref": "#/$defs/bytes" },
+        "selfRating": { "description": "The one-to-five self rating (`SelfRating`); absent when not rated.", "type": "integer", "minimum": 1, "maximum": 5 },
+        "experimentArm": { "description": "The experiment's protocol label when the session was randomized; absent otherwise.", "type": "string" },
+        "hrCoverage": { "description": "Share of the session's heart-rate buckets with a reading, 0 to 1 (0 before the cost is computed).", "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "experimentUnit": {
+      "description": "One personal-experiment unit (`ExportEnvelope.ExperimentUnit`): the randomization log and the segment's outcome, which cannot be replayed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unitID", "sessionID", "readingIndex", "cycleID", "plannedStart", "payload", "updatedAt"],
+      "properties": {
+        "unitID": { "description": "The unit's identifier, <sessionID>#<readingIndex> in every unit the app writes; the merge key.", "type": "string" },
+        "sessionID": { "description": "The focus session the unit belongs to.", "type": "string" },
+        "readingIndex": { "description": "The reading segment's index within the session, from 0.", "type": "integer", "minimum": 0 },
+        "cycleID": { "description": "The cycle of the session's day.", "type": "string" },
+        "plannedStart": { "description": "The segment's planned start.", "$ref": "#/$defs/timestamp" },
+        "payload": { "description": "`Experiment.ExperimentUnit` in `CanonicalJSON` (`ExperimentCodec`).", "$ref": "#/$defs/bytes" },
+        "updatedAt": { "description": "The unit's last change; an older backup never takes a unit back past a newer local one.", "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "appState": {
+      "description": "`ExportEnvelope.AppState`. Each member is the App Group value's own bytes (Storage never decodes them); absent means the source device never stored that key, or stored bytes the app itself could not decode. On import a member that is absent or does not decode leaves the local value alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engineSeed": {
+          "description": "The engine's AR(1) calibration seed (`EngineSeed`, App Group key engine.seed) as a decimal string, so it keeps all 64 bits (a JSON number would lose those above 2^53).",
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "profileSettings": {
+          "description": "`Ingestion.ProfileSettings` JSON (key profile.settings; sorted-keys JSONEncoder, dates as seconds since 2001-01-01): regularly trained, life table and holiday region, VO2 max calibration and offset, sleeping RHR reference, WHOOP hardware changes.",
+          "$ref": "#/$defs/bytes"
+        },
+        "preferences": {
+          "description": "`AppCore.AppPreferences` JSON (key app.preferences, sorted keys). Carried whole; the import takes six items and keeps the local onboarding and notification choices.",
+          "$ref": "#/$defs/bytes"
+        },
+        "experimentLifecycle": {
+          "description": "`Experiment.ExperimentLifecycleState` in `CanonicalJSON` (key experiment.lifecycle, `ExperimentCodec`).",
+          "$ref": "#/$defs/bytes"
+        },
+        "forecastCalibration": {
+          "description": "`SceneEngine.ForecastCalibrationState` in `CanonicalJSON` (key forecast.calibration): the personal parameters of the energy forecast.",
+          "$ref": "#/$defs/bytes"
+        },
+        "notificationReadiness": {
+          "description": "`AppCore.NotificationReadiness`: a JSON array of the detector layers allowed to notify, sorted (key notification.readiness).",
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    }
+  }
+}

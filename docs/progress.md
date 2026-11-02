@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (TS-5's export and backup schemas, `docs/schemas/`; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -855,7 +855,8 @@ docs) were traced through their callers; each fix below was checked against the 
     `forecast-scoring` and `issuedReadiness` versions; no macOS fingerprint moved) and of the 31 October entry (Insights 1.3.0,
     SceneEngine 3.9.0, the C1 candidate 1.0.0, SceneRendering 3.3.0, the sorted label encoding). `CONTRIBUTING.md` ("引擎与契约")
     says every version bump adds a line there in the same commit, and its preregistration bullet points to the two templates. The
-    Longroad-owned JSON Schema for export and backup is a separate, larger task, not started.
+    Longroad-owned JSON Schema for export and backup is a separate, larger task (done on 2 November 2026: "TS-5, the export
+    and backup schemas" further down).
   - Checks: `python3 tools/strings.py check` unchanged; `run.sh --filter VitalsCoreTests` (the source guards): 251 tests passed.
 - **WG-1, widget and Live Activity hygiene (1 November 2026, the report's recommendation 23; no engine output change, nothing
   the widget draws changes):**
@@ -1273,6 +1274,76 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **TS-5, the export and backup schemas (2 November 2026; the research report's recommendation 21, lane a: documents and tests
+  only, no encoder, member name, key order, date strategy, format version or engine output changed).** The remaining part of
+  TS-5 (its documentation part is in "HK-5, EV-4, EV-5 and the documentation part of TS-5" above):
+  [docs/schemas/](schemas/README.md) is a Longroad-owned, machine-checked contract for every file a person's data leaves the phone in.
+  - **Inventory.** JSON: the backup envelope (`ExportEnvelope`, the plaintext inside `Longroad-<date>.lrbackup`) and the wellness
+    export (`WellnessExportFile`, the one event of an envelope marked `wellness-export-v1`, same container). CSV: the wellness
+    export's daily table (its `csv` member) and, as an input, WHOOP's `journal_entries.csv`. Binary: the AES-GCM container
+    (`VitalsExport`, format byte 1). Text: the redacted diagnostics report (Markdown for a person, no schema by choice). Never
+    exported: the store, the MetricKit archive, the App Group keys `AppStateBackup` leaves out, the Keychain.
+  - **Documents.** `backup-envelope.schema.json` and `wellness-export.schema.json` (draft 2020-12, URN `$id`s with the version,
+    a description on every member stating time frame, unit and statistic after IEEE 1752.1's conventions, required members,
+    enums for every closed set, numeric types; objects closed with `additionalProperties: false`, on purpose: the readers ignore
+    unknown members, which is what gives forward compatibility, and the schema describes exactly what this version writes, so a
+    renamed, dropped or unplanned member fails a test); `wellness-export-csv.md` and `journal-entries-csv.md` (column
+    contracts); `README.md` (inventory, the container's byte layout, nesting, conventions, versions, the rules for changing a
+    format, the tests); `examples/` with one sample per format version written: the phase 1 and phase 4 golden vectors'
+    plaintexts (decrypted by the documented layout, byte for byte), a schema version 5 backup and a wellness export.
+  - **Validator (`Tests/TestSupport/JSONSchema/`, no third-party package).** A strict RFC 8259 parser (member order, number text,
+    duplicate names refused) and a draft 2020-12 subset validator implementing only the 24 keywords the schemas use; any other
+    keyword, an unresolved `$ref`, a `required` name without a property or an object that leaves `additionalProperties`
+    undecided makes the schema fail to load. Coverage records which members were seen present and absent and which enum values
+    matched. `BackupArchiveJSON` replicates `VitalsExport`'s JSON settings for Linux.
+  - **Tests.** Linux and Mac: `JSONSchemaValidatorTests` (18), `BackupEnvelopeSchemaTests` (8: representative envelopes from
+    the production types validate; with the samples they reach every member and closed-set value; the enums equal
+    `StatusTier`, `ContextLabel`, `FocusKind`, `EndReason` and the rating range; every sample decodes to its exact value and
+    round-trips; non-finite doubles travel as strings; 14 breaking changes are rejected), `WellnessExportSchemaTests` (9,
+    InsightsTests: the builder's exports for every audience and hand-built ones covering every enum case validate; the enums
+    equal `MetricID`, `SourceDevice`, `MetricUnit`, `TrendKind`, `ChangeVerdict`, `EpisodeKind`, `ExportAudience` and
+    `ReportCopy.exportNotes`; the sample; the CSV contract against `MetricStyleCatalog` and the builder's CSV). The Linux
+    manifest compiles Storage's two Foundation-only files (`ExportEnvelope*.swift`) as `Storage` and those StorageTests files.
+    Mac only, type-checked on Linux against the stubs: `BackupContainerSchemaTests` (StorageTests: `VitalsExport.encrypt` writes
+    the replica's JSON value; `decrypt` reads every sample sealed by the documented layout; the golden vectors' plaintexts are
+    the samples; a real store's export validates; `ObservationKind`, `DataQuality` and the store major equal the schema's) and
+    `ExportFormatContractTests` (AppCoreTests: `WellnessExportFile` and its envelope validate, its constants, the sample through
+    `WellnessExportFile.decode`, the journal CSV table and example against `JournalEntriesCSV`). StorageTests now depends on
+    TestSupport, VitalsCore and FocusSession; the CryptoKit stub gained `AES.GCM`.
+  - **Findings (not changed; proposals for Roger):**
+    1. The wellness export has no entry point: no view model calls `InsightsPort.exportWellness` or `wellnessExport`, so no such
+       file exists yet. And it is sealed in Longroad's container, which only Longroad opens, while Longroad refuses to import
+       it: a doctor or coach could not read it. What should they receive? (A readable PDF or CSV through the share sheet would
+       be a privacy-policy change.)
+    2. Latent: `BackupImport.run` recognizes a wellness export only by the exact marker `wellness-export-v1`, so a future
+       format version with a new marker would pass the guard and be imported as a backup (its one event written into the log).
+       Proposed fix, before any version 2: refuse every `engineVersion` that starts with `wellness-export-` (or any envelope
+       with a `wellnessExport` event), with a test; no format change.
+    3. Latent: the wellness export is `CanonicalJSON`, whose encoder throws on a non-finite double, and `WellnessExportBuilder`
+       does not drop non-finite values from the monthly summaries, trends or coverage (the CSV leaves them empty, a backup
+       writes them as strings). One such value would make the whole export fail. Proposed fix: drop non-finite values in
+       `WellnessExportBuilder.months` as the CSV does, with a test; it changes nothing that is written today (such an export
+       fails now), so no Insights bump is proposed.
+    4. `schemaVersion` is the store schema's major, not a version of the envelope's JSON: five optional members were added
+       without a change, and 4 → 5 changed nothing. Readers cope because every addition is optional (now enforced by the
+       tests); a change that is not additive could not be signalled. Proposal: keep the additive rule; add an explicit envelope
+       format member only if a non-additive change is ever needed (a format change, Roger's decision).
+    5. Two epochs in one file: the envelope and every `CanonicalJSON` payload count seconds from 1970, the payloads written by a
+       plain `JSONEncoder` (observations, most event details, the profile settings) from 2001, Foundation's default. Harmless for
+       the app, whose readers use their writers' coders; an outside reader must know per payload, so each description says
+       which. No change proposed: it would change stored bytes.
+    6. A backup's member order is hash order (no `.sortedKeys`), so the same content gives different bytes on each export; no
+       reader depends on it (documented).
+  - **Validation (Linux):** `run.sh` 2,631 tests in 391 suites, exit 0, no failure (2,596 in 388 before, plus the 35 new);
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the
+    6 known Linux-only UITests errors); against its stubs, TestSupport, a testing build of Storage, the StorageTests golden vectors
+    with all of `Schemas/` (the Mac-only `BackupContainerSchemaTests` included) and `ExportFormatContractTests` type-check with 0
+    errors and 0 warnings, and an injected error is reported. `SubtitleWidth.swift` was left out of that TestSupport build: the
+    stubs' CoreText lacks its functions (an unrelated stub gap).
+  - **Needs the Mac:** the full StorageTests, InsightsTests and AppCoreTests suites with the new files, above all
+    `BackupContainerSchemaTests` (5 tests: the real CryptoKit, `VitalsExport` and SwiftData) and `ExportFormatContractTests` (5).
+  - **Not done:** schemas for the base64 payloads' own shapes (the App Group values and the observation records first), listed
+    in the README as the next step.
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?

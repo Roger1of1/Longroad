@@ -41,7 +41,10 @@ let package = Package(
         .target(name: "Storage", dependencies: ["VitalsCore"]),
         // ST-2 (1 November 2026): `Tests/StorageTests/Fixtures/` holds fixture stores and their README. `StoreFixtureTests`
         // reads them by path (`#filePath`); they are neither compiled nor bundled.
-        .testTarget(name: "StorageTests", dependencies: ["Storage"], exclude: ["Fixtures"]),
+        // TS-5 (2 November 2026): TestSupport (the JSON Schema validator and the schema files under docs/schemas/), VitalsCore and
+        // FocusSession (the export schema tests pin the schemas' closed sets to `StatusTier`, `ContextLabel`, `FocusKind` and
+        // `EndReason`). `Schemas/` holds those tests; tools/linux-check runs the Foundation-only ones on Linux.
+        .testTarget(name: "StorageTests", dependencies: ["Storage", "TestSupport", "VitalsCore", "FocusSession"], exclude: ["Fixtures"]),
         // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
         // 阶段 3 Task 12：`HealthKitSource.intradayBuckets` 返回 `SceneEngine.ActivityBucket`，故加 SceneEngine（它只依赖 VitalsCore）。
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine"]),
