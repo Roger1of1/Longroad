@@ -32,6 +32,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   counterfactual replay of the tiers. Nothing the app shows changes. Design note:
   [docs/plans/2026-11-02-dq1-apple-night-quality-shadow.md](docs/plans/2026-11-02-dq1-apple-night-quality-shadow.md); device
   check 79.
+- AC-1 in the replay lab (2 November 2026, lane b of the backend research): two external comparator arms, a NightSignal-style
+  rule (Alavi et al. 2022) and a Snyder-style CuSum (Mishra et al. 2020), reimplemented from the papers' Methods and run beside
+  Longroad's acute rule on the lab's null and acute populations, detection against alert rate at matched budgets
+  (`EngineReplayCLI --comparators`, section 38; preregistered in `docs/plans/2026-11-02-ac1-external-comparators-preregistration.md`).
 
 ### Changed outputs
 
@@ -65,6 +69,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   already ran, which now also returns the samples' end dates (`HealthQuerying.rmssdSampleIntervals`). nil is not encoded, so a
   night without RMSSD keeps HK-4's bytes; `quality` is outside `hasSameMeasurements`, so the key is written in place without a
   new stamp, and nothing settles again or replays.
+- Replay lab: a new section 38 (`--comparators`, AC-1). No engine output, existing replay section, preset or random stream changed
+  (the existing `--preset smoke` report is byte-identical).
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

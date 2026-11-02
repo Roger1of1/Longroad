@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1179,6 +1179,49 @@ docs) were traced through their callers; each fix below was checked against the 
     replayed on the synthetic population until that model exists; the preregistration follows it. Promotion is DQ-2, Roger's
     decision (with the 1–3 h short nights, the watchOS 26 staging epoch and the z-based REM rule), and needs a ModelEngine
     version bump.
+- **AC-1, external comparator arms in the replay lab (2 November 2026; the research report's recommendation 32, lane b; lab only,
+  no engine output change).** Roger asked on 2 November to keep working on the research recommendations overnight. The
+  [preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) (`ff8c29cf`) was committed before any comparator
+  code or run.
+  - **Arms (`Sources/EngineReplayLab`).** `NightSignalArm`: red when the night's sleeping RHR is at least δ bpm above the streaming
+    median of the earlier nights on n calendar-consecutive nights (Alavi et al. 2022: δ 4, n 2; yellow at δ − 1). `RHRCuSumArm`:
+    Mishra et al. 2020's online CuSum in nights: residuals against the 28 nights before, k = ½ of the 90% (or 99%) quantile of a
+    28-night baseline's residuals, C = max(0, C + z − k), significant above every value of the baseline's 28-value null (α 0.01),
+    red on two consecutive significant nights with C rising, a restart after more than 14 nights without data. Twelve details the
+    available Methods do not fix are marked A1–A12 in the preregistration and the code. nature.com and PMC were not reachable from
+    the session, so the rules come from search extracts of the Methods and the team's earlier notes
+    (`research/01-六角度调研.md`); check A1–A12 against the full texts before any Methods sentence or decision uses a number. No
+    code from the authors' repository was read (its licence is unverified).
+  - **Run (`ComparatorGrid`, `ComparatorTally`, `ComparatorSelection`, `ReplayReport+Comparators`).** The production engine's null
+    and acute runs per user, WHOOP-format and Apple Watch panels, tuning and holdout seeds in one CLI run
+    (`EngineReplayCLI --comparators`, `--preset full|smoke`, `--whoop-only`); Longroad and the 32 cells computed offline on the same
+    traces and counted on the rows where Longroad's confirmation layer is active; red events merged over 7 rows; the matched cell
+    = the best detection at or under Longroad's red-event rate on the tuning seeds, reported unchanged on the holdout seeds. New
+    report section 38 (markers `replay-results-ac1`); nothing in `docs/replay-results.md` is written yet.
+  - **Unchanged (S1):** the existing `--preset smoke` report is byte-identical before and after; no engine, scenario, data variant,
+    random stream, tally or existing report section changed (`ReplayReportTests` lists the new section).
+  - **Tests (`ComparatorArmTests`, 12):** hand-worked NightSignal sequences (red on night 2; +3 bpm, a missing night or a skipped
+    night index give no red; n = 3; the median), CuSum sequences (two significant nights with C rising, zero truncation, a dropped
+    candidate, the multiplier, the k floor, the restart after 15 missing nights and not after 14, the residuals), the grid, the
+    matching rule, the parallel run equal to the sequential one, and Longroad's row equal to the lab's own `NullTally` and
+    `AcuteVariantTally` on the same traces.
+  - **Validation (Linux):** `run.sh` 2,538 tests in 383 suites, exit 0, no failure (the 3 known issues aside; 2,526 before plus the
+    12 new).
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: AC-1"; code `8ac7a122`; about 14 minutes on 4 shared
+    cores, 25 CPU-minutes): S0 holds (Longroad 2.40 / 2.63 red events per active person-year, 390/574 and 386/579 clusters, as
+    section 37). At the published settings NightSignal raises 10.3 red events a year (1.9 red days per 30 person-days; Alavi et
+    al. report about 3.7) and detects 87.5% / 89.8%. At Longroad's budget on WHOOP-format data the best external cell detects
+    less: NightSignal δ 6 · n 3 44.4% / 45.4% (interpolated 56.5% / 51.6%) and CuSum q 0.99 · m 1.5 36.2% / 37.3%, against
+    Longroad's 67.9% / 66.7%. On Apple Watch data a plain three-night rule does as well or better: NightSignal δ 5 · n 3 50.0% /
+    49.2% at 1.52 / 1.89 red events, against Longroad's 43.0% / 46.6% at 1.73 / 1.78 (interpolated 52.6% / 47.4%), which fits
+    section 25 (the largest part of the Apple gap is respiratory-rate noise, which an RHR-only rule never reads). The matched NightSignal
+    cell's null reds follow drinking 95% of the time (base 51%, Longroad 64%). No decision follows; the Apple result is input for
+    AC-2, AC-3 and DQ-1.
+  - **Next:** the Mac run, when Roger next does a replay round: `swift run -c release EngineReplayCLI --comparators --preset full
+    --output docs/replay-results.md` (section 38, both seed sets and panels; nothing else in the file changes). It must reproduce
+    S0 and the matched cells of table 38.AC1; the rest of the numbers should match the preview line for line, as section 37's did.
+  - **Not done:** lr-inspect has no comparator section (InspectCore cannot link the lab; the arms would need a small target of their
+    own); A1–A12 are not yet checked against the papers' full texts.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine

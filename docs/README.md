@@ -61,6 +61,7 @@
 | [2026-10-30-behavior-week-sunday-night-preregistration.md](plans/2026-10-30-behavior-week-sunday-night-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the weekly sleep-midpoint SD test keeps the finished week's Sunday night (`rows[0...t]` for that channel only); offline lab variant, budgets and decision rule, `--behavior-week` commands |
 | [2026-10-30-swc-early-phase-cold-start-preregistration.md](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the SWC band's "first 8 weeks need ≥ 5 nights" rule restarts at a cold-start reset; 75-night outage scenario, T16 tier constraints, `--swc-early-phase` commands |
 | [2026-11-02-dq1-apple-night-quality-shadow.md](plans/2026-11-02-dq1-apple-night-quality-shadow.md) | DQ-1 design note (shadow only, not adopted): Apple night quality gates (heart-rate coverage, SDNN sample count, RMSSD over asleep stages), their thresholds and sources, the one stored input, lr-inspect section 14 and its counterfactual tier |
+| [2026-11-02-ac1-external-comparators-preregistration.md](plans/2026-11-02-ac1-external-comparators-preregistration.md) | AC-1 preregistration (lab only, no adoption): a NightSignal-style arm and a Snyder-style CuSum arm reimplemented from the papers' Methods (assumptions A1–A12), the 32-cell grid, detection against alert rate at Longroad's budget, `--comparators` (replay section 38) |
 
 ## release/：上架
 
