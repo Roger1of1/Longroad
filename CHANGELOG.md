@@ -41,7 +41,9 @@ and "RD-1".
   the synthetic users' wear, nightly noise, tails, skin temperature, sleep and weekend drinking look like the LifeSnaps data,
   each built from the production person on new random streams and checked against a realism gate before any replay
   (`EngineReplayCLI --realism`, section 39; `tools/replay-realism` `--variant` and `--gate`). Every existing scenario stays bit for
-  bit; nothing in the engines or the app changes.
+  bit; nothing in the engines or the app changes. The gate (TS-6 report section 9) passed the Apple Watch wear variant (V1a), the
+  ln RMSSD, skin-temperature and sleep variants and their WHOOP combination (V3–V7); the WHOOP wear, tail and Apple combination
+  variants failed. A Linux preview of the replay is in `docs/replay-previews-linux.md`; the Mac run goes with the next close-out.
 - RD-1, shadow only (research report, 2 November 2026): the slope tier gets a probability vector that is never shown. The engine
   service records the settled day's band uncertainty, the issued-readiness record carries P(tier = k), and lr-inspect section 12
   scores it against tomorrow's issued tier (draft EV-4 targets). No engine output, version or fingerprint changed.
