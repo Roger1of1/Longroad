@@ -25,7 +25,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 
 ### Changed outputs
 
-- AgeEngine 3.6.0 → 3.7.0 (this commit): systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg after
+- AgeEngine 3.6.0 → 3.7.0 (`1bb200a8`): systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg after
   Lewington 2002, w 0.5, × 0.75 from 60, counted with at least 3 cuff readings in 30 days), and a hypertension notification in the
   last 90 days no longer adds 2 years to the range's upper end (`AgeInputs.hasRecentHypertensionEvent`,
   `AgeInterval.hypertensionUpperExtension` and `AgeParameters.Hypertension` are gone). The centre, the range and the display move

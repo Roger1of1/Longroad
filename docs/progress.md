@@ -1006,9 +1006,9 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
-- **Body age without blood pressure (2 November 2026; AgeEngine 3.6.0 → 3.7.0):** Roger's yes to the merge also approved the
-  recommendation for decision 12's F6 and the separate call on the hypertension read (both out of body age for 1.0, as the wellness
-  wording audit and the EU launch research recommend). Done on the restarted branch:
+- **Body age without blood pressure (2 November 2026, `1bb200a8`; AgeEngine 3.6.0 → 3.7.0):** Roger's yes to the merge also
+  approved the recommendation for decision 12's F6 and the separate call on the hypertension read (both out of body age for 1.0,
+  as the wellness wording audit and the EU launch research recommend). Done on the restarted branch:
   - **AgeEngine 3.7.0.** Systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg inferred from Lewington 2002,
     w 0.5, × 0.75 from 60, r 1.0, reference 120 mmHg, counted with at least 3 cuff readings in 30 days), and an Apple Watch
     hypertension notification in the last 90 days no longer adds 2 years to the range's upper end. Gone: `AgeMetric.systolicBP`,
