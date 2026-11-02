@@ -66,6 +66,31 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case appleWatchLoadNone
         case appleWatchLoadStrain
         case appleWatchLoadColumn
+        /// TS-6 realism variants (`docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, section 3.8): new null
+        /// data variants built from the production person (`RealismModel`, random streams 20–24). Each changes only the quantities
+        /// its mechanisms name; the WHOOP forms are read like `production`, the Apple forms like `appleWatch`.
+        /// V1, G1: wear as a persistent, heterogeneous process (WHOOP path).
+        case realismWear
+        /// V1a, G1 on the Apple path.
+        case appleWatchRealismWear
+        /// V2, G2: Student-t tails for ln RMSSD, respiratory rate and skin temperature.
+        case realismTails
+        /// V3, G3: more nightly noise in ln RMSSD.
+        case realismHRVNoise
+        /// V4, G4: skin temperature less persistent and noisier.
+        case realismSkinTemperature
+        /// V5, G5: sleep more irregular and less weekly.
+        case realismSleep
+        /// V6, G5 + G6: weaker weekend drinking.
+        case realismSleepWeekend
+        /// V7: every mechanism whose single variant passed the realism gate (WHOOP path).
+        case realismAll
+        /// V7r: as V7, wear not forced around injected clusters.
+        case realismAllRealWear
+        /// V7a: V7 with its Apple measurement parts (Apple path).
+        case appleWatchRealismAll
+        /// V7ar: as V7a, wear not forced around injected clusters.
+        case appleWatchRealismAllRealWear
 
         /// Apple 口径（含消融）对应的消融；WHOOP 的各口径为 nil。
         public var appleAblation: AppleAblation? {
@@ -77,7 +102,10 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
             case .appleWatchWristTemperatureEverywhere: .wristTemperatureEverywhere
             case .appleWatchAllIdeal: .all
             case .appleWatchLoadNone, .appleWatchLoadStrain, .appleWatchLoadColumn: .baseline
+            case .appleWatchRealismWear, .appleWatchRealismAll, .appleWatchRealismAllRealWear: .baseline
             case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly, .hrvWander, .hrvWanderSinusoid: nil
+            case .realismWear, .realismTails, .realismHRVNoise, .realismSkinTemperature, .realismSleep, .realismSleepWeekend,
+                 .realismAll, .realismAllRealWear: nil
             }
         }
 
@@ -221,6 +249,9 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .appleWatchLoadNone: return base + "·只戴 Apple Watch（L∅：不用负荷）"
         case .appleWatchLoadStrain: return base + "·只戴 Apple Watch（L0：负荷进 strain 槽）"
         case .appleWatchLoadColumn: return base + "·只戴 Apple Watch（L1：负荷进回归块）"
+        case .realismWear, .appleWatchRealismWear, .realismTails, .realismHRVNoise, .realismSkinTemperature, .realismSleep,
+             .realismSleepWeekend, .realismAll, .realismAllRealWear, .appleWatchRealismAll, .appleWatchRealismAllRealWear:
+            return base + " · realism " + (RealismVariant(data).map(\.id) ?? data.rawValue)
         }
     }
 }

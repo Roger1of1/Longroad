@@ -14,6 +14,9 @@ struct NightDraws: Sendable {
     let seasonal: Double
     let isHoliday: Bool
     let drinks: Int
+    /// The drinking uniform and drink-count Gaussian behind `drinks` (kept for the realism variants' G6, `NightRawDraws`).
+    let uDrink: Double
+    let zDrinks: Double
     let randomLateMinutes: Double
     let isHotNight: Bool
     let trains: Bool
@@ -102,6 +105,8 @@ struct NightDraws: Sendable {
             seasonal: context.seasonal,
             isHoliday: context.isHoliday,
             drinks: drinks,
+            uDrink: uDrink,
+            zDrinks: zDrinks,
             randomLateMinutes: uLate < traits.sleep.lateNightProbability ? lateAmount : 0,
             isHotNight: isHot,
             trains: trains,

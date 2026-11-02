@@ -140,6 +140,9 @@ public enum UserReplay {
         unwellTags: [UnwellTag] = [],
         longTermInference: LongTermInferenceSettings = .production
     ) -> UserRunTrace {
+        // A realism data variant (TS-6) reads the variant person everywhere below: records, daytime heart rate, the cardio
+        // channels and the menstrual anchors (`SyntheticUser.realized`; the production person for every other data variant).
+        let user = user.realized(for: scenario.data)
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
         let daytime = user.traits.population == .phase7
@@ -401,7 +404,8 @@ public enum UserReplay {
                 lnSDNN: sdnnReading(cycleID: rows[t].cycleID).flatMap { $0.sdnn > 0 && $0.sdnn.isFinite ? log($0.sdnn) : nil },
                 sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount,
                 cusumGateWithheld: output.cusumGateWithheld,
-                daytimeHeartZ: output.baselineAuxiliaryZ?[.daytimeRestingHeartRate]
+                daytimeHeartZ: output.baselineAuxiliaryZ?[.daytimeRestingHeartRate],
+                resetKind: reset
             ))
         }
         return UserRunTrace(

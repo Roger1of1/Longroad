@@ -60,6 +60,10 @@ import Foundation
 // --acute-gap (the Apple acute-gap diagnosis, 2 November 2026; lab only): where Longroad's acute rule loses the infection clusters
 // AC-1's matched NightSignal-style cell detects, on the null and acute runs of both panels; writes section 39 (marker
 // replay-results-apple-acute-gap). --preset full (default, tuning seeds), holdout or smoke; --whoop-only skips the Apple Watch panel.
+// --realism (TS-6 realism variants, preregistration docs/plans/2026-11-02-replay-realism-generator-preregistration.md, section 7):
+// the variants that passed the realism gate beside production, on the population, users, nights and calibration budget of
+// --preset full (default), holdout, apple or apple-holdout; writes section 40 (markers replay-results-realism, -holdout, -apple,
+// -apple-holdout). It refuses to run before the gate's record is committed (`RealismGateRecord.current`, check S7).
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -139,6 +143,10 @@ if arguments.contains("--comparators") {
 }
 if arguments.contains("--acute-gap") {
     await runAcuteGap(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--realism") {
+    await runRealism(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -669,4 +677,38 @@ func runAcuteGap(arguments: [String]) async {
     }
     writeLine("done in \(clock.now - start)")
     emit(ReplayReport.acuteGapMarkdown(set, command: command), section: .acAppleGap, arguments: arguments)
+}
+
+/// `--realism`: the TS-6 realism variants that passed the gate beside production (section 40).
+func runRealism(arguments: [String]) async {
+    let name = value(after: "--preset", in: arguments) ?? "full"
+    guard let preset = RealismReplay.Preset(rawValue: name) else {
+        writeLine("--realism accepts full, holdout, apple or apple-holdout (got \(name))")
+        exit(2)
+    }
+    guard let record = RealismGateRecord.current else {
+        writeLine("--realism: the realism gate's record is not committed yet (preregistration section 4.5 item 6); nothing runs")
+        exit(2)
+    }
+    let split = RealismReplay.split(preset.arms, record: record)
+    var configuration = RealismReplay.configuration(preset, arms: split.run)
+    applyUsers(&configuration, arguments)
+    let section: ReplayReport.Section
+    switch preset {
+    case .full: section = .realism
+    case .holdout: section = .realismHoldout
+    case .apple: section = .realismApple
+    case .appleHoldout: section = .realismAppleHoldout
+    }
+    let command = commandLine(arguments)
+    writeLine("Realism replay (\(preset.rawValue)): \(configuration.populationSeeds.count * configuration.usersPerSeed) users, "
+        + "arms \(split.run.map(\.id).joined(separator: ", ")) (\(configuration.scenarios.count) scenarios), "
+        + "not run (gate): \(split.notRun.isEmpty ? "none" : split.notRun.map(\.id).joined(separator: ", "))…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let results = await RealismReplay.run(configuration, arms: split.run, notRun: split.notRun) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.realismMarkdown(results, command: command, section: section), section: section, arguments: arguments)
 }

@@ -168,7 +168,11 @@ struct AppleCohortTests {
         }
         // 车道 I T33b 的三个负荷口径（L∅ / L0 / L1）也是 Apple 口径，测量层同原口径（消融 = baseline）。
         let loadVariants: [ReplayScenario.DataVariant] = [.appleWatchLoadNone, .appleWatchLoadStrain, .appleWatchLoadColumn]
-        #expect(ReplayScenario.DataVariant.allCases.filter { $0.isAppleWatch }.count == AppleAblation.allCases.count + loadVariants.count)
+        // The TS-6 realism variants' Apple forms (V1a, V7a, V7ar) are Apple data too, with the original measurement layer.
+        let realismVariants: [ReplayScenario.DataVariant] = [.appleWatchRealismWear, .appleWatchRealismAll, .appleWatchRealismAllRealWear]
+        #expect(ReplayScenario.DataVariant.allCases.filter { $0.isAppleWatch }.count
+            == AppleAblation.allCases.count + loadVariants.count + realismVariants.count)
+        #expect(realismVariants.allSatisfy { $0.appleAblation == .baseline })
         #expect(loadVariants.allSatisfy { $0.appleAblation == .baseline })
         #expect(!ReplayScenario.DataVariant.production.isAppleWatch)
         #expect(ReplayScenario.apple(.baseline, effects: .none) == .appleNull)

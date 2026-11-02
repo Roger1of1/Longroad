@@ -90,6 +90,9 @@ public struct DayTrace: Sendable, Equatable {
     public let cusumGateWithheld: Bool
     /// 夜前白天零步心率的辅助 z（`DailyEngineOutput.baselineAuxiliaryZ`；阶段 7 Task 13 的 X 表）。没有白天心率或基线不足时 nil。
     public let daytimeHeartZ: Double?
+    /// The reset the engine's step 0 applied before this day (spec 5.7: more than 14 missing days reset the detectors, more
+    /// than 60 re-enter the cold start); the TS-6 realism tables count them (metric (b)).
+    public let resetKind: ResetKind
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -104,7 +107,7 @@ public struct DayTrace: Sendable, Equatable {
         swcStateReset: Bool = false,
         rhrDeviation: Double? = nil,
         relabelsChanged: [Int: ContextLabel]? = nil, lnSDNN: Double? = nil, sdnnSampleCount: Int? = nil,
-        cusumGateWithheld: Bool = false, daytimeHeartZ: Double? = nil
+        cusumGateWithheld: Bool = false, daytimeHeartZ: Double? = nil, resetKind: ResetKind = .none
     ) {
         self.row = row
         self.night = night
@@ -152,6 +155,7 @@ public struct DayTrace: Sendable, Equatable {
         self.sdnnSampleCount = sdnnSampleCount
         self.cusumGateWithheld = cusumGateWithheld
         self.daytimeHeartZ = daytimeHeartZ
+        self.resetKind = resetKind
     }
 
     /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。

@@ -1,7 +1,11 @@
 #!/bin/bash
 # The replay lab's synthetic population as one CSV row per user-night (research TS-6), for realism.py:
 #
-#   tools/replay-realism/dump-synthetic.sh [--preset full|holdout] [--users N] OUT.csv
+#   tools/replay-realism/dump-synthetic.sh [--preset full|holdout] [--users N] [--variant CASE] [--levels SPEC]
+#                                          [--mechanisms LIST] OUT.csv
+#
+# --variant, --levels and --mechanisms dump a TS-6 realism variant's null nights (synthetic-dump/main.swift; preregistration
+# docs/plans/2026-11-02-replay-realism-generator-preregistration.md, section 5); without them the dump is production's, as before.
 #
 # Builds synthetic-dump/main.swift against the repository's own EngineReplayLab (and the packages it imports) in a scratch
 # SwiftPM package outside the repository (REPLAY_REALISM_DIR, default $TMPDIR/longroad-replay-realism), with the sources linked
@@ -19,7 +23,7 @@ esac
 OUT=${*: -1}
 case "$OUT" in
     /*.csv) ;;
-    *) echo "usage: dump-synthetic.sh [--preset full|holdout] [--users N] /absolute/path/OUT.csv" >&2; exit 2 ;;
+    *) echo "usage: dump-synthetic.sh [--preset full|holdout] [--users N] [--variant CASE] [--levels SPEC] [--mechanisms LIST] /absolute/path/OUT.csv" >&2; exit 2 ;;
 esac
 case "$OUT" in
     "$ROOT"/*) echo "dump-synthetic: write the CSV outside the repository" >&2; exit 2 ;;

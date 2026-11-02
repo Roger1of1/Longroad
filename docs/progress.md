@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1273,6 +1273,91 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **TS-6 realism variants, Stage A (2 November 2026; the approved
+  [preregistration](plans/2026-11-02-replay-realism-generator-preregistration.md), section 12 item 2; lab and tools only, no
+  engine or app change, no version bump). No variant was dumped or replayed before this commit.**
+  - **Variants (`Sources/EngineReplayLab`).** Eleven data variants appended to `ReplayScenario.DataVariant` (`realismWear` …
+    `appleWatchRealismAllRealWear`, V1–V7ar of section 3.8) and random streams 20–24 appended to `ReplaySeed.Stream`.
+    `RealismModel.apply` builds the variant person from the production person: per-person parameters are the person's own draw
+    mapped linearly onto the new interval, nightly changes reuse the night's production draws (now kept in the plan as
+    `NightPlan.draws`, which changes no value), new numbers come only from streams 20–24 with fixed counts. G1 (wear class, long
+    gaps shared by both paths, a WHOOP and an Apple short-miss chain), G2 (Student-t innovations, also for Apple's device noise),
+    G3, G4 (the skin AR(1) rebuilt with the new φ), G5 (the workday share both ways, short nights from stream 24, the 60-minute
+    clamp in `PhysiologyModel` and `AppleReadingModel`) and G6 (the night's production uniform under the new multiplier), every
+    declared level (`RealismLevels`, `--levels` grammar), V7a's two Apple device-noise settings, and V7r / V7ar without forced
+    wear. `SyntheticUser.realized(for:)` gives each data variant its person; `UserReplay.run` and `PhysiologyModel.observe` read
+    it, so records, behaviour truth, check-ins, daytime heart rate, SRI truth and attribution all see the variant.
+    `DayTrace.resetKind` records the engine's step-0 reset for metric (b).
+  - **Replay (`--realism`, `RealismReplay`, `ReplayReport+Realism`).** Section 7.1's arms (27 scenarios on `full` / `holdout`,
+    12 on `apple` / `apple-holdout`), metrics (a)–(o) in a new section 40 (markers `replay-results-realism`, `-holdout`, `-apple`,
+    `-apple-holdout`). The CLI refuses to run until the gate's record is committed (`RealismGateRecord.current`, check S7).
+    `AssociationTally` gains per-behaviour reported counts and the short-sleep days (no existing table reads them).
+  - **Tools.** `dump-synthetic.sh` / `synthetic-dump/main.swift` take `--variant`, `--levels` and `--mechanisms`;
+    `realism.py --gate VARIANT` prints the typed targets and guards of sections 4.3–4.4, every statistic against its tolerance,
+    gaps per person-year on whole records, and the level the section 4.5 rule reads off a dump. Without the flags both tools
+    behave as before.
+  - **Tests (`RealismVariantTests`):** S1 (the existing cases and streams unchanged, production reads the production person),
+    S2 (each variant moves only the observation, plan and trait fields section 3 names, Apple readings change only in wear),
+    S4 (fixed draw counts on streams 20–24), S5 (V7r's null equals V7's, V7ar's V7a's), S6 (determinism, parallel = sequential),
+    the declared constants (E[L] 12.82, P(L ≥ 15) 0.284, hazards 0.0702 / 0.00083) and section 3.6 (d)'s check that the lab's
+    assemblers keep a short night as the main sleep. Two existing tests that list every case were extended for the new cases
+    (`AppleCohortTests.ablationPreset`, `ReplayReportTests.sectionMarkersAreDistinct`); no other existing test changed.
+  - **S1 on Linux:** the `--preset smoke` report is byte-identical before and after; `--final --preset apple` is byte-identical
+    before and after and equals section 37a. of `docs/replay-results.md` apart from the command line. `run.sh` 2,601 tests in
+    388 suites, exit 0 (2,587 in 387 before). `realism.py` without `--gate` prints what it printed before.
+  - **Found, not foreseen by the preregistration (reported, not changed):** on a phone `SleepSessionBuilder` keeps a main sleep
+    only from 3 hours asleep, so a short Apple Watch night (G5 (d)) would not be a night at all; the lab's Apple assembler builds
+    the session itself and keeps it. Section 3.6 (d) expected production to keep it. The acute rules start on day 28 after the
+    first scored night (a day count), not after 28 scored nights as section 2 and metric (b) say; table C reports the engine's rule.
+- **TS-6 realism gate (2 November 2026, on Linux from `898cbb8d`; the preregistration's section 4.5, before any replay of a
+  realism variant).** Record: [research/2026-11-01-replay-realism.md section 9](research/2026-11-01-replay-realism.md#9-the-realism-gate-of-the-generator-preregistration-2-november-2026);
+  in code `RealismGateRecord.current` (levels `g1.s=stronger`, every other setting primary). LifeSnaps fetched again into a
+  scratch directory outside the repository and deleted afterwards. S0g: a fresh production dump reproduces TS-6's tables.
+  - **Pass (tuning and holdout seeds):** V1a (G1 on the Apple path; T1a.1–T1a.4 inside, T1a.4 0.586 / 0.995), V3 (T3.1 0.226 /
+    0.214), V4, V5 (all seven settings at primary), V6 (T6.1 1.29 / 1.52 bpm) and V7 with G3–G6 (V7r follows it).
+  - **Fail, not replayed:** V1 (holdout T1.6 1.045 > 1.0 after s moved to its stronger level on the tuning seeds), V2 (T2.1
+    1.314 % and, at the stronger ν, 1.593 % < 1.60 %), V7a (wrist temperature: T4.2a 0.187 < 0.20 even with the 0.15 °C
+    alternative), so V7ar too.
+  - **Not foreseen, reported (TS-6 section 9.4):** check S3 does not hold as stated (the declared clamp at |e'| ≤ 6 and the
+    median of window SDs under heavy tails lower the SD 2–6 %; the code keeps the pooled variance; G2 failed anyway); V1 failed
+    but V1a passed, and section 4.5 has no rule for it: V7a was given V7's mechanisms as written (no G1), the other reading is
+    Roger's to decide; G1's gap rate rests on a class draw over 120 users (11 intermittent users on the tuning seeds, 21 on the
+    holdout seeds at s 0.15), which moves it by about ± 30 % between seed sets.
+- **TS-6 realism replay, Linux preview (2 November 2026, code at `20f2c11c`; informal, official numbers from the Mac):**
+  [replay-previews-linux.md, "TS-6 realism variants"](replay-previews-linux.md). Apple presets first. S0 holds (every production
+  row equals section 37 / 37h / 37a / 37ah), S5 holds (V7r's null equals V7's). Tuning seeds, holdout in brackets:
+  - **Apple Watch V1a** (persistent wear): infection detection 38.2 % (38.5 %) against 43.0 % (46.6 %); red events 1.45 (1.59)
+    against 1.73 (1.78); pushes 3.78 (4.09); detector resets 0.64 (1.06) per person-year against none. Every budget within, by
+    sex too.
+  - **WHOOP V7** (G3–G6): detection 62.2 % (66.5 %) against 67.9 % (66.7 %), with real wear (V7r) 56.8 % (61.7 %); red 2.55
+    (2.64), pushes 5.13 (5.48), possible 11.1 (11.6). V3 lowers the ln rMSSD decline detection to 15 % (13 %) from 22 % (21 %)
+    and the alcohol association to 46 % from 62 %; V5 lowers the weekly SRI by about 5 points and the moderate irregularity
+    detection to 48 % (50 %) from 55 % (58 %); every realism null row is within every 37.Ω budget on both seed sets.
+  - Readings, not decisions (preregistration section 9). The follow-ups it lists are Roger's: (i) a realism variant as the lab's
+    reference null, (ii) engine changes, (iii) Apple-specific targets; plus, from the gate, whether V7a should have held G1
+    (V1a passed, V1 failed) and whether to try G1 again with a larger population or a class quota (a new preregistration).
+  - **Official run with the next close-out round** (Roger's Mac, on the work branch carrying these commits; about 55 minutes
+    for the four presets; the dumps repeat the gate's production and V7 rows for the record, and also check that the dump tool
+    runs on macOS, which this session could not):
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset apple         --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset apple-holdout --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset full          --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset holdout       --output docs/replay-results.md
+    DATA=$TMPDIR/longroad-realism-data
+    python3 -I tools/replay-realism/fetch.py lifesnaps --sleep-times --out "$DATA"
+    tools/replay-realism/dump-synthetic.sh --preset full "$DATA/production.csv"
+    python3 -I tools/replay-realism/realism.py --synthetic "$DATA/production.csv" --lifesnaps "$DATA" --gate production > "$DATA/production.md"
+    tools/replay-realism/dump-synthetic.sh --preset full --variant realismAll --mechanisms G3,G4,G5,G6 --levels g1.s=stronger "$DATA/V7.csv"
+    python3 -I tools/replay-realism/realism.py --synthetic "$DATA/V7.csv" --lifesnaps "$DATA" --gate realismAll --mechanisms G3,G4,G5,G6 --levels g1.s=stronger > "$DATA/V7.md"
+    caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+    ```
+
+    Compare `$DATA/production.md` and `$DATA/V7.md` with TS-6 section 9 (a difference at the digits shown is a defect to
+    explain; the gate decision is not reopened), then delete `$DATA`. Never `--final … --output docs/replay-results.md` or a plain
+    `--preset full|holdout --output docs/replay-results.md` for this work (preregistration section 11).
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
@@ -2374,6 +2459,10 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - (Answered 2 November 2026, approved as recommended: RD-1's validation targets,
      [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
      probabilities stays a separate preregistration. The replay realism generator preregistration, approved the same day.)
+   - TS-6 realism variants (gate: TS-6 report section 9; preview: `replay-previews-linux.md`): the official `--realism` run goes
+     with the next close-out round; then the preregistration's follow-ups (a realism variant as the lab's reference null, engine
+     changes, Apple-specific targets), whether V7a should have held G1 (V1a passed while V1 failed; run as written, without it),
+     and whether G1 deserves a new attempt with a larger population or a class quota. Each is a new preregistration.
    - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
    - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).

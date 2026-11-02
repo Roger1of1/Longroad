@@ -143,6 +143,10 @@ public enum LifePlanner {
                     vo2MaxMeasurement: draw.zVO2Max,
                     standHours: draw.zStandHours,
                     irregularity: draw.zIrregularity
+                ),
+                draws: NightRawDraws(
+                    uDrink: draw.uDrink, zDrinks: draw.zDrinks, innovationRHR: draw.innovationRHR, innovationHRV: draw.innovationHRV,
+                    innovationRespiratory: draw.innovationRespiratory, innovationSkinTemp: draw.innovationSkinTemp
                 )
             ))
         }
