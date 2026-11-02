@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (body age without blood pressure, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (body age without blood pressure, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`; AC-1 comparator arms in the replay lab). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1070,6 +1070,12 @@ docs) were traced through their callers; each fix below was checked against the 
     now gives ±1.6 with a VO2 max calibration and ±4.2 without; it gave ±2.1 only because it carried cuff readings (anyone without
     them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] Item 11 of the open
     decisions (the night-shift SRI fix) is also an AgeEngine output change; it could ride on this bump instead of a later one.
+- **AC-1, external comparator arms in the replay lab (2 November 2026; the research report's recommendation 32, lane b; lab only,
+  no engine output change).** Roger asked on 2 November to keep working on the research recommendations overnight. The
+  [preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) is committed before any comparator code or run:
+  a NightSignal-style arm (Alavi et al. 2022) and a Snyder-style CuSum arm (Mishra et al. 2020), reimplemented from the papers'
+  Methods with twelve marked assumptions, a 32-cell grid, the matched-alert-budget rule (tuning seeds select, holdout seeds
+  confirm) and the structural checks. Implementation and the Linux preview follow.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
