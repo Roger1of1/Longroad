@@ -244,6 +244,8 @@ public struct RealismArmOutcome: Sendable, Equatable {
 public struct RealismResetTally: Sendable, Equatable {
     public var users = 0
     public var nights = 0
+    /// Reset episodes (one per gap of more than 14 missing days) that stayed detector resets, and those that re-entered the
+    /// cold start (more than 60).
     public var detectorResets = 0
     public var coldStarts = 0
     /// Users with at least one reset of either kind.
@@ -258,8 +260,26 @@ public struct RealismResetTally: Sendable, Equatable {
     public init(trace: UserRunTrace) {
         users = 1
         nights = trace.days.last.map { $0.night + 1 } ?? 0
-        detectorResets = trace.days.filter { $0.resetKind == .detectors }.count
-        coldStarts = trace.days.filter { $0.resetKind == .coldStart }.count
+        // The engine's step 0 resets on every day whose main channel has been missing for more than 14 days, so a long gap
+        // resets on each of its later placeholder rows and on the first row after it: one gap is one reset episode (a maximal
+        // run of rows with a reset), a cold-start re-entry when any row of it re-entered the cold start.
+        var inEpisode = false
+        var episodeColdStart = false
+        func close() {
+            guard inEpisode else { return }
+            if episodeColdStart { coldStarts += 1 } else { detectorResets += 1 }
+            inEpisode = false
+            episodeColdStart = false
+        }
+        for day in trace.days {
+            if day.resetKind == .none {
+                close()
+            } else {
+                inEpisode = true
+                if day.resetKind == .coldStart { episodeColdStart = true }
+            }
+        }
+        close()
         usersWithReset = detectorResets + coldStarts > 0 ? 1 : 0
         if let night = trace.days.first(where: \.layers.acuteRules)?.night { firstAcuteRulesNight = [night] }
         if let night = trace.days.first(where: \.layers.acuteCUSUM)?.night {

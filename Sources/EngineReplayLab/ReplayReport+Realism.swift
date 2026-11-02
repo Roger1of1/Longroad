@@ -69,6 +69,20 @@ extension ReplayReport {
         }
     }
 
+    static func realismKindTitle(_ kind: EffectOutcome.Kind) -> String {
+        switch kind {
+        case .infection: "infection clusters"
+        case .vaccine: "vaccine clusters"
+        case .vo2MaxDecline: "VO2 max decline over 8 weeks"
+        case .stepsDecline: "steps decline"
+        case .sleepIrregularity: "sleep-midpoint SD rise"
+        case .restingHeartRateRise: "sleep RHR slow rise"
+        case .hrvDecline: "ln rMSSD slow decline (long-term layer)"
+        case .hrvFastDecline: "ln rMSSD faster decline (long-term layer)"
+        case .hrvRise: "ln rMSSD rise (long-term layer)"
+        }
+    }
+
     /// The arms whose null run is on the WHOOP path / the Apple path.
     static func realismArms(_ results: RealismResults, apple: Bool? = nil) -> [RealismReplay.Arm] {
         results.arms.filter { apple == nil || $0.isApple == apple }
@@ -187,10 +201,12 @@ extension ReplayReport {
             ])
         }
         return "### C. Resets and activation (metric (b))\n\n"
-            + table(["Arm", "Detector resets / PY (> 14 missing days)", "Cold-start re-entries / PY (> 60)", "Users with a reset",
+            + table(["Arm", "Detector resets / PY (gaps > 14 missing days)", "Cold-start re-entries / PY (> 60)", "Users with a reset",
                      "First night of the acute rules: median / P90", "First night of the confirmation layer: median / P90",
                      "Users never confirmation-active"], rows)
-            + "\nPer calendar person-year of the null run. The acute rules start on day 28 after the first scored night "
+            + "\nPer calendar person-year of the null run; one reset per gap (the engine resets on every row of a gap after its "
+            + "14th missing day and on the row after it: counted once), a gap past 60 days counted as a cold-start re-entry only. "
+            + "The acute rules start on day 28 after the first scored night "
             + "(`Timeline.acuteRulesStartWeek`, a day count, not 28 scored nights); the confirmation layer after 56 scored nights. "
             + "Nights count from the user's first night.\n\n"
     }
@@ -371,7 +387,7 @@ extension ReplayReport {
                     let rows = user.filter { SRITally.weekBin($0) == bin }
                     return (sum: rows.compactMap(\.weeklyBias).reduce(0, +), count: rows.compactMap(\.weeklyBias).count)
                 }
-                return "\(SRITally.weekBinTitles[bin]) \(fixed(ratio(binned), 1))"
+                return "\(["0", "1", "2", "≥ 3"][bin]) unworn \(fixed(ratio(binned), 1))"
             }
             rows.append([
                 arm.id, "\(flat.count)", percent(share(observed.count, of: flat.count)), quantiles(truth), quantiles(observed),
@@ -424,7 +440,9 @@ extension ReplayReport {
             let outcomes = results.arm(arm.id).flatMap(\.effects)
             let groups = Dictionary(grouping: outcomes) { EffectGroup(kind: $0.kind, scenario: $0.scenario) }
             for group in groups.keys.sorted() {
-                rows.append([arm.id] + effectRow(title: group.kind.title, scenario: realismEffectTitle(group.scenario.effects), groups[group] ?? []))
+                rows.append([arm.id] + effectRow(
+                    title: realismKindTitle(group.kind), scenario: realismEffectTitle(group.scenario.effects), groups[group] ?? []
+                ))
             }
         }
         return "### L. Detection (metric (k), table 37.G's definitions)\n\n"
