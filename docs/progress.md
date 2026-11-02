@@ -1306,6 +1306,26 @@ docs) were traced through their callers; each fix below was checked against the 
     consistency, parallel equal to sequential, the section's prefix. `ReplayReportTests` lists section 41.
   - **Unchanged (S1):** the existing `--preset smoke` report is byte-identical before and after (`cmp`); no engine output,
     version, fingerprint, scenario, random stream or existing section changed.
+  - **Validation (Linux):** `run.sh` 2,611 tests in 390 suites, exit 0, no failure (2,596 in 388 before, plus the 15 new). No
+    Mac-only code was touched (ModelEngine, the replay lab, its CLI and their tests), so the app type-check was not needed.
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: RD-2's changepoint shadow"; code `d8638ec6`; tuning seeds
+    only, holdout untouched; Apple Watch panel). Null alarms 0.88 (sleeping RHR) and 0.26 (HRV) per person-year (WHOOP-format 1.39 /
+    0.93); 1.43 for women who do not record their cycle (unlabelled luteal rise), 0.18 for those who do, men 1.19; drinking and
+    TRAINING nights are not over-represented in the alarms, so the likely sources are what the independent model leaves out (season,
+    slow wander, autocorrelation; not verified). Steps found within 120 nights (chance in brackets): HRV −0.20 ln 42% (2%), −0.10
+    22% (2%), +0.20 48% (5%); RHR −3 bpm 62% (13%), −2 46% (13%), +3 48% (14%); median delays 25–36 nights. Production's long-term
+    layer on the same runs: HRV −0.20 11%, and 0% on SDNN-only watches by construction (the detector 34% there); RHR −3 bpm 38%, the
+    detector first in 27 of 35 where both report it (28 against 45 nights). Meanwhile an HRV −0.20 step moves the tier on 6.4 of 56
+    nights per person (65% toward Care), and an unlabelled RHR +3 bpm step raises red nights from 26.7 to 44.2 per 100 people in 8
+    weeks. Not ready to change anything at about one false alarm per person-year; nothing is adopted.
+  - **Not done:** an lr-inspect section (16) over a copied store was skipped rather than rushed; it would show the alarm rate on
+    real nights. **Needs the Mac:** the official section 41 (`swift run -c release EngineReplayCLI --level-shift --preset full`),
+    which may differ from Linux in the last bits (libm, B3).
+  - **Questions for Roger** (recommendations): (1) keep RD-2 in shadow, no promotion now: yes, since its null alarm rate is about
+    one per person-year; (2) next, the lr-inspect section on a copy of Roger's own store, to see how often it fires on real Apple
+    nights: recommended; (3) the result strengthens CY-1 (unlabelled cycles drive the false alarms) and raises a lane (c) question,
+    giving SDNN-only watches a long-term HRV signal (ln SDNN into the long-term layer, or a promoted detector): recommended as a
+    preregistration draft only after (2).
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?

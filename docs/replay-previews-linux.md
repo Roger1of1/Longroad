@@ -29,6 +29,7 @@
 | T33b Apple 白天负荷 | 36 / 36h（AJ2 / AJ3） | 两组种子都判 **L1**：Apple 感染检出 L∅ 42.3% / 46.1%、L0 = L1 = 43.0% / 46.6%（247 / 270 簇，负荷只动主滤波、不动急性层，L1 与 L0 的检出相同）；红色 1.71 → 1.73 / 1.80 → 1.78、推送 3.88 → 3.89 / 4.11 → 4.05、长期层 0.28 → 0.26 / 0.42 → 0.38，三行按性别硬预算都过 | **采纳 L1**（R-P7-I24）：`appleLoadProduction = .regressionColumn`、ModelEngine 2.19.0；macOS 正式回放若结论不同就退回预注册给出的那一档。实验室的负荷与 HRV 的关系是假设出来的，进实机清单复核 |
 | T28 收口：终版全量回放 | 37 / 37h / 37a / 37ah（Ω、AJ） | 终版引擎（2.19.0）两组种子硬预算**全过**：红色 2.40 / 2.63（≤ 3.00 / 3.15）、感染检出 67.9% / 66.7%（现行 66.0% / 67.9%，留出容差 −2 点）、推送 4.91 / 5.20、长期 0.45 / 0.54、行为 2.21 / 2.20、possible 11.1 / 12.0（≤ 12 / 13）、likely 一致；Apple 人群按性别 (iii) 全过（男红色 1.79 / 1.98、女 1.67 / 1.51） | 收口闸的数值一条（计划第 8 节）过。**正式回放已确认**（2026-10-07，owner 的 Mac，工作分支 `fdca748`，`tools/mac-close-out.sh`）：第 37 / 37h / 37a / 37ah 节与本预览逐行相同（只差输出路径与 Insights 版本标题） |
 | AC-1 external comparators (2 November 2026) | 38（AC1–AC5） | Longroad's row reproduces section 37 (S0). At Longroad's budget the best external cell detects less on WHOOP-format data (NightSignal δ 6 · n 3: 44.4% / 45.4% against 67.9% / 66.7%; interpolated 56.5% / 51.6%) but as much or more on Apple Watch data (δ 5 · n 3: 50.0% / 49.2% against 43.0% / 46.6%). Published NightSignal: 10.3 red events a year, 1.9 red days per 30 person-days, 87.5% | Mac run of `--comparators --preset full`; no decision (lab only); the Apple result goes to AC-2 / AC-3 / DQ-1 |
+| RD-2 changepoint shadow (2 November 2026) | 41（LS1–LS3） | Tuning seeds, Apple Watch panel first. Null alarms 0.88 (RHR) and 0.26 (HRV) per person-year (WHOOP-format 1.39 / 0.93), highest for women who do not record their cycle (1.43). Apple steps found within 120 nights: HRV −0.20 ln 42% (chance 2%; SDNN-only watches 34%, where the long-term layer finds 0%), RHR −3 bpm 62% (chance 13%) against the long-term layer's 38%, median delay 28 against 45 nights. An unlabelled RHR +3 bpm step adds 17.5 red nights per 100 people in 8 weeks | Mac run of `--level-shift --preset full`; no decision (lab only); promotion is lane (c) |
 
 
 
@@ -1492,3 +1493,175 @@ Null run, nights on which each rule is red (the reference rule stays red while i
 - Since phase 7 Task 15 the engine judges a night whose only R0 label is CLOCK_SHIFT against h × 1.25. This diagnosis follows the engine (`AcuteGapDiagnostics.contextMultiplier`; the run information checks it run by run). `CUSUMVariant` (table H) and `DayTrace.isOverThreshold` still use 1.5 on every R0 night, so their production rows can differ from the engine on a few runs; they are left as they are, because changing them would change existing sections.
 - No decision follows. Any change to the acute layer is an engine output change: it needs a preregistration committed before its replay, Roger's decision, a ModelEngine version bump and new fingerprints.
 
+## 2 November 2026: RD-2's changepoint shadow (section 41; `--level-shift`)
+
+> **Not official numbers.** A Linux preview of RD-2's replay evaluation (research report recommendation 37, lane b), run in a cloud
+> session on a lane of the work branch `claude/sleepy-meitner-fcf9up` (code at `d8638ec6`, ModelEngine 2.19.0, detector
+> `rd2-level-shift 1.0.0`; Swift 6.2.4, Ubuntu 24.04). Official numbers come from Roger's Mac (`swift run -c release
+> EngineReplayCLI --level-shift --preset full --output docs/replay-results.md`, which writes section 41 between the
+> `replay-results-rd2` markers). Every detector setting, the six injected steps and the metrics were declared in
+> [the design note](plans/2026-11-02-rd2-changepoint-shadow.md) (`1d21d4bd`) before any run and were not changed after these
+> results. An evaluation, not a selection: it reads only the **tuning seeds**, so the holdout and fresh seeds stay for a lane (c)
+> preregistration. The null runs are bitwise the lab's `.null` and `.appleNull`; each shifted run is the production engine on the
+> same rows with the step added to the readings. The detector calls `lgamma`, `log`, `log1p` and `exp`, so the Mac may differ in the
+> last bits and, rarely, in a borderline alarm (B3).
+
+**What the preview says** (tuning seeds 20260923–25, 120 users, 298.7 person-years; Apple Watch only unless noted):
+
+- **False alarms (LS1).** On the null runs the detector raises 0.88 sleeping-RHR alarms and 0.26 HRV alarms per person-year of
+  running nights (WHOOP-format data 1.39 and 0.93); 68% of people get at least one RHR alarm in their 2–3 years. The rate depends on
+  the cycle: women who do not record it, whose luteal rise is unlabelled, 1.43 RHR alarms per person-year; women who record it (their
+  LUTEAL nights are skipped) 0.18; on hormonal contraception 0.23; men 1.19. Drinking and TRAINING nights are not over-represented in
+  the alarms' new segments (21% and 5% of their nights against 22% and 5% of all nights), so the false alarms do not come from the
+  look-alikes the engine labels. The likely sources, not verified here, are what the independent Normal model leaves out: the slow
+  seasonal and wander components and night-to-night autocorrelation (φ 0.3–0.6 in the lab). The alarms' median shift is about 1.1
+  reference SDs. On stationary independent nights the unit tests find the same kind of false alarm occasionally (seed 5's HRV).
+- **Detection against chance (LS2).** A same-signed alarm within 120 nights of the step, and in brackets the same rule on the null run
+  at the same start: HRV −0.20 ln 42% (2%), −0.10 ln 22% (2%), +0.20 ln 48% (5%); sleeping RHR −3 bpm 62% (13%), −2 bpm 46% (13%),
+  +3 bpm 48% (14%). Median delays 25–36 nights (HRV −0.10: 47), quartiles from about 15 to 54; ĉ lands a median of 1–9 nights
+  after the true start (HRV −0.10: 18). WHOOP-format data, with denser nights: HRV −0.20 66% (15%) after 20 nights, RHR −3 bpm 65% (24%)
+  after 20.
+- **Production's long-term layer on the same runs.** On Apple data it reports HRV −0.20 for 11% of people (chance 1%): 30% of
+  Series 12 wearers and **0% on SDNN-only watches**, where ln SDNN reaches only the band, by construction; the detector finds 34% of
+  those people's steps at 1% chance. RHR −3 bpm: 38% (3%) against the detector's 62%; where both report it the detector is first in
+  27 of 35, with a median delay of 28 nights against the layer's 45. RHR +3 bpm 36% against 48%. On WHOOP-format data the layer
+  reports HRV ±0.20 for 61% (the detector 66–71%, earlier in 42–43 of 49–53).
+- **What production does meanwhile (LS3).** A −0.20 ln HRV step moves the slope's sustained tier on 6.4 of the 56 nights after it
+  for the average person (94% of people; 65% of those nights toward Care); Series 12 9.7 nights, SDNN-only 4.4 (probably because the
+  band's 0.20 floor absorbs part of it); WHOOP-format 11.6. An unlabelled RHR +3 bpm step raises red nights from 26.7 to 44.2 per 100 people in those
+  56 nights, yellow nights from 6.7 to 15.0 and gate-withheld confirmations from 169 to 335: a medication change can look like
+  illness for weeks. An RHR −3 bpm step halves them (10.8 red), which in a population without infections means fewer false reds and,
+  in life, a three-week loss of sensitivity until the lagged baseline catches up.
+- **In one line.** On Apple Watch data the shadow detector finds about half of the unlabelled steps that matter, three to six weeks in,
+  and it is the only layer that reports an HRV step on an SDNN-only watch; but at about one false alarm per person-year (more
+  without cycle records) it is not ready to change anything, and a promotion would have to cut that first (design note, last
+  section).
+- No decision follows. Nothing is adopted; the holdout seeds were not read.
+
+The CLI output follows, without its marker lines.
+
+### 41.A. Run information
+
+- Engine `ModelEngine` 2.19.0; detector `rd2-level-shift 1.0.0`; command `swift run -c release EngineReplayCLI --level-shift --preset full --output /tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/rd2-preview.md`
+- Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
+- Panels: Apple Watch only; WHOOP-format data (the same people)
+- Detector settings (design note `docs/plans/2026-11-02-rd2-changepoint-shadow.md`, declared before any run): hazard 1/180, at most 365 hypotheses, warm-up 28 clean nights, κ₀ 0.1, α₀ 2; alarm when P(a change 14–56 nights ago) ≥ 0.50, |Δ| ≥ 0.5 σ of the 28 rows before the change, held on 3 clean nights
+- Steps: from life-plan night 420 + (11 × user index mod 84), added to every reading from then on; detection within 120 nights, the transition read over 56
+
+### 41.LS1. False alarms: the detector on the null runs
+
+**Apple Watch only.** Alarms per person-year of running nights (after the warm-up), people with at least one, the median |Δ| / σ of the alarms, and two look-alikes: the share of the alarms' new-segment nights (ĉ to the alarm) with drinking in the life plan or a TRAINING label, against their share of all running nights.
+
+| Series | People | Running person-years | Alarms | Per person-year | People with ≥ 1 | Median abs(Δ)/σ | Drinking: alarm segments / all | TRAINING: alarm segments / all |
+|---|---|---|---|---|---|---|---|---|
+| Sleeping RHR | 120 | 280.8 | 247 | 0.88 | 81 (68%) | 1.10 | 21% / 22% | 5% / 5% |
+| · Men | 60 | 144.2 | 171 | 1.19 | 52 (87%) | 1.07 | 22% / 22% | 5% / 5% |
+| · Women recording their cycle | 29 | 66.1 | 12 | 0.18 | 8 (28%) | 1.32 | 19% / 21% | 5% / 5% |
+| · Women not recording it | 17 | 39.9 | 57 | 1.43 | 17 (100%) | 1.20 | 20% / 22% | 5% / 6% |
+| · Women on hormonal contraception | 14 | 30.6 | 7 | 0.23 | 4 (29%) | 0.92 | 15% / 25% | 2% / 3% |
+| · Series 12 / Ultra 4 (RMSSD) | 44 | 104.1 | 88 | 0.85 | 27 (61%) | 1.13 | 23% / 25% | 5% / 5% |
+| · Series 8–11 / Ultra 1–3 (SDNN only) | 57 | 134.6 | 131 | 0.97 | 44 (77%) | 1.05 | 20% / 20% | 5% / 5% |
+| · SE (SDNN only, no wrist temperature) | 19 | 42.1 | 28 | 0.66 | 10 (53%) | 1.29 | 20% / 22% | 5% / 5% |
+| Nightly HRV (ln RMSSD or ln SDNN) | 120 | 280.8 | 73 | 0.26 | 45 (38%) | 1.09 | 24% / 22% | 5% / 5% |
+| · Men | 60 | 144.2 | 58 | 0.40 | 34 (57%) | 1.11 | 24% / 22% | 4% / 5% |
+| · Women recording their cycle | 29 | 66.1 | 3 | 0.05 | 3 (10%) | 1.05 | 13% / 21% | 11% / 5% |
+| · Women not recording it | 17 | 39.9 | 9 | 0.23 | 6 (35%) | 1.11 | 22% / 22% | 3% / 6% |
+| · Women on hormonal contraception | 14 | 30.6 | 3 | 0.10 | 2 (14%) | 0.78 | 41% / 25% | 5% / 3% |
+| · Series 12 / Ultra 4 (RMSSD) | 44 | 104.1 | 46 | 0.44 | 23 (52%) | 1.08 | 26% / 25% | 4% / 5% |
+| · Series 8–11 / Ultra 1–3 (SDNN only) | 57 | 134.6 | 24 | 0.18 | 19 (33%) | 1.19 | 20% / 20% | 5% / 5% |
+| · SE (SDNN only, no wrist temperature) | 19 | 42.1 | 3 | 0.07 | 3 (16%) | 1.05 | 17% / 22% | 14% / 5% |
+
+**WHOOP-format data.** Alarms per person-year of running nights (after the warm-up), people with at least one, the median |Δ| / σ of the alarms, and two look-alikes: the share of the alarms' new-segment nights (ĉ to the alarm) with drinking in the life plan or a TRAINING label, against their share of all running nights.
+
+| Series | People | Running person-years | Alarms | Per person-year | People with ≥ 1 | Median abs(Δ)/σ | Drinking: alarm segments / all | TRAINING: alarm segments / all |
+|---|---|---|---|---|---|---|---|---|
+| Sleeping RHR | 120 | 283.8 | 394 | 1.39 | 91 (76%) | 1.12 | 17% / 22% | 15% / 15% |
+| · Men | 60 | 145.6 | 269 | 1.85 | 58 (97%) | 1.01 | 18% / 22% | 15% / 15% |
+| · Women recording their cycle | 29 | 67.0 | 32 | 0.48 | 12 (41%) | 1.23 | 10% / 21% | 17% / 16% |
+| · Women not recording it | 17 | 40.2 | 81 | 2.02 | 16 (94%) | 1.12 | 16% / 22% | 14% / 15% |
+| · Women on hormonal contraception | 14 | 31.0 | 12 | 0.39 | 5 (36%) | 1.70 | 27% / 25% | 10% / 15% |
+| Nightly HRV (ln RMSSD or ln SDNN) | 120 | 283.8 | 263 | 0.93 | 88 (73%) | 1.12 | 19% / 22% | 15% / 15% |
+| · Men | 60 | 145.6 | 179 | 1.23 | 55 (92%) | 1.08 | 20% / 22% | 15% / 15% |
+| · Women recording their cycle | 29 | 67.0 | 21 | 0.31 | 13 (45%) | 1.67 | 12% / 21% | 16% / 16% |
+| · Women not recording it | 17 | 40.2 | 47 | 1.17 | 15 (88%) | 1.18 | 18% / 22% | 15% / 15% |
+| · Women on hormonal contraception | 14 | 31.0 | 16 | 0.52 | 5 (36%) | 1.07 | 24% / 25% | 15% / 15% |
+
+### 41.LS2. Injected steps: the detector against production's long-term layer
+
+**Apple Watch only.** Detected: a same-signed alarm on the step's series within 120 nights; chance: the same rule on the person's null run. Delays and ĉ's error in nights, median [quartiles]. The long-term layer: a same-signed 8-week finding on the step's key (sleeping RHR, ln RMSSD) in the same window.
+
+| Step | People | Detector: detected | Chance | Delay | ĉ − start | Long-term layer: caught | Chance | Delay | Both / detector first / long-term first | Detector only | Long-term only |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| HRV −0.20 ln | 120 | 50 (42%) | 3 (2%) | 33 [21–44] | 8 [2–21] | 13 (11%) | 1 (1%) | 31 [24–49] | 9 / 7 / 2 | 41 | 4 |
+| HRV −0.20 ln · Series 12 (ln RMSSD) | 44 | 24 (55%) | 2 (5%) | 34 [20–44] | 8 [2–24] | 13 (30%) | 1 (2%) | 31 [24–49] | 9 / 7 / 2 | 15 | 4 |
+| HRV −0.20 ln · SDNN-only watches | 76 | 26 (34%) | 1 (1%) | 32 [22–44] | 8 [2–18] | 0 (0%) | 0 (0%) | — | 0 / 0 / 0 | 26 | 0 |
+| HRV −0.10 ln | 120 | 26 (22%) | 3 (2%) | 47 [29–64] | 18 [2–38] | 6 (5%) | 1 (1%) | 38 [25–51] | 3 / 2 / 1 | 23 | 3 |
+| HRV −0.10 ln · Series 12 (ln RMSSD) | 44 | 15 (34%) | 2 (5%) | 52 [30–85] | 26 [0–46] | 6 (14%) | 1 (2%) | 38 [25–51] | 3 / 2 / 1 | 12 | 3 |
+| HRV −0.10 ln · SDNN-only watches | 76 | 11 (14%) | 1 (1%) | 42 [29–56] | 14 [2–34] | 0 (0%) | 0 (0%) | — | 0 / 0 / 0 | 11 | 0 |
+| HRV +0.20 ln | 120 | 58 (48%) | 6 (5%) | 29 [21–42] | 2 [-1–14] | 12 (10%) | 1 (1%) | 44 [34–56] | 6 / 6 / 0 | 52 | 6 |
+| HRV +0.20 ln · Series 12 (ln RMSSD) | 44 | 23 (52%) | 3 (7%) | 23 [15–32] | 0 [-2–7] | 12 (27%) | 1 (2%) | 44 [34–56] | 6 / 6 / 0 | 17 | 6 |
+| HRV +0.20 ln · SDNN-only watches | 76 | 35 (46%) | 3 (4%) | 35 [25–44] | 8 [0–18] | 0 (0%) | 0 (0%) | — | 0 / 0 / 0 | 35 | 0 |
+| Sleeping RHR −3 bpm | 120 | 74 (62%) | 16 (13%) | 28 [17–45] | 3 [0–13] | 46 (38%) | 4 (3%) | 45 [33–62] | 35 / 27 / 8 | 39 | 11 |
+| Sleeping RHR −3 bpm · Series 12 (ln RMSSD) | 44 | 26 (59%) | 8 (18%) | 32 [19–47] | 2 [0–14] | 18 (41%) | 1 (2%) | 48 [34–61] | 13 / 10 / 3 | 13 | 5 |
+| Sleeping RHR −3 bpm · SDNN-only watches | 76 | 48 (63%) | 8 (11%) | 24 [17–38] | 4 [0–12] | 28 (37%) | 3 (4%) | 42 [34–64] | 22 / 17 / 5 | 26 | 6 |
+| Sleeping RHR −2 bpm | 120 | 55 (46%) | 16 (13%) | 36 [20–54] | 9 [0–25] | 26 (22%) | 4 (3%) | 54 [35–69] | 15 / 11 / 4 | 40 | 11 |
+| Sleeping RHR −2 bpm · Series 12 (ln RMSSD) | 44 | 17 (39%) | 8 (18%) | 31 [15–50] | 9 [0–26] | 9 (20%) | 1 (2%) | 48 [27–66] | 4 / 3 / 1 | 13 | 5 |
+| Sleeping RHR −2 bpm · SDNN-only watches | 76 | 38 (50%) | 8 (11%) | 38 [22–54] | 9 [0–24] | 17 (22%) | 3 (4%) | 54 [35–70] | 11 / 8 / 3 | 27 | 6 |
+| Sleeping RHR +3 bpm | 120 | 57 (48%) | 17 (14%) | 25 [15–38] | 1 [-2–13] | 43 (36%) | 5 (4%) | 39 [31–58] | 27 / 22 / 5 | 30 | 16 |
+| Sleeping RHR +3 bpm · Series 12 (ln RMSSD) | 44 | 19 (43%) | 7 (16%) | 26 [17–32] | 2 [-1–9] | 14 (32%) | 2 (5%) | 48 [31–71] | 9 / 9 / 0 | 10 | 5 |
+| Sleeping RHR +3 bpm · SDNN-only watches | 76 | 38 (50%) | 10 (13%) | 22 [14–44] | 1 [-3–16] | 29 (38%) | 3 (4%) | 37 [31–50] | 18 / 13 / 5 | 20 | 11 |
+
+**WHOOP-format data.** Detected: a same-signed alarm on the step's series within 120 nights; chance: the same rule on the person's null run. Delays and ĉ's error in nights, median [quartiles]. The long-term layer: a same-signed 8-week finding on the step's key (sleeping RHR, ln RMSSD) in the same window.
+
+| Step | People | Detector: detected | Chance | Delay | ĉ − start | Long-term layer: caught | Chance | Delay | Both / detector first / long-term first | Detector only | Long-term only |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| HRV −0.20 ln | 120 | 79 (66%) | 18 (15%) | 20 [15–24] | 1 [-3–5] | 73 (61%) | 2 (2%) | 32 [20–48] | 49 / 42 / 5 | 30 | 24 |
+| HRV −0.10 ln | 120 | 53 (44%) | 18 (15%) | 25 [19–44] | 3 [-4–19] | 22 (18%) | 2 (2%) | 42 [21–67] | 15 / 14 / 1 | 38 | 7 |
+| HRV +0.20 ln | 120 | 85 (71%) | 18 (15%) | 20 [16–26] | 1 [0–9] | 73 (61%) | 2 (2%) | 45 [33–62] | 53 / 43 / 10 | 32 | 20 |
+| Sleeping RHR −3 bpm | 120 | 78 (65%) | 29 (24%) | 20 [15–31] | 2 [-1–10] | 60 (50%) | 5 (4%) | 40 [30–62] | 43 / 39 / 4 | 35 | 17 |
+| Sleeping RHR −2 bpm | 120 | 69 (57%) | 29 (24%) | 26 [17–38] | 2 [-1–18] | 27 (22%) | 5 (4%) | 50 [32–79] | 20 / 18 / 2 | 49 | 7 |
+| Sleeping RHR +3 bpm | 120 | 68 (57%) | 23 (19%) | 21 [15–40] | 2 [-2–10] | 52 (43%) | 10 (8%) | 42 [30–63] | 33 / 29 / 4 | 35 | 19 |
+
+### 41.LS3. Production during the transition: the slope's tier and the acute layer in the 56 nights after the start
+
+**Apple Watch only.** Tier: nights whose sustained band position differs from the null run's (per person), the share of them on the step's side (below for a fall, above for a rise), and the people with any. Acute layer: red, yellow and gate-withheld nights per 100 people, the shifted run against the null run.
+
+| Step | People | Tier nights changed per person | On the step's side | People with a change | Red (shifted / null) | Yellow (shifted / null) | Withheld (shifted / null) |
+|---|---|---|---|---|---|---|---|
+| HRV −0.20 ln | 120 | 6.4 | 65% | 113 (94%) | 25.8 / 26.7 | 6.7 / 6.7 | 165.8 / 169.2 |
+| HRV −0.20 ln · Series 12 (ln RMSSD) | 44 | 9.7 | 66% | 44 (100%) | 36.4 / 38.6 | 11.4 / 11.4 | 159.1 / 168.2 |
+| HRV −0.20 ln · SDNN-only watches | 76 | 4.4 | 65% | 69 (91%) | 19.7 / 19.7 | 3.9 / 3.9 | 169.7 / 169.7 |
+| HRV −0.10 ln | 120 | 3.1 | 56% | 102 (85%) | 26.7 / 26.7 | 6.7 / 6.7 | 168.3 / 169.2 |
+| HRV −0.10 ln · Series 12 (ln RMSSD) | 44 | 4.6 | 57% | 42 (95%) | 38.6 / 38.6 | 11.4 / 11.4 | 165.9 / 168.2 |
+| HRV −0.10 ln · SDNN-only watches | 76 | 2.2 | 55% | 60 (79%) | 19.7 / 19.7 | 3.9 / 3.9 | 169.7 / 169.7 |
+| HRV +0.20 ln | 120 | 7.2 | 72% | 116 (97%) | 26.7 / 26.7 | 6.7 / 6.7 | 169.2 / 169.2 |
+| HRV +0.20 ln · Series 12 (ln RMSSD) | 44 | 10.0 | 69% | 43 (98%) | 38.6 / 38.6 | 11.4 / 11.4 | 168.2 / 168.2 |
+| HRV +0.20 ln · SDNN-only watches | 76 | 5.7 | 76% | 73 (96%) | 19.7 / 19.7 | 3.9 / 3.9 | 169.7 / 169.7 |
+| Sleeping RHR −3 bpm | 120 | 0.5 | 24% | 20 (17%) | 10.8 / 26.7 | 5.8 / 6.7 | 80.0 / 169.2 |
+| Sleeping RHR −3 bpm · Series 12 (ln RMSSD) | 44 | 0.9 | 25% | 10 (23%) | 18.2 / 38.6 | 11.4 / 11.4 | 72.7 / 168.2 |
+| Sleeping RHR −3 bpm · SDNN-only watches | 76 | 0.2 | 20% | 10 (13%) | 6.6 / 19.7 | 2.6 / 3.9 | 84.2 / 169.7 |
+| Sleeping RHR −2 bpm | 120 | 0.5 | 22% | 18 (15%) | 12.5 / 26.7 | 5.8 / 6.7 | 105.8 / 169.2 |
+| Sleeping RHR −2 bpm · Series 12 (ln RMSSD) | 44 | 0.9 | 27% | 11 (25%) | 20.5 / 38.6 | 11.4 / 11.4 | 125.0 / 168.2 |
+| Sleeping RHR −2 bpm · SDNN-only watches | 76 | 0.2 | 12% | 7 (9%) | 7.9 / 19.7 | 2.6 / 3.9 | 94.7 / 169.7 |
+| Sleeping RHR +3 bpm | 120 | 0.6 | 30% | 24 (20%) | 44.2 / 26.7 | 15.0 / 6.7 | 335.0 / 169.2 |
+| Sleeping RHR +3 bpm · Series 12 (ln RMSSD) | 44 | 0.7 | 25% | 8 (18%) | 63.6 / 38.6 | 22.7 / 11.4 | 288.6 / 168.2 |
+| Sleeping RHR +3 bpm · SDNN-only watches | 76 | 0.5 | 33% | 16 (21%) | 32.9 / 19.7 | 10.5 / 3.9 | 361.8 / 169.7 |
+
+**WHOOP-format data.** Tier: nights whose sustained band position differs from the null run's (per person), the share of them on the step's side (below for a fall, above for a rise), and the people with any. Acute layer: red, yellow and gate-withheld nights per 100 people, the shifted run against the null run.
+
+| Step | People | Tier nights changed per person | On the step's side | People with a change | Red (shifted / null) | Yellow (shifted / null) | Withheld (shifted / null) |
+|---|---|---|---|---|---|---|---|
+| HRV −0.20 ln | 120 | 11.6 | 69% | 120 (100%) | 29.2 / 30.0 | 16.7 / 18.3 | 200.8 / 208.3 |
+| HRV −0.10 ln | 120 | 6.3 | 60% | 117 (98%) | 31.7 / 30.0 | 18.3 / 18.3 | 209.2 / 208.3 |
+| HRV +0.20 ln | 120 | 11.4 | 70% | 120 (100%) | 30.0 / 30.0 | 18.3 / 18.3 | 213.3 / 208.3 |
+| Sleeping RHR −3 bpm | 120 | 0.9 | 26% | 33 (28%) | 19.2 / 30.0 | 10.8 / 18.3 | 108.3 / 208.3 |
+| Sleeping RHR −2 bpm | 120 | 0.7 | 24% | 27 (22%) | 22.5 / 30.0 | 12.5 / 18.3 | 140.0 / 208.3 |
+| Sleeping RHR +3 bpm | 120 | 0.9 | 21% | 37 (31%) | 61.7 / 30.0 | 35.8 / 18.3 | 470.0 / 208.3 |
+
+### 41.N. Reading notes
+
+- Lab only: no engine output, existing section, scenario, data variant or random stream changes. Each shifted run is the production engine on the person's null-run rows with the step added to the readings (`ReadingShift`); the null runs are bitwise the lab's `.null` and `.appleNull`.
+- The detector restarts at labelled resets (a hardware change, a construct switch, more than 60 rows without data) and skips the nights the lagged baseline skips and LUTEAL nights; it reads each night's labels as the engine had them.
+- On an SDNN-only Apple Watch ln SDNN reaches only the slope's band, so the long-term layer cannot report an HRV step there by construction.
+- An alarm needs a new segment at least 14 nights old plus 3 held nights; an alarm sooner than that after the start places ĉ before the start (the ĉ − start column). Chance columns are the same rule on the null run at the same start night.
+- Nothing is selected or adopted (design note, last section): a promotion is lane (c), with Roger's decision and a preregistration on fresh seeds.

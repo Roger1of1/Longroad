@@ -7,6 +7,9 @@ fingerprint changes, nothing is stored, shown or pushed. Every setting below was
 evaluation was run and was not changed after its results. Promoting anything is lane (c): Roger's decision, a preregistration
 committed before any replay, a ModelEngine version bump and new fingerprints (last section).*
 
+*Status, 2 November 2026: implemented (`d8638ec6`, `ModelEngine.LevelShiftShadow`, replay section 41); Linux preview in
+[replay-previews-linux.md](../replay-previews-linux.md), "2 November 2026: RD-2's changepoint shadow". Nothing is adopted.*
+
 ## Why
 
 The public build is Apple Watch only (Roger, 2 November 2026: Apple Watch is the main body). Some level shifts in its nightly
