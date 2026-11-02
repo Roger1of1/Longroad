@@ -2,6 +2,13 @@ import SwiftUI
 import WidgetKit
 
 @main
+struct LongroadRunnerWidgets: WidgetBundle {
+    var body: some Widget {
+        LongroadRunnerWidget()
+        FigureOverlayWidget()
+    }
+}
+
 struct LongroadRunnerWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: RunnerTiming.widgetKind, provider: RunnerProvider()) { entry in

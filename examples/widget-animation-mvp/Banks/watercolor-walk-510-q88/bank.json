@@ -1,0 +1,12 @@
+{
+  "name": "watercolor-walk-510-q88",
+  "source": "young body, Steady, slope 5.0\u00b0, walk set C in loop mode (1.0 s), strip tolerance 1.0 px",
+  "loopSeconds": 1,
+  "framesPerLoop": 30,
+  "fonts": "Longroad2DRun0-Regular ... Longroad2DRun29-Regular (the MVP's names: a drop-in replacement)",
+  "edge": 510,
+  "quality": 88,
+  "fontBytesPerLoop": 1428832,
+  "decodedBytesPerFrame": 1040400,
+  "decodedBytesPerLoop": 31212000
+}

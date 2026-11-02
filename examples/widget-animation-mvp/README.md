@@ -149,6 +149,35 @@ python3 Tools/compare_frames.py Resources/Frames <fresh legacy export>   # optio
 
 None of the new banks is wired into `project.yml` or installed on a device.
 
+## The watercolor figure and the Figure Overlay test (2 November 2026)
+
+Findings, numbers and the device test plan are in
+[docs/research/2026-11-02-widget-animation-limits.md](../../docs/research/2026-11-02-widget-animation-limits.md).
+
+- `Banks/watercolor-walk-510-q88/` and `Banks/watercolor-walk-255-q88/`: the app's own walk (FigureRig set C in its loop mode,
+  one cycle per second) drawn with the illustrator's parts on the systemSmall picture, baked with the MVP's font names. Make
+  **Running Person** play one with `Tools/watercolor/use_bank.sh watercolor-walk-510-q88` (`legacy` restores the cartoon
+  runner), then `xcodegen generate` and build. No Swift or `project.yml` change.
+- **Figure Overlay (test)**, a second small widget (`Widget/FigureOverlayWidget.swift`, `Shared/FigureOverlayAnimation.swift`):
+  the same walk as transparent pictures (`Resources/Fonts/LRFigure0..29`, PNG in OT-SVG) over a backdrop drawn as an ordinary
+  image (`OverlayBackdrop`), with the exclusive lane scheme: every lane is open for exactly 1/30 s, so one figure shows at a
+  time. A double figure or a blink on the device means iOS does not update all timers together. Its background is removable,
+  so it can be tried in StandBy.
+- Rebuild the banks and the overlay (Linux or Mac; Swift toolchain, and Pillow, numpy and fontTools in a scratch virtual
+  environment):
+
+```sh
+Tools/watercolor/run_loop_probe.sh loop /tmp/walk-loop-1s.json 1        # FigureRig's loop mode, 30 fps
+Tools/watercolor/run_loop_probe.sh home /tmp/walk-home.json             # Home's walk, for the contact comparison
+python Tools/watercolor/bake_watercolor_walk.py --poses /tmp/walk-loop-1s.json --home /tmp/walk-home.json \
+    --out build/watercolor --banks Banks --overlay build/overlay        # then copy build/overlay/Fonts into Resources/Fonts
+python Tools/watercolor/simulate_lanes.py                               # the lane schemes' timer arithmetic
+python Tools/watercolor/analyze_recording.py REC.mp4 --bank Banks/watercolor-walk-510-q88   # or --overlay; --self-test
+```
+
+- `Evidence/watercolor-walk/`: the bake's measurements (font bytes, decoded bytes, JPEG error, seam, foot contact, overlay
+  tile) and the lane simulation's output.
+
 ## Device checks to record
 
 | Check | What to look for |

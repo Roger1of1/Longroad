@@ -1,0 +1,265 @@
+{
+  "source": "young body, Steady, slope 5.0\u00b0, walk set C in loop mode (1.0 s), strip tolerance 1.0 px",
+  "loopSeconds": 1,
+  "framesPerLoop": 30,
+  "slopeDegrees": 5,
+  "u": 0.62,
+  "uProjected": 0.86,
+  "banks": [
+    {
+      "edge": 510,
+      "quality": 88,
+      "fontBytesPerLoop": 1428832,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        47184,
+        47928
+      ],
+      "jpegBytesPerLoop": 1039886,
+      "decodedBytesPerFrame": 1040400,
+      "decodedBytesPerLoop": 31212000,
+      "jpegErrorMax": 78,
+      "jpegErrorMean": 1.233
+    },
+    {
+      "edge": 510,
+      "quality": 75,
+      "fontBytesPerLoop": 841000,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        27716,
+        28240
+      ],
+      "jpegBytesPerLoop": 599006,
+      "decodedBytesPerFrame": 1040400,
+      "decodedBytesPerLoop": 31212000,
+      "jpegErrorMax": 88,
+      "jpegErrorMean": 1.729
+    },
+    {
+      "edge": 510,
+      "quality": 60,
+      "fontBytesPerLoop": 592492,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        19484,
+        19928
+      ],
+      "jpegBytesPerLoop": 412628,
+      "decodedBytesPerFrame": 1040400,
+      "decodedBytesPerLoop": 31212000,
+      "jpegErrorMax": 98,
+      "jpegErrorMean": 2.054
+    },
+    {
+      "edge": 340,
+      "quality": 88,
+      "fontBytesPerLoop": 763076,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        25168,
+        25620
+      ],
+      "jpegBytesPerLoop": 540576,
+      "decodedBytesPerFrame": 462400,
+      "decodedBytesPerLoop": 13872000,
+      "jpegErrorMax": 77,
+      "jpegErrorMean": 1.552
+    },
+    {
+      "edge": 340,
+      "quality": 75,
+      "fontBytesPerLoop": 461256,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        15160,
+        15504
+      ],
+      "jpegBytesPerLoop": 314199,
+      "decodedBytesPerFrame": 462400,
+      "decodedBytesPerLoop": 13872000,
+      "jpegErrorMax": 101,
+      "jpegErrorMean": 2.074
+    },
+    {
+      "edge": 340,
+      "quality": 60,
+      "fontBytesPerLoop": 334360,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        10980,
+        11252
+      ],
+      "jpegBytesPerLoop": 219030,
+      "decodedBytesPerFrame": 462400,
+      "decodedBytesPerLoop": 13872000,
+      "jpegErrorMax": 104,
+      "jpegErrorMean": 2.461
+    },
+    {
+      "edge": 255,
+      "quality": 88,
+      "fontBytesPerLoop": 486044,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        16056,
+        16292
+      ],
+      "jpegBytesPerLoop": 332783,
+      "decodedBytesPerFrame": 260100,
+      "decodedBytesPerLoop": 7803000,
+      "jpegErrorMax": 72,
+      "jpegErrorMean": 1.777
+    },
+    {
+      "edge": 255,
+      "quality": 75,
+      "fontBytesPerLoop": 307892,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        10176,
+        10340
+      ],
+      "jpegBytesPerLoop": 199176,
+      "decodedBytesPerFrame": 260100,
+      "decodedBytesPerLoop": 7803000,
+      "jpegErrorMax": 96,
+      "jpegErrorMean": 2.334
+    },
+    {
+      "edge": 255,
+      "quality": 60,
+      "fontBytesPerLoop": 231012,
+      "blinkBytes": 1132,
+      "fontBytesPerFrame": [
+        7632,
+        7764
+      ],
+      "jpegBytesPerLoop": 141522,
+      "decodedBytesPerFrame": 260100,
+      "decodedBytesPerLoop": 7803000,
+      "jpegErrorMax": 99,
+      "jpegErrorMean": 2.748
+    }
+  ],
+  "seam": {
+    "pixelsDifferent510": 0,
+    "maxChannelDelta510": 0,
+    "pixelsDifferent340": 0,
+    "maxChannelDelta340": 0,
+    "pixelsDifferent255": 0,
+    "maxChannelDelta255": 0,
+    "poseFrame30VsFrame0Px3x": 2.223027482761326e-05,
+    "poseNextLoopVsLoopPx3x": 0.0,
+    "jointStepPx3x": {
+      "seam29to30": 5.907146431371547,
+      "median": 7.334408173293912,
+      "max": 9.513400041009861,
+      "min": 3.667568898824693
+    }
+  },
+  "contact": {
+    "loop": {
+      "lowerShoeAboveLinePx3x": [
+        0.28,
+        -0.01,
+        -0.74,
+        -1.18,
+        -0.96,
+        -1.3,
+        -1.17,
+        -0.87,
+        -1.26,
+        -1.03,
+        -1.38,
+        -1.12,
+        -0.77,
+        -0.6,
+        -0.98,
+        -0.81,
+        -1.11,
+        -0.84,
+        -0.67,
+        0.16,
+        0.43,
+        0.21,
+        0.3,
+        0.56,
+        0.09,
+        0.35,
+        0.7,
+        1.05,
+        0.49,
+        0.01
+      ],
+      "min": -1.3798598365100707,
+      "max": 1.0483082734116822
+    },
+    "home": {
+      "cycleSeconds": 1.08,
+      "lowerShoeAboveLinePx3x": [
+        0.28,
+        -0.1,
+        -0.74,
+        -6.65,
+        -1.04,
+        -0.78,
+        -1.22,
+        -1.43,
+        -1.21,
+        -0.94,
+        -1.29,
+        -1.12,
+        -0.86,
+        -0.6,
+        -0.98,
+        -0.81,
+        -0.55,
+        -0.93,
+        -0.76,
+        0.15,
+        0.51,
+        0.13,
+        0.3,
+        0.56,
+        0.18,
+        0.35,
+        0.7,
+        0.49,
+        0.49,
+        0.75
+      ],
+      "min": -6.647589396066689,
+      "max": 0.7493595173011736
+    },
+    "loopAt240Hz": {
+      "min": -5.564238955227257,
+      "max": 1.0483082734116822,
+      "samplesMoreThan2_4PxBelow": 5
+    }
+  },
+  "overlay": {
+    "tile": {
+      "x": 0.3568627450980392,
+      "y": 0.4235294117647059,
+      "edge": 0.4019607843137255,
+      "px3x": [
+        182,
+        216,
+        205
+      ],
+      "sweptBoxPx3x": [
+        228,
+        216,
+        113,
+        205
+      ]
+    },
+    "fontBytesPerLoop": 760276,
+    "pngRGBABytesPerLoop": 539466,
+    "png8SweptBoxBytesPerLoop": 134328,
+    "decodedBytesPerLoopSquareTile": 5043000,
+    "decodedBytesPerLoopSweptBox": 2779800,
+    "backdropPlusTileVsBakedFrameMaxDelta": 1
+  }
+}
