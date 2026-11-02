@@ -11,7 +11,8 @@ import VitalsCore
 /// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）；
 /// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）；感觉打卡与显示档的一致率（R-P7-40，校准清单第 57 条）；
 /// 准备度解释的没有明显原因占比与首因频率（T20）、「有点不对劲」三级（T21）、个人实验的有效性门（T28）；EV-1's issued-readiness
-/// records after the revisions (`IssuedReadinessLines`).
+/// records after the revisions (`IssuedReadinessLines`), then RD-1's tier probabilities scored against tomorrow's issued tier
+/// (`IssuedTierScoreLines`).
 /// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。
 enum DataProductSection {
 
@@ -85,6 +86,8 @@ enum DataProductSection {
         lines.append(revisions.render())
         lines.append("")
         lines.append(contentsOf: IssuedReadinessLines.lines(dataset, offset: analysis.rows.last?.timezoneOffset ?? 0))
+        lines.append("")
+        lines.append(contentsOf: IssuedTierScoreLines.lines(dataset))
         lines.append("")
         lines.append(contentsOf: offSignalBlock(reports))
         lines.append("")

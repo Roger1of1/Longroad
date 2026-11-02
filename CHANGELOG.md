@@ -15,16 +15,29 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 ## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `d61a3106`
 
-Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure".
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
+and "RD-1".
 
 - Body age without blood pressure (Roger, 2 November 2026: decision 12's F6 and the separate call on the hypertension read, as
   the wellness wording audit and the EU launch research recommend): cuff readings no longer count, Apple Watch's hypertension
   notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
   HealthKit purpose string, the privacy policy (all three copies, dated November 2, 2026), the spec, the release doc and device
   check 52 say so.
+- RD-1, shadow only (research report, 2 November 2026): the slope tier gets a probability vector that is never shown. The engine
+  service records the settled day's band uncertainty, the issued-readiness record carries P(tier = k), and lr-inspect section 12
+  scores it against tomorrow's issued tier (draft EV-4 targets). No engine output, version or fingerprint changed.
 
 ### Changed outputs
 
+- RD-1 (this change set): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
+  stored as a new event kind, `bandUncertainty`, one per engine run for the settled day when it has a band position. It is not
+  in `DailyEngineOutput` or `EngineSnapshot`, so ModelEngine stays 2.19.0, every `engineRun` byte and every
+  `PlatformFingerprint` value is unchanged on both platforms, and no replay number moves. `SWCBand`'s window and floor helpers
+  were factored out for the rebuild without changing what `step` computes (the fingerprint tests pass unchanged). The
+  `issuedReadiness` record gains an optional `tierProbabilities` (record version stays 1; a record without it has the same
+  bytes as before, `IssuedReadinessTests.versionOnePayload` unchanged). `forecast-scoring` 1.0.0 → 1.1.0: a new evaluator,
+  `IssuedTierEvaluation`; the existing scores are unchanged and so are their golden tests. New golden tests:
+  `SWCBandUncertaintyTests` against `tools/rd1_band_uncertainty_reference.py`.
 - AgeEngine 3.6.0 → 3.7.0 (`1bb200a8`): systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg after
   Lewington 2002, w 0.5, × 0.75 from 60, counted with at least 3 cuff readings in 30 days), and a hypertension notification in the
   last 90 days no longer adds 2 years to the range's upper end (`AgeInputs.hasRecentHypertensionEvent`,
