@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1300,6 +1300,61 @@ docs) were traced through their callers; each fix below was checked against the 
   WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
   a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
   same alert rate), as recommended in the morning summary.
+- **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
+  no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
+  Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
+  - **Code (`Sources/EngineReplayLab`).** `AcuteGapDiagnostics` reads the production traces of AC-1's null and acute runs (both
+    panels, bitwise section 38's) and places each infection cluster by which rule detects it (the reference is AC-1's matched cell:
+    δ 5 bpm · 3 nights on Apple data, δ 6 · 3 on WHOOP-format data). For the clusters Longroad misses it records the furthest step
+    its confirmation layer reached (gate withheld, over the threshold but not confirmed, never over, no residual), the gate's
+    respiratory-rate and skin-temperature evidence on withheld clusters, what broke an unconfirmed run, and what became of the
+    reference's elevated nights (fed, R1, R3, no lagged baseline) with their z, the lagged scale and both baselines' deviations; the
+    acute verdicts on window nights; the gate's evidence in infection windows against null nights; offline removals in the
+    confirmation layer, one at a time (no gate, hot-night skin counted, R1 and R3 nights fed, no R0 multiplier, all four), whose
+    production row reproduces the engine on every run; and the null red nights of both rules by gate channel and look-alike.
+    `AcuteGapTally`, `ReplayReport+AcuteGap` (section 39, markers `replay-results-apple-acute-gap`), `EngineReplayCLI --acute-gap`
+    (`--preset full|holdout|smoke`, `--whoop-only`).
+  - **Found on the way (not changed):** since phase 7 Task 15 the engine judges a night whose only R0 label is CLOCK_SHIFT against
+    h × 1.25, but `CUSUMVariant` (table H, "现行与引擎逐位一致") and `DayTrace.isOverThreshold` still use 1.5 on every R0 night,
+    so their production rows differ from the engine on a few runs (10 of 480 runs on the tuning seeds). The diagnosis follows the
+    engine (`AcuteGapDiagnostics.contextMultiplier`); fixing the two would change existing sections, so it waits for a decision.
+  - **Unchanged (S1):** the existing `--preset smoke` and `--comparators --preset smoke` reports are byte-identical before and
+    after; no engine, scenario, data variant, random stream, tally or existing report section changed (`ReplayReportTests` lists
+    the new section).
+  - **Tests (`AcuteGapDiagnosticsTests`, 9):** each removal on hand-built nights (the gate and its three-night window, a withheld
+    confirmation that turns red later, a hot night's skin, an R1 night between two over-threshold nights, the R0 multiplier and
+    CLOCK_SHIFT's 1.25), the miss stages and the break kinds, the production rung equal to the engine's reds on both panels, and the
+    parallel run equal to the sequential one with the cross-tab, the ladder and the false reds equal to AC-1's tallies.
+  - **Validation (Linux):** `run.sh` 2,596 tests in 388 suites, exit 0, no failure (2,587 in 387 before, plus the 9 new).
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: the Apple acute-gap diagnosis"; code `31a21a3f`; tuning
+    seeds only, the holdout seeds stay for the candidates; 0 of 480 runs where the offline confirmation layer differs from the
+    engine). Apple data: of 574 infection clusters both rules detect 152, only the reference 135, only Longroad 95, neither 192
+    (WHOOP-format 205 / 50 / 185 / 134). By watch the gap is on Series 12 (+27; the same people are also harder on WHOOP-format
+    data, 63.6% against 73.4%) and SE (+14: no wrist temperature), not on Series 8–11 (−1). Of the 135 reference-only clusters the
+    gate withheld 28 (21%); 73 (54%) never crossed the threshold, 20 (15%) crossed it once, 14 (10%) had no residual. On the
+    reference's elevated nights there, sleeping RHR is 8.3 bpm above the streaming median, as in the clusters both catch (8.4), but
+    37% have no Longroad residual (fewer than 10 valid nights in t−21…t−7; 5% in the caught clusters), and on the rest the lagged
+    scale is 4.4 bpm against 3.0, so z is 1.56 against 3.00. Gate evidence shows in 74% of Apple infection windows (respiratory rate
+    63%, skin 45%, SE 60%) against 94% on WHOOP-format data (91%, 67%), while it opens by chance on 15.9% and 15.3% of null nights.
+    Removals one at a time: no gate +5.6 points for +1.59 red events per active person-year, hot-night skin counted +2.6 for +0.25,
+    R1 and R3 nights fed +5.2 for +1.01, no R0 multiplier +4.7 for +0.38, every one at lower precision. The reference's null reds
+    are drinking runs (89% with drinking on 2+ nights; 80% would meet a shut gate). In one line: the gate is what lets Longroad beat
+    a plain RHR rule on WHOOP-format data; on Apple data it sees a quarter fewer infections and the z-CUSUM's own losses (a wide
+    15-night scale and, with Apple's wear, often no baseline) show. Caveat: wear is forced around injected clusters, which
+    flatters a rule that needs three consecutive nights (its Apple null rate is lower: 1.52 against 2.61 red events at δ 5 · 3).
+  - **Preregistration draft, awaiting Roger (nothing adopted, nothing run):**
+    [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md). Candidates on Apple
+    Watch nights only (WHOOP bitwise unchanged), 20 cells: C1 a plain RHR rule instead of the confirmation's red (δ 5, 6, 7 bpm on 3
+    nights against a lagged 57-night median); C2 the same route beside the confirmation (δ 6, 7 × h × 1, 1.25); C3 RD-3's
+    sleeping-RHR co-gate (the gate, or three route-elevated nights; δ 4, 5 × h × 1, 1.15); C4 the gate re-weighted (skin
+    temperature counted on hot nights; T33d's two-night merged respiratory z; both); C5 a fallback baseline window t−35…t−7 when
+    t−21…t−7 is short; C6 an R0 multiplier of 1.25; C7 DQ-1's coverage gate feeding the acute layer (registered, not runnable
+    until the lab models coverage); one registered combination step. Decision at a matched budget: the most detection with red
+    events ≤ today's Apple rate, pushes ≤ +0.05, the by-sex budgets, precision ≥ today's − 0.5 points and drinking reds ≤ +0.05;
+    at least +2.0 points on the tuning seeds, then +1.0 on both the holdout seeds and fresh seeds 20261102–04 (never run); with
+    the realism generator's real-wear variant binding if it exists. Adoption would be an engine output change: Roger's decision,
+    ModelEngine 2.20.0, new Apple fingerprints. Questions for Roger in its section 13 (the budget, waiting for real wear, a plain
+    rule on Apple, the fresh seeds, and whether to fix the CLOCK_SHIFT defect in the lab first).
 - **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
   2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
   typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the
@@ -2313,6 +2368,9 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
+   - The Apple acute-gap preregistration draft (candidates C1–C7, the matched-budget rule, fresh seeds; five questions in its
+     section 13): [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md).
+     Nothing runs before his approval.
    - RD-1's draft validation targets (E3 against tomorrow's tier, the 28-day climatology, the 28-case minimum):
      [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md). Approve or
      edit before any record is read as a result; showing the probabilities stays a separate preregistration.
@@ -2331,7 +2389,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
 6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
-   measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted).
+   measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted). Now cell C4b of the Apple
+   acute-gap preregistration draft (awaiting Roger).
 
 ## 6. Mac validation
 

@@ -57,6 +57,9 @@ import Foundation
 // the NightSignal-style and CuSum comparator arms on the null and acute runs, WHOOP-format and Apple Watch panels, tuning seeds
 // (select) and holdout seeds (confirm) in one run; writes section 38 (marker replay-results-ac1). --preset full (default) or smoke;
 // --whoop-only skips the Apple Watch panel.
+// --acute-gap (the Apple acute-gap diagnosis, 2 November 2026; lab only): where Longroad's acute rule loses the infection clusters
+// AC-1's matched NightSignal-style cell detects, on the null and acute runs of both panels; writes section 39 (marker
+// replay-results-apple-acute-gap). --preset full (default, tuning seeds), holdout or smoke; --whoop-only skips the Apple Watch panel.
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -132,6 +135,10 @@ if arguments.contains("--cardio") {
 }
 if arguments.contains("--comparators") {
     await runComparators(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--acute-gap") {
+    await runAcuteGap(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -635,4 +642,31 @@ func runComparators(arguments: [String]) async {
     }
     writeLine("done in \(clock.now - start)")
     emit(ReplayReport.comparatorsMarkdown(result, command: command), section: .acComparators, arguments: arguments)
+}
+
+/// `--acute-gap`: the Apple acute-gap diagnosis (`AcuteGapDiagnostics`; candidates in
+/// `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`).
+func runAcuteGap(arguments: [String]) async {
+    var configuration: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full": configuration = .full
+    case "holdout": configuration = .holdout
+    case "smoke": configuration = .smoke
+    case let other:
+        writeLine("--acute-gap accepts full, holdout or smoke (got \(other))")
+        exit(2)
+    }
+    configuration.scenarios = arguments.contains("--whoop-only") ? [.null, .acute] : ComparatorGrid.scenarios
+    configuration.levelFreezeCaps = []
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
+    writeLine("Apple acute-gap diagnosis: \(configuration.populationSeeds.count * configuration.usersPerSeed) users, "
+        + "\(ComparatorGrid.panels(in: configuration).count) panel(s), \(configuration.calibrationSimulations) calibration paths…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let set = await AcuteGapDiagnostics.evaluate(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.acuteGapMarkdown(set, command: command), section: .acAppleGap, arguments: arguments)
 }
