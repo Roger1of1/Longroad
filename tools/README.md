@@ -123,4 +123,7 @@ rm -rf <那个目录> report.md
 - 报告各节：数据覆盖；第 0 项 WHOOP 周期模型方向；引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级）；特征分布对照冷启动先验；
   基准年龄；精神预报与敏感度；降级直方图；第 8 节 SRI 与漏戴；第 9 节急性刻度诊断；第 10 节周期相位与门控；第 11 节跨源偏移；
   第 12 节数据产品分布（haze、置信、显示档、准备度解释、「有点不对劲」、个人实验、感觉打卡一致率）；第 13 节 Apple 夜间来源。只列比例、计数与样本数。
+  Section 14, Apple night quality in shadow (DQ-1): per rule, the nights it would change and by how much (differences and
+  multipliers, no values), and the tier changes from a second full replay with the shadow's values (one per rule set that
+  changes a row, at most four).
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget。

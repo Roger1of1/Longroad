@@ -37,7 +37,10 @@ struct AppleNightReadTests {
         return buckets
     }
 
-    private static func fake(synced: Bool = true, rmssd: [Double]? = nil) -> NightFakeQuerying {
+    /// `rmssd` puts its values on the hours from 00:00; `rmssdSamples` gives the samples with their own times instead.
+    private static func fake(
+        synced: Bool = true, rmssd: [Double]? = nil, rmssdSamples: [(date: Date, value: Double)]? = nil
+    ) -> NightFakeQuerying {
         NightFakeQuerying(
             quantitySources: [watch, phone, whoop],
             sleepSources: [watch, phone, whoop],
@@ -49,7 +52,7 @@ struct AppleNightReadTests {
                 .appleSleepingWristTemperature: [(h(31.2), 34.2)],
                 .oxygenSaturation: [(h(25), 0.95), (h(29), 0.97)],
             ],
-            rmssd: rmssd.map { values in values.enumerated().map { (date: h(24 + Double($0.offset)), value: $0.element) } }
+            rmssd: rmssdSamples ?? rmssd.map { values in values.enumerated().map { (date: h(24 + Double($0.offset)), value: $0.element) } }
         )
     }
 
@@ -103,6 +106,53 @@ struct AppleNightReadTests {
         let night = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
         #expect(night.hrvRMSSD == 36 && night.rmssdSampleCount == 3)
         #expect(night.hrvSDNN == 50)
+        // DQ-1: the three samples (00:00, 01:00, 02:00) lie in core, deep and REM stages.
+        #expect(night.quality?.asleepRMSSD == AppleNightQuality.AsleepRMSSD(median: 36, sampleCount: 3))
+    }
+
+    @Test("DQ-1: the read records the RMSSD over asleep stages, by each sample's midpoint, from the same RMSSD query; hrvRMSSD and its count stay the whole main sleep's")
+    func recordsAsleepRMSSD() async throws {
+        let minute: TimeInterval = 60
+        let intervals: [(start: Date, end: Date, value: Double)] = [
+            (Self.h(23.5), Self.h(23.5) + minute, 40),            // core
+            (Self.h(25), Self.h(25) + minute, 50),                // deep
+            (Self.h(27.1), Self.h(27.1) + minute, 20),            // the awake stage 03:00–03:30: left out
+            (Self.h(27.5) - minute, Self.h(27.5) + 3 * minute, 70), // starts awake, midpoint 03:31 in core: counted
+            (Self.h(29), Self.h(29) + minute, 30),                // core
+        ]
+        let fake = Self.fake()
+        await fake.setRMSSDIntervals(intervals)
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+        let night = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(night.hrvRMSSD == 40 && night.rmssdSampleCount == 5, "production: the median of all five")
+        #expect(night.quality?.asleepRMSSD == AppleNightQuality.AsleepRMSSD(median: 45, sampleCount: 4))
+        #expect(await fake.rmssdQueries == 1, "one RMSSD query, as before DQ-1")
+
+        // The same samples read without their end dates: every measurement is the same, only the shadow input differs.
+        let plain = Self.fake(rmssdSamples: intervals.map { (date: $0.start, value: $0.value) })
+        let plainSource = HealthKitSource(querying: plain)
+        try await plainSource.refreshSourceCache()
+        let plainNight = try #require(try await plainSource.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(plainNight.hasSameMeasurements(as: night))
+        #expect(
+            plainNight.quality?.asleepRMSSD == AppleNightQuality.AsleepRMSSD(median: 40, sampleCount: 3),
+            "without its end, the sample from 03:29 counts at its start, in the awake stage"
+        )
+        #expect(plainNight.quality?.heartRateCoverage == night.quality?.heartRateCoverage)
+    }
+
+    @Test("DQ-1: a query layer that answers only rmssdSamples gives the same samples as instants; nil stays nil and errors pass through")
+    func rmssdIntervalsDefault() async throws {
+        let fake = FakeHealthQuerying(availableSources: [])
+        #expect(try await fake.rmssdSampleIntervals(from: Self.h(0), to: Self.h(48)) == nil)
+        await fake.setRMSSD([(date: Self.h(1), value: 30), (date: Self.h(50), value: 40)])
+        let intervals = try #require(try await fake.rmssdSampleIntervals(from: Self.h(0), to: Self.h(48)))
+        #expect(intervals.map(\.start) == [Self.h(1)] && intervals.map(\.end) == [Self.h(1)] && intervals.map(\.value) == [30])
+        await fake.setRMSSD([], error: HealthSourceError.protectedDataUnavailable)
+        await #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            _ = try await fake.rmssdSampleIntervals(from: Self.h(0), to: Self.h(48))
+        }
     }
 
     @Test("没有手表写的睡眠 → 空数组（WHOOP 用户、没戴表睡觉）")
@@ -341,6 +391,25 @@ actor NightFakeQuerying: HealthQuerying {
     }
 
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {
-        rmssd.map { values in values.filter { $0.date >= from && $0.date < to } }
+        if let rmssdIntervals {
+            return rmssdIntervals.filter { $0.start >= from && $0.start < to }.map { (date: $0.start, value: $0.value) }
+        }
+        return rmssd.map { values in values.filter { $0.date >= from && $0.date < to } }
+    }
+
+    /// RMSSD samples with their end dates (DQ-1, 2 November 2026). When set, they answer both RMSSD queries; otherwise
+    /// `rmssdSampleIntervals` is the protocol's default, the `rmssd` samples as instants.
+    private(set) var rmssdIntervals: [(start: Date, end: Date, value: Double)]?
+    /// How many RMSSD queries of either kind were asked.
+    private(set) var rmssdQueries = 0
+
+    func setRMSSDIntervals(_ intervals: [(start: Date, end: Date, value: Double)]?) { rmssdIntervals = intervals }
+
+    func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]? {
+        rmssdQueries += 1
+        guard let rmssdIntervals else {
+            return try await rmssdSamples(from: from, to: to)?.map { (start: $0.date, end: $0.date, value: $0.value) }
+        }
+        return rmssdIntervals.filter { $0.start >= from && $0.start < to }
     }
 }

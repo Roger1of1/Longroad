@@ -35,7 +35,8 @@ public struct AppleNightRecord: Sendable, Equatable, Codable {
     /// 读取时刻，也是内容的版本戳（内容没变的重读不覆盖，见 `hasSameMeasurements`）。
     public let fetchedAt: Date
     /// How well the night was recorded (HK-4, 1 November 2026: watchOS version, heart-rate coverage of the main sleep and its
-    /// halves; `AppleNightQuality`). Recorded only, read by nothing that makes output, and outside `hasSameMeasurements`.
+    /// halves; since 2 November 2026 also DQ-1's RMSSD over asleep stages; `AppleNightQuality`). Recorded only, read by nothing
+    /// that makes output (DQ-1's shadow and lr-inspect read it), and outside `hasSameMeasurements`.
     /// nil in nights stored before HK-4 (the key is absent from their payloads and decodes as nil) and in records built
     /// without a HealthKit read.
     public let quality: AppleNightQuality?

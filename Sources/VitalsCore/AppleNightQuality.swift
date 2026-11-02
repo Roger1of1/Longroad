@@ -3,11 +3,13 @@ import Foundation
 /// How well an Apple night was recorded (research report HK-4, 1 November 2026): the watchOS version of the Watch that wrote
 /// it and how much of its main sleep holds Watch heart rate. Stored with the night (`AppleNightRecord.quality`) so that later
 /// rules have their inputs on every night read from now on: DQ-1's heart-rate coverage gate (with the SDNN sample count,
-/// `AppleNightRecord.sdnnSampleCount`, which was already stored) and DQ-2's watchOS 26 staging epoch.
+/// `AppleNightRecord.sdnnSampleCount`, which was already stored) and DQ-2's watchOS 26 staging epoch. Since 2 November 2026 it
+/// also holds DQ-1's RMSSD over asleep stages (`asleepRMSSD`), the one shadow input a stored night cannot give later.
 ///
 /// Recorded only: no engine, assembler, report or scene reads it, so it changes no output and needs no version bump. A night
 /// whose stored copy differs from a new read only here is not a new version of the night (`AppleNightRecord.hasSameMeasurements`,
-/// `VitalsStore.ingest(appleNight:fetchedAt:)`).
+/// `VitalsStore.ingest(appleNight:fetchedAt:)`). DQ-1's shadow (`Ingestion.AppleNightQualityShadow`) and lr-inspect read it;
+/// production never does.
 public struct AppleNightQuality: Sendable, Equatable, Codable {
 
     /// The watchOS version, "major.minor.patch" (`versionText`), of the Watch that wrote the main sleep's asleep stages: the
@@ -18,10 +20,16 @@ public struct AppleNightQuality: Sendable, Equatable, Codable {
     /// Watch heart rate across the main sleep; nil when the read had no Watch heart-rate source to ask (heart rate unreadable,
     /// not absent: `heartBucketCount` is 0 either way).
     public let heartRateCoverage: HeartRateCoverage?
+    /// The night's RMSSD over the main sleep's asleep stages (research report DQ-1, 2 November 2026; a shadow input,
+    /// `AsleepRMSSD`). nil when the night has no RMSSD sample (`AppleNightRecord.rmssdSampleCount` is 0, as on a system without
+    /// the type or a Watch that does not write it) and in nights read before DQ-1; nil is not encoded, so their payloads keep
+    /// HK-4's keys.
+    public let asleepRMSSD: AsleepRMSSD?
 
-    public init(watchOSVersion: String?, heartRateCoverage: HeartRateCoverage?) {
+    public init(watchOSVersion: String?, heartRateCoverage: HeartRateCoverage?, asleepRMSSD: AsleepRMSSD? = nil) {
         self.watchOSVersion = watchOSVersion
         self.heartRateCoverage = heartRateCoverage
+        self.asleepRMSSD = asleepRMSSD
     }
 
     /// The major version (26 for "26.1.0"); nil without a version or when it does not start with a number.
@@ -112,6 +120,41 @@ extension AppleNightQuality {
                 if lower < upper { covered += upper.timeIntervalSince(lower) }
             }
             return (min(1, covered / length) * 10_000).rounded() / 10_000
+        }
+    }
+}
+
+extension AppleNightQuality {
+
+    /// The night's RMSSD restricted to asleep stages (research report DQ-1, 2 November 2026; shadow only). Apple Watch writes
+    /// RMSSD while the person lies awake too, and production's `AppleNightRecord.hrvRMSSD` is the median over the whole main
+    /// sleep. Here a sample counts when its midpoint lies inside an asleep stage of the main sleep (`SleepStageSample.Stage
+    /// .isAsleep`: core, deep, REM or unspecified; a stage covers `[start, end)`), and the median is production's
+    /// (`AppleNightPhysiology.hrvMilliseconds`), so the stage restriction is the only difference. Computed at the read, where
+    /// the samples' times and the stages are at hand (`HealthKitSource`); the stored night keeps only this result.
+    public struct AsleepRMSSD: Sendable, Equatable, Codable {
+        /// The median (ms) of the counted samples; nil when none has a usable value (none counted, or none finite and positive).
+        public let median: Double?
+        /// The samples counted, every one whatever its value, as `AppleNightRecord.rmssdSampleCount` counts the night's.
+        public let sampleCount: Int
+
+        public init(median: Double?, sampleCount: Int) {
+            self.median = median
+            self.sampleCount = sampleCount
+        }
+
+        /// From the night's RMSSD samples and the main sleep's stage samples (only the asleep ones count); nil without RMSSD
+        /// samples, when there is nothing to restrict. A sample's midpoint is `start + (end − start) / 2`; one whose end is not
+        /// after its start (a sample read without its end) counts at its start.
+        public init?(samples: [(start: Date, end: Date, value: Double)], stages: [SleepStageSample]) {
+            guard !samples.isEmpty else { return nil }
+            let asleep = stages.filter(\.stage.isAsleep).map { $0.start..<max($0.start, $0.end) }
+            let counted = samples.filter { sample in
+                let midpoint = sample.end > sample.start
+                    ? sample.start.addingTimeInterval(sample.end.timeIntervalSince(sample.start) / 2) : sample.start
+                return asleep.contains { $0.contains(midpoint) }
+            }
+            self.init(median: AppleNightPhysiology.hrvMilliseconds(samples: counted.map(\.value)), sampleCount: counted.count)
         }
     }
 }

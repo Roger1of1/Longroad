@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1123,6 +1123,62 @@ docs) were traced through their callers; each fix below was checked against the 
   night), so the draft holds the workday wake time instead. Open for Roger (section 13): targets now or after Apple Watch data, the
   Apple wear level, lowering two Apple device noises, G5's recipe and its onset spread, the fallback levels, and about 70 minutes
   of Mac time. Nothing runs before his approval.
+- **DQ-1 in shadow: quality gates for Apple Watch nights (2 November 2026, `ca681f43`; the research report's recommendation 29,
+  lane b; shadow only: no engine output change, no version bump, storage additive).** Roger asked on 2 November 2026 to keep improving
+  the research recommendations overnight. Design note:
+  [plans/2026-11-02-dq1-apple-night-quality-shadow.md](plans/2026-11-02-dq1-apple-night-quality-shadow.md).
+  - **The shadow.** `Ingestion.AppleNightQualityShadow` (`dq1-apple-night-shadow 1.0.0`) puts, for each Apple night, what it
+    would feed ModelEngine under three rules beside what it feeds now, read from `AppleNightAssembler`'s own output. Production
+    never calls it. Rule 1, the heart-rate coverage gate: under 50% of the main sleep, or a half without heart rate, the night
+    feeds no sleeping RHR but stays scored with its HRV; under 80% the RHR's variance is doubled. Rule 2, the SDNN sample count:
+    under 2 samples no SDNN (production's floor is 1); otherwise the variance scales as V·(1 + c/n) under 12 samples. Rule 3,
+    RMSSD over asleep stages: the median of the samples whose midpoints lie in asleep stages; none, no RMSSD; under 12 such
+    samples, weighted as rule 2. Sources: the 50%, 80%, "doubles", 2 and 12 are research DQ-1's numbers, all judgments to
+    preregister. Design choices, each a named constant: "doubles" read as the variance (the engine's convention), c = 1 (the
+    research leaves c to a replay), and ending rule 2's weighting at rule 3's 12 samples. A rule judges a night only when
+    production feeds its channel and the night carries its input. Nights stored before HK-4 (coverage, 1 November 2026) or
+    before DQ-1 (asleep RMSSD, 2 November 2026) count as not judged and keep production's value.
+  - **Stored per night: one input, additive.** Only rule 3 needs something the stored night lacks. The read now records
+    `AppleNightQuality.asleepRMSSD` (median and count) from the RMSSD query it already ran, which now also returns the samples'
+    end dates (`HealthQuerying.rmssdSampleIntervals`; `HealthKitQuerying.rmssdSamples` derives from it, and a test double that
+    only answers `rmssdSamples` gets its samples as instants). `hrvRMSSD` and `rmssdSampleCount` stay the whole main sleep's.
+    The new key sits inside the night's `quality`: nil is not encoded, older payloads decode with nil, and `quality` stays outside
+    `hasSameMeasurements`, so HK-4's in-place write stores it without a new stamp and nothing settles again or replays. No
+    SwiftData change (5.0.0) and no new observation kind. The verdicts are not stored: lr-inspect evaluates them from the
+    stored nights, so a preregistered grid can vary the thresholds over the same nights.
+  - **lr-inspect section 14, "Apple night quality in shadow (DQ-1)".** Per rule: nights with a value, judged, dropped, replaced,
+    variance raised, changed; the dropped nights' feature minus the kept nights' median, the replaced nights' shadow minus
+    production (bpm or ln ms) and the multipliers, as median and range; the nights not judged. **Counterfactual tier:** it is
+    cheap and deterministic, so it is computed. Section 3's full replay is compared with a second full replay of the same rows
+    with the shadow's values, for each rule alone and for all three, with section 3's profile, seed and budget. The replays
+    share section 3's calibration memo, which changes no result, and a rule set that changes no row is not replayed. The section
+    counts the rows changed, the days whose sustained tier differs and each (production → shadow) pair. Only the dropped and
+    replaced values are replayed. The variance multipliers are reported but not replayed: `FeatureRow` has no per-night noise
+    input, and the SDNN slope has no per-night variance, so replaying them is part of DQ-2's engine change. No physiological
+    value is printed. Section 13's quality line now counts its gate with the shadow's `failsCoverageGate`, so the gate has one
+    definition. `InspectAnalysis` keeps the replay's calibration memo and exposes the same replay for other rows
+    (`replay(_:memo:)`); section 3's outputs are unchanged.
+  - **Tests.** Linux: `AppleNightQualityShadowTests` (10, new: each rule at its thresholds and boundaries, the weighting, the
+    evaluation against the assembler, the summary, the shadow rows, every field kept, the tier comparison with real replays,
+    and `productionUnchanged`: nights carrying every shadow input assemble, build rows and replay the engine bit for bit as
+    without them); `AppleNightQualityTests` (3 new: asleep stages by midpoint, edges, additive encoding);
+    `AppleNightReadTests` (2 new: the read records it from one RMSSD query with the measurements unchanged; the protocol's
+    default). Mac only: `AppleNightShadowSectionTests` (4, new: counts and differences, no values, the counterfactual tiers equal
+    fresh replays, skipped without a profile), `AppleNightsSectionTests.qualityLine` (its text names section 14).
+  - **Validation (Linux):** `run.sh` 2,541 tests in 383 suites, exit 0, no failure (the 3 known issues aside; 2,526 in 382 on
+    `a0aadf8d`, so the 15 new tests and the new suite); `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its stubs,
+    Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
+    `InspectCoreTests` type-check clean, no warning; HealthKitSource with bodies (`HealthKitQuerying.rmssdSampleIntervals`
+    included) and `HealthKitSourceTests` report only the stub SDK's known gaps (`HealthKitBackgroundDelivery`,
+    `HealthKitNewReadsMappingTests`), none in the changed code.
+  - **Device:** field validation item 79 (coverage of ordinary nights against the 50% and 80% lines, a loose or low-battery
+    night, SDNN samples per night with AFib History off and on, the RMSSD samples' duration and awake share on a Series 12, and
+    section 14's numbers after a week).
+  - **Open:** the replay lab's synthetic Apple readings have no heart-rate coverage and no stage-level RMSSD, so DQ-1 cannot be
+    replayed on the synthetic population until that model exists; the preregistration follows it. Promotion is DQ-2, Roger's
+    decision (with the 1–3 h short nights, the watchOS 26 staging epoch and the z-based REM rule), and needs a ModelEngine
+    version bump.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
