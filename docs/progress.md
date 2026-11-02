@@ -96,6 +96,11 @@ Roger: "去github研究优化动作播放器因为最终要做成业内顶级流
   90-minute device test plan (recording analyser, Instruments memory, Power Profiler; pass: ≥ 27 changes/s, extension < 15 MB,
   ≤ 5 % more power). Conflicts: spec 10.2/10.6/10.8 (no limb animation in the widget), 11.6 (15 MB target), D-UI-3, R-P6-6 and
   animation plan step 5 assume a still. Media: `docs/specs/ui-mocks/widget/`.
+- **Plan for the widget** (`docs/plans/2026-11-02-widget-animation-plan.md`, proposed, not adopted): move only the figure as a
+  transparent tile, in short bursts (after the day's picture changes or a tap), on full-colour Home Screen systemSmall (medium if
+  the tile works), the still everywhere else; gates: the phone test (Roger, about 90 minutes), then spec and decision drafts,
+  the bake pipeline from the production rig, the widget behind a compile-time switch with a Mac round, and Roger's phone before
+  Release. Plan B if the tile fails: the whole-picture stack at 255–340 px with a small catalog.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 
