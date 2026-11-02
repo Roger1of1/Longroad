@@ -1273,6 +1273,12 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
+  2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
+  typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the
+  same head: `run.sh` 2,587 tests in 387 suites, 0 failures, no known issues; `app-typecheck/run-all.sh` status 0; AppCore with
+  bodies and its tests clean. Next: Roger's Mac round on this head (AgeEngine 3.7.0 is an engine output change, so a merge into
+  `main` needs it and his approval), device checks 76–79.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
