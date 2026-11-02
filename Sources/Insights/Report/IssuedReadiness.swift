@@ -19,7 +19,8 @@ import VitalsCore
 /// display rule that moved it, the band-unavailable exception, the report's revision, the confidence and haze), the slope's signal
 /// (the 7-night ln HRV mean, the SWC band's edges and the position in it, the baseline depth), the night's data quality (coverage,
 /// data note kinds), "something's off" and, from the cycle's latest engine output recorded by then, the acute flags. Plus the
-/// night source and which HRV the night's reading is (RMSSD, or SDNN on an SDNN-only Watch).
+/// night source and which HRV the night's reading is (RMSSD, or SDNN on an SDNN-only Watch). Since 2 November 2026 (RD-1, shadow
+/// only) also the probability of each tier (`tierProbabilities`), from the band shadow that the same engine run recorded.
 ///
 /// **Immutability:** one append-only `issuedReadiness` event per cycle, never rewritten (`EventLogEntry` is append-only). A store
 /// that holds two for a cycle (a backup merged into a store that had its own) keeps the earliest (`uniqueIssues`).
@@ -153,6 +154,14 @@ public struct IssuedReadiness: Sendable, Equatable, Codable {
     /// nil when the store held no decodable `engineRun` for the cycle by the issue time, or it could not be read.
     public let engine: EngineFacts?
 
+    // MARK: - RD-1 (shadow only)
+
+    /// P(tier = k) for the tier shown (`TierProbabilities`), from the `bandUncertainty` event of the engine run behind `engine`.
+    /// nil when not recorded: no engine facts, a run that recorded no band shadow (no band position that day, or a run before
+    /// RD-1), or a failed read. Added 2 November 2026 as an optional field: records without it encode and decode as before
+    /// (`recordVersion` stays 1).
+    public let tierProbabilities: TierProbabilities?
+
     public init(
         recordVersion: Int = IssuedReadiness.currentRecordVersion, cycleID: CycleID, day: LocalDay, wakeDay: LocalDay?,
         issuedAt: Date, issueTrigger: String?, nightSource: NightSource, nightHRV: NightHRV?, reportGeneratedAt: Date,
@@ -160,7 +169,7 @@ public struct IssuedReadiness: Sendable, Equatable, Codable {
         rawTier: StatusTier, displayAdjustment: DisplayAdjustment?, bandUnavailable: HazeReason?, confidence: ConfidenceLevel?,
         haze: Haze, revision: ReportRevision?, rolling7Mean: Double?, band: ClosedRange<Double>?, bandPosition: Double?,
         baseline: BaselineDepth, coverage: NightCoverage, dataNotes: [DataNoteKind], offSignal: OffSignalSummary,
-        engine: EngineFacts?
+        engine: EngineFacts?, tierProbabilities: TierProbabilities? = nil
     ) {
         self.recordVersion = recordVersion
         self.cycleID = cycleID
@@ -189,6 +198,7 @@ public struct IssuedReadiness: Sendable, Equatable, Codable {
         self.dataNotes = dataNotes
         self.offSignal = offSignal
         self.engine = engine
+        self.tierProbabilities = tierProbabilities
     }
 
     /// The smallest worthwhile change: half the band's width (ln HRV); nil without a band.
@@ -202,15 +212,23 @@ extension IssuedReadiness {
 
     /// The record for `report` drawn at `issuedAt`: every report field copied as it is, so the record says exactly what the report
     /// showed. nil when the report has no tier (a full haze: the slope was dashed, nothing was shown). `engine` is the cycle's
-    /// latest engine output and its record time; an output of another cycle is not used (no engine facts). Pure: the caller reads
-    /// the engine output and the night's HRV from the store at issue time.
+    /// latest engine output and its record time; an output of another cycle is not used (no engine facts). `band` is the band
+    /// shadow that the same engine run recorded (RD-1); it gives `tierProbabilities` only with engine facts. Pure: the caller reads
+    /// the engine output, the band shadow and the night's HRV from the store at issue time.
     public static func issue(
         report: DailyReport, issuedAt: Date, trigger: String?, engine: (output: DailyEngineOutput, recordedAt: Date)?,
-        nightHRV: NightHRV?
+        nightHRV: NightHRV?, band: SWCBandUncertainty.Shadow? = nil
     ) -> IssuedReadiness? {
         guard let readiness = report.readiness else { return nil }
         let facts: EngineFacts? = engine.flatMap { engine in
             engine.output.cycleID == report.cycleID ? EngineFacts(output: engine.output, recordedAt: engine.recordedAt) : nil
+        }
+        let probabilities: TierProbabilities? = band.flatMap { band in
+            guard let engine, facts != nil else { return nil }
+            return TierProbabilities.make(
+                band: band, output: engine.output, confidence: report.confidence, offSignal: report.offSignal.grade,
+                shown: readiness.displayTier
+            )
         }
         return IssuedReadiness(
             cycleID: report.cycleID, day: report.day, wakeDay: report.wakeDay, issuedAt: issuedAt, issueTrigger: trigger,
@@ -221,7 +239,7 @@ extension IssuedReadiness {
             confidence: report.confidence, haze: report.haze, revision: report.revision,
             rolling7Mean: readiness.rolling7LnRMSSD, band: readiness.band, bandPosition: readiness.bandPosition,
             baseline: report.baseline, coverage: report.coverage, dataNotes: report.dataNotes.map(\.kind),
-            offSignal: report.offSignal, engine: facts
+            offSignal: report.offSignal, engine: facts, tierProbabilities: probabilities
         )
     }
 

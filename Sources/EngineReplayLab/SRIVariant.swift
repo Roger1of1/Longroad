@@ -8,15 +8,18 @@ public enum SRIVariant: String, Sendable, CaseIterable {
     /// 「现行」= V₀（AgeEngine 3.3.0，计划第 6.2 节第 3 条）：日历日栅格，有效日 = 有非小睡记录与该日相交，没戴的夜在相邻两日里被算成清醒；
     /// 剂量是每 +10 分 HR 0.87、参照 80 的线性（`SleepRegularityIndex.legacyCalendarDayWeekly`、`SleepRegularityDose.legacyLinearYears`）。
     case production
-    /// AgeEngine 3.4.0 的生产口径（Task 6，裁定 R-P7-7、R-P7-8）：睡眠日栅格、只比较两日都覆盖的分钟（`SleepRegularityIndex.weekly`），
-    /// Windred 2024 五分位的分段剂量、参照 81（`SleepRegularityDose.years`）。
+    /// AgeEngine 3.4.0 的生产口径（Task 6，裁定 R-P7-7、R-P7-8）：睡眠日栅格、只比较两日都覆盖的分钟，
+    /// Windred 2024 五分位的分段剂量、参照 81（`SleepRegularityDose.years`）。The weekly value is the preregistered 3.4.0–3.6.0 rule,
+    /// frozen as `SleepRegularityIndex.legacySleepDayWeekly`: since AgeEngine 3.7.0 production also leaves out, after an unrecorded
+    /// night, the minutes a sleep running past noon fills (`SleepRegularityIndex.weekly`), and this variant does not follow it, so the
+    /// preregistered numbers (replay results, section 16) still reproduce.
     case coverageAware
 
     /// 以 `weekEnding` 所在当地日为最后一日的 8 日窗周值；nil = 有效日 / 可比对不足。
     public func weekly(sleeps: [SleepRecord], weekEnding: Date, calendar: Calendar) -> Double? {
         switch self {
         case .production: SleepRegularityIndex.legacyCalendarDayWeekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
-        case .coverageAware: SleepRegularityIndex.weekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
+        case .coverageAware: SleepRegularityIndex.legacySleepDayWeekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
         }
     }
 

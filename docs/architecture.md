@@ -96,7 +96,7 @@ flowchart TB
   ActionEngine --> ModelEngine & AgeEngine & FocusSession
   Experiment --> FocusSession
   Insights --> ModelEngine & AgeEngine
-  InspectCore --> Ingestion & Insights & Experiment & CalibrationTrial
+  InspectCore --> Ingestion & Insights & Experiment & CalibrationTrial & ForecastScoring
   CalibrationTrial --> SceneEngine & Insights
   ForecastScoring --> ModelEngine
   EngineReplayLab --> Ingestion & ActionEngine & Insights
@@ -112,7 +112,7 @@ flowchart TB
 | 数据源 | **WhoopClient** | OAuth（PKCE）、令牌 actor、v2 端点、分页、429 与退避 | 落库 |
 | | **HealthKitSource** | 读项清单与受众、来源过滤与去重、后台交付、Apple 夜间读项、日内 5 分钟桶 | 写 HealthKit |
 | 存储 | **Storage** | SwiftData `VersionedSchema`、单一写 actor `VitalsStore`、App Group 容器、加密导出 / 导入、清除 | 被 widget 写（widget 只读 `ReadOnlyVitalsStore`） |
-| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签 | 读时钟、随机源、SwiftData、HealthKit、os |
+| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint) | 读时钟、随机源、SwiftData、HealthKit、os |
 | | **AgeEngine** | 基准年龄、Δ_base、区间传播、微生命、寿命表 | 同上 |
 | | **SceneEngine** | 坡度 / 位置 / 精神头 / 两过程预报 / 姿态 → `SceneParameters`；活动识别、体型平滑、线稿态 | 同上 |
 | | **FocusSession** | 专注会话状态机、专注成本、自评 | 依赖 ActivityKit |
@@ -125,10 +125,10 @@ flowchart TB
 | | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback. Since 28 October 2026 the figure is the PSD's 20 parts (`Resources/figure-part-*.png`) in a `FigurePose` from a pose source (FigureRig), drawn strip by strip | 读库 |
 | | **FigureRig** | The walking figure (D-UI-13; the parts lab ported, `tools/figure-rig/README.md`): animation time and `WalkParameters` → `FigurePose`, the PSD's 20 parts as strips (a source rect and an affine map each) in figure space, which SceneRendering draws. Fixed 240 Hz steps, deterministic, Foundation only, built and tested on Linux | Read a clock or a random source; import SwiftUI or CoreGraphics |
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
-| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
+| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–14 节；section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values) | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
 | | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
-| | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. No report calls it yet: probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
+| | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. Since 2 November 2026 (1.1.0) `IssuedTierEvaluation` scores RD-1's tier probabilities against tomorrow's issued tier, which lr-inspect section 12 shows as an operations view under the draft EV-4 targets ([plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md)); other probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
 
 大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
 `Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
@@ -200,6 +200,10 @@ flowchart LR
   30-minute slot) and, since 1 November 2026, the readiness tier as first drawn (`issuedReadiness`, EV-1): the scene's first
   drawing of a cycle's tier writes the `dailyReportShown` mark and this record in one store call (`IssuedReadinessLog`), one per
   cycle, never rewritten. Both sit behind the erasure write fence and are read only by lr-inspect and the evaluations.
+  Since 2 November 2026 (RD-1, shadow only) the readiness record also carries the probability of each tier
+  (`tierProbabilities`): the engine service records the settled day's band uncertainty (`bandUncertainty` event, beside the day's
+  `engineRun`, from the same run's rows and states), and the record copies the one of the run behind its engine facts, with the
+  acute and display rules applied as the report applied them. Never drawn; no engine output, version or fingerprint moved.
 - **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
 
 ## 5. 存储
@@ -263,7 +267,7 @@ in every case. The widget's read-only path never compacts.
 | 包 | 版本 | 升版的后果 |
 |---|---|---|
 | ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
-| AgeEngine | 3.6.0 | 年龄账本重算 |
+| AgeEngine | 3.7.0 | 年龄账本重算 (the bump expires `_ageWeekly`, so the current week is recomputed at the next settlement, `_ageLag` and `_bodyShape` are kept, and the stored daily reports are rebuilt once with their body age as shown); 3.7.0 (2 November 2026): body age no longer uses blood pressure, neither cuff readings nor Apple Watch's hypertension notifications, and the weekly SRI leaves out, after an unrecorded night, the minutes a sleep running past noon fills (open decision 11); stored estimates and lag states from 3.6.0 and earlier still decode, without the blood pressure entries (`AgeMetric.retiredRawValues`) |
 | SceneEngine | 3.9.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them) |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
@@ -283,6 +287,10 @@ in every case. The widget's read-only path never compacts.
   explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
   otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
   schema's major (5), and backups from 1 to 5 import.
+  A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`
+  contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,
+  `_ageWeekly` and `_ageLag` rows and backups written before still decode, the readers skipping those entries
+  (`AgeMetric.retiredRawValues`, `AgeCodableTests`). Any other unknown metric still fails to decode.
 - 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
 - macOS 的 debug 构建以 `-O` 编 ModelEngine 与 Experiment（缘由写在 `Package.swift`），不改语义。
 

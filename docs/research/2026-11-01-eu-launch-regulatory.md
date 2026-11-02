@@ -8,6 +8,10 @@ approved on 1 November 2026 (launch markets: the United States and the EU). This
 and it answers open question 1 of the [wellness wording audit](2026-11-01-wellness-wording-audit.md#5-open-questions).
 **No code, string or test was changed.** Every change below is a proposal for Roger.
 
+> **Status, 2 November 2026.** Checklist items 2 and 3 (section 8) are done: Roger approved leaving cuff blood pressure out of
+> body age for 1.0 and no longer reading Apple Watch's hypertension notifications (AgeEngine 3.7.0; progress, "Body age without
+> blood pressure"). Item 1 was done on 1 November (decision 12, F1).
+
 This is legal research for a product team, not legal advice. Where the law leaves a real choice (who is the GDPR controller of
 on-device data, whether Roger needs an EU representative), the note says so and recommends asking counsel.
 

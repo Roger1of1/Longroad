@@ -71,7 +71,7 @@ struct AppleNightsSectionTests {
         }
     }
 
-    @Test("HK-4 night quality: nights carrying it, the median heart-rate coverage, the nights DQ-1's draft gate would fail, the watchOS majors; nights without it say so")
+    @Test("HK-4 night quality: nights carrying it, the median heart-rate coverage, the nights DQ-1's coverage gate would fail, the watchOS majors; nights without it say so")
     func qualityLine() {
         func quality(_ version: String?, _ whole: Double, _ first: Double, _ second: Double) -> AppleNightQuality {
             AppleNightQuality(
@@ -90,11 +90,11 @@ struct AppleNightsSectionTests {
         let summary = AppleNightsSection.summary(nights)
         #expect(summary.withQuality == 5)
         #expect(summary.heartRateCoverageMedian == 0.75)
-        #expect(summary.belowDraftCoverageGate == 2)
+        #expect(summary.belowCoverageGate == 2)
         #expect(summary.watchOSMajors == [11: 2, 26: 2])
         #expect(AppleNightsSection.render(summary).contains(
             "- Night quality (HK-4, recorded only): 5 of 6 nights; heart-rate coverage of the main sleep, median 75%; under 50% or a "
-                + "half without heart rate 2 (DQ-1's draft gate, not applied); watchOS 11 on 2, watchOS 26 on 2 nights."
+                + "half without heart rate 2 (DQ-1's gate, shadow only: section 14); watchOS 11 on 2, watchOS 26 on 2 nights."
         ))
         #expect(AppleNightsSection.render(AppleNightsSection.summary(Self.fourNights)).contains(
             "- Night quality (HK-4, recorded only): no stored night carries it yet"

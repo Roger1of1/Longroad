@@ -18,7 +18,7 @@ sprite = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"
 NEW = [('back', 'Back, in the page header’s margin.'),
        ('band', 'WHOOP: a strap laid flat, pod in the middle.'),
        ('watch', 'Apple Watch: case, straps, crown.'),
-       ('heart', 'Heart rate and blood pressure.'),
+       ('heart', 'Heart rate and resting heart rate.'),
        ('walk', 'Steps, walking, stand-up reminders.'),
        ('run', 'Workouts and cardio fitness.'),
        ('moon', 'Sleep, and the Sleep Focus.'),

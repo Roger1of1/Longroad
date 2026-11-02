@@ -75,8 +75,8 @@ public enum MethodsContent {
         // 门槛与 `AgeParameters.Display.CalibrationExit` 同源（`MethodsContentTests.bodyAgeSectionFollowsTheEngine` 核对）。
         MethodsSection(topic: .howBodyAgeIsFigured, title: LocalizedCopy(en: "How body age is figured", zhHans: "身体年龄怎么算"), paragraphs: [
             LocalizedCopy(
-                en: "Four slow signals are each compared with typical people your age and sex: cardio fitness (VO2 max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older. Blood pressure from a cuff joins in once there are enough readings.",
-                zhHans: "四个变化慢的信号各自与同龄、同性别的典型人群比：心肺适能（VO2 max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。血压计的读数够了，血压也一并计入。"
+                en: "Four slow signals are each compared with typical people your age and sex: cardio fitness (VO2 max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older.",
+                zhHans: "四个变化慢的信号各自与同龄、同性别的典型人群比：心肺适能（VO2 max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。"
             ),
             LocalizedCopy(
                 en: "Overlap between signals is discounted, the total shrinks a little as you get older (s(age) goes from 1.0 under 45 to 0.7 from 65), and it never goes past 10 years either way. It updates once a week, on Mondays.",
@@ -87,8 +87,8 @@ public enum MethodsContent {
                 zhHans: "每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO2 max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
             ),
             LocalizedCopy(
-                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is ±2–3 years, and it's wider without a VO2 max calibration.",
-                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间是 ±2–3 岁；没做 VO2 max 校准时更宽。"
+                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is about ±1–2 years with a VO2 max calibration and about ±4 years without one.",
+                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
             ),
             LocalizedCopy(
                 en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\" with one confidence mark, and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO2 max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure stays a sketch and its build is locked at the middle level.",
@@ -121,10 +121,6 @@ public enum MethodsContent {
                 zhHans: "步速：每 +0.1 m/s HR 0.88（Studenski 2011，九队列汇总，≥65 岁人群在研究随访时测的步速）；约 −1.4 岁。50 岁以下不计入年龄、只看趋势，50–64 岁 w = 0.3，65 岁及以上 w = 0.5。"
             ),
             LocalizedCopy(
-                en: "Blood pressure: each +20 mmHg ≈ HR 1.4, inferred from vascular mortality in Lewington 2002; low confidence. Only cuff readings count, and only with at least 3 in the last 30 days (their average is used); w = 0.5, times 0.75 from age 60. An Apple Watch blood pressure notification in the last 90 days doesn't move the estimate; it widens the upper end of the range by 2 years.",
-                zhHans: "血压：每 +20 mmHg ≈ HR 1.4，由 Lewington 2002 的血管死亡推断，置信低。只用血压计的读数，近 30 天至少 3 次才算（取均值）；w = 0.5，60 岁起再乘 0.75。近 90 天内有 Apple Watch 的血压提示时，中心值不动，区间上界加宽 2 岁。"
-            ),
-            LocalizedCopy(
                 en: "Behavior items that feed microlives but not age: steps (smoothed from the Paluch 2022 quartile HRs) and sleep duration (under 6 hours HR 1.27, halved to allow for reverse causation; long sleep isn't penalized). The total offset is hard-capped at ±10 years.",
                 zhHans: "只进微生命、不进年龄的行为项：步数（Paluch 2022 四分位 HR 平滑）、睡眠时长（不足 6 小时 HR 1.27，按反向因果打五折；长睡不惩罚）。总偏移硬截断 ±10 岁。"
             ),
@@ -147,12 +143,12 @@ public enum MethodsContent {
                     zhHans: "依据是互相调整过的队列：静息心率加入心肺适能后保留 55–100%（Cooper Center、Copenhagen Male Study、Belgian Fitness Study）；睡眠规律性与时长、体力活动几乎独立（Windred 2024 调整时长后保留 83%）；步速与 VO2 峰值相关约 −0.5，调整体力活动后不显著。"
                 ),
                 LocalizedCopy(
-                    en: "To be honest: the retention ratios are an inference stitched together across cohorts. No published cohort includes all five measures adjusted for one another; their uncertainty (about ±15%) is the same order as the spread in b, and both go into the range.",
-                    zhHans: "诚实地说：保留比是跨队列拼接的推断。没有任何已发表队列同时纳入这五项并互相调整；它的不确定（约 ±15%）与 b 的取值差同一量级，两者一起进区间。"
+                    en: "To be honest: the retention ratios are an inference stitched together across cohorts. No published cohort includes all four measures adjusted for one another; their uncertainty (about ±15%) is the same order as the spread in b, and both go into the range.",
+                    zhHans: "诚实地说：保留比是跨队列拼接的推断。没有任何已发表队列同时纳入这四项并互相调整；它的不确定（约 ±15%）与 b 的取值差同一量级，两者一起进区间。"
                 ),
                 LocalizedCopy(
-                    en: "How overlapping items enter the range (since age engine 3.2.0): each r takes its endpoint according to the sign of that item's contribution. For the lower end every item goes toward \"younger\"; for the upper end every item goes toward \"older\"; the five r values aren't assumed to rise and fall together. When items point in different directions the range is wider as a result; when they point the same way it matches the earlier method.",
-                    zhHans: "区间里重叠项怎么取（年龄引擎 3.2.0 起）：每个 r 按它那一项贡献的正负号各自取端点——求区间下端时让每一项都往「更年轻」那头取，求上端时都往「更老」那头取，不假设五个 r 同涨同跌。几项贡献方向不同时区间因此更宽，方向相同时与旧算法相同。"
+                    en: "How overlapping items enter the range (since age engine 3.2.0): each r takes its endpoint according to the sign of that item's contribution. For the lower end every item goes toward \"younger\"; for the upper end every item goes toward \"older\"; the four r values aren't assumed to rise and fall together. When items point in different directions the range is wider as a result; when they point the same way it matches the earlier method.",
+                    zhHans: "区间里重叠项怎么取（年龄引擎 3.2.0 起）：每个 r 按它那一项贡献的正负号各自取端点——求区间下端时让每一项都往「更年轻」那头取，求上端时都往「更老」那头取，不假设四个 r 同涨同跌。几项贡献方向不同时区间因此更宽，方向相同时与旧算法相同。"
                 ),
                 LocalizedCopy(
                     en: "There's also a consistency check that runs only in testing: it converts each item's marginal effect into a joint effect with the population correlation matrix (R⁻¹·β) for comparison. A plain matrix inversion flips the sign of resting heart rate, which contradicts the evidence, so it isn't used as the main method.",
@@ -176,8 +172,8 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .uncertainty, title: LocalizedCopy(en: "Uncertainty", zhHans: "不确定度"), paragraphs: [
             LocalizedCopy(
-                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is ±2–3 years. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
-                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度 ±2–3 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
+                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is about ±1–2 years with a VO2 max calibration and about ±4 years without one. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
+                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
             ),
             LocalizedCopy(
                 en: "The app uses a numeric range rather than words like \"about\" or \"maybe\": numeric ranges don't erode trust, while verbal vagueness does (van der Bles 2020).",

@@ -41,6 +41,9 @@ struct InspectAnalysis: Sendable {
     let outputs: [DailyEngineOutput]?
     /// 全量重放结束时的快照（第 9 节按它的改标与急性激活记录重算刻度诊断）；与 `outputs` 同时为 nil。
     let finalSnapshot: EngineSnapshot?
+    /// The full replay's calibration memo (`CalibrationMemo`): section 14's counterfactual replays start from it, so a calibration
+    /// whose φ is bit for bit production's is taken from it, with the same result (empty without a replay).
+    let calibrationMemo: CalibrationMemo
     /// 第 0 项的逐周期核对（报告头与第 2 节共用）。
     let cycleAudit: CycleModelAudit.Result
 
@@ -103,11 +106,11 @@ struct InspectAnalysis: Sendable {
             seedNote = "库里没有快照、也没给 --seed：CUSUM 阈值的校准随机数与手机上会不同，红色日可能差一两天"
         }
 
+        var memo = CalibrationMemo()
         if let profile = resolved.profile, !rows.isEmpty {
-            let replay = EngineRunner.replay(
-                rows: rows, profile: profile, seed: seed,
-                calibrationSimulations: options.calibrationSimulations, anchor: anchored ? nil : anchor,
-                cycle: anchored ? cycleModel : nil
+            let replay = Self.replay(
+                rows: rows, profile: profile, seed: seed, calibrationSimulations: options.calibrationSimulations, anchor: anchor,
+                cycleModel: cycleModel, memo: &memo
             )
             outputs = replay.outputs
             finalSnapshot = replay.snapshot
@@ -115,6 +118,30 @@ struct InspectAnalysis: Sendable {
             outputs = nil
             finalSnapshot = nil
         }
+        calibrationMemo = memo
+    }
+
+    /// The full replay of section 3 on other rows (section 14's counterfactual): the same profile, seed, calibration budget,
+    /// anchor and cycle model. nil without a profile or rows. `memo` starts as the caller's copy of `calibrationMemo`.
+    func replay(_ rows: [FeatureRow], memo: inout CalibrationMemo) -> [DailyEngineOutput]? {
+        guard let profile, !rows.isEmpty else { return nil }
+        return Self.replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: options.calibrationSimulations, anchor: anchor,
+            cycleModel: cycleModel, memo: &memo
+        ).outputs
+    }
+
+    /// `EngineRunner.replay` as `EngineService` runs it: production's phase rule decides whether the engine reads the anchor or
+    /// the cycle model. The memo changes no result (`CalibrationMemo`), only skips calibrations already made.
+    private static func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, calibrationSimulations: Int, anchor: MenstrualAnchor?,
+        cycleModel: CycleModel?, memo: inout CalibrationMemo
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        let anchored = MenstrualTuning.production.phaseRule == .anchoredCycle
+        return EngineRunner.replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations,
+            anchor: anchored ? nil : anchor, cycle: anchored ? cycleModel : nil, memo: &memo
+        )
     }
 
     /// Apple 日聚合按 cycleID 建字典；同一周期多条时取后一条（与 `EngineService.loadInputs` 同一约定）。

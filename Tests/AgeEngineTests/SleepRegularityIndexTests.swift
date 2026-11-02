@@ -121,6 +121,68 @@ struct SleepRegularityIndexTests {
         #expect(SleepRegularityIndex.coverage(sleeps: missing, weekEnding: weekEnding, calendar: calendar) == (7, 5))
     }
 
+    // MARK: - A sleep that runs past noon (AgeEngine 3.7.0, open decision 11)
+
+    private func legacy(_ sleeps: [SleepRecord]) -> Double? {
+        SleepRegularityIndex.legacySleepDayWeekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
+    }
+
+    @Test("轮班漏 1 晚：没记的那一夜之后的一对，两日都不比 12:00–14:00（下一觉溢过正午的分钟）→ 100；3.6.0 的口径是 96.7")
+    func shiftWorkerMissedNightStaysHundred() throws {
+        // 睡眠日 d 的一觉在第 d + 1 天 06:00–14:00；去掉 s4 = 睡眠日 3 没记。对 (4, 5)：睡眠日 4 的 12:00–14:00 本该是睡眠日 3 那一觉溢过来的，
+        // 没观测到；睡眠日 5 的 12:00–14:00 是睡眠日 4 那一觉溢过来的。3.7.0 两日都不比这 120 分钟：5 对全一致 → 100。
+        // 3.6.0 都比、睡眠日 4 记作醒：200 × (1 − 120 / (5 × 1,440)) − 100 = 96.67。
+        let missing = (0...8).filter { $0 != 4 }.map { sleep("s\($0)", day: $0, hour: 6, hours: 8) }
+        #expect(try #require(weekly(missing)) == 100)
+        #expect(isApproximatelyEqual(try #require(legacy(missing)), 200 * (1 - 120 / 7_200.0) - 100, tolerance: 1e-9))
+        // The night before the window (s0, sleep day −1) is a night too: without it, pair (0, 1) leaves out the same minutes.
+        let firstMissing = (1...8).map { sleep("s\($0)", day: $0, hour: 6, hours: 8) }
+        #expect(try #require(weekly(firstMissing)) == 100)
+        #expect(isApproximatelyEqual(try #require(legacy(firstMissing)), 200 * (1 - 120 / 10_080.0) - 100, tolerance: 1e-9))
+    }
+
+    @Test("只留出没观测到的分钟：前一夜记着的对照常全比，真实的不规律照样计入")
+    func carriedOverMinutesAreLeftOutOnlyAfterAMissedNight() throws {
+        // 睡眠日 4 那一觉长一小时（第 5 天 06:00–15:00，溢进睡眠日 5 的 12:00–15:00），睡眠日 3 没记。可比的对：(0,1) (1,2) (4,5) (5,6) (6,7)。
+        // 对 (4, 5) 跟在没记的夜之后：睡眠日 5 的 12:00–15:00（180 分钟）两日都不比，余下 1,260 分钟全一致。
+        // 对 (5, 6) 前一夜记着：全比，12:00–15:00 对 12:00–14:00 有 60 分钟不一致。
+        // 3.7.0：200 × (4,320 + 1,260 + 1,380) / (4,320 + 1,260 + 1,440) − 100 = 98.29；3.6.0：200 × (7,200 − 180 − 60) / 7,200 − 100 = 93.33。
+        var sleeps = (0...8).filter { $0 != 4 }.map { sleep("s\($0)", day: $0, hour: 6, hours: 8) }
+        sleeps = sleeps.map { $0.sleepID == SleepID("s5") ? sleep("s5", day: 5, hour: 6, hours: 9) : $0 }
+        #expect(isApproximatelyEqual(try #require(weekly(sleeps)), 200 * 6_960 / 7_020.0 - 100, tolerance: 1e-9))
+        #expect(isApproximatelyEqual(try #require(legacy(sleeps)), 200 * 6_960 / 7_200.0 - 100, tolerance: 1e-9))
+        // All nights recorded: nothing is left out, and both rules give the same bits (the longer sleep: 2 pairs × 60 minutes).
+        let worn = (0...8).map { $0 == 5 ? sleep("s5", day: 5, hour: 6, hours: 9) : sleep("s\($0)", day: $0, hour: 6, hours: 8) }
+        let value = try #require(weekly(worn))
+        #expect(value.bitPattern == (try #require(legacy(worn))).bitPattern)
+        #expect(isApproximatelyEqual(value, 200 * Double(10_080 - 120) / 10_080 - 100, tolerance: 1e-9))
+    }
+
+    @Test("没有跑过正午的睡眠时，3.7.0 与 3.4.0–3.6.0 的周值逐位相同（漏戴、小睡、跨时区、晚睡、随机与互补都一样）")
+    func unchangedWithoutSleepPastNoon() throws {
+        let nights = regular(nights: -1...7)
+        var late = nights
+        late[8] = sleep("n7", day: 7, hour: 24, hours: 7)
+        let fixtures: [[SleepRecord]] = [
+            nights,
+            regular(nights: (-1...7).filter { $0 != 4 }),
+            regular(nights: (-1...7).filter { $0 != 0 && $0 != 6 }),
+            regular(nights: 0...7),
+            nights + [sleep("nap2", day: 2, hour: 14, hours: 1, isNap: true)],
+            regular(nights: (-1...7).filter { $0 != 4 }) + [sleep("nap4", day: 4, hour: 14, hours: 1, isNap: true)],
+            regular(nights: 0...3) + (4...7).map { sleep("ny\($0)", day: $0 + 1, hour: 12, hours: 8, offsetHours: -5) },
+            late,
+            (0...7).map { d in
+                d.isMultiple(of: 2) ? sleep("e\(d)", day: d + 1, hour: 0, hours: 12) : sleep("o\(d)", day: d, hour: 18, hours: 12)
+            },
+        ]
+        for (index, sleeps) in fixtures.enumerated() {
+            let new = try #require(weekly(sleeps), "fixture \(index)")
+            let old = try #require(legacy(sleeps), "fixture \(index)")
+            #expect(new.bitPattern == old.bitPattern, "fixture \(index): \(new) vs \(old)")
+        }
+    }
+
     @Test("跨时区：覆盖按各自记录的 timezoneOffset 判夜锚点日，分钟比较按周期时区的窗口（沿用）")
     func crossTimezoneUsesRecordOffsetForCoverage() throws {
         // 睡眠日 0–3 在家（+8）23:00 入睡；之后飞到 −5，在当地 23:00 入睡——+8 的日历上是第 d + 1 天 12:00，

@@ -112,4 +112,67 @@ struct AppleNightQualityTests {
         #expect(String(decoding: data, as: UTF8.self) == "{}")
         #expect(try JSONDecoder().decode(AppleNightQuality.self, from: data) == empty)
     }
+
+    // MARK: - DQ-1's RMSSD over asleep stages (2 November 2026)
+
+    typealias Asleep = AppleNightQuality.AsleepRMSSD
+
+    /// 23:00–07:00 with an awake stage 02:00–02:30 and an in-bed stage 06:30–07:00.
+    private static let stages: [SleepStageSample] = [
+        SleepStageSample(stage: .asleepCore, start: h(23), end: h(24.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .asleepDeep, start: h(24.5), end: h(25.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .asleepREM, start: h(25.5), end: h(26), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .awake, start: h(26), end: h(26.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .asleepUnspecified, start: h(26.5), end: h(30.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .inBed, start: h(30.5), end: h(31), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+    ]
+
+    @Test("DQ-1: RMSSD over asleep stages counts the samples whose midpoints lie in an asleep stage; awake and in-bed ones do not; the median is production's")
+    func asleepRMSSD() throws {
+        let minute: TimeInterval = 60
+        let samples: [(start: Date, end: Date, value: Double)] = [
+            (Self.h(23.5), Self.h(23.5) + minute, 40),          // core
+            (Self.h(25), Self.h(25) + minute, 50),              // deep
+            (Self.h(26.1), Self.h(26.1) + minute, 20),          // awake: left out
+            (Self.h(26) - 3 * minute, Self.h(26) + minute, 60), // starts in REM, midpoint 25:59 in REM: counted
+            (Self.h(26.5) - minute, Self.h(26.5) + 3 * minute, 70), // starts awake, midpoint 02:31 asleep: counted
+            (Self.h(30.6), Self.h(30.6) + minute, 15),          // in bed: left out
+            (Self.h(22.9), Self.h(22.9) + minute, 10),          // before the main sleep: left out
+        ]
+        let asleep = try #require(Asleep(samples: samples, stages: Self.stages))
+        #expect(asleep == Asleep(median: 55, sampleCount: 4))
+        // The same samples over the whole night (production's `hrvRMSSD`) give another median.
+        #expect(AppleNightPhysiology.hrvMilliseconds(samples: samples.map(\.value)) == 40)
+    }
+
+    @Test("DQ-1: no samples gives nil; samples none of which lies asleep give a count of 0 and no median; an instant counts at its start; bad values are counted but not in the median")
+    func asleepRMSSDEdges() {
+        #expect(Asleep(samples: [], stages: Self.stages) == nil)
+        #expect(Asleep(samples: [(Self.h(26.2), Self.h(26.3), 30)], stages: Self.stages) == Asleep(median: nil, sampleCount: 0))
+        #expect(Asleep(samples: [(Self.h(24), Self.h(24), 30)], stages: Self.stages) == Asleep(median: 30, sampleCount: 1))
+        #expect(Asleep(samples: [(Self.h(24), Self.h(23.9), 30)], stages: Self.stages) == Asleep(median: 30, sampleCount: 1))
+        #expect(Asleep(samples: [(Self.h(24), Self.h(24), 30)], stages: []) == Asleep(median: nil, sampleCount: 0))
+        let values: [(start: Date, end: Date, value: Double)] = [(Self.h(24), Self.h(24), .nan), (Self.h(25), Self.h(25), -1), (Self.h(27), Self.h(27), 44)]
+        #expect(Asleep(samples: values, stages: Self.stages) == Asleep(median: 44, sampleCount: 3))
+        // A stage boundary belongs to the stage that starts there: 02:00 is awake.
+        #expect(Asleep(samples: [(Self.h(26), Self.h(26), 30)], stages: Self.stages) == Asleep(median: nil, sampleCount: 0))
+    }
+
+    @Test("DQ-1 is additive: a quality without the asleep-stage RMSSD encodes HK-4's keys only, one with it adds one key; a payload without the key decodes nil")
+    func asleepRMSSDIsAdditive() throws {
+        func keys(_ quality: AppleNightQuality) throws -> Set<String> {
+            Set(try #require(try JSONSerialization.jsonObject(with: try JSONEncoder().encode(quality)) as? [String: Any]).keys)
+        }
+        let coverage = Coverage(whole: 0.9, firstHalf: 1, secondHalf: 0.8)
+        let hk4 = AppleNightQuality(watchOSVersion: "26.1.0", heartRateCoverage: coverage)
+        #expect(try keys(hk4) == ["watchOSVersion", "heartRateCoverage"])
+        let dq1 = AppleNightQuality(watchOSVersion: "26.1.0", heartRateCoverage: coverage, asleepRMSSD: Asleep(median: 48, sampleCount: 70))
+        #expect(try keys(dq1) == ["watchOSVersion", "heartRateCoverage", "asleepRMSSD"])
+        #expect(try JSONDecoder().decode(AppleNightQuality.self, from: try JSONEncoder().encode(dq1)) == dq1)
+        let none = AppleNightQuality(watchOSVersion: nil, heartRateCoverage: nil, asleepRMSSD: Asleep(median: nil, sampleCount: 2))
+        #expect(String(decoding: try JSONEncoder().encode(none), as: UTF8.self) == "{\"asleepRMSSD\":{\"sampleCount\":2}}")
+        #expect(try JSONDecoder().decode(AppleNightQuality.self, from: try JSONEncoder().encode(none)) == none)
+        let written = Data("{\"watchOSVersion\":\"26.1.0\"}".utf8)
+        #expect(try JSONDecoder().decode(AppleNightQuality.self, from: written).asleepRMSSD == nil)
+    }
 }

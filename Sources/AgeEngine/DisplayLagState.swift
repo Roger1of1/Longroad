@@ -3,6 +3,10 @@ import Foundation
 /// 整数滞后的持久化状态（规格 6.4「整数滞后」；Storage 快照行 `EngineStateRecord.featureKey == "_ageLag"` 存它的 JSON）。
 ///
 /// 由 `IntegerLag.update` 推进，`WeeklyAgeUpdater` 在非校准中的周更时调用；校准中不推进。
+///
+/// The row is kept across engine versions (display continuity), so decoding skips the levels of retired metrics
+/// (`AgeMetric.retiredRawValues`): a state stored by AgeEngine 3.6.0 or earlier may hold a systolic blood pressure level, and
+/// still decodes with the other levels. Any other unknown metric still fails. Encoding is synthesized.
 public struct DisplayLagState: Sendable, Equatable, Codable {
     /// 当前显示的整数 Δ；nil = 还没显示过（首次显示不需要等待）。
     public var displayedDelta: Int?
@@ -18,5 +22,29 @@ public struct DisplayLagState: Sendable, Equatable, Codable {
         lastRounded = nil
         levelsAtLastChange = [:]
         weekIndex = nil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case displayedDelta, lastRounded, levelsAtLastChange, weekIndex
+    }
+
+    /// The synthesized decoder's behaviour, except that levels of retired metrics are left out (type doc).
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        displayedDelta = try container.decodeIfPresent(Int.self, forKey: .displayedDelta)
+        lastRounded = try container.decodeIfPresent(Int.self, forKey: .lastRounded)
+        weekIndex = try container.decodeIfPresent(Int.self, forKey: .weekIndex)
+        // `[AgeMetric: Double]` is stored as a JSON object keyed by the raw values (`CodingKeyRepresentable`).
+        let stored = try container.decode([String: Double].self, forKey: .levelsAtLastChange)
+        var levels: [AgeMetric: Double] = [:]
+        for (key, level) in stored where !AgeMetric.retiredRawValues.contains(key) {
+            guard let metric = AgeMetric(rawValue: key) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .levelsAtLastChange, in: container, debugDescription: "Unknown age metric \(key)"
+                )
+            }
+            levels[metric] = level
+        }
+        levelsAtLastChange = levels
     }
 }

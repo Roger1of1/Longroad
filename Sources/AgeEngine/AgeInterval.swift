@@ -4,41 +4,40 @@ import Foundation
 /// 「HR 置信区间」（`statisticalHalfWidth` 的一部分）、「指标重叠」（`systematic` 的 r 盒子）、「Gompertz 斜率」（`systematic` 的 b 两端）。
 ///
 /// lower = systematic.lowerBound − statisticalHalfWidth − biasHalfWidth
-/// upper = systematic.upperBound + statisticalHalfWidth + biasHalfWidth + hypertensionUpperExtension
+/// upper = systematic.upperBound + statisticalHalfWidth + biasHalfWidth
 ///
 /// 已知偏窄之处（Task 3 传下、写进方法页）：睡眠 RHR 的 HR「CI」1.09–1.17 是 Zhang 2016 与 Johansen 2013 两篇的点估计区间，
-/// 不是真正的 95% CI，它贡献的 hw_HRCI 比真 CI 小；SBP 的 1.2–1.6 则是拍的宽区间。
+/// 不是真正的 95% CI，它贡献的 hw_HRCI 比真 CI 小。
+///
+/// Until AgeEngine 3.6.0 a fourth field, `hypertensionUpperExtension`, added 2 years to `upper` after an Apple Watch hypertension
+/// notification. 3.7.0 (2 November 2026) no longer reads those notifications and dropped the field; intervals stored by earlier
+/// versions still decode (the key is ignored, and their stored `upper` keeps the 2 years it was shown with).
 public struct AgeInterval: Sendable, Equatable, Codable {
     public let lower: Double
     public let upper: Double
     /// b ∈ {0.085, 0.10} × r 盒子上中心值的 [min, max]（含收缩与 ±10 截断）：每个 b 上各 r_i 按贡献符号逐项取端
-    ///（盒子极值），不假设五个 r 完全相关。中心 (b 0.09, r mid) 必在其内（见 `AgeIntervalPropagator`）。
+    ///（盒子极值），不假设各 r 完全相关。中心 (b 0.09, r mid) 必在其内（见 `AgeIntervalPropagator`）。
     public let systematic: ClosedRange<Double>
     /// s(age) × √Σ_i (hw_HRCI,i² + hw_post,i²)；灰项（缺失 / stale）不计。
     public let statisticalHalfWidth: Double
     /// VO2 max 在算且未做实验室 / 跑步测试校准（`AgeInputs.vo2MaxCalibrationOffset == nil`）→ 2.6，否则 0（规格 6.3）。
     public let biasHalfWidth: Double
-    /// 90 日内有高血压提示事件 → 2，否则 0；只加上界（规格 6.3 末行）。
-    public let hypertensionUpperExtension: Double
 
     /// (upper − lower) / 2。
     public var halfWidth: Double { (upper - lower) / 2 }
 
-    /// 由四个来源合成端点；`lower` / `upper` 是派生值，单一真相在这里。
+    /// 由三个来源合成端点；`lower` / `upper` 是派生值，单一真相在这里。
     public init(
         systematic: ClosedRange<Double>,
         statisticalHalfWidth: Double,
-        biasHalfWidth: Double,
-        hypertensionUpperExtension: Double
+        biasHalfWidth: Double
     ) {
         precondition(statisticalHalfWidth.isFinite && statisticalHalfWidth >= 0, "statisticalHalfWidth 必须是有限非负数")
         precondition(biasHalfWidth.isFinite && biasHalfWidth >= 0, "biasHalfWidth 必须是有限非负数")
-        precondition(hypertensionUpperExtension.isFinite && hypertensionUpperExtension >= 0, "hypertensionUpperExtension 必须是有限非负数")
         self.systematic = systematic
         self.statisticalHalfWidth = statisticalHalfWidth
         self.biasHalfWidth = biasHalfWidth
-        self.hypertensionUpperExtension = hypertensionUpperExtension
         self.lower = systematic.lowerBound - statisticalHalfWidth - biasHalfWidth
-        self.upper = systematic.upperBound + statisticalHalfWidth + biasHalfWidth + hypertensionUpperExtension
+        self.upper = systematic.upperBound + statisticalHalfWidth + biasHalfWidth
     }
 }

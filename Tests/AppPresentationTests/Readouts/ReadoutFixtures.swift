@@ -70,10 +70,10 @@ enum ReadoutFixtures {
     static func estimate(
         delta: Double, lower: Double, upper: Double, displayed: Int?, contributions: [MetricContribution]? = nil, weekIndex: Int = 352
     ) -> BaselineAgeEstimate {
-        let interval = AgeInterval(systematic: lower...upper, statisticalHalfWidth: 0, biasHalfWidth: 0, hypertensionUpperExtension: 0)
+        let interval = AgeInterval(systematic: lower...upper, statisticalHalfWidth: 0, biasHalfWidth: 0)
         return BaselineAgeEstimate(
             delta: delta, interval: interval, displayedDelta: displayed, isCalibrating: displayed == nil,
-            contributions: contributions ?? AgeMetric.allCases.map { contribution($0, years: $0 == .systolicBP ? 0 : -0.5, greyed: $0 == .systolicBP) },
+            contributions: contributions ?? AgeMetric.allCases.map { contribution($0, years: -0.5) },
             weekIndex: weekIndex
         )
     }

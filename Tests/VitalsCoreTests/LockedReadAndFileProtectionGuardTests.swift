@@ -77,7 +77,8 @@ struct LockedReadAndFileProtectionGuardTests {
                 #expect(outcome, "\(file.path): a callback result passed on without the lock normalization: \(after.prefix(60))")
             }
         }
-        #expect(resumes >= 15, "premise: the guard sees the queries' callbacks")
+        // 14 since AgeEngine 3.7.0 (2 November 2026) removed the two blood pressure queries.
+        #expect(resumes >= 13, "premise: the guard sees the queries' callbacks")
     }
 
     @Test("Every direct HealthKit store read is normalized: characteristics through normalizingLock or dateOfBirthOutcome, async reads rethrown through normalized")

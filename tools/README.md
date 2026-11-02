@@ -14,6 +14,7 @@
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
 | [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
 | [forecast_scoring_reference.py](forecast_scoring_reference.py) | Independent reference values for the EV-3 scoring harness (`Sources/ForecastScoring`): Student-t and normal CRPS by numerical integration of the definition, elementary log scores, PIT values and the t₂ quantile, a CORP example with a brute-force isotonic fit, and Weigel's ensemble expectation in exact rationals; `Tests/ForecastScoringTests` pins what it prints (numpy) | Any |
+| [rd1_band_uncertainty_reference.py](rd1_band_uncertainty_reference.py) | Independent reference values for RD-1's band uncertainty (`ModelEngine.SWCBandUncertainty`): the AR(1) statistics with numpy matrices (v, Satterthwaite's ν and σ̂, the adjacent-pair φ), P(U ≤ τ) by Gauss–Legendre over the χ² density itself, and the daily and hysteresis positions; `Tests/ModelEngineTests/SWCBandUncertaintyTests.swift` pins what it prints (numpy) | Any |
 | [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
 | [replay-realism/](replay-realism/) | Research TS-6: the replay lab's synthetic users against open wearable data. `fetch.py` takes the smallest useful subset of LifeSnaps, sleep-accel and BIDSleep (HTTP range requests, outside the repository), `dump-synthetic.sh` writes the null population's nights from a scratch package, `realism.py` computes the same realism statistics on both (standard library; run with `python3 -I`). A check only: it changes no generator, engine or replay number | Linux or macOS (the dump needs a Swift toolchain) |
 | [linux-check/app-typecheck/](linux-check/app-typecheck/) | Type-checks App, Widget, UITests and the Mac-only packages on Linux against stub Apple frameworks (`run-all.sh`, about 10 minutes); a pre-flight for the Mac round, not a substitute | Linux |
@@ -123,4 +124,7 @@ rm -rf <那个目录> report.md
 - 报告各节：数据覆盖；第 0 项 WHOOP 周期模型方向；引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级）；特征分布对照冷启动先验；
   基准年龄；精神预报与敏感度；降级直方图；第 8 节 SRI 与漏戴；第 9 节急性刻度诊断；第 10 节周期相位与门控；第 11 节跨源偏移；
   第 12 节数据产品分布（haze、置信、显示档、准备度解释、「有点不对劲」、个人实验、感觉打卡一致率）；第 13 节 Apple 夜间来源。只列比例、计数与样本数。
+  Section 14, Apple night quality in shadow (DQ-1): per rule, the nights it would change and by how much (differences and
+  multipliers, no values), and the tier changes from a second full replay with the shadow's values (one per rule set that
+  changes a row, at most four).
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget。

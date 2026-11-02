@@ -37,10 +37,8 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
     case walkingHeartRateAverage
     case heartRateRecoveryOneMinute
     case pushCount
-    /// 收缩压读数（2026-10-08，规格 4.2、6.3：只进身体年龄）：任何来源，`HealthQuerying.systolicBloodPressureSamples` 单独查，
-    /// 不在 `HealthQuantity` 里（那张表的量走手表来源白名单）。Apple Watch 的血压提示事件（iOS 26.2 的类型）同 RMSSD 不在表里：
-    /// 本系统有它时由 `objectTypes(for:nightSource:)` 另加。
-    case bloodPressureSystolic
+    // Blood pressure is not read (AgeEngine 3.7.0, Roger, 2 November 2026): systolic readings (`bloodPressureSystolic`, from
+    // 2026-10-08) and Apple Watch's hypertension notifications (iOS 26.2) were requested for body age only and are gone with it.
 
     // MARK: Apple 夜间来源（阶段 7 车道 I Task 30；只在夜间来源为 Apple Watch 时申请）
     case heartRateVariabilitySDNN
@@ -56,12 +54,12 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
     case lactation
 
     /// 向谁申请。车道 I 的六项只对夜间来源为 Apple Watch 的档案申请；生殖健康三类只对女性档案（类型注释）；其余是 `everyone`。
-    /// RMSSD（iOS 27 的类型）与血压提示事件（iOS 26.2）不在表里：本系统有它们时由 `objectTypes(for:nightSource:)` 另加，没有就不申请。
+    /// RMSSD（iOS 27 的类型）不在表里：本系统有它时由 `objectTypes(for:nightSource:)` 另加，没有就不申请。
     public var audience: HealthReadAudience {
         switch self {
         case .biologicalSex, .dateOfBirth, .wheelchairUse, .menstrualFlow, .sleepAnalysis, .workout,
              .stepCount, .appleStandTime, .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate,
-             .walkingHeartRateAverage, .heartRateRecoveryOneMinute, .pushCount, .bloodPressureSystolic:
+             .walkingHeartRateAverage, .heartRateRecoveryOneMinute, .pushCount:
             .everyone
         case .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature,
              .activeEnergyBurned, .physicalEffort:

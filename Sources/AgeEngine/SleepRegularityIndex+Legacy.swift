@@ -6,6 +6,8 @@ import VitalsCore
 ///
 /// 口径：8 个当地**日历日**（零点切日）、7 对；有效日 = 至少有一条非小睡记录与该日相交，有效日 < 5 → nil；每对 (d, d+1) 只在两日都有效时
 /// 计入分母。没戴的那一夜在相邻两个日历日里被算成清醒——审计第 1 项的偏差（规律者漏 1 晚 100 → 81），逐位保留、不修。
+///
+/// Since AgeEngine 3.7.0 this file also keeps the 3.4.0–3.6.0 weekly value (`legacySleepDayWeekly`, below).
 extension SleepRegularityIndex {
 
     /// 以 `weekEnding` 所在当地日为最后一日，往前共 8 日（7 对）。有效日 <5 → nil。与 3.3.0 的 `weekly` 逐位相同。
@@ -63,5 +65,14 @@ extension SleepRegularityIndex {
         guard compared > 0 else { return nil }
         let p = Double(concordant) / Double(compared)
         return 200 * p - 100
+    }
+
+    /// AgeEngine 3.4.0–3.6.0's weekly value, kept bit for bit **for comparison only**: the replay lab's preregistered coverage-aware
+    /// variant (phase 7 Task 6, `SRIVariant.coverageAware`), so its numbers still reproduce. The same sleep-day grid, coverage and
+    /// pairs as `weekly`, but every minute of a pair is compared, also the first minutes of a day after an unrecorded night that a
+    /// sleep running past noon fills on the other day (the defect 3.7.0 fixed: a regular night-shift sleeper scored 96.7 with one
+    /// missed night). Body age does not read it.
+    public static func legacySleepDayWeekly(sleeps: [SleepRecord], weekEnding: Date, calendar: Calendar) -> Double? {
+        weekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar, rule: .everyMinuteOfCoveredPairs)
     }
 }

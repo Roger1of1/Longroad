@@ -53,7 +53,7 @@
 5. **置信刻痕**只给坡度（`DailyReport` 的置信）与身体年龄早期估计（一道）；天气、今天的路、已出正式值的身体年龄不画。天气的「less sure after 6 PM」不做。
 6. **天气标题**：「Clear / Cloudy / Rain until <时刻>」；没有下一次转变时「<天气> for the rest of the day」。
 7. **身体年龄的标题**按 `BodyAgePresentation`（±4 年内说 on par，≥ 5 年才说 younger / older，R-P7-33），不照样稿写「3 yrs younger」；
-   「What moves it」只写影响（helps / adds years / not counted），不写「neutral」，有血压读数时列上收缩压。
+   「What moves it」只写影响（helps / adds years / not counted），不写「neutral」，有血压读数时列上收缩压（no longer since AgeEngine 3.7.0, 2 November 2026: body age has no blood pressure row）。
 8. **今天的路**的说明照实写（固定的步数台阶与睡眠不足 6 小时的起点扣减，不是「和你平常比」）。
 9. **数据来源行**照实写：只戴 Apple Watch 的人屏上不出现 WHOOP；来自 WHOOP 的读数在详情页写「Data by WHOOP」。
 10. **预报记分卡**用 `ForecastScorecardCopy` 的结论句（比坚持法好 / 不明显 / 不如 / 样本不够）。

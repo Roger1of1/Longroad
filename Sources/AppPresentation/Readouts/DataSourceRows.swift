@@ -7,7 +7,8 @@ import VitalsCore
 /// - 每页列它真正用到的输入，来源按统一样式契约（`MetricStyleCatalog.style(for:nightSource:)`）与场景服务读的东西：
 ///   - 坡度：夜间 HRV、睡眠心率（夜间来源）。不列白天心率（坡度不用它）。
 ///   - 天气：起床时刻与昨晚的睡眠（夜间来源）；锻炼（Apple Watch，夜间来源是 WHOOP 时 WHOOP 的锻炼也用）；白天心率（Apple Watch）。
-///   - 身体年龄：心肺适能（Apple Watch）、睡眠心率与睡眠规律（夜间来源）、步速（**iPhone**）、收缩压（健康 app 里的血压计读数，只在有读数时）。
+///   - 身体年龄：心肺适能（Apple Watch）、睡眠心率与睡眠规律（夜间来源）、步速（**iPhone**）。Until AgeEngine 3.7.0 (2 November 2026)
+///     the page also listed blood pressure (cuff readings in the Health app) in a week with readings; body age no longer uses it.
 ///   - 今天的路：步数（Apple Watch，健康 app 合并了手表与手机）、昨晚的睡眠（夜间来源）。
 /// - 只戴 Apple Watch（夜间来源 `.appleWatch`）时整页不出现 WHOOP（R-P6-36）；用到 WHOOP 读数的页写一行「Data by WHOOP」
 ///  （`showsDataByWhoop`；WHOOP 品牌规范）。同一来源的输入合成一行，行按首次出现的顺序。
@@ -21,7 +22,7 @@ public enum DataSourceRows {
         case whoop
         case appleWatch
         case iPhone
-        /// 健康 app 里别的 app 写的（血压计）。
+        /// 健康 app 里手记或派生的（`source(of:nightSource:)`；今天这几页上没有这样的输入）。
         case healthApp
     }
 
@@ -36,7 +37,6 @@ public enum DataSourceRows {
         case cardioFitness
         case sleepRegularity
         case walkingSpeed
-        case bloodPressure
         case steps
     }
 
@@ -50,9 +50,8 @@ public enum DataSourceRows {
         }
     }
 
-    /// `includesBloodPressure`：身体年龄的收缩压这周有读数（不是灰项）。
-    public static func rows(for page: Page, nightSource: NightSource, includesBloodPressure: Bool = false) -> [Row] {
-        group(inputs(for: page, nightSource: nightSource, includesBloodPressure: includesBloodPressure))
+    public static func rows(for page: Page, nightSource: NightSource) -> [Row] {
+        group(inputs(for: page, nightSource: nightSource))
     }
 
     /// 这一页用到 WHOOP 的读数：写「Data by WHOOP」。
@@ -61,7 +60,7 @@ public enum DataSourceRows {
     }
 
     /// 一页的（来源, 输入）表，按页上的顺序。
-    static func inputs(for page: Page, nightSource: NightSource, includesBloodPressure: Bool) -> [(Source, Input)] {
+    static func inputs(for page: Page, nightSource: NightSource) -> [(Source, Input)] {
         switch page {
         case .slope:
             return [
@@ -78,14 +77,12 @@ public enum DataSourceRows {
             list.append((.appleWatch, .daytimeHeartRate))
             return list
         case .bodyAge:
-            var list: [(Source, Input)] = [
+            return [
                 (source(of: .cardioFitness, nightSource: nightSource), .cardioFitness),
                 (source(of: .sleepingHeartRate, nightSource: nightSource), .sleepingHeartRate),
                 (source(of: .sleepRegularity, nightSource: nightSource), .sleepRegularity),
                 (source(of: .walkingSpeed, nightSource: nightSource), .walkingSpeed),
             ]
-            if includesBloodPressure { list.append((.healthApp, .bloodPressure)) }
-            return list
         case .road:
             return [
                 (source(of: .steps, nightSource: nightSource), .steps),

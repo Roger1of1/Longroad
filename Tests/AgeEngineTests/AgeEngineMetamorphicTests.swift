@@ -12,13 +12,13 @@ import VitalsCore
 ///    comparable pairs, and nil otherwise, for several bedtimes, a regular nap and several fixed UTC offsets. A permanent guard
 ///    for the 3.3.0 bug (1 missed night 100 → 81).
 /// 2. Body age (spec 6.2–6.3; HR per unit: VO₂ max 0.87 per MET, sleep RHR 1.12 per 10 bpm, walking speed 0.88 per 0.1 m/s,
-///    SBP 1.4 per 20 mmHg, SRI the Windred 2024 curve, flat outside its knots): with everything else fixed, a better input never
-///    makes body age older. Δ_base and both ends of its systematic range are non-increasing in VO₂ max (and its lab calibration
-///    offset), SRI and walking speed, and non-decreasing in sleep RHR and SBP, for both sexes, the three walking-speed weight bands
-///    and the SBP senior factor, at the centre (r mid, b 0.09) and the two extreme corners of the r and b box. Not strictly: input
-///    clamps, the SRI curve's flat ends, a zero walking-speed weight under 50 and the ±10 total clamp all hold Δ still.
-/// 3. Known issue found by relation 1 (engine unchanged; see `nightShiftMissingNightKnownIssue`): sleep that crosses the 12:00
-///    boundary of the sleep-day grid loses minutes when a night is missed.
+///    SRI the Windred 2024 curve, flat outside its knots; no blood pressure since AgeEngine 3.7.0): with everything else fixed, a
+///    better input never makes body age older. Δ_base and both ends of its systematic range are non-increasing in VO₂ max (and its
+///    lab calibration offset), SRI and walking speed, and non-decreasing in sleep RHR, for both sexes and the three walking-speed
+///    weight bands, at the centre (r mid, b 0.09) and the two extreme corners of the r and b box. Not strictly: input clamps, the
+///    SRI curve's flat ends, a zero walking-speed weight under 50 and the ±10 total clamp all hold Δ still.
+/// 3. Found by relation 1 and fixed in AgeEngine 3.7.0 (open decision 11; `nightShiftMissingNightsKeepHundred`): sleep that
+///    crosses the 12:00 boundary of the sleep-day grid lost minutes when a night was missed.
 @Suite("AgeEngine metamorphic relations (TS-2)")
 struct AgeEngineMetamorphicTests {
 
@@ -42,7 +42,7 @@ struct AgeEngineMetamorphicTests {
         Schedule(name: "20:00–04:00", startHour: 20, hours: 8, napHour: nil),
     ]
 
-    /// The night shift: 06:00–14:00 crosses the noon boundary of the sleep-day grid (see the known-issue test below).
+    /// The night shift: 06:00–14:00 crosses the noon boundary of the sleep-day grid (see `nightShiftMissingNightsKeepHundred`).
     static let nightShift = Schedule(name: "06:00–14:00 (night shift)", startHour: 30, hours: 8, napHour: nil)
 
     /// Fixed offsets in hours (records and the window calendar share the offset).
@@ -140,23 +140,37 @@ struct AgeEngineMetamorphicTests {
         }
     }
 
-    /// Known issue (TS-2, 1 November 2026; recorded in `docs/progress.md`, engine unchanged): coverage is decided per sleep day,
-    /// but a main sleep that crosses the 12:00 boundary of the sleep-day grid also fills the first minutes of the next sleep day.
-    /// When that night is missed, the next sleep day is still covered (by its own record) and its 12:00–14:00 minutes are scored as
-    /// awake against a day where they are asleep, so a perfectly regular night-shift sleeper loses 120 concordant minutes per
-    /// missed night: one missed night in the middle of the week gives 200 × (1 − 120/(5 × 1,440)) − 100 ≈ 96.7, not 100.
-    /// Only sleep that runs past local noon is affected (the 23:00, 00:30, 03:00 and 20:00 schedules above end by 11:00). When the
-    /// engine compares only minutes covered on both days, this block stops recording an issue and Swift Testing reports it.
-    @Test("Known issue: a night-shift sleeper (06:00–14:00, crossing the noon boundary) drops below 100 with missing nights")
-    func nightShiftMissingNightKnownIssue() {
-        withKnownIssue("Sleep crossing the 12:00 sleep-day boundary: a missed night's spill into the next covered day counts as awake") {
-            Self.expectRegularStaysHundred(Self.nightShift, offsetHours: 8, missingSets: [[3], [5], [0, 6]])
+    /// Fixed in AgeEngine 3.7.0 (open decision 11, Roger, 1 November 2026): a main sleep that crosses the 12:00 boundary of the
+    /// sleep-day grid also fills the first minutes of the next sleep day. When the night before a day was missed, that day's first
+    /// minutes are not observed, so the pair it opens leaves out the minutes the next night's sleep fills (12:00–14:00 here) on both
+    /// days. Until 3.6.0 they were scored as awake against a day where they are asleep: one missed night in the middle of the week
+    /// gave 200 × (1 − 120/(5 × 1,440)) − 100 ≈ 96.7, two (the first and the seventh) ≈ 95.8 (`TS-2` recorded it as a known issue).
+    @Test("Night shift 06:00–14:00 (crossing the noon boundary): SRI stays 100 with missing nights at every offset (AgeEngine 3.7.0)")
+    func nightShiftMissingNightsKeepHundred() {
+        for offset in Self.offsets {
+            Self.expectRegularStaysHundred(Self.nightShift, offsetHours: offset, missingSets: Self.missingSets(all: false))
+        }
+        // Every one of the 256 missing-night patterns at +8 h, as for the 23:00–07:00 sleeper.
+        let weeks = Self.expectRegularStaysHundred(Self.nightShift, offsetHours: 8, missingSets: Self.missingSets(all: true))
+        #expect(weeks == 31)
+    }
+
+    @Test("The 3.4.0–3.6.0 rule, kept for the replay lab, still gives the night shift the old values: 96.7 with one missed night, 95.8 with two")
+    func nightShiftUnderTheOldRule() throws {
+        let calendar = Calendar.deterministic(offset: 8 * 3_600)
+        let weekEnding = Self.weekEnding(offsetHours: 8)
+        for (missing, pairs) in [(Set([3]), 5.0), (Set([5]), 5.0), (Set([0, 6]), 4.0)] {
+            let sleeps = Self.records(Self.nightShift, offsetHours: 8, missing: missing)
+            let old = try #require(SleepRegularityIndex.legacySleepDayWeekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar))
+            // One pair opened by a day after a missed night, 120 discordant minutes in it.
+            #expect(isApproximatelyEqual(old, 200 * (1 - 120 / (pairs * 1_440)) - 100, tolerance: 1e-9), "missing \(missing.sorted()): \(old)")
+            #expect(SleepRegularityIndex.weekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar) == 100)
         }
     }
 
     // MARK: - 2. Body age: a better input never makes it older
 
-    /// Profiles covering both sexes, walking-speed weights 0 (< 50), 0.3 (50–64) and 0.5 (≥ 65), and the SBP senior factor (≥ 60).
+    /// Profiles covering both sexes and walking-speed weights 0 (< 50), 0.3 (50–64) and 0.5 (≥ 65).
     static let profiles: [UserProfile] = [
         UserProfile(sex: .male, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: nil),
         UserProfile(sex: .female, ageYears: 45, isRegularlyTrained: true, menstrualCycleLengthDays: 28),
@@ -171,15 +185,14 @@ struct AgeEngineMetamorphicTests {
         (.sleepRHR, false, stride(from: 30.0, through: 100, by: 0.5).map { $0 }),
         (.sleepRegularity, true, stride(from: 40.0, through: 100, by: 0.25).map { $0 }),
         (.walkingSpeed, true, stride(from: 0.5, through: 2.0, by: 0.01).map { $0 }),
-        (.systolicBP, false, stride(from: 80.0, through: 210, by: 1).map { $0 }),
     ]
 
     /// Backgrounds for the other inputs: a typical one, a fit one, an unfit one (the last two push Δ toward the ±10 clamp), and
     /// one with most metrics missing or stale.
     static let backgrounds: [[AgeMetric: MetricObservation]] = [
-        [.vo2Max: obs(38), .sleepRHR: obs(60), .sleepRegularity: obs(80), .walkingSpeed: obs(1.3), .systolicBP: obs(122)],
-        [.vo2Max: obs(60), .sleepRHR: obs(45), .sleepRegularity: obs(92), .walkingSpeed: obs(1.6), .systolicBP: obs(105)],
-        [.vo2Max: obs(18), .sleepRHR: obs(85), .sleepRegularity: obs(62), .walkingSpeed: obs(0.85), .systolicBP: obs(175)],
+        [.vo2Max: obs(38), .sleepRHR: obs(60), .sleepRegularity: obs(80), .walkingSpeed: obs(1.3)],
+        [.vo2Max: obs(60), .sleepRHR: obs(45), .sleepRegularity: obs(92), .walkingSpeed: obs(1.6)],
+        [.vo2Max: obs(18), .sleepRHR: obs(85), .sleepRegularity: obs(62), .walkingSpeed: obs(0.85)],
         [.sleepRHR: obs(58), .walkingSpeed: obs(1.1, stale: true)],
     ]
 

@@ -1206,24 +1206,6 @@
         }
       }
     },
-    "detail.bodyAge.metric.systolicBP" : {
-      "comment" : "Body age factor name.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systolic blood pressure"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收缩压"
-          }
-        }
-      }
-    },
     "detail.bodyAge.metric.vo2Max" : {
       "comment" : "Body age factor name.",
       "extractionState" : "manual",
@@ -1544,24 +1526,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Longroad 校准期间人还是草稿，但从第一天起，它在路上的位置就跟着你的步数走。"
-          }
-        }
-      }
-    },
-    "detail.input.bloodPressure" : {
-      "comment" : "Input listed in a data source row.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blood pressure"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "血压"
           }
         }
       }
@@ -6454,13 +6418,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Heart rate, resting heart rate, and blood pressure"
+            "value" : "Heart rate and resting heart rate"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "心率、静息心率与血压"
+            "value" : "心率与静息心率"
           }
         }
       }

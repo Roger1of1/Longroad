@@ -175,7 +175,6 @@ enum ReadoutText {
         case .sleepRHR: "detail.bodyAge.metric.sleepRHR"
         case .sleepRegularity: "detail.bodyAge.metric.sleepRegularity"
         case .walkingSpeed: "detail.bodyAge.metric.walkingSpeed"
-        case .systolicBP: "detail.bodyAge.metric.systolicBP"
         }
     }
 
@@ -211,7 +210,6 @@ enum ReadoutText {
         case .cardioFitness: "detail.input.cardioFitness"
         case .sleepRegularity: "detail.input.sleepRegularity"
         case .walkingSpeed: "detail.input.walkingSpeed"
-        case .bloodPressure: "detail.input.bloodPressure"
         case .steps: "detail.input.steps"
         }
     }

@@ -68,19 +68,11 @@ public protocol HealthSummarising: Sendable {
     /// 本人只授权了「有限历史」时最早能读的时刻（iOS 27，裁定 R-P7-I17；`HealthKitSource.earliestAuthorizedDate()`）；完整历史为 nil。
     /// 查询失败照抛。窗起点早于它的 `appleDaily` 抛 `HealthSourceError.beforeAuthorizedHistory`；回填据它挑目标、记下界并在放开后补读。
     func earliestAuthorizedDate() async throws -> Date?
-
-    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序（规格 4.2、6.3：身体年龄的血压项；`HealthKitSource.systolicBloodPressureSamples`）。
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]
-
-    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件的结束时刻，升序（规格 6.3：只加宽年龄区间上界；`HealthKitSource.hypertensionEventDates`）。
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date]
 }
 
-/// 有限历史与血压之前就有的替身：完整历史、没有血压读数、没有提示事件。
+/// 有限历史之前就有的替身：完整历史。
 public extension HealthSummarising {
     func earliestAuthorizedDate() async throws -> Date? { nil }
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] { [] }
 }
 
 /// 把四级触发收敛成一次幂等的结算。

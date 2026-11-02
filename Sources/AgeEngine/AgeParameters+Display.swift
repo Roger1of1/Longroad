@@ -21,14 +21,13 @@ extension AgeParameters {
         public static let lagConsecutiveWeeks: Int = 2
 
         /// 单次 MDC95（规格第 15 节「MDC95 单次」，2.77 × SEM）：VO2 3.3 mL/kg/min、步速 0.22 m/s、RHR 4.7 bpm。
-        /// SRI 与 SBP 规格未给单次 MDC95：裁定值取各自的 MCID（规格 15「MCID」：SRI 5、SBP 5 mmHg）。
+        /// SRI 规格未给单次 MDC95：裁定值取它的 MCID（规格 15「MCID」：SRI 5）。
         public static func mdc95(for metric: AgeMetric) -> Double {
             switch metric {
             case .vo2Max: 3.3
             case .sleepRHR: 4.7
             case .sleepRegularity: 5     // 裁定值，规格未给：= MCID 5
             case .walkingSpeed: 0.22
-            case .systolicBP: 5          // 裁定值，规格未给：= MCID 5 mmHg
             }
         }
 

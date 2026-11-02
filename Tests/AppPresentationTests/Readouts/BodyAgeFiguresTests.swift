@@ -88,14 +88,13 @@ struct BodyAgeFiguresTests {
         #expect(EarlyBodyAgeEstimate.make(estimate: ReadoutFixtures.estimate(delta: 1, lower: 0, upper: 2, displayed: 1), actualAge: 30) == nil)
     }
 
-    @Test("What moves it：年数 < 0 helps、> 0 adds years、恰为 0 不写词、灰项或权重 0 not counted；收缩压只在有读数时列出")
+    @Test("What moves it：年数 < 0 helps、> 0 adds years、恰为 0 不写词、灰项或权重 0 not counted；估计里没有的项不列")
     func factorsWriteEffectsOnly() {
         let contributions = [
             ReadoutFixtures.contribution(.vo2Max, years: -1.2),
             ReadoutFixtures.contribution(.sleepRHR, years: 0.8),
             ReadoutFixtures.contribution(.sleepRegularity, years: 0),
             ReadoutFixtures.contribution(.walkingSpeed, years: 0, weight: 0),
-            ReadoutFixtures.contribution(.systolicBP, years: 0, greyed: true),
         ]
         #expect(BodyAgeFigures.factors(contributions) == [
             BodyAgeFigures.Factor(metric: .vo2Max, effect: .helps),
@@ -103,10 +102,9 @@ struct BodyAgeFiguresTests {
             BodyAgeFigures.Factor(metric: .sleepRegularity, effect: .noEffect),
             BodyAgeFigures.Factor(metric: .walkingSpeed, effect: .notCounted),
         ])
-        var withBP = contributions
-        withBP[4] = ReadoutFixtures.contribution(.systolicBP, years: 0.4)
-        withBP[0] = ReadoutFixtures.contribution(.vo2Max, years: 0, greyed: true)
-        #expect(BodyAgeFigures.factors(withBP).map(\.effect) == [.notCounted, .addsYears, .noEffect, .notCounted, .addsYears])
-        #expect(BodyAgeFigures.factors(withBP).last?.metric == .systolicBP)
+        var greyedVO2 = contributions
+        greyedVO2[0] = ReadoutFixtures.contribution(.vo2Max, years: 0, greyed: true)
+        #expect(BodyAgeFigures.factors(greyedVO2).map(\.effect) == [.notCounted, .addsYears, .noEffect, .notCounted])
+        #expect(BodyAgeFigures.factors(Array(contributions.prefix(2))).map(\.metric) == [.vo2Max, .sleepRHR])
     }
 }

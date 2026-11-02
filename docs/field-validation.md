@@ -680,21 +680,23 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
   的证据有 `zonedSessions` ≥ 1 与 `lowZoneFraction`（之前的版本这里是 0、判不了）：□ 是　□ 这几天没碰上 D（不核）
 - 那次锻炼在健康 app 里的「心率区间」五段时长之和 ≈ 锻炼时长（Apple 自己算的，本 app 原样取）：□ 是
 
-## 52. 血压读数与 Apple Watch 的血压提示（2026-10-08 接上，规格 4.2、6.3）
+## 52. Blood pressure is not read (2 November 2026, AgeEngine 3.7.0; replaces the check of 2026-10-08)
 
-升级后第一次进前台会弹一张授权页（新加的血压读数与血压提示，HealthKit 只为没决定过的类型弹）；之前读过的类型不再问。
-**上架前必过**（首装与从上一版升级各走一遍）：血压提示是 iOS 26.2 新加的只读类型，本 app 只申请读；万一系统不许，HealthKit 抛的是
-Objective-C 异常，授权页那一步会直接崩——两条路径都要在 iOS 26.2 以上的真机上走到底、不崩。
+From 2026-10-08 to AgeEngine 3.6.0 the app asked for systolic blood pressure readings and Apple Watch's hypertension notifications,
+for body age only (spec 4.2, 6.3); the old check was that asking for the iOS 26.2 notification type did not crash the authorization
+sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads neither, so that risk is gone. Check:
 
-- 首装：引导的健康一步弹授权页、不崩；升级：第一次进前台弹授权页、不崩：□ 两条都不崩
-- 授权页里有「血压」（收缩压）一项；系统是 iOS 26.2 以上时还有「高血压通知」一项（本 app 按原始标识符 `HKCategoryTypeIdentifierHypertensionEvent`
-  在运行时探测，拼错了这一项就不会出现、也读不到）：□ 两项都有　□ 只有血压（系统早于 26.2：正常）　□ 系统 ≥ 26.2 却没有提示那一项（记下，标识符要改）
-- iOS 26.5–26.5.1 上「血压」可能根本不出现在授权页里、申请却报成功（系统回归，Apple 开发者论坛 thread 825866，FB22735935；据称 26.6 beta 2
-  起修了）：碰上就在 设置 › 隐私与安全 › 健康 › Longroad 里手动打开血压，之后能读到：□ 没碰上　□ 碰上了、手动打开后能读到
-- 用血压计（或在健康 app 里手记）30 天内记 ≥ 3 次收缩压后，下一个周更（周一后的第一次结算）年龄的贡献表多一行「收缩压」（lr-inspect 年龄一节）：□ 是
-- 有过 Apple Watch 的血压提示时（没有就不核）：年龄区间上界宽了 2 岁、中心值不动；Longroad sends no notification of its own about it (its 「可以量一次血压」
-  prompt was removed on 1 November 2026, Roger's decision 12, F1)：□ 是　□ 没碰上
-- 授权说明（设置 › 隐私 › 健康 › Longroad）的英文与中文都提到血压、不出现病名：□ 是
+- Fresh install, on iOS 26.2 or later: the Health authorization sheet lists neither Blood Pressure nor the hypertension
+  notifications: □ yes
+- Upgrade from a build that asked for them: no new authorization sheet appears because of this change; switches an earlier build
+  asked for may still be listed in Settings › Privacy & Security › Health › Longroad, and Longroad reads none of them: □ yes
+- The purpose text there, in English and in Chinese, mentions no blood pressure: □ yes
+- Body age's "What moves it" lists four signals and no blood pressure, its data sources have no Health app row, and Methods and the
+  privacy policy mention no blood pressure: □ yes
+- Someone with cuff readings or a watch notification before the upgrade (skip if none): the first settlement after it recomputes
+  the week's estimate without them (the cuff readings no longer count; the likely range loses the notification's 2 years at its
+  upper end), and the displayed number changes only by the usual rules from the next weekly update on (two weeks on the same
+  side, or a large change): □ as described　□ no such person
 
 ## 53. 跨时区之后的精神预报（TRAVEL 相位过渡，2026-10-08 接上，规格 10.3）
 
@@ -1043,3 +1045,33 @@ Your data, Export all data) and keep the file. Then install the 5.0.0 build over
 - the next morning settles as usual: □ yes　□ no
 - Console (subsystem `com.longroad.app`, category `store`): the line "Store migration to 5.0.0: array columns copied into Data
   for N settlements and M engine-state rows": N = ___, M = ___
+
+## 79. DQ-1's quality gates on real nights (shadow, 2 November 2026)
+
+DQ-1 computes, in shadow only, what each Apple night would feed the engine under three quality rules
+([design note](plans/2026-11-02-dq1-apple-night-quality-shadow.md)): no sleeping RHR when Watch heart rate covers less than 50%
+of the main sleep or misses one half, and doubled variance under 80%; no SDNN under 2 samples, otherwise variance ×(1 + 1/n)
+under 12 samples; RMSSD as the median of the samples whose midpoints lie in asleep stages. The thresholds are judgments from the
+research, and c = 1 is a design choice. This item gives them real distributions before any preregistration; nothing in the app
+changes. Use a build from the branch being checked, then copy the store to the Mac (`tools/pull-device-store.sh`) and read
+`lr-inspect` sections 13 and 14. Record counts and differences only, never a heart-rate or HRV value.
+
+Setup: 7 ordinary nights on the Watch, worn as usual, the first of them read by this build (older nights have no coverage or
+asleep-stage RMSSD until a backfill reads them again). If possible add one night with the band loose, or with the Watch below
+10% charge at bedtime so that it dies before morning, as the partial night the gate is meant for. Note the Watch model and
+whether AFib History is on. Record:
+- section 13, night quality: heart-rate coverage of the main sleep, median ___; nights under 50% or with a half without heart
+  rate ___ of ___. On the ordinary nights coverage is at least 80%: □ every night　□ not on ___ nights (then the 80% line
+  raises noise on ordinary nights: tell Roger before the preregistration)
+- the loose or low-battery night: its coverage ___; it fails the gate: □ yes　□ no　□ not tried
+- section 14's table: rule 1 dropped ___, variance raised ___; rule 2 nights with SDNN ___, dropped (1 sample) ___; rule 3
+  nights with RMSSD ___, judged ___, replaced ___, dropped ___, raised (under 12 asleep samples) ___
+- section 14's differences: rule 1, dropped nights against the kept median ___ bpm; rule 3, shadow minus production, median
+  ___ and range ___ … ___ (ln ms)
+- SDNN samples per night (Health → Heart → Heart Rate Variability → Show All Data, one night): with AFib History off ___, on
+  ___ (rule 2's gate drops a night with one sample; AFib History on should leave almost none under 2)
+- RMSSD (Series 12 or Ultra 4 on watchOS 27 only, with item 72): one sample's duration (start to end) ___ s (rule 3 places a
+  sample by its midpoint; a duration of 0 means it counts at its start); on one night, RMSSD samples ___, of which in awake or
+  in-bed stages (Health → Sleep, the same night) ___; nights with an awake sample are what rule 3 replaces: over the week,
+  section 14 shows ___ replaced of ___ judged
+- section 14's counterfactual tier, all three rules: ___ of ___ days change tier; the pairs ___

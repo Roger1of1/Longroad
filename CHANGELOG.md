@@ -13,9 +13,84 @@ which fingerprint or golden tests moved, and whether replay numbers move. A new 
 change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
 (CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
 
-## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `8373f6f`
+## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `d61a3106`
 
-Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
+and "RD-1".
+
+- Body age without blood pressure (Roger, 2 November 2026: decision 12's F6 and the separate call on the hypertension read, as
+  the wellness wording audit and the EU launch research recommend): cuff readings no longer count, Apple Watch's hypertension
+  notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
+  HealthKit purpose string, the privacy policy (all three copies, dated November 2, 2026), the spec, the release doc and device
+  check 52 say so.
+- Sleep regularity for a sleep that runs past noon (open decision 11, Roger, 1 November 2026): after a missed night the weekly SRI
+  compares only minutes observed on both days, so a regular night-shift sleeper with a missed night scores 100, not 96.7.
+  `AgeEngineMetamorphicTests` has no known issue any more.
+- Body age's typical range, in Methods and spec 6.4 (Roger, 2 November 2026): about ±1–2 years with a VO2 max calibration and
+  about ±4 years without one, what AgeEngine 3.7.0 gives, instead of "±2–3 years". Wording only.
+- DQ-1 in shadow (the backend research's recommendation 29, lane b): what each Apple Watch night would feed the engine under a
+  heart-rate coverage gate, an SDNN sample-count rule and RMSSD over asleep stages, counted in lr-inspect's new section 14 with a
+  counterfactual replay of the tiers. Nothing the app shows changes. Design note:
+  [docs/plans/2026-11-02-dq1-apple-night-quality-shadow.md](docs/plans/2026-11-02-dq1-apple-night-quality-shadow.md); device
+  check 79.
+- AC-1 in the replay lab (2 November 2026, lane b of the backend research): two external comparator arms, a NightSignal-style
+  rule (Alavi et al. 2022) and a Snyder-style CuSum (Mishra et al. 2020), reimplemented from the papers' Methods and run beside
+  Longroad's acute rule on the lab's null and acute populations, detection against alert rate at matched budgets
+  (`EngineReplayCLI --comparators`, section 38; preregistered in `docs/plans/2026-11-02-ac1-external-comparators-preregistration.md`).
+- RD-1, shadow only (research report, 2 November 2026): the slope tier gets a probability vector that is never shown. The engine
+  service records the settled day's band uncertainty, the issued-readiness record carries P(tier = k), and lr-inspect section 12
+  scores it against tomorrow's issued tier (draft EV-4 targets). No engine output, version or fingerprint changed.
+
+### Changed outputs
+
+- RD-1 (`0651028d`): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
+  stored as a new event kind, `bandUncertainty`, one per engine run for the settled day when it has a band position. It is not
+  in `DailyEngineOutput` or `EngineSnapshot`, so ModelEngine stays 2.19.0, every `engineRun` byte and every
+  `PlatformFingerprint` value is unchanged on both platforms, and no replay number moves. `SWCBand`'s window and floor helpers
+  were factored out for the rebuild without changing what `step` computes (the fingerprint tests pass unchanged). The
+  `issuedReadiness` record gains an optional `tierProbabilities` (record version stays 1; a record without it has the same
+  bytes as before, `IssuedReadinessTests.versionOnePayload` unchanged). `forecast-scoring` 1.0.0 → 1.1.0: a new evaluator,
+  `IssuedTierEvaluation`; the existing scores are unchanged and so are their golden tests. New golden tests:
+  `SWCBandUncertaintyTests` against `tools/rd1_band_uncertainty_reference.py`.
+- AgeEngine 3.6.0 → 3.7.0 (`1bb200a8`): systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg after
+  Lewington 2002, w 0.5, × 0.75 from 60, counted with at least 3 cuff readings in 30 days), and a hypertension notification in the
+  last 90 days no longer adds 2 years to the range's upper end (`AgeInputs.hasRecentHypertensionEvent`,
+  `AgeInterval.hypertensionUpperExtension` and `AgeParameters.Hypertension` are gone). The centre, the range and the display move
+  only for a person with such readings or such a notification; on every other input they are bit for bit 3.6.0's (the 3.3.0 bit
+  patterns of `AgeEnginePackageTests` still hold). Every estimate has four contributions instead of five, so new `ageWeekly`
+  events and `_ageWeekly` rows lose the fifth, always greyed for those people. Stored estimates and lag states from 3.6.0 and
+  earlier still decode, without the blood pressure entries (`AgeMetric.retiredRawValues`). The bump expires `_ageWeekly` (the
+  current week is recomputed at the next settlement; `IntegerLag` keeps the displayed number until the next week) and rebuilds
+  the stored daily reports once, their body age as shown. Golden tests moved, all in AgeEngineTests and recomputed independently:
+  the typical fixture lost its SBP 112 (centre −3.10943 → −2.36171, half-width 2.06651 → 1.62887, below the spec's "typical
+  ±2–3"), and the clamp, 1-SD, same-sign box and lag cases were rebuilt without blood pressure. No `PlatformFingerprint` value
+  moved (none covers AgeEngine), on macOS or Linux, and no replay number moves (the replay lab never fed blood pressure).
+  Same version (open decision 11, folded in before 3.7.0 left the branch): the weekly SRI leaves out of a pair that follows an
+  unrecorded night the minutes into which the next night's sleep runs past noon, on both days (`SleepRegularityIndex.weekly`).
+  A regular 06:00–14:00 sleeper: 96.67 → 100 with one missed night, 95.83 → 100 with two (the first and the seventh); a week with
+  no sleep past noon after a missed night is bit for bit 3.6.0's. The weekly SRI feeds body age (its SRI term) and the weekly SRI
+  chart (`SeriesInputsAssembler`); lr-inspect section 8 compares the new value with 3.3.0's. Golden tests: the known issue
+  `nightShiftMissingNightKnownIssue` is now the passing `nightShiftMissingNightsKeepHundred` (all 256 patterns at +8 h, the
+  sampled patterns at five offsets), plus `nightShiftUnderTheOldRule`, `shiftWorkerMissedNightStaysHundred`,
+  `carriedOverMinutesAreLeftOutOnlyAfterAMissedNight` (98.29 new, 93.33 old) and `unchangedWithoutSleepPastNoon`. The replay
+  lab does not follow it: its preregistered coverage-aware variant (phase 7 Task 6) now calls the frozen 3.4.0–3.6.0 rule
+  (`SleepRegularityIndex.legacySleepDayWeekly`), so no replay output moves and nothing was rerun.
+- New shadow candidate `dq1-apple-night-shadow` 1.0.0 (`ca681f43`, DQ-1): `Ingestion.AppleNightQualityShadow`, read only by lr-inspect
+  section 14; no production path calls it, so no engine output, fingerprint, golden or replay number moves.
+- Stored bytes without a bump (`ca681f43`, DQ-1): the `appleNight` payload's `quality` object gains an optional `asleepRMSSD` (median and
+  sample count of the RMSSD samples whose midpoints lie in asleep stages), written by the night read from the RMSSD query it
+  already ran, which now also returns the samples' end dates (`HealthQuerying.rmssdSampleIntervals`). nil is not encoded, so a
+  night without RMSSD keeps HK-4's bytes; `quality` is outside `hasSameMeasurements`, so the key is written in place without a
+  new stamp, and nothing settles again or replays.
+- Replay lab: a new section 38 (`--comparators`, AC-1). No engine output, existing replay section, preset or random stream changed
+  (the existing `--preset smoke` report is byte-identical).
+- Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
+  storage schema 5.0.0 and the backup envelope.
+
+## 2026-11-02 · Backend research lanes, schema 5.0.0, wellness wording and Xcode Cloud automation (`d61a3106`)
+
+Merged into `main` with Roger's approval on 2 November 2026 ([Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3)),
+after the Mac round on `f80b07ee`. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
 
 - LP2 typed energy records on check-ins and smaller shadow records; the LP6 trial analysis (`lp6-analysis` 1.2.0, not run on
   real data); LP4 Step C evidence: each check-in records the spirit the body would have shown (lr-inspect section 6f). No visible

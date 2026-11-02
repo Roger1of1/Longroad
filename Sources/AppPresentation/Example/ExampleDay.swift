@@ -518,21 +518,20 @@ extension ExampleDay {
         )
 
         /// The items: cardiorespiratory fitness and sleeping heart rate make the person younger, sleep regularity adds a little,
-        /// walking speed does not count under 50 (weight 0), systolic blood pressure has no reading (greyed).
+        /// walking speed does not count under 50 (weight 0).
         static func contributions(calibrating: Bool) -> [MetricContribution] {
             [
                 MetricContribution(metric: .vo2Max, deviation: -0.9, years: calibrating ? -1.2 : -1.6, weight: 0.3, retention: 1, isGreyed: false),
                 MetricContribution(metric: .sleepRHR, deviation: -0.6, years: calibrating ? -0.9 : -1.0, weight: 0.25, retention: 1, isGreyed: false),
                 MetricContribution(metric: .sleepRegularity, deviation: 0.2, years: 0.3, weight: 0.2, retention: 1, isGreyed: false),
                 MetricContribution(metric: .walkingSpeed, deviation: 0, years: 0, weight: 0, retention: 1, isGreyed: calibrating),
-                MetricContribution(metric: .systolicBP, deviation: 0, years: 0, weight: 0.25, retention: 0, isGreyed: true),
             ]
         }
 
         func estimate(centre: Double, interval: ClosedRange<Double>, displayed: Int?) -> BaselineAgeEstimate {
             BaselineAgeEstimate(
                 delta: centre,
-                interval: AgeInterval(systematic: interval, statisticalHalfWidth: 0, biasHalfWidth: 0, hypertensionUpperExtension: 0),
+                interval: AgeInterval(systematic: interval, statisticalHalfWidth: 0, biasHalfWidth: 0),
                 displayedDelta: displayed, isCalibrating: displayed == nil, contributions: Self.contributions(calibrating: displayed == nil),
                 weekIndex: weekIndex
             )

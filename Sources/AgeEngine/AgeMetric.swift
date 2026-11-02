@@ -1,21 +1,30 @@
 import Foundation
 
-/// 进入基准年龄中心值的五个慢指标（规格 6.3 HR 表的五行）。
+/// The four slow measures that enter the baseline age centre (spec 6.3, the hazard-ratio table).
 ///
-/// `allCases` 的顺序就是 `BaselineAgeCalculator.contributions` 的输出顺序，也是 UI 与持久化的稳定顺序；
-/// 不要重排。步数、睡眠时长只进微生命（规格 6.6，Task 5），不在这里。
+/// The order of `allCases` is the output order of `BaselineAgeCalculator.contributions` and the stable order for the UI and for
+/// storage; don't reorder it. Steps and sleep duration feed only the microlives (spec 6.6, Task 5), not this list.
+///
+/// Systolic blood pressure (`"systolicBP"`) was a fifth case until AgeEngine 3.6.0. Since 3.7.0 (Roger, 2 November 2026; wellness
+/// wording audit F6) it no longer enters body age and the case is gone; estimates and lag states stored by earlier versions still
+/// carry it, and their decoders skip it (`retiredRawValues`).
 public enum AgeMetric: String, Sendable, Equatable, Codable, CaseIterable {
-    /// VO2 max，mL/kg/min（Apple 估计，60 日均值）。
+    /// VO2 max, mL/kg/min (Apple's estimate, 60-day mean).
     case vo2Max
-    /// 睡眠 RHR，bpm（WHOOP 夜间口径）。
+    /// Sleeping resting heart rate, bpm (WHOOP's nightly definition).
     case sleepRHR
-    /// 睡眠规律性指数 SRI，0–100 分。
+    /// Sleep regularity index (SRI), 0–100 points.
     case sleepRegularity
-    /// 步速，m/s（iPhone 产生）。
+    /// Walking speed, m/s (measured by iPhone).
     case walkingSpeed
-    /// 收缩压，mmHg（仅袖带数据）。
-    case systolicBP
+
+    /// Raw values of metrics that earlier engine versions wrote and this one no longer knows. `BaselineAgeEstimate` and
+    /// `DisplayLagState` skip them when decoding, so `_ageWeekly` and `_ageLag` rows, `ageWeekly` events and backups from those
+    /// versions still decode; any other unknown raw value still fails to decode.
+    /// - `"systolicBP"`: systolic blood pressure from cuff readings, AgeEngine 3.0.0–3.6.0.
+    static let retiredRawValues: Set<String> = ["systolicBP"]
 }
 
-/// 让 `[AgeMetric: V]` 以键控容器（JSON 对象）而不是交替数组编码，持久化后可读且键可排序。
+/// Encodes `[AgeMetric: V]` as a keyed container (a JSON object) rather than an alternating array, so the stored form is readable
+/// and its keys sort.
 extension AgeMetric: CodingKeyRepresentable {}

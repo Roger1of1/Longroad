@@ -598,19 +598,6 @@ public actor HealthKitSource {
         return Self.reproductiveIntervals(samples: samples, upTo: to)
     }
 
-    // MARK: - 血压（规格 4.2、6.3：只进身体年龄；2026-10-08）
-
-    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序：任何来源（血压计配套的 app、手记），不走来源白名单与来源缓存。
-    /// `AgeInputsBuilder` 在上面判「30 日内 ≥ 3 次」并取均值。
-    public func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
-        try await querying.systolicBloodPressureSamples(from: from, to: to)
-    }
-
-    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件的结束时刻，升序；本系统没有这个类型（早于 iOS 26.2）时空数组。
-    public func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
-        try await querying.hypertensionEventDates(from: from, to: to)
-    }
-
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
 
     /// 分期样本往 `from` 之前多读这么久：跨 `from` 的那一段睡眠要整段读进来才分得对段。
@@ -681,13 +668,16 @@ public actor HealthKitSource {
     /// 一夜的汇总：主睡眠区间内的心率桶 → 睡眠 RHR；SDNN、RMSSD（有类型才有）、呼吸率、SpO2 取区间内样本，腕温前后放宽；
     /// 起床后 6 小时内有手表心率算已同步；设备型号取主睡眠内睡眠样本最多的那个。
     /// The night's quality (HK-4, 1 November 2026, `AppleNightQuality`) comes from what this already reads, with no further
-    /// query: the heart-rate coverage from the same main-sleep buckets, the watchOS version from the same sleep samples.
+    /// query: the heart-rate coverage from the same main-sleep buckets, the watchOS version from the same sleep samples, and
+    /// (DQ-1's shadow input, 2 November 2026) the RMSSD over asleep stages from the same RMSSD samples, now read with their end
+    /// dates (`rmssdSampleIntervals`). `hrvRMSSD` and `rmssdSampleCount` stay the whole main sleep's.
     private func appleNight(_ night: NightSessions, samples: [SleepStageSample], now: Date) async throws -> AppleNightRecord {
         let main = night.main
         let bucketTable = try await heartRateBucketTable(from: main.start, to: main.end)
         let buckets = bucketTable ?? [:]
         let sdnn = try await nightSamples(.heartRateVariabilitySDNN, from: main.start, to: main.end)
-        let rmssd = try await querying.rmssdSamples(from: main.start, to: main.end)?.map(\.value) ?? []
+        let rmssdIntervals = try await querying.rmssdSampleIntervals(from: main.start, to: main.end) ?? []
+        let rmssd = rmssdIntervals.map(\.value)
         let respiratory = try await nightSamples(.respiratoryRate, from: main.start, to: main.end)
         let temperature = try await nightSamples(
             .appleSleepingWristTemperature,
@@ -708,7 +698,8 @@ public actor HealthKitSource {
                 AppleNightQuality.HeartRateCoverage(
                     bucketStarts: $0.keys, bucketLength: Self.heartRateBucketLength, start: main.start, end: main.end
                 )
-            }
+            },
+            asleepRMSSD: AppleNightQuality.AsleepRMSSD(samples: rmssdIntervals, stages: asleep)
         )
         return AppleNightRecord(
             cycleID: AppleNightRecord.cycleID(anchorDay: night.anchorDay), main: main, naps: night.naps,

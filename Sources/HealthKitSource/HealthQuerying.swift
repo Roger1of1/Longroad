@@ -92,21 +92,16 @@ public protocol HealthQuerying: Sendable {
     /// 本系统没有它（`HKObjectType.quantityType(forIdentifier:)` 为 nil）时返回 nil，与「有类型、没样本」的空数组分开。
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]?
 
+    /// The same samples as `rmssdSamples(from:to:)`, in the same order, with their end dates (research report DQ-1, 2 November
+    /// 2026): the night's RMSSD over asleep stages places each sample by its midpoint (`AppleNightQuality.AsleepRMSSD`). nil
+    /// exactly when `rmssdSamples` is nil.
+    func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]?
+
     // MARK: 生殖健康（阶段 7 Task 34，裁定 R-P7-I4）
 
     /// 与 `[from, to)` 相交的避孕、妊娠、哺乳样本（三类合起来，按开始时刻升序）。与月经记录一样不走来源白名单（健康 app 手记或周期 app
     /// 写入都算），没有 `allowedSources`。区间内没有样本返回空数组（`errorNoData` 也归空）；没授权的类型 HealthKit 读出来就是空的。
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample]
-
-    // MARK: 血压（规格 4.2、6.3：只进身体年龄；2026-10-08）
-
-    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序。任何来源都算（血压计配套的 app、健康 app 里手记）：手表不测血压，规格
-    /// 「仅袖带」由来源本身保证，不走来源白名单。区间内没有样本返回空数组；没授权时 HealthKit 读出来就是空的。
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]
-
-    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件（HealthKit `hypertensionEvent`，iOS 26.2+，事件型、不含数值），给每个事件的结束时刻，
-    /// 升序。类型按原始标识符在运行时探测：本系统没有这个类型时返回空数组。
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date]
 
     // MARK: 有限历史（iOS 27 授权流，裁定 R-P7-I17）
 
@@ -117,17 +112,20 @@ public protocol HealthQuerying: Sendable {
     func earliestAuthorizedDate() async throws -> Date?
 }
 
-/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本、血压与有限历史：缺省为「没有来源、没有样本、没有这个类型、
-/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部七个。
+/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本与有限历史：缺省为「没有来源、没有样本、没有这个类型、
+/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部五个。Since DQ-1 (2 November 2026) also `rmssdSampleIntervals`, which a
+/// double answers from its `rmssdSamples`; `HealthKitQuerying` answers it with the samples' own end dates.
 public extension HealthQuerying {
     /// Test doubles hold no calendar.
     func adopt(calendar: Calendar) {}
     func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { [] }
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }
+    /// A double that answers only `rmssdSamples` (all of them before DQ-1): its samples as instants, each ending where it starts.
+    func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]? {
+        try await rmssdSamples(from: from, to: to)?.map { (start: $0.date, end: $0.date, value: $0.value) }
+    }
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] { [] }
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] { [] }
     /// 有限历史之前就有的替身：完整历史。
     func earliestAuthorizedDate() async throws -> Date? { nil }
 }

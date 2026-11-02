@@ -10,7 +10,8 @@ import VitalsCore
 /// 不管有没有 Apple 夜都写（WHOOP 档案的日聚合同样受它限制）。
 /// 只列夜数、比例与样本数，不列任何生理数值。
 /// Since 1 November 2026 one more line counts HK-4's night quality (`AppleNightQuality`): the heart-rate coverage of the main
-/// sleep, the nights DQ-1's draft gate would fail and the watchOS versions.
+/// sleep, the nights DQ-1's coverage gate would fail (`AppleNightQualityShadow.failsCoverageGate`; the shadow itself is section 14)
+/// and the watchOS versions.
 enum AppleNightsSection {
 
     static let title = "## 13. Apple 夜间来源"
@@ -44,15 +45,12 @@ enum AppleNightsSection {
         /// The median share of the main sleep with Watch heart rate (`AppleNightQuality.HeartRateCoverage.whole`), over the
         /// nights that have one; nil when none has.
         var heartRateCoverageMedian: Double?
-        /// Nights that DQ-1's draft gate would fail: coverage under `draftCoverageGate`, or a half without heart rate.
-        var belowDraftCoverageGate = 0
+        /// Nights that DQ-1's coverage gate (shadow only, section 14) would fail: coverage under
+        /// `AppleNightQualityShadow.minimumCoverage`, or a half without heart rate (`AppleNightQualityShadow.failsCoverageGate`).
+        var belowCoverageGate = 0
         /// watchOS major version → nights (a version is not health data).
         var watchOSMajors: [Int: Int] = [:]
     }
-
-    /// DQ-1's draft coverage threshold (research report of 1 November 2026: at least half of the main sleep, with heart rate
-    /// in both halves). A judgment to preregister, not adopted: the section only counts the nights it would fail.
-    static let draftCoverageGate = 0.5
 
     /// RMSSD 样本数的门槛 = 报告判「HRV 质量降低」的同一个常量（R-P7-I25），不另写一个数。
     static let minimumRMSSDSamples = InsightsConstants.Coverage.minimumAppleHRVSamples
@@ -88,9 +86,7 @@ enum AppleNightsSection {
         )
         summary.withQuality = ordered.filter { $0.quality != nil }.count
         summary.heartRateCoverageMedian = DeterministicStats.median(coverages.map(\.whole))
-        summary.belowDraftCoverageGate = coverages.filter {
-            $0.whole < draftCoverageGate || $0.firstHalf == 0 || $0.secondHalf == 0
-        }.count
+        summary.belowCoverageGate = coverages.filter(AppleNightQualityShadow.failsCoverageGate).count
         summary.watchOSMajors = majors
         return summary
     }
@@ -178,7 +174,7 @@ enum AppleNightsSection {
     }
 
     /// HK-4's night quality, recorded only (no engine reads it): how many nights carry it, the median heart-rate coverage,
-    /// the nights DQ-1's draft gate would fail and the watchOS major versions.
+    /// the nights DQ-1's coverage gate would fail (scored or not; section 14 judges the scored ones) and the watchOS major versions.
     static func qualityLine(_ summary: Summary) -> String {
         guard summary.withQuality > 0 else {
             return "- Night quality (HK-4, recorded only): no stored night carries it yet (a night stored before HK-4 gets it when read again)."
@@ -186,8 +182,8 @@ enum AppleNightsSection {
         let median = summary.heartRateCoverageMedian.map(InspectFormat.percent) ?? "—"
         let majors = summary.watchOSMajors.keys.sorted().map { "watchOS \($0) on \(summary.watchOSMajors[$0] ?? 0)" }
         return "- Night quality (HK-4, recorded only): \(summary.withQuality) of \(summary.nights) nights; heart-rate coverage of the main "
-            + "sleep, median \(median); under \(InspectFormat.percent(draftCoverageGate)) or a half without heart rate "
-            + "\(summary.belowDraftCoverageGate) (DQ-1's draft gate, not applied); "
+            + "sleep, median \(median); under \(InspectFormat.percent(AppleNightQualityShadow.minimumCoverage)) or a half without "
+            + "heart rate \(summary.belowCoverageGate) (DQ-1's gate, shadow only: section 14); "
             + "\(majors.isEmpty ? "watchOS version unknown." : majors.joined(separator: ", ") + " nights.")"
     }
 }

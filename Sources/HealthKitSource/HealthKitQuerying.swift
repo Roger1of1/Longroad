@@ -308,55 +308,6 @@ public struct HealthKitQuerying: HealthQuerying {
         return samples.sorted { $0.start < $1.start }
     }
 
-    // MARK: - 血压（规格 4.2、6.3；2026-10-08）
-
-    /// 收缩压（mmHg）：任何来源（协议注释），按时刻升序。回调里只把 `(startDate, value)` 带出来：`HKSample` 不保证 Sendable。
-    public func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
-        let type = HKQuantityType(.bloodPressureSystolic)
-        let unit = HKUnit.millimeterOfMercury()
-        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
-        return try await withCheckedThrowingContinuation { continuation in
-            let query = HKSampleQuery(
-                sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
-                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
-            ) { _, samples, error in
-                continuation.resume(with: Self.outcome(error: error, empty: []) {
-                    (samples as? [HKQuantitySample] ?? []).map {
-                        (date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
-                    }
-                })
-            }
-            store.execute(query)
-        }
-    }
-
-    /// 血压提示事件的原始标识符（iOS 26.2 的 `HKCategoryTypeIdentifier.hypertensionEvent`）。字符串按 HealthKit 的命名惯例拼、运行时探测——
-    /// 与 RMSSD 同一做法，编译用的 SDK 有没有这个符号都不影响；拼错了只是读不到（实机清单第 52 项核实）。
-    static let hypertensionEventIdentifier = HKCategoryTypeIdentifier(rawValue: "HKCategoryTypeIdentifierHypertensionEvent")
-
-    /// 本系统有血压提示事件类型时的类型对象；没有为 nil（`categoryType(forIdentifier:)` 对未知标识符返回 nil，不崩溃）。
-    /// app 的授权器也读它（申请失败时去掉它重试）。
-    public static var hypertensionEventType: HKCategoryType? {
-        HKObjectType.categoryType(forIdentifier: hypertensionEventIdentifier)
-    }
-
-    /// 与 `[from, to)` 相交的血压提示事件的结束时刻，升序；本系统没有这个类型时空数组。
-    public func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
-        guard let type = Self.hypertensionEventType else { return [] }
-        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
-        return try await withCheckedThrowingContinuation { continuation in
-            let query = HKSampleQuery(
-                sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
-                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.endDate, ascending: true)]
-            ) { _, samples, error in
-                continuation.resume(with: Self.outcome(error: error, empty: []) {
-                    (samples ?? []).map(\.endDate)
-                })
-            }
-            store.execute(query)
-        }
-    }
-
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
 
     /// 写过某类别样本的全部来源；Apple 设备来源带设备（同 `sources(forQuantity:)`）。
@@ -438,8 +389,14 @@ public struct HealthKitQuerying: HealthQuerying {
         HKObjectType.quantityType(forIdentifier: rmssdIdentifier)
     }
 
-    /// Apple Watch 写的 RMSSD：先枚举该类型的来源、只留手表，再按区间取样本（毫秒）。
+    /// Apple Watch 写的 RMSSD：先枚举该类型的来源、只留手表，再按区间取样本（毫秒）。The samples of `rmssdSampleIntervals`, each at
+    /// its start: one query serves both.
     public func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {
+        try await rmssdSampleIntervals(from: from, to: to)?.map { (date: $0.start, value: $0.value) }
+    }
+
+    /// The Apple Watch's RMSSD samples with their start and end dates (DQ-1, 2 November 2026), sorted by start.
+    public func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]? {
         guard let type = Self.rmssdType else { return nil }
         let sources = try await querySources(for: type)
         liveSources.withLock { $0[type.identifier] = sources }
@@ -460,7 +417,9 @@ public struct HealthKitQuerying: HealthQuerying {
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
             ) { _, samples, error in
                 continuation.resume(with: Self.outcome(error: error, empty: []) {
-                    (samples as? [HKQuantitySample] ?? []).map { (date: $0.startDate, value: $0.quantity.doubleValue(for: unit)) }
+                    (samples as? [HKQuantitySample] ?? []).map {
+                        (start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: unit))
+                    }
                 })
             }
             store.execute(query)
@@ -471,15 +430,14 @@ public struct HealthKitQuerying: HealthQuerying {
 
     /// 见 `HealthQuerying.earliestAuthorizedDate()`。读项与首启那张授权页同一张表（`HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch)`：
     /// 对所有人的读项加 Apple 夜间读项；没申请过的类型 HealthKit 不给日期，WHOOP 用户多传几项无妨）。生殖健康三类不算：它们在知道性别之后
-    /// 另弹一页，授权的时刻与范围可以不同，也不进日聚合与夜。血压两项（`HealthReadItem.bodyAgeOnlyTypes`）也不算：只进身体年龄，
-    /// 已装机的人升级后另弹一页授权，选「从现在起」时算进来会把整个界推到那一刻。
+    /// 另弹一页，授权的时刻与范围可以不同，也不进日聚合与夜。
     ///
     /// `earliestAuthorizedSampleDate(for:)` 是 iOS 27 / macOS 27 的 API，只有 Xcode 27（Swift 6.4）的 SDK 有这个符号：更早的工具链
     /// 编不进来，这里按「完整历史」返回 nil，行为与接上之前一样（裁定 R-P7-I17；实机第 41 项）。
     public func earliestAuthorizedDate() async throws -> Date? {
         #if compiler(>=6.4)
         if #available(iOS 27.0, macOS 27.0, *) {
-            let types = HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch).subtracting(HealthReadItem.bodyAgeOnlyTypes)
+            let types = HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch)
             do {
                 return try await store.earliestAuthorizedSampleDate(for: types).values.max()
             } catch {

@@ -20,15 +20,43 @@ struct IssuedReadinessGuardTests {
         "Sources/InspectCore/InspectDataset.swift",
         "Sources/InspectCore/InspectStoreLoader.swift",
         "Sources/InspectCore/IssuedReadinessLines.swift",
+        "Sources/InspectCore/IssuedTierScoreLines.swift",
+        // RD-1 (2 November 2026): the tier probabilities live on the record and are built beside it.
+        "Sources/Insights/Report/TierProbabilities.swift",
     ]
 
-    static func referencing() throws -> [String: [String]] {
+    /// RD-1's names: the band shadow (its type and event kind) and the record's tier probabilities.
+    static let shadowTokens = ["SWCBandUncertainty", "bandUncertainty", "TierProbabilities", "tierProbabilities"]
+
+    /// Where RD-1 may be named: the engine code that computes it, the engine service that records it, the record and its log, and
+    /// lr-inspect. Not the scene service, the readouts, the widget, rendering, notifications or the rest of AppCore.
+    static let shadowAllowed: Set<String> = [
+        "Sources/ModelEngine/Baseline/SWCBandUncertainty.swift",
+        "Sources/ModelEngine/Baseline/SWCBand+UncertaintyWindows.swift",
+        "Sources/ModelEngine/Parameters/EngineParameters+SWCUncertainty.swift",
+        "Sources/Ingestion/Engine/EngineService.swift",
+        "Sources/Ingestion/Reports/IssuedReadinessLog.swift",
+        "Sources/Insights/Report/IssuedReadiness.swift",
+        "Sources/Insights/Report/TierProbabilities.swift",
+        "Sources/InspectCore/IssuedTierScoreLines.swift",
+    ]
+
+    static func referencing(_ tokens: [String] = tokens) throws -> [String: [String]] {
         var found: [String: [String]] = [:]
         for file in try RepositorySources.swiftFiles(in: ["Sources", "App", "Widget", "Shared"]) {
             let names = tokens.filter { file.source.contains($0) }
             if !names.isEmpty { found[file.path] = names }
         }
         return found
+    }
+
+    @Test("RD-1: the band shadow and the tier probabilities are named only where they are computed, recorded and scored")
+    func onlyAllowedFilesNameTheShadow() throws {
+        let found = try Self.referencing(Self.shadowTokens)
+        let outside = found.filter { !Self.shadowAllowed.contains($0.key) }
+        #expect(outside.isEmpty, "other code names RD-1's shadow: \(outside)")
+        #expect(found["Sources/ModelEngine/Baseline/SWCBandUncertainty.swift"] != nil, "premise: the guard sees the computation")
+        #expect(found["Sources/Ingestion/Engine/EngineService.swift"] != nil, "premise: the guard sees the recording")
     }
 
     @Test("Sources, App, Widget, Shared: the record is named only in the allowed files")

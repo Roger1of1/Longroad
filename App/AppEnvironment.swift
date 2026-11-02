@@ -1342,8 +1342,8 @@ final class AppEnvironment {
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
         insightsSlot.set(insights)
-        // No blood pressure prompt (Roger, 1 November 2026, decision 12, F1): Apple Watch's hypertension notifications are read for
-        // body age's range only (`AgeService`), and nothing here passes them on.
+        // No blood pressure prompt (Roger, 1 November 2026, decision 12, F1), and since AgeEngine 3.7.0 (2 November 2026) Apple
+        // Watch's hypertension notifications are not read at all.
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },

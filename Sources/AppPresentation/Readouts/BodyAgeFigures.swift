@@ -115,11 +115,10 @@ public struct BodyAgeFigures: Sendable, Equatable {
         }
     }
 
-    /// 周更估计的各项（`AgeMetric.allCases` 的顺序）→ 影响。收缩压只在不是灰项（有读数）时列出。
+    /// 周更估计的各项（`AgeMetric.allCases` 的顺序）→ 影响。
     public static func factors(_ contributions: [MetricContribution]) -> [Factor] {
         AgeMetric.allCases.compactMap { metric in
             guard let contribution = contributions.first(where: { $0.metric == metric }) else { return nil }
-            if metric == .systolicBP, contribution.isGreyed { return nil }
             return Factor(metric: metric, effect: effect(of: contribution))
         }
     }

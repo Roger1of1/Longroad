@@ -214,6 +214,12 @@ a new null data variant drawn from a new random stream (R-P7-43), so every exist
 engines on it beside production, and only then decide whether the realistic population becomes the production one. The expected
 effects below are directions, not measurements.
 
+**Follow-up (2 November 2026):** G1–G6 are registered, as a draft awaiting Roger's approval, in the
+[replay realism generator preregistration](../plans/2026-11-02-replay-realism-generator-preregistration.md): exact
+parameterisations as new null data variants on new random streams, a realism gate against the numbers of section 5 before any
+replay, and the replay outputs to report. G5 is registered in a different form than the table below suggests (the wake time held on
+workday nights; that document's section 3.6 says why). G7 and G8 stay out of scope there. Nothing has run.
+
 | # | Change | Target (from section 5) | Expected effect on replay results |
 |---|---|---|---|
 | G1 | **Wear as a persistent, heterogeneous process** on both paths: a per-person two-state (worn, unworn) chain with a per-person coverage drawn to match the real spread, and a heavier long-gap tail, in place of independent nightly misses (WHOOP) and independent nightly wear (Apple) | Median coverage about 90 % with about a third of people below 80 %; P(missing ∣ missing) about 0.6; about 40 % of missing nights in gaps of 8 or more; gaps of 15+ nights about 0.5–1 per person-year | About three times as many detector resets (more than 14 missing nights reset CUSUM, the acute state machine and the baseline); later activation of the acute rules (28 scored nights) and the confirmation layer (56) for low-coverage users, so fewer active person-years; lower infection detection for clusters that follow a gap (the null runs force wear around clusters, so keep that metric and add a "real wear" one); lower coverage in the Apple tables (AI). Red and pushes per active person-year could move either way |

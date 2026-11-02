@@ -82,9 +82,6 @@ struct AgeInputsBuilderTests {
         let speed = inputs.metrics[.walkingSpeed]
         #expect(speed?.value == 1.4)
         #expect(isApproximatelyEqual(speed?.posteriorSD ?? -1, 0.02, tolerance: 1e-9))
-        // SBP 阶段 3 不接。
-        #expect(inputs.metrics[.systolicBP] == nil)
-        #expect(inputs.hasRecentHypertensionEvent == false)
     }
 
     @Test("最新一份输出没有步速特征时，退回更早一份带它的输出；从没有过则不出现")

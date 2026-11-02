@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 1 November 2026 (decision 12, the wellness wording, applied; takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -673,7 +673,7 @@ docs) were traced through their callers; each fix below was checked against the 
     covered day's 12:00–14:00 counts as awake, so a perfectly regular night-shift sleeper scores 96.7 with one missed night (95.8
     with two, 100 when fully worn). `nightShiftMissingNightKnownIssue` holds it with `withKnownIssue`, so runs now end "with 3
     known issues". It fails once the engine is fixed. The fix, comparing only minutes covered on both days (GGIR's rule), changes
-    AgeEngine output and is Roger's decision.
+    AgeEngine output and is Roger's decision. (Fixed on 2 November 2026 in AgeEngine 3.7.0, open decision 11.)
   - Runtime added to the default suite: about 2 s on Linux (SBC 0.7, ModelEngine relations 0.6, AgeEngine 0.5, SceneEngine 0.2);
     the full SBC run adds about 8 s under `DV_SLOW_TESTS=1`. Linux (`tools/linux-check/run.sh`): 2,453 tests, the only failures
     the 16 known fingerprint tests. The `Package.swift` change and the Mac run wait for the next Mac round.
@@ -946,8 +946,9 @@ docs) were traced through their callers; each fix below was checked against the 
     Device check 76 (`field-validation.md`) measures the delay from launch to the observers and whether a delivery is lost.
     Not done, waiting on decision 12: requesting diastolic with systolic blood pressure (iOS 26.1's single switch) and not
     reading the iOS 26.2 hypertension notifications both depend on F1 and F6 of the wording audit (F1 was applied on 1 November
-    2026 without touching the read, so both now wait on F6 and the separate decision on the read). Already covered before:
-    the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
+    2026 without touching the read, so both now wait on F6 and the separate decision on the read). **Settled 2 November 2026:**
+    neither blood pressure type is requested or read any more (entry "Body age without blood pressure", AgeEngine 3.7.0).
+    Already covered before: the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
   - TS-3, golden vectors from independent oracles: already in place, so nothing new was added. The Student-t and normal CRPS
     have golden values from numerical integration of the definition (`PredictiveScoreTests`, EV-3); the sleep regularity index
     has hand-worked fixtures (`SleepRegularityIndexTests`: a regular schedule with missed nights, random 0, complementary −100,
@@ -1005,6 +1006,305 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Body age's typical range in Methods and spec 6.4 (2 November 2026; Roger: "可以吧" to updating the wording flagged in the
+  entry "Body age without blood pressure" below; no engine output change):** both said "a typical range is ±2–3 years", which
+  came from a fixture with cuff readings. They now say what AgeEngine 3.7.0 gives: about ±1–2 years with a VO2 max
+  calibration and about ±4 years without one (EN "A typical range is about ±1–2 years with a VO2 max calibration and about ±4
+  years without one." / ZH 「典型区间：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。」, and the same in the Uncertainty
+  section). Basis: the spec's fixture gives ±1.63 /
+  ±4.23, and forty plausible profiles (both sexes, 30–70 years, at the reference, 1 SD better or worse, mixed) give ±0.95–2.28
+  (median 1.54) calibrated and ±3.55–4.88 (median 4.14) without a calibration. `MethodsContentTests.typicalRangeFollowsTheEngine`
+  pins the wording in both sections and both languages and checks the fixture falls inside it. Spec 6.4, `ui-scene-elements.md`,
+  `art-onboarding.md` and the two Methods mock-ups follow; the "for example 35–39" range stays (a calibrated ±2).
+  - Validation: the Linux run in the entry below covers this wording too (the tree held both).
+- **Sleep regularity for a sleep that runs past noon, open decision 11 (2 November 2026; folded into AgeEngine 3.7.0, which
+  has not left the branch, so no second bump):** Roger approved the recommendation ("fix with an AgeEngine bump in the next
+  engine round") with the others on 1 November; this is that round.
+  - **Rule.** The weekly SRI compares only minutes observed on both days (GGIR's rule, Phillips 2017's "only pairs of non-missing
+    time-points"). A sleep that starts before a sleep day's noon and ends after it fills that day's first minutes; when the night
+    before a day was not recorded, that day's first minutes are not observed, because the missing sleep may have filled them. So
+    in a pair (k, k+1) that follows an unrecorded night k−1, the minutes into which night k's sleep runs on day k+1 (`carriedOver`
+    in `SleepRegularityIndex`) are compared on neither day. The night before the window's first day counts as recorded when a
+    main sleep is anchored to it. Coverage, pairs, the ≥ 4 pairs gate and the smoothing are unchanged.
+  - **Before / after.** A regular 06:00–14:00 sleeper: one missed night 96.67 → 100 (missing sleep day 3 or 5), two missed (0 and
+    6) 95.83 → 100, all 256 patterns at +8 h and the sampled patterns at five offsets now 100 (`nightShiftMissingNightsKeepHundred`
+    replaces the known issue; Linux runs no longer report "3 known issues"). An irregular case, one sleep an hour longer after a
+    missed night: 93.33 → 98.29 (the hour still counts in the pair whose previous night is recorded). A week with no sleep past
+    noon after a missed night is bit for bit 3.6.0's (`unchangedWithoutSleepPastNoon` compares the bits on nine fixtures: missing
+    nights, naps, time zones, late onset, random).
+  - **Where it flows.** Body age's SRI term (`AgeInputsBuilder`), the weekly SRI chart (`SeriesInputsAssembler`) and lr-inspect
+    section 8's "new" value (its text now names the rule). **The replay lab does not follow it:** its preregistered coverage-aware
+    variant (phase 7 Task 6, `SRIVariant.coverageAware`, `SRIPreregistration`) now calls the frozen 3.4.0–3.6.0 rule,
+    `SleepRegularityIndex.legacySleepDayWeekly`, so section 16's U table and the preregistered criteria reproduce exactly; its
+    titles still say 3.4.0. No replay output moves and nothing was rerun. A later preregistration that wants the 3.7.0 rule in the
+    lab adds a variant for it.
+  - Docs: spec 6.3's SRI row, the 3.7.0 entry in `AgeEngine.swift`, architecture section 6, CHANGELOG. Methods does not describe
+    the missing-night rule, so it is unchanged.
+  - **Validation (Linux, on the tree that also holds the next commit's typical-range wording):** `run.sh` 2,530 tests in 382
+    suites, exit 0, no failure and, for the first time since TS-2, no known issue; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against
+    its stubs, AppCore and InspectCore with bodies, `AppCoreTests` (with `typicalRangeFollowsTheEngine`) and `InspectCoreTests`
+    type-check clean, no warning; `tools/strings.py check` clean. The Mac-only tests touched here run on the next Xcode Cloud
+    build or Mac round.
+- **Body age without blood pressure (2 November 2026, `1bb200a8`; AgeEngine 3.6.0 → 3.7.0):** Roger's yes to the merge also
+  approved the recommendation for decision 12's F6 and the separate call on the hypertension read (both out of body age for 1.0,
+  as the wellness wording audit and the EU launch research recommend). Done on the restarted branch:
+  - **AgeEngine 3.7.0.** Systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg inferred from Lewington 2002,
+    w 0.5, × 0.75 from 60, r 1.0, reference 120 mmHg, counted with at least 3 cuff readings in 30 days), and an Apple Watch
+    hypertension notification in the last 90 days no longer adds 2 years to the range's upper end. Gone: `AgeMetric.systolicBP`,
+    `AgeParameters.Metric.SystolicBP`, `AgeParameters.Hypertension`, `AgeInputs.hasRecentHypertensionEvent`,
+    `AgeInterval.hypertensionUpperExtension` (the interval has three sources). Body age has four signals, and every estimate four
+    contributions. For anyone without such readings or such a notification the centre, the range and the display are bit for bit
+    3.6.0's (the fifth contribution was always greyed for them and added nothing; the 3.3.0 bit patterns of
+    `AgeEnginePackageTests` still hold). Who had cuff readings: the cuff's years leave the centre (SBP 112 was −0.75 years, SBP 140
+    +1.87 at w 0.5); who had a notification: the upper end shrinks by 2 years.
+  - **Stored data stays readable; storage additive.** No column, table or raw observation kind changed: blood pressure was never
+    stored, only read from HealthKit at each weekly update. `BaselineAgeEstimate` and `DisplayLagState` decode JSON from 3.6.0 and
+    earlier and skip the `systolicBP` contribution or level (`AgeMetric.retiredRawValues`; any other unknown metric still fails),
+    so `_ageLag`, the `ageWeekly` events Home's body age page reads, lr-inspect and backups keep working; an old interval's
+    `hypertensionUpperExtension` key is ignored and its stored `upper` kept (architecture section 6). The version bump runs the
+    existing path: `_ageWeekly` expires, so the current week is recomputed at the next settlement; `_ageLag` and `_bodyShape` are
+    kept and `IntegerLag` leaves the displayed number as it is until the next week; settlements stamp `ageEngineVersion` 3.7.0;
+    `InsightsService` rebuilds the stored daily reports once (`ReportStickiness.versionsDiffer`), each with the body age it showed.
+  - **Reads and authorization.** `AgeService` reads no blood pressure; gone with it: `AgeInputsBuilder.systolicObservation` and
+    `hasRecentHypertensionEvent`, `HealthSummarising` / `HealthQuerying` / `HealthKitSource` / `HealthKitSummaryAdapter`'s two reads,
+    `HealthKitQuerying.systolicBloodPressureSamples`, `hypertensionEventIdentifier`, `hypertensionEventType` and
+    `hypertensionEventDates`, `HealthReadItem.bloodPressureSystolic` and `bodyAgeOnlyTypes`. The app asks Health for neither type;
+    `HealthKitAuthorizer` lost its retry without the hypertension type and no longer leaves the blood pressure types out of the
+    status check; the limited-history bound no longer subtracts them. A person who granted them keeps the switches in Settings,
+    and the app reads neither. HK-2's open item (diastolic with systolic, iOS 26.1's single switch) is moot.
+  - **What the person is told.** Methods: body age is four signals, the cuff sentence and the blood pressure coefficient
+    paragraph (Lewington 2002) are gone, "all four measures" and "the four r values". The body age page: no
+    `detail.bodyAge.metric.systolicBP` row, no Health app blood pressure row in its data sources (`detail.input.bloodPressure`
+    removed; `detail.bodyAge.effect.addsYears` and `.helps` stay, the other rows use them). Onboarding's heart reason reads "Heart
+    rate and resting heart rate" / 「心率与静息心率」. The HealthKit purpose string (`App/Info.plist`, `App/InfoPlist.xcstrings`) and
+    the privacy policy (in-app `PrivacyPolicyContent`, `docs/privacy-policy.md`, `docs/privacy-site/index.html`, now "Last updated
+    November 2, 2026") drop their blood pressure sentence. **Roger copies `docs/privacy-site/index.html` into
+    `Roger1of1/longroad-privacy` again.**
+  - **Docs.** Spec 4.2 (both rows "Not read"), 6.3 (the two rows replaced by a paragraph), 6.4, 7.2, 15, 16 and the references;
+    `specs/ui-scene-elements.md`; release doc (an update note, section 8 item 8, 9.5); device check 52 rewritten (neither type
+    requested, nothing mentions blood pressure; no longer a must-pass item); architecture section 6; CHANGELOG; status notes in
+    the wording audit and the EU research; the onboarding mock and `art-onboarding.md`.
+  - **Tests.** AgeEngineTests rebuilt without blood pressure, the new values checked against an independent Python
+    reimplementation of the centre and interval: the typical fixture (no SBP 112: centre −3.10943 → −2.36171, half-width 2.06651 →
+    1.62887, 4.22887 without a VO2 max calibration), the ±10 clamp and shrink-order cases (a 50-year-old man and a 70-year-old
+    woman, since four signals cannot reach ±10 at 70 for a man), the favourable 1-SD case, a same-sign box test in place of the SBP
+    fixed-r one, the lag drift (sleeping RHR 52 → 49 instead of SBP 112 → 107.5); new `estimateStoredBy360Decodes`,
+    `lagStateStoredBy360Decodes` and `endpointsHaveThreeSources`. Ingestion: `AgeInputsBuilderBloodPressureTests` removed; the
+    locked-read tests now meet the lock at the VO2 max read (`SettlementAgeAndCatchUpTests`) and the heat-window workouts
+    (`AgeServiceTests`). HealthKitSource: `bloodPressureIsNotRead` (Linux); `LockedReadTests` without the two readers; the mapping
+    test checks that neither type is requested (Mac). VitalsCore: the lock guard's callback-count premise is 13 (14 callbacks now).
+    AppPresentation, AppCore (`MethodsContentTests.bodyAgeUsesNoBloodPressure`; the policy test checks no section or copy says
+    blood pressure) and InspectCore adapted.
+  - **Fingerprints: nothing to re-pin, so no Darwin value is needed.** No `PlatformFingerprint` covers AgeEngine; ModelEngine,
+    SceneEngine and ActionEngine are untouched, and their fingerprint and decision tests pass unchanged on Linux. The AgeEngine
+    goldens above are tolerances or source facts, the same on both platforms. The Mac-only tests touched here run first on the next
+    Xcode Cloud build or Mac round.
+  - **Validation (Linux):** `run.sh` 2,526 tests in 382 suites, exit 0, no failure (the 3 known issues aside; on `3b7be24b` it
+    was 2,527 in 383, with `AgeInputsBuilderBloodPressureTests`); `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its stubs,
+    Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
+    `InspectCoreTests` type-check clean, no warning; HealthKitSource with bodies and `HealthKitSourceTests` report only the stub
+    SDK's known gaps, none in the changed code; `tools/strings.py check` clean (ForbiddenList included).
+  - **Typical range, flagged here and decided by Roger on 2 November 2026 ("可以吧" to updating the wording; done, entry above):**
+    Methods and spec 6.4 said "a typical range is ±2–3 years"; spec 6.4's regression fixture gives ±1.6 with a VO2 max
+    calibration and ±4.2 without (±2.1 in 3.6.0 only because it carried cuff readings). Item 11 of the open decisions, the
+    night-shift SRI fix, rode on this bump too (entries above).
+- **TS-6 follow-up: replay realism generator preregistration, a draft awaiting Roger's approval (2 November 2026; documents
+  only, nothing implemented, dumped or replayed):** [plans/2026-11-02-replay-realism-generator-preregistration.md](plans/2026-11-02-replay-realism-generator-preregistration.md).
+  G1–G6 of the TS-6 report become new null data variants of the replay lab (`realismWear`, `realismTails`, `realismHRVNoise`,
+  `realismSkinTemperature`, `realismSleep`, `realismSleepWeekend`, `realismAll`, their Apple forms and real-wear forms) on new
+  random streams 20–24, so every existing scenario stays bit for bit. Each setting has a primary level and one declared fallback;
+  a variant must first pass a realism gate (`realism.py` statistics within declared tolerances of the LifeSnaps values, decided on
+  null nights only, before any replay); then the engines are replayed on the variants that passed and red events, pushes,
+  detection, SRI, LATE labels and T21's budget are reported beside production. No engine parameter is chosen from the results; any
+  engine change they motivate needs its own preregistration. G7 and G8 stay out of scope. G5 departs from TS-6's recipe (a hand
+  budget shows its duration noise and weekend delay would miss three sleep targets, because in the lab a late night is not a short
+  night), so the draft holds the workday wake time instead. Open for Roger (section 13): targets now or after Apple Watch data, the
+  Apple wear level, lowering two Apple device noises, G5's recipe and its onset spread, the fallback levels, and about 70 minutes
+  of Mac time. Nothing runs before his approval.
+- **DQ-1 in shadow: quality gates for Apple Watch nights (2 November 2026, `ca681f43`; the research report's recommendation 29,
+  lane b; shadow only: no engine output change, no version bump, storage additive).** Roger asked on 2 November 2026 to keep improving
+  the research recommendations overnight. Design note:
+  [plans/2026-11-02-dq1-apple-night-quality-shadow.md](plans/2026-11-02-dq1-apple-night-quality-shadow.md).
+  - **The shadow.** `Ingestion.AppleNightQualityShadow` (`dq1-apple-night-shadow 1.0.0`) puts, for each Apple night, what it
+    would feed ModelEngine under three rules beside what it feeds now, read from `AppleNightAssembler`'s own output. Production
+    never calls it. Rule 1, the heart-rate coverage gate: under 50% of the main sleep, or a half without heart rate, the night
+    feeds no sleeping RHR but stays scored with its HRV; under 80% the RHR's variance is doubled. Rule 2, the SDNN sample count:
+    under 2 samples no SDNN (production's floor is 1); otherwise the variance scales as V·(1 + c/n) under 12 samples. Rule 3,
+    RMSSD over asleep stages: the median of the samples whose midpoints lie in asleep stages; none, no RMSSD; under 12 such
+    samples, weighted as rule 2. Sources: the 50%, 80%, "doubles", 2 and 12 are research DQ-1's numbers, all judgments to
+    preregister. Design choices, each a named constant: "doubles" read as the variance (the engine's convention), c = 1 (the
+    research leaves c to a replay), and ending rule 2's weighting at rule 3's 12 samples. A rule judges a night only when
+    production feeds its channel and the night carries its input. Nights stored before HK-4 (coverage, 1 November 2026) or
+    before DQ-1 (asleep RMSSD, 2 November 2026) count as not judged and keep production's value.
+  - **Stored per night: one input, additive.** Only rule 3 needs something the stored night lacks. The read now records
+    `AppleNightQuality.asleepRMSSD` (median and count) from the RMSSD query it already ran, which now also returns the samples'
+    end dates (`HealthQuerying.rmssdSampleIntervals`; `HealthKitQuerying.rmssdSamples` derives from it, and a test double that
+    only answers `rmssdSamples` gets its samples as instants). `hrvRMSSD` and `rmssdSampleCount` stay the whole main sleep's.
+    The new key sits inside the night's `quality`: nil is not encoded, older payloads decode with nil, and `quality` stays outside
+    `hasSameMeasurements`, so HK-4's in-place write stores it without a new stamp and nothing settles again or replays. No
+    SwiftData change (5.0.0) and no new observation kind. The verdicts are not stored: lr-inspect evaluates them from the
+    stored nights, so a preregistered grid can vary the thresholds over the same nights.
+  - **lr-inspect section 14, "Apple night quality in shadow (DQ-1)".** Per rule: nights with a value, judged, dropped, replaced,
+    variance raised, changed; the dropped nights' feature minus the kept nights' median, the replaced nights' shadow minus
+    production (bpm or ln ms) and the multipliers, as median and range; the nights not judged. **Counterfactual tier:** it is
+    cheap and deterministic, so it is computed. Section 3's full replay is compared with a second full replay of the same rows
+    with the shadow's values, for each rule alone and for all three, with section 3's profile, seed and budget. The replays
+    share section 3's calibration memo, which changes no result, and a rule set that changes no row is not replayed. The section
+    counts the rows changed, the days whose sustained tier differs and each (production → shadow) pair. Only the dropped and
+    replaced values are replayed. The variance multipliers are reported but not replayed: `FeatureRow` has no per-night noise
+    input, and the SDNN slope has no per-night variance, so replaying them is part of DQ-2's engine change. No physiological
+    value is printed. Section 13's quality line now counts its gate with the shadow's `failsCoverageGate`, so the gate has one
+    definition. `InspectAnalysis` keeps the replay's calibration memo and exposes the same replay for other rows
+    (`replay(_:memo:)`); section 3's outputs are unchanged.
+  - **Tests.** Linux: `AppleNightQualityShadowTests` (10, new: each rule at its thresholds and boundaries, the weighting, the
+    evaluation against the assembler, the summary, the shadow rows, every field kept, the tier comparison with real replays,
+    and `productionUnchanged`: nights carrying every shadow input assemble, build rows and replay the engine bit for bit as
+    without them); `AppleNightQualityTests` (3 new: asleep stages by midpoint, edges, additive encoding);
+    `AppleNightReadTests` (2 new: the read records it from one RMSSD query with the measurements unchanged; the protocol's
+    default). Mac only: `AppleNightShadowSectionTests` (4, new: counts and differences, no values, the counterfactual tiers equal
+    fresh replays, skipped without a profile), `AppleNightsSectionTests.qualityLine` (its text names section 14).
+  - **Validation (Linux):** `run.sh` 2,541 tests in 383 suites, exit 0, no failure (the 3 known issues aside; 2,526 in 382 on
+    `a0aadf8d`, so the 15 new tests and the new suite); `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its stubs,
+    Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
+    `InspectCoreTests` type-check clean, no warning; HealthKitSource with bodies (`HealthKitQuerying.rmssdSampleIntervals`
+    included) and `HealthKitSourceTests` report only the stub SDK's known gaps (`HealthKitBackgroundDelivery`,
+    `HealthKitNewReadsMappingTests`), none in the changed code.
+  - **Device:** field validation item 79 (coverage of ordinary nights against the 50% and 80% lines, a loose or low-battery
+    night, SDNN samples per night with AFib History off and on, the RMSSD samples' duration and awake share on a Series 12, and
+    section 14's numbers after a week).
+  - **Open:** the replay lab's synthetic Apple readings have no heart-rate coverage and no stage-level RMSSD, so DQ-1 cannot be
+    replayed on the synthetic population until that model exists; the preregistration follows it. Promotion is DQ-2, Roger's
+    decision (with the 1–3 h short nights, the watchOS 26 staging epoch and the z-based REM rule), and needs a ModelEngine
+    version bump.
+- **AC-1, external comparator arms in the replay lab (2 November 2026; the research report's recommendation 32, lane b; lab only,
+  no engine output change).** Roger asked on 2 November to keep working on the research recommendations overnight. The
+  [preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) (`ff8c29cf`) was committed before any comparator
+  code or run.
+  - **Arms (`Sources/EngineReplayLab`).** `NightSignalArm`: red when the night's sleeping RHR is at least δ bpm above the streaming
+    median of the earlier nights on n calendar-consecutive nights (Alavi et al. 2022: δ 4, n 2; yellow at δ − 1). `RHRCuSumArm`:
+    Mishra et al. 2020's online CuSum in nights: residuals against the 28 nights before, k = ½ of the 90% (or 99%) quantile of a
+    28-night baseline's residuals, C = max(0, C + z − k), significant above every value of the baseline's 28-value null (α 0.01),
+    red on two consecutive significant nights with C rising, a restart after more than 14 nights without data. Twelve details the
+    available Methods do not fix are marked A1–A12 in the preregistration and the code. nature.com and PMC were not reachable from
+    the session, so the rules come from search extracts of the Methods and the team's earlier notes
+    (`research/01-六角度调研.md`); check A1–A12 against the full texts before any Methods sentence or decision uses a number. No
+    code from the authors' repository was read (its licence is unverified).
+  - **Run (`ComparatorGrid`, `ComparatorTally`, `ComparatorSelection`, `ReplayReport+Comparators`).** The production engine's null
+    and acute runs per user, WHOOP-format and Apple Watch panels, tuning and holdout seeds in one CLI run
+    (`EngineReplayCLI --comparators`, `--preset full|smoke`, `--whoop-only`); Longroad and the 32 cells computed offline on the same
+    traces and counted on the rows where Longroad's confirmation layer is active; red events merged over 7 rows; the matched cell
+    = the best detection at or under Longroad's red-event rate on the tuning seeds, reported unchanged on the holdout seeds. New
+    report section 38 (markers `replay-results-ac1`); nothing in `docs/replay-results.md` is written yet.
+  - **Unchanged (S1):** the existing `--preset smoke` report is byte-identical before and after; no engine, scenario, data variant,
+    random stream, tally or existing report section changed (`ReplayReportTests` lists the new section).
+  - **Tests (`ComparatorArmTests`, 12):** hand-worked NightSignal sequences (red on night 2; +3 bpm, a missing night or a skipped
+    night index give no red; n = 3; the median), CuSum sequences (two significant nights with C rising, zero truncation, a dropped
+    candidate, the multiplier, the k floor, the restart after 15 missing nights and not after 14, the residuals), the grid, the
+    matching rule, the parallel run equal to the sequential one, and Longroad's row equal to the lab's own `NullTally` and
+    `AcuteVariantTally` on the same traces.
+  - **Validation (Linux):** `run.sh` 2,538 tests in 383 suites, exit 0, no failure (the 3 known issues aside; 2,526 before plus the
+    12 new).
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: AC-1"; code `8ac7a122`; about 14 minutes on 4 shared
+    cores, 25 CPU-minutes): S0 holds (Longroad 2.40 / 2.63 red events per active person-year, 390/574 and 386/579 clusters, as
+    section 37). At the published settings NightSignal raises 10.3 red events a year (1.9 red days per 30 person-days; Alavi et
+    al. report about 3.7) and detects 87.5% / 89.8%. At Longroad's budget on WHOOP-format data the best external cell detects
+    less: NightSignal δ 6 · n 3 44.4% / 45.4% (interpolated 56.5% / 51.6%) and CuSum q 0.99 · m 1.5 36.2% / 37.3%, against
+    Longroad's 67.9% / 66.7%. On Apple Watch data a plain three-night rule does as well or better: NightSignal δ 5 · n 3 50.0% /
+    49.2% at 1.52 / 1.89 red events, against Longroad's 43.0% / 46.6% at 1.73 / 1.78 (interpolated 52.6% / 47.4%), which fits
+    section 25 (the largest part of the Apple gap is respiratory-rate noise, which an RHR-only rule never reads). The matched NightSignal
+    cell's null reds follow drinking 95% of the time (base 51%, Longroad 64%). No decision follows; the Apple result is input for
+    AC-2, AC-3 and DQ-1.
+  - **Next:** the Mac run, when Roger next does a replay round: `swift run -c release EngineReplayCLI --comparators --preset full
+    --output docs/replay-results.md` (section 38, both seed sets and panels; nothing else in the file changes). It must reproduce
+    S0 and the matched cells of table 38.AC1; the rest of the numbers should match the preview line for line, as section 37's did.
+  - **Not done:** lr-inspect has no comparator section (InspectCore cannot link the lab; the arms would need a small target of their
+    own); A1–A12 are not yet checked against the papers' full texts.
+- **RD-1: the slope tier's probabilities, in shadow (2 November 2026, `0651028d`; the research report's lane b; Roger, 2 November: "继续更新
+  研究优化"). Nothing is shown and no engine output changes: ModelEngine stays 2.19.0, every `engineRun` byte and every
+  `PlatformFingerprint` value is as before.**
+  - **What.** For each tier shown, P(tier = k) for Recover, Care, Steady and Go. ModelEngine's `SWCBandUncertainty` (method
+    `rd1-band-uncertainty 1.0.0`) gives P(below / within / above) of the day's band position, daily and through the tier's
+    hysteresis, from (1) the 7-night mean's uncertainty and (2) the band centre's and SD's. Model: nightly ln HRV in the windows
+    is a stationary Gaussian AR(1). Var(x̄₇ − x̄_b) = σ² aᵀRa over both windows' nights (they share up to six; n_eff after Bayley
+    & Hammersley 1946); s_b gets Satterthwaite's (1946) scaled χ² with ν = tr(MR)²/tr((MR)²) and σ̂² = (n − 1)s²/tr(MR), which
+    is the textbook Jeffreys-prior normal model at φ = 0 (Gelman et al. 2013, §3.2: Student-t centre, scaled inverse χ² SD);
+    P(U ≤ τ) = E_σ[Φ((τ max(0.5σ, f) − d)/(σ√v))], one integral over log χ² (composite Simpson, split at the floor's kink).
+    φ comes from the engine's adjacent-pair estimator (`AdjacentPairPhi`, its shrinkage constants) on the band's own nights.
+    Deviation from the report's wording, on purpose: the CUSUM's own φ̂ is fitted to sleeping-RHR residuals, exists only from
+    56 scored nights (the band starts at 28) and is not recorded per day; the same estimator on the HRV nights has none of those
+    gaps. The acute rule and the display rules (low confidence, "something's off") are applied as the report applies them
+    (`Insights.TierProbabilities`), so the vector puts all its mass on the tier shown as the uncertainty goes to zero.
+  - **Where.** `Ingestion.EngineService` rebuilds the settled day's band decision from the run's own rows, overrides and the
+    SWC state before and after the day (`SWCBand.uncertaintyWindows`; on a full replay the day before is captured with the
+    checkpoints, which are still persisted only at the retained indices) and records it as a `bandUncertainty` event beside the
+    target's `engineRun` (same `recordedAt`); a rebuild that does not reproduce the engine's centre, half-width, 7-night mean and
+    positions bit for bit records nothing. At the first drawing `IssuedReadinessLog` copies the shadow of the run behind the
+    record's engine facts into the record's new optional field `tierProbabilities` (EV-1's record version stays 1; a record
+    without it has its old bytes). `SWCBand`'s window and floor helpers were factored out for this; `step` computes the same.
+    Source guard: the shadow is named only where it is computed, recorded and scored (`IssuedReadinessGuardTests`).
+  - **Scored.** `ForecastScoring.IssuedTierEvaluation` (forecast-scoring 1.0.0 → 1.1.0) against EV-4's T1, tomorrow's issued
+    tier: mean RPS of the vector, of "same as yesterday" and of a 28-day personal climatology (at least 14 issues, all issued
+    before the forecast), classical RPSS against both, persistence's RPSS_D with Weigel et al.'s (2007) one-member correction,
+    and CORP reliability of the cumulative events; nothing below 28 scored cases. lr-inspect section 12 prints it after the
+    issued-readiness lines (`IssuedTierScoreLines`), with counts of records without a vector by reason, or "not enough data
+    yet". The declared choices are in a draft for Roger's approval,
+    [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md) (E3 only); until
+    then the lines are an operations view, not a preregistered result.
+  - **Tests.** `SWCBandUncertaintyTests` (ModelEngine): statistics and P(U ≤ τ) against an independent reference
+    (`tools/rd1_band_uncertainty_reference.py`: numpy matrices, the χ² density integrated over q with Gauss–Legendre; agreement
+    1e-12 and 1e-8) on three fixtures (RMSSD, SDNN with the 0.20 floor binding, a band kept from an earlier day); closed forms
+    (floor binding → Student-t; τ = 0 → Student-t; far-apart nights → the iid values; σ̂ = 0 → a point mass with the engine's
+    tie); metamorphic relations (distributions, monotone in the mean, mirror, collapse to the engine's position, more v → less
+    mass on it, the hysteresis constant inside each threshold interval); determinism; and 150 synthetic days through the real
+    `EngineRunner`, where every day with a band position gets a shadow that reproduces the engine. `TierProbabilitiesTests`
+    (Insights), `IssuedTierEvaluationTests` (ForecastScoring, worked by hand), the guard (VitalsCore) run on Linux;
+    `BandUncertaintyRecordTests` (Ingestion: the event on a full replay and on an advance, the record takes the same run's
+    shadow) and `IssuedTierScoreLinesTests` (InspectCore) are Mac-only and type-checked on Linux.
+  - **Validation (Linux):** `run.sh` 2,556 tests in 385 suites, exit 0, no failure (the 3 known issues aside; 2,526 in 382
+    before), every bitwise fingerprint and decision test unchanged; `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its stubs,
+    Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
+    `InspectCoreTests` type-check clean, no warning; `tools/rd1_band_uncertainty_reference.py` reproduces the pinned values.
+  - **Needs the Mac or a device:** the Mac-only tests above; the libm values of the integral on Darwin (tolerances, no
+    fingerprint); on a device, that the first settlement of a day writes one `bandUncertainty` event and the first drawing a
+    record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
+    after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
+    as a result.
+- **Mac round on `5430c3d6` (2 November 2026, `64446b4f`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
+  with `DV_SLOW_TESTS=1`: 4,525 tests in 703 suites, 0 failures, exit 0 (1 known issue: the intermittent
+  `StoreHistoryTests` row in Core Data's history string table, ST-3; the other three known issues ended with decision 11's SRI fix
+  in AgeEngine 3.7.0); app and widget built in Debug, Release, Internal and Beta with 0 warnings; release harness clean in all
+  three release configurations (privacy manifests complete); 71 UI tests, 0 failures (1 skipped); 155 screenshots brought back
+  to `docs/ui-screenshots/`. The first, incremental link of the test bundle failed on a stale object
+  (`AppleNightQuality.init(watchOSVersion:heartRateCoverage:)`, the initializer DQ-1 replaced); the script cleaned the build
+  products and the rebuilt link passed, so this is a build-cache effect, not a code defect. This head carries everything of the
+  night of 1–2 November: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the SRI fix, the range
+  wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 preregistration. The commits after it up to `64446b4f` are
+  documents only (`08890cf9`: Roger's approvals and the Apple-first priority). The branch is validated for a merge into `main`,
+  which waits for Roger's explicit approval of that merge (CLAUDE.md); device checks 76–79 are still to run on a phone. Until that
+  merge, the two running lanes (the approved realism variants; the Apple acute-gap diagnosis) stay off the work branch, so `main`
+  receives exactly what this round validated.
+- **Roger's answers of 2 November 2026 (morning):** "按你的思路走可以" to the three documents awaiting him, as recommended:
+  the replay realism generator preregistration (`plans/2026-11-02-replay-realism-generator-preregistration.md`, approved with the
+  six section 13 answers as recommended; the official macOS run goes with the next close-out), the RD-1 validation targets
+  (`plans/2026-11-02-rd1-slope-tier-validation-targets.md`, approved: lr-inspect section 12 is now a declared evaluation), and the
+  AC-1 approval note (confirmed). The priority he set the same day (also in `working-with-roger.md`): Apple Watch is the main body;
+  WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
+  a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
+  same alert rate), as recommended in the morning summary.
+- **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
+  2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
+  typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the
+  same head: `run.sh` 2,587 tests in 387 suites, 0 failures, no known issues; `app-typecheck/run-all.sh` status 0; AppCore with
+  bodies and its tests clean. Next: Roger's Mac round on this head (AgeEngine 3.7.0 is an engine output change, so a merge into
+  `main` needs it and his approval), device checks 76–79.
+- **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
+  [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
+  it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
+  output change with a version bump); that work starts on the restarted branch and needs its own Mac round before a merge.
 - **Mac round on `f80b07ee` (1 November 2026, `c52a924b`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
   with `DV_SLOW_TESTS=1`: 4,454 tests in 696 suites, 0 failures (4 known issues); app and widget built in Debug, Release, Internal
   and Beta with 0 warnings; release harness clean in all three release configurations; 71 UI tests, 0 failures (1 skipped); 155
@@ -1220,16 +1520,18 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above).
   **Roger, 1 November 2026, on the morning summary: "可以，继续"**, read as yes to every recommendation below and to the three
   items that waited for his yes (BG-2 with the system's progress display, the EU source pass, TS-6). Item 12's F6 has no
-  recommendation and stays open. Where each stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now);
-  10 done with option B, schema 5.0.0, pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 waits for the next engine
-  round, as recommended; 12 in a lane; 13 waits for device check 75; 14 done.
-- **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open; no engine
-  output change, no version bump, storage additive):** the rows of the
+  recommendation and stays open (decided and done on 2 November 2026, see "Body age without blood pressure"). Where each
+  stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now); 10 done with option B, schema 5.0.0,
+  pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 done in AgeEngine 3.7.0 (2 November 2026); 12 in a
+  lane; 13 waits for device check 75; 14 done.
+- **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open, done on
+  2 November 2026 with AgeEngine 3.7.0, see "Body age without blood pressure"; no engine output change, no version bump, storage
+  additive):** the rows of the
   [wellness wording audit](research/2026-11-01-wellness-wording-audit.md), spec 4.2, 6.3, 7.1, 7.4, 10.6 and 15 updated.
   - F1, the blood pressure push is gone: `NotificationCoordinator.promptBloodPressureCheck`, its copy, `BloodPressurePromptMarker`,
     its constants and the composition root's `latestBloodPressureNotice`. Apple Watch's hypertension notifications are still read
-    and still widen body age's range (an AgeEngine output, not decided). Nothing writes the App Group key
-    `notification.bloodPressurePrompted` any more; an old value stays unread until Delete All Data. F2: onboarding ("only three
+    and still widen body age's range (an AgeEngine output, not decided; no longer read since 2 November 2026). Nothing writes
+    the App Group key `notification.bloodPressurePrompted` any more; an old value stays unread until Delete All Data. F2: onboarding ("only three
     kinds"), the Settings footer, the store description and the review notes are true again as they stand (release doc 9.5 and
     9.6 rechecked); device check 52 no longer expects the prompt.
   - F3, one push per red cluster: for a later red night of an event that has had its push, `AcutePushPolicy` returns
@@ -1316,14 +1618,17 @@ docs) were traced through their callers; each fix below was checked against the 
   11. The sleep regularity index for a sleep that crosses the 12:00 grid line (a night shift 06:00–14:00): with a missed night the
      spill counts as awake on the next covered day, so a perfectly regular night-shift sleeper scores 96.7 instead of 100
      (`AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`, held as a known issue). The fix (compare only minutes covered
-     on both days) changes AgeEngine output. [Fix with an AgeEngine bump in the next engine round.]
+     on both days) changes AgeEngine output. [Fix with an AgeEngine bump in the next engine round.] **Decided by Roger on
+     1 November 2026 (the recommendation) and done on 2 November 2026 in AgeEngine 3.7.0 (entry "Sleep regularity for a sleep
+     that runs past noon" above).**
   12. Wellness wording (PR-2 audit, 1 November 2026): 17 rows, each with a suggested wording, plus notification behaviour.
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
      stays in body age for 1.0 (F6); take the suggested wording for the rest.] **Decided by Roger on 1 November 2026: the
-     recommendations, applied the same day (entry "Decision 12, wellness wording, applied" above).** Still open: F6, whether cuff
-     blood pressure stays in body age for 1.0 (leaving it out changes AgeEngine output), and the separate call on reading the
-     hypertension notifications at all. The EU research (PR-3 part 2, 1 November 2026) made F1 a blocker for the EU storefronts
+     recommendations, applied the same day (entry "Decision 12, wellness wording, applied" above).** F6, whether cuff blood
+     pressure stays in body age for 1.0, and the separate call on reading the hypertension notifications at all: **decided by
+     Roger on 2 November 2026 (both out of body age for 1.0) and done the same day, AgeEngine 3.7.0 (entry "Body age without
+     blood pressure" above).** The EU research (PR-3 part 2, 1 November 2026) made F1 a blocker for the EU storefronts
      (now removed) and recommends, for the EU, dropping the hypertension read and leaving cuff blood pressure out of body age for
      1.0.
   13. Two Apple Watch models worn on alternate nights (found while writing device check 75, 1 November 2026; not yet seen on a
@@ -1996,12 +2301,16 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
 3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
-   checklist items 43–55 (item 52 must pass before release), store screenshots.
+   checklist items 43–55 (item 52 is no longer a must-pass item since 2 November 2026: the app asks for no blood pressure
+   type), store screenshots.
 4. **Waiting for Roger:**
    - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
+   - RD-1's draft validation targets (E3 against tomorrow's tier, the 28-day climatology, the 28-case minimum):
+     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md). Approve or
+     edit before any record is read as a result; showing the probabilities stays a separate preregistration.
    - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
    - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).

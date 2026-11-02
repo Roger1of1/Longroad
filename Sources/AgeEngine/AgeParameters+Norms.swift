@@ -54,7 +54,7 @@ extension AgeParameters {
     /// 若按原始符号（RHR 与 VO2 max 负相关、β 异号）求解，RHR 会被放大而不是翻转。
     public enum Correlation {
 
-        /// 轴的顺序（规格 6.2 列出相关系数的顺序）。注意与 `AgeMetric.allCases` 不同：含步数、不含血压。
+        /// 轴的顺序（规格 6.2 列出相关系数的顺序）。注意与 `AgeMetric.allCases` 不同：含步数。
         public enum Axis: Int, Sendable, Equatable, CaseIterable {
             case vo2Max = 0
             case sleepRHR

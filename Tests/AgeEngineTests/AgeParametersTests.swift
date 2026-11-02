@@ -23,11 +23,9 @@ struct AgeParametersTests {
         #expect(table[3].lowerAge == 65 && table[3].factor == 0.7)
     }
 
-    @Test("总偏移截断 ±10；高血压事件区间上界 +2、90 日窗")
-    func clampAndHypertension() {
+    @Test("总偏移截断 ±10（AgeEngine 3.7.0 起没有高血压事件的上界加宽）")
+    func clamp() {
         #expect(AgeParameters.Clamp.totalDeltaYears == -10...10)
-        #expect(AgeParameters.Hypertension.upperExtensionYears == 2)
-        #expect(AgeParameters.Hypertension.recentWindowDays == 90)
     }
 
     // MARK: HR 表每一个数值
@@ -93,21 +91,6 @@ struct AgeParametersTests {
         #expect(spec.logLinear?.hazardRatioPerUnit == 0.88 && spec.logLinear?.unitSize == 0.1 && spec.baseWeight == 0.5)
     }
 
-    @Test("血压行：HR 1.4/20 mmHg（裁定 CI 1.2–1.6）、w 0.5、≥60 岁 ×0.75、r 1.0/1.0/1.0、参照 120、截断 [90, 200]")
-    func systolicBPRow() {
-        typealias B = AgeParameters.Metric.SystolicBP
-        #expect(B.hazardRatioPer20mmHg == 1.4)
-        #expect(B.hazardRatioCI == 1.2...1.6)
-        #expect(B.unitMMHg == 20)
-        #expect(B.weight == 0.5)
-        #expect(B.seniorWeightFactor == 0.75 && B.seniorAge == 60)
-        #expect(B.retention == RetentionTriple(low: 1.0, mid: 1.0, high: 1.0))
-        #expect(B.reference == 120)
-        #expect(B.clampRange == 90...200)
-        let spec = AgeParameters.Metric.spec(for: .systolicBP)
-        #expect(spec.logLinear?.hazardRatioPerUnit == 1.4 && spec.logLinear?.unitSize == 20 && spec.baseWeight == 0.5)
-    }
-
     @Test("每行 HR 点估计落在自己的 CI 内，截断区间包含参照点")
     func rowsAreInternallyConsistent() {
         for metric in AgeMetric.allCases {
@@ -120,7 +103,6 @@ struct AgeParametersTests {
         #expect(AgeParameters.Metric.SleepRHR.clampRange.contains(60) && AgeParameters.Metric.SleepRHR.clampRange.contains(64))
         #expect(AgeParameters.Metric.SleepRegularity.clampRange.contains(81))
         #expect(AgeParameters.Metric.WalkingSpeed.clampRange.contains(1.3))
-        #expect(AgeParameters.Metric.SystolicBP.clampRange.contains(120))
         // HUNT 常模全部落在 VO2 max 截断区间内
         for row in AgeParameters.Norms.hunt {
             #expect(AgeParameters.Metric.VO2Max.clampRange.contains(row.male) && AgeParameters.Metric.VO2Max.clampRange.contains(row.female))
