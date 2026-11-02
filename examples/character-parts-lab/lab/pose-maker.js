@@ -913,6 +913,10 @@
         const s = SIDE_NAMES[i];
         if (pts[`shoulder_${s}`] && pts[`elbow_${s}`]) set(`uarm${i}.rot`, armRange(wAng(`shoulder_${s}`, `elbow_${s}`) + lean2));
         else if (pts[`shoulder_${s}`] && pts[`wrist_${s}`]) set(`uarm${i}.rot`, armRange(wAng(`shoulder_${s}`, `wrist_${s}`) + lean2));
+        // a shoulder the drawing hides (the far one behind the scarf or the head): the neck stands in for it, so an arm raised overhead
+        // starts overhead rather than from the stand's hanging arm, which the limits would hold below the horizontal
+        else if (pts.neck && pts[`elbow_${s}`]) set(`uarm${i}.rot`, armRange(wAng('neck', `elbow_${s}`) + lean2));
+        else if (pts.neck && pts[`wrist_${s}`]) set(`uarm${i}.rot`, armRange(wAng('neck', `wrist_${s}`) + lean2));
         if (pts[`elbow_${s}`] && pts[`wrist_${s}`] && pts[`shoulder_${s}`]) set(`farm${i}.rot`, wrapD(wAng(`elbow_${s}`, `wrist_${s}`) - wAng(`shoulder_${s}`, `elbow_${s}`)));
         if (pts[`knee_${s}`]) set(`thigh${i}.rot`, wAng('hip', `knee_${s}`));
         if (pts[`knee_${s}`] && pts[`ankle_${s}`]) set(`shin${i}.rot`, wrapD(wAng('hip', `knee_${s}`) - wAng(`knee_${s}`, `ankle_${s}`)));

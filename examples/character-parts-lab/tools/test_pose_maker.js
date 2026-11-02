@@ -161,6 +161,13 @@ async function pageTest() {
     assert.strictEqual(doc.format, 'longroad-pose-landmarks'); assert.deepStrictEqual(Object.keys(doc.points).sort(), Object.keys(s.points).sort());
     const node = pm.fit(doc.points, { ground: doc.ground });
     assert(f && Math.abs(f.rms - node.rms) < 0.05, `page fit ${f && f.rms} vs node ${node.rms}`);
+    // A key pose's extras (tools/keypose.js): the ground line's two ends and outline hints, exported beside the points
+    await page.evaluate(([a, c]) => window.__poseFit.setGroundLine(a, c), [[50, s.ground - 3], [550, s.ground + 3]]);
+    await page.evaluate(() => { window.__poseFit.hint('farm_far', 100, 100); window.__poseFit.hint('farm_far', 110, 120); });
+    const doc2 = await page.evaluate(() => window.__poseFit.doc());
+    assert.deepStrictEqual(doc2.ground_line, [[50, s.ground - 3], [550, s.ground + 3]]);
+    assert.strictEqual(doc2.ground, s.ground);
+    assert.deepStrictEqual(doc2.outline, { farm_far: [[100, 100], [110, 120]] });
     assert.deepStrictEqual(errors, []);
     if (process.argv.includes('--shot')) await page.screenshot({ path: process.argv[process.argv.indexOf('--shot') + 1] });
   } finally { await b.close(); }

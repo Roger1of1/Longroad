@@ -1,0 +1,101 @@
+{
+ "format": "longroad-pose-landmarks",
+ "version": 1,
+ "image": "scratch_peak.jpg",
+ "note": "the scratch at 1.0 s drawn with the sleeve bunched on the raised forearm and the hand curled further over the head",
+ "ground_line": [
+  [
+   59.9,
+   1111.3
+  ],
+  [
+   567.2,
+   1145.3
+  ]
+ ],
+ "points": {
+  "head_top": [
+   484.7,
+   149.3
+  ],
+  "chin": [
+   503.4,
+   339.5
+  ],
+  "neck": [
+   423.5,
+   361.2
+  ],
+  "hip": [
+   400,
+   726.1
+  ],
+  "shoulder_near": [
+   399.1,
+   406.1
+  ],
+  "elbow_near": [
+   398.4,
+   568.5
+  ],
+  "wrist_near": [
+   429.1,
+   742.9
+  ],
+  "hand_near": [
+   458.2,
+   833.4
+  ],
+  "knee_near": [
+   444.2,
+   917.5
+  ],
+  "ankle_near": [
+   410.8,
+   1095.5
+  ],
+  "toe_near": [
+   493,
+   1136.7
+  ],
+  "wrist_far": [
+   366.6,
+   151.9
+  ],
+  "hand_far": [
+   425.6,
+   90.8
+  ],
+  "knee_far": [
+   412.8,
+   921.7
+  ],
+  "ankle_far": [
+   349.6,
+   1090.9
+  ],
+  "toe_far": [
+   428.7,
+   1123.3
+  ]
+ },
+ "swaps": {
+  "hand_far": "open"
+ },
+ "outline": {
+  "farm_far": [
+   [
+    347,
+    145.2
+   ],
+   [
+    404.2,
+    143.1
+   ],
+   [
+    335.8,
+    209.1
+   ]
+  ]
+ }
+}

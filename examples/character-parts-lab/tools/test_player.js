@@ -73,7 +73,7 @@ test('easing: keys, smooth tangents without overshoot, Béziers, hold, linear', 
 test('parseClip rejects what the format forbids', () => {
   const ok = { format: 'longroad-clip', version: 1, name: 'x', duration: 1 };
   R.parseClip(ok);
-  for (const bad of [{ ...ok, version: 5 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
+  for (const bad of [{ ...ok, version: 6 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
     { ...ok, bones: { uarm0: { rot: [{ t: 0.5, v: 0 }, { t: 0.2, v: 1 }] } } }, { ...ok, ik: { hand0: { space: 'seat' } } },
     { ...ok, ik: { foot0: { space: 'head', weight: [{ t: 0, v: 1 }] } } }, { ...ok, order: [{ t: 0, v: 'sideways' }] }, { ...ok, loop: { start: 0.5, end: 2 } }])
     assert.throws(() => R.parseClip(bad), undefined, JSON.stringify(bad));
@@ -573,7 +573,7 @@ test('format version 3: feet by stance and relative targets need version 3; a cl
     { ik: { footFront: { space: 'ground', weight: k1 } }, pins: { foot1: k1 } }, { ik: { hand0: { space: 'root', relative: true, weight: k1 } } },
     { ik: { foot0: { space: 'ground', relative: 'yes', weight: k1 } } }, { pins: { footSide: k1 } }, { ik: { footFront: { space: 'head', weight: k1 } } }])
     assert.throws(() => R.parseClip({ ...ok, ...bad }), undefined, JSON.stringify(bad));
-  assert.throws(() => R.parseClip({ ...ok, version: 5 }), /versions 1 to 4/);
+  assert.throws(() => R.parseClip({ ...ok, version: 6 }), /versions 1 to 5/);
   for (const c of Object.values(H.clipsV1())) { const pc = R.parseClip(c); assert.strictEqual(R.stanceClip(pc, 1), pc, `${c.name}: a clip without stance names plays as it is`); }
 });
 
@@ -829,6 +829,57 @@ test('rig data: bone labels and groups, rotation limits, joints with their cover
   assert(!j1.waist && j2.waist && j2.waist.covered === 'pelvis' && j2.waist.top === 'chest');
   assert.strictEqual(j1.knee0.covered, 'shin_near'); assert.strictEqual(j1.hip0.covered, 'thigh_near'); assert.strictEqual(j2.hip0.top, 'pelvis');
   near(j1.knee0.at.x * 240, 971, 1e-9, 'knee pivot'); near(j1.knee0.radius * 240, 34, 1e-9, 'knee half width');
+});
+
+test('format version 5: deform shapes parse, sample with the channels\' easing, layer by the instance\'s weight and move only her parts', () => {
+  // the lattice: smooth, a partition of unity inside its box, zero two grid steps outside, never past its largest control offset
+  const L = { box: [0, 0, 100, 100], lattice: [5, 5] }, ones = Array.from({ length: 25 }, () => [3, -2]);
+  for (const [x, y] of [[50, 50], [30, 70], [25, 25]]) { const q = R.latticeOffset(L, ones, x, y); near(q[0], 3, 1e-12, 'unity x'); near(q[1], -2, 1e-12, 'unity y'); }
+  assert.deepStrictEqual(R.latticeOffset(L, ones, -50.01, 50), [0, 0]);
+  const bump = ones.map((_, i) => i === 12 ? [10, 0] : [0, 0]);
+  let most = 0; for (let x = -60; x <= 160; x += 2.5) for (let y = -60; y <= 160; y += 2.5) most = Math.max(most, Math.abs(R.latticeOffset(L, bump, x, y)[0]));
+  near(most, 10 * (2 / 3) * (2 / 3), 1e-9, 'one control point: its kernel peak');
+  // a clip: parse, version, sampling, refusals
+  const k01 = [{ t: 0, v: 0 }, { t: 0.5, v: 1, ease: 'inOut' }, { t: 1.5, v: 1 }, { t: 2, v: 0 }];
+  const box = [915, 761, 1098, 964], lat = [4, 4], offs = Array.from({ length: 16 }, (_, i) => [i % 4 === 3 ? 6 : 0, 0]);
+  const raw = { format: 'longroad-clip', version: 5, name: 't_deform', duration: 2, fade: { in: 0.2, out: 0.2 }, entry: { locomotion: 'any' }, layer: { track: 'gesture' },
+    bones: { uarm1: { rot: [{ t: 0, v: -3 }, { t: 2, v: -3 }] } }, deform: { farm_far: { box, lattice: lat, shapes: { puff: offs }, weight: { puff: k01 } } } };
+  const c = R.parseClip(raw);
+  assert.strictEqual(R.clipMinVersion(raw).version, 5); assert.deepStrictEqual(R.clipMinVersion(raw).byVersion[5], ['deform']);
+  assert.throws(() => R.parseClip({ ...raw, version: 4 }), /set version 5/);
+  for (const bad of [{ farm_far: { box, lattice: lat, shapes: { puff: offs.slice(1) }, weight: { puff: k01 } } }, { farm_far: { box, lattice: lat, shapes: { puff: offs }, weight: {} } },
+    { farm_far: { box, lattice: [1, 4], shapes: { puff: offs }, weight: { puff: k01 } } }, { tail: { box, lattice: lat, shapes: { puff: offs }, weight: { puff: k01 } } },
+    { farm_far: { box, lattice: lat, shapes: { puff: offs.map(() => [80, 0]) }, weight: { puff: k01 } } }, { farm_far: { box: [10, 0, 0, 10], lattice: lat, shapes: { puff: offs }, weight: { puff: k01 } } },
+    { farm_far: { box, lattice: lat, shapes: { puff: offs }, weight: { puff: [{ t: 0, v: 1.5 }] } } }])
+    assert.throws(() => R.parseClip({ ...raw, deform: bad }), undefined, JSON.stringify(bad).slice(0, 80));
+  for (const t of [0.1, 0.25, 0.5, 1.7]) near(R.sampleClip(c, t).deform.farm_far[0][2], R.sampleKeys(k01, t), 1e-12, `weight at ${t}`);
+  // the player: frames carry deform while a shape weighs anything, scaled by the instance's weight; the joints are those of the
+  // same clip without it; a player without such clips gives frames without the key, as before
+  const plain = { ...raw, version: 1, name: 't_plain' }; delete plain.deform;
+  const play = name => { const pl = R.createActionPlayer(ART, WALKS, { clips: { t_deform: raw, t_plain: { ...plain } }, parts: 'v2', seed: 3 }); pl.startStanding(0); pl.play(name); return pl; };
+  const a = play('t_deform'), b = play('t_plain');
+  let seen = 0;
+  for (let i = 0; i < 240 * 2.5; i++) {
+    const Fa = a.update(1 / 240), Fb = b.update(1 / 240);
+    pts(Fa.J).forEach((p, k) => assert(p.x === pts(Fb.J)[k].x && p.y === pts(Fb.J)[k].y, 'a deformation never moves a joint'));
+    assert(!('deform' in Fb), 'no deform key without a deforming clip');
+    const inst = a.tracks().gesture.find(x => x.name === 't_deform');
+    if (Fa.deform) { seen++; near(Fa.deform.farm_far[0][2], inst.w * R.sampleKeys(k01, inst.t), 1e-9, 'weight x instance weight'); }
+    else assert(!inst || inst.w * R.sampleKeys(k01, inst.t) <= 0, 'deform while a shape weighs');
+  }
+  assert(seen > 240, `${seen} frames with a deformation`);
+  // rig.pose: no deformation and a zero shape skin as before, bit for bit; a shape moves only its part's meshes
+  const rig = R.createRig(ART, WALKS, { parts: 'v2', posture: 'standing', hairMesh: true });
+  const J = rig.solve('standing', 0, true); KIN.scarf(J, J.chestF, 0, false, SCARF0(), 0);
+  rig.pose(J); const before = rig.meshes.map(m => Float32Array.from(m.pos));
+  rig.pose(J, { farm_far: [[{ box, lattice: lat }, offs.map(() => [0, 0]), 1]] });
+  rig.meshes.forEach((m, i) => assert.deepStrictEqual(Array.from(m.pos), Array.from(before[i]), `${m.name}: a zero shape`));
+  rig.pose(J, { farm_far: [[{ box, lattice: lat }, offs, 1]] });
+  let moved = 0;
+  rig.meshes.forEach((m, i) => { const d = Math.max(...Array.from(m.pos).map((v, k) => Math.abs(v - before[i][k]))) * 240; if (m.name === 'farm_far') moved = d; else assert.strictEqual(d, 0, `${m.name} moved`); });
+  assert(moved > 1 && moved <= 6 + 1e-6, `the forearm moved ${moved} px`);
+  // characters: retargeting drops the lattice (it is in one painting's pixels)
+  assert(!('deform' in R.retargetClip(c, { offset: {}, scale: {}, space: {}, k: 1 })));
 });
 
 console.log(`${n} tests passed`);

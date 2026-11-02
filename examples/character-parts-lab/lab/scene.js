@@ -115,7 +115,7 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
     const L = layout();
     if (dirty) { drawBackdrop(L, dpr); dirty = false; }
     const ox = L.w / 2, oy = L.y0;   // world (0, ground at 0) on screen
-    const J = F.J, B = player.rig.pose(J);
+    const J = F.J, B = player.rig.pose(J, F.deform);   // (format version 5: a clip's deformation of her parts, when it has one)
     const order = F.order ? gl.orderFor(F.order) : null;   // an arrangement's name or (format version 2) the arrangement
     gl.draw(L.s * dpr, ox * dpr, (oy + player.rig.groundY(0) * L.s) * dpr, 0, null, { swaps: F.swaps, order, bones: B });
   }

@@ -1,0 +1,85 @@
+{
+ "format": "longroad-pose-landmarks",
+ "version": 1,
+ "image": "scratch_null.jpg",
+ "note": "the scratch at 1.0 s as the clip plays it, traced: nothing for a deformation to correct",
+ "ground_line": [
+  [
+   62,
+   1111.2
+  ],
+  [
+   568.4,
+   1144.2
+  ]
+ ],
+ "points": {
+  "head_top": [
+   485.5,
+   148.2
+  ],
+  "chin": [
+   504,
+   337.4
+  ],
+  "neck": [
+   426.1,
+   361.7
+  ],
+  "hip": [
+   398.9,
+   725.9
+  ],
+  "shoulder_near": [
+   396.5,
+   403.6
+  ],
+  "elbow_near": [
+   399.1,
+   569.4
+  ],
+  "wrist_near": [
+   431.6,
+   742.8
+  ],
+  "hand_near": [
+   455.7,
+   833.8
+  ],
+  "knee_near": [
+   440.7,
+   920.4
+  ],
+  "ankle_near": [
+   411.4,
+   1098.7
+  ],
+  "toe_near": [
+   489,
+   1139.6
+  ],
+  "wrist_far": [
+   367.6,
+   153.1
+  ],
+  "hand_far": [
+   442.4,
+   103.1
+  ],
+  "knee_far": [
+   412.5,
+   921.4
+  ],
+  "ankle_far": [
+   350.1,
+   1090
+  ],
+  "toe_far": [
+   425.9,
+   1125.3
+  ]
+ },
+ "swaps": {
+  "hand_far": "open"
+ }
+}

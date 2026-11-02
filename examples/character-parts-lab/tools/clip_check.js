@@ -67,14 +67,16 @@ function load() {
 // other foot that slides over 0.5 px while it touches the ground (within 0.25 px: a step, a kick or a stretch must lift the foot
 // to move it, or set it down where it ends),
 // a foot or hand below the ground or a seat (or the hips sunk into the seat) by over 2 px, a leg target out of reach for more than
-// three 30 fps frames, a chain whose postures do not meet. Warnings: keyed joint angles outside rig JOINT_LIMITS (a thigh's as
+// three 30 fps frames, a chain whose postures do not meet, a deformation (version 5) that names a part the art lacks or turns one of
+// its triangles over or squeezes it below LINT.deformArea at rest. Warnings: keyed joint angles outside rig JOINT_LIMITS (a thigh's as
 // the hip's, against the pelvis), velocity kinks (a
 // joint's speed jumping over LINT.kink in one 1/240 s step), a loop seam (value or slope at loop.end against loop.start), a chain
 // seam (the last pose against the next clip's first), a hand target at full reach, the drawn fingers more than LINT.fingersPx in the
 // ground or the seat (the hand point the errors check is the palm, 0.2 units past the wrist; the drawn hand reaches rig.consts.HAND_TIP),
-// a fade longer than half the clip, a long clip without canInterrupt, keys off the clip's fps grid.
+// a fade longer than half the clip, a long clip without canInterrupt, keys off the clip's fps grid, a deformation moving a vertex
+// more than LINT.deformPx PSD px.
 const LINT = { slidePx: 0.5, groundPx: 0.25, belowPx: 2, missPx: 1, missFrames: 24, reach: 0.99, kink: 2.5, loopValue: 0.5, loopSlope: 20, chainDeg: 5, chainUnits: 0.02,
-  longClip: 2.5, hipInSeat: 0.2, fingersPx: 12,
+  longClip: 2.5, hipInSeat: 0.2, fingersPx: 12, deformArea: 0.3, deformPx: 28,
   // a loop's seam: a channel moves inside the loop when its range there passes seamMove (° or px); it is at rest at the seam when its
   // speed there is at most seamRest of its fastest inside the loop
   seamMove: 0.2, seamRest: 0.02 };
@@ -94,6 +96,26 @@ function lintClip(name, clips, ART, WALKS, opts) {
     return (part === 'features' && ['eyesHalf', 'eyesClosed'].includes(v)) || (part === 'eye_hi' && v === 'eyesHalf');   // the editor's in-page stand-ins
   };
   for (const [part, keys] of Object.entries(c.swaps)) for (const k of keys) if (k.v !== null && !known(part, k.v)) errors.push(`unknown attachment ${part}: "${k.v}" at ${k.t} s`);
+  // Version 5: each shape of a deformed part at full weight on every mesh of the part (each attachment): no triangle turns over or keeps
+  // less than LINT.deformArea of its area at rest; a vertex moving more than LINT.deformPx PSD px is a warning (FORMAT.md, "Deform")
+  for (const [part, d] of Object.entries(c.deform || {})) {
+    const names = Object.keys(R.deformFor({ [part]: [] }, rig.partSet)), ms = rig.meshes.filter(m => names.includes(m.name));
+    if (!ms.length) { errors.push(`deform: the art draws no part "${part}"`); continue; }
+    for (const [shape, off] of Object.entries(d.shapes)) {
+      let most = 0, worst = Infinity;
+      for (const m0 of ms) for (const m of [m0, ...Object.values(m0.attachments || {}).filter(x => x !== m0)]) {
+        const P = m.rest.map(v => { const px = v.x * U, py = -v.y * U, q = R.latticeOffset(d, off, px, py); most = Math.max(most, Math.hypot(q[0], q[1])); return [px, py, px + q[0], py + q[1]]; });
+        for (let t = 0; t < m.idx.length; t += 3) {
+          const [a, b, e] = [P[m.idx[t]], P[m.idx[t + 1]], P[m.idx[t + 2]]];
+          const A0 = (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0]), A1 = (b[2] - a[2]) * (e[3] - a[3]) - (b[3] - a[3]) * (e[2] - a[2]);
+          if (A0 !== 0) worst = Math.min(worst, A1 / A0);
+        }
+      }
+      if (worst < 0) errors.push(`deform.${part}.${shape}: turns a triangle of the part over (area ratio ${fmt(worst)})`);
+      else if (worst < LINT.deformArea) errors.push(`deform.${part}.${shape}: squeezes a triangle of the part to ${fmt(worst)} of its area`);
+      if (most > LINT.deformPx) warnings.push(`deform.${part}.${shape}: moves a vertex ${fmt(most)} PSD px (over ${LINT.deformPx})`);
+    }
+  }
   const chans = [];
   for (const [b, ch] of Object.entries(c.bones)) for (const [k, keys] of Object.entries(ch)) chans.push([`${b}.${k}`, keys]);
   for (const [ch, keys] of chans) {
