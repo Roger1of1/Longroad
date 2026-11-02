@@ -40,6 +40,11 @@ and "RD-1".
 - RD-1, shadow only (research report, 2 November 2026): the slope tier gets a probability vector that is never shown. The engine
   service records the settled day's band uncertainty, the issued-readiness record carries P(tier = k), and lr-inspect section 12
   scores it against tomorrow's issued tier (draft EV-4 targets). No engine output, version or fingerprint changed.
+- The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority): where Longroad's acute rule
+  loses, on Apple Watch data, the infection clusters that AC-1's matched NightSignal-style cell detects (the secondary gate,
+  the confirmation, the lagged baseline, R1, R0, R4's skin veto, the Apple Watch class) and what the false reds look like
+  (`EngineReplayCLI --acute-gap`, section 39). It selects nothing; the candidate changes are a preregistration draft awaiting
+  Roger, `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`.
 
 ### Changed outputs
 
@@ -84,6 +89,8 @@ and "RD-1".
   new stamp, and nothing settles again or replays.
 - Replay lab: a new section 38 (`--comparators`, AC-1). No engine output, existing replay section, preset or random stream changed
   (the existing `--preset smoke` report is byte-identical).
+- Replay lab: a new section 39 (`--acute-gap`, the Apple acute-gap diagnosis). No engine output, existing replay section, preset
+  or random stream changed (the existing `--preset smoke` and `--comparators --preset smoke` reports are byte-identical).
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

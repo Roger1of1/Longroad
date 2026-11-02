@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (the Apple acute-gap diagnosis in the replay lab, section 39; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1281,6 +1281,32 @@ docs) were traced through their callers; each fix below was checked against the 
   WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
   a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
   same alert rate), as recommended in the morning summary.
+- **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
+  no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
+  Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
+  - **Code (`Sources/EngineReplayLab`).** `AcuteGapDiagnostics` reads the production traces of AC-1's null and acute runs (both
+    panels, bitwise section 38's) and places each infection cluster by which rule detects it (the reference is AC-1's matched cell:
+    δ 5 bpm · 3 nights on Apple data, δ 6 · 3 on WHOOP-format data). For the clusters Longroad misses it records the furthest step
+    its confirmation layer reached (gate withheld, over the threshold but not confirmed, never over, no residual), the gate's
+    respiratory-rate and skin-temperature evidence on withheld clusters, what broke an unconfirmed run, and what became of the
+    reference's elevated nights (fed, R1, R3, no lagged baseline) with their z, the lagged scale and both baselines' deviations; the
+    acute verdicts on window nights; the gate's evidence in infection windows against null nights; offline removals in the
+    confirmation layer, one at a time (no gate, hot-night skin counted, R1 and R3 nights fed, no R0 multiplier, all four), whose
+    production row reproduces the engine on every run; and the null red nights of both rules by gate channel and look-alike.
+    `AcuteGapTally`, `ReplayReport+AcuteGap` (section 39, markers `replay-results-apple-acute-gap`), `EngineReplayCLI --acute-gap`
+    (`--preset full|holdout|smoke`, `--whoop-only`).
+  - **Found on the way (not changed):** since phase 7 Task 15 the engine judges a night whose only R0 label is CLOCK_SHIFT against
+    h × 1.25, but `CUSUMVariant` (table H, "现行与引擎逐位一致") and `DayTrace.isOverThreshold` still use 1.5 on every R0 night,
+    so their production rows differ from the engine on a few runs (10 of 480 runs on the tuning seeds). The diagnosis follows the
+    engine (`AcuteGapDiagnostics.contextMultiplier`); fixing the two would change existing sections, so it waits for a decision.
+  - **Unchanged (S1):** the existing `--preset smoke` and `--comparators --preset smoke` reports are byte-identical before and
+    after; no engine, scenario, data variant, random stream, tally or existing report section changed (`ReplayReportTests` lists
+    the new section).
+  - **Tests (`AcuteGapDiagnosticsTests`, 9):** each removal on hand-built nights (the gate and its three-night window, a withheld
+    confirmation that turns red later, a hot night's skin, an R1 night between two over-threshold nights, the R0 multiplier and
+    CLOCK_SHIFT's 1.25), the miss stages and the break kinds, the production rung equal to the engine's reds on both panels, and the
+    parallel run equal to the sequential one with the cross-tab, the ladder and the false reds equal to AC-1's tallies.
+  - **Validation (Linux):** `run.sh` 2,596 tests in 388 suites, exit 0, no failure (2,587 in 387 before, plus the 9 new).
 - **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
   2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
   typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the
