@@ -1216,3 +1216,279 @@ Causes are not exclusive (`RedAttribution`, table F's definitions); × = share a
 - The arms read the lab's one nightly sleeping-RHR value (WHOOP's integer resting heart rate; Apple's mean of the lowest 10% of 5-minute buckets), not the papers' 00:00–07:00 average or hourly resting heart rate (A6); the CuSum is a nightly adaptation with a 28-value null. Twelve details the available Methods do not fix are assumptions (preregistration A1–A12).
 - The populations and the infections are synthetic: injected clusters of 4–9 nights at +4…9 bpm peak with matching respiratory-rate, skin-temperature and HRV changes, which Longroad's secondary gate can use and the RHR-only arms cannot. Detection here is not a clinical sensitivity, and no number in this section is for Methods copy before A1–A12 are checked against the full texts.
 - No decision follows from this section (preregistration section 6). A change to the acute layer it motivates is a lane (c) item with its own preregistration, new seeds and Roger's decision.
+
+## 2 November 2026: the Apple acute-gap diagnosis (section 39; `--acute-gap`)
+
+> **Not official numbers.** A Linux preview of the diagnosis behind
+> [the Apple acute-gap preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md), run in a cloud session on the work
+> branch `claude/sleepy-meitner-fcf9up` (code at `31a21a3f`, ModelEngine 2.19.0; Swift 6.2.4, Ubuntu 24.04). Official numbers come
+> from Roger's Mac (`swift run -c release EngineReplayCLI --acute-gap --preset full --output docs/replay-results.md`, which writes
+> section 39 between the `replay-results-apple-acute-gap` markers). A diagnosis, not a selection: it chooses and adopts nothing, so it
+> needs no preregistration of its own (section 25's precedent), and it reads only the **tuning seeds**; the holdout seeds stay for
+> the candidates' confirmation. The traces are bitwise AC-1's (section 38) on the same seeds, and the offline confirmation layer
+> reproduces the engine's red nights on every run (0 of 480 runs differ).
+
+**What the preview says** (tuning seeds 20260923–25, 120 users; Apple Watch only unless noted; "the reference" is AC-1's matched
+NightSignal-style cell, δ 5 bpm on 3 nights on Apple data, δ 6 bpm on 3 nights on WHOOP-format data):
+
+- **The cross-tab (AG1).** Of 574 infection clusters on Apple data, both rules detect 152, only the reference 135, only Longroad 95,
+  neither 192: the reference is 40 clusters ahead (50.0% against 43.0%). On WHOOP-format data Longroad is 135 ahead (67.9% against
+  44.4%; 205 / 50 / 185 / 134). By Apple Watch class the Apple gap sits on Series 12 (+27: 54.7% against 42.1%) and SE (+14: 45.3%
+  against 29.1%), not on Series 8–11 (−1: 47.8% against 48.2%). The Series 12 people are also harder for Longroad on WHOOP-format
+  data (63.6% against 73.4% for Series 8–11), so that part belongs to the people; SE's part belongs to the watch (no wrist
+  temperature: 61.6% on WHOOP-format data, 29.1% on Apple).
+- **The gate is not the main loss (AG2).** Of the 135 clusters only the reference catches, Longroad's confirmation was withheld by
+  the secondary gate in 28 (21%; SE 9 of 26, 35%). In the other 107 (79%) it never confirmed: 73 (54%) never crossed the threshold,
+  20 (15%) crossed it on one night only, 14 (10%) had no residual on any window night. Five (4%) turned red within five nights after
+  the window.
+- **The scale and the missing baseline (AG5).** On the nights the reference counts as elevated inside those 135 clusters, sleeping
+  RHR is 8.3 bpm above the streaming median, as in the clusters both rules catch (8.4). But 37% of those nights give Longroad no
+  residual at all, because its lagged window (nights t−21…t−7) holds fewer than 10 valid nights (5% in the caught clusters; Apple
+  wear is 60–97% of nights per person, and the reference's expanding median never runs short). On the nights that do feed a
+  residual, the window's scale 1.4826 × MAD is 4.4 bpm against 3.0, and its median sits closer (7.4 against 8.8 bpm below the
+  night), so the median z is 1.56 against 3.00 and only 36% of those nights reach z ≥ 2 (74%). The z-CUSUM loses the same kind of
+  cluster on WHOOP-format data (scale 4.4 against 3.0; z 1.52 against 3.37); there the gate's strength covers it.
+- **What changes on Apple data is the gate's evidence (AG7).** Respiratory-rate z ≥ 2 shows in 91% of WHOOP infection windows and
+  63% of Apple ones; skin temperature (not a hot night) in 67% and 45%; either in 94% and 74% (SE 60%: respiratory rate only). By
+  chance the gate opens on 15.3% of WHOOP null nights and 15.9% of Apple ones. So on Apple the gate costs a quarter of the
+  infection windows without becoming more specific.
+- **The withheld clusters (AG3).** Of the 28, the best respiratory-rate z in the gate's nights was under 1 in 14 and 1–1.5 in 10;
+  skin temperature had no z in 9 (mostly SE) and reached 2 only on R4 hot nights in 9. R4 reads skin temperature z ≥ 2 with RHR up
+  and respiratory-rate z < 1 as a hot bedroom, and with Apple's noisy respiratory rate an infection night can look like that, so the
+  gate did not count its skin temperature.
+- **The unconfirmed ones (AG4).** 17 of 20 had a single over-threshold night; after it the statistic fell back in 12, an R1 or R3
+  night fed no residual in 3, an R0 multiplier held it in 3, a night without a baseline z broke it in 2.
+- **Removals, one at a time (AG8; diagnosis, not candidates).** No gate: +5.6 points (+32 clusters, 23 of the 135) for +1.59 red
+  events per active person-year; skin temperature counted on hot nights: +2.6 (+15, 9 of 135) for +0.25; R1 and R3 nights fed: +5.2
+  (+30, 13) for +1.01; no R0 multiplier: +4.7 (+27, 17) for +0.38; all four: +16.4 (+94, 54) for +4.46. Alert precision falls in
+  every row (35.1% → 24.2–33.6%). On WHOOP-format data no gate costs −1.6 points and +2.23 red events.
+- **The false reds (AG9).** Longroad's Apple null reds were let through by respiratory rate alone in 63%, skin temperature alone in
+  28%, both in 10%; drinking on two or more of the night and the three before in 35% (base 27%). The reference's are drinking runs
+  (89%), and 80% of them would have met a shut gate; Longroad's statistic was over its threshold on 29% of them and 15% were R1
+  nights.
+- **Why, in one line.** Longroad beats a plain RHR rule only through its secondary gate, which on WHOOP-format data strips the
+  drinking runs at almost no cost; on Apple data the gate sees a quarter fewer infections, so the z-CUSUM's own losses (a wide
+  15-night scale and, with Apple's wear, often no baseline) show, while the plain rule, which reads bpm against all earlier nights,
+  loses neither. A caveat that favours the reference: wear is forced around injected clusters, while missing nights in the null run
+  break its three-night runs (its Apple null rate at δ 5 · n 3 is 1.52 red events against 2.61 on WHOOP-format data).
+- The holdout seeds were not read. The candidate changes, their grid, the matched-budget decision rule and fresh confirmation seeds
+  are in the preregistration draft, which waits for Roger; nothing is adopted.
+
+The CLI output follows, without its marker lines.
+
+
+
+### 39.A. Run information
+
+- Engine `ModelEngine` 2.19.0; command `swift run -c release EngineReplayCLI --acute-gap --preset full --output /tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/gap-final.md`
+- Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
+- The production engine's null and acute runs (WHOOP-format data; Apple Watch only), bitwise the traces of AC-1 (section 38) on the same seeds; everything below is read from them offline. Lab only: nothing is selected or adopted (candidates: `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`)
+- WHOOP-format data: reference rule NightSignal-style δ 6 bpm, n 3 (1.53 red events per active person-year, 44.4% of infection clusters); Longroad 2.40 and 67.9% (390/574). AC-1's matching rule on these seeds picks NightSignal-style δ 6 bpm, n 3 (the reference); offline production rung against the engine's reds: 0 run(s) differ (must be 0)
+- Apple Watch only: reference rule NightSignal-style δ 5 bpm, n 3 (1.52 red events per active person-year, 50.0% of infection clusters); Longroad 1.73 and 43.0% (247/574). AC-1's matching rule on these seeds picks NightSignal-style δ 5 bpm, n 3 (the reference); offline production rung against the engine's reds: 0 run(s) differ (must be 0)
+- Detected = a red night in the cluster's window (first night to last + 2). The reference rule's reds count only on rows where Longroad's confirmation layer is active (AC-1, section 5). Device class = the person's Apple Watch class; the WHOOP-format panel is the same people
+
+### 39.AG1. Infection clusters: Longroad's production rule against the reference rule, by the person's Apple Watch class
+
+WHOOP-format data; reference rule NightSignal-style δ 6 bpm, n 3:
+
+| Device class | Infection clusters | Both detect | Reference only | Longroad only | Neither | Longroad detection | Reference detection | Reference − Longroad (clusters) |
+|---|---|---|---|---|---|---|---|---|
+| All | 574 | 205 | 50 | 185 | 134 | 67.9% | 44.4% | −135 |
+| Series 12 / Ultra 4 (RMSSD) | 214 | 73 | 27 | 63 | 51 | 63.6% | 46.7% | −36 |
+| Series 8–11 / Ultra 1–3 (SDNN only) | 274 | 101 | 15 | 100 | 58 | 73.4% | 42.3% | −85 |
+| SE (SDNN only, no wrist temperature) | 86 | 31 | 8 | 22 | 25 | 61.6% | 45.3% | −14 |
+
+Apple Watch only; reference rule NightSignal-style δ 5 bpm, n 3:
+
+| Device class | Infection clusters | Both detect | Reference only | Longroad only | Neither | Longroad detection | Reference detection | Reference − Longroad (clusters) |
+|---|---|---|---|---|---|---|---|---|
+| All | 574 | 152 | 135 | 95 | 192 | 43.0% | 50.0% | +40 |
+| Series 12 / Ultra 4 (RMSSD) | 214 | 61 | 56 | 29 | 68 | 42.1% | 54.7% | +27 |
+| Series 8–11 / Ultra 1–3 (SDNN only) | 274 | 78 | 53 | 54 | 89 | 48.2% | 47.8% | −1 |
+| SE (SDNN only, no wrist temperature) | 86 | 13 | 26 | 12 | 35 | 29.1% | 45.3% | +14 |
+
+### 39.AG2. Where Longroad stops on the clusters it misses: the furthest step its confirmation layer reached in the window
+
+| Furthest step in the window | WHOOP-format data: reference only, All | WHOOP-format data: neither | Apple Watch only: reference only, All | Apple Watch only: reference only, Series 12 / Ultra 4 (RMSSD) | Apple Watch only: reference only, Series 8–11 / Ultra 1–3 (SDNN only) | Apple Watch only: reference only, SE (SDNN only, no wrist temperature) | Apple Watch only: neither |
+|---|---|---|---|---|---|---|---|
+| Confirmed, but the secondary gate stayed shut | 3 (6%) | 11 (8%) | 28 (21%) | 12 (21%) | 7 (13%) | 9 (35%) | 24 (12%) |
+| Over the threshold, never on two consecutive nights | 13 (26%) | 18 (13%) | 20 (15%) | 6 (11%) | 10 (19%) | 4 (15%) | 30 (16%) |
+| Residuals fed, never over the threshold | 28 (56%) | 100 (75%) | 73 (54%) | 33 (59%) | 28 (53%) | 12 (46%) | 117 (61%) |
+| No residual on any window night | 6 (12%) | 5 (4%) | 14 (10%) | 5 (9%) | 8 (15%) | 1 (4%) | 21 (11%) |
+| Confirmation layer not active | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) |
+| Clusters | 50 | 134 | 135 | 56 | 53 | 26 | 192 |
+| Of these, a Longroad red within 5 nights after the window | 0 (0%) | 1 (1%) | 5 (4%) | — | — | — | 5 (3%) |
+
+Each step needs the one before it: a residual (the night's sleeping-RHR baseline z, fed unless R1, R3 or a missing baseline keeps it out), the statistic over h (× 1.5 on an R0 night, × 1.25 when CLOCK_SHIFT is its only R0 label), a second consecutive over-threshold night (confirmation), and the secondary gate (respiratory-rate z ≥ 2, or skin-temperature z ≥ 2 on a night that is not an R4 hot night, on the night or the two before). Reference only = clusters the reference rule detects and Longroad misses; neither = both miss.
+
+### 39.AG3. The gate on the withheld reference-only clusters: what respiratory rate and skin temperature showed
+
+WHOOP-format data (3 withheld reference-only clusters):
+
+| Respiratory rate \ skin temperature | No skin-temperature z | z ≥ 2 only on R4 hot nights | Best z 1.5–2 | Best z < 1.5 | All |
+|---|---|---|---|---|---|
+| No respiratory-rate z | 0 | 0 | 0 | 0 | 0 (0%) |
+| Best respiratory-rate z < 1 | 0 | 1 | 0 | 0 | 1 (33%) |
+| Best z 1–1.5 | 0 | 0 | 0 | 0 | 0 (0%) |
+| Best z 1.5–2 | 0 | 0 | 2 | 0 | 2 (67%) |
+| All | 0 (0%) | 1 (33%) | 2 (67%) | 0 (0%) | 3 |
+
+Over the gate's nights at every withheld night of the cluster (the night and the two before). The gate needs one z ≥ 2, so no cell here has one that counts; "only on R4 hot nights" = skin temperature reached 2 but the acute layer called the night hot (skin z ≥ 2, RHR up or HRV down, respiratory-rate z < 1), and the gate does not count a hot night's skin temperature (ModelEngine 2.3.0).
+
+Apple Watch only (28 withheld reference-only clusters):
+
+| Respiratory rate \ skin temperature | No skin-temperature z | z ≥ 2 only on R4 hot nights | Best z 1.5–2 | Best z < 1.5 | All |
+|---|---|---|---|---|---|
+| No respiratory-rate z | 0 | 0 | 0 | 0 | 0 (0%) |
+| Best respiratory-rate z < 1 | 5 | 4 | 1 | 4 | 14 (50%) |
+| Best z 1–1.5 | 3 | 3 | 2 | 2 | 10 (36%) |
+| Best z 1.5–2 | 1 | 2 | 1 | 0 | 4 (14%) |
+| All | 9 (32%) | 9 (32%) | 4 (14%) | 6 (21%) | 28 |
+
+Over the gate's nights at every withheld night of the cluster (the night and the two before). The gate needs one z ≥ 2, so no cell here has one that counts; "only on R4 hot nights" = skin temperature reached 2 but the acute layer called the night hot (skin z ≥ 2, RHR up or HRV down, respiratory-rate z < 1), and the gate does not count a hot night's skin temperature (ModelEngine 2.3.0).
+
+### 39.AG4. Reference-only clusters that never confirmed: what followed an over-threshold night
+
+| After an over-threshold window night | WHOOP-format data | Apple Watch only |
+|---|---|---|
+| The next night fed no residual: R1 (EXOGENOUS) or R3 (TRANSIENT_IMMUNE) | 1 (8%) | 3 (15%) |
+| The next night had no baseline z | 0 (0%) | 2 (10%) |
+| The next night had no sleeping RHR | 0 (0%) | 0 (0%) |
+| The next night was over h but under h × its R0 multiplier | 3 (23%) | 3 (15%) |
+| The next night's statistic fell to h or below | 8 (62%) | 12 (60%) |
+| The over-threshold night was the window's last | 1 (8%) | 2 (10%) |
+| Clusters with only one over-threshold night | 12 (92%) | 17 (85%) |
+| Unconfirmed reference-only clusters | 13 | 20 |
+
+A cluster counts once per kind it shows (not exclusive). Two consecutive observed over-threshold nights confirm; a night without a residual between them breaks the run (`UnivariateCUSUM.step`).
+
+### 39.AG5. The reference's elevated nights inside the windows: their fate in the confirmation layer, and their scale
+
+| Elevated nights (reference rule) | WHOOP-format data: reference only | WHOOP-format data: both detect | Apple Watch only: reference only | Apple Watch only: both detect |
+|---|---|---|---|---|
+| Nights | 222 | 993 | 618 | 780 |
+| Fed as a residual | 53 (24%) | 401 (40%) | 111 (18%) | 305 (39%) |
+| Fed, on an R0 night (h × 1.25–1.5) | 94 (42%) | 550 (55%) | 226 (37%) | 402 (52%) |
+| Not fed: R1 night (EXOGENOUS) | 19 (9%) | 25 (3%) | 54 (9%) | 33 (4%) |
+| Not fed: R3 relabel (TRANSIENT_IMMUNE) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) |
+| Not fed: no baseline z | 56 (25%) | 17 (2%) | 227 (37%) | 40 (5%) |
+| Not fed: other (calibration) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) |
+| Fed nights: residual z, median [IQR] | 1.52 [1.08–2.20] | 3.37 [2.15–5.17] | 1.56 [1.08–2.50] | 3.00 [1.95–4.33] |
+| Fed nights with z ≥ 2 | 48 (33%) | 773 (81%) | 120 (36%) | 523 (74%) |
+| Fed nights: h, median [IQR] | 4.88 [4.40–5.18] | 4.50 [3.75–5.17] | 4.44 [3.71–4.90] | 4.32 [3.51–4.81] |
+| Lagged scale 1.4826 × MAD, bpm, median [IQR] | 4.4 [3.0–5.9] | 3.0 [1.5–4.4] | 4.4 [3.0–5.8] | 3.0 [2.1–4.3] |
+| RHR − lagged median (nights t−21…t−7), bpm | 7.2 [5.0–10.0] | 9.0 [7.0–12.0] | 7.4 [5.5–10.1] | 8.8 [6.6–11.5] |
+| RHR − streaming median (all earlier nights), bpm | 9.0 [7.0–11.0] | 9.0 [7.0–11.0] | 8.3 [6.4–10.9] | 8.4 [6.5–11.0] |
+
+Elevated = a window night on which the reference rule's condition holds (sleeping RHR at least δ above the streaming median of all earlier nights), on rows where the confirmation layer is active. Longroad's residual is the same night's z against its lagged robust baseline (median and 1.4826 × MAD of nights t−21…t−7, at least 10 valid). Medians are over nights, pooled across users.
+
+### 39.AG6. The acute layer's verdicts on window nights
+
+WHOOP-format data:
+
+| Clusters | Window nights | R1 (no residual that night) | R4 hot night | R2 candidate (yellow) | R0 label |
+|---|---|---|---|---|---|
+| Both detect | 1884 | 39 (2%) | 28 (1%) | 421 (22%) | 937 (50%) |
+| Reference only | 423 | 23 (5%) | 7 (2%) | 31 (7%) | 232 (55%) |
+| Longroad only | 1542 | 36 (2%) | 28 (2%) | 287 (19%) | 669 (43%) |
+| Neither | 1007 | 33 (3%) | 12 (1%) | 40 (4%) | 481 (48%) |
+| Reference only, Series 12 / Ultra 4 (RMSSD) | 231 | 15 (6%) | 3 (1%) | 23 (10%) | 131 (57%) |
+| Both detect, Series 12 / Ultra 4 (RMSSD) | 669 | 19 (3%) | 14 (2%) | 136 (20%) | 349 (52%) |
+| Reference only, Series 8–11 / Ultra 1–3 (SDNN only) | 119 | 2 (2%) | 2 (2%) | 3 (3%) | 66 (55%) |
+| Both detect, Series 8–11 / Ultra 1–3 (SDNN only) | 932 | 16 (2%) | 10 (1%) | 232 (25%) | 423 (45%) |
+| Reference only, SE (SDNN only, no wrist temperature) | 73 | 6 (8%) | 2 (3%) | 5 (7%) | 35 (48%) |
+| Both detect, SE (SDNN only, no wrist temperature) | 283 | 4 (1%) | 4 (1%) | 53 (19%) | 165 (58%) |
+
+Apple Watch only:
+
+| Clusters | Window nights | R1 (no residual that night) | R4 hot night | R2 candidate (yellow) | R0 label |
+|---|---|---|---|---|---|
+| Both detect | 1401 | 37 (3%) | 92 (7%) | 221 (16%) | 675 (48%) |
+| Reference only | 1165 | 61 (5%) | 48 (4%) | 22 (2%) | 589 (51%) |
+| Longroad only | 810 | 27 (3%) | 33 (4%) | 103 (13%) | 330 (41%) |
+| Neither | 1480 | 62 (4%) | 32 (2%) | 16 (1%) | 635 (43%) |
+| Reference only, Series 12 / Ultra 4 (RMSSD) | 483 | 29 (6%) | 30 (6%) | 5 (1%) | 267 (55%) |
+| Both detect, Series 12 / Ultra 4 (RMSSD) | 565 | 20 (4%) | 29 (5%) | 95 (17%) | 271 (48%) |
+| Reference only, Series 8–11 / Ultra 1–3 (SDNN only) | 441 | 16 (4%) | 18 (4%) | 11 (2%) | 192 (44%) |
+| Both detect, Series 8–11 / Ultra 1–3 (SDNN only) | 722 | 14 (2%) | 63 (9%) | 115 (16%) | 333 (46%) |
+| Reference only, SE (SDNN only, no wrist temperature) | 241 | 16 (7%) | 0 (0%) | 6 (2%) | 130 (54%) |
+| Both detect, SE (SDNN only, no wrist temperature) | 114 | 3 (3%) | 0 (0%) | 11 (10%) | 71 (62%) |
+
+### 39.AG7. The gate's evidence: infection windows against null nights
+
+WHOOP-format data:
+
+| Device class | Infection windows | With respiratory-rate z ≥ 2 | With skin z ≥ 2 (not a hot night) | Skin z ≥ 2 only on hot nights | With either (gate evidence) | Null nights: gate open by respiratory rate | Null nights: by skin | Null nights: gate open |
+|---|---|---|---|---|---|---|---|---|
+| All | 574 | 523 (91%) | 382 (67%) | 13 (2%) | 539 (94%) | 10.7% | 5.6% | 15.3% |
+| Series 12 / Ultra 4 (RMSSD) | 214 | 192 (90%) | 139 (65%) | 3 (1%) | 201 (94%) | 10.7% | 5.6% | 15.2% |
+| Series 8–11 / Ultra 1–3 (SDNN only) | 274 | 251 (92%) | 195 (71%) | 7 (3%) | 257 (94%) | 10.6% | 6.1% | 15.7% |
+| SE (SDNN only, no wrist temperature) | 86 | 80 (93%) | 48 (56%) | 3 (3%) | 81 (94%) | 11.2% | 4.1% | 14.4% |
+
+Infection windows: any night of the window (first night to last + 2) in the acute run. Null nights: the null run's exposure nights (confirmation layer active), with the gate's evidence on the night or the two before, as the gate reads it; the share is how often the gate would let a confirmation through by chance.
+
+Apple Watch only:
+
+| Device class | Infection windows | With respiratory-rate z ≥ 2 | With skin z ≥ 2 (not a hot night) | Skin z ≥ 2 only on hot nights | With either (gate evidence) | Null nights: gate open by respiratory rate | Null nights: by skin | Null nights: gate open |
+|---|---|---|---|---|---|---|---|---|
+| All | 574 | 361 (63%) | 256 (45%) | 39 (7%) | 422 (74%) | 10.8% | 6.1% | 15.9% |
+| Series 12 / Ultra 4 (RMSSD) | 214 | 132 (62%) | 98 (46%) | 21 (10%) | 156 (73%) | 10.7% | 6.6% | 16.2% |
+| Series 8–11 / Ultra 1–3 (SDNN only) | 274 | 177 (65%) | 158 (58%) | 18 (7%) | 214 (78%) | 10.9% | 7.7% | 17.3% |
+| SE (SDNN only, no wrist temperature) | 86 | 52 (60%) | 0 (0%) | 0 (0%) | 52 (60%) | 10.7% | 0.0% | 10.7% |
+
+Infection windows: any night of the window (first night to last + 2) in the acute run. Null nights: the null run's exposure nights (confirmation layer active), with the gate's evidence on the night or the two before, as the gate reads it; the share is how often the gate would let a confirmation through by chance.
+
+### 39.AG8. Offline removals in the confirmation layer (one at a time, then all four; diagnosis, not candidates)
+
+WHOOP-format data:
+
+| Confirmation layer | Red events / active person-year (null) | vs production | Infection detection | vs production | Reference-only clusters now detected | Alert precision |
+|---|---|---|---|---|---|---|
+| Production (ModelEngine 2.19.0) | 2.40 | +0.00 | 67.9% (390/574) | +0.0 pts | 0/50 | 37.9% (372/981) |
+| No secondary gate | 4.64 | +2.23 | 66.4% (381/574) | −1.6 pts | 3/50 | 23.6% (347/1471) |
+| Gate counts skin temperature on R4 hot nights | 2.75 | +0.35 | 68.3% (392/574) | +0.3 pts | 1/50 | 35.1% (376/1072) |
+| R1 and R3 nights feed their z | 4.08 | +1.67 | 71.8% (412/574) | +3.8 pts | 10/50 | 27.9% (378/1357) |
+| No R0 threshold multiplier | 2.98 | +0.57 | 72.1% (414/574) | +4.2 pts | 12/50 | 33.5% (389/1160) |
+| All four removals | 8.87 | +6.47 | 73.7% (423/574) | +5.7 pts | 22/50 | 13.9% (346/2493) |
+
+Each row recomputes Longroad's confirmation layer offline on the same traces (`AcuteGapDiagnostics.redRows`) with one part removed; the acute rules R0–R4, the baseline z and h are the trace's. Production reproduces the engine (run information). These are removals to locate the loss, not candidate rules: none is proposed, and the null run here has no infection-like look-alike but drinking, training, luteal nights, travel and hot nights.
+
+Apple Watch only:
+
+| Confirmation layer | Red events / active person-year (null) | vs production | Infection detection | vs production | Reference-only clusters now detected | Alert precision |
+|---|---|---|---|---|---|---|
+| Production (ModelEngine 2.19.0) | 1.73 | +0.00 | 43.0% (247/574) | +0.0 pts | 0/135 | 35.1% (238/679) |
+| No secondary gate | 3.32 | +1.59 | 48.6% (279/574) | +5.6 pts | 23/135 | 24.2% (262/1084) |
+| Gate counts skin temperature on R4 hot nights | 1.98 | +0.25 | 45.6% (262/574) | +2.6 pts | 9/135 | 33.6% (252/751) |
+| R1 and R3 nights feed their z | 2.74 | +1.01 | 48.3% (277/574) | +5.2 pts | 13/135 | 27.4% (263/961) |
+| No R0 threshold multiplier | 2.11 | +0.38 | 47.7% (274/574) | +4.7 pts | 17/135 | 32.1% (258/804) |
+| All four removals | 6.19 | +4.46 | 59.4% (341/574) | +16.4 pts | 54/135 | 15.9% (292/1836) |
+
+Each row recomputes Longroad's confirmation layer offline on the same traces (`AcuteGapDiagnostics.redRows`) with one part removed; the acute rules R0–R4, the baseline z and h are the trace's. Production reproduces the engine (run information). These are removals to locate the loss, not candidate rules: none is proposed, and the null run here has no infection-like look-alike but drinking, training, luteal nights, travel and hot nights.
+
+### 39.AG9. The null run's red nights: Longroad's and the reference's
+
+| Null red nights | WHOOP-format data: Longroad | WHOOP-format data: NightSignal-style δ 6 bpm, n 3 | Apple Watch only: Longroad | Apple Watch only: NightSignal-style δ 5 bpm, n 3 |
+|---|---|---|---|---|
+| Red nights | 713 | 684 | 493 | 607 |
+| Red events / active person-year (merged over 7 rows) | 2.40 | 1.53 | 1.73 | 1.52 |
+| Gate evidence: respiratory rate only | 419 (59%) | 91 (13%) | 309 (63%) | 81 (13%) |
+| Gate evidence: skin temperature only | 233 (33%) | 31 (5%) | 137 (28%) | 25 (4%) |
+| Gate evidence: both | 61 (9%) | 17 (2%) | 47 (10%) | 15 (2%) |
+| No gate evidence (the gate would stay shut) | 0 (0%) | 545 (80%) | 0 (0%) | 486 (80%) |
+| Longroad's statistic over its threshold that night | 713 (100%) | 214 (31%) | 493 (100%) | 173 (29%) |
+| An R1 night (feeds Longroad no residual) | — | 178 (26%) | — | 92 (15%) |
+| An R0 label that night | 335 (47%) | 502 (73%) | 204 (41%) | 423 (70%) |
+| Drinking on 2 or more of the night and the 3 before | 280 (39%) | 627 (92%) | 174 (35%) | 539 (89%) |
+
+Null run, nights on which each rule is red (the reference rule stays red while its condition holds; Longroad's red is the night its confirmation fires). Gate evidence on the night or the two before, as Longroad's gate reads it. The look-alike shares of all exposure nights are in table 38.AC4 (drinking on 2 or more nights: 27%).
+
+### 39.AG10. What the diagnosis can and cannot say
+
+- The populations and the infections are synthetic. An injected infection raises respiratory rate by 0.8–2.0 rpm and skin temperature by 0.3–0.8 °C at its peak, and the Apple path adds 0.8 rpm of nightly respiratory-rate noise and 0.25 °C of wrist-temperature noise, assumptions without PSG validation (`AppleMeasurementParameters`, evidence [L]). The gate's losses on Apple data scale with those assumptions.
+- Wear is forced on the three nights around each injected cluster, so missing nights inside a window are not measured here (they still thin the lagged baseline). The lab has no heart-rate coverage model, so DQ-1's coverage gate cannot be replayed.
+- The removals in AG8 recompute only the confirmation layer; R1–R4 and the residuals' baseline stay the trace's. A removal's red-event rate is its cost on this null population, which has drinking, training, luteal nights, travel and hot nights but no other infection-like look-alike (no vaccine-only null, no short-sleep label).
+- The device columns split the same people on both panels, so a difference that also shows on WHOOP-format data belongs to the people who drew that watch, not to the watch.
+- Since phase 7 Task 15 the engine judges a night whose only R0 label is CLOCK_SHIFT against h × 1.25. This diagnosis follows the engine (`AcuteGapDiagnostics.contextMultiplier`; the run information checks it run by run). `CUSUMVariant` (table H) and `DayTrace.isOverThreshold` still use 1.5 on every R0 night, so their production rows can differ from the engine on a few runs; they are left as they are, because changing them would change existing sections.
+- No decision follows. Any change to the acute layer is an engine output change: it needs a preregistration committed before its replay, Roger's decision, a ModelEngine version bump and new fingerprints.
+
