@@ -7,6 +7,9 @@
 #
 # 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
+#                  Then tools/check-release-harness.sh --no-build checks the Release, Internal and Beta products those builds left
+#                  (no DEBUG harness in any shipping variant; every bundle's privacy manifest declares the required-reason APIs its
+#                  executable references); its summary and findings go into the commit message
 #   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
 #                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 144 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
@@ -157,6 +160,7 @@ if [ "${WITH_APP}" = 1 ]; then
   # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
   # App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
   # LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings.
+  BUILT_CONFIGS=""
   for CONFIG in Release Internal Beta; do
     echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
     set +e
@@ -165,6 +169,9 @@ if [ "${WITH_APP}" = 1 ]; then
     set -e
     CONFIG_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build-${CONFIG}.log" | tail -1 || true)
     [ -n "${CONFIG_RESULT}" ] || CONFIG_RESULT="没找到 BUILD 结果行"
+    case "${CONFIG_RESULT}" in
+      *"BUILD SUCCEEDED"*) BUILT_CONFIGS="${BUILT_CONFIGS} ${CONFIG}" ;;
+    esac
     CONFIG_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" || true) | sort -u | wc -l | tr -d ' ')
     APP_SUMMARY="${APP_SUMMARY}; ${CONFIG}: ${CONFIG_RESULT}（警告 ${CONFIG_WARNINGS} 条）"
     CONFIG_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -30 || true)
@@ -178,6 +185,29 @@ if [ "${WITH_APP}" = 1 ]; then
       APP_WARNING_LINES="${APP_WARNING_LINES}${APP_WARNING_LINES:+
 }${CONFIG_WARNING_LINES}"
     fi
+  done
+  # The release harness check on the products just built (docs/release/app-store-submission.md, section 8): no DEBUG harness in
+  # any shipping variant, and a privacy manifest in each bundle that declares the required-reason APIs its executable references.
+  # A variant whose build failed is not checked (its product would be an older one); the summary names it.
+  HARNESS_SUMMARY="not run: no shipping variant built"
+  if [ -n "${BUILT_CONFIGS}" ]; then
+    echo "== Release harness check (${BUILT_CONFIGS# }; log ${LOG_DIR}/release-harness.log)"
+    set +e
+    # shellcheck disable=SC2086 # BUILT_CONFIGS is a list of configuration names.
+    tools/check-release-harness.sh --no-build ${BUILT_CONFIGS} >"${LOG_DIR}/release-harness.log" 2>&1
+    HARNESS_STATUS=$?
+    set -e
+    HARNESS_SUMMARY=$(grep -E '^Release harness:' "${LOG_DIR}/release-harness.log" | tail -1 || true)
+    [ -n "${HARNESS_SUMMARY}" ] || HARNESS_SUMMARY="Release harness: no summary line"
+    HARNESS_SUMMARY="${HARNESS_SUMMARY} (exit status ${HARNESS_STATUS})"
+    # The findings, and what each bundle references and declares, at most 40 lines.
+    HARNESS_LINES=$( (grep -E '^(FAIL |   [A-Za-z]+: )' "${LOG_DIR}/release-harness.log" || true) | awk 'NR <= 40')
+  fi
+  for CONFIG in Release Internal Beta; do
+    case " ${BUILT_CONFIGS} " in
+      *" ${CONFIG} "*) ;;
+      *) HARNESS_SUMMARY="${HARNESS_SUMMARY}; ${CONFIG} not checked (its build failed)" ;;
+    esac
   done
 fi
 
@@ -278,6 +308,7 @@ fi
 echo "== 摘要"
 echo "测试：${TEST_SUMMARY}"
 [ -z "${APP_SUMMARY}" ] || echo "app：${APP_SUMMARY}"
+[ -z "${HARNESS_SUMMARY:-}" ] || echo "${HARNESS_SUMMARY}"
 [ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
 [ -z "${TEST_FAILURES}" ] || { echo "失败的行（前 60）："; echo "${TEST_FAILURES}"; }
 [ -z "${LINK_RETRY}" ] || { echo "${LINK_RETRY}："; echo "${LINK_DETAILS}"; }
@@ -293,6 +324,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   echo "Mac：${MAC_INFO}"
   echo "swift test：${TEST_SUMMARY}"
   [ -z "${APP_SUMMARY}" ] || echo "app 与 widget：${APP_SUMMARY}"
+  [ -z "${HARNESS_SUMMARY:-}" ] || echo "${HARNESS_SUMMARY}"
   [ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
   [ -z "${REPLAY_FAILED:-}" ] || echo "Replay presets that failed: ${REPLAY_FAILED} (log ${LOG_DIR}/replay.log)"
   if [ -n "${TEST_FAILURES}" ]; then
@@ -314,6 +346,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "app 警告（去重，前 20）："
     echo "${APP_WARNING_LINES}"
+  fi
+  if [ -n "${HARNESS_LINES:-}" ]; then
+    echo
+    echo "Release harness (tools/check-release-harness.sh; findings start with FAIL; at most 40 lines):"
+    echo "${HARNESS_LINES}"
   fi
   if [ -n "${UI_FAILURES}" ]; then
     echo

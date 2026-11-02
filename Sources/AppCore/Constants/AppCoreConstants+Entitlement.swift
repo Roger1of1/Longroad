@@ -58,5 +58,18 @@ extension AppCoreConstants {
         /// 改名 Longroad 时前后缀随之换（裁定 R-P6-33）。导入不看后缀（文件选择器收 `.data`），改名前导出的备份照样能导入。
         public static let exportFilePrefix = "Longroad-"
         public static let exportFileExtension = "lrbackup"
+        /// Research BG-2 (1 November 2026): the start of every data job's continued-processing identifier. `App/Info.plist`
+        /// permits it as the wildcard `com.longroad.app.datajob.*` (`BGTaskSchedulerPermittedIdentifiers`, beside
+        /// `Background.taskIdentifier`); each run submits `<prefix><job>-<UUID>` (`DataJob.continuedProcessingIdentifier`).
+        public static let continuedProcessingIdentifierPrefix = "com.longroad.app.datajob."
+        /// How an export file (the encrypted backup and the wellness export, `AppEnvironment.writeExportFile`) is written:
+        /// atomically, with Data Protection class A (complete protection; research PR-1, 1 November 2026). An export is written
+        /// when the person asks for it and only handed to the share sheet; nothing reads it in the background, so the class costs
+        /// nothing, and the copy left in the temporary directory is unreadable about 10 seconds after the phone locks. Since BG-2
+        /// (1 November 2026) the export can finish after the person leaves the app (`DataJobRun`); a file written more than about
+        /// 10 seconds after the phone locked fails under class A, and the export reports it as any failed export ("no file was
+        /// saved"; field check 77). Never for the store, the App Group defaults or the diagnostics archive, which background work
+        /// reads or writes while the phone is locked (`VitalsStoreLocation.storeProtection`, `Diagnostics.archiveProtection`).
+        public static let exportWritingOptions: Data.WritingOptions = [.atomic, .completeFileProtection]
     }
 }

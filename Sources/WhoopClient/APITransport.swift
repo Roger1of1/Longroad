@@ -42,6 +42,10 @@ public protocol AccessTokenProviding: Sendable {
     /// A data endpoint answered 401 to `rejected`: a token that can refresh drops it and returns a fresh one
     /// (`WhoopSession.refreshedAccessToken(rejecting:)`); `WhoopAPI` retries the request once with it.
     func refreshedAccessToken(rejecting rejected: String) async throws -> String
+    /// The data endpoint answered 401 again to `rejected`, the token `refreshedAccessToken(rejecting:)` had just returned: the
+    /// access itself is gone. A provider that can refresh stops handing out tokens until the user reconnects
+    /// (`WhoopSession.rejectedAfterRefresh(_:)`).
+    func rejectedAfterRefresh(_ rejected: String) async
 }
 
 public extension AccessTokenProviding {
@@ -49,6 +53,9 @@ public extension AccessTokenProviding {
     func refreshedAccessToken(rejecting rejected: String) async throws -> String {
         throw WhoopError.needsReauthorization
     }
+
+    /// A provider that cannot refresh never gets here (its 401 stands at once): nothing to latch.
+    func rejectedAfterRefresh(_ rejected: String) async {}
 }
 
 extension WhoopSession: AccessTokenProviding {}

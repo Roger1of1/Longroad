@@ -18,6 +18,12 @@ import Foundation
 /// and absent from records written before them: a missing key means "not recorded", never a default. Nothing that draws reads them:
 /// the app, the widget, the Live Activity, the readouts and notifications draw from the scene snapshot, which is written before the
 /// record and does not depend on it (`ShadowForecastGuardTests` in VitalsCoreTests checks the sources).
+///
+/// **Stored form** (31 October 2026): a record holds `forecastInputs` in memory, but the recorder stores the sleep episodes of those
+/// inputs once per distinct set, as an `IssuedForecast.SleepHistory` event, and the record names them by digest
+/// (`sharedSleepInputs`, `storageForm()`). Readers make the record whole again before using it (`resolvingSleepHistory`), which gives
+/// back the record as issued, equal and with the same canonical bytes. Records written before that keep their inputs embedded and
+/// are read as they are.
 public struct IssuedForecast: Sendable, Equatable, Codable {
     /// Event kind (`EventLogEntry.kind`). The detail is `CanonicalJSON` of this type.
     public static let eventKind = "issuedForecast"
@@ -128,13 +134,18 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
     /// entries per record; in this trial the five C1 entries, in `SceneConstants.Forecast.PersonalOffset.candidates` order. nil when
     /// none was computed: records written before LP6, or a record without `forecastInputs`.
     public let shadowForecasts: [ShadowForecast]?
+    /// Stored form only (31 October 2026): `forecastInputs` without its sleep episodes, which are stored once in the
+    /// `IssuedForecast.SleepHistory` this names by digest. Set exactly when `forecastInputs` is nil in a record that had inputs at
+    /// issue; nil in memory (`resolvingSleepHistory`) and in records that embed their inputs (written before 31 October 2026, or
+    /// when the history could not be stored).
+    public let sharedSleepInputs: SharedSleepInputs?
 
     public init(
         issuedAt: Date, issueSlot: Int, targetTime: Date, horizon: TimeInterval, responseWindow: TimeInterval, outcome: Outcome,
         predictedWeather: Weather, predictedBand: ForecastRatingBand, shownWeather: Weather, resistanceAtIssue: Double,
         resistanceAtTarget: Double, sceneVersion: String, parameters: ForecastParameters, inputs: Inputs,
         forecastInputs: ForecastInputs? = nil, inputsAvailableAt: Date? = nil, referenceForecast: ReferenceForecast? = nil,
-        issueTrigger: String? = nil, shadowForecasts: [ShadowForecast]? = nil
+        issueTrigger: String? = nil, shadowForecasts: [ShadowForecast]? = nil, sharedSleepInputs: SharedSleepInputs? = nil
     ) {
         self.issuedAt = issuedAt
         self.issueSlot = issueSlot
@@ -155,6 +166,20 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
         self.referenceForecast = referenceForecast
         self.issueTrigger = issueTrigger
         self.shadowForecasts = shadowForecasts
+        self.sharedSleepInputs = sharedSleepInputs
+    }
+
+    /// This record with its issue-time inputs held either whole (`forecastInputs`) or split (`sharedSleepInputs`), every other field
+    /// kept (`storageForm()`, `resolvingSleepHistory`).
+    func replacingInputs(forecastInputs: ForecastInputs?, sharedSleepInputs: SharedSleepInputs?) -> IssuedForecast {
+        IssuedForecast(
+            issuedAt: issuedAt, issueSlot: issueSlot, targetTime: targetTime, horizon: horizon, responseWindow: responseWindow,
+            outcome: outcome, predictedWeather: predictedWeather, predictedBand: predictedBand, shownWeather: shownWeather,
+            resistanceAtIssue: resistanceAtIssue, resistanceAtTarget: resistanceAtTarget, sceneVersion: sceneVersion,
+            parameters: parameters, inputs: inputs, forecastInputs: forecastInputs, inputsAvailableAt: inputsAvailableAt,
+            referenceForecast: referenceForecast, issueTrigger: issueTrigger, shadowForecasts: shadowForecasts,
+            sharedSleepInputs: sharedSleepInputs
+        )
     }
 }
 
@@ -177,6 +202,15 @@ extension IssuedForecast {
             self.weather = weather
             self.band = band
             self.resistanceAtTarget = resistanceAtTarget
+        }
+
+        /// Whether `recomputed` (from the stored record) reproduces this stored value: the same parameters, weather and band
+        /// exactly, R(target) within `IssuedForecast.referenceResistanceTolerance` (the stored instants' JSON round trip can move
+        /// it by a few ulps; see there).
+        public func isReproduced(by recomputed: ReferenceForecast?) -> Bool {
+            guard let recomputed else { return false }
+            return recomputed.parameters == parameters && recomputed.weather == weather && recomputed.band == band
+                && abs(recomputed.resistanceAtTarget - resistanceAtTarget) <= IssuedForecast.referenceResistanceTolerance
         }
     }
 
@@ -221,8 +255,8 @@ extension IssuedForecast {
             public let delta: Double
             /// θ₀ + δ, the threshold the band was classified with.
             public let theta: Double
-            /// The week's estimation cutoff (Monday 00:00 local under the issue-time UTC offset): only answers available before it
-            /// trained this δ.
+            /// The week's estimation cutoff (Monday 00:00 local: in the device's zone at issue since candidate version 1.1.0, under
+            /// the issue-time UTC offset before): only answers available before it trained this δ.
             public let estimationCutoff: Date
             /// Matched pairs the objective summed over.
             public let trainingCount: Int

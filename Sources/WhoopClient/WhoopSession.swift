@@ -159,6 +159,18 @@ public actor WhoopSession {
         return try await validAccessToken()
     }
 
+    /// The data endpoint answered 401 again to `rejected`, the token `refreshedAccessToken(rejecting:)` had just returned
+    /// (`WhoopAPI`): WHOOP renews the tokens but takes none, so the access itself is gone (revoked in WHOOP, for instance).
+    /// Latches `needsReauthorization` (31 October 2026): until the user reconnects (`exchangeAuthorizationCode`) every call
+    /// throws before any request is sent, where each call used to cost a request, a refresh that rotates the refresh token and
+    /// another request, while the traffic budget counted one. The keychain keeps the tokens, so the next launch tries once more.
+    /// A token already replaced since (a newer refresh) or dropped (`disconnect()`) is not latched on.
+    public func rejectedAfterRefresh(_ rejected: String) async {
+        guard !needsReauthorization, cachedTokens?.accessToken == rejected else { return }
+        logger.error("WHOOP rejected a freshly refreshed access token: reauthorization needed until the user reconnects")
+        needsReauthorization = true
+    }
+
     /// 断开 WHOOP（设置页「断开 WHOOP」；隐私政策承诺「在设置里断开 WHOOP 会删除手机上的 WHOOP 凭据」）：
     /// 删 Keychain 里的令牌与 client ID / secret，清进程内令牌副本与「需要重新授权」，在飞的刷新作废（换回的令牌不落盘）。
     /// 之后 `validAccessToken()` 抛 `missingCredentials`（未连接）。Keychain 删不掉时照样抛出，进程内状态已清。

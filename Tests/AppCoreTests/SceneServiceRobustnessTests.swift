@@ -192,6 +192,43 @@ struct SceneServiceRobustnessTests {
         #expect(await harness.querying.workoutsCallCount == 2, "两次刷新各查一次锻炼（断续与最近结束共用一次查询）")
     }
 
+    // MARK: - Recognition when the bucket read fails
+
+    @Test("A refresh whose intraday bucket read fails (HR_base still cached) keeps the stored recognition: Home, the widget and the session service stay on the latest posture, not on the final state up to an hour behind")
+    func failedBucketReadKeepsRecentRecognition() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        // 07:00–10:00 sitting (0 steps, HR 60), then a walk in the last two buckets (09:50 and 09:55, 150 steps each).
+        let dayStart = Fixture.at(day: 0, hour: 7)
+        var steps: [Date: Double] = [:]
+        var heartRate: [Date: Double] = [:]
+        for index in 0..<36 {
+            let start = dayStart.addingTimeInterval(Double(index) * 300)
+            steps[start] = index >= 34 ? 150 : 0
+            heartRate[start] = 60
+        }
+        await harness.querying.setBucketStatistics(steps, for: .stepCount)
+        await harness.querying.setBucketStatistics(heartRate, for: .heartRate)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let walked = ActivityRecognitionStore(defaults: harness.defaults).load()
+        #expect(walked.state.current == .sedentary, "the final state is through 08:55")
+        #expect(walked.recent?.current == .walking)
+
+        // 10:05: the intraday read fails; HR_base comes from today's cache, so recognition would still run.
+        harness.clock.advance(by: 300)
+        await harness.querying.setBucketError(FakeFailure(message: "unavailable"))
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+
+        let kept = ActivityRecognitionStore(defaults: harness.defaults).load()
+        #expect(kept == walked, "the stored snapshot, its recent pass included, is kept")
+        let state = await harness.service.recognitionState()
+        #expect(state.current == .walking)
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.generatedAt == Fixture.at(day: 0, hour: 10).addingTimeInterval(300))
+        #expect(snapshot.base.posture == .walking)
+        #expect(try await harness.degradedCount(key: AppCoreConstants.Events.sceneRefreshFailedKey) == 1)
+    }
+
     // MARK: - HR_base
 
     @Test("HR_base 最后一级取近 7 天最晚一个已打分 recovery 的 RHR：今晨 recovery 未打分（临时结算）时用昨天的")

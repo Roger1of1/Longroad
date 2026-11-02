@@ -71,6 +71,9 @@ public actor InsightsService {
     /// 补齐 `cycleID` 的报告，需要时升版重算历史（类型注释）。返回这个周期此刻有效的报告；没有（旧周期、报告核心没建成）为 nil。
     @discardableResult
     public func afterSettlement(cycleID: CycleID) async -> DailyReport? {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("reportCompletion", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("reportCompletion", interval) }
         let at = now()
         let report: DailyReport?
         do {

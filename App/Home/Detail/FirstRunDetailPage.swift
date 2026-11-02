@@ -1,6 +1,7 @@
 import AppCore
 import AppPresentation
 import SwiftUI
+import VitalsCore
 
 /// 首跑时的详情页（样稿 night-and-home-states 的 `firstSheet`；A11）：还没有已结算的快照时，坡度一页、以及读数还在等的天气与
 /// 身体年龄两页是这一页（未结算快照里已有预报、已有早期估计时开它们正常的页，见 `HomeDetailSheet`）——

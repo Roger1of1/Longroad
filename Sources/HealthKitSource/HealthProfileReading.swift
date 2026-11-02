@@ -8,6 +8,9 @@ import ModelEngine
 /// 方法都只报「读到什么」，不做默认值：性别 `.notSet` / `.other` → nil、生日未填 → nil、
 /// 经期起点不足两次 → nil、轮椅使用未设置 → nil。用默认值冒充是组合根明令禁止的（规格 10.6 首次启动要求用户去健康 app 填）；
 /// 「未设置按不用轮椅」这类解读在 `UserProfileBuilder.usesWheelchair`，不在这里。
+///
+/// A read on a locked device throws `HealthSourceError.protectedDataUnavailable` (research HK-1, 1 November 2026), never nil:
+/// the lock is not a missing profile, so the caller keeps its last readings and reads again after the unlock.
 public protocol HealthProfileReading: Sendable {
     /// `ModelEngine.Sex`；HealthKit 的 `.notSet` / `.other` → nil。
     func biologicalSex() throws -> Sex?

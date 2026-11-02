@@ -2,6 +2,7 @@ import AppCore
 import AppPresentation
 import FocusSession
 import SwiftUI
+import VitalsCore
 
 /// 首页的会话条目（D-UI-10 第 23 条；样稿 focus-and-feeling 的 `.session`）：专注时多出来的一条记录，顶替坡度与身体年龄（`HomeLayout`）。
 /// 与读数条目同一种版面：页边图标（读书是打开的书、走动是走路的人、运动是跑步的人），小型大写的段名 + 这一段从几点起，一句白话，

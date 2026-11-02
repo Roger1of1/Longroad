@@ -52,7 +52,7 @@ struct FocusActivityPresentationTests {
         #expect(presentation.progressLabel(language: .en) == "Walk break progress")
     }
 
-    @Test("走动段过期：回到下一读段；最后一段过期（没有下一段）停在当前段")
+    @Test("走动段过期：回到下一读段；最后一段过期（没有下一段）在终点之前停在当前段")
     func staleWalkingAndLastSegment() {
         let backToReading = FocusActivityPresentation(
             content: Self.content(current: Self.walking, next: Self.nextReading, posture: FocusConstants.Posture.walking), isStale: true, now: Self.start
@@ -63,6 +63,37 @@ struct FocusActivityPresentationTests {
         let last = FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: true, now: Self.start)
         #expect(last.posture == .reading)
         #expect(last.timer?.interval == Self.reading.start...Self.reading.end)
+    }
+
+    @Test("Decision 14: the last segment stale at its end (the session's timeout) draws the end state with no rating figures; an exercise stale at a weather change keeps running")
+    func lastSegmentStaleAtTimeoutDrawsTheEnd() {
+        let ended = FocusActivityPresentation(
+            content: Self.content(current: Self.reading, next: nil), isStale: true, now: Self.reading.end
+        )
+        #expect(ended.ending == FocusActivityPresentation.Ending(sentence: nil, awaitingRating: false))
+        #expect(ended.posture == .standing && ended.pose == .standing && ended.timer == nil && ended.segmentRatingTarget == nil)
+        #expect(ended.label(language: .en) == FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, isEnded: true), isStale: false, now: Self.start
+        ).label(language: .en), "the same label as an ended session")
+        #expect(ended.say(language: .en) == nil, "no rating to ask for, no cost sentence")
+
+        let walkingLast = FocusActivityPresentation(
+            content: Self.content(current: Self.walking, next: nil, posture: FocusConstants.Posture.walking), isStale: true,
+            now: Self.walking.end.addingTimeInterval(3_600)
+        )
+        #expect(walkingLast.ending != nil && walkingLast.segmentRatingTarget == nil, "no segment rating on the end state either")
+
+        let notStale = FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: false, now: Self.reading.end)
+        #expect(notStale.ending == nil && notStale.posture == .reading, "only a stale content draws the end on its own")
+        let withNext = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: true, now: Self.reading.end)
+        #expect(withNext.ending == nil && withNext.posture == .walking, "not the last segment: the next one")
+
+        let exercise = Segment(kind: .exercising, start: Self.start, end: Self.start.addingTimeInterval(FocusConstants.exerciseTimeout))
+        let atWeatherChange = FocusActivityPresentation(
+            content: Self.content(current: exercise, next: nil, posture: FocusConstants.Posture.running), isStale: true,
+            now: Fixture.minutes(40, after: Self.start)
+        )
+        #expect(atWeatherChange.ending == nil && atWeatherChange.posture == .running, "stale before its end: still running")
     }
 
     @Test("运动会话：戴头巾跑，不给进度（位置不连续动）")
@@ -184,7 +215,7 @@ struct FocusActivityPresentationTests {
         #expect(FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: false, now: Self.start).upcomingWeather == nil)
     }
 
-    @Test("Upcoming weather: a change at or before the moment drawn for has passed and is not shown; a stale content is drawn no earlier than its staleDate")
+    @Test("Upcoming weather: a change at or before the moment drawn for has passed and is not shown; a stale content names none")
     func passedWeatherChangesDropOff() {
         let rain = UpcomingWeather(at: Fixture.minutes(20, after: Self.start), weather: "rain")
         let clouds = UpcomingWeather(at: Fixture.minutes(60, after: Self.start), weather: "cloudy")
@@ -201,8 +232,9 @@ struct FocusActivityPresentationTests {
         #expect(shown(content, minutes: 25) == cloudsLater)
         #expect(shown(content, minutes: 60) == nil)
         #expect(shown(content, minutes: 90) == nil)
-        // Stale (the reading ended at 10:40): drawn at 10:40 at the earliest, even if the clock reads earlier.
-        #expect(shown(content, isStale: true, minutes: 10) == cloudsLater)
+        // Stale (the reading ended at 10:40, the walk is drawn): the content's last drawing names no change, whatever the clock.
+        #expect(shown(content, isStale: true, minutes: 10) == nil)
+        #expect(shown(content, isStale: true, minutes: 40) == nil)
         #expect(shown(content, isStale: true, minutes: 70) == nil)
 
         // Exercise: the service moves staleDate to the first change, so the stale redraw drops it.
@@ -212,9 +244,40 @@ struct FocusActivityPresentationTests {
             costSentence: nil, awaitingRating: false, upcomingWeather: [rain, clouds]
         )
         #expect(shown(exercise, minutes: 5) == rainSoon)
-        #expect(shown(exercise, isStale: true, minutes: 20) == cloudsLater)
+        #expect(shown(exercise, isStale: true, minutes: 20) == nil)
         let stale = FocusActivityPresentation(content: exercise, isStale: true, now: rain.at)
         #expect(stale.posture == .running && stale.timer == nil, "going stale early changes nothing else for an exercise session")
+    }
+
+    @Test("Exercise: going stale at the first change is the card's last drawing, so it names no later change (rain at 16:00 is not still coming at 17:30); a content sent by the app's clock check names it again until it passes")
+    func staleExerciseNamesNoLaterChange() {
+        let begin = Fixture.at(hour: 14)
+        let clouds = UpcomingWeather(at: Fixture.minutes(40, after: begin), weather: "cloudy")
+        let rain = UpcomingWeather(at: Fixture.minutes(120, after: begin), weather: "rain")
+        let exercising = Segment(kind: .exercising, start: begin, end: begin.addingTimeInterval(FocusConstants.exerciseTimeout))
+        func exercise(upcoming: [UpcomingWeather], staleDate: Date) -> LiveActivityContent {
+            LiveActivityContent(
+                current: exercising, next: nil, staleDate: staleDate, posture: FocusConstants.Posture.running, isEnded: false,
+                costSentence: nil, awaitingRating: false, upcomingWeather: upcoming
+            )
+        }
+        func shown(_ content: LiveActivityContent, isStale: Bool, minutes: Double) -> FocusActivityWeather? {
+            FocusActivityPresentation(content: content, isStale: isStale, now: Fixture.minutes(minutes, after: begin)).upcomingWeather
+        }
+
+        // Started at 14:00, stale at the first change (`FocusSessionService.redrawingAtWeatherChange`).
+        let started = exercise(upcoming: [clouds, rain], staleDate: clouds.at)
+        #expect(shown(started, isStale: false, minutes: 0) == FocusActivityWeather(at: clouds.at, weather: .cloudy))
+        #expect(shown(started, isStale: false, minutes: 39) == FocusActivityWeather(at: clouds.at, weather: .cloudy))
+        // Stale at 14:40 and never drawn again: no change, neither then nor at 17:30.
+        #expect(shown(started, isStale: true, minutes: 40) == nil)
+        #expect(shown(started, isStale: true, minutes: 210) == nil)
+
+        // The app's clock check at 15:00 sends the change still ahead, stale at it.
+        let checked = exercise(upcoming: [rain], staleDate: rain.at)
+        #expect(shown(checked, isStale: false, minutes: 60) == FocusActivityWeather(at: rain.at, weather: .rain))
+        #expect(shown(checked, isStale: true, minutes: 120) == nil)
+        #expect(shown(checked, isStale: true, minutes: 210) == nil)
     }
 
     @Test("进行中的标签、那一句、进度条旁白与天气词都不含数字（成本句是规格 10.6 的例外）")

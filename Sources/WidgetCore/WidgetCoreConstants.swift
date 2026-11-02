@@ -33,5 +33,23 @@ public enum WidgetCoreConstants {
         /// 主 app 写的设置页偏好（`AppCore.AppPreferences` 的 JSON，键即 `AppCoreConstants.Settings.preferencesDefaultsKey`）；
         /// 组件只读其中的「隐藏年龄行」（`AgeLinePreference`）与「自评」开关（`SelfRatingPreference`，Live Activity 用）。
         public static let appPreferencesKey = "app.preferences"
+        /// The cycle whose picture the widget drew last and when it first drew it (`FreshPictureMark`, JSON). Written and read by the
+        /// timeline provider in the widget process only; device-local (not in backups), cleared by Delete All Data with the App Group.
+        public static let freshPictureKey = "widget.freshPicture"
+    }
+
+    /// Smart Stack relevance of the timeline entries (`SceneWidgetRelevance`, WG-1, 1 November 2026). WidgetKit compares the
+    /// scores of this widget's entries across its current and past timelines and only their relative difference counts, so the
+    /// scale is fixed here.
+    public enum Relevance {
+        /// How long after the widget first draws a new cycle's picture (the morning settlement) that picture counts as new.
+        /// Ruled value, not in the spec: about two hours, as research note 06 (Rec W-1) proposes; the morning picture is news while
+        /// the day gets going, after that it is the ordinary one.
+        public static let freshPictureWindow: TimeInterval = 2 * 3_600
+        /// A scene entry inside that window. Ruled value, not in the spec: a hundred times `otherScore`.
+        public static let freshPictureScore: Float = 100
+        /// Every other entry, placeholders included. Ruled value, not in the spec: low but above zero; a score of zero or less tells
+        /// WidgetKit never to consider rotating the widget up, which is more than "less relevant".
+        public static let otherScore: Float = 1
     }
 }

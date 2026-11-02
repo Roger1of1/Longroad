@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import HealthKitSource
 import ModelEngine
 import Testing
 import VitalsCore
@@ -201,6 +202,54 @@ struct SettlementAgeAndCatchUpTests {
         #expect(try await store.events(kind: AgeService.weeklyEventKind).count == 1)
     }
 
+    /// The day read as `FakeHealthSummary` reads it; the two blood-pressure reads of the weekly update meet the lock until
+    /// `unlock()` (research HK-1).
+    private actor BloodPressureLockedSummary: HealthSummarising {
+        private var locked = true
+        func unlock() { locked = false }
+        func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
+            AppleDailyRecord(
+                cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound, steps: 8200, walkingSpeed: nil,
+                vo2Max: nil, standHours: nil, heartSampleCount: 150, fetchedAt: window.upperBound
+            )
+        }
+        func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
+        func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+            if locked { throw HealthSourceError.protectedDataUnavailable }
+            return []
+        }
+        func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+            if locked { throw HealthSourceError.protectedDataUnavailable }
+            return []
+        }
+    }
+
+    @Test("A lock met by the age service's own reads (blood pressure, research HK-1): no settlement row, no week's estimate, noData; after the unlock the morning settles")
+    func lockedAgeReadDefersTheSettlement() async throws {
+        let store = try makeStore()
+        let whoop = await whoop(day: 9)
+        let health = BloodPressureLockedSummary()
+        let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let age = AgeService(
+            store: store, profile: profile, settings: ProfileSettings(),
+            lifeTable: try LifeTable.bundled(region: "US"), health: health, calendar: calendar
+        )
+        let now = morning(day: 9)
+        let coordinator = SettlementCoordinator(
+            whoop: whoop, store: store, health: health, engine: FakeEngine(), age: age, now: { now }, calendar: calendar
+        )
+
+        #expect(await coordinator.settle(trigger: .foreground) == .noData)
+        #expect(try await store.settlement(forCycle: CycleID("10")) == nil, "no row from a day the lock left half read")
+        #expect(try await store.events(kind: AgeService.weeklyEventKind).isEmpty)
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
+
+        await health.unlock()
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("10")))
+        #expect(try await store.settlement(forCycle: CycleID("10")) != nil)
+        #expect(try await store.events(kind: AgeService.weeklyEventKind).count == 1)
+    }
+
     @Test("hasSleepRecord 与 watchWornYesterday 事实位：119 桶 false、120 桶 true", arguments: [(119, false), (120, true)])
     func factBits(buckets: Int, worn: Bool) async throws {
         let store = try makeStore()
@@ -312,6 +361,41 @@ struct SettlementAgeAndCatchUpTests {
         #expect(summary.historyChanged == true)
         #expect(summary.error == nil)
         #expect(events.first?.cycleID == "10")
+    }
+
+    @Test("Catch-up stores the Apple days of the cycles it brings back, which no settlement had as yesterday; a locked device keeps the gap for the next trigger (31 October 2026)")
+    func catchUpStoresTheDaysItBringsBack() async throws {
+        let store = try makeStore()
+        try await ingest(days: 0..<5, recoveries: true, into: store)
+        let whoop = await whoop(day: 9)
+        // Days 5–7 were never pulled (no settlement on those mornings).
+        await whoop.setHistoryCycles((5..<8).map { EngineFixtures.cycle(day: $0) })
+        await whoop.setSleeps((5..<10).map { EngineFixtures.sleep(day: $0) })
+        for day in 5..<9 { await whoop.setRecovery(EngineFixtures.recovery(day: day), for: CycleID("\(day + 1)")) }
+        let health = LockableHealthSummary(locked: true)
+        let engine = FakeEngine()
+        let now = morning(day: 9)
+        let coordinator = SettlementCoordinator(
+            whoop: whoop, store: store, health: health, engine: engine, age: FakeAge(), now: { now }, calendar: calendar
+        )
+
+        // Locked: the catch-up stores nothing (the days could not be read), so the gap is still there.
+        #expect(await coordinator.settle(trigger: .backgroundRefresh) == .noData)
+        let afterLock = try await store.cycles(from: .distantPast, to: .distantFuture).map(\.cycleID.rawValue)
+        #expect(afterLock == ["1", "2", "3", "4", "5", "9", "10"])
+        #expect(try await store.appleDailies(from: .distantPast, to: .distantFuture).isEmpty)
+
+        // Unlocked: the next trigger catches up with the days of the cycles it brings back, and yesterday's ("9").
+        await health.setLocked(false)
+        #expect(await coordinator.settle(trigger: .protectedDataAvailable) == .settled(CycleID("10")))
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(cycles.map(\.cycleID.rawValue) == (1...10).map(String.init))
+        let dailies = try await store.appleDailies(from: .distantPast, to: .distantFuture)
+        #expect(dailies.map(\.cycleID.rawValue) == ["6", "7", "8", "9"])
+        let expectedWindows = (5..<9).map { EngineFixtures.appleDaily(day: $0) }.map { $0.windowStart..<$0.windowEnd }
+        #expect(dailies.map { $0.windowStart..<$0.windowEnd } == expectedWindows)
+        #expect(await engine.calls.last == FakeEngine.Call(cycleID: CycleID("10"), forceReplay: true))
+        #expect(await engine.earliestChanges.last == EngineFixtures.sleep(day: 5).start.addingTimeInterval(-DayBoundary.onsetTolerance))
     }
 
     @Test("追赶：睡眠分页瞬时失败时周期也不落库——缺口还在，下一次触发整段重拉；这段睡眠不会因缺口按周期已闭合而永久缺失")

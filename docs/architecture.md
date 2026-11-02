@@ -40,7 +40,7 @@ purchase-free build. Package code never reads the flags.
 | Beta | `LONGROAD_FREE` | no | no | `<commits>.2` | The public experience without any purchase, for TestFlight (scheme `Longroad Beta`; decision of 27 October 2026). Unlocked for good: no trial page, lock card, paywall, "Longroad Unlock" section, price or restore; the StoreKit purchase store is not constructed and `Transaction.updates` is not observed. Never added to an App Store version |
 | Internal | `LONGROAD_WHOOP LONGROAD_FREE` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only). Never submitted for App Store review |
 
-Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、19 个测试 target，另有只给测试用的 `TestSupport` 与 SceneRendering 带进来的 `FigureRig` target（不单独出库）。
+Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 21 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab`, `CalibrationTrial` and `ForecastScoring` (no products of their own).
 
 ## 3. 包的分层
 
@@ -79,6 +79,8 @@ flowchart TB
   subgraph tools["Mac 端工具（不进 app）"]
     InspectCore["InspectCore / lr-inspect"]
     EngineReplayLab["EngineReplayLab / EngineReplayCLI"]
+    CalibrationTrial["CalibrationTrial / CalibrationTrialCLI (LP6 trial analysis)"]
+    ForecastScoring["ForecastScoring (EV-3 proper scores)"]
   end
 
   App --> AppPresentation --> AppCore
@@ -94,7 +96,9 @@ flowchart TB
   ActionEngine --> ModelEngine & AgeEngine & FocusSession
   Experiment --> FocusSession
   Insights --> ModelEngine & AgeEngine
-  InspectCore --> Ingestion & Insights & Experiment
+  InspectCore --> Ingestion & Insights & Experiment & CalibrationTrial
+  CalibrationTrial --> SceneEngine & Insights
+  ForecastScoring --> ModelEngine
   EngineReplayLab --> Ingestion & ActionEngine & Insights
   engines --> VitalsCore
   io --> VitalsCore
@@ -123,6 +127,8 @@ flowchart TB
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
 | 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
+| | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
+| | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. No report calls it yet: probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
 
 大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
 `Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
@@ -132,7 +138,7 @@ Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`A
 
 app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
 通知、后台任务、StoreKit、Live Activity…）、各区的视图（`App/Home`（首页与四个详情页）、`App/Focus`、`App/Screens`（首页的宿主、打卡、落点卡片）、
-`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`），以及只在 DEBUG 编进来的 UI 测试工装
+`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`、`App/Example`（"See an example", below)），以及只在 DEBUG 编进来的 UI 测试工装
 （`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。`App/Chrome/` 只剩 `AccessibilityID.swift`（UI 测试 target 按路径编它）。
 
 **Field Notebook 设计系统**（D-UI-9、D-UI-10，2026-10-10 起；app 外框的唯一一套样式，画面本身归画师与 SceneRendering）：
@@ -148,6 +154,16 @@ app target 自己只放组合根与系统框架的适配器：`App/AppEnvironmen
 判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、置信刻痕、
 数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
 所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择、遮罩与否都来自模型与纯函数。
+
+**See an example** (Roger, 31 October 2026; App Review guideline 2.1, and 2.5.19 against hidden features): a visible pen link on the
+onboarding night-data page (Apple Watch path, in the footer) and on Home until the first settled picture (on the verdict card, or
+under the lock card when the trial was skipped; `ExampleEntry`) opens Home on sample data, full screen, in every build. `Sources/AppPresentation/Example/` holds the sample day
+(`ExampleDay`: deterministic, plausible, a calm day and a steep, rainy one, each at one moment of today) and `ExampleHome`, which
+answers every port Home's two models read from it, holds no store, HealthKit, notification, widget, Live Activity or App Store
+service, and refuses every write. `App/Example/` draws it with Home's own views (`HomePage` with the example's header and footer,
+`HomeDetailSheet` with an "Example" stamp). The DEBUG harness's Home scenarios read the same `ExampleDay` scripts; only their
+mapping from launch scenarios (`App/Debug/UITest/UITestReadouts.swift`) stays in DEBUG, so the release harness check still finds
+none of its names in Release.
 
 ## 4. 数据流
 
@@ -180,6 +196,10 @@ flowchart LR
   **一天上屏的判定不回改**（R-P7-3），重算只追加记录。
 - **事件口径（R-17-2）**：每次运行把逐日输出写成事件表里的 `engineRun`（发现 `finding`、降级 `degraded`）；同一周期可以有多条，消费方一律取
   记录时刻最新的一条。全量重放重写全部天的 `engineRun`，`finding` 与 `degraded` 只写新天、按键去重，不重复推送。
+- **Issued records** (scored later, never drawn): the energy forecast each snapshot issues (`issuedForecast`, LP3, one per
+  30-minute slot) and, since 1 November 2026, the readiness tier as first drawn (`issuedReadiness`, EV-1): the scene's first
+  drawing of a cycle's tier writes the `dailyReportShown` mark and this record in one store call (`IssuedReadinessLog`), one per
+  cycle, never rewritten. Both sit behind the erasure write fence and are read only by lr-inspect and the evaluations.
 - **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
 
 ## 5. 存储
@@ -189,15 +209,46 @@ SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`c
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
-**Schema versions.** The store is at schema 4.0.0 (`VitalsSchema.V4`, eight tables), and **V4 is the floor**. V1–V3 (1.0.0–3.0.0),
-their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling of
-28 October 2026: every store the app can open was created at 4.0.0, which predates the App Group move to `group.com.longroad.app` on
-25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–4 are accepted), not by SwiftData migration.
-`MigrationPlan` lists V4 alone, with no stages, and stays attached to the app's container. A later schema migrates from V4: add `V5`,
-list it after `V4`, add the `V4 → V5` stage and a test that opens a store written with `Schema(versionedSchema: V4.self)`. Changes stay
-additive (new tables, new columns with defaults); V4's layout never changes and `SchemaV4Tests` pins it column by column.
-`EngineStateRecord` and `DailySettlement` stay nested in the `V2` / `V3` namespaces, so that their identity in the store never moves
-(see `VitalsSchema`).
+**Import and export in the background** (research BG-2, 1 November 2026). Both keep running when the person leaves the app: the
+tap starts a `DataJobRun` (AppCore, `DataRights/`) that holds iOS 26's continued-processing task (the system's progress display,
+per stage) with UIKit's background-task assertion as the bridge and the fallback; the system calls are in
+`App/Adapters/DataJobBackgroundAdapter.swift`, the decisions in `DataJobCover`. The work is unchanged. When the time runs out,
+or the person stops the job in the system's display, the job stops at its next safe point: before the import writes anything,
+after its records and settings are in (the replay is then left to the next engine run, with the snapshot dropped, as when no
+engine is available), between the export's stages (the file is written atomically). Settings shows the result it already shows
+for a failure.
+
+**Data Protection.** (Research PR-1, 1 November 2026.) The store directory and the MetricKit archive are class C (complete until the
+first unlock), set explicitly (`VitalsStoreLocation.storeProtection`), because the widget and background work (HealthKit
+deliveries, BGAppRefresh, MetricKit's deliveries) read or write them while the phone is locked; export files are class A (`AppCoreConstants.DataRights.exportWritingOptions`),
+written for the share sheet when the person asks. Since BG-2 an export can finish in the background; once the phone has been
+locked for about 10 seconds a class A file cannot be created, and the export fails as any failed export does (field check 77).
+`LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
+
+**Schema versions.** The store is at schema 5.0.0 (`VitalsSchema.V5`, eight tables), and **V4 (4.0.0) is the floor**. V1–V3
+(1.0.0–3.0.0), their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling
+of 28 October 2026: every store the app can open was created at 4.0.0 or later, 4.0.0 predates the App Group move to
+`group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–5 are accepted),
+not by SwiftData migration. V4's layout never changes: its two changed classes stay frozen in the `V2` / `V3` namespaces
+(`EngineStateRecordV4.swift`, `DailySettlementV4.swift`), exactly the classes that wrote every 4.0.0 store, and `SchemaV4Tests` pins
+the layout column by column. Changes stay additive (new tables, new columns with defaults), with the one deliberate exception below.
+
+**5.0.0: no array columns** (owner decision 10, option B, research ST-1, 1 November 2026). 4.0.0 declared three Swift array columns
+(`DailySettlement.contextLabels`, the legacy `EngineStateRecord.mean` and `.covariance`), which SwiftData maps to a transformable
+attribute of its own choosing; iOS 26.1 changed that mapping once and left shipped stores unopenable. 5.0.0 stores them as explicit
+`Data` (`contextLabelsPayload`, `meanPayload`, `covariancePayload`) in formats fixed by `ArrayColumnCoding`: the labels as a JSON array
+in their stored order, the doubles as little-endian IEEE 754 binary64, an empty array as zero bytes, every value bit for bit. Typed
+accessors keep the old names (`contextLabels: [String]`, `mean`, `covariance`), so no caller outside Storage changed; no `#Predicate` or
+sort names them, and none may (they are not columns). The schema holds no array and no transformable attribute (`SchemaV5Tests`
+pins it); a new array-like value is stored as `Data` from the start. `MigrationPlan` is `V4 → V4_1 → V5`: a lightweight stage adds
+the three `Data` columns beside the arrays (4.1.0, a bridge that exists only inside the plan), then a custom stage's `willMigrate`
+copies each row's arrays into them in one save and the stage's lightweight part drops the arrays. Every state an interrupted
+migration can leave (4.0.0, 4.1.0 before the copy, 4.1.0 after it) is a whole store from which the next open resumes, and the copy
+is idempotent (`SchemaMigrationV5Tests` opens each). The 4.0.0 fixture stores committed from Xcode 26.3 and Xcode 27.1
+(`Tests/StorageTests/Fixtures/`) migrate with every value intact on every toolchain that runs the tests, and are kept for good. The
+widget's read-only container opens only a store whose marker is 5.0.0, so it never migrates; until the app has migrated a store, the
+widget shows its "open Longroad" placeholder. A later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures,
+and freezes V5's classes as V4's are frozen.
 
 **Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
 overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
@@ -218,9 +269,20 @@ in every case. The widget's read-only path never compacts.
 | Experiment | 1.2.0 | 周分析口径 |
 | Insights | 1.3.0 | 历史报告重算一次; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
 
-- 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
+- 改引擎输出的提交必须升版，并在测试里更新按位指纹。Since TS-4 (1 November 2026) each bitwise fingerprint carries two values,
+  selected by `PlatformFingerprint.expected(macOS:linux:)` (`Tests/TestSupport`), because Darwin's libm and glibc round some
+  results differently in the last place (B3). The macOS value is the authority: re-pin it from a Mac run. The glibc value only
+  guards the Linux check: recompute it on Linux from the same source. The decisions the fingerprints feed are pinned once for
+  both platforms (`CrossPlatformDecisionTests` and `EngineDecisions` in ModelEngineTests; the weather timelines in
+  `ForecastVersionParityTests`, SceneEngineTests). Re-pin those only when a decision changes; a decision that differs between the
+  platforms fails on both. Swift does not fuse `a*b + c` into an FMA on either platform (checked 1 November 2026: separate
+  multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
+  source of the difference.
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
-  The one exception is the pre-launch removal of schemas V1–V3 (28 October 2026, section 5); from V4 on, schema changes are additive.
+  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
+  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
+  otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
+  schema's major (5), and backups from 1 to 5 import.
 - 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
 - macOS 的 debug 构建以 `-O` 编 ModelEngine 与 Experiment（缘由写在 `Package.swift`），不改语义。
 
@@ -228,9 +290,17 @@ in every case. The widget's read-only path never compacts.
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
+
+Since TS-4 (1 November 2026) the full Linux run (`tools/linux-check/run.sh`) is expected to be fully green. The bitwise
+fingerprint tests carry a glibc value beside the macOS one (section 6), so `run.sh` no longer skips tests named with 指纹 or 逐位:
+any failed test, a non-zero exit without a named test, or a run without the Swift Testing summary (a crash) fails it. Known
+issues (`withKnownIssue`) are not failures. The glibc values were computed with Swift 6.2.4 on Ubuntu 24.04 (glibc 2.39, x86_64
+with FMA), the image `setup-swift.sh` installs; another glibc or CPU may round differently again. Linux numbers stay previews:
+the macOS values remain the authority. `CLAUDE.md` still says that roughly 16 fingerprint tests are known Linux failures; that
+sentence is Roger's to update.
 
 ## 8. 测试
 
@@ -239,7 +309,10 @@ in every case. The widget's read-only path never compacts.
 - **源码守门**（`Tests/VitalsCoreTests`、`Tests/InsightsTests`）：字串目录的语义键与双语齐全、界面字面量无中文、不写死字号、
   Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」、随包字体、记号目录与颜色令牌（`NotebookFontTests`、
   `NotebookMarkCatalogTests`、`NotebookColorTests` 核对令牌表、colorset 与对比度，`NotebookTextStyleTests` 核对字样的缩放；
-  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。
+  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。Since research BG-1 (1 November 2026)
+  `SignpostGuardTests` keeps `os` and signposts out of the pure packages and every `OSSignposter` in its subsystem's one file
+  (`AppCoreSignposts`, `IngestionSignposts`, `HealthKitSignposts`, `StorageSignposts`, `WidgetSignposts`: subsystem
+  `com.longroad.app`, categories `pipeline`, `healthkit`, `engine`, `store`, `widget`).
 - **金标准**：实验分析与 Joseph 更新的期望值由 `tools/*.py` 参考实现生成，测试里写明出处。
 - **UI 测试**（`UITests/`）：app 以 `-DVUITest <场景>` 启动 DEBUG 专用组合（临时库、桩数据源、脚本化购买），只按 `AccessibilityID` 定位；
   另有截图巡览与无障碍审计（审计规则写在 `AccessibilityAuditTests` 的类型注释里）。

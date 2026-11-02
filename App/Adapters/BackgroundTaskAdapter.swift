@@ -10,17 +10,23 @@ import os
 /// 系统的 expiration handler 取消这个 Task 并以失败结束——`setTaskCompleted` 只调一次（`BackgroundTaskBox` 守着）。
 /// Since 29 October 2026 the run has one deadline from the handler's entry (`AppCoreConstants.Background.taskBudget`, set in
 /// `LongroadApp`), so it normally completes the task before the expiration handler, which stays the last resort.
+///
+/// Research BG-1 (1 November 2026): each launch is one `BackgroundTaskGrant`, started here, which the handler gets. The
+/// expiration handler marks it expired first (`expire(at:)`), so the run's record shows that the system's expiration handler
+/// fired, even when the composition root attaches its recorder only later.
 struct BackgroundTaskAdapter: BackgroundTaskScheduling {
     private let logger = Logger(subsystem: "com.longroad.app", category: "bg-task")
 
-    func register(identifier: String, handler: @escaping @Sendable () async -> Bool) {
+    func register(identifier: String, handler: @escaping @Sendable (BackgroundTaskGrant) async -> Bool) {
         let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
+            let grant = BackgroundTaskGrant(startedAt: Date())
             let box = BackgroundTaskBox(task)
             let work = Task {
-                let success = await handler()
+                let success = await handler(grant)
                 box.complete(success: success)
             }
             task.expirationHandler = {
+                grant.expire(at: Date())
                 work.cancel()
                 box.complete(success: false)
             }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -79,6 +80,11 @@ import VitalsCore
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
+///
+/// TS-4 (1 November 2026): every constant here is the macOS value, which stays the authority (the history above is about it),
+/// with a glibc value beside it (`PlatformFingerprint`) that only guards the Linux check. The Linux values were computed on Linux
+/// from the ModelEngine 2.19.0 source, whose macOS values are these. The decisions of these replays are pinned once for both
+/// platforms in `CrossPlatformDecisionTests`.
 @Suite("ModelEngine 2.14.0 / 2.13.0 / 2.12.0 / 2.11.0 / 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
@@ -89,11 +95,11 @@ struct EngineVersionFingerprintTests {
     // 2.13.0（A3 的 4-01）起的值。2.10.0 起到 2.12.0：calm 13_340_903_636_682_895_095、illness 6_882_573_618_201_695_775、
     // calmPrefix 13_720_355_785_339_920_329、mixedPrefix 16_656_338_726_788_645_655；mixed 2.10.0 起到 2.11.0 是 3_426_165_825_820_578_265，
     // 2.12.0（阶段 7 Task 14：第 103 夜缺 z(strain_{t−1}) 的边缘化）是 8_454_866_643_008_992_265。
-    private static let calm: UInt64 = 3_209_979_491_025_983_985
-    private static let illness: UInt64 = 17_093_587_066_806_972_331
-    private static let mixed: UInt64 = 7_254_156_095_941_001_169
-    private static let calmPrefix: UInt64 = 407_130_381_141_548_706
-    private static let mixedPrefix: UInt64 = 7_066_684_904_305_642_976
+    private static let calm: UInt64 = PlatformFingerprint.expected(macOS: 3_209_979_491_025_983_985, linux: 3_599_881_840_614_164_656)
+    private static let illness: UInt64 = PlatformFingerprint.expected(macOS: 17_093_587_066_806_972_331, linux: 8_276_258_650_138_667_761)
+    private static let mixed: UInt64 = PlatformFingerprint.expected(macOS: 7_254_156_095_941_001_169, linux: 16_541_440_923_969_440_498)
+    private static let calmPrefix: UInt64 = PlatformFingerprint.expected(macOS: 407_130_381_141_548_706, linux: 13_220_228_376_808_291_565)
+    private static let mixedPrefix: UInt64 = PlatformFingerprint.expected(macOS: 7_066_684_904_305_642_976, linux: 9_250_602_960_437_802_116)
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     private let seed: UInt64 = 20_260_918
@@ -209,13 +215,18 @@ struct EngineVersionFingerprintTests {
             #expect(result.snapshot.swc.lastRecomputeDay == rows.count - 1, "\(rows.count) 行")
             hashes.append(try EngineFingerprint.withoutSWC(result))
         }
-        #expect(hashes == [
+        let macOS: [UInt64] = [
             // 2.13.0（A3 的 4-01：z 分母下限与 z 基 R1 判据，指纹收 baselineZ）起的值。2.12.0 的值是 13_536_252_355_823_368_879、
             // 12_241_901_915_409_435_345、2_695_727_905_259_063_857（`mixed` 的边缘化，阶段 7 Task 14；2.9.0 源码是 1_923_231_991_704_245_953）、
             // 5_558_821_195_281_172_049、14_747_192_043_055_039_692。
             10_320_919_614_782_363_899, 9_575_156_027_010_512_801, 1_047_886_726_268_602_759,
             5_344_846_711_816_694_110, 5_859_566_243_421_291_383,
-        ])
+        ]
+        let linux: [UInt64] = [
+            17_281_529_480_341_445_396, 4_003_565_050_903_481_277, 14_528_575_761_001_580_166,
+            9_794_598_899_312_671_053, 6_093_317_585_870_301_585,
+        ]
+        #expect(hashes == PlatformFingerprint.expected(macOS: macOS, linux: linux))
     }
 
     // MARK: - 2.8.0：没有回归块的特征逐位不变
@@ -238,7 +249,9 @@ struct EngineVersionFingerprintTests {
             #expect(result.outputs.allSatisfy { $0.features.count == FeatureKey.allCases.count })
             hashes.append(try EngineFingerprint.featuresWithoutRegression(result))
         }
-        #expect(hashes == [11_860_290_698_387_217_675, 13_834_849_829_519_863_332, 17_473_035_944_799_756_440])
+        let macOS: [UInt64] = [11_860_290_698_387_217_675, 13_834_849_829_519_863_332, 17_473_035_944_799_756_440]
+        let linux: [UInt64] = [10_629_092_868_520_180_824, 8_042_622_209_267_492_822, 3_694_830_083_957_733_385]
+        #expect(hashes == PlatformFingerprint.expected(macOS: macOS, linux: linux))
     }
 
     private func mixedRows() -> [FeatureRow] {

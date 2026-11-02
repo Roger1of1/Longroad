@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import HealthKitSource
 import ModelEngine
 import SceneEngine
 import Testing
@@ -7,13 +8,27 @@ import VitalsCore
 @testable import Ingestion
 @testable import Storage
 
-/// 只够 `AgeService` 用的假 HealthKit 摘要：VO2 max 样本可配，`appleDaily` 不在这条路径上被调。
+/// 只够 `AgeService` 用的假 HealthKit 摘要：VO2 max 样本可配，`appleDaily` 不在这条路径上被调。The two blood-pressure reads throw
+/// `bloodPressureError` while it is set (a locked device, research HK-1), and are empty otherwise.
 private actor StubHealth: HealthSummarising {
     private let vo2: [(date: Date, value: Double)]
     private(set) var lastRange: Range<Date>?
     private(set) var vo2Calls = 0
+    private var bloodPressureError: (any Error)?
 
     init(vo2: [(date: Date, value: Double)] = []) { self.vo2 = vo2 }
+
+    func failBloodPressure(with error: (any Error)?) { bloodPressureError = error }
+
+    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        if let bloodPressureError { throw bloodPressureError }
+        return []
+    }
+
+    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+        if let bloodPressureError { throw bloodPressureError }
+        return []
+    }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
         AppleDailyRecord(
@@ -29,27 +44,34 @@ private actor StubHealth: HealthSummarising {
     }
 }
 
-/// 锻炼与窗内计数的替身（阶段 7 Task 7）：锻炼按 [from, to) 重叠筛；窗内计数按请求的量给固定值；`failing` 时一律抛。
+/// 锻炼与窗内计数的替身（阶段 7 Task 7）：锻炼按 [from, to) 重叠筛；窗内计数按请求的量给固定值；`failing` 时一律抛。`fail(with:countsOnly:)`
+/// throws a given error from then on (a locked device, research HK-1): from every read, or only from the counts inside the workouts.
 private actor StubActivity: DaytimeActivityReading {
     struct Failure: Error {}
     private let workouts: [WorkoutRecord]
     private let countedPerWorkout: [CountedActivityQuantity: Double]
-    private let failing: Bool
+    private var error: (any Error)?
+    private var countsOnly = false
     private(set) var countedRequests: [CountedActivityQuantity] = []
 
     init(workouts: [WorkoutRecord], countedPerWorkout: [CountedActivityQuantity: Double] = [:], failing: Bool = false) {
         self.workouts = workouts
         self.countedPerWorkout = countedPerWorkout
-        self.failing = failing
+        error = failing ? Failure() : nil
+    }
+
+    func fail(with error: (any Error)?, countsOnly: Bool = false) {
+        self.error = error
+        self.countsOnly = countsOnly
     }
 
     func appleWorkouts(from: Date, to: Date) async throws -> [WorkoutRecord] {
-        if failing { throw Failure() }
+        if let error, !countsOnly { throw error }
         return workouts.filter { $0.end > from && $0.start < to }
     }
 
     func countedTotal(_ quantity: CountedActivityQuantity, from: Date, to: Date) async throws -> Double? {
-        if failing { throw Failure() }
+        if let error { throw error }
         countedRequests.append(quantity)
         return countedPerWorkout[quantity]
     }
@@ -549,6 +571,57 @@ struct AgeServiceTests {
         #expect(event.equivalents.total == 7_000, "\(String(describing: event.equivalents))")
         #expect(event.equivalents.pushEquivalents == 4_000 && event.equivalents.lowConfidence)
         #expect(await activity.countedRequests == [.pushes])
+    }
+
+    @Test("A locked device (research HK-1): the day's workouts or the counts inside them throw the lock from settle, before the activity event is stored; unlocked, the same day settles with them")
+    func lockedDayActivityThrows() async throws {
+        let store = try makeStore()
+        let activity = StubActivity(
+            workouts: [
+                workout(day: 3, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),
+                workout(day: 4, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),
+            ],
+            countedPerWorkout: [.steps: 300]
+        )
+        let service = try makeService(store: store, activity: activity)
+        // Day 3 settles this week's estimate; day 4 (the same week) reuses it, so only the day's own reads are left.
+        _ = try await settle(service, day: 3, output: output(day: 3), previousSteps: 4_000)
+        #expect(try await activityEvents(in: store).count == 1)
+        #expect(try await weeklyEvents(in: store).count == 1)
+
+        for countsOnly in [false, true] {
+            await activity.fail(with: HealthSourceError.protectedDataUnavailable, countsOnly: countsOnly)
+            await #expect(throws: HealthSourceError.protectedDataUnavailable, "countsOnly \(countsOnly)") {
+                try await settle(service, day: 4, output: output(day: 4), previousSteps: 4_000)
+            }
+            #expect(try await activityEvents(in: store).count == 1, "no activity event for a day read on a locked device")
+        }
+
+        await activity.fail(with: nil)
+        _ = try await settle(service, day: 4, output: output(day: 4), previousSteps: 4_000)
+        #expect(try await activityEvents(in: store).map(\.daytimeCycleID) == [CycleID("3"), CycleID("4")])
+        #expect(try await weeklyEvents(in: store).count == 1)
+    }
+
+    @Test("A locked device (research HK-1): a heat-window workout or blood-pressure read of the weekly update throws the lock before the week's estimate is stored; any other failure of them is still read as none")
+    func lockedWeeklyReadsThrow() async throws {
+        let store = try makeStore()
+        let health = StubHealth()
+        let activity = StubActivity(workouts: [])
+        let service = try makeService(store: store, health: health, activity: activity)
+
+        await activity.fail(with: HealthSourceError.protectedDataUnavailable)
+        await #expect(throws: HealthSourceError.protectedDataUnavailable) { try await settle(service, day: 3, output: output(day: 3)) }
+        await activity.fail(with: nil)
+        await health.failBloodPressure(with: HealthSourceError.protectedDataUnavailable)
+        await #expect(throws: HealthSourceError.protectedDataUnavailable) { try await settle(service, day: 3, output: output(day: 3)) }
+        #expect(try await weeklyEvents(in: store).isEmpty, "no week's estimate from reads the lock hid")
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
+
+        // Not the lock (not authorized, a failed query): blood pressure is read as none and the week settles, as before.
+        await health.failBloodPressure(with: StubActivity.Failure())
+        _ = try await settle(service, day: 3, output: output(day: 3))
+        #expect(try await weeklyEvents(in: store).count == 1)
     }
 
     @Test("周更：近 180 天高温锻炼后的 VO2 样本剔除、个体 SD 进区间，证据随 ageWeekly 事件留痕；没有锻炼源时不剔除")

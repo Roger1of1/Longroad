@@ -109,6 +109,8 @@ public class ModelContext: @unchecked Sendable {
     public func enumerate<T: PersistentModel>(_ descriptor: FetchDescriptor<T>, batchSize: Int = 5000, allowEscapingMutations: Bool = false, block: (T) throws -> Void) throws {}
     public func transaction(block: () throws -> Void) throws {}
     public func model(for persistentModelID: PersistentIdentifier) -> any PersistentModel { fatalError() }
+    public func fetchHistory<T: HistoryTransaction>(_ descriptor: HistoryDescriptor<T>) throws -> [T] { [] }
+    public func deleteHistory<T: HistoryTransaction>(_ descriptor: HistoryDescriptor<T>) throws {}
 }
 
 public struct FetchDescriptor<T: PersistentModel>: @unchecked Sendable {
@@ -120,4 +122,15 @@ public struct FetchDescriptor<T: PersistentModel>: @unchecked Sendable {
     public var propertiesToFetch: [PartialKeyPath<T>] = []
     public var relationshipKeyPathsForPrefetching: [PartialKeyPath<T>] = []
     public init(predicate: Predicate<T>? = nil, sortBy: [SortDescriptor<T>] = []) { self.predicate = predicate; self.sortBy = sortBy }
+}
+
+// Persistent history (iOS 18 / macOS 15): what the store's change-history deletion uses.
+public protocol HistoryTransaction {}
+public struct DefaultHistoryTransaction: HistoryTransaction {
+    public var timestamp: Date { Date() }
+}
+public struct HistoryDescriptor<T: HistoryTransaction> {
+    public var predicate: Predicate<T>?
+    public var fetchLimit: Int?
+    public init(predicate: Predicate<T>? = nil) { self.predicate = predicate }
 }

@@ -48,4 +48,15 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
         self.travel = travel
         self.daytimeSleep = daytimeSleep
     }
+
+    /// These inputs with `episodes` replaced and every other field kept (the issued-forecast record stores its sleep episodes apart,
+    /// `IssuedForecast.SleepHistory`, 31 October 2026). A field added to this type must be carried here too: the record's split and
+    /// rejoin go through this copy (`IssuedForecastSleepHistoryTests` fills every field).
+    public func replacingEpisodes(_ episodes: [SleepEpisode]) -> ForecastInputs {
+        ForecastInputs(
+            episodes: episodes, wakeTime: wakeTime, habitualWakeSecondsOfDay: habitualWakeSecondsOfDay, lastWorkoutEnd: lastWorkoutEnd,
+            lastWorkoutIntensity: lastWorkoutIntensity, timezoneOffset: timezoneOffset, usesSteadyStateStart: usesSteadyStateStart,
+            travel: travel, daytimeSleep: daytimeSleep
+        )
+    }
 }

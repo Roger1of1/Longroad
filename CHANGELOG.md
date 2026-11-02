@@ -3,6 +3,124 @@
 按阶段记 `main` 上的合入。逐任务的结论、裁定与回放数字见各阶段计划（[docs/plans/](docs/plans/)）与 [docs/replay-results.md](docs/replay-results.md)；
 完整历史：`git log --first-parent main`。引擎版本号见各包的 `version` 常量。
 
+**Changed outputs (since 1 November 2026; TS-5 in the
+[backend and prediction research](docs/research/2026-11-01-backend-and-prediction-research.md)).** Each entry ends with a "Changed
+outputs" list, modelled on scikit-learn's "Changed models" section
+([scikit-learn 1.3 notes](https://scikit-learn.org/stable/_sources/whats_new/v1.3.rst.txt)), so the version-bump rule can be
+audited here. One line per versioned output that moved in the change set: an engine (`ModelEngine.version` and the others), a shadow
+candidate, an analysis or a record version. Each line gives the old and new version and the commit, what output changed and why,
+which fingerprint or golden tests moved, and whether replay numbers move. A new versioned output gets a line too, and so does a
+change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
+(CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
+
+## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `8373f6f`
+
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
+
+- LP2 typed energy records on check-ins and smaller shadow records; the LP6 trial analysis (`lp6-analysis` 1.2.0, not run on
+  real data); LP4 Step C evidence: each check-in records the spirit the body would have shown (lr-inspect section 6f). No visible
+  change, SceneEngine stays 3.9.0; the C1 shadow candidate is 1.1.0 (its weekly cutoff in the device's time zone).
+- Launch preparation: "See an example" (App Review 2.1), the App Store screenshot pipeline, the release harness for Release,
+  Internal and Beta, the privacy manifests (boot time declared by the app and, since 1 November, the widget), the support page and
+  the review notes.
+- The night review of 31 October: 17 findings fixed, among them restored Apple nights no longer deleted after a backup import on
+  a new phone, the daytime of cycles a catch-up brings back now read, Apple nights read as Apple in trial exports, and a held
+  session-end sheet that no longer asks for a rating already given.
+- A 21-morning Apple Watch end-to-end test; a two-year performance pass (warm replay about twice as fast, the report history
+  linear instead of quadratic, every output byte-identical); an Xcode Cloud weekend check (`docs/xcode-cloud.md`).
+- `SceneViewportTests.figureReach`, failing since `169542b` and missed in the round on `66e0869`, is fixed (`e26dd09`).
+- The store at schema 5.0.0 (owner decision 10, option B, research ST-1): the three Swift array columns, whose storage SwiftData
+  chooses and iOS 26.1 once changed, are explicit `Data` in a format Longroad fixes; every 4.0.0 store migrates with every value
+  intact, through a crash-safe bridge (`VitalsSchema.MigrationPlan`).
+
+### Changed outputs
+
+- Storage schema 4.0.0 → 5.0.0 (`VitalsSchema.V5`; decision 10): `DailySettlement.contextLabels`, `EngineStateRecord.mean` and
+  `.covariance` are stored as `contextLabelsPayload`, `meanPayload` and `covariancePayload` (`ArrayColumnCoding`: a JSON array of
+  the labels in their order; little-endian binary64; empty = zero bytes), migrated from 4.0.0 value for value; the schema marker is
+  5.0.0 and the backup envelope's `schemaVersion` 5, with the same JSON shape (backups 1–5 import). No engine output, fingerprint or
+  replay number moves; the version hashes of `DailySettlement` and `EngineStateRecord` change by design (`SchemaV5Tests`).
+
+- `lp6-analysis`, new 1.0.0, then 1.1.0 and 1.2.0 (`Sources/CalibrationTrial`, not linked into the app; `da6a071`, `56ccc62`,
+  `8333b3c`): the LP6 trial reports. 1.1.0: exports read Apple Watch nights as Apple (Apple-only participants had landed in the
+  WHOOP stratum); a cohort participant without a matched response holds the development run open until D_dev + 28 days; the
+  development missingness counts the development period only. 1.2.0: the baselines and the stability weeks apply the stored-cutoff
+  acceptance rule; a development period ends under the smallest offset shown in it; the final report's decoding failures count the
+  final period only. No trial data existed, so no participant's report changed. No engine fingerprint or replay number is involved.
+- C1 shadow candidate 1.0.0 → 1.1.0 (`SceneConstants.PersonalOffset.candidateVersion`, `56ccc62`): the weekly cutoff is Monday
+  00:00 in the device's zone at issue, no longer under the issue-time offset, so a week with a daylight-saving change has one
+  cutoff. Shadow only, never shown; SceneEngine stays 3.9.0, no fingerprint moved, and the replay lab does not run it. Storage is
+  unchanged (the cutoff was already stored, and 1.0.0 entries are read back with their stored cutoff).
+- New, with no earlier version: `lp4-spirit-shadow` 1.0.0 (`SpiritShadowEvaluation` in Insights, `ff760d7`; lr-inspect section 6f;
+  Insights stays 1.3.0); `forecast-scoring` 1.0.0 (EV-3, `02af6ce`; not linked into the app or the widget); the `issuedReadiness`
+  event, record version 1 (EV-1, `9cae55b`; a new event kind, no engine output).
+- Fingerprints: no macOS value moved, and no replay number moved. TS-4 (`169b86e`) put a glibc value beside each macOS literal
+  (`PlatformFingerprint.expected(macOS:linux:)`): Linux checks its own value, and the macOS one stays the authority.
+- Unchanged: ModelEngine 2.19.0, AgeEngine 3.6.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0,
+  FocusSession 3.2.0.
+
+## 2026-10-31 · Takeover fixes, the figure animation, personal-calibration shadow and fast updates (`8373f6f`)
+
+- Fixes from the takeover audit: Apple Watch cycles close in the store, a backup restores all 28 settlement fields, a background
+  settlement past its limit keeps its follow-up steps, nights deleted in Apple Health leave the store, HealthKit reads follow
+  time-zone changes, the store compacts after "Delete All Data", and the tooling scripts (`mac-close-out.sh` among them) stop on
+  real failures.
+- The walking figure from the illustrator's parts (D-UI-16), its action clips, the drawn pose on the walk's origin, the walk
+  paused while out of sight, and a stretch at a focus session's end.
+- The picture follows the body within minutes (SceneEngine 3.9.0, foreground widget reloads), LP4 Steps A and B (a current-energy
+  axis, not drawn), and the LP6 shadow groundwork (the C1 personal offset recorded, not shown).
+- Insights 1.3.0 (a sick night whose band is unavailable shows Recover), a backup passphrase of at least 8 characters, and the
+  Live Activity's cost sentence redacted on a locked phone.
+- Validated on Roger's Mac (rounds on `cf43ec0`, `e36257e` and `66e0869`, and a re-run of `UpdateLatencyTests`); merged with
+  Roger's approval (31 October 2026). The `66e0869` round also failed `SceneViewportTests.figureReach`, which was missed then;
+  see the entry above.
+
+### Changed outputs
+
+- Insights 1.2.0 → 1.3.0 (`8cc6b42`, Roger's decision of 29 October 2026). On a scored, non-TRAVEL night whose band position alone
+  is unavailable, an acute yellow, a confirmed red or a likely off-signal now shows Recover instead of dashed Steady; the new
+  optional `ReadinessSummary.bandUnavailable` keeps the reason. The same bump makes `BandCalculator.wrap` return 0 instead of 1440
+  for bedtimes on both sides of midnight. Knock-on: the settlement's `statusTier` column and an experiment unit's tier follow the
+  display tier. Every stored report is rebuilt once, with an `engineUpgraded` revision. No engine fingerprint moved (the engines and
+  every push are unchanged); the replay lab does not read the report builder, so no replay number moved. `ContractCodableTests`
+  pins the version and the additive key.
+- SceneEngine 3.8.0 → 3.9.0 (`163b690`, update latency). New snapshots carry `basePostureTimeline`, the pose's own time changes
+  (reading 10 minutes into sitting, resting from habitual bedtime − 30 minutes, reading again when E(t) falls to 0.1), so Home and
+  the widget change the pose on the minute. Snapshots without the field expand bitwise as 3.8.0. The composer, the forecast and the
+  recognizer are unchanged, so no forecast fingerprint moved, and the replay lab does not use SceneEngine. `SceneEnginePackageTests`
+  pins the version; the LP4 golden (`MorningTierGoldenTests`) had hashed the version string and now pins the one it was recorded
+  under (`66e0869`).
+- New, with no earlier version: the C1 shadow candidate 1.0.0 (`6df8ce9`; LP6 groundwork, stored in issued forecasts, never shown)
+  and the figure clip format, version 1 (`FigureClip`, `6e191f4`).
+- SceneRendering 3.2.0 → 3.3.0 (`dfd1627`, 28 October 2026): the figure is drawn from the illustrator's 20 parts (D-UI-16).
+  Rendering only, no engine output.
+- Stored bytes, no version (`577b970`): engine outputs, feature rows and action days encode their label sets sorted, so the bytes no
+  longer follow the per-launch hash seed. No value changed, and no fingerprint moved (`EngineFingerprint` hashes its own numeric
+  projection, not these encodings).
+
+## 2026-10-28 · Cards on every screen, a purchase-free Beta build, the new icon and the storage cleanup (`6874be4`)
+
+- Every screen on the yellow pad's white cards and the pen-outlined primary button (D-UI-15); the purchase-free Beta
+  configuration and scheme for TestFlight (Internal also free); the illustrator's painting as the app icon (D-UI-11).
+- The unused schemas V1–V3 and the test-only store APIs removed (Roger's one exception to the additive storage rule; V4 is the
+  floor). Mac: 3,874 unit tests, four configurations with 0 warnings, 63 of 63 UI tests.
+
+## 2026-10-27 · The yellow pad (`5400e75`)
+
+- Home and the slope page on an aged pad with round white cards, the picture recessed along its wash edge, Notes cards, Start
+  focus as a pen-outlined button (D-UI-15); the Health update purpose string and `ITSAppUsesNonExemptEncryption = NO`. Mac:
+  3,871 unit tests, 0 warnings, 57 of 57 UI tests.
+
+## 2026-10-26 · The Field Notebook app, the watercolor picture and a clear public Home (`e3d392e`)
+
+- The Field Notebook UI replacing the gray box, with LP1–LP5, the public Apple-Watch-only build and the UI refresh; the watercolor
+  picture after the illustrator's painting (D-UI-13); the clear public Home and hand-drawn detail pages (D-UI-14). Mac: 3,870 unit
+  tests, 0 warnings, 57 of 57 UI tests.
+
+## 2026-10-09 · English README and the UI design discussion (`6e8b368`)
+
+- Documents and tooling only: the English README (Roger, 9 October 2026) and the UI design notes D-UI-1 to D-UI-9.
+
 ## 2026-10-09 · 清理与重整
 
 - 文档：目录分层（`docs/specs`、`docs/plans`、`docs/research`、`docs/release`、`docs/history`）；新 README、CONTRIBUTING、架构文档、文档索引、

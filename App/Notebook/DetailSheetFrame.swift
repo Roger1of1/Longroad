@@ -148,6 +148,11 @@ private struct DetailSheetHeader: View {
     let close: NotebookCloseAction?
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
+    @Environment(\.marksExample) private var marksExample
+
+    private var shownStamp: Text? {
+        marksExample ? Text("scene.example.marker") : stamp
+    }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -180,7 +185,8 @@ private struct DetailSheetHeader: View {
         .padding(.bottom, 9)
     }
 
-    /// 标签与时刻（样稿 `.eb`：小型大写 + Reddit Mono，隔 9，下留 13）。
+    /// 标签与时刻（样稿 `.eb`：小型大写 + Reddit Mono，隔 9，下留 13）。On the example's sheets ("See an example",
+    /// `marksExample`) the stamp says "Example" instead, so every page of sample data is marked as such.
     ///
     /// `LabelStampLayout` instead of an `HStack` (same look whenever both fit): when they do not (long translations, larger text
     /// sizes) the stamp goes on its own line under the label instead of squeezing it. With the `HStack` the audit flagged
@@ -190,8 +196,8 @@ private struct DetailSheetHeader: View {
             label
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-            if let stamp {
-                stamp
+            if let shownStamp {
+                shownStamp
                     .notebookText(.stamp)
             }
         }

@@ -150,10 +150,17 @@ actor FakeLiveActivityPresenter: LiveActivityPresenting {
     }
 
     private(set) var calls: [Call] = []
+    /// Each `endAll(except:)` (WG-1: once per load of the service, the relaunch reconciliation). Kept out of `calls`, whose counts
+    /// and order the session tests read from the first session operation on.
+    private(set) var endAllCalls: [UUID?] = []
     var startError: (any Error)?
 
     func setStartError(_ error: (any Error)?) {
         startError = error
+    }
+
+    func endAll(except sessionID: UUID?) async {
+        endAllCalls.append(sessionID)
     }
 
     func start(sessionID: UUID, content: LiveActivityContent) async throws {
@@ -214,6 +221,9 @@ final class FakeBackgroundTaskScheduler: BackgroundTaskScheduling, Sendable {
 actor FakeSettlementPerformer: SettlementPerforming {
     var result: SettlementResult
     var delay: Duration?
+    /// Delays for the first settlements, one per call in call order, used up before `delay` applies (a settlement that returns
+    /// later than a concurrent one).
+    var delays: [Duration] = []
     private(set) var triggers: [SettlementTrigger] = []
 
     init(result: SettlementResult = .alreadySettled(CycleID("cycle-0")), delay: Duration? = nil) {
@@ -229,10 +239,15 @@ actor FakeSettlementPerformer: SettlementPerforming {
         self.delay = delay
     }
 
+    func setDelays(_ delays: [Duration]) {
+        self.delays = delays
+    }
+
     func settle(trigger: SettlementTrigger) async -> SettlementResult {
         triggers.append(trigger)
-        if let delay {
-            try? await Task.sleep(for: delay)
+        let wait: Duration? = delays.isEmpty ? delay : delays.removeFirst()
+        if let wait {
+            try? await Task.sleep(for: wait)
         }
         return result
     }
@@ -246,6 +261,8 @@ actor FakeHealthQuerying: HealthQuerying {
     var bucketStatisticsByQuantity: [HealthQuantity: [Date: Double]] = [:]
     var workoutRecords: [WorkoutRecord] = []
     var latestCategoryEnd: Date?
+    /// Non-nil: `latestSampleEnd` records the call and throws it (the sleep observer's filter on a locked device).
+    var latestCategoryEndError: (any Error)?
     var bucketError: (any Error)?
     /// 非 nil 时 `bucketError` 只对起点早于它的区间生效（例如只让 HR_base 的 14 天桶出错、当日的日内桶照常）。
     var bucketErrorCutoff: Date?
@@ -273,6 +290,10 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func setLatestCategoryEnd(_ end: Date?) {
         latestCategoryEnd = end
+    }
+
+    func setLatestCategoryEndError(_ error: (any Error)?) {
+        latestCategoryEndError = error
     }
 
     func setBucketError(_ error: (any Error)?, forRangesStartingBefore cutoff: Date? = nil) {
@@ -325,6 +346,7 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? {
         latestSampleEndCalls.append((category, allowedSources))
+        if let latestCategoryEndError { throw latestCategoryEndError }
         return latestCategoryEnd
     }
 

@@ -9,6 +9,11 @@ import Foundation
 /// 3.9.0 (30 October 2026, `docs/research/2026-10-30-update-latency.md`): `basePostureTimeline`, the base posture's own changes over
 /// the rest of the snapshot's day (`BasePostureSchedule`), so the widget and the app change the pose on time with no refresh.
 /// Absent in older snapshots and nil (not written) whenever the posture holds: the expansion is then bitwise as 3.8.0.
+///
+/// 31 October 2026 (LP4 Step C evidence; no version bump): `currentEnergyInputs`, the current-energy reading's inputs as composed.
+/// Nothing in the expansion reads them (`SceneTimelineBuilder`), so every snapshot draws and expands as before; under today's
+/// `.morningTier` policy they are the shadow: the check-in's exposure takes the reading from them at the check-in's opening
+/// (`spiritReading(at:)`). Absent in older snapshots (nil).
 public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `SceneComposer.compose` 在 `generatedAt` 的结果。
     public let base: SceneParameters
@@ -30,10 +35,13 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// recognized state as it is then (`BasePostureSchedule`). nil = the base posture holds (older snapshots, sessions, any state
     /// but sitting).
     public let basePostureTimeline: [PostureInterval]?
+    /// The current-energy reading's inputs this snapshot was composed with (`CurrentEnergyInputs(inputs)`, under every spirit policy);
+    /// nil = not recorded (older snapshots, fixtures). Not drawn under `.morningTier` (type doc).
+    public let currentEnergyInputs: CurrentEnergyInputs?
 
     /// `eveningSubtitle` **不给缺省值**：逐字段复制快照的地方（WidgetCore 的年龄行两处）在编译期就必须带上它——给缺省会静默丢字段
-    ///（阶段 4b 计划附录 B 第 2 条）。`basePostureTimeline` has a default (nil) so that the many fixtures need not change; copies
-    /// of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field.
+    ///（阶段 4b 计划附录 B 第 2 条）。`basePostureTimeline` and `currentEnergyInputs` have a default (nil) so that the many fixtures
+    /// need not change; copies of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field.
     public init(
         base: SceneParameters,
         generatedAt: Date,
@@ -42,7 +50,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         eveningEntryAt: Date?,
         ageLineUntil: Date?,
         eveningSubtitle: String?,
-        basePostureTimeline: [PostureInterval]? = nil
+        basePostureTimeline: [PostureInterval]? = nil,
+        currentEnergyInputs: CurrentEnergyInputs? = nil
     ) {
         self.base = base
         self.generatedAt = generatedAt
@@ -52,6 +61,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         self.ageLineUntil = ageLineUntil
         self.eveningSubtitle = eveningSubtitle
         self.basePostureTimeline = basePostureTimeline
+        self.currentEnergyInputs = currentEnergyInputs
     }
 
     /// This snapshot with another base and age-line end, every other field carried (the widget's age-line copies).
@@ -59,8 +69,15 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         SceneSnapshot(
             base: base, generatedAt: generatedAt, weatherTimeline: weatherTimeline, postureTimeline: postureTimeline,
             eveningEntryAt: eveningEntryAt, ageLineUntil: ageLineUntil, eveningSubtitle: eveningSubtitle,
-            basePostureTimeline: basePostureTimeline
+            basePostureTimeline: basePostureTimeline, currentEnergyInputs: currentEnergyInputs
         )
+    }
+
+    /// The current-energy reading at `date` from the inputs this snapshot was composed with (`CurrentEnergyInputs.reading(at:)`): what
+    /// the figure's spirit shows at `date` under `.currentEnergy`, from nothing recorded after `generatedAt`. nil when the snapshot
+    /// carries no inputs (older snapshots).
+    public func spiritReading(at date: Date) -> SpiritReading? {
+        currentEnergyInputs?.reading(at: date)
     }
 
     /// 手写解码：可选键一律 `decodeIfPresent`（旧快照没有 `eveningSubtitle`），其余键与合成的一致。
@@ -74,5 +91,6 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         ageLineUntil = try container.decodeIfPresent(Date.self, forKey: .ageLineUntil)
         eveningSubtitle = try container.decodeIfPresent(String.self, forKey: .eveningSubtitle)
         basePostureTimeline = try container.decodeIfPresent([PostureInterval].self, forKey: .basePostureTimeline)
+        currentEnergyInputs = try container.decodeIfPresent(CurrentEnergyInputs.self, forKey: .currentEnergyInputs)
     }
 }

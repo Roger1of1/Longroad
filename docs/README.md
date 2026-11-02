@@ -57,6 +57,7 @@
 | [2026-10-22-lp3-issued-forecast-evaluation.md](plans/2026-10-22-lp3-issued-forecast-evaluation.md) | LP3 pilot preregistration: the issued-forecast record (+60 min band per 30-minute slot), outcome responses (explicit energy answers), matching rule, baselines and metrics; amendments up to the 23 October integration |
 | [2026-10-22-lp4-scene-axes-design.md](plans/2026-10-22-lp4-scene-axes-design.md) | LP4 design (proposal, not adopted): separate slope and spirit inputs, current energy as the spirit source, additive contracts, migration steps A–C, decisions LP4-D1–D16 |
 | [2026-10-22-lp6-calibration-trial-protocol.md](plans/2026-10-22-lp6-calibration-trial-protocol.md) | LP6 protocol (proposal, not adopted): a bounded shadow trial of one personal threshold offset against the four-parameter calibration, decisions LP6-Q1–Q12 |
+| [2026-10-31-lp6-trial-analysis.md](plans/2026-10-31-lp6-trial-analysis.md) | LP6 analysis code (ready, not run on real data): how to run the development and final analyses, what they report, and every reading the code fixes |
 | [2026-10-30-behavior-week-sunday-night-preregistration.md](plans/2026-10-30-behavior-week-sunday-night-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the weekly sleep-midpoint SD test keeps the finished week's Sunday night (`rows[0...t]` for that channel only); offline lab variant, budgets and decision rule, `--behavior-week` commands |
 | [2026-10-30-swc-early-phase-cold-start-preregistration.md](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the SWC band's "first 8 weeks need ≥ 5 nights" rule restarts at a cold-start reset; 75-night outage scenario, T16 tier constraints, `--swc-early-phase` commands |
 
@@ -86,6 +87,7 @@
 | [2026-09-26-apple-watch-only.md](research/2026-09-26-apple-watch-only.md) | 车道 I 动工前的调研（HealthKit、数据层、引擎、Apple Watch 夜间数据） |
 | [2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/) | Field Notebook UI 实施前的逐屏调研：五份样稿、现有代码、端口数据、图标与字体、文档改动，加完整性批评 |
 | [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
+| [2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md) | TS-6: the replay lab's synthetic users against open wearable data (LifeSnaps, sleep-accel): variability, tails, missing-night runs, weekly rhythm and between-person spread, with candidate generator changes for a later preregistration. Checks realism, not engine validity |
 
 ## history/：已结束的记录
 

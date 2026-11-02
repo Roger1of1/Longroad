@@ -40,13 +40,21 @@ public struct SleepStageSample: Sendable, Equatable, Codable {
     public let timezoneOffset: TimeInterval
     /// 写这条样本的手表型号（`HKSourceRevision.productType`，如 `Watch7,1`）；换表检测用（裁定 R-P7-I16）。分段不看它。
     public let sourceProductType: String?
+    /// The operating-system version of the device that wrote the sample, "major.minor.patch" (`AppleNightQuality.versionText`,
+    /// from `HKSourceRevision.operatingSystemVersion`; HK-4, 1 November 2026). Recorded per night
+    /// (`AppleNightQuality.watchOSVersion`); segmentation does not read it.
+    public let sourceOSVersion: String?
 
-    public init(stage: Stage, start: Date, end: Date, timezoneOffset: TimeInterval, sourceProductType: String? = nil) {
+    public init(
+        stage: Stage, start: Date, end: Date, timezoneOffset: TimeInterval, sourceProductType: String? = nil,
+        sourceOSVersion: String? = nil
+    ) {
         self.stage = stage
         self.start = start
         self.end = end
         self.timezoneOffset = timezoneOffset
         self.sourceProductType = sourceProductType
+        self.sourceOSVersion = sourceOSVersion
     }
 
     /// 时长为正（`end > start`）；零长或倒置的样本在分段时丢弃，不崩溃。

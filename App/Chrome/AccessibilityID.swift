@@ -17,6 +17,8 @@ enum AccessibilityID {
         static let credentialClientID = "onboarding.credentialClientID"
         static let credentialSecret = "onboarding.credentialSecret"
         static let editCredentialsButton = "onboarding.editCredentialsButton"
+        /// "See an example" on the night-data page (Apple Watch path, in the footer), which opens `Example.screen`.
+        static let exampleLink = "onboarding.exampleLink"
         static let healthAccess = "onboarding.healthAccess"
         static let healthAllowButton = "onboarding.healthAllowButton"
         static let notNowButton = "onboarding.notNowButton"
@@ -65,6 +67,8 @@ enum AccessibilityID {
         static let checkInLink = "scene.checkInLink"
         static let chromeLine = "scene.chromeLine"
         static let landingCard = "scene.landingCard"
+        /// "How do you feel?" under an acute landing card (decision 12, F14), which opens the check-in as Home's footer link does.
+        static let landingCheckIn = "scene.landingCheckIn"
         static let landingDismiss = "scene.landingDismiss"
         static let landingNotRelevant = "scene.landingNotRelevant"
         static let landingUseful = "scene.landingUseful"
@@ -79,10 +83,29 @@ enum AccessibilityID {
         static let summary = "scene.summary"
         /// Home's "Notes" toggle (D-UI-14), which unfolds the readout entries in place.
         static let notesToggle = "scene.notesToggle"
+        /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
+        /// (`ExampleEntry.offersOnHome`).
+        static let exampleLink = "scene.exampleLink"
 
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
+    }
+
+    /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside
+    /// it Home's own identifiers apply (`Scene.summary`, `Scene.notesToggle`, `Scene.entry(_:)`, the `Detail` sheet): look them
+    /// up under `screen`.
+    enum Example {
+        /// The example's page (a container).
+        static let screen = "example.screen"
+        /// The "Example" mark in the header's margin.
+        static let marker = "example.marker"
+        /// The way out: "Back to my data" from Home, "Close example" from onboarding.
+        static let close = "example.close"
+        /// The switch between the calm day and the steep, rainy one.
+        static let dayToggle = "example.dayToggle"
+        /// The actions strip at the foot of the page (a container).
+        static let actions = "example.actions"
     }
 
     /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。

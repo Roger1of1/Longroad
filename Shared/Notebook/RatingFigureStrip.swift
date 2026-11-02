@@ -1,6 +1,7 @@
 import FocusSession
 import SceneRendering
 import SwiftUI
+import VitalsCore
 
 /// 五个评分小人（A3；D-UI-10 第 1 条）：专注结束自评、走动段的分段自评、打卡与 Live Activity 用同一条——从左到右是一到五的自评
 /// （`SelfRating`，`FocusConstants.ratingRange`；拖着腿、有点累、还行、不错、精神十足）。小人是生成器出的模板记号 `figure-rate-*`，

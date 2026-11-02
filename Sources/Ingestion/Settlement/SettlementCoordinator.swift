@@ -14,6 +14,8 @@ public protocol WhoopReading: Sendable {
     /// 主睡眠入睡 → 下次入睡，recovery 属周期首）；挑「昨天」用 `CycleSelection.previous`——
     /// 结算进行中周期 N 时，Apple 白天聚合的对象是 N−1 的白天（规格 4.4「昨日行为项」）。
     /// 整页都要落库：刚闭合的 N−1 在这一页里第一次带上 `end` 与最终 strain。
+    /// The Apple night reader's page can also carry earlier cycles, re-closed since the store had them (`ReclosedCycles`); the
+    /// settlement stores each of them after its day (`storeEarlierCycles`).
     func recentCycles() async throws -> [CycleRecord]
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord?
     func sleeps(start: Date, end: Date?) async throws -> [SleepRecord]
@@ -149,6 +151,9 @@ public extension HealthSummarising {
 /// 本次返回 `.noData`：写下去的话，「读不到」会被当成「昨天没戴表」定稿（`watchWornYesterday = false`、缺昨日步数、`partial`），
 /// 解锁后来源戳没变走 `.alreadySettled`，这一天再也补不上。ingest 与引擎照常：这一次 ingest 才出现一次的重放信号不能丢，
 /// 引擎只读库。`.alreadySettled` 与等打分两条路径本来就不写，照旧。解锁后的触发 3 按完整数据结算。
+/// The same holds wherever else the settlement meets the lock (research HK-1, 1 November 2026): the Apple night read of the
+/// Apple Watch night source (`AppleNightlyReader`, before anything of the page is stored) and the age service's own reads
+/// (workouts, blood pressure: `AgeService` throws the lock before the day is stored).
 ///
 /// # 退避闸与轮询节制（阶段 5 C 线，裁定 R-P5-C4；只在注入了 `traffic` 时生效：WHOOP 夜间来源的生产组合注入，测试与 Apple 夜间来源不注入）
 ///
@@ -269,7 +274,32 @@ public actor SettlementCoordinator {
         return result
     }
 
+    /// One settlement, within a `settlement` signpost interval (research BG-1): the trigger as its message, the result's case at
+    /// its end.
     private func settleUnmerged(trigger: SettlementTrigger) async -> SettlementResult {
+        let signposter = IngestionSignposts.pipeline
+        let interval = signposter.beginInterval("settlement", id: signposter.makeSignpostID(), "\(trigger.rawValue, privacy: .public)")
+        let result = await settleGoverned(trigger: trigger)
+        signposter.endInterval("settlement", interval, "\(Self.signpostLabel(result), privacy: .public)")
+        return result
+    }
+
+    /// The result's case for the settlement's signpost: no cycle ID, no time.
+    static func signpostLabel(_ result: SettlementResult) -> String {
+        switch result {
+        case .settled: "settled"
+        case .alreadySettled: "alreadySettled"
+        case .pending: "pending"
+        case .provisional: "provisional"
+        case .corrected: "corrected"
+        case .noData: "noData"
+        case .needsReauthorization: "needsReauthorization"
+        case .rateLimited: "rateLimited"
+        }
+    }
+
+    /// `settleUnmerged` without its signpost: the traffic governor's decision, then the settlement.
+    private func settleGoverned(trigger: SettlementTrigger) async -> SettlementResult {
         let governed = await governedDecision(trigger: trigger)
         if case .skip(let skipped) = governed { return skipped }
         let probe: CycleID? = if case .probe(let settled) = governed { settled } else { nil }
@@ -335,6 +365,8 @@ public actor SettlementCoordinator {
         var appleDailyChanged = false
         /// 追赶落库（周期、睡眠、补拉的 recovery）任一 `.inserted` / `.replaced`——都是目标之前的历史。
         var catchUpChanged = false
+        /// One of the page's earlier cycles, or a sleep or day stored with them, ≠ `.unchanged` (`storeEarlierCycles`): history.
+        var earlierCyclesChanged = false
         /// 审查第三步 S1：这次触发里任何落库结果 ≠ `.unchanged` 的记录所在的最早时刻（历史与目标自己的都算），交给引擎
         /// 决定从哪份检查点续跑。周期取 `start`；睡眠取 `start − DayBoundary.onsetTolerance`（按入睡时刻配对时它可能归到
         /// 开始时刻比它早半小时的周期）；recovery 与 Apple 日聚合取所属周期的 `start`。宁早勿晚：早了只是多推进几天；
@@ -354,7 +386,7 @@ public actor SettlementCoordinator {
         /// 配不到主睡眠时传 nil，所有睡眠变化都按历史算（保守）。
         func historyChanged(excludingMainSleep mainSleepID: SleepID?) -> Bool {
             let otherSleeps = mainSleepID.map { replacedSleepIDs.subtracting([$0]) } ?? replacedSleepIDs
-            return otherCyclesReplaced || !otherSleeps.isEmpty || appleDailyChanged || catchUpChanged
+            return otherCyclesReplaced || !otherSleeps.isEmpty || appleDailyChanged || catchUpChanged || earlierCyclesChanged
         }
 
         /// 目标周期自己的记录是否被来源重算。
@@ -385,8 +417,14 @@ public actor SettlementCoordinator {
         // 整页落库，按 start 升序（日志顺序稳定）。刚闭合的上一个周期昨天清晨落库时还是
         // 进行中的（end == nil、strain 未定），这一页里它第一次带上 end 与最终 strain，
         // updated_at 变了会走 .replaced → 已处理过的行多了新观测 → 引擎整段重放（承接清单 I1）。
+        // The cycles before the previous one (only the Apple night reader's page has any) are stored after their days
+        // (`storeEarlierCycles`, 1 November 2026); WHOOP's two-cycle page is stored here as before.
         var changes = IngestChanges()
-        for record in page.sorted(by: { $0.start < $1.start }) {
+        let previousCycle = CycleSelection.previous(in: page, before: cycle)
+        let earlierCycles = previousCycle.map { previous in page.filter { $0.start < previous.start } } ?? []
+        let earlierIDs = Set(earlierCycles.map(\.cycleID))
+        let latestCycles = page.filter { !earlierIDs.contains($0.cycleID) }
+        for record in latestCycles.sorted(by: { $0.start < $1.start }) {
             let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
             if outcome != .unchanged { changes.noteChange(at: record.start) }
             if record.cycleID == cycle.cycleID {
@@ -395,7 +433,10 @@ public actor SettlementCoordinator {
                 changes.otherCyclesReplaced = changes.otherCyclesReplaced || outcome.requiresReplay
             }
         }
-        let previousCycle = CycleSelection.previous(in: page, before: cycle)
+        try await storeEarlierCycles(
+            earlierCycles, latest: latestCycles, mainSleepsFrom: cycle.start.addingTimeInterval(-Self.lookbackWindow),
+            changes: &changes, at: timestamp
+        )
         if let probe, cycle.cycleID == probe, changes.earliestChange == nil {
             // 探针：还是那个已结算的周期、这一页没有任何变化——不拉睡眠、recovery 与锻炼（1 个请求），照旧本地重聚合上一周期的白天。
             logger.info("找新周期的探针：WHOOP 还没有新周期，到此为止")
@@ -864,6 +905,9 @@ public actor SettlementCoordinator {
         kind: SettlementKind, cycle: CycleRecord, row: FeatureRow, output: DailyEngineOutput?, mainSleep: SleepRecord,
         apple: AppleDailyRecord?, isAgeCalibrating: Bool, at timestamp: Date
     ) async -> DailyReport? {
+        let signposter = IngestionSignposts.pipeline
+        let interval = signposter.beginInterval("reportAssembly", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("reportAssembly", interval) }
         guard let output else {
             await recordReportFailure(cycle: cycle, reason: "引擎没有当夜输出：结算退回持续档，不落 dailyReport", at: timestamp)
             return nil
@@ -1120,6 +1164,11 @@ extension SettlementCoordinator {
     /// 缺口已按周期闭合，主路径又只拉目标前 48 小时的睡眠——这段睡眠就永远不会再拉，那些行的睡眠字段全缺。
     /// 现在任何一步失败、或进程在落库中途被杀，周期缺口都还在（周期按开始时刻升序落，停在哪里缺口就从哪里算起），
     /// 下一次触发整段重拉，已落的睡眠是 `.unchanged`。
+    ///
+    /// The Apple daytimes of the cycles it brings back (31 October 2026, `CatchUpDaytimes`): a cycle's day is read only by the
+    /// settlement that has it as "yesterday", so after a day without a successful settlement nothing had read it, and the row
+    /// kept no steps and, for the Apple Watch night source, no daytime load. They are read after the two pages and stored
+    /// between the sleeps and the cycles, under the same rule: a locked device keeps the gap for the next trigger.
     private func performCatchUp(
         page: [CycleRecord], target: CycleRecord, at timestamp: Date
     ) async -> (historyChanged: Bool, earliestChange: Date?) {
@@ -1146,9 +1195,14 @@ extension SettlementCoordinator {
                     fetchedCycles = cycles.count
                     let sleeps = try await discretionaryRequest(at: timestamp) { try await whoop.sleeps(start: start, end: nil) }
                     fetchedSleeps = sleeps.count
+                    let daytimes = try await caughtUpDaytimes(cycles: cycles, sleeps: sleeps, page: page, since: start)
                     for record in sleeps.sorted(by: { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) }) {
                         let outcome = try await store.ingest(sleep: record, fetchedAt: timestamp)
                         if outcome != .unchanged { noteChange(at: record.start.addingTimeInterval(-DayBoundary.onsetTolerance)) }
+                    }
+                    for daytime in daytimes {
+                        let outcome = try await store.ingest(appleDaily: daytime.record, fetchedAt: timestamp)
+                        if outcome != .unchanged { noteChange(at: daytime.cycleStart) }
                     }
                     for record in FeatureRowBuilder.sortedByStart(cycles) {
                         let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
@@ -1204,6 +1258,31 @@ extension SettlementCoordinator {
         return (historyChanged, earliestChange)
     }
 
+    /// The Apple daytimes of the cycles a paged catch-up brought back (`performCatchUp`, `CatchUpDaytimes`), or of the page's
+    /// earlier cycles (`storeEarlierCycles`), read before any of it is stored. A locked device or source lists not ready yet
+    /// throw, so nothing of the catch-up is stored and the gap stays for the next trigger; any other failure skips that day, as
+    /// the backfill's HealthKit step does (`BackfillService`).
+    private func caughtUpDaytimes(
+        cycles: [CycleRecord], sleeps: [SleepRecord], page: [CycleRecord], since start: Date
+    ) async throws -> [(record: AppleDailyRecord, cycleStart: Date)] {
+        let targets = CatchUpDaytimes.targets(
+            cycles: cycles, sleeps: sleeps, page: page, storedDailies: try await store.appleDailies(from: start, to: .distantFuture)
+        )
+        var daytimes: [(record: AppleDailyRecord, cycleStart: Date)] = []
+        for target in targets {
+            do {
+                daytimes.append((try await health.appleDaily(for: target.cycleID, window: target.window), target.cycleStart))
+            } catch let error as HealthSourceError where error == .protectedDataUnavailable || error == .sourceCacheNotReady {
+                throw error
+            } catch {
+                logger.error(
+                    "The Apple daytime of cycle \(target.cycleID.rawValue, privacy: .private(mask: .hash)) could not be read, skipped: \(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+        return daytimes
+    }
+
     /// 从库里取计划所需的三样再交给纯函数 `CatchUpPlanner.plan`。周期只看近 `maxCatchUpDays + 2` 天，结算只看近 `unscoredLookbackDays + 2` 天。
     /// 窗内没有页外的已闭合周期时多数一次窗口之前的周期（`observationCount`，只数不解码）：离开 app 超过 92 天的
     /// 用户窗内只有这一页，不数就会被当成首次运行、永远不追赶（WHOOP 仍能给的近 90 天周期与睡眠永久缺失）。
@@ -1226,6 +1305,54 @@ extension SettlementCoordinator {
         )
         let starts = Dictionary(storedCycles.map { ($0.cycleID, $0.start) }, uniquingKeysWith: { lhs, _ in lhs })
         return (plan, starts)
+    }
+
+    /// The page's cycles before the target's previous one (1 November 2026): the cycles the Apple night reader finds re-closed
+    /// since the store had them (`ReclosedCycles`; WHOOP's page has none). A removed night or a moved onset changed the end or
+    /// start of each, and with it possibly its main sleep and its daytime window, but its day was "yesterday" only for an earlier
+    /// morning: no settlement reads it again, the main path's sleeps start at `mainSleepsFrom` (the target's lookback), and the
+    /// catch-up leaves the page's cycles to the page. So their sleeps before `mainSleepsFrom` are stored, and each day is read
+    /// again when the stored one has another window or none (`CatchUpDaytimes`, the backfill's rule), all before the cycles and
+    /// under the catch-up's rule (`caughtUpDaytimes`): a locked device or source lists not ready yet store none of it, and the
+    /// next page carries the cycles again (the reader asks the store); any other failed read skips that day. `latest`: the page's
+    /// other cycles (the target and its previous one), already stored.
+    private func storeEarlierCycles(
+        _ earlier: [CycleRecord], latest: [CycleRecord], mainSleepsFrom: Date, changes: inout IngestChanges, at timestamp: Date
+    ) async throws {
+        guard let first = earlier.min(by: { $0.start < $1.start }) else { return }
+        let sleeps = try await mainPathRequest(at: timestamp) {
+            try await whoop.sleeps(start: first.start.addingTimeInterval(-DayBoundary.onsetTolerance), end: nil)
+        }
+        let daytimes: [(record: AppleDailyRecord, cycleStart: Date)]
+        do {
+            daytimes = try await caughtUpDaytimes(cycles: earlier, sleeps: sleeps, page: latest, since: first.start)
+        } catch let error as HealthSourceError where error == .protectedDataUnavailable || error == .sourceCacheNotReady {
+            logger.notice(
+                "The days of \(earlier.count, privacy: .public) earlier cycle(s) in the page cannot be read now (\(String(describing: error), privacy: .public)); the cycles wait for the next trigger"
+            )
+            return
+        }
+        for record in sleeps where record.start < mainSleepsFrom {
+            let outcome = try await store.ingest(sleep: record, fetchedAt: timestamp)
+            if outcome != .unchanged {
+                changes.earlierCyclesChanged = true
+                changes.noteSleepChange(record)
+            }
+        }
+        for daytime in daytimes {
+            let outcome = try await store.ingest(appleDaily: daytime.record, fetchedAt: timestamp)
+            if outcome != .unchanged {
+                changes.earlierCyclesChanged = true
+                changes.noteChange(at: daytime.cycleStart)
+            }
+        }
+        for record in FeatureRowBuilder.sortedByStart(earlier) {
+            let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
+            if outcome != .unchanged {
+                changes.earlierCyclesChanged = true
+                changes.noteChange(at: record.start)
+            }
+        }
     }
 }
 

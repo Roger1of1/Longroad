@@ -39,7 +39,9 @@ let package = Package(
         .target(name: "WhoopClient", dependencies: ["VitalsCore"]),
         .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),
         .target(name: "Storage", dependencies: ["VitalsCore"]),
-        .testTarget(name: "StorageTests", dependencies: ["Storage"]),
+        // ST-2 (1 November 2026): `Tests/StorageTests/Fixtures/` holds fixture stores and their README. `StoreFixtureTests`
+        // reads them by path (`#filePath`); they are neither compiled nor bundled.
+        .testTarget(name: "StorageTests", dependencies: ["Storage"], exclude: ["Fixtures"]),
         // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
         // 阶段 3 Task 12：`HealthKitSource.intradayBuckets` 返回 `SceneEngine.ActivityBucket`，故加 SceneEngine（它只依赖 VitalsCore）。
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine"]),
@@ -68,7 +70,8 @@ let package = Package(
             name: "ModelEngine", dependencies: ["VitalsCore"],
             swiftSettings: [.unsafeFlags(["-O"], .when(platforms: [.macOS], configuration: .debug))]
         ),
-        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
+        // TS-1 (1 November 2026): adds TestSupport (the DLM's simulation-based calibration has a full-size run behind `.slowGate`).
+        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore", "TestSupport"]),
         // 阶段 3 三个纯值语义引擎包（依赖边界见阶段 3 计划 Global Constraints）。
         // AgeEngine 带 `Resources/LifeTables.json`（阶段 3 Task 5 寿命表，`LifeTable.bundled(region:)` 经 Bundle.module 读）。
         .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
@@ -146,16 +149,18 @@ let package = Package(
         ),
         // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十二个端口协议读写组合根（`AppEnvironment` 在 app target
         // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore,
-        // WhoopClient, Insights, AgeEngine}；不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
+        // WhoopClient, Insights, AgeEngine, ActionEngine}；不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
         .target(
             name: "AppPresentation",
             // 阶段 6 T5：连接结果的映射要认 `WhoopError`（WhoopClient），显式声明，不靠 AppCore → Ingestion 的传递可见。
             // 2026-10-08：感觉打卡与详情层的端口要认 Insights 的类型（`FeelCheckIn`、`DailyReport`、`MetricSeries`…），同样显式声明。
             // 2026-10-10（Field Notebook 例外 E4）：身体年龄的早期估计与校准门（`BaselineAgeEstimate`、`CalibrationGate`、
             // `BodyAgePresentation`、`MetricContribution`）在 AgeEngine，`Readouts/` 的纯函数与 `InsightsPort.latestAgeWeekly()` 要认它们，显式声明。
+            // 31 October 2026 ("See an example"): the example day's verdict is the action engine's own sentence (`ActionCopy`,
+            // `ActionID`, `ActionParameters` in `Example/ExampleDay.swift`), declared explicitly as well.
             dependencies: [
                 "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient", "Insights",
-                "AgeEngine",
+                "AgeEngine", "ActionEngine",
             ]
         ),
         .testTarget(
@@ -174,14 +179,20 @@ let package = Package(
         .target(
             name: "InspectCore",
             // 阶段 7 T28：加 Experiment（第 12 节读 `experimentAnalysis` 事件里的有效性门，实机第 32 项的按臂应答率）。
-            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment"]
+            // LP6: CalibrationTrial (`lr-inspect lp6 <manifest>` runs the trial analysis on copied stores and encrypted exports).
+            dependencies: [
+                "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment", "CalibrationTrial",
+            ]
         ),
         .testTarget(
             name: "InspectCoreTests",
             // 阶段 7 Task 19：加 Insights（第 12 节「数据产品分布」的样本报告）。
-            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment"]
+            dependencies: [
+                "InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment",
+                "CalibrationTrial",
+            ]
         ),
-        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore"]),
+        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore", "CalibrationTrial"]),
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
         // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
         // 实地核对 1（裁定 R-F1 的回放对照）：加 AgeEngine（坡度档 `StatusItem.tier`）与 ActionEngine（动作 D 单夜骤降的阈值），只读常量与纯函数。
@@ -192,5 +203,21 @@ let package = Package(
         .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]),
         // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
+        // LP6 personal-calibration trial analysis (docs/plans/2026-10-22-lp6-calibration-trial-protocol.md; how to run it:
+        // docs/plans/2026-10-31-lp6-trial-analysis.md). Pure and deterministic, Foundation only, Linux-tested; not a product and not
+        // in project.yml, so never linked into the app or widget. The analysis works on its own neutral types; the adapters from
+        // the stored records (SceneEngine) and check-ins (Insights) are one file, `TrialAdapters.swift`.
+        .target(name: "CalibrationTrial", dependencies: ["VitalsCore", "SceneEngine", "Insights"]),
+        .testTarget(name: "CalibrationTrialTests", dependencies: ["CalibrationTrial", "SceneEngine", "Insights", "VitalsCore"]),
+        // `swift run -c release CalibrationTrialCLI synthetic` (any platform) or `... development|final <manifest.json>` on decrypted
+        // exports. Copied stores go through `lr-inspect lp6 <manifest.json>` (macOS: it opens SwiftData stores).
+        .executableTarget(name: "CalibrationTrialCLI", dependencies: ["CalibrationTrial"]),
+        // EV-3 (docs/research/2026-11-01-backend-and-prediction-research.md): proper scores for offline evaluation (the RPS and its
+        // skill scores, CORP reliability for binary events, Student-t and normal CRPS and log score, PIT and interval coverage). Pure
+        // and deterministic, Linux-tested; not a product and not in project.yml, so never linked into the app or widget. A target of
+        // its own so that the replay lab, lr-inspect and the LP6 trial analysis can each use it without depending on one another.
+        // ModelEngine: the engine's Student-t CDF and quantile (`DeterministicStats`, a VitalsCore type), so a PIT is the engine's own.
+        .target(name: "ForecastScoring", dependencies: ["ModelEngine", "VitalsCore"]),
+        .testTarget(name: "ForecastScoringTests", dependencies: ["ForecastScoring", "ModelEngine", "VitalsCore"]),
     ]
 )

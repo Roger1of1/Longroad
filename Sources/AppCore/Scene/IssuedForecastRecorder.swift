@@ -22,6 +22,13 @@ import VitalsCore
 /// first: when this cycle already holds the slot the block is not computed. The append still runs unchanged either way, so the
 /// atomic check and the erasure fence decide exactly as before (a record vanishes from a slot only through a data deletion, which
 /// the fence refuses). The shadow block is written here and read only by lr-inspect and the trial's analysis.
+///
+/// **Stored form** (31 October 2026, `IssuedForecast+SleepHistory`): a record with issue-time inputs is stored without its sleep
+/// episodes, which go once into an `IssuedForecast.SleepHistory` event on the same cycle (no copy while the cycle already holds the
+/// same bytes), written just before the record behind the same fence. A history whose write fails leaves the record whole
+/// (embedded inputs), so a stored record always has what its recomputation needs. A record refused afterwards (the slot was taken
+/// meanwhile, or a deletion began) can leave its history without a record; nothing reads such a history. When the slot is already
+/// taken at the first look, neither is written. Readers make records whole with `IssuedForecastLog`.
 public struct IssuedForecastRecorder: Sendable {
     private let store: VitalsStore
     /// LP6: computes the shadow block (one per recorder, so its weekly cache lives as long as the scene service).
@@ -34,17 +41,27 @@ public struct IssuedForecastRecorder: Sendable {
     }
 
     /// Appends `forecast` on `cycleID` unless this cycle already has an issued forecast in the same slot or `admit()` refuses.
-    /// A forecast without a shadow block gets one first (nil when it has no stored inputs). Returns whether it wrote.
+    /// A forecast without a shadow block gets one first (nil when it has no stored inputs), its week's cutoff taken in `timeZone`
+    /// (the zone it was issued in; nil uses the issue-time offset); one with inputs is stored with its sleep history apart (type
+    /// doc "Stored form"). Returns whether it wrote the record.
     @discardableResult
-    public func record(_ forecast: IssuedForecast, cycleID: String, admit: @escaping @Sendable () -> Bool) async -> Bool {
+    public func record(
+        _ forecast: IssuedForecast, cycleID: String, timeZone: TimeZone? = nil, admit: @escaping @Sendable () -> Bool
+    ) async -> Bool {
         let slotStart = IssuedForecast.slotStart(forecast.issueSlot)
         let slotEnd = IssuedForecast.slotStart(forecast.issueSlot + 1)
         var complete = forecast
-        if forecast.shadowForecasts == nil {
+        if forecast.shadowForecasts == nil || forecast.forecastInputs != nil {
             let taken: Bool = await slotIsTaken(cycleID: cycleID, slotStart: slotStart, slotEnd: slotEnd)
             if !taken {
-                let entries: [IssuedForecast.ShadowForecast]? = await shadow.shadowForecasts(for: forecast)
-                complete = forecast.withShadowForecasts(entries)
+                if forecast.shadowForecasts == nil {
+                    let entries: [IssuedForecast.ShadowForecast]? = await shadow.shadowForecasts(for: forecast, timeZone: timeZone)
+                    complete = forecast.withShadowForecasts(entries)
+                }
+                if let split = complete.storageForm(),
+                   await storeSleepHistory(split.sleepHistory, cycleID: cycleID, at: complete.issuedAt, admit: admit) {
+                    complete = split.record
+                }
             }
         }
         let detail: Data
@@ -66,6 +83,38 @@ public struct IssuedForecastRecorder: Sendable {
             Self.logger.error("Issued forecast event write failed: \(String(describing: error), privacy: .public)")
             return false
         }
+    }
+
+    /// Stores `history` on `cycleID` unless the cycle already holds the same bytes or `admit()` refuses, in one store call. True
+    /// unless it could not be encoded or the write failed (then the record stays whole). A refusal also answers true: the record's
+    /// own append asks the same fence and is refused too.
+    private func storeSleepHistory(
+        _ history: IssuedForecast.SleepHistory, cycleID: String, at: Date, admit: @escaping @Sendable () -> Bool
+    ) async -> Bool {
+        let detail: Data
+        do {
+            detail = try CanonicalJSON.encode(history)
+        } catch {
+            Self.logger.error("Sleep history not encodable, the record keeps its inputs: \(String(describing: error), privacy: .public)")
+            return false
+        }
+        do {
+            _ = try await store.appendEvent(
+                cycleID: cycleID, kind: IssuedForecast.SleepHistory.eventKind, at: at, sameCycleOnly: true
+            ) { existing in
+                guard admit() else { return nil }
+                return Self.holds(existing.map(\.detail), detail) ? nil : detail
+            }
+            return true
+        } catch {
+            Self.logger.error("Sleep history write failed, the record keeps its inputs: \(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
+
+    /// Whether `details` already contain `detail` byte for byte (a history's bytes are a function of its content).
+    static func holds(_ details: [Data], _ detail: Data) -> Bool {
+        details.contains(detail)
     }
 
     /// Append only when the fence admits and no existing record time falls in [slotStart, slotEnd).

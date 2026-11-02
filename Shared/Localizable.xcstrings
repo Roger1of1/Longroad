@@ -9484,6 +9484,150 @@
         }
       }
     },
+    "scene.example.close.home" : {
+      "comment" : "Button that closes the example opened from Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to my data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到我的数据"
+          }
+        }
+      }
+    },
+    "scene.example.close.onboarding" : {
+      "comment" : "Button that closes the example opened from onboarding.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭示例"
+          }
+        }
+      }
+    },
+    "scene.example.day.calm" : {
+      "comment" : "Example Home: switch back to the calm sample day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calm day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平缓的一天"
+          }
+        }
+      }
+    },
+    "scene.example.day.hint" : {
+      "comment" : "VoiceOver hint of the example's day switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the example on another kind of day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把示例换成另一种日子。"
+          }
+        }
+      }
+    },
+    "scene.example.day.steepRain" : {
+      "comment" : "Example Home: switch to the steep, rainy sample day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steep, rainy day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陡坡雨天"
+          }
+        }
+      }
+    },
+    "scene.example.link" : {
+      "comment" : "Pen link on the onboarding night-data page and on Home before the first picture: opens Home on sample data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See an example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先看示例"
+          }
+        }
+      }
+    },
+    "scene.example.link.hint" : {
+      "comment" : "VoiceOver hint of the See an example link.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows Home with sample data. Nothing of yours is read or saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用示例数据看看首页，不读取也不保存你的任何数据。"
+          }
+        }
+      }
+    },
+    "scene.example.marker" : {
+      "comment" : "Mark in the example Home's header margin and in the stamp of its detail sheets.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例"
+          }
+        }
+      }
+    },
     "scene.firstRun.fetchingHistory" : {
       "comment" : "Today line on Home (and a section heading on the first-run detail page) while the first import of past nights runs. Doesn't name a device; a thin line under it fills with the import, no numbers (A11).",
       "extractionState" : "manual",
@@ -10381,6 +10525,150 @@
         }
       }
     },
+    "settings.data.background.collect" : {
+      "comment" : "Subtitle of the export's progress display: reading everything that goes into the backup (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gathering your data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在整理你的数据"
+          }
+        }
+      }
+    },
+    "settings.data.background.decrypt" : {
+      "comment" : "Subtitle of the import's progress display: reading and decrypting the chosen backup (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the encrypted file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打开加密文件"
+          }
+        }
+      }
+    },
+    "settings.data.background.encrypt" : {
+      "comment" : "Subtitle of the export's progress display: encrypting the backup with its passphrase (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypting your data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加密你的数据"
+          }
+        }
+      }
+    },
+    "settings.data.background.export.title" : {
+      "comment" : "Title of the system's progress display (Live Activity) while the encrypted backup export runs, also after the person leaves the app (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导出备份"
+          }
+        }
+      }
+    },
+    "settings.data.background.import.title" : {
+      "comment" : "Title of the system's progress display (Live Activity) while a backup import runs, also after the person leaves the app (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入备份"
+          }
+        }
+      }
+    },
+    "settings.data.background.importRecords" : {
+      "comment" : "Subtitle of the import's progress display: merging the backup into this iPhone's data (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding your records"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加入你的记录"
+          }
+        }
+      }
+    },
+    "settings.data.background.replay" : {
+      "comment" : "Subtitle of the import's progress display: recalculating the history from the imported data (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating your history"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新历史记录"
+          }
+        }
+      }
+    },
+    "settings.data.background.save" : {
+      "comment" : "Subtitle of the export's progress display: writing the backup file (research BG-2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving the file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存文件"
+          }
+        }
+      }
+    },
     "settings.data.deleteAll.button" : {
       "comment" : "数据页：删除全部数据按钮（与隐私政策同名）",
       "extractionState" : "manual",
@@ -10744,13 +11032,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You see the full report first. It has no health values, WHOOP IDs or tokens."
+            "value" : "You see the full report first. It has no health readings, WHOOP IDs or tokens, though it does count the alerts and summaries sent each month."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先看到报告全文。里面没有健康读数、WHOOP 的 ID 或令牌。"
+            "value" : "先看到报告全文。里面没有健康读数、WHOOP 的 ID 或令牌，但会写每个月发了几条提醒和小结。"
           }
         }
       }
@@ -10762,13 +11050,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You see the full report first. It has no health values or identifiers."
+            "value" : "You see the full report first. It has no health readings or identifiers, though it does count the alerts and summaries sent each month."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先看到报告全文。里面没有健康读数或标识符。"
+            "value" : "先看到报告全文。里面没有健康读数或标识符，但会写每个月发了几条提醒和小结。"
           }
         }
       }
@@ -12583,13 +12871,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Used for the life table and public holidays."
+            "value" : "Used for age comparisons and public holidays."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于寿命表与公共假日。"
+            "value" : "用于年龄对照与公共假日。"
           }
         }
       }
@@ -12636,13 +12924,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Life tables & holidays"
+            "value" : "Age comparisons & holidays"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寿命表与假日"
+            "value" : "年龄对照与假日"
           }
         }
       }

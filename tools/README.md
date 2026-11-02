@@ -4,7 +4,7 @@
 |---|---|---|
 | [generate-project.sh](generate-project.sh) | 由 `project.yml` 生成 `Longroad.xcodeproj`（xcodegen）；注入 `VERSION`、构建号（提交数）与 `DEVELOPMENT_TEAM` | Mac |
 | [mac-close-out.sh](mac-close-out.sh) | 一次跑完 Mac 上的验证：测试、编 app 与 widget、UI 测试与截图、可选的终版回放；结果作为一条提交推回工作分支 | Mac |
-| [check-release-harness.sh](check-release-harness.sh) | 查 Release 构建里没有 UI 测试工装（`DVUITest`、`UITestComposition`、`ScriptedPurchaseStore`、`UITestReadouts`）；归档前跑 | Mac |
+| [check-release-harness.sh](check-release-harness.sh) | Builds the three shipping variants (Release, Internal, Beta) and checks each bundle: no DEBUG or UI-test harness (`DVUITest`, `UITestComposition`, `ScriptedPurchaseStore`, the DEBUG launch arguments, …), and a privacy manifest that declares every required-reason API the executable references. Run it before archiving; `mac-close-out.sh --with-app` runs it (`--no-build`) on its own builds | Mac |
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
 | [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
 | [strings.py](strings.py) | 字串目录工具：`add` / `remove` / `format` / `check` / `merge`（git 合并驱动）/ `selftest` | 任意 |
@@ -13,11 +13,15 @@
 | [whoop_probe.py](whoop_probe.py) | WHOOP API v2 的运行时行为实测（PKCE、打分延迟分布；实机清单第 0–3 项） | 任意，要 WHOOP 开发者凭据 |
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
 | [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
+| [forecast_scoring_reference.py](forecast_scoring_reference.py) | Independent reference values for the EV-3 scoring harness (`Sources/ForecastScoring`): Student-t and normal CRPS by numerical integration of the definition, elementary log scores, PIT values and the t₂ quantile, a CORP example with a brute-force isotonic fit, and Weigel's ensemble expectation in exact rationals; `Tests/ForecastScoringTests` pins what it prints (numpy) | Any |
 | [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
+| [replay-realism/](replay-realism/) | Research TS-6: the replay lab's synthetic users against open wearable data. `fetch.py` takes the smallest useful subset of LifeSnaps, sleep-accel and BIDSleep (HTTP range requests, outside the repository), `dump-synthetic.sh` writes the null population's nights from a scratch package, `realism.py` computes the same realism statistics on both (standard library; run with `python3 -I`). A check only: it changes no generator, engine or replay number | Linux or macOS (the dump needs a Swift toolchain) |
 | [linux-check/app-typecheck/](linux-check/app-typecheck/) | Type-checks App, Widget, UITests and the Mac-only packages on Linux against stub Apple frameworks (`run-all.sh`, about 10 minutes); a pre-flight for the Mac round, not a substitute | Linux |
 | [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
 | [rig-assets/import_psd.py](rig-assets/import_psd.py) | 画师 PSD → 零件 PNG + `manifest.json` + 检查图（要 `psd-tools`） | 任意 |
 | [run-simulator.sh](run-simulator.sh) | Builds the app (Debug) and opens it in the iOS Simulator with sample data (the UI tests' `-DVUITest <scenario>`, optional `light`/`dark`), to look at the picture without Xcode's UI | macOS |
+| [store-screenshots.sh](store-screenshots.sh) | The App Store screenshots in one command ([below](#app-store-screenshots)): one simulator per display size, a 9:41 status bar, only `StoreScreenshotTests`, checked shots and contact sheets → `docs/store-screenshots/` | macOS |
+| [store-screenshots.py](store-screenshots.py) | Its helper (standard library, Python 3.9): picks or creates the simulators, checks the shots (PNG, exact size, no alpha; none missing, alike or blank), removes an all-opaque alpha channel, draws the contact sheets; `selftest` runs its checks on synthetic data | Any |
 | [watercolor-art/build_scene_art.py](watercolor-art/build_scene_art.py) | The watercolor picture's art (D-UI-13): the procedural sky, hill, sun, cloud and rain, light and dark → `Sources/SceneRendering/Resources/watercolor-*.png`; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`). Until 28 October 2026 it also cut the PSD into the figure's five pieces | Any |
 | [watercolor-art/build_figure_parts.py](watercolor-art/build_figure_parts.py) | The figure's 20 part images (the illustrator's PSD as cut by the parts lab, `examples/character-parts-lab/art`; or `--parts DIR`, `--ref REV`) at 0.375 image px per PSD px → `Sources/SceneRendering/Resources/figure-part-*.png`, the generated table `Sources/SceneRendering/FigurePartArt.swift` and `figure-parts.json` for the Python tools; `--check` compares pixels and both tables; deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
 | [watercolor-art/figure_parts.py](watercolor-art/figure_parts.py) | Module: the part images composed as the app draws the PSD's drawn pose, any pose drawn strip by strip as `WatercolorFigure` draws it (`draw_pose`), and the former five pieces for the mock-ups' compositors (`docs/specs/ui-mocks/*/src/picture.py`) | Any |
@@ -45,6 +49,45 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 
 链接失败时脚本先留下链接器的原话，再 `swift package clean` 重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
 
+## App Store screenshots
+
+Run it once the illustrator's final art is in the app ([release doc, section 4](../docs/release/app-store-submission.md)):
+store screenshots of placeholder art read as an unfinished app. About 15–25 minutes.
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/store-screenshots.sh
+```
+
+| Option | Effect |
+|---|---|
+| `--locales en-US,zh-Hans` | Also Simplified Chinese (default: `en-US` only) |
+| `--devices iPhone-17-Pro` | One display size (default: both, `iPhone-17-Pro-Max,iPhone-17-Pro`) |
+| `--push` | Then commit `docs/store-screenshots/` and push the checked-out work branch (refuses `main`) |
+| `LONGROAD_STORE_TMP=<dir>` | Where logs, result bundles and build products go (default `/tmp`) |
+
+- **Devices.** One simulator per App Store display size, created on the first run on the newest iOS runtime and reused:
+  "Longroad Store iPhone 17 Pro Max" (1320 × 2868, Dynamic Island large display, 6.9-inch) and "Longroad Store iPhone 17
+  Pro" (1206 × 2622, Dynamic Island medium display, 6.3-inch: the size App Store Connect requires). Each boots in the light
+  appearance with the status bar set to 9:41, full Wi-Fi and cellular bars and a full battery
+  (`xcrun simctl status_bar … override`).
+- **Stops.** The app and its UI tests are built once (Debug); then only `StoreScreenshotTests` runs, once per simulator. Its
+  stops are in `UITests/Support/StoreScreenshots.swift`, one line each, numbered in product-page order; every stop runs as
+  the public build (`-DVPublicBuild`), light, at the default text size, with the UI tests' synthetic data, and fails if its
+  screen shows WHOOP, trial wording or a price. The test is skipped in every other run, so the close-out round does not take
+  the set.
+- **Checks.** `store-screenshots.py collect` reads the manifest the test attaches and fails on a missing stop, a size other
+  than the display's exact pixels, anything but a PNG, transparency (an all-opaque alpha channel is removed, since App Store
+  Connect refuses alpha channels), two identical shots or more than 10 per size; the contact sheet fails on a blank shot.
+  Any failure leaves `docs/store-screenshots/` as it was and keeps the logs and the shots that passed in
+  `/tmp/longroad-store-screenshots/`.
+- **Output.** `docs/store-screenshots/<locale>/<device>/NN-<stop>.png` (upload each folder's files in order to the matching
+  display size), `docs/store-screenshots/<locale>/contact-sheet-<device>.png` and `docs/store-screenshots/last-run.txt`
+  (commit, Xcode, runtime, stops).
+- The times inside the app (the weather, the focus session's start) follow the Mac's clock; the script warns when it runs
+  outside 08:00–19:00.
+- Off the Mac: `python3 -I tools/store-screenshots.py selftest` checks the PNG handling, the alpha removal and the simulator
+  choice.
+
 ## 云端 Linux 自查
 
 ```sh
@@ -54,8 +97,9 @@ LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（�
 ```
 
 `run.sh` 先核对 Field Notebook 记号的生成物（`notebook-icons/build.py --check`，有出入即停），再把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
-HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。按位指纹一类（名字里带「指纹」「逐位」，约 16 条）
-在 Linux 上已知是红的（数学库末位不同，以 macOS 为准）；其余失败都当真的看。
+HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。Every failure counts: since TS-4
+(1 November 2026) the bitwise fingerprint tests carry a glibc value beside the macOS one (the macOS value stays the authority),
+so the run is expected to be fully green (`docs/architecture.md`, sections 6 and 7).
 
 ## 真实数据核对（`lr-inspect`）
 

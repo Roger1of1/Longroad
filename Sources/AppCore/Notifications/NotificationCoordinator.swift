@@ -15,6 +15,7 @@ import VitalsCore
 /// | `notificationSent` | 急性：决定推送、过了日闸之后立即（先落事件再调度——宁可丢一条也不重推）；周报：过了送达时刻后的下一次运行 | `NotificationRecord` |
 /// | `notificationScheduled` | 周报预约或改约、且内容与当前预约不同 | `NotificationRecord` |
 /// | `notificationRevised` | 已推送的急性红夜后来被改标 TRANSIENT_IMMUNE（规格 7.1 R3），每条一次；不推送 | `NotificationRevision` |
+/// | `notificationUpdated` | A later red night of a cluster whose push has gone out (decision 12, F3: one push per red cluster); not pushed, the cluster's landing card shows it; one per night and content | `NotificationUpdate` |
 /// | `notificationFeedback` | 「有用 / 无关」动作 | `NotificationFeedback` |
 /// | `actionFeedback` | 只有周动作 W 的周报收到「有用 / 无关」（阶段 4b Task 16，裁定 R-A18） | `NotificationFeedback`（层 = 行为层） |
 ///
@@ -23,6 +24,8 @@ import VitalsCore
 ///
 /// **入口**（`TriggerHub` 调）：
 /// - `afterSettlement()`：结算成功后——确认已过时刻的周报 → R3 改写 → 急性决定（今夜 = 最新结算的周期）→ 周报重算。
+///   (The blood pressure prompt after an Apple Watch hypertension notification is gone: Roger, 1 November 2026, decision 12, F1.
+///   The notifications are still read, for body age's range only.)
 /// - `appBecameActive()`：进前台没有新结算时——确认周报 → 周报重算。
 /// - `recordFeedback(notificationID:useful:)`：app 的通知中心代理转来的动作。
 ///
@@ -49,8 +52,6 @@ public actor NotificationCoordinator {
     private let isForeground: @Sendable () -> Bool
     /// 周报的「一件事」候选（类型注释「周动作」）；nil = 没有周动作。
     private let weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)?
-    /// 此刻之前近 90 天里最新一次 Apple Watch 血压提示事件的结束时刻（类型注释「建议测血压」）；nil = 不提示。
-    private let latestBloodPressureNotice: (@Sendable (Date) async -> Date?)?
     /// 通知文案的语言（阶段 5 copy-en；组合根在边界上决定）。记录里只存结构化的四要素，调度时按它渲染。
     private let language: CopyLanguage
     private let logger = Logger(subsystem: "com.longroad.app", category: "notification-decisions")
@@ -58,14 +59,12 @@ public actor NotificationCoordinator {
     private var queueTail: Task<Void, Never>?
 
     /// - `weeklyAction`：周报的「一件事」候选（送达时刻、周序号 → 候选）；缺省 nil = 没有周动作。
-    /// - `latestBloodPressureNotice`：此刻 → 近 90 天最新一次 Apple Watch 血压提示事件的结束时刻（组合根接 HealthKit）；缺省 nil = 不提示。
     /// - `language`：通知文案的语言（没有缺省值：漏传是编译错误）。
     public init(
         store: VitalsStore, engine: EngineService, scheduler: any NotificationScheduling, gate: AcuteNotificationGate,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
         isForeground: @escaping @Sendable () -> Bool,
         weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)? = nil,
-        latestBloodPressureNotice: (@Sendable (Date) async -> Date?)? = nil,
         language: CopyLanguage
     ) {
         self.store = store
@@ -77,11 +76,10 @@ public actor NotificationCoordinator {
         self.calendar = calendar
         self.isForeground = isForeground
         self.weeklyAction = weeklyAction
-        self.latestBloodPressureNotice = latestBloodPressureNotice
         self.language = language
     }
 
-    /// 结算成功之后：确认周报送达 → R3 改写 → 急性决定 → 周报重算 → 「建议测血压」。
+    /// 结算成功之后：确认周报送达 → R3 改写 → 急性决定 → 周报重算。
     public func afterSettlement() async {
         await serially {
             let at = self.now()
@@ -90,7 +88,6 @@ public actor NotificationCoordinator {
             await self.reviseTransientImmune(at: at)
             await self.decideAcute(at: at, guards: guards)
             await self.refreshWeekly(at: at, guards: guards)
-            await self.promptBloodPressureCheck(at: at)
         }
     }
 
@@ -195,11 +192,18 @@ public actor NotificationCoordinator {
             let decision = AcutePushPolicy.decide(
                 tonight: tonight, history: nights, delivered: delivered, guards: guards, now: at, calendar: calendar
             )
-            guard case .deliver(let record) = decision else {
-                if case .none(let reason) = decision, tonight.isRed {
+            let record: NotificationRecord
+            switch decision {
+            case .none(let reason):
+                if tonight.isRed {
                     logger.notice("红夜 \(tonight.cycleID, privacy: .private(mask: .hash)) 不推送：\(reason, privacy: .public)")
                 }
                 return
+            case .updateCard(let update):
+                try await recordUpdate(update, at: at)
+                return
+            case .deliver(let deliver):
+                record = deliver
             }
             guard await gate.permitAcuteRed(on: record.deliverAt) else {
                 logger.notice("红夜 \(tonight.cycleID, privacy: .private(mask: .hash)) 被急性日上限挡下")
@@ -216,6 +220,21 @@ public actor NotificationCoordinator {
         }
     }
 
+    /// A later red night of a cluster that has had its push (decision 12, F3): log `notificationUpdated` for the cluster's
+    /// notification, schedule nothing. A night settled again with the same facts (provisional to final) is not logged twice;
+    /// the check and the append are one store call, so two coordinators cannot both log it (type comment, 跨实例).
+    private func recordUpdate(_ update: NotificationUpdate, at: Date) async throws {
+        let detail = try CanonicalJSON.encode(update)
+        let written = try await store.appendEvent(
+            cycleID: update.cycleID, kind: AppCoreConstants.Notification.updatedEventKind, at: at, sameCycleOnly: true
+        ) { existing in
+            existing.contains { (try? CanonicalJSON.decode(NotificationUpdate.self, from: $0.detail))?.repeats(update) == true }
+                ? nil : detail
+        }
+        guard written != nil else { return }
+        logger.notice("红夜 \(update.cycleID, privacy: .private(mask: .hash)) 不推送：更新了急性通知 \(update.notificationID, privacy: .private(mask: .hash)) 的落点卡片")
+    }
+
     /// 回看窗内每个周期最新的一条 engineRun（按记录时刻，后写的覆盖先写的：同日重跑、N−1 次日补全）。解不开的跳过。
     /// Rows that start before the window are left out (`EngineRunWindow`), so the morning after a full replay does not decode
     /// the whole history.
@@ -230,7 +249,8 @@ public actor NotificationCoordinator {
             }
             latest[digest.cycleID.rawValue] = AcuteNight(
                 cycleID: digest.cycleID.rawValue, dayIndex: digest.dayIndex, isRed: digest.cusumIsRed,
-                statistic: digest.cusumStatistic, threshold: digest.cusumThreshold, labels: digest.labels.sorted()
+                statistic: digest.cusumStatistic, threshold: digest.cusumThreshold, labels: digest.labels.sorted(),
+                respiratoryZ: digest.baselineZ?[.respiratoryRate], skinTempZ: digest.baselineZ?[.skinTemp], verdict: digest.acute
             )
         }
         return latest.values.sorted { $0.dayIndex < $1.dayIndex }
@@ -262,35 +282,6 @@ public actor NotificationCoordinator {
         } catch {
             logger.error("R3 通知改写失败：\(String(describing: error), privacy: .public)")
         }
-    }
-
-    // MARK: - 私有：建议测血压（规格 6.3）
-
-    /// 规格 6.3「高血压提示事件 … 同时触发一次『建议测血压』提示」：近 90 天里最新一次 Apple Watch 血压提示比上次提示过的新 → 预约一条
-    /// 本地通知（不带反馈类别、不进 PPV、不落 `notificationSent`；时段同急性：07:00–22:00 立即，否则顺延到 07:00），先把这次事件记进
-    /// App Group 再预约（同急性「宁可丢一条也不重推」），同一次事件只提一次（按整秒比，`BloodPressurePromptMarker`）。事件结束已超过
-    /// `bloodPressurePromptMaxAgeDays` 天（升级后第一次结算读到几周前的旧事件）只记下、不提。读不到事件按没有。
-    private func promptBloodPressureCheck(at: Date) async {
-        guard let latestBloodPressureNotice, let event = await latestBloodPressureNotice(at) else { return }
-        let key = AppCoreConstants.Notification.bloodPressurePromptDefaultsKey
-        let eventSecond = BloodPressurePromptMarker.second(of: event)
-        if let data = defaults.data(forKey: key), let prompted = try? CanonicalJSON.decode(BloodPressurePromptMarker.self, from: data),
-           prompted.eventSecond >= eventSecond {
-            return
-        }
-        defaults.set(try? CanonicalJSON.encode(BloodPressurePromptMarker(eventSecond: eventSecond)), forKey: key)
-        let maxAge = TimeInterval(AppCoreConstants.Notification.bloodPressurePromptMaxAgeDays) * 86_400
-        guard at.timeIntervalSince(event) <= maxAge else {
-            logger.notice("Apple Watch 的血压提示已超过 \(AppCoreConstants.Notification.bloodPressurePromptMaxAgeDays, privacy: .public) 天：只记下，不提")
-            return
-        }
-        let copy = NotificationCopy.bloodPressurePrompt(language: language)
-        let spec = NotificationRequestSpec(
-            id: AppCoreConstants.Notification.bloodPressureIDPrefix + String(eventSecond),
-            at: AcutePushPolicy.deliveryTime(now: at, calendar: calendar), title: copy.title, body: copy.body, isTimeSensitive: false
-        )
-        await scheduler.schedule([spec])
-        logger.notice("Apple Watch 给过血压提示：预约了一条「建议测血压」")
     }
 
     // MARK: - 私有：周报
@@ -414,6 +405,14 @@ public actor NotificationCoordinator {
         }
     }
 
+    /// For the landing card: every later red night logged for a pushed cluster (`notificationUpdated`, decision 12 F3; oldest
+    /// first, undecodable ones skipped). Read only.
+    public static func landingUpdates(store: VitalsStore) async throws -> [NotificationUpdate] {
+        try await store.events(kind: AppCoreConstants.Notification.updatedEventKind).compactMap {
+            try? CanonicalJSON.decode(NotificationUpdate.self, from: $0.detail)
+        }
+    }
+
     private static func loadPending(_ defaults: SharedDefaults) -> NotificationRecord? {
         guard let data = defaults.data(forKey: AppCoreConstants.Notification.weeklyPendingDefaultsKey) else { return nil }
         return try? CanonicalJSON.decode(NotificationRecord.self, from: data)
@@ -427,7 +426,7 @@ public actor NotificationCoordinator {
     private static func requestSpec(
         _ record: NotificationRecord, isTimeSensitive: Bool, language: CopyLanguage
     ) -> NotificationRequestSpec {
-        let copy = NotificationCopy.render(record.facts, language: language)
+        let copy = NotificationCopy.render(record, language: language)
         return NotificationRequestSpec(
             id: record.id, at: record.deliverAt, title: copy.title, body: copy.body, isTimeSensitive: isTimeSensitive,
             categoryID: AppCoreConstants.Notification.feedbackCategoryID
@@ -437,7 +436,9 @@ public actor NotificationCoordinator {
     /// engineRun / finding 的 detail 是 `EngineService` 的默认日期口径（其中没有日期），用普通解码器。
     private static let engineRunDecoder = JSONDecoder()
 
-    /// engineRun detail 里急性决定用得到的几个键（整份 `DailyEngineOutput` 约 10 KB，特征输出不解）。
+    /// engineRun detail 里急性决定用得到的几个键（整份 `DailyEngineOutput` 约 10 KB，特征输出不解）。`baselineZ` and `acute`
+    /// name the secondary channel (decision 12, F4); both are in every engineRun the engine writes, optional here only so that a
+    /// detail without them still gives its night.
     private struct EngineRunDigest: Decodable {
         let cycleID: CycleID
         let dayIndex: Int
@@ -445,6 +446,8 @@ public actor NotificationCoordinator {
         let cusumStatistic: Double
         let cusumIsRed: Bool
         let cusumThreshold: Double?
+        let baselineZ: [AcuteChannel: Double]?
+        let acute: AcuteVerdict?
     }
 
     /// 串行（类型注释）：排在前一个入口之后执行。

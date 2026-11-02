@@ -2,8 +2,10 @@
 # 云端 Linux 自查：把当前工作区的 Sources / Tests / App / docs 同步进一个只含纯逻辑包与回放实验室的工作树（Package.swift.linux，
 # Ingestion 只收 import 纯的文件），编译并跑测试。
 # 用法：tools/linux-check/run.sh [swift test 的参数，如 --filter InsightsTests]；先跑过 setup-swift.sh。
-# 已知的平台差异（macOS 上是绿的，不是回归）：按位指纹一类（名字里带「指纹」「逐位」，Linux 与 macOS 的数学库末位不同，阻断 B3）。
-# 其余失败都当真的看。
+# Every failure counts. Since TS-4 (1 November 2026) the bitwise fingerprint tests carry a glibc value beside the macOS one
+# (`Tests/TestSupport/PlatformFingerprint.swift`: Linux and macOS round some libm results differently in the last place, B3), and
+# the decisions they feed are pinned once for both platforms, so the run is expected to be fully green. The macOS values stay the
+# authority; official numbers come from macOS.
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 CHECK=${LINUX_CHECK_DIR:-/tmp/longroad-linux-check}
@@ -29,7 +31,8 @@ if [ ! -d "$CHECK" ]; then
     git -C "$ROOT" worktree add --detach "$CHECK" HEAD -q
 fi
 # examples/: the source guards scan it too (ThirdPartyDependencyGuardTests), and the parts lab lives there since 28 October 2026.
-for d in Sources Tests App Widget Shared UITests tools docs examples; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
+# ci_scripts/: the Xcode Cloud scripts, checked by ProjectSchemeGuardTests.
+for d in Sources Tests App Widget Shared UITests tools docs examples ci_scripts; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 # 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
 cp "$ROOT/project.yml" "$CHECK/project.yml"
@@ -51,14 +54,20 @@ failed=$( { grep -E "^✘ Test .* failed after" test.log | grep -v "^✘ Test ru
     grep -E "^Test Case .* failed" test.log; } | sort -u || true)
 [ -z "$failed" ] || echo "$failed"
 tail -1 test.log
-# Exit 1 on any failure other than the known bitwise-fingerprint tests (named with 指纹 or 逐位, see above), and on a run that
-# failed without naming a test (a crash): the full log is $CHECK/test.log.
-unexpected=$(grep -vE '指纹|逐位' <<<"$failed" || true)
-if [ -n "$unexpected" ]; then
-    echo "linux-check: failures beyond the known fingerprint tests (log: $CHECK/test.log)" >&2
+# Exit 1 on any failed test (there are no known failures since TS-4, see above), on a run that failed without naming a test, and
+# on a run that never reached its summary (a crash): the full log is $CHECK/test.log. Known issues (`withKnownIssue`) are not
+# failures and do not count.
+if [ -n "$failed" ]; then
+    echo "linux-check: failed tests (log: $CHECK/test.log)" >&2
     exit 1
 fi
-if [ "$status" != 0 ] && [ -z "$failed" ]; then
+if [ "$status" != 0 ]; then
     echo "linux-check: swift test exited with status $status without naming a failed test (log: $CHECK/test.log)" >&2
+    exit 1
+fi
+# A run that traps ends before Swift Testing prints its summary. Every finished run prints the summary line, so its absence is a
+# crash even when no test was named.
+if ! grep -qE "^(✔|✘) Test run with" test.log; then
+    echo "linux-check: the run ended before the Swift Testing summary, status $status (a crash?): log $CHECK/test.log" >&2
     exit 1
 fi

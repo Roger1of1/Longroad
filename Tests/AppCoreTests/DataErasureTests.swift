@@ -475,6 +475,31 @@ struct DataErasureTests {
         #expect(!DataErasureService.isExportFile("Longroad-20260924.txt"))
         #expect(!DataErasureService.isExportFile("backup.lrbackup"))
     }
+
+    @Test("Export files are written atomically with Data Protection class A, exactly (research PR-1): read back wherever the volume reports a class")
+    func exportFilesAreClassA() throws {
+        let options = AppCoreConstants.DataRights.exportWritingOptions
+        #expect(options.contains(.atomic))
+        // Class A and no other class, asked option by option: on Xcode 27.1's macOS SDK `options ∩ .fileProtectionMask` was not
+        // `.completeFileProtection` although the options are exactly [.atomic, .completeFileProtection] (Xcode Cloud build 8,
+        // 1 November 2026), so the raw values are printed on a failure.
+        let raw = "options \(options.rawValue), mask \(Data.WritingOptions.fileProtectionMask.rawValue), A \(Data.WritingOptions.completeFileProtection.rawValue)"
+        #expect(options.contains(.completeFileProtection), "class A: \(raw)")
+        #expect(!options.contains(.completeFileProtectionUnlessOpen), "not class B: \(raw)")
+        #expect(!options.contains(.completeFileProtectionUntilFirstUserAuthentication), "not class C: \(raw)")
+        #expect(!options.contains(.noFileProtection), "not class D: \(raw)")
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("export-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent(AppCoreConstants.DataRights.exportFilePrefix + "20261101.lrbackup")
+        // A Mac volume without Data Protection may refuse class A; the app writes exports on iOS, where every volume has it.
+        guard (try? Data("sealed".utf8).write(to: file, options: options)) != nil else { return }
+        let value = try FileManager.default.attributesOfItem(atPath: file.path)[.protectionKey]
+        if let protection = (value as? FileProtectionType)?.rawValue ?? (value as? String) {
+            #expect(protection == FileProtectionType.complete.rawValue)
+        }
+    }
 }
 
 /// 墓碑读法（与组合根的准入同一个口径）。

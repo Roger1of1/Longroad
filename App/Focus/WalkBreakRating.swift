@@ -2,6 +2,7 @@ import AppPresentation
 import FocusSession
 import SceneRendering
 import SwiftUI
+import VitalsCore
 
 /// 走动段的分段自评（阶段 6 裁定 R-P6-11；A3；样稿 focus-and-feeling 的 `.ask` + `.rate`）：一句小型大写的问话 + 五个评分小人
 ///（`RatingFigureStrip`，与结束弹层、打卡、Live Activity 同一条），对象是刚结束的那个读段（`prompt`，画出来时就定了，点按时不重算）。

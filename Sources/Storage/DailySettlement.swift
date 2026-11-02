@@ -11,20 +11,22 @@ public enum DataQuality: String, Sendable, CaseIterable {
     case unavailable
 }
 
-/// The current `DailySettlement`: the class nested in `VitalsSchema.V3`.
+/// The current `DailySettlement`: the class nested in `VitalsSchema.V5`.
 ///
-/// Code everywhere uses this alias, never `VitalsSchema.V3.DailySettlement`. The class stays nested in `V3`, the
-/// namespace of the version that gave it this layout; do not move it (`VitalsSchema.V3` says why).
-public typealias DailySettlement = VitalsSchema.V3.DailySettlement
+/// Code everywhere uses this alias, never `VitalsSchema.V5.DailySettlement`. The 4.0.0 class it replaced stays frozen in
+/// `VitalsSchema.V3` (`DailySettlementV4.swift`) for the migration from V4.
+public typealias DailySettlement = VitalsSchema.V5.DailySettlement
 
-extension VitalsSchema.V3 {
+extension VitalsSchema.V5 {
     /// 结算结果（组件不读这张表，只读场景快照）。
     ///
-    /// 28 columns: the 15 settled in phases 1 and 2, and the 13 age and microlife columns phase 3 (Task 10) added in
-    /// schema 3.0.0, all with defaults.
+    /// Schema 5.0.0: the 28 columns of 4.0.0 (`VitalsSchema.V3.DailySettlement`) with one change (owner decision 10, research
+    /// ST-1): the context labels are stored as explicit `Data`, `contextLabelsPayload` (`ArrayColumnCoding`, a JSON array),
+    /// instead of a `[String]` column that SwiftData maps as transformable. `contextLabels` reads and writes them as before,
+    /// so callers do not change; it is not a column, so no `#Predicate` or sort can name it. `SchemaV5Tests` pins the layout.
     @Model
     public final class DailySettlement {
-        // MARK: - 阶段 1/2 定稿的 15 列，不改
+        // MARK: - 阶段 1/2 定稿的 15 列（5.0.0 起标签存为 `contextLabelsPayload`）
 
         public var cycleID: String = ""
         public var sleepID: String = ""
@@ -43,8 +45,9 @@ extension VitalsSchema.V3 {
 
         /// 四档状态，0 最低（Recover）到 3 最高（Go For It）。
         public var statusTier: Int = 0
-        /// 上下文标签的 rawValue 列表。
-        public var contextLabels: [String] = []
+        /// The context labels' raw values (`ContextLabel.rawValue`) in their stored order, as a JSON array; zero bytes = none
+        /// (`ArrayColumnCoding`). Read and write them through `contextLabels`.
+        public var contextLabelsPayload: Data = Data()
 
         public var headline: String = ""
         public var advice: String = ""
@@ -89,6 +92,15 @@ extension VitalsSchema.V3 {
         /// （V2 迁移来的旧行，或阶段 3 之前写入的行）。
         public var ageEngineVersion: String = ""
 
+        // MARK: - Typed accessor (not a column)
+
+        /// 上下文标签的 rawValue 列表，按存入的顺序（`SettlementCoordinator` 存的是排好序的）。Decoded from and encoded into
+        /// `contextLabelsPayload` on every access.
+        public var contextLabels: [String] {
+            get { ArrayColumnCoding.strings(from: contextLabelsPayload) }
+            set { contextLabelsPayload = ArrayColumnCoding.data(fromStrings: newValue) }
+        }
+
         public init(
             cycleID: String = "", sleepID: String = "",
             sourceUpdatedAt: Date = Date(timeIntervalSince1970: 0),
@@ -123,7 +135,7 @@ extension VitalsSchema.V3 {
             self.baselineAgeLower = baselineAgeLower
             self.baselineAgeUpper = baselineAgeUpper
             self.statusTier = statusTier
-            self.contextLabels = contextLabels
+            self.contextLabelsPayload = ArrayColumnCoding.data(fromStrings: contextLabels)
             self.headline = headline
             self.advice = advice
             self.dataQuality = dataQuality

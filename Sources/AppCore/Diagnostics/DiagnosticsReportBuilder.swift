@@ -9,6 +9,13 @@ import Ingestion
 /// 不读）、细于「日」的时刻（闸的截止、上次轮询、回填窗口的时刻）、任何标识符（周期号、睡眠号、WHOOP 用户号、令牌、回填游标、
 /// 回填停在哪个周期）、任何自由文本（降级的 reason、回填的问题详情、MetricKit 的终止原因与调用栈）。事件种类与降级 key 是代码里的
 /// 标识，长得不像标识的归到 `(other)`。最后整篇过一遍 `DiagnosticsRedactor`，替换数写在末尾（正常为 0）。
+/// Since research PR-3 the report also counts the notifications sent per local month (strain alerts and weekly summaries,
+/// `NotificationMonthCounts`), so it says so wherever it is described (its header line, Settings, the privacy policy, the
+/// support page; 1 November 2026): no health readings, but those counts.
+///
+/// Research BG-1 (1 November 2026) adds the background refresh's latest runs and the HealthKit observer deliveries. A run
+/// shows its start as its local day only; its other times are durations (the delay after the requested earliest begin date,
+/// the time used, the time until the system's expiration handler), never a time of day.
 ///
 /// 报告用英文（给客服与开发者看，不是界面文案，不走本地化）。
 public enum DiagnosticsReportBuilder {
@@ -23,7 +30,8 @@ public enum DiagnosticsReportBuilder {
         lines.append("- Device: \(safe(env.deviceModel)), \(safe(env.osVersion))")
         let versions = inputs.versions.keys.sorted().map { "\(identifier($0)) \(safe(inputs.versions[$0] ?? ""))" }
         lines.append("- Components: " + (versions + ["Schema \(safe(inputs.schemaVersion))"]).joined(separator: ", "))
-        lines.append("- Contains no health values, no identifiers and no times finer than a day.")
+        lines.append("- Contains no health readings, no identifiers and no times finer than a day. "
+            + "It does count the strain alerts and weekly summaries sent each month.")
 
         lines += section("Events by kind", table(["kind", "count"], counted(inputs.eventCounts)))
         lines += section("Degradation keys", table(["key", "count"], counted(inputs.degradationKeys)))
@@ -35,12 +43,15 @@ public enum DiagnosticsReportBuilder {
             lines += section("WHOOP requests", whoop(inputs))
         }
         lines += section("First-launch backfill", backfill(inputs.backfill))
-        let background = inputs.backgroundRefresh
-        lines += section("Background refresh", [
-            "- Runs: \(background.runs), succeeded: \(background.succeeded), failed: \(background.failed), "
-                + "unfinished (expired or killed): \(background.unfinished)",
-            "- Last run on: \(background.lastRunDay.map(safe) ?? "never")",
-        ])
+        lines += section("Background refresh", backgroundRefresh(inputs.backgroundRefresh))
+        lines += section(
+            "HealthKit observer deliveries (last \(AppCoreConstants.Diagnostics.observerDeliveryDays) days)",
+            observerDeliveries(inputs.observerDeliveries)
+        )
+        lines += section(
+            "Notifications sent (latest \(AppCoreConstants.Diagnostics.notificationMonths) months with any)",
+            notifications(inputs.notificationMonths)
+        )
         lines += section("Pipeline gate (since launch)", inputs.pipeline.map { gate in
             [
                 "- Generations issued: \(gate.generationsIssued), handover waits: \(gate.handoverWaits), "
@@ -57,6 +68,111 @@ public enum DiagnosticsReportBuilder {
     }
 
     // MARK: - 各节
+
+    /// The lifetime counts, then over the kept runs (research BG-1): expirations, runs short of time, the time used and the delay
+    /// after the request (median and longest), the steps that lacked time, and the latest runs one by one, newest first.
+    private static func backgroundRefresh(_ stats: BackgroundRefreshStats) -> [String] {
+        var lines = [
+            "- Runs: \(stats.runs), succeeded: \(stats.succeeded), failed: \(stats.failed), "
+                + "unfinished (expired or killed): \(stats.unfinished)",
+            "- Expired (the system's expiration handler): \(stats.expired)",
+            "- Last run on: \(stats.lastRunDay.map(safe) ?? "never")",
+        ]
+        let runs = stats.recent
+        guard !runs.isEmpty else { return lines }
+        let short = runs.filter { !$0.skipped.isEmpty || !$0.pastLimit.isEmpty }.count
+        lines.append(
+            "- Kept runs: \(runs.count) (at most \(AppCoreConstants.Diagnostics.backgroundRunsKept)), "
+                + "expired: \(runs.filter(\.expired).count), short of time: \(short)"
+        )
+        let used = runs.compactMap(\.secondsUsed).sorted()
+        let delays = runs.compactMap(\.afterRequest).sorted()
+        lines.append(
+            "- Time used: median \(duration(median(used))), longest \(duration(used.last)); "
+                + "after the requested start: median \(duration(median(delays))), longest \(duration(delays.last))"
+        )
+        var skipped: [String: Int] = [:]
+        var pastLimit: [String: Int] = [:]
+        for run in runs {
+            for step in run.skipped { skipped[identifier(step), default: 0] += 1 }
+            for step in run.pastLimit { pastLimit[identifier(step), default: 0] += 1 }
+        }
+        let shortSteps = Set(skipped.keys).union(pastLimit.keys).sorted()
+        if !shortSteps.isEmpty {
+            lines += ["", "Steps short of time (kept runs):", ""]
+            lines += table(["step", "skipped", "past limit"], shortSteps.map { step in
+                [step, String(skipped[step] ?? 0), String(pastLimit[step] ?? 0)]
+            })
+        }
+        let latest = runs.suffix(AppCoreConstants.Diagnostics.reportedBackgroundRuns).reversed()
+        lines += ["", "Latest runs (newest first):", ""]
+        lines += table(
+            ["day", "after request", "used", "ending", "expired after", "skipped", "past limit"],
+            latest.map { run in
+                [
+                    safe(run.day), duration(run.afterRequest), duration(run.secondsUsed), run.ending.map(identifier) ?? "unfinished",
+                    duration(run.expiredAfter), steps(run.skipped), steps(run.pastLimit),
+                ]
+            }
+        )
+        return lines
+    }
+
+    /// Step names as identifiers, comma-separated; none is "-".
+    private static func steps(_ names: [String]) -> String {
+        names.isEmpty ? "-" : names.map(identifier).joined(separator: ", ")
+    }
+
+    /// The middle value of sorted `values` (the mean of the two middle ones for an even count); nil when empty.
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let middle = values.count / 2
+        return values.count.isMultiple(of: 2) ? (values[middle - 1] + values[middle]) / 2 : values[middle]
+    }
+
+    /// Per type over the kept days (research BG-1): days with deliveries, deliveries, the most in one day.
+    private static func observerDeliveries(_ counts: ObserverDeliveryCounts) -> [String] {
+        let summaries = counts.perType
+        guard !summaries.isEmpty else { return ["- None recorded"] }
+        var merged: [String: ObserverDeliveryCounts.TypeSummary] = [:]
+        for summary in summaries {
+            let type = identifier(summary.type)
+            guard var known = merged[type] else {
+                merged[type] = summary
+                continue
+            }
+            // Two raw types that are not identifiers both show as (other): their numbers add up.
+            known.days += summary.days
+            known.deliveries += summary.deliveries
+            known.mostInADay = max(known.mostInADay, summary.mostInADay)
+            merged[type] = known
+        }
+        return table(["type", "days", "deliveries", "most in a day"], merged.keys.sorted().map { type in
+            let summary = merged[type]
+            return [type, String(summary?.days ?? 0), String(summary?.deliveries ?? 0), String(summary?.mostInADay ?? 0)]
+        })
+    }
+
+    /// Research PR-3: per local month, the acute alerts (first pushes and escalations) and the weekly summaries, then the totals
+    /// beside the replay's budget for a person with nothing going on (spec 7.1, R-P7-I20: red events ≤ 3.0 and pushes ≤ 6.0 a
+    /// person-year). Real use includes true alerts, so the budget only flags a rate far above it.
+    private static func notifications(_ counts: NotificationMonthCounts?) -> [String] {
+        guard let counts else { return ["- Not available"] }
+        guard !counts.months.isEmpty else { return ["- None sent"] }
+        let rows: [[String]] = counts.months.keys.sorted().map { month in
+            let kinds = counts.months[month] ?? [:]
+            return [
+                safe(month), String(kinds[.acuteInitial] ?? 0), String(kinds[.acuteEscalation] ?? 0), String(kinds[.weekly] ?? 0),
+            ]
+        }
+        let acute = counts.total([.acuteInitial])
+        let pushes = counts.total([.acuteInitial, .acuteEscalation, .weekly])
+        return table(["month", "acute first", "acute escalation", "weekly"], rows) + [
+            "",
+            "- Over these \(counts.months.count) months: acute alerts \(acute), notifications in all \(pushes). Replay budget for a "
+                + "person with nothing going on: red events at most 3.0 and pushes at most 6.0 a person-year.",
+        ]
+    }
 
     /// 实地核对 1：每个量的每个来源——脱敏写法（`SourceAllowlist.redactedBundle`：没有设备 UUID、没有第三方 app 名）、分类、进不进白名单、
     /// 型号标识与 `HKDevice.model`、近 7 天有样本的天数。都过 `safe` / `identifier`。

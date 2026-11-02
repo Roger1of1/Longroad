@@ -65,12 +65,12 @@ struct ReadOnlyStoreTests {
         #expect(ReadOnlyVitalsStore.canOpen(storeDirectory: directory))
     }
 
-    @Test("标记是旧版本（3.0.0、2.0.0）、当前 schema 是新版本（4.0.0）时 canOpen 为 false——变异验证：把 == 改成 >= 会让这里错判为 true")
+    @Test("标记是旧版本（4.1.0、4.0.0、3.0.0）、当前 schema 是新版本（5.0.0）时 canOpen 为 false——变异验证：把 == 改成 >= 会让这里错判为 true")
     func canOpenFalseWhenMarkerIsOlderThanCurrentSchema() throws {
         let directory = try makeStoreDirectory()
         defer { removeDirectory(directory) }
-        #expect(VitalsSchema.schema.version == Schema.Version(4, 0, 0))
-        for old in [Schema.Version(3, 0, 0), Schema.Version(2, 0, 0)] {
+        #expect(VitalsSchema.schema.version == Schema.Version(5, 0, 0))
+        for old in [Schema.Version(4, 1, 0), Schema.Version(4, 0, 0), Schema.Version(3, 0, 0)] {
             try VitalsStoreLocation.writeSchemaMarker(inStoreDirectory: directory, version: old)
             #expect(!ReadOnlyVitalsStore.canOpen(storeDirectory: directory))
         }
@@ -85,8 +85,8 @@ struct ReadOnlyStoreTests {
 
     // MARK: - readOnlyContainer：完整路径
 
-    @Test("schema 标记 4.0.0；只读容器认 V4：主 app 工厂建的 V4 文件打开成功、实验单元表可读，且写入被拒")
-    func readOnlyContainerOpensV4StoreAndRejectsWrites() throws {
+    @Test("schema 标记 5.0.0；只读容器认 V5：主 app 工厂建的 V5 文件打开成功、实验单元表可读，且写入被拒")
+    func readOnlyContainerOpensV5StoreAndRejectsWrites() throws {
         let directory = try makeStoreDirectory()
         defer { removeDirectory(directory) }
         let storeURL = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
@@ -97,19 +97,19 @@ struct ReadOnlyStoreTests {
         let writerContext = ModelContext(writer)
         writerContext.insert(ExperimentUnitRecord(unitID: "s#0", sessionID: "s", plannedStart: Date(timeIntervalSince1970: 60)))
         try writerContext.save()
-        #expect(try VitalsStoreLocation.readSchemaMarker(inStoreDirectory: directory) == Schema.Version(4, 0, 0))
+        #expect(try VitalsStoreLocation.readSchemaMarker(inStoreDirectory: directory) == Schema.Version(5, 0, 0))
         let markerText = try String(
             contentsOf: directory.appendingPathComponent(VitalsStoreLocation.schemaMarkerFileName), encoding: .utf8
         )
-        #expect(markerText == "4.0.0")
+        #expect(markerText == "5.0.0")
 
         let readOnly = try VitalsSchema.readOnlyContainer(at: storeURL)
-        #expect(readOnly.schema.version == Schema.Version(4, 0, 0))
+        #expect(readOnly.schema.version == Schema.Version(5, 0, 0))
         #expect(readOnly.schema.entitiesByName["ExperimentUnitRecord"] != nil)
         #expect(try ModelContext(readOnly).fetch(FetchDescriptor<ExperimentUnitRecord>()).map(\.unitID) == ["s#0"])
 
-        // 只有 V3 标记的库（上一版 app 写的、还没被新版 app 打开迁移）：只读路径拒绝，等主 app 迁移。
-        try VitalsStoreLocation.writeSchemaMarker(inStoreDirectory: directory, version: Schema.Version(3, 0, 0))
+        // 只有 V4 标记的库（上一版 app 写的、还没被新版 app 打开迁移）：只读路径拒绝，等主 app 迁移（`SchemaMigrationV5Tests`）。
+        try VitalsStoreLocation.writeSchemaMarker(inStoreDirectory: directory, version: Schema.Version(4, 0, 0))
         #expect(throws: VitalsSchemaError.needsMigrationByApp) {
             try VitalsSchema.readOnlyContainer(at: storeURL)
         }

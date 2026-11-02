@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 144 次启动（2 × 70 站 + 4 张英文深色；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 155 次启动（2 × 75 站 + 5 张英文深色；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -19,7 +19,7 @@ enum ScreenshotTour {
         var whoopConnect: String?
         /// 在 `tapRoot` 那一页上依次点的元素（每个先滑到可点）：设置的行、首页的「Tap to show」、详情页的 Show、引导页脚的按钮、选地区一行。
         var taps: [String] = []
-        /// 点行之前先等这一页出现（锚点，等不到就记「没打开」；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
+        /// 点行之前先等这一页出现（锚点，等不到就记 "did not open"，`captureStop`；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
         var tapRoot: String = AccessibilityID.Settings.screen
         /// 这一站打开了的标志（屏级标识符，或只在那一状态出现的元素，如 `oneTapButton`、`bodyAgeHide`）。
         let anchor: String
@@ -126,7 +126,36 @@ enum ScreenshotTour {
         // § 9 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 10「身体年龄怎么算」（样稿 `p-meth2`）。
         Stop(name: "methods-scorecard", scenario: .homeCalibrated, screen: "methodsScorecard", anchor: AccessibilityID.Methods.forecastScorecard),
         Stop(name: "experiment", scenario: .unlockedWithHistory, screen: "experiment", anchor: AccessibilityID.Methods.experimentStatus),
-    ] + publicStops + betaStops
+    ] + publicStops + betaStops + exampleStops
+
+    /// "See an example" (31 October 2026), in the public build as App Review sees it: the ways in (the night-data page's footer,
+    /// Home's first-run card, and under the lock card of a Home that never had a picture: the trial skipped in onboarding) and
+    /// the example's Home on the calm day (light and dark) and on the steep, rainy day. `-DVScreen example` / `exampleRain` open
+    /// it over Home at launch, as a tap on Home's link does.
+    private static let exampleStops: [Stop] = [
+        Stop(
+            name: "example-onboardingLink", scenario: .fresh, screen: "onboarding", step: "whoop",
+            anchor: AccessibilityID.Onboarding.exampleLink, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "example-homeLink", scenario: .homeFirstRun, tapRoot: AccessibilityID.Scene.exampleLink,
+            anchor: AccessibilityID.Scene.exampleLink, reveal: AccessibilityID.Scene.exampleLink,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "example-lockedLink", scenario: .fresh, screen: "locked", tapRoot: AccessibilityID.Scene.exampleLink,
+            anchor: AccessibilityID.Scene.exampleLink, reveal: AccessibilityID.Scene.exampleLink,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "example-home", scenario: .homeFirstRun, screen: "example", anchor: AccessibilityID.Example.marker,
+            arguments: LaunchScenario.publicBuildArguments, alsoDark: true
+        ),
+        Stop(
+            name: "example-home-rain", scenario: .homeFirstRun, screen: "exampleRain", anchor: AccessibilityID.Example.marker,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+    ]
 
     private static let sceneStops: [Stop] = [
         Stop(name: "scene", scenario: .unlockedWithHistory, anchor: AccessibilityID.Scene.canvas),

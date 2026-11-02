@@ -62,7 +62,9 @@ extension ReportCopy {
     /// 受众的标题。
     public static func exportAudience(_ audience: ExportAudience) -> LocalizedCopy {
         switch audience {
-        case .doctor: LocalizedCopy(en: "Wellness summary to share with your doctor", zhHans: "给医生看的健康摘要")
+        // Decision 12, F16 (1 November 2026): a summary "for your doctor" read like monitoring for a clinician. Latent: no screen
+        // builds the export yet. Until then "Wellness summary to share with your doctor" / 「给医生看的健康摘要」.
+        case .doctor: LocalizedCopy(en: "Wellness summary to share", zhHans: "可分享的健康摘要")
         case .coach: LocalizedCopy(en: "Wellness summary to share with your coach", zhHans: "给教练看的健康摘要")
         case .personal: LocalizedCopy(en: "Your wellness summary", zhHans: "你的健康摘要")
         }

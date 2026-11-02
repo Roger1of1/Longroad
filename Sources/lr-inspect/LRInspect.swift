@@ -1,3 +1,4 @@
+import CalibrationTrial
 import Foundation
 import InspectCore
 
@@ -8,6 +9,11 @@ import InspectCore
 struct LRInspect {
     static func main() async {
         #if os(macOS)
+        // LP6 trial analysis: `lr-inspect lp6 <development|final|synthetic> …` (InspectCore `TrialStoreReading`, CalibrationTrial).
+        if CommandLine.arguments.dropFirst().first == "lp6" {
+            await trial(Array(CommandLine.arguments.dropFirst(2)))
+            return
+        }
         var arguments: InspectArguments
         do {
             arguments = try InspectArguments.parse(Array(CommandLine.arguments.dropFirst()))
@@ -39,6 +45,27 @@ struct LRInspect {
         exit(1)
         #endif
     }
+
+    #if os(macOS)
+    /// The LP6 trial analysis on the stores and exports a manifest lists. Exit codes as above: 1 a manifest or source failure, 2 an
+    /// argument error.
+    private static func trial(_ arguments: [String]) async {
+        let program = "lr-inspect lp6"
+        do {
+            let parsed = try TrialCommand.parse(arguments)
+            let loader = TrialStoreReading.loader(environment: ProcessInfo.processInfo.environment)
+            write(try await TrialCommand.run(parsed, loader: loader), to: .standardOutput)
+        } catch TrialCommand.Failure.help {
+            write(TrialCommand.usage(program) + "\n", to: .standardOutput)
+        } catch TrialCommand.Failure.usage(let message) {
+            write("\(program): \(message)\n\n\(TrialCommand.usage(program))\n", to: .standardError)
+            exit(2)
+        } catch {
+            write("\(program): \(error)\n", to: .standardError)
+            exit(1)
+        }
+    }
+    #endif
 
     private static func write(_ text: String, to handle: FileHandle) {
         handle.write(Data(text.utf8))

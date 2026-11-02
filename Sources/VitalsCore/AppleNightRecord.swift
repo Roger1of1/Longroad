@@ -34,13 +34,18 @@ public struct AppleNightRecord: Sendable, Equatable, Codable {
     public let isSyncedAfterWake: Bool
     /// 读取时刻，也是内容的版本戳（内容没变的重读不覆盖，见 `hasSameMeasurements`）。
     public let fetchedAt: Date
+    /// How well the night was recorded (HK-4, 1 November 2026: watchOS version, heart-rate coverage of the main sleep and its
+    /// halves; `AppleNightQuality`). Recorded only, read by nothing that makes output, and outside `hasSameMeasurements`.
+    /// nil in nights stored before HK-4 (the key is absent from their payloads and decodes as nil) and in records built
+    /// without a HealthKit read.
+    public let quality: AppleNightQuality?
 
     public init(
         cycleID: CycleID, main: SleepSession, naps: [SleepSession],
         sleepRHR: Double?, heartBucketCount: Int,
         hrvRMSSD: Double?, rmssdSampleCount: Int, hrvSDNN: Double?, sdnnSampleCount: Int,
         respiratoryRate: Double?, wristTemperatureCelsius: Double?, spo2Percentage: Double?,
-        watchProductType: String?, isSyncedAfterWake: Bool, fetchedAt: Date
+        watchProductType: String?, isSyncedAfterWake: Bool, fetchedAt: Date, quality: AppleNightQuality? = nil
     ) {
         self.cycleID = cycleID
         self.main = main
@@ -57,6 +62,7 @@ public struct AppleNightRecord: Sendable, Equatable, Codable {
         self.watchProductType = watchProductType
         self.isSyncedAfterWake = isSyncedAfterWake
         self.fetchedAt = fetchedAt
+        self.quality = quality
     }
 
     /// 一夜的周期号：`aw-<夜锚点日>`。
@@ -72,15 +78,30 @@ public struct AppleNightRecord: Sendable, Equatable, Codable {
     /// The same night with a new version stamp (29 October 2026): when the next night was deleted in Apple Health, this
     /// night's cycle changed although its measurements did not (`VitalsStore.removeAppleNights`).
     public func restamped(at date: Date) -> AppleNightRecord {
+        replacing(fetchedAt: date, quality: quality)
+    }
+
+    /// The same night, same version stamp, with another quality record (HK-4): `VitalsStore.ingest(appleNight:fetchedAt:)`
+    /// writes it when a re-read differs from the stored night only in `quality`.
+    public func with(quality: AppleNightQuality?) -> AppleNightRecord {
+        replacing(fetchedAt: fetchedAt, quality: quality)
+    }
+
+    private func replacing(fetchedAt: Date, quality: AppleNightQuality?) -> AppleNightRecord {
         AppleNightRecord(
             cycleID: cycleID, main: main, naps: naps, sleepRHR: sleepRHR, heartBucketCount: heartBucketCount,
             hrvRMSSD: hrvRMSSD, rmssdSampleCount: rmssdSampleCount, hrvSDNN: hrvSDNN, sdnnSampleCount: sdnnSampleCount,
             respiratoryRate: respiratoryRate, wristTemperatureCelsius: wristTemperatureCelsius, spo2Percentage: spo2Percentage,
-            watchProductType: watchProductType, isSyncedAfterWake: isSyncedAfterWake, fetchedAt: date
+            watchProductType: watchProductType, isSyncedAfterWake: isSyncedAfterWake, fetchedAt: fetchedAt, quality: quality
         )
     }
 
     /// 除 `fetchedAt` 之外的全部字段是否相同（存储层据此判断「重读一次、内容没变」，同 `AppleDailyRecord.hasSameMeasurements`）。
+    /// `quality` is left out too (HK-4, 1 November 2026): nothing that makes output reads it, so a night that differs only
+    /// there (above all every stored night re-read for the first time after HK-4, whose `quality` is nil) is the same version
+    /// of the night. Its stamp must not move, because the assembled cycle, sleep and recovery carry it and a newer stamp makes
+    /// the settlement store them `.replaced` and replay the engine for nothing. The store writes the new quality in place
+    /// instead (`VitalsStore.ingest(appleNight:fetchedAt:)`).
     public func hasSameMeasurements(as other: AppleNightRecord) -> Bool {
         cycleID == other.cycleID
             && main == other.main

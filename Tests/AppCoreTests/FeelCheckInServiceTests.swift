@@ -49,9 +49,9 @@ struct FeelCheckInServiceTests {
     func recordsEvents() async throws {
         let store = try Fixture.makeStore()
         let service = service(store, now: Fixture.at(day: 1, hour: 9))
-        let first = try await service.record(feel: 2, energy: nil, entry: .widget, at: Fixture.at(day: 1, hour: 7))
-        let second = try await service.record(feel: 4, energy: 5, entry: .app, at: Fixture.at(day: 1, hour: 9))
-        let evening = try await service.record(feel: 3, energy: nil, entry: .notification, at: Fixture.at(day: 1, hour: 20))
+        let first = try await service.record(feel: 2, energy: nil, entry: .widget, exposure: nil, at: Fixture.at(day: 1, hour: 7))
+        let second = try await service.record(feel: 4, energy: 5, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 9))
+        let evening = try await service.record(feel: 3, energy: nil, entry: .notification, exposure: nil, at: Fixture.at(day: 1, hour: 20))
         #expect(first.slot == .morning && second.slot == .morning && evening.slot == .evening)
         #expect(first.id == "feel.\(Int(Fixture.at(day: 1, hour: 7).timeIntervalSince1970))")
         #expect(first.timezoneOffset == Fixture.offset)
@@ -60,10 +60,10 @@ struct FeelCheckInServiceTests {
         #expect(await service.latest(for: day) == evening)
         #expect(await service.latest(for: day, slot: .morning) == second, "同一时段后写覆盖前写")
         await #expect(throws: FeelCheckInError.outOfRange) {
-            try await service.record(feel: 6, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 10))
+            try await service.record(feel: 6, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 10))
         }
         await #expect(throws: FeelCheckInError.outOfRange) {
-            try await service.record(feel: 3, energy: 0, entry: .app, at: Fixture.at(day: 1, hour: 10))
+            try await service.record(feel: 3, energy: 0, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 10))
         }
         #expect(try await checkInEvents(store).count == 3)
     }
@@ -72,8 +72,8 @@ struct FeelCheckInServiceTests {
     func forecastLabels() async throws {
         let store = try Fixture.makeStore()
         let service = service(store, now: Fixture.at(day: 1, hour: 9))
-        _ = try await service.record(feel: 2, energy: 4, entry: .app, at: Fixture.at(day: 1, hour: 8))
-        _ = try await service.record(feel: 5, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 14))
+        _ = try await service.record(feel: 2, energy: 4, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 8))
+        _ = try await service.record(feel: 5, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 14))
         let events = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind)
         // The energy and feeling labels of one check-in share a record time and are saved in one batch; the store orders only by
         // record time, so their relative order is undefined. Order ties by outcome before comparing.
@@ -88,20 +88,54 @@ struct FeelCheckInServiceTests {
         #expect(try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind).isEmpty, "会话自评的标签表不变")
     }
 
+    @Test("Typed energy record (LP6 section 11): every check-in stores both questions (v1), its surface and the entry point's exposure; its labels link back")
+    func typedEnergyRecord() async throws {
+        let store = try Fixture.makeStore()
+        let service = service(store, now: Fixture.at(day: 1, hour: 9))
+        let shown = CheckInExposure(
+            shownAt: Fixture.at(day: 1, hour: 8) - 25, sky: .clear, spirit: .high, snapshotGeneratedAt: Fixture.at(day: 1, hour: 7.9),
+            sceneVersion: SceneEngine.version
+        )
+        let answered = try await service.record(feel: 2, energy: 4, entry: .app, exposure: shown, at: Fixture.at(day: 1, hour: 8))
+        let blank = try await service.record(feel: 3, energy: nil, entry: .widget, exposure: nil, at: Fixture.at(day: 1, hour: 14))
+        #expect(try await checkInEvents(store) == [answered, blank], "stored as returned")
+        for checkIn in [answered, blank] {
+            #expect(checkIn.feelQuestion == CheckInQuestion(id: "checkIn.feel", version: 1))
+            #expect(checkIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 1), "asked even when left blank")
+        }
+        #expect(answered.entry == .app && answered.exposure == shown)
+        #expect(blank.entry == .widget && blank.exposure == nil, "an entry point without a picture records none")
+        #expect(InsightsConstants.CheckIn.energyQuestion.version == SceneConstants.Scene.CurrentEnergy.questionVersion,
+                "the version LP4-D5's band mapping covers")
+
+        let labels = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind)
+            .map { try CanonicalJSON.decode(ForecastLabel.self, from: $0.detail) }
+        #expect(labels.count == 3)
+        #expect(labels.filter { $0.referenceTime == answered.recordedAt }.allSatisfy { $0.checkInID == answered.id })
+        #expect(labels.filter { $0.referenceTime == blank.recordedAt }.map(\.checkInID) == [blank.id])
+        #expect(labels.first { $0.outcome == .energy }?.checkInID == answered.id)
+
+        // The scene reads the stored question version (LP4's current-energy reports).
+        let reports = SceneInputsBuilder.currentEnergyReports(
+            checkIns: [answered], dayStart: Fixture.at(day: 1, hour: 4), now: Fixture.at(day: 1, hour: 9)
+        )
+        #expect(reports.map(\.questionVersion) == [1] && reports.map(\.surface) == ["app"])
+    }
+
     @Test("报告的感觉摘要：打卡后当天（起床日 = 报告日 + 1；这份报告没有 wakeDay，按旧报告退回）的报告补上最新一条与今晨一致性；午 / 晚的打卡只换最新一条、一致性仍按早上")
     func reportFeelSummary() async throws {
         let store = try Fixture.makeStore()
         try await DailyReportLog.append(Self.report(day: 0, tier: .go), at: Fixture.at(day: 1, hour: 7.5), store: store)
         let service = service(store, now: Fixture.at(day: 1, hour: 9))
-        let morning = try await service.record(feel: 1, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 8))
+        let morning = try await service.record(feel: 1, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 8))
         var report = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0")))
         #expect(report.feel == FeelSummary(latest: morning, agreement: .feelsWorseThanData))
         #expect(report.displayTier == .go, "打卡改不了档")
-        let evening = try await service.record(feel: 5, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21))
+        let evening = try await service.record(feel: 5, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 21))
         report = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0")))
         #expect(report.feel == FeelSummary(latest: evening, agreement: .feelsWorseThanData))
         // 第二天的打卡不挂到这份报告上。
-        _ = try await service.record(feel: 3, energy: nil, entry: .app, at: Fixture.at(day: 2, hour: 8))
+        _ = try await service.record(feel: 3, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 2, hour: 8))
         #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0"))?.feel?.latest == evening)
     }
 
@@ -118,9 +152,9 @@ struct FeelCheckInServiceTests {
         #expect(shift.effectiveWakeDay == shift.day, "醒来日与夜锚点日同一天（「+ 1」会错成第 2 天）")
         try await DailyReportLog.append(shift, at: Fixture.at(day: 1, hour: 21.2), store: store)
         let service = service(store, now: Fixture.at(day: 1, hour: 21.5))
-        let evening = try await service.record(feel: 2, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21.5))
+        let evening = try await service.record(feel: 2, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 21.5))
         #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c1"))?.feel?.latest == evening)
-        _ = try await service.record(feel: 5, energy: nil, entry: .app, at: Fixture.at(day: 2, hour: 8))
+        _ = try await service.record(feel: 5, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 2, hour: 8))
         #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c1"))?.feel?.latest == evening, "第 2 天早上的打卡不挂到它上面")
     }
 
@@ -128,7 +162,7 @@ struct FeelCheckInServiceTests {
     func enrichmentCarriesFeel() async throws {
         let store = try Fixture.makeStore()
         let feel = service(store, now: Fixture.at(day: 1, hour: 6.5))
-        let early = try await feel.record(feel: 4, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 6.5))
+        let early = try await feel.record(feel: 4, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 6.5))
         try await DailyReportLog.append(Self.report(day: 0, tier: .care), at: Fixture.at(day: 1, hour: 7.5), store: store)
         let insights = InsightsService(
             store: store,
@@ -146,9 +180,9 @@ struct FeelCheckInServiceTests {
         for day in 0..<25 {
             // 第 0–19 天 Go、第 20–24 天 haze 全；第 5 天起感觉 5（一致），之前感觉 1（更差）。
             try await DailyReportLog.append(Self.report(day: day, tier: day < 20 ? .go : nil), at: Fixture.at(day: day + 1, hour: 7.5), store: store)
-            _ = try await service.record(feel: 3, energy: nil, entry: .app, at: Fixture.at(day: day + 1, hour: 7.8))
-            _ = try await service.record(feel: day < 5 ? 1 : 5, energy: nil, entry: .app, at: Fixture.at(day: day + 1, hour: 8))
-            _ = try await service.record(feel: 1, energy: nil, entry: .app, at: Fixture.at(day: day + 1, hour: 19))
+            _ = try await service.record(feel: 3, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: day + 1, hour: 7.8))
+            _ = try await service.record(feel: day < 5 ? 1 : 5, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: day + 1, hour: 8))
+            _ = try await service.record(feel: 1, energy: nil, entry: .app, exposure: nil, at: Fixture.at(day: day + 1, hour: 19))
         }
         #expect(await service.stats(through: Fixture.at(day: 19, hour: 23)) == nil, "到第 19 天只有 19 个有档的早上")
         let stats = try #require(await service.stats(through: Fixture.at(day: 40, hour: 0)))
@@ -160,8 +194,53 @@ struct FeelCheckInServiceTests {
     @Test("备份导出含 feelCheckIn 事件（事件表本来就整表导出）")
     func exportCarriesCheckIns() async throws {
         let store = try Fixture.makeStore()
-        _ = try await service(store, now: Fixture.at(day: 1, hour: 8)).record(feel: 4, energy: 3, entry: .app, at: Fixture.at(day: 1, hour: 8))
+        _ = try await service(store, now: Fixture.at(day: 1, hour: 8)).record(feel: 4, energy: 3, entry: .app, exposure: nil, at: Fixture.at(day: 1, hour: 8))
         let envelope = try await store.exportEnvelope()
         #expect(envelope.events.contains { $0.kind == FeelCheckIn.eventKind })
+    }
+
+    // MARK: - Context (research EV-2, 1 November 2026)
+
+    @Test("Context (EV-2): the provider's context is stored with the check-in at its time; without a provider, or past the read limit, the check-in is stored without one")
+    func contextIsRecordedWithinItsLimit() async throws {
+        let store = try Fixture.makeStore()
+        let at = Fixture.at(day: 1, hour: 8)
+        let context = CheckInContext(stepsBefore: 412, minutesSinceWorkoutEnd: 35, workoutsRead: true)
+        let asked = TestClock(.distantPast)
+        let withContext = FeelCheckInService(
+            store: store, labels: nil, calendar: Fixture.calendar, insightsProvider: { nil },
+            contextProvider: { time in
+                asked.set(time)
+                return context
+            }
+        )
+        let recorded = try await withContext.record(feel: 4, energy: 3, entry: .app, exposure: nil, at: at)
+        #expect(recorded.context == context && asked.closure() == at, "read at the check-in's own time")
+
+        let without = try await service(store, now: at).record(feel: 3, energy: nil, entry: .app, exposure: nil, at: at + 3_600)
+        #expect(without.context == nil)
+
+        let slow = FeelCheckInService(
+            store: store, labels: nil, calendar: Fixture.calendar, insightsProvider: { nil },
+            contextProvider: { _ in
+                try? await Task.sleep(for: .seconds(30))
+                return context
+            }
+        )
+        let started = Date()
+        let late = try await slow.record(feel: 2, energy: 2, entry: .app, exposure: nil, at: at + 7_200)
+        #expect(late.context == nil, "past the limit the check-in is stored without context")
+        #expect(Date().timeIntervalSince(started) < FeelCheckInService.contextReadLimit + 10, "the check-in does not wait for the read")
+        #expect(try await checkInEvents(store) == [recorded, without, late], "stored as returned")
+    }
+
+    @Test("Context reader: whole minutes since a workout's end, rounded down; nil without one; unread workouts drop the minutes")
+    func contextMinutes() {
+        let at = Fixture.at(day: 1, hour: 8)
+        #expect(CheckInContextReader.minutes(since: at - 35 * 60 - 59, at: at) == 35)
+        #expect(CheckInContextReader.minutes(since: at, at: at) == 0)
+        #expect(CheckInContextReader.minutes(since: nil, at: at) == nil)
+        #expect(CheckInContext(stepsBefore: nil, minutesSinceWorkoutEnd: 12, workoutsRead: false).minutesSinceWorkoutEnd == nil)
+        #expect(InsightsConstants.CheckIn.contextStepsWindow == 600 && InsightsConstants.CheckIn.contextWorkoutWindow == 5_400)
     }
 }

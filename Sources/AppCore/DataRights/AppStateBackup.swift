@@ -38,6 +38,8 @@ import VitalsCore
 /// - `"whoop.traffic"`（`WhoopTrafficState`，阶段 5 C 线）：WHOOP 退避闸、轮询记号与限流计数——本机的请求节奏与运维统计。
 /// - `"diagnostics.backgroundRefresh"`（`BackgroundRefreshStats`）与 App Group 下的 `Diagnostics/` 目录（MetricKit 载荷，
 ///   `DiagnosticsArchive`）：本机的运维诊断，带到新设备只会误导（裁定 R-P5-C2；目录另外排除 iCloud 备份）。
+/// - `"diagnostics.observerDeliveries"` (`ObserverDeliveryCounts`, research BG-1, 1 November 2026): this device's HealthKit
+///   observer deliveries per type and day, diagnostics for the same reason.
 /// - `"entitlement.access"`（`EntitlementAccessCache`）、`"entitlement.highWaterMark"`、`"entitlement.lockedSince"`（阶段 5 B 线，
 ///   裁定 R-P5-B8）：权益的真相在 App Store，访问缓存每次判定都重写；本机见过的最晚时刻是这台设备时钟的下限，带到新设备没有意义；
 ///   锁定起点只在本机判断要不要重开回填。
@@ -46,8 +48,9 @@ import VitalsCore
 /// - 数据删除的墓碑（`"dataRights.pendingErasure"`）在 app 私有的 `UserDefaults.standard`、不在 App Group，本来就不在这里的取舍范围。
 /// - `"notification.acuteBudget"`：急性红色的日上限计数；通知送达的是旧设备，带过来会错压新设备当天该推的一条。
 /// - `"notification.weeklyPending"`：本机通知中心里预约着的那条周报，旧设备的预约在新设备上不存在。
-/// - `"notification.bloodPressurePrompted"`（`BloodPressurePromptMarker`，2026-10-08）：已提示过「建议测血压」的那次 Apple Watch 血压提示；
-///   通知送达的是旧设备，新设备上对同一次事件至多再提一次，无害。
+/// - `"notification.bloodPressurePrompted"` (2026-10-08 to 1 November 2026): the Apple Watch blood pressure notification already
+///   followed by the "Consider checking your blood pressure" prompt. The prompt is gone (decision 12, F1), so nothing writes or
+///   reads the key any more; a value an earlier build left stays unread until Delete All Data clears the App Group.
 /// - `"app.ratingPromptDismissals"`：收尾弹层 15 分钟保留期内的「已关掉」记忆。
 /// - `"insights.historyCheckedVersions"`（`AppCoreConstants.Reports.historyCheckedDefaultsKey`）：「查过历史报告的版本」记号；
 ///   导入时 `BackupImport` 把它清掉，下次补齐按导入的库再查一次。
@@ -59,7 +62,9 @@ import VitalsCore
 /// - `"scene.reloadBudget"`、`"scene.heartRateBaseline"`、`"scene.activityRecognition"`、`"scene.degradationLedger"`、
 ///   `"widget.ageLineUntil"`：组件刷新预算、当日 HR_base 缓存、日内识别状态、降级去重账本、年龄行显示到期——当日缓存或瞬时态，
 ///   新设备第一次刷新就重建。`"scene.widgetLastReload"` (30 October 2026, `WidgetReloadRecord`): the snapshot this device's widget
-///   was last reloaded with; without it the next refresh reloads once.
+///   was last reloaded with; without it the next refresh reloads once. `"widget.freshPicture"` (1 November 2026, WG-1,
+///   `WidgetCore.FreshPictureMark`): the cycle this device's widget drew last, for Smart Stack relevance; without it the next
+///   new cycle opens no fresh-picture window.
 /// - `"action.triggerCalibration"`（`TriggerCalibrationState`，阶段 4b Task 16）：可重建——它就是 `actionTriggerCalibration` 事件
 ///   （事件表进备份）里那一次校准的结果；状态键没有时 `ActionService` 在下一次结算照这个首个打分日的事件恢复，不重算、不再落
 ///  （收口闸，裁定 R-A25）。带进备份反而多一份可能与事件不一致的副本。

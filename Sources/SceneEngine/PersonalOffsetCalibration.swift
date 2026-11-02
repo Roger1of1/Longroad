@@ -16,12 +16,15 @@ import VitalsCore
 ///   (`matchedPairs`). Every matched record was issued after its wake, so "after that day's wake time" holds for every matched answer.
 /// - **Objective** (section 6): L(k) = Σⱼ |b̂ⱼ(k) − bⱼ| + λ · k², with k = δ / 0.02 as an integer, so the sum is exact. Ties go to the
 ///   smallest |k|, then the smaller k. Pairs whose record has no stored inputs (written before LP6) are left out and counted.
-/// - **Schedule**: one k per λ ∈ {0.25, 0.5, 1, 2, 4}, re-estimated at each week's cutoff, Monday 00:00 local under the record's
-///   issue-time UTC offset (`weekCutoff`). Without any usable pair every k is 0 (F0-fixed); there is no minimum count.
+/// - **Schedule**: one k per λ ∈ {0.25, 0.5, 1, 2, 4}, re-estimated at each week's cutoff, Monday 00:00 local: in the device's time
+///   zone at issue (`weekCutoff(at:timezoneOffset:timeZone:)`; candidate version 1.1.0, 31 October 2026), so a week with a
+///   daylight-saving change has one cutoff, not two (1.0.0 took Monday 00:00 under the record's issue-time UTC offset). Without any
+///   usable pair every k is 0 (F0-fixed); there is no minimum count.
 ///
 /// Recomputing an entry offline (`recomputedShadowForecasts`) from the stored record, the stored records before it and the stored
-/// answers gives the stored entry bit for bit (protocol section 11, LP3 item 5); that is a reproducibility check, never a way to
-/// score: the trial scores the entries saved at issue time.
+/// answers gives the stored entry bit for bit (protocol section 11, LP3 item 5); the week's cutoff is read back from the stored
+/// entries (`estimationCutoff(of:)`), since the record keeps the issue-time offset but not the zone. That is a reproducibility
+/// check, never a way to score: the trial scores the entries saved at issue time.
 public enum PersonalOffsetCalibration {
 
     private typealias Trial = SceneConstants.Forecast.PersonalOffset
@@ -88,6 +91,58 @@ public enum PersonalOffsetCalibration {
         let localDay = Int(((date.timeIntervalSince1970 + timezoneOffset) / secondsPerDay).rounded(.down))
         let sinceMonday = ((localDay - Trial.epochMondayDay) % 7 + 7) % 7
         return Date(timeIntervalSince1970: Double(localDay - sinceMonday) * secondsPerDay - timezoneOffset)
+    }
+
+    /// The latest Monday 00:00 at or before `date` in `timeZone`, the way `ExperimentAnalysisJob.weekStart` finds it under the app's
+    /// calendar (protocol section 6: "the same cutoff"). Unlike the fixed issue-time offset, a zone knows the offset in force on that
+    /// Monday, so every record of a week that contains a daylight-saving change gets the same cutoff (Berlin, Sunday 25 October
+    /// 2026 after 03:00: 18 October 22:00 UTC, as on the Saturday, not 23:00). For a fixed-offset zone it is
+    /// `weekCutoff(at:timezoneOffset:)`.
+    public static func weekCutoff(at date: Date, timeZone: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let day = calendar.startOfDay(for: date)
+        // `weekday`: 1 is Sunday, 2 Monday, … 7 Saturday.
+        let sinceMonday = (calendar.component(.weekday, from: day) + 5) % 7
+        guard let monday = calendar.date(byAdding: .day, value: -sinceMonday, to: day) else {
+            return weekCutoff(at: date, timezoneOffset: TimeInterval(timeZone.secondsFromGMT(for: date)))
+        }
+        return calendar.startOfDay(for: monday)
+    }
+
+    /// The cutoff the device estimates a record's week at (`PersonalOffsetShadow`): in the device's zone at issue
+    /// (`weekCutoff(at:timeZone:)`) when it has one whose offset at `date` is the record's issue-time offset, else under that fixed
+    /// offset. The entries store it (`estimationCutoff`); the record does not name the zone, so offline the cutoff is read back
+    /// from them (`estimationCutoff(of:)`).
+    public static func weekCutoff(at date: Date, timezoneOffset: TimeInterval, timeZone: TimeZone?) -> Date {
+        guard let timeZone, TimeInterval(timeZone.secondsFromGMT(for: date)) == timezoneOffset else {
+            return weekCutoff(at: date, timezoneOffset: timezoneOffset)
+        }
+        return weekCutoff(at: date, timeZone: timeZone)
+    }
+
+    /// How far a stored cutoff may lie from Monday 00:00 under the record's issue-time offset and still be that week's Monday 00:00
+    /// in the device's zone: a daylight-saving shift (one hour in almost every zone, two at most) with room to spare. Two weekly
+    /// cutoffs are at least 6 days 22 hours apart, so no other week's cutoff comes this close.
+    public static let storedCutoffSlack: TimeInterval = 3 * 3_600
+
+    /// The cutoff `record`'s C1 entries were estimated at, for recomputing them offline: the one the entries store (all five store
+    /// the same) when it is at or before the issue and within `storedCutoffSlack` of Monday 00:00 under the issue-time offset, else
+    /// that Monday 00:00 itself (so an implausible stored cutoff shows as a mismatch). nil without stored inputs.
+    public static func estimationCutoff(of record: IssuedForecast) -> Date? {
+        guard let inputs = record.forecastInputs else { return nil }
+        let stored = record.shadowForecasts?.lazy.compactMap { $0.auxiliary.personalOffset?.estimationCutoff }.first
+        return estimationCutoff(stored: stored, issuedAt: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
+    }
+
+    /// The acceptance rule of `estimationCutoff(of:)` on plain values, so that the LP6 analysis applies the same rule to the cutoff
+    /// it reads back (`TrialRecord.estimationCutoff`, 1 November 2026): `stored` when it is at or before `issuedAt` and within
+    /// `storedCutoffSlack` of Monday 00:00 under the issue-time offset `timezoneOffset`, else that Monday 00:00 (also without a
+    /// stored cutoff).
+    public static func estimationCutoff(stored: Date?, issuedAt: Date, timezoneOffset: TimeInterval) -> Date {
+        let fixed = weekCutoff(at: issuedAt, timezoneOffset: timezoneOffset)
+        guard let stored, stored <= issuedAt, abs(stored.timeIntervalSince(fixed)) <= storedCutoffSlack else { return fixed }
+        return stored
     }
 
     // MARK: - Training data (protocol section 3)
@@ -258,13 +313,14 @@ public enum PersonalOffsetCalibration {
         }
     }
 
-    /// `record`'s shadow block recomputed from stored data: its own inputs, reference and issue-time offset, the stored `records`
-    /// (any superset of those issued before its week's cutoff) and the stored answers. nil without stored inputs or reference.
+    /// `record`'s shadow block recomputed from stored data: its own inputs and reference, its week's cutoff (`estimationCutoff(of:)`:
+    /// the stored one, else Monday 00:00 under the issue-time offset), the stored `records` (any superset of those issued before
+    /// that cutoff) and the stored answers. nil without stored inputs or reference.
     public static func recomputedShadowForecasts(
         for record: IssuedForecast, records: [IssuedForecast], responses: [Response]
     ) -> [IssuedForecast.ShadowForecast]? {
-        guard let inputs = record.forecastInputs, let reference = record.referenceForecast else { return nil }
-        let cutoff = weekCutoff(at: record.issuedAt, timezoneOffset: inputs.timezoneOffset)
+        guard let inputs = record.forecastInputs, let reference = record.referenceForecast,
+              let cutoff = estimationCutoff(of: record) else { return nil }
         let weekly = estimates(records: records, responses: responses, cutoff: cutoff, reference: reference.parameters)
         return shadowForecasts(inputs: inputs, targetTime: record.targetTime, reference: reference.parameters, estimates: weekly)
     }

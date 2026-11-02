@@ -75,8 +75,9 @@ struct PersonalOffsetShadowTests {
         try await append(Self.checkIn(day: -8, hour: 20, energy: nil), to: store)
     }
 
+    /// The stored records as readers see them: made whole with their sleep histories (31 October 2026, `IssuedForecastLog`).
     static func stored(_ store: VitalsStore) async throws -> [IssuedForecast] {
-        try await store.events(kind: IssuedForecast.eventKind).map { try CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        try await IssuedForecastLog.all(store: store)
     }
 
     static func answers(_ store: VitalsStore) async throws -> [PersonalOffsetCalibration.Response] {
@@ -127,6 +128,47 @@ struct PersonalOffsetShadowTests {
         #expect(PersonalOffsetCalibration.recomputedShadowForecasts(for: second, records: all, responses: try await Self.answers(store))
             == second.shadowForecasts)
         #expect(second.shadowForecasts?.map(\.auxiliary.personalOffset?.deltaSteps) == entries.map(\.auxiliary.personalOffset?.deltaSteps))
+    }
+
+    @Test("A week with a daylight-saving change keeps one cutoff: Monday 00:00 in the zone the forecast was issued in; it recomputes offline")
+    func cutoffInTheIssueZone() async throws {
+        let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+        // Sunday 25 October 2026, 11:00 UTC = 12:00 CET (+1 h): Berlin left summer time at 01:00 UTC that morning.
+        let sunday = Date(timeIntervalSince1970: 1_792_926_000)
+        let wake = sunday.addingTimeInterval(-5 * 3_600)
+        let episodes = (0..<7).map { back -> SleepEpisode in
+            let end = wake.addingTimeInterval(-Double(back) * 86_400)
+            return SleepEpisode(start: end.addingTimeInterval(-8 * 3_600), end: end)
+        }.reversed()
+        let inputs = ForecastInputs(
+            episodes: Array(episodes), wakeTime: wake, habitualWakeSecondsOfDay: 7 * 3_600, lastWorkoutEnd: nil, timezoneOffset: 3_600,
+            usesSteadyStateStart: false
+        )
+        let end = wake.addingTimeInterval(16 * 3_600)
+        let timeline = WeatherForecaster.timeline(
+            from: wake, until: end, step: SceneConstants.Forecast.timelineStep, inputs: inputs, parameters: .initial
+        )
+        let base = SceneParameters(
+            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: timeline.last { $0.at <= sunday }?.weather, body: .level,
+            spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [], figureOpacity: 1,
+            subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: sunday, weatherTimeline: timeline, postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
+            eveningSubtitle: nil
+        )
+        let issued = try #require(IssuedForecast.issue(
+            snapshot: snapshot, inputs: inputs, parameters: .initial, timelineEnd: end, wakeSource: .mainSleep, trigger: "postureOrPosition"
+        ))
+        let store = try Fixture.makeStore()
+        let recorder = IssuedForecastRecorder(store: store)
+        #expect(await recorder.record(issued, cycleID: "c", timeZone: berlin, admit: { true }))
+        let written = try #require(try await Self.stored(store).last)
+        let entries = try #require(written.shadowForecasts)
+        // Monday 19 October 00:00 CEST (18 October 22:00 UTC), the Saturday's cutoff too; the issue-time offset would give 23:00.
+        #expect(Set(entries.compactMap { $0.auxiliary.personalOffset?.estimationCutoff }) == [Date(timeIntervalSince1970: 1_792_360_800)])
+        #expect(entries.allSatisfy { $0.version == SceneConstants.Forecast.PersonalOffset.candidateVersion })
+        #expect(PersonalOffsetCalibration.recomputedShadowForecasts(for: written, records: [written], responses: []) == entries)
     }
 
     @Test("The encrypted backup carries the LP6 fields unchanged, and the C1 entries recompute from the restored store")

@@ -135,9 +135,22 @@ struct DiagnosticsReportTests {
         var budget = WhoopRequestBudget(on: now, calendar: calendar)
         budget.requests = 7
         UserDefaultsRequestBudgetStore(defaults: defaults.defaults).save(budget)
-        BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
-        BackgroundRefreshStats.recordFinish(in: defaults, success: true)
-        BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
+        // Two grants (research BG-1), at 06:31:12 and 07:31:12: the first 17 minutes after the requested earliest begin date, done
+        // in 4.2 s with the late fill and the weekly jobs skipped; the second expired after 29.6 s and never ended. Their clock
+        // times must not show: the report gives a run's day and durations only.
+        let first = now.addingTimeInterval(-3_600)
+        BackgroundRefreshStats.recordRequest(in: defaults, earliestBeginDate: first.addingTimeInterval(-17 * 60))
+        BackgroundRefreshStats.recordGrant(in: defaults, startedAt: first, calendar: calendar)
+        BackgroundRefreshStats.recordFinish(
+            in: defaults, startedAt: first, at: first.addingTimeInterval(4.2),
+            result: BackgroundRefreshResult(ending: .succeeded, skipped: [.lateFill, .weeklyJobs]), calendar: calendar
+        )
+        BackgroundRefreshStats.recordGrant(in: defaults, startedAt: now, calendar: calendar)
+        BackgroundRefreshStats.recordExpiration(in: defaults, startedAt: now, at: now.addingTimeInterval(29.6), calendar: calendar)
+        // Observer deliveries: two sleep, three step deliveries, and one under a type that is no identifier (with a clock time).
+        for identifier in ["sleepAnalysis", "sleepAnalysis", "stepCount", "stepCount", "stepCount", "07:31 \(Self.whoopUser)"] {
+            ObserverDeliveryCounts.record(identifier, in: defaults, at: now, calendar: calendar)
+        }
         var pipeline = PipelineGateStatistics()
         pipeline.generationsIssued = 2
         pipeline.handoverWaits = 1
@@ -224,6 +237,21 @@ struct DiagnosticsReportTests {
         #expect(text.contains("- Health history: limited, readable from 2026-08-25"))
         #expect(text.contains("last issue: whoopRateLimited"))
         #expect(text.contains("- Runs: 2, succeeded: 1, failed: 0, unfinished (expired or killed): 1"))
+        #expect(text.contains("- Expired (the system's expiration handler): 1"))
+        #expect(text.contains("- Kept runs: 2 (at most 50), expired: 1, short of time: 1"))
+        #expect(text.contains(
+            "- Time used: median 4.2 s, longest 4.2 s; after the requested start: median 47.0 min, longest 77.0 min"
+        ))
+        #expect(text.contains("| lateFill | 1 | 0 |") && text.contains("| weeklyJobs | 1 | 0 |"))
+        #expect(text.contains("| 2026-09-24 | 77.0 min | - | unfinished | 30 s | - | - |"))
+        #expect(text.contains("| 2026-09-24 | 17.0 min | 4.2 s | succeeded | - | lateFill, weeklyJobs | - |"))
+        let unfinishedRow = try #require(text.range(of: "| unfinished |"))
+        let succeededRow = try #require(text.range(of: "| succeeded |"))
+        #expect(unfinishedRow.lowerBound < succeededRow.lowerBound, "the latest runs, newest first")
+        #expect(text.contains("## HealthKit observer deliveries (last 14 days)"))
+        #expect(text.contains("| (other) | 1 | 1 | 1 |"))
+        #expect(text.contains("| sleepAnalysis | 1 | 2 | 2 |"))
+        #expect(text.contains("| stepCount | 1 | 3 | 3 |"))
         #expect(text.contains("- Generations issued: 2, handover waits: 1"))
         #expect(text.contains("MetricKit (latest 2 of 2 stored)"))
         #expect(text.contains("| 2026-09-24 | diagnostic | 1.0 42 | 1 (exc 1; sig 11) | 1 | 0 | 0 | 0 | 0 / 0 | 0 |"))
@@ -240,16 +268,41 @@ struct DiagnosticsReportTests {
         #expect(text.contains("| stepCount | (other) | iPhone | yes |"))
     }
 
-    @Test("后台刷新计数：开始与成败分记，没记成败的算 unfinished；解不开按初值")
+    @Test("后台刷新计数：开始与成败分记，没记成败的算 unfinished；解不开按初值。Since BG-1 the grant, the expiration and the end name their run by its start, in any order, each counted once")
     func backgroundRefreshStats() async throws {
         try await withDefaults { defaults in
             #expect(BackgroundRefreshStats.load(from: defaults) == BackgroundRefreshStats())
-            BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
-            BackgroundRefreshStats.recordFinish(in: defaults, success: false)
-            BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
-            let stats = BackgroundRefreshStats.load(from: defaults)
-            #expect(stats.runs == 2 && stats.failed == 1 && stats.succeeded == 0 && stats.unfinished == 1)
-            #expect(stats.lastRunDay == "2026-09-24")
+            BackgroundRefreshStats.recordGrant(in: defaults, startedAt: now, calendar: calendar)
+            BackgroundRefreshStats.recordFinish(
+                in: defaults, startedAt: now, at: now.addingTimeInterval(2), result: BackgroundRefreshResult(ending: .gateClosed),
+                calendar: calendar
+            )
+            BackgroundRefreshStats.recordGrant(in: defaults, startedAt: now, calendar: calendar)
+            // The next day's run: the expiration handler comes before the grant is recorded (a cold launch still building) and
+            // opens the run; the grant and a second expiration then change nothing.
+            let next = now.addingTimeInterval(86_400)
+            BackgroundRefreshStats.recordExpiration(in: defaults, startedAt: next, at: next.addingTimeInterval(30), calendar: calendar)
+            BackgroundRefreshStats.recordGrant(in: defaults, startedAt: next, calendar: calendar)
+            BackgroundRefreshStats.recordExpiration(in: defaults, startedAt: next, at: next.addingTimeInterval(31), calendar: calendar)
+            var stats = BackgroundRefreshStats.load(from: defaults)
+            #expect(stats.runs == 2 && stats.failed == 1 && stats.succeeded == 0 && stats.unfinished == 1 && stats.expired == 1)
+            #expect(stats.lastRunDay == "2026-09-25")
+            #expect(stats.recent.map(\.ending) == ["gateClosed", nil])
+            #expect(stats.recent.map(\.day) == ["2026-09-24", "2026-09-25"])
+            #expect(stats.recent.last?.expiredAfter == 30)
+            // The cancelled work ends after the expiration: its end is recorded, once.
+            BackgroundRefreshStats.recordFinish(
+                in: defaults, startedAt: next, at: next.addingTimeInterval(32),
+                result: BackgroundRefreshResult(ending: .outOfTime, pastLimit: [.settlement]), calendar: calendar
+            )
+            BackgroundRefreshStats.recordFinish(
+                in: defaults, startedAt: next, at: next.addingTimeInterval(40), result: BackgroundRefreshResult(ending: .succeeded),
+                calendar: calendar
+            )
+            stats = BackgroundRefreshStats.load(from: defaults)
+            #expect(stats.failed == 2 && stats.succeeded == 0 && stats.unfinished == 0 && stats.expired == 1)
+            #expect(stats.recent.last?.ending == "outOfTime" && stats.recent.last?.secondsUsed == 32)
+            #expect(stats.recent.last?.pastLimit == ["settlement"] && stats.recent.last?.skipped == [])
             defaults.defaults.set(Data("坏".utf8), forKey: AppCoreConstants.Diagnostics.backgroundRefreshStatsKey)
             #expect(BackgroundRefreshStats.load(from: defaults) == BackgroundRefreshStats())
         }
@@ -282,5 +335,65 @@ struct DiagnosticsReportTests {
         #expect(admitted != nil)
         let stats = await gate.statistics()
         #expect(stats.generationsIssued == 2 && stats.handoverWaits == 1 && stats.supersededEntries == 1 && stats.handoverTimeouts == 0)
+    }
+
+    // MARK: - Notifications sent (research PR-3, 1 November 2026)
+
+    @Test("Notifications sent: counted per local month and kind from the stored notificationSent events, the latest 12 months; totals beside the replay budget; no time or cycle shown")
+    func notificationsPerMonth() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let facts = NotificationFacts(
+            layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 2, windowWeeks: nil, cause: nil, action: nil
+        )
+        func record(_ id: String, _ kind: NotificationKind, daysAgo: Double) -> NotificationRecord {
+            NotificationRecord(
+                id: id, kind: kind, cycleID: kind == .weekly ? nil : Self.cycleID, dayIndex: kind == .weekly ? nil : 4,
+                deliverAt: now.addingTimeInterval(-daysAgo * 86_400), channel: .push, facts: facts
+            )
+        }
+        // Now is 2026-09-24: two acute alerts in September, a weekly summary on 31 August, and fourteen more about a month
+        // apart back to June 2025, so 16 months have one and the oldest four fall outside the 12 kept.
+        var records = [
+            record("acute.\(Self.cycleID)", .acuteInitial, daysAgo: 2), record("acute.e", .acuteEscalation, daysAgo: 1),
+            record("weekly.1", .weekly, daysAgo: 24),
+        ]
+        records += (2...15).map { record("weekly.old\($0)", .weekly, daysAgo: Double($0) * 30.5) }
+        try await store.appendEvents(try records.map { record in
+            (cycleID: record.cycleID ?? "", kind: AppCoreConstants.Notification.sentEventKind,
+             detail: try CanonicalJSON.encode(record), at: record.deliverAt)
+        })
+        try await store.appendEvent(
+            cycleID: "", kind: AppCoreConstants.Notification.sentEventKind, detail: Data("not a record".utf8), at: now
+        )
+
+        let counts = NotificationMonthCounts.count(records, calendar: calendar)
+        #expect(counts.months.count == 12, "the latest 12 months with any")
+        #expect(counts.months["2026-09"] == [.acuteInitial: 1, .acuteEscalation: 1])
+        #expect(counts.months["2026-08"] == [.weekly: 1] && counts.months["2025-10"] == [.weekly: 1])
+        #expect(counts.months["2025-09"] == nil, "older than the 12 latest months with any")
+        #expect(counts.total([.acuteInitial]) == 1)
+
+        let text = try await withDefaults { defaults in
+            let inputs = await DiagnosticsCollector.collect(
+                store: store, defaults: defaults, environment: DiagnosticsEnvironment(
+                    appVersion: "1.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"
+                ), traffic: nil, backfill: nil, pipeline: nil, archive: nil, now: now, calendar: calendar
+            )
+            #expect(inputs.notificationMonths == counts, "the undecodable event is left out")
+            return DiagnosticsReportBuilder.markdown(inputs)
+        }
+        #expect(text.contains("## Notifications sent (latest 12 months with any)"))
+        #expect(text.contains("| month | acute first | acute escalation | weekly |"))
+        #expect(text.contains("| 2026-09 | 1 | 1 | 0 |") && text.contains("| 2026-08 | 0 | 0 | 1 |"))
+        #expect(text.contains("- Over these 12 months: acute alerts 1, notifications in all 13. Replay budget for a person"))
+        #expect(!text.contains(Self.cycleID) && !text.contains("sleepRHR"), "no cycle or content")
+        #expect(text.hasSuffix("Redactions applied: 0\n"))
+
+        var empty = DiagnosticsInputs(environment: DiagnosticsEnvironment(
+            appVersion: "1.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"
+        ), generatedOn: "2026-09-24", versions: [:], schemaVersion: "4.0.0")
+        #expect(DiagnosticsReportBuilder.markdown(empty).contains("- None sent"))
+        empty.notificationMonths = nil
+        #expect(DiagnosticsReportBuilder.markdown(empty).contains("Notifications sent (latest 12 months with any)\n\n- Not available"))
     }
 }

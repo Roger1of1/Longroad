@@ -1,53 +1,241 @@
 #!/usr/bin/env bash
-# 发布构建里没有 UI 测试工装（阶段 6 Task 3，裁定 R-P6-17；地基闸与收口闸各跑一次）。
+# Release harness check: no UI-test or DEBUG harness in any shipping build (phase 6 Task 3, ruling R-P6-17), and a privacy
+# manifest in every bundle that declares the required-reason APIs its executable references.
 #
-# DEBUG 专用组合（`App/Debug/UITest/`）若泄进 Release，权益（脚本化购买）与数据隔离（临时库、内存凭据）就全部失效。这里建一次
-# Release（通用 iOS 模拟器，不签名），在 .app 包里的全部文件（主 app、widget 扩展）按字节找这几个名字，找到任何一个即失败：
-#   DVUITest               —— `UITestScenario.current` 读启动参数的字面量（Release 分支恒为 nil，不该编进来）
-#   UITestComposition      —— DEBUG 组合所在的文件 / 名字
-#   ScriptedPurchaseStore  —— 脚本化购买（类型名会以符号或元数据的形式出现）
-#   UITestReadouts         —— 首页场景的样例数据来源（Field Notebook，D-UI-10 第 22 条：报告、序列、周更、记分卡、快照、步数）
-#   DVPublicBuild          —— the DEBUG-only launch argument that forces the public behaviour (`BuildVariant.forcesPublicBuild`);
-#                             Release (the public App Store build) is public by compilation, not by a switch
-#   DVFreeBuild            —— the DEBUG-only launch argument that forces the purchase-free behaviour (`BuildVariant.forcesFreeBuild`);
-#                             the Beta and Internal builds are purchase-free by compilation (`LONGROAD_FREE`), not by a switch
+# The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 3 and 9; project.yml):
+#   Release   the public App Store build, the one App Review sees (no WHOOP, with the trial and the one-time unlock)
+#   Internal  Release + LONGROAD_WHOOP + LONGROAD_FREE: Roger's build, uploaded as TestFlight Internal Only
+#   Beta      Release + LONGROAD_FREE: the purchase-free TestFlight build
+# Each is built for the generic iOS Simulator, unsigned, and its Longroad.app (the app with the widget extension inside) is checked:
 #
-# 用法：tools/check-release-harness.sh            （产物放临时目录，跑完删掉）
-#       DERIVED_DATA=<目录> tools/check-release-harness.sh   （复用已有的派生目录）
+# 1. Harness needles. No file in the bundle contains any of NEEDLES, byte for byte. The DEBUG composition (`App/Debug/`) in a
+#    shipping build would void the entitlement (scripted purchases) and the data isolation (temporary store, in-memory credentials):
+#      DVUITest               the literal `UITestScenario.current` reads its launch argument with (nil in every other build)
+#      UITestComposition      the DEBUG composition's file and type
+#      ScriptedPurchaseStore  the scripted purchases (the type name shows up as a symbol or in metadata)
+#      UITestReadouts         the sample data behind the Home scenes of the UI tests (Field Notebook, D-UI-10 item 22)
+#      DVPublicBuild          the DEBUG launch argument that forces the public behaviour (`BuildVariant.forcesPublicBuild`); the
+#                             shipping builds are public or not by compilation, never by a switch
+#      DVFreeBuild            the DEBUG launch argument that forces the purchase-free behaviour (`BuildVariant.forcesFreeBuild`);
+#                             Beta and Internal are purchase-free by compilation (`LONGROAD_FREE`)
+#      DVScreen … DVWhoopConnect  the other DEBUG launch arguments (`DebugLaunchScreen`, `DebugEntitlementOverride`), each read
+#                             only inside `#if DEBUG`
+#      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
+#
+# 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
+#    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
+#    reason API"; the APIs per category are in Apple's documentation of NSPrivacyAccessedAPIType). The executable is searched for
+#    the API names Apple lists (as Objective-C selectors, constants or Swift symbols) and its imported C functions for stat,
+#    getattrlist and statfs and their relatives. Which reason codes fit is a review question; this checks only that no category is
+#    missing. A category the manifest declares but the executable no longer references is reported, not failed.
+#
+# Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
+#   CONFIGURATION       Release, Internal or Beta, any of them (default: all three)
+#   --no-build          check the products that earlier builds left, `xcodebuild build -project Longroad.xcodeproj -scheme
+#                       Longroad -configuration <C> -destination 'generic/platform=iOS Simulator'` (tools/mac-close-out.sh
+#                       --with-app runs this after its own builds); without DERIVED_DATA, in Xcode's default DerivedData folder
+#   DERIVED_DATA=<dir>  build into (with --no-build: read from) this DerivedData folder; default: a temporary folder, removed
+#                       when the check ends
+# Output: findings start with "FAIL"; the last line starts with "Release harness:" and sums up.
+# Exit status: 0 every configuration checked and clean; 1 a finding, a failed build or a missing product; 2 a usage error.
+# Written for the bash 3.2 that macOS ships (no empty-array expansion under `set -u`, no associative arrays).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect AuditLabScreen DebugScreen)
+SHIPPING_CONFIGURATIONS=(Release Internal Beta)
+# Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
+# (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
+REQUIRED_REASON_NAMES=(
+  creationDate:FileTimestamp modificationDate:FileTimestamp fileModificationDate:FileTimestamp
+  NSURLCreationDateKey:FileTimestamp NSURLContentModificationDateKey:FileTimestamp
+  NSFileCreationDate:FileTimestamp NSFileModificationDate:FileTimestamp
+  systemUptime:SystemBootTime mach_absolute_time:SystemBootTime
+  volumeAvailableCapacity:DiskSpace volumeTotalCapacity:DiskSpace NSURLVolumeAvailableCapacity:DiskSpace
+  NSURLVolumeTotalCapacity:DiskSpace systemFreeSize:DiskSpace systemSize:DiskSpace NSFileSystemFreeSize:DiskSpace
+  NSFileSystemSize:DiskSpace
+  activeInputModes:ActiveKeyboards
+  NSUserDefaults:UserDefaults
+)
+# C functions Apple lists, matched exactly against the executable's imported symbols. Apple lists the getattrlist family under
+# both file timestamps and disk space; a hit is reported under file timestamps, so check the disk-space entry by hand then.
+REQUIRED_REASON_FUNCTIONS=(
+  _stat:FileTimestamp _fstat:FileTimestamp _fstatat:FileTimestamp _lstat:FileTimestamp _getattrlist:FileTimestamp
+  _getattrlistbulk:FileTimestamp _fgetattrlist:FileTimestamp _getattrlistat:FileTimestamp
+  _statfs:DiskSpace _statvfs:DiskSpace _fstatfs:DiskSpace _fstatvfs:DiskSpace
+)
+
+usage() {
+  echo "usage: tools/check-release-harness.sh [--no-build] [Release|Internal|Beta ...]" >&2
+  exit 2
+}
+
+BUILD=1
+CONFIGS=""
+for arg in "$@"; do
+  case "${arg}" in
+    --no-build) BUILD=0 ;;
+    Release | Internal | Beta) CONFIGS="${CONFIGS} ${arg}" ;;
+    *) usage ;;
+  esac
+done
+[ -n "${CONFIGS}" ] || CONFIGS=" ${SHIPPING_CONFIGURATIONS[*]}"
+CONFIGS=${CONFIGS# }
+
+WORK=$(mktemp -d)
 CLEANUP=""
-if [[ -z "${DERIVED_DATA:-}" ]]; then
-    DERIVED_DATA="$(mktemp -d)"
-    CLEANUP="$DERIVED_DATA"
+if [ -z "${DERIVED_DATA:-}" ] && [ "${BUILD}" = 1 ]; then
+  DERIVED_DATA=$(mktemp -d)
+  CLEANUP=${DERIVED_DATA}
 fi
-trap 'if [[ -n "$CLEANUP" ]]; then rm -rf "$CLEANUP"; fi' EXIT
+trap 'rm -rf "${WORK}"; if [ -n "${CLEANUP}" ]; then rm -rf "${CLEANUP}"; fi' EXIT
 
-tools/generate-project.sh
-echo "Release 构建（通用 iOS 模拟器，不签名）……"
-xcodebuild -project Longroad.xcodeproj -scheme Longroad -configuration Release \
-    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED_DATA" \
-    CODE_SIGNING_ALLOWED=NO build -quiet
+FINDINGS=0
+fail() {
+  echo "FAIL $*" | tee -a "${WORK}/findings" >&2
+  FINDINGS=$((FINDINGS + 1))
+}
 
-APP="$DERIVED_DATA/Build/Products/Release-iphonesimulator/Longroad.app"
-if [[ ! -d "$APP" ]]; then
-    echo "没找到 Release 产物：$APP" >&2
-    exit 1
-fi
+# The folder holding <configuration>'s Longroad.app. Xcode's default DerivedData folder is asked of xcodebuild itself, with the
+# same project, scheme, configuration and destination as the build.
+products_dir() {
+  local config=$1 settings
+  if [ -n "${DERIVED_DATA:-}" ]; then
+    echo "${DERIVED_DATA}/Build/Products/${config}-iphonesimulator"
+    return 0
+  fi
+  settings=$(xcodebuild -project Longroad.xcodeproj -scheme Longroad -configuration "${config}" \
+    -destination 'generic/platform=iOS Simulator' -showBuildSettings 2>/dev/null) || return 1
+  awk -F ' = ' '$1 ~ /^ *BUILT_PRODUCTS_DIR$/ { print $2; exit }' <<<"${settings}"
+}
 
-FAILED=0
-for needle in "${NEEDLES[@]}"; do
-    if hits="$(grep -r -l -a -F -- "$needle" "$APP")"; then
-        echo "发布构建里有工装的痕迹「${needle}」：" >&2
-        echo "$hits" | sed "s|$APP/|  |" >&2
-        FAILED=1
+check_needles() {
+  local config=$1 app=$2 needle hits status file
+  for needle in "${NEEDLES[@]}"; do
+    status=0
+    hits=$(grep -r -l -a -F -- "${needle}" "${app}") || status=$?
+    if [ "${status}" = 0 ]; then
+      while IFS= read -r file; do
+        fail "${config}: harness needle '${needle}' in ${file#"$(dirname "${app}")"/}"
+      done <<<"${hits}"
+    elif [ "${status}" != 1 ]; then
+      fail "${config}: could not search $(basename "${app}") for '${needle}' (grep exit status ${status})"
     fi
+  done
+}
+
+# Prints the categories (one per line, sorted, each with the names that matched) that the executable `$1` references.
+referenced_categories() {
+  local exe=$1 entry status
+  : >"${WORK}/patterns"
+  for entry in "${REQUIRED_REASON_NAMES[@]}"; do
+    echo "${entry%%:*}" >>"${WORK}/patterns"
+  done
+  status=0
+  grep -a -o -F -f "${WORK}/patterns" "${exe}" >"${WORK}/names" || status=$?
+  [ "${status}" -le 1 ] || return 1
+  # Imported symbols, one per line (a universal binary lists them per architecture; the `$INODE64` variants count as the function).
+  xcrun nm -u -j "${exe}" 2>/dev/null >"${WORK}/nm" || return 1
+  # shellcheck disable=SC2016 # `$INODE64` is a literal suffix of the symbol names, not a variable.
+  sed 's/\$INODE64$//' "${WORK}/nm" >"${WORK}/imports"
+  : >"${WORK}/hits"
+  for entry in "${REQUIRED_REASON_NAMES[@]}"; do
+    if grep -q -x -F -- "${entry%%:*}" "${WORK}/names"; then
+      echo "${entry#*:} ${entry%%:*}" >>"${WORK}/hits"
+    fi
+  done
+  for entry in "${REQUIRED_REASON_FUNCTIONS[@]}"; do
+    if grep -q -x -F -- "${entry%%:*}" "${WORK}/imports"; then
+      echo "${entry#*:} ${entry%%:*}()" >>"${WORK}/hits"
+    fi
+  done
+  # "Category name1, name2" per category.
+  sort -u "${WORK}/hits" | awk '
+    $1 != last { if (line != "") print line; line = $1 " (" $2; last = $1; next }
+    { line = line ", " $2 }
+    END { if (line != "") print line }' | sed 's/$/)/'
+}
+
+check_manifests() {
+  local config=$1 app=$2 bundle name exe manifest declared used used_line category declared_list
+  for bundle in "${app}" "${app}"/PlugIns/*.appex; do
+    [ -d "${bundle}" ] || continue
+    name=$(basename "${bundle}")
+    exe="${bundle}/${name%.*}"
+    manifest="${bundle}/PrivacyInfo.xcprivacy"
+    if [ ! -f "${manifest}" ]; then
+      fail "${config}: ${name} has no PrivacyInfo.xcprivacy"
+      continue
+    fi
+    if [ ! -f "${exe}" ]; then
+      fail "${config}: ${name} has no executable at ${exe#"${app}"/}"
+      continue
+    fi
+    if ! declared=$(plutil -convert xml1 -o - "${manifest}" 2>/dev/null); then
+      fail "${config}: ${name}'s PrivacyInfo.xcprivacy is not a property list"
+      continue
+    fi
+    if ! used=$(referenced_categories "${exe}"); then
+      fail "${config}: could not search ${name}'s executable for required-reason APIs"
+      continue
+    fi
+    declared_list=$( (grep -o -E 'NSPrivacyAccessedAPICategory[A-Za-z]+' <<<"${declared}" || true) \
+      | sed 's/^NSPrivacyAccessedAPICategory//' | sort -u | paste -sd ' ' -)
+    used_line=$(paste -sd ';' - <<<"${used}" | sed 's/;/; /g')
+    echo "   ${config}: ${name} references ${used_line:-no required-reason API}; declares ${declared_list:-none}"
+    while IFS= read -r category; do
+      [ -n "${category}" ] || continue
+      case " ${declared_list} " in
+        *" ${category%% *} "*) ;;
+        *) fail "${config}: ${name} references ${category} but its PrivacyInfo.xcprivacy does not declare NSPrivacyAccessedAPICategory${category%% *}" ;;
+      esac
+    done <<<"${used}"
+    for category in ${declared_list}; do
+      if ! grep -q -E "^${category} " <<<"${used}"; then
+        echo "   ${config}: ${name} declares ${category}, but its executable references none of the APIs Apple lists for it"
+      fi
+    done
+  done
+}
+
+if [ "${BUILD}" = 1 ]; then
+  tools/generate-project.sh
+fi
+
+CHECKED=""
+UNCHECKED=""
+for config in ${CONFIGS}; do
+  echo "== ${config}"
+  if [ "${BUILD}" = 1 ]; then
+    echo "   building (generic iOS Simulator, unsigned) into ${DERIVED_DATA}"
+    if ! xcodebuild -project Longroad.xcodeproj -scheme Longroad -configuration "${config}" \
+      -destination 'generic/platform=iOS Simulator' -derivedDataPath "${DERIVED_DATA}" \
+      CODE_SIGNING_ALLOWED=NO build -quiet; then
+      fail "${config}: the build failed"
+      UNCHECKED="${UNCHECKED}${UNCHECKED:+, }${config}"
+      continue
+    fi
+  fi
+  dir=$(products_dir "${config}") || dir=""
+  app="${dir}/Longroad.app"
+  if [ -z "${dir}" ] || [ ! -d "${app}" ]; then
+    fail "${config}: no product at ${app} (build it first, or drop --no-build)"
+    UNCHECKED="${UNCHECKED}${UNCHECKED:+, }${config}"
+    continue
+  fi
+  before=${FINDINGS}
+  check_needles "${config}" "${app}"
+  check_manifests "${config}" "${app}"
+  if [ "${FINDINGS}" = "${before}" ]; then
+    echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete)"
+  fi
+  CHECKED="${CHECKED}${CHECKED:+, }${config}"
 done
 
-if [[ "$FAILED" -ne 0 ]]; then
-    exit 1
+if [ "${FINDINGS}" = 0 ]; then
+  echo "Release harness: clean (${CHECKED})"
+  exit 0
 fi
-echo "发布构建干净：${NEEDLES[*]} 都不在 $(basename "$APP") 里"
+echo "Release harness: ${FINDINGS} finding(s); checked: ${CHECKED:-none}${UNCHECKED:+; not checked: ${UNCHECKED}}"
+exit 1

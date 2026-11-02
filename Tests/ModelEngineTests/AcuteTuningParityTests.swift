@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -17,9 +18,12 @@ struct AcuteTuningParityTests {
     private let simulations = 500
 
     /// 上一版引擎在三条序列上的整份指纹（`EngineVersionFingerprintTests` 在上一版源码上钉住的常量）。
-    private static let calm: UInt64 = 13_340_903_636_682_895_095
-    private static let illness: UInt64 = 6_882_573_618_201_695_775
-    private static let mixed: UInt64 = 8_454_866_643_008_992_265   // 2.12.0 起（T14 的边缘化；T16 未动）；2.11.0 是 3_426_165_825_820_578_265
+    /// TS-4 (1 November 2026): the macOS values stay the authority; the glibc values beside them (`PlatformFingerprint`) were
+    /// computed on Linux from the ModelEngine 2.19.0 source and only guard the Linux check.
+    private static let calm: UInt64 = PlatformFingerprint.expected(macOS: 13_340_903_636_682_895_095, linux: 5_846_473_179_958_192_448)
+    private static let illness: UInt64 = PlatformFingerprint.expected(macOS: 6_882_573_618_201_695_775, linux: 10_795_905_651_672_761_639)
+    // 2.12.0 起（T14 的边缘化；T16 未动）；2.11.0 是 3_426_165_825_820_578_265
+    private static let mixed: UInt64 = PlatformFingerprint.expected(macOS: 8_454_866_643_008_992_265, linux: 281_753_137_384_950_174)
 
     private func illnessRows() -> [FeatureRow] {
         var rows = makeSyntheticRows(days: 80, seed: 47)
@@ -47,7 +51,8 @@ struct AcuteTuningParityTests {
             let result = EngineRunner.replay(
                 rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, tuning: .legacy
             )
-            #expect(try EngineFingerprint.of(result) == expected)
+            let value = try EngineFingerprint.of(result)
+            #expect(value == expected)
         }
     }
 

@@ -1,5 +1,6 @@
 #if DEBUG
 import AppCore
+import AppPresentation
 import Foundation
 import HealthKitSource
 import Ingestion
@@ -16,9 +17,9 @@ extension AppEnvironment {
     /// 这次运行已经写过夹具（同一进程只写一次）。
     private static var uiTestFixturesSeeded = false
 
-    /// 首页场景的样例来源（D-UI-10 第 22 条，`UITestReadouts`）：`uiTest(_:)` 装上，Insights / Scene / Experiment 三个端口适配器在 DEBUG 里先问它；
-    /// 其余场景与生产为 nil（适配器照常转给服务）。
-    static var uiTestReadouts: UITestReadouts?
+    /// 首页场景的样例来源（D-UI-10 第 22 条，`UITestReadouts` 按场景挑的 `ExampleDay`）：`uiTest(_:)` 装上，Insights / Scene / Experiment
+    /// 三个端口适配器在 DEBUG 里先问它；其余场景与生产为 nil（适配器照常转给服务）。
+    static var uiTestReadouts: ExampleDay?
 
     /// `calendar`：设备日历；同 `production`，组合用它的公历版本（`CivilCalendar`）。
     /// `whoopAvailable`: as in `production`. False (the Debug launch argument `-DVPublicBuild`, `BuildVariant`) composes the public
@@ -83,6 +84,7 @@ extension AppEnvironment {
             activityPresenter: NoopLiveActivityPresenter(),
             notifications: RecordingNotificationScheduler(permission: scenario.onboardingCompleted ? .allowed : .notDetermined),
             backgroundScheduler: NoopBackgroundScheduler(),
+            dataJobBackground: NoopDataJobBackground(),
             purchases: purchases,
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,

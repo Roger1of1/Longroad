@@ -15,7 +15,7 @@ import VitalsCore
 ///   没选时「Pick how you feel first」，选了说这是哪个时段的打卡（`FeelCheckInRules.slot`，与记下时同一个分法、同一个时区——端口的
 ///   `CheckInPort.timeZone`，不是系统此刻的时区；按此刻、每分钟刷新——记下时用的是点 Save 的时刻，弹层开着跨过 12 点 / 18 点也不会说错）。
 /// - 「身体不适」：勾上 = 从今天起标；标着时再点 = 好些了（结束在今天）；「标错了，删掉」是下面一个小的钢笔链接（第 14 条）。
-/// - 初始化器不变（场景屏照旧 `CheckInSheet(port:)`）。
+/// - `exposure`: what Home's picture showed when the sheet opened (LP6 protocol section 3), stored with the check-in.
 struct CheckInSheet: View {
     @State private var model: CheckInModel
     /// 打开的时刻：只用于页眉的时刻戳（时段小字按此刻算，见 `saveNote(picked:at:)`）。
@@ -23,8 +23,8 @@ struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(port: any CheckInPort) {
-        _model = State(initialValue: CheckInModel(port: port))
+    init(port: any CheckInPort, exposure: CheckInExposure?) {
+        _model = State(initialValue: CheckInModel(port: port, exposure: exposure))
     }
 
     /// The sheet's cards (constants per place): how you feel, then feeling unwell.
@@ -228,7 +228,7 @@ private final class PreviewCheckInPort: CheckInPort {
         }
     }
 
-    func recordFeelCheckIn(feel: Int, energy: Int?) async throws {}
+    func recordFeelCheckIn(feel: Int, energy: Int?, exposure: CheckInExposure?) async throws {}
 
     func latestCheckInToday() async -> FeelCheckIn? {
         latest
@@ -253,13 +253,13 @@ private final class PreviewCheckInPort: CheckInPort {
 
 #Preview("Check-in, light") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        CheckInSheet(port: PreviewCheckInPort(marked: false))
+        CheckInSheet(port: PreviewCheckInPort(marked: false), exposure: nil)
     }
 }
 
 #Preview("Check-in, marked, dark") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        CheckInSheet(port: PreviewCheckInPort(marked: true))
+        CheckInSheet(port: PreviewCheckInPort(marked: true), exposure: nil)
     }
     .preferredColorScheme(.dark)
 }

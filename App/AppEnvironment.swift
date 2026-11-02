@@ -217,6 +217,8 @@ final class AppEnvironment {
     @ObservationIgnored let systemCleaner: any SystemDataClearing
     /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
     @ObservationIgnored let exportDirectory: URL
+    /// Research BG-2: the background time of "Import backup" and "Export encrypted backup" (`AppEnvironment+Data.swift`).
+    @ObservationIgnored let dataJobs: DataJobBackground
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
     /// app 此刻是否在前台（通知协调器选横幅通道; the scene service sends widget reloads as foreground ones, which WidgetKit does
     /// not count).
@@ -246,6 +248,8 @@ final class AppEnvironment {
     /// The time-zone swap in flight (`adoptTimeZoneIfChanged`); the notifications that may report a change
     /// (`startTimeZoneObservation`).
     @ObservationIgnored var timeZoneSwap: Task<Bool, Never>?
+    /// A swap deferred because pipelines were busy, waiting for the gate to be idle (`retryTimeZoneSwapWhenIdle`).
+    @ObservationIgnored var timeZoneRetry: Task<Void, Never>?
     @ObservationIgnored var timeZoneObservation: [Task<Void, Never>] = []
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
@@ -272,6 +276,7 @@ final class AppEnvironment {
         activityPresenter: any LiveActivityPresenting,
         notifications: any NotificationScheduling & NotificationAuthorizing,
         backgroundScheduler: any BackgroundTaskScheduling,
+        dataJobBackground: any DataJobBackgroundProviding,
         purchases: (any PurchaseStoreProviding)?,
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
@@ -300,6 +305,7 @@ final class AppEnvironment {
         self.defaults = defaults
         self.notifications = notifications
         self.backgroundScheduler = backgroundScheduler
+        dataJobs = DataJobBackground(provider: dataJobBackground, now: now)
         self.whoopAuthorizer = whoopAuthorizer
         self.healthAuthorizer = healthAuthorizer
         self.metricKitArchive = metricKitArchive
@@ -361,9 +367,12 @@ final class AppEnvironment {
             language: AppLanguage.current
         )
         self.focus = focus
+        // Research EV-2: each check-in also records the steps of the last 10 minutes and a workout ended in the last 90.
+        let checkInContext = CheckInContextReader(health: health)
         feelCheckIns = FeelCheckInService(
             store: store, labels: ForecastLabelRecorder(store: store, inputs: { await scene.currentForecastInputs() }),
-            calendar: calendar, insightsProvider: { insightsSlot.current }
+            calendar: calendar, insightsProvider: { insightsSlot.current },
+            contextProvider: { time in await checkInContext.context(at: time) }
         )
         let tagChanges = UserStateTagChangeRelay()
         userStateTagChanges = tagChanges
@@ -451,6 +460,10 @@ final class AppEnvironment {
         }
 
         let healthStore = HKHealthStore()
+        // Research HK-2: Apple asks apps to check `isHealthDataAvailable()` before authorization. Where Health data is unavailable
+        // (an iPhone app run on a Mac or on Apple Vision Pro, while its availability there is left on), the authorizer and the
+        // observers get nil: the app shows the unsupported state instead of failing the request, and reads fail as unauthorized ones.
+        let availableHealthStore: HKHealthStore? = HKHealthStore.isHealthDataAvailable() ? healthStore : nil
         let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting =
             whoopAvailable ? KeychainCredentialStore() : WhoopUnavailable.Credentials()
         // 阶段 5 R-P5-B13：全新安装先删上一次安装留在 Keychain 里的 WHOOP 凭据（iOS 删 app 不删 Keychain），在任何读凭据的代码之前。
@@ -481,7 +494,7 @@ final class AppEnvironment {
             whoopAvailable: whoopAvailable,
             store: VitalsStore(modelContainer: container),
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
-            healthStore: healthStore,
+            healthStore: availableHealthStore,
             whoop: whoopReader,
             whoopSession: session,
             credentials: credentials,
@@ -491,11 +504,12 @@ final class AppEnvironment {
             activityPresenter: ActivityKitPresenter(now: now),
             notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
+            dataJobBackground: DataJobBackgroundAdapter(),
             purchases: purchasesAvailable ? StoreKitPurchaseStore() : nil,
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
             whoopAuthorizer: whoopAuthorizer,
-            healthAuthorizer: HealthKitAuthorizer(store: healthStore),
+            healthAuthorizer: HealthKitAuthorizer(store: availableHealthStore),
             revokeTransport: revokeTransport,
             entitlementOverride: DebugEntitlementOverride.current,
             appGroupSuiteName: VitalsSchema.appGroupIdentifier,
@@ -564,25 +578,48 @@ final class AppEnvironment {
     /// `spent`: seconds the task handler spent before this call (building the composition root). The task's one deadline
     /// (`AppCoreConstants.Background.taskBudget` from the handler's entry, `TriggerHub` type doc "Background time budget") is set
     /// here, so the wait for the authorization sheet and the readiness work below count against it.
-    func runBackgroundRefresh(spent: TimeInterval = 0) async -> Bool {
+    ///
+    /// `grant` (research BG-1, 1 November 2026): the system's grant of this run. Its start, its expiration and the ends decided
+    /// here (`paused`, `notReady`) are recorded in `BackgroundRefreshStats`, the others by the runner with the hub's result.
+    /// Nothing is recorded while a deletion is in progress: its purge of the App Group could otherwise be followed by a record.
+    func runBackgroundRefresh(grant: BackgroundTaskGrant, spent: TimeInterval = 0) async -> Bool {
         let deadline = now().addingTimeInterval(AppCoreConstants.Background.taskBudget - spent)
         // 阶段 5 R-P5-B5：锁定或删除进行中时不跑、也不续链（锁定转换已取消 BG 请求；放行时重新提交）。
-        guard !erasure.isPending, await entitlements.admitsPipelines() else {
-            logger.notice("权益锁定或删除进行中，后台刷新不跑、不续链")
+        guard !erasure.isPending else {
+            logger.notice("A deletion is in progress: the background refresh neither runs nor resubmits")
+            return false
+        }
+        // The record's local days follow the calendar at the grant (a time zone adopted below does not move this run's day).
+        let defaults = self.defaults
+        let statsCalendar = calendar
+        let startedAt = grant.startedAt
+        BackgroundRefreshStats.recordGrant(in: defaults, startedAt: startedAt, calendar: statsCalendar)
+        grant.onExpiration { expiredAt in
+            BackgroundRefreshStats.recordExpiration(in: defaults, startedAt: startedAt, at: expiredAt, calendar: statsCalendar)
+        }
+        guard await entitlements.admitsPipelines() else {
+            logger.notice("The entitlement is locked: the background refresh neither runs nor resubmits")
+            let result = BackgroundRefreshResult(ending: .paused)
+            BackgroundRefreshStats.recordFinish(in: defaults, startedAt: startedAt, at: now(), result: result, calendar: statsCalendar)
             return false
         }
         // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
         if let authorization { await authorization.value }
         let ready = await ensureHealthReady()
-        // A warm process woken after a flight: the calendar follows the zone before the pipeline (`AppEnvironment+TimeZone.swift`).
-        await adoptTimeZoneIfChanged()
+        // A warm process woken after a flight: the calendar follows the zone before the pipeline (`AppEnvironment+TimeZone.swift`),
+        // waiting for pipelines in flight no longer than leaves the settlement its time before `deadline`.
+        await adoptTimeZoneIfChanged(deadline: deadline)
         guard ready, let backgroundRefresh else {
             logger.notice("依赖 HealthKit 的一半未就绪（档案缺失、锁屏冷启动或来源缓存没刷上），后台刷新跳过；重新提交下一次")
-            await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
+            await BackgroundRefreshRunner.submitNext(
+                scheduler: backgroundScheduler, store: store, now: now, calendar: calendar, statsDefaults: defaults
+            )
+            let result = BackgroundRefreshResult(ending: .notReady)
+            BackgroundRefreshStats.recordFinish(in: defaults, startedAt: startedAt, at: now(), result: result, calendar: statsCalendar)
             return false
         }
         let signpost = WorkSignpost.begin("backgroundRefresh")
-        let succeeded = await backgroundRefresh.run(deadline: deadline)
+        let succeeded = await backgroundRefresh.run(deadline: deadline, grantedAt: startedAt)
         signpost.end()
         return succeeded
     }
@@ -703,6 +740,8 @@ final class AppEnvironment {
     }
 
     /// 重读健康 app 里的性别、生日与经期（设置页「重新读取」、档案缺失时回前台）。锁屏或读失败保留上次的读数。
+    /// A lock met by any of the reads (after the check at the start, research HK-1, 1 November 2026) keeps the last readings
+    /// too: a cycle length or wheelchair use read as absent would rebuild the engine on another profile.
     func reloadHealthFacts() async {
         guard UIApplication.shared.isProtectedDataAvailable else { return }
         let sex: Sex?
@@ -714,9 +753,17 @@ final class AppEnvironment {
             logger.notice("重读性别 / 生日失败：\(String(describing: error), privacy: .public)")
             return
         }
-        let cycleLength = try? await menstrualCycleLength()
+        let cycleLength: Double?
+        let usesWheelchair: Bool?
+        do {
+            cycleLength = try await optionalMenstrualCycleLength()
+            usesWheelchair = try readWheelchairUse()
+        } catch {
+            logger.notice("Protected data unavailable (locked) while re-reading the health facts: the last readings stay")
+            return
+        }
         let facts = HealthProfileFacts(
-            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
+            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: usesWheelchair
         )
         // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
         let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
@@ -921,36 +968,34 @@ final class AppEnvironment {
     /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与后台刷新（档案缺失时这些保持 nil）→ 刷来源缓存 → 注册观察者。全部成功返回 true。
     /// 观察者的注册（开后台交付约 7 次 IPC + 执行查询）放进独立任务，不挡首屏与首次结算；它首次执行时的即时交付由触发中枢合并。
     ///
-    /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`errorDatabaseInaccessible`）不是——返回 false，不 apply，稍后再读。
-    /// 经期查询失败只是周期项为 nil（锁屏同样稍后再读）。来源缓存刷不上也返回 false：之后的日内桶、锻炼、Apple 日聚合都要它。
+    /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`HealthSourceError.protectedDataUnavailable`，profile reader 与查询层都把
+    /// `errorDatabaseInaccessible` 归一成它）不是——返回 false，不 apply，稍后再读。
+    /// 经期查询失败只是周期项为 nil（锁屏同样稍后再读，轮椅使用也是）。来源缓存刷不上也返回 false：之后的日内桶、锻炼、Apple 日聚合都要它。
     private func prepareHealth() async -> Bool {
         var sex: Sex?
         var dateOfBirth: DateComponents?
         do {
             sex = try profileReader.biologicalSex()
             dateOfBirth = try profileReader.dateOfBirthComponents()
-        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+        } catch HealthSourceError.protectedDataUnavailable {
             logger.notice("受保护数据不可读（锁屏），档案稍后再读")
             return false
         } catch {
             logger.error("读取性别 / 生日失败，档案缺失：\(String(describing: error), privacy: .public)")
         }
 
-        var cycleLength: Double?
+        let cycleLength: Double?
+        let usesWheelchair: Bool?
         do {
-            cycleLength = try await menstrualCycleLength()
-        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
-            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
-            return false
-        } catch HealthSourceError.protectedDataUnavailable {
-            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
-            return false
+            cycleLength = try await optionalMenstrualCycleLength()
+            usesWheelchair = try readWheelchairUse()
         } catch {
-            logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
+            logger.notice("受保护数据不可读（锁屏），经期与轮椅使用稍后再读")
+            return false
         }
 
         let facts = HealthProfileFacts(
-            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
+            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: usesWheelchair
         )
         // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
         let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
@@ -970,13 +1015,30 @@ final class AppEnvironment {
         return true
     }
 
-    /// 健康 app 里的轮椅使用（阶段 7 Task 4）。只进档案事实、不进引擎档案；读不到（未授权、没设置、锁屏）就是 nil，
-    /// 不挡档案的其余部分。
-    private func readWheelchairUse() -> Bool? {
+    /// 健康 app 里的轮椅使用（阶段 7 Task 4）。只进档案事实、不进引擎档案；读不到（未授权、没设置）就是 nil，
+    /// 不挡档案的其余部分。Throws only on a locked device (`HealthSourceError.protectedDataUnavailable`, research HK-1): read
+    /// as nil, the lock would rebuild the age side as if the person used no wheelchair.
+    private func readWheelchairUse() throws -> Bool? {
         do {
             return try profileReader.wheelchairUse()
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
         } catch {
             logger.notice("读取轮椅使用失败，按没设置处理：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The profile's cycle length (`menstrualCycleLength()`), a failed read taken as no record. Throws only on a locked device
+    /// (`HealthSourceError.protectedDataUnavailable`, research HK-1): the caller keeps its last readings instead of a profile
+    /// without a cycle.
+    private func optionalMenstrualCycleLength() async throws -> Double? {
+        do {
+            return try await menstrualCycleLength()
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
             return nil
         }
     }
@@ -1054,6 +1116,11 @@ final class AppEnvironment {
     }
 
     private func healthObserverFired(_ identifier: String) async {
+        // Research BG-1: how often each type wakes the app, per day (`ObserverDeliveryCounts`, in the diagnostics report); not
+        // while a deletion is in progress (its purge of the App Group could otherwise be followed by a count).
+        if !erasure.isPending {
+            ObserverDeliveryCounts.record(identifier, in: defaults, at: now(), calendar: calendar)
+        }
         let signpost = WorkSignpost.begin("healthObserver")
         await hub?.healthObserverFired(identifier: identifier)
         signpost.end()
@@ -1275,17 +1342,12 @@ final class AppEnvironment {
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
         insightsSlot.set(insights)
-        // 规格 6.3「建议测血压」：近 90 天最新一次 Apple Watch 血压提示（读不到按没有；本系统没有这个类型时恒为空）。
-        let healthSource = health
-        let noticeWindow = TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400
+        // No blood pressure prompt (Roger, 1 November 2026, decision 12, F1): Apple Watch's hypertension notifications are read for
+        // body age's range only (`AgeService`), and nothing here passes them on.
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
             weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) },
-            latestBloodPressureNotice: { at in
-                let events = (try? await healthSource.hypertensionEventDates(from: at.addingTimeInterval(-noticeWindow), to: at)) ?? []
-                return events.last
-            },
             language: AppLanguage.current
         )
         self.notificationCoordinator = notificationCoordinator

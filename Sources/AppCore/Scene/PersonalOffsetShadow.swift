@@ -38,9 +38,12 @@ actor PersonalOffsetShadow {
     }
 
     /// The shadow block for `forecast`; nil when it has no stored inputs or F0-fixed (then nothing can be computed or reproduced).
-    func shadowForecasts(for forecast: IssuedForecast) async -> [IssuedForecast.ShadowForecast]? {
+    /// `timeZone` is the zone the forecast was issued in (the scene service's calendar): the week's cutoff is Monday 00:00 there,
+    /// so a week with a daylight-saving change keeps one cutoff (`PersonalOffsetCalibration.weekCutoff(at:timezoneOffset:timeZone:)`;
+    /// nil, or a zone whose offset at the issue is not the record's, uses the issue-time offset).
+    func shadowForecasts(for forecast: IssuedForecast, timeZone: TimeZone?) async -> [IssuedForecast.ShadowForecast]? {
         guard let inputs = forecast.forecastInputs, let reference = forecast.referenceForecast else { return nil }
-        let cutoff = PersonalOffsetCalibration.weekCutoff(at: forecast.issuedAt, timezoneOffset: inputs.timezoneOffset)
+        let cutoff = PersonalOffsetCalibration.weekCutoff(at: forecast.issuedAt, timezoneOffset: inputs.timezoneOffset, timeZone: timeZone)
         let estimates: [PersonalOffsetCalibration.Estimate]
         do {
             estimates = try await weeklyEstimates(cutoff: cutoff, reference: reference.parameters)
@@ -80,6 +83,7 @@ actor PersonalOffsetShadow {
 
     /// The stored records that can be matched to `answers`: those recorded inside some answer's candidate window. The windows are
     /// merged first (including ones less than a second apart), so each record is read once; the matcher applies the exact window.
+    /// Records are made whole with their sleep histories (`IssuedForecastLog`), so a pair's bands recompute from the inputs as issued.
     private func candidateRecords(for answers: [PersonalOffsetCalibration.Response]) async throws -> [IssuedForecast] {
         let windows = answers.map { PersonalOffsetCalibration.candidateWindow(for: $0) }.sorted { $0.lowerBound < $1.lowerBound }
         var merged: [ClosedRange<Date>] = []
@@ -90,14 +94,13 @@ actor PersonalOffsetShadow {
                 merged.append(window)
             }
         }
-        var records: [IssuedForecast] = []
+        var events: [EventLogSnapshot] = []
         for window in merged {
             // `events(kind:from:to:)` is half-open; one second past the inclusive upper end keeps it.
-            let events = try await store.events(
+            events += try await store.events(
                 kind: IssuedForecast.eventKind, from: window.lowerBound, to: window.upperBound.addingTimeInterval(1)
             )
-            records.append(contentsOf: events.compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) })
         }
-        return records
+        return try await IssuedForecastLog.records(events, store: store)
     }
 }

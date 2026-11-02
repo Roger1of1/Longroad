@@ -127,7 +127,7 @@ App / Widget (Xcode targets)
                  └─ Data sources and storage: WhoopClient · HealthKitSource · Storage (SwiftData)
                       └─ VitalsCore (domain model, calendar, bilingual copy)
 
-Mac tools: lr-inspect (real-data audit) · EngineReplayCLI (synthetic-population replay lab)
+Mac tools: lr-inspect (real-data audit; `lr-inspect lp6` runs the LP6 trial analysis) · EngineReplayCLI (synthetic-population replay lab) · CalibrationTrialCLI (LP6 trial analysis on exports or synthetic data, also on Linux)
 ```
 
 The computation packages are deterministic value-type code: they never read the clock, use system randomness, or depend on SwiftData or

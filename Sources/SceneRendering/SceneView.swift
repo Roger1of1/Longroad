@@ -19,6 +19,7 @@
 
 import SceneEngine
 import SwiftUI
+import VitalsCore
 
 public struct SceneView: View {
     private let parameters: SceneParameters

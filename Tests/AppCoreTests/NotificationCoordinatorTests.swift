@@ -48,13 +48,15 @@ struct NotificationCoordinatorTests {
         }
 
         /// 周期 `c<day>`（行下标 = day）的引擎输出落 engineRun 事件，并写这个周期的结算（`latestSettlement()` 就是它）。
+        /// `baselineZ` and `acute` are the night's baseline z and acute verdict (the secondary channel, decision 12 F4).
         func settle(
-            day: Int, red: Bool, statistic: Double = 5, threshold: Double? = 4, labels: Set<ContextLabel> = []
+            day: Int, red: Bool, statistic: Double = 5, threshold: Double? = 4, labels: Set<ContextLabel> = [],
+            baselineZ: [AcuteChannel: Double] = [:], acute: AcuteVerdict = .none
         ) async throws {
             let output = DailyEngineOutput(
                 cycleID: CycleID("c\(day)"), dayIndex: day,
                 activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: true, behavior: true, swcBand: true),
-                labels: labels, features: [:], baselineZ: [:], acute: .none, acuteIsYellow: false,
+                labels: labels, features: [:], baselineZ: baselineZ, acute: acute, acuteIsYellow: false,
                 cusumStatistic: statistic, cusumIsRed: red, cusumThreshold: threshold, band: .unavailable,
                 longTermFindings: [], behaviorFindings: [], degradations: []
             )
@@ -111,6 +113,11 @@ struct NotificationCoordinatorTests {
                 .map { try CanonicalJSON.decode(NotificationRevision.self, from: $0.detail) }
         }
 
+        func updates() async throws -> [NotificationUpdate] {
+            try await store.events(kind: AppCoreConstants.Notification.updatedEventKind)
+                .map { try CanonicalJSON.decode(NotificationUpdate.self, from: $0.detail) }
+        }
+
         func scheduledIDs() async -> [String] {
             await scheduler.scheduled.map(\.id)
         }
@@ -134,7 +141,7 @@ struct NotificationCoordinatorTests {
         let acute = try #require(specs.first { $0.id == "acute.c100" })
         #expect(acute.at == Self.friday && acute.isTimeSensitive)
         #expect(acute.categoryID == AppCoreConstants.Notification.feedbackCategoryID)
-        #expect(acute.body == NotificationCopy.render(try #require(sent.first).facts, language: .zhHans).body)
+        #expect(acute.body == NotificationCopy.render(try #require(sent.first), language: .zhHans).body)
 
         let weekly = try #require(specs.first { $0.id == Self.weeklyID })
         #expect(weekly.at == Self.sunday && !weekly.isTimeSensitive)
@@ -430,6 +437,80 @@ struct NotificationCoordinatorTests {
         scene.clock.set(Self.sunday.addingTimeInterval(3_600))
         await hub.appBecameActive()
         #expect(try await harness.records(Self.sent).map(\.id) == ["acute.c100", Self.weeklyID])
+    }
+
+    @Test("One push per red cluster (decision 12, F3): a later red night logs notificationUpdated and schedules nothing; the card shows it")
+    func laterRedNightUpdatesTheCardWithoutAPush() async throws {
+        let harness = try Harness(now: Fixture.at(day: 5, hour: 8))
+        try await harness.settle(day: 100, red: true)
+        await harness.coordinator.afterSettlement()
+        #expect(try await harness.records(Self.sent).map(\.id) == ["acute.c100"])
+
+        // Two days later the cluster is red again, with breathing rate above range: no push, a card update.
+        // (`latestSettlement()` orders by settlement time, so each night settles at its own moment.)
+        harness.clock.set(Fixture.at(day: 7, hour: 7.5))
+        try await harness.settle(day: 101, red: false, statistic: 4.5)
+        harness.clock.set(Fixture.at(day: 7, hour: 8))
+        try await harness.settle(day: 102, red: true, labels: [.late], baselineZ: [.respiratoryRate: 2.4])
+        await harness.coordinator.afterSettlement()
+        #expect(try await harness.records(Self.sent).map(\.id) == ["acute.c100"], "no second push")
+        #expect(await harness.scheduledIDs().filter { $0.hasPrefix("acute.") } == ["acute.c100"])
+        #expect(await harness.gate.countToday() == 0, "the update spends no daily push")
+        let updates = try await harness.updates()
+        #expect(updates.map(\.notificationID) == ["acute.c100"])
+        let update = try #require(updates.first)
+        #expect(update.cycleID == "c102" && update.dayIndex == 102 && update.updatedAt == Fixture.at(day: 7, hour: 8))
+        #expect(update.facts.consecutiveNights == 3)
+        #expect(update.facts.cause == .label("LATE"))
+        #expect(update.facts.secondaryChannel == "respiratoryRate")
+
+        // The same night settled again with the same facts: not logged twice. With new facts: logged, the card shows the newer.
+        harness.clock.advance(by: 3_600)
+        await harness.coordinator.afterSettlement()
+        #expect(try await harness.updates().count == 1)
+        try await harness.settle(day: 102, red: true, labels: [.late, .training], baselineZ: [.respiratoryRate: 2.4])
+        await harness.coordinator.afterSettlement()
+        let causes = try await harness.updates().compactMap(\.facts.cause)
+        #expect(causes == [CauseHint.label("LATE"), CauseHint.label("TRAINING")])
+
+        // Opening the push: the card shows the latest night, without the first push's health-professional line (F13).
+        let landing = try #require(NotificationLandingResolver.landing(
+            notificationID: "acute.c100",
+            records: try await NotificationCoordinator.landingRecords(store: harness.store, defaults: harness.defaults, at: harness.clock.now),
+            updates: try await NotificationCoordinator.landingUpdates(store: harness.store),
+            language: .en
+        ))
+        let latest = try #require(try await harness.updates().last)
+        #expect(landing.body == NotificationCopy.render(latest.facts, language: .en).body)
+        #expect(landing.body.contains("Your breathing rate was also above your usual range."))
+        #expect(!landing.body.contains("health professional"))
+    }
+
+    @Test("The first push names the gate's secondary channel (F4) and ends with the health-professional line (F13); no blood pressure prompt (F1)")
+    func firstPushNamesTheChannelAndOffersHelp() async throws {
+        let harness = try Harness(now: Fixture.at(day: 5, hour: 8))
+        try await harness.settle(day: 99, red: false, statistic: 4.5, baselineZ: [.skinTemp: 2.6])
+        harness.clock.set(Self.friday)
+        try await harness.settle(day: 100, red: true, baselineZ: [.respiratoryRate: 1.2, .skinTemp: 1.0])
+        await harness.coordinator.afterSettlement()
+        let record = try #require(try await harness.records(Self.sent).first)
+        #expect(record.facts.secondaryChannel == "skinTemp", "the night before tonight opened the gate")
+        let spec = try #require(await harness.scheduler.scheduled.first { $0.id == "acute.c100" })
+        #expect(spec.title == "这几晚显示身体负荷偏大")
+        #expect(spec.body.hasPrefix("睡眠静息心率连续 2 晚高于你平常的范围。皮温也高于你平常的范围。"))
+        #expect(spec.body.hasSuffix("今天放轻松，好好休息。如果你觉得不舒服，或这种情况持续，可以找医生或其他健康专业人员聊聊。"))
+        // Every request the coordinator made is a strain alert or the weekly summary: there is no third kind.
+        let prefixes = [AppCoreConstants.Notification.acuteIDPrefix, AppCoreConstants.Notification.weeklyIDPrefix]
+        let ids = await harness.scheduledIDs()
+        #expect(!ids.isEmpty && ids.allSatisfy { id in prefixes.contains { id.hasPrefix($0) } })
+
+        // A hot night's skin temperature is no gate evidence: a new cluster whose only evidence it is names no channel.
+        harness.clock.set(Fixture.at(day: 6, hour: 9))
+        try await harness.settle(day: 110, red: true, baselineZ: [.skinTemp: 3.0, .respiratoryRate: 0.4], acute: .hotNight)
+        await harness.coordinator.afterSettlement()
+        let second = try #require(try await harness.records(Self.sent).last)
+        #expect(second.id == "acute.c110")
+        #expect(second.facts.secondaryChannel == nil)
     }
 
     @Test("两个协调器（档案重建后新旧并存）并发：过了送达时刻的周报只落一条 notificationSent；已推红夜的 R3 改写只落一条")

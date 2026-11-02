@@ -139,6 +139,9 @@ public actor SceneService {
 
     /// 结算后：算天气时刻表、合成基参数、写 `SceneSnapshot`（reason "settlement"）、reload(.settlement)。
     public func refreshAfterSettlement() async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "settlement")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.settlement.rawValue, ageLineUntil: nil, ticket: ticket)
@@ -150,11 +153,15 @@ public actor SceneService {
     /// 识别判定的运动结束记在识别状态的 `lastExerciseEnd` 里（`ActivityRecognizer.advance`），会话服务的兜底检查读它收尾，
     /// 这里不另设返回值——两条收尾路径只剩一条，且那一条带「晚于会话开始」守卫。
     public func refreshPosition(reason: ReloadBudget.Reason) async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "\(reason.rawValue, privacy: .public)")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         let snapshot = try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
         if reason == .postureOrPosition, !lastReload.changes(to: snapshot, at: context.now, calendar: calendar) {
             logger.debug("Posture / position refresh: the widget would draw the same picture, no reload")
+            AppCoreSignposts.widget.emitEvent("reloadUnchanged")
             return
         }
         await reload(reason, cycleID: context.cycleID)
@@ -164,6 +171,9 @@ public actor SceneService {
     /// `reload(_:cycleID:)`。返回合成所用结算的周期号，会话服务记事件、reload 时直接用，不再各取一次最新结算。
     @discardableResult
     public func refreshForSession(_ session: FocusSessionState?) async throws -> String {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "session")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), session: .given(session), ticket: ticket)
         try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
@@ -172,6 +182,9 @@ public actor SceneService {
 
     /// 运动结束（HealthKit `workoutType` 交付或识别判定）：记下结束时刻让 E(t) 从这一刻回落，重算、写快照、reload(.exerciseEnd)。
     public func exerciseEnded(at end: Date) async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "exerciseEnd")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         var snapshot = recognition.load()
         var changed = false
@@ -194,6 +207,9 @@ public actor SceneService {
 
     /// 点小人：年龄行显示到 `until`（3 秒收回条目由时间线展开自补），写快照、reload(.ageLine)。
     public func showAgeLine(until: Date) async throws {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "ageLine")
+        defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.ageLine.rawValue, ageLineUntil: until, ticket: ticket)
@@ -209,6 +225,7 @@ public actor SceneService {
         let budgeted = Self.budgetReason(for: reason, appInForeground: appInForeground())
         guard let countsToday = await budget.permit(budgeted) else {
             logger.notice("reload(\(reason.rawValue, privacy: .public)) 超预算，跳过")
+            AppCoreSignposts.widget.emitEvent("reloadOverBudget", "\(reason.rawValue, privacy: .public)")
             try? await recordDegradationOncePerDay(
                 cycleID: cycleID, key: AppCoreConstants.Events.reloadBudgetExceededKey,
                 ledgerKey: AppCoreConstants.Events.reloadBudgetExceededKey + "." + reason.rawValue,
@@ -216,7 +233,7 @@ public actor SceneService {
             )
             return
         }
-        await reloader.reloadAll()
+        await signpostedReload(budgeted.rawValue)
         recordReloadedSnapshot()
         let eventReason = budgeted == reason ? reason.rawValue : reason.rawValue + "." + budgeted.rawValue
         await recordReloadEvent(reason: eventReason, countsToday: countsToday, cycleID: cycleID, at: at)
@@ -231,6 +248,15 @@ public actor SceneService {
         }
     }
 
+    /// `reloader.reloadAll()` within a `widgetReload` signpost interval (research BG-1); `reason` (the budget reason it went as, or
+    /// `widgetButton`) is the interval's message.
+    private func signpostedReload(_ reason: String) async {
+        let signposter = AppCoreSignposts.widget
+        let interval = signposter.beginInterval("widgetReload", id: signposter.makeSignpostID(), "\(reason, privacy: .public)")
+        await reloader.reloadAll()
+        signposter.endInterval("widgetReload", interval)
+    }
+
     /// A reload was sent: the widget now reads the latest written snapshot (type doc "Widget reloads").
     private func recordReloadedSnapshot() {
         guard let latestWritten else { return }
@@ -243,7 +269,7 @@ public actor SceneService {
     /// 事件照落，原因带 `.widgetButton` 后缀，计数是当日原样（不因这次变化）。
     public func reloadForWidgetButton(_ reason: ReloadBudget.Reason, cycleID: String) async {
         let at = now()
-        await reloader.reloadAll()
+        await signpostedReload("widgetButton")
         recordReloadedSnapshot()
         let countsToday = await budget.countsToday()
         await recordReloadEvent(reason: reason.rawValue + ".widgetButton", countsToday: countsToday, cycleID: cycleID, at: at)
@@ -264,8 +290,9 @@ public actor SceneService {
 
     /// LP4 Step B (shadow): the current-energy reading of the last written snapshot's inputs — what the figure's spirit would show
     /// under `.currentEnergy` (a valid energy answer, else the prediction from the body marked `.predicted`, else unknown). It
-    /// writes nothing, requests no reload and reads no store; the snapshot itself is unchanged under `.morningTier`. nil before the
-    /// first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
+    /// writes nothing, requests no reload and reads no store; nothing the snapshot draws changes under `.morningTier` (it carries the
+    /// inputs undrawn, `SceneSnapshot.currentEnergyInputs`, from which the check-in's exposure takes the reading at its opening). nil
+    /// before the first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
     public func shadowSpiritReading() -> SpiritReading? {
         lastShadowSpiritReading
     }
@@ -432,6 +459,9 @@ public actor SceneService {
     private func loadContext(
         at now: Date, session sessionSource: SessionSource = .stored, ticket: ErasureWriteFence.Ticket
     ) async throws -> Context {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneContext", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("sceneContext", interval) }
         guard await protectedDataAvailable() else {
             logger.notice("设备锁定，HealthKit 读不到：场景刷新静默跳过")
             throw AppCoreError.healthDataLocked
@@ -470,7 +500,9 @@ public actor SceneService {
         // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
         // 不会被旧快照覆盖。Final buckets are advanced once, the last hour's again on every refresh (type doc); 没有变化时不写。
         var activity = recognition.load()
-        if let baseline {
+        // No buckets (the read failed, or an empty range) leave the stored snapshot as it is: advancing over nothing would only
+        // clear `recent` and put the picture, the widget and the session service back on the final state, up to an hour behind.
+        if let baseline, !buckets.isEmpty {
             let advanced = Self.advanceRecognition(
                 activity, buckets: buckets, now: now, baseline: baseline.value,
                 isIntermittentWorkout: Self.isIntermittent(workouts, since: lookback)
@@ -682,6 +714,9 @@ public actor SceneService {
     private func writeSnapshot(
         _ context: Context, reason: String, ageLineUntil: Date?, ticket: ErasureWriteFence.Ticket
     ) async throws -> SceneSnapshot {
+        let signposter = AppCoreSignposts.pipeline
+        let interval = signposter.beginInterval("sceneSnapshot", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("sceneSnapshot", interval) }
         let now = context.now
         let stepsNow = SceneInputsBuilder.stepsNow(buckets: context.buckets)
         let sessionPhase = context.session.map { FocusSessionMachine.phase(of: $0, at: now) }
@@ -731,7 +766,10 @@ public actor SceneService {
                 activity: context.activity, statusTier: context.facts.effectiveStatusTier, habitualBedtime: context.habitualBedtime,
                 session: override, exerciseRecovery: { exerciseRecovery(context, at: $0) },
                 from: now, until: WidgetReloadRecord.widgetHorizon(after: now, calendar: calendar)
-            )
+            ),
+            // LP4 (31 October 2026): the current-energy reading's inputs, undrawn under `.morningTier`; the check-in's exposure
+            // takes the shadow reading from them at the check-in's opening (`SceneSnapshot.spiritReading(at:)`).
+            currentEnergyInputs: CurrentEnergyInputs(inputs)
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,
@@ -749,7 +787,7 @@ public actor SceneService {
             latestWritten = snapshot
         }
         await recordIssuedForecast(context, snapshot: snapshot, reason: reason, ticket: ticket)
-        await markReportShown(context)
+        await markReportShown(context, reason: reason, ticket: ticket)
         return snapshot
     }
 
@@ -768,16 +806,26 @@ public actor SceneService {
         )
         guard let issued else { return }
         let fence = writeFence
-        await issuedForecasts.record(issued, cycleID: context.cycleID, admit: { fence.admits(ticket) })
+        // LP6: the C1 week starts on Monday 00:00 in the zone the forecast was issued in (the zone its inputs' offset came from).
+        await issuedForecasts.record(issued, cycleID: context.cycleID, timeZone: calendar.timeZone, admit: { fence.admits(ticket) })
     }
 
     /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档
-    /// 上过屏——每个周期只记第一次，查重在库的 actor 里原子地做（`DailyReportLog.markShown`）。不在本实例里另记「记过了」：数据删除之后
+    /// 上过屏——每个周期只记第一次，查重在库的 actor 里原子地做。不在本实例里另记「记过了」：数据删除之后
     /// 同一个周期号重新连上还要再记（风险名单审查第 3 条）。落不成只记日志：少一条记号只会让之后的修正直接替换而不是粘住，不能让场景刷新失败。
-    private func markReportShown(_ context: Context) async {
+    ///
+    /// EV-1 (1 November 2026): the mark goes with the cycle's issued-readiness record, in the same store call
+    /// (`IssuedReadinessLog.markShown`): the tier as drawn, its provenance and the inputs known now, saved once and never rewritten,
+    /// so the tier can be scored later. The mark is written exactly as before; the record also needs this refresh's erasure-fence
+    /// ticket to be admitted (asked inside that call). `reason` (the snapshot row's) is the record's issue trigger. Nothing that
+    /// draws reads the record.
+    private func markReportShown(_ context: Context, reason: String, ticket: ErasureWriteFence.Ticket) async {
         guard let report = context.report, report.displayTier != nil, context.freshness == .current else { return }
+        let fence = writeFence
         do {
-            try await DailyReportLog.markShown(report, at: context.now, store: store)
+            try await IssuedReadinessLog.markShown(
+                report, at: context.now, trigger: reason, store: store, admit: { fence.admits(ticket) }
+            )
         } catch {
             logger.error("记报告上屏失败：\(String(describing: error), privacy: .public)")
         }

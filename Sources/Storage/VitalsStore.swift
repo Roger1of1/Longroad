@@ -106,17 +106,33 @@ public actor VitalsStore {
 
     /// Apple Watch 的一夜（阶段 7 车道 I）。与 `ingest(appleDaily:fetchedAt:)` 同一套幂等：先比内容（除 `fetchedAt` 外全部字段），
     /// 没变 `.unchanged`；变了（手表晚同步、样本补齐）才用本次的 `appleNight.fetchedAt` 当版本戳覆盖并返回 `.replaced`。
+    ///
+    /// The night's quality (HK-4, 1 November 2026) is not content in that sense (`AppleNightRecord.hasSameMeasurements`).
+    /// When a read differs from the stored night only there (every night stored before HK-4 has none), the stored payload
+    /// takes the read's quality in place: the version stamps (`sourceUpdatedAt`, the payload's `fetchedAt`) stay, so the
+    /// assembled cycle, sleep and recovery come out bit for bit as before and nothing replays, and the outcome is
+    /// `.unchanged`. A read without quality (a record built without HealthKit) leaves the stored one.
     public func ingest(appleNight: AppleNightRecord, fetchedAt: Date) throws -> IngestOutcome {
         let externalID = appleNight.cycleID.rawValue
         let existing = try findObservation(kind: .appleNight, externalID: externalID)
         if let existing {
+            let stored: AppleNightRecord?
             do {
-                let stored = try Self.decoder.decode(AppleNightRecord.self, from: existing.payload)
-                if stored.hasSameMeasurements(as: appleNight) { return .unchanged }
+                stored = try Self.decoder.decode(AppleNightRecord.self, from: existing.payload)
             } catch {
+                stored = nil
                 logger.error(
                     "appleNight \(externalID, privacy: .private(mask: .hash)) 的既有载荷无法解码，按新内容覆盖：\(String(describing: error), privacy: .public)"
                 )
+            }
+            if let stored, stored.hasSameMeasurements(as: appleNight) {
+                if let quality = appleNight.quality, quality != stored.quality {
+                    existing.payload = try Self.encoder.encode(stored.with(quality: quality))
+                    // A raw observation was written (`observationRevision`'s rule), though no engine input changed.
+                    noteObservationsChanged()
+                    try modelContext.save()
+                }
+                return .unchanged
             }
         }
         return try upsertObservation(

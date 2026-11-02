@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 29 October 2026 (takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 1 November 2026 (decision 12, the wellness wording, applied; takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -259,13 +259,1023 @@ docs) were traced through their callers; each fix below was checked against the 
   the real slope the observed reloads are exactly the expected behaviour (rounds 2 and 4 reload, 1 and 3 do not). Fix: 288-step
   moves (0.0076, 0.0152, 0.0228: the third shows) and 1,080-step moves (0.0285 each). AppCoreTests type-check clean against the
   stubs. Everything else in waves 3 and 4 passed on the Mac (the inputs-cache and golden fixes included).
-- **Merge into `main` approved (Roger, 31 October 2026: "合并"), after the targeted re-run of `UpdateLatencyTests` on his Mac.**
-  `main` is fast-forwarded to `fefef69` from Roger's Mac (this session can push only its own branch): the animation, the takeover
-  fixes, Insights 1.3.0, waves 3 and 4. The earlier approval for `cf43ec0` is superseded (that push was never made).
+- **Merged into `main` (Roger, 31 October 2026: "合并"), after the targeted re-run of `UpdateLatencyTests` on his Mac:** PR
+  `Roger1of1/Longroad#2`, merge commit `8373f6f` (the push from the Mac did not take effect, so the session merged through a pull
+  request). It carries the animation, the takeover fixes, Insights 1.3.0, waves 3 and 4. The remote branch cleanup ran on Roger's
+  Mac: the 30 old branches are gone and the three archive tags are pushed.
+- **Another session is working on the animation (seen 31 October 2026):** 14 branches (`claude/anim-research`, `app-actions`,
+  `character-rig`, `clip-player-swift`, `editor-v2`, `editor-v3`, `feet-relative`, `motion-compose`, `motion-library`,
+  `motion-prompt`, `player-v2`, `pose-maker`, `rig-fixes`, `rig-v2`), all branched from `e16a630`, before this session's figure
+  work. `main` now has a Swift clip player (`FigureActionPlayer`, golden-matched to the lab), the stretch after a focus session, the
+  shared origin rule (`FigureOrigin`) and the paused walk; those branches overlap part of it (a Swift player, actions in the app, the
+  posture jump) and must reconcile with `main` before they merge. From here this session keeps to the backend.
+- **Linux check of the launch-preparation head (`80a6dc0`, 31 October 2026):** `run.sh` 2,400 tests, exit 0, only the 16 known
+  bitwise-fingerprint tests fail; `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0
+  warnings; UITests only the 5 known Linux gaps); `strings.py check` clean. Device checks for everything since 29 October are items
+  57–69 of `docs/field-validation.md`.
+- **LP2 typed energy record and smaller shadow records (`5973bea`, `ca5f65c`).** Check-ins now store, additively, the feel and energy
+  questions (id and version, v1) and the exposure: the sky and spirit Home drew when the check-in opened, taken from the drawn snapshot
+  (`SceneScreenModel.checkInExposure(at:)`; captured when the sheet opens, because the full-height sheet covers the picture). Check-in
+  labels link back by `checkInID`; the app sheet is the only entry point today, and any future one must pass its exposure. Issued
+  forecasts store each distinct sleep history once per cycle (`issuedForecastSleepHistory`, SHA-256 addressed); readers rejoin it, so
+  every F0 band and C1 entry still recomputes bit for bit and records stored whole before still read. A record falls from 4.7–4.9 KB to
+  about 2.9 KB (35 → 21.5 MB a year), not the tenfold first hoped for: the rest is mostly the five C1 entries and the two parameter
+  sets, which only a change to the protocol's §11 record shape would move (Roger's call). lr-inspect 6d reports both. Mac:
+  `IssuedForecastStorageTests`, `FeelCheckInServiceTests`, `PersonalOffsetShadowTests`, `SceneServiceForecastTests`,
+  `CheckInModelTests`, `SceneScreenModelTests`, `EnergyRecordLinesTests`, the `CheckInTests` UI test.
+- **LP6 trial analysis, ready and not run on real data (`da6a071`, `b470b45`, `9e44536`, `3a5d544`; merge `775886e`).**
+  `Sources/CalibrationTrial` (pure, Linux-tested, not linked into the app; `lp6-analysis 1.0.0`) implements protocol §3–§14: matching
+  with unmatched counts, the four baselines, hash allocation and roles, the development analysis (λ selection, ties to the larger λ,
+  the paired-difference SD, no contrasts) and the final analysis (paired participant bootstrap, strata, the §13 decision, the §14
+  stability report), refusing without the interim amendment's lock; reports are Markdown and byte-identical for the same input. Run
+  with `lr-inspect lp6 development|final <manifest>` (Mac, copied stores or encrypted backups) or `CalibrationTrialCLI` (exports, and
+  `synthetic` for a check). The 19 readings the code fixes are in `docs/plans/2026-10-31-lp6-trial-analysis.md`. At the merge the
+  adapter took in the typed energy record (question, exposure) and rejoins records stored with a shared sleep history. The synthetic
+  run says "keep F0-display" (C1 changes band more often than the display in that data: the stability rule at work). Linux:
+  CalibrationTrial, Insights and SceneEngine tests (only the known fingerprint test fails). Mac: `TrialStoreReadingTests`, one
+  `lr-inspect lp6` run on a real copied store.
+- **Launch preparation (31 October 2026; Roger: "可以去做"):**
+  - **See an example (Roger, 31 October 2026; App Review 2.1 and 2.5.19; `397cd7e`–`cf8c74f`).** A pen link "See an example" (先看示例) on
+    the onboarding night-data page and on Home until the first settled picture (on the verdict card; under the lock card when the
+    trial was skipped) opens Home on sample data, full screen, in every build: a calm day frozen at 10:30 and a steep, rainy day at
+    15:00 (a footer switch), the walking figure, Notes and the four detail pages with their charts, "Example" in the header and on the
+    detail stamps, and "Back to my data" / "Close example". Read-only by construction: `ExampleHome` holds no store, HealthKit,
+    notification, widget, Live Activity or StoreKit service and refuses every write; the sample day moved out of the DEBUG harness
+    into `Sources/AppPresentation/Example/ExampleDay.swift`, which the DEBUG Home scenarios now read too. The review notes (release
+    doc section 5) describe it (3,660 of 4,000 bytes). Mac: `ExampleHomeTests`, `ExampleTests`, the audit `testExample`, the release
+    harness, and five new tour stops (`example-onboardingLink`, `example-homeLink`, `example-lockedLink`, `example-home` light and
+    dark, `example-home-rain`) for Roger to look at.
+  - **App Store screenshot pipeline (`28d1b71`, `ad35c95`, `1f55f7d`).** `tools/store-screenshots.sh` takes eight store stops
+    (`UITests/Support/StoreScreenshots.swift`; public build, light, default size; en-US, zh-Hans optional) on iPhone 17 Pro Max
+    (1320 × 2868) and iPhone 17 Pro (1206 × 2622, the required medium Dynamic Island size; no 6.5-inch set needed, per Apple's
+    "Screenshot specifications" read on 31 October 2026) with a 9:41 status bar; each stop fails if it shows WHOOP, trial wording or a
+    price, and the run checks sizes, PNG, alpha, duplicates and blanks before writing `docs/store-screenshots/` with contact sheets.
+    The Live Activity and the widget are not in the set. Waits for the final art; a trial Mac run without `--push` first.
+  - **Release preparation (`f6da011`, `5f12b2a`, `42b9766`, `1ba73c8`).** `tools/check-release-harness.sh` builds and checks Release,
+    Internal and Beta (it checked only Release) for every DEBUG-only name and for complete privacy manifests; `mac-close-out.sh
+    --with-app` runs it on the builds it has made and reports it. Three findings that would have stopped the submission are fixed:
+    the app's privacy manifest did not declare the system boot time API the store compaction uses (now SystemBootTime 35F9.1,
+    guarded by `PrivacyManifestGuardTests`; App Store Connect refuses such uploads); the in-app purchase descriptions were about 150
+    characters against Apple's 45 (now 43 and 42); the store description named "$12.99", which the EU stores would show as a dollar
+    price (now "a one-time purchase"). A support page (`docs/privacy-site/support.html`; Roger copies it to `Roger1of1/longroad-privacy`
+    and fills the Support URL and the email placeholder). The release doc has current store text, rewritten review notes (with the
+    "See an example" paragraph ready to drop in) and a pre-submission self-check (section 9) with six calls for Roger: the long HealthKit
+    permission text (keep for 1.0), "See an example" (approved since), mentioning the unreachable WHOOP code in the review notes
+    (recommended), an address and phone on the support page for the EU, user-emailed diagnostics (not collection), and Methods'
+    "mortality" wording (keep). Next Mac round: the harness's first real result, including whether the widget's binary also
+    references `systemUptime`.
+- **Night review, 31 October 2026 (Roger: "我要睡了不要停").** Three read-only reviews of `6874be4..80a6dc0` (pipeline and
+  storage; engines, CalibrationTrial and InspectCore; app, widget and tools) found 17 issues, none in engine output. All 17 were
+  confirmed against the code and fixed (merged by `768686e`); the gaps left on purpose are named in each entry (the reverse
+  sheet window, a reading card's passed change until its segment ends, an Apple night's cycle ID after a time-zone change pending
+  device check 64).
+  - **Linux check scripts.** `run.sh` passed a run in which a test crashed after the known fingerprint tests had failed (the crash
+    check only fired when no test was named); it now also fails when Swift Testing never printed its summary line.
+    `setup-swift.sh` unpacks the toolchain beside `/opt/swift-root` and moves it into place, so an interrupted unpack can no longer
+    be marked ready.
+  - **Pipeline (merge of `2487855`).** Four findings of the pipeline review, all confirmed:
+    - A refresh whose intraday bucket read fails (HR_base still cached) no longer clears recognition's recent pass: it advanced over
+      no buckets, saved `recent = nil`, and Home, the widget and the focus service fell back to the final state, up to an hour
+      behind, until the next good read. With no buckets the stored snapshot is kept (`SceneService.loadContext`).
+    - A time-zone swap no longer stalls a trigger for up to 30 s behind a pipeline that kept its pass across a suspension (the
+      background refresh lost its whole 25 s budget, the foreground trigger started late, entries were refused meanwhile). It waits
+      at most `AppCoreConstants.Pipeline.timeZoneSwapWait` (3 s; in a background refresh no longer than leaves the settlement its 20 s
+      before the deadline) through `PipelineGate.performLocalMaintenance(waitingAtMost:)`; still busy, the trigger runs in the old
+      zone and the swap is retried once the gate is idle (`retryTimeZoneSwapWhenIdle`: `drain` waits without refusing entries; in
+      the foreground trigger 3 then runs in the new zone). Every foreground and background trigger checks the zone too.
+    - A foreground action decision or report past its limit no longer counts as done (`TriggerHub.runStep`): the cycle is not
+      recorded, so if the app is suspended before the step finishes, the next `.alreadySettled` trigger runs the steps again (each is
+      idempotent: sticky decision, report written only when it changes). A step that keeps hanging now costs each later trigger its
+      5 s limit until it completes once.
+    - WHOOP (internal build): a 401 with the token a refresh has just returned latches the session's `needsReauthorization`
+      (`WhoopSession.rejectedAfterRefresh`, a defaulted `AccessTokenProviding` requirement); later calls send nothing until the user
+      reconnects, where each cost a request, a refresh rotating the refresh token and a request again. The keychain keeps the tokens.
+    - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, 0 errors, 0 warnings; UITests only
+      the 5 known Linux gaps); against the same stubs WhoopClient with full bodies, WhoopClientTests and AppCoreTests type-check with
+      0 errors and 0 warnings. No file in the Linux package (`run.sh`) changed.
+    - No engine output or storage change. Mac (next round): `SceneServiceRobustnessTests.failedBucketReadKeepsRecentRecognition`,
+      `TimeZoneChangeTests.swapWaitIsBoundedAndDeferred`, `ActionWiringTests.hungActionStepIsNotRecordedAsDone`,
+      `TokenRejectionTests.secondRejection` (updated) and `staleRejectionAfterRefreshDoesNotLatch`, the AppCore and WhoopClient
+      suites; device: a manual time-zone change while a sync runs.
+  - **App (`826e193`, `6f43317`, `3597007`).** Three findings of the app review, all confirmed:
+    - **A held session-end summary re-reads the session before it opens.** A Live Activity rating does not bump `sceneRevision`, so a
+      summary held while Settings was open (the session ended from the widget) asked for a rating already given on the Lock Screen
+      when Settings closed within the minute before the next reload. `SceneScreenModel.otherSheetDismissed()` is now async and
+      re-reads the session first (a session that ended unseen meanwhile now opens its summary at once). Home's sheet openers tell the
+      model in the same turn (`SceneScreenContent.openSheet`), not at the next view update, so a summary a reload presents in
+      between is held instead of reaching SwiftUI with the new sheet. Mac: `SceneScreenFocusTests`
+      (`otherSheetDismissalReadsTheSessionFirst`); device: check 67 in `docs/field-validation.md`.
+    - **A stale Live Activity names no weather change.** Going stale is a content's last drawing until the app sends a new one: an
+      exercise card stale at its first change (14:40) still said "Rain at 16:00" at 17:30. `FocusActivityPresentation` now shows no
+      upcoming change on a stale content (a reading card's stale drawing, the walk, too); each clock check while the app runs still
+      sends the changes ahead, with an exercise card's `staleDate` at the next one. The cost: from going stale until the app next runs
+      the card names no change (an exercise session's compact Dynamic Island trailing is then empty). Unchanged: a reading card can
+      show a passed change until its segment ends (moving its `staleDate` would switch the segment early). Mac:
+      `FocusActivityPresentationTests` (`staleExerciseNamesNoLaterChange`; two stale expectations are now nil); device: check 67.
+    - **"See an example" builds its sample day once.** `ExampleHomeScreen` built a whole example day (`ExampleDay.make`, the reports,
+      a 28-night series) and two models in `init`, which SwiftUI runs on every update of the page under it (each second of a
+      session), and threw them away; the day is now built when the page first appears. Mac: `ExampleTests` and the tour's example
+      stops, unchanged.
+    - Linux: `app-typecheck/run-all.sh` exit 0 (App and Widget in four configurations and SIL, AppPresentation, WidgetCore and
+      AppCore SIL: 0 errors, 0 warnings; UITests only the 5 known Linux gaps); `WidgetCoreTests` and `AppPresentationTests`
+      type-check clean against the same stubs (compiled for testing; they run only on the Mac, first in Roger's next round);
+      `run.sh --filter VitalsCoreTests` (the source guards) 229 tests passed. Parallel lanes share the session's scratch directory:
+      a type-check whose `OUT` another lane also used lost its modules mid-run, so each lane gives `OUT` and `LINUX_CHECK_DIR` a path
+      of its own.
+  - **LP6 trial analysis (`56ccc62`; `lp6-analysis 1.1.0`, C1 candidate version 1.1.0; no trial data existed).** Six review findings,
+    each checked against the code first, all confirmed. (1) Encrypted and plaintext exports read every `cycle` observation as a WHOOP
+    night; an Apple Watch night is an `aw-` cycle plus an `appleNight` row at the same time and the tie went to WHOOP, so Apple-only
+    participants landed in the WHOOP stratum. Exports now classify cycles by id like stores and ignore `appleNight` rows. (2) A cohort
+    participant without a matched response yet left the cohort at once, so the development run could say "due" (and pick another λ)
+    before D_dev + 28 days. Such a participant now stays in the cohort and holds the run open until then; the run is due the first day
+    after every cohort period ends, never before D_dev (the protocol's rule: when everyone has answered and finished it does not wait
+    for D_dev + 28 days). (3) lr-inspect 6d's F0-fixed check failed on about half of records with sub-second times: the JSON round trip
+    moves such instants by one ulp, R(target) by about 10⁻¹². Weather and band are still compared exactly, R within 10⁻⁹
+    (`IssuedForecast.referenceResistanceTolerance`); no stored value changed. (4) The C1 cutoff was Monday 00:00 under the issue-time
+    offset, so the Sunday of a daylight-saving change got a second cutoff and the stability count an extra participant-week. The device
+    has its zone at issue (SceneService's calendar), so C1 1.1.0 takes Monday 00:00 there, as the protocol's "same cutoff as
+    `ExperimentAnalysisJob.weekStart`" says; nothing in storage or encoding changed (the cutoff was already stored). Offline
+    recomputation reads the stored cutoff back (`PersonalOffsetCalibration.estimationCutoff(of:)`), B-freq trains before it, and a
+    participant-week is the week a cutoff opens, so 1.0.0 entries and a flight to another zone count each week once. (5) The
+    development missingness counted dropped answers and undecodable events over the whole history; it now counts the development
+    period (undecodable events carry their recorded time). (6) The matching test now compares against the device on records issued
+    one per 30-minute slot at any time in it, with equal-time twins, and checks that the latest-taken, tie and displaced paths occur.
+    How-to note §6 lists the changes. Linux: full `run.sh` 2,405 tests, exit 0, only the 16 known bitwise-fingerprint tests fail; the
+    export, due-date, B-freq and exact-R tests were seen to fail with their fix reverted. AppCore, AppCoreTests, InspectCore and InspectCoreTests type-check clean against
+    the stub SDK (not run). Mac, next round: `TrialStoreReadingTests`, `ShadowForecastLinesTests`, `PersonalOffsetShadowTests` (new
+    `cutoffInTheIssueZone`).
+  - **Apple nights: a restored night is not a deleted one, and a restamped cycle is not lost (`2ed54f1`, `82430a5`).** Since 29 October a
+    stored night the read no longer formed counted as deleted in Apple Health once any Watch sleep source existed, while the backup
+    import restores every Apple night. On a new iPhone whose Health has no copy of the last days (Watch paired again, Health not
+    synced from iCloud), the next settlement removed the restored nights in its 72-hour read with their cycles, recoveries, sleeps,
+    dailies and settlements, and each catch-up then reached further back. A night now counts as deleted only while HealthKit
+    still holds the Watch's heart rate in its first and its last hour (`AppleNightRead.Coverage.heartRateSpans`, one more
+    5-minute bucket query per read): deleting a sleep in Health keeps that heart rate; a night this HealthKit never had, or had
+    only up to an older device backup made mid-night, has none and stays (at worst a deletion is not mirrored). Rejected: the
+    earliest Watch sleep sample as the bound (fails when an older device backup is restored) and a per-install "seen" marker (new
+    storage and import handling for little more). Left open: a Health sync that delivers a night's heart rate before its sleep;
+    and after a time-zone change, samples without `HKMetadataKeyTimeZone` can move a near-noon sleep to another anchor day, so
+    the night is removed and formed again under a new cycle ID in the same read (measurements kept, that day's settlement row
+    gone), a night-identity question worth fixing only if device check 64 finds Watch sleep samples without a zone. Second:
+    the cycle a removal restamps reached the store only through an in-memory set that the next daily page cleared when it was
+    handed out, so a settlement that threw before storing it, a relaunch or a removal by the backfill's reader left it closed at
+    the removed night's start wherever catch-up did not close the gap. The daily page now carries each earlier cycle the store
+    holds closed at another start or end than the nights give, asked of the store each time (`2ed54f1` added every cycle newer
+    than the stored one; narrowed after the merge with the end-to-end lane, whose morning 8 expects the catch-up read: a cycle
+    stored open, put in the page, hid the gap the catch-up pages from, and with it the days `CatchUpDaytimes` brings back). `AppleWatchWorld` now reports
+    the heart rate of every night that reached its HealthKit, deleted or not, so morning 16 still removes night 13. No engine
+    output, schema or storage change. Linux (merged head): `run.sh` 2,415 tests, exit 0, only the 16 known fingerprint tests fail
+    (`AppleNightCoverageTests` among the passes); `app-typecheck/run-all.sh` exit 0; a probe type-checked Ingestion's bodies, all of IngestionTests and
+    AppCoreTests against its stub modules, 0 errors and 0 warnings (`AppleNightlyReader`, its tests and the end-to-end test are
+    Mac-only). Mac: `AppleNightlyReaderTests` (`restoredNightsStay`, `restampedCycleStaysInThePage`,
+    `restampSurvivesAFailedSettlement`, `openCycleIsLeftToTheCatchUp` and the earlier deletion cases), `AppleWatchMorningsTests`;
+    device: checks 63, 64 and 66 (new lines).
+  - **Second review of the night's fixes (1 November 2026).** Two read-only reviews of `80a6dc0..HEAD`; findings are verified
+    before they are fixed. The sleep observer's path (`TriggerHub.sleepObserverFired`) still counted a timed-out action decision or
+    report as done, though for an Apple Watch night the morning settlement often arrives that way: it now passes both steps' results
+    on, as the foreground does. Mac: `ActionWiringTests.hungActionStepOnTheSleepObserverIsNotRecordedAsDone`; AppCore and
+    AppCoreTests type-check clean against the stubs.
+    - **LP6 analysis `lp6-analysis 1.2.0` and a readiness test (no trial data existed).** Four findings, all confirmed. (1) B-freq,
+      B-clock and the stability weeks read the stored C1 cutoff unchecked, so a record storing one after its issue trained the
+      baselines on later answers; they now apply offline recomputation's acceptance rule, which SceneEngine exposes as
+      `PersonalOffsetCalibration.estimationCutoff(stored:issuedAt:timezoneOffset:)` (no engine output changed). (2) A development
+      period ended at midnight under the first response's offset, so after a fall-back during the 28 days the run was due an hour
+      before its last local day ended and missed that day's late answers; it now ends under the smallest offset shown in the
+      period. (3) The final report's per-participant decoding failures counted the whole history; now those of the
+      final-evaluation period before as-of. (4) `ReadinessNightHistoryTests` compared `measured(history:at:)` with
+      `measured(nights:)`, which now calls it; both are compared with a frozen copy of the code before `34a79ae`, and the test fails
+      when the 7-day measure reads the whole history or the bedtime window drops a day (the old check missed the second).
+      Analysis note §7. Linux: `run.sh` 2,427 tests, only the 16 known fingerprint tests fail.
+    - **The two moved-onset tests that failed on Xcode Cloud: the fake's stamp, not the code.** `movedOnsetAfterAMissedMorning`
+      and `movedOnsetStoresTheSleepAndDays` (`49d2a67`) found night 0's day still at 31–47 h (the second also night 1's at
+      55–71). The coordinator asks for the right windows, 31–46 and 54–71 (wake to the next onset, under 18 hours; checked on
+      Linux through `CatchUpDaytimes`), but `FakeHealthSummary` stamped each read with its window's end, and the store takes a
+      changed day only under a newer stamp (`VitalsStore.ingest(appleDaily:)`): 46 is older than 47, 71 no newer than 71.
+      Production stamps the time of the read (`HealthKitSummaryAdapter`). The fake now takes a stamp (`fetchStamp`, as
+      `FakeBackfillHealth`), and the settlements of the file's deleted-night and moved-onset tests stamp their reads at their own
+      hour; expectations unchanged, no code change. Linux: `run.sh --filter IngestionTests` 170 tests pass;
+      `app-typecheck/run-all.sh` exit 0; Ingestion's bodies, IngestionTests and AppCoreTests type-check against the stubs with 0
+      errors and 0 warnings. Mac: `AppleNightlyReaderTests` on Xcode Cloud.
+  - **Re-closed cycles, second review (1 November 2026, `49d2a67`).** A second review of the re-closed cycles in the Apple daily page
+    (`82430a5`) reported three issues; each was checked against the code and the test fixtures, and all three hold. (1) A re-closed
+    cycle hid the catch-up's gap: mornings at hours 32 and 56 settle, 80 is missed, and at 104 the 72-hour read finds night 1's
+    onset moved to 46, so night 0's cycle (stored closed at 47) joins the page; the catch-up measures its gap from the page's
+    earliest start (`CatchUpPlanner.cycleFetchStart`), sees none, and night 1's cycle stays open for good with a stale start, its
+    sleep and day never read. The page now carries re-closed cycles only while the cycle just before the latest two is stored
+    closed (`ReclosedCycles`, pure); otherwise it is the latest two, and the catch-up pages from the last closed cycle and stores
+    the rest with their days. Rejected: measuring the planner's gap from the target and its previous cycle (it changes the planner
+    WHOOP shares, and every removal would page a catch-up from the restamped cycle, now 48 hours long, which the end-to-end test's
+    morning 16 rules out); dropping them whenever any earlier cycle is open (an older cycle a failed catch-up left open, which the
+    latest two do not show either, would keep them out of the store for good). (2) Internal build: after Apple → WHOOP → Apple the
+    store joins the segments (`NightSourceTimeline.apply`), so the earlier Apple segment's last cycle reads closed at the first
+    WHOOP cycle; on the day back it looked re-closed, was the only cycle the settlement admitted, and was settled months late
+    (`.noData` before). Candidates now come from the current Apple segment only, none while WHOOP is in effect. (3) A re-closed
+    cycle's day was not read again when its window moved (night 1 deleted: night 0's day now runs 18 hours from the wake, not to
+    night 1's onset), so its steps and daytime load (L1) kept the old window; nor was its main sleep stored when its own onset
+    moved before the main path's 48 hours, so its row could lose its sleep. The settlement now stores the page's earlier cycles
+    after their sleeps (those before the main path's window) and their days (read again when the window differs,
+    `CatchUpDaytimes`), under the catch-up's rule: a locked device stores none of it, and the next page carries them again
+    (`SettlementCoordinator.storeEarlierCycles`). WHOOP's page never has earlier cycles, so its path is unchanged. No engine
+    output, schema or storage change. Two expectations moved: `deletedNightLeavesTheStore` and `restampSurvivesAFailedSettlement`
+    see the earliest change at hour 22.5 (night 0's restamped sleep, half an hour before its onset). Noted, not fixed
+    (pre-existing, Internal build): on the day back, if the Watch was worn only on the last night, that night is in the WHOOP
+    segment and the earlier segment's last cycle is one of the latest two, so the settlement still settles it and runs the engine
+    to it; a guard on the current segment in `performSettlement` would close it. Linux: `run.sh` 2,430 tests, exit 0, only the
+    16 known fingerprint tests fail; `ReclosedCyclesTests` (5) and the new `CatchUpDaytimesTests` case pass, and three fail with
+    the two bounds reverted; `app-typecheck/run-all.sh` exit 0 (UITests only the 5 known Linux gaps); Ingestion's bodies,
+    IngestionTests and AppCoreTests type-check against the stubs with 0 errors and 0 warnings. Mac: `AppleNightlyReaderTests`
+    (new `movedOnsetAfterAMissedMorning`, `movedOnsetStoresTheSleepAndDays`,
+    `restampedCycleRereadsItsDay`, `lockedDeviceKeepsTheReclosedCycle`, `switchBackLeavesTheEarlierSegment`), the Ingestion suite
+    and `AppleWatchMorningsTests` (unchanged; morning 16 now also reads night 12's day again).
+- **LP4 Step C evidence (`78268b0`–`7e81122`, merge `7144be1`; no visible change, SceneEngine stays 3.9.0).** Each scene snapshot
+  carries the current-energy reading's inputs, undrawn (`SceneSnapshot.currentEnergyInputs`: the day's energy answers, recorded
+  sleep starts, the 04:00 day end and the predicted spirit timeline; absent in older snapshots), and each check-in's exposure records
+  the shadow spirit at its opening (`CheckInExposure.shadowSpirit`: reported / predicted / unknown, band, the body's prediction alone,
+  rules version 1; older check-ins decode it as not recorded). It is read from the snapshot Home is drawing, so the answer being
+  given and anything recorded later never take part. `SpiritShadowEvaluation` (Insights, `lp4-spirit-shadow 1.0.0`, rules fixed in
+  code before any data) scores each energy answer against it and against the morning-tier spirit the figure wore, by source (exact
+  matches, mean ordinal error, bias, a 4 × 4 table; a group reads from 20 pairs); `lr-inspect` prints it as section 6f. This is the
+  evidence for Roger's Step C call (spirit on screen). `SceneCurrentEnergyTests.shadowReadingLeavesSnapshotUnchanged` now compares
+  the snapshot with the new inputs removed. Linux: 2,411 tests, only the 16 known fingerprint failures; type-checks clean. Mac:
+  `SceneCurrentEnergyTests`, `SceneScreenModelTests`, `SpiritShadowLinesTests` and the rest of AppCore, AppPresentation and
+  InspectCore; on a device, a stored check-in carries `shadowSpirit`.
+- **Apple Watch end-to-end regression test, and a catch-up gap it found (31 October 2026, `d5968d7`–`dab0d6c`).** `AppleWatchMorningsTests` (AppCore)
+  drives 21 mornings of an Apple Watch-only user through the production pipeline (trigger hub behind the pipeline gate, settlement
+  coordinator with the Apple night reader, backfill, age service, `EngineRunnerDriver`) over one in-memory store, with a fake
+  HealthKit (`AppleWatchWorld`): 14 nights backfilled at install, a night synced at noon, a late heart-rate sync (pending, then
+  settled), a failed morning, a flight Shanghai → London (pending at 08:30 London, provisional at 15:00, final at 17:00), a night
+  deleted in Health, and a background refresh past its time limit. Each trigger checks the coordinator's results, the HealthKit
+  night reads (one 72-hour read; the catch-up only from the last closed cycle) and an untouched WHOOP budget; each morning that every
+  cycle but the latest is stored closed with the day's load in its row's strain slot (L1) and that the steps after the settlement ran
+  once; seven times that the engine's state equals a full replay of a copy of the store, byte for byte; at the end that each night is
+  filed under its own local day and zone, the deleted night left one placeholder row and the first London nights carry TRAVEL. Each
+  check would have caught one of the bugs fixed since 29 October. **Found and fixed (`d5968d7`):** a cycle's Apple day was read only
+  by the settlement that had it as "yesterday", so after a day without a successful settlement the catch-up closed the cycle but its
+  row kept no steps and no daytime load for good. The catch-up now aggregates the days of the cycles it brings back
+  (`CatchUpDaytimes`, the backfill's rule; a locked device keeps the gap for the next trigger). No engine changed. Linux: the
+  IngestionTests and AppCoreTests bodies type-check clean against the stubs; `CatchUpDaytimesTests` (2) pass (`run.sh --filter
+  IngestionTests` runs 164 tests and passes, but skips that suite and `AppleNightAssemblerTests`: filter them by name). Mac: the new test (expected a
+  few seconds), `SettlementAgeAndCatchUpTests.catchUpStoresTheDaysItBringsBack`, and the Ingestion and AppCore suites.
+- **Two-year performance (31 October 2026; no output changed, no version bump).** A benchmark, `TwoYearPerformanceTests`
+  (EngineReplayLab, off unless `DV_PERF_BENCH=1`), times what a phone computes on 730 synthetic nights for an Apple Watch and a
+  WHOOP user (rows, cold and warm full replays, the morning, reports, readiness, charts, the weekly digest, the Apple night
+  reader's assembly and decodes, the report decode) and digests every output; numbers, hot spots and what was left in
+  [research/2026-10-31-two-year-performance.md](research/2026-10-31-two-year-performance.md). Three changes, each leaving every
+  byte as it was: (1) the engine keeps the level interval's t quantiles for the whole run (`EngineRunContext`; a two-year
+  replay asked about 6,000 bisections of about 600 distinct df): warm full replay 146 → 70 ms (Apple Watch) and 184 → 80 ms
+  (WHOOP) on Linux; (2) full replays capture their checkpoints in one loop (`EngineRunner.replay(…capturingAt:)`,
+  `EngineRunnerDriver`); (3) a report-history rebuild after a version bump explains each report on one prepared night history
+  (`ReadinessInputsBuilder.NightHistory`, `InsightsService`'s `ReadinessContext`): it was O(n²), 0.81 s / 1.18 s at two years
+  and 3.3 s / 4.6 s at four inside the 5-second report step, now 76 / 91 ms and linear. The morning's pure work stays under
+  7 ms at two years. Evidence: identical digests of every step before and after; the 16 known Linux fingerprint tests report the
+  same 30 issues, values included (and `AcuteTuningParityTests`' three fingerprints, printed in a scratch copy);
+  `ReadinessNightHistoryTests` (new, bites when mutated). Apple night reader, per trigger at two years: assembly 0.7 ms, decoding
+  every night 7.9 ms and every cycle 2.7 ms before the SQLite fetch; a revision-keyed cache and a stamp-filtered
+  `reclosedSinceStored` are described there, not made (Storage changes, invalidation risk). Left, with gains in the note: the
+  cold replay (backup import, version bump) regenerates the calibration's 4.8 million normals about 25 times (−50 % for 38.5 MB
+  held); the calibration memo is dropped on every ModelEngine bump; the behaviour layer's calendar lookups; whole-table decodes
+  on the morning path (engine inputs, the Apple night reader, every report for the readiness context). Linux: full `run.sh`
+  2,422 tests, exit 0, only the 16 known fingerprint failures; `app-typecheck/run-all.sh` status 0, 0 errors and 0 warnings
+  (only the known Linux-only UITests errors it ignores). Mac, next round: the bitwise fingerprint tests (macOS constants),
+  `EngineCheckpointTests`, `InsightsServiceTests`, and optionally the benchmark for device-class numbers.
+- **Linux check of the night run's merged head (`1e828e3`, 31 October 2026):** `run.sh` 2,422 tests, exit 0, only the 16 known
+  bitwise-fingerprint failures; `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and SIL, 0 errors,
+  0 warnings; UITests only the 5 known Linux gaps); WidgetCoreTests, AppPresentationTests, IngestionTests, AppCoreTests,
+  CalibrationTrial, InspectCore and InspectCoreTests type-check clean against the stubs. Next: Roger's Mac round on this branch
+  (section 6), which runs every new Mac-only test named above for the first time.
+- **Xcode Cloud weekend check, prepared (31 October 2026; Roger: "你教我一下xcode周末自动跑", "你能全帮我做吗").** The repository
+  side is done: `ci_scripts/ci_post_clone.sh` generates `Longroad.xcodeproj` after the clone (it is never committed), and
+  `ci_scripts/ci_post_xcodebuild.sh` runs `swift test --no-parallel` on the macOS host after a test action's build for testing,
+  so one Test action (scheme `Longroad`, the UI tests) also runs the package tests. The `LongroadKit-Package` scheme had left out
+  `FigureRigTests` and `CalibrationTrialTests`; it lists all 20 again, and `ProjectSchemeGuardTests` (Linux too) fails when a
+  test folder is missing from it or a Cloud script is not executable (seen failing with one target removed). Workflows live in
+  Xcode or App Store Connect, not in the repository, so Roger does the one-time setup with his accounts:
+  [xcode-cloud.md](xcode-cloud.md) (a weekly schedule on Saturday and Sunday, notify on failure; about 8–9 of the 25 included
+  hours a month). It complements the Mac close-out and replaces no part of it. **Set up by Roger on 1 November 2026** (workflow
+  "weekend full check", Xcode Latest Release = 27.1, so it also previews the Xcode 27 upgrade; details in the doc); Build 1 started
+  by hand. **Build 1 (Xcode 27.1):** the app built for testing; the post-build script exited 1 (`swift test` on Xcode Cloud,
+  cause not in the screenshot), and Xcode 27 reported 8 warnings, "cannot use enum 'CopyLanguage' in a property declaration …
+  'VitalsCore' was not imported by this file": seven files used `@Environment(\.copyLanguage)` without importing VitalsCore,
+  which Swift 6.2 accepted. They import it now (0 warnings expected on Xcode 27; nothing changes on 26.3), and the script prints
+  the errors and failing tests at the end of its log on a failure, so Build 2's last screen names the cause.
+  **Automatic checks (Roger: "我参与的越少，之后自动化越多越好"):** `tools/xcode-cloud.py` reads and starts Xcode Cloud builds
+  through the App Store Connect API (self-test: ES256 tokens verify with openssl); a daily Claude routine will read results, fix,
+  push and start the next build. Waits for Roger's one-time setup (an API key in the environment's secrets and
+  `api.appstoreconnect.apple.com` allowed; `docs/xcode-cloud.md`, "Automatic checks").
+  **Set up and working (1 November 2026):** Roger gave the key file and opened the network; the tool reads the runs, issues and
+  log bundles. Builds 1 and 2 (Xcode 27.1, Swift 6.4) failed the same three package tests, all toolchain differences that the
+  Mac on 26.3 does not show: (1) `SchemaV4Tests.layoutIsPinned`: SwiftData now reports the three array columns
+  (`DailySettlement.contextLabels`, `EngineStateRecord.mean`, `.covariance`) as transformable with `NSSecureUnarchiveFromData`;
+  whether stores written by 26.3 builds open with 27 builds is checked by a new test that pins each entity's Core Data version
+  hash (`versionHashesArePinned`, pinned from Xcode Cloud first, then compared on the Mac); (2) `SceneRendererSelectionTests`:
+  two renders of `.accessoryCircular` light differ (max channel 255), now reported with where they differ and whether a third
+  render matches; (3) `RobustBaselineTests` timing: Swift 6.4 makes the skin branch far cheaper (2.9 times, not 20), so the
+  threshold is 2 times (an unskipped branch measures about 1).
+  Builds 3 and 4 (Xcode 27.1): the version hashes were pinned from build 3 (the three array columns are `attributeType` 1800,
+  transformable, with `NSSecureUnarchiveFromData`; whether 26.3 gives the same hashes is the next Mac round's
+  `versionHashesArePinned`); the layout test now allows that implicit option on those three columns only; the render smoke test
+  throws away a first render (the first circular accessory lacked its SF Symbol figure, loaded on first use, while later renders
+  matched to the byte; the system draws real widgets). Build 4 failed only `timedOutVacuumIsRolledBackThenGivenUp`: with no
+  budget, all three attempts were busy at the first checkpoint, because SwiftData 27 lets go of the store a little after its
+  container goes; the test now waits until the store is quiet first (the app compacts before it opens a container, with a
+  budget that waits for locks).
+  Build 5: the time-out test passes; `busyWithReadOnlyContainerOpen` failed with SQLITE_BUSY on the test's raw connection (the
+  widget's stand-in), which now waits for locks as Core Data does; and the two new `AppleNightlyReaderTests` from `49d2a67`
+  failed on their first run (a moved onset leaves the first cycle's day on its old window): a lane is finding whether the code
+  or the expectations are wrong.
+  Build 6: every package test passed on Xcode 27.1 (the Apple night and 21-morning tests ran for the first time anywhere; the
+  lane found the two failures came from the test's fake summary stamping its reads with the window's end, `1f6e432`), and the UI
+  tests ran for the first time: 68 of 71 passed. `ScreenshotTourTests.testTour` exceeded Xcode Cloud's 10-minute test
+  allowance (now 60 minutes for that test); `AccessibilityAuditTests.testCheckIn` and `testCheckInDark` failed iOS 27's new
+  "Potentially inaccessible text" check (the result bundle's tree and screenshot showed the energy scale's end words, hidden
+  from VoiceOver because the buttons read them): that row is now one element reading as the scale's legend.
+  **Build 7 (`0c7e2d3f`, Xcode 27.1, iOS 27.0 simulator): SUCCEEDED** — every package test and every UI test, the first green run
+  on the toolchain 1.0 is to be built with. Seven builds in one night, each read, fixed and restarted by the session through the
+  App Store Connect API, without a screenshot from Roger after build 2.
+  Build 8 (`10aad46a`, the four merged research lanes): every Mac-only test of the lanes passed except
+  `DataErasureTests.exportFilesAreClassA`, whose `options ∩ .fileProtectionMask == .completeFileProtection` did not hold on the
+  macOS 27 SDK although the options are exactly [.atomic, .completeFileProtection]; it now asks option by option (class A, not
+  B, C or D) and prints the raw values. The next build carries it with the second wave.
+- **Mac round on `fe41fcb` (1 November 2026, `b830ecc`):** Debug, Release, Internal and Beta built with 0 warnings; 71 UI tests,
+  0 failures (1 skipped); 4,253 unit tests (`DV_SLOW_TESTS=1`) with one failing, and the release harness with one finding:
+  - `SceneViewportTests.figureReach` (4 issues) had already failed in the round on `66e0869` (4 of its 8 issues) and was missed
+    then: `SceneViewport.enclosing` rebuilt a single rectangle from its edges, and `(x + width) − x` missed `width` by an ulp, so
+    the standing figure's reach was not exactly its canvas. A single rectangle now comes back as it is. No visible change.
+  - The widget's executable references `systemUptime` (it links Storage, so the compaction code comes along, though the widget
+    never compacts): `Widget/PrivacyInfo.xcprivacy` now declares SystemBootTime with 35F9.1, as the app does, and
+    `PrivacyManifestGuardTests` holds it. The next round's harness should report no finding.
+  - The three SwiftData "Code=513" lines are the read-only store tests, the same in every round. Linux: `run.sh --filter
+    VitalsCoreTests` 231 tests passed.
+- **Backend and prediction research (1 November 2026; Roger: "在我睡觉时继续做一些搜索 … 我醒来会检查").** Six research passes
+  (readiness and HRV scoring, energy and circadian forecasting, illness and cycle signals, Apple Watch data quality, open-source
+  algorithms and testing, iOS platform engineering) and one report:
+  [research/2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md), 48
+  recommendations, each mapped to an engine with its evidence, benefit, cost and whether it changes output. First, a decision
+  before launch (ST-1): SwiftData now treats the three array columns as transformable, the same remapping that in iOS 26.1 left
+  shipped apps unable to open their stores (Apple DTS, forum thread 806161); storing them as explicit `Data` is cheap before any
+  public user has a store. Then 27 changes without output change (records, tests, diagnostics), 10 shadow experiments and 9
+  output changes for Roger's decision and a preregistration. Several figures come from abstracts or search summaries (hosts were
+  blocked); the report lists which to check against full texts before any preregistration. Proposals only: nothing is adopted.
+- **EV-3 scoring harness (1 November 2026; the report's lane a, no engine output changes).** A new target, `ForecastScoring`
+  (`Sources/ForecastScoring`, `Tests/ForecastScoringTests`, reference values from `tools/forecast_scoring_reference.py`), of its
+  own so that the replay lab, lr-inspect and the LP6 analysis can each use it; built and tested on Linux, not linked into the app
+  or widget, ModelEngine's Student-t CDF the only engine code it calls. It holds the RPS (the sum of the Brier scores of the
+  cumulative events; a point forecast's RPS is its absolute ordinal error), the classical skill score and Weigel et al.'s (2007)
+  debiased RPSS_D for M-member ensembles (persistence is M = 1; a reference climatology estimated from few days is not corrected,
+  which EV-4 has to decide), CORP reliability for binary events (pool-adjacent-violators bins in exact integers, with the MCB, DSC
+  and UNC split), the Student-t and normal CRPS and log score, the PIT, interval coverage and a PIT histogram. No report uses it
+  yet: LP3's issued bands are point forecasts, whose RPS is the mean absolute error section 6d already prints, and LP3 section 6
+  and LP6 section 8.2 ask for a preregistration before any probabilistic metric. Linux: `run.sh --filter ForecastScoringTests`
+  24 passed; the full `run.sh` 2,457 tests, 16 failing, all of them the known bitwise-fingerprint tests (B3).
+- **HK-1 and PR-1 from that report (1 November 2026, no engine output change, no version bump).** HK-1, locked HealthKit reads:
+  the audit of every read found `HealthKitQuerying` and `HealthKitSource` already passing the lock on as
+  `HealthSourceError.protectedDataUnavailable`, and these places taking it for "no data": `HealthKitProfileReader` (sex, date of
+  birth, wheelchair use, the legacy cycle length threw the raw `HKError`), the composition root's re-read of the health facts
+  (a lock after its check rebuilt the engine without a cycle length or wheelchair use), `AgeService` (a locked workout, count,
+  heat-window or blood-pressure read was settled as "none", and a week's estimate stored without them), and the Apple Watch
+  backfill's night pages (a lock ended the run as a store failure). Each now throws or pauses (`healthLocked`) and the next
+  trigger after the unlock reads again; the sleep observer's filter logs a lock as one. PR-1, file protection: the store
+  directory and the MetricKit archive get class C explicitly (`VitalsStoreLocation.setProtection`, best effort, never fails the
+  open); exports were already class A, now one constant (`AppCoreConstants.DataRights.exportWritingOptions`). The MetricKit archive
+  stays C because MetricKit delivers in locked background launches; the shared diagnostics report is text, not a file. Not done:
+  deleting the temporary export after the share sheet (ShareLink reports no completion). Remaining gaps, left for a design: a focus
+  session ended from the Live Activity while locked gets its cost from no heart rate; under the anchored cycle rule (not adopted)
+  a failed authorization-status query would read as no reproductive data. Linux: `LockedReadTests` (every `HealthKitSource`
+  reader, one query locked at a time) and `LockedReadAndFileProtectionGuardTests`; Mac: the new `AgeServiceTests`,
+  `SettlementAgeAndCatchUpTests`, `AppleNightlyReaderTests`, `TriggerHubTests`, `HealthKitProfileReaderTests`,
+  `VitalsStoreLocationTests`, `DiagnosticsArchiveTests` and `DataErasureTests` cases.
+- **TS-1 and TS-2, the report's two test-only recommendations (1 November 2026; tests only, no engine output changes):**
+  - TS-1, `DLMSimulationBasedCalibrationTests` (ModelEngineTests): simulation-based calibration of `DiscountDLM.step` on the two
+    single-block production layouts (level: respiratory rate, skin temperature, SpO₂; trend: VO₂ max, walking speed). Each series
+    draws the noise precision and the state from the filter's own prior, then simulates the discount evolution with missing nights,
+    ×4 noise nights and the hardware-change ×10. The plain conjugate arm (δ_v 1, no t weight, no clip) must rank uniformly (χ², KS
+    and 50/90% coverage, each at the upper 0.1% point). This covers the level at nights 1, 7, 30 and 60, the slope and the precision
+    at night 60, the pooled one-step predictive PIT and Modrák's joint log predictive density. All pass at 1,000 and 10,000 series,
+    and the engine's log predictive densities match the normal-gamma marginal likelihood to 1.5e-15. The production arm stays inside
+    the bound declared before the first run: at night 60 its 90% level intervals cover 0.88–0.89 and the predictive PIT from night
+    15 covers 0.90. Unbounded but worth knowing: the first nights under-cover (night-1 level 0.79–0.82, nights 1–14 predictive
+    0.85–0.86), because the prior's n₀ = 1 makes early residuals heavy-tailed and the t weight and clip act on them. Multi-block
+    layouts are out of scope: component discounting gives no positive semi-definite evolution to simulate from. `ModelEngineTests`
+    now depends on `TestSupport` (both manifests) for the `.slowGate` full run.
+  - TS-2, metamorphic relations, one file per engine:
+    - `ModelEngineMetamorphicTests`: robust z is unchanged by a constant shift on every scale path, and by x → a·x + b on the
+      paths without absolute floors; scaling up keeps z where no floor binds. CUSUM stays at 0 while every z ≤ k, and R1, R2 and
+      R4 stay silent inside their triggers. A missing night leaves more uncertainty than an observed one for the next night (in
+      noise-scale units). Over a 14-night gap the level variance never shrinks, and neither does the predictive variance outside
+      the menstrual-cycle layouts. There the rotating Fourier state moves phase uncertainty by design: 122 dips in 10,920 gap
+      nights, all in those layouts.
+    - `AgeEngineMetamorphicTests`: SRI is 100 for every missing-night pattern of a regular sleeper with at least 4 comparable
+      pairs (five schedules, five offsets). Δ_base and its systematic range never get older as any one input improves.
+    - `SceneEngineMetamorphicTests`: the same local schedule at eight other UTC offsets gives bitwise the same S, C, W, E, D and
+      weather timeline. Control: the same instants under another label move C.
+  - **Defect found, not fixed (AgeEngine, a known issue in the test):** SRI coverage is decided per sleep day, but a main sleep that
+    crosses the 12:00 grid boundary (a night shift, 06:00–14:00) spills into the next sleep day. When that night is missed, the next
+    covered day's 12:00–14:00 counts as awake, so a perfectly regular night-shift sleeper scores 96.7 with one missed night (95.8
+    with two, 100 when fully worn). `nightShiftMissingNightKnownIssue` holds it with `withKnownIssue`, so runs now end "with 3
+    known issues". It fails once the engine is fixed. The fix, comparing only minutes covered on both days (GGIR's rule), changes
+    AgeEngine output and is Roger's decision.
+  - Runtime added to the default suite: about 2 s on Linux (SBC 0.7, ModelEngine relations 0.6, AgeEngine 0.5, SceneEngine 0.2);
+    the full SBC run adds about 8 s under `DV_SLOW_TESTS=1`. Linux (`tools/linux-check/run.sh`): 2,453 tests, the only failures
+    the 16 known fingerprint tests. The `Package.swift` change and the Mac run wait for the next Mac round.
+- **EV-1: an issued-readiness record for every tier shown (1 November 2026, the report's recommendation 4; additive).** The
+  shown tier is fixed when the scene first draws it (the `dailyReportShown` mark, R-P7-3: from then on `ReportStickiness` keeps it
+  and later recomputations only add a `revision` to the report), so that is where the record is written: the same store call
+  that writes the mark appends one immutable `issuedReadiness` event (`Insights.IssuedReadiness`, record version 1,
+  `CanonicalJSON`; written by `Ingestion.IssuedReadinessLog`, called from `SceneService`). It holds the tier drawn and its
+  provenance (sustained and daily tiers, display rule, band-unavailable reason, confidence, haze, the report's own revision), the
+  report's generation time, settlement kind and engine versions, the 7-night ln HRV mean, the SWC band's edges and position, the
+  baseline depth, coverage and data-note kinds, "something's off", the acute and band flags of the cycle's latest `engineRun` by
+  then, the night source, RMSSD or SDNN, and the snapshot's trigger. At most one per cycle (atomic with the mark); the record
+  also needs the refresh's erasure-fence ticket (the mark is written exactly as before); a cycle marked without a record (before
+  EV-1, or refused) never gets one later, and readers keep the earliest per cycle after a merged backup. A new event kind only: no
+  schema change, no engine output or display change (`IssuedReadinessGuardTests`), so no version bump. Backups carry it (all
+  events are exported); lr-inspect section 12 lists the records. Tests: `IssuedReadinessTests` (Insights) and
+  `IssuedReadinessGuardTests` (VitalsCore) run on Linux; `IssuedReadinessLogTests` (Ingestion), `IssuedReadinessSceneTests`
+  (AppCore) and `IssuedReadinessLinesTests` (InspectCore) are Mac-only and type-checked on Linux.
+- **Linux check of the merged research lanes (`69e621e9`, 1 November 2026):** `run.sh` 2,498 tests, exit 0, only the 16 known
+  bitwise-fingerprint failures and the 3 known issues held by `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`;
+  `app-typecheck/run-all.sh` status 0. The lanes' Mac-only tests run first on Xcode Cloud (build 8).
+- **PR-2 wellness wording audit (1 November 2026; a report only, no string, code or test changed):**
+  [research/2026-11-01-wellness-wording-audit.md](research/2026-11-01-wellness-wording-audit.md). It covers 799 catalog keys, 468
+  Swift copy pairs and the store metadata, in English and Chinese, checked against FDA's January 2026 wellness wording and guideline
+  1.4.1. No condition name, "abnormal" or clinical cut-off appears anywhere. One high finding: the "Consider checking your blood
+  pressure" push relays Apple Watch's hypertension notification and asks for a cuff reading (the research's rule says those
+  notifications are not read, but spec 6.3 and the code read them). Six medium findings: that push is a fourth notification kind
+  that onboarding ("only three kinds") and the store text don't list; a long red cluster can push again once a week (spec 7.1), so
+  it is not one push per cluster; the push names only sleeping heart rate, not the breathing rate or skin temperature the gate
+  required; "a short-lived immune response"; systolic blood pressure "adds years" to body age; body age's mortality-based framing
+  (App Review question 2). Ten low ones, mostly Chinese wording (「急性」「临床」「门槛」). Each row has a suggested wording for
+  Roger, and the note drafts the CONTRIBUTING checklist. EU MDR texts remain unread.
+- **TS-4, platform-tagged fingerprints and a decision-level check (1 November 2026; the report's option B; tests and tooling only,
+  no engine output change, no version bump, no macOS value changed).** The 16 Linux-only failures were the bitwise fingerprint
+  tests of `EngineVersionFingerprintTests` (6), `AcuteTuningParityTests`, `LongTermHRVTests` (2), `LongTermTrendTuningTests`,
+  `LevelFreezeCapTests`, `CovariateMarginalizationTests` (2), `RegressionOnlyJosephTests` (2) and SceneEngine's
+  `ForecastVersionParityTests`: 43 pinned values in all. Each now reads `PlatformFingerprint.expected(macOS:linux:)`
+  (`Tests/TestSupport`, `#if os(Linux)`). The macOS literal is unchanged and stays the authority; the glibc value beside it was
+  computed on Linux from this source (Swift 6.2.4, glibc 2.39, x86_64 with FMA) and only guards the Linux check. Two
+  fingerprints have the same bits on both platforms (the long-term trend filter's on the calm 300-day sequence and on
+  `covariateGaps`). The decisions these replays feed are pinned once for both platforms, so a macOS/Linux decision divergence
+  fails on both. `CrossPlatformDecisionTests` (15 replays, the
+  fingerprint suites' exact rows and settings, 7 distinct summaries) pins `EngineDecisions.summary`: active layers, labels and
+  relabels, acute verdicts, yellow, red and the withheld gate, band and sustained-band positions (with yellow and red they make
+  the status tier), the Kiviniemi trigger, recalibration, degradation keys, long-term and behaviour findings, the δ reselection
+  and the snapshot's evaluation days. `ForecastVersionParityTests.weatherTimelinesArePlatformIndependent` pins the eight
+  scenarios' weather timelines. Robustness probe on Linux (not committed): an `LD_PRELOAD` shim moved the results of `exp`,
+  `log`, `sin`, `cos`, `tan`, `pow`, `atan2`, `lgamma`, `erf`, `erfc` and `log1p` by one ULP (half of the calls, then all of
+  them). All 16 fingerprint tests failed, so libm alone moves every one of them, and no pinned decision or weather timeline
+  changed. Margins on the plain run: the CUSUM statistic is never within 11% of its threshold, and R is never within 7.9e-7 of
+  the rain thresholds θ ± h. Not covered: `RegressionOnlyJosephTests` steps a bare DLM and makes no decision.
+  FMA finding: swiftc keeps `a*b + c` as a separate multiply and add (no `contract` flag in the IR) for arm64-apple-macosx,
+  aarch64 Linux and x86_64 Linux, even with an FMA-capable CPU, so the compiler adds no platform difference; the libm calls are
+  the source. `tools/linux-check/run.sh` no longer excuses tests named with 指纹 or 逐位: any failed test fails the run, and
+  the crash and summary checks stay. The Linux run is now expected to be fully green (architecture sections 6 and 7,
+  CONTRIBUTING's validation table, `tools/README.md`). Roger may want to update the `CLAUDE.md` sentence about "roughly 16
+  bitwise fingerprint tests are known Linux failures"; this change leaves `CLAUDE.md` alone. Linux: before the change, `run.sh`
+  on `5b0c9d37` ran 2,498 tests with the 16 failures; after it, 2,501 tests in 379 suites, exit 0, no failure, only the 3 known
+  issues of `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`. The macOS values and the shared decisions must still
+  pass on Xcode Cloud after the merge (a decision that differs on macOS would fail there; that is the check working).
+- **HK-4: per-night quality of Apple Watch nights, recorded only (1 November 2026, the report's recommendation 12; additive, no
+  engine output change, no version bump).** Each Apple night now carries `AppleNightRecord.quality` (`AppleNightQuality`, an
+  optional payload key): the watchOS version ("major.minor.patch") of the Watch that wrote the main sleep's asleep stages, from
+  each sleep sample's `HKSourceRevision.operatingSystemVersion` (else `HKDevice.softwareVersion`), the most common among the
+  samples of the night's Watch (`watchProductType`, which already recorded the hardware); and the heart-rate coverage of the
+  main sleep and of each half, the share inside 5-minute buckets holding Watch heart rate (0 with a heart-rate source but no
+  bucket, nil without a source). Both come from what the read already had (the main sleep's bucket table and its sleep
+  samples): no further HealthKit query. The SDNN sample count was already stored (`sdnnSampleCount`). Not done: the report's
+  "aggregation policy per source", which is a code constant today, not per-night data. Comparison rule: `hasSameMeasurements`
+  leaves `quality` out, so a re-read that differs only there (above all every night stored before HK-4) is `.unchanged`, and
+  `ingest(appleNight:)` writes the new quality into the stored payload in place, keeping both version stamps: the assembled
+  cycle, sleep and recovery stay bit for bit, so the settlement stores nothing `.replaced` and nothing replays
+  (`observationRevision` moves, the rule for any raw-observation write). A changed measurement replaces the night as before;
+  a read without quality leaves the stored one; restamping keeps it. Nights older than the 72-hour re-read keep nil until a
+  backfill reads them again. Nothing reads it yet (DQ-1 and DQ-2 would, after Roger's decision and a preregistration);
+  lr-inspect section 13 gains one line (nights carrying it, median coverage, nights DQ-1's draft gate would fail, watchOS
+  majors). Tests: `AppleNightQualityTests` (coverage: no heart rate, every bucket, one half only, partial and repeated buckets,
+  rounding), `AppleNightRecordTests` (old payloads decode with nil, a night without quality encodes the keys it had before),
+  `AppleNightReadTests` (the read records it with no extra query; the two-Watch rule) and
+  `AppleNightAssemblerTests.qualityChangesNothing` run on Linux; `AppleNightIngestTests`, `ObservationRevisionTests`,
+  `AppleNightlyReaderTests.qualityAloneIsNoCorrection` and `AppleNightsSectionTests.qualityLine` are Mac-only.
+  Linux: `run.sh --filter AppleNight` 54 tests passed; the full `run.sh` 2,514 tests, exit 0, only the 16 known
+  bitwise-fingerprint failures and the 3 known issues; `app-typecheck/run-all.sh` status 0; `IngestionTests` and `AppCoreTests`
+  type-check with bodies; `HealthKitQuerying`, `VitalsStore`, `StorageTests`, `InspectCore` and `InspectCoreTests` type-check with bodies
+  against the stubs, with no error in HK-4's code (the HealthKit stub gained `HKSourceRevision.operatingSystemVersion`).
+- **ST-3 and the groundwork of ST-2 from that report (1 November 2026; tests and diagnostics only: no storage layout change,
+  no engine output change, no version bump).** Both are Mac-only Storage tests that print what they find; they run first on
+  Xcode Cloud after the merge.
+  - ST-3, `StoreHistoryTests`: a store built through `VitalsSchema.container(at:)` gets 28 mornings written through
+    `VitalsStore` as the pipeline writes them (cycles inserted, then closed; the recovery; the engine snapshot updated in place;
+    checkpoint rows replaced and removed; three events; a settlement saved provisional, then scored; four scene snapshots
+    trimmed to 48; each week the age state and a focus session with its unit). Then comes Delete All Data, as
+    `DataErasureService` does it, and the launch compaction. After 7 and 28 mornings, after the deletion and after the
+    compaction, the test waits until the file is quiet and reads it with SQLite. It prints every table with its row count (and
+    bytes where SQLite has `dbstat`), the history tables' columns, their changes by entity and type and the time span they
+    record, and the growth per morning projected to 730 mornings. Look for `store-history:` lines, and a `FINDING (ST-3)` line
+    when history grows or survives the deletion. Asserted: the raw entity tables count what `rowCounts()` counts. After the
+    deletion and the compaction the eight tables are empty. A marker written into every kind of row (payloads, details,
+    headlines, labels, notes) is then in neither `default.store` nor its log, so no history row kept a deleted value. History
+    rows left after Delete All Data are a known issue (`withKnownIssue`, intermittent): the run stays green and says so.
+  - **Expected finding, to confirm on that first run.** Apple's history article says SwiftData writes transactions into the
+    store with the model data and leaves their clean-up to the app, and Longroad never reads or prunes history. If the run shows
+    `ATRANSACTION` and `ACHANGE` rows, they grow with every morning. Delete All Data plus VACUUM then keeps them, because they are
+    live rows: no values, but which entity rows were inserted, changed and deleted, and when. **Follow-up, not done here:**
+    delete all history in `deleteAllRows()` after its save, best effort (a failure is logged and never fails the deletion),
+    before the compaction; then prune transactions older than a few days after the morning settlement. The test's known issue
+    then becomes a plain expectation. Not done now for two reasons. The code would first run after the merge with no test
+    behind it, and how SwiftData's own history readers (the widget's read-only container, cross-process change tracking) take
+    deleted history is unmeasured. The API also needs care across the two Xcodes: `ModelContext.deleteHistory(_:)` and
+    `HistoryDescriptor.init(predicate:)` are iOS 18 / macOS 15, but `init(predicate:sortBy:)` and `sortBy` are iOS 26 /
+    macOS 26 only (Apple's documentation, 1 November 2026), so a bare `HistoryDescriptor()` may resolve to the newer one.
+  - ST-2 groundwork, `StoreFixtureTests` with `StoreFixture.swift`. A fixture is a V4 store written by one toolchain and
+    checkpointed into a single `default.store`, with a sidecar, `fixture.json`. The sidecar records the toolchain (a
+    `LONGROAD_STORE_FIXTURE_TOOLCHAIN` label, the OS, the Swift compiler by `#if compiler`, the SwiftData, Core Data and SQLite
+    versions), the store's version hashes and metadata, how the array columns were mapped and what bytes were stored for them,
+    and all 13 rows. Every column of the eight tables is covered; doubles and dates are bit patterns; the arrays hold π and 1/3,
+    one empty array and nil optionals. Three tests:
+    - `roundTripOnThisToolchain` (every run) writes a fixture into a temporary directory and reads it back, so each Xcode
+      Cloud and Mac log shows how that toolchain maps and encodes the arrays.
+    - `writeFixture` runs only with `LONGROAD_WRITE_STORE_FIXTURE=<directory>`. `LONGROAD_STORE_FIXTURE_NAME` names the
+      fixture, `LONGROAD_STORE_FIXTURE_PRINT=1` prints both files as base64 for Xcode Cloud, and an existing fixture is never
+      replaced.
+    - `committedFixturesOpen` (every run) checks each fixture under `Tests/StorageTests/Fixtures/StoreFixtures/` on a copy.
+      It runs SQLite's integrity check, then `metadataForPersistentStore(type:at:options:)` against the current model
+      (`isConfiguration(withName:compatibleWithStoreMetadata:)` and each entity's version hash), then opens the store with
+      `VitalsSchema.container(at:)` and compares every value with the sidecar bit for bit. With none committed, as now, it
+      passes and says so.
+
+    How to make a fixture on the Mac or in a one-off Xcode Cloud run, and how to rebuild the files from the log:
+    `Tests/StorageTests/Fixtures/README.md` (pointer in `xcode-cloud.md`). `Package.swift`: `StorageTests` excludes
+    `Fixtures/`. **Next:** Roger's Mac (Xcode 26.3, macOS 15.7) and one Xcode Cloud run (Xcode 27.1, macOS 27) each write a
+    fixture to commit. The iOS simulator axis is not covered yet (README).
+  - Validation: the four new files type-check under Swift 6 on Linux against the real Storage sources, the repository's
+    SwiftData and `os` stubs, the system SQLite header and a Core Data stub written from Apple's documentation;
+    `SQLiteStoreFile` also ran against a sample WAL database. The Linux check (`run.sh`, which does not build Storage) is
+    unchanged: 2,498 tests, exit 0, only the 16 known bitwise-fingerprint failures and the 3 known issues.
+- **Linux check of the merged second wave (`1b296fc6`, 1 November 2026):** `run.sh` 2,517 tests passed, 0 failed (the 3 known
+  issues of `nightShiftMissingNightKnownIssue` aside) — the first Linux run with no failure at all, now that the fingerprints are
+  platform-tagged (TS-4) and `run.sh` fails on any failed test. Xcode Cloud build 9 runs the second wave's Mac-only tests.
+- **Xcode Cloud build 9 (`69ab7265`, Xcode 27.1): SUCCEEDED** — every test of both research waves, including the first run of
+  the issued-readiness, locked-read, fixture-store and history tests. What the storage diagnostics found:
+  - ST-2 (Xcode 27.1, macOS 27.0.1, Swift 6.4, SQLite 3.54): the three array columns are `attributeType` 1800, transformable through
+    `NSSecureUnarchiveFromData`, stored as keyed-archiver binary plists (`bplist00…`); the store's recorded version hashes equal the
+    pinned ones, and all 13 seed rows read back bit for bit. The 26.3 side comes from Roger's next Mac round (the same test prints
+    it), which decides ST-1 on evidence.
+  - ST-3: SwiftData keeps persistent history: about 18 change rows and 13 transactions a morning (about 1.1 MB after two years),
+    and "Delete All Data" plus the compaction left 1,059 history rows (which rows of which model changed, and when; no health
+    value: the marker string written into every row was in neither file). `deleteAllRows()` now also deletes the change history
+    (`ModelContext.deleteHistory`, best effort after the rows' own save, never failing the deletion). **Build 10 (`93b628c7`):
+    SUCCEEDED**; after Delete All Data the history tables hold 0 change and 0 transaction rows (only Core Data's one-row string
+    table of author and bundle names remains, no data of the person's).
+    Pruning old history: see "ST-3 follow-up, HK-2 remainder and TS-3" below.
+- **HK-5, EV-4, EV-5 and the documentation part of TS-5 (1 November 2026; documents and templates only: no code, engine, test or
+  string change, no version bump).**
+  - HK-5: [field-validation.md](field-validation.md) items 70–75, each with steps and what to record: the source the US
+    iPhone-calculated SpO₂ carries and whether `SourceAllowlist` drops it (item 38 asked only for the source); wrist temperature
+    before Apple's five-night baseline; the Series 12 / Ultra 4 product type and their five-minute HRV and RMSSD samples; whether a
+    third-party app can read `HKHeartbeatSeriesSample` (this needs a DEBUG-only probe that is not in the repository and must stay
+    out of the public build); how long after waking each type of the night's samples becomes readable; two Watches worn on
+    alternate nights. Item 75 records a risk traced in the code, not yet seen on a device: a night whose Watch model differs from
+    the night before is a Watch change (`AppleNightAssembler.deviceChanges`, R-P7-I16), which resets the acute detectors and the
+    SWC band (`EngineSnapshot.applyHardwareChange`), so two models worn on alternate nights would never let the band settle. Any
+    fix changes engine output and is Roger's decision. If another lane adds field-validation items first, renumber at the merge.
+  - EV-4: [plans/templates/validation-targets.md](plans/templates/validation-targets.md), filled in and committed before any data
+    is read: the record (EV-1's `issuedReadiness`), one primary target (tomorrow's tier or the same-morning energy answer), the
+    four endpoints (concordance with the morning energy answer, the tier's response to tagged stressors, skill against "same as
+    yesterday" and personal climatology with `Sources/ForecastScoring`, stability), success margins, the minimum data per
+    participant, leakage and exposure. LP3 and LP6 are its models. It makes two traps explicit: today's issued tier is itself the
+    persistence forecast, so the skill endpoint needs a separate forecast of tomorrow's tier; and EXOGENOUS and TRANSIENT_IMMUNE
+    come from the acute rules, so they cannot serve as stressor labels.
+  - EV-5: no replay preregistration template existed, so
+    [plans/templates/replay-preregistration.md](plans/templates/replay-preregistration.md) is new, built from the two 30 October
+    drafts and phase 7 plan 6.2. Its section 7, required for any alert layer, has Nestor et al.'s (2023) four criteria as rows
+    (in the lab and on real data) and the null set: always-healthy users and the benign look-alikes alcohol, hard training,
+    luteal nights and vaccination. The lab's null has no vaccination today (`EffectSchedule.vaccineAnchors` feeds only the acute
+    injection scenario), so the template asks for a vaccination-only null variant or for the vaccine clusters reported apart.
+  - TS-5, the documentation part: `CHANGELOG.md` states the "Changed outputs" convention at the top and lists the changed outputs
+    of the work-branch entry (`lp6-analysis` 1.0.0 to 1.2.0, the C1 candidate 1.1.0, the new `lp4-spirit-shadow`,
+    `forecast-scoring` and `issuedReadiness` versions; no macOS fingerprint moved) and of the 31 October entry (Insights 1.3.0,
+    SceneEngine 3.9.0, the C1 candidate 1.0.0, SceneRendering 3.3.0, the sorted label encoding). `CONTRIBUTING.md` ("引擎与契约")
+    says every version bump adds a line there in the same commit, and its preregistration bullet points to the two templates. The
+    Longroad-owned JSON Schema for export and backup is a separate, larger task, not started.
+  - Checks: `python3 tools/strings.py check` unchanged; `run.sh --filter VitalsCoreTests` (the source guards): 251 tests passed.
+- **WG-1, widget and Live Activity hygiene (1 November 2026, the report's recommendation 23; no engine output change, nothing
+  the widget draws changes):**
+  - Live Activity size: `LiveActivityLimitsTests` (FocusSessionTests, runs on Linux) encodes the largest content the app can
+    build, every optional field set at once (both segments, the longest cost sentence in either language, 36 weather changes, one
+    per 5-minute grid point of the 3-hour window, ten-digit fractional timestamps) plus the attributes. With the default
+    `JSONEncoder` (the form a push's `content-state` must take; ActivityKit does not document its local encoding) that is 2,012
+    bytes in English and 2,023 in Chinese, 49% of ActivityKit's 4 KB; the test fails above 3 KB, a 1 KB margin. It also reads
+    `Shared/FocusActivityAttributes.swift` so the stand-in attributes stay in step, and `FocusActivitySizeAssumptionsTests`
+    (WidgetCoreTests) pins the SceneEngine values it restates.
+  - Live Activity lifetime: every session ends by its timeout (3 h reading, 4 h exercise; with the 15-minute end state still under
+    ActivityKit's eight hours), and no running content goes stale after it (same file). Gap closed: nothing ended a card the
+    process did not get to end itself, for example when the app died between writing a session's end and ending its card (the cost
+    read sits in between), so ActivityKit kept it up to eight hours, then four on the Lock Screen. `FocusSessionService` now
+    reconciles when it loads its session: every card of another session ends at once (`LiveActivityPresenting.endAll(except:)`,
+    which `ActivityKitPresenter.start` now also uses), and an ended session's card is ended with its end state for what is left of
+    the 15 minutes; `ActivityKitPresenter.end` leaves a card that has already ended as it is. Three `FocusSessionServiceTests`
+    cases (Mac-only). Not closed, a drawing decision (item 13 below): a card whose app does not run between the timeout and
+    eight hours keeps its last segment.
+  - Widget relevance: entries now carry `TimelineEntryRelevance` (`WidgetCore.SceneWidgetRelevance`): 100 for a scene entry in
+    the two hours after the widget first draws a new cycle (the morning settlement's snapshot; `FreshPictureMark`, App Group key
+    `widget.freshPicture`, written by the widget process only, device-local), 1 for every other entry and for placeholders (0 would
+    bar rotation altogether). The window survives the day's later reloads, and placing the widget opens none. Checked by
+    `SceneWidgetRelevanceTests` (WidgetCoreTests, Mac-only) and the stub type-check of the widget; whether the Smart Stack rotates
+    is a device check.
+  - Reloads for kinds not placed: not done. The bundle has one timeline kind, so `reloadAllTimelines` reloads only it; an unplaced
+    widget spends no WidgetKit budget, a Smart Stack suggestion can show it unplaced, and a wrong placement list would freeze it.
+    Follow-up when a second kind arrives (`WidgetCenterReloader` doc).
+  - Validation: Linux `run.sh` 2,521 tests passed (the 3 known issues aside), exit 0; `app-typecheck/run-all.sh` status 0;
+    `WidgetCoreTests` and `AppCoreTests` type-check with bodies against the stubs, no error or warning. The Mac-only tests run
+    first on Xcode Cloud after the merge.
+  - **Xcode Cloud build 11 (`6e8a5935`, Xcode 27.1): FAILED**, 8 errors and nothing else: the widget previews' static entries
+    ("not concurrency-safe because non-'Sendable' type 'SceneEntry'"). WidgetKit's `TimelineEntryRelevance` is not Sendable in
+    the SDK, and storing it made `SceneEntry` non-Sendable; the type-check stub had declared it Sendable, so Linux did not see it.
+    Fix: `SceneEntry` keeps the Sendable `SceneWidgetRelevance` (`smartStack`) and builds `relevance` when WidgetKit asks; the
+    stub's `TimelineEntryRelevance` is no longer Sendable, so the stub type-check now catches this. `app-typecheck/run-all.sh`
+    status 0. **Build 12 (`9f331c1f`): SUCCEEDED**, every package and UI test, so the third wave (WG-1, BG-1 and the documents)
+    is validated on Xcode 27.1.
+- **BG-1 from that report: the backend measurable on a device (1 November 2026; no engine output change, nothing on screen,
+  storage additive in the App Group only).**
+  - Signposts (`OSSignposter`, subsystem `com.longroad.app`, one file per subsystem: `AppCoreSignposts`, `IngestionSignposts`,
+    `HealthKitSignposts`, `StorageSignposts`, `WidgetSignposts`). `pipeline`: every `TriggerHub` entry as a whole, the gate's
+    wait included (`foreground`, `unlock`, `backgroundRefresh`, `sleepObserver`, `activityObserver`…), the settlement (trigger
+    in, result out), the report core and its completion, the scene refresh with `sceneContext` and `sceneSnapshot`, and events
+    when a background step is skipped or runs past its time. `healthkit`: source refresh, night read, daily aggregate, intraday
+    and heart-rate buckets, the sleep-write check. `engine`: `engineRun`, `engineInputs` (store read and decode),
+    `engineReplay` / `engineResume` / `engineAdvance` (rows or days computed), `engineWrite`. `store`: the Apple night assembly
+    and the launch compaction. `widget`: each reload request (plus `reloadOverBudget`, `reloadUnchanged`) and the widget's
+    timeline build. No interval sits inside a per-day, per-bucket or per-sample loop. MetricKit's `WorkSignpost` intervals are
+    unchanged. The Linux `os` stand-in and the type-check stub gained `OSSignposter` with the SDK's signatures.
+  - Background record, `BackgroundRefreshStats` (same key; a value written before BG-1 decodes with its counts): every grant is
+    recorded under its handler's entry time (`BackgroundTaskGrant`, made when the system launches the task; it also carries the
+    system's expiration handler to the record when that fires before the composition root exists). The composition root records
+    the ends it decides itself (`notReady`, `paused`); the runner records the others with the hub's new
+    `backgroundRefreshResult`: `succeeded`, `locked`, `gateClosed` or `outOfTime`, plus the steps skipped or past their limit,
+    noted by `BackgroundBudget` in `runStep`. The record keeps the
+    latest 50 runs: local day, delay after the requested earliest begin date, time used, time to expiration, ending and steps.
+    Counted too: HealthKit observer deliveries per type and day, 14 days (`ObserverDeliveryCounts`, new key
+    `diagnostics.observerDeliveries`, not in the backup). Nothing is recorded while a deletion is in progress. The shareable run
+    report gains both sections; a run's start appears only as its day, the rest as durations.
+  - MetricKit on iOS 27: not migrated (the target stays iOS 26). Follow-up: behind `#available(iOS 27, *)`, one shared
+    `MetricManager` (never two: each would get a random subset of the reports) feeding `MetricKitSummarizer`, keeping the MX
+    path for iOS 26; check then whether `SignpostIntervalMetric` still needs `MXMetricManager.makeLogHandle`. Nothing new uses
+    MX API. `OSSignposter` is not deprecated, and build 9 already built the existing MX code with Xcode 27.1.
+  - Tests: `SignpostGuardTests` (Linux and Mac: no `os` or signpost in the pure packages; every signposter in its file, with a
+    known category); `BackgroundRefreshRecordTests` (the 50-run window, encoding of old and later values, the delay after the
+    request, the steps skipped with a deadline near, the `outOfTime`, `locked` and `gateClosed` endings with the hub harness and
+    fakes, the expiration handed over, observer deliveries); `DiagnosticsReportTests` (both sections; no clock time leaks;
+    redactions 0). AppCore tests are Mac-only and run on Xcode Cloud after the merge.
+  - Validation (Linux): `run.sh` 2,519 tests in 381 suites, exit 0, no failure (the 3 known issues aside);
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; the known
+    Linux-only UITests errors aside); AppCore and Ingestion with bodies, `AppCoreTests` and `IngestionTests` type-check clean;
+    `VitalsStoreCompaction` type-checks with bodies (only `VitalsExport`'s crypto stub gap remains there). Instruments traces and
+    the Mac-only tests come with the next Xcode Cloud build and Roger's device round.
+- **ST-3 follow-up, HK-2 remainder and TS-3 (1 November 2026; no engine output change, no schema change):**
+  - History pruning: a weekly job, `StoreHistoryPruneJob` (AppCore, registered with the other weekly jobs), deletes SwiftData's
+    change history older than `AppCoreConstants.WeeklyJobs.historyRetention` (7 days) through the new
+    `VitalsStore.pruneChangeHistory(before:)` (a `deleteHistory` with a predicate on the transaction's save time). A week is kept
+    so that a process reading history (none today) never loses an unread transaction. Without it the log grew for as long as the
+    app was used (about 1.1 MB after two years). Tests: `StoreHistoryTests.pruneKeepsRecentHistoryAndTheRows` (StorageTests: a
+    cutoff before every write keeps all of it, one after them leaves no transaction or change, the rows unchanged) and
+    `StoreHistoryPruneJobTests` (AppCoreTests); both Mac-only, first run on the next Xcode Cloud build.
+  - HK-2, what needed no decision: the composition root checks `HKHealthStore.isHealthDataAvailable()` before anything asks for
+    authorization; where Health data is unavailable (the iPhone app on a Mac or on Apple Vision Pro, if that availability is
+    left on; the submission doc asks Roger to turn it off) the authorizer and the observers get no store, so the app shows its
+    existing unsupported state instead of failing the request. `HealthObserverAdapter.start` now executes the observer queries
+    before it re-registers background delivery (one round trip per type), so a background launch's handlers are ready sooner.
+    Device check 76 (`field-validation.md`) measures the delay from launch to the observers and whether a delivery is lost.
+    Not done, waiting on decision 12: requesting diastolic with systolic blood pressure (iOS 26.1's single switch) and not
+    reading the iOS 26.2 hypertension notifications both depend on F1 and F6 of the wording audit (F1 was applied on 1 November
+    2026 without touching the read, so both now wait on F6 and the separate decision on the read). Already covered before:
+    the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
+  - TS-3, golden vectors from independent oracles: already in place, so nothing new was added. The Student-t and normal CRPS
+    have golden values from numerical integration of the definition (`PredictiveScoreTests`, EV-3); the sleep regularity index
+    has hand-worked fixtures (`SleepRegularityIndexTests`: a regular schedule with missed nights, random 0, complementary −100,
+    an hour late gives 60 minutes of disagreement); the two-process model has the spec's golden example
+    (`ForecastTests`). Two of the report's four sources do not apply yet: Longroad reads HRV from HealthKit and WHOOP and computes
+    none from beat-to-beat intervals (that comes only with HK-7), and SceneEngine uses no Forger or Skeldon circadian model
+    (that comes only with EN-4).
+  - Validation (Linux): `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations, 0 errors, 0 warnings; the
+    known Linux-only UITests errors aside); AppCore with bodies and `AppCoreTests` type-check clean; `StoreHistoryTests`
+    type-checks against the Storage sources and the stubs, and the history predicate against the SwiftData stub. `run.sh` is
+    unaffected (no package it builds changed). Whether SwiftData accepts the predicate at run time is the next Xcode Cloud
+    build's `pruneKeepsRecentHistoryAndTheRows`. **Xcode Cloud build 13 (`74780567`): SUCCEEDED**, every package and UI test,
+    with this entry and EV-2 below: SwiftData accepts the predicate on the transaction's save time. After 7 mornings the store
+    held 102 change and 88 transaction rows; a cutoff an hour before the first write kept all of them, one after the last write
+    left 0 and 0 (only Core Data's one-row string table of author and bundle names stays), and every entity table kept its rows.
+- **EV-2, context on each check-in (1 November 2026, the report's recommendation 9; no engine output change, no schema change):**
+  each check-in also records what the person had just been doing, so the energy forecasts can be scored fairly later (LP3, LP6):
+  the steps of the 10 minutes before it and the minutes since a workout that ended in the 90 minutes before it
+  (`Insights.CheckInContext`, an optional field of the `feelCheckIn` event's JSON: nil is not encoded, so older check-ins and
+  the daily reports that embed one keep their bytes). `CheckInContextReader` (AppCore) reads both from HealthKit, each on its
+  own (a failed step read keeps the workouts); `FeelCheckInService` waits at most 1 s for it and otherwise stores the check-in
+  without context. Unknown steps and unread workouts are recorded as such (HealthKit cannot tell 0 steps from no samples; over
+  10 minutes no sample counts as 0). The local hour is not stored: it follows from the check-in's time and zone offset. Not done
+  from the same recommendation: spreading the prompts across three windows of the day (no check-in prompt exists yet), and no
+  default caffeine, light or social-jet-lag terms (the report advises against them). `lr-inspect` section 6d counts the energy
+  answers with a context. Tests: `FeelCheckInTests.contextRoundTrips` (Linux), `FeelCheckInServiceTests` (context stored, none
+  without a provider, none past the limit without waiting for the read), `EnergyRecordLinesTests` (Mac-only). Validation
+  (Linux): `run.sh` 2,524 tests in 382 suites, exit 0, no failure (the 3 known issues aside); `app-typecheck/run-all.sh` status
+  0 (App and Widget, 0 errors, 0 warnings; the known Linux-only UITests errors aside); AppCore, CalibrationTrial and InspectCore
+  with bodies, `AppCoreTests` and `InspectCoreTests` type-check clean. The Mac-only tests run on the next Xcode Cloud build.
+- **PR-3, release compliance (1 November 2026; no engine output change, nothing new stored):**
+  - Notifications per month: the shareable diagnostics report gains "Notifications sent", per local month (the latest 12 with
+    any) the acute alerts (first pushes and escalations) and the weekly summaries, with the totals beside the replay's budget for
+    a person with nothing going on (red events at most 3.0 and pushes at most 6.0 a person-year, R-P7-I20). Counted from the
+    stored `notificationSent` events (`NotificationMonthCounts`), so TestFlight can check the alert budget in real use without
+    anything leaving the phone; only months and counts appear. Test: `DiagnosticsReportTests.notificationsPerMonth` (Mac-only).
+  - Required-reason APIs re-read against Apple's page today: still the five categories and the same 17 reasons as
+    `PrivacyManifestGuardTests` holds (which runs on Linux and checks the shipped sources against both manifests). The shipped
+    code uses `UserDefaults` (CA92.1, and 1C8F.1 for the App Group) and `ProcessInfo.systemUptime` (35F9.1, the compaction's
+    budget); no file timestamp, disk space or keyboard API. Nothing this round added one (`fileSizeKey` is not on the list).
+  - The EU source pass (EU MDR Recital 19, MDCG 2019-11, the AI Act on generated text, the European Health Data Space) was
+    done later the same day as PR-3 part 2; see the next entry.
+  - Validation (Linux): `app-typecheck/run-all.sh` status 0; AppCore with bodies and `AppCoreTests` type-check clean;
+    `PrivacyManifestGuardTests` pass. Xcode Cloud build 14 runs the Mac-only test.
+  - **Xcode Cloud build 14 (`7339c56e`): FAILED**, one test not touched by PR-3:
+    `TriggerHubTests.concurrentTriggersShareOneSettlementRefresh` (unlock on returning to the app: two triggers share the
+    coordinator's merged settlement and should refresh the scene once) saw a second refresh, an extra widget reload and two
+    extra HealthKit bucket queries. It passed on builds 7, 9, 10, 12 and 13: a race, real in the app too. The second trigger
+    takes the same result, so it asks only for a position refresh, which an in-flight refresh covers; when the second
+    trigger's settlement came back after the first trigger's refresh had already ended, nothing was in flight and it
+    refreshed again. Fix (`TriggerHub.refreshScene`, `coveredSince`): a trigger notes how many refreshes had started when it
+    began; if its result is the settlement the latest settlement refresh was for and that refresh started after the trigger
+    began, the refresh covers it, ended or not. Any other result (an `.alreadySettled` whose re-read stored a nap, a later
+    trigger) still refreshes. New deterministic test `lateSecondTriggerIsCoveredByTheEndedRefresh` (the second settlement
+    returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
+    path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
+    package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Mac round on `f80b07ee` (1 November 2026, `c52a924b`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
+  with `DV_SLOW_TESTS=1`: 4,454 tests in 696 suites, 0 failures (4 known issues); app and widget built in Debug, Release, Internal
+  and Beta with 0 warnings; release harness clean in all three release configurations; 71 UI tests, 0 failures (1 skipped); 155
+  screenshots brought back. This head carries all of 1 November's work, so schema 5.0.0's migration and fixture tests have now
+  also passed on Roger's own Mac. The branch is validated for a merge into `main`, which waits for Roger's explicit approval of
+  that merge (CLAUDE.md); device checks 76–78 are still to run on a phone.
+- **Xcode Cloud build 22 (`8df2240a`, Xcode 27.1): SUCCEEDED**, every package test and every UI test on the head with
+  everything of 1 November merged: schema 5.0.0 (decision 10), decisions 12 and 14, BG-2, PR-3, the store fixtures. The UI tests
+  launch the app on a fresh simulator, so its store is created at 5.0.0. Next: Roger's Mac round on this head, then device checks
+  76–78 on a phone (78 first exports a backup: the update to 5.0.0 is one way).
+- **Xcode Cloud build 19 (`803ac37f`, Xcode 27.1, iOS 27 simulator): SUCCEEDED** with decisions 12 and 14 and BG-2 merged:
+  every package test (the first run of `AcutePushPolicyTests`' one push per cluster and card updates,
+  `NotificationCoordinatorTests.laterRedNightUpdatesTheCardWithoutAPush`, the secondary channel's encoding and copy,
+  `FocusActivityPresentationTests.lastSegmentStaleAtTimeoutDrawsTheEnd`, `DataJobBackgroundTests`) and 71 UI tests (1
+  skipped, 0 failures). Schema 5.0.0 came after it and passed the store checks #20 and #21 (decision 10 entry); the next full
+  build and Roger's next Mac round run everything together.
+- **Mac round on `154e6d8c` (1 November 2026, `8b01d8ad`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
+  with `DV_SLOW_TESTS=1`: 4,413 tests in 693 suites, 0 failures (4 known issues); app and widget built in Debug, Release,
+  Internal and Beta with 0 warnings; release harness clean in all three release configurations (privacy manifests complete);
+  71 UI tests, 0 failures (1 skipped); 155 screenshots brought back to `docs/ui-screenshots/`. It covers everything up to the
+  morning summary, including the three research waves, the history prune, EV-2, PR-3 and the trigger hub fix; it is also the
+  Mac side of decision 10's evidence (`SchemaV4Tests.versionHashesArePinned` passes on Roger's Mac). The work after
+  `154e6d8c` (decisions 12 and 14, BG-2, TS-6, the EU research, the store fixture mode and fixtures, and the V5 schema in
+  progress) comes with the next Mac round.
+- **Decision 10 (ST-1) evidence without Roger's Mac (1 November 2026):** Roger approved "change before launch; A or B on the
+  evidence". Xcode Cloud offers Xcode 26.3 on macOS Sequoia 15.6, close to Roger's Mac (Xcode 26.3, macOS 15.7), so the 26.3 side
+  can come from there. `ci_scripts/ci_post_xcodebuild.sh` gains a store fixture mode: in a workflow whose name contains "store
+  fixture", after a Build action, it writes a fixture store named after the Xcode and macOS versions, prints it into the log and
+  runs only `StoreFixtureTests` and `SchemaV4Tests` (about ten minutes, no UI tests). `tools/xcode-cloud.py` leaves such a
+  workflow out of its default, so the weekend check and the daily check-in keep working unnamed. A manual-only workflow "store
+  fixture check" is created through the App Store Connect API for Xcode 26.3 / macOS 15.6, then for Xcode 27.1 / macOS 27;
+  the fixtures rebuilt from the logs are committed (`Tests/StorageTests/Fixtures/README.md`). First run (#16, Xcode 26.3 /
+  macOS 15.6): stopped in `ci_post_clone.sh`, before any test: that image's Homebrew poured XcodeGen 2.45.4, below
+  `project.yml`'s minimum 2.46.0. The script now compares the two and, when XcodeGen is older, updates Homebrew once and
+  upgrades it (dry-run with stand-ins for 2.45.4, 2.46.0 and 2.47.1).
+  **Run #17 (Xcode 26.3 build 17C529, macOS 15.6, Swift 6.2.4, SwiftData 98.1, Core Data 1448.1, SQLite 3.43.2): SUCCEEDED.**
+  The evidence: this toolchain also maps the three array columns as `attributeType` 1800, transformable through
+  `NSSecureUnarchiveFromData` (`Array<String>`, `Array<Double>`), and stores them as keyed-archiver binary plists, as 27.1 does;
+  every entity's version hash equals the pins taken from Xcode 27.1 (`SchemaV4Tests.versionHashesArePinned` passed), and all
+  13 rows read back bit for bit. So today the two toolchains agree, and a V4 store opens on both. The hazard ST-1 names is a
+  later OS or SDK mapping arrays differently, as iOS 26.1 did. That points to option B (a V5 with explicit `Data`, migrated
+  from V4 while every toolchain still reads V4 the same way): it keeps the stores on Roger's and testers' devices and the
+  additive rule; option A would leave every existing V4 store unopenable. The fixture is committed as
+  `Tests/StorageTests/Fixtures/StoreFixtures/xcode-26.3-macos-15.6/` (rebuilt from the log; SQLite integrity check ok). The
+  Xcode 27.1 / macOS 27 run comes next: its `committedFixturesOpen` opens the 26.3 store with 27.1.
+  **Run #18 (Xcode 27.1 build 27A9275, macOS 27.0.1, Swift 6.4): SUCCEEDED.** 27.1 opened the store 26.3 wrote: compatible,
+  every version hash the same, all 13 rows bit for bit. One difference shows the drift ST-1 is about: 26.3 records the array
+  columns' value class (`Array<String>`, `Array<Double>`), 27.1 records none; the version hash does not cover it, so the store
+  still opens. Its own fixture is committed as `xcode-27.1-macos-27.0.1/`. **Decision 10 therefore takes option B**, as
+  recommended for this evidence: a V5 with explicit `Data` columns, migrated from V4 (next). The store fixture mode now runs the
+  whole `StorageTests` target (about ten minutes), so the V5 work iterates on Xcode Cloud without the hour of UI tests.
+- **PR-3 part 2, EU launch regulatory research (1 November 2026; Roger approved it that day; a report only, no code, string or
+  test changed):** [research/2026-11-01-eu-launch-regulatory.md](research/2026-11-01-eu-launch-regulatory.md), from the Official
+  Journal texts (read through the Publications Office's Cellar, since EUR-Lex shows this environment a bot check), MDCG 2019-11
+  rev.1 (June 2025), the Borderline Manual v5 (April 2026), EDPB guidelines and Apple's pages. Verdict: as labelled, Longroad is
+  a wellness product (MDR Recital 19, Article 2(12)), except one function. Blocking the EU storefronts, in our assessment: the
+  blood-pressure push (audit F1), which can be read as an accessory assisting Apple's regulated hypertension feature (MDR
+  Articles 1(4), 2(2)); App Store Connect's DSA trader status (confirm Roger's verification) and regulated medical device status
+  (No); and a privacy policy without the controller's identity, legal bases, rights and right to complain (GDPR Article 13; Roger
+  is at least the controller of support mail and diagnostics reports he receives). Recommended before the EU launch: the rest of
+  decision 12, cuff blood pressure out of body age for 1.0 (F6), no longer reading hypertension notifications into body age's
+  range (AgeEngine bump), an intended-purpose statement that mirrors the MDR's list (adds "monitor, predict"), a body-age sentence
+  that it predicts neither lifespan nor disease risk, accurate diagnostics wording (it counts strain alerts per month), and a
+  one-page Cyber Resilience Act reporting procedure (Article 14 has applied since 11 September 2026). Nothing applies today
+  under the AI Act; FM-1 wording would need Article 50(2) marking from its first day (Regulation (EU) 2026/1744 gives a
+  transition only to systems on the market before 2 August 2026). The EHDS binds wellness apps only when they claim EHR
+  interoperability (Articles 47–49, from 26 March 2029). Open for Roger: his country of establishment, which decides the GDPR
+  representative (Article 27) and the GPSR responsible person, with counsel. Section 8 maps 21 items to files and keys;
+  section 9 lists 13 claims not verified from a primary source.
+- **Decision 10 (ST-1) done with option B: schema 5.0.0 (1 November 2026, written on Linux; needs the Xcode Cloud check below).**
+  - **What changed (Storage only).** `DailySettlement.contextLabels`, `EngineStateRecord.mean` and `.covariance` are stored as
+    explicit `Data`: `contextLabelsPayload`, `meanPayload`, `covariancePayload`, in formats fixed by `ArrayColumnCoding` (labels: a
+    JSON array in their stored order; doubles: little-endian IEEE 754 binary64; an empty array is zero bytes; bit for bit). Typed
+    accessors keep the old names and the inits keep their parameters, so no caller outside Storage changed and no test call site
+    either; no `#Predicate` or sort names the three (checked). The live classes are `VitalsSchema.V5.DailySettlement` and
+    `.EngineStateRecord` (the aliases point there); the 4.0.0 classes stay frozen and code-identical in `V3` / `V2`
+    (`DailySettlementV4.swift`, `EngineStateRecordV4.swift`), so the classes that wrote every 4.0.0 store are the ones V4's model
+    opens it with. The six other models are shared. Entity names are unchanged.
+  - **Migration (`VitalsSchema.MigrationPlan`: V4 → V4_1 → V5, not one custom stage).** A single custom stage would have to carry
+    the values from V4's context to V5's outside the store and match them to rows across the model change, and a process dying in
+    between would leave a 5.0.0 store without its labels. Instead a bridge schema 4.1.0 (`VitalsSchema.V4_1`, `VitalsSchemaBridge.swift`,
+    used only inside the plan) holds both: stage 1 (lightweight) adds the three `Data` columns beside the arrays; stage 2 (custom)
+    copies each row's arrays into them in `willMigrate`, in one save, then its lightweight part drops the arrays. Every state an
+    interrupted migration leaves (4.0.0; 4.1.0 before the copy; 4.1.0 after it) is a whole store the next open resumes from, and
+    the copy is idempotent (the arrays stay the source until dropped). No sidecar file, no row matching.
+  - **What depends on the version:** the schema marker and the widget's read-only container follow `VitalsSchema.schema` (5.0.0;
+    a store still marked 4.0.0 is refused until the app has migrated it, so the widget never migrates); the backup envelope's
+    `schemaVersion` is 5, its JSON shape is unchanged, and backups 1–5 import (`ImportTests.v4BackupImportsIntoV5`); the
+    compaction names no column (nothing to change); InspectCore migrates pulled copies through `container(at:)` as before.
+    Diagnostics now report "Schema 5.0.0". No engine changed, so no version bump and no fingerprint change. No index added (ST-4
+    stays open).
+  - **Tests:** `SchemaV5Tests` (layout pinned with no array and no `@Attribute` option anywhere; the Core Data model has no
+    transformable attribute and the three columns are binary data inside the file; version hashes: the six shared entities keep
+    their 4.0.0 hashes, the two changed ones differ from 4.0.0's and 4.1.0's and are printed for pinning; the plan's two stages;
+    the bridge's layout; the byte formats with golden bytes; the accessors), `SchemaMigrationV5Tests` (a 4.0.0 store of the fixture
+    seed's 13 rows migrates bit for bit, then the file is a 5.0.0 store whose `Data` columns hold exactly the format's bytes, read
+    with SQLite; a store left at 4.1.0 in each of three states resumes; the widget neither opens nor migrates a 4.0.0-marked store
+    and opens the migrated one read-only). `SchemaV4Tests` now pins V4 through `Schema(versionedSchema: V4.self)` and seeds with the
+    frozen classes; its reopen test migrates to 5.0.0. `StoreFixtureTests`: a 4.0.0 fixture's metadata is checked against the V4
+    model, then it migrates on a copy and every value is compared with its sidecar, then the opened file is checked as above;
+    the writer writes 5.0.0 fixtures named `…-schema5` (so Xcode Cloud's log extraction never overwrites a 4.0.0 fixture);
+    `v4FixturesAreKept`. `ReadOnlyStoreTests`, `ExportTests` (5) and the InspectCore marker pin follow 5.0.0.
+  - **Linux validation:** Storage type-checks with full bodies against the stub SDKs (no error outside the existing crypto stub gaps
+    of `VitalsExport.swift`), and every StorageTests file type-checks in Swift 6 mode, 0 errors and 0 warnings (scratch stand-ins
+    for Core Data and SwiftData's schema reflection); `tools/linux-check/app-typecheck/run-all.sh` status 0 (App and Widget in
+    four configurations and the packages, 0 errors and 0 warnings; the UITests' known Linux-only errors as before);
+    `tools/linux-check/run.sh` exit 0, 2,524 tests in 382 suites passed, 3 known issues. Both ran in private directories
+    (`OUT`, `LINUX_CHECK_DIR`): another lane shared the default `/tmp/longroad-linux-check` at the same time. SwiftData itself
+    cannot run on Linux.
+  - **What Xcode Cloud must confirm** (store fixture check, the whole `StorageTests` target, on Xcode 27.1 and 26.3): every
+    `SchemaV5Tests`, `SchemaMigrationV5Tests`, `SchemaV4Tests` and `StoreFixtureTests` case passes; `committedFixturesOpen` prints, for
+    both 4.0.0 fixtures, "migrated from 4.0.0 to 5.0.0 … all 13 rows decode bit for bit" and "once opened, the store is at 5.0.0";
+    the `schema-v5 version hashes:` line gives `DailySettlement` and `EngineStateRecord` the same hashes on both Xcodes (then pin
+    them in `SchemaV5Tests.pinnedVersionHashes`); and the run's own `-schema5` fixture is committed from the log, so the next run
+    on the other Xcode opens a 5.0.0 store written by this one. Then a device check: a build with 4.0.0 on Roger's phone, updated
+    to this build, keeps its history (the travel labels in the picture) and its widget. One-way: once a phone's store is at
+    5.0.0, a 4.0.0 build installed over it cannot open it (its plan knows no 5.0.0); go back only by reinstalling and importing a
+    backup, which a 4.0.0 build refuses too (`schemaVersion` 5), so do not install an older TestFlight build after this one.
+  - **Xcode Cloud store check, run #20 (Xcode 27.1, macOS 27.0.1, `f2be6e5a`): SUCCEEDED** (190 StorageTests, the one known
+    issue is `StoreHistoryTests`' string table). A V4 store migrates to 5.0.0 and reads back all 13 rows bit for bit on the first
+    open, from each interrupted state (4.1.0 after adding the columns, after the copy, with stale bytes) and on a second open; the
+    three array columns are gone from the SQLite tables; the new columns are `attributeType` 1000 (binary, `NSData`, not
+    external). Both committed 4.0.0 fixtures (written by Xcode 26.3 and 27.1) migrate through `VitalsSchema.container(at:)` with
+    every value bit for bit. V5 version hashes on 27.1: `DailySettlement` `gzEgjAhun6vASCPdi8ubI3vKYkhsuqehsRZdxAO/DDM=`,
+    `EngineStateRecord` `QUJRKQ4S5CRCBGHfT+RC7wMub8QjNRILIBSHqfdr47c=` (the six other entities as in 4.0.0). The 5.0.0
+    fixture this run wrote is committed as `xcode-27.1-macos-27.0.1-schema5/`.
+  - **Store check run #21 (Xcode 26.3, macOS 15.6, `75f225b7`): SUCCEEDED** (195 StorageTests, the same one known issue): the
+    same migration from every state, both 4.0.0 fixtures migrated bit for bit, the 5.0.0 store Xcode 27.1 wrote opens on 26.3
+    (compatible, all 13 rows bit for bit), and the V5 version hashes are the same as on 27.1, so `SchemaV5Tests` now pins them.
+    Its 5.0.0 fixture is committed as `xcode-26.3-macos-15.6-schema5/`. **Decision 10 is done** on both toolchains; Roger's
+    next Mac round (macOS 15.7, Xcode 26.3) and a TestFlight install over a 4.0.0 store on a phone are the last checks
+    (device check: install the new build over the current one and see the history still there).
+- **ST-5, the toolchain (1 November 2026, checked, nothing to change):** no view, widget or package uses `@Query` (searched App,
+  Widget and Sources), so the iOS 26 `@Query` deadlock with saves on a background `ModelActor` that iOS 27 fixed cannot occur.
+  The move to Xcode 27 (macOS 26.6 or later on the Mac; uploads need the iOS 27 SDK from April 2027) is previewed by every Xcode
+  Cloud build, which runs Xcode 27.1 (builds 7, 9 and 10 green with every package and UI test); the Mac's own move stays in
+  `release/xcode27-upgrade-and-energy.md`.
+- **HK-3, late deletions in Health, not built (1 November 2026):** HealthKit's deleted objects carry only their UUID and two
+  sync metadata keys, no dates, and Longroad stores no sample UUIDs (nights are compared by content). Mapping a deletion older
+  than the 72-hour re-read to its night needs either a UUID index of every night's sleep samples (about 30 a night) or a
+  re-read of the whole backfill window on every deletion. Which is right depends on how often Apple itself deletes sleep samples
+  (for example when it revises a recent night's stages), which no public source says. Next: a DEBUG-only count of anchored
+  sleep deletions per day during a device week, then the choice.
+- **TS-6, replay realism against open wearable data (1 November 2026, approved by Roger; a check only: no generator, engine or
+  replay output changed):** [research/2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md). New tools in
+  `tools/replay-realism/` (standard-library Python, run with `python3 -I`; raw data stays outside the repository): `fetch.py`
+  takes only the needed members by HTTP range requests, `dump-synthetic.sh` writes the `full` population's null nights (WHOOP and
+  Apple paths) through the generator's public entry points from a scratch package, `realism.py` computes the same statistics on
+  both. Data: LifeSnaps (Fitbit Sense, CC BY 4.0; 54 records from 52 people, about two months each) and sleep-accel (Apple Watch,
+  ODC-By, overnight wear only); BIDSleep not reachable (PhysioNet HTTP 500 all day); PMData skipped, its licence statements
+  conflict (CC BY 4.0 on the Simula page, CC BY-NC 4.0 in the authors' OSF `license.txt`). Headline: median coverage matches
+  (89.6 % against 92.6 %), but real missing nights are far burstier (P(missing ∣ missing) 0.60 against 0.29; 43 % of missing
+  nights in gaps of 8+ nights against 13 %; 37 % of people below 80 % coverage against 5 %); nightly noise is too clean (sleep
+  duration SD 83 against 47 min, skin temperature 0.49 against 0.26 °C, ln RMSSD 0.236 against 0.180, with four times the real
+  tails in ln RMSSD and respiratory rate), while sleep heart rate's tails and autocorrelation already match; the weekly rhythm is
+  twice too strong (weekend midpoint +34 against +71 min, sleep heart rate +1.3 against +2.7 bpm); people differ more (onset SD of
+  means 72 against 37 min). Eight candidate generator changes (G1–G8) with expected effects are listed for a later
+  preregistration, as new null data variants on new streams first; they wait for Roger's decision.
+- **BG-2, import and export keep running in the background (1 November 2026, the report's BG-2; Roger approved it on
+  1 November, "系统会显示一个进度条"; no engine output change, no storage change):**
+  - Why: neither "Import backup" (decrypt, merge, cold replay) nor "Export encrypted backup" asked iOS for any background time,
+    so both stopped seconds after the person left the app.
+  - What: the tap starts a `DataJobRun` (AppCore `DataRights/`, made by `DataJobBackground.begin` on the main actor before any
+    work). It submits an iOS 26 `BGContinuedProcessingTaskRequest` (identifier `com.longroad.app.datajob.<import|export>-<UUID>`
+    under the new `Info.plist` wildcard `com.longroad.app.datajob.*`; the launch handler registered for exactly that identifier
+    just before `submit`, as Apple DTS requires; strategy `.fail`, since the job runs either way), so the system shows the job
+    with a title and a per-stage subtitle (String Catalog `settings.data.background.*`, English and Chinese) and a bar per stage
+    (import: decrypt 20, records 45, replay 35; export: collect 45, encrypt 45, save 10 of 100; ruled shares, no stage exposes a
+    finer count; the job's last log line gives the real durations). UIKit's `beginBackgroundTask` covers the job from the tap
+    until the task starts and is the fallback when the request is refused or never starts. Every path gives the time back: the
+    end completes the task (the full bar first when it succeeded), ends the assertion and withdraws a request that never
+    started; a task that starts late is completed at once. The decisions are a pure value (`DataJobCover`); the system calls
+    are in `App/Adapters/DataJobBackgroundAdapter.swift` behind `DataJobBackgroundProviding` (UI tests: a no-op). The work is
+    the same calls in the same order.
+  - Expiration (the system needs the time back, or the person stops the job in the system's display): the job stops at its
+    next safe point, using what import and replay already do: before the import writes anything (`DataJobInterrupted`, shown as
+    the existing "Nothing was changed" failure), after its records and settings are in (the replay is left to the next engine
+    run with the snapshot dropped, as `ImportReplay` does without an engine; the import reports its summary), between the
+    export's stages (no file; "no file was saved"). Inside the table import, the replay or the write it cannot stop; it
+    finishes when the app runs again, and a process ended there recovers as after any interruption (one save; the engine's own
+    preconditions replay).
+  - Also changed: the import's follow-up trigger (`appBecameActive`) runs only while the app is in the foreground, because it
+    marks the app as in the foreground (the notification coordinator chooses the banner by that flag) and an import can now
+    end in the background; the return to the app runs the same trigger. The BackgroundTasks type-check stub now matches the
+    SDK (`BGTask`, `BGTaskRequest` and `BGTaskScheduler` are not Sendable, the launch handler is not `@Sendable`; before, they
+    were more permissive and would have hidden a capture of the task) and has the continued-processing API; the UIKit stub has
+    `beginBackgroundTask`/`endBackgroundTask` with the SDK's isolation. Docs: architecture section 5, submission doc 9.2 and
+    one sentence in the review notes (3,751 bytes; 3,955 with the optional paragraph), device check 77, decision 15 below.
+    The spec (section 11.1, "没有定时、后台或任何自动导出") and the privacy policy ("Longroad never exports anything on its
+    own") still hold: an export starts only at the person's tap and only continues in the background; the spec's wording is
+    Roger's to sharpen if he wants it to say so.
+  - Tests: `DataJobBackgroundTests` (AppCoreTests: the progress and identifiers, every `DataJobCover` path, the run against a
+    fake system, and the import's two safe points through the real gate and store: nothing written when expired before; the
+    records and settings kept, no engine built and the snapshot dropped when expired during the records);
+    `BackupModelTests` (the interruption maps to the existing failure); `BackgroundTaskIdentifierGuardTests` (VitalsCoreTests,
+    runs on Linux: the plist's identifiers and the single `fetch` mode, the constants, each background API in its adapter).
+  - Validation (Linux): `run.sh` 2,527 tests in 383 suites, exit 0, no failure (the 3 known issues aside);
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only
+    the known Linux-only UITests errors, the same six as before the change); AppCore with bodies, `AppCoreTests` and
+    `AppPresentationTests` type-check clean; the pure part (`DataJob`, `DataJobCover`, `DataJobRun` with the fake system, 15
+    of the 18 new AppCore tests) also ran on Linux in a throwaway package and passed. The stubs now report a non-Sendable
+    capture of a `BGTask`, which the old ones accepted. The AppCore and AppPresentation tests are Mac-only and run on the next
+    Xcode Cloud build.
+  - Device-only (check 77): that the system accepts the `.fail` submission and shows the display without a background mode,
+    that the bar and subtitle move, the stop control and its result, a swipe-away, and an export that finishes on a locked
+    phone (class A, decision 15).
+  - Not done: the report's third job, a re-backfill after limited Health history is lifted, because no tap in the app starts
+    one and a continued-processing task must start from a person's action; the wellness export for a doctor or coach (a few
+    chosen days) stays as it was.
 - **Not done in this round, by choice:**
   - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
     masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
-- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above):
+- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above).
+  **Roger, 1 November 2026, on the morning summary: "可以，继续"**, read as yes to every recommendation below and to the three
+  items that waited for his yes (BG-2 with the system's progress display, the EU source pass, TS-6). Item 12's F6 has no
+  recommendation and stays open. Where each stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now);
+  10 done with option B, schema 5.0.0, pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 waits for the next engine
+  round, as recommended; 12 in a lane; 13 waits for device check 75; 14 done.
+- **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open; no engine
+  output change, no version bump, storage additive):** the rows of the
+  [wellness wording audit](research/2026-11-01-wellness-wording-audit.md), spec 4.2, 6.3, 7.1, 7.4, 10.6 and 15 updated.
+  - F1, the blood pressure push is gone: `NotificationCoordinator.promptBloodPressureCheck`, its copy, `BloodPressurePromptMarker`,
+    its constants and the composition root's `latestBloodPressureNotice`. Apple Watch's hypertension notifications are still read
+    and still widen body age's range (an AgeEngine output, not decided). Nothing writes the App Group key
+    `notification.bloodPressurePrompted` any more; an old value stays unread until Delete All Data. F2: onboarding ("only three
+    kinds"), the Settings footer, the store description and the review notes are true again as they stand (release doc 9.5 and
+    9.6 rechecked); device check 52 no longer expects the prompt.
+  - F3, one push per red cluster: for a later red night of an event that has had its push, `AcutePushPolicy` returns
+    `.updateCard`. The coordinator then logs a new event kind, `notificationUpdated` (`NotificationUpdate`: the push's id, the
+    night, its facts; one per night and content), schedules nothing and spends no daily cap. Opening the push shows the latest
+    night (`NotificationLandingResolver`, `landingUpdates`; an R3 revision still shows when it came later). Suppressed nights update
+    nothing. `acuteEscalation` is no longer written; old records still decode, chain their event and count in the diagnostics
+    report. The wellness export's alert days follow the pushes, so a long cluster lists its first night only.
+  - F4: the push names the secondary channel the gate saw, "Your breathing rate / skin temperature was also above your usual
+    range." / 「呼吸率 / 皮温也高于你平常的范围。」. It is read from the `baselineZ` and acute verdict of tonight and the two
+    nights before, in the `engineRun` events, with the engine's gate rule (z ≥ 2; a hot night's skin temperature does not count).
+    `NotificationFacts.secondaryChannel` is a new optional field: nil is not encoded, so older records keep their bytes and
+    decode with nil (`NotificationCopyTests.secondaryChannelEncodingIsAdditive`).
+  - Wording as suggested: F5 (the R3 card names no cause; Methods quotes the card's new title), F7 (Settings region "Used for age
+    comparisons and public holidays." / "Age comparisons & holidays"), F8 and F9 (Methods ZH), F10 (weekly ZH
+    「变化大于日常的起伏」), F11 ("a short night" in the push and Methods), F12 ("Your nights point to extra strain" /
+    「这几晚显示身体负荷偏大」), F13 (the health-professional line, on a cluster's first push only, and on the card that repeats
+    it), F14 ("How do you feel?" under an acute landing card, `scene.landingCheckIn`, no new string), F15, F16 (export title
+    "Wellness summary to share"), F17.
+  - Left as they are: the latent weekly digest's blood-oxygen trend sentence (F16: review before the digest ships); the latent
+    `TRANSIENT_IMMUNE` label name ("a short-lived immune response"), which no text uses since F5; the off-signal line's own
+    everyday list (`offsignal.genericEverydayReasons`, which already has "a late night"); the replay lab, whose push count is
+    red events merged over 7 days (exactly the push rule now; its upper bound and report text still mention escalations); and
+    the landing card's stamp, which stays the pushed night.
+  - Tests (Mac-only, type-checked on Linux): `AcutePushPolicyTests` (later red nights update the card; a long cluster has one
+    push; an old escalation still chains its event; the secondary channel), `NotificationCoordinatorTests`
+    (`laterRedNightUpdatesTheCardWithoutAPush`, `firstPushNamesTheChannelAndOffersHelp`), `NotificationCopyTests`,
+    `NotificationLandingResolverTests`, `AppStateBackupTests`; `BloodPressurePromptTests` removed.
+  - Validation (Linux, on the tree that also holds the diagnostics wording below): `run.sh` 2,524 tests in 382 suites, exit
+    0, no failure (the 3 known issues aside); `tools/strings.py check` clean; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors);
+    AppCore with bodies and `AppCoreTests` type-check clean, no warning. The Mac-only tests run on the next Xcode Cloud build.
+- **The diagnostics report says it counts the alerts (1 November 2026; found by the EU launch research, no behaviour change):**
+  since PR-3 the shareable report counts the strain alerts and weekly summaries sent per month, so "contains no health values"
+  was no longer the whole story. Every description of the report now says, in English and Chinese: no health readings such as
+  heart rate or sleep, no identifiers or tokens, no times finer than a day, and those monthly counts. Changed: the report's
+  header line (`DiagnosticsReportBuilder`), Settings' `settings.data.diagnostics.detail` and `.detail.public`, the privacy
+  policy word for word in `PrivacyPolicyContent`, `docs/privacy-policy.md` and the hosted `docs/privacy-site/index.html` (now
+  "Last updated November 1, 2026"), and the support page. `PrivacyPolicyContentTests` checks the new sentence (Mac-only,
+  type-checked on Linux). Roger copies `index.html` and `support.html` into `Roger1of1/longroad-privacy` again. Validation:
+  the Linux run above.
+- **Not done in this round, by choice:**
+  - Device-only performance checks of the walk (see the figure handoff's backlog): Home's `WashFrame` re-composites the whole
+    masked picture every frame, and nothing pauses the walk while the picture is scrolled off or under a sheet.
+- **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, and 12
+  except its F6, see above):
   1. When a sick user's slope band is unavailable (five or more nights tagged unwell), a yellow or red acute night shows dashed
      Steady instead of Recover (`AgeEngine.StatusItem` returns nil before the recover check; spec 6.5 and 10.1 say R2 forces the
      lowest tier and likely means Recover). [Show Recover on the display tier only, in `DailyReportBuilder`, with an Insights bump
@@ -286,6 +1296,55 @@ docs) were traced through their callers; each fix below was checked against the 
      [SWC early phase after a cold-start reset](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) (the rule never
      applies after any reset; untested by the standard populations, which hardly ever have a 61-night gap). Each would bump
      ModelEngine only on adoption. Mac rounds keep `--skip-replay`: the close-out's replay step rewrites section 37.
+  6. LP4 Step C, spirit from the body on screen: since 31 October each check-in records what it would have shown, and lr-inspect
+     section 6f scores it against the energy answered. [Decide after two to three weeks of check-ins on Roger's phone and a look
+     on the device.]
+  7. Faster cold replay (backup import, an engine version bump; about 1.3 s on Linux for two years): caching the calibration
+     normals would halve it but holds 38.5 MB during the replay; keying the calibration memo on a calibration version would skip
+     most cold replays but changes the memo's contract. [Leave until device numbers say otherwise; research note
+     `research/2026-10-31-two-year-performance.md`.]
+  8. The Apple night reader decodes every stored night and cycle on each trigger (about 11 ms at two years on Linux, plus about
+     5.5 ms a year); a cached assembly needs a store revision of its own for Apple nights. [Leave; revisit with device numbers.]
+  9. LP6 development run: due on the first day after every cohort period has ended (protocol section 9), which can be before
+     D_dev + 28 days when everyone answered; the stricter "never before D_dev + 28 days" is a one-line change. [Keep the
+     protocol's rule.]
+  10. SwiftData's array columns (research report ST-1, 1 November 2026): store `DailySettlement.contextLabels` (live: the scene's
+     travel flag) and the empty legacy `EngineStateRecord.mean`/`covariance` as explicit `Data` before any public user has a
+     store, folded into V4 or as V5 in 1.0; iOS 26.1's same remapping left shipped apps unable to open their stores. [Do it before
+     launch; the version-hash test and committed fixture stores decide which form.] Done on 1 November 2026: option B, schema
+     5.0.0 (above).
+  11. The sleep regularity index for a sleep that crosses the 12:00 grid line (a night shift 06:00–14:00): with a missed night the
+     spill counts as awake on the next covered day, so a perfectly regular night-shift sleeper scores 96.7 instead of 100
+     (`AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`, held as a known issue). The fix (compare only minutes covered
+     on both days) changes AgeEngine output. [Fix with an AgeEngine bump in the next engine round.]
+  12. Wellness wording (PR-2 audit, 1 November 2026): 17 rows, each with a suggested wording, plus notification behaviour.
+     [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
+     call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
+     stays in body age for 1.0 (F6); take the suggested wording for the rest.] **Decided by Roger on 1 November 2026: the
+     recommendations, applied the same day (entry "Decision 12, wellness wording, applied" above).** Still open: F6, whether cuff
+     blood pressure stays in body age for 1.0 (leaving it out changes AgeEngine output), and the separate call on reading the
+     hypertension notifications at all. The EU research (PR-3 part 2, 1 November 2026) made F1 a blocker for the EU storefronts
+     (now removed) and recommends, for the EU, dropping the hypertension read and leaving cuff blood pressure out of body age for
+     1.0.
+  13. Two Apple Watch models worn on alternate nights (found while writing device check 75, 1 November 2026; not yet seen on a
+     device): a night whose Watch model differs from the night before counts as a hardware change, and each change resets the
+     acute detectors and the SWC band (`EngineSnapshot.applyHardwareChange`), so such a person never gets a settled band. Any fix
+     (e.g. a change only after a model persists for several nights) changes ModelEngine output. [Confirm with check 75 first; then
+     a preregistered fix if it happens.]
+  14. **Decided 1 November 2026 (Roger: "可以", as recommended), done:** `FocusActivityPresentation` draws the end state without
+     rating figures when the last segment's content goes stale at its end (the session's timeout); spec 10.5 updated;
+     `FocusActivityPresentationTests.lastSegmentStaleAtTimeoutDrawsTheEnd`. The original item: a focus card whose app does not run
+     between the session's timeout and ActivityKit's eight hours (force-quit, or the phone
+     locked throughout, which defers the end for the cost's heart-rate read) keeps drawing its last segment: spec 10.5 has the last
+     segment stay as drawn when it goes stale (WG-1). [When the content goes stale at its session's timeout (the last segment's,
+     `staleDate` = timeout), draw the end state without rating figures: a few lines in `FocusActivityPresentation`. A content
+     built before the last segment cannot redraw then (one stale date per content), so the next launch's reconciliation stays the
+     backstop.]
+  15. A backup export that finishes on a locked phone (BG-2, 1 November 2026): the file is Data Protection class A (PR-1), which
+     cannot be created once the phone has been locked for about 10 seconds, so an export that reaches its write after that fails
+     with "no file was saved". [See device check 77 first; if it fails there, write the export file as class B
+     (`completeFileProtectionUnlessOpen`: it can be created while locked and cannot be opened again until the next unlock once
+     closed), which keeps the copy left in the temporary folder unreadable on a locked phone.]
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
@@ -923,8 +1982,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 | # | 项 | 状态 |
 |---|---|---|
 | B1 | Mac 上中断的车道未推送 | 已解除（2026-09-26 推送、全部接续合入） |
-| B2 | 云端没有 Swift 工具链 | 有替代：`tools/linux-check/`（mirror.gcr.io 的官方镜像层）。Linux 上能编、跑的范围见 [architecture.md](architecture.md) 第 7 节；最近一次全量 2,108 条，只红已知的约 16 条按位指纹 |
-| B3 | 回放数字的平台差异 | 已定：Linux 与 macOS 的数学库末位可能不同，写进 `replay-results.md` 的数字与合入验证一律在 macOS 上跑；Linux 只做预览 |
+| B2 | 云端没有 Swift 工具链 | 有替代：`tools/linux-check/`（mirror.gcr.io 的官方镜像层）。Linux 上能编、跑的范围见 [architecture.md](architecture.md) 第 7 节；since TS-4 (1 November 2026) the full run is expected to be fully green (the fingerprints carry a glibc value) |
+| B3 | 回放数字的平台差异 | 已定：Linux 与 macOS 的数学库末位可能不同，写进 `replay-results.md` 的数字与合入验证一律在 macOS 上跑；Linux 只做预览。TS-4 (1 November 2026): the fingerprint tests pin a glibc value beside the macOS authority and the decisions once for both platforms; bit-identity would need Longroad's own elementary functions (the report's option A, Roger's decision) |
 | B4 | WHOOP API 条款（缓存期限） | 已解除（2026-10-07，书面许可） |
 | B5 | WHOOP 应用审批（10 人上限） | 已解除（2026-10-08） |
 | B6 | GitHub Actions 的 macOS runner 起不来 | 2026-10-02 起（run #53、#54 都没分到 runner，多半是花费上限）。**现行流程是 owner 的 Mac**（第 6 节）。owner 有空可在 GitHub Settings → Billing and plans 看 Actions 用量；恢复后 `macos-verify.yml` 照旧可用 |
@@ -966,6 +2025,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
+- Between rounds, an Xcode Cloud workflow can run the UI and package tests every weekend and email a failure
+  ([xcode-cloud.md](xcode-cloud.md)); the close-out above stays the check before a merge.
 - `--slow` before a merge into `main` (the full suite, about 15 minutes); drop `--skip-replay` when replay numbers are needed (the
   four final presets, 30–40 minutes). A full round takes about 40–50 minutes.
 - The script validates the checked-out branch (or `LONGROAD_BRANCH`), refuses `main`, and after its pull runs the branch's own copy.

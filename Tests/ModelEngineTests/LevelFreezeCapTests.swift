@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import ModelEngine
 
@@ -32,8 +33,14 @@ struct LevelFreezeCapTests {
 
     /// 缓慢上升夹具在 L = ∞ 上的整份指纹（2.10.0 源码；2.8.0–2.9.0 是 7_391_842_576_680_021_059，R-F1 的 SWC 带每日重算改了其中的
     /// `band` 与 `swc`）与九个无回归块特征的指纹（2.7.0 源码 4f27b38，修法之前；不含带，R-F1 不动它），见 `unboundedMatchesTwoPointSix`。
-    private static let unboundedFingerprint: UInt64 = 7_445_242_546_659_505_794
-    private static let unboundedWithoutRegressionTwoPointSeven: UInt64 = 13_078_778_261_321_384_991
+    /// TS-4 (1 November 2026): the macOS values stay the authority; the glibc values beside them (`PlatformFingerprint`) were
+    /// computed on Linux from the ModelEngine 2.19.0 source and only guard the Linux check.
+    private static let unboundedFingerprint: UInt64 = PlatformFingerprint.expected(
+        macOS: 7_445_242_546_659_505_794, linux: 12_213_476_243_032_540_097
+    )
+    private static let unboundedWithoutRegressionTwoPointSeven: UInt64 = PlatformFingerprint.expected(
+        macOS: 13_078_778_261_321_384_991, linux: 8_509_203_956_676_676_708
+    )
 
     private func sleepRHRFindings(_ outputs: [DailyEngineOutput]) -> [LongTermFinding] {
         outputs.flatMap(\.longTermFindings).filter { $0.key == .sleepRHR }

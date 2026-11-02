@@ -7,7 +7,11 @@ import VitalsCore
 /// Live Activity / 灵动岛此刻画什么（规格 10.5「Live Activity」、10.6 家族表最后一行）。纯函数，视图只照着画。
 ///
 /// - **不需要 app 醒来**：内容状态一次带上当前段与下一段，`staleDate` = 当前段结束。`isStale` 时改画下一段的姿态与进度
-///   （读段过期 → 走动姿态 + 走动段进度；走动段过期 → 下一读段）。没有下一段（最后一段、运动会话）就停在当前段。
+///   （读段过期 → 走动姿态 + 走动段进度；走动段过期 → 下一读段）。没有下一段（最后一段、运动会话）就停在当前段，直到它的终点：
+///   The last segment going stale at its end is the session's timeout (decision 14, Roger, 1 November 2026). Nothing redraws the
+///   content after that until the app ends the activity, so it draws the end state without rating figures, not the last
+///   segment. A content that went stale earlier (an exercise session at a weather change) cannot redraw at the timeout: one
+///   stale date per content, so the app's reconciliation at its next launch stays the backstop (`FocusSessionService`).
 /// - **进度只用形状**：读段、走动段的区间（`SceneFocusTimer`，与组件计时细线同一口径）交给系统 `ProgressView(timerInterval:)`；
 ///   Live Activity 与灵动岛一律正计时、随时间填满（样稿「Every timer fills as time passes」，A2），不看 `countsDown`。
 ///   运动会话不给进度（规格 10.5「位置不连续动」）。
@@ -24,9 +28,14 @@ import VitalsCore
 /// - **Only weather changes still ahead**: the content's `upcomingWeather` is built when the content is (session start, segment
 ///   boundaries, the app's clock checks), so by the time the system draws it some of its changes may have passed. The presentation
 ///   takes the moment it is drawn for (`now`, the widget process's clock when the system renders the activity) and drops every
-///   change at or before it; a stale content is drawn no earlier than its `staleDate`. The view is redrawn when the content
-///   changes or goes stale, so a passed change can stay up until then; for an exercise session the service sets `staleDate` to
-///   the first change (`FocusSessionService`), so the system redraws it right then.
+///   change at or before it. The view is redrawn when the content changes or goes stale, so a passed change can stay up until
+///   then; for an exercise session the service sets `staleDate` to the first change (`FocusSessionService`), so the system
+///   redraws it right then.
+/// - **A stale content names no change** (31 October 2026): going stale is a content's last redraw. Until the app sends a new
+///   content nothing draws it again, so any later change it named would still read as upcoming after it had passed (an exercise
+///   started at 14:00 with clouds at 14:40 and rain at 16:00, stale at 14:40: "Rain at 16:00" at 17:30). So the stale drawing
+///   shows only what stays true; the app's next clock check sends a new content with the changes still ahead, and, for an
+///   exercise session, `staleDate` at the next one.
 public struct FocusActivityPresentation: Sendable, Equatable {
 
     /// 收尾内容。
@@ -46,7 +55,8 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     public let timer: SceneFocusTimer?
     /// 非 nil = 会话已结束。
     public let ending: Ending?
-    /// 最近一条未来天气转换；没有为 nil。Only a change after the moment this is drawn for counts as upcoming.
+    /// 最近一条未来天气转换；没有为 nil。Only a change after the moment this is drawn for counts as upcoming, and a stale content
+    /// has none (see the type).
     public let upcomingWeather: FocusActivityWeather?
     /// 走动段的分段自评对象：刚结束读段的终点（= 画着的走动段的起点）；不是读书会话的走动段、或自评关着为 nil。
     public let segmentRatingTarget: Date?
@@ -54,19 +64,21 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     /// `now`: the moment this is drawn for (the caller's clock; no default, so a caller cannot forget it and show a passed change).
     /// `selfRatingEnabled`：设置里的自评开关（缺省开，与 `AppPreferences` 的缺省相同）。
     public init(content: LiveActivityContent, isStale: Bool, now: Date, selfRatingEnabled: Bool = true) {
-        // A stale content is past its `staleDate` whatever the clock says.
-        let drawnAt = isStale ? max(now, content.staleDate ?? now) : now
-        upcomingWeather = content.upcomingWeather
-            .filter { $0.at > drawnAt }
-            .sorted { $0.at < $1.at }
-            .lazy
-            .compactMap { item in Weather(rawValue: item.weather).map { FocusActivityWeather(at: item.at, weather: $0) } }
-            .first
+        // Stale: the last drawing of this content, so no change it named could be taken back once it had passed.
+        upcomingWeather = isStale ? nil : Self.firstChange(in: content.upcomingWeather, after: now)
 
         if content.isEnded {
             posture = .standing
             timer = nil
             ending = Ending(sentence: content.costSentence, awaitingRating: content.awaitingRating && selfRatingEnabled)
+            segmentRatingTarget = nil
+            return
+        }
+        if isStale, content.next == nil, let last = content.current, now >= last.end {
+            // The session's timeout (type doc): the end state, with no rating to ask for and no cost sentence yet.
+            posture = .standing
+            timer = nil
+            ending = Ending(sentence: nil, awaitingRating: false)
             segmentRatingTarget = nil
             return
         }
@@ -94,6 +106,17 @@ public struct FocusActivityPresentation: Sendable, Equatable {
             timer = nil
             segmentRatingTarget = nil
         }
+    }
+
+    /// The earliest change after `date` whose weather this build knows.
+    private static func firstChange(in upcoming: [UpcomingWeather], after date: Date) -> FocusActivityWeather? {
+        let ahead: [UpcomingWeather] = upcoming.filter { $0.at > date }.sorted { $0.at < $1.at }
+        for item in ahead {
+            if let weather = Weather(rawValue: item.weather) {
+                return FocusActivityWeather(at: item.at, weather: weather)
+            }
+        }
+        return nil
     }
 
     /// 页边里的姿势小人：收尾站着等你评分；进行中按这一段（读段坐在石头上读书、走动段走、运动戴头巾跑）；没有当前段时按内容里的姿态

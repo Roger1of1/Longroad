@@ -39,7 +39,9 @@ import Foundation
 /// current-energy axis for spirit is added as API only — `CurrentEnergyPolicy` (explicit answers with validity and corrections, else a prediction
 /// from the forecast, LP4-D10 as changed by Roger), `SpiritReading`, `SpiritBand`, `SceneHorizon`, `CurrentEnergyFreshness`, and
 /// additive `SceneInputs` fields read only under `SpiritPolicy.currentEnergy`. The default `.morningTier` composes bit-identically to
-/// 3.8.0; switching the default (Step C) is an output change and takes the next version.
+/// 3.8.0; switching the default (Step C) is an output change and takes the next version. 31 October 2026 (LP4 Step C evidence, still
+/// 3.9.0): snapshots carry the reading's inputs undrawn (`SceneSnapshot.currentEnergyInputs`, `CurrentEnergyInputs`) and the policy's
+/// rules have their own version (`SceneConstants.Scene.CurrentEnergy.rulesVersion`); nothing composed or expanded changes.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {

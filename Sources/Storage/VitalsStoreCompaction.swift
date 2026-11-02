@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SQLite3
 
 /// Compacts the store file after a deletion, so that deleted rows do not linger on disk.
@@ -119,7 +120,10 @@ public enum VitalsStoreCompaction {
     static func compactIfPending(storeURL: URL, budget: TimeInterval, progressInterval: Int32) -> Attempt? {
         let directory = storeURL.deletingLastPathComponent()
         guard let timedOutSoFar = timedOutAttempts(inStoreDirectory: directory) else { return nil }
+        let signposter = StorageSignposts.store
+        let interval = signposter.beginInterval("compaction", id: signposter.makeSignpostID())
         let outcome = compact(storeURL: storeURL, budget: budget, progressInterval: progressInterval)
+        signposter.endInterval("compaction", interval, "\(signpostLabel(outcome), privacy: .public)")
         var clear = outcome.isDone
         if case .timedOut = outcome {
             let attempts = timedOutSoFar + 1
@@ -227,6 +231,17 @@ public enum VitalsStoreCompaction {
 
     private static func message(_ db: OpaquePointer?) -> String {
         sqlite3_errmsg(db).map { String(cString: $0) } ?? ""
+    }
+
+    /// The outcome's case and step for the compaction's signpost (research BG-1); SQLite's message stays out.
+    static func signpostLabel(_ outcome: Outcome) -> String {
+        switch outcome {
+        case .compacted: "compacted"
+        case .noStore: "noStore"
+        case .busy(let step): "busy." + step.rawValue
+        case .timedOut(let step): "timedOut." + step.rawValue
+        case .failed(let step, _, _): "failed." + step.rawValue
+        }
     }
 
     /// Bytes of the store file plus its log (a missing file counts 0).

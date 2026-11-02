@@ -25,9 +25,16 @@ import VitalsCore
 ///
 /// On the aged pad (D-UI-15 v3; 28 October 2026): each source on the WHOOP path is a card of its own (like Home's Notes entries),
 /// the connection form and its notes stay on the pad under them; the Apple Watch path's three lines share one card.
+///
+/// "See an example" (31 October 2026, `ExampleEntry`): the Apple Watch path's footer carries the pen link that opens Home on
+/// sample data (`ExampleHomeScreen`, full screen over this page; nothing is read or saved). It is the page that says nights come
+/// from a watch worn to sleep, so it is where someone without those nights (an App Review reviewer, a new user) looks; it is in
+/// the footer, on screen without scrolling, on the only path the App Store build has. Closing the example comes back here.
 struct NightDataStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
+
+    @State private var showsExample = false
 
     var body: some View {
         OnboardingPage(context: context, label: Text("onboarding.night.label"), identifier: AccessibilityID.Onboarding.step("whoop")) {
@@ -38,7 +45,12 @@ struct NightDataStep: View {
                 NightAppleWatchBody(focus: context.titleFocus)
             }
         } foot: {
-            NightDataFoot(model: model)
+            NightDataFoot(model: model, onSeeExample: { showsExample = true })
+        }
+        .fullScreenCover(isPresented: $showsExample) {
+            ExampleHomeScreen(origin: .onboarding) {
+                showsExample = false
+            }
         }
     }
 }
@@ -166,9 +178,11 @@ private struct NightAppleWatchBody: View {
     }
 }
 
-/// 夜间数据一页的页脚：按路与连接状态给小字、长链接与动作行（见 `NightDataStep`）。
+/// 夜间数据一页的页脚：按路与连接状态给小字、长链接与动作行（见 `NightDataStep`）。On the Apple Watch path the long link is
+/// "See an example" (`onSeeExample`).
 private struct NightDataFoot: View {
     let model: OnboardingModel
+    let onSeeExample: () -> Void
 
     private var connection: WhoopConnectionModel { model.connection }
 
@@ -176,11 +190,13 @@ private struct NightDataFoot: View {
         switch model.nightPath {
         case .appleWatch where !model.whoopAvailable:
             // Public build: Apple Watch is the only source, so nothing to switch to.
+            exampleLink
             OnboardingActionRow {
                 OnboardingPrimaryButton(model: model, title: "common.continue")
             }
         case .appleWatch:
             footnote("onboarding.night.appleWatch.footer")
+            exampleLink
             OnboardingActionRow {
                 OnboardingPrimaryButton(model: model, title: "common.continue")
                 Button {
@@ -246,15 +262,10 @@ private struct NightDataFoot: View {
             .notebookText(.fine)
             .fixedSize(horizontal: false, vertical: true)
     }
-}
 
-/// The chevron after a pen link, as `NotebookLinkButtonStyle` draws it with `showsChevron` (14 pt mark, scaled with the footnote
-/// style; color and font come from the style). Decorative: `MarkImage` is not read by VoiceOver.
-private struct LinkChevron: View {
-    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = NotebookMetrics.linkChevron
-
-    var body: some View {
-        MarkImage(.chevron)
-            .frame(width: size, height: size)
+    /// "See an example ›", aligned with the footer's text as the other long link is (the style's 6 pt inset).
+    private var exampleLink: some View {
+        ExampleLink(identifier: AccessibilityID.Onboarding.exampleLink, action: onSeeExample)
+            .padding(.leading, -6)
     }
 }

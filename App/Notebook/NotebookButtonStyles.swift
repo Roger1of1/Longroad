@@ -163,6 +163,19 @@ private struct NotebookLinkButtonBody: View {
     }
 }
 
+/// The chevron after a pen link, as `NotebookLinkButtonStyle` draws it with `showsChevron` (14 pt mark, scaled with the footnote
+/// style; color and font come from the style), for a link that lays out its words and chevron in `LabelStampLayout` so the words
+/// are offered the whole line (the night-data page's "Use Apple Watch at night instead ›", `ExampleLink`). Decorative: `MarkImage`
+/// is not read by VoiceOver.
+struct LinkChevron: View {
+    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = NotebookMetrics.linkChevron
+
+    var body: some View {
+        MarkImage(.chevron)
+            .frame(width: size, height: size)
+    }
+}
+
 /// 描边药丸：1 pt 钢笔蓝的框、圆角 4、钢笔蓝 15 中等的字，高至少 44（样稿 `.pill`：落点卡片的 Useful / Not relevant、详情页的 Show）。
 /// 按下垫 `pen-wash`。`minWidth` 给落点卡片那一对（96）。
 struct NotebookPillButtonStyle: ButtonStyle {

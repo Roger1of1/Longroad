@@ -242,7 +242,7 @@ struct SceneScreenFocusTests {
         #expect(h.model.endSheet == nil, "every reload while Settings is up keeps it waiting")
 
         h.model.otherSheetPresented = false
-        h.model.otherSheetDismissed()
+        await h.model.otherSheetDismissed()
         #expect(h.model.endSheet?.sessionID == ended.id)
         #expect(h.model.endSheet?.asksForRating == true)
 
@@ -253,7 +253,7 @@ struct SceneScreenFocusTests {
         h.model.otherSheetPresented = true
         await h.model.load()
         h.model.otherSheetPresented = false
-        h.model.otherSheetDismissed()
+        await h.model.otherSheetDismissed()
         #expect(h.model.endSheet == nil)
     }
 
@@ -274,7 +274,7 @@ struct SceneScreenFocusTests {
         #expect(h.model.endSheet == nil)
 
         h.model.otherSheetPresented = false
-        h.model.otherSheetDismissed()
+        await h.model.otherSheetDismissed()
         let sheet = try #require(h.model.endSheet)
         #expect(sheet.sessionID == session.id && !sheet.asksForRating)
     }
@@ -290,7 +290,7 @@ struct SceneScreenFocusTests {
         rated.focus.session = ended
         await rated.model.load()
         rated.model.otherSheetPresented = false
-        rated.model.otherSheetDismissed()
+        await rated.model.otherSheetDismissed()
         #expect(rated.model.endSheet == nil, "rated meanwhile")
 
         let late = try Harness()
@@ -299,7 +299,7 @@ struct SceneScreenFocusTests {
         await late.model.load()
         late.set(minutes: 15)
         late.model.otherSheetPresented = false
-        late.model.otherSheetDismissed()
+        await late.model.otherSheetDismissed()
         #expect(late.model.endSheet == nil, "16 minutes after the end")
 
         let newer = try Harness()
@@ -309,7 +309,49 @@ struct SceneScreenFocusTests {
         newer.focus.session = Self.readingSession()
         await newer.model.load()
         newer.model.otherSheetPresented = false
-        newer.model.otherSheetDismissed()
+        await newer.model.otherSheetDismissed()
         #expect(newer.model.endSheet == nil, "a newer session is in progress")
+    }
+
+    @Test("Closing the other sheet re-reads the session before a summary opens: a Live Activity rating no reload has seen keeps the held summary closed; an end no reload has seen opens its summary")
+    func otherSheetDismissalReadsTheSessionFirst() async throws {
+        // The session ends in the widget while Settings is up: the reload holds its summary.
+        let rated = try Harness()
+        rated.model.otherSheetPresented = true
+        var ended = Self.endedElsewhere()
+        rated.focus.session = ended
+        await rated.model.load()
+        #expect(rated.model.endSheet == nil)
+        // Rated on the Lock Screen: the service has the rating, and nothing reloads Home (no `sceneRevision` bump) before
+        // Settings closes, well inside the minute of `keepFresh()`.
+        ended.selfRating = SelfRating(rawValue: 4)
+        rated.focus.session = ended
+        let readsBefore = rated.focus.calls.filter { $0 == "currentSession" }.count
+        rated.model.otherSheetPresented = false
+        await rated.model.otherSheetDismissed()
+        #expect(rated.focus.calls.filter { $0 == "currentSession" }.count == readsBefore + 1, "one re-read on the dismissal")
+        #expect(rated.model.endSheet == nil, "never asks for a rating already given")
+
+        // The session ends elsewhere while Settings is up, and no reload sees it before Settings closes: its summary opens then.
+        let unseen = try Harness()
+        var session = Self.readingSession()
+        unseen.focus.session = session
+        await unseen.model.load()
+        unseen.model.otherSheetPresented = true
+        unseen.set(minutes: 27)
+        FocusSessionMachine.end(&session, at: unseen.clock.now, reason: .user)
+        session.cost = Self.cost
+        unseen.focus.session = session
+        unseen.model.otherSheetPresented = false
+        await unseen.model.otherSheetDismissed()
+        #expect(unseen.model.endSheet?.sessionID == session.id)
+        #expect(unseen.model.endSheet?.asksForRating == true)
+
+        // Still up (another sheet took its place): nothing is read and nothing opens.
+        let stillUp = try Harness()
+        stillUp.focus.session = Self.endedElsewhere()
+        stillUp.model.otherSheetPresented = true
+        await stillUp.model.otherSheetDismissed()
+        #expect(stillUp.focus.calls.isEmpty && stillUp.model.endSheet == nil)
     }
 }

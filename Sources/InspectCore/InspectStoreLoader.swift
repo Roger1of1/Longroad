@@ -159,7 +159,12 @@ public enum InspectStoreLoader {
         }
         let reports = reportEvents.keys.sorted().compactMap { DailyReportLog.reports(in: reportEvents[$0] ?? []).last }
             .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
-        let shownCycles = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID)).count
+        let shownCycleIDs = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID))
+        let shownCycles = shownCycleIDs.count
+        // EV-1: the issued-readiness records (one per cycle) and the shown cycles that have none.
+        let issuedReadinessEvents = try await store.events(kind: IssuedReadiness.eventKind)
+        let issuedReadiness = IssuedReadinessLog.records(in: issuedReadinessEvents)
+        let shownWithoutRecord = shownCycleIDs.subtracting(issuedReadiness.map(\.cycleID.rawValue)).count
         var digests: [Int: WeeklyDigest] = [:]
         for event in try await store.events(kind: WeeklyDigest.eventKind) {
             if let digest = try? CanonicalJSON.decode(WeeklyDigest.self, from: event.detail) { digests[digest.weekIndex] = digest }
@@ -189,8 +194,8 @@ public enum InspectStoreLoader {
         let checkInLabelEvents = try await store.events(kind: ForecastLabel.checkInEventKind)
         let sessionLabels = sessionLabelEvents.count
         let checkInLabels = checkInLabelEvents.count
-        let checkIns = try await store.events(kind: FeelCheckIn.eventKind)
-            .compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+        let checkInEvents = try await store.events(kind: FeelCheckIn.eventKind)
+        let (checkIns, undecodableCheckInTimes) = Self.decoded(FeelCheckIn.self, from: checkInEvents)
         // LP2: labels by outcome, legacy meaning recovered from the retained check-ins as in `ForecastCalibrationJob`.
         let checkInAnswers = checkIns.map { checkIn -> ForecastLabelRecovery.CheckInAnswers in
             ForecastLabelRecovery.CheckInAnswers(recordedAt: checkIn.recordedAt, feel: checkIn.feel, energy: checkIn.energy)
@@ -198,11 +203,19 @@ public enum InspectStoreLoader {
         let labelOutcomeCounts = Self.forecastLabelOutcomeCounts(
             sessionPayloads: sessionLabelEvents.map(\.detail), checkInPayloads: checkInLabelEvents.map(\.detail), checkIns: checkInAnswers
         )
-        // LP3: issued forecasts and the explicit energy answers they are scored against (section 6d).
-        let issuedForecasts = try await store.events(kind: IssuedForecast.eventKind)
-            .compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+        // LP3: issued forecasts and the explicit energy answers they are scored against (section 6d). Records stored without their
+        // sleep episodes are made whole with the histories (31 October 2026); the storage summary measures the raw payloads.
+        let issuedEvents = try await store.events(kind: IssuedForecast.eventKind)
+        let historyEvents = try await store.events(kind: IssuedForecast.SleepHistory.eventKind)
+        let histories = historyEvents.compactMap { try? CanonicalJSON.decode(IssuedForecast.SleepHistory.self, from: $0.detail) }
+        let (decodedForecasts, undecodableForecastTimes) = Self.decoded(IssuedForecast.self, from: issuedEvents)
+        let issuedForecasts = IssuedForecast.resolvingSleepHistories(decodedForecasts, histories: histories)
             .sorted { $0.issuedAt < $1.issuedAt }
+        let issuedStorage = IssuedForecastStorage.measure(records: issuedEvents.map(\.detail), histories: historyEvents.map(\.detail))
         let energyResponses = checkIns.compactMap { EnergyResponse(checkIn: $0) }
+        let linkedLabels = checkInLabelEvents.filter { event in
+            (try? CanonicalJSON.decode(ForecastLabel.self, from: event.detail))?.checkInID != nil
+        }.count
 
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
@@ -235,8 +248,30 @@ public enum InspectStoreLoader {
             experimentAnalyses: experimentAnalyses,
             nightSourceTimeline: try await store.nightSourceTimeline(),
             issuedForecasts: issuedForecasts,
-            energyResponses: energyResponses
+            energyResponses: energyResponses,
+            issuedForecastStorage: issuedStorage,
+            feelCheckIns: checkIns,
+            linkedCheckInLabelCount: linkedLabels,
+            undecodableTrialEventTimes: undecodableForecastTimes + undecodableCheckInTimes,
+            issuedReadiness: issuedReadiness,
+            issuedReadinessEventCount: issuedReadinessEvents.count,
+            shownCyclesWithoutIssuedReadiness: shownWithoutRecord
         )
+    }
+
+    /// The payloads of `events` that decode as `Value` (`CanonicalJSON`, in order), and when each of the others was recorded (the
+    /// LP6 analysis counts undecodable records and check-ins by period, protocol section 14).
+    static func decoded<Value: Decodable>(_ type: Value.Type, from events: [EventLogSnapshot]) -> (values: [Value], undecodable: [Date]) {
+        var values: [Value] = []
+        var undecodable: [Date] = []
+        for event in events {
+            if let value = try? CanonicalJSON.decode(Value.self, from: event.detail) {
+                values.append(value)
+            } else {
+                undecodable.append(event.recordedAt)
+            }
+        }
+        return (values, undecodable)
     }
 
     /// 每周实验分析的事件种类（= `AppCoreConstants.ExperimentData.analysisEventKind`）。

@@ -207,4 +207,85 @@ struct ActionWiringTests {
         await actions.afterSettlement()
         #expect(try await ActionFixtures.decisions(store).map(\.action) == [.easyDay], "在飞的那次没被取消：决定晚一点照样落")
     }
+
+    @Test(
+        "TriggerHub: a foreground action step past its limit is not recorded as done; the next trigger that gets .alreadySettled for that cycle runs the steps again, once (31 October 2026)",
+        .timeLimit(.minutes(1))
+    )
+    func hungActionStepIsNotRecordedAsDone() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -19...0) { day, draft in
+            if day == 0 { draft.band = .below }
+        }
+        let scene = try await SceneServiceTests.Harness(store: store)
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let fakes = FakeActionSources()
+        fakes.hangDecisions()
+        let actions = ActionService(
+            store: store, sources: fakes.sources, defaults: scene.defaults, profile: ActionFixtures.profile,
+            now: scene.clock.closure, calendar: Fixture.calendar
+        )
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("c0")))
+        // The late fill is the last step but one; counting it counts the runs of the steps after a settlement.
+        let followUps = CallCounter()
+        let record = makeDefaults()
+        let hub = TriggerHub(
+            coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure,
+            lateOutcomes: { followUps.increment() }, actions: actions, actionTimeout: 2, followUps: record
+        )
+        let doneKey = AppCoreConstants.Pipeline.followUpsDoneDefaultsKey
+
+        // The decision hangs past its limit: the pipeline goes on, but the cycle is not recorded.
+        let returned: Void? = await withTimeout(seconds: 20) { await hub.appBecameActive() }
+        #expect(returned != nil, "the hub did not wait for the hung action step")
+        #expect(followUps.count == 1)
+        #expect(record.defaults.string(forKey: doneKey) == nil, "a step past its limit: not done")
+
+        // Say the app was suspended before the decision landed. At the next foreground the settlement is already there.
+        fakes.releaseDecisions()
+        await coordinator.setResult(.alreadySettled(CycleID("c0")))
+        await hub.appBecameActive()
+        #expect(followUps.count == 2, "the steps after the settlement run again")
+        #expect(record.defaults.string(forKey: doneKey) == "c0")
+        #expect(try await ActionFixtures.decisions(store).map(\.action) == [.easyDay], "the sticky decision: one, not two")
+        await hub.appBecameActive()
+        #expect(followUps.count == 2, "recorded: not again")
+    }
+
+    @Test("The same on the sleep observer's path: a hung action step there leaves the cycle unrecorded, and the next foreground reruns the steps once")
+    func hungActionStepOnTheSleepObserverIsNotRecordedAsDone() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -19...0) { day, draft in
+            if day == 0 { draft.band = .below }
+        }
+        let scene = try await SceneServiceTests.Harness(store: store)
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        await scene.querying.setLatestCategoryEnd(Fixture.at(day: 0, hour: 7.2))
+        let fakes = FakeActionSources()
+        fakes.hangDecisions()
+        let actions = ActionService(
+            store: store, sources: fakes.sources, defaults: scene.defaults, profile: ActionFixtures.profile,
+            now: scene.clock.closure, calendar: Fixture.calendar
+        )
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("c0")))
+        let followUps = CallCounter()
+        let record = makeDefaults()
+        let hub = TriggerHub(
+            coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure,
+            lateOutcomes: { followUps.increment() }, actions: actions, actionTimeout: 2, followUps: record
+        )
+        let doneKey = AppCoreConstants.Pipeline.followUpsDoneDefaultsKey
+
+        let returned: Void? = await withTimeout(seconds: 20) { await hub.healthObserverFired(identifier: "sleepAnalysis") }
+        #expect(returned != nil, "the sleep observer did not wait for the hung action step")
+        #expect(await coordinator.triggers == [.healthKitSleepObserver])
+        #expect(followUps.count == 1)
+        #expect(record.defaults.string(forKey: doneKey) == nil, "a step past its limit on the sleep observer's path: not done")
+
+        fakes.releaseDecisions()
+        await coordinator.setResult(.alreadySettled(CycleID("c0")))
+        await hub.appBecameActive()
+        #expect(followUps.count == 2, "the steps after the settlement run again")
+        #expect(record.defaults.string(forKey: doneKey) == "c0")
+    }
 }

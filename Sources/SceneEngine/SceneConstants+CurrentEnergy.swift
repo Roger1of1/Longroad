@@ -19,8 +19,9 @@ extension SceneConstants.Scene {
         public static let validity: TimeInterval = 3 * 3_600
         /// LP4-D15: a report followed by a newer one at most 5 minutes later is a correction and is never shown again.
         public static let correctionWindow: TimeInterval = 5 * 60
-        /// The energy question the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the check-in). Stored
-        /// check-ins carry no question version yet; AppCore stamps this one. A future question gets a new number and its own mapping.
+        /// The energy question the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the check-in). Check-ins
+        /// store their energy question's version since 31 October 2026 (Insights `InsightsConstants.CheckIn.energyQuestion`, the
+        /// same number); AppCore reads older ones as this one. A future question gets a new number and its own mapping.
         public static let questionVersion: Int = 1
 
         /// LP4-D10 (Roger, 30 October 2026): without a valid answer, spirit is predicted from the two-process forecast R(t) with the
@@ -39,5 +40,12 @@ extension SceneConstants.Scene {
         /// a 5 h night about 20:30, a 3 h night by 08:00 and the whole day; a 5 h night's afternoon peak (R ≈ 0.41) stays low.
         /// Confidence low; never calibrated (θ is, so θ_d follows the person's θ).
         public static let drainedThetaOffset: Double = 0.08
+
+        /// The version of the rules above and in `CurrentEnergyPolicy` (validity, corrections, the sleep and horizon cuts, the LP4-D5
+        /// band mapping, the predicted band rule and `CurrentEnergyPolicy.fallback`). Recorded with every check-in's shadow reading
+        /// (31 October 2026, `CheckInExposure.ShadowSpirit.rulesVersion`) so that readings made under different rules are never
+        /// pooled; while the policy only runs in shadow a change to it moves no SceneEngine version, so this number is the record.
+        /// Bump it with any change to those rules; switching the policy on (Step C) alone does not change them.
+        public static let rulesVersion: Int = 1
     }
 }

@@ -30,11 +30,12 @@ struct NotificationLandingResolverTests {
         ]
     }
 
-    @Test("weekly.<周序号> 与 acute.<周期号> 解析出记录，两种语言的标题正文与 NotificationCopy.render 逐字相同")
+    @Test("weekly.<周序号> 与 acute.<周期号> 解析出记录，两种语言的标题正文与 NotificationCopy.render 逐字相同（the record, as pushed）")
     func resolvesAcuteAndWeekly() throws {
         for language in CopyLanguage.allCases {
             let acute = try #require(NotificationLandingResolver.landing(notificationID: "acute.2026-09-20", records: Self.records, language: language))
-            let acuteCopy = NotificationCopy.render(Self.acuteFacts, language: language)
+            let acuteRecord = try #require(Self.records.first { $0.id == "acute.2026-09-20" })
+            let acuteCopy = NotificationCopy.render(acuteRecord, language: language)
             #expect(acute == NotificationLanding(
                 notificationID: "acute.2026-09-20", kind: .acuteInitial, title: acuteCopy.title, body: acuteCopy.body
             ))
@@ -49,7 +50,7 @@ struct NotificationLandingResolverTests {
         #expect(en?.title != zh?.title)
     }
 
-    @Test("R3 改写过的急性通知：落点换成「短暂扰动，已恢复」（两种语言、原因按改标说），标 isRevised；别的急性通知与周报照原文")
+    @Test("R3 改写过的急性通知：落点换成改写后的一版（两种语言；since decision 12 F5 it names no cause），标 isRevised；别的急性通知与周报照原文")
     func revisedAcuteShowsRevision() throws {
         let revision = NotificationRevision(
             notificationID: "acute.2026-09-20", dayIndex: 120, label: "TRANSIENT_IMMUNE", revisedAt: Self.at.addingTimeInterval(86_400)
@@ -62,10 +63,10 @@ struct NotificationLandingResolverTests {
             #expect(landing == NotificationLanding(
                 notificationID: "acute.2026-09-20", kind: .acuteInitial, title: revised.title, body: revised.body, isRevised: true
             ))
-            #expect(landing.body.contains(NotificationCopy.labelName("TRANSIENT_IMMUNE").text(language)))
+            #expect(!landing.body.contains(NotificationCopy.labelName("TRANSIENT_IMMUNE").text(language)), "F5: no inferred cause")
             #expect(landing.title != NotificationCopy.render(Self.acuteFacts, language: language).title)
         }
-        #expect(NotificationCopy.renderRevision(label: "TRANSIENT_IMMUNE", language: .zhHans).title == "更新：短暂扰动，已恢复")
+        #expect(NotificationCopy.renderRevision(label: "TRANSIENT_IMMUNE", language: .zhHans).title == "更新：短暂的变化，已回稳")
 
         // 改写只认同一个 id：别的急性通知、周报照原文（周报 id 即便混进改写里也不换）。
         let other = NotificationRevision(notificationID: "acute.2026-01-01", dayIndex: 1, label: "TRANSIENT_IMMUNE", revisedAt: Self.at)
@@ -74,11 +75,59 @@ struct NotificationLandingResolverTests {
             notificationID: "acute.2026-09-20", records: Self.records, revisions: [other], language: .en
         )
         #expect(acute?.isRevised == false)
-        #expect(acute?.body == NotificationCopy.render(Self.acuteFacts, language: .en).body)
+        let acuteRecord = try #require(Self.records.first)
+        #expect(acute?.body == NotificationCopy.render(acuteRecord, language: .en).body)
         let weekly = NotificationLandingResolver.landing(
             notificationID: "weekly.2800", records: Self.records, revisions: [weeklyRevision], language: .en
         )
         #expect(weekly?.isRevised == false)
+        #expect(weekly?.body == NotificationCopy.render(Self.weeklyFacts, language: .en).body)
+    }
+
+    @Test("A cluster's later red night (decision 12, F3): the push's card shows the latest update, without the first push's health-professional line")
+    func updatedAcuteShowsTheLatestNight() throws {
+        func update(_ nights: Int, at offset: TimeInterval, id: String = "acute.2026-09-20") -> NotificationUpdate {
+            NotificationUpdate(
+                notificationID: id, cycleID: "2026-09-2\(nights)", dayIndex: 120 + nights,
+                facts: NotificationFacts(
+                    layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: nights, windowWeeks: nil,
+                    cause: .commonExternal, action: nil, secondaryChannel: "respiratoryRate"
+                ),
+                updatedAt: Self.at.addingTimeInterval(offset)
+            )
+        }
+        let updates = [update(4, at: 86_400), update(6, at: 3 * 86_400), update(9, at: 4 * 86_400, id: "acute.other")]
+        for language in CopyLanguage.allCases {
+            let landing = try #require(NotificationLandingResolver.landing(
+                notificationID: "acute.2026-09-20", records: Self.records, updates: updates, language: language
+            ))
+            let latest = NotificationCopy.render(updates[1].facts, language: language)
+            #expect(landing == NotificationLanding(
+                notificationID: "acute.2026-09-20", kind: .acuteInitial, title: latest.title, body: latest.body
+            ))
+            #expect(!landing.body.contains(NotificationCopy.Acute.healthProfessional.text(language)))
+            // Without updates the card repeats the first push, line included.
+            let original = try #require(NotificationLandingResolver.landing(
+                notificationID: "acute.2026-09-20", records: Self.records, language: language
+            ))
+            #expect(original.body.hasSuffix(NotificationCopy.Acute.healthProfessional.text(language)))
+        }
+        // A revision and updates: whichever came last.
+        let revision = NotificationRevision(
+            notificationID: "acute.2026-09-20", dayIndex: 120, label: "TRANSIENT_IMMUNE", revisedAt: Self.at.addingTimeInterval(2 * 86_400)
+        )
+        let afterRevision = NotificationLandingResolver.landing(
+            notificationID: "acute.2026-09-20", records: Self.records, revisions: [revision], updates: updates, language: .en
+        )
+        #expect(afterRevision?.isRevised == false, "the update on day 3 came after the revision on day 2")
+        let beforeRevision = NotificationLandingResolver.landing(
+            notificationID: "acute.2026-09-20", records: Self.records, revisions: [revision], updates: [updates[0]], language: .en
+        )
+        #expect(beforeRevision?.isRevised == true)
+        // The weekly summary ignores updates.
+        let weekly = NotificationLandingResolver.landing(
+            notificationID: "weekly.2800", records: Self.records, updates: [update(5, at: 0, id: "weekly.2800")], language: .en
+        )
         #expect(weekly?.body == NotificationCopy.render(Self.weeklyFacts, language: .en).body)
     }
 

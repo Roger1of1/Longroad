@@ -63,6 +63,34 @@ public enum EngineRunner {
         menstrual: MenstrualTuning = .production,
         longTermInference: LongTermInferenceSettings = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        let result = replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor, cycle: cycle,
+            memo: &memo, capturingAt: [], levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend, tuning: tuning,
+            menstrual: menstrual, longTermInference: longTermInference
+        )
+        return (snapshot: result.snapshot, outputs: result.outputs)
+    }
+
+    /// The same replay, also handing out the snapshot after each index in `indices` with `0 ≤ i < rows.count − 1` (the
+    /// checkpoints `EngineService` keeps, Ingestion's `EngineCheckpointPolicy`). One run context serves the whole loop
+    /// (31 October 2026): the replay used to stop at the first such index and advance each later day with a context of its own
+    /// (`EngineRunnerDriver`), recomputing the run's caches there. The snapshots and outputs are those of the plain replay, bit for
+    /// bit: the context only memoizes pure functions of the rows and the profile (`EngineRunContext`).
+    public static func replay(
+        rows: [FeatureRow],
+        profile: UserProfile,
+        seed: UInt64,
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
+        anchor: MenstrualAnchor? = nil,
+        cycle: CycleModel? = nil,
+        memo: inout CalibrationMemo,
+        capturingAt indices: Set<Int>,
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
+        longTermTrend: LongTermTrendSettings = .production,
+        tuning: AcuteTuning = .production,
+        menstrual: MenstrualTuning = .production,
+        longTermInference: LongTermInferenceSettings = .production
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor, cycleModel: cycle
         )
@@ -73,13 +101,17 @@ public enum EngineRunner {
         )
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
+        var checkpoints: [Int: EngineSnapshot] = [:]
         for t in rows.indices {
             outputs.append(advance(
                 &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
                 longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual, longTermInference: longTermInference
             ))
+            if t < rows.count - 1, indices.contains(t) {
+                checkpoints[t] = snapshot
+            }
         }
-        return (snapshot: snapshot, outputs: outputs)
+        return (snapshot: snapshot, outputs: outputs, checkpoints: checkpoints)
     }
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
@@ -335,7 +367,10 @@ public enum EngineRunner {
         var features: [FeatureKey: FeatureDailyOutput] = [:]
         // 同一天里 df 相同的特征共用一次 t 分位数（二分反解约 0.2 ms；天天有观测的特征 n_t 序列完全相同）。
         // 只按精确 df 查表、不遍历，结果与逐个计算逐位相同。
-        var quantileByDF: [Double: Double] = [:]
+        // Since 31 October 2026 the table lives for the whole run (`EngineRunContext.takeLevelQuantiles()`): every filter with
+        // the same variance discount walks the same n_t sequence, only shifted in time, so a two-year replay asked for about
+        // 6,000 quantiles of about 600 distinct df (docs/research/2026-10-31-two-year-performance.md). Same lookup, same values.
+        var quantileByDF = context.takeLevelQuantiles()
         // 缺观测降级（策略只在引擎一处）：未打分或占位行记一条 night.unscored；打分夜只对夜间五键
         //（`Runner.missingDegradationKeys`）记 <key>.missing。白天字段与 vo2Max 的缺失是数据，不是降级。
         if !row.isScored {
@@ -391,6 +426,7 @@ public enum EngineRunner {
             &snapshot, rows: rows, at: t, todayRow: todayRow, regressors: regressors, cusumFrozen: cusumFrozen,
             context: context, quantileByDF: &quantileByDF
         )
+        context.keepLevelQuantiles(quantileByDF)
         let discountReselection = reselectIfDue(&snapshot, at: t)
 
         // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
@@ -869,7 +905,7 @@ public enum EngineRunner {
 
     /// R-2-2：`DLMStep` 的每个数、更新后状态的每个数、以及区间半宽都必须有限，否则返回 nil（调用方回退状态、记 nonFinite）。
     /// 半宽 = t_{(1+0.90)/2, n_t} · √levelVariance；df ≤ 0 时 `studentTQuantile` 返回 NaN，同样被挡下。
-    /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。`quantileByDF` 是当天按 df 去重的分位数缓存。
+    /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。`quantileByDF` 是按 df 去重的分位数缓存（since 31 October 2026 kept for the whole run, `EngineRunContext`）。
     static func finiteOutput(
         step: DLMStep, state: FeatureFilterState, quantileByDF: inout [Double: Double]
     ) -> FeatureDailyOutput? {

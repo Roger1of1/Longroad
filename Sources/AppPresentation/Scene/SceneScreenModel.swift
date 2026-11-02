@@ -2,6 +2,7 @@ import AppCore
 import FocusSession
 import Foundation
 import Ingestion
+import Insights
 import Observation
 import os
 import SceneEngine
@@ -42,10 +43,11 @@ public final class SceneScreenModel {
     public private(set) var session: FocusSessionState?
     /// 会话结束的成本句 + 自评弹层。
     public var endSheet: SessionEndSummary?
-    /// Another of Home's sheets is up (settings, check-in, a detail page, the paywall); the view keeps this current. SwiftUI shows
-    /// one sheet at a time and drops a second one, so a session-end summary that arrives meanwhile (a reload after a session
-    /// ended in a widget, a Shortcut or on its own, or an End focus that returns late) is held, and opens once that sheet has
-    /// closed (`otherSheetDismissed()`).
+    /// Another of Home's sheets is up (settings, check-in, a detail page, the paywall, the example); the view keeps this current.
+    /// SwiftUI shows one sheet at a time and drops a second one, so a session-end summary that arrives meanwhile (a reload after
+    /// a session ended in a widget, a Shortcut or on its own, or an End focus that returns late) is held, and opens once that
+    /// sheet has closed (`otherSheetDismissed()`). The view sets it in the same main-actor turn as it opens a sheet, not at the
+    /// next view update, so that a summary presented in between is held rather than reaching SwiftUI alongside that sheet.
     @ObservationIgnored public var otherSheetPresented = false
     /// 付费墙要弹出（锁定时点画、锁定卡的主按钮与「What's included」、试用将尽那一句）；视图收起时置回 false。
     public var paywallRequested = false
@@ -173,6 +175,16 @@ public final class SceneScreenModel {
         return SceneScreenFrame.parameters(snapshot: snapshot, at: date)
     }
 
+    /// What the picture shows at `date`, for a check-in opened then (LP6 protocol section 3, exposure; 31 October 2026): the same
+    /// chrome, parameters and drawn snapshot the picture uses (`HomePicture`: `parameters(at:under:)` under `chrome`), not a
+    /// recomputation. The locked and first-run pictures are line art: no sky, no snapshot. The shadow spirit (LP4 Step C evidence,
+    /// 31 October 2026) is the drawn snapshot's current-energy reading at `date`, from what that snapshot knew.
+    public func checkInExposure(at date: Date) -> CheckInExposure {
+        let chrome: SceneChromeState = self.chrome
+        let parameters: SceneParameters = self.parameters(at: date, under: chrome)
+        return CheckInExposure(drawn: parameters, snapshot: drawnSnapshot(under: chrome), shownAt: date)
+    }
+
     /// 专注中的会话条目（段名、计时、三档读法、接下来走几分钟、走动段的分段自评条）；没有进行中的会话为 nil。
     /// 锁定时照样给（R-P6-9：进行中的会话可结束、可自评）；权益未判定时不给（R-P6-23：判定之前不放出会话）。
     /// 分段自评条在设置里关掉自评、或这一条已在 app 里点过时收起。
@@ -296,17 +308,21 @@ public final class SceneScreenModel {
 
     /// A held summary still belongs on screen while its session is the current one and ended inside the retention window
     /// (the same 15 minutes as the Live Activity), and, if it asks for a rating, nothing rated the session meanwhile (a Live
-    /// Activity tap). Otherwise it would open out of context.
+    /// Activity tap). Otherwise it would open out of context. `session` must be freshly read (`otherSheetDismissed()`, `load()`).
     private func isStillDue(_ summary: SessionEndSummary, at date: Date) -> Bool {
         guard let session, session.id == summary.sessionID, let end = session.end,
               date.timeIntervalSince(end) < FocusConstants.endStateRetention else { return false }
         return !summary.asksForRating || session.selfRating == nil
     }
 
-    /// Another sheet has finished closing (its `onDismiss`, after the animation, when SwiftUI can present the next one): open the
-    /// session-end sheet held meanwhile, or one that became due.
-    public func otherSheetDismissed() {
+    /// Another sheet has finished closing (its `onDismiss`, after the animation, when SwiftUI can present the next one): re-read
+    /// the session, then open the session-end sheet held meanwhile, or one that became due. The re-read comes first because
+    /// nothing tells this screen of a rating given on the Live Activity (`RateFocusIntent` does not bump `sceneRevision`): with
+    /// the session as last loaded, up to a minute old (`keepFresh()`), a held summary would ask for a rating already given. A
+    /// sheet opened during the re-read holds the summary again (`present`).
+    public func otherSheetDismissed() async {
         guard !otherSheetPresented else { return }
+        await refreshSession()
         presentPendingSummaryIfNeeded()
     }
 

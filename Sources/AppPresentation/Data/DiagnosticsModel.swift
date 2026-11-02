@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// 设置 › Data 的「Share Diagnostics」（阶段 6 Task 8；承接清单「分享诊断」，阶段 5 C 线留的按钮）：脱敏的运行报告
-///（`DiagnosticsReportBuilder`：版本、计数与错误码，不含健康数值、WHOOP 编号与令牌）。
+///（`DiagnosticsReportBuilder`：版本、计数与错误码，含每月发出的提醒与小结条数，不含健康读数、WHOOP 编号与令牌）。
 ///
 /// 只在本人点按时生成（`generate()`）——构造与读状态都不生成，没有后台生成、没有自动上传；视图先在页里给本人看全文，本人点分享才经
 /// 系统分享面板发出（隐私政策「先给你看报告全文……只有你自己发送才会分享出去」）。关掉预览即丢弃（`discard()`）。

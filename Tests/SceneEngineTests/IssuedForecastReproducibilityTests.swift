@@ -23,20 +23,22 @@ struct IssuedForecastReproducibilityTests {
         return parameters
     }()
 
-    /// Seven regular nights ending at 07:00 on `day`, the last one `lastNightHours` long (GoldenDay's shape on any day).
+    /// Seven regular nights ending at 07:00 on `day`, the last one `lastNightHours` long (GoldenDay's shape on any day). `fraction`
+    /// moves every wake by that many seconds (a sub-second part, as wake times read from the devices have).
     static func inputs(
         day: Int, lastNightHours: Double = 8, workoutEnd: Date? = nil, daytimeSleep: ObservedDaytimeSleep? = nil,
-        usesSteadyStateStart: Bool = false
+        usesSteadyStateStart: Bool = false, fraction: TimeInterval = 0
     ) -> ForecastInputs {
         var episodes: [SleepEpisode] = []
         for endDay in (day - 6)...day {
-            let end = at(day: endDay, hour: 7)
+            let end = at(day: endDay, hour: 7).addingTimeInterval(fraction)
             let hours = endDay == day ? lastNightHours : 8
             episodes.append(SleepEpisode(start: end.addingTimeInterval(-hours * 3_600), end: end))
         }
         return ForecastInputs(
-            episodes: episodes, wakeTime: at(day: day, hour: 7), habitualWakeSecondsOfDay: 7 * 3_600, lastWorkoutEnd: workoutEnd,
-            timezoneOffset: GoldenDay.offset, usesSteadyStateStart: usesSteadyStateStart, daytimeSleep: daytimeSleep
+            episodes: episodes, wakeTime: at(day: day, hour: 7).addingTimeInterval(fraction), habitualWakeSecondsOfDay: 7 * 3_600,
+            lastWorkoutEnd: workoutEnd, timezoneOffset: GoldenDay.offset, usesSteadyStateStart: usesSteadyStateStart,
+            daytimeSleep: daytimeSleep
         )
     }
 
@@ -76,15 +78,16 @@ struct IssuedForecastReproducibilityTests {
 
     /// Input variants that exercise every term: short and long nights, a general workout (calibrated E₀ ≠ reference), a nap known at
     /// issue time (LP1), and the steady-state start.
-    static func variants(day: Int, issuedAt: Date) -> [ForecastInputs] {
+    static func variants(day: Int, issuedAt: Date, fraction: TimeInterval = 0) -> [ForecastInputs] {
         let nap = ObservedDaytimeSleep(issuedAt: issuedAt, episodes: [
             ObservedSleepEpisode(start: at(day: day, hour: 12.5), end: at(day: day, hour: 13.25), availableAt: issuedAt),
         ])
         return [
-            inputs(day: day), inputs(day: day, lastNightHours: 5), inputs(day: day, lastNightHours: 9.5),
-            inputs(day: day, lastNightHours: 6.5, workoutEnd: at(day: day, hour: 9)),
-            inputs(day: day, lastNightHours: 7, daytimeSleep: nap),
-            inputs(day: day, usesSteadyStateStart: true),
+            inputs(day: day, fraction: fraction), inputs(day: day, lastNightHours: 5, fraction: fraction),
+            inputs(day: day, lastNightHours: 9.5, fraction: fraction),
+            inputs(day: day, lastNightHours: 6.5, workoutEnd: at(day: day, hour: 9), fraction: fraction),
+            inputs(day: day, lastNightHours: 7, daytimeSleep: nap, fraction: fraction),
+            inputs(day: day, usesSteadyStateStart: true, fraction: fraction),
         ]
     }
 
@@ -158,28 +161,46 @@ struct IssuedForecastReproducibilityTests {
         #expect(IssuedForecast.weather(at: Self.at(day: 0, hour: 6.9), inputs: Self.inputs(day: 0), parameters: .initial) == nil)
     }
 
-    @Test("F0-display and F0-fixed recomputed from the stored record (after a JSON round trip) equal the stored values bit for bit")
+    @Test("F0-display and F0-fixed recomputed from the stored record (after a JSON round trip) equal the stored values: bands bit for bit, R within its tolerance")
     func f0Reproducible() throws {
         var compared = 0
         var divergent = 0
+        var shiftedR = 0
         for day in 0...1 {
             for hour in stride(from: 7.0, through: 22.0, by: 0.5) {
-                let issuedAt = Self.at(day: day, hour: hour)
-                for inputs in Self.variants(day: day, issuedAt: issuedAt) {
-                    for parameters in [ForecastParameters.initial, Self.calibrated] {
-                        guard let issued = Self.issue(at: issuedAt, inputs: inputs, parameters: parameters) else { continue }
-                        let stored = try Self.roundTrip(issued)
-                        #expect(stored.recomputedWeather == stored.predictedWeather)
-                        #expect(stored.recomputedReferenceForecast == stored.referenceForecast)
-                        #expect(stored.referenceForecast != nil)
-                        compared += 1
-                        if stored.referenceForecast?.band != stored.predictedBand { divergent += 1 }
+                // Whole seconds, and the sub-second parts every real snapshot time and most wake times have (the stored instants
+                // then come back from the JSON round trip up to one ulp off).
+                for (index, fraction) in [0, 0.137, 0.618_034, 0.25, 0.999_9].enumerated() {
+                    let issuedAt = Self.at(day: day, hour: hour).addingTimeInterval(fraction + Double(index) * 0.011)
+                    let wakeFraction = index == 0 ? 0 : 0.3 + Double(index) * 0.071
+                    for inputs in Self.variants(day: day, issuedAt: issuedAt, fraction: wakeFraction) {
+                        for parameters in [ForecastParameters.initial, Self.calibrated] {
+                            guard let issued = Self.issue(at: issuedAt, inputs: inputs, parameters: parameters) else { continue }
+                            let stored = try Self.roundTrip(issued)
+                            #expect(stored.recomputedWeather == stored.predictedWeather)
+                            #expect(stored.reproducesReferenceForecast == true)
+                            #expect(stored.recomputedReferenceForecast?.band == stored.referenceForecast?.band)
+                            #expect(stored.referenceForecast != nil)
+                            if index == 0 { #expect(stored.recomputedReferenceForecast == stored.referenceForecast, "whole seconds: bit for bit") }
+                            if stored.recomputedReferenceForecast != stored.referenceForecast { shiftedR += 1 }
+                            compared += 1
+                            if stored.referenceForecast?.band != stored.predictedBand { divergent += 1 }
+                        }
                     }
                 }
             }
         }
-        #expect(compared > 300)
+        #expect(compared > 1_500)
         #expect(divergent > 0, "premise: the calibrated parameters change some bands, so F0-display ≠ F0-fixed is exercised")
+        #expect(shiftedR > 0, "premise: some round trips move R by ulps, so an exact comparison of R would fail")
+        // A real difference is far outside the tolerance: R under another parameter set, or at another target.
+        let issued = try #require(Self.issue(at: Self.at(day: 0, hour: 14).addingTimeInterval(0.137), inputs: Self.inputs(day: 0), parameters: .initial))
+        let reference = try #require(issued.referenceForecast)
+        let other = try #require(IssuedForecast.referenceForecast(inputs: Self.inputs(day: 0), targetTime: issued.targetTime, reference: Self.calibrated))
+        #expect(!reference.isReproduced(by: other) && !reference.isReproduced(by: nil))
+        let secondLater = try #require(IssuedForecast.referenceForecast(inputs: Self.inputs(day: 0), targetTime: issued.targetTime.addingTimeInterval(1)))
+        #expect(abs(secondLater.resistanceAtTarget - reference.resistanceAtTarget) > IssuedForecast.referenceResistanceTolerance)
+        #expect(!reference.isReproduced(by: secondLater))
     }
 
     // MARK: - C1 reproducibility (item 5)

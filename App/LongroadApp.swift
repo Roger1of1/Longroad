@@ -20,12 +20,11 @@ struct LongroadApp: App {
         if UITestScenario.current == nil {
             MetricKitAdapter.shared.start()
         }
-        BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) {
-            // The task's time budget runs from here (`AppCoreConstants.Background.taskBudget`): a cold launch's build counts.
-            let entered = Date()
+        BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) { grant in
+            // The task's time budget runs from the grant (`AppCoreConstants.Background.taskBudget`): a cold launch's build counts.
             do {
                 let environment = try await AppEnvironment.shared()
-                return await environment.runBackgroundRefresh(spent: Date().timeIntervalSince(entered))
+                return await environment.runBackgroundRefresh(grant: grant, spent: Date().timeIntervalSince(grant.startedAt))
             } catch {
                 Logger(subsystem: "com.longroad.app", category: "app")
                     .error("后台刷新时组合根启动失败：\(String(describing: error), privacy: .public)")

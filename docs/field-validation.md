@@ -692,7 +692,8 @@ Objective-C 异常，授权页那一步会直接崩——两条路径都要在 i
 - iOS 26.5–26.5.1 上「血压」可能根本不出现在授权页里、申请却报成功（系统回归，Apple 开发者论坛 thread 825866，FB22735935；据称 26.6 beta 2
   起修了）：碰上就在 设置 › 隐私与安全 › 健康 › Longroad 里手动打开血压，之后能读到：□ 没碰上　□ 碰上了、手动打开后能读到
 - 用血压计（或在健康 app 里手记）30 天内记 ≥ 3 次收缩压后，下一个周更（周一后的第一次结算）年龄的贡献表多一行「收缩压」（lr-inspect 年龄一节）：□ 是
-- 有过 Apple Watch 的血压提示时（没有就不核）：年龄区间上界宽了 2 岁、中心值不动；当天收到一条「可以量一次血压」的通知，同一次事件不再提：□ 是　□ 没碰上
+- 有过 Apple Watch 的血压提示时（没有就不核）：年龄区间上界宽了 2 岁、中心值不动；Longroad sends no notification of its own about it (its 「可以量一次血压」
+  prompt was removed on 1 November 2026, Roger's decision 12, F1)：□ 是　□ 没碰上
 - 授权说明（设置 › 隐私 › 健康 › Longroad）的英文与中文都提到血压、不出现病名：□ 是
 
 ## 53. 跨时区之后的精神预报（TRAVEL 相位过渡，2026-10-08 接上，规格 10.3）
@@ -734,3 +735,311 @@ Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/20
   confirm with `lr-inspect` that 「小睡 N」 went up by one: changed at ____　□ same day　□ only with the next morning's cycle.
   (To check the arrival path, a nap row in `CycleModelCheck` or a sleep-ingestion event has to be added first.)
 - After the nap appears, the sky changes at the next foreground or unlock without waiting for a new settlement: □ yes　□ no
+
+## 57–69. The takeover fixes and launch preparation (31 October 2026)
+
+Device checks for the work merged on 31 October 2026 (`main` at `8373f6f`) and the launch-preparation branch after it
+(`docs/progress.md`, "Takeover audit and fixes"). Install the **Longroad Beta** scheme from the branch being checked on Roger's
+iPhone (Xcode → Product → Run, or a TestFlight build), wear the Apple Watch to sleep, and copy the store with `lr-inspect` where
+a check says so. Each line has a pass condition.
+
+### 57. The walk on Home (D-UI-16)
+- Home open for one minute in light and in dark: the figure walks smoothly, no stutter (Xcode → Debug Navigator → FPS steady near 30,
+  or Instruments → Core Animation): □ yes　□ stutters
+- Ten minutes on Home with the walk running, then Settings → Battery: Longroad's share is not out of line with other open apps:
+  □ yes　□ high (note the %)
+- At push-off the shoe has no see-through slot; while walking the pupil shows (not covered by the white): □ yes　□ no
+
+### 58. The walk pauses when it cannot be seen
+- Open Notes so the figure scrolls off, wait 30 s, scroll back: the figure walks on from where the clock is (no frozen pose, no fast
+  catch-up): □ yes　□ no
+- Open Settings (full-height sheet), wait, close it: the figure resumes walking: □ yes　□ no
+- With Instruments → Energy Log, the CPU while Notes are scrolled down or Settings is open is clearly lower than with the walk on
+  screen: □ yes　□ no change
+
+### 59. The stretch after a focus session
+- Start and end a short focus session on Home (walking afterwards): the figure stands, stretches, takes a step and walks on, without a
+  jump at the hand-over: □ yes　□ jumps　□ no stretch (after a desk session the recognizer usually gives sitting; then none is expected)
+
+### 60. Posture changes do not slide the figure
+- Start a reading session from Home (walking → reading) and end it: the feet stay on their spot on the ground (the body changes pose;
+  it does not slide along the hill): □ yes　□ slides
+
+### 61. The picture follows the body quickly (update latency)
+- With the app open, walk for 10 minutes: the figure's position moves within about 5 minutes of the first steps: □ yes　□ later
+- Sit for 15 minutes with the app open: the figure switches to reading about 10 minutes into sitting: □ yes　□ no
+- Leave the Home Screen widget on screen: after the walk, returning to the Home Screen shows the new position within a few minutes,
+  and on a day with no change the widget does not churn (debug page: `sceneReload` events only for visible changes): □ yes　□ no
+
+### 62. Apple Watch nights close and the load reaches the model
+- After three mornings, `lr-inspect` section 1: every Apple cycle but the newest has an end, and the daily rows carry the daytime load
+  in the strain slot (L1): □ yes　□ open cycles remain
+- The settlement each morning does not re-read every night since the first backfill (the debug log's catch-up lines are short):
+  □ yes　□ no
+
+### 63. A night deleted in Health leaves Longroad
+- In the Health app, delete last night's sleep (or a nap added by hand for the test), then open Longroad: at the next settlement the
+  night is gone from `lr-inspect` and an `engineReplay` event follows: □ yes　□ no
+- With sleep access turned off in Settings → Health → Longroad, opening the app removes nothing: □ yes　□ removed
+- The night is removed only while Health keeps the Watch's heart rate from it (31 October 2026): deleting the sleep leaves the heart
+  rate in Health → Heart Rate → Show All Data for those hours: □ yes　□ deleted with it
+
+### 64. A second Watch and a time-zone change
+- Pair a second Apple Watch (or change the paired one) with Longroad suspended: at the next foreground, the debug page's source report
+  lists it, and that night has heart rate, HRV, SpO₂, respiratory rate and wrist temperature: □ yes　□ missing
+- Change the time zone by hand (Settings → General → Date & Time) with Longroad in the background, return: the weather timeline and the
+  20:00 evening line follow the new zone; the log shows "Time zone changed: calendar swapped": □ yes　□ no
+- In Health → Sleep → Show All Data, open one of the Watch's sleep samples: its details list a time zone (without one, a time-zone
+  change can move a near-noon sleep to another anchor day and re-create that night under a new cycle ID): □ yes　□ none
+
+### 65. Background work stays within its time
+- In Xcode, simulate the background refresh (`e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"<task id>"]`
+  with the identifier in `AppCoreConstants.Background.taskIdentifier`): it finishes within about 25 s, without the expiration handler:
+  □ yes　□ expired
+- Over several nights the HealthKit sleep delivery keeps arriving (the debug page's last observer time is each morning): □ yes　□ stops
+
+### 66. Backups and deleting everything
+- Export a backup on the phone (an 8-character passphrase or longer; a shorter one is refused with "Use at least 8 characters."),
+  restore it on a second device or after deleting the app: Home draws today's picture (no frozen sketch), body age and its history
+  are there, a focus session that had ended stays ended: □ yes　□ no
+- Restored on a device whose Health holds none of the backup's last nights (Health not synced from iCloud): after the next settlement
+  those nights and their days are still in `lr-inspect` section 1: □ yes　□ removed
+- Delete All Data, quit, relaunch: the app opens normally; the store file in the container (Xcode → Devices → Download Container) is
+  small and contains no earlier health values: □ yes　□ no
+
+### 67. The Live Activity
+- Lock the phone during an exercise session that crosses a forecast weather change: the Lock Screen stops showing that change as
+  upcoming once it has passed: □ yes　□ no
+- An exercise session that crosses two forecast changes, the app not opened: after the first change the card names no change, and
+  never the second after it has passed; opening the app between the two brings the second back until it passes: □ yes　□ no
+- End a session, start and end another within 15 minutes: only the newest card is on the Lock Screen, and tapping a rating figure rates
+  that session: □ yes　□ no
+- With Settings open, end a session from the widget, rate it on the Lock Screen, and close Settings within the minute: no rating
+  sheet opens for it (an unrated one does open): □ yes　□ opens
+- With the phone locked, the ended session's cost sentence is redacted (privacy-sensitive): □ yes　□ visible
+
+### 68. See an example (App Review 2.1)
+- Fresh install, no Apple Watch data: onboarding's night-data page and the first-run Home both show "See an example"; it opens a full
+  Home on sample data marked "Example", with Notes and the four detail pages, the calm/steep switch works, and "Back to my data" /
+  "Close example" returns; afterwards the store is unchanged (`lr-inspect` row counts) and no notification or widget change happened:
+  □ yes　□ no
+
+### 69. Store compaction timing
+- Note the launch time after Delete All Data on a store with months of history (the first launch runs the compaction, bounded at
+  0.5 s): the launch does not feel slower than usual: □ yes　□ slower
+
+## 70–75. Apple Watch data the research could not settle (HK-5, 1 November 2026)
+
+Six questions from the [backend and prediction research](research/2026-11-01-backend-and-prediction-research.md) (HK-5) that no
+public source answers. Each one decides a later change, named in its item; none changes the app by itself. Use a DEBUG build or the
+**Longroad Beta** scheme from the branch being checked. Where to read things:
+- the DEBUG build's `healthkit` debug log and the diagnostics report's "HealthKit sources" section list, per quantity, each source's
+  bundle form, `productType` and `HKDevice.model`, and how `SourceAllowlist` classified it (item 5b);
+- `lr-inspect` section 13 counts, over the Apple nights in the store, the nights with a value in each channel, the RMSSD samples per
+  night (median, fewest), the nights per Watch model, the detected Watch changes and (since HK-4) the watchOS versions and
+  heart-rate coverage;
+- in Health, Show All Data → one sample shows its source and device.
+
+For every item, record the dates, the Watch model, the watchOS and iOS versions and the country the Watch was bought in.
+
+### 70. Which source the US iPhone-calculated SpO₂ carries
+Since August 2025, US Series 9, Series 10 and Ultra 2 units that lacked Blood Oxygen measure on the Watch and calculate on the
+paired iPhone (iOS 18.6.1 and watchOS 11.6.1; [Apple Newsroom, August 2025](https://www.apple.com/newsroom/2025/08/an-update-on-blood-oxygen-for-apple-watch-in-the-us/)).
+Units with the original feature, and units bought outside the US, are unchanged. `SourceAllowlist` takes `oxygenSaturation` from
+the Watch only. If these samples carry the iPhone as their source, such users have no SpO₂ in Longroad at all. Item 38 asked only
+"readable, and from which source"; this item records the fields the allowlist reads. It decides HK-6 (allow that one source for
+this one type) or "SpO₂ stays missing for them".
+
+Setup: a US Series 9, Series 10 or Ultra 2 with the redesigned Blood Oxygen, and Blood Oxygen on with background measurements. A
+non-US unit, or one with the original feature, is the control if one is at hand. Wear the Watch for two nights, then record:
+- Health → Respiratory → Blood Oxygen → Show All Data, one sample from each night: source ___, device (name, model, hardware,
+  software) ___
+- the DEBUG log line for `oxygenSaturation`: bundle form ___, `productType` ___, `HKDevice.model` ___, classified as
+  □ Apple Watch　□ iPhone　□ other Apple device　□ no source listed
+- `lr-inspect` section 13: nights with SpO₂ ___ of ___ (□ Health shows samples and the log lists an iPhone source, but Longroad has
+  none: the allowlist drops them　□ Health shows samples and the log lists no source: a third-party app cannot read them)
+- the control unit's samples come from the Watch: □ yes　□ no control
+
+### 71. Wrist temperature before Apple's baseline exists
+Apple sets a wrist-temperature baseline after about five nights ([Apple Support 102674](https://support.apple.com/en-us/102674)); a
+secondary source says each of those nights needs at least about 4 hours of Sleep Focus. Apple does not say whether HealthKit
+receives `appleSleepingWristTemperature` before the baseline exists. If it does not, a new user or a new Watch has no temperature
+for about five nights, and the engine's own lagged baseline (days 21–7 before the night) starts later still. Skin-temperature
+confirmation would then be missing for roughly the first three weeks per Watch (research report, "Apple Watch signals are sparse and
+shifting"). Item 37 asked from which night temperature appears; this item ties that night to Apple's baseline.
+
+Setup: a Watch with no temperature baseline yet, with Sleep Focus and Track Sleep on: a new Watch, or one set up again as new (note
+which; restoring from a backup may carry the baseline over). For nights 1 to 8, record:
+- hours in Sleep Focus: ___ / ___ / ___ / ___ / ___ / ___ / ___ / ___
+- Health → Body Measurements → Wrist Temperature → Show All Data has a sample for the night: □ □ □ □ □ □ □ □
+- the first night with a sample in Health ___; after night 8, `lr-inspect` section 13's nights with wrist temperature ___ of ___
+  (the same count as in Health: □ yes　□ no)
+- a night with under 4 h of Sleep Focus has a sample: □ yes　□ no　□ no night that short
+- result: □ samples from night 1 (no warm-up in HealthKit)　□ samples only from night ___ (expect no temperature confirmation for
+  that many nights plus the lagged baseline after every new Watch; say so in Methods and in lr-inspect)
+
+### 72. Series 12 and Ultra 4: product type and the five-minute HRV
+Series 12 and Ultra 4 check HRV every five minutes and heart rate every five seconds
+([Apple Newsroom, September 2026](https://www.apple.com/newsroom/2026/09/introducing-apple-watch-series-12-with-the-all-new-health-sensing-system/)).
+One developer counted about 88 RMSSD samples in a night of sleep ([airlift PR #28](https://github.com/santekotturi/airlift/pull/28)).
+Apple documents neither the window nor the cadence of `heartRateVariabilityRMSSD`
+([Apple docs](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilityrmssd)). Longroad marks
+a Watch change when a night's `productType` differs from the last one (`AppleNightAssembler`, R-P7-I16). A Watch that ever wrote
+RMSSD gives the slope ln RMSSD, never SDNN (lane I T38). Denser heart rate should lift the lowest-10 % sleeping RHR a little; the
+`hardwareChanged` step absorbs that only if the change is detected. This item checks item 36 on the new hardware and gives DQ-1 its
+inputs (RMSSD as the median over asleep stages, low weight under 12 samples).
+
+Setup: a Series 12 or Ultra 4 on watchOS 27, the iPhone on iOS 27, and a build from Xcode 27 (item 36); ideally the nights before
+were worn with an older Watch. After 7 nights, record:
+- `productType` and `HKDevice.model` of the new Watch (DEBUG log; Health sample details) ___; of the older Watch ___
+- the first night on the new Watch is listed under 「Apple 换表」 in the `lr-inspect` report header, and the first four scored nights
+  from it calibrate: □ yes　□ no
+- one night in Health → Heart → Heart Rate Variability → Show All Data: SDNN samples ___, RMSSD samples ___; one sample's duration
+  (start to end) ___ s; spacing between samples ___ min; samples that fall in awake stages (Health → Sleep, the same night) ___
+- both types are written: □ SDNN and RMSSD　□ RMSSD only　□ SDNN only; `lr-inspect` section 13 RMSSD per night: median ___,
+  fewest ___; the slope reads ln RMSSD: □ yes　□ no
+- heart rate: samples in one hour of sleep (Health → Heart Rate → Show All Data) ___ (every 5 s would be 720; whether HealthKit keeps
+  every reading is unverified)
+- sleeping RHR, the mean of the first 7 nights on the new Watch minus the last 7 on the older one: ___ bpm (record only the
+  difference)
+
+### 73. Can a third-party app read `HKHeartbeatSeriesSample`?
+For a background HRV reading the Watch can save the beat times as a heartbeat series
+([`HKHeartbeatSeriesSample`](https://developer.apple.com/documentation/healthkit/hkheartbeatseriessample)). RMSSD from those beats
+would give every Watch, not only Series 12, the same construct as WHOOP. One developer could not read a series back
+([Apple Developer Forums 746218](https://developer.apple.com/forums/thread/746218)). This item decides whether HK-7 (a lane (c)
+change, Roger's decision) is possible at all.
+
+Setup: this needs a probe that is not in the repository today: a DEBUG-only read authorization for `HKSeriesType.heartbeat()` and an
+`HKHeartbeatSeriesQuery`. Keep it out of the Beta, Internal and Release builds: the public build must not ask for this read type,
+which App Review would see. Use a Series 9, 10 or 11 for 7 nights (the report's HK-7 trial), and one Series 12 night if at hand.
+Record:
+- the authorization sheet lists the heartbeat series type, and access was granted: □ yes　□ no
+- Health → Heart → Heart Rate Variability → Show All Data → one night-time sample lists beat-to-beat measurements: □ yes　□ no
+- per night: series in the main sleep ___; beats per series ___; beats preceded by a gap ___ %; seconds between each series' start
+  and the nearest SDNN sample's start ___
+- the probe's read: □ series and beats returned　□ series but no beats　□ nothing, while Health shows the beats
+- the iOS and watchOS versions where this holds ___
+
+### 74. How long after waking the night's samples are readable
+Watch-to-iPhone sync is opportunistic, and no API forces it. Apple publishes no figure for the delay; the spec's "up to about an
+hour" is an internal assumption (spec 11.5; [update-latency note](research/2026-10-30-update-latency.md)). Longroad leans on it three
+times: a night is scored only once Watch heart rate after the wake has arrived (`isSyncedAfterWake`, R-P7-I15), nights are re-read for
+72 hours (`AppleNightlyReader.recentWindow`), and a provisional settlement comes at 14:00. The types may not arrive together. Item 39
+measures wake to settlement; this item measures when each type arrives.
+
+Setup: 5 mornings. The Watch stays on the wrist after waking, and Longroad stays closed until the first look. Each morning, note
+whether the iPhone was unlocked and near the Watch, whether either was in Low Power Mode, and whether the Watch went on the charger.
+Record:
+- the wake time (Health → Sleep, the night's end) ___
+- look at +10, +30, +60 and +120 minutes. Each time, open Longroad's debug page first: 「最新结算」 is scored (not PENDING) from
+  +___ min; the sleep observer's first delivery after waking (the debug page's observer time) ___. Then, in Health → Show All Data,
+  the first look at which last night's samples are there: sleep stages ___, heart rate during sleep ___, HRV ___, respiratory rate
+  ___, SpO₂ ___, wrist temperature ___ (opening Health may itself start a fetch, so Longroad comes first)
+- every type had arrived within 60 minutes of waking on every morning: □ yes　□ no, worst ___ min (→ revisit the 60-minute
+  assumption and `AppCoreConstants.Intraday.recognitionRereadWindow`); provisional 14:00 settlements in the 5 mornings ___
+
+### 75. Two Watches worn on alternate nights
+Nothing public says whether each night's samples carry the right `productType` when one iPhone has two Watches worn on different
+nights, or whether HealthKit de-duplicates them (research report, HK-5). It matters for the engine. Longroad marks a Watch change
+whenever a night's `productType` differs from the night before (`AppleNightAssembler.deviceChanges`, R-P7-I16). Each change resets
+the acute detectors and the SWC band, and the lagged baseline and the band then use only nights from that change on
+(`EngineSnapshot.applyHardwareChange`, spec 5.7); the Apple night's four calibrating nights restart too
+(`AppleNightScoring.calibratingNights`). With two models on alternate nights every night is a change, so the band and the detectors
+would never settle. With two Watches of the same model nothing is marked, and any offset between them goes into the baseline unseen.
+Item 64 checked one switch to a second Watch; this item checks alternation.
+
+Setup: two Watches paired with the same iPhone, ideally two models; 6 nights in the order A, B, A, B, A, B. Wear the night's Watch
+until after waking; the other stays off the wrist (on the charger is fine). Record:
+- each night's Watch in Health (a sleep sample's details) ___ (each night shows the Watch actually worn: □ yes　□ no);
+  `lr-inspect` section 13's nights per Watch model ___ (3 and 3 expected for two models)
+- samples written that night by the Watch that was not worn: □ none　□ some (types ___)
+- 「Apple 换表」 in the `lr-inspect` report header: ___ changes in 6 nights (5 expected for two models, 0 for one model); nights
+  calibrating ___; the slope's tier on night 6 ___
+- the morning after a switch, the night's samples from the Watch worn that night arrive while the other Watch is the active one:
+  □ yes, within ___ min　□ only once it is active again
+- same model only: mean sleeping RHR on A nights minus B nights ___ bpm (record only the difference)
+- result: □ every switch is a Watch change (a design question for Roger, since any fix changes engine output, for example a
+  baseline per known Watch)　□ no change marked
+
+## 76. HealthKit observers on a background launch (HK-2, 1 November 2026)
+
+Apple says to execute observer queries as soon as the app launches: when background delivery wakes the app, HealthKit calls the
+matching handlers once their queries run ([enableBackgroundDelivery](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery(for:frequency:withcompletion:))).
+Longroad executes them once its trigger hub exists, after the launch has opened the store and read the Health profile
+(`AppEnvironment.startObserversIfNeeded`), and since HK-2 before it re-registers background delivery (`HealthObserverAdapter.start`).
+This item measures that delay and checks that no delivery is lost. Use a DEBUG build or the **Longroad Beta** scheme, the iPhone
+on a cable to the Mac, Console filtered to subsystem `com.longroad.app` with Action → Include Info Messages on.
+
+Setup: do not force-quit the app, which stops background launches until it is opened again (Apple DTS, thread 803365).
+Open the app once, leave it with the Home button or gesture, lock the phone and wait at least 10 minutes, so the system suspends
+and then ends the process (Console shows no more `com.longroad.app` lines). Then trigger a delivery: on the iPhone add a sample
+in Health (Sleep → Add Data, a 10-minute sleep), or finish a short workout on the Watch. Record:
+- the time of the first `com.longroad.app` line of the new process ___; of 「已执行 N 个 HealthKit 观察者」 (category
+  `hk-observer`) ___; the delay between them ___ s
+- the day's count for that type (sleep or workout) in the diagnostics report's "HealthKit observer deliveries" section goes up
+  by one: □ yes　□ no delivery recorded
+- repeat twice more; the delays ___ s, ___ s
+- result: □ every delivery reached the app　□ a delivery was lost (then the observers should be executed before the store and
+  profile work at launch, a change in `AppEnvironment` for Roger's round)
+
+## 77. Import and export keep running in the background (BG-2, 1 November 2026)
+
+Since BG-2 "Import backup" and "Export encrypted backup" ask iOS 26 for a continued-processing task when the person taps them
+(`DataJobBackgroundAdapter`, identifiers `com.longroad.app.datajob.<import|export>-<UUID>` under the `Info.plist` wildcard), with
+UIKit's background-task assertion as the bridge until the task starts and as the fallback when the system refuses it. The work
+is unchanged; the task only keeps it running and shows its progress stage by stage. When the time is gone the job stops at its
+next safe point (`DataJobRun`): before the import writes anything, before the import's replay (left to the next engine run),
+between the export's stages. Use the **Longroad Beta** scheme, a backup of several months, the iPhone on a cable, Console
+filtered to subsystem `com.longroad.app` (category `backup` has the job's last line, `bg-task` the system's side).
+
+Before each item open the app and stay in Settings › Your data until the job has started.
+- **Import, leave the app.** Choose the backup, enter its passphrase, tap Import, go to the Home Screen at once. The system shows
+  the job (Lock Screen, Dynamic Island or the notification area) titled "Importing backup" (「正在导入备份」 in Chinese), its
+  subtitle moving from "Opening the encrypted file" to "Adding your records" to "Updating your history", the bar moving with
+  it: □ yes　□ nothing shown　□ shown, the bar never moves
+- Wait until the system's display finishes, then return: Settings shows "Backup imported. Added: …", and Console has
+  `Data job import ended: succeeded, time continued processing, expired no, … s (decrypt … s, importRecords … s, replay … s)`:
+  □ yes　□ no. The three durations ___ s, ___ s, ___ s (they set the bar's shares, `DataJobStage.units`: 20, 45, 35)
+- **Export, leave the app.** Export with a passphrase, go to the Home Screen at once: "Exporting backup", then "Gathering your
+  data", "Encrypting your data", "Saving the file". Return: "Your encrypted backup is ready", the share button works, the file
+  imports on another device: □ yes　□ no. Durations ___ s, ___ s, ___ s (shares 45, 45, 10)
+- **Export, phone locked.** Start an export of the largest store at hand and lock the phone at once. The file is written with
+  Data Protection class A (PR-1), which cannot be created once the phone has been locked for about 10 seconds: □ "Your encrypted
+  backup is ready" on return　□ "The backup couldn't be created, and no file was saved" (then class B for the export file, or
+  waiting for the unlock before the write, is Roger's decision)
+- **Stopped in the system's display.** Start an import, leave the app, stop the job with the display's stop control. Return:
+  either "The backup couldn't be imported. Nothing was changed. Try again." with the store's row counts unchanged
+  (`lr-inspect` section 1), or, when the records were already in, "Backup imported" and Console's "the replay is left to the
+  next engine run", after which the next run is a full replay (Console, category `engine`: 「引擎全量重放 … 原因 noSnapshot」):
+  □ yes　□ another result ___
+- The same for an export: "The backup couldn't be created, and no file was saved", and no `Longroad-*.lrbackup` left in the
+  app's temporary folder (Xcode → Devices → Download Container): □ yes　□ no
+- **Swiped away.** Start an import, leave the app and swipe it away in the app switcher (the system then cancels the task
+  without telling the app). Relaunch: the app opens normally; the import happened either completely or not at all (record
+  counts in `lr-inspect` section 1 before ___, after ___); importing the same backup again reports the merged rows as
+  "Already here": □ yes　□ no
+- **Which time.** Over these runs Console's job line says `time continued processing`. A run that says `background assertion`
+  was refused by the system: note the `continued processing not submitted (…)` line before it ___. No run ends the app at the
+  tap (a submission whose identifier has no launch handler would): □ none　□ the app ended ___
+
+## 78. Schema 5.0.0 over an existing store (decision 10, 1 November 2026)
+
+The first build with schema 5.0.0 migrates the store on the phone from 4.0.0: the three array columns become `Data`
+(`VitalsSchema.V4_1`, `docs/progress.md`, "Decision 10 (ST-1) done with option B"). Xcode Cloud checked the migration on
+macOS with Xcode 26.3 and 27.1; this item checks it on an iPhone. **The step is one way:** once a phone's store is at 5.0.0,
+an older build (4.0.0) cannot open it or import its backups, so after this item never install an older TestFlight build on
+that phone.
+
+Setup: the phone has the current TestFlight build (schema 4.0.0) with at least a week of nights. Export a backup first (Settings,
+Your data, Export all data) and keep the file. Then install the 5.0.0 build over it, without deleting the app. Record:
+- first launch after the update: □ opens normally　□ hangs or shows an error (then the backup is the way back: reinstall the
+  older build only after deleting the app, and import the file)
+- Home shows the same picture, slope and age line as before the update: □ yes　□ no; the history (nights, the week's slope,
+  the check-ins) is all there: □ yes　□ no
+- a travel day before the update still counts as one (the scene's travel flag comes from the migrated column): □ yes　□ not
+  checked (no travel day)
+- the widget redraws after the first launch: □ yes　□ stays blank until ___
+- the next morning settles as usual: □ yes　□ no
+- Console (subsystem `com.longroad.app`, category `store`): the line "Store migration to 5.0.0: array columns copied into Data
+  for N settlements and M engine-state rows": N = ___, M = ___

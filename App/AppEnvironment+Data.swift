@@ -1,6 +1,7 @@
 import AppCore
 import Foundation
 import Ingestion
+import os
 import Storage
 
 /// 设置页「数据」一节的三个入口（规格 10.6「设置页」、11.1「加密 JSON 导出为唯一备份路径」、11.7 journal 导入）。
@@ -9,19 +10,35 @@ extension AppEnvironment {
     /// 加密导出：全库 + App Group 里要随备份走的那一段（`AppStateBackup.capture`：种子、档案项、实验生命周期、精神预报参数、
     /// 通知层开关、偏好）导成 `ExportEnvelope`，AES-GCM + PBKDF2（`VitalsExport.encrypt`）写进 `exportDirectory`，返回文件 URL 交给分享面板。
     /// PBKDF2 60 万次迭代要几百毫秒，放到主线程之外。只由设置页「加密导出备份」调用：没有任何自动导出（隐私政策承诺）。
+    ///
+    /// Research BG-2 (1 November 2026): the export keeps running when the person leaves the app, with the system's progress
+    /// display (`dataJobs`, `DataJobRun`). The run starts here, at the tap, before any work, and ends on every path. Safe points
+    /// between the stages: a job whose background time is gone stops there with `DataJobInterrupted`, before the file is
+    /// written (the write is atomic), so Settings shows the failure it already shows, "no file was saved".
     func exportEncryptedBackup(passphrase: String) async throws -> URL {
+        let job = dataJobs.begin(.backupExport)
+        var succeeded = false
+        defer { job.finish(success: succeeded) }
+        job.enter(.collect)
         let envelope = try await store.exportEnvelope(appState: AppStateBackup.capture(from: defaults))
+        try job.checkpoint()
+        job.enter(.encrypt)
         let data = try await Self.encrypt(envelope, passphrase: passphrase)
-        return try writeExportFile(data)
+        try job.checkpoint()
+        job.enter(.save)
+        let file = try writeExportFile(data)
+        succeeded = true
+        return file
     }
 
     /// 导出文件写进 `exportDirectory`（生产是临时目录），返回位置交给分享面板。文件名 = 前缀 + `nameInfix` + 当地日期 + 后缀：加密备份与健康导出同一套前后缀，
-    /// 删除全部数据时一并删掉（`DataErasureService` 按前后缀认）。
+    /// 删除全部数据时一并删掉（`DataErasureService` 按前后缀认）。Written with Data Protection class A
+    /// (`AppCoreConstants.DataRights.exportWritingOptions`, research PR-1).
     func writeExportFile(_ data: Data, nameInfix: String = "") throws -> URL {
         let stamp = now().formatted(.iso8601.year().month().day().dateSeparator(.omitted))
         let name = AppCoreConstants.DataRights.exportFilePrefix + nameInfix + stamp + "." + AppCoreConstants.DataRights.exportFileExtension
         let url = exportDirectory.appendingPathComponent(name)
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
+        try data.write(to: url, options: AppCoreConstants.DataRights.exportWritingOptions)
         return url
     }
 
@@ -33,15 +50,33 @@ extension AppEnvironment {
     ///
     /// 已知的余量：实验单元服务（会话的随机化）只建一次、持有启动时读到的种子，写回种子之后到下次启动之前的会话仍按旧种子随机化。
     /// 不影响实验的有效性——臂在开会话时抽定、写进单元，分析只读单元里的臂，任何固定种子下的抽签都与结局独立。
+    ///
+    /// Research BG-2 (1 November 2026): the import keeps running when the person leaves the app, with the system's progress
+    /// display (`dataJobs`, `DataJobRun`). The run starts here, at the tap, before the file is read, and ends on every path. Its
+    /// safe points: after the decryption (nothing written yet: `DataJobInterrupted`, which Settings shows as "nothing was
+    /// changed"), and the two in `BackupImport.run`. The follow-up trigger runs only while the app is in the foreground:
+    /// `appBecameActive` marks the app as in the foreground, which an import that ended in the background must not do (the
+    /// notification coordinator picks the banner over the push by it); the return to the app runs the same trigger.
     func importEncryptedBackup(from url: URL, passphrase: String) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
+        let job = dataJobs.begin(.backupImport)
+        var succeeded = false
+        defer { job.finish(success: succeeded) }
+        job.enter(.decrypt)
         let data = try Self.readSecurityScoped(url)
         let envelope = try await Self.decrypt(data, passphrase: passphrase)
+        try job.checkpoint()
         let result = try await BackupImport.run(
             envelope, store: store, defaults: defaults, gate: pipelineGate,
             adoptRestoredState: { @MainActor restore in self.adoptRestoredAppState(restore) },
-            engine: { @MainActor in self.engine }
+            engine: { @MainActor in self.engine },
+            job: job
         )
-        Task { await self.appBecameActive() }
+        succeeded = true
+        if foreground.isActive {
+            Task { await self.appBecameActive() }
+        } else {
+            logger.notice("Backup import ended in the background: the settlement and scene refresh wait for the return to the app")
+        }
         return result
     }
 

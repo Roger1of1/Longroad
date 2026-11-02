@@ -116,14 +116,20 @@ actor FakeWhoopSource: WhoopReading {
 actor FakeHealthSummary: HealthSummarising {
     let heartSampleCount: Int?
     let error: (any Error)?
+    /// The reads' version stamp (`fetchedAt`); nil = the window's end. Production stamps a read with the time of the read
+    /// (`HealthKitSummaryAdapter`), and the store takes a day whose content changed only under a newer stamp than the stored
+    /// one (`VitalsStore.ingest(appleDaily:)`): a test that reads a day again for a window ending earlier than, or at the same
+    /// instant as, the stored one passes the read's time, or the store keeps the old window (as `FakeBackfillHealth.fetchStamp`).
+    let fetchStamp: Date?
     private(set) var lastCycleID: CycleID?
     private(set) var lastWindow: Range<Date>?
     private(set) var callCount = 0
 
     /// 默认 150 桶 ≥ 120（R-16-1 的佩戴充分阈值），让不关心数据质量的测试拿到 complete。
-    init(heartSampleCount: Int? = 150, error: (any Error)? = nil) {
+    init(heartSampleCount: Int? = 150, error: (any Error)? = nil, fetchStamp: Date? = nil) {
         self.heartSampleCount = heartSampleCount
         self.error = error
+        self.fetchStamp = fetchStamp
     }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
@@ -134,7 +140,7 @@ actor FakeHealthSummary: HealthSummarising {
         return AppleDailyRecord(
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
             steps: 8200, walkingSpeed: nil, vo2Max: nil, standHours: nil,
-            heartSampleCount: heartSampleCount, fetchedAt: window.upperBound
+            heartSampleCount: heartSampleCount, fetchedAt: fetchStamp ?? window.upperBound
         )
     }
 

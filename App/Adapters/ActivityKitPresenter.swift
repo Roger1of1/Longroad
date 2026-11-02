@@ -13,7 +13,11 @@ import os
 ///   15 minutes with its rating figures) is not left stacked under the new one.
 /// - `update`：找不到活动无副作用。
 /// - `end`：`dismissalPolicy: .after(now + retention)`——收尾内容（成本句 + 自评按钮）保留 15 分钟；ActivityKit 之后不能再 update，
-///   所以 AppCore 只在成本句到达后才调这里（Task 9 传下）。
+///   所以 AppCore 只在成本句到达后才调这里（Task 9 传下）。Only a card that is still running (`.active` or `.stale`) is ended: one
+///   that has ended keeps its content and dismissal date, so the service's relaunch reconciliation can name an ended session's
+///   card without redrawing it (WG-1).
+/// - `endAll(except:)` (WG-1): every other card ends at once, `.immediate`, whatever its state; `start` and the service's relaunch
+///   reconciliation use it.
 /// - `staleDate` 直接取内容里的：读段 / 走动段结束时刻，视图在 `isStale` 时改画下一段（规格 10.5）；for an exercise session, the
 ///   first weather change ahead if it comes before the timeout (`FocusSessionService.redrawingAtWeatherChange`).
 struct ActivityKitPresenter: LiveActivityPresenting {
@@ -25,9 +29,7 @@ struct ActivityKitPresenter: LiveActivityPresenting {
     }
 
     func start(sessionID: UUID, content: LiveActivityContent) async throws {
-        for previous in Activity<FocusActivityAttributes>.activities where previous.attributes.sessionID != sessionID {
-            await previous.end(nil, dismissalPolicy: .immediate)
-        }
+        await endAll(except: sessionID)
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             throw ActivityKitPresenterError.disabled
         }
@@ -47,10 +49,21 @@ struct ActivityKitPresenter: LiveActivityPresenting {
 
     func end(sessionID: UUID, content: LiveActivityContent, retention: TimeInterval) async {
         guard let activity = Self.activity(for: sessionID) else { return }
+        let state = activity.activityState
+        guard state == .active || state == .stale else {
+            logger.debug("会话 \(sessionID.uuidString, privacy: .public) 的 Live Activity 已结束，不再 end")
+            return
+        }
         await activity.end(
             ActivityContent(state: content, staleDate: nil),
             dismissalPolicy: .after(now().addingTimeInterval(retention))
         )
+    }
+
+    func endAll(except sessionID: UUID?) async {
+        for activity in Activity<FocusActivityAttributes>.activities where activity.attributes.sessionID != sessionID {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
     }
 
     private static func activity(for sessionID: UUID) -> Activity<FocusActivityAttributes>? {

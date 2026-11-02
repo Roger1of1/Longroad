@@ -7,6 +7,7 @@ import ModelEngine
 import os
 import SceneEngine
 import Storage
+import VitalsCore
 
 /// 把脱敏诊断报告要的东西从库、App Group 与各服务收拢成 `DiagnosticsInputs`（阶段 5 C 线）。只读：事件表只数 kind、只解 `degraded`
 /// 的 key 与 `settlement` 的（触发, 结果）；不碰引擎输出、结算、原始观测。任何一处读失败只记日志、那一节留空——诊断报告本身不能失败。
@@ -68,6 +69,15 @@ public enum DiagnosticsCollector {
         inputs.gateClosed = traffic?.gateUntil.map { $0 > now } ?? false
         inputs.backfill = backfill
         inputs.backgroundRefresh = BackgroundRefreshStats.load(from: defaults)
+        inputs.observerDeliveries = ObserverDeliveryCounts.load(from: defaults)
+        do {
+            let records: [NotificationRecord] = try await store.events(kind: AppCoreConstants.Notification.sentEventKind)
+                .compactMap { try? CanonicalJSON.decode(NotificationRecord.self, from: $0.detail) }
+            inputs.notificationMonths = NotificationMonthCounts.count(records, calendar: calendar)
+        } catch {
+            inputs.notificationMonths = nil
+            logger.error("诊断：读已送出的通知失败：\(String(describing: error), privacy: .public)")
+        }
         inputs.pipeline = pipeline
         inputs.healthSources = healthSources
         if let archive {

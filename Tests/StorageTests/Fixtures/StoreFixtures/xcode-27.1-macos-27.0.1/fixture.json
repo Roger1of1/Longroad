@@ -1,0 +1,629 @@
+{
+  "arrayColumnBytes" : {
+    "DailySettlement.contextLabels" : [
+      "259 bytes: 62706c6973743030d4010203040506070a58247665727369… \"bplist00.........X$versi…\"",
+      "219 bytes: 62706c6973743030d4010203040506070a58247665727369… \"bplist00.........X$versi…\""
+    ],
+    "EngineStateRecord.covariance" : [
+      "279 bytes: 62706c6973743030d4010203040506070a58247665727369… \"bplist00.........X$versi…\"",
+      "219 bytes: 62706c6973743030d4010203040506070a58247665727369… \"bplist00.........X$versi…\""
+    ],
+    "EngineStateRecord.mean" : [
+      "264 bytes: 62706c6973743030d4010203040506070a58247665727369… \"bplist00.........X$versi…\"",
+      "219 bytes: 62706c6973743030d4010203040506070a58247665727369… \"bplist00.........X$versi…\""
+    ]
+  },
+  "arrayColumnModel" : {
+    "DailySettlement.contextLabels" : "attributeType 1800 transformer NSSecureUnarchiveFromData class none",
+    "EngineStateRecord.covariance" : "attributeType 1800 transformer NSSecureUnarchiveFromData class none",
+    "EngineStateRecord.mean" : "attributeType 1800 transformer NSSecureUnarchiveFromData class none"
+  },
+  "formatVersion" : 1,
+  "rows" : {
+    "DailySettlement" : [
+      {
+        "advice" : [
+          "String",
+          "A walk after lunch"
+        ],
+        "ageDelta" : [
+          "Double",
+          "0xc00999999999999a"
+        ],
+        "ageDisplayDelta" : [
+          "Int",
+          "-3"
+        ],
+        "ageEngineVersion" : [
+          "String",
+          "3.6.0"
+        ],
+        "ageIsCalibrating" : [
+          "Bool",
+          "false"
+        ],
+        "ageLine" : [
+          "String",
+          "比实际 −3 岁 (32–36)"
+        ],
+        "ageWeekIndex" : [
+          "Int",
+          "138"
+        ],
+        "baselineAgeLower" : [
+          "Double",
+          "0x4041800000000000"
+        ],
+        "baselineAgeUpper" : [
+          "Double",
+          "0x4043800000000000"
+        ],
+        "contextLabels" : [
+          "Array<String>",
+          "TRAVEL",
+          "WEEKEND",
+          "LUTEAL"
+        ],
+        "cycleID" : [
+          "String",
+          "93845"
+        ],
+        "dataQuality" : [
+          "String",
+          "partial"
+        ],
+        "hasSleepRecord" : [
+          "Bool",
+          "true"
+        ],
+        "headline" : [
+          "String",
+          "Steady"
+        ],
+        "isProvisional" : [
+          "Bool",
+          "true"
+        ],
+        "ladderPayload" : [
+          "Data",
+          "eyJydW5ncyI6WzAuNSwxLjVdfQ=="
+        ],
+        "microlives" : [
+          "Double",
+          "0x3ff8000000000000"
+        ],
+        "microlivesIsEvaluable" : [
+          "Bool",
+          "false"
+        ],
+        "microlivesLower" : [
+          "Double",
+          "0x3fd5555555555555"
+        ],
+        "microlivesSleepComponent" : [
+          "Double",
+          "0x3fe999999999999a"
+        ],
+        "microlivesStepsComponent" : [
+          "Double",
+          "0x3fe6666666666666"
+        ],
+        "microlivesUpper" : [
+          "Double",
+          "0x4004000000000000"
+        ],
+        "settledAt" : [
+          "Date",
+          "0x41c84a2f78400000"
+        ],
+        "sleepID" : [
+          "String",
+          "s1"
+        ],
+        "sourceUpdatedAt" : [
+          "Date",
+          "0x41c84a2f77e00000"
+        ],
+        "statusAdjustmentYears" : [
+          "Double",
+          "0xbfc999999999999a"
+        ],
+        "statusTier" : [
+          "Int",
+          "2"
+        ],
+        "watchWornYesterday" : [
+          "Bool",
+          "true"
+        ]
+      },
+      {
+        "advice" : [
+          "String",
+          ""
+        ],
+        "ageDelta" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "ageDisplayDelta" : [
+          "nil"
+        ],
+        "ageEngineVersion" : [
+          "String",
+          ""
+        ],
+        "ageIsCalibrating" : [
+          "Bool",
+          "true"
+        ],
+        "ageLine" : [
+          "String",
+          "校准中"
+        ],
+        "ageWeekIndex" : [
+          "Int",
+          "0"
+        ],
+        "baselineAgeLower" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "baselineAgeUpper" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "contextLabels" : [
+          "Array<String>"
+        ],
+        "cycleID" : [
+          "String",
+          "93846"
+        ],
+        "dataQuality" : [
+          "String",
+          "complete"
+        ],
+        "hasSleepRecord" : [
+          "Bool",
+          "false"
+        ],
+        "headline" : [
+          "String",
+          ""
+        ],
+        "isProvisional" : [
+          "Bool",
+          "false"
+        ],
+        "ladderPayload" : [
+          "Data",
+          ""
+        ],
+        "microlives" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "microlivesIsEvaluable" : [
+          "Bool",
+          "true"
+        ],
+        "microlivesLower" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "microlivesSleepComponent" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "microlivesStepsComponent" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "microlivesUpper" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "settledAt" : [
+          "Date",
+          "0x41c84ad838200000"
+        ],
+        "sleepID" : [
+          "String",
+          "s2"
+        ],
+        "sourceUpdatedAt" : [
+          "Date",
+          "0x41c84ad837c00000"
+        ],
+        "statusAdjustmentYears" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "statusTier" : [
+          "Int",
+          "1"
+        ],
+        "watchWornYesterday" : [
+          "Bool",
+          "false"
+        ]
+      }
+    ],
+    "EngineStateRecord" : [
+      {
+        "covariance" : [
+          "Array<Double>"
+        ],
+        "degreesOfFreedom" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "engineVersion" : [
+          "String",
+          "2.19.0"
+        ],
+        "featureKey" : [
+          "String",
+          "_snapshot"
+        ],
+        "mean" : [
+          "Array<Double>"
+        ],
+        "payload" : [
+          "Data",
+          "eyJzbmFwc2hvdCI6dHJ1ZX0="
+        ],
+        "scale" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "updatedAt" : [
+          "Date",
+          "0x41c849f4e0200000"
+        ]
+      },
+      {
+        "covariance" : [
+          "Array<Double>",
+          "0x3fd0000000000000",
+          "0x3fd5555555555555",
+          "0x3fd5555555555555",
+          "0xbe5ad7f29abcaf48"
+        ],
+        "degreesOfFreedom" : [
+          "Double",
+          "0x4029000000000000"
+        ],
+        "engineVersion" : [
+          "String",
+          "1.0.0"
+        ],
+        "featureKey" : [
+          "String",
+          "lnRMSSD"
+        ],
+        "mean" : [
+          "Array<Double>",
+          "0x400f333333333333",
+          "0x4010666666666666",
+          "0x400921fb54442d18"
+        ],
+        "payload" : [
+          "Data",
+          "AAH+\/w=="
+        ],
+        "scale" : [
+          "Double",
+          "0x3f970a3d70a3d70a"
+        ],
+        "updatedAt" : [
+          "Date",
+          "0x41c73eed80400000"
+        ]
+      }
+    ],
+    "EventLogEntry" : [
+      {
+        "cycleID" : [
+          "String",
+          "93845"
+        ],
+        "detail" : [
+          "Data",
+          "eyJ0aWVyIjoyfQ=="
+        ],
+        "kind" : [
+          "String",
+          "engineRun"
+        ],
+        "recordedAt" : [
+          "Date",
+          "0x41c84a2f78400000"
+        ]
+      },
+      {
+        "cycleID" : [
+          "String",
+          ""
+        ],
+        "detail" : [
+          "Data",
+          "eyJ0byI6ImFwcGxlV2F0Y2gifQ=="
+        ],
+        "kind" : [
+          "String",
+          "nightSourceSwitch"
+        ],
+        "recordedAt" : [
+          "Date",
+          "0x41c84a2f78800000"
+        ]
+      }
+    ],
+    "ExperimentUnitRecord" : [
+      {
+        "cycleID" : [
+          "String",
+          "93845"
+        ],
+        "payload" : [
+          "Data",
+          "eyJhcm0iOiJ0cmVhdG1lbnQifQ=="
+        ],
+        "plannedStart" : [
+          "Date",
+          "0x41c84a4300400000"
+        ],
+        "readingIndex" : [
+          "Int",
+          "0"
+        ],
+        "sessionID" : [
+          "String",
+          "session-1"
+        ],
+        "unitID" : [
+          "String",
+          "session-1#0"
+        ],
+        "updatedAt" : [
+          "Date",
+          "0x41c84a46b6000000"
+        ]
+      }
+    ],
+    "FocusSessionRecord" : [
+      {
+        "costPayload" : [
+          "Data",
+          "eyJjb3N0IjowLjV9"
+        ],
+        "end" : [
+          "Date",
+          "0x41c84a4684600000"
+        ],
+        "endReason" : [
+          "String",
+          "user"
+        ],
+        "experimentArm" : [
+          "String",
+          "treatment"
+        ],
+        "hrCoverage" : [
+          "Double",
+          "0x3fe8000000000000"
+        ],
+        "kind" : [
+          "String",
+          "reading"
+        ],
+        "readingMinutes" : [
+          "Int",
+          "40"
+        ],
+        "segmentsPayload" : [
+          "Data",
+          "WzEsMl0="
+        ],
+        "selfRating" : [
+          "Int",
+          "4"
+        ],
+        "sessionID" : [
+          "String",
+          "session-1"
+        ],
+        "start" : [
+          "Date",
+          "0x41c84a4300400000"
+        ],
+        "statusTier" : [
+          "Int",
+          "2"
+        ],
+        "walkingMinutes" : [
+          "Int",
+          "5"
+        ]
+      },
+      {
+        "costPayload" : [
+          "nil"
+        ],
+        "end" : [
+          "nil"
+        ],
+        "endReason" : [
+          "nil"
+        ],
+        "experimentArm" : [
+          "nil"
+        ],
+        "hrCoverage" : [
+          "Double",
+          "0x0000000000000000"
+        ],
+        "kind" : [
+          "String",
+          "exercise"
+        ],
+        "readingMinutes" : [
+          "Int",
+          "25"
+        ],
+        "segmentsPayload" : [
+          "Data",
+          "W10="
+        ],
+        "selfRating" : [
+          "nil"
+        ],
+        "sessionID" : [
+          "String",
+          "session-2"
+        ],
+        "start" : [
+          "Date",
+          "0x41c84a5688000000"
+        ],
+        "statusTier" : [
+          "nil"
+        ],
+        "walkingMinutes" : [
+          "Int",
+          "5"
+        ]
+      }
+    ],
+    "JournalTag" : [
+      {
+        "answeredYes" : [
+          "Bool",
+          "true"
+        ],
+        "cycleEnd" : [
+          "Date",
+          "0x41c84a9da0200000"
+        ],
+        "cycleStart" : [
+          "Date",
+          "0x41c849f4e0200000"
+        ],
+        "notes" : [
+          "String",
+          "n"
+        ],
+        "question" : [
+          "String",
+          "Have any alcoholic drinks?"
+        ]
+      }
+    ],
+    "RawObservation" : [
+      {
+        "externalID" : [
+          "String",
+          "aw-2026-10-26"
+        ],
+        "fetchedAt" : [
+          "Date",
+          "0x41c84a2f78400000"
+        ],
+        "kind" : [
+          "String",
+          "appleNight"
+        ],
+        "observedAt" : [
+          "Date",
+          "0x41c849f4e0200000"
+        ],
+        "payload" : [
+          "Data",
+          "eyJtYWluIjp7InN0YXJ0Ijo4MTUwMDAwMDAuMjV9LCJybXNzZCI6NDEuMjV9"
+        ],
+        "sourceUpdatedAt" : [
+          "Date",
+          "0x41c84a2f77e00000"
+        ]
+      },
+      {
+        "externalID" : [
+          "String",
+          "93845"
+        ],
+        "fetchedAt" : [
+          "Date",
+          "0x41c84ab92a300000"
+        ],
+        "kind" : [
+          "String",
+          "cycle"
+        ],
+        "observedAt" : [
+          "Date",
+          "0x41c84ab830100000"
+        ],
+        "payload" : [
+          "Data",
+          "eyJjeWNsZV9pZCI6OTM4NDUsInN0cmFpbiI6MTEuNX0="
+        ],
+        "sourceUpdatedAt" : [
+          "Date",
+          "0x41c84ab8f8080000"
+        ]
+      }
+    ],
+    "SceneSnapshotRecord" : [
+      {
+        "cycleID" : [
+          "String",
+          "93845"
+        ],
+        "generatedAt" : [
+          "Date",
+          "0x41c84a2f79400000"
+        ],
+        "payload" : [
+          "Data",
+          "eyJzY2VuZSI6MX0="
+        ],
+        "reason" : [
+          "String",
+          "settlement"
+        ]
+      }
+    ]
+  },
+  "schemaVersion" : "4.0.0",
+  "storeMetadata" : {
+    "NSPersistenceFrameworkVersion" : "1629",
+    "NSPersistenceMaximumFrameworkVersion" : "1629",
+    "NSStoreModelVersionChecksumKey" : "L2zL7VJa5s3K2ZrWYo\/JmXw\/4mj9UN3iLCTztqi69Pc=",
+    "NSStoreModelVersionHashesDigest" : "UM\/zr+zYBSD5sV21o+xPMD24mM35V5A5dSaiHaGXeXJUSI\/TWcAi1f0oIH2fb+UHkaQyhfYM8ruW8fnhFBg4pA==",
+    "NSStoreModelVersionHashesVersion" : "3",
+    "NSStoreModelVersionIdentifiers" : "(     \"4.0.0\" )",
+    "NSStoreType" : "SQLite",
+    "NSStoreUUID" : "8BF3DA00-BA60-4C67-8287-107E579447A4",
+    "_NSAutoVacuumLevel" : "2"
+  },
+  "storeVersionHashes" : {
+    "DailySettlement" : "EplPyO4AI5GRzAE\/QSzCqGpYjJ3TAO3cO14IHyerWMo=",
+    "EngineStateRecord" : "a9ceXtyK2DOQB4c4VGieUE9MPMFRZDMA3keODfhbcTQ=",
+    "EventLogEntry" : "L01hi6Cv9fxTbtWynkTQ39kZ0LJHnWgJt5FmEWeb+p4=",
+    "ExperimentUnitRecord" : "b05EcTM01G\/1+9\/r\/WOxgbKWdz9maA4TDhyFjdwXLy4=",
+    "FocusSessionRecord" : "58mgcWibnEGbzAdLbc7OQ9g1v+\/eAnMlalNAqzvMNWc=",
+    "JournalTag" : "Yrc2xoyal53miIr4yav1duM2NkXmlrh+nc4u84G72l4=",
+    "RawObservation" : "DWBFAq0Cuzt07qu9f9ekbTaC3trRAV2QFq1XXuSgDn8=",
+    "SceneSnapshotRecord" : "+AR91ai6bD0kYC8C0rSmF0mAFcLuH2NvlLPr0UyCW1A="
+  },
+  "toolchain" : {
+    "coreData" : "120 (1629.1)",
+    "label" : "Xcode 27.1 Build version 27A9275 on Xcode Cloud, macOS 27.0.1; swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "sqlite" : "3.54.0",
+    "swiftCompiler" : "6.4",
+    "swiftData" : "1.0 (180)"
+  }
+}

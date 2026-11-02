@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  隐私清单（App Store 上架必备；阶段 7 车道 I 起补，见 docs/research/2026-09-26-apple-watch-only.md「上架」）。
-  - 不追踪、不接追踪域名。
-  - 不「收集」数据：健康数据、WHOOP 数据与引擎输出只在本机处理与保存（Apple 的定义里，只在设备上处理不算收集）；
-    WHOOP API 只拉取、不上传健康数据；导出与诊断包都由用户主动分享。第三方 SDK：无（只有本仓库的 Swift 包，静态链进本 app）。
-  - 需声明理由的 API：只用 UserDefaults——本 app 自己的设置（CA92.1）与 app / widget 共用的 App Group 设置（1C8F.1）。
-    文件时间戳、开机时间、磁盘空间、键盘列表都没有用；新增这类调用时要在这里补理由（tools/check-release-harness.sh 不查它，靠评审）。
+  The app's privacy manifest (required for the App Store; docs/release/app-store-submission.md, section 6 and the pre-submission
+  self-check).
+  - No tracking and no tracking domains.
+  - No data collected: health data and everything computed from it are processed and stored on the device only (Apple does not
+    count on-device processing as collection). Backups and diagnostics leave the device only when the person shares them. The
+    internal build's optional night-data client only downloads. No third-party SDK: only this repository's Swift packages, linked
+    statically into the app.
+  - Required-reason APIs (Apple, "Describing use of required reason API"):
+    - UserDefaults: the app's own settings (CA92.1) and the settings it shares with its widget through the App Group (1C8F.1).
+    - System boot time: ProcessInfo.systemUptime measures the time budget of the store compaction at launch, so it can stop on
+      time (Sources/Storage/VitalsStoreCompaction.swift; 35F9.1). Nothing derived from it leaves the device.
+    - File timestamps, disk space and active keyboards: not used.
+    tools/check-release-harness.sh fails when an executable references an API category this file does not declare; a new use
+    still needs its reason added here by hand.
 -->
 <plist version="1.0">
 <dict>
@@ -25,6 +33,14 @@
 			<array>
 				<string>CA92.1</string>
 				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
 			</array>
 		</dict>
 	</array>

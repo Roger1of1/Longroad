@@ -304,7 +304,8 @@ extension VitalsStore {
             )
         }
         return ExportEnvelope(
-            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4）。写
+            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4，V5 → 5; the payload's JSON shape is the
+            // same from 4 to 5: the labels travel as `contextLabels`, a JSON array of strings, as before）。写
             // `schema.version.major` 而不是字面量，换版本时这里自动跟着变、ExportTests 的
             // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
             // 用的是同一个表达式）。

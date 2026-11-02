@@ -30,7 +30,13 @@ public struct DiagnosticsInputs: Sendable, Equatable {
     public var gateClosed = false
     /// 首次回填进度。
     public var backfill: BackfillProgress?
+    /// Background refresh counts and the latest runs (research BG-1: start, delay after the request, time used, expiration,
+    /// ending, steps that lacked time); the report shows the start only as its local day.
     public var backgroundRefresh = BackgroundRefreshStats()
+    /// HealthKit observer deliveries per type and local day (research BG-1).
+    public var observerDeliveries = ObserverDeliveryCounts()
+    /// Notifications sent per local month and kind (research PR-3); nil = the events could not be read.
+    public var notificationMonths: NotificationMonthCounts? = NotificationMonthCounts()
     /// 代际闸（进程内，没接为 nil）。
     public var pipeline: PipelineGateStatistics?
     /// 最近的 MetricKit 载荷摘要（最新在前）与存着的总数。

@@ -8,7 +8,8 @@ public protocol TimelineEntry {
     var relevance: TimelineEntryRelevance? { get }
 }
 extension TimelineEntry { public var relevance: TimelineEntryRelevance? { nil } }
-public struct TimelineEntryRelevance: Sendable { public init(score: Float, duration: TimeInterval = 0) {} }
+// Not Sendable, as in the SDK (an entry that stored one stopped being Sendable: Xcode Cloud build 11).
+public struct TimelineEntryRelevance { public init(score: Float, duration: TimeInterval = 0) {} }
 public struct TimelineReloadPolicy: Equatable, Sendable {
     public static let atEnd = TimelineReloadPolicy()
     public static let never = TimelineReloadPolicy()

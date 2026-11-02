@@ -12,14 +12,15 @@ bash "$HERE/build-upper.sh" || status=1             # AppCore + AppPresentation,
 bash "$HERE/build-ui.sh" || status=1                # UI stubs, SceneRendering (API), WidgetCore (full)
 bash "$HERE/typecheck.sh" all both || status=1      # App+Shared, Widget+Shared; Debug, Release, Internal and Beta
 bash "$HERE/typecheck.sh" uitests                   # UITests + AccessibilityID.swift
-# Known Linux-only gaps: swift-corelibs-foundation has no NSPredicate(format:) and NSNumber is not CVarArg there.
+# Known Linux-only gaps: swift-corelibs-foundation has no NSPredicate(format:) and NSNumber is not CVarArg there, and
+# swift-corelibs-xctest has no XCTestCase.executionTimeAllowance (the screenshot tour sets it for Xcode Cloud).
 # (Captured first: under pipefail, `… | grep -q .` can fail on the upstream grep's SIGPIPE and read as clean.)
 UITEST_LOG="$OUT/logs/LongroadUITests-debug.log"
 if [ ! -f "$UITEST_LOG" ]; then
     status=1
 else
     unexpected=$(grep -E '^(/|<unknown>).*(error|warning):' "$UITEST_LOG" \
-        | grep -vE "renamed to 'init\(block:\)'|'NSNumber' does not conform to expected type 'CVarArg'" || true)
+        | grep -vE "renamed to 'init\(block:\)'|'NSNumber' does not conform to expected type 'CVarArg'|cannot find 'executionTimeAllowance' in scope" || true)
     if [ -n "$unexpected" ]; then
         status=1
     fi

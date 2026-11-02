@@ -1,5 +1,6 @@
 import Foundation
 import Ingestion
+import Storage
 import Synchronization
 import Testing
 import VitalsCore
@@ -161,5 +162,26 @@ struct WeeklyJobRunnerTests {
         await hub.appBecameActive()
         #expect(job.runs == [thisWeek, thisWeek])
         #expect(await runner.lastSuccessfulWeek(jobID: job.id) == thisWeek)
+    }
+}
+
+/// The weekly prune of SwiftData's change history (research ST-3 follow-up). What it deletes on disk is checked in
+/// `StoreHistoryTests` (StorageTests); here, its place among the weekly jobs and a run against a store.
+@Suite("StoreHistoryPruneJob: weekly, a week kept, runs against a store")
+struct StoreHistoryPruneJobTests {
+
+    @Test("Weekly cadence, a stable id and a week of history kept; two runs the same week on a written store do not throw and leave its rows")
+    func runsWeeklyAndKeepsTheRows() async throws {
+        let store = try Fixture.makeStore()
+        try await store.appendEvent(cycleID: "1", kind: "engineRun", detail: Data("{}".utf8), at: WeeklyJobRunnerTests.monday)
+        let clock = TestClock(WeeklyJobRunnerTests.monday)
+        let job = StoreHistoryPruneJob(store: store, now: clock.closure)
+        #expect(job.id == "storeHistoryPrune" && job.everyWeeks == 1)
+        #expect(AppCoreConstants.WeeklyJobs.historyRetention == 7 * 86_400)
+
+        let before = try await store.rowCounts()
+        try await job.run(weekIndex: 1)
+        try await job.run(weekIndex: 1)
+        #expect(try await store.rowCounts() == before)
     }
 }
