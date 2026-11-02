@@ -1110,6 +1110,19 @@ docs) were traced through their callers; each fix below was checked against the 
     Methods and spec 6.4 said "a typical range is ±2–3 years"; spec 6.4's regression fixture gives ±1.6 with a VO2 max
     calibration and ±4.2 without (±2.1 in 3.6.0 only because it carried cuff readings). Item 11 of the open decisions, the
     night-shift SRI fix, rode on this bump too (entries above).
+- **TS-6 follow-up: replay realism generator preregistration, a draft awaiting Roger's approval (2 November 2026; documents
+  only, nothing implemented, dumped or replayed):** [plans/2026-11-02-replay-realism-generator-preregistration.md](plans/2026-11-02-replay-realism-generator-preregistration.md).
+  G1–G6 of the TS-6 report become new null data variants of the replay lab (`realismWear`, `realismTails`, `realismHRVNoise`,
+  `realismSkinTemperature`, `realismSleep`, `realismSleepWeekend`, `realismAll`, their Apple forms and real-wear forms) on new
+  random streams 20–24, so every existing scenario stays bit for bit. Each setting has a primary level and one declared fallback;
+  a variant must first pass a realism gate (`realism.py` statistics within declared tolerances of the LifeSnaps values, decided on
+  null nights only, before any replay); then the engines are replayed on the variants that passed and red events, pushes,
+  detection, SRI, LATE labels and T21's budget are reported beside production. No engine parameter is chosen from the results; any
+  engine change they motivate needs its own preregistration. G7 and G8 stay out of scope. G5 departs from TS-6's recipe (a hand
+  budget shows its duration noise and weekend delay would miss three sleep targets, because in the lab a late night is not a short
+  night), so the draft holds the workday wake time instead. Open for Roger (section 13): targets now or after Apple Watch data, the
+  Apple wear level, lowering two Apple device noises, G5's recipe and its onset spread, the fallback levels, and about 70 minutes
+  of Mac time. Nothing runs before his approval.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
