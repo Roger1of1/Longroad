@@ -21,9 +21,10 @@ import VitalsCore
 ///    L + `minimumShift` (a luteal high phase lasts until menses; a short bump does not);
 /// 4. it passes the **fever guard**: over the cluster around the step (the two nights before c and the three confirming nights),
 ///    no three consecutive nights have a median sleeping RHR more than the expected luteal amplitude above the median of the
-///    reference nights (the nights before c), so that a fever, whose RHR rises with the temperature, is never relabelled as luteal. The expected amplitude is `feverRHRRise` (the population's), or the person's own
-///    once established from earlier cycles when it is larger, never above `illnessRuleRHRRise` (`guardBound(before:)`). A step
-///    whose nights carry too little RHR to judge is rejected too.
+///    reference nights (the nights before c), so that a fever, whose RHR rises with the temperature, is never relabelled as
+///    luteal. The expected amplitude is `feverRHRRise` (the population's), or the person's own once established from earlier
+///    cycles when it is larger, never above `illnessRuleRHRRise` (`guardBound(before:)`). A step whose nights carry too little
+///    RHR to judge is rejected too.
 /// Among the steps the detector takes the one with the largest median of the confirming nights over L, the earliest on a tie. Its
 /// night is the first night of the high phase; the temperature-anchored luteal window runs from it to the night before the next
 /// period. Ovulation is usually placed on the night before the first high night; the window labels the nights the shift is on.

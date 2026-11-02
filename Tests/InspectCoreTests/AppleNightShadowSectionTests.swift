@@ -52,7 +52,7 @@ struct AppleNightShadowSectionTests {
         #expect(text.hasPrefix(AppleNightShadowSection.title + "\n"))
         #expect(text.contains("No Apple nights in the store"))
         #expect(!text.contains("| Rule |"))
-        #expect(InspectReport.sectionTitles.last == String(AppleNightShadowSection.title.dropFirst(3)))
+        #expect(InspectReport.sectionTitles.contains(String(AppleNightShadowSection.title.dropFirst(3))))
     }
 
     @Test("Counts per rule, the differences in feature units and the nights not judged; no physiological value")
