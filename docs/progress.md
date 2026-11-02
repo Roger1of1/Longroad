@@ -1273,33 +1273,6 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
-- **Merged into `main` on 2 November 2026** (Roger: "合并" after the Mac round on `5430c3d6`): pull request
-  [Roger1of1/Longroad#4](https://github.com/Roger1of1/Longroad/pull/4), merge commit `c3f54b8d`. `main` now carries AgeEngine
-  3.7.0, DQ-1 and RD-1 in shadow, AC-1's comparator arms and the approved plans. The work branch restarts from it; the two lanes
-  held back for the merge (the approved realism variants, the Apple acute-gap diagnosis) land on it next and need their own Mac
-  round before the next merge.
-- **Mac round on `5430c3d6` (2 November 2026, `64446b4f`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
-  with `DV_SLOW_TESTS=1`: 4,525 tests in 703 suites, 0 failures, exit 0 (1 known issue: the intermittent
-  `StoreHistoryTests` row in Core Data's history string table, ST-3; the other three known issues ended with decision 11's SRI fix
-  in AgeEngine 3.7.0); app and widget built in Debug, Release, Internal and Beta with 0 warnings; release harness clean in all
-  three release configurations (privacy manifests complete); 71 UI tests, 0 failures (1 skipped); 155 screenshots brought back
-  to `docs/ui-screenshots/`. The first, incremental link of the test bundle failed on a stale object
-  (`AppleNightQuality.init(watchOSVersion:heartRateCoverage:)`, the initializer DQ-1 replaced); the script cleaned the build
-  products and the rebuilt link passed, so this is a build-cache effect, not a code defect. This head carries everything of the
-  night of 1–2 November: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the SRI fix, the range
-  wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 preregistration. The commits after it up to `64446b4f` are
-  documents only (`08890cf9`: Roger's approvals and the Apple-first priority). The branch is validated for a merge into `main`,
-  which waits for Roger's explicit approval of that merge (CLAUDE.md); device checks 76–79 are still to run on a phone. Until that
-  merge, the two running lanes (the approved realism variants; the Apple acute-gap diagnosis) stay off the work branch, so `main`
-  receives exactly what this round validated.
-- **Roger's answers of 2 November 2026 (morning):** "按你的思路走可以" to the three documents awaiting him, as recommended:
-  the replay realism generator preregistration (`plans/2026-11-02-replay-realism-generator-preregistration.md`, approved with the
-  six section 13 answers as recommended; the official macOS run goes with the next close-out), the RD-1 validation targets
-  (`plans/2026-11-02-rd1-slope-tier-validation-targets.md`, approved: lr-inspect section 12 is now a declared evaluation), and the
-  AC-1 approval note (confirmed). The priority he set the same day (also in `working-with-roger.md`): Apple Watch is the main body;
-  WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
-  a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
-  same alert rate), as recommended in the morning summary.
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
@@ -1355,6 +1328,33 @@ docs) were traced through their callers; each fix below was checked against the 
     the realism generator's real-wear variant binding if it exists. Adoption would be an engine output change: Roger's decision,
     ModelEngine 2.20.0, new Apple fingerprints. Questions for Roger in its section 13 (the budget, waiting for real wear, a plain
     rule on Apple, the fresh seeds, and whether to fix the CLOCK_SHIFT defect in the lab first).
+- **Merged into `main` on 2 November 2026** (Roger: "合并" after the Mac round on `5430c3d6`): pull request
+  [Roger1of1/Longroad#4](https://github.com/Roger1of1/Longroad/pull/4), merge commit `c3f54b8d`. `main` now carries AgeEngine
+  3.7.0, DQ-1 and RD-1 in shadow, AC-1's comparator arms and the approved plans. The work branch restarts from it; the two lanes
+  held back for the merge (the approved realism variants, the Apple acute-gap diagnosis) land on it next and need their own Mac
+  round before the next merge.
+- **Mac round on `5430c3d6` (2 November 2026, `64446b4f`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
+  with `DV_SLOW_TESTS=1`: 4,525 tests in 703 suites, 0 failures, exit 0 (1 known issue: the intermittent
+  `StoreHistoryTests` row in Core Data's history string table, ST-3; the other three known issues ended with decision 11's SRI fix
+  in AgeEngine 3.7.0); app and widget built in Debug, Release, Internal and Beta with 0 warnings; release harness clean in all
+  three release configurations (privacy manifests complete); 71 UI tests, 0 failures (1 skipped); 155 screenshots brought back
+  to `docs/ui-screenshots/`. The first, incremental link of the test bundle failed on a stale object
+  (`AppleNightQuality.init(watchOSVersion:heartRateCoverage:)`, the initializer DQ-1 replaced); the script cleaned the build
+  products and the rebuilt link passed, so this is a build-cache effect, not a code defect. This head carries everything of the
+  night of 1–2 November: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the SRI fix, the range
+  wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 preregistration. The commits after it up to `64446b4f` are
+  documents only (`08890cf9`: Roger's approvals and the Apple-first priority). The branch is validated for a merge into `main`,
+  which waits for Roger's explicit approval of that merge (CLAUDE.md); device checks 76–79 are still to run on a phone. Until that
+  merge, the two running lanes (the approved realism variants; the Apple acute-gap diagnosis) stay off the work branch, so `main`
+  receives exactly what this round validated.
+- **Roger's answers of 2 November 2026 (morning):** "按你的思路走可以" to the three documents awaiting him, as recommended:
+  the replay realism generator preregistration (`plans/2026-11-02-replay-realism-generator-preregistration.md`, approved with the
+  six section 13 answers as recommended; the official macOS run goes with the next close-out), the RD-1 validation targets
+  (`plans/2026-11-02-rd1-slope-tier-validation-targets.md`, approved: lr-inspect section 12 is now a declared evaluation), and the
+  AC-1 approval note (confirmed). The priority he set the same day (also in `working-with-roger.md`): Apple Watch is the main body;
+  WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
+  a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
+  same alert rate), as recommended in the morning summary.
 - **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
   2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
   typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the
@@ -2355,8 +2355,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 
 ## 5. Next steps (rewritten 29 October 2026; the earlier list is in git history)
 
-1. **Now:** `main` at `fefef69` (merged with Roger's approval on 31 October 2026, from his Mac). Next: the device checks listed in the
-   wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), then LP4 Step C
+1. **Now:** `main` at `c3f54b8d` (Roger1of1/Longroad#4, merged with Roger's approval on 2 November 2026 after his Mac round).
+   Next: device checks 76–79, then the device checks listed in the wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), then LP4 Step C
    (spirit from the body on screen) when Roger has seen it on a device.
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
@@ -2371,9 +2371,9 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - The Apple acute-gap preregistration draft (candidates C1–C7, the matched-budget rule, fresh seeds; five questions in its
      section 13): [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md).
      Nothing runs before his approval.
-   - RD-1's draft validation targets (E3 against tomorrow's tier, the 28-day climatology, the 28-case minimum):
-     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md). Approve or
-     edit before any record is read as a result; showing the probabilities stays a separate preregistration.
+   - (Answered 2 November 2026, approved as recommended: RD-1's validation targets,
+     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
+     probabilities stays a separate preregistration. The replay realism generator preregistration, approved the same day.)
    - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
    - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).
