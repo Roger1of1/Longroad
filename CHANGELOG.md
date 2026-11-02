@@ -52,6 +52,11 @@ and "RD-1".
   the confirmation, the lagged baseline, R1, R0, R4's skin veto, the Apple Watch class) and what the false reds look like
   (`EngineReplayCLI --acute-gap`, section 39). It selects nothing; the candidate changes are a preregistration draft awaiting
   Roger, `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`.
+- TS-5, the export and backup schemas (2 November 2026, the backend research's recommendation 21): `docs/schemas/` documents
+  every file a person's data leaves the phone in, with JSON Schemas (draft 2020-12) for the backup envelope and the wellness
+  export, column contracts for the two CSVs, the encrypted container's layout and one committed sample per format version.
+  Tests validate the production encoders against them, with the repository's own strict validator (no third-party package),
+  and fail when a member is renamed, dropped or added without a schema change, or when an old sample stops decoding.
 
 ### Changed outputs
 
@@ -103,6 +108,9 @@ and "RD-1".
   `--gate`. No engine output, existing replay section, preset, random stream or draw count changed: the `--preset smoke` report
   and `--final --preset apple` are byte-identical before and after on Linux; `NightPlan` keeps the night's raw draws and
   `DayTrace` the step-0 reset kind, which change no value.
+- TS-5 (the export and backup schemas): none. Documents and tests only; no encoder, member name, key order, date strategy,
+  format version or engine output changed. New format identifiers, not versions of any output: the schemas'
+  `urn:longroad:schema:backup-envelope:5` and `urn:longroad:schema:wellness-export:1`.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

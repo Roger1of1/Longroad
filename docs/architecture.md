@@ -213,6 +213,14 @@ SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`c
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
+**Export and backup formats** (TS-5, 2 November 2026): [schemas/](schemas/README.md) is the contract for every file a person's data
+leaves the phone in: the encrypted container's layout, JSON Schemas (draft 2020-12) for the backup envelope
+(`backup-envelope.schema.json`) and the wellness export (`wellness-export.schema.json`), column contracts for the wellness CSV and
+WHOOP's journal CSV, and one committed sample per format version. Tests validate the production encoders' output against them
+(`StorageTests/Schemas/`, `WellnessExportSchemaTests`, `ExportFormatContractTests`; the envelope's and the wellness export's parts
+also on Linux), check that every sample still decodes to its value, and fail on a member renamed, dropped or added without a schema
+change. A format change updates the schema in the same commit ([schemas/README.md](schemas/README.md#changing-a-format)).
+
 **Import and export in the background** (research BG-2, 1 November 2026). Both keep running when the person leaves the app: the
 tap starts a `DataJobRun` (AppCore, `DataRights/`) that holds iOS 26's continued-processing task (the system's progress display,
 per stage) with UIKit's background-task assertion as the bridge and the fallback; the system calls are in
@@ -286,7 +294,8 @@ in every case. The widget's read-only path never compacts.
   The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
   explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
   otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
-  schema's major (5), and backups from 1 to 5 import.
+  schema's major (5), and backups from 1 to 5 import. The envelope's members, closed sets and samples are pinned by
+  [schemas/backup-envelope.schema.json](schemas/backup-envelope.schema.json) and its tests (section 5).
   A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`
   contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,
   `_ageWeekly` and `_ageLag` rows and backups written before still decode, the readers skipping those entries
@@ -298,7 +307,7 @@ in every case. The widget's read-only path never compacts.
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`)。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 
