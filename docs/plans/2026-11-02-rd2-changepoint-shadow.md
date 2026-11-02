@@ -114,6 +114,9 @@ On each clean night after the warm-up, for each series:
    express that as a new segment, and that segment has Δ ≈ 0 against the nights before it.
 5. **Held.** Steps 1–4 hold, with the same sign of Δ, on **3** consecutive clean nights; the alarm fires on the third. It fires once:
    the series is re-armed by a clean night on which they fail. Rows without a clean value neither advance nor break the count.
+   *Clarification added while writing the unit tests, before any replay:* one change gives one alarm. A later alarm needs its ĉ at
+   least 14 rows (the minimum age) after the previous alarm's ĉ, so a second hold on the same candidate after a night that fails
+   does not fire again.
 
 So an alarm needs about two weeks of a new level plus three nights. Each night the detector reports per series its status
 (warming up or running), p, ĉ, Δ, m, σ, the hold count and whether an alarm fires.
@@ -135,12 +138,13 @@ is a pure function of the rows and their labels: `LevelShiftShadow.run(rows:labe
 
 It never feeds anything: no engine output, snapshot, version or fingerprint reads it; it does not reset, relabel, inflate a
 variance or move a baseline; nothing is stored, drawn, written to a widget or pushed. The engine does not call it. It runs in the
-replay lab (section 40, below) and in tests.
+replay lab (section 41, below) and in tests.
 
-## The replay evaluation (section 40, `EngineReplayCLI --level-shift`)
+## The replay evaluation (section 41, `EngineReplayCLI --level-shift`)
 
 Lab only; no existing section, scenario, data variant, random stream or preset changes (the existing `--preset smoke` report stays
-byte-identical). Settings declared here, before any run:
+byte-identical). Numbered 41 by merge order (40 is the TS-6 realism variants'; marker `replay-results-rd2`). Settings declared here,
+before any run:
 
 - **Population.** The tuning seeds 20260923–25 (`--preset full`, 120 users, 2–3 years each); the holdout seeds stay untouched for
   a later preregistration. Apple Watch panel first, WHOOP-format data second, the same people (AC-1's pairing).
@@ -160,6 +164,9 @@ byte-identical). Settings declared here, before any run:
   120 nights after s (rate, delay, and the same rule on the null run). The slope: nights in the 56 after s whose sustained band
   position differs from the null run's. The acute layer (RHR shifts): red events and yellow nights in the 56 nights after s,
   against the null run. HRV results are split by construct (ln SDNN, ln RMSSD).
+- *Reporting added after the 8-user smoke run, before the full run (no setting changed):* gate-withheld nights beside red and
+  yellow, and for the null alarms two look-alikes, the share of drinking nights (life plan) and of TRAINING-labelled nights in the
+  alarms' new segments against their share of all running nights.
 - Nothing is selected, adopted or compared with a target.
 
 ## Promotion is lane (c)

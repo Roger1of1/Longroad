@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (RD-2's changepoint detector in shadow, replay section 41; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1274,12 +1274,38 @@ docs) were traced through their callers; each fix below was checked against the 
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
 - **RD-2: an online changepoint detector for unlabelled level shifts, in shadow (2 November 2026; the research report's
-  recommendation 37, lane b; Apple first; no engine output change, nothing selected or adopted).** Design note with every setting
-  declared before any replay: [plans/2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md). Adams &
-  MacKay's (2007) BOCPD with a Normal-Gamma segment model on sleeping RHR and the slope's nightly HRV (ln RMSSD, or ln SDNN on an
-  SDNN-only Watch), constant hazard 1/180, a per-person prior from 28 warm-up nights, at most 365 run-length hypotheses; an alarm
-  when P(a change 14–56 nights ago) ≥ 0.5 with a shift of at least 0.5 × the reference SD, held on 3 clean nights; restarts at the
-  labelled resets. The code, the tests and the replay evaluation (section 40) follow.
+  recommendation 37, lane b; Apple first; no engine output change, nothing selected or adopted).** Level shifts nobody labels (a
+  new Watch of the same model, a watchOS change in HRV aggregation, a move, a medication, a lasting fitness change) leave the
+  lagged baseline (21 rows) and the band (28 rows) mixing two regimes, and only the long-term layer reports a lasting change; on
+  an SDNN-only Apple Watch ln SDNN reaches the band only, so nothing reports a lasting HRV change there.
+  - **Design note, every setting declared before any replay (`1d21d4bd`):**
+    [plans/2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md). Adams & MacKay's (2007) BOCPD with
+    a Normal-Gamma segment model (Student-t predictive) on sleeping RHR and the slope's nightly HRV (`swcHRV`: ln RMSSD, or ln SDNN),
+    clean nights only (detector-eligible, none of the baseline's excluded labels, not LUTEAL); constant hazard 1/180; a per-person
+    prior from 28 warm-up clean nights (median, 1.4826 × MAD with floors 1 bpm / 0.06 / 0.20, κ₀ 0.1, α₀ 2); at most 365
+    hypotheses (the oldest merges into the next and keeps its statistics, so a shorter series equals the untruncated recursion
+    bit for bit). Alarm: P(a change 14–56 nights ago) ≥ 0.5, ĉ with ≥ 7 clean nights after it, ≥ 14 clean nights in the 28 rows
+    before it, |Δ| ≥ 0.5 σ of those, held on 3 clean nights, one alarm per change. Restarts at a hardware change, an HRV
+    construct switch, and more than 60 rows without data. A promotion is lane (c): Roger's decision, a preregistration, a
+    ModelEngine bump. One clarification was added while writing the unit tests, before any replay: a later alarm needs its ĉ at
+    least 14 rows after the previous alarm's (a second hold on the same candidate does not fire again).
+  - **Code.** ModelEngine (pure, Linux): `OnlineChangepoint` (the recursion, log-space weights, truncation),
+    `LevelShiftShadow` (series, clean nights, warm-up, restarts, the alarm; `run(rows:labels:)` and the incremental `Tracker`),
+    `EngineParameters.LevelShift`; method `rd2-level-shift 1.0.0`. Nothing in the engine calls it; it is outside
+    `DailyEngineOutput` and `EngineSnapshot`. Replay lab: `ReadingShift` and `UserReplay.run(…, readingShift:)` (nil = bitwise the
+    existing runs), `LevelShiftInjection` (HRV −0.20, −0.10, +0.20 ln; RHR −3, −2, +3 bpm from night 420 + (11 × user index mod
+    84)), `LevelShiftEvaluation`, `LevelShiftTally`, `ReplayReport+LevelShift` (section **41**, markers `replay-results-rd2`; 40
+    goes to the TS-6 realism variants), `EngineReplayCLI --level-shift` (`--preset full|holdout|smoke`, `--whoop-only`).
+  - **Tests.** `LevelShiftShadowTests` (ModelEngine, 13): the Normal-Gamma update against Murphy's closed form and the predictive's
+    mass; normalised probabilities, no underflow on a far outlier, the cap; a clean 2-SD RHR step found once 15–30 nights after it
+    began, at the right night and size; no alarm on two years of stationary nights; 40% missing nights; a ten-night episode that
+    returns raises no RHR alarm, one that stays does; skipped labels; one alarm per change (seed 5's stationary ln RMSSD gives an
+    honest false alarm, reported once); the three restarts; truncation equal to the untruncated run on a 300-night series;
+    determinism (two runs, row by row against the whole run); the declared settings. `LevelShiftEvaluationTests` (lab, 2): the step
+    moves only its readings from its night by exactly its size and leaves the days before it bitwise the null run's; the counts'
+    consistency, parallel equal to sequential, the section's prefix. `ReplayReportTests` lists section 41.
+  - **Unchanged (S1):** the existing `--preset smoke` report is byte-identical before and after (`cmp`); no engine output,
+    version, fingerprint, scenario, random stream or existing section changed.
 - **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
   no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
   Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?

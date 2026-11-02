@@ -45,6 +45,10 @@ and "RD-1".
   the confirmation, the lagged baseline, R1, R0, R4's skin veto, the Apple Watch class) and what the false reds look like
   (`EngineReplayCLI --acute-gap`, section 39). It selects nothing; the candidate changes are a preregistration draft awaiting
   Roger, `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`.
+- RD-2 in shadow (2 November 2026, lane b of the backend research): an online changepoint detector (Adams & MacKay 2007) on
+  sleeping RHR and the slope's nightly HRV that reports unlabelled level shifts beside production and changes nothing a user sees;
+  its replay evaluation injects unlabelled steps into synthetic people's readings, Apple Watch first (`EngineReplayCLI
+  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
 
 ### Changed outputs
 
@@ -91,6 +95,11 @@ and "RD-1".
   (the existing `--preset smoke` report is byte-identical).
 - Replay lab: a new section 39 (`--acute-gap`, the Apple acute-gap diagnosis). No engine output, existing replay section, preset
   or random stream changed (the existing `--preset smoke` and `--comparators --preset smoke` reports are byte-identical).
+- New shadow candidate `rd2-level-shift` 1.0.0 (RD-2): `ModelEngine.LevelShiftShadow` on `ModelEngine.OnlineChangepoint`, read only
+  by the replay lab (new section 41, `--level-shift`) and tests. No production path calls it and it is outside `DailyEngineOutput`
+  and `EngineSnapshot`: no engine output, ModelEngine version (2.19.0), `PlatformFingerprint` value, golden or existing replay
+  section, preset or random stream changed (the existing `--preset smoke` report is byte-identical). `UserReplay.run` gains an
+  optional `readingShift` whose nil default leaves every existing run bitwise unchanged.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
