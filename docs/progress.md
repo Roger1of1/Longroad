@@ -1273,6 +1273,20 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Mac round on `5430c3d6` (2 November 2026, `64446b4f`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
+  with `DV_SLOW_TESTS=1`: 4,525 tests in 703 suites, 0 failures, exit 0 (1 known issue: the intermittent
+  `StoreHistoryTests` row in Core Data's history string table, ST-3; the other three known issues ended with decision 11's SRI fix
+  in AgeEngine 3.7.0); app and widget built in Debug, Release, Internal and Beta with 0 warnings; release harness clean in all
+  three release configurations (privacy manifests complete); 71 UI tests, 0 failures (1 skipped); 155 screenshots brought back
+  to `docs/ui-screenshots/`. The first, incremental link of the test bundle failed on a stale object
+  (`AppleNightQuality.init(watchOSVersion:heartRateCoverage:)`, the initializer DQ-1 replaced); the script cleaned the build
+  products and the rebuilt link passed, so this is a build-cache effect, not a code defect. This head carries everything of the
+  night of 1–2 November: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the SRI fix, the range
+  wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 preregistration. The commits after it up to `64446b4f` are
+  documents only (`08890cf9`: Roger's approvals and the Apple-first priority). The branch is validated for a merge into `main`,
+  which waits for Roger's explicit approval of that merge (CLAUDE.md); device checks 76–79 are still to run on a phone. Until that
+  merge, the two running lanes (the approved realism variants; the Apple acute-gap diagnosis) stay off the work branch, so `main`
+  receives exactly what this round validated.
 - **Roger's answers of 2 November 2026 (morning):** "按你的思路走可以" to the three documents awaiting him, as recommended:
   the replay realism generator preregistration (`plans/2026-11-02-replay-realism-generator-preregistration.md`, approved with the
   six section 13 answers as recommended; the official macOS run goes with the next close-out), the RD-1 validation targets
