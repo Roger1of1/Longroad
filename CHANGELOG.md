@@ -43,9 +43,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   the typical fixture lost its SBP 112 (centre −3.10943 → −2.36171, half-width 2.06651 → 1.62887, below the spec's "typical
   ±2–3"), and the clamp, 1-SD, same-sign box and lag cases were rebuilt without blood pressure. No `PlatformFingerprint` value
   moved (none covers AgeEngine), on macOS or Linux, and no replay number moves (the replay lab never fed blood pressure).
-- New shadow candidate `dq1-apple-night-shadow` 1.0.0 (DQ-1): `Ingestion.AppleNightQualityShadow`, read only by lr-inspect
+- New shadow candidate `dq1-apple-night-shadow` 1.0.0 (`ca681f43`, DQ-1): `Ingestion.AppleNightQualityShadow`, read only by lr-inspect
   section 14; no production path calls it, so no engine output, fingerprint, golden or replay number moves.
-- Stored bytes without a bump (DQ-1): the `appleNight` payload's `quality` object gains an optional `asleepRMSSD` (median and
+- Stored bytes without a bump (`ca681f43`, DQ-1): the `appleNight` payload's `quality` object gains an optional `asleepRMSSD` (median and
   sample count of the RMSSD samples whose midpoints lie in asleep stages), written by the night read from the RMSSD query it
   already ran, which now also returns the samples' end dates (`HealthQuerying.rmssdSampleIntervals`). nil is not encoded, so a
   night without RMSSD keeps HK-4's bytes; `quality` is outside `hasSameMeasurements`, so the key is written in place without a

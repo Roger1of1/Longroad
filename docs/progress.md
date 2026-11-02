@@ -1070,8 +1070,8 @@ docs) were traced through their callers; each fix below was checked against the 
     now gives ±1.6 with a VO2 max calibration and ±4.2 without; it gave ±2.1 only because it carried cuff readings (anyone without
     them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] Item 11 of the open
     decisions (the night-shift SRI fix) is also an AgeEngine output change; it could ride on this bump instead of a later one.
-- **DQ-1 in shadow: quality gates for Apple Watch nights (2 November 2026, the research report's recommendation 29, lane b;
-  shadow only: no engine output change, no version bump, storage additive).** Roger asked on 2 November 2026 to keep improving
+- **DQ-1 in shadow: quality gates for Apple Watch nights (2 November 2026, `ca681f43`; the research report's recommendation 29,
+  lane b; shadow only: no engine output change, no version bump, storage additive).** Roger asked on 2 November 2026 to keep improving
   the research recommendations overnight. Design note:
   [plans/2026-11-02-dq1-apple-night-quality-shadow.md](plans/2026-11-02-dq1-apple-night-quality-shadow.md).
   - **The shadow.** `Ingestion.AppleNightQualityShadow` (`dq1-apple-night-shadow 1.0.0`) puts, for each Apple night, what it
