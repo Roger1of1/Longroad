@@ -47,6 +47,21 @@ public enum ReplaySeed {
         case contraceptionLogging = 18
         /// Apple 口径的白天负荷（活动能量）的逐夜噪声（车道 I T33b，`AppleLoadModel`，裁定 R-P7-I24）。
         case appleLoad = 19
+        /// TS-6 realism variants (`docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, section 3.8), G1: the
+        /// wear class (per person: 1 uniform) and, per night, 3 uniforms (WHOOP short-miss chain, long-gap start, long-gap length).
+        /// Shared by both paths, so a person's long gaps fall on the same nights on WHOOP and Apple (`RealismModel`).
+        case realismWear = 20
+        /// G1, Apple path: the short-miss chain (per night: 1 uniform).
+        case realismAppleWear = 21
+        /// G2: Student-t scales for the nightly innovations of ln RMSSD, respiratory rate and skin temperature (per night: 24
+        /// Gaussians, 8 per channel).
+        case realismTails = 22
+        /// G2, Apple path: Student-t scales for Apple's ln RMSSD, respiratory-rate and wrist-temperature device noise (per night:
+        /// 24 Gaussians, 8 per channel).
+        case realismAppleTails = 23
+        /// G5 (d): short nights (per person: 1 uniform, the probability; per night: 2 uniforms, whether the night is short and its
+        /// length).
+        case realismSleep = 24
     }
 
     /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。

@@ -37,6 +37,11 @@ and "RD-1".
   rule (Alavi et al. 2022) and a Snyder-style CuSum (Mishra et al. 2020), reimplemented from the papers' Methods and run beside
   Longroad's acute rule on the lab's null and acute populations, detection against alert rate at matched budgets
   (`EngineReplayCLI --comparators`, section 38; preregistered in `docs/plans/2026-11-02-ac1-external-comparators-preregistration.md`).
+- TS-6 realism variants in the replay lab (Roger approved the preregistration on 2 November 2026): new null data variants that make
+  the synthetic users' wear, nightly noise, tails, skin temperature, sleep and weekend drinking look like the LifeSnaps data,
+  each built from the production person on new random streams and checked against a realism gate before any replay
+  (`EngineReplayCLI --realism`, section 39; `tools/replay-realism` `--variant` and `--gate`). Every existing scenario stays bit for
+  bit; nothing in the engines or the app changes.
 - RD-1, shadow only (research report, 2 November 2026): the slope tier gets a probability vector that is never shown. The engine
   service records the settled day's band uncertainty, the issued-readiness record carries P(tier = k), and lr-inspect section 12
   scores it against tomorrow's issued tier (draft EV-4 targets). No engine output, version or fingerprint changed.
@@ -84,6 +89,11 @@ and "RD-1".
   new stamp, and nothing settles again or replays.
 - Replay lab: a new section 38 (`--comparators`, AC-1). No engine output, existing replay section, preset or random stream changed
   (the existing `--preset smoke` report is byte-identical).
+- Replay lab, TS-6 realism variants (Stage A of `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`): eleven
+  appended data variants, random streams 20–24, `--realism` and a new section 39, and the tools' `--variant`, `--levels` and
+  `--gate`. No engine output, existing replay section, preset, random stream or draw count changed: the `--preset smoke` report
+  and `--final --preset apple` are byte-identical before and after on Linux; `NightPlan` keeps the night's raw draws and
+  `DayTrace` the step-0 reset kind, which change no value.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

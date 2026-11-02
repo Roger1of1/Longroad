@@ -46,6 +46,8 @@ public struct HRVWander: Sendable, Equatable {
         case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly, .appleWatch, .appleWatchFullWear, .appleWatchQuietRHR,
              .appleWatchQuietRespiration, .appleWatchWristTemperatureEverywhere, .appleWatchAllIdeal,
              .appleWatchLoadNone, .appleWatchLoadStrain, .appleWatchLoadColumn: nil
+        case .realismWear, .appleWatchRealismWear, .realismTails, .realismHRVNoise, .realismSkinTemperature, .realismSleep,
+             .realismSleepWeekend, .realismAll, .realismAllRealWear, .appleWatchRealismAll, .appleWatchRealismAllRealWear: nil
         }
     }
 

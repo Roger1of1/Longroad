@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (the TS-6 realism variants: Stage A in the replay lab; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1281,6 +1281,42 @@ docs) were traced through their callers; each fix below was checked against the 
   WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
   a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
   same alert rate), as recommended in the morning summary.
+- **TS-6 realism variants, Stage A (2 November 2026; the approved
+  [preregistration](plans/2026-11-02-replay-realism-generator-preregistration.md), section 12 item 2; lab and tools only, no
+  engine or app change, no version bump). No variant was dumped or replayed before this commit.**
+  - **Variants (`Sources/EngineReplayLab`).** Eleven data variants appended to `ReplayScenario.DataVariant` (`realismWear` …
+    `appleWatchRealismAllRealWear`, V1–V7ar of section 3.8) and random streams 20–24 appended to `ReplaySeed.Stream`.
+    `RealismModel.apply` builds the variant person from the production person: per-person parameters are the person's own draw
+    mapped linearly onto the new interval, nightly changes reuse the night's production draws (now kept in the plan as
+    `NightPlan.draws`, which changes no value), new numbers come only from streams 20–24 with fixed counts. G1 (wear class, long
+    gaps shared by both paths, a WHOOP and an Apple short-miss chain), G2 (Student-t innovations, also for Apple's device noise),
+    G3, G4 (the skin AR(1) rebuilt with the new φ), G5 (the workday share both ways, short nights from stream 24, the 60-minute
+    clamp in `PhysiologyModel` and `AppleReadingModel`) and G6 (the night's production uniform under the new multiplier), every
+    declared level (`RealismLevels`, `--levels` grammar), V7a's two Apple device-noise settings, and V7r / V7ar without forced
+    wear. `SyntheticUser.realized(for:)` gives each data variant its person; `UserReplay.run` and `PhysiologyModel.observe` read
+    it, so records, behaviour truth, check-ins, daytime heart rate, SRI truth and attribution all see the variant.
+    `DayTrace.resetKind` records the engine's step-0 reset for metric (b).
+  - **Replay (`--realism`, `RealismReplay`, `ReplayReport+Realism`).** Section 7.1's arms (27 scenarios on `full` / `holdout`,
+    12 on `apple` / `apple-holdout`), metrics (a)–(o) in a new section 39 (markers `replay-results-realism`, `-holdout`, `-apple`,
+    `-apple-holdout`). The CLI refuses to run until the gate's record is committed (`RealismGateRecord.current`, check S7).
+    `AssociationTally` gains per-behaviour reported counts and the short-sleep days (no existing table reads them).
+  - **Tools.** `dump-synthetic.sh` / `synthetic-dump/main.swift` take `--variant`, `--levels` and `--mechanisms`;
+    `realism.py --gate VARIANT` prints the typed targets and guards of sections 4.3–4.4, every statistic against its tolerance,
+    gaps per person-year on whole records, and the level the section 4.5 rule reads off a dump. Without the flags both tools
+    behave as before.
+  - **Tests (`RealismVariantTests`):** S1 (the existing cases and streams unchanged, production reads the production person),
+    S2 (each variant moves only the observation, plan and trait fields section 3 names, Apple readings change only in wear),
+    S4 (fixed draw counts on streams 20–24), S5 (V7r's null equals V7's, V7ar's V7a's), S6 (determinism, parallel = sequential),
+    the declared constants (E[L] 12.82, P(L ≥ 15) 0.284, hazards 0.0702 / 0.00083) and section 3.6 (d)'s check that the lab's
+    assemblers keep a short night as the main sleep. Two existing tests that list every case were extended for the new cases
+    (`AppleCohortTests.ablationPreset`, `ReplayReportTests.sectionMarkersAreDistinct`); no other existing test changed.
+  - **S1 on Linux:** the `--preset smoke` report is byte-identical before and after; `--final --preset apple` is byte-identical
+    before and after and equals section 37a. of `docs/replay-results.md` apart from the command line. `run.sh` 2,601 tests in
+    388 suites, exit 0 (2,587 in 387 before). `realism.py` without `--gate` prints what it printed before.
+  - **Found, not foreseen by the preregistration (reported, not changed):** on a phone `SleepSessionBuilder` keeps a main sleep
+    only from 3 hours asleep, so a short Apple Watch night (G5 (d)) would not be a night at all; the lab's Apple assembler builds
+    the session itself and keeps it. Section 3.6 (d) expected production to keep it. The acute rules start on day 28 after the
+    first scored night (a day count), not after 28 scored nights as section 2 and metric (b) say; table C reports the engine's rule.
 - **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
   2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
   typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the
