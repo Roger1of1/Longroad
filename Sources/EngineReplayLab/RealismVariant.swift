@@ -237,8 +237,45 @@ public enum RealismGateRecord {
         public let statistics: [String: String]
     }
 
-    /// The committed record, or nil before the gate has run.
-    public static let current: Record? = nil
+    /// The committed record, or nil before the gate has run. Recorded on 2 November 2026 on Linux (the TS-6 report's section 9):
+    /// V1 failed on the holdout seeds (T1.6), V2 on its fallback level (T2.1) and V7a on its wrist-temperature alternative
+    /// (T4.2); V1a, V3, V4, V5, V6 and V7 (G3–G6) passed on the tuning and the holdout seeds. V7 holds G3–G6 (V1 and V2
+    /// failed), and V7a, which would hold the same, failed, so V7ar is not run either.
+    public static let current: Record? = Record(
+        levels: gateLevels,
+        passed: [
+            .appleWatchRealismWear, .realismHRVNoise, .realismSkinTemperature, .realismSleep, .realismSleepWeekend, .realismAll,
+            .realismAllRealWear,
+        ],
+        combinedMechanisms: [.hrvNoise, .skinTemperature, .sleep, .weekendDrinking],
+        reference: "docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026)",
+        statistics: [
+            "V1": "failed: holdout T1.6 1.045 > 1.0 (tuning seeds at g1.s=stronger all inside: T1.1 89.7 %, T1.3 0.543, "
+                + "T1.5 2.01, T1.6 0.617; at primary T1.5 1.34 was below)",
+            "V1a": "passed at g1.s=stronger: T1a.1 77.6 % / 76.9 %, T1a.2 0.513 / 0.563, T1a.3 2.06 / 3.07, T1a.4 0.586 / 0.995 "
+                + "(tuning / holdout)",
+            "V2": "failed: T2.1 1.314 % at ln RMSSD ν 4 and 1.593 % at the stronger ν 3 (band [1.60, 3.60] %)",
+            "V3": "passed at primary: T3.1 0.226 / 0.214",
+            "V4": "passed at primary: T4.1 0.482 / 0.504 °C, T4.2 0.219 / 0.217",
+            "V5": "passed at primary: T5.1 65.8 / 65.5, T5.2 78.9 / 79.1, T5.3 1.69 % / 1.75 %, T5.5 72.8 / 71.8, "
+                + "T5.7 36.9 / 37.1, T5.8 66.0 / 72.3, T5.9 10.6 / 7.7",
+            "V6": "passed at primary: T6.1 1.29 / 1.52 bpm, T6.2 −0.038 / −0.043; T5.7 33.7 / 33.6, T5.9 14.7 / 13.3",
+            "V7": "passed (G3–G6): T3.1 0.224 / 0.213, T4.1 0.481 / 0.504, T4.2 0.220 / 0.220, T6.1 1.29 / 1.52; the G5 rows "
+                + "as V6",
+            "V7r": "follows V7 (its null run equals V7's, check S5)",
+            "V7a": "failed: T4.1a 0.541 above and T4.2a 0.158 below at production's wrist noise; with the alternative "
+                + "0.15 °C T4.2a 0.187, still below [0.20, 0.26]",
+            "V7ar": "follows V7a: not run",
+        ]
+    )
+
+    /// The levels the gate fixed: G1's s at its stronger level (V1's T1.5 was below its band at primary), every other
+    /// setting at primary (V2's ν for ln RMSSD moved to stronger and failed, so G2 is not used).
+    static var gateLevels: RealismLevels {
+        var levels = RealismLevels()
+        levels.intermittentShare = .stronger
+        return levels
+    }
 
     /// The levels the variants use in the replay: the gate's, or primary before the gate.
     public static var levels: RealismLevels { current?.levels ?? .primary }

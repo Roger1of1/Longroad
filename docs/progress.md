@@ -1317,6 +1317,20 @@ docs) were traced through their callers; each fix below was checked against the 
     only from 3 hours asleep, so a short Apple Watch night (G5 (d)) would not be a night at all; the lab's Apple assembler builds
     the session itself and keeps it. Section 3.6 (d) expected production to keep it. The acute rules start on day 28 after the
     first scored night (a day count), not after 28 scored nights as section 2 and metric (b) say; table C reports the engine's rule.
+- **TS-6 realism gate (2 November 2026, on Linux from `898cbb8d`; the preregistration's section 4.5, before any replay of a
+  realism variant).** Record: [research/2026-11-01-replay-realism.md section 9](research/2026-11-01-replay-realism.md#9-the-realism-gate-of-the-generator-preregistration-2-november-2026);
+  in code `RealismGateRecord.current` (levels `g1.s=stronger`, every other setting primary). LifeSnaps fetched again into a
+  scratch directory outside the repository and deleted afterwards. S0g: a fresh production dump reproduces TS-6's tables.
+  - **Pass (tuning and holdout seeds):** V1a (G1 on the Apple path; T1a.1–T1a.4 inside, T1a.4 0.586 / 0.995), V3 (T3.1 0.226 /
+    0.214), V4, V5 (all seven settings at primary), V6 (T6.1 1.29 / 1.52 bpm) and V7 with G3–G6 (V7r follows it).
+  - **Fail, not replayed:** V1 (holdout T1.6 1.045 > 1.0 after s moved to its stronger level on the tuning seeds), V2 (T2.1
+    1.314 % and, at the stronger ν, 1.593 % < 1.60 %), V7a (wrist temperature: T4.2a 0.187 < 0.20 even with the 0.15 °C
+    alternative), so V7ar too.
+  - **Not foreseen, reported (TS-6 section 9.4):** check S3 does not hold as stated (the declared clamp at |e'| ≤ 6 and the
+    median of window SDs under heavy tails lower the SD 2–6 %; the code keeps the pooled variance; G2 failed anyway); V1 failed
+    but V1a passed, and section 4.5 has no rule for it: V7a was given V7's mechanisms as written (no G1), the other reading is
+    Roger's to decide; G1's gap rate rests on a class draw over 120 users (11 intermittent users on the tuning seeds, 21 on the
+    holdout seeds at s 0.15), which moves it by about ± 30 % between seed sets.
 - **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
   2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
   typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the

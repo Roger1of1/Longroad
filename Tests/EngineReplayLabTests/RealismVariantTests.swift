@@ -108,7 +108,7 @@ struct RealismVariantTests {
     @Test("S2: traits and plans change only in the named parameters; per-person maps keep the person's rank")
     func traitsAndPlansChangeOnlyNamedFields() {
         for user in Self.users {
-            let levels = RealismLevels.primary
+            let levels = RealismGateRecord.levels
             let v1 = user.realized(for: .realismWear)
             #expect(v1.traits == user.traits)
             #expect(zip(v1.nights, user.nights).allSatisfy { $0.replacing(isRecorded: $1.isRecorded, drinks: nil, noise: $0.noise) == $1 })
@@ -183,7 +183,7 @@ struct RealismVariantTests {
                 if let pt = p.wristTemperature, let vt = v.wristTemperature { #expect(pt == vt) }
             }
             // The worn nights are the variant's wear process, shared long gaps included.
-            let wear = RealismModel.wearProcess(user: user, levels: .primary)
+            let wear = RealismModel.wearProcess(user: user, levels: RealismGateRecord.levels)
             #expect(variant.map { $0 != nil } == wear.appleWorn)
             #expect(v1a.nights.map(\.isRecorded) == wear.whoopRecorded)
             #expect(zip(wear.longGap, wear.appleWorn).allSatisfy { !$0 || !$1 })
@@ -304,6 +304,27 @@ struct RealismVariantTests {
         #expect(sequential == parallel)
         let report = ReplayReport.realismMarkdown(sequential, command: "test", section: .realism)
         #expect(report.contains("### 39.Ω.") && report.contains("### 39.B.") && report.contains("### 39.AG."))
+    }
+
+    // MARK: - The gate's record (section 4.5 item 6)
+
+    @Test("The gate's record: its levels, the variants that passed, V7's mechanisms and the arms each preset runs")
+    func gateRecord() throws {
+        let record = try #require(RealismGateRecord.current)
+        #expect(record.levels.description == "g1.s=stronger")
+        #expect(record.combinedMechanisms == [.hrvNoise, .skinTemperature, .sleep, .weekendDrinking])
+        #expect(RealismVariant(.realismAll)?.mechanisms == record.combinedMechanisms)
+        // A real-wear variant follows its forced-wear twin.
+        #expect(record.passed.contains(.realismAll) == record.passed.contains(.realismAllRealWear))
+        #expect(record.passed.contains(.appleWatchRealismAll) == record.passed.contains(.appleWatchRealismAllRealWear))
+        #expect(record.passed.isSubset(of: Set(RealismVariant.dataVariants)))
+        let full = RealismReplay.split(RealismReplay.Preset.full.arms, record: record)
+        #expect(full.run.map(\.id) == ["P", "V3", "V4", "V5", "V6", "V7", "V7r"])
+        #expect(full.notRun.map(\.id) == ["V1", "V2"])
+        let apple = RealismReplay.split(RealismReplay.Preset.apple.arms, record: record)
+        #expect(apple.run.map(\.id) == ["P", "V7", "P-Apple", "V1a"])
+        #expect(apple.notRun.map(\.id) == ["V7a", "V7ar"])
+        #expect(Set(record.statistics.keys) == Set(RealismVariant.dataVariants.compactMap { RealismVariant($0)?.id }))
     }
 
     // MARK: - Declared constants (section 3)
