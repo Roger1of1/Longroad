@@ -2,8 +2,8 @@
 
 Date: 2 November 2026. Base: `claude/sleepy-meitner-fcf9up` at `a0aadf8d` (ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.9.0,
 Insights 1.3.0).
-Status: **DRAFT, awaiting Roger's approval.** Nothing in sections 4 and 7–12 is implemented or run until the Approval line at the end
-is filled in. This document was written before any code change, before any synthetic dump of a variant and before any replay. No
+Status: **Approved by Roger on 2 November 2026** (see Approval); the text below was written before the approval.
+This document was written before any code change, before any synthetic dump of a variant and before any replay. No
 number in it comes from a run of a variant: the values marked "expected" are worked out by hand from the TS-6 report's numbers and
 the generator's formulas, and the realism gate (section 4) decides.
 
@@ -730,8 +730,12 @@ Never run these for this work:
 
 ## Approval
 
-Approval: ____________________ (Roger; date). Until this line is filled in, this preregistration is a draft and nothing in sections 4
-and 7–12 runs.
+Approval: **Roger, 2 November 2026** ("按你的思路走可以", on the summary of this draft). The section 13 questions are answered as
+recommended: (1) LifeSnaps targets now, Apple-specific targets later in a new preregistration; (2) the lab's Apple wear level stays;
+(3) Apple's device noise may be lowered as section 3.5 states; (4) G5 as drafted, with the habitual-onset spread in G5; (5) one
+declared fallback per setting; (6) the official macOS run goes with the next close-out round. Roger also set the priority the same
+day: Apple Watch is the product's main body and WHOOP stays a hidden feature, kept but not pursued, so the Apple forms of the
+variants come first and the WHOOP forms are run only as the draft already lists them. Sections 4 and 7–12 may now run in order.
 
 ## Attribution
 

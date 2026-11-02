@@ -64,6 +64,10 @@ preference.
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
 
+- 2 November 2026: Apple Watch is the product's main body. WHOOP stays as it is, a hidden or internal feature (or later a separate
+  WHOOP-only build), with its foundations and research kept but not pursued: "目前主体时Apple Watch所以这部分可以放一边（只要不丢掉就行）".
+  So new research, shadow work and validation put the Apple path first; WHOOP code and tests stay green and nothing of it is
+  removed.
 - Longroad shows trends and gentle reminders through one picture (slope, weather, the figure's age and spirit), not
   precise numbers. Forecasts should feel uncannily right, so that users are delighted (26 September 2026). State and
   energy forecasting only, never disease prediction (research handoff).

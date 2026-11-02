@@ -1273,6 +1273,14 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Roger's answers of 2 November 2026 (morning):** "按你的思路走可以" to the three documents awaiting him, as recommended:
+  the replay realism generator preregistration (`plans/2026-11-02-replay-realism-generator-preregistration.md`, approved with the
+  six section 13 answers as recommended; the official macOS run goes with the next close-out), the RD-1 validation targets
+  (`plans/2026-11-02-rd1-slope-tier-validation-targets.md`, approved: lr-inspect section 12 is now a declared evaluation), and the
+  AC-1 approval note (confirmed). The priority he set the same day (also in `working-with-roger.md`): Apple Watch is the main body;
+  WHOOP stays a hidden or internal feature, kept intact but not pursued. Next: the approved realism variants (Apple forms first) and
+  a preregistration for the Apple acute-detection gap AC-1 found (a plain three-night RHR rule beat Longroad on Apple data at the
+  same alert rate), as recommended in the morning summary.
 - **Xcode Cloud build 23 (`927488c8`, Xcode 27.1): SUCCEEDED**, every package and UI test on the head with the night of
   2 November merged: AgeEngine 3.7.0 (blood pressure and the hypertension read out of body age, the night-shift SRI fix, the
   typical range wording), DQ-1 and RD-1 in shadow, AC-1's comparator arms, the TS-6 generator preregistration draft. Linux on the

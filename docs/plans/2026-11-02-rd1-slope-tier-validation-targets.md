@@ -1,8 +1,8 @@
-# Validation Targets (Draft): the Slope Tier's RD-1 Probabilities (E3)
+# Validation Targets: the Slope Tier's RD-1 Probabilities (E3)
 
 Date: 2 November 2026. Base: `claude/sleepy-meitner-fcf9up` after `a0aadf8d` (ModelEngine 2.19.0, AgeEngine 3.7.0, Insights 1.3.0,
 forecast-scoring 1.1.0, `rd1-band-uncertainty 1.0.0`).
-Status: **DRAFT** until the Approval line is filled in. No record of the evaluation period has been read.
+Status: **Approved by Roger on 2 November 2026** (see Approval). No record of the evaluation period had been read when it was approved.
 
 A partial copy of the [validation targets template](templates/validation-targets.md): it declares the target, the references and
 the minimums for endpoint E3 only, because those are the choices `lr-inspect` section 12 already applies to RD-1's tier
@@ -61,5 +61,6 @@ vector: `ModelEngine.SWCBandUncertainty` (`rd1-band-uncertainty 1.0.0`) and `Ins
 
 ## Approval
 
-Approval: ____________________ (Roger; date). Until this line is filled in, this document is a draft, and the lr-inspect lines are
-an operations view, not a preregistered result.
+Approval: **Roger, 2 November 2026** ("按你的思路走可以"). E3 as declared above is the preregistered scoring of RD-1's tier
+probabilities; lr-inspect section 12 is from now on a declared evaluation, not only an operations view. Endpoints E1, E2 and E4 still
+need a full copy of the template before any of them is evaluated.

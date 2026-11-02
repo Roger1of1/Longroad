@@ -170,4 +170,4 @@ is byte-identical before and after the change; **S2**, the comparator tallies ar
 
 Not required for this comparison: it adopts nothing and changes no output, and Roger asked on 2 November 2026 for the research
 recommendations to be pursued overnight. Using its result in any decision (a change to the acute layer, a Methods or marketing
-sentence) needs a separate preregistration and Roger's approval.
+sentence) needs a separate preregistration and Roger's approval. **Confirmed by Roger on 2 November 2026** ("按你的思路走可以").
