@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (body age without blood pressure, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (body age without blood pressure and the SRI past noon, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -673,7 +673,7 @@ docs) were traced through their callers; each fix below was checked against the 
     covered day's 12:00–14:00 counts as awake, so a perfectly regular night-shift sleeper scores 96.7 with one missed night (95.8
     with two, 100 when fully worn). `nightShiftMissingNightKnownIssue` holds it with `withKnownIssue`, so runs now end "with 3
     known issues". It fails once the engine is fixed. The fix, comparing only minutes covered on both days (GGIR's rule), changes
-    AgeEngine output and is Roger's decision.
+    AgeEngine output and is Roger's decision. (Fixed on 2 November 2026 in AgeEngine 3.7.0, open decision 11.)
   - Runtime added to the default suite: about 2 s on Linux (SBC 0.7, ModelEngine relations 0.6, AgeEngine 0.5, SceneEngine 0.2);
     the full SBC run adds about 8 s under `DV_SLOW_TESTS=1`. Linux (`tools/linux-check/run.sh`): 2,453 tests, the only failures
     the 16 known fingerprint tests. The `Package.swift` change and the Mac run wait for the next Mac round.
@@ -1006,6 +1006,35 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Sleep regularity for a sleep that runs past noon, open decision 11 (2 November 2026; folded into AgeEngine 3.7.0, which
+  has not left the branch, so no second bump):** Roger approved the recommendation ("fix with an AgeEngine bump in the next
+  engine round") with the others on 1 November; this is that round.
+  - **Rule.** The weekly SRI compares only minutes observed on both days (GGIR's rule, Phillips 2017's "only pairs of non-missing
+    time-points"). A sleep that starts before a sleep day's noon and ends after it fills that day's first minutes; when the night
+    before a day was not recorded, that day's first minutes are not observed, because the missing sleep may have filled them. So
+    in a pair (k, k+1) that follows an unrecorded night k−1, the minutes into which night k's sleep runs on day k+1 (`carriedOver`
+    in `SleepRegularityIndex`) are compared on neither day. The night before the window's first day counts as recorded when a
+    main sleep is anchored to it. Coverage, pairs, the ≥ 4 pairs gate and the smoothing are unchanged.
+  - **Before / after.** A regular 06:00–14:00 sleeper: one missed night 96.67 → 100 (missing sleep day 3 or 5), two missed (0 and
+    6) 95.83 → 100, all 256 patterns at +8 h and the sampled patterns at five offsets now 100 (`nightShiftMissingNightsKeepHundred`
+    replaces the known issue; Linux runs no longer report "3 known issues"). An irregular case, one sleep an hour longer after a
+    missed night: 93.33 → 98.29 (the hour still counts in the pair whose previous night is recorded). A week with no sleep past
+    noon after a missed night is bit for bit 3.6.0's (`unchangedWithoutSleepPastNoon` compares the bits on nine fixtures: missing
+    nights, naps, time zones, late onset, random).
+  - **Where it flows.** Body age's SRI term (`AgeInputsBuilder`), the weekly SRI chart (`SeriesInputsAssembler`) and lr-inspect
+    section 8's "new" value (its text now names the rule). **The replay lab does not follow it:** its preregistered coverage-aware
+    variant (phase 7 Task 6, `SRIVariant.coverageAware`, `SRIPreregistration`) now calls the frozen 3.4.0–3.6.0 rule,
+    `SleepRegularityIndex.legacySleepDayWeekly`, so section 16's U table and the preregistered criteria reproduce exactly; its
+    titles still say 3.4.0. No replay output moves and nothing was rerun. A later preregistration that wants the 3.7.0 rule in the
+    lab adds a variant for it.
+  - Docs: spec 6.3's SRI row, the 3.7.0 entry in `AgeEngine.swift`, architecture section 6, CHANGELOG. Methods does not describe
+    the missing-night rule, so it is unchanged.
+  - **Validation (Linux, on the tree that also holds the next commit's typical-range wording):** `run.sh` 2,530 tests in 382
+    suites, exit 0, no failure and, for the first time since TS-2, no known issue; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against
+    its stubs, AppCore and InspectCore with bodies, `AppCoreTests` (with `typicalRangeFollowsTheEngine`) and `InspectCoreTests`
+    type-check clean, no warning; `tools/strings.py check` clean. The Mac-only tests touched here run on the next Xcode Cloud
+    build or Mac round.
 - **Body age without blood pressure (2 November 2026, `1bb200a8`; AgeEngine 3.6.0 → 3.7.0):** Roger's yes to the merge also
   approved the recommendation for decision 12's F6 and the separate call on the hypertension read (both out of body age for 1.0,
   as the wellness wording audit and the EU launch research recommend). Done on the restarted branch:
@@ -1068,8 +1097,8 @@ docs) were traced through their callers; each fix below was checked against the 
     SDK's known gaps, none in the changed code; `tools/strings.py check` clean (ForbiddenList included).
   - **Open for Roger (nothing changed):** Methods and spec 6.4 say "a typical range is ±2–3 years". Spec 6.4's regression fixture
     now gives ±1.6 with a VO2 max calibration and ±4.2 without; it gave ±2.1 only because it carried cuff readings (anyone without
-    them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] Item 11 of the open
-    decisions (the night-shift SRI fix) is also an AgeEngine output change; it could ride on this bump instead of a later one.
+    them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] (Item 11 of the
+    open decisions, the night-shift SRI fix, rode on this bump: entry above.)
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
@@ -1291,7 +1320,7 @@ docs) were traced through their callers; each fix below was checked against the 
   items that waited for his yes (BG-2 with the system's progress display, the EU source pass, TS-6). Item 12's F6 has no
   recommendation and stays open (decided and done on 2 November 2026, see "Body age without blood pressure"). Where each
   stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now); 10 done with option B, schema 5.0.0,
-  pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 waits for the next engine round, as recommended; 12 in a
+  pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 done in AgeEngine 3.7.0 (2 November 2026); 12 in a
   lane; 13 waits for device check 75; 14 done.
 - **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open, done on
   2 November 2026 with AgeEngine 3.7.0, see "Body age without blood pressure"; no engine output change, no version bump, storage
@@ -1387,7 +1416,9 @@ docs) were traced through their callers; each fix below was checked against the 
   11. The sleep regularity index for a sleep that crosses the 12:00 grid line (a night shift 06:00–14:00): with a missed night the
      spill counts as awake on the next covered day, so a perfectly regular night-shift sleeper scores 96.7 instead of 100
      (`AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`, held as a known issue). The fix (compare only minutes covered
-     on both days) changes AgeEngine output. [Fix with an AgeEngine bump in the next engine round.]
+     on both days) changes AgeEngine output. [Fix with an AgeEngine bump in the next engine round.] **Decided by Roger on
+     1 November 2026 (the recommendation) and done on 2 November 2026 in AgeEngine 3.7.0 (entry "Sleep regularity for a sleep
+     that runs past noon" above).**
   12. Wellness wording (PR-2 audit, 1 November 2026): 17 rows, each with a suggested wording, plus notification behaviour.
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
