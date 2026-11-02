@@ -1005,6 +1005,12 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Mac round on `f80b07ee` (1 November 2026, `c52a924b`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
+  with `DV_SLOW_TESTS=1`: 4,454 tests in 696 suites, 0 failures (4 known issues); app and widget built in Debug, Release, Internal
+  and Beta with 0 warnings; release harness clean in all three release configurations; 71 UI tests, 0 failures (1 skipped); 155
+  screenshots brought back. This head carries all of 1 November's work, so schema 5.0.0's migration and fixture tests have now
+  also passed on Roger's own Mac. The branch is validated for a merge into `main`, which waits for Roger's explicit approval of
+  that merge (CLAUDE.md); device checks 76–78 are still to run on a phone.
 - **Xcode Cloud build 22 (`8df2240a`, Xcode 27.1): SUCCEEDED**, every package test and every UI test on the head with
   everything of 1 November merged: schema 5.0.0 (decision 10), decisions 12 and 14, BG-2, PR-3, the store fixtures. The UI tests
   launch the app on a fresh simulator, so its store is created at 5.0.0. Next: Roger's Mac round on this head, then device checks
