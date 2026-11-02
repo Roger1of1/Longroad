@@ -69,6 +69,12 @@ The full procedures are in `clips/POSES.md` ("From one sentence", "From a drawin
 - (e) **Pose from a drawing**: `node tools/pose.js grid <drawing.png>`, read the joint centres off the grid (the Read tool shows it),
   write `<drawing>.landmarks.json`, then `node tools/pose.js fit <drawing.png> <drawing>.landmarks.json --name <n>` and read
   `<n>-overlay.png`; move a point that is off and fit again; `save`. Only the skeleton is fitted; never trace or generate the art.
+  **A key pose of an action from her sketch** (she draws its strongest moment; a sleeve bunched or a hand bent that the bones cannot
+  make): click the joints, the ground line's two ends and a few outline points on what she changed in `build/pose-fit.html`, then
+  `node tools/keypose.js fit <photo> <points.json> --clip <clip> --at <t> --picture` (skeleton advice, `--adopt` a channel, and a
+  small deformation of her parts), `node tools/keypose.js key <clip> <name>.keypose.json --at <t> …` (a clip format version 5
+  variant, outside `clips/`: the app does not read version 5 yet), then `motion.js compare`. Method, limits and the spec for her
+  sketch: `docs/research/2026-11-02-keypose-from-sketch.md`.
 - (f) **New figure or age**: `/usr/bin/python3 tools/character.py add <file.psd | PNG folder> --name <id> --title 中文 --age old`, then
   `/usr/bin/python3 tools/character.py check <id>` (report plus `characters/<id>/check.jpg`). Every motion and pose command then takes
   `--character <id>` (`node tools/motion.js make <clip> --character <id> --style old`, `node tools/pose.js sheet --character <id>`).

@@ -33,7 +33,7 @@ function drawGhosts(E, fig, gl, V) {
   const prevCol = hexRGB(css('--prev')), nextCol = hexRGB(css('--next')), standCol = hexRGB(css('--ink-3'));
   let cleared = false, n = 0;
   const one = (o, col, alpha, dx) => {
-    const Bn = rig.pose(o.J), sx = (dx || 0) * V.s * E.dpr, sy = -(dx || 0) * Math.tan(E.clip.stage.slope * Math.PI / 180) * V.s * E.dpr;
+    const Bn = rig.pose(o.J, o.deform), sx = (dx || 0) * V.s * E.dpr, sy = -(dx || 0) * Math.tan(E.clip.stage.slope * Math.PI / 180) * V.s * E.dpr;
     if (G.style === 'lines') { drawStick(E, o.J, V, `rgba(${col.map(c => Math.round(c * 255)).join(',')},${Math.min(1, alpha * 2.2)})`, dx || 0); n++; return; }
     fig.draw(gl.scale, gl.ox + sx, gl.oy + sy, 2, col, { clear: !cleared, alpha, swaps: o.swaps, order: o.order ? fig.orderFor(o.order) : null, bones: Bn });
     cleared = true; n++;

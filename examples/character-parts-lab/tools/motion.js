@@ -33,8 +33,9 @@
 // preview writes <name>.gif (the scene of the review GIFs: walk in, stop, act, walk on), <name>-sheet.png (a contact sheet: frames
 // across the clip with onion skin) and <name>-paths.png (the paths of the head, hands, hip and ankles, and their speeds). compare
 // writes the same side by side, its scenes in the Home picture's taller shape so the figure stays large (--tall false: the wide one);
-// --gif plain draws the figures large on paper, from the clip's start. Default folder: build/motion/ (ignored by git). tune and apply
-// print the result to stdout unless --out is given, and a one-line summary per operation to stderr. make writes into build/motion/<name>/
+// --gif plain draws the figures large on paper, from the clip's start; with --focus x0,y0,x1,y1 (rig units from the clip's start, y up)
+// it draws only that box, a close-up (the arm of a scratch: --focus -0.9,3.7,1.1,5.7). Default folder: build/motion/ (ignored by
+// git). tune and apply print the result to stdout unless --out is given, and a one-line summary per operation to stderr. make writes into build/motion/<name>/
 // by default: the clip(s), <name>.gif and <name>-sheet.png (with variants or --against: <name>-compare.gif and -sheet.png), and prints one
 // paragraph per clip ending in a verdict (ready to show, look closely, fix first). --character <id> picks the figure
 // (tools/motion/context.js lab({ character }); docs/handoffs/characters.md).
@@ -202,7 +203,8 @@ async function cmdPreview(L, argv, compare) {
   const { render } = require('./motion/render.js');
   const out = opts.out || path.join(L.ROOT, 'build', 'motion');
   const r = await render(items.map(({ clips, name, label, play }) => ({ clips, name, label, play })), { out, base, gif: opts.gif || 'scene', count: opts.count || 12, moves, slope: opts.slope === undefined ? 5 : opts.slope,
-    sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}), ...(opts.width ? { width: +opts.width } : {}) });
+    sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}), ...(opts.width ? { width: +opts.width } : {}),
+    ...(opts.focus ? { focus: String(opts.focus).split(',').map(Number) } : {}) });
   for (const f of r.written) console.log(f);
 }
 

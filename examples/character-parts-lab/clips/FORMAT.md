@@ -1,4 +1,4 @@
-# Action clip format, versions 1 to 4
+# Action clip format, versions 1 to 5
 
 Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
 read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
@@ -10,7 +10,9 @@ Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additiv
 with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)); version 3 (feet by stance and relative foot
 targets, so a clip moves a foot from wherever it stands) on `claude/feet-relative`, 30 October 2026
 ([Version 3](#version-3-what-it-adds)); version 4 (cyclic loops, so a held loop does not stop at its seam) on `claude/smooth-core`,
-1 November 2026 ([Version 4](#version-4-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
+1 November 2026 ([Version 4](#version-4-what-it-adds)); version 5 (corrective deformations of her painted parts, fitted to the
+illustrator's sketch of a key pose and keyed like any channel) on `claude/keypose-fit`, 2 November 2026, **a proposal: the lab's JS
+player only** ([Version 5](#version-5-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
 `claude/player-v2` and version 3 since `claude/feet-relative`, matching the JS one within 0.01 px on golden frames and stills
 (`tools/figure-rig/export_clip_poses.js`, `Tests/FigureRigTests/ClipGoldenTests.swift`); since `claude/animation-main` (31 October
 2026) it is the app's only player. In the app, Release plays one clip: the stretch at a focus session's end, the version 1
@@ -31,7 +33,7 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `format`, `version` | required | `"longroad-clip"`, and `1`, `2`, `3` or `4`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**, version 4 keys **v4**; [Versioning](#versioning)). |
+| `format`, `version` | required | `"longroad-clip"`, and `1`, `2`, `3`, `4` or `5`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**, version 4 keys **v4**, version 5 keys **v5**; [Versioning](#versioning)). |
 | `name` | required | `lower_snake_case`; the file name. |
 | `title`, `note` | | Chinese title for people; a note for the next animator. |
 | `duration` | required | Seconds. |
@@ -49,6 +51,7 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 | `events` | `[]` | `{ t, name, data? }`, times not decreasing. |
 | `pins` | none | **v2**: foot locks, `{ foot0?, foot1? }`, key tracks 0..1 ([Player](#player)); **v3** also `footFront`, `footBack` ([Feet](#feet-by-stance-and-relative-foot-targets-v3)). |
 | `springs` | none | **v2**: spring settings while the clip plays, `{ <spring>: { field: number, mix?: keys } }` ([Springs](#springs-v2)). |
+| `deform` | none | **v5**: corrective deformations of her painted parts, `{ <part>: { box, lattice, shapes, weight } }` ([Deform](#deform-v5)). |
 
 A reader fills in the version 1 defaults; it does not add version 2 keys, so a version 1 file stays version 1 when written back.
 
@@ -308,6 +311,57 @@ the face, the hair, the scarf). Arrangements move parts to just after another pa
 `farm_near` and `hand_near` after `hair` (the near arm in front of the head); `nearHandFront` puts only `hand_near` there (a hand
 on the head while the arm passes behind it). The topmost instance with weight ≥ 0.5 and a non-null value decides.
 
+## Deform (v5)
+
+Proposal, 2 November 2026 (`claude/keypose-fit`; [the research](../../../docs/research/2026-11-02-keypose-from-sketch.md)). The
+illustrator draws the strongest moment of a hard action; `tools/keypose.js` fits the figure to her sketch, the skeleton and then,
+where the rig alone cannot bring a part's painted outline onto her line (a sleeve bunching at a bent elbow, a cuff, a hand's shape),
+a small deformation of that part. A clip keys the deformation like any channel and the player draws the in-betweens. Her pixels
+only move: every vertex of a part's mesh keeps its place in her painting (its UV); nothing is drawn or generated.
+
+`deform.<part>` names a first-PSD part or a step 2 slot (the `swaps` names). A part the drawn art set lacks is skipped; the first
+PSD's `torso` is the slots' `pelvis` and `chest` (the same PSD pixels), and the other way round.
+
+| Key | Meaning |
+| --- | --- |
+| `box` | `[x0, y0, x1, y1]`: the lattice's extent in the drawn art, PSD px as the parts' boxes (`art/parts.json`); its first and last control points sit on its corners. |
+| `lattice` | `[nx, ny]`, whole numbers 2 to 16: control points across and down. |
+| `shapes` | `{ <name>: [[dx, dy], ...] }`, at least one: `nx × ny` control offsets, row by row from the box's top left, in PSD px (x right, y down, as the art is drawn), each within ±64. |
+| `weight` | `{ <name>: keys }`: one key track per shape, values 0..1, sampled like any numeric channel (easings, `tin`/`tout`, the clip's cyclic seam). |
+
+**The offset at a rest point** `p` (PSD px) is the shapes' offsets mixed by their weights, each the uniform cubic B-spline of its
+control offsets. With `u = (p.x − x0) / (x1 − x0) · (nx − 1)` and `v` likewise:
+
+```text
+Δ(p) = Σ_shape weight_shape · Σ_{i, j} N(u − i) · N(v − j) · offset_shape[j · nx + i]
+N(t) = 2/3 − t² + |t|³/2  for |t| ≤ 1;   (2 − |t|)³ / 6  for 1 ≤ |t| ≤ 2;   0 beyond
+```
+
+So it is smooth (C2), never larger than the largest control offset, and zero two grid steps outside the box (control points beyond
+the box count as zero): a lattice cannot move anything far from the part it was fitted to (`latticeOffset` in `lab/rig.js`).
+
+**Applying it.** Each vertex of the part's mesh (every attachment of a slot, each with its own box: the lattice is in PSD px, not in
+an image's box) moves its rest point by `Δ` (PSD px to rig units: `x / 240`, `−y / 240`). It is then skinned exactly as before, with
+the bone weights and the limb curve's segment of its **undisplaced** point (`rig.pose(J, deform)`; `skinDeformed` in `lab/rig.js`).
+The deformation is therefore in the part's own drawn frame: it turns and bends with the bones, so a sleeve bunched at the peak of a
+raise stays bunched along the arm through the in-betweens. Without `deform` every vertex is skinned bit for bit as before.
+
+**Layering**, as the channels: sampling gives, per part, each shape with its weight. An `override` clip's part replaces what is
+below by the instance's weight `w` (the shapes below are scaled by `1 − w`, its own by `w`); an `additive` clip's adds its shapes
+by `w`. A shape with weight 0 is dropped. With `overlap` (v4) a part's weights are sampled at its bone's lagged time
+(`DEFORM_BONE`: the forearm and hand parts with their bones, the neck, the head's parts with the head). The player's frame carries
+`deform` (`{ part: [[{ box, lattice }, offsets, weight], ...] }`) only while some part has a shape with weight above 0, for
+`rig.pose(J, frame.deform)`; `evalStatic` returns the clip's at full weight.
+
+**What a fit guarantees, and the lint.** `tools/keypose.js` keeps every triangle of a deformed part's meshes from turning over or
+keeping less than 0.3 of its area, at rest and in the fitted pose (where the pose itself has not folded the limb); keeps every vertex
+within 28 PSD px; and at every joint the part shares with another holds the two parts' offsets together near the pivot (a part that
+is not deformed holds its neighbour still there), so no seam opens. `tools/clip_check.js` fails a shape that turns a triangle over
+or squeezes one below 0.3 at rest, or names a part the art lacks, and warns past 28 px.
+
+**Characters.** A lattice corrects one painting: its box is in that PSD's pixels, so `retargetClip` drops `deform` on another body
+(fit the sketch again on that body's art).
+
 ## Events, entry, exit, loops
 
 - Events fire when the instance's time passes them (`t_prev < t ≤ t_now`; across a loop wrap, both ends). Names: `footPlant`
@@ -553,14 +607,14 @@ rejecting them; it refuses versions it does not implement, which is why a new ke
 and 3:
 
 1. A file says the lowest version that has every key it uses: a file using no version 2 key stays `1` (and stays byte-identical
-   when written back), one using a version 3 key says `3`, one using a version 4 key `4`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
+   when written back), one using a version 3 key says `3`, one using a version 4 key `4`, one using a version 5 key `5`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
    keys need it (`byVersion`).
-2. A reader accepts 1, 2, 3 and 4, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
+2. A reader accepts 1, 2, 3, 4 and 5, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
    of the version it says): "version 2 cannot use ik.footBack: set version 3".
 3. A reader of version 3 or 4 reads older files exactly as before: their keys keep their meaning and the player plays them as
    before (the walk is unchanged bit for bit). The changes for every version: the standing feet's fix (version 2, above) and the
    additive hand-over (version 3, "Hand-over"), which changes only clips that key `root.x` additively.
-4. Additions within a version are not allowed; a later addition is version 5.
+4. Additions within a version are not allowed; a later addition is version 6.
 
 ## Version 2: what it adds
 
@@ -607,6 +661,19 @@ The complete list (each optional; absent, version 3's behaviour):
 
 `idle_breathe`, `sit_idle` and `hands_on_knees` use it (1 November 2026). `idle_breathe` had shared slopes set by hand at its seam
 (`tin`/`tout`); the cyclic rule replaces them with the slope across the wrap.
+
+## Version 5: what it adds
+
+Proposal (2 November 2026, `claude/keypose-fit`): the lab's JavaScript player reads it; the Swift player does not yet (it refuses
+version 5, as it refuses any version it does not implement), and no bundled clip uses it. The complete list (optional; absent,
+version 4's behaviour):
+
+| Where | Key | Values |
+| --- | --- | --- |
+| top level | `deform` | `{ <part>: { box, lattice, shapes, weight } }`: corrective deformations of her painted parts ([Deform](#deform-v5)) |
+
+What the Swift side needs to read it: [the research note](../../../docs/research/2026-11-02-keypose-from-sketch.md), "The Swift
+side".
 
 ## Example
 

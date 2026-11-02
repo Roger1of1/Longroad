@@ -712,7 +712,7 @@ function drawCompanion(V) {
   const o = pl.evalStatic(withPending(clip), ui.t, { seat: seat2, front: ui.front });
   const ox = V.ox + COMP_GAP * V.s, oy = V.oy - COMP_GAP * V.s * tan;
   if (seat2) drawStone(bx, { s: V.s, y0: oy, tan }, seat2, ox);
-  C2.fig.draw(V.s * dpr, ox * dpr, oy * dpr, 0, null, { clear: true, swaps: o.swaps, order: orderOf(C2.fig, o), bones: pl.rig.pose(o.J) });
+  C2.fig.draw(V.s * dpr, ox * dpr, oy * dpr, 0, null, { clear: true, swaps: o.swaps, order: orderOf(C2.fig, o), bones: pl.rig.pose(o.J, o.deform) });
   // Names under the feet: hers, where the editing happens, and the other body's; on a small stage they meet halfway instead
   fx.font = `12px ${css('--f')}`; fx.fillStyle = css('--ink-2');
   const mine = `${charTitle(CHARS.default)}（在这里改）`, theirs = `${C2.title}（跟着做）`, mid = (V.ox + ox) / 2;
@@ -740,7 +740,7 @@ function drawStage() {
   fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
   const gl = { scale: V.s * dpr, ox: V.ox * dpr, oy: V.oy * dpr };
   const cleared = ui.ghost.on && !ui.playing ? drawGhosts(E, fig, gl, V) : false;
-  const Bn = rig.pose(J);
+  const Bn = rig.pose(J, out.deform);   // (format version 5: the clip's deformation of her parts, at full weight)
   fig.draw(gl.scale, gl.ox, gl.oy, 0, null, { clear: !cleared, swaps: out.swaps, order: orderOf(fig, out), bones: Bn });
   // Overlay: the other body beside her, motion paths, bones, joints, IK handles
   handles = [];

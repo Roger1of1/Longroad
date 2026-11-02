@@ -103,6 +103,41 @@ function orderParts(names, arr) {
   }
   return out;
 }
+// ---------- Format version 5: corrective deformations of the painted parts (clips/FORMAT.md, "Deform (v5)") ----------
+// A part's lattice: nx x ny control points on a regular grid whose first and last points sit on the corners of a box of the drawn art
+// (PSD px, as the parts' boxes), each with an offset in PSD px (x right, y down, as the art is drawn). The offset at a rest point is
+// the cubic B-spline of the control offsets: smooth (C2), never larger than the largest control offset, and zero two grid steps
+// outside the box (the control points beyond the box are taken as zero), so a lattice can never move the art far from where it was
+// fitted. The player moves each vertex's rest point by it and skins it as before, with the weights and the bend of the undisplaced
+// point (rig.pose(J, deform)).
+function deformKernel(t) { t = Math.abs(t); return t < 1 ? 2 / 3 - t * t + t * t * t / 2 : t < 2 ? (2 - t) * (2 - t) * (2 - t) / 6 : 0; }
+// The offset [dx, dy] (PSD px) of the rest point (x, y) (PSD px) for one shape: L = { box, lattice }, offsets = [[dx, dy], ...], row
+// by row from the box's top left
+function latticeOffset(L, offsets, x, y) {
+  const b = L.box, nx = L.lattice[0], ny = L.lattice[1];
+  const u = (x - b[0]) / (b[2] - b[0]) * (nx - 1), v = (y - b[1]) / (b[3] - b[1]) * (ny - 1);
+  const i0 = Math.max(0, Math.floor(u) - 1), i1 = Math.min(nx - 1, Math.floor(u) + 2), j0 = Math.max(0, Math.floor(v) - 1), j1 = Math.min(ny - 1, Math.floor(v) + 2);
+  let dx = 0, dy = 0;
+  for (let j = j0; j <= j1; j++) {
+    const wy = deformKernel(v - j);
+    if (wy === 0) continue;
+    for (let i = i0; i <= i1; i++) {
+      const w = wy * deformKernel(u - i);
+      if (w === 0) continue;
+      const o = offsets[j * nx + i]; dx += w * o[0]; dy += w * o[1];
+    }
+  }
+  return [dx, dy];
+}
+// A deformation as the player gives it ({ part: [[L, offsets, weight], ...] }) for the meshes of an art set: a version 1 part or a
+// step 2 slot of the same name draws it; the first PSD's torso is the slots' pelvis and chest (the same PSD pixels, so one lattice
+// serves both); a name the set lacks is dropped
+const DEFORM_ALIASES = { v1: { pelvis: ['torso'], chest: ['torso'] }, v2: { torso: ['pelvis', 'chest'] } };
+function deformFor(deform, set) {
+  const out = {};
+  for (const [part, list] of Object.entries(deform || {})) for (const name of (DEFORM_ALIASES[set] || {})[part] || [part]) out[name] = (out[name] || []).concat(list);
+  return out;
+}
 function createRig(ART, WALKS, init) {
 
 // ---------- Spec values (10.2), same as the motion lab ----------
@@ -666,8 +701,39 @@ const meshes = PART_SET === 'v1' ? PARTS.map(([name, rig]) => buildMesh(name, ri
   });
 const allMeshes = meshes.flatMap(m => [m, ...Object.values(m.attachments || {}).filter(x => x !== m)]);
 
-function skin(B, C) {
+// Version 5: a mesh's offsets for one shape (PSD px per vertex), cached by the shape's offsets array (a clip's shapes never change)
+const deformCache = new WeakMap();
+function vertexOffsets(m, L, offsets) {
+  let byMesh = deformCache.get(offsets);
+  if (!byMesh) { byMesh = new Map(); deformCache.set(offsets, byMesh); }
+  let d = byMesh.get(m);
+  if (!d) {
+    d = new Float64Array(m.n * 2);
+    for (let k = 0; k < m.n; k++) { const q = latticeOffset(L, offsets, m.rest[k].x * U, -m.rest[k].y * U); d[2 * k] = q[0]; d[2 * k + 1] = q[1]; }
+    byMesh.set(m, d);
+  }
+  return d;
+}
+// Version 5: a mesh with a deformation (list: [[L, offsets, weight], ...]): each vertex's rest point moves by the weighted offsets
+// (PSD px, y down), then is skinned as below with the weights and the limb curve's segment of its undisplaced point
+function skinDeformed(m, B, C, list) {
+  const useMesh = state.skin === 'mesh' && m.wMesh, cf = useMesh && m.cParam ? C[m.rig.curve[0]] : null, fl = state.flex;
+  const ds = list.map(([L, off, w]) => [vertexOffsets(m, L, off), w]);
+  for (let k = 0; k < m.n; k++) {
+    let ox = 0, oy = 0;
+    for (const [d, w] of ds) { ox += w * d[2 * k]; oy += w * d[2 * k + 1]; }
+    const v = { x: m.rest[k].x + ox / U, y: m.rest[k].y - oy / U };
+    if (!useMesh) { const q = B[m.rig.rigid](v.x, v.y); m.pos[2*k] = q[0]; m.pos[2*k+1] = q[1]; continue; }
+    let X = 0, Y = 0, W = 0;
+    for (const [bn, w] of m.wMesh[k]) { if (w <= 0) continue; const q = B[bn](v.x, v.y); X += q[0] * w; Y += q[1] * w; W += w; }
+    X /= W; Y /= W;
+    if (cf && fl > 0) { const kk = m.cParam[k][0], p = chainParam(m.rig.curve[0], kk, v); const q = cf(kk, p[1], p[2]); X = lerp(X, q[0], fl); Y = lerp(Y, q[1], fl); }
+    m.pos[2*k] = X; m.pos[2*k+1] = Y;
+  }
+}
+function skin(B, C, D) {
   for (const m of allMeshes) {
+    if (D && D[m.name] && D[m.name].length) { skinDeformed(m, B, C, D[m.name]); continue; }
     const useMesh = state.skin === 'mesh' && m.wMesh;
     const cf = useMesh && m.cParam ? C[m.rig.curve[0]] : null, fl = state.flex;
     for (let k = 0; k < m.n; k++) {
@@ -917,7 +983,9 @@ function step(n, dt) { let J = null; for (let i = 0; i < n; i++) { simT += dt; J
 return {
   state, BODY, SPIRIT, SLOPE, POSTURE, VARIANTS, meshes,
   solve, bones, chains, update, step, reset,
-  pose: J => { const B = bones(J); skin(B, chains(J)); return B; },   // returns the bones (attachments with their own box use them)
+  // returns the bones (attachments with their own box use them). deform (version 5, optional): the player's frame.deform, { part:
+  // [[L, offsets, weight], ...] }; without it every vertex is skinned exactly as before
+  pose: (J, deform) => { const B = bones(J); skin(B, chains(J), deform ? deformFor(deform, PART_SET) : null); return B; },
   setSlope: d => { slopeDeg = d; slopeShown = d; },
   setSlopeTarget: d => { slopeDeg = d; },
   groundY, slopeShown: () => slopeShown,
@@ -989,7 +1057,8 @@ const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far',
 // CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs).
 // Version 3 (FORMAT.md, "Version 3"): feet named by stance and foot targets relative to the foot's contact.
 // Version 4 (FORMAT.md, "Version 4"): cyclic loops (loop.cyclic).
-const CLIP_VERSIONS = [1, 2, 3, 4], CLIP_VERSION_MAX = 4;
+// Version 5 (FORMAT.md, "Version 5"): corrective deformations of the painted parts (deform), keyed like other channels.
+const CLIP_VERSIONS = [1, 2, 3, 4, 5], CLIP_VERSION_MAX = 5;
 const CLIP_SLOTS = RIG_SLOTS.map(s => s.slot);
 // Swap keys a clip may use: the first PSD's parts and the step 2 slots
 const CLIP_SWAP_KEYS = [...new Set([...CLIP_PARTS, ...CLIP_SLOTS])];
@@ -1071,10 +1140,15 @@ const CLIP_POSTURES = ['stand', 'seated'];
 // look-at takes over, where the lag gives way by the target's weight so contacts hold
 const OVERLAP_LAG = { neck: 0.02, head: 0.04, farm0: 0.03, hand0: 0.06, farm1: 0.03, hand1: 0.06 };
 const OVERLAP_IK = { hand0: ['uarm0', 'farm0', 'hand0'], hand1: ['uarm1', 'farm1', 'hand1'], look: ['neck', 'head'] };
+// Version 5: the bone a part is drawn on where that bone lags with overlap, so a part's deformation keeps time with it
+const DEFORM_BONE = { farm_near: 'farm0', hand_near: 'hand0', farm_far: 'farm1', hand_far: 'hand1', neck: 'neck', face: 'head', eye_hi: 'head',
+  features: 'head', eye: 'head', mouth: 'head', hair: 'head', hair_tuft_back: 'head', hair_tuft_front: 'head' };
+// Version 5: a deformation's limits (FORMAT.md, "Deform"): control points per side, and the largest control offset (PSD px)
+const DEFORM_LIMITS = { lattice: [2, 16], offset: 64 };
 // The lowest format version a clip (raw or parsed) needs: 4 if it uses a version 4 key, 3 if a version 3 key, 2 if a version 2
 // key, else 1. uses: every key it uses beyond version 1; byVersion: those keys by the version that added them.
 function clipMinVersion(c) {
-  const v2 = [], v3 = [], v4 = [];
+  const v2 = [], v3 = [], v4 = [], v5 = [];
   const keysOf = o => Object.values(o || {});
   for (const chans of keysOf(c.bones)) for (const keys of keysOf(chans)) if (keys.some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
   for (const [e, s] of Object.entries(c.ik || {})) {
@@ -1094,8 +1168,12 @@ function clipMinVersion(c) {
   if (c.exit && c.exit.posture !== undefined) v2.push('exit.posture');
   if (c.loop && c.loop.cyclic !== undefined) v4.push('loop.cyclic');
   if (c.overlap !== undefined) v4.push('overlap');
-  const u2 = [...new Set(v2)], u3 = [...new Set(v3)], u4 = [...new Set(v4)];
-  return { version: u4.length ? 4 : u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3, ...u4], byVersion: { 2: u2, 3: u3, 4: u4 } };
+  if (c.deform !== undefined) {
+    v5.push('deform');
+    for (const d of Object.values(c.deform || {})) for (const keys of Object.values((d && d.weight) || {})) if (Array.isArray(keys) && keys.some(k => k.tin !== undefined || k.tout !== undefined)) v2.push('tin/tout');
+  }
+  const u2 = [...new Set(v2)], u3 = [...new Set(v3)], u4 = [...new Set(v4)], u5 = [...new Set(v5)];
+  return { version: u5.length ? 5 : u4.length ? 4 : u3.length ? 3 : u2.length ? 2 : 1, uses: [...u2, ...u3, ...u4, ...u5], byVersion: { 2: u2, 3: u3, 4: u4, 5: u5 } };
 }
 
 // ---------- Characters: clips on another body (clips/FORMAT.md, "Characters and retargeting") ----------
@@ -1110,6 +1188,8 @@ function clipMinVersion(c) {
 // - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the head's size, in a bone's space by
 //   that bone's length; the stage's seat by k;
 // - additive clips without a reference keep their rotations and scale their translations by k.
+// - version 5 deformations are dropped: a lattice is fitted to one painting's pixels (its box is in that PSD's px), so it does not
+//   carry to another body's art.
 // On the reference (no `character`) nothing changes.
 const RETARGET_KEEP = ['pelvis', 'chest', 'neck', 'head', 'uarm0', 'farm0', 'hand0', 'uarm1', 'farm1', 'hand1'];   // rotations kept against the stand
 function retargetMap(rig, ref, S, S2) {
@@ -1140,6 +1220,7 @@ function retargetClip(c, M) {
     map(t.y, v => v * g, g);
   }
   if (out.stage.seat) for (const key of ['x', 'height', 'depth']) out.stage.seat[key] *= M.k;
+  delete out.deform;
   return out;
 }
 
@@ -1215,7 +1296,7 @@ function parseClip(src) {
   const known = (obj, keys, where) => { for (const k of Object.keys(obj || {})) if (!keys.includes(k)) err.push(`${where}: unknown key "${k}"`); };
   const NAME = /^[a-z][a-z0-9_]*$/;
   if (!c || typeof c !== 'object') throw new Error('clip: not an object');
-  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs', 'overlap'], 'clip');
+  known(c, ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs', 'overlap', 'deform'], 'clip');
   if (c.overlap !== undefined && (!num(c.overlap) || c.overlap < 0 || c.overlap > 4)) err.push('overlap must be a number 0..4');
   if (c.format !== CLIP_FORMAT) err.push(`format must be "${CLIP_FORMAT}"`);
   if (!CLIP_VERSIONS.includes(c.version)) err.push(`version must be ${CLIP_VERSIONS.join(', ')} (this player reads versions 1 to ${CLIP_VERSION_MAX})`);
@@ -1328,6 +1409,31 @@ function parseClip(src) {
       }
     }
   }
+  // Version 5: per part, a lattice (box, lattice), its shapes (offsets) and a weight track per shape
+  if (c.deform !== undefined) {
+    if (!c.deform || typeof c.deform !== 'object' || Array.isArray(c.deform)) err.push('deform must be an object: { part: { box, lattice, shapes, weight } }');
+    else for (const [part, d] of Object.entries(c.deform)) {
+      const where = `deform.${part}`;
+      if (!CLIP_SWAP_KEYS.includes(part)) { err.push(`deform: unknown part or slot "${part}"`); continue; }
+      if (!d || typeof d !== 'object') { err.push(`${where}: an object { box, lattice, shapes, weight }`); continue; }
+      known(d, ['box', 'lattice', 'shapes', 'weight'], where);
+      const b = d.box, n = d.lattice, [lo, hi] = DEFORM_LIMITS.lattice;
+      if (!Array.isArray(b) || b.length !== 4 || !b.every(num) || !(b[2] > b[0]) || !(b[3] > b[1])) err.push(`${where}.box: [x0, y0, x1, y1] in PSD px with x1 > x0 and y1 > y0`);
+      const okN = Array.isArray(n) && n.length === 2 && n.every(k => Number.isInteger(k) && k >= lo && k <= hi);
+      if (!okN) err.push(`${where}.lattice: [nx, ny], whole numbers ${lo}..${hi}`);
+      const shapes = d.shapes && typeof d.shapes === 'object' && !Array.isArray(d.shapes) ? d.shapes : null;
+      if (!shapes || !Object.keys(shapes).length) err.push(`${where}.shapes: at least one shape`);
+      for (const [s, off] of Object.entries(shapes || {})) {
+        if (!NAME.test(s)) err.push(`${where}.shapes: a shape's name is lower_snake_case ("${s}")`);
+        if (!Array.isArray(off) || (okN && off.length !== n[0] * n[1])) { err.push(`${where}.shapes.${s}: ${okN ? n[0] * n[1] : 'nx x ny'} offsets [dx, dy]`); continue; }
+        if (!off.every(o => Array.isArray(o) && o.length === 2 && o.every(num) && Math.abs(o[0]) <= DEFORM_LIMITS.offset && Math.abs(o[1]) <= DEFORM_LIMITS.offset))
+          err.push(`${where}.shapes.${s}: each offset is [dx, dy] in PSD px, each within ±${DEFORM_LIMITS.offset}`);
+      }
+      const wt = d.weight && typeof d.weight === 'object' && !Array.isArray(d.weight) ? d.weight : {};
+      for (const s of Object.keys(shapes || {})) if (!wt[s]) err.push(`${where}.weight: the shape "${s}" needs weight keys`);
+      for (const [s, keys] of Object.entries(wt)) { if (!shapes || !shapes[s]) err.push(`${where}.weight: no shape "${s}"`); keysOK(keys, `${where}.weight.${s}`, null, [0, 1]); }
+    }
+  }
   c.events = c.events || [];
   let lastE = -Infinity;
   for (const ev of c.events) {
@@ -1365,6 +1471,17 @@ function sampleClip(c, t, c2w, wrapped) {
   // Version 2: the stand's foot locks and the springs' settings, mix sampled at t
   if (c.pins) { out.pins = {}; for (const [f, keys] of Object.entries(c.pins)) out.pins[f] = Math.min(1, Math.max(0, sampleKeys(keys, t, seam, c2w))); }
   if (c.springs) { out.springs = {}; for (const [s, set] of Object.entries(c.springs)) { const o = out.springs[s] = { ...set }; if (set.mix) o.mix = sampleKeys(set.mix, t, seam); } }
+  // Version 5: each part's shapes with their weights at t ([L, offsets, weight], L the part's { box, lattice }); with overlap, at the
+  // time of the bone the part is drawn on (DEFORM_BONE), as that bone is sampled
+  if (c.deform) {
+    out.deform = {};
+    for (const [part, d] of Object.entries(c.deform)) {
+      const b = DEFORM_BONE[part], lag = ov > 0 && b && OVERLAP_LAG[b] ? OVERLAP_LAG[b] * ov * (1 - (ikw[b] || 0)) : 0;
+      let tp = t;
+      if (lag > 0) { tp = t - lag; if (wrapped && c.loop && t >= c.loop.start && tp < c.loop.start) tp += c.loop.end - c.loop.start; }
+      out.deform[part] = Object.entries(d.shapes).map(([s, off]) => [d, off, Math.min(1, Math.max(0, sampleKeys(d.weight[s], tp, seam)))]);
+    }
+  }
   return out;
 }
 // When the effector's current activation began: the start of the run of positive weight that contains t (0 if it runs from the start)
@@ -1896,7 +2013,7 @@ function createActionPlayer(ART, WALKS, opts) {
     const L = locoPose();
     let P = { ...L.P };
     const own = {}, effs = [], swaps = {}, pinList = [], springList = [];
-    let order = null;
+    let order = null, deform = null;
     for (const tr of CLIP_TRACKS) {
       const below = { ...P };
       for (const inst of tracks[tr]) {
@@ -1921,7 +2038,20 @@ function createActionPlayer(ART, WALKS, opts) {
         // Version 2: the stand's foot locks and the spring settings, blended in the order the instances started
         if (smp.pins) for (const [f, v] of Object.entries(smp.pins)) pinList.push({ i: +f[4], v, w });
         if (smp.springs) springList.push({ s: smp.springs, w });
+        // Version 5: the parts' deformations, layered as the channels are: an override clip's part replaces what is below by its
+        // weight (lerp of the shapes' weights), an additive clip's adds to it
+        if (smp.deform) {
+          deform = deform || {};
+          for (const [part, list] of Object.entries(smp.deform)) {
+            const below = (deform[part] || []).map(([L, off, v]) => [L, off, inst.clip.layer.mode === 'additive' ? v : v * (1 - w)]);
+            deform[part] = below.concat(list.map(([L, off, v]) => [L, off, v * w]));
+          }
+        }
       }
+    }
+    if (deform) {
+      for (const part of Object.keys(deform)) { deform[part] = deform[part].filter(e => e[2] > 0); if (!deform[part].length) delete deform[part]; }
+      if (!Object.keys(deform).length) deform = null;
     }
     const cfg = springsFrom(springList);
     // Follow-through of what the clips move (the walk and stand bring their own): forearm and hand trail, the head lags the chest
@@ -1984,7 +2114,7 @@ function createActionPlayer(ART, WALKS, opts) {
     const sw = swapsFor(swaps, SET), bl = blinkState();
     if (SET === 'v1') { if (bl && !('features' in sw)) { sw.features = bl; if (!('eye_hi' in sw)) sw.eye_hi = bl === 'eyesHalf' ? 'eyesHalf' : 'none'; } }
     else if (!('eye' in sw)) { if (bl) sw.eye = bl === 'eyesHalf' ? 'half' : 'closed'; else if (look && look.eye) sw.eye = look.eye; }
-    return { P, J, own, swaps: sw, order, walkW: L.walkW, look, springs: cfg };
+    return { P, J, own, swaps: sw, order, walkW: L.walkW, look, springs: cfg, deform };
   }
   // The spring settings for this substep: the player's (SPRING_DEFAULTS and the springs option), each clip's lerped in by its weight
   function springsFrom(list) {
@@ -2108,7 +2238,10 @@ function createActionPlayer(ART, WALKS, opts) {
       for (let k = 0; k < n; k++) substep(events);
       // Version 2 adds look (the look-at's world target, weight used, elevation still missing in degrees and eye choice; null when
       // none is active) and springs (the substep's spring settings)
-      return { t: time, J: frame.J, swaps: frame.swaps, order: frame.order, events, loco: loco.mode, walkW: frame.walkW, look: frame.look, springs: frame.springs };
+      // Version 5 adds deform (the parts' deformations for rig.pose(J, deform)) when a clip deforms a part, and only then
+      const out = { t: time, J: frame.J, swaps: frame.swaps, order: frame.order, events, loco: loco.mode, walkW: frame.walkW, look: frame.look, springs: frame.springs };
+      if (frame.deform) out.deform = frame.deform;
+      return out;
     },
     // The pose of one clip at time t without the clock (the editor's posing and scrubbing): over the still stand at root 0, no springs,
     // no breathing; unkeyed IK channels capture the clip's own pose where their activation began
@@ -2185,7 +2318,10 @@ function createActionPlayer(ART, WALKS, opts) {
         for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) raw[part] = v;
         const swaps = swapsFor(raw, SET);
         if (SET === 'v2' && look && look.eye && !('eye' in swaps)) swaps.eye = look.eye;
-        return { P, J, swaps, order: smp.order, look };
+        const res = { P, J, swaps, order: smp.order, look };
+        // Version 5: the clip's deformations at full weight, when it has any
+        if (smp.deform) res.deform = smp.deform;
+        return res;
       };
       const out = poseAt(t);
       seat = saveSeat;
@@ -2213,4 +2349,6 @@ if (typeof module !== 'undefined') module.exports = { createRig, createActionPla
   jointAngle: rigJointAngle, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,
   CLIP_ORDERS_V2, CLIP_EFFECTORS_V2, CLIP_POSTURES, SPRING_DEFAULTS, SPRING_NAMES,
   // Format version 4
-  clipSeam, keyTangent };
+  clipSeam, keyTangent,
+  // Format version 5
+  latticeOffset, deformKernel, deformFor, DEFORM_ALIASES, DEFORM_BONE, DEFORM_LIMITS };

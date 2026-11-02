@@ -79,7 +79,9 @@ async function render(items, opts) {
     if (o.gif !== 'none') {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-gif-')), file = path.join(o.out, `${o.base}.gif`);
       if (o.gif === 'plain') {
-        const n = await page.evaluate(s => window.__motion.stripSetup(s), { cellW: items.length > 2 ? 340 : 420, cellH: items.length > 2 ? 400 : 470 });
+        // (a close-up: smaller cells, the figure fills them)
+        const n = await page.evaluate(s => window.__motion.stripSetup(s), o.focus ? { cellW: 320, cellH: 360, focus: o.focus }
+          : { cellW: items.length > 2 ? 340 : 420, cellH: items.length > 2 ? 400 : 470 });
         for (let k = 0; k < n; k++) writePNG(path.join(dir, `f${String(k).padStart(4, '0')}.png`), await page.evaluate(i => window.__motion.stripFrame(i), k));
       } else {
         const width = o.width || (o.tall ? (items.length > 2 ? 330 : 380) : items.length > 1 ? 470 : 600);
