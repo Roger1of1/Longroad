@@ -1273,6 +1273,11 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Merged into `main` on 2 November 2026** (Roger: "合并" after the Mac round on `5430c3d6`): pull request
+  [Roger1of1/Longroad#4](https://github.com/Roger1of1/Longroad/pull/4), merge commit `c3f54b8d`. `main` now carries AgeEngine
+  3.7.0, DQ-1 and RD-1 in shadow, AC-1's comparator arms and the approved plans. The work branch restarts from it; the two lanes
+  held back for the merge (the approved realism variants, the Apple acute-gap diagnosis) land on it next and need their own Mac
+  round before the next merge.
 - **Mac round on `5430c3d6` (2 November 2026, `64446b4f`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
   with `DV_SLOW_TESTS=1`: 4,525 tests in 703 suites, 0 failures, exit 0 (1 known issue: the intermittent
   `StoreHistoryTests` row in Core Data's history string table, ST-3; the other three known issues ended with decision 11's SRI fix
