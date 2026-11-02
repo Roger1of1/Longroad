@@ -9,7 +9,7 @@ public struct MetricContribution: Sendable, Equatable, Codable {
     public let deviation: Double
     /// r × w × yearsPerUnit × deviation（VO2 max 的 deviation 先乘 `metPerMLKgMin` 换成 MET）。灰项为 0。
     public let years: Double
-    /// 本次生效的权重 w（含步速年龄段、SBP ≥60 岁 ×0.75）。
+    /// 本次生效的权重 w（含步速年龄段）。
     public let weight: Double
     /// 本次生效的保留比 r（所选集合）。
     public let retention: Double

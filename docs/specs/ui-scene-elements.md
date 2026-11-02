@@ -96,7 +96,7 @@
 **代表什么**：风险等效年龄差。拿你和同龄同性别人群的中位数比，按几项慢指标的死亡风险折算，看你相当于年轻几岁还是老几岁。Δ = 0 表示和典型同龄人一样。
 
 **白话算法**：
-- 看四项慢指标：心肺适能 VO2 max、睡眠时的静息心率、睡眠规律性、步行速度（50 岁以下不计分）。血压还没接进代码。
+- 看四项慢指标：心肺适能 VO2 max、睡眠时的静息心率、睡眠规律性、步行速度（50 岁以下不计分）。Blood pressure is not part of it (AgeEngine 3.7.0, 2 November 2026; cuff readings counted from 2026-10-08 to 3.6.0).
 - 每项和同龄同性别的典型值比，好就算年轻一些，差就算老一些。
 - 各项先打折、去掉彼此重叠的部分，再相加。年纪越大，总数再按比例缩小一点。总数最多 ±10 岁。
 - 每周算一次。
@@ -128,8 +128,8 @@
   - 取 DLM 水平，参照值 1.3 m/s。每 +0.1 m/s HR 为 0.88，相当于 −1.42 岁。
   - w：< 50 岁为 0，50–64 岁为 0.3，≥ 65 岁为 0.5。r = 0.55（0.50–0.70）。截断到 0.8–1.6。
   - 近 8 周里有样本的周不足 4 个 → 标灰。
-- **收缩压**：代码不接，恒为缺失。高血压提示事件恒为 false。
-- **区间**：lower = sys.lower − stat − bias，upper = sys.upper + stat + bias + 高血压项 2（恒为 0）。
+- **Blood pressure**: not read since AgeEngine 3.7.0 (2 November 2026), neither systolic cuff readings nor Apple Watch's hypertension notifications.
+- **区间**：lower = sys.lower − stat − bias，upper = sys.upper + stat + bias（3.7.0 removed the hypertension term, +2 at the upper end）。
   - 系统项 sys：b 取 {0.085, 0.10}，每个 rᵢ 按它的贡献符号逐项取端（盒子极值）；SRI 再加上处理方式平移 ±5 分。收缩、截断之后，在两个 b 上取 [min, max]。
   - 统计项 stat = s × √Σ(hw_HRCI² + hw_post²)。
     - hw_HRCI：HR 置信区间两端对应的年数与中心年数之差，取较大的一侧。SRI 用 Table 2 置信区间上下沿连成的曲线。
@@ -164,7 +164,7 @@
 
 **规格与代码不一致**：
 1. 规格 6.3 的 VO2 max 行写「主要使用个体内 60 日均值相对首 8 周基线的变化量」。代码用 60 日均值的绝对值去比 HUNT 常模（加可选的校准偏置），没有「首 8 周基线」的逻辑。
-2. 规格 6.3 列了血压一行，还有「高血压提示事件 → 区间上界 +2」。代码不接 SBP，提示事件恒为 false。
+2. 规格 6.3 列了血压一行，还有「高血压提示事件 → 区间上界 +2」。代码不接 SBP，提示事件恒为 false。(Settled on 2 November 2026: spec 6.3 no longer has either row, AgeEngine 3.7.0.)
 3. 规格 6.4 只写了四道门的数值。代码另有三条裁定（计划附录 B 第 6 条、AgeEngine 3.2.0），规格正文没写：VO2 门是「近 8 周 ≥ 1 条且累计 ≥ 3 条」；满 56 天零样本时豁免；解除后锁存。结果是，没有 iPhone 步速或 VO2 来源的人至少要 8 周才可能解除，和第 14 节「第 1–4 周小人线稿」的印象不符；有零星步速样本的人可能更久。
 
 #### 体型（脊柱 κ、步幅 σ、背包 ρ、拄杖）

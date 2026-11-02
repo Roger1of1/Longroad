@@ -148,7 +148,6 @@ struct HomeReadoutsModelTests {
         #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot()) == nil)
         #expect(h.model.calibration == nil && h.model.bodyAgeFactors.isEmpty && h.model.bodyAgeWeekIndex == nil)
         #expect(h.model.series(.bodyAge) == nil)
-        #expect(!h.model.dataSources(for: .bodyAge).contains { $0.inputs.contains(.bloodPressure) })
     }
 
     @Test("手机设成和历、佛历：今天与实际年龄照样按公历（只取日历的时区），读得到今天的报告；2028-02-29 也不落成非法日期")
@@ -193,8 +192,8 @@ struct HomeReadoutsModelTests {
         #expect(h.model.bodyAgeWeekIndex == 352)
     }
 
-    @Test("正式值：报告里的身体年龄优先；收缩压有读数时身体年龄页列血压计一行")
-    func releasedBodyAgeAndBloodPressureRow() async throws {
+    @Test("正式值：报告里的身体年龄优先；身体年龄页的数据来源只列四项（AgeEngine 3.7.0 起没有血压计一行）")
+    func releasedBodyAgeAndItsSources() async throws {
         let h = try Harness()
         let summary = BodyAgeSummary(displayDelta: -6, interval: -8.4...(-4.1), presentation: .youngerThanPeers, weekIndex: 352, lowConfidenceItems: [])
         h.insights.reports = [ReadoutFixtures.report(bodyAge: summary)]
@@ -209,7 +208,9 @@ struct HomeReadoutsModelTests {
             return
         }
         #expect(figures.delta == -6 && figures.presentation == .youngerThanPeers && figures.point == nil, "生日不知道：只有 Δ")
-        #expect(h.model.dataSources(for: .bodyAge).contains { $0.source == .healthApp && $0.inputs == [.bloodPressure] })
+        let sources = h.model.dataSources(for: .bodyAge)
+        #expect(sources.flatMap(\.inputs) == [.cardioFitness, .sleepingHeartRate, .sleepRegularity, .walkingSpeed])
+        #expect(!sources.contains { $0.source == .healthApp })
     }
 
     @Test("详情页按页现取：坡度要 28 夜 HRV 与睡眠心率（带的退路、SDNN 标记、昨晚睡眠心率）；天气与今天的路要入睡钟点；今天的路另重读步数")

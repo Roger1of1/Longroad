@@ -43,12 +43,6 @@ public enum AgeParameters {
         public static let totalDeltaYears: ClosedRange<Double> = -10...10
     }
 
-    // MARK: - 规格 6.3 高血压提示事件
-
-    /// 90 日内的高血压提示事件：不改中心值，只把区间上界 +2 岁（规格 6.3 末行；Task 4 消费）。置信 低（随血压项）。
-    public enum Hypertension {
-        public static let upperExtensionYears: Double = 2
-        /// 事件的有效期（日）：`AgeInputs.hasRecentHypertensionEvent` 的口径（简报接口注释「90 日内」）。
-        public static let recentWindowDays: Int = 90
-    }
+    // Spec 6.3's last row, the hypertension notification (+2 years on the range's upper end for 90 days), was removed in
+    // AgeEngine 3.7.0 (Roger, 2 November 2026): Apple Watch's hypertension notifications are no longer read.
 }

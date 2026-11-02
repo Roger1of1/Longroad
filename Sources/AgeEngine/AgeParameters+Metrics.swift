@@ -5,11 +5,15 @@ extension AgeParameters {
 
     // MARK: - 规格 6.3 基准年龄 HR 表（核对日期 2026-09-19）
 
-    /// 五个指标的 HR、CI、单位、权重、保留比、参照与截断。规格第 15 节置信：VO2 max 高、RHR 中、SRI 中、步速 中、血压 低。
+    /// 四个指标的 HR、CI、单位、权重、保留比、参照与截断。规格第 15 节置信：VO2 max 高、RHR 中、SRI 中、步速 中。
     ///
     /// 换算列黄金值（b = 0.09，见 `BaselineAgeCalculator.yearsPerUnit`）：
-    /// VO2 −1.5474 岁/MET；RHR +0.12592 岁/bpm；步速 −14.204 岁/(m/s)；SBP +0.18693 岁/mmHg。SRI 3.4.0 起是分段曲线（`SleepRegularityDose`），
+    /// VO2 −1.5474 岁/MET；RHR +0.12592 岁/bpm；步速 −14.204 岁/(m/s)。SRI 3.4.0 起是分段曲线（`SleepRegularityDose`），
     /// 没有「每分」的常数（3.3.0 的线性是 −0.15474 岁/分）。
+    ///
+    /// Systolic blood pressure (HR 1.4 per +20 mmHg, inferred from Lewington 2002, low confidence; w 0.5, × 0.75 from 60; r 1.0;
+    /// reference 120 mmHg) was the fifth row until AgeEngine 3.6.0. 3.7.0 removed it (Roger, 2 November 2026; wellness wording audit
+    /// F6, EU launch research): blood pressure stays out of body age.
     public enum Metric {
 
         /// 按指标取 HR 表行。
@@ -19,7 +23,6 @@ extension AgeParameters {
             case .sleepRHR: SleepRHR.spec
             case .sleepRegularity: SleepRegularity.spec
             case .walkingSpeed: WalkingSpeed.spec
-            case .systolicBP: SystolicBP.spec
             }
         }
 
@@ -181,36 +184,6 @@ extension AgeParameters {
                 hazardRatioCI: hazardRatioCI,
                 unitSize: unitMetersPerSecond,
                 baseWeight: weightFrom65,
-                retention: retention,
-                clampRange: clampRange
-            )
-        }
-
-        // MARK: 收缩压
-
-        /// 来源：由 Lewington 2002（Lancet 360:1903）血管死亡每 +20 mmHg 约 ×2 推断全因 ≈ 1.4；仅袖带数据。置信 低。
-        public enum SystolicBP {
-            /// 每 +20 mmHg 的 HR。
-            public static let hazardRatioPer20mmHg: Double = 1.4
-            /// 裁定值，规格未给：低置信推断，取宽区间 ±0.2。
-            public static let hazardRatioCI: ClosedRange<Double> = 1.2...1.6
-            public static let unitMMHg: Double = 20
-            public static let weight: Double = 0.5
-            /// 规格 6.3：≥60 岁再乘 0.75（高龄血压与死亡的关系变平）。
-            public static let seniorWeightFactor: Double = 0.75
-            public static let seniorAge: Double = 60
-            /// 规格 6.3：r = 1.0（血压与其余四项独立）。
-            public static let retention = RetentionTriple(low: 1.0, mid: 1.0, high: 1.0)
-            /// 规格 6.3 参照 120 mmHg。
-            public static let reference: Double = 120
-            /// 裁定值，规格未给：袖带读数的可信范围（低于 90 或高于 200 多为测量问题）。
-            public static let clampRange: ClosedRange<Double> = 90...200
-
-            public static let spec = MetricHazardSpec(
-                hazardRatioPerUnit: hazardRatioPer20mmHg,
-                hazardRatioCI: hazardRatioCI,
-                unitSize: unitMMHg,
-                baseWeight: weight,
                 retention: retention,
                 clampRange: clampRange
             )

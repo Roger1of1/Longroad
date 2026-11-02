@@ -235,18 +235,12 @@ public final class HomeReadoutsModel {
 
     /// 详情页底部的数据来源行（D-UI-10 第 9 条）。
     public func dataSources(for page: HomeLayout.Entry) -> [DataSourceRows.Row] {
-        DataSourceRows.rows(for: page, nightSource: nightSource, includesBloodPressure: hasBloodPressure)
+        DataSourceRows.rows(for: page, nightSource: nightSource)
     }
 
     /// 这一页写不写「Data by WHOOP」（A7）。
     public func showsDataByWhoop(for page: HomeLayout.Entry) -> Bool {
         DataSourceRows.showsDataByWhoop(for: page, nightSource: nightSource)
-    }
-
-    /// 收缩压这周有读数（不是灰项）：身体年龄页列血压计一行。
-    private var hasBloodPressure: Bool {
-        guard !bodyAgeOptOut, let ageWeekly else { return false }
-        return ageWeekly.estimate.contributions.contains { $0.metric == .systolicBP && !$0.isGreyed }
     }
 
     // MARK: - 读

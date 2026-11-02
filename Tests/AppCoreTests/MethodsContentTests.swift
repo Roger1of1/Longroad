@@ -138,7 +138,7 @@ struct MethodsContentTests {
             }
         }
         // 引的文献两种语言相同。
-        let citations = ["Kodama 2009", "Zhang 2016", "Johansen 2013", "Windred 2024", "Studenski 2011", "Lewington 2002", "Paluch 2022",
+        let citations = ["Kodama 2009", "Zhang 2016", "Johansen 2013", "Windred 2024", "Studenski 2011", "Paluch 2022",
                          "Pang & Hanley 2021", "Loe 2013", "van der Bles 2020", "Spiegelhalter 2012", "Borbély"]
         let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
         let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined()
@@ -172,6 +172,24 @@ struct MethodsContentTests {
         for hazard in ["HR 0.87", "HR 1.12", "HR 0.88"] {
             #expect(english.contains(hazard) && chinese.contains(hazard), "缺「\(hazard)」")
         }
+    }
+
+    @Test("血压不进身体年龄（AgeEngine 3.7.0，Roger 2026-11-02）：方法页两种语言都不提血压、血压计、血压提示与 Lewington 2002；身体年龄是四个信号")
+    func bodyAgeUsesNoBloodPressure() throws {
+        #expect(AgeMetric.allCases.count == 4)
+        for section in MethodsContent.sections {
+            for paragraph in section.paragraphs {
+                for term in ["blood pressure", "cuff", "Lewington", "mmHg", "hypertension"] {
+                    #expect(!paragraph.en.localizedCaseInsensitiveContains(term), "\(section.topic.rawValue)：英文提到「\(term)」")
+                }
+                for term in ["血压", "Lewington", "mmHg"] {
+                    #expect(!paragraph.zhHans.contains(term), "\(section.topic.rawValue)：中文提到「\(term)」")
+                }
+            }
+        }
+        let section = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
+        #expect(section.paragraphs(.en).joined(separator: " ").contains("Four slow signals"))
+        #expect(section.paragraphs(.zhHans).joined().contains("四个变化慢的信号"))
     }
 
     @Test("睡眠规律性按 AgeEngine 3.4.0 的五分位节点写（裁定 R-P7-8），不再是「每 +10 分 HR 0.87」；参照是队列中位 81")

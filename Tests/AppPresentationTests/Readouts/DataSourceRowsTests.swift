@@ -10,7 +10,7 @@ struct DataSourceRowsTests {
     @Test("只戴 Apple Watch：四页都不出现 WHOOP，也不写 Data by WHOOP")
     func appleWatchOnlyNeverNamesWhoop() {
         for page in DataSourceRows.Page.allCases {
-            let rows = DataSourceRows.rows(for: page, nightSource: .appleWatch, includesBloodPressure: true)
+            let rows = DataSourceRows.rows(for: page, nightSource: .appleWatch)
             #expect(!rows.contains { $0.source == .whoop }, "\(page)")
             #expect(!DataSourceRows.showsDataByWhoop(for: page, nightSource: .appleWatch), "\(page)")
         }
@@ -27,7 +27,7 @@ struct DataSourceRowsTests {
         ])
     }
 
-    @Test("身体年龄：步速记 iPhone、心肺适能记 Apple Watch；收缩压只在有读数时列（健康 app）")
+    @Test("身体年龄：步速记 iPhone、心肺适能记 Apple Watch；没有血压计一行（AgeEngine 3.7.0）")
     func walkingSpeedIsIPhone() {
         let rows = DataSourceRows.rows(for: .bodyAge, nightSource: .whoop)
         #expect(rows == [
@@ -35,11 +35,9 @@ struct DataSourceRowsTests {
             DataSourceRows.Row(source: .whoop, inputs: [.sleepingHeartRate, .sleepRegularity]),
             DataSourceRows.Row(source: .iPhone, inputs: [.walkingSpeed]),
         ])
-        let withBP = DataSourceRows.rows(for: .bodyAge, nightSource: .appleWatch, includesBloodPressure: true)
-        #expect(withBP == [
+        #expect(DataSourceRows.rows(for: .bodyAge, nightSource: .appleWatch) == [
             DataSourceRows.Row(source: .appleWatch, inputs: [.cardioFitness, .sleepingHeartRate, .sleepRegularity]),
             DataSourceRows.Row(source: .iPhone, inputs: [.walkingSpeed]),
-            DataSourceRows.Row(source: .healthApp, inputs: [.bloodPressure]),
         ])
     }
 

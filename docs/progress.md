@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 1 November 2026 (decision 12, the wellness wording, applied; takeover audit on `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (body age without blood pressure, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -946,8 +946,9 @@ docs) were traced through their callers; each fix below was checked against the 
     Device check 76 (`field-validation.md`) measures the delay from launch to the observers and whether a delivery is lost.
     Not done, waiting on decision 12: requesting diastolic with systolic blood pressure (iOS 26.1's single switch) and not
     reading the iOS 26.2 hypertension notifications both depend on F1 and F6 of the wording audit (F1 was applied on 1 November
-    2026 without touching the read, so both now wait on F6 and the separate decision on the read). Already covered before:
-    the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
+    2026 without touching the read, so both now wait on F6 and the separate decision on the read). **Settled 2 November 2026:**
+    neither blood pressure type is requested or read any more (entry "Body age without blood pressure", AgeEngine 3.7.0).
+    Already covered before: the limited-history semantics (`LimitedHistoryReadTests`, `BackfillLimitedHistoryTests`, `AppleNightCoverageTests`).
   - TS-3, golden vectors from independent oracles: already in place, so nothing new was added. The Student-t and normal CRPS
     have golden values from numerical integration of the definition (`PredictiveScoreTests`, EV-3); the sleep regularity index
     has hand-worked fixtures (`SleepRegularityIndexTests`: a regular schedule with missed nights, random 0, complementary −100,
@@ -1005,6 +1006,70 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Body age without blood pressure (2 November 2026; AgeEngine 3.6.0 → 3.7.0):** Roger's yes to the merge also approved the
+  recommendation for decision 12's F6 and the separate call on the hypertension read (both out of body age for 1.0, as the wellness
+  wording audit and the EU launch research recommend). Done on the restarted branch:
+  - **AgeEngine 3.7.0.** Systolic blood pressure is no longer a metric (it was HR 1.4 per +20 mmHg inferred from Lewington 2002,
+    w 0.5, × 0.75 from 60, r 1.0, reference 120 mmHg, counted with at least 3 cuff readings in 30 days), and an Apple Watch
+    hypertension notification in the last 90 days no longer adds 2 years to the range's upper end. Gone: `AgeMetric.systolicBP`,
+    `AgeParameters.Metric.SystolicBP`, `AgeParameters.Hypertension`, `AgeInputs.hasRecentHypertensionEvent`,
+    `AgeInterval.hypertensionUpperExtension` (the interval has three sources). Body age has four signals, and every estimate four
+    contributions. For anyone without such readings or such a notification the centre, the range and the display are bit for bit
+    3.6.0's (the fifth contribution was always greyed for them and added nothing; the 3.3.0 bit patterns of
+    `AgeEnginePackageTests` still hold). Who had cuff readings: the cuff's years leave the centre (SBP 112 was −0.75 years, SBP 140
+    +1.87 at w 0.5); who had a notification: the upper end shrinks by 2 years.
+  - **Stored data stays readable; storage additive.** No column, table or raw observation kind changed: blood pressure was never
+    stored, only read from HealthKit at each weekly update. `BaselineAgeEstimate` and `DisplayLagState` decode JSON from 3.6.0 and
+    earlier and skip the `systolicBP` contribution or level (`AgeMetric.retiredRawValues`; any other unknown metric still fails),
+    so `_ageLag`, the `ageWeekly` events Home's body age page reads, lr-inspect and backups keep working; an old interval's
+    `hypertensionUpperExtension` key is ignored and its stored `upper` kept (architecture section 6). The version bump runs the
+    existing path: `_ageWeekly` expires, so the current week is recomputed at the next settlement; `_ageLag` and `_bodyShape` are
+    kept and `IntegerLag` leaves the displayed number as it is until the next week; settlements stamp `ageEngineVersion` 3.7.0;
+    `InsightsService` rebuilds the stored daily reports once (`ReportStickiness.versionsDiffer`), each with the body age it showed.
+  - **Reads and authorization.** `AgeService` reads no blood pressure; gone with it: `AgeInputsBuilder.systolicObservation` and
+    `hasRecentHypertensionEvent`, `HealthSummarising` / `HealthQuerying` / `HealthKitSource` / `HealthKitSummaryAdapter`'s two reads,
+    `HealthKitQuerying.systolicBloodPressureSamples`, `hypertensionEventIdentifier`, `hypertensionEventType` and
+    `hypertensionEventDates`, `HealthReadItem.bloodPressureSystolic` and `bodyAgeOnlyTypes`. The app asks Health for neither type;
+    `HealthKitAuthorizer` lost its retry without the hypertension type and no longer leaves the blood pressure types out of the
+    status check; the limited-history bound no longer subtracts them. A person who granted them keeps the switches in Settings,
+    and the app reads neither. HK-2's open item (diastolic with systolic, iOS 26.1's single switch) is moot.
+  - **What the person is told.** Methods: body age is four signals, the cuff sentence and the blood pressure coefficient
+    paragraph (Lewington 2002) are gone, "all four measures" and "the four r values". The body age page: no
+    `detail.bodyAge.metric.systolicBP` row, no Health app blood pressure row in its data sources (`detail.input.bloodPressure`
+    removed; `detail.bodyAge.effect.addsYears` and `.helps` stay, the other rows use them). Onboarding's heart reason reads "Heart
+    rate and resting heart rate" / 「心率与静息心率」. The HealthKit purpose string (`App/Info.plist`, `App/InfoPlist.xcstrings`) and
+    the privacy policy (in-app `PrivacyPolicyContent`, `docs/privacy-policy.md`, `docs/privacy-site/index.html`, now "Last updated
+    November 2, 2026") drop their blood pressure sentence. **Roger copies `docs/privacy-site/index.html` into
+    `Roger1of1/longroad-privacy` again.**
+  - **Docs.** Spec 4.2 (both rows "Not read"), 6.3 (the two rows replaced by a paragraph), 6.4, 7.2, 15, 16 and the references;
+    `specs/ui-scene-elements.md`; release doc (an update note, section 8 item 8, 9.5); device check 52 rewritten (neither type
+    requested, nothing mentions blood pressure; no longer a must-pass item); architecture section 6; CHANGELOG; status notes in
+    the wording audit and the EU research; the onboarding mock and `art-onboarding.md`.
+  - **Tests.** AgeEngineTests rebuilt without blood pressure, the new values checked against an independent Python
+    reimplementation of the centre and interval: the typical fixture (no SBP 112: centre −3.10943 → −2.36171, half-width 2.06651 →
+    1.62887, 4.22887 without a VO2 max calibration), the ±10 clamp and shrink-order cases (a 50-year-old man and a 70-year-old
+    woman, since four signals cannot reach ±10 at 70 for a man), the favourable 1-SD case, a same-sign box test in place of the SBP
+    fixed-r one, the lag drift (sleeping RHR 52 → 49 instead of SBP 112 → 107.5); new `estimateStoredBy360Decodes`,
+    `lagStateStoredBy360Decodes` and `endpointsHaveThreeSources`. Ingestion: `AgeInputsBuilderBloodPressureTests` removed; the
+    locked-read tests now meet the lock at the VO2 max read (`SettlementAgeAndCatchUpTests`) and the heat-window workouts
+    (`AgeServiceTests`). HealthKitSource: `bloodPressureIsNotRead` (Linux); `LockedReadTests` without the two readers; the mapping
+    test checks that neither type is requested (Mac). VitalsCore: the lock guard's callback-count premise is 13 (14 callbacks now).
+    AppPresentation, AppCore (`MethodsContentTests.bodyAgeUsesNoBloodPressure`; the policy test checks no section or copy says
+    blood pressure) and InspectCore adapted.
+  - **Fingerprints: nothing to re-pin, so no Darwin value is needed.** No `PlatformFingerprint` covers AgeEngine; ModelEngine,
+    SceneEngine and ActionEngine are untouched, and their fingerprint and decision tests pass unchanged on Linux. The AgeEngine
+    goldens above are tolerances or source facts, the same on both platforms. The Mac-only tests touched here run first on the next
+    Xcode Cloud build or Mac round.
+  - **Validation (Linux):** `run.sh` 2,526 tests in 382 suites, exit 0, no failure (the 3 known issues aside; on `3b7be24b` it
+    was 2,527 in 383, with `AgeInputsBuilderBloodPressureTests`); `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its stubs,
+    Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
+    `InspectCoreTests` type-check clean, no warning; HealthKitSource with bodies and `HealthKitSourceTests` report only the stub
+    SDK's known gaps, none in the changed code; `tools/strings.py check` clean (ForbiddenList included).
+  - **Open for Roger (nothing changed):** Methods and spec 6.4 say "a typical range is ±2–3 years". Spec 6.4's regression fixture
+    now gives ±1.6 with a VO2 max calibration and ±4.2 without; it gave ±2.1 only because it carried cuff readings (anyone without
+    them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] Item 11 of the open
+    decisions (the night-shift SRI fix) is also an AgeEngine output change; it could ride on this bump instead of a later one.
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
@@ -1224,16 +1289,18 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Open decisions for Roger** (recommendations in brackets; unanswered items follow them; 1–3 are done as recommended, see above).
   **Roger, 1 November 2026, on the morning summary: "可以，继续"**, read as yes to every recommendation below and to the three
   items that waited for his yes (BG-2 with the system's progress display, the EU source pass, TS-6). Item 12's F6 has no
-  recommendation and stays open. Where each stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now);
-  10 done with option B, schema 5.0.0, pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 waits for the next engine
-  round, as recommended; 12 in a lane; 13 waits for device check 75; 14 done.
-- **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open; no engine
-  output change, no version bump, storage additive):** the rows of the
+  recommendation and stays open (decided and done on 2 November 2026, see "Body age without blood pressure"). Where each
+  stands: 4 (the branch cleanup command) and 5–9 as recommended (nothing to do now); 10 done with option B, schema 5.0.0,
+  pending the Xcode Cloud check (above, "Decision 10 (ST-1) done"); 11 waits for the next engine round, as recommended; 12 in a
+  lane; 13 waits for device check 75; 14 done.
+- **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open, done on
+  2 November 2026 with AgeEngine 3.7.0, see "Body age without blood pressure"; no engine output change, no version bump, storage
+  additive):** the rows of the
   [wellness wording audit](research/2026-11-01-wellness-wording-audit.md), spec 4.2, 6.3, 7.1, 7.4, 10.6 and 15 updated.
   - F1, the blood pressure push is gone: `NotificationCoordinator.promptBloodPressureCheck`, its copy, `BloodPressurePromptMarker`,
     its constants and the composition root's `latestBloodPressureNotice`. Apple Watch's hypertension notifications are still read
-    and still widen body age's range (an AgeEngine output, not decided). Nothing writes the App Group key
-    `notification.bloodPressurePrompted` any more; an old value stays unread until Delete All Data. F2: onboarding ("only three
+    and still widen body age's range (an AgeEngine output, not decided; no longer read since 2 November 2026). Nothing writes
+    the App Group key `notification.bloodPressurePrompted` any more; an old value stays unread until Delete All Data. F2: onboarding ("only three
     kinds"), the Settings footer, the store description and the review notes are true again as they stand (release doc 9.5 and
     9.6 rechecked); device check 52 no longer expects the prompt.
   - F3, one push per red cluster: for a later red night of an event that has had its push, `AcutePushPolicy` returns
@@ -1325,9 +1392,10 @@ docs) were traced through their callers; each fix below was checked against the 
      [Drop the blood-pressure push (F1, AppCore and spec 6.3; keeping or dropping the hypertension read is a separate AgeEngine
      call); one push per red cluster (F3, spec 7.1); name the secondary channel in the push (F4); decide whether cuff blood pressure
      stays in body age for 1.0 (F6); take the suggested wording for the rest.] **Decided by Roger on 1 November 2026: the
-     recommendations, applied the same day (entry "Decision 12, wellness wording, applied" above).** Still open: F6, whether cuff
-     blood pressure stays in body age for 1.0 (leaving it out changes AgeEngine output), and the separate call on reading the
-     hypertension notifications at all. The EU research (PR-3 part 2, 1 November 2026) made F1 a blocker for the EU storefronts
+     recommendations, applied the same day (entry "Decision 12, wellness wording, applied" above).** F6, whether cuff blood
+     pressure stays in body age for 1.0, and the separate call on reading the hypertension notifications at all: **decided by
+     Roger on 2 November 2026 (both out of body age for 1.0) and done the same day, AgeEngine 3.7.0 (entry "Body age without
+     blood pressure" above).** The EU research (PR-3 part 2, 1 November 2026) made F1 a blocker for the EU storefronts
      (now removed) and recommends, for the EU, dropping the hypertension read and leaving cuff blood pressure out of body age for
      1.0.
   13. Two Apple Watch models worn on alternate nights (found while writing device check 75, 1 November 2026; not yet seen on a
@@ -2000,7 +2068,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
 3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
-   checklist items 43–55 (item 52 must pass before release), store screenshots.
+   checklist items 43–55 (item 52 is no longer a must-pass item since 2 November 2026: the app asks for no blood pressure
+   type), store screenshots.
 4. **Waiting for Roger:**
    - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,

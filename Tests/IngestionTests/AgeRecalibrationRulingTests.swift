@@ -83,7 +83,7 @@ struct AgeRecalibrationRulingTests {
         func ageInputs(_ observation: MetricObservation) -> AgeInputs {
             AgeInputs(
                 profile: profile, metrics: [.sleepRHR: observation], vo2MaxCalibrationOffset: nil,
-                sleepRHRReferenceOverride: nil, hasRecentHypertensionEvent: false
+                sleepRHRReferenceOverride: nil
             )
         }
         for t in earliestAgeDisplay...60 {

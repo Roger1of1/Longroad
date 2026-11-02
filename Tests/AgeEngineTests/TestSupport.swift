@@ -7,7 +7,7 @@ func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
     abs(a - b) <= tolerance
 }
 
-/// 测试画像：默认 40 岁男（s = 1.0、步速 w = 0、SBP 不乘 0.75），其余由各测试显式传。
+/// 测试画像：默认 40 岁男（s = 1.0、步速 w = 0），其余由各测试显式传。
 func makeProfile(sex: Sex = .male, ageYears: Double = 40) -> UserProfile {
     UserProfile(sex: sex, ageYears: ageYears, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
 }
@@ -75,8 +75,9 @@ func makeRow(isScored: Bool = true, isCalibrating: Bool = false, labels: Set<Con
     )
 }
 
-/// 规格 6.4「典型」回归夹具：40 岁男、VO2 max 已校准（偏置 0）、五项各约 1 SD 有利偏离、后验 SD 取 60 日均值量级。
-/// 半宽约 2.07 岁（AgeEngine 3.4.0 起，落在规格「典型 ±2–3」内）；数值推导见 `AgeIntervalPropagatorTests.typicalInputsHalfWidth`。
+/// 规格 6.4「典型」回归夹具：40 岁男、VO2 max 已校准（偏置 0）、四项各约 1 SD 有利偏离、后验 SD 取 60 日均值量级。
+/// 半宽约 1.63 岁（AgeEngine 3.7.0 起没有血压一项；3.4.0–3.6.0 带 SBP 112 时是 2.07）；数值推导见
+/// `AgeIntervalPropagatorTests.typicalInputsHalfWidth`。
 func makeTypicalInputs() -> AgeInputs {
     AgeInputs(
         profile: makeProfile(sex: .male, ageYears: 40),
@@ -85,7 +86,6 @@ func makeTypicalInputs() -> AgeInputs {
             .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5),
             .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
             .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
-            .systolicBP: MetricObservation(value: 112, posteriorSD: 5.0),
         ],
         vo2MaxCalibrationOffset: 0
     )

@@ -8,27 +8,13 @@ import VitalsCore
 @testable import Ingestion
 @testable import Storage
 
-/// 只够 `AgeService` 用的假 HealthKit 摘要：VO2 max 样本可配，`appleDaily` 不在这条路径上被调。The two blood-pressure reads throw
-/// `bloodPressureError` while it is set (a locked device, research HK-1), and are empty otherwise.
+/// 只够 `AgeService` 用的假 HealthKit 摘要：VO2 max 样本可配，`appleDaily` 不在这条路径上被调。
 private actor StubHealth: HealthSummarising {
     private let vo2: [(date: Date, value: Double)]
     private(set) var lastRange: Range<Date>?
     private(set) var vo2Calls = 0
-    private var bloodPressureError: (any Error)?
 
     init(vo2: [(date: Date, value: Double)] = []) { self.vo2 = vo2 }
-
-    func failBloodPressure(with error: (any Error)?) { bloodPressureError = error }
-
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
-        if let bloodPressureError { throw bloodPressureError }
-        return []
-    }
-
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
-        if let bloodPressureError { throw bloodPressureError }
-        return []
-    }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
         AppleDailyRecord(
@@ -603,7 +589,7 @@ struct AgeServiceTests {
         #expect(try await weeklyEvents(in: store).count == 1)
     }
 
-    @Test("A locked device (research HK-1): a heat-window workout or blood-pressure read of the weekly update throws the lock before the week's estimate is stored; any other failure of them is still read as none")
+    @Test("A locked device (research HK-1): a heat-window workout read of the weekly update throws the lock before the week's estimate is stored; any other failure of it is still read as none")
     func lockedWeeklyReadsThrow() async throws {
         let store = try makeStore()
         let health = StubHealth()
@@ -612,14 +598,11 @@ struct AgeServiceTests {
 
         await activity.fail(with: HealthSourceError.protectedDataUnavailable)
         await #expect(throws: HealthSourceError.protectedDataUnavailable) { try await settle(service, day: 3, output: output(day: 3)) }
-        await activity.fail(with: nil)
-        await health.failBloodPressure(with: HealthSourceError.protectedDataUnavailable)
-        await #expect(throws: HealthSourceError.protectedDataUnavailable) { try await settle(service, day: 3, output: output(day: 3)) }
         #expect(try await weeklyEvents(in: store).isEmpty, "no week's estimate from reads the lock hid")
         #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
 
-        // Not the lock (not authorized, a failed query): blood pressure is read as none and the week settles, as before.
-        await health.failBloodPressure(with: StubActivity.Failure())
+        // Not the lock (not authorized, a failed query): the workouts are read as none and the week settles, as before.
+        await activity.fail(with: StubActivity.Failure())
         _ = try await settle(service, day: 3, output: output(day: 3))
         #expect(try await weeklyEvents(in: store).count == 1)
     }

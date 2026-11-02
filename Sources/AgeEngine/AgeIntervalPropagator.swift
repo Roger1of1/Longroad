@@ -5,19 +5,20 @@ import ModelEngine
 ///
 /// - **系统项**（`AgeInterval.systematic`）：b ∈ {0.085, 0.10} × r 盒子。中心值对每个 r_i 是线性的，所以固定 b 时
 ///   Σ r_i · w_i · ln(HR_i) / b · deviation_i 在 r 盒子上的极值在「按贡献符号逐项取端」的顶点上：正项取 r 高端、负项取 r 低端
-///   得最大，反过来得最小。不假设五个 r 完全相关（五个 r 同时推到 low 或 high 的四角在贡献正负混合时互相抵消，会低报
+///   得最大，反过来得最小。不假设各 r 完全相关（各 r 同时推到 low 或 high 的四角在贡献正负混合时互相抵消，会低报
 ///   「指标重叠」）。两个 b 的极值各自收缩、截断 ±10 后取 [min, max]。Σ 对 r 线性、与 1/b 成正比，中心 (b 0.09, r mid)
 ///   必在其内，不需要再与中心取凸包。
 /// - **统计项**（`statisticalHalfWidth`）：每指标 hw_HRCI = max(|years(HR_hi) − years(HR_mid)|, |years(HR_lo) − years(HR_mid)|)，
 ///   hw_post = 1.96 × posteriorSD × |r · w · yearsPerUnit|（VO2 max 的 yearsPerUnit 先换到 mL/kg/min），
 ///   然后 s(age) × √Σ(hw_HRCI² + hw_post²)。各指标的 HR 抽样误差与后验误差视为独立。
 /// - **偏置项**：VO2 max 在算且未校准 → ±2.6 岁。
-/// - **高血压事件**：只加上界 +2 岁。
+/// - (Until AgeEngine 3.6.0 an Apple Watch hypertension notification also added 2 years to the upper end; 3.7.0 no longer reads
+///   those notifications.)
 ///
 /// **SRI 一项**（3.4.0 起分段曲线，`SleepRegularityDose`；裁定 R-P7-8、R-P7-A3）：系统项的盒子多一维处理方式平移 s ∈ {−5, 0, +5}
 ///（节点横坐标整体平移，R-P7-8），与 r 端一起逐项取极值；hw_HRCI 用 Table 2 的 95% CI 下沿 / 上沿逐节点连成的两条曲线；
 /// hw_post 用有限差分 max(|years(SRI ± 1.96·SD) − years(SRI)|)——曲线在两端平坦，局部斜率会把 Q5 以上的后验不确定性算成 0。
-/// 其余四项的式子与 3.3.0 逐位相同。
+/// 其余各项的式子与 3.3.0 逐位相同。
 ///
 /// 统计项在 (b = 0.09, r = mid) 上算，然后与系统项线性相加——系统项是「哪套参数」的不确定，统计项是「数据」的不确定，
 /// 两者不是同一分布的随机量，不做平方和合成。整个传播只用一趟 (b 0.09, r mid) 贡献：系统项的每一项由它的偏差、权重
@@ -43,8 +44,7 @@ public enum AgeIntervalPropagator {
         return AgeInterval(
             systematic: systematicRange(midContributions: midContributions, shrinkage: shrinkage),
             statisticalHalfWidth: statisticalHalfWidth(components: components, shrinkage: shrinkage),
-            biasHalfWidth: biasHalfWidth(inputs),
-            hypertensionUpperExtension: inputs.hasRecentHypertensionEvent ? AgeParameters.Hypertension.upperExtensionYears : 0
+            biasHalfWidth: biasHalfWidth(inputs)
         )
     }
 

@@ -81,6 +81,13 @@ struct PrivacyPolicyContentTests {
         for item in ["心率变异性", "呼吸率", "血氧", "腕温", "活动能量", "体能消耗", "避孕", "妊娠", "哺乳", "轮椅", "周期跟踪"] {
             #expect(try body(.healthData, .zhHans).contains(item), "读项缺「\(item)」")
         }
+        // Blood pressure is not read (AgeEngine 3.7.0, Roger, 2 November 2026): no section and no copy of the policy says it is.
+        for section in PrivacyPolicyContent.sections {
+            #expect(!section.paragraphs(.en).joined(separator: " ").localizedCaseInsensitiveContains("blood pressure"), "\(section.topic.rawValue)")
+            #expect(!section.paragraphs(.zhHans).joined().contains("血压"), "\(section.topic.rawValue)")
+        }
+        let document = try Self.document()
+        #expect(!document.localizedCaseInsensitiveContains("blood pressure") && !document.contains("血压"))
         #expect(try body(.appleWatchOnly, .en).contains("from Apple Watch, through Apple Health"))
         #expect(try body(.appleWatchOnly, .en).contains("doesn't connect to any other device or online service"))
         #expect(try body(.appleWatchOnly, .zhHans).contains("不连接任何其他设备或在线服务"))

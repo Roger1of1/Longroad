@@ -598,19 +598,6 @@ public actor HealthKitSource {
         return Self.reproductiveIntervals(samples: samples, upTo: to)
     }
 
-    // MARK: - 血压（规格 4.2、6.3：只进身体年龄；2026-10-08）
-
-    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序：任何来源（血压计配套的 app、手记），不走来源白名单与来源缓存。
-    /// `AgeInputsBuilder` 在上面判「30 日内 ≥ 3 次」并取均值。
-    public func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
-        try await querying.systolicBloodPressureSamples(from: from, to: to)
-    }
-
-    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件的结束时刻，升序；本系统没有这个类型（早于 iOS 26.2）时空数组。
-    public func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
-        try await querying.hypertensionEventDates(from: from, to: to)
-    }
-
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
 
     /// 分期样本往 `from` 之前多读这么久：跨 `from` 的那一段睡眠要整段读进来才分得对段。

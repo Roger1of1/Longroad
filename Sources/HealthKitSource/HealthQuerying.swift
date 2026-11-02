@@ -98,16 +98,6 @@ public protocol HealthQuerying: Sendable {
     /// 写入都算），没有 `allowedSources`。区间内没有样本返回空数组（`errorNoData` 也归空）；没授权的类型 HealthKit 读出来就是空的。
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample]
 
-    // MARK: 血压（规格 4.2、6.3：只进身体年龄；2026-10-08）
-
-    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序。任何来源都算（血压计配套的 app、健康 app 里手记）：手表不测血压，规格
-    /// 「仅袖带」由来源本身保证，不走来源白名单。区间内没有样本返回空数组；没授权时 HealthKit 读出来就是空的。
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]
-
-    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件（HealthKit `hypertensionEvent`，iOS 26.2+，事件型、不含数值），给每个事件的结束时刻，
-    /// 升序。类型按原始标识符在运行时探测：本系统没有这个类型时返回空数组。
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date]
-
     // MARK: 有限历史（iOS 27 授权流，裁定 R-P7-I17）
 
     /// 本人只授权了「有限历史」时，最早能读的时刻：首启授权页的全部读项（性别未知那一张，含 Apple 夜间读项）里各自的最早可读时刻取
@@ -117,8 +107,8 @@ public protocol HealthQuerying: Sendable {
     func earliestAuthorizedDate() async throws -> Date?
 }
 
-/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本、血压与有限历史：缺省为「没有来源、没有样本、没有这个类型、
-/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部七个。
+/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本与有限历史：缺省为「没有来源、没有样本、没有这个类型、
+/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部五个。
 public extension HealthQuerying {
     /// Test doubles hold no calendar.
     func adopt(calendar: Calendar) {}
@@ -126,8 +116,6 @@ public extension HealthQuerying {
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] { [] }
-    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
-    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] { [] }
     /// 有限历史之前就有的替身：完整历史。
     func earliestAuthorizedDate() async throws -> Date? { nil }
 }

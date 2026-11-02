@@ -19,7 +19,7 @@ import VitalsCore
 public enum PrivacyPolicyContent {
 
     /// 最后更新日期（页首）。改正文时一并改这里与 `docs/privacy-policy.md`。
-    public static let lastUpdated = LocalizedCopy(en: "Last updated November 1, 2026", zhHans: "最后更新：2026 年 11 月 1 日")
+    public static let lastUpdated = LocalizedCopy(en: "Last updated November 2, 2026", zhHans: "最后更新：2026 年 11 月 2 日")
 
     /// 页尾的免责（与方法页、首启同一句）。
     public static let disclaimer: LocalizedCopy = MethodsContent.disclaimer
@@ -45,8 +45,8 @@ public enum PrivacyPolicyContent {
                 zhHans: "经你允许，Longroad 从 Apple 健康读取：生日、生理性别与轮椅使用；睡眠；心率、静息心率、步行心率与心率恢复；步数、轮椅推动次数、站立时间与步行速度；VO2 max 估计值；锻炼记录及其详情（如运动强度、天气）；以及你在「周期跟踪」里记的经期。"
             ),
             LocalizedCopy(
-                en: "If Apple Watch is your source for nightly data, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. If your profile in Health is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle. It also reads blood pressure readings from a cuff and Apple Watch blood pressure notifications, used only for your body age.",
-                zhHans: "如果夜间数据来自 Apple Watch，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。如果健康 app 里的档案是女性，还读取你在「周期跟踪」里记的避孕、妊娠与哺乳，只用来理解你的周期。另外读取血压计测的血压与 Apple Watch 的血压提示，只用于身体年龄。"
+                en: "If Apple Watch is your source for nightly data, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. If your profile in Health is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle.",
+                zhHans: "如果夜间数据来自 Apple Watch，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。如果健康 app 里的档案是女性，还读取你在「周期跟踪」里记的避孕、妊娠与哺乳，只用来理解你的周期。"
             ),
             LocalizedCopy(
                 en: "Longroad only reads from Apple Health and never writes to it. Health data is used only to draw your scene, energy forecast and trends on this iPhone, and never for advertising or marketing. You can turn off any of these permissions at any time in the Health app under Sharing, then Apps.",

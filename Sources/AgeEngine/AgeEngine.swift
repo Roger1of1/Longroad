@@ -36,8 +36,17 @@ import Foundation
 ///   急性黄 / 确认红照旧直接 Recover、不经滞回。逐日档另有 `StatusItem.rawTier` 供审计。年数、年龄中心与区间一个数不变；
 ///   持续带与逐日带相同的输入上（(m, n) = (0, 1)，或没有换档候选的日子）四档与 3.5.0 逐位相同。`StatusTierStability` 是 Z 表与
 ///   lr-inspect 共用的翻档 / 段长计数，不进换算。
+/// - 3.7.0 (Roger, 2 November 2026; wellness wording audit F6 and the hypertension read, EU launch research): body age no longer
+///   uses blood pressure. Systolic blood pressure from a cuff (HR 1.4 per +20 mmHg after Lewington 2002, w 0.5) is no longer a
+///   metric (`AgeMetric.retiredRawValues`), and an Apple Watch hypertension notification no longer adds 2 years to the range's
+///   upper end (`AgeInputs.hasRecentHypertensionEvent` and `AgeInterval.hypertensionUpperExtension` are gone). The centre, the
+///   range and the display change only for a person who had at least 3 cuff readings in 30 days or a notification in 90 days;
+///   for everyone else they are bit for bit 3.6.0's, and an estimate has four contributions instead of five (the fifth was
+///   always greyed for them). Stored estimates, lag states and events from 3.6.0 and earlier still decode, without the blood
+///   pressure entries. The version change expires `_ageWeekly`, so the current week is recomputed at the next settlement, and
+///   `IntegerLag` leaves the displayed number as it is until the next week (the existing version-bump path).
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
-    public static let version = "3.6.0"
+    public static let version = "3.7.0"
 }
