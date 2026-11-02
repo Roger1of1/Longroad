@@ -198,7 +198,7 @@ struct AgeIntervalPropagatorTests {
 
     // MARK: - 回归夹具
 
-    @Test("典型输入（四项）的半宽 1.63 岁，低于规格 6.4 的「典型 ±2–3」（回归夹具；AgeEngine 3.7.0，记录事实）")
+    @Test("典型输入（四项）的半宽 1.63 岁，在规格 6.4 的「校准后约 ±1–2 岁」里（回归夹具；AgeEngine 3.7.0）")
     func typicalInputsHalfWidth() {
         // 40 岁男、VO2 max 55（校准偏置 0）、RHR 52、SRI 88、步速 1.4（w 0）；后验 SD 2.0 / 1.5 / 3.0 / 0.05。
         // 3.3.0（另有 SBP 112、SD 5.0）：中心 −3.36247；系统 [−3.94541, −2.86220]；统计 1.49711 → [−5.44252, −1.36510]，半宽 2.03871。
@@ -208,7 +208,8 @@ struct AgeIntervalPropagatorTests {
         // r 恒 1.0；各项同号，所以系统项的下端在 b 0.085、上端在 b 0.10），它的 hw_HRCI 0.342557 与 hw_post 0.915952 也离开平方和：
         // 中心 −3.10943 + 0.747716 = −2.36171；系统 [−3.72034 + 0.791699, −2.49377 + 0.672944] = [−2.92864, −1.82082]；
         // 统计 √(1.45322² − 0.342557² − 0.915952²) = 1.07496 → [−4.00360, −0.74587]，半宽 1.62887（Python 独立复算同值）。
-        // 规格的「典型 ±2–3」是带血压计读数的这个夹具给的；没有血压读数的人在 3.6.0 也是 1.63。
+        // 规格 6.4 原写「典型 ±2–3」，是带血压计读数的这个夹具给的（没有血压读数的人在 3.6.0 也是 1.63）；3.7.0 起写「校准后约 ±1–2、
+        // 没校准约 ±4」，方法页同（`MethodsContentTests.typicalRangeFollowsTheEngine`）。
         let interval = AgeIntervalPropagator.interval(makeTypicalInputs())
         #expect(isApproximatelyEqual(interval.halfWidth, 1.62887, tolerance: 1e-3))
         #expect(isApproximatelyEqual(interval.lower, -4.00360, tolerance: 1e-3))

@@ -25,6 +25,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 - Sleep regularity for a sleep that runs past noon (open decision 11, Roger, 1 November 2026): after a missed night the weekly SRI
   compares only minutes observed on both days, so a regular night-shift sleeper with a missed night scores 100, not 96.7.
   `AgeEngineMetamorphicTests` has no known issue any more.
+- Body age's typical range, in Methods and spec 6.4 (Roger, 2 November 2026): about ±1–2 years with a VO2 max calibration and
+  about ±4 years without one, what AgeEngine 3.7.0 gives, instead of "±2–3 years". Wording only.
 
 ### Changed outputs
 

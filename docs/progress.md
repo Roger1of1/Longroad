@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (body age without blood pressure and the SRI past noon, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 2 November 2026 (body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0, on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -1006,6 +1006,17 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Body age's typical range in Methods and spec 6.4 (2 November 2026; Roger: "可以吧" to updating the wording flagged in the
+  entry "Body age without blood pressure" below; no engine output change):** both said "a typical range is ±2–3 years", which
+  came from a fixture with cuff readings. They now say what AgeEngine 3.7.0 gives: about ±1–2 years with a VO2 max
+  calibration and about ±4 years without one (EN "A typical range is about ±1–2 years with a VO2 max calibration and about ±4
+  years without one." / ZH 「典型区间：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。」, and the same in the Uncertainty
+  section). Basis: the spec's fixture gives ±1.63 /
+  ±4.23, and forty plausible profiles (both sexes, 30–70 years, at the reference, 1 SD better or worse, mixed) give ±0.95–2.28
+  (median 1.54) calibrated and ±3.55–4.88 (median 4.14) without a calibration. `MethodsContentTests.typicalRangeFollowsTheEngine`
+  pins the wording in both sections and both languages and checks the fixture falls inside it. Spec 6.4, `ui-scene-elements.md`,
+  `art-onboarding.md` and the two Methods mock-ups follow; the "for example 35–39" range stays (a calibrated ±2).
+  - Validation: the Linux run in the entry below covers this wording too (the tree held both).
 - **Sleep regularity for a sleep that runs past noon, open decision 11 (2 November 2026; folded into AgeEngine 3.7.0, which
   has not left the branch, so no second bump):** Roger approved the recommendation ("fix with an AgeEngine bump in the next
   engine round") with the others on 1 November; this is that round.
@@ -1095,10 +1106,10 @@ docs) were traced through their callers; each fix below was checked against the 
     Ingestion, AppCore and InspectCore with bodies and `IngestionTests`, `AppCoreTests`, `AppPresentationTests` and
     `InspectCoreTests` type-check clean, no warning; HealthKitSource with bodies and `HealthKitSourceTests` report only the stub
     SDK's known gaps, none in the changed code; `tools/strings.py check` clean (ForbiddenList included).
-  - **Open for Roger (nothing changed):** Methods and spec 6.4 say "a typical range is ±2–3 years". Spec 6.4's regression fixture
-    now gives ±1.6 with a VO2 max calibration and ±4.2 without; it gave ±2.1 only because it carried cuff readings (anyone without
-    them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] (Item 11 of the
-    open decisions, the night-shift SRI fix, rode on this bump: entry above.)
+  - **Typical range, flagged here and decided by Roger on 2 November 2026 ("可以吧" to updating the wording; done, entry above):**
+    Methods and spec 6.4 said "a typical range is ±2–3 years"; spec 6.4's regression fixture gives ±1.6 with a VO2 max
+    calibration and ±4.2 without (±2.1 in 3.6.0 only because it carried cuff readings). Item 11 of the open decisions, the
+    night-shift SRI fix, rode on this bump too (entries above).
 - **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
   [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
   it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
