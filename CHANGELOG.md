@@ -29,7 +29,7 @@ and "RD-1".
 
 ### Changed outputs
 
-- RD-1 (this change set): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
+- RD-1 (`0651028d`): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
   stored as a new event kind, `bandUncertainty`, one per engine run for the settled day when it has a band position. It is not
   in `DailyEngineOutput` or `EngineSnapshot`, so ModelEngine stays 2.19.0, every `engineRun` byte and every
   `PlatformFingerprint` value is unchanged on both platforms, and no replay number moves. `SWCBand`'s window and floor helpers

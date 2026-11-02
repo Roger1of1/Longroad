@@ -1070,7 +1070,7 @@ docs) were traced through their callers; each fix below was checked against the 
     now gives ±1.6 with a VO2 max calibration and ±4.2 without; it gave ±2.1 only because it carried cuff readings (anyone without
     them was already at ±1.6 in 3.6.0). [Keep the sentence for 1.0; revisit with real ranges from TestFlight.] Item 11 of the open
     decisions (the night-shift SRI fix) is also an AgeEngine output change; it could ride on this bump instead of a later one.
-- **RD-1: the slope tier's probabilities, in shadow (2 November 2026; the research report's lane b; Roger, 2 November: "继续更新
+- **RD-1: the slope tier's probabilities, in shadow (2 November 2026, `0651028d`; the research report's lane b; Roger, 2 November: "继续更新
   研究优化"). Nothing is shown and no engine output changes: ModelEngine stays 2.19.0, every `engineRun` byte and every
   `PlatformFingerprint` value is as before.**
   - **What.** For each tier shown, P(tier = k) for Recover, Care, Steady and Go. ModelEngine's `SWCBandUncertainty` (method
