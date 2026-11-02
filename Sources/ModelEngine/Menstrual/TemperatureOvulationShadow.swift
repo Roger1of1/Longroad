@@ -19,9 +19,11 @@ import VitalsCore
 /// 2. the step is sustained over three nights: c and the next two temperature nights are each at least L + `minimumShift`;
 /// 3. it holds: the median of the cycle's temperature nights from c to the night before the next period is at least
 ///    L + `minimumShift` (a luteal high phase lasts until menses; a short bump does not);
-/// 4. it passes the **fever guard**: the median sleeping RHR of the three confirming nights is at most `feverRHRRise` above the
-///    median of the reference nights (the nights before c), so that a fever, whose RHR rises with the temperature, is never
-///    relabelled as luteal. A step whose nights carry too little RHR to judge is rejected too.
+/// 4. it passes the **fever guard**: over the cluster around the step (the two nights before c and the three confirming nights),
+///    no three consecutive nights have a median sleeping RHR more than the expected luteal amplitude above the median of the
+///    reference nights (the nights before c), so that a fever, whose RHR rises with the temperature, is never relabelled as luteal. The expected amplitude is `feverRHRRise` (the population's), or the person's own
+///    once established from earlier cycles when it is larger, never above `illnessRuleRHRRise` (`guardBound(before:)`). A step
+///    whose nights carry too little RHR to judge is rejected too.
 /// Among the steps the detector takes the one with the largest median of the confirming nights over L, the earliest on a tie. Its
 /// night is the first night of the high phase; the temperature-anchored luteal window runs from it to the night before the next
 /// period. Ovulation is usually placed on the night before the first high night; the window labels the nights the shift is on.
@@ -61,15 +63,24 @@ public enum TemperatureOvulationShadow {
     public static let windowLastCycleDay = 25
     /// See `windowFirstCycleDay`.
     public static let windowReferenceCycleLength = 28
-    /// The fever guard, bpm: research CY-1, "rejected when an RHR cluster exceeds the expected luteal amplitude". The expected
-    /// amplitude is Jasinski et al. 2024's mean in naturally cycling users, 2.73 bpm (npj Digit Med,
-    /// https://doi.org/10.1038/s41746-024-01394-0; the report asks for it to be re-checked against the full text before it
-    /// becomes a prior). It is the whole peak-to-trough swing, so it bounds the early luteal rise generously; it stays below the
-    /// published two-night illness rule's +4 bpm (NightSignal, Alavi et al. 2022), so a cluster that rule would flag is never
-    /// accepted. A judgment to preregister (the person's own amplitude is the alternative).
+    /// The fever guard, bpm: research CY-1, "rejected when an RHR cluster exceeds the expected luteal amplitude". Before the
+    /// person's own amplitude is established, the expected amplitude is Jasinski et al. 2024's mean in naturally cycling users,
+    /// 2.73 bpm (npj Digit Med, https://doi.org/10.1038/s41746-024-01394-0; the report asks for it to be re-checked against the
+    /// full text before it becomes a prior). It is the whole peak-to-trough swing, so it bounds the early luteal rise generously.
+    /// A judgment to preregister.
     public static let feverRHRRise = 2.73
-    /// RHR nights the guard needs among the confirming nights. **Design choice** (two of three).
+    /// The guard's ceiling, bpm: the published two-night illness rule's rise over baseline (NightSignal, Alavi et al. 2022, +4 bpm,
+    /// as the research report quotes it). A person's own amplitude raises the guard up to here and no further, so an RHR cluster that
+    /// rule would flag is never accepted as luteal. Using the person's amplitude, and capping it here, is a **design choice**: in
+    /// the replay lab, where the luteal RHR lift is 2–4 bpm (spec 5.1) and reached within three nights, the population value alone
+    /// rejected the true step in many ovulatory cycles (design note, "Lab check").
+    public static let illnessRuleRHRRise = 4.0
+    /// RHR nights the guard needs among three nights of the cluster. **Design choice** (two of three).
     public static let minimumGuardClusterNights = 2
+    /// Nights before the step that join the guard's cluster. **Design choice**: a fever's RHR peaks with its temperature, so on a
+    /// fever's tail the three confirming nights alone can sit under the bound while the nights before them do not (the lab check
+    /// found such a case). The guard takes the largest three-night median over the two lead nights and the confirming nights.
+    public static let guardLeadNights = 2
     /// RHR nights the guard needs among the reference nights. **Design choice**.
     public static let minimumGuardReferenceNights = 3
     /// Absorbs binary rounding at the thresholds (a step of exactly 0.2 °C passes, an RHR rise of exactly 2.73 bpm too).
@@ -126,7 +137,7 @@ public enum TemperatureOvulationShadow {
         public let confirmationDay: Int
         /// The median of the three confirming nights minus the follicular level, °C.
         public let step: Double
-        /// The confirming nights' median sleeping RHR minus the reference nights', bpm.
+        /// The guard's largest three-night median sleeping RHR around the step minus the reference nights' median, bpm.
         public let rhrRise: Double
 
         public init(day: Int, confirmationDay: Int, step: Double, rhrRise: Double) {
@@ -163,7 +174,7 @@ public enum TemperatureOvulationShadow {
         public let candidates: Int
         /// Candidates that passed tests 1–3 (the step), before the fever guard.
         public let steps: Int
-        /// Steps the fever guard rejected because the RHR rose more than `feverRHRRise`.
+        /// Steps the fever guard rejected because the RHR rose more than the guard's bound.
         public let feverRejected: Int
         /// Steps rejected because their nights carry too little RHR for the guard.
         public let unguarded: Int
@@ -194,10 +205,18 @@ public enum TemperatureOvulationShadow {
         return first...last
     }
 
+    /// The fever guard's bound for a cycle, bpm, from the cycles before it (oldest first): `feverRHRRise`, or the person's
+    /// established amplitude (`amplitude(_:)`, three or more cycles) when it is larger, never above `illnessRuleRHRRise`.
+    public static func guardBound(before cycles: [CycleRHR]) -> Double {
+        let own = amplitude(cycles)
+        guard own.state != .notEstablished, let estimate = own.estimate else { return feverRHRRise }
+        return min(max(estimate, feverRHRRise), illnessRuleRHRRise)
+    }
+
     /// The detector over one cycle of `length` nights (the next period starts on day `length`). Nights outside [0, length), and
     /// nights without a finite temperature, are ignored; of two nights on one day the first counts. Independent of input order
-    /// otherwise.
-    public static func detect(nights: [Night], length: Int, expectedLength: Int?) -> Detection {
+    /// otherwise. `guardBound` is the fever guard's bound (`guardBound(before:)`; the population's by default).
+    public static func detect(nights: [Night], length: Int, expectedLength: Int?, guardBound: Double = feverRHRRise) -> Detection {
         guard let expectedLength, let window = window(expectedLength: expectedLength) else {
             return Detection(window: nil, verdict: .notJudged(.noExpectedLength), candidates: 0, steps: 0, feverRejected: 0, unguarded: 0)
         }
@@ -226,18 +245,16 @@ public enum TemperatureOvulationShadow {
                   let high = DeterministicStats.median(valid[index...].map(\.temperature)), high >= threshold
             else { continue }
             steps += 1
-            // 4. The fever guard.
+            // 4. The fever guard, over the cluster around the step: the confirming nights and the two nights before c.
             let referenceRHR = reference.compactMap(\.sleepRHR)
-            let clusterRHR = confirming.compactMap(\.sleepRHR)
-            guard referenceRHR.count >= minimumGuardReferenceNights, clusterRHR.count >= minimumGuardClusterNights,
+            guard referenceRHR.count >= minimumGuardReferenceNights,
                   let referenceMedian = DeterministicStats.median(referenceRHR),
-                  let clusterMedian = DeterministicStats.median(clusterRHR)
+                  let rise = clusterRise(Array(reference.suffix(guardLeadNights)) + Array(confirming), reference: referenceMedian)
             else {
                 unguarded += 1
                 continue
             }
-            let rise = clusterMedian - referenceMedian
-            guard rise <= feverRHRRise + tolerance else {
+            guard rise <= guardBound + tolerance else {
                 feverRejected += 1
                 continue
             }
@@ -256,6 +273,24 @@ public enum TemperatureOvulationShadow {
         return Detection(
             window: window, verdict: verdict, candidates: candidates, steps: steps, feverRejected: feverRejected, unguarded: unguarded
         )
+    }
+
+    /// The largest rise over `reference` of the median RHR of three consecutive nights of `cluster` (the guard's lead nights, then
+    /// the confirming nights). The last window, the confirming nights, must have `minimumGuardClusterNights` RHR nights; an earlier
+    /// window with fewer is skipped. nil when the confirming nights have too few.
+    static func clusterRise(_ cluster: [TemperatureNight], reference: Double) -> Double? {
+        guard cluster.count >= confirmingNights else { return nil }
+        var rise: Double?
+        for start in 0...(cluster.count - confirmingNights) {
+            let values = cluster[start..<(start + confirmingNights)].compactMap(\.sleepRHR)
+            let isConfirming = start == cluster.count - confirmingNights
+            guard values.count >= minimumGuardClusterNights, let median = DeterministicStats.median(values) else {
+                if isConfirming { return nil }
+                continue
+            }
+            rise = max(rise ?? -Double.infinity, median - reference)
+        }
+        return rise
     }
 
     /// A night with a finite temperature, in day order.

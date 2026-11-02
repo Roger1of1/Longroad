@@ -158,6 +158,33 @@ struct TemperatureOvulationShadowTests {
         #expect(above.feverRejected == 1)
     }
 
+    @Test("The guard reads the cluster around the step: high RHR on the two nights before it rejects a step whose confirming nights alone would pass")
+    func guardReadsTheLeadNights() {
+        var overrides: [Int: (temperature: Double, rhr: Double)] = [:]
+        overrides[12] = (33.0, 62)
+        overrides[13] = (33.0, 62)
+        overrides[14] = (33.3, 62)
+        let detection = Shadow.detect(nights: Self.cycle(overrides: overrides), length: 28, expectedLength: 28)
+        // The confirming nights 14–16 hold 62, 56, 56 (median 56, +1 bpm); nights 12–14 hold 62 (+7 bpm).
+        #expect(detection.verdict == .noShift)
+        #expect(detection.feverRejected == 1)
+    }
+
+    @Test("The guard's bound: the population's 2.73 bpm, the person's established amplitude when larger, never above 4 bpm")
+    func personalGuardBound() {
+        func cycles(_ amplitude: Double, count: Int = 3) -> [Shadow.CycleRHR] {
+            (0..<count).map { _ in Self.rhrCycle(amplitude: amplitude) }
+        }
+        #expect(Shadow.guardBound(before: []) == 2.73)
+        #expect(Shadow.guardBound(before: cycles(3.5, count: 2)) == 2.73, "not established")
+        #expect(Shadow.guardBound(before: cycles(3.5)) == 3.5)
+        #expect(Shadow.guardBound(before: cycles(5)) == 4)
+        #expect(Shadow.guardBound(before: cycles(1)) == 2.73)
+        // A woman whose luteal RHR rises 3.2 bpm: a fever at the population's bound, luteal at her own 3.5 bpm.
+        #expect(Shadow.detect(nights: Self.cycle(rhrLift: 3.2), length: 28, expectedLength: 28).verdict == .noShift)
+        #expect(Shadow.detect(nights: Self.cycle(rhrLift: 3.2), length: 28, expectedLength: 28, guardBound: 3.5).shift?.day == 14)
+    }
+
     @Test("A step whose nights carry too little RHR is rejected, not accepted unguarded")
     func unguardedStepIsRejected() {
         let nights = Self.cycle().map { night in

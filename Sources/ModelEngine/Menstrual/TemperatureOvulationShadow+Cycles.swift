@@ -41,6 +41,8 @@ extension TemperatureOvulationShadow {
         public let scoredNights: Int
         /// Nights the detector reads: eligible for the baseline, with a temperature.
         public let temperatureNights: Int
+        /// The fever guard's bound for this cycle, bpm (`guardBound(before:)`, from the cycles before it).
+        public let guardBound: Double
         public let detection: Detection
         /// The first night (0 = cycle day 1) carrying production's LUTEAL label (`FeatureRow.labels`, `MenstrualTuning.production`'s
         /// rule); nil when none does.
@@ -56,7 +58,7 @@ extension TemperatureOvulationShadow {
 
         public init(
             start: Date, nextStart: Date, length: Int, expectedLength: Int?, rows: Range<Int>, scoredNights: Int,
-            temperatureNights: Int, detection: Detection, productionLutealStart: Int?, anchoredLutealStart: Int?,
+            temperatureNights: Int, guardBound: Double, detection: Detection, productionLutealStart: Int?, anchoredLutealStart: Int?,
             production: LabelComparison?, anchored: LabelComparison?, rhr: CycleRHR
         ) {
             self.start = start
@@ -66,6 +68,7 @@ extension TemperatureOvulationShadow {
             self.rows = rows
             self.scoredNights = scoredNights
             self.temperatureNights = temperatureNights
+            self.guardBound = guardBound
             self.detection = detection
             self.productionLutealStart = productionLutealStart
             self.anchoredLutealStart = anchoredLutealStart
@@ -117,7 +120,8 @@ extension TemperatureOvulationShadow {
             while lower < nights.count, CycleModel.days(from: item.start, to: nights[lower]) < 0 { lower += 1 }
             var upper = lower
             while upper < nights.count, CycleModel.days(from: item.nextStart, to: nights[upper]) < 0 { upper += 1 }
-            results.append(result(item, rows: rows, nights: nights, range: lower..<upper, cycle: cycle))
+            let bound = guardBound(before: results.map(\.rhr))
+            results.append(result(item, rows: rows, nights: nights, range: lower..<upper, cycle: cycle, guardBound: bound))
             lower = upper
         }
         return Analysis(cycles: results, amplitude: amplitude(results.map(\.rhr)))
@@ -144,7 +148,8 @@ extension TemperatureOvulationShadow {
     // MARK: - Private
 
     private static func result(
-        _ item: CycleModel.CompletedCycle, rows: [FeatureRow], nights: [Date], range: Range<Int>, cycle: CycleModel
+        _ item: CycleModel.CompletedCycle, rows: [FeatureRow], nights: [Date], range: Range<Int>, cycle: CycleModel,
+        guardBound bound: Double
     ) -> CycleResult {
         let length = CycleModel.days(from: item.start, to: item.nextStart)
         var detectorNights: [Night] = []
@@ -160,7 +165,7 @@ extension TemperatureOvulationShadow {
             detectorNights.append(Night(day: day, temperature: row.skinTemp, sleepRHR: row.sleepRHR))
         }
         let expected = expectedLength(before: item.start, cycle: cycle)
-        let detection = detect(nights: detectorNights, length: length, expectedLength: expected)
+        let detection = detect(nights: detectorNights, length: length, expectedLength: expected, guardBound: bound)
         let anchoredStart = (0..<length).first { day in
             cycle.phase(at: item.start.addingTimeInterval(Double(day) * 86_400)).isLuteal
         }
@@ -180,7 +185,7 @@ extension TemperatureOvulationShadow {
         }
         return CycleResult(
             start: item.start, nextStart: item.nextStart, length: length, expectedLength: expected, rows: range, scoredNights: scored,
-            temperatureNights: temperatureNights(detectorNights, length: length).count, detection: detection,
+            temperatureNights: temperatureNights(detectorNights, length: length).count, guardBound: bound, detection: detection,
             productionLutealStart: productionStart, anchoredLutealStart: anchoredStart, production: production, anchored: anchored,
             rhr: CycleRHR(length: length, nights: detectorNights)
         )
