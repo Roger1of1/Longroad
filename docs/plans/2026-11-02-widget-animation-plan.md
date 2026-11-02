@@ -71,7 +71,8 @@ App Review consultation question (guideline 2.5.1 "intended purpose", 2.4.2 powe
 ### Step 3: the production widget behind a switch (Mac; about 3–4 days and a Mac round)
 
 - `Widget/`: the tile view over `LayeredSceneView`, the burst timeline (play from the entry date with `pauseTime`, then the
-  still), a tap on the figure to wave (`Button(intent:)`, which the widget already uses), and the fallbacks (`widgetRenderingMode`
+  still), a wave burst on the figure's existing tap (today `Button(intent: ShowAgeLineIntent())` shows the age line, spec 10.2;
+  the wave would play with it, not replace it: Roger's call), and the fallbacks (`widgetRenderingMode`
   not full colour, `isLuminanceReduced`, `accessibilityReduceMotion`, `ProcessInfo.isLowPowerModeEnabled` at build time, any
   family other than the tested ones).
 - A compile-time switch, off by default; the fonts in the extension only (not the app), `UIAppFonts` for the banks shipped.
@@ -102,3 +103,4 @@ still remains the fallback, and the switch can be turned off in an update if iOS
 
 From the research doc, section 8, with the recommendations this plan follows: run the phone test first; plan A if it passes;
 bursts, not constant motion; the 8 % quicker walk is fine; full-colour Home Screen only; draft the spec changes after a good test.
+One more: may the figure wave when it is tapped, together with the age line that tap already shows?
