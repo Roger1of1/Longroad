@@ -57,6 +57,27 @@ Roger: "去github研究优化动作播放器因为最终要做成业内顶级流
   under 1 ms, about 4 MB. Phases P0 phone measurement, P1 pure mesh with goldens, P2 Metal renderer behind a DEBUG switch, P3 pixel
   diff and power, P4 optional 60 fps for the seven fastest gestures, P5 Release after Roger: about 13–16 days, 3 Mac rounds, 2
   phone sessions. Five questions for Roger at the end of the plan.
+- **Key poses from the illustrator's sketch** (`063ab04`, `docs/research/2026-11-02-keypose-from-sketch.md`; Roger agreed on
+  2 November to "the illustrator draws, the program connects"): `node tools/keypose.js fit <photo> <points>` levels a phone photo
+  of a pencil sketch by its drawn ground line, finds the ink, fits the skeleton (from clicked joints, or the clip's own pose with
+  `--adopt` for the angles that differ), then small bounded corrective deformations per part (smooth, no folded triangles, at most
+  28 PSD px, joints kept closed). Clip format version 5 `deform` (named shapes with a 0..1 weight track), lab player only; existing
+  clips bit for bit. On four test sketches traced from her own figure, the outline miss goes 7.9–10.2 → 2.3–3.8 PSD px;
+  `scratch_head_keyed` plays with 0 pops. Her real sketch has not arrived; the sketch request (with the 1.0 s reference frame) is in
+  the illustrator doc, section "第二批补充：关键姿势草图". Swift work left (about 2–3 days and a Mac round): read version 5, layer the
+  weights, offset rest points before skinning; version 5 clips stay out of `clips/` until then.
+- **GPU mesh, phase 1** (`f29fc6a`, `docs/research/2026-11-02-mesh-p1.md`): `Sources/FigureRig/FigureMesh.swift`, pure and
+  `Sendable`: graded grids (7 px at shoes, 14 px limbs, 22 px elsewhere; cells without paint within 4 px dropped: 2,754 vertices,
+  4,620 triangles) and `meshFrame()` on the rig, the player and the stage through the same `FigureSkin.deform` as the strips.
+  Nothing the app draws changed. Linux release: walk 0.177 ms a frame (strips 0.118), actions at 30 fps 0.25–0.31 ms (strips
+  0.24–0.40). 9 new tests: goldens for 8 poses within 0.01 px, the lab's 22 px meshes within 0.02 px, draw lists match `FigurePose`
+  for all 25 clips, no flipped triangle outside folds, seams at most 3.1 px off the continuous bend (strips 9.8). Pictures from a
+  CPU stand-in rasterizer (not Metal): `docs/specs/ui-mocks/actions/mesh/` (the deepest knee fold frays with strips, not with the
+  mesh; at 240 Hz the strips change 3.2 times as many pixels per step). P2 (the Metal renderer) waits for Roger.
+- **Checks on the merged head (Linux):** FigureRig and VitalsCore 339 passed; `app-probe check` all passed, seams unchanged (51 and
+  55 doubled outline px, no holes); `app-typecheck/run-all.sh` exit 0; lab `test_player` 47, `test_motion_tune` 22, `clip_check`,
+  `test_pose_maker --editor` 12, `test_characters` 8, `test_smoothness` 11, `test_keypose_fit` 8, `pose.js check` 0 failing;
+  `motion.js audit` unchanged; `smooth --compare` 0 worse, 16 better.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 
