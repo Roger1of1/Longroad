@@ -1,100 +1,25 @@
-// A measuring probe, not product code: the figure's bending parts drawn as fixed triangle meshes (the parts lab's `buildMesh`
-// grid, skinned each frame with FigureSkin.deform, as lab/figure-gl.js draws them), against today's per-frame strips
-// (StripLayout) and a fixed tiling of strips. It reports what each would cost on the CPU and how far each strays from the
-// continuous bend and jumps from frame to frame. run.sh builds it inside a scratch copy of the FigureRig module (the
-// repository's files linked in) so that it can read FigureRig's internal types; nothing here ships.
-// The GPU mesh and frame-pacing plan: docs/research/2026-11-01-gpu-mesh-and-pacing-plan.md.
+// A measuring probe, not product code: the figure's parts as fixed triangle meshes (FigureRig's `FigureMesh`, skinned each frame
+// with FigureSkin.deform, as lab/figure-gl.js draws the lab's grid), against today's per-frame strips (StripLayout) and a fixed
+// tiling of strips. It reports what each costs on the CPU, how far each strays from the continuous bend and jumps from frame to
+// frame, where the mesh's triangles flip and how neighbouring parts meet; it writes the mesh goldens
+// (tools/figure-rig/fixtures/mesh-poses.json) and exports frames for render_mesh_pair.py. run.sh builds it inside a scratch copy
+// of the FigureRig module (the repository's files linked in) so that it can read FigureRig's internal types; nothing here ships.
+// The GPU mesh plan: docs/research/2026-11-01-gpu-mesh-and-pacing-plan.md; phase P1: docs/research/2026-11-02-mesh-p1.md.
 import Foundation
 
 public enum MeshProbe {
 
-    // MARK: - Meshes
+    // MARK: - Mesh variants
 
-    /// One part's mesh: a grid of (nx + 1) × (ny + 1) vertices over the part's PSD box, two triangles a cell (the lab's
-    /// (a, b, c) and (b, d, c)); a rigid part is one quad on its bone.
-    struct PartMesh {
-        let part: FigurePart
-        let nx: Int
-        let ny: Int
-        let box: RigRect
-        let rigid: BoneID
-        let bends: Bool
-        let rest: [Vec2]
-        let bindings: [FigureSkin.Binding]
-        var vertexCount: Int { (nx + 1) * (ny + 1) }
-        var triangleCount: Int { 2 * nx * ny }
+    /// A mesh variant: `cell` > 0, that cell on every bending part (22 px is the lab's grid, at most 28 a side, untrimmed);
+    /// 0, the graded cells (`FigureMesh.Cells.graded`), trimmed to the paint unless `trimmed` is false.
+    static func mesh(cell: Double, hairBends: Bool, trimmed: Bool = true) -> FigureMesh {
+        cell > 0 ? FigureMesh(cells: .uniform(cell, most: 28), hairBends: hairBends, trimMargin: nil)
+            : FigureMesh(cells: .graded, hairBends: hairBends, trimMargin: trimmed ? FigureMesh.defaultTrimMargin : nil)
     }
 
-    /// The cell size a mesh variant gives a part (PSD px). `cell` > 0: the same for every bending part (22 is the lab's);
-    /// 0: graded, finer where the bend zones are narrow (the shoe's crease blends over about 22 px, the knee and elbow over
-    /// 77 and 38 px).
-    static func cellSize(_ part: FigurePart, _ cell: Double) -> Double {
-        guard cell <= 0 else { return cell }
-        switch part {
-        case .shoeNear, .shoeFar: return 7
-        case .thighNear, .thighFar, .shinNear, .shinFar, .upperArmNear, .upperArmFar, .forearmNear, .forearmFar: return 14
-        default: return 22
-        }
-    }
-
-    static func label(_ cell: Double) -> String { cell > 0 ? String(format: "mesh, %.0f px cells", cell) : "mesh, graded cells" }
-
-    /// The meshes of the first PSD's 20 parts, back to front. `hairBends`: the hair as a mesh (the action player's
-    /// follow-through) or one quad (the walk).
-    static func meshes(cell: Double, hairBends: Bool) -> [PartMesh] {
-        FigureSkin.drawOrder.map { part in
-            let box = FigureRigArt.box(part)
-            let hair = hairBends && part == .hair
-            let bends = FigureSkin.bends(part) || hair
-            let size = cellSize(part, cell)
-            let most = cell > 0 ? 28 : 64   // the lab's cap a side, for the lab's grid
-            let nx = bends ? max(2, min(most, Int((box.width / size).rounded(.up)))) : 1
-            let ny = bends ? max(2, min(most, Int((box.height / size).rounded(.up)))) : 1
-            var rest: [Vec2] = []
-            var bindings: [FigureSkin.Binding] = []
-            for j in 0...ny {
-                for i in 0...nx {
-                    let local = Vec2(x: box.width * Double(i) / Double(nx), y: box.height * Double(j) / Double(ny))
-                    let point = StripLayout.rest(local, box: box)
-                    rest.append(point)
-                    if bends { bindings.append(hair ? FigureSkin.hairBinding(at: point) : FigureSkin.binding(part, at: point)) }
-                }
-            }
-            return PartMesh(part: part, nx: nx, ny: ny, box: box, rigid: FigureSkin.rigidBone(part), bends: bends, rest: rest,
-                            bindings: bindings)
-        }
-    }
-
-    /// Every vertex in figure space for one frame, as float2: what a Metal vertex buffer would receive.
-    static func positions(_ meshes: [PartMesh], _ skin: FigureSkin, into out: UnsafeMutableBufferPointer<SIMD2<Float>>) {
-        let toFigure = skin.joints.toFigure
-        var k = 0
-        for mesh in meshes {
-            if mesh.bends {
-                for v in 0..<mesh.rest.count {
-                    let p = toFigure.apply(skin.deform(mesh.rest[v], mesh.bindings[v]))
-                    out[k] = SIMD2<Float>(Float(p.x), Float(p.y))
-                    k += 1
-                }
-            } else {
-                let map = StripLayout.partToRest(mesh.box).then(skin.bone(mesh.rigid)).then(toFigure)
-                for (x, y) in [(0.0, 0.0), (mesh.box.width, 0.0), (0.0, mesh.box.height), (mesh.box.width, mesh.box.height)] {
-                    let p = map.apply(Vec2(x: x, y: y))
-                    out[k] = SIMD2<Float>(Float(p.x), Float(p.y))
-                    k += 1
-                }
-            }
-        }
-    }
-
-    /// The mesh triangle holding a part-space point: three vertex indices within the part and their weights.
-    static func weights(_ mesh: PartMesh, _ local: Vec2) -> (Int, Int, Int, Double, Double, Double) {
-        let u = local.x / mesh.box.width * Double(mesh.nx), v = local.y / mesh.box.height * Double(mesh.ny)
-        let i = min(mesh.nx - 1, max(0, Int(u.rounded(.down)))), j = min(mesh.ny - 1, max(0, Int(v.rounded(.down))))
-        let fu = u - Double(i), fv = v - Double(j)
-        let a = j * (mesh.nx + 1) + i, b = a + 1, c = a + mesh.nx + 1, d = c + 1
-        if fu + fv <= 1 { return (a, b, c, 1 - fu - fv, fu, fv) }
-        return (d, c, b, fu + fv - 1, 1 - fu, 1 - fv)
+    static func label(_ cell: Double, trimmed: Bool = true) -> String {
+        cell > 0 ? String(format: "mesh, %.0f px cells", cell) : trimmed ? "mesh, graded" : "mesh, graded, untrimmed"
     }
 
     // MARK: - A fixed tiling (strips that are never re-cut)
@@ -166,30 +91,38 @@ public enum MeshProbe {
         return out
     }
 
-    /// One frame: the posed bones and curves, and today's strips for it.
+    /// One frame: the posed bones and curves, today's strips for it, and the mesh frame the product API gives.
     struct Frame {
+        let time: Double
         let skin: FigureSkin
         let strips: FigurePose
+        let mesh: FigureMeshFrame
     }
 
     static let budgetRule = FigureStripBudget(fine: 3, coarse: 6, high: 300, low: 220, dwell: 0.5, every: 0.1)
 
-    /// Home's walk (young, Steady, 5°) at `rate`, after 8 s.
-    static func walkFrames(rate: Double, seconds: Double) -> [Frame] {
+    /// Home's walk (young, Steady, 5°) at `rate`, after 8 s, from frame `first`.
+    static func walkFrames(rate: Double, seconds: Double, first: Int = 1) -> [Frame] {
         var rig = FigureRig(parameters: WalkParameters(), stripTolerance: 3)
         rig.advance(to: 8)
-        return (1...Int(seconds * rate)).map { f in
+        return (first...(first - 1 + Int((seconds * rate).rounded()))).map { f in
             rig.advance(to: 8 + Double(f) / rate)
-            return Frame(skin: FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex), strips: rig.pose())
+            return Frame(time: Double(f) / rate, skin: FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex), strips: rig.pose(),
+                         mesh: rig.meshFrame())
         }
     }
 
-    /// A clip as the DEBUG preview plays it (`FigureActionStage`, program `.clip`), its strips within the app's budget
-    /// (RigPoseSource.stripBudget), from `from` to `from + seconds` after the stage starts.
+    /// The stage the DEBUG preview plays a clip on (`FigureActionStage`, program `.clip`).
+    static func stage(_ name: String) -> FigureActionStage {
+        FigureActionStage(program: .clip(name), parameters: WalkParameters(), clips: .bundled, states: FigureStates.bundled,
+                          stripTolerance: 3, time: 800_000_000)
+    }
+
+    /// A clip as the DEBUG preview plays it, its strips within the app's budget (RigPoseSource.stripBudget), from `from` to
+    /// `from + seconds` after the stage starts, every 1/`rate` s.
     static func stageFrames(_ name: String, rate: Double, from: Double, seconds: Double) -> [Frame] {
         let t0 = 800_000_000.0
-        var stage = FigureActionStage(program: .clip(name), parameters: WalkParameters(), clips: .bundled, states: FigureStates.bundled,
-                                      stripTolerance: 3, time: t0)
+        var stage = stage(name)
         var budget = budgetRule
         var out: [Frame] = []
         for f in 1...Int(((from + seconds) * rate).rounded()) {
@@ -199,7 +132,9 @@ public enum MeshProbe {
             let frame = player.interpolated()
             let skin = FigureSkin(joints: frame.joints, flex: player.parameters.flex, hairRotation: frame.hairRotation,
                                   tuftRotation: frame.tuftRotation)
-            out.append(Frame(skin: skin, strips: player.pose(layout: StripLayout(tolerance: budget.tolerance, hairBends: true))))
+            out.append(Frame(time: Double(f) / rate, skin: skin,
+                             strips: player.pose(layout: StripLayout(tolerance: budget.tolerance, hairBends: true)),
+                             mesh: FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: .standard)))
         }
         return out
     }
@@ -218,13 +153,21 @@ public enum MeshProbe {
     /// The vertices, triangles and strips of each way of drawing.
     static func counts() {
         print("Meshes (a grid over each part's PSD box; a rigid part is one quad):")
-        for cell in [22.0, 16.0, 11.0, 0] {
+        for (cell, trimmed) in [(22.0, false), (16, false), (11, false), (0, false), (0, true)] {
             for hair in [false, true] {
-                let m = meshes(cell: cell, hairBends: hair)
-                let vertices = m.reduce(0) { $0 + $1.vertexCount }
-                print(String(format: "  %-20@ hair %@  %5d vertices  %5d triangles  %6d bytes of float2 a frame", label(cell) as NSString,
-                             hair ? "bends" : "rigid", vertices, m.reduce(0) { $0 + $1.triangleCount }, vertices * 8))
+                let m = mesh(cell: cell, hairBends: hair, trimmed: trimmed)
+                print(String(format: "  %@ hair %@  %5d vertices  %5d triangles  %6d bytes of float2 a frame  %6d bytes of UInt16 indices",
+                             label(cell, trimmed: trimmed).padding(toLength: 24, withPad: " ", startingAt: 0), hair ? "bends" : "rigid",
+                             m.vertexCount, m.triangleCount,
+                             m.vertexCount * 8, m.indices.count * 2))
             }
+        }
+        let standard = FigureMesh.standard
+        print("FigureMesh.standard by part (cells across x down, vertices, triangles):")
+        for part in standard.parts {
+            print(String(format: "  %@ %2d x %-2d  %4d  %4d%@", part.part.rawValue.padding(toLength: 13, withPad: " ", startingAt: 0),
+                         part.columns, part.rows, part.vertices.count,
+                         part.triangleCount, part.bends ? "" : " (rigid)"))
         }
         print("Strips a frame if the tiles were fixed (never re-cut):")
         for size in [1, 2, 4] {
@@ -237,16 +180,16 @@ public enum MeshProbe {
         }
     }
 
-    /// CPU per frame and per second at 30 and 60 fps: today's strips against the mesh's vertices (optimized; the median of
-    /// five runs of each sequence's mean).
+    /// CPU per frame and per second at 30 and 60 fps: today's strips against the mesh (optimized; the median of five runs of
+    /// each sequence's mean).
     static func timing() {
         print("CPU (this machine, release build; the median of 5 runs of the mean over each sequence):")
         let reps = 5
         let buffer = UnsafeMutableBufferPointer<SIMD2<Float>>.allocate(capacity: 20_000)
         defer { buffer.deallocate() }
         var sink = 0
-        let walkMeshes = [22.0, 0].map { meshes(cell: $0, hairBends: false) }
-        let stageMesh = meshes(cell: 0, hairBends: true)
+        let lab = mesh(cell: 22, hairBends: false), untrimmed = mesh(cell: 0, hairBends: true, trimmed: false)
+        let standard = FigureMesh.standard
         for fps in [30.0, 60.0] {
             func walk(_ body: (inout FigureRig) -> Void) -> Double {
                 var means: [Double] = []
@@ -269,15 +212,19 @@ public enum MeshProbe {
             let advanceOnly = walk { _ in }
             let strips = walk { rig in sink &+= rig.pose().stripCount }
             let bones = walk { rig in sink &+= FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex).bones.count }
-            let mesh = walkMeshes.map { m in
+            let placed = [lab, untrimmed, standard].map { m in
                 walk { rig in
-                    positions(m, FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex), into: buffer)
-                    sink &+= Int(buffer[7].x)
+                    sink &+= m.place(FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex), into: buffer).count
                 }
             }
-            print(String(format: "  walk at %.0f fps, ms a frame (ms a second): simulation alone %.3f (%.1f) | + strips %.3f (%.1f) | + bones and curves only %.3f (%.1f) | + mesh 22 px %.3f (%.1f) | + mesh graded %.3f (%.1f)",
-                         fps, advanceOnly, advanceOnly * fps, strips, strips * fps, bones, bones * fps, mesh[0], mesh[0] * fps, mesh[1], mesh[1] * fps))
+            let frame = walk { rig in sink &+= rig.meshFrame(standard).items.count }
+            print(String(format: "  walk at %.0f fps, ms a frame (ms a second): simulation alone %.3f (%.1f) | + strips %.3f (%.1f) | + bones and curves only %.3f (%.1f)",
+                         fps, advanceOnly, advanceOnly * fps, strips, strips * fps, bones, bones * fps))
+            print(String(format: "    + vertices only: lab 22 px %.3f (%.1f) | graded untrimmed %.3f (%.1f) | standard %.3f (%.1f) | + standard meshFrame() with its draw list %.3f (%.1f)",
+                         placed[0], placed[0] * fps, placed[1], placed[1] * fps, placed[2], placed[2] * fps, frame, frame * fps))
             for (name, program, length) in [("sit_idle program", FigureActionStage.Program.clip("sit_idle"), 12.0),
+                                            ("pick_up", FigureActionStage.Program.clip("pick_up"), 6.0),
+                                            ("stretch", FigureActionStage.Program.clip("stretch"), 6.0),
                                             ("director tour", FigureActionStage.Program.director, 60.0)] {
                 func stage(_ useMesh: Bool) -> Double {
                     var means: [Double] = []
@@ -294,11 +241,7 @@ public enum MeshProbe {
                             total += seconds(clock.measure {
                                 if useMesh {
                                     stage.advance(to: t)
-                                    let player = stage.engineNow()
-                                    let frame = player.interpolated()
-                                    positions(stageMesh, FigureSkin(joints: frame.joints, flex: player.parameters.flex,
-                                                                    hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation), into: buffer)
-                                    sink &+= frame.attachments(.firstPSD).count
+                                    sink &+= stage.meshFrame(standard).items.count
                                 } else {
                                     budget.advance(&stage, to: t)
                                     sink &+= stage.pose(stripTolerance: budget.tolerance).stripCount
@@ -310,11 +253,23 @@ public enum MeshProbe {
                     return means.sorted()[reps / 2] * 1000
                 }
                 let s = stage(false), m = stage(true)
-                print(String(format: "  %@ at %.0f fps, ms a frame (ms a second), the stage's simulation included: strips within the budget %.3f (%.1f) | mesh graded %.3f (%.1f)",
+                print(String(format: "  %@ at %.0f fps, ms a frame (ms a second), the stage's simulation included: strips within the budget %.3f (%.1f) | standard meshFrame() %.3f (%.1f)",
                              name, fps, s, s * fps, m, m * fps))
             }
         }
         if sink == 42 { print("") }
+    }
+
+    /// The continuous bend's area scale at a part-space point (1 px steps, part space and figure space both y down): 1 where the
+    /// paint only turns, under 1 where it is squeezed, negative where the bend folds it over.
+    static func areaScale(_ skin: FigureSkin, _ part: FigurePart, hairBends: Bool, _ local: Vec2) -> Double {
+        let box = FigureRigArt.box(part), hair = hairBends && part == .hair
+        func place(_ q: Vec2) -> Vec2 {
+            let rest = StripLayout.rest(q, box: box)
+            return skin.joints.toFigure.apply(skin.deform(rest, hair ? FigureSkin.hairBinding(at: rest) : FigureSkin.binding(part, at: rest)))
+        }
+        let p = place(local)
+        return (place(local + Vec2(x: 1, y: 0)) - p).cross(place(local + Vec2(x: 0, y: 1)) - p)
     }
 
     /// How far each way of drawing strays from the continuous bend, and how much that error changes from one frame to the
@@ -361,8 +316,8 @@ public enum MeshProbe {
                 previous = errors
             }
             let parts = byPart.sorted { $0.value > $1.value }.prefix(3).map { String(format: "%@ %.1f", FigureSkin.drawOrder[$0.key].rawValue, $0.value) }
-            print(String(format: "    %-20@ jump %@", method as NSString, stats(jumps)))
-            print(String(format: "    %-20@ error: worst point %@ | outside folds %@ | 99th pct %@ | worst parts %@", "" as NSString,
+            print(String(format: "    %@ jump %@", method.padding(toLength: 22, withPad: " ", startingAt: 0), stats(jumps)))
+            print(String(format: "    %@ error: worst point %@ | outside folds %@ | 99th pct %@ | worst parts %@", String(repeating: " ", count: 22),
                          stats(worst), stats(unfoldedWorst), stats(p99), parts.joined(separator: ", ")))
         }
         // Today: a point is drawn by the last strip whose source holds it (each strip replaces what lies under it).
@@ -392,19 +347,17 @@ public enum MeshProbe {
                 }
             }
         }
+        let buffer = UnsafeMutableBufferPointer<SIMD2<Float>>.allocate(capacity: 20_000)
+        defer { buffer.deallocate() }
         for cell in cells {
-            let parts = meshes(cell: cell, hairBends: hairBends)
-            let held = points.map { weights(parts[$0.partIndex], $0.local) }
+            let m = mesh(cell: cell, hairBends: hairBends)
+            let held = points.map { m.locate(part: $0.partIndex, $0.local) }
             measure(label(cell)) { frame in
-                let toFigure = frame.skin.joints.toFigure
-                var placed: [Int: [Vec2]] = [:]
-                return points.indices.map { k in
-                    let index = points[k].partIndex, mesh = parts[index]
-                    if placed[index] == nil {
-                        placed[index] = mesh.rest.indices.map { toFigure.apply(frame.skin.deform(mesh.rest[$0], mesh.bindings[$0])) }
-                    }
-                    let v = placed[index]!, w = held[k]
-                    return v[w.0] * w.3 + v[w.1] * w.4 + v[w.2] * w.5
+                _ = m.place(frame.skin, into: buffer)
+                return held.map { w in
+                    guard let w else { return nil }
+                    func v(_ k: Int) -> Vec2 { Vec2(x: Double(buffer[k].x), y: Double(buffer[k].y)) }
+                    return v(w.0) * w.3 + v(w.1) * w.4 + v(w.2) * w.5
                 }
             }
         }
@@ -425,12 +378,318 @@ public enum MeshProbe {
                 fixedSizes: [], cells: [22, 0])
     }
 
-    /// `counts`, `time`, `accuracy`, or all three.
+    // MARK: - Flips and seams
+
+    /// The sequences the flip and seam reports run: the walk, the sit chain, pick_up, the stretch and wave at 30 fps.
+    static func checkSequences() -> [(String, [Frame])] {
+        [("walk, 30 fps, 2 s", walkFrames(rate: 30, seconds: 2)),
+         ("sit_idle, 30 fps, 0-6 s", stageFrames("sit_idle", rate: 30, from: 0, seconds: 6)),
+         ("pick_up, 30 fps, 0-4 s", stageFrames("pick_up", rate: 30, from: 0, seconds: 4)),
+         ("stretch, 30 fps, 0-4 s", stageFrames("stretch", rate: 30, from: 0, seconds: 4)),
+         ("wave, 30 fps, 0-3 s", stageFrames("wave", rate: 30, from: 0, seconds: 3))]
+    }
+
+    /// Triangles whose signed area in figure space is 0 or less, and whether the continuous bend folds there too (its area
+    /// scale under `FigureMesh.creaseArea` at a corner or the centroid): the mesh's triangles invert only where the paint itself
+    /// folds over, as the lab's do.
+    static func flips() {
+        let mesh = FigureMesh.standard
+        print("Triangles that flip (signed area <= 0), FigureMesh.standard; 'in folds': the continuous bend's area scale is under 0.3 there:")
+        for (name, frames) in checkSequences() {
+            var flipped = 0, unexplained = 0, framesWithFlips = 0, foldingItems = 0
+            var worstUnexplained = 0.0
+            var byPart: [String: Int] = [:]
+            for frame in frames {
+                var any = false
+                foldingItems += frame.mesh.items.filter(\.folds).count
+                for part in mesh.parts where part.bends {
+                    var t = part.indices.lowerBound
+                    while t < part.indices.upperBound {
+                        let k = (Int(mesh.indices[t]), Int(mesh.indices[t + 1]), Int(mesh.indices[t + 2]))
+                        let a = frame.mesh.positions[k.0], b = frame.mesh.positions[k.1], c = frame.mesh.positions[k.2]
+                        let area = Double((b - a).x) * Double((c - a).y) - Double((b - a).y) * Double((c - a).x)
+                        if area <= 0 {
+                            flipped += 1
+                            any = true
+                            byPart[part.part.rawValue, default: 0] += 1
+                            let corners = [k.0, k.1, k.2].map { Vec2(x: Double(mesh.local[$0].x), y: Double(mesh.local[$0].y)) }
+                            let centroid = (corners[0] + corners[1] + corners[2]) * (1.0 / 3)
+                            let scale = (corners + [centroid]).map { areaScale(frame.skin, part.part, hairBends: true, $0) }.min()!
+                            if scale >= FigureMesh.creaseArea {
+                                unexplained += 1
+                                worstUnexplained = max(worstUnexplained, -area / part.cellArea)
+                            }
+                        }
+                        t += 3
+                    }
+                }
+                if any { framesWithFlips += 1 }
+            }
+            let parts = byPart.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+            print(String(format: "  %@ %4d frames: %5d flipped triangle-frames in %3d frames (%@); outside folds %d (worst %.3f of a cell); parts folding (two layers) %d",
+                         name.padding(toLength: 26, withPad: " ", startingAt: 0), frames.count, flipped, framesWithFlips, parts.isEmpty ? "none" : parts, unexplained, worstUnexplained,
+                         foldingItems))
+        }
+    }
+
+    /// Neighbouring parts at their joints: points painted in both parts (their PSD overlap), placed by each part's mesh, each
+    /// part's strips and each part's continuous bend; how much further apart the two parts put the point than the continuous
+    /// bend does (the "seam excess"). The continuous bend's own gap is the art's: two parts' bindings differ at a joint.
+    static let joints: [(FigurePart, FigurePart)] = [
+        (.thighNear, .shinNear), (.thighFar, .shinFar), (.shinNear, .shoeNear), (.shinFar, .shoeFar),
+        (.upperArmNear, .forearmNear), (.upperArmFar, .forearmFar), (.forearmNear, .handNear), (.forearmFar, .handFar),
+        (.torso, .thighNear), (.torso, .thighFar), (.torso, .neck), (.torso, .upperArmNear), (.torso, .upperArmFar),
+        (.neck, .face), (.scarfCollar, .scarfTail), (.face, .hair),
+    ]
+
+    /// The PSD points (4 px grid) painted in both parts.
+    static func overlap(_ a: FigurePart, _ b: FigurePart) -> [Vec2] {
+        let boxA = FigureRigArt.box(a), boxB = FigureRigArt.box(b)
+        let maskA = FigureRigArt.paint(a), maskB = FigureRigArt.paint(b), cell = FigureRigArt.paintCell
+        func painted(_ mask: PaintMask, _ box: RigRect, _ p: Vec2) -> Bool {
+            let x = p.x - box.x, y = p.y - box.y
+            guard x >= 0, y >= 0, x < box.width, y < box.height else { return false }
+            return mask.isPainted(column: Int(x / cell), row: Int(y / cell))
+        }
+        var out: [Vec2] = []
+        for y in stride(from: max(boxA.y, boxB.y) + 2, to: min(boxA.y + boxA.height, boxB.y + boxB.height), by: 4) {
+            for x in stride(from: max(boxA.x, boxB.x) + 2, to: min(boxA.x + boxA.width, boxB.x + boxB.width), by: 4) {
+                let p = Vec2(x: x, y: y)
+                if painted(maskA, boxA, p) && painted(maskB, boxB, p) { out.append(p) }
+            }
+        }
+        return out
+    }
+
+    static func seams() {
+        let mesh = FigureMesh.standard
+        print("Seams between neighbouring parts (PSD px): how much further apart two parts draw a point of their overlap than the continuous bend does; points where either part folds (area scale under 0.3) left out.")
+        for (name, frames) in checkSequences() {
+            print("  \(name):")
+            for (a, b) in joints {
+                let points = overlap(a, b)
+                guard !points.isEmpty else { continue }
+                let ia = FigureSkin.drawOrder.firstIndex(of: a)!, ib = FigureSkin.drawOrder.firstIndex(of: b)!
+                var meshExcess = 0.0, stripExcess = 0.0, continuous = 0.0
+                for frame in frames {
+                    func meshPlace(_ index: Int, _ q: Vec2) -> Vec2? {
+                        let box = mesh.parts[index].box
+                        guard let w = mesh.locate(part: index, q - Vec2(x: box.x, y: box.y)) else { return nil }
+                        func v(_ k: Int) -> Vec2 { Vec2(x: Double(frame.mesh.positions[k].x), y: Double(frame.mesh.positions[k].y)) }
+                        return v(w.0) * w.3 + v(w.1) * w.4 + v(w.2) * w.5
+                    }
+                    func stripPlace(_ part: FigurePart, _ q: Vec2) -> Vec2? {
+                        let box = FigureRigArt.box(part), local = q - Vec2(x: box.x, y: box.y)
+                        guard let pose = frame.strips.parts.first(where: { $0.part == part }),
+                              let strip = pose.strips.last(where: { $0.source.contains(local) }) else { return nil }
+                        return strip.transform.apply(local)
+                    }
+                    func exact(_ part: FigurePart, _ q: Vec2) -> Vec2 {
+                        // A rigid part's binding is its one bone (`FigureSkin.binding`'s default).
+                        let rest = RigSkeleton.rest(q)
+                        let binding = part == .hair ? FigureSkin.hairBinding(at: rest) : FigureSkin.binding(part, at: rest)
+                        return frame.skin.joints.toFigure.apply(frame.skin.deform(rest, binding))
+                    }
+                    for q in points {
+                        let la = q - Vec2(x: FigureRigArt.box(a).x, y: FigureRigArt.box(a).y)
+                        let lb = q - Vec2(x: FigureRigArt.box(b).x, y: FigureRigArt.box(b).y)
+                        if areaScale(frame.skin, a, hairBends: true, la) < 0.3 || areaScale(frame.skin, b, hairBends: true, lb) < 0.3 { continue }
+                        let gap = (exact(a, q) - exact(b, q)).length
+                        continuous = max(continuous, gap)
+                        if let pa = meshPlace(ia, q), let pb = meshPlace(ib, q) { meshExcess = max(meshExcess, (pa - pb).length - gap) }
+                        if let pa = stripPlace(a, q), let pb = stripPlace(b, q) { stripExcess = max(stripExcess, (pa - pb).length - gap) }
+                    }
+                }
+                print(String(format: "    %@ %@ %4d points: continuous gap up to %5.2f | excess: strips %5.2f, mesh %5.2f",
+                             a.rawValue.padding(toLength: 12, withPad: " ", startingAt: 0), b.rawValue.padding(toLength: 12, withPad: " ", startingAt: 0), points.count, continuous, stripExcess, meshExcess))
+            }
+        }
+    }
+
+    // MARK: - Goldens
+
+    /// The poses the goldens hold: Home's walk at four frames (30 fps after 8 s), and clips on the preview's stage at chosen
+    /// frames (30 fps from its start). `golden pick` prints how they were chosen: the walk's frames where each shoe's crease
+    /// squeezes most triangles, the frame of each clip with the most squeezed leg triangles or the hands highest.
+    struct GoldenPose {
+        let name: String
+        let clip: String?
+        let frame: Int
+    }
+
+    static let goldenPoses: [GoldenPose] = [
+        GoldenPose(name: "walk, frame 1", clip: nil, frame: 1),
+        GoldenPose(name: "walk, one shoe's crease at push-off", clip: nil, frame: 6),
+        GoldenPose(name: "walk, frame 14", clip: nil, frame: 14),
+        GoldenPose(name: "walk, the other shoe's crease at push-off", clip: nil, frame: 22),
+        GoldenPose(name: "sit_idle, sitting down (deepest knee fold)", clip: "sit_idle", frame: 42),
+        GoldenPose(name: "pick_up, deepest bend", clip: "pick_up", frame: 27),
+        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 52),
+        GoldenPose(name: "wave, hand highest", clip: "wave", frame: 36),
+    ]
+
+    /// A golden pose's mesh frame, made as FigureRigTests' `MeshGoldenTests` makes it.
+    static func goldenFrame(_ pose: GoldenPose) -> FigureMeshFrame {
+        if let clip = pose.clip {
+            var stage = stage(clip)
+            for f in 1...pose.frame { stage.advance(to: 800_000_000 + Double(f) / 30) }
+            return stage.meshFrame()
+        }
+        var rig = FigureRig(parameters: WalkParameters(), stripTolerance: 3)
+        rig.advance(to: 8)
+        for f in 1...pose.frame { rig.advance(to: 8 + Double(f) / 30) }
+        return rig.meshFrame()
+    }
+
+    /// How the golden frames were chosen: per sequence, the frame (30 fps) where its criterion peaks.
+    static func pickGoldens() {
+        let mesh = FigureMesh.standard
+        /// Triangles of `parts` whose area keeps under `FigureMesh.creaseArea` (folded or squeezed).
+        func squeezed(_ frame: FigureMeshFrame, _ parts: [FigurePart]) -> Int {
+            var n = 0
+            for part in mesh.parts where parts.contains(part.part) {
+                var t = part.indices.lowerBound
+                while t < part.indices.upperBound {
+                    let a = frame.positions[Int(mesh.indices[t])], b = frame.positions[Int(mesh.indices[t + 1])]
+                    let c = frame.positions[Int(mesh.indices[t + 2])]
+                    let area = Double((b - a).x) * Double((c - a).y) - Double((b - a).y) * Double((c - a).x)
+                    if area < FigureMesh.creaseArea * part.cellArea { n += 1 }
+                    t += 3
+                }
+            }
+            return n
+        }
+        /// The top of a rigid part's quad (figure y, up is less).
+        func top(_ frame: FigureMeshFrame, _ part: FigurePart) -> Double {
+            let k = mesh.parts.firstIndex { $0.part == part }!
+            return mesh.parts[k].vertices.map { Double(frame.positions[$0].y) }.min()!
+        }
+        let walk = walkFrames(rate: 30, seconds: 33.0 / 30)
+        let shoes = walk.indices.map { squeezed(walk[$0].mesh, [.shoeNear, .shoeFar]) }
+        print("walk (30 fps after 8 s): shoe triangles squeezed under 0.3, by frame: "
+              + shoes.enumerated().map { "\($0.offset + 1):\($0.element)" }.joined(separator: " "))
+        let legs: [FigurePart] = [.thighNear, .thighFar, .shinNear, .shinFar]
+        for (clip, byLegs, seconds) in [("sit_idle", true, 6.0), ("pick_up", true, 4.0), ("stretch", false, 4.0), ("wave", false, 3.0)] {
+            let frames = stageFrames(clip, rate: 30, from: 0, seconds: seconds)
+            let scores: [Double] = frames.map { byLegs ? Double(squeezed($0.mesh, legs)) : -min(top($0.mesh, .handNear), top($0.mesh, .handFar)) }
+            let best = scores.indices.max { scores[$0] < scores[$1] }!
+            print(String(format: "%@: %@ peaks at frame %d (%.2f s): %.1f", clip, byLegs ? "squeezed leg triangles" : "the hands' height",
+                         best + 1, Double(best + 1) / 30, scores[best]))
+        }
+    }
+
+    /// FNV-1a over the indices (little-endian UInt16): the mesh's triangles as one number.
+    static func indexHash(_ indices: [UInt16]) -> String {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        for i in indices {
+            for byte in [UInt8(i & 0xff), UInt8(i >> 8)] { h = (h ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        }
+        return String(format: "%016llx", h)
+    }
+
+    /// Writes tools/figure-rig/fixtures/mesh-poses.json (or `path`).
+    static func golden(_ path: String) {
+        let mesh = FigureMesh.standard
+        var poses: [[String: Any]] = []
+        for pose in goldenPoses {
+            let frame = goldenFrame(pose)
+            let items: [[String: Any]] = frame.items.map { item in
+                var entry: [String: Any] = ["part": item.part.rawValue, "layers": item.layers.map { [$0.lowerBound, $0.upperBound] }]
+                if let attachment = item.attachment { entry["attachment"] = attachment }
+                return entry
+            }
+            var entry: [String: Any] = ["name": pose.name, "frame": pose.frame, "items": items,
+                                        "positions": frame.positions.flatMap { [Int((Double($0.x) * 100).rounded()), Int((Double($0.y) * 100).rounded())] }]
+            if let clip = pose.clip { entry["clip"] = clip }
+            poses.append(entry)
+        }
+        let document: [String: Any] = [
+            "comment": "FigureMesh.standard's vertices (figure space, hundredths of a PSD px, x then y) for a few poses, and each pose's draw list; written by tools/figure-rig/mesh-probe/run.sh golden; checked by Tests/FigureRigTests/MeshTests.swift (MeshGoldenTests) within 0.01 px. Walk: FigureRig(WalkParameters(), stripTolerance 3) advanced to 8 s, then frame by frame at 30 fps. Clip: FigureActionStage(program: .clip, WalkParameters(), bundled clips and states, stripTolerance 3, time 800000000) advanced frame by frame at 30 fps.",
+            "mesh": ["vertices": mesh.vertexCount, "triangles": mesh.triangleCount, "indexHash": indexHash(mesh.indices)],
+            "poses": poses,
+        ]
+        do {
+            let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+            try data.write(to: URL(fileURLWithPath: path))
+            print("mesh-probe golden: \(poses.count) poses, \(mesh.vertexCount) vertices each -> \(path) (\(data.count) bytes)")
+        } catch {
+            print("mesh-probe golden: \(error)")
+        }
+    }
+
+    // MARK: - Export for render_mesh_pair.py
+
+    /// A pose as the app probe exports it: parts back to front, each strip [sx, sy, sw, sh, a, b, c, d, tx, ty].
+    static func json(_ pose: FigurePose) -> [[String: Any]] {
+        pose.parts.map { part in
+            let strips: [[Double]] = part.strips.map { strip in
+                let s = strip.source, m = strip.transform
+                return [s.x, s.y, s.width, s.height, m.a, m.b, m.c, m.d, m.tx, m.ty].map { ($0 * 1e4).rounded() / 1e4 }
+            }
+            var entry: [String: Any] = ["part": part.part.rawValue, "strips": strips]
+            if let attachment = part.attachment { entry["attachment"] = attachment }
+            return entry
+        }
+    }
+
+    /// `export OUT.json walk|CLIP [--rate HZ] [--from S] [--seconds S]`: each frame's strips (as the app probe exports them)
+    /// and mesh (positions and draw list), with the mesh's static data once.
+    static func export(_ arguments: [String]) {
+        guard arguments.count >= 2 else { print("usage: export OUT.json walk|CLIP [--rate HZ] [--from S] [--seconds S]"); return }
+        func option(_ name: String, _ fallback: Double) -> Double {
+            guard let i = arguments.firstIndex(of: name), i + 1 < arguments.count, let v = Double(arguments[i + 1]) else { return fallback }
+            return v
+        }
+        let path = arguments[0], sequence = arguments[1]
+        let rate = option("--rate", 30), from = option("--from", 0)
+        let frames: [Frame]
+        if sequence == "walk" {
+            frames = walkFrames(rate: rate, seconds: option("--seconds", 65.0 / 30), first: Int((from * rate).rounded()) + 1)
+        } else {
+            frames = stageFrames(sequence, rate: rate, from: from, seconds: option("--seconds", 4))
+        }
+        let mesh = FigureMesh.standard
+        let parts: [[String: Any]] = mesh.parts.map {
+            ["part": $0.part.rawValue, "bends": $0.bends, "vertices": [$0.vertices.lowerBound, $0.vertices.upperBound],
+             "indices": [$0.indices.lowerBound, $0.indices.upperBound]]
+        }
+        func round(_ v: Float) -> Double { (Double(v) * 1e3).rounded() / 1e3 }
+        let out: [[String: Any]] = frames.map { frame in
+            let items: [[String: Any]] = frame.mesh.items.map { item in
+                var entry: [String: Any] = ["part": item.part.rawValue, "meshPart": item.meshPart, "drawable": item.isDrawable,
+                                            "layers": item.layers.map { [$0.lowerBound, $0.upperBound] }]
+                if let attachment = item.attachment { entry["attachment"] = attachment }
+                if let m = item.map { entry["map"] = [m.a, m.b, m.c, m.d, m.tx, m.ty] }
+                return entry
+            }
+            return ["time": frame.time, "pose": json(frame.strips),
+                    "mesh": ["positions": frame.mesh.positions.flatMap { [round($0.x), round($0.y)] }, "items": items]]
+        }
+        let document: [String: Any] = [
+            "state": sequence == "walk" ? "Home's walk: young body, Steady, 5°, set C; strips at 3 px" : "\(sequence) on the preview's stage; strips within the app's budget",
+            "fps": rate, "frames": out,
+            "mesh": ["parts": parts, "local": mesh.local.flatMap { [round($0.x), round($0.y)] }, "indices": mesh.indices.map(Int.init)],
+        ]
+        do {
+            let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+            try data.write(to: URL(fileURLWithPath: path))
+            print("mesh-probe export: \(frames.count) frames of \(sequence) -> \(path) (\(data.count) bytes)")
+        } catch {
+            print("mesh-probe export: \(error)")
+        }
+    }
+
+    /// `counts`, `time`, `accuracy`, `flips`, `seams`, `golden [OUT]`, `export OUT SEQUENCE ...`, or the first three.
     public static func run(_ arguments: [String]) {
         let mode = arguments.first ?? "all"
         if mode == "all" || mode == "counts" { counts() }
         if mode == "all" || mode == "time" { timing() }
         if mode == "all" || mode == "accuracy" { accuracy() }
+        if mode == "flips" { flips() }
+        if mode == "seams" { seams() }
+        if mode == "golden" && arguments.dropFirst().first == "pick" { pickGoldens(); return }
+        if mode == "golden" { golden(arguments.count > 1 ? arguments[1] : "tools/figure-rig/fixtures/mesh-poses.json") }
+        if mode == "export" { export(Array(arguments.dropFirst())) }
     }
 }
 

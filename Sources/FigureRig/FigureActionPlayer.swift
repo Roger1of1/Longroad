@@ -435,12 +435,18 @@ public struct FigureActionPlayer: Sendable {
     /// each simulated on their own (up to 20 px apart at the scarf's tip). The hair's and the tufts' turns fade out (the walk's
     /// hair is rigid); the attachments and the draw order are this frame's. A weight that is not finite counts as 1.
     public func pose(handingOverTo rig: FigureRig, weight: Double) -> FigurePose {
+        let (frame, flex) = handOver(to: rig, weight: weight)
+        return Self.pose(frame, flex: flex, layout: layout)
+    }
+
+    /// The frame and torso flex `pose(handingOverTo:weight:)` draws (and `meshFrame(handingOverTo:weight:mesh:)`).
+    func handOver(to rig: FigureRig, weight: Double) -> (frame: PlayerFrame, flex: Double) {
         let w = weight.isFinite ? min(max(weight, 0), 1) : 1
         var frame = interpolated()
         frame.joints = LabJoints.interpolate(frame.joints.aboutOrigin, rig.skeleton().aboutOrigin, w)
         frame.hairRotation *= 1 - w
         frame.tuftRotation = Sides(frame.tuftRotation.near * (1 - w), frame.tuftRotation.far * (1 - w))
-        return Self.pose(frame, flex: RigMath.lerp(parameters.flex, rig.parameters.flex, w), layout: layout)
+        return (frame, RigMath.lerp(parameters.flex, rig.parameters.flex, w))
     }
 
     /// The skeleton's joints now, in figure space.
