@@ -1005,6 +1005,10 @@ docs) were traced through their callers; each fix below was checked against the 
     returns 1.5 s after the first, with per-call delays in `FakeSettlementPerformer`), which fails without the fix by the code
     path above. AppCore and `AppCoreTests` type-check clean on Linux, no warning. **Build 15 (`abe2dd92`): SUCCEEDED**, every
     package and UI test: the new test, the concurrent-trigger test and PR-3's `notificationsPerMonth` pass on Xcode 27.1.
+- **Merged into `main` on 2 November 2026** (Roger: "可以" to the merge after the Mac round on `f80b07ee`): pull request
+  [Roger1of1/Longroad#3](https://github.com/Roger1of1/Longroad/pull/3), merge commit `d61a3106`. The work branch restarts from
+  it. Roger's same answer approves the recommendation for F6 and the hypertension read (both out of body age for 1.0, an AgeEngine
+  output change with a version bump); that work starts on the restarted branch and needs its own Mac round before a merge.
 - **Mac round on `f80b07ee` (1 November 2026, `c52a924b`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
   with `DV_SLOW_TESTS=1`: 4,454 tests in 696 suites, 0 failures (4 known issues); app and widget built in Debug, Release, Internal
   and Beta with 0 warnings; release harness clean in all three release configurations; 71 UI tests, 0 failures (1 skipped); 155
