@@ -1297,7 +1297,7 @@ docs) were traced through their callers; each fix below was checked against the 
     it, so records, behaviour truth, check-ins, daytime heart rate, SRI truth and attribution all see the variant.
     `DayTrace.resetKind` records the engine's step-0 reset for metric (b).
   - **Replay (`--realism`, `RealismReplay`, `ReplayReport+Realism`).** Section 7.1's arms (27 scenarios on `full` / `holdout`,
-    12 on `apple` / `apple-holdout`), metrics (a)–(o) in a new section 39 (markers `replay-results-realism`, `-holdout`, `-apple`,
+    12 on `apple` / `apple-holdout`), metrics (a)–(o) in a new section 40 (markers `replay-results-realism`, `-holdout`, `-apple`,
     `-apple-holdout`). The CLI refuses to run until the gate's record is committed (`RealismGateRecord.current`, check S7).
     `AssociationTally` gains per-behaviour reported counts and the short-sleep days (no existing table reads them).
   - **Tools.** `dump-synthetic.sh` / `synthetic-dump/main.swift` take `--variant`, `--levels` and `--mechanisms`;

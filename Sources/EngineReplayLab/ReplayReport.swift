@@ -145,7 +145,7 @@ public enum ReplayReport {
         case acComparators
         /// TS-6 realism variants (preregistration `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`,
         /// section 7; `--realism`): the variants that passed the realism gate beside production, tuning seeds (`full`), holdout
-        /// seeds and the two Apple presets. Numbered 39 by merge order.
+        /// seeds and the two Apple presets. Numbered 40 by merge order.
         case realism
         case realismHoldout
         case realismApple
@@ -353,10 +353,10 @@ public enum ReplayReport {
             case .p7FinalApple: "37a."
             case .p7FinalAppleHoldout: "37ah."
             case .acComparators: "38."
-            case .realism: "39."
-            case .realismHoldout: "39h."
-            case .realismApple: "39a."
-            case .realismAppleHoldout: "39ah."
+            case .realism: "40."
+            case .realismHoldout: "40h."
+            case .realismApple: "40a."
+            case .realismAppleHoldout: "40ah."
             }
         }
 

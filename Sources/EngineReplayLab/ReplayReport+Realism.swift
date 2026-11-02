@@ -4,7 +4,7 @@ import Insights
 import ModelEngine
 import VitalsCore
 
-/// Section 39 (`--realism`): the TS-6 realism variants that passed the gate, every row beside production's row from the same run
+/// Section 40 (`--realism`): the TS-6 realism variants that passed the gate, every row beside production's row from the same run
 /// (preregistration `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, section 7.2's metrics (a)–(o)).
 /// Readings, not decisions: nothing here changes an engine, a budget or the production generator (section 9).
 extension ReplayReport {

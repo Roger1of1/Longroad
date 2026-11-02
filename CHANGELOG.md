@@ -40,7 +40,7 @@ and "RD-1".
 - TS-6 realism variants in the replay lab (Roger approved the preregistration on 2 November 2026): new null data variants that make
   the synthetic users' wear, nightly noise, tails, skin temperature, sleep and weekend drinking look like the LifeSnaps data,
   each built from the production person on new random streams and checked against a realism gate before any replay
-  (`EngineReplayCLI --realism`, section 39; `tools/replay-realism` `--variant` and `--gate`). Every existing scenario stays bit for
+  (`EngineReplayCLI --realism`, section 40; `tools/replay-realism` `--variant` and `--gate`). Every existing scenario stays bit for
   bit; nothing in the engines or the app changes. The gate (TS-6 report section 9) passed the Apple Watch wear variant (V1a), the
   ln RMSSD, skin-temperature and sleep variants and their WHOOP combination (V3–V7); the WHOOP wear, tail and Apple combination
   variants failed. A Linux preview of the replay is in `docs/replay-previews-linux.md`; the Mac run goes with the next close-out.
@@ -92,7 +92,7 @@ and "RD-1".
 - Replay lab: a new section 38 (`--comparators`, AC-1). No engine output, existing replay section, preset or random stream changed
   (the existing `--preset smoke` report is byte-identical).
 - Replay lab, TS-6 realism variants (Stage A of `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`): eleven
-  appended data variants, random streams 20–24, `--realism` and a new section 39, and the tools' `--variant`, `--levels` and
+  appended data variants, random streams 20–24, `--realism` and a new section 40, and the tools' `--variant`, `--levels` and
   `--gate`. No engine output, existing replay section, preset, random stream or draw count changed: the `--preset smoke` report
   and `--final --preset apple` are byte-identical before and after on Linux; `NightPlan` keeps the night's raw draws and
   `DayTrace` the step-0 reset kind, which change no value.

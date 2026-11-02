@@ -59,7 +59,7 @@ import Foundation
 // --whoop-only skips the Apple Watch panel.
 // --realism (TS-6 realism variants, preregistration docs/plans/2026-11-02-replay-realism-generator-preregistration.md, section 7):
 // the variants that passed the realism gate beside production, on the population, users, nights and calibration budget of
-// --preset full (default), holdout, apple or apple-holdout; writes section 39 (markers replay-results-realism, -holdout, -apple,
+// --preset full (default), holdout, apple or apple-holdout; writes section 40 (markers replay-results-realism, -holdout, -apple,
 // -apple-holdout). It refuses to run before the gate's record is committed (`RealismGateRecord.current`, check S7).
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
@@ -645,7 +645,7 @@ func runComparators(arguments: [String]) async {
     emit(ReplayReport.comparatorsMarkdown(result, command: command), section: .acComparators, arguments: arguments)
 }
 
-/// `--realism`: the TS-6 realism variants that passed the gate beside production (section 39).
+/// `--realism`: the TS-6 realism variants that passed the gate beside production (section 40).
 func runRealism(arguments: [String]) async {
     let name = value(after: "--preset", in: arguments) ?? "full"
     guard let preset = RealismReplay.Preset(rawValue: name) else {

@@ -29,7 +29,7 @@
 | T33b Apple 白天负荷 | 36 / 36h（AJ2 / AJ3） | 两组种子都判 **L1**：Apple 感染检出 L∅ 42.3% / 46.1%、L0 = L1 = 43.0% / 46.6%（247 / 270 簇，负荷只动主滤波、不动急性层，L1 与 L0 的检出相同）；红色 1.71 → 1.73 / 1.80 → 1.78、推送 3.88 → 3.89 / 4.11 → 4.05、长期层 0.28 → 0.26 / 0.42 → 0.38，三行按性别硬预算都过 | **采纳 L1**（R-P7-I24）：`appleLoadProduction = .regressionColumn`、ModelEngine 2.19.0；macOS 正式回放若结论不同就退回预注册给出的那一档。实验室的负荷与 HRV 的关系是假设出来的，进实机清单复核 |
 | T28 收口：终版全量回放 | 37 / 37h / 37a / 37ah（Ω、AJ） | 终版引擎（2.19.0）两组种子硬预算**全过**：红色 2.40 / 2.63（≤ 3.00 / 3.15）、感染检出 67.9% / 66.7%（现行 66.0% / 67.9%，留出容差 −2 点）、推送 4.91 / 5.20、长期 0.45 / 0.54、行为 2.21 / 2.20、possible 11.1 / 12.0（≤ 12 / 13）、likely 一致；Apple 人群按性别 (iii) 全过（男红色 1.79 / 1.98、女 1.67 / 1.51） | 收口闸的数值一条（计划第 8 节）过。**正式回放已确认**（2026-10-07，owner 的 Mac，工作分支 `fdca748`，`tools/mac-close-out.sh`）：第 37 / 37h / 37a / 37ah 节与本预览逐行相同（只差输出路径与 Insights 版本标题） |
 | AC-1 external comparators (2 November 2026) | 38（AC1–AC5） | Longroad's row reproduces section 37 (S0). At Longroad's budget the best external cell detects less on WHOOP-format data (NightSignal δ 6 · n 3: 44.4% / 45.4% against 67.9% / 66.7%; interpolated 56.5% / 51.6%) but as much or more on Apple Watch data (δ 5 · n 3: 50.0% / 49.2% against 43.0% / 46.6%). Published NightSignal: 10.3 red events a year, 1.9 red days per 30 person-days, 87.5% | Mac run of `--comparators --preset full`; no decision (lab only); the Apple result goes to AC-2 / AC-3 / DQ-1 |
-| TS-6 realism variants (2 November 2026) | 39 / 39h / 39a / 39ah | Gate: V1a, V3–V6 and V7 (G3–G6) pass; V1, V2, V7a fail. Production rows reproduce section 37 (S0). Apple Watch V1a: detection 38.2% / 38.5% against 43.0% / 46.6%, red 1.45 / 1.59 against 1.73 / 1.78, resets 0.64 / 1.06 per person-year. WHOOP V7: detection 62.2% / 66.5% against 67.9% / 66.7% (real wear 56.8% / 61.7%). Every null row within every 37.Ω budget | Mac run of the four `--realism` presets with the next close-out; readings only, every follow-up is Roger's decision and its own preregistration |
+| TS-6 realism variants (2 November 2026) | 40 / 40h / 40a / 40ah | Gate: V1a, V3–V6 and V7 (G3–G6) pass; V1, V2, V7a fail. Production rows reproduce section 37 (S0). Apple Watch V1a: detection 38.2% / 38.5% against 43.0% / 46.6%, red 1.45 / 1.59 against 1.73 / 1.78, resets 0.64 / 1.06 per person-year. WHOOP V7: detection 62.2% / 66.5% against 67.9% / 66.7% (real wear 56.8% / 61.7%). Every null row within every 37.Ω budget | Mac run of the four `--realism` presets with the next close-out; readings only, every follow-up is Roger's decision and its own preregistration |
 
 
 
@@ -1218,14 +1218,14 @@ Causes are not exclusive (`RedAttribution`, table F's definitions); × = share a
 - The populations and the infections are synthetic: injected clusters of 4–9 nights at +4…9 bpm peak with matching respiratory-rate, skin-temperature and HRV changes, which Longroad's secondary gate can use and the RHR-only arms cannot. Detection here is not a clinical sensitivity, and no number in this section is for Methods copy before A1–A12 are checked against the full texts.
 - No decision follows from this section (preregistration section 6). A change to the acute layer it motivates is a lane (c) item with its own preregistration, new seeds and Roger's decision.
 
-## 2 November 2026: TS-6 realism variants (section 39; `--realism`)
+## 2 November 2026: TS-6 realism variants (section 40; `--realism`)
 
 > **Not official numbers.** A Linux preview of the replay of the realism variants that passed the gate, run in a cloud session
 > (Swift 6.2.4, Ubuntu 24.04) on the code at `20f2c11c` (ModelEngine 2.19.0, AgeEngine 3.7.0, Insights 1.3.0), after the gate's
 > record was committed (`a619bc80`, TS-6 report section 9; check S7). Preregistered in
 > [docs/plans/2026-11-02-replay-realism-generator-preregistration.md](plans/2026-11-02-replay-realism-generator-preregistration.md),
 > unchanged. Official numbers come from Roger's Mac with the next close-out round (the four `--realism` commands in
-> `docs/progress.md`, which write section 39 between the `replay-results-realism` markers of `docs/replay-results.md`). The Apple
+> `docs/progress.md`, which write section 40 between the `replay-results-realism` markers of `docs/replay-results.md`). The Apple
 > presets ran first (Roger's priority of 2 November 2026). Run times on this 4-core container: `apple` 7.4 min, `apple-holdout`
 > 6.0, `full` 12.4, `holdout` 18.8.
 
@@ -1254,7 +1254,7 @@ preregistration section 9):
 
 The CLI output follows, without its marker lines: `apple`, `apple-holdout`, `full`, `holdout`.
 
-### 39a.A. Run information
+### 40a.A. Run information
 
 - Engines `ModelEngine` 2.19.0, `AgeEngine` 3.7.0, `Insights` 1.3.0; command `swift run -c release EngineReplayCLI --realism --preset apple --output preview/realism-apple.md`
 - Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
@@ -1264,7 +1264,7 @@ The CLI output follows, without its marker lines: `apple`, `apple-holdout`, `ful
 - Preregistered in `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, unchanged. Every row is a reading beside production's row of the same run; nothing is selected and no engine parameter changes (section 9).
 - Rates per active person-year of each layer (count ÷ (active days ÷ 365.25)); red events merge reds within 7 rows; no-meaning pushes = red events + weeks whose digest carries a false finding.
 
-### 39a.Ω. Readings against the 37.Ω budgets (metric (n))
+### 40a.Ω. Readings against the 37.Ω budgets (metric (n))
 
 | Arm | Red events / active PY | Infection detection | No-meaning pushes / PY | Long-term / active PY | Behaviour / active PY | Possible / active PY |
 |---|---|---|---|---|---|---|
@@ -1277,7 +1277,7 @@ The CLI output follows, without its marker lines: `apple`, `apple-holdout`, `ful
 
 Budgets of 37.Ω: red events ≤ 3.00 per active person-year, no-meaning pushes ≤ 6.00, long-term ≤ 2.00, behaviour ≤ 4.00, possible ≤ 12 per confirmation-active person-year; infection detection against production's row of the same path. A budget above its limit on a realism variant is a finding for Roger, not a decision (preregistration section 9). The Apple rows' by-sex reading is table AJ.
 
-### 39a.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
+### 40a.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
 
 | Arm | Users | Calendar PY | Acute rules PY | Confirmation PY | Long-term PY | Behaviour PY | Red nights | Red events | Threshold segments | Yellow clusters | Long-term | Behaviour | False-finding weeks | No-meaning pushes / PY |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1288,7 +1288,7 @@ Budgets of 37.Ω: red events ≤ 3.00 per active person-year, no-meaning pushes 
 
 Active person-years per layer with their share of calendar person-years in brackets. Red nights, red events and threshold-crossing segments per confirmation-active person-year; yellow clusters per acute-rules-active person-year; long-term and behaviour findings and false-finding weeks per their layer's active person-year.
 
-### 39a.C. Resets and activation (metric (b))
+### 40a.C. Resets and activation (metric (b))
 
 | Arm | Detector resets / PY (gaps > 14 missing days) | Cold-start re-entries / PY (> 60) | Users with a reset | First night of the acute rules: median / P90 | First night of the confirmation layer: median / P90 | Users never confirmation-active |
 |---|---|---|---|---|---|---|
@@ -1299,7 +1299,7 @@ Active person-years per layer with their share of calendar person-years in brack
 
 Per calendar person-year of the null run; one reset per gap (the engine resets on every row of a gap after its 14th missing day and on the row after it: counted once), a gap past 60 days counted as a cold-start re-entry only. The acute rules start on day 28 after the first scored night (`Timeline.acuteRulesStartWeek`, a day count, not 28 scored nights); the confirmation layer after 56 scored nights. Nights count from the user's first night.
 
-### 39a.D. Always-healthy users (metric (c), table 37.AB's reading)
+### 40a.D. Always-healthy users (metric (c), table 37.AB's reading)
 
 | Arm | Users | Red events / user-year | Users with ≥ 1 red event | Per user: median / P90 / max |
 |---|---|---|---|---|
@@ -1310,7 +1310,7 @@ Per calendar person-year of the null run; one reset per gap (the engine resets o
 
 Every null user is healthy all along; per calendar user-year.
 
-### 39a.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
+### 40a.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
 
 | Group | P | V7 | P-Apple | V1a |
 |---|---|---|---|---|
@@ -1321,7 +1321,7 @@ Every null user is healthy all along; per calendar user-year.
 | drinking ≤ 1.5 nights / week | 2.89 / 5.33 | 2.82 / 5.40 | 2.00 / 4.33 | 1.53 / 3.93 |
 | drinking > 1.5 nights / week | 2.27 / 4.95 | 2.65 / 5.32 | 1.47 / 3.66 | 1.19 / 3.48 |
 
-### 39a.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
+### 40a.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
 
 | Look-alike | P | V7 | P-Apple | V1a |
 |---|---|---|---|---|
@@ -1339,7 +1339,7 @@ Every null user is healthy all along; per calendar user-year.
 
 Causes are not exclusive; the base rate is the same criterion over every residual night of the confirmation layer. G6 changes the alcohol look-alike itself, so the drinking rows are V6's main readout.
 
-### 39a.G. Context labels on the null run (metric (f))
+### 40a.G. Context labels on the null run (metric (f))
 
 | Arm | Scored nights | LATE | WEEKEND | TRAINING | TRAVEL | Any R0 label | Red nights with an R0 label | Yellow nights with an R0 label |
 |---|---|---|---|---|---|---|---|---|
@@ -1350,7 +1350,7 @@ Causes are not exclusive; the base rate is the same criterion over every residua
 
 Shares of the null run's scored nights; red and yellow nights with the number of such nights in brackets.
 
-### 39a.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
+### 40a.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
 
 | Arm | Possible / confirmation-active PY | Likely / active PY | Likely vs red-event periods | Infection early hit | Infection hit | Possible days by source |
 |---|---|---|---|---|---|---|
@@ -1361,7 +1361,7 @@ Shares of the null run's scored nights; red and yellow nights with the number of
 
 T21's budget: possible ≤ 12 per confirmation-active person-year; likely must agree day by day with the red-event periods.
 
-### 39a.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
+### 40a.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
 
 | Arm | SWC-active PY | Tier shares (recover / care / steady / go) | No tier | Flips / SWC-active PY | Care segments: median / P90 days | Kiviniemi trigger days |
 |---|---|---|---|---|---|---|
@@ -1370,7 +1370,7 @@ T21's budget: possible ≤ 12 per confirmation-active person-year; likely must a
 | P-Apple | 286.4 | 1% / 7% / 60% / 7% | 25% | 39.5 | 2 / 6 | 6% |
 | V1a | 285.9 | 1% / 7% / 56% / 7% | 30% | 35.4 | 2 / 6 | 6% |
 
-### 39a.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
+### 40a.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
 
 | Arm | Weekly updates | Observed evaluable | Truth weekly SRI: mean (P10 / P50 / P90) | Observed weekly SRI: mean (P10 / P50 / P90) | Observed − truth | Observed − truth by unworn nights in the window | Four-week smoothed SRI (observed mean) | Body age's SRI term: observed − truth (years) | Irregularity injection: truth / observed change |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1379,7 +1379,7 @@ T21's budget: possible ≤ 12 per confirmation-active person-year; likely must a
 
 Truth = every planned sleep, unworn nights included; observed = the arm's sleep records. The irregularity column is the change of the weekly SRI in the injection's hold weeks against the paired null (moderate, large).
 
-### 39a.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
+### 40a.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
 
 | Arm | Steps findings / behaviour-active PY | Midpoint-SD findings / active PY | Logged alcohol → next-night HRV detected | Alcohol effect: median relative error | Coin flip reported | Behaviour days after a night under 6 h | "Slept under 6 hours" pairs reported / PY |
 |---|---|---|---|---|---|---|---|
@@ -1390,7 +1390,7 @@ Truth = every planned sleep, unworn nights included; observed = the arm's sleep 
 
 Associations at the production q ≤ 0.05 on the arm's null run, every 120 behaviour days (section 28's runs).
 
-### 39a.L. Detection (metric (k), table 37.G's definitions)
+### 40a.L. Detection (metric (k), table 37.G's definitions)
 
 | Arm | Effect | Scenario | Count | Detected | 95 % interval | Same-window background | Delay median (quartiles) | R2 yellow | R3 revoked |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1405,7 +1405,7 @@ Associations at the production q ≤ 0.05 on the arm's null run, every 120 behav
 
 Infection and vaccine clusters: a confirmation-layer red in the window (first night to last + 2); the slow changes and the ln rMSSD decline as in table 37.G. Wear is forced for three nights either side of each acute cluster except on the real-wear arms (table M).
 
-### 39a.AG. Apple Watch arms beside WHOOP: pushes and detection (metric (m), table 37a.AG's definitions)
+### 40a.AG. Apple Watch arms beside WHOOP: pushes and detection (metric (m), table 37a.AG's definitions)
 
 | Arm | Group | Red events / active PY (WHOOP / Apple) | Infection detection (WHOOP / Apple) | No-meaning pushes / PY (WHOOP / Apple) | Long-term / active PY (WHOOP / Apple) |
 |---|---|---|---|---|---|
@@ -1418,7 +1418,7 @@ Infection and vaccine clusters: a confirmation-layer red in the window (first ni
 
 The WHOOP pair is the same latent person on WHOOP (P for P-Apple, V7 for V7a and V7ar); V1a has no WHOOP pair on this preset.
 
-### 39a.AI. Apple coverage on the null run, by watch class (metric (m), table 37a.AI)
+### 40a.AI. Apple coverage on the null run, by watch class (metric (m), table 37a.AI)
 
 | Arm | Watch class | Users | Worn nights | Sleep RHR present | RMSSD present | Wrist temperature present | Scored |
 |---|---|---|---|---|---|---|---|
@@ -1433,7 +1433,7 @@ The WHOOP pair is the same latent person on WHOOP (P for P-Apple, V7 for V7a and
 
 Shares of all nights for worn nights, of worn nights for the rest.
 
-### 39a.AJ. By sex against the hard budgets (metric (m), T37's reading, R-P7-I20)
+### 40a.AJ. By sex against the hard budgets (metric (m), T37's reading, R-P7-I20)
 
 | Arm | Sex | Red events / active PY (≤ 3.00) | No-meaning pushes / PY (≤ 6.00) | Long-term / active PY (≤ 2.00) |
 |---|---|---|---|---|
@@ -1442,7 +1442,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 | V1a | male | 1.40 within | 3.81 within | 0.28 within |
 | V1a | female | 1.51 within | 3.75 within | 0.24 within |
 
-### 39a.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
+### 40a.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
 
 | Variant | Gate result and statistics (tuning seeds; holdout in the record) |
 |---|---|
@@ -1451,7 +1451,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 | V7a | failed: T4.1a 0.541 above and T4.2a 0.158 below at production's wrist noise; with the alternative 0.15 °C T4.2a 0.187, still below [0.20, 0.26] |
 | V7ar | follows V7a: not run |
 
-### 39ah.A. Run information
+### 40ah.A. Run information
 
 - Engines `ModelEngine` 2.19.0, `AgeEngine` 3.7.0, `Insights` 1.3.0; command `swift run -c release EngineReplayCLI --realism --preset apple-holdout --output preview/realism-apple-holdout.md`
 - Seeds 20260926, 20260927, 20260928: 120 users, 304.4 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
@@ -1461,7 +1461,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 - Preregistered in `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, unchanged. Every row is a reading beside production's row of the same run; nothing is selected and no engine parameter changes (section 9).
 - Rates per active person-year of each layer (count ÷ (active days ÷ 365.25)); red events merge reds within 7 rows; no-meaning pushes = red events + weeks whose digest carries a false finding.
 
-### 39ah.Ω. Readings against the 37.Ω budgets (metric (n))
+### 40ah.Ω. Readings against the 37.Ω budgets (metric (n))
 
 | Arm | Red events / active PY | Infection detection | No-meaning pushes / PY | Long-term / active PY | Behaviour / active PY | Possible / active PY |
 |---|---|---|---|---|---|---|
@@ -1474,7 +1474,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 
 Budgets of 37.Ω: red events ≤ 3.15 per active person-year, no-meaning pushes ≤ 6.00, long-term ≤ 2.00, behaviour ≤ 4.00, possible ≤ 13 per confirmation-active person-year; infection detection against production's row of the same path. A budget above its limit on a realism variant is a finding for Roger, not a decision (preregistration section 9). The Apple rows' by-sex reading is table AJ.
 
-### 39ah.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
+### 40ah.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
 
 | Arm | Users | Calendar PY | Acute rules PY | Confirmation PY | Long-term PY | Behaviour PY | Red nights | Red events | Threshold segments | Yellow clusters | Long-term | Behaviour | False-finding weeks | No-meaning pushes / PY |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1485,7 +1485,7 @@ Budgets of 37.Ω: red events ≤ 3.15 per active person-year, no-meaning pushes 
 
 Active person-years per layer with their share of calendar person-years in brackets. Red nights, red events and threshold-crossing segments per confirmation-active person-year; yellow clusters per acute-rules-active person-year; long-term and behaviour findings and false-finding weeks per their layer's active person-year.
 
-### 39ah.C. Resets and activation (metric (b))
+### 40ah.C. Resets and activation (metric (b))
 
 | Arm | Detector resets / PY (gaps > 14 missing days) | Cold-start re-entries / PY (> 60) | Users with a reset | First night of the acute rules: median / P90 | First night of the confirmation layer: median / P90 | Users never confirmation-active |
 |---|---|---|---|---|---|---|
@@ -1496,7 +1496,7 @@ Active person-years per layer with their share of calendar person-years in brack
 
 Per calendar person-year of the null run; one reset per gap (the engine resets on every row of a gap after its 14th missing day and on the row after it: counted once), a gap past 60 days counted as a cold-start re-entry only. The acute rules start on day 28 after the first scored night (`Timeline.acuteRulesStartWeek`, a day count, not 28 scored nights); the confirmation layer after 56 scored nights. Nights count from the user's first night.
 
-### 39ah.D. Always-healthy users (metric (c), table 37.AB's reading)
+### 40ah.D. Always-healthy users (metric (c), table 37.AB's reading)
 
 | Arm | Users | Red events / user-year | Users with ≥ 1 red event | Per user: median / P90 / max |
 |---|---|---|---|---|
@@ -1507,7 +1507,7 @@ Per calendar person-year of the null run; one reset per gap (the engine resets o
 
 Every null user is healthy all along; per calendar user-year.
 
-### 39ah.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
+### 40ah.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
 
 | Group | P | V7 | P-Apple | V1a |
 |---|---|---|---|---|
@@ -1518,7 +1518,7 @@ Every null user is healthy all along; per calendar user-year.
 | drinking ≤ 1.5 nights / week | 3.05 / 5.63 | 2.98 / 5.82 | 2.15 / 4.50 | 1.81 / 4.56 |
 | drinking > 1.5 nights / week | 2.67 / 5.26 | 2.69 / 5.47 | 1.57 / 3.87 | 1.51 / 3.87 |
 
-### 39ah.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
+### 40ah.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
 
 | Look-alike | P | V7 | P-Apple | V1a |
 |---|---|---|---|---|
@@ -1536,7 +1536,7 @@ Every null user is healthy all along; per calendar user-year.
 
 Causes are not exclusive; the base rate is the same criterion over every residual night of the confirmation layer. G6 changes the alcohol look-alike itself, so the drinking rows are V6's main readout.
 
-### 39ah.G. Context labels on the null run (metric (f))
+### 40ah.G. Context labels on the null run (metric (f))
 
 | Arm | Scored nights | LATE | WEEKEND | TRAINING | TRAVEL | Any R0 label | Red nights with an R0 label | Yellow nights with an R0 label |
 |---|---|---|---|---|---|---|---|---|
@@ -1547,7 +1547,7 @@ Causes are not exclusive; the base rate is the same criterion over every residua
 
 Shares of the null run's scored nights; red and yellow nights with the number of such nights in brackets.
 
-### 39ah.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
+### 40ah.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
 
 | Arm | Possible / confirmation-active PY | Likely / active PY | Likely vs red-event periods | Infection early hit | Infection hit | Possible days by source |
 |---|---|---|---|---|---|---|
@@ -1558,7 +1558,7 @@ Shares of the null run's scored nights; red and yellow nights with the number of
 
 T21's budget: possible ≤ 13 per confirmation-active person-year; likely must agree day by day with the red-event periods.
 
-### 39ah.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
+### 40ah.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
 
 | Arm | SWC-active PY | Tier shares (recover / care / steady / go) | No tier | Flips / SWC-active PY | Care segments: median / P90 days | Kiviniemi trigger days |
 |---|---|---|---|---|---|---|
@@ -1567,7 +1567,7 @@ T21's budget: possible ≤ 13 per confirmation-active person-year; likely must a
 | P-Apple | 292.3 | 1% / 6% / 62% / 7% | 24% | 38.1 | 2 / 6 | 5% |
 | V1a | 291.1 | 1% / 6% / 55% / 6% | 32% | 34.1 | 2 / 6 | 4% |
 
-### 39ah.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
+### 40ah.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
 
 | Arm | Weekly updates | Observed evaluable | Truth weekly SRI: mean (P10 / P50 / P90) | Observed weekly SRI: mean (P10 / P50 / P90) | Observed − truth | Observed − truth by unworn nights in the window | Four-week smoothed SRI (observed mean) | Body age's SRI term: observed − truth (years) | Irregularity injection: truth / observed change |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1576,7 +1576,7 @@ T21's budget: possible ≤ 13 per confirmation-active person-year; likely must a
 
 Truth = every planned sleep, unworn nights included; observed = the arm's sleep records. The irregularity column is the change of the weekly SRI in the injection's hold weeks against the paired null (moderate, large).
 
-### 39ah.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
+### 40ah.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
 
 | Arm | Steps findings / behaviour-active PY | Midpoint-SD findings / active PY | Logged alcohol → next-night HRV detected | Alcohol effect: median relative error | Coin flip reported | Behaviour days after a night under 6 h | "Slept under 6 hours" pairs reported / PY |
 |---|---|---|---|---|---|---|---|
@@ -1587,7 +1587,7 @@ Truth = every planned sleep, unworn nights included; observed = the arm's sleep 
 
 Associations at the production q ≤ 0.05 on the arm's null run, every 120 behaviour days (section 28's runs).
 
-### 39ah.L. Detection (metric (k), table 37.G's definitions)
+### 40ah.L. Detection (metric (k), table 37.G's definitions)
 
 | Arm | Effect | Scenario | Count | Detected | 95 % interval | Same-window background | Delay median (quartiles) | R2 yellow | R3 revoked |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1602,7 +1602,7 @@ Associations at the production q ≤ 0.05 on the arm's null run, every 120 behav
 
 Infection and vaccine clusters: a confirmation-layer red in the window (first night to last + 2); the slow changes and the ln rMSSD decline as in table 37.G. Wear is forced for three nights either side of each acute cluster except on the real-wear arms (table M).
 
-### 39ah.AG. Apple Watch arms beside WHOOP: pushes and detection (metric (m), table 37a.AG's definitions)
+### 40ah.AG. Apple Watch arms beside WHOOP: pushes and detection (metric (m), table 37a.AG's definitions)
 
 | Arm | Group | Red events / active PY (WHOOP / Apple) | Infection detection (WHOOP / Apple) | No-meaning pushes / PY (WHOOP / Apple) | Long-term / active PY (WHOOP / Apple) |
 |---|---|---|---|---|---|
@@ -1615,7 +1615,7 @@ Infection and vaccine clusters: a confirmation-layer red in the window (first ni
 
 The WHOOP pair is the same latent person on WHOOP (P for P-Apple, V7 for V7a and V7ar); V1a has no WHOOP pair on this preset.
 
-### 39ah.AI. Apple coverage on the null run, by watch class (metric (m), table 37a.AI)
+### 40ah.AI. Apple coverage on the null run, by watch class (metric (m), table 37a.AI)
 
 | Arm | Watch class | Users | Worn nights | Sleep RHR present | RMSSD present | Wrist temperature present | Scored |
 |---|---|---|---|---|---|---|---|
@@ -1630,7 +1630,7 @@ The WHOOP pair is the same latent person on WHOOP (P for P-Apple, V7 for V7a and
 
 Shares of all nights for worn nights, of worn nights for the rest.
 
-### 39ah.AJ. By sex against the hard budgets (metric (m), T37's reading, R-P7-I20)
+### 40ah.AJ. By sex against the hard budgets (metric (m), T37's reading, R-P7-I20)
 
 | Arm | Sex | Red events / active PY (≤ 3.15) | No-meaning pushes / PY (≤ 6.00) | Long-term / active PY (≤ 2.00) |
 |---|---|---|---|---|
@@ -1639,7 +1639,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 | V1a | male | 1.68 within | 4.19 within | 0.25 within |
 | V1a | female | 1.47 within | 3.96 within | 0.31 within |
 
-### 39ah.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
+### 40ah.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
 
 | Variant | Gate result and statistics (tuning seeds; holdout in the record) |
 |---|---|
@@ -1648,7 +1648,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 | V7a | failed: T4.1a 0.541 above and T4.2a 0.158 below at production's wrist noise; with the alternative 0.15 °C T4.2a 0.187, still below [0.20, 0.26] |
 | V7ar | follows V7a: not run |
 
-### 39.A. Run information
+### 40.A. Run information
 
 - Engines `ModelEngine` 2.19.0, `AgeEngine` 3.7.0, `Insights` 1.3.0; command `swift run -c release EngineReplayCLI --realism --preset full --output preview/realism-full.md`
 - Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
@@ -1658,7 +1658,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 - Preregistered in `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, unchanged. Every row is a reading beside production's row of the same run; nothing is selected and no engine parameter changes (section 9).
 - Rates per active person-year of each layer (count ÷ (active days ÷ 365.25)); red events merge reds within 7 rows; no-meaning pushes = red events + weeks whose digest carries a false finding.
 
-### 39.Ω. Readings against the 37.Ω budgets (metric (n))
+### 40.Ω. Readings against the 37.Ω budgets (metric (n))
 
 | Arm | Red events / active PY | Infection detection | No-meaning pushes / PY | Long-term / active PY | Behaviour / active PY | Possible / active PY |
 |---|---|---|---|---|---|---|
@@ -1674,7 +1674,7 @@ Shares of all nights for worn nights, of worn nights for the rest.
 
 Budgets of 37.Ω: red events ≤ 3.00 per active person-year, no-meaning pushes ≤ 6.00, long-term ≤ 2.00, behaviour ≤ 4.00, possible ≤ 12 per confirmation-active person-year; infection detection against production's row of the same path. A budget above its limit on a realism variant is a finding for Roger, not a decision (preregistration section 9). The Apple rows' by-sex reading is table AJ.
 
-### 39.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
+### 40.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
 
 | Arm | Users | Calendar PY | Acute rules PY | Confirmation PY | Long-term PY | Behaviour PY | Red nights | Red events | Threshold segments | Yellow clusters | Long-term | Behaviour | False-finding weeks | No-meaning pushes / PY |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1688,7 +1688,7 @@ Budgets of 37.Ω: red events ≤ 3.00 per active person-year, no-meaning pushes 
 
 Active person-years per layer with their share of calendar person-years in brackets. Red nights, red events and threshold-crossing segments per confirmation-active person-year; yellow clusters per acute-rules-active person-year; long-term and behaviour findings and false-finding weeks per their layer's active person-year.
 
-### 39.C. Resets and activation (metric (b))
+### 40.C. Resets and activation (metric (b))
 
 | Arm | Detector resets / PY (gaps > 14 missing days) | Cold-start re-entries / PY (> 60) | Users with a reset | First night of the acute rules: median / P90 | First night of the confirmation layer: median / P90 | Users never confirmation-active |
 |---|---|---|---|---|---|---|
@@ -1702,7 +1702,7 @@ Active person-years per layer with their share of calendar person-years in brack
 
 Per calendar person-year of the null run; one reset per gap (the engine resets on every row of a gap after its 14th missing day and on the row after it: counted once), a gap past 60 days counted as a cold-start re-entry only. The acute rules start on day 28 after the first scored night (`Timeline.acuteRulesStartWeek`, a day count, not 28 scored nights); the confirmation layer after 56 scored nights. Nights count from the user's first night.
 
-### 39.D. Always-healthy users (metric (c), table 37.AB's reading)
+### 40.D. Always-healthy users (metric (c), table 37.AB's reading)
 
 | Arm | Users | Red events / user-year | Users with ≥ 1 red event | Per user: median / P90 / max |
 |---|---|---|---|---|
@@ -1716,7 +1716,7 @@ Per calendar person-year of the null run; one reset per gap (the engine resets o
 
 Every null user is healthy all along; per calendar user-year.
 
-### 39.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
+### 40.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
 
 | Group | P | V3 | V4 | V5 | V6 | V7 | V7r |
 |---|---|---|---|---|---|---|---|
@@ -1727,7 +1727,7 @@ Every null user is healthy all along; per calendar user-year.
 | drinking ≤ 1.5 nights / week | 2.89 / 5.33 | 2.87 / 5.30 | 3.04 / 5.42 | 2.68 / 5.42 | 2.68 / 5.33 | 2.82 / 5.40 | 2.82 / 5.40 |
 | drinking > 1.5 nights / week | 2.27 / 4.95 | 2.21 / 4.86 | 2.54 / 5.11 | 2.31 / 5.03 | 2.44 / 5.19 | 2.65 / 5.32 | 2.65 / 5.32 |
 
-### 39.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
+### 40.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
 
 | Look-alike | P | V3 | V4 | V5 | V6 | V7 | V7r |
 |---|---|---|---|---|---|---|---|
@@ -1745,7 +1745,7 @@ Every null user is healthy all along; per calendar user-year.
 
 Causes are not exclusive; the base rate is the same criterion over every residual night of the confirmation layer. G6 changes the alcohol look-alike itself, so the drinking rows are V6's main readout.
 
-### 39.G. Context labels on the null run (metric (f))
+### 40.G. Context labels on the null run (metric (f))
 
 | Arm | Scored nights | LATE | WEEKEND | TRAINING | TRAVEL | Any R0 label | Red nights with an R0 label | Yellow nights with an R0 label |
 |---|---|---|---|---|---|---|---|---|
@@ -1759,7 +1759,7 @@ Causes are not exclusive; the base rate is the same criterion over every residua
 
 Shares of the null run's scored nights; red and yellow nights with the number of such nights in brackets.
 
-### 39.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
+### 40.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
 
 | Arm | Possible / confirmation-active PY | Likely / active PY | Likely vs red-event periods | Infection early hit | Infection hit | Possible days by source |
 |---|---|---|---|---|---|---|
@@ -1773,7 +1773,7 @@ Shares of the null run's scored nights; red and yellow nights with the number of
 
 T21's budget: possible ≤ 12 per confirmation-active person-year; likely must agree day by day with the red-event periods.
 
-### 39.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
+### 40.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
 
 | Arm | SWC-active PY | Tier shares (recover / care / steady / go) | No tier | Flips / SWC-active PY | Care segments: median / P90 days | Kiviniemi trigger days |
 |---|---|---|---|---|---|---|
@@ -1785,7 +1785,7 @@ T21's budget: possible ≤ 12 per confirmation-active person-year; likely must a
 | V7 | 288.5 | 1% / 13% / 59% / 13% | 13% | 53.0 | 3 / 7 | 21% |
 | V7r | 288.5 | 1% / 13% / 59% / 13% | 13% | 53.0 | 3 / 7 | 21% |
 
-### 39.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
+### 40.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
 
 | Arm | Weekly updates | Observed evaluable | Truth weekly SRI: mean (P10 / P50 / P90) | Observed weekly SRI: mean (P10 / P50 / P90) | Observed − truth | Observed − truth by unworn nights in the window | Four-week smoothed SRI (observed mean) | Body age's SRI term: observed − truth (years) | Irregularity injection: truth / observed change |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1799,7 +1799,7 @@ T21's budget: possible ≤ 12 per confirmation-active person-year; likely must a
 
 Truth = every planned sleep, unworn nights included; observed = the arm's sleep records. The irregularity column is the change of the weekly SRI in the injection's hold weeks against the paired null (moderate, large).
 
-### 39.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
+### 40.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
 
 | Arm | Steps findings / behaviour-active PY | Midpoint-SD findings / active PY | Logged alcohol → next-night HRV detected | Alcohol effect: median relative error | Coin flip reported | Behaviour days after a night under 6 h | "Slept under 6 hours" pairs reported / PY |
 |---|---|---|---|---|---|---|---|
@@ -1813,7 +1813,7 @@ Truth = every planned sleep, unworn nights included; observed = the arm's sleep 
 
 Associations at the production q ≤ 0.05 on the arm's null run, every 120 behaviour days (section 28's runs).
 
-### 39.L. Detection (metric (k), table 37.G's definitions)
+### 40.L. Detection (metric (k), table 37.G's definitions)
 
 | Arm | Effect | Scenario | Count | Detected | 95 % interval | Same-window background | Delay median (quartiles) | R2 yellow | R3 revoked |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1855,7 +1855,7 @@ Associations at the production q ≤ 0.05 on the arm's null run, every 120 behav
 
 Infection and vaccine clusters: a confirmation-layer red in the window (first night to last + 2); the slow changes and the ln rMSSD decline as in table 37.G. Wear is forced for three nights either side of each acute cluster except on the real-wear arms (table M).
 
-### 39.M. Real wear: infection detection with wear not forced (metric (l))
+### 40.M. Real wear: infection detection with wear not forced (metric (l))
 
 | Arm | All infection clusters | First night within 28 nights after a gap of 8+ nights | No recorded night in the first three nights |
 |---|---|---|---|
@@ -1865,7 +1865,7 @@ Infection and vaccine clusters: a confirmation-layer red in the window (first ni
 
 Both subsets are defined on the arm's unforced wear (its null run's recorded nights), so the forced-wear rows (V7, V7a) and the real-wear rows (V7r, V7ar) count the same clusters.
 
-### 39.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
+### 40.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
 
 | Variant | Gate result and statistics (tuning seeds; holdout in the record) |
 |---|---|
@@ -1878,7 +1878,7 @@ Both subsets are defined on the arm's unforced wear (its null run's recorded nig
 | V1 | failed: holdout T1.6 1.045 > 1.0 (tuning seeds at g1.s=stronger all inside: T1.1 89.7 %, T1.3 0.543, T1.5 2.01, T1.6 0.617; at primary T1.5 1.34 was below) |
 | V2 | failed: T2.1 1.314 % at ln RMSSD ν 4 and 1.593 % at the stronger ν 3 (band [1.60, 3.60] %) |
 
-### 39h.A. Run information
+### 40h.A. Run information
 
 - Engines `ModelEngine` 2.19.0, `AgeEngine` 3.7.0, `Insights` 1.3.0; command `swift run -c release EngineReplayCLI --realism --preset holdout --output preview/realism-holdout.md`
 - Seeds 20260926, 20260927, 20260928: 120 users, 304.4 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
@@ -1888,7 +1888,7 @@ Both subsets are defined on the arm's unforced wear (its null run's recorded nig
 - Preregistered in `docs/plans/2026-11-02-replay-realism-generator-preregistration.md`, unchanged. Every row is a reading beside production's row of the same run; nothing is selected and no engine parameter changes (section 9).
 - Rates per active person-year of each layer (count ÷ (active days ÷ 365.25)); red events merge reds within 7 rows; no-meaning pushes = red events + weeks whose digest carries a false finding.
 
-### 39h.Ω. Readings against the 37.Ω budgets (metric (n))
+### 40h.Ω. Readings against the 37.Ω budgets (metric (n))
 
 | Arm | Red events / active PY | Infection detection | No-meaning pushes / PY | Long-term / active PY | Behaviour / active PY | Possible / active PY |
 |---|---|---|---|---|---|---|
@@ -1904,7 +1904,7 @@ Both subsets are defined on the arm's unforced wear (its null run's recorded nig
 
 Budgets of 37.Ω: red events ≤ 3.15 per active person-year, no-meaning pushes ≤ 6.00, long-term ≤ 2.00, behaviour ≤ 4.00, possible ≤ 13 per confirmation-active person-year; infection detection against production's row of the same path. A budget above its limit on a realism variant is a finding for Roger, not a decision (preregistration section 9). The Apple rows' by-sex reading is table AJ.
 
-### 39h.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
+### 40h.B. Null runs: false alarms and pushes (metric (a), table 37.C's definitions)
 
 | Arm | Users | Calendar PY | Acute rules PY | Confirmation PY | Long-term PY | Behaviour PY | Red nights | Red events | Threshold segments | Yellow clusters | Long-term | Behaviour | False-finding weeks | No-meaning pushes / PY |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1918,7 +1918,7 @@ Budgets of 37.Ω: red events ≤ 3.15 per active person-year, no-meaning pushes 
 
 Active person-years per layer with their share of calendar person-years in brackets. Red nights, red events and threshold-crossing segments per confirmation-active person-year; yellow clusters per acute-rules-active person-year; long-term and behaviour findings and false-finding weeks per their layer's active person-year.
 
-### 39h.C. Resets and activation (metric (b))
+### 40h.C. Resets and activation (metric (b))
 
 | Arm | Detector resets / PY (gaps > 14 missing days) | Cold-start re-entries / PY (> 60) | Users with a reset | First night of the acute rules: median / P90 | First night of the confirmation layer: median / P90 | Users never confirmation-active |
 |---|---|---|---|---|---|---|
@@ -1932,7 +1932,7 @@ Active person-years per layer with their share of calendar person-years in brack
 
 Per calendar person-year of the null run; one reset per gap (the engine resets on every row of a gap after its 14th missing day and on the row after it: counted once), a gap past 60 days counted as a cold-start re-entry only. The acute rules start on day 28 after the first scored night (`Timeline.acuteRulesStartWeek`, a day count, not 28 scored nights); the confirmation layer after 56 scored nights. Nights count from the user's first night.
 
-### 39h.D. Always-healthy users (metric (c), table 37.AB's reading)
+### 40h.D. Always-healthy users (metric (c), table 37.AB's reading)
 
 | Arm | Users | Red events / user-year | Users with ≥ 1 red event | Per user: median / P90 / max |
 |---|---|---|---|---|
@@ -1946,7 +1946,7 @@ Per calendar person-year of the null run; one reset per gap (the engine resets o
 
 Every null user is healthy all along; per calendar user-year.
 
-### 39h.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
+### 40h.E. Subgroups (metric (d), table 37.D's groups): red events per active PY / no-meaning pushes per PY
 
 | Group | P | V3 | V4 | V5 | V6 | V7 | V7r |
 |---|---|---|---|---|---|---|---|
@@ -1957,7 +1957,7 @@ Every null user is healthy all along; per calendar user-year.
 | drinking ≤ 1.5 nights / week | 3.05 / 5.63 | 3.03 / 5.61 | 3.02 / 5.56 | 2.82 / 5.68 | 2.98 / 5.86 | 2.98 / 5.82 | 2.98 / 5.82 |
 | drinking > 1.5 nights / week | 2.67 / 5.26 | 2.66 / 5.23 | 2.73 / 5.38 | 2.67 / 5.46 | 2.63 / 5.41 | 2.69 / 5.47 | 2.69 / 5.47 |
 
-### 39h.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
+### 40h.F. Red attribution (metric (e), table 37.F's rows): share of red nights / base rate among residual nights
 
 | Look-alike | P | V3 | V4 | V5 | V6 | V7 | V7r |
 |---|---|---|---|---|---|---|---|
@@ -1975,7 +1975,7 @@ Every null user is healthy all along; per calendar user-year.
 
 Causes are not exclusive; the base rate is the same criterion over every residual night of the confirmation layer. G6 changes the alcohol look-alike itself, so the drinking rows are V6's main readout.
 
-### 39h.G. Context labels on the null run (metric (f))
+### 40h.G. Context labels on the null run (metric (f))
 
 | Arm | Scored nights | LATE | WEEKEND | TRAINING | TRAVEL | Any R0 label | Red nights with an R0 label | Yellow nights with an R0 label |
 |---|---|---|---|---|---|---|---|---|
@@ -1989,7 +1989,7 @@ Causes are not exclusive; the base rate is the same criterion over every residua
 
 Shares of the null run's scored nights; red and yellow nights with the number of such nights in brackets.
 
-### 39h.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
+### 40h.H. "Something's off" (metric (g), T21's production setting; sections 30 and 30b)
 
 | Arm | Possible / confirmation-active PY | Likely / active PY | Likely vs red-event periods | Infection early hit | Infection hit | Possible days by source |
 |---|---|---|---|---|---|---|
@@ -2003,7 +2003,7 @@ Shares of the null run's scored nights; red and yellow nights with the number of
 
 T21's budget: possible ≤ 13 per confirmation-active person-year; likely must agree day by day with the red-event periods.
 
-### 39h.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
+### 40h.I. Slope tier and band on the null run (metric (h), tables 37.P and 37.Z)
 
 | Arm | SWC-active PY | Tier shares (recover / care / steady / go) | No tier | Flips / SWC-active PY | Care segments: median / P90 days | Kiviniemi trigger days |
 |---|---|---|---|---|---|---|
@@ -2015,7 +2015,7 @@ T21's budget: possible ≤ 13 per confirmation-active person-year; likely must a
 | V7 | 294.2 | 1% / 13% / 59% / 14% | 14% | 53.6 | 3 / 7 | 21% |
 | V7r | 294.2 | 1% / 13% / 59% / 14% | 14% | 53.6 | 3 / 7 | 21% |
 
-### 39h.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
+### 40h.J. Sleep regularity (metric (i), table 37.U's production variant; AgeEngine 3.7.0)
 
 | Arm | Weekly updates | Observed evaluable | Truth weekly SRI: mean (P10 / P50 / P90) | Observed weekly SRI: mean (P10 / P50 / P90) | Observed − truth | Observed − truth by unworn nights in the window | Four-week smoothed SRI (observed mean) | Body age's SRI term: observed − truth (years) | Irregularity injection: truth / observed change |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2029,7 +2029,7 @@ T21's budget: possible ≤ 13 per confirmation-active person-year; likely must a
 
 Truth = every planned sleep, unworn nights included; observed = the arm's sleep records. The irregularity column is the change of the weekly SRI in the injection's hold weeks against the paired null (moderate, large).
 
-### 39h.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
+### 40h.K. Behaviour layer and associations (metric (j); tables 37.E, 37.AA and section 28's AA2)
 
 | Arm | Steps findings / behaviour-active PY | Midpoint-SD findings / active PY | Logged alcohol → next-night HRV detected | Alcohol effect: median relative error | Coin flip reported | Behaviour days after a night under 6 h | "Slept under 6 hours" pairs reported / PY |
 |---|---|---|---|---|---|---|---|
@@ -2043,7 +2043,7 @@ Truth = every planned sleep, unworn nights included; observed = the arm's sleep 
 
 Associations at the production q ≤ 0.05 on the arm's null run, every 120 behaviour days (section 28's runs).
 
-### 39h.L. Detection (metric (k), table 37.G's definitions)
+### 40h.L. Detection (metric (k), table 37.G's definitions)
 
 | Arm | Effect | Scenario | Count | Detected | 95 % interval | Same-window background | Delay median (quartiles) | R2 yellow | R3 revoked |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2085,7 +2085,7 @@ Associations at the production q ≤ 0.05 on the arm's null run, every 120 behav
 
 Infection and vaccine clusters: a confirmation-layer red in the window (first night to last + 2); the slow changes and the ln rMSSD decline as in table 37.G. Wear is forced for three nights either side of each acute cluster except on the real-wear arms (table M).
 
-### 39h.M. Real wear: infection detection with wear not forced (metric (l))
+### 40h.M. Real wear: infection detection with wear not forced (metric (l))
 
 | Arm | All infection clusters | First night within 28 nights after a gap of 8+ nights | No recorded night in the first three nights |
 |---|---|---|---|
@@ -2095,7 +2095,7 @@ Infection and vaccine clusters: a confirmation-layer red in the window (first ni
 
 Both subsets are defined on the arm's unforced wear (its null run's recorded nights), so the forced-wear rows (V7, V7a) and the real-wear rows (V7r, V7ar) count the same clusters.
 
-### 39h.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
+### 40h.O. The gate's statistics of each variant (metric (o), from the gate record: docs/research/2026-11-01-replay-realism.md section 9 (2 November 2026))
 
 | Variant | Gate result and statistics (tuning seeds; holdout in the record) |
 |---|---|

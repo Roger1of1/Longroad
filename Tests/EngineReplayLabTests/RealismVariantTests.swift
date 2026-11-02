@@ -303,7 +303,7 @@ struct RealismVariantTests {
         let parallel = await RealismReplay.run(configuration, arms: arms)
         #expect(sequential == parallel)
         let report = ReplayReport.realismMarkdown(sequential, command: "test", section: .realism)
-        #expect(report.contains("### 39.Ω.") && report.contains("### 39.B.") && report.contains("### 39.AG."))
+        #expect(report.contains("### 40.Ω.") && report.contains("### 40.B.") && report.contains("### 40.AG."))
     }
 
     // MARK: - The gate's record (section 4.5 item 6)
