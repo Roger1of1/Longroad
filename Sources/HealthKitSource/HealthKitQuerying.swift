@@ -389,8 +389,14 @@ public struct HealthKitQuerying: HealthQuerying {
         HKObjectType.quantityType(forIdentifier: rmssdIdentifier)
     }
 
-    /// Apple Watch 写的 RMSSD：先枚举该类型的来源、只留手表，再按区间取样本（毫秒）。
+    /// Apple Watch 写的 RMSSD：先枚举该类型的来源、只留手表，再按区间取样本（毫秒）。The samples of `rmssdSampleIntervals`, each at
+    /// its start: one query serves both.
     public func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {
+        try await rmssdSampleIntervals(from: from, to: to)?.map { (date: $0.start, value: $0.value) }
+    }
+
+    /// The Apple Watch's RMSSD samples with their start and end dates (DQ-1, 2 November 2026), sorted by start.
+    public func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]? {
         guard let type = Self.rmssdType else { return nil }
         let sources = try await querySources(for: type)
         liveSources.withLock { $0[type.identifier] = sources }
@@ -411,7 +417,9 @@ public struct HealthKitQuerying: HealthQuerying {
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
             ) { _, samples, error in
                 continuation.resume(with: Self.outcome(error: error, empty: []) {
-                    (samples as? [HKQuantitySample] ?? []).map { (date: $0.startDate, value: $0.quantity.doubleValue(for: unit)) }
+                    (samples as? [HKQuantitySample] ?? []).map {
+                        (start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: unit))
+                    }
                 })
             }
             store.execute(query)

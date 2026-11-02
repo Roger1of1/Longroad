@@ -22,6 +22,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
   HealthKit purpose string, the privacy policy (all three copies, dated November 2, 2026), the spec, the release doc and device
   check 52 say so.
+- DQ-1 in shadow (the backend research's recommendation 29, lane b): what each Apple Watch night would feed the engine under a
+  heart-rate coverage gate, an SDNN sample-count rule and RMSSD over asleep stages, counted in lr-inspect's new section 14 with a
+  counterfactual replay of the tiers. Nothing the app shows changes. Design note:
+  [docs/plans/2026-11-02-dq1-apple-night-quality-shadow.md](docs/plans/2026-11-02-dq1-apple-night-quality-shadow.md); device
+  check 79.
 
 ### Changed outputs
 
@@ -38,6 +43,13 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   the typical fixture lost its SBP 112 (centre −3.10943 → −2.36171, half-width 2.06651 → 1.62887, below the spec's "typical
   ±2–3"), and the clamp, 1-SD, same-sign box and lag cases were rebuilt without blood pressure. No `PlatformFingerprint` value
   moved (none covers AgeEngine), on macOS or Linux, and no replay number moves (the replay lab never fed blood pressure).
+- New shadow candidate `dq1-apple-night-shadow` 1.0.0 (DQ-1): `Ingestion.AppleNightQualityShadow`, read only by lr-inspect
+  section 14; no production path calls it, so no engine output, fingerprint, golden or replay number moves.
+- Stored bytes without a bump (DQ-1): the `appleNight` payload's `quality` object gains an optional `asleepRMSSD` (median and
+  sample count of the RMSSD samples whose midpoints lie in asleep stages), written by the night read from the RMSSD query it
+  already ran, which now also returns the samples' end dates (`HealthQuerying.rmssdSampleIntervals`). nil is not encoded, so a
+  night without RMSSD keeps HK-4's bytes; `quality` is outside `hasSameMeasurements`, so the key is written in place without a
+  new stamp, and nothing settles again or replays.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

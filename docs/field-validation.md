@@ -1045,3 +1045,33 @@ Your data, Export all data) and keep the file. Then install the 5.0.0 build over
 - the next morning settles as usual: □ yes　□ no
 - Console (subsystem `com.longroad.app`, category `store`): the line "Store migration to 5.0.0: array columns copied into Data
   for N settlements and M engine-state rows": N = ___, M = ___
+
+## 79. DQ-1's quality gates on real nights (shadow, 2 November 2026)
+
+DQ-1 computes, in shadow only, what each Apple night would feed the engine under three quality rules
+([design note](plans/2026-11-02-dq1-apple-night-quality-shadow.md)): no sleeping RHR when Watch heart rate covers less than 50%
+of the main sleep or misses one half, and doubled variance under 80%; no SDNN under 2 samples, otherwise variance ×(1 + 1/n)
+under 12 samples; RMSSD as the median of the samples whose midpoints lie in asleep stages. The thresholds are judgments from the
+research, and c = 1 is a design choice. This item gives them real distributions before any preregistration; nothing in the app
+changes. Use a build from the branch being checked, then copy the store to the Mac (`tools/pull-device-store.sh`) and read
+`lr-inspect` sections 13 and 14. Record counts and differences only, never a heart-rate or HRV value.
+
+Setup: 7 ordinary nights on the Watch, worn as usual, the first of them read by this build (older nights have no coverage or
+asleep-stage RMSSD until a backfill reads them again). If possible add one night with the band loose, or with the Watch below
+10% charge at bedtime so that it dies before morning, as the partial night the gate is meant for. Note the Watch model and
+whether AFib History is on. Record:
+- section 13, night quality: heart-rate coverage of the main sleep, median ___; nights under 50% or with a half without heart
+  rate ___ of ___. On the ordinary nights coverage is at least 80%: □ every night　□ not on ___ nights (then the 80% line
+  raises noise on ordinary nights: tell Roger before the preregistration)
+- the loose or low-battery night: its coverage ___; it fails the gate: □ yes　□ no　□ not tried
+- section 14's table: rule 1 dropped ___, variance raised ___; rule 2 nights with SDNN ___, dropped (1 sample) ___; rule 3
+  nights with RMSSD ___, judged ___, replaced ___, dropped ___, raised (under 12 asleep samples) ___
+- section 14's differences: rule 1, dropped nights against the kept median ___ bpm; rule 3, shadow minus production, median
+  ___ and range ___ … ___ (ln ms)
+- SDNN samples per night (Health → Heart → Heart Rate Variability → Show All Data, one night): with AFib History off ___, on
+  ___ (rule 2's gate drops a night with one sample; AFib History on should leave almost none under 2)
+- RMSSD (Series 12 or Ultra 4 on watchOS 27 only, with item 72): one sample's duration (start to end) ___ s (rule 3 places a
+  sample by its midpoint; a duration of 0 means it counts at its start); on one night, RMSSD samples ___, of which in awake or
+  in-bed stages (Health → Sleep, the same night) ___; nights with an awake sample are what rule 3 replaces: over the week,
+  section 14 shows ___ replaced of ___ judged
+- section 14's counterfactual tier, all three rules: ___ of ___ days change tier; the pairs ___

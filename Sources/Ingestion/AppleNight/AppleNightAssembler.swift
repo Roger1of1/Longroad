@@ -99,8 +99,9 @@ public enum AppleNightAssembler {
 
     // MARK: - 内部
 
-    /// 同一周期号出现多次（调用方拼了新旧两批）时留读取时刻最晚的一条；并列留后出现的。
-    private static func deduplicated(_ nights: [AppleNightRecord]) -> [AppleNightRecord] {
+    /// 同一周期号出现多次（调用方拼了新旧两批）时留读取时刻最晚的一条；并列留后出现的。DQ-1's shadow reads the same nights
+    /// (`AppleNightQualityShadow.evaluate`).
+    static func deduplicated(_ nights: [AppleNightRecord]) -> [AppleNightRecord] {
         var latest: [CycleID: AppleNightRecord] = [:]
         for night in nights {
             if let kept = latest[night.cycleID], kept.fetchedAt > night.fetchedAt { continue }

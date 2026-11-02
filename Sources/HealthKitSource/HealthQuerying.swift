@@ -92,6 +92,11 @@ public protocol HealthQuerying: Sendable {
     /// 本系统没有它（`HKObjectType.quantityType(forIdentifier:)` 为 nil）时返回 nil，与「有类型、没样本」的空数组分开。
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]?
 
+    /// The same samples as `rmssdSamples(from:to:)`, in the same order, with their end dates (research report DQ-1, 2 November
+    /// 2026): the night's RMSSD over asleep stages places each sample by its midpoint (`AppleNightQuality.AsleepRMSSD`). nil
+    /// exactly when `rmssdSamples` is nil.
+    func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]?
+
     // MARK: 生殖健康（阶段 7 Task 34，裁定 R-P7-I4）
 
     /// 与 `[from, to)` 相交的避孕、妊娠、哺乳样本（三类合起来，按开始时刻升序）。与月经记录一样不走来源白名单（健康 app 手记或周期 app
@@ -108,13 +113,18 @@ public protocol HealthQuerying: Sendable {
 }
 
 /// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本与有限历史：缺省为「没有来源、没有样本、没有这个类型、
-/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部五个。
+/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部五个。Since DQ-1 (2 November 2026) also `rmssdSampleIntervals`, which a
+/// double answers from its `rmssdSamples`; `HealthKitQuerying` answers it with the samples' own end dates.
 public extension HealthQuerying {
     /// Test doubles hold no calendar.
     func adopt(calendar: Calendar) {}
     func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { [] }
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }
+    /// A double that answers only `rmssdSamples` (all of them before DQ-1): its samples as instants, each ending where it starts.
+    func rmssdSampleIntervals(from: Date, to: Date) async throws -> [(start: Date, end: Date, value: Double)]? {
+        try await rmssdSamples(from: from, to: to)?.map { (start: $0.date, end: $0.date, value: $0.value) }
+    }
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] { [] }
     /// 有限历史之前就有的替身：完整历史。
     func earliestAuthorizedDate() async throws -> Date? { nil }
