@@ -150,6 +150,49 @@ struct SceneAnimationHoldTests {
         #expect(sitting.skipped < product.skipped)
     }
 
+    @Test("the Metal path's display link stops by the same rule: the same frames left out, every drawn mesh frame as before")
+    func meshHold() throws {
+        let every = RigPoseSource(), held = RigPoseSource()
+        for source in [every, held] {
+            guard let clip = source.stretch else { continue }
+            for step in Self.script { source.prepareHandover(RigPoseSource.parameters(for: Self.request(step, time: Self.t0)), clip: clip) }
+        }
+        var heldKey: FigurePoseRequest?
+        var shown: FigureMeshPose?
+        var wasHidden = false
+        var skipped = 0
+        var k = 0
+        for step in Self.script {
+            for _ in 0..<step.frames {
+                let time: Double = Self.t0 + Double(k) / 30
+                k += 1
+                let asked: FigurePoseRequest = Self.request(step, time: time)
+                var key = asked
+                key.time = nil
+                if step.hidden {
+                    if !wasHidden { heldKey = nil }
+                    wasHidden = true
+                    continue
+                }
+                wasHidden = false
+                let before = try #require(every.meshPose(for: asked))
+                if heldKey == key {
+                    skipped += 1
+                    #expect(before.frame == shown?.frame, "frame \(k): left out but not the frame on screen")
+                    continue
+                }
+                var resumed = asked
+                resumed.resumesHold = heldKey != nil
+                let now = try #require(held.meshPose(for: resumed))
+                #expect(now.frame == before.frame, "frame \(k): drawn differently")
+                #expect(now.holds == held.isSettled(asked), "frame \(k): holds by the Canvas clock's rule")
+                shown = now
+                heldKey = now.holds && !step.travels ? key : nil
+            }
+        }
+        #expect(skipped == Self.replay { RigPoseSource() }.skipped)
+    }
+
     @Test("what settles: the drawn pose once its posture change is over; never the walk, actions or a stage")
     func settles() {
         let source = RigPoseSource()

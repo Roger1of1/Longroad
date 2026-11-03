@@ -1679,6 +1679,51 @@ func checkHold() {
     expect(sitting.mismatches.isEmpty, "the hold with a posture of clips: \(sitting.mismatches.prefix(5))")
     expect(sitting.skipped < product.skipped, "a posture of clips is never held: \(sitting.skipped)")
 
+    // The Metal path's display link stops by the same rule: the same script as mesh frames, every frame against the frames its
+    // gate lets through (a frame that holds stops the link until the request changes; the next frame carries resumesHold).
+    let meshEvery = RigPoseSource(), meshHeld = RigPoseSource()
+    prepareHandovers(meshEvery, for: steps)
+    prepareHandovers(meshHeld, for: steps)
+    var heldKey: FigurePoseRequest?, shownMesh: FigureMeshPose?, wasHidden = false, meshSkipped = 0, meshMismatches = 0, holdsDiffer = 0
+    var k = 0
+    for step in steps {
+        for _ in 0..<step.frames {
+            let time = 3_000 + Double(k) / 30
+            k += 1
+            var asked = request(sceneParameters(slope: step.slope, bodyTier: step.bodyTier, posture: step.posture), time: time)
+            asked.focusEnd = step.focusEnd.map { 3_000 + $0 }
+            var key = asked
+            key.time = nil
+            if step.hidden {
+                if !wasHidden { heldKey = nil }
+                wasHidden = true
+                continue
+            }
+            wasHidden = false
+            guard let before = meshEvery.meshPose(for: asked) else { meshMismatches += 1; continue }
+            if heldKey == key {
+                meshSkipped += 1
+                if before.frame != shownMesh?.frame { meshMismatches += 1 }
+                continue
+            }
+            var resumed = asked
+            resumed.resumesHold = heldKey != nil
+            guard let now = meshHeld.meshPose(for: resumed) else { meshMismatches += 1; continue }
+            if now.frame != before.frame { meshMismatches += 1 }
+            if now.holds != meshHeld.isSettled(asked) { holdsDiffer += 1 }
+            shownMesh = now
+            heldKey = now.holds && !step.travels ? key : nil
+        }
+    }
+    expect(meshMismatches == 0, "the Metal path's hold: \(meshMismatches) frames differ from every frame's")
+    expect(holdsDiffer == 0, "a mesh frame holds exactly when the Canvas clock's rule says so: \(holdsDiffer) differ")
+    expect(meshSkipped == product.skipped, "the display link skips what the Canvas clock skips: \(meshSkipped) against \(product.skipped)")
+    print("the Metal path's hold: \(meshSkipped) mesh frames left out, every drawn frame as before")
+    let seatedTable = RigPoseSource(triggers: .recommended)
+    _ = seatedTable.meshPose(for: request(sceneParameters(posture: .reading), time: 3_000))
+    expect(seatedTable.meshPose(for: request(sceneParameters(posture: .reading), time: 3_001))?.holds == false,
+           "with the trigger table a seated mesh frame does not hold (its long-seated cue counts frames)")
+
     // The hold's own rules.
     var hold = SceneAnimationHold<Int>()
     let t = Date(timeIntervalSinceReferenceDate: 5)
