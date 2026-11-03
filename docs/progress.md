@@ -1524,7 +1524,8 @@ docs) were traced through their callers; each fix below was checked against the 
     full) and `AppleAcuteGapGridTests` (replay lab, 9: the registered grid, ids, the decision rule on hand-built tallies, the
     engine's C4 cells against `CUSUMVariant` offline, S2, S4, R-a′'s person); `AcuteTuningParityTests` also checks that a
     production snapshot has no `appleGateMemory` key.
-  - **Validation (Linux):** `run.sh`: 2,755 tests in 405 suites, exit 0, no failure.
+  - **Validation (Linux):** `run.sh`: 2,755 tests in 405 suites, exit 0, no failure, on the Stage A commit; after merging the
+    work branch at `1f5319ed`, 2,808 tests in 416 suites, exit 0, no failure.
   - **Linux preview (informal; `docs/replay-previews-linux.md`, "3 November 2026: the Apple acute-gap grid"; tuning seeds, 120
     users, 298.7 person-years, 39 minutes):** **no change.** Seven cells are feasible; the best, C4b (the two-night
     respiratory-rate gate), gains 0.3 points (249 against 247 of 574 clusters), under the 2.0-point minimum, so no family enters

@@ -2799,12 +2799,10 @@ Not run: no cell passed the selection and the minimum gain, so there is no selec
 - The confirmation of the selected cell on the holdout and the fresh seeds is binding and allows no reselection (`--preset holdout`, `--preset apple-gap-fresh`, sections 42h. and 42f.).
 - No decision follows from a Linux preview, and none from this section alone: adopting a cell is an engine output change (ModelEngine 2.20.0, new Apple fingerprints, spec 7.1, the Methods copy) and Roger's decision after the Mac run.
 
-
 ### 42h.A. Run information
 
 - Engine `ModelEngine` 2.19.0; command `swift run -c release EngineReplayCLI --apple-acute-gap --preset holdout --output <scratch>`
 - Not run: the tuning seeds selected no cell (section 42.AA8: `none`), so there is nothing to confirm (preregistration section 10). The holdout seeds were not read.
-
 
 ### 42f.A. Run information
 
