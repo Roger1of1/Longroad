@@ -346,6 +346,7 @@ func check() -> Int32 {
     checkReleasePoses()
     checkPostures()
     checkHold()
+    checkEnergy()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -1583,6 +1584,21 @@ func checkHold() {
     expect(travel.moves(after: start.addingTimeInterval(-5)) && travel.moves(after: start.addingTimeInterval(30)), "a segment moves before and while it runs")
     expect(!travel.moves(after: start.addingTimeInterval(60)), "a segment that has ended does not move")
     expect(!SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.4, to: 0.4).moves(after: start), "a segment that goes nowhere")
+}
+
+/// The power and heat policy (`SceneEnergy`): Roger's cap with nothing to save, half of it under Low Power Mode or when seriously
+/// hot, the still when critically hot (the context then stops the animation, SceneRenderingTests' `SceneEnergyTests`).
+func checkEnergy() {
+    for lowPower in [false, true] {
+        for thermal in SceneEnergy.Thermal.allCases {
+            let rate = SceneEnergy(lowPowerMode: lowPower, thermal: thermal).frameRate
+            let expected: SceneEnergy.FrameRate = thermal == .critical ? .still : (lowPower || thermal == .serious ? .reduced : .full)
+            expect(rate == expected, "energy: low power \(lowPower), \(thermal) gives \(rate)")
+        }
+    }
+    expect(SceneEnergy.normal.frameRate == .full && SceneEnergy.FrameRate.full.minimumInterval == 1.0 / 30, "energy: Roger's cap by default")
+    expect(SceneEnergy.FrameRate.reduced.minimumInterval == 2.0 / 30 && SceneEnergy.FrameRate.still.minimumInterval == nil
+        && !SceneEnergy.FrameRate.still.animates, "energy: 15 fps reduced, no clock for the still")
 }
 
 // MARK: - main

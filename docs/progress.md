@@ -1482,6 +1482,13 @@ docs) were traced through their callers; each fix below was checked against the 
     is the frame on screen, and 639 of 1,200 frames in sight are left out (`app-probe check`, `SceneAnimationHoldTests`). It
     also holds with the trigger table on and with a posture of clips, which are never held. Without the flag, 75 frames would
     differ: the walk after a hold would cut instead of blending.
+  - **Low Power Mode and heat** (`SceneEnergy`, SceneRendering 3.5.0 → 3.6.0). A pure policy: Roger's cap of 30 fps with nothing
+    to save; 15 fps (`reducedFrameInterval`, twice the cap's interval) under Low Power Mode or at `.serious`; the still at
+    `.critical`, which the context applies as Reduce Motion does (`resolved(reduceMotion:energy:)`). The app is a thin observer
+    (`App/Root/SceneEnergyObserver.swift`): it reads `ProcessInfo` when it appears and on `NSProcessInfoPowerStateDidChange` and
+    `thermalStateDidChangeNotification`, and sets `sceneEnergy` at the root. When conditions clear the figure returns to 30 fps
+    from the clock's time. Poses are a function of time, so at 15 fps the same motion is sampled half as often. Reduce Motion
+    still draws the still. Tests: `SceneEnergyTests` (the table, the intervals, the context) and `app-probe check`.
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".

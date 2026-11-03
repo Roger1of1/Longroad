@@ -66,6 +66,18 @@ extension URL {
     public func stopAccessingSecurityScopedResource() {}
 }
 
+// Power and heat (ProcessInfo on Darwin; swift-corelibs-foundation has neither).
+extension ProcessInfo {
+    public enum ThermalState: Int, @unchecked Sendable { case nominal = 0, fair = 1, serious = 2, critical = 3 }
+    public var thermalState: ProcessInfo.ThermalState { .nominal }
+    public var isLowPowerModeEnabled: Bool { false }
+    public class var thermalStateDidChangeNotification: NSNotification.Name { NSNotification.Name("NSProcessInfoThermalStateDidChangeNotification") }
+}
+
+extension NSNotification.Name {
+    public static let NSProcessInfoPowerStateDidChange = NSNotification.Name("NSProcessInfoPowerStateDidChangeNotification")
+}
+
 extension NotificationCenter {
     public struct Notifications: AsyncSequence, Sendable {
         public typealias Element = Notification

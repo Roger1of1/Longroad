@@ -18,6 +18,10 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The figure's player saves power (3 November 2026; the figure-animation handoff, "Efficiency, measurement and CI"): Home no longer
+  redraws a figure that does not move (a reading or standing figure is drawn once, not 30 times a second); Low Power Mode and a
+  seriously hot phone slow the figure to 15 frames a second, and a critically hot one shows the still, back to 30 when it clears.
+
 - The figure's player ready for new animation (3 November 2026; the figure-animation handoff, "Dropping in new animation"): the
   Swift player reads clip format version 5 (`deform`, the lab's corrective deformations, matched within 0.001 px); what each
   posture plays is data (the postures manifest, `FigurePostures`), so a posture's clips go in as files and one entry; a posture
@@ -84,6 +88,11 @@ and "RD-1".
 
 ### Changed outputs
 
+- SceneRendering 3.5.0 → 3.6.0 (3 November 2026, the player's efficiency): under Low Power Mode or a `.serious` thermal state the
+  app screen's figure is drawn at 15 frames a second, and at `.critical` it is the still (`SceneEnergy`). Under normal conditions
+  every frame is drawn as in 3.5.0, and the clock leaves out only frames identical to the one on screen
+  (`SceneAnimationHoldTests`, `app-probe check`'s replay). The `release-poses` digests and every FigureRig golden are unchanged. No
+  engine output, fingerprint or replay number moves.
 - TS-5's nested payload schemas (3 November 2026): None (documents and tests only; no encoder or stored byte changed).
 - TS-5's export fixes (3 November 2026): None. The wellness export of finite inputs is byte for byte unchanged (186 exports
   and their CSVs, the same SHA-256 before and after, docs/progress.md), so Insights stays 1.3.0; an export with a non-finite

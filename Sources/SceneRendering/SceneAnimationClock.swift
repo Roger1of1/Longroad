@@ -15,9 +15,13 @@ import SwiftUI
 ///
 /// It also stops while nothing moves (3 November 2026). After a frame that `settles` says stays as it is while `subject` does
 /// (the drawn pose of a reading or standing figure), the clock holds that frame on screen and draws nothing. It draws again
-/// when `subject` changes (`SceneAnimationHold`). While it holds, `content` is a plain view of the held frame (`SceneAnimationFrame.isHeld`)
-/// with no timeline under it. When frames are needed again, a new timeline starts from the current time. The first frame after
-/// a hold says so (`SceneAnimationFrame.resumesHold`).
+/// when `subject` changes (`SceneAnimationHold`). While it holds, `content` is a plain view of the held frame
+/// (`SceneAnimationFrame.isHeld`) with no timeline under it. When frames are needed again, a new timeline starts from the
+/// current time. The first frame after a hold says so (`SceneAnimationFrame.resumesHold`).
+///
+/// Its rate follows the device's power and heat (`sceneEnergy`, `SceneEnergy.frameRate`): 30 frames a second, 15 under Low
+/// Power Mode or when seriously hot. Critically hot, the context has already turned the animation off (the still); the clock
+/// would hold if it were asked.
 struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     typealias Frame = SceneAnimationFrame
 
@@ -31,6 +35,7 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.sceneAnimationPaused) private var hostPaused
+    @Environment(\.sceneEnergy) private var energy
     /// Some of `reach` lies where the scroll view shows its content, or there is no scroll view.
     @State private var inViewport = true
     /// The settled frame the clock holds on screen.
@@ -71,9 +76,8 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     private func timeline(paused: Bool) -> some View {
         let subject: Subject = subject
         let resumes: Bool = hold.resumes(subject)
-        return TimelineView(
-            .animation(minimumInterval: SceneRenderingConstants.Animation.minimumFrameInterval, paused: paused)
-        ) { timeline in
+        let interval: Double = energy.frameRate.minimumInterval ?? SceneRenderingConstants.Animation.minimumFrameInterval
+        return TimelineView(.animation(minimumInterval: interval, paused: paused)) { timeline in
             let date: Date = timeline.date
             let drawn: Content = content(Frame(date: date, isHeld: false, resumesHold: resumes))
             // Asked after `content` posed the frame; out of sight nothing is held.
@@ -85,7 +89,7 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     }
 
     private var isPaused: Bool {
-        scenePhase != .active || hostPaused || !inViewport
+        scenePhase != .active || hostPaused || !inViewport || !energy.frameRate.animates
     }
 }
 

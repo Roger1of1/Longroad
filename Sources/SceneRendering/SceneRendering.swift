@@ -30,6 +30,11 @@ import SwiftUI
 /// joint by joint with the walk) instead of cutting in one frame (the hip moved 16–48 PSD px). What each posture plays comes from
 /// the postures manifest (FigureRig's `FigurePostures`), whose bundled entries play what 3.4.0 played; every frame without a
 /// posture change, every still and the widgets draw as in 3.4.0 (`tools/figure-rig/app-probe`'s `release-poses` digests).
+///
+/// 3.6.0 (3 November 2026, the player's efficiency): the app screen's figure moves at 15 frames a second under Low Power Mode or
+/// when the device is seriously hot, and shows the still when it is critically hot (`SceneEnergy`), back to 30 when conditions
+/// clear. Under normal conditions every frame is drawn as in 3.5.0; the clock only leaves out frames identical to the one on
+/// screen while nothing moves (`SceneAnimationHold`). Stills and widgets are unchanged.
 public enum SceneRendering {
-    public static let version = "3.5.0"
+    public static let version = "3.6.0"
 }
