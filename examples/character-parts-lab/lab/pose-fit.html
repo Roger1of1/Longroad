@@ -3,7 +3,11 @@
 /* Pose from a drawing (built by examples/character-parts-lab/lab/build.py into build/pose-fit.html; labels in Chinese, code in
    English). Open a drawing, click the joints in turn, skip the hidden ones, and export the points as the landmarks file that
    `node tools/pose.js fit <image> <landmarks.json>` reads (clips/POSES.md, "From a drawing"). The preview fits the figure to the
-   points in the page with lab/pose-maker.js and draws her parts over the drawing, so a wrong point shows at once. */
+   points in the page with lab/pose-maker.js and draws her parts over the drawing, so a wrong point shows at once.
+   For a key pose from the illustrator's sketch (tools/keypose.js; docs/research/2026-11-02-keypose-from-sketch.md) the ground line
+   takes two clicks (its two ends: the photo is levelled by it, exported as ground_line), and 点轮廓 adds outline hints: a few clicks on
+   one part's drawn outline where her sketch changes its shape (exported as outline: { part: [[x, y], ...] }). A mirrored drawing
+   exports mirror: true with every point in the mirrored picture's coordinates. */
 :root {
   --pad: #F2EBDA; --sheet: #F8F4EA; --ink: #262C38; --ink-2: #5B6170; --pen: #34498A; --rule: #DED5BF; --mark: #D2342A;
   --f: "PingFang SC", "Hiragino Sans GB", "WenQuanYi Zen Hei", "Noto Sans CJK SC", system-ui, sans-serif;
@@ -30,12 +34,14 @@ pre { margin: 0; font-size: 12px; background: var(--sheet); border: 1px solid va
 </style>
 <main>
   <h1>描姿势 · 从画到骨架</h1>
-  <p class="hint">打开一张侧面的画（人朝右；朝左也行，导出前点「左右翻转」）。按右边的顺序点关节的<b>中心</b>（不是衣服的边），看不见的点「看不见」跳过。最后点地面线。勾上「预览」就能看到她的身体套在画上，哪个点歪了马上看得出来。导出的文件交给 <code>node tools/pose.js fit 图片 文件</code>。</p>
+  <p class="hint">打开一张侧面的画（人朝右；朝左也行，导出前点「左右翻转」）。按右边的顺序点关节的<b>中心</b>（不是衣服的边），看不见的点「看不见」跳过。点「地面线」后在地面线的<b>两头</b>各点一下（照片拍歪了，靠它摆正）。草图里哪个部位的形状和她的画不一样（袖子堆起、手的形状），选中那个部位，点「点轮廓」，在草图上沿那段轮廓点 2–5 下。勾上「预览」就能看到她的身体套在画上，哪个点歪了马上看得出来。导出的文件交给 <code>node tools/pose.js fit 图片 文件</code>（只要骨架）或 <code>node tools/keypose.js fit 图片 文件</code>（骨架加变形）。</p>
   <div class="bar">
     <label class="file">打开图片 <input id="file" type="file" accept="image/*" hidden></label>
     <button id="skip" type="button">看不见（跳过）</button>
     <button id="undo" type="button">撤销</button>
-    <button id="ground" type="button" aria-pressed="false">点地面线</button>
+    <button id="ground" type="button" aria-pressed="false">点地面线（两头）</button>
+    <select id="part" aria-label="轮廓的部位"></select>
+    <button id="outline" type="button" aria-pressed="false">点轮廓</button>
     <button id="flip" type="button" aria-pressed="false">左右翻转</button>
     <button id="preview" type="button" aria-pressed="true">预览</button>
     <button id="export" type="button">导出 JSON</button>
@@ -61,19 +67,26 @@ const WALKS = /*WALKS_JSON*/null;
     shoulder_far: '远肩', elbow_far: '远肘', wrist_far: '远手腕', hand_far: '远手指尖', hip: '胯（髋关节）', knee_near: '近膝', ankle_near: '近脚踝', toe_near: '近脚尖',
     knee_far: '远膝', ankle_far: '远脚踝', toe_far: '远脚尖' };
   const ORDER = PM.LANDMARKS;
-  const st = { img: null, name: 'drawing', pts: {}, hidden: {}, cur: 0, ground: null, groundMode: false, flip: false, preview: true, history: [] };
+  const st = { img: null, name: 'drawing', pts: {}, hidden: {}, cur: 0, ground: null, groundLine: [], groundMode: false, outline: {}, outlineMode: false, flip: false, preview: true, history: [] };
+  // Parts whose outline a sketch may change (the slots' names) and their names for people
+  const PARTS = [['farm_far', '远前臂（袖子）'], ['uarm_far', '远上臂（袖子）'], ['hand_far', '远手'], ['farm_near', '近前臂（袖子）'], ['uarm_near', '近上臂（袖子）'],
+    ['hand_near', '近手'], ['chest', '上身'], ['pelvis', '下身（衣摆）'], ['thigh_near', '近大腿'], ['shin_near', '近小腿'], ['thigh_far', '远大腿'], ['shin_far', '远小腿'],
+    ['shoe_near', '近鞋'], ['shoe_far', '远鞋'], ['scarf_tail', '围巾尾巴'], ['hair', '头发']];
   const cv = document.getElementById('cv'), g = cv.getContext('2d'), list = document.getElementById('points'), out = document.getElementById('out');
   // Her parts for the preview, drawn on a GL canvas of the drawing's size
   const rig = createRig(ART, WALKS, { parts: 'v2', posture: 'standing', walk: WALKS.chosen, breath: false, secondary: false });
   rig.setSlope(0);
   const gc = document.createElement('canvas'), fig = createFigureGL(gc, ART, rig.meshes, { preserve: true });
+  const mx = p => st.flip && st.img ? [+(st.img.width - p[0]).toFixed(1), p[1]] : p;
   const pointsOut = () => {
     const P = {};
-    for (const k of ORDER) if (st.pts[k]) P[k] = st.flip && st.img ? [+(st.img.width - st.pts[k][0]).toFixed(1), st.pts[k][1]] : st.pts[k];
+    for (const k of ORDER) if (st.pts[k]) P[k] = mx(st.pts[k]);
     return P;
   };
-  const doc = () => ({ format: PM.LANDMARKS_FORMAT, version: 1, image: st.name, ...(st.flip ? { note: 'mirrored: the drawing faces left' } : {}),
-    ...(st.ground !== null ? { ground: st.ground } : {}), points: pointsOut() });
+  const outlineOut = () => Object.fromEntries(Object.entries(st.outline).filter(([, ps]) => ps.length).map(([k, ps]) => [k, ps.map(mx)]));
+  const doc = () => ({ format: PM.LANDMARKS_FORMAT, version: 1, image: st.name, ...(st.flip ? { note: 'mirrored: the drawing faces left', mirror: true } : {}),
+    ...(st.ground !== null ? { ground: st.ground } : {}), ...(st.groundLine.length === 2 ? { ground_line: st.groundLine.map(mx) } : {}), points: pointsOut(),
+    ...(Object.keys(outlineOut()).length ? { outline: outlineOut() } : {}) });
   function fitNow() {
     const P = pointsOut();
     if (!st.preview || !P.hip || Object.keys(P).length < 4) return null;
@@ -111,39 +124,52 @@ const WALKS = /*WALKS_JSON*/null;
       g.beginPath(); g.moveTo(p[0] - r, p[1] - r); g.lineTo(p[0] + r, p[1] + r); g.moveTo(p[0] + r, p[1] - r); g.lineTo(p[0] - r, p[1] + r); g.stroke();
       g.fillStyle = '#D2342A'; g.font = `${Math.max(11, W / 70)}px sans-serif`; g.fillText(NAMES[k], p[0] + r + 2, p[1] - r);
     }
-    if (st.ground !== null) { g.strokeStyle = 'rgba(58,44,38,0.8)'; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(0, st.ground); g.lineTo(W, st.ground); g.stroke(); g.setLineDash([]); }
+    if (st.groundLine.length === 2) { const [a, b] = st.groundLine, k = (b[1] - a[1]) / ((b[0] - a[0]) || 1e-9); g.strokeStyle = 'rgba(58,44,38,0.8)'; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(0, a[1] - k * a[0]); g.lineTo(W, a[1] + k * (W - a[0])); g.stroke(); g.setLineDash([]); }
+    else if (st.ground !== null) { g.strokeStyle = 'rgba(58,44,38,0.8)'; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(0, st.ground); g.lineTo(W, st.ground); g.stroke(); g.setLineDash([]); }
+    // outline hints: small green rings, per part
+    for (const [k, ps] of Object.entries(st.outline)) for (const p of ps) { g.strokeStyle = '#2E7D6B'; g.lineWidth = Math.max(2, W / 500); g.beginPath(); g.arc(p[0], p[1], r * 0.8, 0, 7); g.stroke(); g.fillStyle = '#2E7D6B'; g.font = `${Math.max(10, W / 80)}px sans-serif`; g.fillText((PARTS.find(q => q[0] === k) || [k, k])[1], p[0] + r, p[1] + r); }
   }
   function panel() {
     list.replaceChildren();
     ORDER.forEach((k, i) => {
       const b = document.createElement('button'); b.type = 'button';
       b.className = st.pts[k] ? 'done' : st.hidden[k] ? 'hidden' : '';
-      b.setAttribute('aria-pressed', String(i === st.cur && !st.groundMode));
+      b.setAttribute('aria-pressed', String(i === st.cur && !st.groundMode && !st.outlineMode));
       b.innerHTML = `<span>${NAMES[k]} <small>${k}</small></span><span class="v">${st.pts[k] ? st.pts[k].map(v => Math.round(v)).join(', ') : st.hidden[k] ? '看不见' : '—'}</span>`;
-      b.onclick = () => { st.cur = i; st.groundMode = false; groundBtn.setAttribute('aria-pressed', 'false'); panel(); };
+      b.onclick = () => { st.cur = i; st.groundMode = st.outlineMode = false; groundBtn.setAttribute('aria-pressed', 'false'); outlineBtn.setAttribute('aria-pressed', 'false'); panel(); };
       list.append(b);
     });
   }
   const next = () => { for (let k = 1; k <= ORDER.length; k++) { const i = (st.cur + k) % ORDER.length; if (!st.pts[ORDER[i]] && !st.hidden[ORDER[i]]) { st.cur = i; return; } } };
-  const save = () => st.history.push(JSON.stringify({ pts: st.pts, hidden: st.hidden, cur: st.cur, ground: st.ground }));
+  const save = () => st.history.push(JSON.stringify({ pts: st.pts, hidden: st.hidden, cur: st.cur, ground: st.ground, groundLine: st.groundLine, outline: st.outline }));
   cv.addEventListener('pointerdown', e => {
     if (!st.img) return;
     const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * cv.width, y = (e.clientY - rc.top) / rc.height * cv.height;
     save();
-    if (st.groundMode) { st.ground = Math.round(y * 10) / 10; st.groundMode = false; groundBtn.setAttribute('aria-pressed', 'false'); }
+    if (st.groundMode) {
+      // the ground line's two ends: the first click starts it, the second ends it (ground: their mean height, for the skeleton's fit)
+      const p = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      st.groundLine = st.groundLine.length === 1 ? [st.groundLine[0], p] : [p];
+      st.ground = st.groundLine.length === 2 ? Math.round((st.groundLine[0][1] + st.groundLine[1][1]) * 5) / 10 : p[1];
+      if (st.groundLine.length === 2) { st.groundMode = false; groundBtn.setAttribute('aria-pressed', 'false'); }
+    }
+    else if (st.outlineMode) { const k = partSel.value; (st.outline[k] = st.outline[k] || []).push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]); }
     else { const k = ORDER[st.cur]; st.pts[k] = [Math.round(x * 10) / 10, Math.round(y * 10) / 10]; delete st.hidden[k]; next(); }
     panel(); draw();
   });
   document.getElementById('file').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     st.name = f.name; const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => { st.img = img; st.pts = {}; st.hidden = {}; st.cur = 0; st.ground = null; st.history = []; panel(); draw(); };
+    img.onload = () => { st.img = img; st.pts = {}; st.hidden = {}; st.cur = 0; st.ground = null; st.groundLine = []; st.outline = {}; st.history = []; panel(); draw(); };
     img.src = url;
   });
   document.getElementById('skip').onclick = () => { save(); st.hidden[ORDER[st.cur]] = true; delete st.pts[ORDER[st.cur]]; next(); panel(); draw(); };
   document.getElementById('undo').onclick = () => { const h = st.history.pop(); if (!h) return; Object.assign(st, JSON.parse(h)); panel(); draw(); };
   const groundBtn = document.getElementById('ground');
-  groundBtn.onclick = () => { st.groundMode = !st.groundMode; groundBtn.setAttribute('aria-pressed', String(st.groundMode)); panel(); };
+  groundBtn.onclick = () => { st.groundMode = !st.groundMode; if (st.groundMode) { st.outlineMode = false; outlineBtn.setAttribute('aria-pressed', 'false'); } groundBtn.setAttribute('aria-pressed', String(st.groundMode)); panel(); };
+  const partSel = document.getElementById('part'), outlineBtn = document.getElementById('outline');
+  for (const [k, label] of PARTS) { const op = document.createElement('option'); op.value = k; op.textContent = label; partSel.append(op); }
+  outlineBtn.onclick = () => { st.outlineMode = !st.outlineMode; if (st.outlineMode) { st.groundMode = false; groundBtn.setAttribute('aria-pressed', 'false'); } outlineBtn.setAttribute('aria-pressed', String(st.outlineMode)); panel(); };
   const flipBtn = document.getElementById('flip');
   flipBtn.onclick = () => { st.flip = !st.flip; flipBtn.setAttribute('aria-pressed', String(st.flip)); draw(); };
   const prevBtn = document.getElementById('preview');
@@ -157,7 +183,10 @@ const WALKS = /*WALKS_JSON*/null;
   // For checks (tools): set an image by URL and points without clicking
   window.__poseFit = { load: url => new Promise(res => { const img = new Image(); img.onload = () => { st.img = img; st.name = 'test.png'; panel(); draw(); res([img.width, img.height]); }; img.src = url; }),
     click: (x, y) => { const k = ORDER[st.cur]; st.pts[k] = [x, y]; next(); panel(); draw(); }, skip: () => document.getElementById('skip').click(),
-    setGround: y => { st.ground = y; draw(); }, doc, fit: fitNow, ready: () => fig.ready() };
+    setGround: y => { st.ground = y; draw(); }, doc, fit: fitNow, ready: () => fig.ready(),
+    // the ground line's two ends and outline hints, as the clicks would put them
+    setGroundLine: (a, b) => { st.groundLine = [a, b]; st.ground = Math.round((a[1] + b[1]) * 5) / 10; draw(); },
+    hint: (part, x, y) => { (st.outline[part] = st.outline[part] || []).push([x, y]); draw(); } };
   panel(); draw(); wait();
 })();
 </script>

@@ -1,6 +1,7 @@
 // A small PNG reader for the pose tools: 8-bit greyscale, RGB, palette, grey + alpha and RGBA, not interlaced (the art's parts are
 // RGBA). Node's zlib only; no packages.
 //   const { width, height, rgba } = readPNG(buffer);   // rgba: Uint8Array, 4 bytes a pixel, rows top to bottom
+//   const buf = writePNG(width, height, rgba);          // an 8-bit RGBA PNG (the keypose tools' pictures and test sketches)
 'use strict';
 const zlib = require('zlib');
 
@@ -57,4 +58,17 @@ function imageSize(buf) {
   }
   throw new Error('not a PNG or JPEG');
 }
-module.exports = { readPNG, imageSize };
+// An 8-bit RGBA PNG, every row filtered 'up' (2), deflated by zlib
+const CRC = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+function crc32(buf) { let c = -1; for (let i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+function writePNG(width, height, rgba) {
+  const stride = width * 4, raw = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y++) {
+    raw[y * (stride + 1)] = 2;
+    for (let x = 0; x < stride; x++) raw[y * (stride + 1) + 1 + x] = (rgba[y * stride + x] - (y ? rgba[(y - 1) * stride + x] : 0)) & 255;
+  }
+  const chunk = (kind, data) => { const out = Buffer.alloc(12 + data.length); out.writeUInt32BE(data.length, 0); out.write(kind, 4, 'ascii'); data.copy(out, 8); out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length); return out; };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 6 })), chunk('IEND', Buffer.alloc(0))]);
+}
+module.exports = { readPNG, imageSize, writePNG };

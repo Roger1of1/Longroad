@@ -360,7 +360,7 @@ function createStatesMode(E, opts) {
     const seatKey = JSON.stringify(player.seat);
     if (seatKey !== scene.seatKey) { scene.seatKey = seatKey; scene.dirty = true; }
     if (scene.dirty) { drawBackdrop(L, dpr); scene.dirty = false; }
-    const B = player.rig.pose(J), order = scene.F.order ? scene.fig.orderFor(scene.F.order) : null;
+    const B = player.rig.pose(J, scene.F.deform), order = scene.F.order ? scene.fig.orderFor(scene.F.order) : null;
     const ox = L.w / 2 - scene.camX * L.s, oy = L.y0 + player.rig.groundY(scene.camX) * L.s;
     scene.fig.draw(L.s * dpr, ox * dpr, oy * dpr, 0, null, { swaps: scene.F.swaps, order, bones: B });
     caption();

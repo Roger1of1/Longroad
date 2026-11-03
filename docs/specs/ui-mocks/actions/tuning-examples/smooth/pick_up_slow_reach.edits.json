@@ -1,0 +1,17 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "pick_up",
+  "edits": [
+    { "op": "key", "channel": "uarm0.rot", "at": 0.9333, "v": 41 },
+    { "op": "key", "channel": "farm0.rot", "at": 0.9333, "v": 26 },
+    { "op": "key", "channel": "hand0.rot", "at": 0.9333, "v": 29 },
+    { "op": "key", "channel": "farm0.rot", "at": 0.7333, "v": 30 },
+    { "op": "key", "channel": "ik.hand0.weight", "at": 0.6667, "v": 0 },
+    { "op": "key", "channel": "ik.hand0.weight", "at": 0.8333, "v": 0.35 }
+  ],
+  "name": "pick_up_slow_reach",
+  "title": "弯腰捡东西（伸手慢一点）",
+  "note": "pick_up with a longer reach (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md). The near hand's target fades in over 0.27 s from 0.67 s instead of over 0.10 s from 0.83 s, and the arm's own pose at the contact (0.93 s) is the one the target solves to (upper arm 41, elbow 26, wrist 29 instead of 58, 20, 38), so the hand no longer swings 110 px back towards the feet in 0.1 s as the target takes over (the 377 and 331 px/s acceleration steps); the elbow is a little bent on the way down (30 at 0.73 s instead of 18), so the arm is not held at full stretch while the find is still out of reach. The contact, the pick and the timing are unchanged."
+}

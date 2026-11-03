@@ -4,8 +4,8 @@
 // The clip starts from the stand (one that starts seated, after the clips that chain to it, as tools/clip_check.js lints it), with
 // its stage's seat; a held loop is released after one pass. Every `step` substeps (1 = 240 Hz, 8 = 30 fps) a frame is kept:
 // { T (player seconds), t (the clip's own time, or null while it is not playing), w (its weight), J, P (the final pose as channels),
-// swaps, order, loco }. rec.start / rec.end: the indices of the clip's first and last frame; pre and post seconds of frames are kept
-// around them (the clips before it in its chain are always kept).
+// swaps, order, loco, and deform when a clip deforms her parts (format version 5) }. rec.start / rec.end: the indices of the clip's
+// first and last frame; pre and post seconds of frames are kept around them (the clips before it in its chain are always kept).
 'use strict';
 function recordClip(R, ART, WALKS, clips, name, opts) {
   const o = Object.assign({ step: 8, slope: null, parts: 'v2', seed: 1, pre: 0, post: 0 }, opts || {});
@@ -13,7 +13,8 @@ function recordClip(R, ART, WALKS, clips, name, opts) {
   for (const [k, v] of Object.entries(clips)) parsed[k] = v.layer ? v : R.parseClip(v);
   const c = parsed[name];
   if (!c) throw new Error(`no clip "${name}"`);
-  const player = R.createActionPlayer(ART, WALKS, { slope: o.slope === null ? c.stage.slope : o.slope, clips: parsed, seed: o.seed, parts: o.parts });
+  // o.player: more player options (the motion tools' --player)
+  const player = R.createActionPlayer(ART, WALKS, Object.assign({ slope: o.slope === null ? c.stage.slope : o.slope, clips: parsed, seed: o.seed, parts: o.parts }, o.player || {}));
   const K = player.rig.kin;
   const nextsOf = x => Array.isArray(x.exit.next) ? x.exit.next.map(n => n.name) : x.exit.next ? [x.exit.next] : [];
   let head = name;
@@ -42,7 +43,7 @@ function recordClip(R, ART, WALKS, clips, name, opts) {
     // The frame grid starts again at the clip's first substep, so its frames sit on its own time grid
     if (t !== null && start < 0) phase = 0;
     else if (++phase % o.step !== 0) continue;
-    frames.push({ T: player.time, t, w, J: F.J, P: K.decompose(F.J, player.root), swaps: F.swaps, order: F.order, loco: F.loco });
+    frames.push({ T: player.time, t, w, J: F.J, P: K.decompose(F.J, player.root), swaps: F.swaps, order: F.order, loco: F.loco, ...(F.deform ? { deform: F.deform } : {}) });
     if (t !== null) { if (start < 0) start = frames.length - 1; end = frames.length - 1; }
   }
   if (start < 0) throw new Error(`clip "${name}" never played`);

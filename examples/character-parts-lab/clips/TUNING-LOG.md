@@ -20,6 +20,43 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-01 · ten variants of nine clips (smoothness round) · "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画"
+
+- Status: for Roger to pick (one word each: adopt, or keep the original)
+- Read as: the smooth player round's measurements ([smoothness baseline](../../../docs/research/2026-11-01-smoothness-baseline.md),
+  [player changes](../../../docs/research/2026-11-01-smooth-core-changes.md)) left roughness that lives in the clips: two reaches whose
+  IK target takes over in 0.10-0.13 s while the arm's own pose is far from it, four fast gestures that step over 100 PSD px between two
+  30 fps frames, acceleration snaps at short fast key segments, and eye swaps with no in-between. Variants only, made by retiming and
+  keying (no new poses), so the player and the canonical clips stay as they are.
+- Before (`node tools/motion.js smooth <clip>`): `wipe_sweat` pop 816 px/s at the IK switch; `pick_up` pops 377 and 331; largest
+  30 fps step `cheer` 244 px, `stretch` 165, `scratch_head` 152, `wave` 142; worst break at a key `scratch_head` 242 px/s, `kick_stone`
+  223, `shrug` 112; `sit_stretch_legs` eyes open → closed and `pick_up` open → smile in one frame.
+- Variants (`docs/specs/ui-mocks/actions/tuning-examples/smooth/`, each with its `.edits.json`):
+  - `wipe_sweat_slow_reach`: the arm's rise ×1.4 (contact at 1.0 s instead of 0.8 s), the target's ramp 0.33 s from where the rising
+    hand passes the brow.
+  - `pick_up_slow_reach`: the target's ramp 0.27 s from 0.67 s instead of 0.10 s from 0.83 s, the arm's own pose at the contact keyed
+    to the one the target solves to, the elbow a little bent on the way down; same timing.
+  - `pick_up_eye_half`: two half-closed frames before and after the smile. Lab art only: the app's first-PSD eyes have no smile.
+  - `cheer_calm`, `stretch_calm`, `wave_calm`: only the key-to-key segments where a point stepped over 95 px per 30 fps frame
+    lengthened, a frame at a time (cheer's fling up 0.27 → 0.77 s, and its fade in 0.15 → 0.25 s).
+  - `scratch_head_calm`: the same for the rise and the drop, plus the two shortest scratching strokes one frame longer.
+  - `kick_stone_soft_keys`: the swing into the stone 0.10 → 0.17 s. `shrug_soft_keys`: the start of the drop two frames longer.
+  - `sit_stretch_legs_eye_half`: two half-closed frames before the eyes close.
+- Checks: `smooth`: no pops in any variant; largest 30 fps step `cheer` 244 → 93 px, `stretch` 165 → 94, `scratch_head` 152 → 90, `wave`
+  142 → 89 (frames over 60 px go up for three of them, the moves now spread over more frames); worst break `wipe_sweat` 628 → 98,
+  `pick_up` 355 → 249, `scratch_head` 242 → 103, `kick_stone` 223 → 94, `shrug` 112 → none. `clip_check`: 0 errors, no new warnings.
+  `audit`: every variant clean. `audit --transitions`: worst 0.6 (`wipe_sweat` 1.4 → 0.6, `scratch_head` 1.7 → 0.6, `cheer` 1.1 → 0.0
+  after its longer fade in). A first `cheer_calm` stretched the two sides of a key with its own slopes differently and broke its
+  tangent (a 361 px/s kink); such keys now stay inside one stretched segment.
+- Judgement: the reach and snap variants are plain improvements at almost no cost to the timing (0 to 0.2 s); recommend adopting
+  them. The calm gestures do what was asked but trade snap for smoothness, `cheer` most (its fling up is three times as long); they
+  are the "slow them down" answer to the 30 fps question, against 60 fps during fast gestures. `sit_stretch_legs_eye_half` is safe in
+  both art sets; `pick_up_eye_half` should wait until the app draws the step 2 slots.
+- Roger: not yet
+- Media: `docs/specs/ui-mocks/actions/smooth/clips/<variant>.gif` (原来 | variant, her parts on plain paper at 30 fps; the eye ones are
+  close-ups at 1/3 speed); the numbers per variant in
+  [`docs/research/2026-11-01-smooth-clip-variants.md`](../../../docs/research/2026-11-01-smooth-clip-variants.md)
+
 ## 2026-10-31 · scratch_head (round 6) · "这个还是有点怪异"
 
 - Status: chosen: `scratch_head_far_close` (B), now the canonical `clips/scratch_head.json`

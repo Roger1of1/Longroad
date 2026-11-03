@@ -1,0 +1,90 @@
+{
+ "format": "longroad-pose-landmarks",
+ "version": 1,
+ "image": "crouch_knee.jpg",
+ "note": "crouch_tie_shoe at 2.0 s, the near trouser leg bunched at the knee",
+ "ground_line": [
+  [
+   93.3,
+   654
+  ],
+  [
+   755.8,
+   697.8
+  ]
+ ],
+ "points": {
+  "head_top": [
+   753,
+   428.5
+  ],
+  "chin": [
+   561.2,
+   429.2
+  ],
+  "neck": [
+   548.3,
+   358
+  ],
+  "hip": [
+   219,
+   498.2
+  ],
+  "shoulder_near": [
+   502.2,
+   347.5
+  ],
+  "elbow_near": [
+   361.6,
+   431.4
+  ],
+  "wrist_near": [
+   334.6,
+   607.6
+  ],
+  "hand_near": [
+   322.3,
+   698.2
+  ],
+  "knee_near": [
+   413.8,
+   486.1
+  ],
+  "ankle_near": [
+   299.2,
+   628.2
+  ],
+  "toe_near": [
+   385.3,
+   671.6
+  ],
+  "shoulder_far": [
+   501.8,
+   353.1
+  ],
+  "elbow_far": [
+   427.8,
+   455.6
+  ],
+  "wrist_far": [
+   386.6,
+   573
+  ],
+  "hand_far": [
+   358.8,
+   655.8
+  ],
+  "knee_far": [
+   409.5,
+   548.1
+  ],
+  "ankle_far": [
+   243.9,
+   622.8
+  ],
+  "toe_far": [
+   322.5,
+   655.4
+  ]
+ }
+}

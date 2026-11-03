@@ -1,0 +1,12 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "sit_stretch_legs",
+  "edits": [
+    { "op": "swap", "part": "eye", "at": 1.4667, "until": 1.5333, "value": "half" }
+  ],
+  "name": "sit_stretch_legs_eye_half",
+  "title": "坐着伸腿（闭眼有过渡）",
+  "note": "sit_stretch_legs with a half-closed frame pair before the eyes close (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): the eyes show the half-closed art (the art the blinks use) for two frames from 1.47 s and close at 1.53 s, instead of going from open to closed in one frame; they already open through half (2.13-2.27 s). Nothing else changes."
+}

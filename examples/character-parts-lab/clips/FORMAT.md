@@ -1,4 +1,4 @@
-# Action clip format, versions 1 to 3
+# Action clip format, versions 1 to 5
 
 Keyframed actions for the illustrator's figure (sit down, scratch the head, stretch, and later look around, yawn, drink, wave,
 read), layered over the procedural walk and stand. This file is the contract: `lab/rig.js` (`parseClip`, `sampleClip`,
@@ -9,7 +9,10 @@ Schema; `node tools/clip_check.js` checks every clip against the schema and the 
 Status: version 1 on `claude/action-editor`, 28 October 2026; version 2 (additive, "v1.1": every version 1 file reads as before)
 with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-adds)); version 3 (feet by stance and relative foot
 targets, so a clip moves a foot from wherever it stands) on `claude/feet-relative`, 30 October 2026
-([Version 3](#version-3-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
+([Version 3](#version-3-what-it-adds)); version 4 (cyclic loops, so a held loop does not stop at its seam) on `claude/smooth-core`,
+1 November 2026 ([Version 4](#version-4-what-it-adds)); version 5 (corrective deformations of her painted parts, fitted to the
+illustrator's sketch of a key pose and keyed like any channel) on `claude/keypose-fit`, 2 November 2026, **a proposal: the lab's JS
+player only** ([Version 5](#version-5-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
 `claude/player-v2` and version 3 since `claude/feet-relative`, matching the JS one within 0.01 px on golden frames and stills
 (`tools/figure-rig/export_clip_poses.js`, `Tests/FigureRigTests/ClipGoldenTests.swift`); since `claude/animation-main` (31 October
 2026) it is the app's only player. In the app, Release plays one clip: the stretch at a focus session's end, the version 1
@@ -30,14 +33,15 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `format`, `version` | required | `"longroad-clip"`, and `1`, `2` or `3`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**; [Versioning](#versioning)). |
+| `format`, `version` | required | `"longroad-clip"`, and `1`, `2`, `3`, `4` or `5`: the lowest version that has every key the file uses (version 2 keys are marked **v2** below, version 3 keys **v3**, version 4 keys **v4**, version 5 keys **v5**; [Versioning](#versioning)). |
 | `name` | required | `lower_snake_case`; the file name. |
 | `title`, `note` | | Chinese title for people; a note for the next animator. |
 | `duration` | required | Seconds. |
 | `fps` | 30 | The authoring grid. |
-| `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. |
+| `loop` | `null` | `{ start, end }` with `0 ≤ start < end ≤ duration`: while the clip is held, time wraps from `end` to `start`. **v4** `cyclic` (`true` or `false`, default `false`): the keys at `start` and `end` are one key across the wrap ([Cyclic loops](#cyclic-loops-v4)). |
 | `layer` | | `track` (`body` or `gesture`, default `body`), `mode` (`override` or `additive`, default `override`), `mask` (bone → weight 0..1; default every bone with keys, at 1); **v2** `reference` (additive clips: `stand` or `start`, [Layering](#layering)). |
 | `fade` | `{ in: 0.3, out: 0.3 }` | Crossfade seconds into the clip and out of it. |
+| `overlap` | `0` | **v4**: 0 to 4: the neck, the head, the forearms and the hands sampled later down each chain ([Overlap](#overlap-v4)). |
 | `entry` | `{ locomotion: "stand" }` | `stand`: the player stops the walk on a foot plant before the clip starts. `any`: it may start over the walk. **v2** `posture`: `stand` or `seated`, the posture the clip starts from (for routes and the chain-seam lint; the player does not read it). |
 | `exit` | `{ next: null }` | The clip that follows (crossfaded with its `fade.in`), or `null` to fade back to the stand. **v2**: `next` may be a weighted list `[{ name, weight > 0 }]`, drawn when the clip starts ([Player](#player)); `posture` as in `entry`, the posture it ends in. |
 | `stage` | `{ slope: 0, seat: null }` | The ground and seat the clip was authored on (editor, previews). `seat` = `{ x, height, depth }` relative to where the clip starts; a player whose scene has no seat uses it. |
@@ -47,6 +51,7 @@ One JSON object per file, `clips/<name>.json`. Unknown keys are errors (a reader
 | `events` | `[]` | `{ t, name, data? }`, times not decreasing. |
 | `pins` | none | **v2**: foot locks, `{ foot0?, foot1? }`, key tracks 0..1 ([Player](#player)); **v3** also `footFront`, `footBack` ([Feet](#feet-by-stance-and-relative-foot-targets-v3)). |
 | `springs` | none | **v2**: spring settings while the clip plays, `{ <spring>: { field: number, mix?: keys } }` ([Springs](#springs-v2)). |
+| `deform` | none | **v5**: corrective deformations of her painted parts, `{ <part>: { box, lattice, shapes, weight } }` ([Deform](#deform-v5)). |
 
 A reader fills in the version 1 defaults; it does not add version 2 keys, so a version 1 file stays version 1 when written back.
 
@@ -122,7 +127,41 @@ the first key's value before it, the last key's after it, and between keys `a` a
 
 Angles interpolate as plain numbers (no wrapping): 170 → 200 turns 30°, not 330°.
 
+### Cyclic loops (v4)
+
+The automatic tangent is 0 at a channel's first and last key, so a loop whose keys sit at `loop.start` and `loop.end` comes to rest
+at every wrap: in `sit_idle` every channel that moves stopped there, and the figure froze for a moment each 3.2 s; in
+`hands_on_knees` (an inner loop) the channels arrived at `loop.end` at rest and left `loop.start` at speed, a velocity break each
+wrap. With `loop.cyclic: true`, the key at `loop.start` and the key at `loop.end` (whose values the loop lint holds equal) are one
+key across the wrap. Both take the tangent
+
+```text
+m = (v_next − v_prev) / ((t_next − loop.start) + (loop.end − t_prev))
+```
+
+where `prev` is the last key before `loop.end` and `next` the first key after `loop.start`, with the usual rules across the seam:
+`m = 0` where `d_l = (v_end − v_prev) / (loop.end − t_prev)` and `d_r = (v_next − v_start) / (t_next − loop.start)` have opposite
+signs or one is zero (a turning point at the seam), and `|m|` limited to `3 · min(|d_l|, |d_r|)`. So the entry into the loop (the
+segment that arrives at `loop.start` in an inner loop), the wrap and the exit after `release()` all pass the seam at one speed (C1).
+It applies to every numeric channel of the clip (bones, IK channels and weights, `pins`, a spring's `mix`); a key's own `tin` or
+`tout` still wins; a channel without a key at both ends keeps the ordinary rule; other keys are unchanged. Readers pass the seam
+where they sample (`sampleKeys(keys, t, clipSeam(c))` in `lab/rig.js`, `FigureClip.value(of:at:seam:)` in Swift), so the file
+keeps no derived slopes. A cyclic loop that ends at the clip's `duration` keeps wrapping after `release()` while it fades out (its
+seam keys carry speed; stopped at the clip's end it would stop at once), without a `loopStart` event; an inner one plays on to its
+end as before. `clip_check.js` warns when every channel that moves inside a loop comes to rest at its seam.
+
 Step tracks (swaps, order) hold the value of the last key at or before `t`, and `null` before the first key.
+
+### Overlap (v4)
+
+`overlap` (a number, 0 to 4; absent or 0: none) is the animator's "successive breaking of joints" done by the player: a masked
+bone's channels are sampled at `t − lag × overlap`, with `lag` growing down each chain: the neck 0.02 s, the head 0.04 s, a forearm
+0.03 s, a hand 0.06 s (the chest, the upper arms, the spine, the legs and the root lead: 0). Where an IK target takes the limb over
+(`hand0` the near arm, `hand1` the far arm, `look` the neck and the head), the lag gives way by the target's weight
+(`lag × overlap × (1 − weight)`), so contacts hold and nothing jumps as a target fades in or out. In a held loop that has wrapped, a
+lagging time inside the loop wraps too. The clip's last pose arrives that much later (the lagging bones are still on their way when
+the clip ends), which the fade covers. `OVERLAP_LAG` and `OVERLAP_IK` in `lab/rig.js` (`PlayableClip.overlapLag` and
+`overlapIK` in Swift) hold the numbers; no clip in the library uses it yet.
 
 ## Layering
 
@@ -272,6 +311,57 @@ the face, the hair, the scarf). Arrangements move parts to just after another pa
 `farm_near` and `hand_near` after `hair` (the near arm in front of the head); `nearHandFront` puts only `hand_near` there (a hand
 on the head while the arm passes behind it). The topmost instance with weight ≥ 0.5 and a non-null value decides.
 
+## Deform (v5)
+
+Proposal, 2 November 2026 (`claude/keypose-fit`; [the research](../../../docs/research/2026-11-02-keypose-from-sketch.md)). The
+illustrator draws the strongest moment of a hard action; `tools/keypose.js` fits the figure to her sketch, the skeleton and then,
+where the rig alone cannot bring a part's painted outline onto her line (a sleeve bunching at a bent elbow, a cuff, a hand's shape),
+a small deformation of that part. A clip keys the deformation like any channel and the player draws the in-betweens. Her pixels
+only move: every vertex of a part's mesh keeps its place in her painting (its UV); nothing is drawn or generated.
+
+`deform.<part>` names a first-PSD part or a step 2 slot (the `swaps` names). A part the drawn art set lacks is skipped; the first
+PSD's `torso` is the slots' `pelvis` and `chest` (the same PSD pixels), and the other way round.
+
+| Key | Meaning |
+| --- | --- |
+| `box` | `[x0, y0, x1, y1]`: the lattice's extent in the drawn art, PSD px as the parts' boxes (`art/parts.json`); its first and last control points sit on its corners. |
+| `lattice` | `[nx, ny]`, whole numbers 2 to 16: control points across and down. |
+| `shapes` | `{ <name>: [[dx, dy], ...] }`, at least one: `nx × ny` control offsets, row by row from the box's top left, in PSD px (x right, y down, as the art is drawn), each within ±64. |
+| `weight` | `{ <name>: keys }`: one key track per shape, values 0..1, sampled like any numeric channel (easings, `tin`/`tout`, the clip's cyclic seam). |
+
+**The offset at a rest point** `p` (PSD px) is the shapes' offsets mixed by their weights, each the uniform cubic B-spline of its
+control offsets. With `u = (p.x − x0) / (x1 − x0) · (nx − 1)` and `v` likewise:
+
+```text
+Δ(p) = Σ_shape weight_shape · Σ_{i, j} N(u − i) · N(v − j) · offset_shape[j · nx + i]
+N(t) = 2/3 − t² + |t|³/2  for |t| ≤ 1;   (2 − |t|)³ / 6  for 1 ≤ |t| ≤ 2;   0 beyond
+```
+
+So it is smooth (C2), never larger than the largest control offset, and zero two grid steps outside the box (control points beyond
+the box count as zero): a lattice cannot move anything far from the part it was fitted to (`latticeOffset` in `lab/rig.js`).
+
+**Applying it.** Each vertex of the part's mesh (every attachment of a slot, each with its own box: the lattice is in PSD px, not in
+an image's box) moves its rest point by `Δ` (PSD px to rig units: `x / 240`, `−y / 240`). It is then skinned exactly as before, with
+the bone weights and the limb curve's segment of its **undisplaced** point (`rig.pose(J, deform)`; `skinDeformed` in `lab/rig.js`).
+The deformation is therefore in the part's own drawn frame: it turns and bends with the bones, so a sleeve bunched at the peak of a
+raise stays bunched along the arm through the in-betweens. Without `deform` every vertex is skinned bit for bit as before.
+
+**Layering**, as the channels: sampling gives, per part, each shape with its weight. An `override` clip's part replaces what is
+below by the instance's weight `w` (the shapes below are scaled by `1 − w`, its own by `w`); an `additive` clip's adds its shapes
+by `w`. A shape with weight 0 is dropped. With `overlap` (v4) a part's weights are sampled at its bone's lagged time
+(`DEFORM_BONE`: the forearm and hand parts with their bones, the neck, the head's parts with the head). The player's frame carries
+`deform` (`{ part: [[{ box, lattice }, offsets, weight], ...] }`) only while some part has a shape with weight above 0, for
+`rig.pose(J, frame.deform)`; `evalStatic` returns the clip's at full weight.
+
+**What a fit guarantees, and the lint.** `tools/keypose.js` keeps every triangle of a deformed part's meshes from turning over or
+keeping less than 0.3 of its area, at rest and in the fitted pose (where the pose itself has not folded the limb); keeps every vertex
+within 28 PSD px; and at every joint the part shares with another holds the two parts' offsets together near the pivot (a part that
+is not deformed holds its neighbour still there), so no seam opens. `tools/clip_check.js` fails a shape that turns a triangle over
+or squeezes one below 0.3 at rest, or names a part the art lacks, and warns past 28 px.
+
+**Characters.** A lattice corrects one painting: its box is in that PSD's pixels, so `retargetClip` drops `deform` on another body
+(fit the sketch again on that body's art).
+
 ## Events, entry, exit, loops
 
 - Events fire when the instance's time passes them (`t_prev < t ≤ t_now`; across a loop wrap, both ends). Names: `footPlant`
@@ -283,12 +373,17 @@ on the head while the arm passes behind it). The topmost instance with weight �
   starts crossfading in, or the instance fades out. An `override` clip owning `root` with `root.x` keys hands its final root to the
   stand; an `additive` clip hands nothing over ([Player](#player), "Hand-over").
 - **Loops**: an instance of a clip with a `loop` starts *held*; while held, time wraps at `loop.end`. `release()` ends the hold:
-  a loop that spans the whole clip leaves at once (to `exit.next`, or fading out); an inner loop plays on to the end.
+  a loop that spans the whole clip leaves at once (to `exit.next`, or fading out); an inner loop plays on to the end. **v4**: a
+  cyclic loop that spans to the clip's end keeps wrapping while it leaves ([Cyclic loops](#cyclic-loops-v4)).
 - `entry.locomotion: stand` makes the player stop the walk first (on the next foot plant).
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary })` in `lab/rig.js`.
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape })` in
+`lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
+`smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
+the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
+rate).
 It steps at a fixed 240 Hz (`update(dt)` runs `round(dt · 240)` substeps, at least one), like the walk tools and the Swift rig,
 and is deterministic: the same clips, options, seed and calls give the same frames. Each substep, in order:
 
@@ -323,8 +418,16 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
   `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the
   chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`.
+- **Layered idle** (opt-in, the option `idle`, 0 by default; Swift `Options.idle`; 1 November 2026): small sines with mutually
+  unrelated periods, added like the breath, scaled by `idle × (1 − walkShare)`: head `0.6° · sin(2π t / 5.3 + φ0)`, chest
+  `0.4° · sin(2π t / 11.7 + φ1)`, hip x `1 px · sin(2π t / 7.9 + φ2)`, neck `0.3° · sin(2π t / 3.7 + φ3)` (`IDLE_LAYERS`), the phases
+  drawn when the player starts from a mulberry32 of their own (seed `^ 0x27D4EB2F`; the other draws are unchanged). The stand's
+  pinned feet hold the legs, so the feet do not move.
 - **Blinks**: the first after `1.5 + 2r` s, then every `3 + 3r` s; each lasts `0.10 + 0.05r` s: `eyesHalf` for its first and
   last 30 %, `eyesClosed` between, `eye_hi` `eyesHalf` then `none`; with probability 0.15 a second blink follows 0.15 s later.
+  `blinkShape: 'asymmetric'` (opt-in, 1 November 2026; Swift `Options.blinkShape`; the default is `'even'`, as above): closing fast
+  and opening slowly, as people blink: the blink lasts 1.6 times the drawn length (0.16 to 0.24 s), `eyesHalf` for its first 20 %,
+  `eyesClosed` to 50 %, `eyesHalf` for the last 50 %. The draws are the same, so the blinks come at the same times.
 - **Random numbers**: mulberry32 (`a = a + 0x6D2B79F5` mod 2³²; `t = imul(a ^ a >>> 15, a | 1)`;
   `t ^= t + imul(t ^ t >>> 7, t | 61)`; result `((t ^ t >>> 14) >>> 0) / 2³²`), seeded with `seed` for the blinks and with
   `seed ^ 0x9E3779B9` for the breaths. Draw order: blinks: first gap; per blink: duration, double; then the next gap.
@@ -341,6 +444,14 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   leaves them. They no longer drift with the stand's sway (up to 0.5 px before) and no planted foot jumps at the stop → stand and
   stand → start hand-overs (0.8–1.9 px before); the start's planted foot is pinned at the same point. Ankles of standing poses
   move by up to 1.9 px from the first version, knees by up to 6.4 px.
+- **The foot's pivot in the air** (1 November 2026, `claude/smooth-core`, both players): a foot turns about its heel when its roll is
+  above 0 and about its ball below (`footFromContact`, `contactOf`), continuous in position but not in velocity, so a roll crossing 0
+  while it changes broke the ankle's speed in one step (557 px/s at the knee in every start of the walk, 815 in `kick_stone`). A foot
+  whose flat-heel point is above the ground now turns about a pivot that moves from the ball to the heel within a band around flat:
+  the two pivots' offsets blended by `smoother((roll + w) / 2w)` for `|roll| < w`, `w = 15° · smoother(lift / 0.06)` (full from about
+  14 px up; the rolls cross 0 in the air 10 to 40 px up). A foot on the ground pivots on its heel or its ball exactly, as before (a
+  loaded foot rolls on the edge it stands on); `contactOf` finds a contact in the band by eight steps of fixed-point iteration
+  (within 0.003 px of the one the foot was made from). The walk itself has its own stance model and does not change.
 - **v2 foot locks** (`pins`): while a clip plays, a foot's lock (0..1, a key track) replaces the stand's automatic pin weight
   `1 − max(owned thigh, owned shin)` for that foot, blended by the clip's weight in the order clips started: 0 frees the foot to
   follow the pose, 1 holds it on the stand's contact.
@@ -358,6 +469,32 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   clip starts, over its fade in: a body clip that must end a gesture. `reset()` returns the player to the state it was made in.
 - **v2 weighted exits**: a weighted `exit.next` is drawn once when the instance starts, from a mulberry32 seeded with
   `seed ^ 0x85EBCA6B` (one draw `r`; the first entry whose running sum of weights exceeds `r × total`).
+
+### Fades from the gap
+
+(1 November 2026, `claude/smooth-core`; both players; a player behaviour, no clip key.) A crossfade of weight `smoother(u)` over a
+pose gap `g` moves the figure at up to `1.875 g / fade`: a short fade over a large gap is a swoop (the transition audit's
+"crossfade" finding). So the player sizes a fade the clip does not get from its caller by the gap it covers, over the points the
+clip moves (the head with the spine or the neck or a look; an arm's hand and elbow with that arm or its hand target; the hip with
+the hip or the pelvis or a hip target), the arms and the head measured from the neck, the hip from the root on the ground:
+
+```text
+fade = max(own, min(fadeLongest, 1.875 · g / fadeSpeed))      fadeSpeed = 800 PSD px/s (about 1.2 m/s at life size), fadeLongest = 0.6 s
+```
+
+- **In**: `own` is the clip's `fade.in`; `g` is from the figure as it is (the last step's joints) to the clip's still at time 0
+  (`evalStatic`, with the front foot it starts with); an additive clip, or a clip started before the first step, from the still stand.
+- **Out**, decided when the clip starts: into its `exit.next`, `own` is that clip's `fade.in` and `g` from this clip's still at its
+  `duration` to that clip's still at 0; to the stand, `own` is its `fade.out` and `g` from its last still to the still stand. The exit
+  begins that long before the clip's end (and a chained clip starts with that fade).
+- **As the fade out begins** (the exit, or a `cut` with no fade given): when no other clip is under it, it is at least long enough for
+  the gap to the locomotion as it is then (the walk's swinging arms, or the stand), from the clip's last still (cut: from the figure as
+  it is). A fade longer than what is left of the clip holds the clip's last pose while it ends.
+- A fade given by the caller (`play(name, { fade })`, the director's `crossfade`) is played as given. The option `gapFades: false`
+  (Swift `Options.gapFades`) gives every clip its own fades, as before.
+
+Round 6 (31 October 2026) lengthened the fades of `shrug`, `wave`, `yawn` and others by hand; with these fades none of the library's
+clips changes (each gap asks for less than its fade), while the clips as they were before round 6 lose their swoops by themselves.
 
 ### Springs (v2)
 
@@ -470,14 +607,14 @@ rejecting them; it refuses versions it does not implement, which is why a new ke
 and 3:
 
 1. A file says the lowest version that has every key it uses: a file using no version 2 key stays `1` (and stays byte-identical
-   when written back), one using a version 3 key says `3`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
+   when written back), one using a version 3 key says `3`, one using a version 4 key `4`, one using a version 5 key `5`; `clipMinVersion(c)` in `lab/rig.js` tells which a clip needs and which
    keys need it (`byVersion`).
-2. A reader accepts 1, 2 and 3, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
+2. A reader accepts 1, 2, 3, 4 and 5, and rejects a file that uses a key of a later version than it says (it would be misread by a reader
    of the version it says): "version 2 cannot use ik.footBack: set version 3".
-3. A reader of version 3 reads version 1 and 2 files exactly as before: their keys keep their meaning and the player plays them as
+3. A reader of version 3 or 4 reads older files exactly as before: their keys keep their meaning and the player plays them as
    before (the walk is unchanged bit for bit). The changes for every version: the standing feet's fix (version 2, above) and the
    additive hand-over (version 3, "Hand-over"), which changes only clips that key `root.x` additively.
-4. Additions within a version are not allowed; a later addition is version 4.
+4. Additions within a version are not allowed; a later addition is version 6.
 
 ## Version 2: what it adds
 
@@ -512,6 +649,31 @@ The complete list (each optional; absent, version 2's behaviour):
 
 Not taken: relative hand and hip targets (a hand already reaches into bone spaces, which move with the body), and stance names for
 the leg bones' channels (a stepping or kicking leg is left to the IK).
+
+## Version 4: what it adds
+
+The complete list (each optional; absent, version 3's behaviour):
+
+| Where | Key | Values |
+| --- | --- | --- |
+| `loop` | `cyclic` | `true`: the seam keys share one tangent across the wrap ([Cyclic loops](#cyclic-loops-v4)) |
+| top level | `overlap` | 0 to 4: later sampling down the neck, head, forearms and hands ([Overlap](#overlap-v4)) |
+
+`idle_breathe`, `sit_idle` and `hands_on_knees` use it (1 November 2026). `idle_breathe` had shared slopes set by hand at its seam
+(`tin`/`tout`); the cyclic rule replaces them with the slope across the wrap.
+
+## Version 5: what it adds
+
+Proposal (2 November 2026, `claude/keypose-fit`): the lab's JavaScript player reads it; the Swift player does not yet (it refuses
+version 5, as it refuses any version it does not implement), and no bundled clip uses it. The complete list (optional; absent,
+version 4's behaviour):
+
+| Where | Key | Values |
+| --- | --- | --- |
+| top level | `deform` | `{ <part>: { box, lattice, shapes, weight } }`: corrective deformations of her painted parts ([Deform](#deform-v5)) |
+
+What the Swift side needs to read it: [the research note](../../../docs/research/2026-11-02-keypose-from-sketch.md), "The Swift
+side".
 
 ## Example
 

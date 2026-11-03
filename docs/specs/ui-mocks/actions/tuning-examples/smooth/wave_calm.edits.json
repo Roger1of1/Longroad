@@ -1,0 +1,15 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "wave",
+  "edits": [
+    { "op": "retime", "from": 2.1667, "to": 2.3, "length": 0.2333 },
+    { "op": "retime", "from": 0.5667, "to": 0.6333, "length": 0.1 },
+    { "op": "retime", "from": 0.5, "to": 0.5667, "length": 0.1 },
+    { "op": "retime", "from": 0.3333, "to": 0.5, "length": 0.3 }
+  ],
+  "name": "wave_calm",
+  "title": "挥手（快处放慢）",
+  "note": "wave with only its fastest stretches slowed, so no point moves more than about 100 PSD px between two 30 fps frames (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): the arm's rise to the wave (0.33-0.63 s) takes 0.5 s instead of 0.3 s and its drop (2.17-2.30 s) 0.23 s instead of 0.13 s, each key-to-key stretch lengthened by whole frames where the 30 fps step was over 95 px (largest step 142 -> 89 px); the three waves keep their rhythm. The clip is 0.3 s longer."
+}

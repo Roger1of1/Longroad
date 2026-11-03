@@ -197,7 +197,7 @@ function createMotionTune(R) {
       setPath(c, tr.path, dedupe(tr.keys.map(k => ({ ...k, t: mapT(k.t) })), true).keys);
     }
     if (o.events && c.events) c.events = c.events.map(e => ({ ...e, t: mapT(e.t) }));
-    if (o.loop && c.loop) c.loop = { start: mapT(c.loop.start), end: mapT(c.loop.end) };
+    if (o.loop && c.loop) c.loop = { ...c.loop, start: mapT(c.loop.start), end: mapT(c.loop.end) };   // (keeps version 4's cyclic)
     if (o.duration) c.duration = mapT(c.duration);
     return merged;
   }
@@ -1335,7 +1335,7 @@ function createMotionTune(R) {
   }
   // The clip as the editor's 导出 writes it (lab/editor.html clipJSON and prettyJSON): its keys in the format's order, one key per
   // line, numbers to four decimals; version 2's pins and springs after the events
-  const KEY_ORDER = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
+  const KEY_ORDER = ['$schema', 'format', 'version', 'name', 'title', 'note', 'duration', 'fps', 'loop', 'layer', 'fade', 'overlap', 'entry', 'exit', 'stage', 'bones', 'ik', 'swaps', 'order', 'events', 'pins', 'springs'];
   function prettyJSON(o) {
     const num = v => typeof v === 'number' ? Math.round(v * 10000) / 10000 : v;
     const inline = v => JSON.stringify(v, (k, x) => num(x)).replace(/,"/g, ', "').replace(/":/g, '": ').replace(/^\{"/, '{ "').replace(/\}$/, ' }');

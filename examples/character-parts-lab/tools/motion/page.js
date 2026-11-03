@@ -15,7 +15,7 @@ function installMotionPage(ART, WALKS, BACK) {
   function prepare(items, opts) {
     recs.length = 0;
     for (const it of items) {
-      const rec = recordClip(R, ART, WALKS, it.clips, it.name, Object.assign({ step: 8, parts: 'v2' }, opts || {}));
+      const rec = recordClip(R, ART, WALKS, it.clips, it.name, Object.assign({ step: 8, parts: 'v2' }, opts || {}, it.player ? { player: it.player } : {}));
       const gc = document.createElement('canvas'); gc.width = 8; gc.height = 8;
       rec.gc = gc; rec.fig = createFigureGL(gc, ART, rec.player.rig.meshes, { preserve: true }); rec.label = it.label || it.name;
       rec.keyTimes = keyTimes(rec.clip); rec.events = rec.clip.events;
@@ -55,11 +55,11 @@ function installMotionPage(ART, WALKS, BACK) {
     let first = true;
     for (const gh of ghosts || []) {
       if (gh.i < 0 || gh.i >= rec.frames.length) continue;
-      const F = rec.frames[gh.i], B = rig.pose(F.J);
+      const F = rec.frames[gh.i], B = rig.pose(F.J, F.deform);
       rec.fig.draw(view.s, view.ox, oy, 2, gh.ink, { swaps: F.swaps, order: F.order ? rec.fig.orderFor(F.order) : null, bones: B, alpha: gh.alpha, clear: first });
       first = false;
     }
-    const F = rec.frames[i], B = rig.pose(F.J);
+    const F = rec.frames[i], B = rig.pose(F.J, F.deform);
     rec.fig.draw(view.s, view.ox, oy, 0, null, { swaps: F.swaps, order: F.order ? rec.fig.orderFor(F.order) : null, bones: B, alpha: alpha === undefined ? 1 : alpha, clear: first });
     g.drawImage(gc, view.x || 0, view.y || 0);
   }
@@ -176,9 +176,11 @@ function installMotionPage(ART, WALKS, BACK) {
 
   // ---------- The plain GIF: the recordings side by side on paper, from pre-roll to post-roll, in step ----------
   let strip = null;
+  // focus (optional): [x0, y0, x1, y1], the world box to show (rig units, y up), a close-up instead of the whole action
   function stripSetup(spec) {
     const o = Object.assign({ cellW: 420, cellH: 470 }, spec || {});
-    const B = bounds(recs, () => 0, r => r.frames.length - 1), s = Math.min(o.cellW / (B.x1 - B.x0), (o.cellH - 40) / (B.y1 - B.y0));
+    const B = o.focus ? { x0: o.focus[0], y0: o.focus[1], x1: o.focus[2], y1: o.focus[3] } : bounds(recs, () => 0, r => r.frames.length - 1);
+    const s = Math.min(o.cellW / (B.x1 - B.x0), (o.cellH - 40) / (B.y1 - B.y0));
     const cv = document.createElement('canvas'); cv.width = o.cellW * recs.length; cv.height = o.cellH;
     const n = Math.max(...recs.map(r => r.frames.length));
     strip = { o, B, s, cv, n };
@@ -187,10 +189,11 @@ function installMotionPage(ART, WALKS, BACK) {
   function stripFrame(k) {
     const { o, B, s, cv } = strip, g = cv.getContext('2d');
     recs.forEach((rec, ri) => {
-      const cx = ri * o.cellW, view = { x: cx, y: 0, s, ox: (-B.x0) * s + (o.cellW - (B.x1 - B.x0) * s) / 2, oy: o.cellH - 40 - 0.25 * s };
+      const cx = ri * o.cellW, view = { x: cx, y: 0, s, ox: (-B.x0) * s + (o.cellW - (B.x1 - B.x0) * s) / 2, oy: o.cellH - 40 + B.y0 * s };
       backdrop(g, cx, 0, o.cellW, o.cellH, view, rec);
       const i = Math.min(k, rec.frames.length - 1), F = rec.frames[i];
       drawFigure(g, rec, i, view, o.cellW, o.cellH, [], 1);
+      if (o.focus) { g.fillStyle = PAPER; g.fillRect(cx, o.cellH - 36, o.cellW, 36); }   // (a close-up fills the cell: a strip for the labels)
       label(g, rec.label, cx + 12, o.cellH - 14, { size: 18, weight: 700, color: '#34498A' });
       label(g, F.t === null ? '' : `${F.t.toFixed(2)} s`, cx + o.cellW - 12, o.cellH - 14, { size: 14, color: INK2, align: 'right' });
       if (ri) { g.fillStyle = RULE; g.fillRect(cx, 0, 2, o.cellH); }
@@ -207,7 +210,7 @@ function installMotionPage(ART, WALKS, BACK) {
       const fig = document.createElement('figure'), pic = document.createElement('div'), cap = document.createElement('figcaption');
       fig.style.width = `${o.width}px`; cap.textContent = it.label || it.name; fig.append(pic, cap); host.append(fig);
       const clips = {}; for (const [k, v] of Object.entries(it.clips)) clips[k] = parseClip(v);
-      const opts = { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2' };
+      const opts = { clips, clip: it.play || it.name, slope: o.slope, wash: true, wide: o.wide, figFrac: 0.6, ground: 0.8, parts: 'v2', player: it.player };
       const scene = createActionScene(pic, ART, WALKS, BACK, opts);
       scene.restart(); scene.render(); scenes.push(scene);
       scene.count = () => sceneFrames(host, o.width, opts, 30);

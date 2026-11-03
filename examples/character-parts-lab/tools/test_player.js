@@ -30,10 +30,30 @@ test('channels decompose and rebuild the walk and the stand exactly', () => {
 
 test('foot contacts round-trip through the stance model', () => {
   const rig = R.createRig(ART, WALKS, { walk: 'C', posture: 'walking' });
-  for (const th of [0, 5, 18]) for (const roll of [-50, -10, 0, 12, 25]) {
-    const f = rig.kin.footFromContact({ x: 0.3, y: 0.1, roll }, th), c = rig.kin.contactOf(f, th);
-    near(c.x, 0.3, 1e-12, 'x'); near(c.y, 0.1, 1e-12, 'y'); near(c.roll, roll, 1e-12, 'roll');
+  // on the ground exactly; in the air outside the pivot band exactly, inside it (15 degrees of flat, found by iteration) within 2e-5
+  // units (0.005 px)
+  for (const th of [0, 5, 18]) for (const roll of [-50, -10, 0, 12, 25]) for (const lift of [0, 0.1]) {
+    rig.setSlope(th);
+    const y = 0.3 * Math.tan(th * Math.PI / 180) + lift, f = rig.kin.footFromContact({ x: 0.3, y, roll }, th), c = rig.kin.contactOf(f, th);
+    const eps = lift > 0 && roll !== 0 && Math.abs(roll) < 15 ? 2e-5 : 1e-12;
+    near(c.x, 0.3, eps, 'x'); near(c.y, y, eps, 'y'); near(c.roll, roll, 1e-12, 'roll');
   }
+});
+test('a foot in the air turns about a pivot that moves from the ball to the heel near flat: no break in the ankle\'s speed', () => {
+  const rig = R.createRig(ART, WALKS, { walk: 'C', posture: 'walking' }), K = rig.kin;
+  rig.setSlope(0);
+  // the roll sweeping through 0 at 200 deg/s, 0.1 units up and on the ground: the ankle's velocity change per 1/240 s step
+  const worst = lift => {
+    let w = 0, prev = null, pv = null;
+    for (let k = 0; k <= 120; k++) {
+      const a = K.footFromContact({ x: 0.3, y: lift, roll: -25 + 200 * k / 240 }, 0).ankle;
+      if (prev) { const v = { x: (a.x - prev.x) * 240, y: (a.y - prev.y) * 240 }; if (pv) w = Math.max(w, Math.hypot(v.x - pv.x, v.y - pv.y) * 240); pv = v; }
+      prev = a;
+    }
+    return w;
+  };
+  assert(worst(0.1) < 40, `in the air: ${worst(0.1)} px/s per step`);
+  assert(worst(0) > 300, `on the ground the foot still rolls on its heel or its ball: ${worst(0)} px/s per step`);
 });
 
 test('easing: keys, smooth tangents without overshoot, Béziers, hold, linear', () => {
@@ -53,7 +73,7 @@ test('easing: keys, smooth tangents without overshoot, Béziers, hold, linear', 
 test('parseClip rejects what the format forbids', () => {
   const ok = { format: 'longroad-clip', version: 1, name: 'x', duration: 1 };
   R.parseClip(ok);
-  for (const bad of [{ ...ok, version: 4 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
+  for (const bad of [{ ...ok, version: 6 }, { ...ok, version: 1.1 }, { ...ok, name: 'Bad' }, { ...ok, extra: 1 }, { ...ok, bones: { tail: { rot: [{ t: 0, v: 0 }] } } },
     { ...ok, bones: { uarm0: { rot: [{ t: 0.5, v: 0 }, { t: 0.2, v: 1 }] } } }, { ...ok, ik: { hand0: { space: 'seat' } } },
     { ...ok, ik: { foot0: { space: 'head', weight: [{ t: 0, v: 1 }] } } }, { ...ok, order: [{ t: 0, v: 'sideways' }] }, { ...ok, loop: { start: 0.5, end: 2 } }])
     assert.throws(() => R.parseClip(bad), undefined, JSON.stringify(bad));
@@ -144,11 +164,15 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // eases in and out at their ends, so only the stops and starts change; walk, meshes and metrics, the static evaluation and every
 // frame before the first stop are bit for bit as they were, and so are the walk's and the stand's own joints after a transition
 // (what springs carry, the hair, tufts and scarf and a clip's follow-through, differs for a second or so without the hop's kick).
+// player, 1 November 2026 (claude/smooth-core; was a6aadc1d…): a foot in the air turns about a pivot that moves smoothly from the
+// ball to the heel near flat (footFromContact, PIVOT_BAND), so the start's stepping foot no longer breaks the knee's speed (557 px/s)
+// where its roll crosses 0. Only feet in the air with a roll within 15 degrees of flat change (the stepping feet of the stops and the
+// starts); feet on the ground, the walk, its meshes and metrics, and every frame before the first stop are as they were.
 const GOLDEN = {
   walk: '561849b174d1067a441a0e5d5a82260d03c972cec643d93519f66b1a3cdfe88a',
   meshes: '66227aed035bc26454bcfa21975f0cba4c76e93642d7bb3c5f95c029a5d38d06',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: 'a6aadc1dda6c3e57cff380dd5c849890e0b9f88f0430ffc626170413429de8e2',
+  player: 'fb0d1f25b920dbe2155f583607fe5e10972cc97ebf1402ebb52bf034ee90cba2',
 };
 const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },
@@ -549,7 +573,7 @@ test('format version 3: feet by stance and relative targets need version 3; a cl
     { ik: { footFront: { space: 'ground', weight: k1 } }, pins: { foot1: k1 } }, { ik: { hand0: { space: 'root', relative: true, weight: k1 } } },
     { ik: { foot0: { space: 'ground', relative: 'yes', weight: k1 } } }, { pins: { footSide: k1 } }, { ik: { footFront: { space: 'head', weight: k1 } } }])
     assert.throws(() => R.parseClip({ ...ok, ...bad }), undefined, JSON.stringify(bad));
-  assert.throws(() => R.parseClip({ ...ok, version: 4 }), /versions 1 to 3/);
+  assert.throws(() => R.parseClip({ ...ok, version: 6 }), /versions 1 to 5/);
   for (const c of Object.values(H.clipsV1())) { const pc = R.parseClip(c); assert.strictEqual(R.stanceClip(pc, 1), pc, `${c.name}: a clip without stance names plays as it is`); }
 });
 
@@ -663,6 +687,137 @@ test('the version 3 clips move a foot from either stand, on 0° and 5°: no miss
   }
 });
 
+test('format version 4: a cyclic loop shares one tangent across its seam; other clips sample as before', () => {
+  const k = [{ t: 0, v: 0 }, { t: 0.5, v: 4 }, { t: 1.5, v: -4 }, { t: 2, v: 0 }], seam = { start: 0, end: 2, cyclic: true };
+  // across the wrap: from -4 at 1.5 through 0 to 4 at 0.5: (4 - -4) / (0.5 + 0.5) = 8; the inner keys keep their tangents
+  near(R.keyTangent(k, 0, seam), 8, 1e-12, 'seam start'); near(R.keyTangent(k, 3, seam), 8, 1e-12, 'seam end');
+  assert(R.keyTangent(k, 0) === 0 && R.keyTangent(k, 3) === 0 && R.keyTangent(k, 1, seam) === R.keyTangent(k, 1));
+  const h = 1e-6, at = t => R.sampleKeys(k, t, seam);
+  near((at(2) - at(2 - h)) / h, (at(h) - at(0)) / h, 1e-4, 'the slope arriving at the end leaves the start');
+  assert.strictEqual(R.keyTangent([{ t: 0, v: 0 }, { t: 1, v: 3 }, { t: 2, v: 0 }], 0, seam), 0, 'a turning point across the seam stays flat');
+  for (let t = 0; t <= 2; t += 0.01) assert.strictEqual(R.sampleKeys(k, t), R.sampleKeys(k, t, null), 'no seam: as before');
+  // the format: loop.cyclic needs version 4 and a boolean
+  const ok = { format: 'longroad-clip', version: 4, name: 'sway', duration: 2, loop: { start: 0, end: 2, cyclic: true }, entry: { locomotion: 'any' },
+    layer: { track: 'gesture' }, bones: { chest: { rot: k } } };
+  assert.strictEqual(R.clipMinVersion(ok).version, 4); assert.deepStrictEqual(R.clipMinVersion(ok).byVersion[4], ['loop.cyclic']);
+  for (const v of [1, 2, 3]) assert.throws(() => R.parseClip({ ...ok, version: v }), /set version 4/);
+  assert.throws(() => R.parseClip({ ...ok, loop: { start: 0, end: 2, cyclic: 'yes' } }), /loop.cyclic/);
+  assert(R.clipSeam(R.parseClip(ok)) && !R.clipSeam(R.parseClip({ ...ok, loop: { start: 0, end: 2, cyclic: false } })) && !R.clipSeam(R.parseClip({ ...ok, version: 2, loop: { start: 0, end: 2 } })));
+  // played: the chest's speed is continuous through every wrap; released just before the clip's end, the loop keeps wrapping
+  // while it fades out (no loopStart), so the motion does not stop at the clip's end
+  const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: { sway: ok }, breathing: false, blinks: false, secondary: false });
+  p.startStanding(0); p.play('sway');
+  const chest = J => Math.atan2(J.neck.x - J.spineMid.x, J.neck.y - J.spineMid.y) * 180 / Math.PI;
+  let prev = null, prevV = null, worst = 0, wraps = 0;
+  for (let i = 0; i < 240 * 5; i++) {
+    const F = p.update(1 / 240), a = chest(F.J);
+    if (F.events.some(e => e.name === 'loopStart')) wraps++;
+    if (prev !== null) { const v = (a - prev) * 240; if (prevV !== null && i > 240) worst = Math.max(worst, Math.abs(v - prevV)); prevV = v; }
+    prev = a;
+  }
+  assert(wraps >= 2 && worst < 2, `${wraps} wraps; the chest's speed changes by ${worst} °/s in one step`);
+  while (p.tracks().gesture[0].t < 1.98) p.update(1 / 240);
+  p.release('gesture');
+  const times = [];
+  for (let i = 0; i < 240 * 0.3; i++) { const F = p.update(1 / 240); assert(!F.events.some(e => e.name === 'loopStart'), 'no loopStart once released'); const tr = p.tracks().gesture; if (tr.length) times.push(tr[0].t); }
+  assert(times.some(t => t < 0.2), 'the released loop wrapped while it faded out');
+});
+
+test('fades sized by the pose gap: a short fade over a large gap grows (up to 0.6 s), a small gap keeps the clip\'s own; off, as before', () => {
+  // the near arm raised straight forward at once: a gap of about 0.9 units at the hand over a 0.1 s fade
+  const raise = { format: 'longroad-clip', version: 1, name: 'raise', duration: 2, fade: { in: 0.1, out: 0.1 }, layer: { track: 'gesture' }, entry: { locomotion: 'any' },
+    bones: { uarm0: { rot: [{ t: 0, v: 90 }, { t: 2, v: 90 }] }, farm0: { rot: [{ t: 0, v: 10 }, { t: 2, v: 10 }] } } };
+  const fadesOf = opts => {
+    const p = R.createActionPlayer(ART, WALKS, Object.assign({ slope: 0, seed: 1, clips: { raise } }, opts));
+    p.startStanding(0); p.update(1 / 240); p.play('raise'); p.update(1 / 240);
+    const inst = p.tracks().gesture[0];
+    return { in: inst.fadeIn, out: inst.out };
+  };
+  const on = fadesOf({}), off = fadesOf({ gapFades: false }), slow = fadesOf({ fadeSpeed: 0.1 });
+  assert(on.in > 0.3 && on.in <= 0.6 && on.out > 0.3 && on.out <= 0.6, `gap fades ${JSON.stringify(on)}`);
+  assert.deepStrictEqual(off, { in: 0.1, out: 0.1 }, 'gapFades: false keeps the clip\'s own fades');
+  assert.deepStrictEqual(slow, { in: 0.6, out: 0.6 }, 'at most fadeLongest');
+  // the speed of the crossfade: 1.875 x gap / fade stays at fadeSpeed (800 px/s) or below
+  assert.strictEqual(R.PLAYER_DEFAULTS.fadeSpeed, 800 / 240); assert.strictEqual(R.PLAYER_DEFAULTS.fadeLongest, 0.6);
+  // an explicit fade is played as asked
+  const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: { raise } });
+  p.startStanding(0); p.update(1 / 240); p.play('raise', { fade: 0.05 }); p.update(1 / 240);
+  assert.strictEqual(p.tracks().gesture[0].fadeIn, 0.05);
+  // the library's clips keep their own fades from the stand (round 6 tuned them; no gap asks for more)
+  for (const name of ['wave', 'shrug', 'yawn', 'stretch', 'scratch_head']) {
+    const q = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: CLIPS, parts: 'v2' });
+    q.startStanding(0); q.update(1 / 240); q.play(name); q.update(1 / 240);
+    const c = R.parseClip(CLIPS[name]), i = Object.values(q.tracks()).flat()[0];
+    assert.strictEqual(i.fadeIn, c.fade.in, `${name} fades in over its own fade`); assert.strictEqual(i.out, c.fade.out, `${name} leaves with its own fade`);
+  }
+});
+
+test('c2Weights (opt-in): an IK weight or foot lock ramp that leaves and arrives flat is the quintic smoother; off, as before', () => {
+  const ramp = [{ t: 0, v: 0 }, { t: 1, v: 1 }, { t: 2, v: 1 }], sm = u => u * u * u * (u * (6 * u - 15) + 10);
+  for (const u of [0.1, 0.25, 0.5, 0.9]) {
+    near(R.sampleKeys(ramp, u, null, true), sm(u), 1e-12, `quintic at ${u}`);
+    near(R.sampleKeys(ramp, u), 3 * u * u - 2 * u * u * u, 1e-12, `cubic at ${u}`);
+  }
+  const sloped = [{ t: 0, v: 0 }, { t: 1, v: 0.5 }, { t: 2, v: 1 }];   // the middle key has a slope: its segments stay Hermite
+  for (const t of [0.5, 1.5]) assert.strictEqual(R.sampleKeys(sloped, t, null, true), R.sampleKeys(sloped, t));
+  // played: the default player is as before; with the option the IK ramps change and nothing else
+  const play = c2Weights => { const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 1, clips: { pick_up: CLIPS.pick_up }, c2Weights }); p.startStanding(0); p.play('pick_up'); const out = []; for (let k = 0; k < 240 * 2; k++) out.push(p.update(1 / 240).J.arm[0].hand); return out; };
+  const off = play(false), on = play(true), d = off.map((h, k) => Math.hypot(h.x - on[k].x, h.y - on[k].y) * 240);
+  assert(Math.max(...d.slice(0, Math.round(0.83 * 240))) === 0 && Math.max(...d) > 1, 'only the IK ramp changes');
+});
+
+test('the layered idle (opt-in): small unrelated sines on a standing figure, none in the walk, the feet held; off, as before', () => {
+  const stand = (idle, n) => { const p = R.createActionPlayer(ART, WALKS, { slope: 5, seed: 4, clips: {}, idle }); p.startStanding(0); const out = []; for (let k = 0; k < n; k++) out.push(p.update(1 / 240).J); return out; };
+  const off = stand(0, 240 * 12), on = stand(1, 240 * 12), base = stand(undefined, 240 * 12);
+  assert.strictEqual(JSON.stringify(off), JSON.stringify(base), 'idle 0 is the default');
+  const d = off.map((J, k) => Math.hypot(J.head.x - on[k].head.x, J.head.y - on[k].head.y) * 240), feet = off.map((J, k) => Math.max(...[0, 1].map(i => Math.hypot(J.leg[i].ankle.x - on[k].leg[i].ankle.x, J.leg[i].ankle.y - on[k].leg[i].ankle.y))) * 240);
+  assert(Math.max(...d) > 1 && Math.max(...d) < 8, `the head moves by up to ${Math.max(...d)} px`);
+  assert(Math.max(...feet) < 0.01, `the feet stay: ${Math.max(...feet)} px`);
+  const walk = idle => { const p = R.createActionPlayer(ART, WALKS, { slope: 5, seed: 4, clips: {}, idle }); p.startWalking(0); let J; for (let k = 0; k < 480; k++) J = p.update(1 / 240).J; return J; };
+  assert.strictEqual(JSON.stringify(walk(1)), JSON.stringify(walk(0)), 'nothing in the walk');
+  assert.strictEqual(JSON.stringify(stand(1, 600)), JSON.stringify(on.slice(0, 600)), 'deterministic');
+});
+
+test('format version 4: overlap samples the neck, head, forearms and hands later, giving way to an IK target; 0, as before', () => {
+  const k = (t, v) => ({ t, v });
+  const base = { format: 'longroad-clip', version: 4, name: 'swing', duration: 2, layer: { track: 'gesture' }, entry: { locomotion: 'any' }, fade: { in: 0, out: 0 },
+    bones: { uarm0: { rot: [k(0, 4), k(1, 90), k(2, 4)] }, farm0: { rot: [k(0, 10), k(1, 40), k(2, 10)] }, hand0: { rot: [k(0, 6), k(1, 30), k(2, 6)] } } };
+  assert.strictEqual(R.clipMinVersion({ ...base, overlap: 1 }).version, 4);
+  assert.throws(() => R.parseClip({ ...base, version: 3, overlap: 1 }), /set version 4/);
+  assert.throws(() => R.parseClip({ ...base, overlap: 5 }), /overlap/);
+  const c0 = R.parseClip({ ...base, version: 1 }), c1 = R.parseClip({ ...base, overlap: 1 }), c2 = R.parseClip({ ...base, overlap: 2 });
+  for (const t of [0.3, 0.9, 1.4]) {
+    const a = R.sampleClip(c0, t).ch, b = R.sampleClip(c1, t).ch, d = R.sampleClip(c2, t).ch;
+    assert.strictEqual(a['uarm0.rot'], b['uarm0.rot'], 'the upper arm leads');
+    near(b['farm0.rot'], R.sampleKeys(c0.bones.farm0.rot, t - 0.03), 1e-12, 'the forearm 0.03 s later');
+    near(b['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, t - 0.06), 1e-12, 'the hand 0.06 s later');
+    near(d['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, t - 0.12), 1e-12, 'overlap 2: twice the lag');
+  }
+  assert.deepStrictEqual(R.sampleClip(R.parseClip({ ...base, overlap: 0 }), 0.9).ch, R.sampleClip(c0, 0.9).ch, 'overlap 0 is none');
+  // a hand target at full weight takes the arm: no lag; at half weight, half the lag
+  const held = R.parseClip({ ...base, overlap: 1, ik: { hand0: { space: 'chest', x: [k(0, 0.3)], y: [k(0, 0.6)], weight: [k(0, 1)] } } });
+  assert.strictEqual(R.sampleClip(held, 0.9).ch['hand0.rot'], R.sampleClip(c0, 0.9).ch['hand0.rot']);
+  const half = R.parseClip({ ...base, overlap: 1, ik: { hand0: { space: 'chest', x: [k(0, 0.3)], y: [k(0, 0.6)], weight: [k(0, 0.5)] } } });
+  near(R.sampleClip(half, 0.9).ch['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, 0.9 - 0.03), 1e-12, 'half the lag');
+  // a held loop that has wrapped wraps the lagging time too (no jump at the seam)
+  const loop = R.parseClip({ ...base, overlap: 1, loop: { start: 0, end: 2 } });
+  near(R.sampleClip(loop, 0.02, false, true).ch['hand0.rot'], R.sampleKeys(c0.bones.hand0.rot, 1.96), 1e-12, 'wrapped');
+});
+
+test('blinkShape asymmetric (opt-in): closing fast, opening slowly, 0.16-0.24 s; the schedule draws as before', () => {
+  const runs = blinkShape => { const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 3, clips: {}, blinkShape }); p.startStanding(0);
+    const out = []; for (let k = 0; k < 240 * 30; k++) out.push(p.update(1 / 240).swaps.features || null); return out; };
+  const blinks = seq => { const list = []; let cur = null; seq.forEach((v, k) => { if (v && !cur) { cur = { start: k, states: [] }; list.push(cur); } if (cur) { if (v) cur.states.push(v); else cur = null; } }); return list; };
+  const even = blinks(runs(undefined)), asym = blinks(runs('asymmetric'));
+  assert(even.length >= 5 && even.length === asym.length, `${even.length} and ${asym.length} blinks`);
+  for (const b of asym) {
+    const n = b.states.length, closed = b.states.indexOf('eyesClosed'), reopen = b.states.lastIndexOf('eyesClosed');
+    assert(n / 240 >= 0.159 && n / 240 <= 0.241, `an asymmetric blink lasts ${n / 240} s`);
+    assert(closed / n < 0.22 && (n - reopen - 1) / n > 0.45, `half ${closed} closed to ${reopen} of ${n}`);
+  }
+  assert.throws(() => R.createActionPlayer(ART, WALKS, { blinkShape: 'slow' }), /blinkShape/);
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);
@@ -674,6 +829,57 @@ test('rig data: bone labels and groups, rotation limits, joints with their cover
   assert(!j1.waist && j2.waist && j2.waist.covered === 'pelvis' && j2.waist.top === 'chest');
   assert.strictEqual(j1.knee0.covered, 'shin_near'); assert.strictEqual(j1.hip0.covered, 'thigh_near'); assert.strictEqual(j2.hip0.top, 'pelvis');
   near(j1.knee0.at.x * 240, 971, 1e-9, 'knee pivot'); near(j1.knee0.radius * 240, 34, 1e-9, 'knee half width');
+});
+
+test('format version 5: deform shapes parse, sample with the channels\' easing, layer by the instance\'s weight and move only her parts', () => {
+  // the lattice: smooth, a partition of unity inside its box, zero two grid steps outside, never past its largest control offset
+  const L = { box: [0, 0, 100, 100], lattice: [5, 5] }, ones = Array.from({ length: 25 }, () => [3, -2]);
+  for (const [x, y] of [[50, 50], [30, 70], [25, 25]]) { const q = R.latticeOffset(L, ones, x, y); near(q[0], 3, 1e-12, 'unity x'); near(q[1], -2, 1e-12, 'unity y'); }
+  assert.deepStrictEqual(R.latticeOffset(L, ones, -50.01, 50), [0, 0]);
+  const bump = ones.map((_, i) => i === 12 ? [10, 0] : [0, 0]);
+  let most = 0; for (let x = -60; x <= 160; x += 2.5) for (let y = -60; y <= 160; y += 2.5) most = Math.max(most, Math.abs(R.latticeOffset(L, bump, x, y)[0]));
+  near(most, 10 * (2 / 3) * (2 / 3), 1e-9, 'one control point: its kernel peak');
+  // a clip: parse, version, sampling, refusals
+  const k01 = [{ t: 0, v: 0 }, { t: 0.5, v: 1, ease: 'inOut' }, { t: 1.5, v: 1 }, { t: 2, v: 0 }];
+  const box = [915, 761, 1098, 964], lat = [4, 4], offs = Array.from({ length: 16 }, (_, i) => [i % 4 === 3 ? 6 : 0, 0]);
+  const raw = { format: 'longroad-clip', version: 5, name: 't_deform', duration: 2, fade: { in: 0.2, out: 0.2 }, entry: { locomotion: 'any' }, layer: { track: 'gesture' },
+    bones: { uarm1: { rot: [{ t: 0, v: -3 }, { t: 2, v: -3 }] } }, deform: { farm_far: { box, lattice: lat, shapes: { puff: offs }, weight: { puff: k01 } } } };
+  const c = R.parseClip(raw);
+  assert.strictEqual(R.clipMinVersion(raw).version, 5); assert.deepStrictEqual(R.clipMinVersion(raw).byVersion[5], ['deform']);
+  assert.throws(() => R.parseClip({ ...raw, version: 4 }), /set version 5/);
+  for (const bad of [{ farm_far: { box, lattice: lat, shapes: { puff: offs.slice(1) }, weight: { puff: k01 } } }, { farm_far: { box, lattice: lat, shapes: { puff: offs }, weight: {} } },
+    { farm_far: { box, lattice: [1, 4], shapes: { puff: offs }, weight: { puff: k01 } } }, { tail: { box, lattice: lat, shapes: { puff: offs }, weight: { puff: k01 } } },
+    { farm_far: { box, lattice: lat, shapes: { puff: offs.map(() => [80, 0]) }, weight: { puff: k01 } } }, { farm_far: { box: [10, 0, 0, 10], lattice: lat, shapes: { puff: offs }, weight: { puff: k01 } } },
+    { farm_far: { box, lattice: lat, shapes: { puff: offs }, weight: { puff: [{ t: 0, v: 1.5 }] } } }])
+    assert.throws(() => R.parseClip({ ...raw, deform: bad }), undefined, JSON.stringify(bad).slice(0, 80));
+  for (const t of [0.1, 0.25, 0.5, 1.7]) near(R.sampleClip(c, t).deform.farm_far[0][2], R.sampleKeys(k01, t), 1e-12, `weight at ${t}`);
+  // the player: frames carry deform while a shape weighs anything, scaled by the instance's weight; the joints are those of the
+  // same clip without it; a player without such clips gives frames without the key, as before
+  const plain = { ...raw, version: 1, name: 't_plain' }; delete plain.deform;
+  const play = name => { const pl = R.createActionPlayer(ART, WALKS, { clips: { t_deform: raw, t_plain: { ...plain } }, parts: 'v2', seed: 3 }); pl.startStanding(0); pl.play(name); return pl; };
+  const a = play('t_deform'), b = play('t_plain');
+  let seen = 0;
+  for (let i = 0; i < 240 * 2.5; i++) {
+    const Fa = a.update(1 / 240), Fb = b.update(1 / 240);
+    pts(Fa.J).forEach((p, k) => assert(p.x === pts(Fb.J)[k].x && p.y === pts(Fb.J)[k].y, 'a deformation never moves a joint'));
+    assert(!('deform' in Fb), 'no deform key without a deforming clip');
+    const inst = a.tracks().gesture.find(x => x.name === 't_deform');
+    if (Fa.deform) { seen++; near(Fa.deform.farm_far[0][2], inst.w * R.sampleKeys(k01, inst.t), 1e-9, 'weight x instance weight'); }
+    else assert(!inst || inst.w * R.sampleKeys(k01, inst.t) <= 0, 'deform while a shape weighs');
+  }
+  assert(seen > 240, `${seen} frames with a deformation`);
+  // rig.pose: no deformation and a zero shape skin as before, bit for bit; a shape moves only its part's meshes
+  const rig = R.createRig(ART, WALKS, { parts: 'v2', posture: 'standing', hairMesh: true });
+  const J = rig.solve('standing', 0, true); KIN.scarf(J, J.chestF, 0, false, SCARF0(), 0);
+  rig.pose(J); const before = rig.meshes.map(m => Float32Array.from(m.pos));
+  rig.pose(J, { farm_far: [[{ box, lattice: lat }, offs.map(() => [0, 0]), 1]] });
+  rig.meshes.forEach((m, i) => assert.deepStrictEqual(Array.from(m.pos), Array.from(before[i]), `${m.name}: a zero shape`));
+  rig.pose(J, { farm_far: [[{ box, lattice: lat }, offs, 1]] });
+  let moved = 0;
+  rig.meshes.forEach((m, i) => { const d = Math.max(...Array.from(m.pos).map((v, k) => Math.abs(v - before[i][k]))) * 240; if (m.name === 'farm_far') moved = d; else assert.strictEqual(d, 0, `${m.name} moved`); });
+  assert(moved > 1 && moved <= 6 + 1e-6, `the forearm moved ${moved} px`);
+  // characters: retargeting drops the lattice (it is in one painting's pixels)
+  assert(!('deform' in R.retargetClip(c, { offset: {}, scale: {}, space: {}, k: 1 })));
 });
 
 console.log(`${n} tests passed`);

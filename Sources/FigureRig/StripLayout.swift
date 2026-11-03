@@ -130,6 +130,9 @@ struct StripLayout: Sendable {
     /// bone. The walk keeps it one rigid strip.
     let hairBends: Bool
     let parts: [Part]
+    /// Tiles to place instead of cutting afresh (`placing(_:)`): the bending first-PSD parts it holds are placed from them; nil,
+    /// every part is cut for its frame.
+    var given: FigureTiling?
 
     /// `tolerance`: how far (px) a tile's map may stray from the lab's deformation before the tile splits (at least 0.25);
     /// `levels`: how many times the largest tile may split; `hairBends`: see the property.
@@ -234,9 +237,30 @@ struct StripLayout: Sendable {
             return [StripPose(source: whole, transform: map)]
         }
         var corners = CornerCache(layout, skin, toFigure)
-        return leaves(layout, &corners).map { leaf in
+        let given: [Leaf]? = layout.part.flatMap { self.given?.leaves($0, levels: levels) }
+        return (given ?? leaves(layout, &corners)).map { leaf in
             StripPose(source: layout.rect(leaf.i, leaf.j, leaf.size, margin: leaf.margin), transform: place(leaf, layout, &corners))
         }
+    }
+
+    /// The frame's tiles of every bending first-PSD part, cut afresh: what `pose(_:)` places.
+    func tiling(_ skin: FigureSkin) -> FigureTiling {
+        let toFigure = skin.joints.toFigure
+        var entries: [FigureTiling.Entry] = []
+        for layout in parts where layout.bends {
+            guard let part = layout.part else { continue }
+            var corners = CornerCache(layout, skin, toFigure)
+            entries.append(FigureTiling.Entry(part: part, leaves: leaves(layout, &corners)))
+        }
+        return FigureTiling(entries: entries, levels: levels)
+    }
+
+    /// This layout placing `tiling`'s tiles for the bending parts it holds (a tiling made with other `levels` is ignored),
+    /// and cutting the others afresh.
+    func placing(_ tiling: FigureTiling) -> StripLayout {
+        var layout = self
+        layout.given = tiling
+        return layout
     }
 
     /// The frame's tiles of one bending part, in order along the bone (as `strips(for:_:)` places them).

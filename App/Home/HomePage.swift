@@ -238,6 +238,8 @@ struct HomePicture: View {
     #if DEBUG
     /// The launch arguments' figure preview, read once.
     private static let figurePreview: SceneFigurePreview? = DebugLaunchScreen.figurePreview
+    /// The launch arguments' frame-pacing log (`-DVFrameLog`), made once.
+    private static let frameLog: SceneFrameLog? = DebugLaunchScreen.frameLog
     #endif
 
     /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
@@ -263,6 +265,8 @@ struct HomePicture: View {
         #if DEBUG
         // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
         .environment(\.sceneFigurePreview, Self.figurePreview)
+        // `-DVFrameLog`: the moving figure's frame pacing, printed to the console (DEBUG only).
+        .environment(\.sceneFrameLog, Self.frameLog)
         #endif
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)

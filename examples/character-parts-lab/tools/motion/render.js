@@ -63,7 +63,7 @@ async function render(items, opts) {
   const written = [];
   try {
     const page = await openPage(browser, o.character);
-    const info = await page.evaluate(([its, p]) => window.__motion.prepare(its, p), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label })), { pre: 0.4, post: 0.6 }]);
+    const info = await page.evaluate(([its, p]) => window.__motion.prepare(its, p), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, player: i.player })), { pre: 0.4, post: 0.6 }]);
     await page.waitForFunction(() => window.__motion.ready());
     if (o.moves) await page.evaluate(m => window.__motion.setMoves(m), o.moves);
     if (o.sheet) {
@@ -79,11 +79,13 @@ async function render(items, opts) {
     if (o.gif !== 'none') {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-gif-')), file = path.join(o.out, `${o.base}.gif`);
       if (o.gif === 'plain') {
-        const n = await page.evaluate(s => window.__motion.stripSetup(s), { cellW: items.length > 2 ? 340 : 420, cellH: items.length > 2 ? 400 : 470 });
+        // (a close-up: smaller cells, the figure fills them)
+        const n = await page.evaluate(s => window.__motion.stripSetup(s), o.focus ? { cellW: 320, cellH: 360, focus: o.focus }
+          : { cellW: items.length > 2 ? 340 : 420, cellH: items.length > 2 ? 400 : 470 });
         for (let k = 0; k < n; k++) writePNG(path.join(dir, `f${String(k).padStart(4, '0')}.png`), await page.evaluate(i => window.__motion.stripFrame(i), k));
       } else {
         const width = o.width || (o.tall ? (items.length > 2 ? 330 : 380) : items.length > 1 ? 470 : 600);
-        const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, play: i.play })), { width, slope: o.slope, wide: !o.tall }]);
+        const n = await page.evaluate(([its, s]) => window.__motion.sceneSetup(its, s), [items.map(i => ({ clips: i.clips, name: i.name, label: i.label, play: i.play, player: i.player })), { width, slope: o.slope, wide: !o.tall }]);
         await page.waitForFunction(() => window.__motion.sceneReady());
         await page.evaluate(() => window.__motion.sceneAdvance(0));
         const row = page.locator('#row');
