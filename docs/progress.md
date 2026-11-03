@@ -1487,6 +1487,13 @@ docs) were traced through their callers; each fix below was checked against the 
   - A TestFlight pilot of the Beta build: Roger has two testers to start with, one man and one woman.
   - Not decided, Roger is thinking: (A) the merge of this branch into `main`; (B) the EU in the first release (individual
     trader: an address or P.O. Box on the EU product pages) or not.
+  - Later the same day Roger set the priority: "现在主要是后端代码，动画播放器以及其他准备好，动画出来马上能无缝接上" (the backend,
+    the animation player and the rest ready, so that new animation drops in at once). `claude/player-smooth` was therefore
+    merged into this branch (`9028b540`) before a Mac round of its own, which cannot run (the close-out pushes its results to
+    the branch it validates, and this session pushes only its own branch); the next Mac round on this branch is its first.
+    Two lanes started: drop-in readiness (clip format 5 in Swift, postures chosen by data, posture blends, the focus-end
+    hand-over off the main thread, a one-command intake) and the GPU mesh's phase P2 (Metal and a display link behind a debug
+    switch; Release keeps `Canvas`).
 - **Roger's decision of 3 November 2026: publish 1.0 under his own name** (individual Apple Developer account; he lives in
   Washington State, US). He weighed a single-member LLC (EU trader page shows the company's address instead of his, liability
   kept apart from personal assets, a company seller name) against its cost and paperwork, and chose to start as an individual
