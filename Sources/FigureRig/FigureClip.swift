@@ -1,7 +1,7 @@
 import Foundation
 
 /// A keyframed action for the figure: sit down, scratch the head, stretch, … The contract is the parts lab's clip format,
-/// versions 1 to 4 (`examples/character-parts-lab/clips/FORMAT.md`; `parseClip` in `lab/rig.js` is its JavaScript reader),
+/// versions 1 to 5 (`examples/character-parts-lab/clips/FORMAT.md`; `parseClip` in `lab/rig.js` is its JavaScript reader),
 /// and `FigureActionPlayer` plays it over the walk and the stand.
 ///
 /// Space and units are the lab's: 1 unit = 240 PSD px, x the way the figure faces, y up; degrees; seconds. Every bone channel is
@@ -11,10 +11,12 @@ import Foundation
 /// version 2 files with their additions (key slopes `tin`/`tout`, `layer.reference`, postures, weighted `exit.next`, the
 /// look-at and the hands' bone spaces with `rot`, `reach` and `fold`, the step 2 slots, draw-order moves, `pins`, `springs`),
 /// and version 3 files with theirs (the feet by stance, `footFront` and `footBack`, and foot targets `relative` to the foot's
-/// contact), and version 4 files with theirs (a cyclic loop, `loop.cyclic`). A file that uses a key of a later version than it
-/// says is refused, as the lab refuses it; versions from 5 on are refused. A key this reader does not know at all (at any
-/// level, including bones, channels and effectors it does not know) is skipped rather than refused, so a file that only adds
-/// keys still reads; part swaps are kept by slot name as strings.
+/// contact), version 4 files with theirs (a cyclic loop, `loop.cyclic`, and `overlap`), and version 5 files with theirs (the
+/// parts' corrective deformations, `deform`; `FigureDeform.swift`). A file that uses a key of a later version than it says is
+/// refused, as the lab refuses it; versions from 6 on are refused. A key this reader does not know at all (at any level,
+/// including bones, channels and effectors it does not know) is skipped rather than refused, so a file that only adds keys
+/// still reads; part swaps are kept by slot name as strings. `deform` is read exactly as the lab reads it: an unknown part or
+/// slot, or an unknown key in a part's deformation, is refused there.
 /// That is why a new key raises the version: an older reader refuses the file instead of playing it without the key.
 /// Everything the reader does read is checked as `parseClip` checks it, and a problem throws `FormatError` listing every
 /// problem found. It also refuses, as `clip.schema.json` does, an event that is neither one of the format's
@@ -31,8 +33,8 @@ public struct FigureClip: Sendable, Equatable {
 
     /// The value of `format`.
     public static let format = "longroad-clip"
-    /// The newest version this reader implements. It reads versions 1 to 4 (and 1.x, 2.x, 3.x and 4.x).
-    public static let version = 4
+    /// The newest version this reader implements. It reads versions 1 to 5 (and 1.x to 5.x).
+    public static let version = 5
 
     /// The skeleton's bones as clips name them (FORMAT.md): 0 is the near side (towards the viewer), 1 the far side.
     public enum Bone: String, CaseIterable, Sendable {
@@ -572,6 +574,8 @@ public struct FigureClip: Sendable, Equatable {
     /// Version 4: overlap (0…4; nil, absent): the neck, the head, the forearms and the hands sampled a little later down each
     /// chain (FORMAT.md, "Overlap").
     public var overlap: Double?
+    /// Version 5: corrective deformations of the painted parts, by part or step 2 slot name (FORMAT.md, "Deform (v5)").
+    public var deform: [String: Deform]?
 
     public init(
         name: String, duration: Double, title: String? = nil, note: String? = nil, fps: Double = 30, loop: Loop? = nil,
@@ -580,7 +584,7 @@ public struct FigureClip: Sendable, Equatable {
         bones: [Bone: [Channel: [Key]]] = [:], ik: [Effector: Target] = [:], swaps: [String: [StepKey]] = [:],
         order: [OrderKey] = [], events: [Event] = [], reference: Reference? = nil, entryPosture: Posture? = nil,
         exitPosture: Posture? = nil, nextChoices: [NextChoice]? = nil, ikOrder: [Effector]? = nil, pins: Pins? = nil,
-        springs: [SpringName: SpringSetting]? = nil, overlap: Double? = nil
+        springs: [SpringName: SpringSetting]? = nil, overlap: Double? = nil, deform: [String: Deform]? = nil
     ) {
         version = 1
         self.name = name
@@ -611,17 +615,21 @@ public struct FigureClip: Sendable, Equatable {
         self.pins = pins
         self.springs = springs
         self.overlap = overlap
+        self.deform = deform
         version = Double(minimumVersion)
     }
 
     /// Whether any IK target is given in seat space.
     public var usesSeat: Bool { ik.values.contains { $0.space == .seat } }
 
-    /// The lowest version that has every key the clip uses (the lab's `clipMinVersion`): 4 if it uses a version 4 key, 3 if a
-    /// version 3 key, 2 if a version 2 key.
+    /// The lowest version that has every key the clip uses (the lab's `clipMinVersion`): 5 if it uses a version 5 key, 4 if a
+    /// version 4 key, 3 if a version 3 key, 2 if a version 2 key.
     public var minimumVersion: Int {
-        !versionFourUses.isEmpty ? 4 : !versionThreeUses.isEmpty ? 3 : versionTwoUses.isEmpty ? 1 : 2
+        !versionFiveUses.isEmpty ? 5 : !versionFourUses.isEmpty ? 4 : !versionThreeUses.isEmpty ? 3 : versionTwoUses.isEmpty ? 1 : 2
     }
+
+    /// The version 5 keys the clip uses (the lab's `clipMinVersion(c).byVersion[5]`): the parts' deformations.
+    public var versionFiveUses: [String] { deform != nil ? ["deform"] : [] }
 
     /// The version 4 keys the clip uses (the lab's `clipMinVersion(c).byVersion[4]`): a cyclic loop.
     public var versionFourUses: [String] {
@@ -645,6 +653,7 @@ public struct FigureClip: Sendable, Equatable {
             for channel in TargetChannel.allCases where sloped(s.keys(channel) ?? []) { use("tin/tout") }
             if sloped(s.weight) { use("tin/tout") }
         }
+        for d in (deform ?? [:]).values where d.shapes.contains(where: { sloped($0.weight) }) { use("tin/tout") }
         if reference != nil { use("layer.reference") }
         for slot in swaps.keys.sorted() where FigurePart(rawValue: slot) == nil { use("swaps.\(slot)") }
         for k in order {
@@ -802,6 +811,19 @@ extension FigureClip: Codable {
         if let title { o["title"] = .string(title) }
         if let note { o["note"] = .string(note) }
         if let overlap { o["overlap"] = .number(overlap) }
+        if let deform {
+            o["deform"] = .object(deform.mapValues { d in
+                let l = d.lattice
+                return .object([
+                    "box": .array([l.x0, l.y0, l.x1, l.y1].map(Value.number)),
+                    "lattice": .array([Double(l.columns), Double(l.rows)].map(Value.number)),
+                    "shapes": .object(Dictionary(uniqueKeysWithValues: d.shapes.map { shape in
+                        (shape.name, Value.array(shape.offsets.map { .array([.number($0.dx), .number($0.dy)]) }))
+                    })),
+                    "weight": .object(Dictionary(uniqueKeysWithValues: d.shapes.map { ($0.name, keys($0.weight)) })),
+                ])
+            })
+        }
         if let pins {
             var p: [String: Value] = [:]
             if let k = pins.foot0 { p["foot0"] = keys(k) }
@@ -838,8 +860,8 @@ private struct ClipReader {
         let name = o["name"]?.string
         if o["format"]?.string != FigureClip.format { problem("format must be \"\(FigureClip.format)\"") }
         let version = o["version"]?.number ?? .nan
-        if !(version >= 1 && version < 5) {
-            problem("version \(o["version"]?.number.map { String($0) } ?? "missing") is not 1, 2, 3 or 4: this reader reads versions 1 to 4")
+        if !(version >= 1 && version < 6) {
+            problem("version \(o["version"]?.number.map { String($0) } ?? "missing") is not 1, 2, 3, 4 or 5: this reader reads versions 1 to 5")
         }
         if name.map(Self.isName) != true { problem("name must be lower_snake_case") }
         let duration = o["duration"]?.number ?? .nan
@@ -1036,18 +1058,21 @@ private struct ClipReader {
             events.append(FigureClip.Event(t: t, name: eventName, data: e.object?["data"]))
         }
 
+        var deform: [String: FigureClip.Deform]?
+        if let tree = o["deform"] { deform = deformations(tree, span) }
+
         if !problems.isEmpty { throw FigureClip.FormatError(clip: name ?? "?", problems: problems) }
         var clip = FigureClip(
             name: name!, duration: duration, title: o["title"]?.string, note: o["note"]?.string, fps: fps, loop: loop,
             track: track, mode: mode, mask: mask, fadeIn: fadeIn, fadeOut: fadeOut, entry: entry, next: next,
             stageSlope: stageSlope, stageSeat: seat, bones: bones, ik: ik, swaps: swaps, order: order, events: events,
             reference: reference, entryPosture: entryPosture, exitPosture: exitPosture, nextChoices: nextChoices,
-            ikOrder: listed, pins: pins, springs: springs, overlap: overlap
+            ikOrder: listed, pins: pins, springs: springs, overlap: overlap, deform: deform
         )
         // A file must not use keys of a later version than it says: a reader of that version would misread it (FORMAT.md,
         // "Versioning").
         let later = (version < 2 ? clip.versionTwoUses : []) + (version < 3 ? clip.versionThreeUses : [])
-            + (version < 4 ? clip.versionFourUses : [])
+            + (version < 4 ? clip.versionFourUses : []) + (version < 5 ? clip.versionFiveUses : [])
         if !later.isEmpty {
             let says = version.rounded(.down) == version ? String(Int(version)) : String(version)
             let problem = "version \(says) cannot use \(later.joined(separator: ", ")): set version \(clip.minimumVersion)"
@@ -1158,6 +1183,70 @@ private struct ClipReader {
     }
 
     static func text(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(x) }
+
+    /// Version 5: `deform`, checked as the lab's `parseClip` checks it: per part or slot, a box, a lattice of 2 to 16 control
+    /// points a side, at least one shape of `nx × ny` offsets within ±64 PSD px, and a weight track (0…1) for each shape and
+    /// no other.
+    mutating func deformations(_ tree: FigureClip.Value, _ span: Double) -> [String: FigureClip.Deform] {
+        guard let parts = tree.object else {
+            problem("deform must be an object: { part: { box, lattice, shapes, weight } }")
+            return [:]
+        }
+        var out: [String: FigureClip.Deform] = [:]
+        for part in parts.keys.sorted() {
+            let at = "deform.\(part)"
+            guard FigureClip.deformNames.contains(part) else {
+                problem("deform: unknown part or slot \"\(part)\"")
+                continue
+            }
+            guard let d = parts[part]?.object else {
+                problem("\(at): an object { box, lattice, shapes, weight }")
+                continue
+            }
+            for key in d.keys.sorted() where !["box", "lattice", "shapes", "weight"].contains(key) { problem("\(at): unknown key \"\(key)\"") }
+            let box = (d["box"]?.array ?? []).compactMap(\.number)
+            let boxOK = d["box"]?.array?.count == 4 && box.count == 4 && box.allSatisfy(Self.inRange) && box[2] > box[0] && box[3] > box[1]
+            if !boxOK { problem("\(at).box: [x0, y0, x1, y1] in PSD px with x1 > x0 and y1 > y0") }
+            let sides = DeformLattice.sides
+            let n = (d["lattice"]?.array ?? []).compactMap(\.number)
+            let latticeOK = d["lattice"]?.array?.count == 2 && n.count == 2
+                && n.allSatisfy { $0 == $0.rounded() && $0 >= Double(sides.lowerBound) && $0 <= Double(sides.upperBound) }
+            if !latticeOK { problem("\(at).lattice: [nx, ny], whole numbers \(sides.lowerBound)..\(sides.upperBound)") }
+            let count: Int? = latticeOK ? Int(n[0]) * Int(n[1]) : nil
+            let shapeTree = d["shapes"]?.object ?? [:]
+            if shapeTree.isEmpty { problem("\(at).shapes: at least one shape") }
+            let weightTree = d["weight"]?.object ?? [:]
+            var shapes: [FigureClip.Deform.Shape] = []
+            for name in shapeTree.keys.sorted() {
+                if !Self.isName(name) { problem("\(at).shapes: a shape's name is lower_snake_case (\"\(name)\")") }
+                guard let list = shapeTree[name]?.array, count.map({ list.count == $0 }) ?? true else {
+                    problem("\(at).shapes.\(name): \(count.map(String.init) ?? "nx x ny") offsets [dx, dy]")
+                    continue
+                }
+                let limit = DeformLattice.largestOffset
+                let offsets: [DeformOffset] = list.compactMap { item in
+                    guard let pair = item.array, pair.count == 2, let dx = pair[0].number, let dy = pair[1].number,
+                          dx.isFinite, dy.isFinite, abs(dx) <= limit, abs(dy) <= limit else { return nil }
+                    return DeformOffset(dx: dx, dy: dy)
+                }
+                if offsets.count != list.count {
+                    problem("\(at).shapes.\(name): each offset is [dx, dy] in PSD px, each within ±\(Self.text(limit))")
+                }
+                if weightTree[name] == nil { problem("\(at).weight: the shape \"\(name)\" needs weight keys") }
+                shapes.append(FigureClip.Deform.Shape(name: name, offsets: offsets, weight: []))
+            }
+            var weights: [String: [FigureClip.Key]] = [:]
+            for name in weightTree.keys.sorted() {
+                if shapeTree[name] == nil { problem("\(at).weight: no shape \"\(name)\"") }
+                weights[name] = keys(weightTree[name]!, span, "\(at).weight.\(name)", range: (0, 1))
+            }
+            guard boxOK, latticeOK else { continue }
+            for k in shapes.indices { shapes[k].weight = weights[shapes[k].name] ?? [] }
+            let lattice = DeformLattice(x0: box[0], y0: box[1], x1: box[2], y1: box[3], columns: Int(n[0]), rows: Int(n[1]))
+            out[part] = FigureClip.Deform(lattice: lattice, shapes: shapes)
+        }
+        return out
+    }
 
     /// A step track's keys: at least one, times increasing within 0…duration, values strings or null.
     mutating func steps(_ tree: FigureClip.Value, _ span: Double, _ at: String) -> [FigureClip.StepKey] {

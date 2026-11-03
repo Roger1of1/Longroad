@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FigureRig
 
-/// The clip format's reader and sampling (clips/FORMAT.md versions 1 to 4; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
+/// The clip format's reader and sampling (clips/FORMAT.md versions 1 to 5; the lab's `parseClip`, `sampleKeys`, `bezierEase`),
 /// and the bundled clips.
 @Suite("FigureClip")
 struct FigureClipTests {
@@ -175,13 +175,14 @@ struct FigureClipTests {
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 2"#)).version == 2)
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 3"#)).version == 3)
         #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 4"#)).version == 4)
-        for version in ["5", "0", "\"1\""] {
+        #expect(try Self.clip(Self.minimal.replacingOccurrences(of: #""version": 1"#, with: #""version": 5"#)).version == 5)
+        for version in ["6", "0", "\"1\""] {
             let json = Self.minimal.replacingOccurrences(of: #""version": 1"#, with: "\"version\": \(version)")
             do {
                 _ = try Self.clip(json)
                 Issue.record("version \(version) was read")
             } catch let error as FigureClip.FormatError {
-                #expect(error.problems.contains { $0.contains("this reader reads versions 1 to 4") }, "\(error)")
+                #expect(error.problems.contains { $0.contains("this reader reads versions 1 to 5") }, "\(error)")
             }
         }
     }

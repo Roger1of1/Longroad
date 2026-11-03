@@ -11,9 +11,10 @@ with rig v2 on `claude/rig-v2`, 30 October 2026 ([Version 2](#version-2-what-it-
 targets, so a clip moves a foot from wherever it stands) on `claude/feet-relative`, 30 October 2026
 ([Version 3](#version-3-what-it-adds)); version 4 (cyclic loops, so a held loop does not stop at its seam) on `claude/smooth-core`,
 1 November 2026 ([Version 4](#version-4-what-it-adds)); version 5 (corrective deformations of her painted parts, fitted to the
-illustrator's sketch of a key pose and keyed like any channel) on `claude/keypose-fit`, 2 November 2026, **a proposal: the lab's JS
-player only** ([Version 5](#version-5-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
-`claude/player-v2` and version 3 since `claude/feet-relative`, matching the JS one within 0.01 px on golden frames and stills
+illustrator's sketch of a key pose and keyed like any channel) on `claude/keypose-fit`, 2 November 2026, in both players since
+3 November 2026 ([Version 5](#version-5-what-it-adds)). The Swift player (`FigureRig`'s `FigureActionPlayer`) reads versions 1 and 2 since
+`claude/player-v2`, version 3 since `claude/feet-relative`, version 4 since `claude/smooth-core` and version 5 since 3 November
+2026, matching the JS one within 0.01 px on golden frames and stills
 (`tools/figure-rig/export_clip_poses.js`, `Tests/FigureRigTests/ClipGoldenTests.swift`); since `claude/animation-main` (31 October
 2026) it is the app's only player. In the app, Release plays one clip: the stretch at a focus session's end, the version 1
 stretch Roger approved on `main` (`Sources/SceneRendering/Resources/figure-clip-stretch.json`, the frozen copy in
@@ -664,16 +665,18 @@ The complete list (each optional; absent, version 3's behaviour):
 
 ## Version 5: what it adds
 
-Proposal (2 November 2026, `claude/keypose-fit`): the lab's JavaScript player reads it; the Swift player does not yet (it refuses
-version 5, as it refuses any version it does not implement), and no bundled clip uses it. The complete list (optional; absent,
-version 4's behaviour):
+2 November 2026 (`claude/keypose-fit`) in the lab's JavaScript player; 3 November 2026 in the Swift player (`FigureClip` reads it
+with the lab's checks, `FigureActionPlayer` layers and samples it, and the strips follow the deformed rest points, a rigid part
+then cut into tiles; `FigureDeform.swift`; the deformed meshes match the lab's within 0.001 px, `DeformTests`). No bundled clip
+uses it yet. The complete list (optional; absent, version 4's behaviour):
 
 | Where | Key | Values |
 | --- | --- | --- |
 | top level | `deform` | `{ <part>: { box, lattice, shapes, weight } }`: corrective deformations of her painted parts ([Deform](#deform-v5)) |
 
-What the Swift side needs to read it: [the research note](../../../docs/research/2026-11-02-keypose-from-sketch.md), "The Swift
-side".
+The Swift side follows [the research note](../../../docs/research/2026-11-02-keypose-from-sketch.md), "The Swift side", steps 1 to
+4 and 7; the step 2 slots (`slotPose()`) and the GPU mesh (`FigureMesh`) do not draw a deformation yet (`FigureSkin.deform(_:_:displacedBy:)`
+is the call a mesh renderer makes per vertex).
 
 ## Example
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 4) over the walk and the stand: sit down, sit idle, stand
+/// Plays action clips (`FigureClip`, clips/FORMAT.md versions 1 to 5) over the walk and the stand: sit down, sit idle, stand
 /// up, scratch the head, stretch, kick a stone, step forward or back. A port of the parts lab's `createActionPlayer`
 /// (`lab/rig.js`, rig v2), matching it within 0.01 px.
 ///
@@ -408,7 +408,7 @@ public struct FigureActionPlayer: Sendable {
     /// order. `pose()`, `pose(handingOverTo:weight:)`, `pose(layout:)` and the stills share it.
     static func pose(_ frame: PlayerFrame, flex: Double, layout: StripLayout) -> FigurePose {
         let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
-        var pose = layout.pose(skin)
+        var pose = layout.pose(skin, deformation: FigureDeformation(frame.deform))
         let attachments = frame.attachments(.firstPSD)
         for k in pose.parts.indices { pose.parts[k].attachment = attachments[pose.parts[k].part.rawValue] }
         if let order = frame.drawOrder {
@@ -446,6 +446,8 @@ public struct FigureActionPlayer: Sendable {
         frame.joints = LabJoints.interpolate(frame.joints.aboutOrigin, rig.skeleton().aboutOrigin, w)
         frame.hairRotation *= 1 - w
         frame.tuftRotation = Sides(frame.tuftRotation.near * (1 - w), frame.tuftRotation.far * (1 - w))
+        // Version 5: a deformation fades out with the hand-over (the walk has none).
+        frame.deform = frame.deform.map { $0.mapValues { $0.map { term in var term = term; term.weight *= 1 - w; return term } } }
         return (frame, RigMath.lerp(parameters.flex, rig.parameters.flex, w))
     }
 
@@ -544,6 +546,9 @@ struct PlayerFrame: Sendable {
     var walkShare: Double
     /// The step's spring settings.
     var springs: SpringTable
+    /// Version 5: the parts' deformations (by the clips' part or slot names), or nil while none weighs anything. The pose between
+    /// two steps draws the later step's (a shape's weight moves under 1 % a step).
+    var deform: [String: [DeformTerm]]? = nil
 
     /// The attachments in an art set's names (the lab's `swapsFor`, then the blink, then the look-at's eyes).
     func attachments(_ set: ArtSet) -> [String: String] {
