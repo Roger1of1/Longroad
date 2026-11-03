@@ -13,7 +13,9 @@ import SwiftUI
 /// Motion (the context has already turned the clock off) ask once, for the settled still pose. Each moving request carries
 /// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
 /// instead of the walk; only the app's DEBUG launch arguments set one). With the environment's frame log (`SceneFrameLog`, the
-/// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at.
+/// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at. A frame
+/// whose pose the source says is settled (the drawn pose of a reading or standing figure), while the figure does not travel, is
+/// held: the clock draws nothing until the request changes (`SceneAnimationHold`).
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
     let drivesLimbClock: Bool
@@ -31,12 +33,44 @@ struct WatercolorFigureLayer: View {
 
     var body: some View {
         if drivesLimbClock {
-            SceneAnimationClock(reach: layout.figureReach(at: parameters.position, travel: travel)) { date in
-                figure(at: position(at: date), time: date.timeIntervalSinceReferenceDate)
+            let held = Held(
+                parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, focusEnd: focusEnd, actions: figurePreview?.actions,
+                travel: travel
+            )
+            SceneAnimationClock(
+                reach: layout.figureReach(at: parameters.position, travel: travel), holding: held, settles: { settles(at: $0) }
+            ) { frame in
+                figure(at: position(at: frame.date), time: frame.date.timeIntervalSinceReferenceDate, resumesHold: frame.resumesHold,
+                       logs: !frame.isHeld)
             }
         } else {
             figure(at: parameters.position, time: nil)
         }
+    }
+
+    /// What the moving figure shows apart from the time (its pose request without the time, and the segment it travels): the
+    /// clock holds a settled frame while this stays the same.
+    private struct Held: Equatable {
+        let parameters: SceneParameters
+        let slopeDegrees: Double
+        let focusEnd: Date?
+        let actions: FigureActions?
+        let travel: SceneFocusTimer.Travel?
+    }
+
+    /// Whether the frame just posed at `date` stays as it is: the pose source says its pose does, and the figure does not travel.
+    private func settles(at date: Date) -> Bool {
+        let travels: Bool = layout.showsGround && (travel?.moves(after: date) ?? false)
+        return !travels && poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate))
+    }
+
+    /// The pose request at `time` (nil: the still).
+    private func request(time: TimeInterval?, resumesHold: Bool = false) -> FigurePoseRequest {
+        FigurePoseRequest(
+            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
+            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions,
+            resumesHold: resumesHold
+        )
     }
 
     /// A walking segment's continuous position along the line (families with a ground line only).
@@ -47,22 +81,21 @@ struct WatercolorFigureLayer: View {
 
     /// The figure at `position`: its canvas (`WatercolorArt.figureCanvas` placed in the scene) and, over the drawn figure's
     /// own bounds, the figure's anchor (the widget's tap target, `.sceneFigureOverlay`).
-    private func figure(at position: Double, time: TimeInterval?) -> some View {
+    /// `resumesHold`: the first frame after the clock held one (`FigurePoseRequest.resumesHold`). `logs`: a tick of the clock, which
+    /// the frame log records (not the held frame drawn again).
+    private func figure(at position: Double, time: TimeInterval?, resumesHold: Bool = false, logs: Bool = true) -> some View {
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
-        let request = FigurePoseRequest(
-            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
-            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions
-        )
+        let poseRequest: FigurePoseRequest = request(time: time, resumesHold: resumesHold)
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
         return WatercolorFigure(
-            pose: poseSource.pose(for: request),
+            pose: poseSource.pose(for: poseRequest),
             style: WatercolorFigureStyle(parameters: parameters),
             placement: placement.relative(to: box.origin),
             size: box.size,
             theme: theme,
             silhouette: silhouette,
-            frameLog: time == nil ? nil : frameLog,
+            frameLog: time == nil || !logs ? nil : frameLog,
             frameTime: time
         )
         .overlay(alignment: .topLeading) {

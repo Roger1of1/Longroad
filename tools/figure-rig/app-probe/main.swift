@@ -345,6 +345,7 @@ func check() -> Int32 {
     checkWalkChanges()
     checkReleasePoses()
     checkPostures()
+    checkHold()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -1422,6 +1423,166 @@ func exportSeated(_ path: String, rate: Double, from: Double, to: Double, legacy
     ]
     print("app-probe export-seated: \(switches) tolerance switches")
     return write(document, to: path, what: "\(frames.count) frames")
+}
+
+// MARK: - The clock's hold (3 November 2026)
+
+/// One stretch of a scripted Home for `replayHold`: the figure asked for `frames` frames at 30 fps.
+struct HoldStep {
+    var posture: Posture
+    var slope: SlopeTier = .gentle
+    var bodyTier: Int = 0
+    var frames: Int
+    /// The picture out of sight: the clock's other pauses (the app not active, a sheet over Home, scrolled away).
+    var hidden = false
+    /// When the focus session shown last ended, in seconds after the replay's start.
+    var focusEnd: Double? = nil
+    /// The figure travels along the line (a session's walking segment): the figure layer never holds then.
+    var travels = false
+}
+
+/// What `replayHold` found.
+struct HoldReplay {
+    var drawn = 0, skipped = 0, hidden = 0
+    var mismatches: [String] = []
+}
+
+/// Replays `steps` from `t0` at 30 fps through two pose sources and the clock's hold, called as `SceneAnimationClock` calls it.
+/// `every` is asked at every frame in sight, as the clock asked before 3 November 2026. `held` is asked only at the frames the
+/// hold lets through, with `resumesHold` on the first `stale` frames after a hold ends: the clock reads the flag when its body
+/// runs, which can be a frame late. The held frame is drawn again once, at its own date, when the clock switches to it.
+/// Mismatches: a frame drawn differently, or a frame left out that is not the one on screen.
+func replayHold(_ steps: [HoldStep], every: RigPoseSource, held: RigPoseSource, stale: Int = 2, t0: Double = 3_000) -> HoldReplay {
+    struct Subject: Equatable {
+        let request: FigurePoseRequest
+        let travels: Bool
+    }
+    var out = HoldReplay()
+    var hold = SceneAnimationHold<Subject>()
+    var onScreen: FigurePose?
+    var wasHidden = false
+    var resumesLeft = 0
+    var k = 0
+    for (index, step) in steps.enumerated() {
+        for _ in 0..<step.frames {
+            let time = t0 + Double(k) / 30
+            k += 1
+            var asked = request(sceneParameters(slope: step.slope, bodyTier: step.bodyTier, posture: step.posture), time: time)
+            asked.focusEnd = step.focusEnd.map { t0 + $0 }
+            var key = asked
+            key.time = nil
+            let subject = Subject(request: key, travels: step.travels)
+            if step.hidden {
+                // The clock pauses as before; the hold ends when the pause starts.
+                if !wasHidden { hold.release() }
+                wasHidden = true
+                out.hidden += 1
+                continue
+            }
+            wasHidden = false
+            let before: FigurePose = every.pose(for: asked)
+            if hold.heldDate(for: subject) != nil {
+                out.skipped += 1
+                if before != onScreen { out.mismatches.append("step \(index), frame \(k): a frame left out differs from the one on screen") }
+                continue
+            }
+            if hold.resumes(subject) { resumesLeft = stale }
+            var resumed = asked
+            resumed.resumesHold = resumesLeft > 0
+            resumesLeft = max(0, resumesLeft - 1)
+            let now: FigurePose = held.pose(for: resumed)
+            out.drawn += 1
+            if now != before { out.mismatches.append("step \(index), frame \(k): drawn differently") }
+            onScreen = now
+            let settled: Bool = !step.travels && held.isSettled(asked)
+            hold.drew(settled: settled ? subject : nil, at: Date(timeIntervalSinceReferenceDate: time))
+            if let date = hold.heldDate(for: subject) {
+                var again = asked
+                again.time = date.timeIntervalSinceReferenceDate
+                if held.pose(for: again) != now { out.mismatches.append("step \(index), frame \(k): the held frame drawn again differs") }
+            }
+        }
+    }
+    return out
+}
+
+/// Finds the stretch's hand-over for every walk the steps ask for, so no background task finds one during a replay.
+func prepareHandovers(_ source: RigPoseSource, for steps: [HoldStep]) {
+    guard let clip = source.stretch else { return }
+    for step in steps {
+        let walk = RigPoseSource.parameters(for: request(sceneParameters(slope: step.slope, bodyTier: step.bodyTier, posture: step.posture), time: 0))
+        if !source.knowsHandover(walk, clip: clip) { source.prepareHandover(walk, clip: clip) }
+    }
+}
+
+/// The clock stops while nothing moves (`SceneAnimationHold`): a scripted Home through walking, reading, standing on two slopes,
+/// out of sight, travelling, a session's end with its stretch, and a new body, replayed with every frame and with the hold.
+/// Every frame drawn is the frame drawn before; every frame left out is the frame on screen; most frames of the drawn
+/// postures are left out. The same holds with the trigger table on and with a posture of clips. Without `resumesHold` the walk
+/// after a hold would cut, so the flag is needed.
+func checkHold() {
+    // Seconds from the start: 60 + 300 + 90 + 120 + 60 + 45 + 60 + 30 + 90 + 60 + 60 frames = 32.5 s before the session's end.
+    let end = 32.5
+    let steps: [HoldStep] = [
+        HoldStep(posture: .walking, frames: 60),
+        HoldStep(posture: .reading, frames: 300),                              // blends into the drawn pose, then held
+        HoldStep(posture: .walking, frames: 90),                               // from the held pose: blended, as before
+        HoldStep(posture: .standing, frames: 120),
+        HoldStep(posture: .standing, slope: .uphill, frames: 60),              // a new slope: drawn once, held at once
+        HoldStep(posture: .standing, slope: .uphill, frames: 45, hidden: true),
+        HoldStep(posture: .standing, slope: .uphill, frames: 60),              // back in sight: drawn afresh, then held
+        HoldStep(posture: .walking, slope: .uphill, frames: 30, hidden: true), // a change out of sight: no blend after, as before
+        HoldStep(posture: .walking, slope: .uphill, frames: 90),
+        HoldStep(posture: .resting, frames: 60, travels: true),                // travelling: every frame drawn
+        HoldStep(posture: .resting, frames: 60),
+        HoldStep(posture: .walking, frames: 150, focusEnd: end),              // the stretch after a session, then the walk
+        HoldStep(posture: .reading, frames: 90, focusEnd: end),
+        HoldStep(posture: .walking, bodyTier: 2, frames: 60, focusEnd: end),
+    ]
+    let staticFrames: Int = steps.filter { !$0.hidden && !$0.travels && $0.posture != .walking }.reduce(0) { $0 + max(0, $1.frames - 20) }
+    func replay(_ make: () -> RigPoseSource, stale: Int = 2) -> HoldReplay {
+        let every = make(), held = make()
+        prepareHandovers(every, for: steps)
+        prepareHandovers(held, for: steps)
+        return replayHold(steps, every: every, held: held, stale: stale)
+    }
+    let product = replay { RigPoseSource() }
+    expect(product.mismatches.isEmpty, "the hold: \(product.mismatches.prefix(5))")
+    expect(product.skipped >= staticFrames, "the hold leaves out most frames of the drawn postures: \(product.skipped) of at least \(staticFrames)")
+    print("the clock's hold: \(product.drawn) frames drawn, \(product.skipped) left out (each the frame on screen), \(product.hidden) out of sight; every drawn frame as before")
+    let prompt = replay({ RigPoseSource() }, stale: 1)
+    expect(prompt.mismatches.isEmpty && prompt.skipped == product.skipped, "the hold with the flag on the first frame only: \(prompt.mismatches.prefix(3))")
+    let unflagged = replay({ RigPoseSource() }, stale: 0)
+    expect(!unflagged.mismatches.isEmpty, "without resumesHold the posture change after a hold would differ (it would cut)")
+    print("without resumesHold: \(unflagged.mismatches.count) frames would differ (the walk after a hold would cut)")
+    let triggered = replay { RigPoseSource(triggers: .recommended) }
+    expect(triggered.mismatches.isEmpty, "the hold with the trigger table: \(triggered.mismatches.prefix(5))")
+    expect(triggered.skipped > 0 && triggered.skipped < product.skipped, "with the trigger table the standing and seated figure keep their frames: \(triggered.skipped)")
+    let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
+    var manifest = FigurePostures.builtIn
+    manifest.figures["young"]?.postures["reading"] = .clips(clips)
+    let seated = manifest.checked(against: .bundled)
+    let sitting = replay { RigPoseSource(postures: seated) }
+    expect(sitting.mismatches.isEmpty, "the hold with a posture of clips: \(sitting.mismatches.prefix(5))")
+    expect(sitting.skipped < product.skipped, "a posture of clips is never held: \(sitting.skipped)")
+
+    // The hold's own rules.
+    var hold = SceneAnimationHold<Int>()
+    let t = Date(timeIntervalSinceReferenceDate: 5)
+    expect(hold.heldDate(for: 1) == nil && !hold.resumes(1), "nothing held at first")
+    hold.drew(settled: nil, at: t)
+    expect(hold.heldDate(for: 1) == nil, "a moving frame is not held")
+    hold.drew(settled: 1, at: t)
+    expect(hold.heldDate(for: 1) == t && !hold.resumes(1), "a settled frame is held while its subject stays")
+    expect(hold.heldDate(for: 2) == nil && hold.resumes(2), "a new subject draws, resuming from the held picture")
+    hold.release()
+    expect(hold.heldDate(for: 1) == nil && !hold.resumes(2), "out of sight: released")
+    // Travelling: before the segment, during it, after it; a segment that goes nowhere does not move.
+    let start = Date(timeIntervalSinceReferenceDate: 100)
+    let travel = SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.2, to: 0.6)
+    expect(travel.moves(after: start.addingTimeInterval(-5)) && travel.moves(after: start.addingTimeInterval(30)), "a segment moves before and while it runs")
+    expect(!travel.moves(after: start.addingTimeInterval(60)), "a segment that has ended does not move")
+    expect(!SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.4, to: 0.4).moves(after: start), "a segment that goes nowhere")
 }
 
 // MARK: - main

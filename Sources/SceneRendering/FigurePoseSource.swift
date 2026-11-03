@@ -20,6 +20,10 @@ struct FigurePoseRequest: Sendable, Equatable {
     /// or nil: the walk and the drawn pose, as before (and the product's trigger table, `FigurePoseSources.triggers`, once
     /// Roger turns it on).
     var actions: FigureActions? = nil
+    /// Whether this moving request follows a frame that the clock held on screen until now. The clock stops while nothing moves
+    /// (`SceneAnimationHold`), so it asked for no frames in between. The pose source then counts the pose drawn last as shown
+    /// until this request, as though frames had come every 1/30 s: a posture change blends from it.
+    var resumesHold: Bool = false
 }
 
 /// What a figure plays instead of the walk and the drawn pose (`RigPoseSource` keeps a `FigureActionStage` for it).
@@ -43,6 +47,15 @@ struct FigureActions: Sendable, Hashable {
 /// were asked for either.
 protocol FigurePoseSource: Sendable {
     func pose(for request: FigurePoseRequest) -> FigurePose
+
+    /// Whether the pose just drawn for `request` (a moving request, asked for with `pose(for:)` first) is the pose at every later
+    /// time while the request stays the same apart from its time. If so, the clock may stop asking until the request changes
+    /// (`SceneAnimationHold`). The default is false: the clock asks every frame.
+    func isSettled(_ request: FigurePoseRequest) -> Bool
+}
+
+extension FigurePoseSource {
+    func isSettled(_ request: FigurePoseRequest) -> Bool { false }
 }
 
 /// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the drawn pose for the rest.

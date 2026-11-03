@@ -26,5 +26,11 @@ extension SceneFocusTimer {
         public func position(at date: Date) -> Double {
             from + (to - from) * fraction(at: date)
         }
+
+        /// Whether the position still changes at or after `date`: the segment goes somewhere and has not ended. Before it starts
+        /// it counts as moving, so the app screen's clock keeps drawing and the figure sets off on time (`SceneAnimationHold`).
+        public func moves(after date: Date) -> Bool {
+            from != to && date < interval.upperBound
+        }
     }
 }

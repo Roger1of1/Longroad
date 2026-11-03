@@ -24,6 +24,10 @@ import Synchronization
 ///   (`FigureRigFrame.blended`; the drawn pose as a skeleton, `FigureRigFrame.drawn`), as the stretch's hand-over and a walk's
 ///   change of body are; the cut it replaces moved the hip 16–48 PSD px (1.5–4.5 pt) in one frame. A blend draws every part's
 ///   own art; a change into or out of the stretch at a focus session's end still cuts. Stills never blend.
+/// - **Settled** (`isSettled(_:)`, 3 November 2026): a moving drawn pose with no posture change under way does not move, so the
+///   clock holds its frame instead of asking 30 times a second (`SceneAnimationHold`). The first request after the hold says so
+///   (`resumesHold`), and the drawn pose then counts as shown until that request. So a posture change that follows the hold
+///   blends from it, as one did when every frame was asked for.
 /// - **Moving** (`time` set): one rig per walk, advanced to the request's time (seconds since the reference date, the same
 ///   clock for every view, so a walk shared by two views is one figure). A new rig starts `FigureRig.warmUpCycles` cycles before
 ///   its first request, so the figure is already walking, springs settled, when it first shows, at the phase the walk shown
@@ -138,8 +142,9 @@ final class RigPoseSource: FigurePoseSource {
             }
             let source = Source(plan(for: request), request: request, stretch: stretch)
             let walk: WalkParameters = Self.parameters(for: request), clip: FigureClip? = stretch, blends: Bool = blendsPostures
+            let resumes: Bool = request.resumesHold
             let (pose, prepare) = caches.withLock { c -> (FigurePose, Bool) in
-                (c.movingPose(source, at: time, blends: blends), clip.map { c.needsHandover(walk, clip: $0) } ?? false)
+                (c.movingPose(source, at: time, blends: blends, resumes: resumes), clip.map { c.needsHandover(walk, clip: $0) } ?? false)
             }
             if prepare, let clip {
                 // The stretch's hand-over, found off the main thread long before the session ends (backlog: about 860 player
@@ -156,6 +161,18 @@ final class RigPoseSource: FigurePoseSource {
         case .clips(let clips):
             return caches.withLock { $0.postureStill(Self.parameters(for: request), clips) }
         }
+    }
+
+    /// Whether the moving pose just drawn for `request` stays as it is while the request does: the drawn pose, with no posture
+    /// change under way, no actions, and the trigger table not counting a seated figure's time. The clock then holds the frame
+    /// (`SceneAnimationHold`). The walk, a stretch, a blend and a posture's clips always move.
+    func isSettled(_ request: FigurePoseRequest) -> Bool {
+        guard let time = request.time, time.isFinite, actions(for: request) == nil else { return false }
+        // With the trigger table on, the long-seated cue counts a seated figure's frames (`FigureCueDetector`).
+        if triggers != nil && request.parameters.posture == .reading { return false }
+        guard case .drawn = plan(for: request) else { return false }
+        let drawn = Source(.drawn, request: request, stretch: stretch)
+        return caches.withLock { $0.transition == nil && $0.shown?.source == drawn }
     }
 
     /// What a moving request draws: the walk (with its stretch after a focus session), the drawn pose, or a posture's stage.
@@ -348,8 +365,10 @@ final class RigPoseSource: FigurePoseSource {
         // MARK: Postures
 
         /// A moving request's pose from `source`: as the source draws it, or, while the posture changes, the old source let go
-        /// and then blended into the new one.
-        mutating func movingPose(_ source: Source, at time: Double, blends: Bool) -> FigurePose {
+        /// and then blended into the new one. `resumes`: the source drawn last stayed on screen until now, held by the clock
+        /// (`FigurePoseRequest.resumesHold`), so it counts as shown at `time`.
+        mutating func movingPose(_ source: Source, at time: Double, blends: Bool, resumes: Bool = false) -> FigurePose {
+            if resumes, let last = shown, last.time <= time { shown = (last.source, time) }
             defer { shown = (source, time) }
             if blends, let last = shown, last.source.kind != source.kind, time >= last.time, time - last.time <= Walk.showing,
                !stretches(last.source, at: time), !stretches(source, at: time) {
