@@ -1509,17 +1509,19 @@ docs) were traced through their callers; each fix below was checked against the 
     toolchain); xctrace's export format is Apple's and undocumented.
   - **CI on Linux** (`.github/workflows/figure-linux.yml`, on pushes and pull requests that touch the figure). It runs on an
     Ubuntu 24.04 runner: Swift 6.2 from `tools/linux-check/setup-swift.sh`, Python 3.13 with numpy 2.5.3 and Pillow 12.3.0,
-    and Node 22, the cloud sessions' versions. The steps are FigureRig's and SceneEngine's 393 tests
+    and Node 22, the cloud sessions' versions. The steps are FigureRig's and SceneEngine's tests (410 after the merge)
     (`tools/figure-rig/ci-tests.sh`, a lean package of four targets and two test targets, about 2 minutes against the full
     check's 7 to build), `node tools/test_player.js`, `intake.py --check` and `app-probe/run.sh check`. Only GitHub's own
     actions. Each step was run here on the same OS (Ubuntu 24.04, glibc 2.39), on an export of the branch's committed tree:
     about 4 minutes after Swift is installed. The workflow itself has not run on GitHub: it runs once the branch is pushed.
-  - **Validation (Linux):** `run.sh` 2,787 tests in 414 suites, all passed, exit 0 (`SignpostGuardTests` with the shared
-    signposter). `app-typecheck/run-all.sh` status 0: App and Widget in four configurations and through SIL, 0 errors and 0
-    warnings; UITests show only their 6 known Linux gaps. SceneRendering's tests (`SceneAnimationHoldTests`,
-    `SceneEnergyTests`, the `RigPoseSource` suites, `SceneRenderingPackageTests`) type-check clean with its sources against the
-    stubs, 0 warnings; the three pixel-reading files lack stub APIs, as before. `app-probe/run.sh check` all passed: release
-    poses as before, the hold's replay, the energy table, no holes in the seams. `intake.py --check` is clean.
+  - **Validation (Linux, on the merged head):** `run.sh` 2,825 tests in 419 suites, all passed, exit 0 (`SignpostGuardTests`
+    with the shared signposter, `PlaybackTests` with the gate's new rules). `app-typecheck/run-all.sh` status 0: App and Widget
+    in four configurations and through SIL, 0 errors and 0 warnings; UITests show only their 6 known Linux gaps. Every
+    SceneRenderingTests file type-checks clean, 0 warnings (the GPU lane's stubs now cover the pixel reads):
+    `SceneAnimationHoldTests` with the mesh replay, `SceneEnergyTests` and `FigureMetalRenderingTests`. `app-probe/run.sh check`
+    all passed: release poses as before, the hold's replay for strips and for mesh frames (639 frames left out either way, every
+    drawn frame as before), the energy table, the mesh poses, no holes in the seams. `tools/figure-rig/ci-tests.sh` passed 410
+    tests and `intake.py --check` is clean.
   - **Needs the Mac or a phone:** the Mac round (SceneRenderingTests, zero-warning builds, UI tests). On a phone: that a held
     frame costs nothing (Power Profiler, held against walking), the frame intervals and hitches, 15 fps under Low Power Mode,
     and the measurement script against the real xctrace.
