@@ -115,11 +115,19 @@ def ours(cells):
     return (not subsystem or subsystem == SUBSYSTEM) and (not category or category == CATEGORY)
 
 
+def has_name(table):
+    return 'name' in table.columns or 'signpost-name' in table.columns
+
+
+def signpost_name(cells):
+    return label(first(cells, 'name', 'signpost-name'))
+
+
 def signpost_intervals(tables):
     """{name: [(start s, duration s, message)]} from an interval table, else from Begin/End events paired by name and id."""
     intervals = {}
     for table in tables:
-        if 'start' in table.columns and 'duration' in table.columns and 'name' in table.columns:
+        if 'start' in table.columns and 'duration' in table.columns and has_name(table):
             for cells in table.rows:
                 if not ours(cells):
                     continue
@@ -127,11 +135,11 @@ def signpost_intervals(tables):
                 if start is None or duration is None:
                     continue
                 message = label(first(cells, 'start-message', 'message', 'begin-message'))
-                intervals.setdefault(label(cells.get('name')), []).append((start / 1e9, duration / 1e9, message))
+                intervals.setdefault(signpost_name(cells), []).append((start / 1e9, duration / 1e9, message))
     if intervals:
         return intervals
     for table in tables:
-        if 'event-type' not in table.columns or 'name' not in table.columns:
+        if 'event-type' not in table.columns or not has_name(table):
             continue
         open_ = {}
         for cells in table.rows:
@@ -139,7 +147,7 @@ def signpost_intervals(tables):
                 continue
             time = number(first(cells, 'time', 'event-time', 'start'))
             kind = label(cells.get('event-type')).lower()
-            name = label(cells.get('name'))
+            name = signpost_name(cells)
             key = (name, label(first(cells, 'identifier', 'signpost-id')))
             if time is None:
                 continue
@@ -161,7 +169,7 @@ def signpost_events(tables):
             if ours(cells) and label(cells.get('event-type')).lower() == 'event':
                 time = number(first(cells, 'time', 'event-time'))
                 if time is not None:
-                    events.append((time / 1e9, label(cells.get('name')), label(first(cells, 'message', 'format-string'))))
+                    events.append((time / 1e9, signpost_name(cells), label(first(cells, 'message', 'format-string'))))
     return sorted(events)
 
 
