@@ -1465,6 +1465,16 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Official TS-6 realism runs on Roger's Mac (`bb81c6f6`, 2 November 2026, the Mac round session through Remote Control, after
+  the close-out on `421da007`).** `EngineReplayCLI --realism` with the presets apple, apple-holdout, full and holdout wrote
+  sections 40a, 40ah, 40 and 40h of `docs/replay-results.md` (183, 183, 430 and 431 s). At the digits shown they equal the Linux
+  preview: Apple Watch V1a (persistent wear) detects 38.2 % (219/574) of infection clusters against production's 43.0 % (247/574)
+  on the tuning seeds and 38.5 % (223/579) against 46.6 % (270/579) on the holdout seeds, with 1.45 (1.59) red events per active
+  person-year against 1.73 (1.78); WHOOP V7 62.2 % against 67.9 %, V7r (real wear) 56.8 %; every row within every 37.Ω budget.
+  The gate's dumps on macOS reproduce the realism record: production misses most targets (as TS-6 found), V7 is inside on every
+  tested target and guard, V7a is outside on T4.1a (wrist temperature within-person SD 0.541) and T4.2a (lag-1 0.158), so V7ar
+  stays unrun. Readings only (preregistration section 9); nothing is adopted. Not in this run: the CLOCK_SHIFT lab fix (acute-gap
+  lane), so section 40's H-table rows still carry it; the next official replay notes it.
 - **lr-inspect section 16, "Unlabelled level shifts in shadow (RD-2)" (3 November 2026; Roger's answer of the same day: RD-2
   stays in shadow, read it on a copy of his store).** `InspectCore.LevelShiftShadowSection`. Shadow only: no engine output,
   version (ModelEngine 2.19.0) or fingerprint changed, no RD-2 setting changed, nothing stored or shown in the app.
