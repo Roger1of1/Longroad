@@ -51,6 +51,8 @@ public struct FigureMeshDraw: Sendable, Equatable {
         /// Four vertices of the draw list from `firstVertex` (top-left, top-right, bottom-left, bottom-right), a triangle strip:
         /// an attachment drawn over a box of its own.
         case quad(firstVertex: Int)
+        /// Vertices of the draw list, three a triangle: a rigid part that a version 5 deformation bends, drawn from its lattice.
+        case vertices(Range<Int>)
     }
 
     public let part: FigurePart
@@ -77,7 +79,8 @@ public struct FigureMeshDraw: Sendable, Equatable {
 /// - a bending part is its triangles (both of a folding part's layers in one call: with normal blending that is the same as
 ///   drawing them in turn), its vertices sampling the image it draws; a rigid part's own image is its one quad of the mesh; a
 ///   rigid part's attachment is a quad over the attachment's own rect, placed by the part's map (`FigureMeshFrame.Item.map`), as
-///   the strips clip it.
+///   the strips clip it; a rigid part that a version 5 deformation bends is its lattice (`FigureMesh.Lattice`, over the box and
+///   past it, so an attachment's own rect is covered too), each corner where the frame put it, sampling the image it draws.
 public struct FigureMeshArt: Sendable {
     /// What one draw samples.
     public enum Image: Hashable, Sendable {
@@ -126,8 +129,11 @@ public struct FigureMeshArt: Sendable {
         attachmentUV = byKey
     }
 
-    /// The most vertices one frame's draw list writes: the mesh's, then four for each part drawn as a quad of its own.
-    public var vertexCapacity: Int { mesh.vertexCount + 4 * mesh.parts.count }
+    /// The most vertices one frame's draw list writes: the mesh's, then four for each part drawn as a quad of its own, or, for a
+    /// deformed rigid part, three for each triangle of its lattice.
+    public var vertexCapacity: Int {
+        mesh.vertexCount + mesh.parts.reduce(0) { total, part in total + max(4, part.lattice?.indices.count ?? 0) }
+    }
 
     /// A part-space point's texture coordinates in an image covering `rect` of that space.
     static func uv(_ local: SIMD2<Float>, in rect: RigRect) -> SIMD2<Float> {
@@ -158,7 +164,15 @@ public struct FigureMeshArt: Sendable {
         for item in frame.items {
             guard let (image, rect) = image(for: item) else { continue }
             let part = mesh.parts[item.meshPart]
-            if part.bends {
+            if let corners = item.lattice, let lattice = part.lattice, corners.count == lattice.local.count {
+                let first = next
+                for index in lattice.indices {
+                    let k = Int(index)
+                    vertices[next] = FigureMeshVertex(position: corners[k], uv: Self.uv(lattice.local[k], in: rect))
+                    next += 1
+                }
+                draws.append(FigureMeshDraw(part: item.part, image: image, primitive: .vertices(first..<next)))
+            } else if part.bends {
                 if case .attachment(let key) = image, let uv = attachmentUV[key] {
                     for (k, v) in part.vertices.enumerated() { vertices[v].uv = uv[k] }
                 }
@@ -187,11 +201,14 @@ public struct FigureMeshArt: Sendable {
     public func drawList(_ frame: FigureMeshFrame) -> (vertices: [FigureMeshVertex], draws: [FigureMeshDraw]) {
         var vertices = [FigureMeshVertex](repeating: FigureMeshVertex(position: .zero, uv: .zero), count: vertexCapacity)
         let draws = vertices.withUnsafeMutableBufferPointer { drawList(frame, into: $0) }
-        let quads = draws.reduce(0) { count, draw in
-            if case .quad = draw.primitive { return count + 4 }
-            return count
+        let extra = draws.reduce(0) { count, draw in
+            switch draw.primitive {
+            case .quad: count + 4
+            case .vertices(let range): count + range.count
+            case .triangles: count
+            }
         }
-        vertices.removeLast(vertexCapacity - mesh.vertexCount - quads)
+        vertices.removeLast(vertexCapacity - mesh.vertexCount - extra)
         return (vertices, draws)
     }
 }

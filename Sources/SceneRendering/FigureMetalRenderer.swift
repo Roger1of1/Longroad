@@ -26,7 +26,8 @@ import QuartzCore
 ///   interpolation, and smaller drawings get the mipmaps. P3's pixel comparison is where to tune it.
 /// - **A frame:** one render pass cleared to transparent, one pipeline, one draw call per part (about 20), the vertex data
 ///   (`FigureMeshVertex`, 16 bytes each, about 44 KB) written into the next of three shared buffers. A frame for which no buffer is
-///   free is skipped, never waited for on the main thread.
+///   free is skipped, never waited for on the main thread. A rigid part that a version 5 deformation bends is a triangle list of
+///   its lattice (`FigureMeshDraw.Primitive.vertices`).
 final class FigureMetalRenderer: @unchecked Sendable {
     /// The drawable's pixel format (non-sRGB: blending on encoded values, as `Canvas`).
     static let pixelFormat: MTLPixelFormat = .bgra8Unorm
@@ -271,6 +272,8 @@ final class FigureMetalRenderer: @unchecked Sendable {
                 )
             case .quad(let first):
                 encoder.drawPrimitives(type: .triangleStrip, vertexStart: first, vertexCount: 4)
+            case .vertices(let range):
+                encoder.drawPrimitives(type: .triangle, vertexStart: range.lowerBound, vertexCount: range.count)
             }
         }
         encoder.endEncoding()

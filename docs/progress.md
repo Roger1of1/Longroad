@@ -1492,6 +1492,12 @@ docs) were traced through their callers; each fix below was checked against the 
     looks. If it fails: the plan's first fallback (edge and rim in the Metal pass, the layer between the mask and the recess), not
     the second, because the recess shadow (up to 0.39 alpha within 8 pt of the insets) must stay over the figure.
     [research/2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md).
+  - **Version 5 deformations on the mesh** (after merging the drop-in readiness lane, `1f5319ed`): `FigureMesh` displaces a
+    deformed part's rest points before skinning them, with the strips' function (`FigureSkin.deform(_:_:displacedBy:)`); a deformed
+    rigid part is drawn from a lattice over its box and 24 px past it (`FigureMesh.Lattice`, as the strips' rigid lattice), and the
+    draw list draws it as a triangle list. `MeshDeformTests` (3) on the fixture's `v5_deform`: the lab's deformed meshes within
+    0.0007 px, the Metal path's mesh within 2.79 px of the `Canvas` path's strips (1,855 points; the strips' tolerance is 3 px), the
+    far hand on its lattice. A frame without a deformation is placed as before, bit for bit (the mesh goldens unchanged).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".

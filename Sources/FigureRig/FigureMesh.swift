@@ -84,11 +84,49 @@ public struct FigureMesh: Sendable {
         let cellArea: Double
         /// Per grid cell (row by row), where its first triangle starts in `indices`, or -1 for a cell left out.
         let cellStarts: [Int32]
+        /// A rigid part's lattice for frames whose version 5 deformation bends it; nil for a bending part.
+        public let lattice: Lattice?
 
         /// The grid's cell size (PSD px).
         public var cellWidth: Double { box.width / Double(columns) }
         public var cellHeight: Double { box.height / Double(rows) }
         public var triangleCount: Int { indices.count / 3 }
+    }
+
+    /// A rigid part's lattice for a frame whose version 5 deformation (clips/FORMAT.md, "Deform (v5)") bends what is otherwise one
+    /// quad: a grid over the part's box and `StripLayout.rigidReach` past it (the attachments' images reach up to 16 px past the
+    /// box), every cell kept, each corner on the part's bone, as the strips' `StripLayout.rigidLattice` covers it. A frame that
+    /// deforms the part places its corners (`FigureMeshFrame.Item.lattice`) and the part is drawn from it.
+    public struct Lattice: Sendable {
+        /// The corners' part-space points (PSD px from the part's top-left; outside the box by up to `StripLayout.rigidReach`).
+        public let local: [SIMD2<Float>]
+        /// Three a triangle, into `local`: each cell's `(a, b, c), (b, d, c)`, row by row.
+        public let indices: [UInt16]
+        /// The corners' rest points (lab space).
+        let rest: [Vec2]
+
+        init(_ part: FigurePart, box: RigRect, side: Double, most: Int) {
+            let pad = StripLayout.rigidReach
+            let width = box.width + 2 * pad, height = box.height + 2 * pad
+            let nx = max(2, min(most, Int((width / side).rounded(.up)))), ny = max(2, min(most, Int((height / side).rounded(.up))))
+            var local: [SIMD2<Float>] = [], rest: [Vec2] = [], indices: [UInt16] = []
+            for j in 0...ny {
+                for i in 0...nx {
+                    let point = Vec2(x: -pad + width * Double(i) / Double(nx), y: -pad + height * Double(j) / Double(ny))
+                    local.append(SIMD2<Float>(Float(point.x), Float(point.y)))
+                    rest.append(StripLayout.rest(point, box: box))
+                }
+            }
+            for j in 0..<ny {
+                for i in 0..<nx {
+                    let a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1
+                    for v in [a, b, c, b, d, c] { indices.append(UInt16(v)) }
+                }
+            }
+            self.local = local
+            self.indices = indices
+            self.rest = rest
+        }
     }
 
     /// A strip squeezed under this share of its area splits its part's layer in `WatercolorFigure` (SceneRendering's
@@ -198,9 +236,10 @@ public struct FigureMesh: Sendable {
                 }
             }
             precondition(local.count <= Int(UInt16.max) + 1, "FigureMesh: more vertices than UInt16 indices reach")
+            let lattice: Lattice? = bends ? nil : Lattice(part, box: box, side: cells.other, most: cells.most)
             parts.append(Part(part: part, box: box, columns: nx, rows: ny, bends: bends, vertices: firstVertex..<local.count,
                               indices: firstIndex..<indices.count, rigid: FigureSkin.rigidBone(part), rowStarts: rowStarts,
-                              cellArea: cellWidth * cellHeight, cellStarts: cellStarts))
+                              cellArea: cellWidth * cellHeight, cellStarts: cellStarts, lattice: lattice))
         }
         self.parts = parts
         self.local = local
@@ -247,11 +286,18 @@ public struct FigureMesh: Sendable {
         var isDrawable = true
         /// Where a folding part's second layer starts in `indices`.
         var crease: Int?
+        /// A deformed rigid part's lattice corners (figure space).
+        var lattice: [SIMD2<Float>]?
     }
 
     /// Every vertex in figure space (PSD px, y down) for `skin`, moved by `offset`, written to `out` (`vertexCount` entries);
-    /// per part (in `parts` order) its map, whether it can be drawn and where it folds.
-    func place(_ skin: FigureSkin, offset: Vec2 = .zero, into out: UnsafeMutableBufferPointer<SIMD2<Float>>) -> [Placed] {
+    /// per part (in `parts` order) its map, whether it can be drawn and where it folds. With a version 5 `deformation`, each
+    /// vertex of a part it deforms is first displaced in its rest pose and then skinned with its own weights (the strips'
+    /// `StripLayout.pose(_:deformation:)` against the same function, `FigureSkin.deform(_:_:displacedBy:)`); a deformed rigid
+    /// part is placed on its lattice. Without one, every vertex is placed as before, bit for bit.
+    func place(
+        _ skin: FigureSkin, offset: Vec2 = .zero, deformation: FigureDeformation? = nil, into out: UnsafeMutableBufferPointer<SIMD2<Float>>
+    ) -> [Placed] {
         precondition(out.count >= vertexCount, "FigureMesh: the position buffer is too small")
         var toFigure = skin.joints.toFigure
         toFigure.tx += offset.x
@@ -260,10 +306,17 @@ public struct FigureMesh: Sendable {
         result.reserveCapacity(parts.count)
         for part in parts {
             var placed = Placed()
+            let terms: [DeformTerm]? = deformation?.parts[part.part].flatMap { $0.isEmpty ? nil : $0 }
             if part.bends {
                 var finite = true
                 for v in part.vertices {
-                    let p = toFigure.apply(skin.deform(rest[v], bindings[v]))
+                    let skinned: Vec2
+                    if let terms {
+                        skinned = skin.deform(rest[v], bindings[v], displacedBy: FigureDeformation.displacement(terms, at: rest[v]))
+                    } else {
+                        skinned = skin.deform(rest[v], bindings[v])
+                    }
+                    let p = toFigure.apply(skinned)
                     finite = finite && p.x.isFinite && p.y.isFinite
                     out[v] = SIMD2<Float>(Float(p.x), Float(p.y))
                 }
@@ -277,6 +330,16 @@ public struct FigureMesh: Sendable {
                 }
                 placed.map = map
                 placed.isDrawable = [map.a, map.b, map.c, map.d, map.tx, map.ty].allSatisfy(\.isFinite)
+                if let terms, let lattice = part.lattice {
+                    var binding = FigureSkin.Binding()
+                    binding.add(part.rigid, 1)
+                    let corners: [SIMD2<Float>] = lattice.rest.map { r in
+                        let p = toFigure.apply(skin.deform(r, binding, displacedBy: FigureDeformation.displacement(terms, at: r)))
+                        return SIMD2<Float>(Float(p.x), Float(p.y))
+                    }
+                    placed.lattice = corners
+                    placed.isDrawable = placed.isDrawable && corners.allSatisfy { $0.x.isFinite && $0.y.isFinite }
+                }
             }
             result.append(placed)
         }
@@ -301,16 +364,16 @@ public struct FigureMesh: Sendable {
     }
 
     /// One frame: `skin`'s vertices moved by `offset`, the parts with `attachments` (a part's file name to an attachment name),
-    /// in `order` (a clip's draw order; nil, the rig's).
+    /// in `order` (a clip's draw order; nil, the rig's), deformed by a version 5 `deformation` (nil: none).
     func frame(_ skin: FigureSkin, attachments: [String: String] = [:], order: FigureClip.DrawOrder? = nil,
-               offset: Vec2 = .zero) -> FigureMeshFrame {
+               offset: Vec2 = .zero, deformation: FigureDeformation? = nil) -> FigureMeshFrame {
         var positions = [SIMD2<Float>](repeating: .zero, count: vertexCount)
-        let placed = positions.withUnsafeMutableBufferPointer { place(skin, offset: offset, into: $0) }
+        let placed = positions.withUnsafeMutableBufferPointer { place(skin, offset: offset, deformation: deformation, into: $0) }
         var items: [FigureMeshFrame.Item] = parts.indices.map { k in
             let part = parts[k]
             let layers = placed[k].crease.map { [part.indices.lowerBound..<$0, $0..<part.indices.upperBound] } ?? [part.indices]
             return FigureMeshFrame.Item(part: part.part, meshPart: k, attachment: attachments[part.part.rawValue], map: placed[k].map,
-                                        layers: layers, isDrawable: placed[k].isDrawable)
+                                        layers: layers, isDrawable: placed[k].isDrawable, lattice: placed[k].lattice)
         }
         if let order {
             let names = ArtSet.order(items.map(\.part.rawValue), order.moves)
@@ -342,6 +405,9 @@ public struct FigureMeshFrame: Sendable, Equatable {
         public var layers: [Range<Int>]
         /// False when a joint is not finite: a vertex is not, and the part is not drawn (the strips skip such a strip).
         public var isDrawable: Bool
+        /// A rigid part that a version 5 deformation bends this frame: its lattice's corners in figure space
+        /// (`FigureMesh.Part.lattice`, the same order), drawn instead of its quad. nil otherwise.
+        public var lattice: [SIMD2<Float>]? = nil
 
         /// Whether the part is hidden this frame.
         public var isHidden: Bool { attachment == PartPose.hidden }
@@ -397,10 +463,11 @@ extension FigureActionPlayer {
         return Self.meshFrame(frame, flex: flex, mesh: mesh)
     }
 
-    /// A frame as mesh vertices, as `pose(_:flex:layout:)` draws it in strips.
+    /// A frame as mesh vertices, as `pose(_:flex:layout:)` draws it in strips (its version 5 deformation included).
     static func meshFrame(_ frame: PlayerFrame, flex: Double, mesh: FigureMesh, offset: Vec2 = .zero) -> FigureMeshFrame {
         let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
-        return mesh.frame(skin, attachments: frame.attachments(.firstPSD), order: frame.drawOrder, offset: offset)
+        return mesh.frame(skin, attachments: frame.attachments(.firstPSD), order: frame.drawOrder, offset: offset,
+                          deformation: FigureDeformation(frame.deform))
     }
 }
 
