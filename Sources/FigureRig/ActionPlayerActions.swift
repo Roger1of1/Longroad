@@ -27,6 +27,9 @@ struct PlayableClip: Sendable {
     /// Version 4, `overlap`: each channel's lag (s, the lab's `OVERLAP_LAG` × overlap; 0 for none) and its bone's index.
     let channelLag: [Double]
     let channelBone: [Int]
+    /// Version 5: each deformed part (by the clip's part or slot name, in name order), its lattice and shapes, and the lag of
+    /// the bone it is drawn on (s, the lab's `OVERLAP_LAG` of `DEFORM_BONE` × overlap; 0 for none) and that bone's index.
+    let deforms: [(part: String, lag: Double, bone: Int, lattice: DeformLattice, shapes: [FigureClip.Deform.Shape])]
 
     /// The lab's `OVERLAP_LAG` and `OVERLAP_IK` (FORMAT.md, "Overlap").
     static let overlapLag: [FigureClip.Bone: Double] = [.neck: 0.02, .head: 0.04, .farm0: 0.03, .hand0: 0.06, .farm1: 0.03, .hand1: 0.06]
@@ -54,6 +57,11 @@ struct PlayableClip: Sendable {
         channelBone = channels.map { ChannelPose.bone[$0.index].index }
         channelLag = channels.map { overlap > 0 ? (Self.overlapLag[ChannelPose.bone[$0.index]] ?? 0) * overlap : 0 }
         maskBones = FigureClip.Bone.allCases.compactMap { b in clip.mask[b].map { (b.index, $0) } }
+        deforms = (clip.deform ?? [:]).keys.sorted().map { part in
+            let d = clip.deform![part]!, bone = FigureClip.deformBone[part]
+            let lag = overlap > 0 ? (bone.flatMap { Self.overlapLag[$0] } ?? 0) * overlap : 0
+            return (part, lag, bone?.index ?? 0, d.lattice, d.shapes)
+        }
         targets = clip.ikOrder.compactMap { e in clip.ik[e].map { (e, $0) } }
         swaps = clip.swaps.keys.sorted().map { ($0, clip.swaps[$0]!) }
         canInterruptTimes = clip.events.filter { $0.name == "canInterrupt" }.map(\.t)
@@ -87,6 +95,29 @@ struct PlayableClip: Sendable {
         var tb = t - lag
         if wrapped, let loop = clip.loop, t >= loop.start, tb < loop.start { tb += loop.end - loop.start }
         return tb
+    }
+
+    /// Version 5: the time deformed part `k`'s weights are sampled at: as `time(_:at:ik:wrapped:)`, with the lag of the bone the
+    /// part is drawn on (the lab's `sampleClip`).
+    func deformTime(_ k: Int, at t: Double, ik: [Double]?, wrapped: Bool) -> Double {
+        guard let ik else { return t }
+        let lag = deforms[k].lag * (1 - ik[deforms[k].bone])
+        guard lag > 0 else { return t }
+        var tp = t - lag
+        if wrapped, let loop = clip.loop, t >= loop.start, tp < loop.start { tp += loop.end - loop.start }
+        return tp
+    }
+
+    /// Version 5: the clip's deformations at `t`, each shape's weight clamped to 0…1 and multiplied by `weight` (the lab's
+    /// `sampleClip`'s `deform`).
+    func deformations(at t: Double, ik: [Double]?, wrapped: Bool, weight: Double) -> [(part: String, terms: [DeformTerm])] {
+        deforms.indices.map { k in
+            let d = deforms[k], tp = deformTime(k, at: t, ik: ik, wrapped: wrapped)
+            return (d.part, d.shapes.map { shape in
+                let v = min(1, max(0, FigureClip.value(of: shape.weight, at: tp, seam: seam)))
+                return DeformTerm(lattice: d.lattice, offsets: shape.offsets, weight: v * weight)
+            })
+        }
     }
 
     /// The clip's root x at time 0 (its anchor is the pose's root minus this), or 0 without root x keys.
@@ -659,6 +690,7 @@ extension FigureActionPlayer {
         var drawOrder: FigureClip.DrawOrder?
         var locks: [(side: Int, value: Double, weight: Double)] = []
         var springList: [(settings: [(FigureClip.SpringName, [(FigureClip.SpringField?, Double)])], weight: Double)] = []
+        var deform: [String: [DeformTerm]]?
         for tr in 0..<2 {
             let below = p
             for k in tracks[tr].indices {
@@ -719,7 +751,26 @@ extension FigureActionPlayer {
                     }
                     springList.append((settings, w))
                 }
+                // Version 5: the parts' deformations, layered as the channels are: an override clip's part replaces what is
+                // below by its weight (the shapes below scaled by 1 − w, its own by w), an additive clip's adds its own by w.
+                if !clip.deforms.isEmpty {
+                    var layered = deform ?? [:]
+                    let additive = clip.clip.mode == .additive
+                    for (part, terms) in clip.deformations(at: t, ik: lagIK, wrapped: wrapped, weight: w) {
+                        var below = layered[part] ?? []
+                        if !additive { for k in below.indices { below[k].weight *= 1 - w } }
+                        layered[part] = below + terms
+                    }
+                    deform = layered
+                }
             }
+        }
+        if var layered = deform {
+            for part in Array(layered.keys) {
+                let kept = layered[part]!.filter { $0.weight > 0 }
+                layered[part] = kept.isEmpty ? nil : kept
+            }
+            deform = layered.isEmpty ? nil : layered
         }
         let springs = springBase.blended(springList)
         let secondary = parameters.secondary
@@ -794,6 +845,6 @@ extension FigureActionPlayer {
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,
-                           springs: springs)
+                           springs: springs, deform: deform)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A clip's pose at one of its times, without the clock: for widgets, Reduce Motion and previews (the lab's `evalStatic`, the
-/// action editor's pose).
+/// action editor's pose), with a version 5 clip's deformations at that time.
 public struct FigureActionStill: Sendable, Equatable {
     /// The first PSD's 20 parts, every part once, back to front in the clip's draw order, each with its attachment. Figure
     /// space's origin is the ground under the root (`FigureOrigin`): the still stand's hip, at the clip's start.
@@ -19,7 +19,7 @@ public struct FigureActionStill: Sendable, Equatable {
 
 extension FigureActionPlayer {
     /// `clip` at its time `t` (s) over the still stand at the origin (the lab's `evalStatic`, rig v2 and format versions 1 to
-    /// 4): no clock, no springs, no breathing or blinks, no walk; the stand's feet pinned where the stand means them (the clip's
+    /// 5): no clock, no springs, no breathing or blinks, no walk; the stand's feet pinned where the stand means them (the clip's
     /// own `pins` and the legs it owns free them). An unkeyed IK channel captures the clip's own pose where that effector's
     /// activation began (a relative foot target: the stand's foot there). `seat`: lab units, as `FigureActionPlayer.seat`; nil
     /// uses the seat the clip was authored with. `front`: the stand's front foot (0 near, 1 far), which also names the feet of
@@ -252,7 +252,12 @@ struct StillEvaluation {
             if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
         }
         let order = clip.clip.order.isEmpty ? nil : FigureClip.value(of: clip.clip.order, at: t)
+        // Version 5: the clip's deformations at its full weight.
+        var deform: [String: [DeformTerm]]?
+        if !clip.deforms.isEmpty {
+            deform = Dictionary(uniqueKeysWithValues: clip.deformations(at: t, ik: lagIK, wrapped: false, weight: 1).map { ($0.part, $0.terms) })
+        }
         return .frame(PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps, blink: nil,
-                                  look: look, drawOrder: order, walkShare: 0, springs: .defaults))
+                                  look: look, drawOrder: order, walkShare: 0, springs: .defaults, deform: deform))
     }
 }

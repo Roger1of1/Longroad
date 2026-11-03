@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
 
@@ -1465,6 +1465,44 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
+  the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
+  [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
+  - **Clip format version 5 in Swift** (`3e100766`): `FigureClip` reads `deform` with the lab's checks (unknown parts, slots and
+    keys inside a deformation refused; a version 4 file using it refused; versions from 6 refused), `FigureActionPlayer` samples
+    and layers the shapes as the lab's `compose` (overlap by `DEFORM_BONE`; override scales below by 1 − w, additive adds), stills
+    carry them, and the strips follow the displaced rest points (a rigid part cut into tiles that reach 24 px past its box, so its
+    attachments stay covered). Goldens: two version 5 test clips and a `v5_deform` sequence; the lab's deformed meshes match within
+    0.0007 px (`DeformTests`); the 17 other sequences, 147 other stills and the director's runs are unchanged.
+  - **Postures by data** (`f87a1259`, `23855795`): the postures manifest (`examples/character-parts-lab/postures.json`, bundled by
+    `sync_clips.py` as `Resources/postures.json`, read by `FigurePostures`) says what each posture plays: the walk, the drawn pose,
+    or clips (enter, a held loop, exit, the still), the last on `FigureActionStage`'s new `posture` program. The bundled entries are
+    what the app played, so Release is unchanged: `app-probe`'s `release-poses` digests (14 cases: every posture's still and
+    moving frames, the walk on two bodies and slopes, the stretch and the walk after it, a change of body) equal those of the code
+    before (`tools/figure-rig/fixtures/release-poses.txt`, from `9028b540`, Linux), and `app-probe check` compares them. A figure
+    with art of its own is kept in the manifest but not drawn: FigureRig still draws the first PSD only.
+  - **Posture changes blend** (`23855795`; SceneRendering 3.4.0 → 3.5.0): the old posture is let go (a stage's exit plays until the
+    figure stands), then the skeletons are mixed over `Handover.blend` with `Handover.ease` (`FigureRigFrame.blended`, the drawn
+    pose as a skeleton, `FigureRigFrame.drawn`). Across walk, reading and walk the drawn hip's largest step in a frame falls from
+    45.9 to 13.2 PSD px (the walk's own: 12.8). No recorded decision asks for a cut (D-UI-16, the handoff); a change into or out of
+    the stretch after a focus session still cuts. `Handover.find` (about 860 player steps) now runs off the main thread on a walk's
+    first moving frame and is kept; the frames are the same either way (`app-probe check`, `RigPoseSourcePostureTests`).
+  - **One-command intake** (this commit): `python3 -I tools/figure-rig/intake.py DELIVERY` validates a delivery (clips through the
+    lab's `clip_check.js`, the app's versions, art through `extract_psd.py --check`, attachment names), copies it into the lab,
+    merges `postures.json`, regenerates the bundled clips and manifest, `FigureRigArt.swift`, `FigurePartArt.swift` with the part
+    images, and the lab goldens, runs `test_player.js` and the FigureRig tests, and prints the changed files; `--check` changes
+    nothing and fails on any drift (for CI). A postures-only dry run (reading as the sit chain) changed exactly the two manifest
+    files and was reverted.
+  - **Validation (Linux):** `run.sh` 2,759 tests in 408 suites, exit 0, no failure; `app-typecheck/run-all.sh` status 0;
+    `RigPoseSourcePostureTests`, `RigPoseSourceTests`, `RigPoseSourceStretchTests`, `FigureActionsRenderingTests` and
+    `SceneRenderingPackageTests` type-check clean with SceneRendering's sources (0 errors, 0 warnings); `app-probe/run.sh check`
+    all passed (no holes in the seams); `intake.py --check` clean (the lab's `test_player.js` 47 passed, every clip's lints clean,
+    the goldens regenerate as committed).
+  - **Needs the Mac or a phone:** the SceneRenderingTests above; the zero-warning app builds; the blend and the stage's frames
+    against macOS's libm (the digests are Linux's); on a phone, how a posture change looks and that the hand-over's background
+    task costs nothing visible.
+  - **Open for Roger:** turning on a posture's clips (a manifest change alters Release; sitting to read waits for the seated art
+    with the book); per-figure art tables in FigureRig so an age version is data alone (about 3–5 agent days and a Mac round).
 - **TS-5 follow-up: schemas for the backup's nested payloads (3 November 2026; the schemas README's next step; documents and
   tests only: no encoder, stored byte, member, version or engine output changed).** Roger's answers of that day put these after
   the acute-gap work; they were done in a parallel lane, with the two fixes below. The backup envelope's schema stops at its
