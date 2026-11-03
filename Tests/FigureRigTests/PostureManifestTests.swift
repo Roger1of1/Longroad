@@ -1,0 +1,78 @@
+import Foundation
+import Testing
+@testable import FigureRig
+
+/// The postures manifest (`FigurePostures`, `Resources/postures.json`) and the stage's posture program.
+@Suite("Postures manifest")
+struct PostureManifestTests {
+    static let sitting = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
+
+    @Test("the bundled manifest says what the app drew before it: the walk for walking, the drawn pose for the rest")
+    func bundled() throws {
+        let url = try #require(Bundle.module.url(forResource: "postures", withExtension: "json"))
+        let read = try FigurePostures(json: Data(contentsOf: url))
+        #expect(read == FigurePostures.bundled)
+        for posture in FigurePostures.postureNames.sorted() {
+            #expect(FigurePostures.bundled.plan(posture) == FigurePostures.builtIn.plan(posture), "\(posture)")
+        }
+        #expect(FigurePostures.bundled.plan("walking") == .walk && FigurePostures.bundled.plan("reading") == .drawn)
+    }
+
+    @Test("a clips plan reads, falls back to the drawn pose when a clip is missing or its hold has no loop, and refuses bad entries")
+    func reading() throws {
+        func manifest(_ reading: String, figureArt: String = "first_psd") -> String {
+            """
+            { "format": "longroad-postures", "version": 1, "figure": "young",
+              "figures": { "young": { "art": "\(figureArt)", "postures": { "walking": { "plays": "walk" }, "reading": \(reading) } } } }
+            """
+        }
+        let sit = try FigurePostures(json: Data(manifest(#"{ "plays": "clips", "enter": "sit_down", "hold": "sit_idle", "exit": "stand_up", "still": { "clip": "sit_idle", "t": 1 } }"#).utf8))
+        #expect(sit.plan("reading") == .clips(Self.sitting))
+        #expect(sit.checked(against: .bundled).plan("reading") == .clips(Self.sitting))
+        #expect(sit.plan("resting") == .drawn && sit.plan("walking") == .walk)
+        let noLoop = try FigurePostures(json: Data(manifest(#"{ "plays": "clips", "hold": "sit_down" }"#).utf8))
+        #expect(noLoop.checked(against: .bundled).plan("reading") == .drawn, "a hold without a loop")
+        let missing = try FigurePostures(json: Data(manifest(#"{ "plays": "clips", "hold": "read_book" }"#).utf8))
+        #expect(missing.checked(against: .bundled).plan("reading") == .drawn, "a clip the bundle lacks")
+        // A figure whose art FigureRig cannot draw yet falls back to the default plans.
+        let other = try FigurePostures(json: Data(manifest(#"{ "plays": "clips", "hold": "sit_idle" }"#, figureArt: "old").utf8))
+        #expect(other.plan("reading") == .drawn)
+        for bad in [#"{ "plays": "walk" }"#, #"{ "plays": "dance" }"#, #"{ "plays": "clips" }"#, #"{ "plays": "drawn", "extra": 1 }"#,
+                    #"{ "plays": "clips", "hold": "Sit" }"#, #"{ "plays": "clips", "hold": "sit_idle", "still": { "clip": "sit_idle", "t": -1 } }"#] {
+            #expect(throws: FigurePostures.FormatError.self, "\(bad)") { try FigurePostures(json: Data(manifest(bad).utf8)) }
+        }
+        #expect(throws: FigurePostures.FormatError.self) {
+            try FigurePostures(json: Data(#"{ "format": "longroad-postures", "version": 2, "figure": "a", "figures": {} }"#.utf8))
+        }
+    }
+
+    @Test("the stage's posture program sits down, holds sit_idle until it is left, then stands up and stands")
+    func stage() {
+        var stage = FigureActionStage(program: .posture(Self.sitting), time: 0)
+        var held = false
+        for k in 1...(30 * 8) {
+            stage.advance(to: Double(k) / 30)
+            held = held || stage.engine.playing.contains { $0.clip == "sit_idle" && $0.held }
+        }
+        #expect(held, "sit_idle is held")
+        #expect(stage.engine.isBusy && !stage.hasLeft, "still seated")
+        stage.leave()
+        var stoodUp = false
+        for k in (30 * 8 + 1)...(30 * 16) {
+            stage.advance(to: Double(k) / 30)
+            stoodUp = stoodUp || stage.engine.playing.contains { $0.clip == "stand_up" }
+            if stage.hasLeft { break }
+        }
+        #expect(stoodUp && stage.hasLeft, "stood up and left")
+        // The skeleton a blend reads is the pose's: the drawn frame lands every part at its box.
+        let drawn = FigureRigFrame.drawn(ground: FigureJoints.Point(x: 859.25, y: 1445), slopeDegrees: 0).pose()
+        for part in drawn.parts {
+            let box = part.part.artBox
+            for strip in part.strips {
+                let p = strip.transform.apply(x: strip.source.x, y: strip.source.y)
+                let want = (x: box.x + strip.source.x - FigureOrigin.drawnHip.x, y: box.y + strip.source.y - 1445)
+                #expect(abs(p.x - want.x) < 1e-6 && abs(p.y - want.y) < 1e-6, "\(part.part)")
+            }
+        }
+    }
+}

@@ -42,7 +42,7 @@ struct FocusIslandCaption: View {
             }
             if let say = presentation.say(language: WidgetLanguage.current) {
                 Text(say)
-                    .font(NotebookFont.button)
+                    .notebookFont(NotebookFont.button)
                     .foregroundStyle(NotebookColor.ink.color)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)

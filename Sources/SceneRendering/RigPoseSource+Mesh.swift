@@ -17,13 +17,17 @@ protocol FigureMeshPoseSource: FigurePoseSource {
 }
 
 /// What `RigPoseSource`'s caches turn a frame into: strips for `Canvas` (`FigurePose`) or a mesh frame for Metal
-/// (`FigureMeshPose`). The caches choose the walk, the stretch, its hand-over and the stage the same way for both; only the last
-/// step differs (FigureRig's `pose()` or `meshFrame()` on the same skeleton).
+/// (`FigureMeshPose`). The caches choose the walk, the stretch, its hand-over, the posture, a posture change's blend and the stage
+/// the same way for both; only the last step differs (FigureRig's `pose()` or `meshFrame()` on the same skeleton).
 protocol FigureRendition: Sendable {
     static func of(_ walk: inout RigPoseSource.Walk, at time: Double) -> Self
     static func of(_ stretch: inout RigPoseSource.Stretch, at elapsed: Double) -> Self
     static func of(_ stretch: inout RigPoseSource.Stretch, at elapsed: Double, handingOverTo rig: FigureRig, weight: Double) -> Self
     static func of(_ staged: inout RigPoseSource.Staged, at time: Double) -> Self
+    /// A posture change's blend of two skeletons (every part its own art, in the rig's order).
+    static func of(blend: FigureRigFrame) -> Self
+    /// The PSD's drawn pose on a ground of `slopeDegrees`.
+    static func drawn(slopeDegrees: Double) -> Self
 }
 
 extension FigurePose: FigureRendition {
@@ -41,6 +45,14 @@ extension FigurePose: FigureRendition {
 
     static func of(_ staged: inout RigPoseSource.Staged, at time: Double) -> FigurePose {
         staged.pose(at: time)
+    }
+
+    static func of(blend: FigureRigFrame) -> FigurePose {
+        blend.pose(stripTolerance: RigPoseSource.stripTolerance)
+    }
+
+    static func drawn(slopeDegrees: Double) -> FigurePose {
+        RestPoseProvider.pose(slopeDegrees: slopeDegrees)
     }
 }
 
@@ -60,6 +72,19 @@ extension FigureMeshPose: FigureRendition {
     static func of(_ staged: inout RigPoseSource.Staged, at time: Double) -> FigureMeshPose {
         staged.meshPose(at: time)
     }
+
+    static func of(blend: FigureRigFrame) -> FigureMeshPose {
+        FigureMeshPose(frame: blend.meshFrame(), holds: false)
+    }
+
+    /// Holding: the drawn pose reads only the slope. (A drawn pose that is not one strip a part, never with the bundled art,
+    /// would be an empty frame.)
+    static func drawn(slopeDegrees: Double) -> FigureMeshPose {
+        let mesh = FigureMesh.standard
+        let frame = mesh.frame(rigid: RestPoseProvider.pose(slopeDegrees: slopeDegrees))
+            ?? FigureMeshFrame(positions: [SIMD2<Float>](repeating: .zero, count: mesh.vertexCount), items: [])
+        return FigureMeshPose(frame: frame, holds: true)
+    }
 }
 
 extension RigPoseSource.Caches {
@@ -73,19 +98,30 @@ extension RigPoseSource.Caches {
         focusEndFrame(parameters, end: end, at: time, clip: clip)
     }
 
+    /// A moving request's frame from `source` in strips (`movingFrame`).
+    mutating func movingPose(_ source: RigPoseSource.Source, at time: Double, blends: Bool) -> FigurePose {
+        movingFrame(source, at: time, blends: blends)
+    }
+
+    /// The source's own frame at `time` in strips (`drawFrame`).
+    mutating func draw(_ source: RigPoseSource.Source, at time: Double) -> FigurePose {
+        drawFrame(source, at: time)
+    }
+
     /// The stage's frame at `time` in strips (`stageFrame`).
-    mutating func stagePose(_ parameters: WalkParameters, _ actions: FigureActions, at time: Double) -> FigurePose {
-        stageFrame(parameters, actions, at: time)
+    mutating func stagePose(_ parameters: WalkParameters, _ actions: FigureActions, at time: Double, anyParameters: Bool = false) -> FigurePose {
+        stageFrame(parameters, actions, at: time, anyParameters: anyParameters)
     }
 }
 
 extension RigPoseSource: FigureMeshPoseSource {
 
-    /// `pose(for:)`'s moving frames as mesh frames, branch by branch (the trigger table's cues, the actions, the drawn pose for a
-    /// posture the skeleton does not walk, the stretch after a focus session with its hand-over, the walk), through the same caches.
-    /// Keep the two dispatches alike: `RigPoseSourceMeshTests` (SceneRenderingTests) and `tools/figure-rig/app-probe/run.sh check`
-    /// hold every branch's mesh frame to the strips' pose (the same parts in the same order with the same attachments, every
-    /// rigid part's map its strip's). The Metal path asks only while the figure moves; a still stays on `Canvas`.
+    /// `pose(for:)`'s moving frames as mesh frames, branch by branch (the trigger table's cues, the actions, then the posture's
+    /// source: the walk with its stretch after a focus session, the drawn pose, a posture's stage, and a posture change's blend),
+    /// through the same caches. Keep the two dispatches alike: `FigureMetalRenderingTests.meshParity` (SceneRenderingTests) and
+    /// `tools/figure-rig/app-probe/run.sh check` hold every branch's mesh frame to the strips' pose (the same parts in the same
+    /// order with the same attachments, every part placed by one map its strip's). The Metal path asks only while the figure
+    /// moves; a still stays on `Canvas`.
     func meshPose(for request: FigurePoseRequest) -> FigureMeshPose? {
         guard let time = request.time, time.isFinite else { return nil }
         if let triggers {
@@ -98,15 +134,16 @@ extension RigPoseSource: FigureMeshPoseSource {
         if let actions = actions(for: request) {
             return caches.withLock { $0.stageFrame(Self.parameters(for: request), actions, at: time) }
         }
-        guard let walk = Self.walk(for: request) else { return Self.drawnMesh(for: request) }
-        if let clip = stretch, let end = request.focusEnd, end.isFinite, time >= end {
-            return caches.withLock { $0.focusEndFrame(walk, end: end, at: time, clip: clip) }
+        let source = Source(plan(for: request), request: request, stretch: stretch)
+        let walk: WalkParameters = Self.parameters(for: request), clip: FigureClip? = stretch, blends: Bool = blendsPostures
+        let (pose, prepare, changing) = caches.withLock { c -> (FigureMeshPose, Bool, Bool) in
+            let pose: FigureMeshPose = c.movingFrame(source, at: time, blends: blends)
+            return (pose, clip.map { c.needsHandover(walk, clip: $0) } ?? false, c.transition != nil)
         }
-        return caches.withLock { $0.walkingFrame(walk, at: time) }
-    }
-
-    /// The PSD's drawn pose (`RestPoseProvider`) as a mesh frame, holding: it reads only the request's slope.
-    static func drawnMesh(for request: FigurePoseRequest) -> FigureMeshPose? {
-        FigureMesh.standard.frame(rigid: RestPoseProvider().pose(for: request)).map { FigureMeshPose(frame: $0, holds: true) }
+        if prepare, let clip {
+            Task.detached(priority: .utility) { [self] in self.prepareHandover(walk, clip: clip) }
+        }
+        // Inside a posture change (the old posture let go, then the blend) no frame holds; the drawn pose holds once it is over.
+        return changing ? FigureMeshPose(frame: pose.frame, holds: false) : pose
     }
 }

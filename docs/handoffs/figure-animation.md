@@ -1,6 +1,6 @@
 # Figure animation: handoff
 
-Updated 31 October 2026. **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
+Updated 3 November 2026 ("Dropping in new animation"; the other sections 31 October 2026). **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
 so it holds all of this work and everything `main` has, the takeover's figure fixes among them; not merged into `main` yet. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
@@ -20,7 +20,7 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 
 | To | Call | Where |
 | --- | --- | --- |
-| Play a clip in Swift | `var p = FigureActionPlayer()` (bundled clips: `FigureClipLibrary.bundled`), `p.play(clip: "wave")`, `p.advance(to: t)` (or `p.update(by: dt)`, the lab's steps), `p.pose()` (drawable parts) or `p.joints()` | `Sources/FigureRig/FigureActionPlayer.swift`; clip format versions 1–3 |
+| Play a clip in Swift | `var p = FigureActionPlayer()` (bundled clips: `FigureClipLibrary.bundled`), `p.play(clip: "wave")`, `p.advance(to: t)` (or `p.update(by: dt)`, the lab's steps), `p.pose()` (drawable parts) or `p.joints()` | `Sources/FigureRig/FigureActionPlayer.swift`; clip format versions 1–5 (version 5, `deform`, since 3 November 2026) |
 | Pose a clip without a clock (widgets, Reduce Motion) | `FigureActionPlayer.still(of: clip, at: t)` (the lab's `evalStatic`) | `Sources/FigureRig/FigureActionStill.swift` |
 | Hand a walk over after an action | `p.pose(handingOverTo: rig, weight: w)`; the focus-end stretch does it | `Sources/SceneRendering/RigPoseSource.swift` (`Stretch`, `Handover`) |
 | Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(.recommended), states:, time:)`, `advance(to:)`, `cue(.focusEnded)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
@@ -29,7 +29,9 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 | Turn on product triggers (after Roger approves the table) | `FigurePoseSources.triggers` from `nil` to `.recommended` | `Sources/SceneRendering/FigurePoseSource.swift` |
 | Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
 | Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id>`; every tool then takes `--character <id>` | [characters.md](characters.md) |
-| Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests | `tools/figure-rig/` |
+| Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
+| Say what a posture plays (walk, drawn pose, clips) | one entry in `examples/character-parts-lab/postures.json` (`FigurePostures`), then `intake.py` | "Dropping in new animation" below |
+| Take in a delivery (clips, art, postures) | `python3 -I tools/figure-rig/intake.py DELIVERY`; CI: `intake.py --check` | "Dropping in new animation" below |
 | Draw the moving figure with Metal (DEBUG, the GPU mesh plan's P2) | launch argument `-DVFigureRenderer metal`; a frame as a mesh: `RigPoseSource.meshPose(for:)`; what the GPU draws: `FigureMeshArt.drawList`; when: `FigurePlaybackClock`, `FigurePlaybackGate`. A new branch in `RigPoseSource.pose(for:)` needs its twin in `meshPose(for:)` | `Sources/SceneRendering/FigureMetal*.swift`, `RigPoseSource+Mesh.swift`; `Sources/FigureRig/FigureMeshDrawList.swift`, `FigurePlayback.swift`; [mesh-p2](../research/2026-11-03-mesh-p2.md) |
 
 The library: 25 actions (`clips/LIBRARY.md`) and 133 poses (`clips/POSES.md`). Every clip passes `node tools/motion.js audit`'s
@@ -159,6 +161,56 @@ cd ~/Longroad && git fetch origin && git checkout claude/animation-main && git p
 # Roger's Mac: a reference video → a draft clip
 swift examples/character-parts-lab/tools/extract_pose.swift ~/Movies/sit.mov --name sit_down_draft
 ```
+
+## Dropping in new animation
+
+Roger, 3 November 2026: "动画出来马上能无缝接上". New clips, a posture's animation and the illustrator's painted attachments go in with
+one command and no code; Release changes only where the postures manifest says so.
+
+**What a delivery holds** (a folder; any of these):
+
+| Path | What | Rules |
+| --- | --- | --- |
+| `clips/<name>.json` | clips from the lab (the editor, `motion.js make`, `keypose.js key`) | format `longroad-clip`, version 1 to 5 ([FORMAT.md](../../examples/character-parts-lab/clips/FORMAT.md)); `name` lower_snake_case and the file's name; a seated clip says `entry.posture` and `exit.posture`; a posture's hold loops (`loop`, best `cyclic`) |
+| `postures.json` | what postures play: `{"figure": "young", "postures": {"reading": {"plays": "clips", "enter": "sit_down", "hold": "sit_idle", "exit": "stand_up", "still": {"clip": "sit_idle", "t": 1}}}}` | postures `walking`, `standing`, `running`, `reading`, `resting`; `plays` is `walk` (walking only), `drawn` or `clips`; merged into `examples/character-parts-lab/postures.json` |
+| `attachments/<part>@<name>.png` | her painted attachments of the first PSD's parts (`hand_near@open.png`, `features@eyesClosed.png`) | in the part's box on the 2571 × 1668 canvas (or a box of its own under `attachments` in `art/parts.json`); they replace the stand-ins of the same name |
+| `*.psd` or `art/` (layer PNGs) | layered art | layers named as [parts-v2-spec.md](../ui-artist/parts-v2-spec.md), sections 3–8 (`hand_near.open`, a `pivots` layer); checked with `extract_psd.py --check`; with `--figure <id>`, registered as a new figure (`character.py add`) |
+
+**The command:**
+
+```sh
+python3 -I tools/figure-rig/intake.py ~/Downloads/delivery [--figure old --title 老人] [--replace] [--no-tests]
+python3 -I tools/figure-rig/intake.py --check     # CI: changes nothing; exits 1 when anything would regenerate differently
+```
+
+- It validates before it writes anything: the clips through the lab's `clip_check.js` together with the lab's clips, the versions the
+  app reads (a clip that would replace another of its name needs `--replace`); the art through `extract_psd.py --check`; the
+  attachments' names.
+- It copies the clips into the lab's `clips/` and the attachments into `art/attachments/`, and merges the postures.
+- It regenerates, deterministically: `sync_clips.py` (the bundled clips and `Resources/postures.json`, checked against the clips:
+  every name exists, a hold loops), `gen_art.py` (`FigureRigArt.swift`), `build_figure_parts.py` (`FigurePartArt.swift`,
+  `figure-parts.json`, the part images; needs numpy and Pillow) and `export_clip_poses.js` (the lab goldens: every clip's stills, so
+  the Swift player is held to the lab's on the new clips).
+- It runs `test_player.js` and `run.sh --filter FigureRigTests`, and prints the changed files.
+
+**In the app:** `RigPoseSource` asks the manifest what the request's posture plays. A `clips` posture runs on a stage
+(`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts; on leaving, the hold is released and
+`exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next posture blends in over 0.5 s.
+Widgets and Reduce Motion draw `still`. Every posture change blends (the drawn pose as a skeleton, `FigureRigFrame.drawn`), except one
+into or out of the stretch after a focus session, which still cuts. An entry whose clips the bundle lacks plays the drawn pose.
+
+**Afterwards, look at:** the printed changes (only the paths you expect); the fixtures' diff (new stills only, no changed sequence);
+`node tools/motion.js compare <clip>` GIFs for Roger; after a postures change, `tools/figure-rig/app-probe/run.sh check`, whose
+`release-poses` digests then report that posture's cases as changed (expected; regenerate `tools/figure-rig/fixtures/release-poses.txt`
+with `run.sh release-poses` once Roger approves).
+
+**Still needs Roger's eyes and the Mac:** any manifest change (it changes what Release draws); new clips in the lab before they are
+wired; the Mac round (`SceneRenderingTests`, the UI tests' screenshots) and a look on a phone.
+
+**Not yet data alone:** a figure with art of its own (an age version) is registered in the lab and the manifest, but the app draws
+only the first PSD until FigureRig carries per-figure art tables (backlog item 10, "Swift plays one body"); the step 2 slots
+(`slotPose()`) are not drawn in the app; the GPU mesh (`FigureMesh`) does not apply `deform` yet (`FigureSkin.deform(_:_:displacedBy:)`
+is the per-vertex call it needs).
 
 ## Rig v2 (30 October 2026, `claude/rig-v2`)
 

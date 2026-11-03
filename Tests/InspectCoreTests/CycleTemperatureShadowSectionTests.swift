@@ -50,7 +50,7 @@ struct CycleTemperatureShadowSectionTests {
         )), rows: Self.rows())
         #expect(empty.contains("No completed cycle yet"))
         #expect(!empty.contains("| # |"))
-        #expect(InspectReport.sectionTitles.last == String(CycleTemperatureShadowSection.title.dropFirst(3)))
+        #expect(InspectReport.sectionTitles.contains(String(CycleTemperatureShadowSection.title.dropFirst(3))))
         #expect(InspectReport.sectionTitles.contains(String(AppleNightShadowSection.title.dropFirst(3))))
     }
 

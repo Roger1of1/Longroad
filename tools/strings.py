@@ -123,9 +123,12 @@ def starts_lowercase(key: str, english: str) -> bool:
 
 
 def unit(entry: dict, language: str) -> tuple[str | None, str | None]:
-    """（值, 状态）；没有这一语言为 (None, None)。"""
+    """（值, 状态）；没有这一语言为 (None, None)。A value with plural forms (`variations.plural`) is read as its `other` form,
+    as `StringCatalogFile.stringUnit(of:)` reads it."""
     localization = entry.get("localizations", {}).get(language, {})
-    string_unit = localization.get("stringUnit")
+    string_unit = localization.get("stringUnit") or (
+        localization.get("variations", {}).get("plural", {}).get("other", {}).get("stringUnit")
+    )
     if not string_unit:
         return None, None
     return string_unit.get("value"), string_unit.get("state")
@@ -366,6 +369,14 @@ def selftest() -> int:
            "语义键缺 en 没报")
     expect(entry_problems("common.ok", {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "OK"}}}}) != [], "缺 zh-Hans 没报")
     expect(entry_problems("paywall.price %@", entry("Then %@", "之后")) != [], "占位符不成对没报")
+    plural = {"localizations": {
+        "en": {"variations": {"plural": {
+            "one": {"stringUnit": {"state": "translated", "value": "%lld night"}},
+            "other": {"stringUnit": {"state": "translated", "value": "%lld nights"}},
+        }}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%lld 晚"}},
+    }}
+    expect(entry_problems("detail.nights %lld", plural) == [], "plural variations (read as their other form) reported")
     expect(entry_problems("paywall.pair %1$@ %2$lld", entry("%1$@ and %2$lld", "%2$lld 与 %1$@")) == [], "位置占位符换序被报")
     expect(entry_problems("scene.hint", entry("Walk 3 min", "走")) != [], "无数字区域的数字没报")
     expect(entry_problems("scene.hint %lld", entry("Walk %lld min", "走 %lld 分钟")) == [], "占位符被当成数字")

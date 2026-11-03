@@ -24,6 +24,10 @@ public struct WellnessExportFile: Sendable, Equatable, Codable {
 
     public static let currentFormatVersion = 1
     public static let envelopeMarker = "wellness-export-v1"
+    /// What every wellness export marker starts with, this version's and any later one (`wellness-export-v<formatVersion>`,
+    /// docs/schemas/README.md, "Changing a format"). The backup import refuses every envelope whose marker starts with it
+    /// (`isAnyWellnessExport`), so a file written by a later format version is never imported as a backup (TS-5 finding 2).
+    public static let envelopeMarkerPrefix = "wellness-export-"
     public static let eventKind = "wellnessExport"
 
     /// 把本文件包进导出信封（再交给 `VitalsExport.encrypt`）。
@@ -45,6 +49,16 @@ public struct WellnessExportFile: Sendable, Equatable, Codable {
     /// 这个信封是不是导出文件（不是备份）。
     public static func isWellnessExport(_ envelope: ExportEnvelope) -> Bool {
         envelope.engineVersion == envelopeMarker
+    }
+
+    /// Whether this envelope is a wellness export of any format version, this one or a later one this build cannot read (TS-5
+    /// finding 2, approved by Roger on 3 November 2026): its marker starts with `envelopeMarkerPrefix`, or it carries an event of
+    /// kind `eventKind`. A backup never does either: a backup's `engineVersion` is a ModelEngine version or empty, and nothing
+    /// writes a `wellnessExport` event into the store's event log (the kind exists only inside the export's own envelope).
+    /// `BackupImport.run` refuses such an envelope with `NotABackup`; `decode(_:)` still reads only this version's marker, so a
+    /// later version's file is refused, never misread as version 1.
+    public static func isAnyWellnessExport(_ envelope: ExportEnvelope) -> Bool {
+        envelope.engineVersion.hasPrefix(envelopeMarkerPrefix) || envelope.events.contains { $0.kind == eventKind }
     }
 
     /// 拿导出文件当备份导入。

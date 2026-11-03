@@ -18,7 +18,7 @@ struct ClipGoldenTests {
         return hypot(w[0] - q[0], w[1] - q[1])
     }
 
-    static let sequenceCount = 17
+    static let sequenceCount = 18
 
     @Test("joints, events, attachments, look-at and locomotion follow the lab, step for step", arguments: 0..<sequenceCount)
     func sequence(_ index: Int) throws {
@@ -115,6 +115,8 @@ struct ClipGoldenTests {
         #expect(fixture.sequences.contains { $0.clips == "v1" })
         // Version 4: the cyclic loops, an inner one and one to the clip's end released just before its wrap.
         #expect(started.isSuperset(of: ["hands_on_knees", "idle_breathe", "t_overlap"]))
+        // Version 5: the deformations, override and additive.
+        #expect(started.isSuperset(of: ["t_deform", "t_deform_add"]))
         let names = Set(fixture.sequences.flatMap { $0.events.map(\.name) })
         #expect(names.isSuperset(of: ["stopped", "walking", "loopStart", "clipEnd", "contact", "canInterrupt", "footPlant", "xGaze"]))
         #expect(fixture.sequences.contains { $0.events.contains { $0.data == .object(["cut": .bool(true)]) } })
@@ -126,6 +128,7 @@ struct ClipGoldenTests {
         for text in fixture.testClips.values {
             let clip = try FigureClip(json: Data(text.utf8))
             #expect(clip.minimumVersion >= 2 && Double(clip.minimumVersion) == clip.version, "\(clip.name)")
+            if clip.name.hasPrefix("t_deform") { #expect(clip.versionFiveUses == ["deform"]) }
             if clip.name == "t_overlap" { #expect(clip.overlap == 1.5 && clip.versionFourUses == ["overlap"]) }
             uses.formUnion(clip.versionTwoUses.map { $0.hasPrefix("swaps.") ? "swaps" : $0.hasPrefix("ik.") ? "ik" : $0 })
             usesThree.formUnion(clip.versionThreeUses.map { $0.hasSuffix(".relative") ? "relative" : $0 })

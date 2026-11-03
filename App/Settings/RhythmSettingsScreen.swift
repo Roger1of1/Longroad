@@ -172,6 +172,11 @@ private struct RhythmStepperRow: View {
     }
 
     /// 一行的内容：常规字号名字 · 点线 · 步进器；辅助功能字号上下叠、不画点线。
+    ///
+    /// The name and minutes rank between the stepper and the leader (`RuledRow`'s rule, `nameLayoutPriority`): the leader, which
+    /// stretches without limit, only gets what they leave. At the same rank the leader took an equal share of the line, and the
+    /// name was offered so little that "Reading" broke mid-word into "Readin / g" and "走动段" into "走动 / 段" at the default
+    /// text size (Mac round of 2 November 2026, `settings-rhythm_en`, `settings-rhythm_zh-Hans`).
     @ViewBuilder
     private var line: some View {
         if dynamicTypeSize.isAccessibilitySize {
@@ -183,15 +188,20 @@ private struct RhythmStepperRow: View {
         } else {
             HStack(alignment: .center, spacing: 6) {
                 label
+                    .layoutPriority(Self.labelLayoutPriority)
                 DottedLeader()
                     .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
                     .frame(minWidth: 10, maxWidth: .infinity)
                     .frame(height: 1.5)
                     .accessibilityHidden(true)
                 stepper
+                    .layoutPriority(1)
             }
         }
     }
+
+    /// The name's layout priority on the line: below the stepper's 1, above the leader's 0 (as `RuledRow`'s name).
+    private static var labelLayoutPriority: Double { 0.5 }
 
     private var stepper: NotebookStepper {
         NotebookStepper(
@@ -202,37 +212,60 @@ private struct RhythmStepperRow: View {
         )
     }
 
-    /// 名字、「Default 50」、分钟：常规字号一行；辅助功能字号各占一行（不把名字挤扁）。读屏当一句读。
+    /// 名字、「Default 50」、分钟：常规字号一行；辅助功能字号各占一行（不把名字挤扁）。读屏当一句读。The element carries
+    /// `settings.rhythm.rowLabel`: the UI tests check that every such label keeps to one line at the default text size
+    /// (`LayoutDefectTests`).
     private var label: some View {
         labelStack
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
             .accessibilityValue(Text("settings.rhythm.minutes \(minutes)"))
+            .accessibilityIdentifier(AccessibilityID.Settings.rhythmRowLabel)
     }
 
     @ViewBuilder
     private var labelStack: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 2) {
-                labelParts
+                name
+                minutesValue
             }
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                labelParts
+                name
+                    .layoutPriority(1)
+                minutesValue
+                    .fixedSize()
             }
         }
     }
 
+    /// The name and, when changed, its "Default 50" note: the note follows the name when both fit and goes under it when they
+    /// do not (`LabelStampLayout`, as `RuledRow`'s name and note), so neither squeezes the other into a column narrower than a
+    /// word ("Walk break" beside "Default 5" left the note 36 pt). A row at its default is the name alone, so the minutes stay
+    /// 8 pt after it as before. The minutes never wrap (a number and "min").
     @ViewBuilder
-    private var labelParts: some View {
+    private var name: some View {
+        if minutes != standardMinutes {
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 8) {
+                titleText
+                Text("settings.rhythm.default \(standardMinutes)")
+                    .notebookText(.stamp)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            titleText
+        }
+    }
+
+    private var titleText: some View {
         title
-            .font(NotebookFont.lead)
+            .notebookFont(NotebookFont.lead)
             .foregroundStyle(NotebookColor.ink.color)
             .fixedSize(horizontal: false, vertical: true)
-        if minutes != standardMinutes {
-            Text("settings.rhythm.default \(standardMinutes)")
-                .notebookText(.stamp)
-        }
+    }
+
+    private var minutesValue: some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
             Text(minutes, format: .number)
                 .notebookText(.settingValue)
@@ -287,6 +320,7 @@ private struct StepperKey: View {
         }
         .buttonStyle(StepperKeyStyle())
         .accessibilityLabel(label)
+        .accessibilityIdentifier(AccessibilityID.Settings.rhythmStepperKey)
     }
 }
 
@@ -366,7 +400,7 @@ private struct RhythmLegend: View {
         LegendItem(color: NotebookColor.ink, thickness: 2, text: Text("settings.rhythm.reading"))
         LegendItem(color: NotebookColor.pen, thickness: 3.5, text: Text("settings.rhythm.walking"))
         Text("settings.rhythm.scale")
-            .font(NotebookFont.legend)
+            .notebookFont(NotebookFont.legend)
             .foregroundStyle(NotebookColor.ink2.color)
     }
 }
@@ -383,7 +417,7 @@ private struct LegendItem: View {
                 .frame(width: 18, height: thickness)
                 .accessibilityHidden(true)
             text
-                .font(NotebookFont.legend)
+                .notebookFont(NotebookFont.legend)
                 .foregroundStyle(NotebookColor.ink2.color)
         }
     }

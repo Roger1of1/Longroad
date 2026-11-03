@@ -1,0 +1,19 @@
+{
+  "format": "longroad-postures",
+  "version": 1,
+  "note": "What the app's figure plays in each of the scene's postures (FigureRig's FigurePostures; the figure-animation handoff, 'Dropping in new animation'). plays: walk (the procedural walk, walking only), drawn (the illustrator's drawn pose), or clips { enter?, hold, exit?, still? { clip, t } } from clips/. Copied into the app by tools/figure-rig/sync_clips.py (tools/figure-rig/intake.py runs it); a clips entry whose clips are missing plays the drawn pose.",
+  "figure": "young",
+  "figures": {
+    "young": {
+      "title": "青年（第一版 PSD）",
+      "art": "first_psd",
+      "postures": {
+        "walking": { "plays": "walk" },
+        "standing": { "plays": "drawn" },
+        "running": { "plays": "drawn" },
+        "reading": { "plays": "drawn" },
+        "resting": { "plays": "drawn" }
+      }
+    }
+  }
+}

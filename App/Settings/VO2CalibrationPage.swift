@@ -107,7 +107,7 @@ struct CalibrationNumberField<Field: View>: View {
                 .accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 field
-                    .font(NotebookFont.settingValue)
+                    .notebookFont(NotebookFont.settingValue)
                     .foregroundStyle(NotebookColor.ink.color)
                 Text(verbatim: unit)
                     .notebookText(.unit)

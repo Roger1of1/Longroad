@@ -140,7 +140,7 @@ struct TourExample: View {
         }
         .overlay(alignment: .topLeading) {
             Text("onboarding.tour.example")
-                .font(NotebookFont.captionLabel)
+                .notebookFont(NotebookFont.captionLabel)
                 .foregroundStyle(NotebookColor.ink2.color)
                 .padding(.leading, 26)
                 .padding(.top, 24)

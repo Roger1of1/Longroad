@@ -18,6 +18,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The figure's player ready for new animation (3 November 2026; the figure-animation handoff, "Dropping in new animation"): the
+  Swift player reads clip format version 5 (`deform`, the lab's corrective deformations, matched within 0.001 px); what each
+  posture plays is data (the postures manifest, `FigurePostures`), so a posture's clips go in as files and one entry; a posture
+  change blends over half a second instead of cutting; the stretch's hand-over is found off the main thread; and one command,
+  `tools/figure-rig/intake.py`, takes a delivery in (with `--check` for CI).
+
 - Body age without blood pressure (Roger, 2 November 2026: decision 12's F6 and the separate call on the hypertension read, as
   the wellness wording audit and the EU launch research recommend): cuff readings no longer count, Apple Watch's hypertension
   notifications no longer widen the range, and the app no longer asks Health for either type. Methods, the body age page, the
@@ -64,7 +70,16 @@ and "RD-1".
 - RD-2 in shadow (2 November 2026, lane b of the backend research): an online changepoint detector (Adams & MacKay 2007) on
   sleeping RHR and the slope's nightly HRV that reports unlabelled level shifts beside production and changes nothing a user sees;
   its replay evaluation injects unlabelled steps into synthetic people's readings, Apple Watch first (`EngineReplayCLI
-  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
+  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`. Since 3 November 2026 (Roger's
+  approval) lr-inspect's new section 16 runs it over a copied store's nights, with the engine's labels and restarts, and lists each
+  alarm with what production did in the 56 nights after it.
+- TS-5's two export fixes (3 November 2026, Roger's answers of that day): the backup import refuses every wellness export, of
+  this format version and of any later one (a marker starting with `wellness-export-`, or the export's event), with the same
+  "not a backup" message; and the wellness export drops non-finite values from its monthly summaries, trends and coverage as its
+  CSV does, so one such value no longer stops the whole export. No format change.
+- TS-5 follow-up (3 November 2026): JSON Schemas for two of the payloads nested in a backup, the observation records per kind
+  (`docs/schemas/observation-payloads.schema.json`, dates since 2001) and the App Group values (`app-group-values.schema.json`),
+  with samples and tests against the production writers. Documents and tests only.
 - The figure's GPU path, phase P2 of the GPU mesh plan (3 November 2026; Roger: the player ready at top industry level before new
   animation arrives): behind the DEBUG launch argument `-DVFigureRenderer metal`, Home's moving figure is drawn as fixed meshes by
   Metal into a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, posed at each frame's target time on a monotonic clock, paused
@@ -75,6 +90,15 @@ and "RD-1".
 
 ### Changed outputs
 
+- TS-5's nested payload schemas (3 November 2026): None (documents and tests only; no encoder or stored byte changed).
+- TS-5's export fixes (3 November 2026): None. The wellness export of finite inputs is byte for byte unchanged (186 exports
+  and their CSVs, the same SHA-256 before and after, docs/progress.md), so Insights stays 1.3.0; an export with a non-finite
+  value failed before and is now written without it. No stored byte, format version, member or golden test changed.
+- SceneRendering 3.4.0 → 3.5.0 (`23855795`): a posture change on the app screen blends over 0.5 s (the old and the new skeleton
+  mixed joint by joint) instead of cutting (the hip moved 16–48 PSD px in one frame). Every frame without a posture change, every
+  still and the widgets are unchanged (`tools/figure-rig/fixtures/release-poses.txt`, compared by `app-probe/run.sh check`). The
+  FigureRig goldens: two version 5 test clips and a `v5_deform` sequence added to `lab-clip-poses.json`; the 17 other sequences,
+  the 147 other stills and the director's runs unchanged. No engine output, fingerprint or replay number moves.
 - RD-1 (`0651028d`): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
   stored as a new event kind, `bandUncertainty`, one per engine run for the settled day when it has a band position. It is not
   in `DailyEngineOutput` or `EngineSnapshot`, so ModelEngine stays 2.19.0, every `engineRun` byte and every
@@ -133,7 +157,9 @@ and "RD-1".
   by the replay lab (new section 41, `--level-shift`) and tests. No production path calls it and it is outside `DailyEngineOutput`
   and `EngineSnapshot`: no engine output, ModelEngine version (2.19.0), `PlatformFingerprint` value, golden or existing replay
   section, preset or random stream changed (the existing `--preset smoke` report is byte-identical). `UserReplay.run` gains an
-  optional `readingShift` whose nil default leaves every existing run bitwise unchanged.
+  optional `readingShift` whose nil default leaves every existing run bitwise unchanged. lr-inspect section 16 (3 November 2026)
+  reads it too, with the same settings, over section 3's replay: none (no engine output, version or fingerprint moves; the other
+  report sections are unchanged).
 - The figure's GPU path (P2): none. SceneRendering stays 3.4.0: nothing draws differently in any build without the DEBUG switch
   (the handoff's rule since the DEBUG action preview of 31 October 2026); P5 bumps it when Release draws the mesh. FigureRig gains
   public API only (`FigureMeshArt`, `FigureClipTransform`, `FigureMesh.frame(rigid:)`, `FigurePlayback*`, `FigureRedraw`); no

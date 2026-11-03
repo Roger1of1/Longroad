@@ -205,7 +205,7 @@ private struct RuledRowLayout<Value: View>: View {
         }
     }
 
-    /// 名字（16.5，样稿 `.k`）+ 时刻样的小注（Reddit Mono 10.5 ink-3，样稿 `.k .stamp`：「From Health」「Default 40」）。
+    /// 名字（16.5，样稿 `.k`）+ 时刻样的小注（Reddit Mono 11 ink-3，样稿 `.k .stamp`：「From Health」「Default 40」）。
     ///
     /// The note follows the name when both fit and goes under it when they do not (`LabelStampLayout`). In an `HStack` the
     /// two shared a narrow name column: on the profile rows in the pseudo-language "Birth year" and "From Health" both wrapped
@@ -214,7 +214,7 @@ private struct RuledRowLayout<Value: View>: View {
     private var titleText: some View {
         LabelStampLayout(alignment: .firstTextBaseline, gap: 8) {
             title
-                .font(NotebookFont.lead)
+                .notebookFont(NotebookFont.lead)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
             if let note {

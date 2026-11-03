@@ -48,6 +48,80 @@ func request(_ parameters: SceneParameters, time: Double?) -> FigurePoseRequest 
     FigurePoseRequest(parameters: parameters, slopeDegrees: parameters.slopeTier.degrees, time: time)
 }
 
+// MARK: - Release's poses, digested
+
+/// A digest of poses (FNV-1a over every part's name, attachment and strips' bits), to compare what Release draws before and
+/// after a change: `release-poses`, against `tools/figure-rig/fixtures/release-poses.txt` in `check`.
+struct PoseDigest {
+    private(set) var value: UInt64 = 0xcbf2_9ce4_8422_2325
+
+    mutating func add(_ bits: UInt64) {
+        for k in 0..<8 {
+            value ^= (bits >> (8 * UInt64(k))) & 0xff
+            value = value &* 0x100_0000_01b3
+        }
+    }
+
+    mutating func add(_ text: String) { for byte in text.utf8 { add(UInt64(byte)) } }
+
+    mutating func add(_ pose: FigurePose) {
+        add(UInt64(pose.parts.count))
+        for part in pose.parts {
+            add(part.part.rawValue)
+            add(part.attachment ?? "-")
+            add(UInt64(part.strips.count))
+            for s in part.strips {
+                for v in [s.source.x, s.source.y, s.source.width, s.source.height, s.transform.a, s.transform.b, s.transform.c,
+                          s.transform.d, s.transform.tx, s.transform.ty] { add(v.bitPattern) }
+            }
+        }
+    }
+
+    var hex: String { String(format: "%016llx", value) }
+}
+
+/// What Release draws, as digests, each case on a fresh pose source (no posture changes within a case): every posture's still
+/// on three slopes and two bodies; every posture moving for a second; the walk for three seconds on two bodies and slopes; the
+/// stretch at a focus session's end and the walk after it; a walk changing body. The same code gives the same digests on the
+/// same platform (Linux: libm's last bits differ from the Mac's).
+func releasePoses() -> [String] {
+    let t0 = 1_000.0
+    var lines: [String] = []
+    func run(_ name: String, _ body: (RigPoseSource, inout PoseDigest) -> Void) {
+        var digest = PoseDigest()
+        body(RigPoseSource(), &digest)
+        lines.append("\(name) \(digest.hex)")
+    }
+    for posture in Posture.allCases {
+        run("still \(posture.rawValue)") { source, d in
+            for slope in [SlopeTier.flat, .gentle, .uphill] {
+                for tier in [0, 2] { d.add(source.pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: posture), time: nil))) }
+            }
+        }
+        run("moving \(posture.rawValue)") { source, d in
+            for frame in 0..<30 { d.add(source.pose(for: request(sceneParameters(posture: posture), time: t0 + Double(frame) / 30))) }
+        }
+    }
+    for (slope, tier) in [(SlopeTier.gentle, 0), (.uphill, 2)] {
+        run("walk \(slope) body \(tier)") { source, d in
+            for frame in 0..<90 { d.add(source.pose(for: request(sceneParameters(slope: slope, bodyTier: tier), time: t0 + Double(frame) / 30))) }
+        }
+    }
+    run("focus end, stretch and walk") { source, d in
+        for frame in 0..<210 {
+            var r = request(sceneParameters(), time: t0 + Double(frame) / 30)
+            r.focusEnd = t0 + 0.5
+            d.add(source.pose(for: r))
+        }
+    }
+    run("walk changing body") { source, d in
+        for frame in 0..<60 {
+            d.add(source.pose(for: request(sceneParameters(bodyTier: frame < 20 ? 0 : 2), time: t0 + Double(frame) / 30)))
+        }
+    }
+    return lines
+}
+
 // MARK: - check
 
 nonisolated(unsafe) var failures = 0
@@ -270,10 +344,95 @@ func check() -> Int32 {
     }
     checkStretch()
     checkWalkChanges()
+    checkReleasePoses()
+    checkPostures()
     checkMeshPoses()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
+}
+
+/// Release draws what it drew before the postures manifest (3 November 2026): every case of `releasePoses()` against the
+/// digests the code before it gave (`tools/figure-rig/fixtures/release-poses.txt`, from `9028b540` on Linux).
+func checkReleasePoses() {
+    let path = ProcessInfo.processInfo.environment["RELEASE_POSES"] ?? "tools/figure-rig/fixtures/release-poses.txt"
+    guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+        expect(false, "release poses: no \(path)")
+        return
+    }
+    let want = text.split(separator: "\n").map(String.init).filter { !$0.hasPrefix("#") && !$0.isEmpty }
+    let got = releasePoses()
+    expect(want == got, "release poses differ from \(path): \(zip(want, got).filter { $0 != $1 }.map { "\($0.1) (was \($0.0))" })")
+    print("release poses: \(got.count) cases \(want == got ? "as before" : "CHANGED")")
+}
+
+/// The drawn hip's point of the torso in figure space (PSD px), through the strip that holds it.
+func torsoCentre(_ pose: FigurePose) -> (x: Double, y: Double) {
+    placed(FigureOrigin.drawnHip, by: pose, part: .torso)
+}
+
+/// Postures by data and their changes: the drawn pose and the walk blend instead of cutting; a posture of clips (a hand-built
+/// manifest over the bundled sit chain) sits down, holds, stands up before the walk takes over; its still is the clip's; the
+/// stretch's hand-over found ahead gives the same frames.
+func checkPostures() {
+    let t0 = 2_000.0, fps = 30.0
+    func largestStep(_ source: RigPoseSource, _ postures: [(Posture, Int)]) -> (step: Double, frames: [FigurePose]) {
+        var frames: [FigurePose] = []
+        var k = 0
+        for (posture, count) in postures {
+            for _ in 0..<count {
+                frames.append(source.pose(for: request(sceneParameters(posture: posture), time: t0 + Double(k) / fps)))
+                k += 1
+            }
+        }
+        var step = 0.0
+        for (a, b) in zip(frames, frames.dropFirst()) {
+            let p = torsoCentre(a), q = torsoCentre(b)
+            step = max(step, hypot(q.x - p.x, q.y - p.y))
+        }
+        return (step, frames)
+    }
+    // The drawn pose and the walk: blended, the torso moves no more in a frame than the walk moves it.
+    let walkOnly = largestStep(RigPoseSource(), [(.walking, 60)]).step
+    let cut = largestStep(RigPoseSource(blendsPostures: false), [(.walking, 30), (.reading, 30), (.walking, 30)]).step
+    let blend = largestStep(RigPoseSource(), [(.walking, 30), (.reading, 30), (.walking, 30)]).step
+    print(String(format: "posture change walk -> drawn -> walk: torso's largest step %.1f px cut, %.1f px blended (the walk's own %.1f)", cut, blend, walkOnly))
+    expect(cut > 2 * walkOnly, "the cut jumps (\(cut) px)")
+    expect(blend <= walkOnly * 1.5 + 1, "blended, the torso moves at most about as the walk moves it (\(blend) px)")
+
+    // A posture of clips: reading sits down (sit_down, then sit_idle held), and stands up (stand_up) before the walk.
+    let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
+    var manifest = FigurePostures.builtIn
+    manifest.figures["young"]?.postures["reading"] = .clips(clips)
+    manifest = manifest.checked(against: .bundled)
+    expect(manifest.plan("reading") == .clips(clips), "the bundled sit chain makes a reading posture")
+    let seated = RigPoseSource(postures: manifest)
+    let run = largestStep(seated, [(.walking, 30), (.reading, 240), (.walking, 240)])
+    let still = request(sceneParameters(posture: .reading), time: nil)
+    let standing = FigureActionPlayer.still(of: FigureClipLibrary.bundled["sit_idle"]!, at: 1, parameters: RigPoseSource.parameters(for: still),
+                                            stripTolerance: RigPoseSource.stripTolerance).pose
+    expect(seated.pose(for: still) == standing, "the reading still is sit_idle's at 1 s")
+    let drawn = RigPoseSource().pose(for: request(sceneParameters(posture: .reading), time: t0))
+    let sitting = run.frames[30 + 200]
+    expect(torsoCentre(sitting).y > torsoCentre(drawn).y + 40, "seated, the torso is lower than the drawn stand's (\(torsoCentre(sitting).y) vs \(torsoCentre(drawn).y))")
+    // Leaving: the walk shows only after stand_up (about 2 s), so 0.5 s into walking the figure is still rising.
+    let rising = run.frames[270 + 15], walking = run.frames.last!
+    expect(torsoCentre(rising).y > torsoCentre(walking).y + 20, "0.5 s after the walk is asked for the figure is still standing up")
+    print(String(format: "posture of clips walk -> reading (sit_down, sit_idle) -> walk (stand_up first): torso's largest step %.1f px", run.step))
+    expect(run.step < 40, "no frame jumps the torso by more than the sit chain moves it (\(run.step) px)")
+
+    // The stretch's hand-over found ahead (off the main thread in the app) gives the same frames as one found on its first frame.
+    let walk = RigPoseSource.parameters(for: request(sceneParameters(), time: t0)), clip = FigureActionClips.stretch!
+    let ahead = RigPoseSource(), late = RigPoseSource(stretch: clip)
+    ahead.prepareHandover(walk, clip: clip)
+    expect(ahead.knowsHandover(walk, clip: clip), "the hand-over is kept")
+    var same = true
+    for frame in 0..<150 {
+        var r = request(sceneParameters(), time: t0 + Double(frame) / fps)
+        r.focusEnd = t0 + 0.2
+        same = same && ahead.pose(for: r) == late.pose(for: r)
+    }
+    expect(same, "the hand-over found ahead or late gives the same frames")
 }
 
 // MARK: - The Metal path's mesh frames (the GPU mesh plan, phase P2)
@@ -1441,6 +1600,9 @@ case "export-seated" where arguments.count >= 2:
                       legacy: arguments.contains("--legacy-budget")))
 case "export" where arguments.count >= 2:
     exit(export(arguments[1], frames: arguments.count >= 3 ? Int(arguments[2]) ?? 90 : 90))
+case "release-poses":
+    for line in releasePoses() { print(line) }
+    exit(0)
 default:
     print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]")
     exit(2)

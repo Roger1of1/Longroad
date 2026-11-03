@@ -10,6 +10,15 @@ committed before any replay, a ModelEngine version bump and new fingerprints (la
 *Status, 2 November 2026: implemented (`d8638ec6`, `ModelEngine.LevelShiftShadow`, replay section 41); Linux preview in
 [replay-previews-linux.md](../replay-previews-linux.md), "2 November 2026: RD-2's changepoint shadow". Nothing is adopted.*
 
+*3 November 2026 (Roger: RD-2 stays in shadow; read it on a copy of his store): lr-inspect section 16
+(`InspectCore.LevelShiftShadowSection`) runs `LevelShiftShadow.run(rows:labels:)` with the declared settings over section 3's rows,
+with the labels the engine had on each night from section 3's replay (`DailyEngineOutput.labels`, as the lab reads
+`DayTrace.labels`), so the clean nights and the restarts are this note's. Per series it lists the nights used and not used by
+reason, the restarts with their reasons and the alarms (date, direction, change start, size in SDs, p); beside each alarm, the
+tier production showed on the alarm night and its changes in the 56 nights after, and the long-term layer's reports on the
+same feature from ĉ to the alarm and in those nights. No physiological value is printed, nothing is replayed again, and no
+setting changed.*
+
 ## Why
 
 The public build is Apple Watch only (Roger, 2 November 2026: Apple Watch is the main body). Some level shifts in its nightly
@@ -141,7 +150,7 @@ is a pure function of the rows and their labels: `LevelShiftShadow.run(rows:labe
 
 It never feeds anything: no engine output, snapshot, version or fingerprint reads it; it does not reset, relabel, inflate a
 variance or move a baseline; nothing is stored, drawn, written to a widget or pushed. The engine does not call it. It runs in the
-replay lab (section 41, below) and in tests.
+replay lab (section 41, below), in lr-inspect section 16 on a copied store (since 3 November 2026), and in tests.
 
 ## The replay evaluation (section 41, `EngineReplayCLI --level-shift`)
 

@@ -14,7 +14,7 @@
       "maximum": 5
     },
     "engineVersion": {
-      "description": "Provenance only, never read on import: the ModelEngine version of the engine snapshot when the backup was made (semantic version, for example 2.19.0), the empty string when no snapshot existed yet, or the marker wellness-export-v1 for a wellness export (`WellnessExportFile.envelopeMarker`), which the backup import refuses.",
+      "description": "Provenance only, never read on import: the ModelEngine version of the engine snapshot when the backup was made (semantic version, for example 2.19.0), the empty string when no snapshot existed yet, or the marker wellness-export-v1 for a wellness export (`WellnessExportFile.envelopeMarker`). The backup import refuses every envelope whose engineVersion starts with wellness-export- (this version's marker and any later format version's) and every envelope carrying a wellnessExport event (`WellnessExportFile.isAnyWellnessExport`, 3 November 2026).",
       "type": "string",
       "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+|wellness-export-v1)?$"
     },
@@ -98,7 +98,7 @@
           "type": "string"
         },
         "payload": {
-          "description": "The record as the store keeps it: the JSON of the kind's VitalsCore type, written by `VitalsStore`'s plain JSONEncoder (its dates are Foundation's default, seconds since 2001-01-01T00:00:00Z, not the envelope's 1970 epoch).",
+          "description": "The record as the store keeps it: the JSON of the kind's VitalsCore type, written by `VitalsStore`'s plain JSONEncoder (its dates are Foundation's default, seconds since 2001-01-01T00:00:00Z, not the envelope's 1970 epoch). Its schema, per kind: docs/schemas/observation-payloads.schema.json.",
           "$ref": "#/$defs/bytes"
         },
         "observedAt": {
@@ -275,7 +275,7 @@
       }
     },
     "appState": {
-      "description": "`ExportEnvelope.AppState`. Each member is the App Group value's own bytes (Storage never decodes them); absent means the source device never stored that key, or stored bytes the app itself could not decode. On import a member that is absent or does not decode leaves the local value alone.",
+      "description": "`ExportEnvelope.AppState`. Each member is the App Group value's own bytes (Storage never decodes them); absent means the source device never stored that key, or stored bytes the app itself could not decode. On import a member that is absent or does not decode leaves the local value alone. The bytes' own schemas, per member: docs/schemas/app-group-values.schema.json.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

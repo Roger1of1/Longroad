@@ -135,7 +135,7 @@ private struct ReadoutEntryLayout<Measure: View>: View {
     /// inside the entry's card, as Home's text does (`NotebookMetrics.pieceTextTrailing`).
     private static var trailingInset: CGFloat { NotebookMetrics.pieceTextTrailing - 14 }
 
-    /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 10.5，隔 9）。
+    /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 11，隔 9）。
     ///
     /// `LabelStampLayout` instead of an `HStack` (same look whenever the line fits): when it is too narrow, the stamp and marks
     /// go under the label instead of squeezing it. In the `HStack` the audit's pseudo-language pass flagged "Weather" on Home

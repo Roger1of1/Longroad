@@ -126,5 +126,8 @@ rm -rf <那个目录> report.md
   第 12 节数据产品分布（haze、置信、显示档、准备度解释、「有点不对劲」、个人实验、感觉打卡一致率）；第 13 节 Apple 夜间来源。只列比例、计数与样本数。
   Section 14, Apple night quality in shadow (DQ-1): per rule, the nights it would change and by how much (differences and
   multipliers, no values), and the tier changes from a second full replay with the shadow's values (one per rule set that
-  changes a row, at most four).
+  changes a row, at most four). Section 16, unlabelled level shifts in shadow (RD-2): per series (sleeping RHR; ln RMSSD or
+  ln SDNN) the nights used and skipped, the restarts and the changepoint alarms (date, direction, change start, size in SDs),
+  each with the tier and the long-term layer's reports in the 56 nights after it (no values). Read it alone with
+  `sed -n '/^## 16\. /,$p' report.md`.
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget。

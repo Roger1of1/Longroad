@@ -125,7 +125,7 @@ struct TourCell: View {
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
             hint
-                .font(NotebookFont.caption)
+                .notebookFont(NotebookFont.caption)
                 .foregroundStyle(NotebookColor.ink2.color)
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)

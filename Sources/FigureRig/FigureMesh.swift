@@ -358,6 +358,11 @@ public struct FigureMeshFrame: Sendable, Equatable {
     public var positions: [SIMD2<Float>]
     /// The parts back to front, each once.
     public var items: [Item]
+
+    public init(positions: [SIMD2<Float>], items: [Item]) {
+        self.positions = positions
+        self.items = items
+    }
 }
 
 extension FigureRig {
@@ -369,6 +374,14 @@ extension FigureRig {
     /// `frame` (two walks blended) as mesh vertices: what `pose(_:)` draws in strips.
     public func meshFrame(_ frame: FigureRigFrame, mesh: FigureMesh = .standard) -> FigureMeshFrame {
         mesh.frame(FigureSkin(joints: frame.joints, flex: frame.flex))
+    }
+}
+
+extension FigureRigFrame {
+    /// The skeleton as mesh vertices: what `pose(stripTolerance:)` draws in strips (every part its own art, the rig's order; a
+    /// posture change's blend).
+    public func meshFrame(_ mesh: FigureMesh = .standard) -> FigureMeshFrame {
+        mesh.frame(FigureSkin(joints: joints, flex: flex))
     }
 }
 
