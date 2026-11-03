@@ -52,6 +52,13 @@ preference.
 - Roger runs `tools/mac-close-out.sh` on a Mac mini (Apple silicon) in `~/Longroad` and reports "终端跑完了", "终端好了"
   or "验证好了". The script pushes its results to the branch: fetch them from GitHub instead of asking for logs, unless
   the push failed.
+- Since 2 November 2026 the cloud session can run the round itself (Roger's approval of 3 November 2026: "都按建议" to
+  recording this). Roger keeps `claude remote-control` (spawn mode same-dir) running in a terminal in `~/Longroad` on the
+  Mac mini; the Mac then shows up as a Remote Control ("bridge") environment, and Roger allowed the session to start
+  sessions there. To run a round, start a session in that environment whose prompt is the close-out command (CLAUDE.md),
+  plus any approved official replay commands, and read the result commits from GitHub. That session only runs the
+  commands and pushes the script's own result commits: no code edits, one round at a time. When the Mac is not connected
+  (the terminal closed, the Mac asleep), give Roger the command as before. The first such round ran on `421da007`.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`).

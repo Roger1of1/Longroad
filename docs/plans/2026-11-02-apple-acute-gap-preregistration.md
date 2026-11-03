@@ -1,8 +1,8 @@
-# Preregistration (Draft): Closing the Apple Watch Gap in the Acute Layer
+# Preregistration: Closing the Apple Watch Gap in the Acute Layer
 
 Date: 2 November 2026. Base: `claude/sleepy-meitner-fcf9up` at `31a21a3f` (ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.9.0).
-Status: **DRAFT, awaiting Roger's approval.** Nothing in sections 5–12 is implemented or run until the Approval line at the end is
-filled in. This document was written before any code change for a candidate and before any replay of a candidate; no number in it
+Status: **Approved by Roger on 3 November 2026** ("都按建议": every section 13 question as recommended; see Approval). No candidate had
+been implemented or run when it was approved. This document was written before any code change for a candidate and before any replay of a candidate; no number in it
 comes from a run of a candidate. The numbers in section 2 come from the diagnosis (replay section 39, Linux preview), which removes
 parts of the production rule to locate the loss and evaluates no candidate.
 
@@ -289,5 +289,15 @@ Anything not answered follows the recommendation.
 
 ## Approval
 
-Approval: ____________________ (Roger; date). Until this line is filled in, this preregistration is a draft and nothing in
-sections 5–12 runs.
+Approval: **Roger, 3 November 2026** ("都按建议"), every question of section 13 as recommended:
+1. The budget is today's Apple rate: no more red events than production on Apple (section 9 (a)).
+2. R-a′ (V1a, which passed the realism gate, with wear not forced around injected clusters) is the binding real-wear row in
+   place of V7ar.
+3. A NightSignal-style plain rule on Apple (C1) is acceptable in principle if it wins, as an experiment; the Methods copy would say
+   so.
+4. The fresh seeds are 20261102–04.
+5. The lab's CLOCK_SHIFT defect (`CUSUMVariant`, `DayTrace.isOverThreshold`: ×1.5 where the engine uses ×1.25) is fixed in its own
+   commit before Stage A, with a note in the next official replay section.
+
+Adoption of any candidate stays a separate decision of Roger's after the Mac run (section 12 item 4): an engine output change,
+ModelEngine 2.20.0, new Apple fingerprints.
