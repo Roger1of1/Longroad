@@ -1,7 +1,7 @@
 #!/bin/bash
 # Step 6: SIL-level diagnostics (Swift 6 region-based isolation / `sending` checks, definite initialization, unreachable code,
 # missing returns) only run after SIL generation, which `-typecheck` skips. Emit SIL for the whole module (no object code).
-# Run typecheck.sh first (it prepares src-app / src-widget). Usage: silcheck.sh [app|widget|all] [debug|release|both]
+# Run typecheck.sh first (it prepares src-app / src-widget). Usage: silcheck.sh [app|widget|packages|all] [debug|release|both]
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
@@ -38,10 +38,13 @@ if [ "$which" = all ] || [ "$which" = widget ]; then
     if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" beta -D LONGROAD_FREE || status=1; fi
 fi
 if [ "$which" = all ] || [ "$which" = packages ]; then
-    # The Mac-only packages the Field Notebook work changed, through the same SIL diagnostics (library mode).
-    for pkg in AppPresentation WidgetCore AppCore; do
+    # The Mac-only packages the Field Notebook work changed, through the same SIL diagnostics (library mode); SceneRendering since
+    # the figure's Metal path (3 November 2026: region-based isolation across the display link, Metal's handlers and the
+    # first-use task).
+    for pkg in AppPresentation WidgetCore AppCore SceneRendering; do
         extra=()
         [ "$pkg" = AppCore ] && extra=("$HERE/stubs/CFTypeID.swift")
+        [ "$pkg" = SceneRendering ] && extra=("$HERE/stubs/BundleModule.swift")
         echo "== SIL $pkg"
         "$SW" -emit-sil -wmo -o /dev/null -parse-as-library -swift-version 6 -I "$M" -module-name "$pkg" \
             $(find "$WT/Sources/$pkg" -name '*.swift' | sort) "${extra[@]}" > "$LOG/sil-$pkg.log" 2>&1

@@ -9,6 +9,11 @@ Roger's open questions from the smooth-player round ([research](2026-11-01-smoot
   the paint jumps 2–3.5 PSD px at bent joints, and up to 12 px in folds.
 - **Q4, 60 fps.** Can we afford 60 fps during fast gestures, or always, given the 30 fps cap Roger set to save battery?
 
+**Status (3 November 2026):** P0 not run yet. P1 done ([mesh-p1](2026-11-02-mesh-p1.md): `FigureMesh`, `FigureMeshFrame`). P2 built
+([mesh-p2](2026-11-03-mesh-p2.md)): the Metal renderer and the display link behind the DEBUG switch `-DVFigureRenderer metal`,
+Release unchanged, checked on Linux only. P3 is ready to run ([checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md)). P4 and P5
+wait for P3 and Roger.
+
 Units: PSD px. The figure is 1,168 px tall. 1 PSD px = 0.095 pt on Home, 0.28 device px at @3x. "Measured" means measured in this
 session (Linux x86-64, a 2.1 GHz Xeon virtual machine, Swift 6.2.4, release build). "Estimated" means worked out from Apple's
 documentation and from counts. "Unknown" means it needs a device.

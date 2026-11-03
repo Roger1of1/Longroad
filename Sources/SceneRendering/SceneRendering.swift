@@ -30,6 +30,12 @@ import SwiftUI
 /// joint by joint with the walk) instead of cutting in one frame (the hip moved 16–48 PSD px). What each posture plays comes from
 /// the postures manifest (FigureRig's `FigurePostures`), whose bundled entries play what 3.4.0 played; every frame without a
 /// posture change, every still and the widgets draw as in 3.4.0 (`tools/figure-rig/app-probe`'s `release-poses` digests).
+///
+/// 3.6.0 (3 November 2026, the GPU mesh plan's phase P2): a second renderer for the app screen's moving figure, Metal
+/// (`FigureMetalRenderer`, `FigureMetalView`: the fixed meshes in a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, posed at
+/// each frame's target time, version 5 deformations included), selected only by the DEBUG launch argument `-DVFigureRenderer
+/// metal` (`SceneFigureRenderer`); the pose source gives mesh frames from the same choices as the strips (`meshPose(for:)`).
+/// Without the switch every build draws as in 3.5.0: the same `TimelineView` and `Canvas`, every still and the widgets.
 public enum SceneRendering {
-    public static let version = "3.5.0"
+    public static let version = "3.6.0"
 }

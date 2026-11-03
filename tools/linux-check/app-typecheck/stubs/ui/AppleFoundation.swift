@@ -3,6 +3,9 @@
 // strings, integers, floating point, AttributedString, LocalizedStringResource and FormatStyle values; anything else is an error.
 @_exported import Foundation
 
+/// CoreFoundation's time interval (s), which Darwin's Foundation re-exports (the Metal and QuartzCore stubs name it).
+public typealias CFTimeInterval = Double
+
 extension String {
     public struct LocalizationValue: Equatable, Sendable, ExpressibleByStringInterpolation, Codable {
         public init(stringLiteral value: String) {}

@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 3 November 2026 (the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
@@ -1466,6 +1466,49 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **GPU mesh, phase P2: the Metal path behind a DEBUG switch (3 November 2026; Roger: the player ready at top industry level
+  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md), [P2 note](research/2026-11-03-mesh-p2.md)).
+  Built and checked on Linux; P3 next ([checklist](plans/2026-11-03-gpu-mesh-p3-checklist.md)).** Release draws as before;
+  SceneRendering 3.5.0 → 3.6.0 (a second renderer in the package, DEBUG-selected).
+  - **The pure draw list and playback rules (FigureRig, tested on Linux):** `FigureMeshArt.drawList` turns a `FigureMeshFrame` into
+    the vertices (16-byte `FigureMeshVertex`) and the draw calls a GPU takes, by `FigureDrawing.draw`'s rules (hidden, not finite
+    or without an image draws nothing; an attachment of that part with an image, else the part's own; a rigid part's attachment as
+    a quad over its own rect); `FigureClipTransform` into clip space; `FigureMesh.frame(rigid:)` for the drawn pose;
+    `FigurePlaybackClock` (host time to the scene clock, monotonic, re-anchored at each resume), `FigurePlaybackGate` (the pause
+    rules) and `FigureRedraw`. `MeshDrawListTests` (8) and `PlaybackTests` (5).
+  - **The Metal path (SceneRendering, selected only by `-DVFigureRenderer metal`, DEBUG):** `FigureMetalRenderer` (shader from
+    source, premultiplied mipmapped `rgba8Unorm` textures, `bgra8Unorm` target, `one, oneMinusSourceAlpha`, made once off the main
+    thread), `FigureMetalView` (a `CAMetalLayer` on a `CADisplayLink` asking for exactly 30 fps, posed at `targetTimestamp`), the
+    pause rules (inactive, a full sheet, off-screen, a held pose; Reduce Motion never makes it), `[frame-log metal]` with
+    `presentedTime`, signposts (category `figure`); `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
+    mirrored dispatch in `RigPoseSource+Mesh.swift`); one `if` in `WatercolorFigureLayer`. App probe `check` holds mesh frames to
+    strips on every branch: passed.
+  - **Type-checked on Linux, Mac-only to run:** Metal and QuartzCore stubs (`tools/linux-check/app-typecheck/stubs/`), UIKit
+    re-exporting QuartzCore, `UIViewRepresentable`, `displayScale` and `ImageRenderer` stubs; `build-ui.sh` type-checks every
+    SceneRenderingTests file and `silcheck.sh packages` runs SceneRendering through the SIL diagnostics (0 errors, 0 warnings).
+    `FigureMetalRenderingTests`: which figures the path draws, a frame's request and placement against the `Canvas` path's, mesh
+    parity, and 9 poses' pixels (Metal offscreen against `ImageRenderer` over `WatercolorFigure` at @3x, tolerances pinned, numbers
+    printed as `[figure-metal]`, diff images with `LONGROAD_FIGURE_DIFF_DIR`); `SceneFrameLogTests.presented`.
+  - **Risk 1 (the layer inside `WashFrame`'s compositing group, mask and multiply rim): it can sit inside**, by the code and
+    Apple's documentation: the UIKit-view placeholder is documented for `drawingGroup()` and the shader effects only, and nothing on
+    Home's picture uses either; `compositingGroup()`, `mask` and `blendMode` act on whole layers. No fallback built; P3's step A3
+    looks. If it fails: the plan's first fallback (edge and rim in the Metal pass, the layer between the mask and the recess), not
+    the second, because the recess shadow (up to 0.39 alpha within 8 pt of the insets) must stay over the figure.
+    [research/2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md).
+  - **Version 5 deformations on the mesh** (after merging the drop-in readiness lane, `1f5319ed`): `FigureMesh` displaces a
+    deformed part's rest points before skinning them, with the strips' function (`FigureSkin.deform(_:_:displacedBy:)`); a deformed
+    rigid part is drawn from a lattice over its box and 24 px past it (`FigureMesh.Lattice`, as the strips' rigid lattice), and the
+    draw list draws it as a triangle list. `MeshDeformTests` (3) on the fixture's `v5_deform`: the lab's deformed meshes within
+    0.0007 px, the Metal path's mesh within 2.79 px of the `Canvas` path's strips (1,855 points; the strips' tolerance is 3 px), the
+    far hand on its lattice. A frame without a deformation is placed as before, bit for bit (the mesh goldens unchanged).
+  - **Merged with the drop-in readiness lane** (`1f5319ed`): the Metal path follows the postures manifest and a posture change's
+    blend (`FigureRendition.of(blend:)`, `FigureRigFrame.meshFrame()`; no frame holds inside a change); `RigPoseSource`'s new
+    `movingFrame` and `drawFrame` are generic like the rest; the app probe's `release-poses` digests still match.
+  - **Validation (Linux):** `run.sh` 2,803 tests in 417 suites, exit 0, no failure; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations with SIL, SceneRendering with full bodies, through SIL and its tests, 0 errors, 0 warnings; only
+    the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed. **Needs the Mac or a phone:** the
+    P3 checklist (the close-out round, the pixel comparison, Home in the Simulator for risk 1; on a phone the frame log, Animation
+    Hitches, Time Profiler with the signposts, Metal System Trace, Power Profiler, the panel's rate, the video and the knees).
 - **Apple acute-gap preregistration: the lab defect, then Stage A and its Linux preview (3 November 2026;
   [the preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md), approved by Roger that day with every section 13
   answer as recommended; section 12 item 2). Nothing is adopted: adoption is Roger's decision after the Mac run of the three seed

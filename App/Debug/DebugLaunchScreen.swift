@@ -26,7 +26,8 @@ import SwiftUI
 /// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
 /// The figure's actions on Home's picture (DEBUG only, 31 October 2026): `-DVFigureClip <clip>`, `-DVFigureDirector YES`,
 /// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`. The moving figure's frame pacing (DEBUG only,
-/// 1 November 2026): `-DVFrameLog YES` or `-DVFrameLog <seconds>`, see `frameLog`.
+/// 1 November 2026): `-DVFrameLog YES` or `-DVFrameLog <seconds>`, see `frameLog`. The moving figure drawn by Metal on a display
+/// link (DEBUG only, 3 November 2026): `-DVFigureRenderer metal`, see `figureRenderer`.
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -177,6 +178,23 @@ enum DebugLaunchScreen: String {
         guard let value = defaults.string(forKey: "DVFrameLog") else { return nil }
         if let seconds = Double(value), seconds > 0 { return SceneFrameLog(window: seconds) }
         return defaults.bool(forKey: "DVFrameLog") ? SceneFrameLog() : nil
+    }
+    #endif
+
+    #if DEBUG
+    /// Which renderer draws the moving figure on Home's picture (the GPU mesh plan's phase P2, `SceneFigureRenderer`): the fixed
+    /// meshes drawn with Metal into a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, instead of the strips in a `Canvas` on
+    /// a `TimelineView`. Widgets, Reduce Motion, sketches, the reading book and every still stay on `Canvas`:
+    ///
+    ///     -DVFigureRenderer metal           the Metal path
+    ///     -DVFigureRenderer canvas          the default
+    ///
+    ///     xcrun simctl launch --console booted com.longroad.app -DVUITest homeCalibrated -DVFigureRenderer metal -DVFrameLog YES
+    ///
+    /// With `-DVFrameLog`, the Metal path logs when each frame reached the screen (`[frame-log metal]`). Release builds compile
+    /// none of it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFigureRenderer` is inert without them).
+    static var figureRenderer: SceneFigureRenderer {
+        UserDefaults.standard.string(forKey: "DVFigureRenderer").flatMap(SceneFigureRenderer.init(rawValue:)) ?? .canvas
     }
     #endif
 

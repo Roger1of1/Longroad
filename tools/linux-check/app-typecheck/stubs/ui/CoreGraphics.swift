@@ -35,6 +35,10 @@ public enum CGPathFillRule: Int, Sendable { case winding, evenOdd }
 public final class CGImage: @unchecked Sendable {
     public var width: Int { 0 }
     public var height: Int { 0 }
+    public var bytesPerRow: Int { 0 }
+    public var bitsPerPixel: Int { 0 }
+    public var bitsPerComponent: Int { 0 }
+    public var dataProvider: CGDataProvider? { nil }
     public func cropping(to rect: CGRect) -> CGImage? { nil }
 }
 public final class CGColorSpace: @unchecked Sendable {
@@ -42,11 +46,18 @@ public final class CGColorSpace: @unchecked Sendable {
     public static let sRGB: CFString = "kCGColorSpaceSRGB" as NSString
     public static let displayP3: CFString = "kCGColorSpaceDisplayP3" as NSString
 }
+public func CGColorSpaceCreateDeviceRGB() -> CGColorSpace { CGColorSpace(name: CGColorSpace.sRGB)! }
 public typealias CFString = NSString
+/// On Darwin `CFData` bridges to `Data`; here the alias makes `data as Data?` an identity.
+public typealias CFData = Data
+public final class CGDataProvider: @unchecked Sendable {
+    public var data: CFData? { nil }
+}
 public enum CGImageAlphaInfo: UInt32, Sendable {
     case none = 0, premultipliedLast, premultipliedFirst, last, first, noneSkipLast, noneSkipFirst, alphaOnly
 }
 public final class CGContext: @unchecked Sendable {
     public init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32) {}
     public func draw(_ image: CGImage, in rect: CGRect, byTiling: Bool = false) {}
+    public func makeImage() -> CGImage? { nil }
 }
