@@ -1946,6 +1946,14 @@ docs) were traced through their callers; each fix below was checked against the 
   - A TestFlight pilot of the Beta build: Roger has two testers to start with, one man and one woman.
   - Not decided, Roger is thinking: (A) the merge of this branch into `main`; (B) the EU in the first release (individual
     trader: an address or P.O. Box on the EU product pages) or not.
+  - In the evening: Beta **1.0.0 (1446.2)**, archived from `1f5319ed` on Roger's Mac through Remote Control (release harness
+    clean, 0 warnings), was uploaded by Roger from Xcode's Organizer (Distribute App, TestFlight Internal Only) after the
+    command-line export failed with "Failed to find an account with App Store Connect access" (the background session could
+    not use Xcode's account token; the account itself was signed in). Lesson for the next upload: archive from the command
+    line into `~/Library/Developer/Xcode/Archives/`, then Roger clicks Distribute App; or authenticate `xcodebuild
+    -exportArchive` with an App Store Connect API key on the Mac. Roger also answered "行" to the efficiency lane's four
+    recommendations: 15 fps under Low Power Mode or `.serious` heat and the still at `.critical`; one phone session for P0 and
+    P3 together; a 1/32 s interval only if the phone shows 50 ms gaps; the Linux CI workflow on figure pushes.
   - Later that day Roger decided (A): "做好直接合" — merge this branch into `main` once the work in progress (the lanes started
     on 3 November) is merged here and a Mac round on the resulting head is green (CLAUDE.md's validation still applies; this
     approval covers that merge, not later ones). He also asked for the newest Beta in TestFlight for himself
