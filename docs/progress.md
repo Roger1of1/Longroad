@@ -1487,6 +1487,11 @@ docs) were traced through their callers; each fix below was checked against the 
   - A TestFlight pilot of the Beta build: Roger has two testers to start with, one man and one woman.
   - Not decided, Roger is thinking: (A) the merge of this branch into `main`; (B) the EU in the first release (individual
     trader: an address or P.O. Box on the EU product pages) or not.
+  - Later that day Roger decided (A): "做好直接合" — merge this branch into `main` once the work in progress (the lanes started
+    on 3 November) is merged here and a Mac round on the resulting head is green (CLAUDE.md's validation still applies; this
+    approval covers that merge, not later ones). He also asked for the newest Beta in TestFlight for himself
+    (roger1of1@outlook.com, internal group "myself"): `1.0.0 (1025.2)` from `a6fe3d91` is being archived and uploaded on his
+    Mac through Remote Control, Internal Only; a further upload follows the merge into `main`.
   - Later the same day Roger set the priority: "现在主要是后端代码，动画播放器以及其他准备好，动画出来马上能无缝接上" (the backend,
     the animation player and the rest ready, so that new animation drops in at once). `claude/player-smooth` was therefore
     merged into this branch (`9028b540`) before a Mac round of its own, which cannot run (the close-out pushes its results to
