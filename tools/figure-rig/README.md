@@ -265,6 +265,52 @@ are cut against, and give the draw list (the clip's order, attachments, folds). 
 what every renderer draws. Checks: `MeshTests` and `MeshGoldenTests` (`fixtures/mesh-poses.json`); measurements and pictures:
 `mesh-probe/run.sh` and `mesh-probe/render_mesh_pair.py`.
 
+## Measuring on a phone
+
+The GPU plan's phase P0 ([docs/research/2026-11-01-gpu-mesh-and-pacing-plan.md](../../docs/research/2026-11-01-gpu-mesh-and-pacing-plan.md),
+"What to measure first") on today's `Canvas` path, from an optimized build: never Debug, which runs the figure 7–8 times slower.
+`tools/figure-rig/measure-device.sh` builds and installs the app, then records Animation Hitches and Time Profiler, each with the
+os_signpost instrument, and Power Profiler when this Xcode has it. It prints and writes `summary.md`: the frame intervals between
+the figure's `draw` signposts, the hitch time ratio, the cost per frame (`pose`, `draw`), the main thread's time in the figure's
+code, and the share of time held or paused (`FigureSignposts`; subsystem `com.longroad.app`, category `figure`).
+
+**Roger:** plug the iPhone into the Mac mini with a cable, unlock it, trust the Mac, and keep Developer Mode on. Then put Longroad
+on the phase's screen and leave the phone alone while it records (about 3 minutes a phase). Screen on (Auto-Lock: Never for
+the session), brightness about half, not charging above 80 %. **The Mac session** (the cloud session starts it through Remote
+Control, as for a close-out round) runs one command per phase:
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase
+tools/figure-rig/measure-device.sh --phase home                                 # Home as it opens: reading or standing is `held`
+tools/figure-rig/measure-device.sh --phase focus --skip-build --keep-running    # a focus session running: the figure walks
+tools/figure-rig/measure-device.sh --phase scrolled --skip-build --keep-running # Home scrolled down to its Notes: `paused`
+tools/figure-rig/measure-device.sh --phase lowpower --skip-build                # Low Power Mode on (Control Center): 15 fps
+```
+
+Without `--keep-running` the app is relaunched on Home before each recording; with it, Roger first starts the session or scrolls,
+and the recordings attach to the app as it runs.
+
+The default build is `Longroad Internal` (Release settings, Roger's own variant). `--configuration Release` builds the App Store
+build. `--configuration DebugOptimized --args "-DVUITest homeCalibrated"` builds Debug with Swift optimization on for every target,
+so the DEBUG launch arguments work: Home on sample data, the figure walking, the same on any phone. The signing team comes from
+`DEVELOPMENT_TEAM` or the keychain's first Apple Development certificate (`--team` otherwise). `--publish` commits `summary.md` to
+`docs/measurements/` on the current branch and pushes it; use it only with Roger's authorization for that push (CLAUDE.md).
+`python3 -I tools/figure-rig/measure_summary.py DIR` summarises any folder of traces again, and `--self-test` checks its parser.
+
+**Pass marks** (the GPU plan's P0): while drawing, at least 99 % of the intervals within 2 ms of 33.3 ms (66.7 ms in Low Power
+Mode). Many intervals of about 50 ms are the 2:3 cadence the baseline predicts for `TimelineView`; the hedge is one constant, a
+minimum interval of 1/32 s in `SceneRenderingConstants.Animation`. The hitch time ratio should be under 5 ms/s (Apple: 5–10 a warning, over 10
+critical), and `pose` plus `draw` well under a frame's 33 ms. Home with a standing or reading figure should show `held` for nearly
+all of the recording, and a scrolled Home `paused`. Power Profiler's CPU lane gives the figure's energy: walk against held.
+
+**With the GPU lane:** its comparison of `Canvas` and Metal is the P3 checklist, `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`
+(on the GPU lane's branch until it merges). It uses the same signposter: the Metal path's `pose` and `encode`, and this path's
+`pose` and `draw`. The summariser reads its traces as they are (`measure_summary.py /tmp`, for its `/tmp/mesh-p3-*.trace`). Its
+parts B2, B3 and B5 can also be run as `measure-device.sh --configuration DebugOptimized --args "-DVUITest homeCalibrated
+-DVFigureRenderer metal" --phase walk-metal` (and without the renderer argument for `walk-canvas`).
+
+What only a phone can tell: everything above. The script and its summary have run only against a stand-in `xcrun` on Linux;
+Apple does not document xctrace's export format, so a number that looks wrong should be read in Instruments, the authority.
 
 ## Checks and data
 

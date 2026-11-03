@@ -1496,6 +1496,16 @@ docs) were traced through their callers; each fix below was checked against the 
     (`Handover.find`, with an id of its own), and the clock's `held` and `paused`. A `rate` event marks `30 fps`, `15 fps` or
     `still`. `OSSignposter` only checks a flag while nothing records. Off Apple's platforms the calls do the work alone (the
     probe).
+  - **On-device measurement** (`tools/figure-rig/measure-device.sh`; checklist: `tools/figure-rig/README.md`, "Measuring on a
+    phone"). With an iPhone on the Mac mini's cable, one command per phase: home, focus, scrolled and lowpower. It builds
+    `Longroad Internal` (Release settings, or `--configuration Release`; `DebugOptimized` for the DEBUG launch arguments) and
+    installs it with `devicectl`. It records Animation Hitches and Time Profiler, each with os_signpost, and Power Profiler when
+    Xcode has it (`xctrace record`, attached to the app). `measure_summary.py` then prints and writes `summary.md`: the frame
+    intervals, the hitch time ratio, `pose` and `draw` per frame, the main thread's time in the figure's code, and the share of
+    time held or paused. `--publish` commits the summary, with Roger's authorization only. The GPU lane's P3 checklist
+    (`docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`, on that lane's branch) shares the signposter and the summariser; it is
+    referenced, not copied. Run only against a stand-in `xcrun` on Linux (`measure_summary.py --self-test` and a fake
+    toolchain); xctrace's export format is Apple's and undocumented.
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
