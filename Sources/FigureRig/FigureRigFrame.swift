@@ -21,6 +21,64 @@ public struct FigureRigFrame: Sendable, Equatable {
         let w = weight.isFinite ? min(max(weight, 0), 1) : 1
         return FigureRigFrame(joints: LabJoints.interpolate(joints, other.joints, w), flex: RigMath.lerp(flex, other.flex, w))
     }
+
+    /// The pose as the illustrator drew it, as a skeleton (for a posture change that blends the drawn pose with the walk or
+    /// an action; SceneRendering's `RigPoseSource`): every joint where the PSD has it (`RigSkeleton`'s rest joints) and no
+    /// flex, so every bone is the identity and `pose(stripTolerance:)` puts every part at its box, as SceneRendering's
+    /// `RestPoseProvider` does; its origin under the drawn hip on the ground line through `ground` (PSD px) rising
+    /// `slopeDegrees` (`FigureOrigin.drawnMap`).
+    public static func drawn(ground: FigureJoints.Point, slopeDegrees: Double) -> FigureRigFrame {
+        typealias K = RigSkeleton
+        let map = FigureOrigin.drawnMap(ground: ground, slopeDegrees: slopeDegrees)
+        let legs = Sides(0, 1).map { side in
+            LabJoints.Leg(knee: K.restKnees[side], ankle: K.restAnkles[side], pitch: K.restFootAngle[side], toe: 0, miss: 0)
+        }
+        let arms = Sides(0, 1).map { side -> LabJoints.Arm in
+            let a = K.arms[side]
+            return LabJoints.Arm(shoulder: a.shoulder, elbow: a.elbow, wrist: a.wrist, hand: a.wrist + (a.wrist - a.elbow), bow: 0)
+        }
+        let tailAngle = atan2(K.restTailDirection.y, K.restTailDirection.x)
+        let joints = LabJoints(
+            hip: K.restHip, spineMid: K.restMid, neck: K.restNeck, headBase: K.restHeadBase,
+            head: K.restHeadBase + RigMath.up(K.restHeadAngle, K.headLength), headAngle: K.restHeadAngle, legs: legs, arms: arms,
+            tail: K.restTailPoints, tailAngles: [tailAngle, tailAngle, tailAngle],
+            groundY: map.ty / K.unit, phase: 0, originX: -map.tx / K.unit
+        )
+        return FigureRigFrame(joints: joints.aboutOrigin, flex: 0)
+    }
+
+    /// The frame moved by (`x`, `y`) in figure space (PSD px, y down).
+    func moved(x: Double, y: Double) -> FigureRigFrame {
+        var j = joints
+        j.originX -= x / RigSkeleton.unit
+        j.groundY += y / RigSkeleton.unit
+        return FigureRigFrame(joints: j.aboutOrigin, flex: flex)
+    }
+
+    /// The frame in strips at `stripTolerance` (PSD px), the hair rigid, every part its own art in the rig's order (a blend
+    /// between two poses draws neither's attachments).
+    public func pose(stripTolerance: Double = FigureRig.defaultStripTolerance) -> FigurePose {
+        let layout = stripTolerance == FigureRig.defaultStripTolerance ? Self.layout : StripLayout(tolerance: stripTolerance)
+        return layout.pose(FigureSkin(joints: joints, flex: flex))
+    }
+
+    private static let layout = StripLayout(tolerance: FigureRig.defaultStripTolerance)
+}
+
+extension FigureActionPlayer {
+    /// The skeleton now, for a blend (`FigureRigFrame.blended`): its joints about figure space's origin, the walk's flex.
+    public func frame() -> FigureRigFrame {
+        FigureRigFrame(joints: interpolated().joints.aboutOrigin, flex: parameters.flex)
+    }
+}
+
+extension FigureActionStage {
+    /// The skeleton at the latest time, placed on the ground as `pose()` places its strips, for a blend.
+    public func frame() -> FigureRigFrame {
+        let p = engineNow()
+        let at = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
+        return p.frame().moved(x: at.x, y: at.y)
+    }
 }
 
 extension FigureRig {
