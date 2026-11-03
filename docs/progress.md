@@ -1473,8 +1473,9 @@ docs) were traced through their callers; each fix below was checked against the 
   person-year against 1.73 (1.78); WHOOP V7 62.2 % against 67.9 %, V7r (real wear) 56.8 %; every row within every 37.Ω budget.
   The gate's dumps on macOS reproduce the realism record: production misses most targets (as TS-6 found), V7 is inside on every
   tested target and guard, V7a is outside on T4.1a (wrist temperature within-person SD 0.541) and T4.2a (lag-1 0.158), so V7ar
-  stays unrun. Readings only (preregistration section 9); nothing is adopted. Not in this run: the CLOCK_SHIFT lab fix (acute-gap
-  lane), so section 40's H-table rows still carry it; the next official replay notes it.
+  stays unrun. Readings only (preregistration section 9); nothing is adopted. The run predates the CLOCK_SHIFT lab fix (acute-gap lane):
+  tallies that read `DayTrace.isOverThreshold` (e.g. `NullTally`, `UserOutcome`) may differ by a night on a few runs, and the
+  next official replay says which rows moved.
 - **lr-inspect section 16, "Unlabelled level shifts in shadow (RD-2)" (3 November 2026; Roger's answer of the same day: RD-2
   stays in shadow, read it on a copy of his store).** `InspectCore.LevelShiftShadowSection`. Shadow only: no engine output,
   version (ModelEngine 2.19.0) or fingerprint changed, no RD-2 setting changed, nothing stored or shown in the app.
