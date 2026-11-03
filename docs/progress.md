@@ -1466,7 +1466,9 @@ docs) were traced through their callers; each fix below was checked against the 
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
 - **GPU mesh, phase P2: the Metal path behind a DEBUG switch (3 November 2026; Roger: the player ready at top industry level
-  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md)). In progress.** Release is unchanged.
+  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md), [P2 note](research/2026-11-03-mesh-p2.md)).
+  Built and checked on Linux; P3 next ([checklist](plans/2026-11-03-gpu-mesh-p3-checklist.md)).** Release draws as before;
+  SceneRendering 3.5.0 → 3.6.0 (a second renderer in the package, DEBUG-selected).
   - **The pure draw list and playback rules (FigureRig, tested on Linux):** `FigureMeshArt.drawList` turns a `FigureMeshFrame` into
     the vertices (16-byte `FigureMeshVertex`) and the draw calls a GPU takes, by `FigureDrawing.draw`'s rules (hidden, not finite
     or without an image draws nothing; an attachment of that part with an image, else the part's own; a rigid part's attachment as
@@ -1498,6 +1500,14 @@ docs) were traced through their callers; each fix below was checked against the 
     draw list draws it as a triangle list. `MeshDeformTests` (3) on the fixture's `v5_deform`: the lab's deformed meshes within
     0.0007 px, the Metal path's mesh within 2.79 px of the `Canvas` path's strips (1,855 points; the strips' tolerance is 3 px), the
     far hand on its lattice. A frame without a deformation is placed as before, bit for bit (the mesh goldens unchanged).
+  - **Merged with the drop-in readiness lane** (`1f5319ed`): the Metal path follows the postures manifest and a posture change's
+    blend (`FigureRendition.of(blend:)`, `FigureRigFrame.meshFrame()`; no frame holds inside a change); `RigPoseSource`'s new
+    `movingFrame` and `drawFrame` are generic like the rest; the app probe's `release-poses` digests still match.
+  - **Validation (Linux):** `run.sh` 2,803 tests in 417 suites, exit 0, no failure; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations with SIL, SceneRendering with full bodies, through SIL and its tests, 0 errors, 0 warnings; only
+    the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed. **Needs the Mac or a phone:** the
+    P3 checklist (the close-out round, the pixel comparison, Home in the Simulator for risk 1; on a phone the frame log, Animation
+    Hitches, Time Profiler with the signposts, Metal System Trace, Power Profiler, the panel's rate, the video and the knees).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".

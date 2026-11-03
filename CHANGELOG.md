@@ -83,9 +83,10 @@ and "RD-1".
 - The figure's GPU path, phase P2 of the GPU mesh plan (3 November 2026; Roger: the player ready at top industry level before new
   animation arrives): behind the DEBUG launch argument `-DVFigureRenderer metal`, Home's moving figure is drawn as fixed meshes by
   Metal into a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, posed at each frame's target time on a monotonic clock, paused
-  by the same rules as today plus a held pose; the frame log records when frames reached the screen. Every decision is pure and
-  tested on Linux (FigureRig's mesh draw list and playback rules; the pose source's mesh frames from the same caches); the app
-  type-check now covers Metal, QuartzCore and SceneRenderingTests. Release draws exactly as before. Details:
+  by the same rules as today plus a held pose; the frame log records when frames reached the screen. Version 5 deformations and
+  posture blends draw on it as on the strips. Every decision is pure and tested on Linux (FigureRig's mesh draw list and playback
+  rules; the pose source's mesh frames from the same caches); the app type-check now covers Metal, QuartzCore and
+  SceneRenderingTests. Release draws exactly as before. Details:
   `docs/research/2026-11-03-mesh-p2.md`; the comparison on the Mac and a phone: `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`.
 
 ### Changed outputs
@@ -160,11 +161,13 @@ and "RD-1".
   optional `readingShift` whose nil default leaves every existing run bitwise unchanged. lr-inspect section 16 (3 November 2026)
   reads it too, with the same settings, over section 3's replay: none (no engine output, version or fingerprint moves; the other
   report sections are unchanged).
-- The figure's GPU path (P2): none. SceneRendering stays 3.4.0: nothing draws differently in any build without the DEBUG switch
-  (the handoff's rule since the DEBUG action preview of 31 October 2026); P5 bumps it when Release draws the mesh. FigureRig gains
-  public API only (`FigureMeshArt`, `FigureClipTransform`, `FigureMesh.frame(rigid:)`, `FigurePlayback*`, `FigureRedraw`); no
-  pose, mesh golden or fingerprint moved. `RigPoseSource`'s strips come from the same code, now generic over what a frame is drawn
-  as.
+- SceneRendering 3.5.0 → 3.6.0 (the figure's GPU path, P2): a second renderer for the app screen's moving figure, Metal, selected
+  only by the DEBUG launch argument `-DVFigureRenderer metal`. Without it every build draws as 3.5.0 does: the same `TimelineView`
+  and `Canvas`, every still and the widgets (`app-probe/run.sh check`'s `release-poses` digests unchanged; `RigPoseSource`'s strips
+  come from the same code, now generic over what a frame is drawn as). FigureRig gains public API only (`FigureMeshArt`,
+  `FigureClipTransform`, `FigureMesh.frame(rigid:)`, `FigureMesh.Lattice`, `FigureRigFrame.meshFrame()`, `FigurePlayback*`,
+  `FigureRedraw`); `FigureMesh` places version 5 deformations, and a frame without one exactly as before: no pose, mesh golden,
+  engine output or fingerprint moved.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
