@@ -31,6 +31,7 @@
 | AC-1 external comparators (2 November 2026) | 38（AC1–AC5） | Longroad's row reproduces section 37 (S0). At Longroad's budget the best external cell detects less on WHOOP-format data (NightSignal δ 6 · n 3: 44.4% / 45.4% against 67.9% / 66.7%; interpolated 56.5% / 51.6%) but as much or more on Apple Watch data (δ 5 · n 3: 50.0% / 49.2% against 43.0% / 46.6%). Published NightSignal: 10.3 red events a year, 1.9 red days per 30 person-days, 87.5% | Mac run of `--comparators --preset full`; no decision (lab only); the Apple result goes to AC-2 / AC-3 / DQ-1 |
 | TS-6 realism variants (2 November 2026) | 40 / 40h / 40a / 40ah | Gate: V1a, V3–V6 and V7 (G3–G6) pass; V1, V2, V7a fail. Production rows reproduce section 37 (S0). Apple Watch V1a: detection 38.2% / 38.5% against 43.0% / 46.6%, red 1.45 / 1.59 against 1.73 / 1.78, resets 0.64 / 1.06 per person-year. WHOOP V7: detection 62.2% / 66.5% against 67.9% / 66.7% (real wear 56.8% / 61.7%). Every null row within every 37.Ω budget | Mac run of the four `--realism` presets with the next close-out; readings only, every follow-up is Roger's decision and its own preregistration |
 | RD-2 changepoint shadow (2 November 2026) | 41（LS1–LS3） | Tuning seeds, Apple Watch panel first. Null alarms 0.88 (RHR) and 0.26 (HRV) per person-year (WHOOP-format 1.39 / 0.93), highest for women who do not record their cycle (1.43). Apple steps found within 120 nights: HRV −0.20 ln 42% (chance 2%; SDNN-only watches 34%, where the long-term layer finds 0%), RHR −3 bpm 62% (chance 13%) against the long-term layer's 38%, median delay 28 against 45 nights. An unlabelled RHR +3 bpm step adds 17.5 red nights per 100 people in 8 weeks | Mac run of `--level-shift --preset full`; no decision (lab only); promotion is lane (c) |
+| Apple acute-gap grid (3 November 2026) | 42 / 42h / 42f（AA1–AA10） | Tuning seeds, Apple Watch panel. S0 holds (C0 1.73 red events, 43.0%), S2 0 of 4,800 WHOOP-format runs differ. **No change**: seven cells feasible, the best (C4b) +0.3 points, under the 2.0 minimum; no combination, no robustness run, holdout and fresh seeds not read. Near miss: the plain rule C1 δ 5 +10.6 points at 1.71 red events, failing only the drinking constraint (1.47 against 0.60) | Mac run of the three `--apple-acute-gap` presets; then Roger's decision by section 9 (no change expected) |
 
 
 
@@ -2556,3 +2557,256 @@ The CLI output follows, without its marker lines.
 - On an SDNN-only Apple Watch ln SDNN reaches only the slope's band, so the long-term layer cannot report an HRV step there by construction.
 - An alarm needs a new segment at least 14 nights old plus 3 held nights; an alarm sooner than that after the start places ĉ before the start (the ĉ − start column). Chance columns are the same rule on the null run at the same start night.
 - Nothing is selected or adopted (design note, last section): a promotion is lane (c), with Roger's decision and a preregistration on fresh seeds.
+
+## 3 November 2026: the Apple acute-gap grid (section 42; `--apple-acute-gap`)
+
+> **Not official numbers.** A Linux preview of Stage A of [the Apple acute-gap preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md)
+> (approved by Roger on 3 November 2026), run in a cloud session on a lane of the work branch `claude/sleepy-meitner-fcf9up`
+> (ModelEngine 2.19.0, production unchanged; built from the sources of the Stage A commit; Swift 6.2.4, Ubuntu 24.04; 2,360 s
+> for the tuning seeds on four cores). Official numbers come from Roger's Mac (`swift run -c release EngineReplayCLI
+> --apple-acute-gap --preset full --output docs/replay-results.md`, then `--preset holdout` and `--preset apple-gap-fresh`, which
+> write section 42 between the `replay-results-apple-acute-gap-grid`, `-holdout` and `-fresh` markers). The cells, metrics,
+> budgets, decision rule and checks were committed in the preregistration before any code or run and were not changed after these
+> results. Every cell runs the engine, so the Mac can differ in the last bits (B3); no decision here is near a boundary (below).
+
+**What the preview says** (tuning seeds 20260923–25, 120 users, 298.7 person-years; the Apple Watch panel; per active person-year):
+
+- **The checks hold.** S0: C0 gives 1.73 red events and 247 of 574 infection clusters (43.0%), as recorded in sections 38–39, and
+  as the Mac's official section 40 gives for P-Apple (1.73, 247/574, 3.89 pushes, 0.26 long-term). S2: 0 of 4,800 WHOOP-format runs
+  of the 20 cells differ from C0's bit for bit. S1, S3, S4: the smoke reports, the test suite (`run.sh` green) and
+  `AppleAcuteGapGridTests`.
+- **The answer on the tuning seeds is no change** (preregistration section 10). Seven cells are feasible (no more red events than
+  C0's 1.73, pushes, by-sex budgets, precision, drinking): C1 at δ 7, both C3 cells at m 1.15, C4a at m 1.1, C4b, C4c at m 1.1
+  and C6 at m 1.1;
+  the best, C4b (the two-night respiratory-rate gate), gains 0.3 points (249 against 247 clusters), under the 2.0-point minimum.
+  No family has a feasible cell gaining 2.0 points, so the combination step adds no cell and the robustness rows do not run. The
+  holdout and fresh presets confirm nothing and read no seed (sections 42h. and 42f. say so), so the fresh seeds 20261102–04 stay
+  unseen.
+- **The near miss is the plain rule.** C1 at δ 5 bpm (a NightSignal-style three-night rule on a 57-night lagged median, in place of
+  the confirmation's red) detects 53.7% (308/574; +10.6 points, 139 clusters gained and 78 lost, McNemar p < 0.001) at 1.71 red
+  events, with better precision (39.2% against 35.1%), pushes 3.92 (limit 3.94) and both sexes within budget. It fails only (e),
+  the binding drinking constraint: 1.47 red events whose window has drinking on 2 or more nights against C0's 0.60 (limit 0.65);
+  87% of its null red nights are such nights (C0 35%, every exposure night 27%). It gains most on SE (47.7% against 29.1%) and
+  Series 12 (55.6% against 42.1%). At δ 6 it also fails (e) (0.99) and detects less than C0 (40.2%); at δ 7 it is feasible and
+  detects 29.8%.
+- **Adding to the confirmation costs alerts.** At m = 1 every additive family gains (C2 +12.9 to +18.1 points, C5 +11.8, C3 +2.8 to
+  +3.1, C4a and C4c +2.6, C6 +2.4) but spends red events beyond C0's (1.88–2.55) and pushes; at the larger m the C3, C4 and C6
+  cells come back within budget and lose their gain, while C2 and C5 stay over (C2 δ 7 m 1.25: +9.2 at 1.85; C5 m 1.1: +9.4 at
+  1.92) and fail (e) too. Interpolated at C0's rate: C3 +0.9, C4a +0.3, C4c +1.0, C6 +0.2 points; C2 and C5 are not bracketed.
+- **H2 (reported):** the candidates that reach unconfirmed clusters (C1, C2, C5) gain far more than those that only reopen the
+  gate (C3, C4), and most on SE, but only C1 does it within the alert budget, and its alerts are drinking runs.
+- **In one line.** On this lab's Apple data a plain three-night RHR rule finds more infections than Longroad at the same alert
+  rate, but its false alerts are drinking nights; the preregistration rules that out, and no other candidate gains 2 points
+  within the budget. Production stays. A rule that keeps the plain rule's reach without the drinking runs (for example, one that
+  does not count R1 nights as elevated) would be a new preregistration with new seeds; nothing here tests it.
+
+The CLI output follows (the tuning section, then the two confirmation presets), without its marker lines.
+
+### 42.A. Run information
+
+- Engine `ModelEngine` 2.19.0 (production unchanged: the cells' parts are lab tunings, `AcuteTuning.apple`); command `swift run -c release EngineReplayCLI --apple-acute-gap --preset full --output <scratch>`
+- Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
+- Preregistered in `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`, unchanged: the cells (section 4.2; C7 is registered and not runnable), the metrics (section 7), the budgets and decision rule (section 9), the robustness rows and checks (section 9), the commands (section 11)
+- Cells: C0 and the 20 runnable cells; the combination step's cells when it adds any (section AA7)
+- Every cell runs the engine on the Apple Watch null and acute scenarios (`.appleNull`, `.appleAcute`) and, for check S2, on the WHOOP-format null and acute scenarios (`.null`, `.acute`); the parts act only on Apple Watch profiles
+- Structural checks (section 9; a failure is a defect, not a result): S0 C0 1.73 red events and 247 of 574 clusters against the recorded 1.73 and 247 of 574 (sections 38–39, Linux previews): holds; S2 WHOOP-format runs that differ from C0's bit for bit: 0 of 4800 (must be 0); S1 (the smoke reports byte-identical), S3 (fingerprints and golden tests) and S4 (parallel = sequential) are checked outside the run (the test suite and the before/after smoke files)
+- Detected = a red night in the cluster's window (first night to last + 2). Red events merge reds within 7 rows. Pushes = red events per confirmation-layer year + weeks with a finding per behaviour-layer year. Gained / lost = infection clusters this cell detects and C0 misses, and the reverse, on the same runs (exact McNemar p, reported)
+
+### 42.AA1. Every cell on Apple Watch data: detection against what it costs
+
+| Cell | Parts | Red events / active person-year | vs C0 | Red days / 30 person-days | No-meaning pushes / person-year | Long-term / active person-year | Infection detection (95% CI) | vs C0, points | Clusters gained / lost vs C0 | Alert precision | Time to first red, nights, median [IQR] | Vaccine clusters with a red | Users with a red event | Per-user red events / year, median [IQR] | Drinking-window red events / active person-year |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C0 (production, ModelEngine 2.19.0) | 0 | 1.73 | — | 0.15 | 3.89 | 0.26 | 43.0% (247/574; 39–47%) | — | — | 35.1% (238/679) | 3.0 [2.0–4.0] | 13.3% (69/520) | 112/120 | 1.65 [0.87–2.49] | 0.60 |
+| C1-d5 | 1 | 1.71 | −0.02 | 0.15 | 3.92 | 0.27 | 53.7% (308/574; 50–58%) | +10.6 | +139 / −78 (p 0.000) | 39.2% (302/770) | 3.0 [2.0–3.0] | 15.2% (79/520) | 101/120 | 1.19 [0.44–2.64] | 1.47 |
+| C1-d6 | 1 | 1.07 | −0.66 | 0.09 | 3.33 | 0.27 | 40.2% (231/574; 36–44%) | −2.8 | +105 / −121 (p 0.318) | 43.3% (228/526) | 3.0 [2.0–4.0] | 8.1% (42/520) | 82/120 | 0.77 [0.00–1.64] | 0.99 |
+| C1-d7 | 1 | 0.68 | −1.05 | 0.06 | 2.98 | 0.28 | 29.8% (171/574; 26–34%) | −13.2 | +75 / −151 (p 0.000) | 48.0% (170/354) | 3.0 [2.0–4.0] | 5.8% (30/520) | 71/120 | 0.45 [0.00–1.04] | 0.63 |
+| C2-d6-m1 | 1 | 2.55 | +0.82 | 0.22 | 4.64 | 0.28 | 61.1% (351/574; 57–65%) | +18.1 | +105 / −1 (p 0.000) | 33.8% (338/999) | 3.0 [2.0–4.0] | 19.0% (99/520) | 120/120 | 2.25 [1.57–3.28] | 1.41 |
+| C2-d6-m1.25 | 2 | 2.18 | +0.45 | 0.19 | 4.32 | 0.29 | 57.7% (331/574; 54–62%) | +14.6 | +105 / −21 (p 0.000) | 36.6% (321/877) | 3.0 [2.0–4.0] | 15.2% (79/520) | 119/120 | 2.04 [1.53–2.92] | 1.31 |
+| C2-d7-m1 | 1 | 2.23 | +0.50 | 0.19 | 4.33 | 0.27 | 55.9% (321/574; 52–60%) | +12.9 | +75 / −1 (p 0.000) | 35.1% (310/882) | 3.0 [2.0–4.0] | 17.7% (92/520) | 119/120 | 2.14 [1.15–3.11] | 1.10 |
+| C2-d7-m1.25 | 2 | 1.85 | +0.12 | 0.16 | 4.00 | 0.27 | 52.3% (300/574; 48–56%) | +9.2 | +75 / −22 (p 0.000) | 38.7% (293/758) | 3.0 [2.0–4.0] | 13.8% (72/520) | 118/120 | 1.77 [1.03–2.51] | 0.99 |
+| C3-d4-m1 | 1 | 1.95 | +0.22 | 0.17 | 4.08 | 0.26 | 46.2% (265/574; 42–50%) | +3.1 | +19 / −1 (p 0.000) | 34.6% (255/736) | 3.0 [2.0–4.0] | 14.6% (76/520) | 114/120 | 2.00 [0.99–2.72] | 0.80 |
+| C3-d4-m1.15 | 2 | 1.60 | −0.14 | 0.14 | 3.76 | 0.26 | 42.2% (242/574; 38–46%) | −0.9 | +16 / −21 (p 0.511) | 37.0% (236/638) | 3.0 [2.0–4.0] | 12.1% (63/520) | 111/120 | 1.57 [0.76–2.32] | 0.65 |
+| C3-d5-m1 | 1 | 1.88 | +0.15 | 0.16 | 4.02 | 0.26 | 45.8% (263/574; 42–50%) | +2.8 | +16 / −0 (p 0.000) | 35.2% (254/721) | 3.0 [2.0–4.0] | 13.7% (71/520) | 114/120 | 2.00 [0.93–2.67] | 0.74 |
+| C3-d5-m1.15 | 2 | 1.52 | −0.21 | 0.13 | 3.69 | 0.26 | 41.8% (240/574; 38–46%) | −1.2 | +14 / −21 (p 0.311) | 37.6% (234/622) | 3.0 [2.0–4.0] | 11.3% (59/520) | 111/120 | 1.52 [0.75–2.22] | 0.58 |
+| C4a-m1 | 1 | 1.98 | +0.25 | 0.17 | 4.12 | 0.26 | 45.6% (262/574; 42–50%) | +2.6 | +17 / −2 (p 0.001) | 33.6% (252/751) | 3.0 [2.0–4.0] | 14.8% (77/520) | 115/120 | 2.09 [0.91–2.75] | 0.75 |
+| C4a-m1.1 | 2 | 1.72 | −0.01 | 0.15 | 3.87 | 0.26 | 43.2% (248/574; 39–47%) | +0.2 | +15 / −14 (p 1.000) | 35.6% (240/675) | 3.0 [2.0–4.0] | 12.9% (67/520) | 113/120 | 1.61 [0.80–2.44] | 0.63 |
+| C4b-m1 | 1 | 1.67 | −0.07 | 0.14 | 3.82 | 0.28 | 43.4% (249/574; 39–47%) | +0.3 | +11 / −9 (p 0.824) | 36.2% (240/663) | 3.0 [2.0–4.0] | 13.5% (70/520) | 113/120 | 1.56 [0.76–2.32] | 0.57 |
+| C4c-m1 | 2 | 1.91 | +0.18 | 0.16 | 4.05 | 0.27 | 45.6% (262/574; 42–50%) | +2.6 | +26 / −11 (p 0.020) | 34.5% (252/730) | 3.0 [2.0–4.0] | 15.0% (78/520) | 115/120 | 1.69 [0.86–2.60] | 0.71 |
+| C4c-m1.1 | 3 | 1.68 | −0.05 | 0.14 | 3.82 | 0.25 | 43.6% (250/574; 40–48%) | +0.5 | +24 / −21 (p 0.766) | 36.4% (242/665) | 3.0 [2.0–4.0] | 13.3% (69/520) | 112/120 | 1.59 [0.55–2.35] | 0.61 |
+| C5-m1 | 1 | 2.18 | +0.45 | 0.19 | 4.32 | 0.29 | 54.9% (315/574; 51–59%) | +11.8 | +68 / −0 (p 0.000) | 35.8% (300/837) | 3.0 [2.0–4.0] | 16.3% (85/520) | 120/120 | 2.19 [1.48–2.83] | 0.76 |
+| C5-m1.1 | 2 | 1.92 | +0.19 | 0.16 | 4.10 | 0.31 | 52.4% (301/574; 48–56%) | +9.4 | +66 / −12 (p 0.000) | 37.5% (288/767) | 3.0 [2.0–4.0] | 14.4% (75/520) | 119/120 | 2.02 [1.14–2.55] | 0.67 |
+| C6-m1 | 1 | 1.89 | +0.16 | 0.16 | 4.04 | 0.27 | 45.5% (261/574; 41–50%) | +2.4 | +14 / −0 (p 0.000) | 33.9% (249/734) | 3.0 [2.0–4.0] | 14.6% (76/520) | 115/120 | 1.90 [1.00–2.68] | 0.65 |
+| C6-m1.1 | 2 | 1.70 | −0.03 | 0.15 | 3.87 | 0.27 | 42.9% (246/574; 39–47%) | −0.2 | +3 / −4 (p 1.000) | 35.2% (236/671) | 3.0 [2.0–4.0] | 13.3% (69/520) | 113/120 | 1.63 [0.88–2.40] | 0.60 |
+
+Parts = the tie rule's count (each of the route, the co-gate, C4a, C4b, C5, C6 and m ≠ 1 counts one). Null run: red events, red days, pushes, long-term, users, per-user rates and the drinking-window red events of (e) (a red event whose first red night has drinking on 2 or more of that night and the 3 before). Acute run: detection with its Wilson interval, the paired count against C0, alert precision (red events whose first night is in an infection window), time to first red, vaccine clusters (reported only).
+
+### 42.AA2. The decision rule's checks against C0 on the same seeds (section 9, unrounded)
+
+| Cell | Detection vs C0, points | (a) red events ≤ C0 | (b) pushes ≤ C0 + 0.05 | (c) by sex | (d) precision ≥ C0 − 0.5 points | (e) drinking ≤ C0 + 0.05 | Feasible | Gains ≥ 2.0 points |
+|---|---|---|---|---|---|---|---|---|
+| C1-d5 | +10.6 | pass | pass | pass | pass | **fail** | no | yes |
+| C1-d6 | −2.8 | pass | pass | pass | pass | **fail** | no | no |
+| C1-d7 | −13.2 | pass | pass | pass | pass | pass | yes | no |
+| C2-d6-m1 | +18.1 | **fail** | **fail** | pass | **fail** | **fail** | no | yes |
+| C2-d6-m1.25 | +14.6 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C2-d7-m1 | +12.9 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C2-d7-m1.25 | +9.2 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C3-d4-m1 | +3.1 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C3-d4-m1.15 | −0.9 | pass | pass | pass | pass | pass | yes | no |
+| C3-d5-m1 | +2.8 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C3-d5-m1.15 | −1.2 | pass | pass | pass | pass | pass | yes | no |
+| C4a-m1 | +2.6 | **fail** | **fail** | pass | **fail** | **fail** | no | yes |
+| C4a-m1.1 | +0.2 | pass | pass | pass | pass | pass | yes | no |
+| C4b-m1 | +0.3 | pass | pass | pass | pass | pass | yes | no |
+| C4c-m1 | +2.6 | **fail** | **fail** | pass | **fail** | **fail** | no | yes |
+| C4c-m1.1 | +0.5 | pass | pass | pass | pass | pass | yes | no |
+| C5-m1 | +11.8 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C5-m1.1 | +9.4 | **fail** | **fail** | pass | pass | **fail** | no | yes |
+| C6-m1 | +2.4 | **fail** | **fail** | pass | **fail** | **fail** | no | yes |
+| C6-m1.1 | −0.2 | pass | pass | pass | pass | pass | yes | no |
+
+C0 on these seeds: 1.73 red events, 3.89 pushes, precision 35.1%, 0.60 drinking-window red events per active person-year, detection 43.0%. (c): table AA3.
+
+### 42.AA3. By sex: the hard budgets of (c) (R-P7-I20)
+
+| Cell | Men: red events | Men: pushes | Men: long-term | Women: red events | Women: pushes | Women: long-term | (c) |
+|---|---|---|---|---|---|---|---|
+| C0 (production, ModelEngine 2.19.0) | 1.79 | 4.07 | 0.25 | 1.67 | 3.71 | 0.28 | pass |
+| C1-d5 | 1.34 | 3.72 | 0.27 | 2.09 | 4.13 | 0.26 | pass |
+| C1-d6 | 0.76 | 3.18 | 0.30 | 1.40 | 3.48 | 0.24 | pass |
+| C1-d7 | 0.44 | 2.88 | 0.27 | 0.93 | 3.09 | 0.30 | pass |
+| C2-d6-m1 | 2.40 | 4.64 | 0.30 | 2.70 | 4.64 | 0.27 | pass |
+| C2-d6-m1.25 | 1.97 | 4.27 | 0.30 | 2.40 | 4.37 | 0.27 | pass |
+| C2-d7-m1 | 2.14 | 4.37 | 0.26 | 2.32 | 4.29 | 0.27 | pass |
+| C2-d7-m1.25 | 1.69 | 4.00 | 0.27 | 2.01 | 4.00 | 0.26 | pass |
+| C3-d4-m1 | 2.02 | 4.27 | 0.25 | 1.87 | 3.88 | 0.27 | pass |
+| C3-d4-m1.15 | 1.63 | 3.94 | 0.25 | 1.56 | 3.58 | 0.28 | pass |
+| C3-d5-m1 | 1.92 | 4.19 | 0.25 | 1.83 | 3.84 | 0.28 | pass |
+| C3-d5-m1.15 | 1.56 | 3.87 | 0.25 | 1.49 | 3.51 | 0.28 | pass |
+| C4a-m1 | 2.11 | 4.36 | 0.25 | 1.85 | 3.87 | 0.27 | pass |
+| C4a-m1.1 | 1.83 | 4.12 | 0.26 | 1.60 | 3.62 | 0.26 | pass |
+| C4b-m1 | 1.71 | 3.99 | 0.29 | 1.62 | 3.63 | 0.26 | pass |
+| C4c-m1 | 2.02 | 4.28 | 0.28 | 1.79 | 3.80 | 0.26 | pass |
+| C4c-m1.1 | 1.81 | 4.08 | 0.26 | 1.55 | 3.54 | 0.24 | pass |
+| C5-m1 | 2.41 | 4.67 | 0.30 | 1.94 | 3.95 | 0.28 | pass |
+| C5-m1.1 | 2.10 | 4.45 | 0.31 | 1.73 | 3.75 | 0.30 | pass |
+| C6-m1 | 1.96 | 4.22 | 0.26 | 1.82 | 3.85 | 0.29 | pass |
+| C6-m1.1 | 1.76 | 4.04 | 0.26 | 1.65 | 3.68 | 0.28 | pass |
+| WHOOP-format data, C0 (same people) | 2.65 | 5.26 | 0.43 | 2.15 | 4.56 | 0.47 | — |
+| Limit (budget, or same-sex WHOOP when WHOOP exceeds it) | 3.00 | 6.00 | 2.00 | 3.00 | 6.00 | 2.00 | — |
+
+Per active person-year. Budgets: red events ≤ 3.00, pushes ≤ 6.0, long-term ≤ 2; an item the same-sex WHOOP-format run (C0, the same people) already exceeds is held to that WHOOP value instead (R-P7-I20). Women = both female cohorts.
+
+### 42.AA4. By Apple Watch class: detection and red events
+
+| Cell | Series 12 / Ultra 4 (RMSSD): detection | Series 12 / Ultra 4 (RMSSD): red events | Series 8–11 / Ultra 1–3 (SDNN only): detection | Series 8–11 / Ultra 1–3 (SDNN only): red events | SE (SDNN only, no wrist temperature): detection | SE (SDNN only, no wrist temperature): red events |
+|---|---|---|---|---|---|---|
+| C0 (production, ModelEngine 2.19.0) | 42.1% (90/214) | 1.84 | 48.2% (132/274) | 1.83 | 29.1% (25/86) | 1.16 |
+| C1-d5 | 55.6% (119/214) | 1.84 | 54.0% (148/274) | 1.44 | 47.7% (41/86) | 2.24 |
+| C1-d6 | 44.9% (96/214) | 1.16 | 38.0% (104/274) | 0.84 | 36.0% (31/86) | 1.59 |
+| C1-d7 | 33.6% (72/214) | 0.74 | 27.7% (76/274) | 0.54 | 26.7% (23/86) | 0.99 |
+| C2-d6-m1 | 63.1% (135/214) | 2.75 | 62.0% (170/274) | 2.46 | 53.5% (46/86) | 2.34 |
+| C2-d6-m1.25 | 60.3% (129/214) | 2.43 | 58.0% (159/274) | 2.01 | 50.0% (43/86) | 2.12 |
+| C2-d7-m1 | 56.5% (121/214) | 2.38 | 57.7% (158/274) | 2.22 | 48.8% (42/86) | 1.88 |
+| C2-d7-m1.25 | 53.3% (114/214) | 2.05 | 53.6% (147/274) | 1.76 | 45.3% (39/86) | 1.61 |
+| C3-d4-m1 | 46.7% (100/214) | 2.07 | 49.6% (136/274) | 2.03 | 33.7% (29/86) | 1.37 |
+| C3-d4-m1.15 | 43.5% (93/214) | 1.76 | 45.3% (124/274) | 1.62 | 29.1% (25/86) | 1.13 |
+| C3-d5-m1 | 45.8% (98/214) | 2.00 | 49.6% (136/274) | 1.96 | 33.7% (29/86) | 1.30 |
+| C3-d5-m1.15 | 42.5% (91/214) | 1.68 | 45.3% (124/274) | 1.55 | 29.1% (25/86) | 1.06 |
+| C4a-m1 | 46.7% (100/214) | 2.12 | 50.0% (137/274) | 2.13 | 29.1% (25/86) | 1.16 |
+| C4a-m1.1 | 44.4% (95/214) | 1.88 | 47.4% (130/274) | 1.82 | 26.7% (23/86) | 1.01 |
+| C4b-m1 | 42.1% (90/214) | 1.80 | 48.5% (133/274) | 1.76 | 30.2% (26/86) | 1.04 |
+| C4c-m1 | 46.3% (99/214) | 2.05 | 50.0% (137/274) | 2.08 | 30.2% (26/86) | 1.04 |
+| C4c-m1.1 | 43.9% (94/214) | 1.84 | 48.2% (132/274) | 1.82 | 27.9% (24/86) | 0.84 |
+| C5-m1 | 55.6% (119/214) | 2.30 | 58.8% (161/274) | 2.37 | 40.7% (35/86) | 1.28 |
+| C5-m1.1 | 54.2% (116/214) | 2.05 | 55.5% (152/274) | 2.07 | 38.4% (33/86) | 1.11 |
+| C6-m1 | 43.5% (93/214) | 2.00 | 51.1% (140/274) | 1.98 | 32.6% (28/86) | 1.33 |
+| C6-m1.1 | 40.7% (87/214) | 1.85 | 48.5% (133/274) | 1.75 | 30.2% (26/86) | 1.18 |
+
+The person's Apple Watch class (`AppleDeviceProfile`). Reported (R-c), not part of the decision.
+
+### 42.AA5. Look-alikes behind the null run's red nights (the rows of table 38.AC4)
+
+| Null red nights | Drinking (night or 3 before) | Drinking on 2+ of those nights | Hard training | Luteal night | Travel | Hot night | None of these |
+|---|---|---|---|---|---|---|---|
+| All exposure nights (77797) | 51% | 27% | 49% | 13% | 4% | 6% | 20% |
+| C0 (production, ModelEngine 2.19.0) (493 red nights) | 57% | 35% | 49% | 27% | 6% | 13% | 11% |
+| C1-d5 (503 red nights) | 94% | 87% | 51% | 33% | 9% | 11% | 1% |
+| C1-d6 (311 red nights) | 96% | 93% | 48% | 36% | 9% | 12% | 0% |
+| C1-d7 (193 red nights) | 96% | 93% | 46% | 37% | 11% | 14% | 1% |
+| C2-d6-m1 (744 red nights) | 71% | 56% | 49% | 30% | 7% | 12% | 7% |
+| C2-d6-m1.25 (635 red nights) | 74% | 61% | 48% | 31% | 7% | 12% | 7% |
+| C2-d7-m1 (644 red nights) | 67% | 50% | 48% | 29% | 7% | 13% | 8% |
+| C2-d7-m1.25 (531 red nights) | 69% | 54% | 48% | 31% | 7% | 14% | 8% |
+| C3-d4-m1 (557 red nights) | 61% | 41% | 49% | 28% | 6% | 13% | 10% |
+| C3-d4-m1.15 (454 red nights) | 61% | 41% | 50% | 29% | 6% | 14% | 9% |
+| C3-d5-m1 (534 red nights) | 60% | 40% | 50% | 28% | 6% | 13% | 10% |
+| C3-d5-m1.15 (431 red nights) | 60% | 39% | 50% | 29% | 6% | 13% | 10% |
+| C4a-m1 (568 red nights) | 60% | 38% | 49% | 28% | 5% | 15% | 9% |
+| C4a-m1.1 (488 red nights) | 59% | 37% | 51% | 29% | 6% | 16% | 9% |
+| C4b-m1 (470 red nights) | 57% | 35% | 49% | 26% | 6% | 13% | 11% |
+| C4c-m1 (543 red nights) | 60% | 38% | 49% | 27% | 6% | 15% | 9% |
+| C4c-m1.1 (474 red nights) | 59% | 37% | 51% | 27% | 6% | 16% | 9% |
+| C5-m1 (623 red nights) | 59% | 35% | 50% | 24% | 6% | 13% | 11% |
+| C5-m1.1 (542 red nights) | 59% | 35% | 50% | 25% | 6% | 12% | 10% |
+| C6-m1 (542 red nights) | 56% | 35% | 48% | 27% | 6% | 12% | 11% |
+| C6-m1.1 (486 red nights) | 57% | 36% | 50% | 28% | 6% | 12% | 10% |
+
+Shares of the null run's red nights by cause (`RedAttribution`, not exclusive), beside every null exposure night with a value. Rows as in table 38.AC4; reported.
+
+### 42.AA6. Each family's detection interpolated at C0's red-event rate (AC-1's secondary row; reported)
+
+| Family | Detection at C0's red-event rate (1.73) | vs C0, points |
+|---|---|---|
+| C1 plain RHR rule instead of the confirmation's red | — | — |
+| C2 route beside the confirmation | — | — |
+| C3 sleeping-RHR co-gate | 43.9% | +0.9 |
+| C4a gate counts hot-night skin temperature | 43.3% | +0.3 |
+| C4b two-night merged respiratory-rate gate | — | — |
+| C4c C4a and C4b | 44.0% | +1.0 |
+| C5 baseline fallback window | — | — |
+| C6 R0 multiplier 1.25 | 43.3% | +0.2 |
+
+Linear interpolation between the family's cells just below and just above C0's rate (— when its cells do not bracket it). Reported only (section 7).
+
+### 42.AA7. The registered combination step
+
+| Family | Feasible cells gaining ≥ 2.0 points | The family's selected cell | Enters the combination |
+|---|---|---|---|
+| C2 or C3 | none | C3-d5-m1.15 | no |
+| C4 | none | C4b-m1 | no |
+| C5 | none | — | no |
+| C6 | none | C6-m1.1 | no |
+
+Fewer than two families qualify, so no combined cell is run (section 4.2). C1 combines with nothing.
+
+### 42.AA8. Selection and decision on the tuning seeds
+
+- Selected by the rule (the feasible cell with the highest detection; ties: detection within 0.5 points → fewer parts, the lower red-event rate within 0.05, the family order C4 < C6 < C5 < C3 < C2 < C1, the stricter cell): **C4b-m1**, detection 43.4% against C0's 43.0% (+0.3 points), 1.67 red events against 1.73.
+- Minimum gain (C0 + 2.0 points): **not met**. The answer on the tuning seeds is **no change** (section 10).
+- Selected cell id: `none` (read by the holdout and fresh presets)
+- Nothing is adopted here. Adoption is Roger's decision after the Mac run of all three seed sets (an engine output change: ModelEngine 2.20.0, new Apple fingerprints).
+
+### 42.AA9. Robustness rows (section 9): R-a′ binding, R-b reported
+
+Not run: no cell passed the selection and the minimum gain, so there is no selected cell to test (section 9).
+
+### 42.AA10. What the grid can and cannot say
+
+- The populations and the infections are synthetic (sections 25 and 39): Apple's respiratory-rate and wrist-temperature noise are assumptions without PSG validation, and wear is forced around injected clusters except in R-a′.
+- C7 (DQ-1's coverage gate) is registered and not run: the lab has no heart-rate coverage model.
+- A lab fix before this run (the preregistration's question 5, Roger, 3 November 2026): `CUSUMVariant` (table H) and `DayTrace.isOverThreshold` now use the engine's R0 multiplier (1.25 on a night whose only R0 label is CLOCK_SHIFT, not 1.5). Sections recorded before 3 November 2026 stay as recorded; their table H rows and over-threshold counts can differ from a rerun on a few runs. No engine output changed, and nothing in this section reads either.
+- The confirmation of the selected cell on the holdout and the fresh seeds is binding and allows no reselection (`--preset holdout`, `--preset apple-gap-fresh`, sections 42h. and 42f.).
+- No decision follows from a Linux preview, and none from this section alone: adopting a cell is an engine output change (ModelEngine 2.20.0, new Apple fingerprints, spec 7.1, the Methods copy) and Roger's decision after the Mac run.
+
+
+### 42h.A. Run information
+
+- Engine `ModelEngine` 2.19.0; command `swift run -c release EngineReplayCLI --apple-acute-gap --preset holdout --output <scratch>`
+- Not run: the tuning seeds selected no cell (section 42.AA8: `none`), so there is nothing to confirm (preregistration section 10). The holdout seeds were not read.
+
+
+### 42f.A. Run information
+
+- Engine `ModelEngine` 2.19.0; command `swift run -c release EngineReplayCLI --apple-acute-gap --preset apple-gap-fresh --output <scratch>`
+- Not run: the tuning seeds selected no cell (section 42.AA8: `none`), so there is nothing to confirm (preregistration section 10). The fresh seeds were not read.

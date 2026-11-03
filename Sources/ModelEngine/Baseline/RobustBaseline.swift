@@ -82,7 +82,7 @@ public enum RobustBaseline {
         )
 
         let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options, floor: floor)
-            ?? (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: labelOverrides, floor: floor) }
+            ?? standardWindow(rows: rows, at: t, overrides: labelOverrides, floor: floor, fallbackStart: scale.fallbackWindowStart)
         let validNights = window.count
         // 第 t 行是校准夜时不给 z（规格 5.7）；median / mad 照常。
         let today: FeatureRow? = rows[t].isDetectorEligible ? rows[t] : nil
@@ -244,6 +244,20 @@ public enum RobustBaseline {
     private static func isEligible(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int) -> Bool {
         guard i >= floor, rows[i].isDetectorEligible else { return false }
         return effectiveLabels(rows, at: i, overrides: overrides).isDisjoint(with: EngineParameters.Baseline.excludedLabels)
+    }
+
+    /// The standard window's eligible rows t−21…t−7, ascending. With `fallbackStart` (the Apple acute-gap candidates' C5, Stage A, lab
+    /// only; nil in production) a window with fewer than `minimumValidNights` eligible rows is replaced by rows
+    /// max(0, t − fallbackStart)…t−7: every channel then reads the longer window with the same median, MAD, floors and per-channel
+    /// minimum (the `t − 21 ≥ 0` history rule is unchanged). The luteal window, when it applies, still comes first.
+    private static func standardWindow(
+        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int, fallbackStart: Int?
+    ) -> [Int] {
+        let windowStart = t - EngineParameters.Baseline.lagStartDays
+        let windowEnd = t - EngineParameters.Baseline.lagEndDays
+        let standard = (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: overrides, floor: floor) }
+        guard let fallbackStart, standard.count < EngineParameters.Baseline.minimumValidNights else { return standard }
+        return (max(0, t - fallbackStart)...windowEnd).filter { isEligible(rows, at: $0, overrides: overrides, floor: floor) }
     }
 
     /// 黄体期分层窗（阶段 3 Task 2）：分层开启且第 t 夜带 LUTEAL 时，`rows[max(0, t−49)...t−7]` 里同为 LUTEAL 的可用夜

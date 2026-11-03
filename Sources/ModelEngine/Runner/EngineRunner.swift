@@ -170,6 +170,8 @@ public enum EngineRunner {
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
+        // The Apple acute-gap candidates' parts (Stage A, lab only): on a WHOOP-format profile, or in production, every part is off.
+        let apple = tuning.apple.applying(to: profile)
         // 月经处理（阶段 7 Task 12）：扣偏移的处理按当夜估的偏移（`PhaseOffsets.estimate`，只读 rows[0...t−7] 与不晚于那一夜的起点）。
         let offsetCycle = cycleForOffsets(snapshot, menstrual: menstrual)
         let baselineOptions = Self.baselineOptions(profile: profile, menstrual: menstrual, cycle: offsetCycle, rows: rows, at: t)
@@ -264,6 +266,15 @@ public enum EngineRunner {
         // 确认层次要通道门的记忆（2.2.0）：每天都记，不看确认层是否激活——门回看的是日历上的当夜与前 2 夜。
         // 2.3.0：急性层判为 R4 热夜的那一夜，皮温 z 不算门证据（`rememberSecondaryChannels`），所以记在第 4 步之后。
         rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, at: t)
+        // The Apple acute-gap candidates' gate parts (C4a, C4b): their own memory, kept like the production gate's every day.
+        if apple.changesGate {
+            var memory = snapshot.appleGateMemory ?? AppleGateMemory()
+            memory.record(
+                respiratoryZ: baseline?.z[.respiratoryRate], skinTempZ: baseline?.z[.skinTemp],
+                isHotNight: acuteStep.verdict == .hotNight, at: t, parts: apple
+            )
+            snapshot.appleGateMemory = memory
+        }
         if case .skinNightsNeedRespiratory(let supportZ) = tuning.gate {
             rememberGateVariantChannels(
                 &snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, supportZ: supportZ, at: t
@@ -315,10 +326,13 @@ public enum EngineRunner {
         var cusumGateWithheld = false
         var cusumThreshold: Double?
         var cusumFrozen = false
+        // The Apple acute-gap candidates' C6: one R0 multiplier for every R0 night (the per-label multipliers otherwise).
+        let thresholdMultiplier = apple.r0Multiplier.flatMap { acuteStep.allowsStandaloneTrigger ? nil : $0 }
+            ?? acuteStep.thresholdMultiplier
         if active.acuteCUSUM {
             // 当夜生效阈值只作输出（阶段 4 Task 12，推送层的收紧比较用）：与 `UnivariateCUSUM.step` 里的 effectiveThreshold 同一乘积，
             // step 不改 `threshold`，所以在它之前取与之后取相同。
-            cusumThreshold = snapshot.cusum.threshold * acuteStep.thresholdMultiplier
+            cusumThreshold = snapshot.cusum.threshold * thresholdMultiplier
             let residual: Double? = row.isDetectorEligible && labels.isDisjoint(with: Runner.cusumExcludedLabels)
                 ? baseline?.z[.sleepRHR]
                 : nil
@@ -330,7 +344,7 @@ public enum EngineRunner {
                 )
             }
             let step = UnivariateCUSUM.step(
-                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t,
+                &snapshot.cusum, residual: residual, thresholdMultiplier: thresholdMultiplier, dayIndex: t,
                 levelFreezeCapDays: levelFreezeCapDays
             )
             if tuning.feedUnconfirmedR1 {
@@ -341,16 +355,31 @@ public enum EngineRunner {
             cusumStatistic = step.statistic
             cusumFrozen = step.freezesLevel
             if step.isConfirmedRed {
-                if secondaryGateOpen(snapshot, at: t, gate: tuning.gate) {
+                // The Apple acute-gap candidates (Stage A): their gate (C4) replaces the current gate, the co-gate (C3) opens beside
+                // it, and with the route replacing the confirmation's red (C1) a confirmation is never red (an open gate then leaves
+                // it neither red nor withheld; a shut one still marks it withheld). Production: the current gate alone.
+                let gateOpen = apple.changesGate
+                    ? (snapshot.appleGateMemory?.isOpen(at: t) ?? false)
+                    : secondaryGateOpen(snapshot, at: t, gate: tuning.gate)
+                let confirmationCanBeRed = apple.route?.mode != .replace
+                if confirmationCanBeRed, gateOpen || coGateOpen(rows: rows, at: t, relabels: snapshot.relabels, apple: apple) {
                     cusumIsRed = true
                     snapshot.acute.lastRedDay = t
                     snapshot.cusum.resetDetector()
-                } else {
+                } else if !gateOpen {
                     cusumGateWithheld = true
                     if !secondaryGateAssessable(snapshot, at: t) {
                         degradations.append(.secondaryGateUnassessable)
                     }
                 }
+            }
+            // The Apple acute-gap candidates' route (C1, C2): its red is a red like the confirmation's.
+            if !cusumIsRed, let route = apple.route,
+               AppleAcuteRoute.isRed(rows: rows, at: t, relabels: snapshot.relabels, route: route) {
+                cusumIsRed = true
+                cusumGateWithheld = false
+                snapshot.acute.lastRedDay = t
+                snapshot.cusum.resetDetector()
             }
         }
         // 阶段 7 Task 10：Qn 干净窗要排除的急性激活夜（当天的黄与红；窗止于 t−7，当天的基线看不到它们）。
@@ -756,6 +785,13 @@ public enum EngineRunner {
         }
     }
 
+    /// The Apple acute-gap candidates' co-gate (C3; off unless `apple.coGateDelta` is set): the confirming row and the two before are
+    /// route-elevated (`AppleAcuteRoute.coGateOpen`).
+    private static func coGateOpen(rows: [FeatureRow], at t: Int, relabels: [Int: ContextLabel], apple: AppleAcuteParts) -> Bool {
+        guard let delta = apple.coGateDelta else { return false }
+        return AppleAcuteRoute.coGateOpen(rows: rows, at: t, relabels: relabels, delta: delta)
+    }
+
     /// 门变体的逐通道记忆：呼吸率 z ≥ 门阈、呼吸率 z ≥ 支持阈、非热夜皮温 z ≥ 门阈各记最近一夜（与现行记忆同一时点、同一热夜口径）。
     private static func rememberGateVariantChannels(
         _ snapshot: inout EngineSnapshot, z: [AcuteChannel: Double], isHotNight: Bool, supportZ: Double, at t: Int
@@ -786,7 +822,10 @@ public enum EngineRunner {
     /// 校准重算用的刻度参数：与第 3 步同一来源与下限，不算辅助通道（校准只要 RHR 的 z）。
     private static func calibrationScale(_ snapshot: EngineSnapshot, tuning: AcuteTuning) -> BaselineScale {
         let scale = baselineScale(snapshot, tuning: tuning)
-        return BaselineScale(source: scale.source, floors: scale.floors, acuteActiveDays: scale.acuteActiveDays)
+        return BaselineScale(
+            source: scale.source, floors: scale.floors, acuteActiveDays: scale.acuteActiveDays,
+            fallbackWindowStart: scale.fallbackWindowStart
+        )
     }
 
     /// 昨夜 R1 判定（`pendingR1Residual`）、今夜 R1b 不成立时，在今夜的 CUSUM 步之前补喂昨夜的残差（裁定 R-P7-15）。
@@ -1029,6 +1068,11 @@ public enum EngineRunner {
         snapshot.calibration = result
         // 阈值倍数（T11 第四轮，裁定 R-P7-C12）：生产与 m = 1 时乘 1.0，逐位不变。
         snapshot.cusum.threshold = result.threshold * tuning.thresholdScale
+        // The Apple acute-gap candidates' Apple-only threshold scale m (Stage A; 1 in production, where nothing is multiplied).
+        let appleScale = tuning.apple.applying(to: snapshot.profile).thresholdScale
+        if appleScale != 1 {
+            snapshot.cusum.threshold *= appleScale
+        }
         snapshot.lastCalibrationDay = t
     }
 

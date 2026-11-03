@@ -65,6 +65,16 @@ and "RD-1".
   sleeping RHR and the slope's nightly HRV that reports unlabelled level shifts beside production and changes nothing a user sees;
   its replay evaluation injects unlabelled steps into synthetic people's readings, Apple Watch first (`EngineReplayCLI
   --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
+- The Apple acute-gap preregistration's Stage A in the replay lab (Roger approved
+  `docs/plans/2026-11-02-apple-acute-gap-preregistration.md` on 3 November 2026): its candidate parts as lab tunings of the engine's
+  acute layer (`AcuteTuning.apple`: a plain sleeping-RHR rule in place of or beside the confirmation's red, a sleeping-RHR
+  co-gate, the gate's hot-night skin temperature and two-night respiratory-rate z, a baseline fallback window, one R0 multiplier
+  and an Apple-only threshold scale), read only on Apple Watch profiles and off in production; the grid with the decision rule,
+  the combination step and the robustness rows (`EngineReplayCLI --apple-acute-gap`, section 42, holdout and fresh-seed
+  confirmation presets). First a lab defect fixed on its own: `CUSUMVariant` and `DayTrace` now use the engine's CLOCK_SHIFT
+  multiplier. The Linux preview's answer on the tuning seeds is no change (no feasible cell gains 2.0 points; the plain rule C1 at
+  δ 5 bpm detects 10.6 points more at today's red-event rate but fails the binding drinking look-alike constraint), so the holdout
+  and fresh seeds were not read. Nothing is adopted: the official numbers and the decision follow the Mac run.
 
 ### Changed outputs
 
@@ -132,6 +142,14 @@ and "RD-1".
   engine output changed. Future runs of table H, the bundles, T33d's AL rows and the over-threshold counts can move on runs with
   such a night; recorded sections stay as recorded. The `--preset smoke` and `--comparators --preset smoke` reports are
   byte-identical; `--acute-gap --preset smoke` changes only in its AG10 note.
+- ModelEngine, the Apple acute-gap candidates' parts (Stage A): none. `AcuteTuning` gains `apple: AppleAcuteParts` (default
+  `.production`, every part off), `BaselineScale` an optional `fallbackWindowStart` (nil) and `EngineSnapshot` an optional
+  `appleGateMemory` (nil, so no key is written), all read only for an Apple Watch profile with a part on. ModelEngine stays 2.19.0;
+  no `PlatformFingerprint` value, golden test or existing replay section moves (S3), and the `--preset smoke`,
+  `--comparators --preset smoke` and `--acute-gap --preset smoke` reports are byte-identical before and after Stage A (S1). Replay
+  lab: a new section 42 (`--apple-acute-gap`; presets `full`, `holdout`, `apple-gap-fresh` on the new seeds 20261102–04, and
+  `smoke`). No new data variant or random stream: the real-wear row R-a′ runs V1a's data variant on V1a's person with
+  `forcedWear` false.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
