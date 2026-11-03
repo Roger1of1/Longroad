@@ -41,8 +41,8 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     /// The settled frame the clock holds on screen.
     @State private var hold = SceneAnimationHold<Subject>()
     /// The signposts of the holds and the pauses (`FigureSignposts`).
-    @State private var heldSignpost = FigureSignposts.Interval("Figure held")
-    @State private var pausedSignpost = FigureSignposts.Interval("Figure paused")
+    @State private var heldSignpost = FigureSignposts.Interval("held")
+    @State private var pausedSignpost = FigureSignposts.Interval("paused")
 
     init(reach: CGRect, holding subject: Subject, settles: @escaping (Date) -> Bool, @ViewBuilder content: @escaping (Frame) -> Content) {
         self.reach = reach

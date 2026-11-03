@@ -732,7 +732,7 @@ final class RigPoseSource: FigurePoseSource {
         let elapsed: Double
         let phase: Double
 
-        /// Runs the player step by step from the session's end to where its step into the walk lands (a `Figure hand-over`
+        /// Runs the player step by step from the session's end to where its step into the walk lands (a `hand-over`
         /// signpost, `FigureSignposts`).
         static func find(_ parameters: WalkParameters, clip: FigureClip) -> Handover? {
             FigureSignposts.handover { () -> Handover? in
