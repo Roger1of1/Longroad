@@ -88,8 +88,12 @@ struct WatercolorFigureLayer: View {
         let poseRequest: FigurePoseRequest = request(time: time, resumesHold: resumesHold)
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
+        let source: any FigurePoseSource = poseSource
+        let pose: FigurePose = time == nil
+            ? source.pose(for: poseRequest)
+            : FigureSignposts.pose(parameters.posture.rawValue) { source.pose(for: poseRequest) }
         return WatercolorFigure(
-            pose: poseSource.pose(for: poseRequest),
+            pose: pose,
             style: WatercolorFigureStyle(parameters: parameters),
             placement: placement.relative(to: box.origin),
             size: box.size,

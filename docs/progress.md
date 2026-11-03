@@ -1489,6 +1489,11 @@ docs) were traced through their callers; each fix below was checked against the 
     `thermalStateDidChangeNotification`, and sets `sceneEnergy` at the root. When conditions clear the figure returns to 30 fps
     from the clock's time. Poses are a function of time, so at 15 fps the same motion is sampled half as often. Reduce Motion
     still draws the still. Tests: `SceneEnergyTests` (the table, the intervals, the context) and `app-probe check`.
+  - **Signposts** (`FigureSignposts`, every build; subsystem `com.longroad.app`, category `Figure`). Intervals `Figure pose`
+    (posing a moving frame, with the posture as its message), `Figure draw` (the `Canvas` closure), `Figure hand-over`
+    (`Handover.find`, with an id of its own) and the clock's `Figure held` and `Figure paused`. A `Figure rate` event marks
+    `30 fps`, `15 fps` or `still`. `OSSignposter` only checks a flag while nothing records. Off Apple's platforms the calls do
+    the work alone (the probe).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".

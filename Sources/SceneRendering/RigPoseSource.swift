@@ -732,18 +732,21 @@ final class RigPoseSource: FigurePoseSource {
         let elapsed: Double
         let phase: Double
 
-        /// Runs the player step by step from the session's end to where its step into the walk lands.
+        /// Runs the player step by step from the session's end to where its step into the walk lands (a `Figure hand-over`
+        /// signpost, `FigureSignposts`).
         static func find(_ parameters: WalkParameters, clip: FigureClip) -> Handover? {
-            var player = Stretch.player(parameters, clip: clip)
-            let rate: Double = FigureActionPlayer.stepRate
-            for step in 1...Int(longest * rate) {
-                let elapsed: Double = Double(step) / rate
-                let events: [FigureActionPlayer.Event] = player.advance(to: elapsed)
-                if events.contains(where: { $0.name == "walking" && $0.source == "locomotion" }) {
-                    return Handover(elapsed: elapsed, phase: player.joints().phase)
+            FigureSignposts.handover { () -> Handover? in
+                var player = Stretch.player(parameters, clip: clip)
+                let rate: Double = FigureActionPlayer.stepRate
+                for step in 1...Int(longest * rate) {
+                    let elapsed: Double = Double(step) / rate
+                    let events: [FigureActionPlayer.Event] = player.advance(to: elapsed)
+                    if events.contains(where: { $0.name == "walking" && $0.source == "locomotion" }) {
+                        return Handover(elapsed: elapsed, phase: player.joints().phase)
+                    }
                 }
+                return nil
             }
-            return nil
         }
 
         /// The blend's ease: smootherstep, so the hand-over starts and ends at rest.

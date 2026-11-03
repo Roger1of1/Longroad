@@ -1,7 +1,7 @@
 #!/bin/bash
 # The app's pure figure code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
 # FigureActionClips, the clock's hold SceneAnimationHold, SceneFocusTimer with its Travel, the power and heat policy
-# SceneEnergy and SceneRenderingConstants with its Animation, which import only Foundation,
+# SceneEnergy, SceneRenderingConstants with its Animation, and FigureSignposts (no os here: the work alone), which import only Foundation,
 # Synchronization, SceneEngine and FigureRig, with the bundled clip
 # Resources/figure-clip-stretch.json) built off the Mac, in a scratch SwiftPM package outside the repository
 # (FIGURE_PROBE_DIR, default $TMPDIR/longroad-figure-probe) with the repository's own files linked in, then main.swift run on
@@ -42,7 +42,7 @@ for target in VitalsCore SceneEngine FigureRig; do
     ln -sfn "$ROOT/Sources/$target" "$WORK/Sources/$target"
 done
 for file in FigurePartArt FigurePlacement FigurePoseSource RigPoseSource FigureActionClips SceneAnimationHold SceneFocusTimer \
-    SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation; do
+    SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation FigureSignposts; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).

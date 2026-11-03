@@ -28,7 +28,7 @@ struct WatercolorFigure: View {
         let log: SceneFrameLog? = frameLog
         let time: Double? = frameTime
         let canvas = Canvas { context, _ in
-            drawing.draw(in: &context)
+            FigureSignposts.draw { drawing.draw(in: &context) }
             if let log, let time {
                 log.recordDraw(date: time)
             }

@@ -40,6 +40,9 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     @State private var inViewport = true
     /// The settled frame the clock holds on screen.
     @State private var hold = SceneAnimationHold<Subject>()
+    /// The signposts of the holds and the pauses (`FigureSignposts`).
+    @State private var heldSignpost = FigureSignposts.Interval("Figure held")
+    @State private var pausedSignpost = FigureSignposts.Interval("Figure paused")
 
     init(reach: CGRect, holding subject: Subject, settles: @escaping (Date) -> Bool, @ViewBuilder content: @escaping (Frame) -> Content) {
         self.reach = reach
@@ -51,8 +54,9 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     var body: some View {
         let reach: CGRect = reach
         let paused: Bool = isPaused
+        let held: Date? = hold.heldDate(for: subject)
         Group {
-            if let date = hold.heldDate(for: subject) {
+            if let date = held {
                 content(Frame(date: date, isHeld: true, resumesHold: false))
             } else {
                 timeline(paused: paused)
@@ -66,9 +70,20 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
         } action: { shows in
             inViewport = shows
         }
-        .onChange(of: paused) { _, now in
+        .onChange(of: paused, initial: true) { _, now in
             // Out of sight: the hold ends, so the frames after the pause start afresh, as they did before the hold.
             if now { hold.release() }
+            pausedSignpost.set(now)
+        }
+        .onChange(of: held != nil, initial: true) { _, now in
+            heldSignpost.set(now)
+        }
+        .onChange(of: energy.frameRate, initial: true) { _, rate in
+            FigureSignposts.rate(rate)
+        }
+        .onDisappear {
+            heldSignpost.end()
+            pausedSignpost.end()
         }
     }
 
