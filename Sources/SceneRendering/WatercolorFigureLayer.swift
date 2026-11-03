@@ -28,11 +28,21 @@ struct WatercolorFigureLayer: View {
     @Environment(\.sceneFigurePreview) private var figurePreview
     /// The frame-pacing log (DEBUG launch argument `-DVFrameLog` only): the moving figure's draws are recorded in it.
     @Environment(\.sceneFrameLog) private var frameLog
+    /// `canvas`, unless the app's DEBUG launch argument `-DVFigureRenderer metal` asks for the Metal path (`FigureMetalLayer`).
+    @Environment(\.sceneFigureRenderer) private var figureRenderer
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         if drivesLimbClock {
-            SceneAnimationClock(reach: layout.figureReach(at: parameters.position, travel: travel)) { date in
-                figure(at: position(at: date), time: date.timeIntervalSinceReferenceDate)
+            if let metal = FigureMetalLayer(
+                renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
+                actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale
+            ) {
+                metal
+            } else {
+                SceneAnimationClock(reach: layout.figureReach(at: parameters.position, travel: travel)) { date in
+                    figure(at: position(at: date), time: date.timeIntervalSinceReferenceDate)
+                }
             }
         } else {
             figure(at: parameters.position, time: nil)

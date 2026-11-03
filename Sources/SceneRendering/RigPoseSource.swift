@@ -83,7 +83,8 @@ final class RigPoseSource: FigurePoseSource {
     let stretch: FigureClip?
     /// The product's trigger table for the standing figure, or nil (none).
     let triggers: FigureActionTriggers?
-    private let caches = Mutex(Caches())
+    /// Behind one lock; the Metal path's mesh frames (`RigPoseSource+Mesh.swift`) go through the same caches.
+    let caches = Mutex(Caches())
 
     init(stretch: FigureClip? = FigureActionClips.stretch, triggers: FigureActionTriggers? = nil) {
         self.stretch = stretch
@@ -155,7 +156,8 @@ final class RigPoseSource: FigurePoseSource {
     }
 
     /// The rigs, the stretches, the stills and the stages, most recently used last; and when each walk hands over after its
-    /// stretch.
+    /// stretch. A moving frame comes out as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshPose`, the Metal
+    /// path), whichever the caller asks for (`FigureRendition`): the choices made on the way are the same for both.
     struct Caches: Sendable {
         var walks: [Walk] = []
         var stretches: [Stretch] = []
@@ -166,7 +168,7 @@ final class RigPoseSource: FigurePoseSource {
         var cues: [(cue: FigureActionTriggers.Cue, time: Double)] = []
         var cueDetector: FigureCueDetector?
 
-        mutating func walkingPose(_ parameters: WalkParameters, at time: Double) -> FigurePose {
+        mutating func walkingFrame<Frame: FigureRendition>(_ parameters: WalkParameters, at time: Double) -> Frame {
             var walk: Walk
             if let index = walks.firstIndex(where: { $0.parameters == parameters }) {
                 walk = walks.remove(at: index)
@@ -182,11 +184,13 @@ final class RigPoseSource: FigurePoseSource {
 
         /// A walking pose at `time`, on or after a focus session's `end`: the stretch from `end`, the walk blending in from the
         /// hand-over, then the walk.
-        mutating func focusEndPose(_ parameters: WalkParameters, end: Double, at time: Double, clip: FigureClip) -> FigurePose {
+        mutating func focusEndFrame<Frame: FigureRendition>(
+            _ parameters: WalkParameters, end: Double, at time: Double, clip: FigureClip
+        ) -> Frame {
             let elapsed: Double = time - end
-            guard let handover = handover(parameters, clip: clip) else { return walkingPose(parameters, at: time) }
+            guard let handover = handover(parameters, clip: clip) else { return walkingFrame(parameters, at: time) }
             if elapsed < handover.elapsed {
-                return stretching(parameters, end: end, clip: clip) { $0.pose(at: elapsed) }
+                return stretching(parameters, end: end, clip: clip) { Frame.of(&$0, at: elapsed) }
             }
             let blended: Double = (elapsed - handover.elapsed) / Handover.blend
             // Through the blend the rig must not be ahead of the frame at all (its frames, too, follow from the time alone);
@@ -212,32 +216,32 @@ final class RigPoseSource: FigurePoseSource {
             guard blended < 1 else { return show(&walk, at: time) }
             walk.advance(to: time)
             let rig: FigureRig = walk.rig
-            let pose: FigurePose = stretching(parameters, end: end, clip: clip) {
-                $0.pose(at: elapsed, handingOverTo: rig, weight: Handover.ease(blended))
+            let pose: Frame = stretching(parameters, end: end, clip: clip) {
+                Frame.of(&$0, at: elapsed, handingOverTo: rig, weight: Handover.ease(blended))
             }
             keep(walk)
             return pose
         }
 
         /// `body` on the stretch after `end` for `parameters` (made when it is not kept), kept as the most recently used.
-        private mutating func stretching(
-            _ parameters: WalkParameters, end: Double, clip: FigureClip, _ body: (inout Stretch) -> FigurePose
-        ) -> FigurePose {
+        private mutating func stretching<Frame: FigureRendition>(
+            _ parameters: WalkParameters, end: Double, clip: FigureClip, _ body: (inout Stretch) -> Frame
+        ) -> Frame {
             var stretch: Stretch
             if let index = stretches.firstIndex(where: { $0.parameters == parameters && $0.end == end }) {
                 stretch = stretches.remove(at: index)
             } else {
                 stretch = Stretch(parameters: parameters, end: end, clip: clip)
             }
-            let pose: FigurePose = body(&stretch)
+            let pose: Frame = body(&stretch)
             stretches.append(stretch)
             if stretches.count > RigPoseSource.stretchCapacity { stretches.removeFirst(stretches.count - RigPoseSource.stretchCapacity) }
             return pose
         }
 
         /// The pose of `walk` at `time`, keeping it as the most recently used walk.
-        private mutating func show(_ walk: inout Walk, at time: Double) -> FigurePose {
-            let pose: FigurePose = walk.pose(at: time)
+        private mutating func show<Frame: FigureRendition>(_ walk: inout Walk, at time: Double) -> Frame {
+            let pose: Frame = Frame.of(&walk, at: time)
             keep(walk)
             return pose
         }
@@ -269,7 +273,7 @@ final class RigPoseSource: FigurePoseSource {
             return still.pose
         }
 
-        mutating func stagePose(_ parameters: WalkParameters, _ actions: FigureActions, at time: Double) -> FigurePose {
+        mutating func stageFrame<Frame: FigureRendition>(_ parameters: WalkParameters, _ actions: FigureActions, at time: Double) -> Frame {
             var staged: Staged
             if let index = stages.firstIndex(where: { $0.parameters == parameters && $0.actions == actions }) {
                 staged = stages.remove(at: index)
@@ -281,7 +285,7 @@ final class RigPoseSource: FigurePoseSource {
                 for (cue, _) in cues { staged.cue(cue) }
                 cues = []
             }
-            let pose: FigurePose = staged.pose(at: time)
+            let pose: Frame = Frame.of(&staged, at: time)
             stages.append(staged)
             if stages.count > RigPoseSource.stageCapacity { stages.removeFirst(stages.count - RigPoseSource.stageCapacity) }
             return pose
@@ -315,6 +319,8 @@ final class RigPoseSource: FigurePoseSource {
         let anchor: Double?
         private(set) var rig: FigureRig
         private var latest: (time: Double, pose: FigurePose)?
+        /// The latest mesh frame (the Metal path, `meshFrame(at:)`) with its time, kept as `latest` is.
+        private var latestMesh: (time: Double, frame: FigureMeshFrame)?
         /// The walk this one blends in over (one at most; it may itself still be blending), and when the blend started.
         private var outgoing: [Walk] = []
         private(set) var blendStart: Double = -.infinity
@@ -341,7 +347,7 @@ final class RigPoseSource: FigurePoseSource {
 
         /// Whether the walk was drawn within `showing` seconds before `time` (so it is on screen).
         func isShowing(at time: Double) -> Bool {
-            guard let shown = latest?.time else { return false }
+            guard let shown = [latest?.time, latestMesh?.time].compactMap({ $0 }).max() else { return false }
             return shown <= time && time - shown <= Self.showing
         }
 
@@ -352,6 +358,7 @@ final class RigPoseSource: FigurePoseSource {
             outgoing = [walk]
             blendStart = time
             latest = nil
+            latestMesh = nil
         }
 
         /// How far the blend has gone at `time`, in [0, 1), or nil when there is none (or it is over).
@@ -394,6 +401,16 @@ final class RigPoseSource: FigurePoseSource {
             latest = (rig.time, pose)
             return pose
         }
+
+        /// `pose(at:)`'s frame as a mesh frame (the Metal path): the same rig, blend and time.
+        mutating func meshFrame(at time: Double) -> FigureMeshFrame {
+            advance(to: time)
+            if let latestMesh, latestMesh.time == rig.time { return latestMesh.frame }
+            let mesh: FigureMeshFrame = blendWeight(at: rig.time) == nil ? rig.meshFrame() : rig.meshFrame(frame(at: rig.time))
+            if blendWeight(at: rig.time) == nil { outgoing = [] }
+            latestMesh = (rig.time, mesh)
+            return mesh
+        }
     }
 
     /// The stretch after one focus session's end: the clip player standing with the stretch queued and the walk asked for after
@@ -409,6 +426,8 @@ final class RigPoseSource: FigurePoseSource {
         /// The time since the end the player shows.
         private var shown: Double = 0
         private var latest: (elapsed: Double, pose: FigurePose)?
+        /// The latest mesh frame (the Metal path), kept as `latest` is.
+        private var latestMesh: (elapsed: Double, frame: FigureMeshFrame)?
 
         init(parameters: WalkParameters, end: Double, clip: FigureClip) {
             self.parameters = parameters
@@ -457,12 +476,7 @@ final class RigPoseSource: FigurePoseSource {
         /// the same time asked again gives the same pose.
         private mutating func pose(at elapsed: Double, _ make: (FigureActionPlayer) -> FigurePose) -> FigurePose {
             if let latest, latest.elapsed == elapsed { return latest.pose }
-            if elapsed < shown {
-                player = start
-                shown = 0
-            }
-            Self.run(&player, from: shown, to: elapsed)
-            shown = elapsed
+            run(to: elapsed)
             let pose: FigurePose = Self.drawn(make(player))
             latest = (elapsed, pose)
             return pose
@@ -474,6 +488,42 @@ final class RigPoseSource: FigurePoseSource {
             var pose = pose
             for k in pose.parts.indices { pose.parts[k].attachment = nil }
             return pose
+        }
+
+        /// Brings the player to `elapsed`: from the end again for an earlier time.
+        private mutating func run(to elapsed: Double) {
+            if elapsed < shown {
+                player = start
+                shown = 0
+            }
+            Self.run(&player, from: shown, to: elapsed)
+            shown = elapsed
+        }
+
+        /// `pose(at:)` as a mesh frame (the Metal path).
+        mutating func meshFrame(at elapsed: Double) -> FigureMeshFrame {
+            meshFrame(at: elapsed) { $0.meshFrame() }
+        }
+
+        /// `pose(at:handingOverTo:weight:)` as a mesh frame (the Metal path).
+        mutating func meshFrame(at elapsed: Double, handingOverTo rig: FigureRig, weight: Double) -> FigureMeshFrame {
+            meshFrame(at: elapsed) { $0.meshFrame(handingOverTo: rig, weight: weight) }
+        }
+
+        private mutating func meshFrame(at elapsed: Double, _ make: (FigureActionPlayer) -> FigureMeshFrame) -> FigureMeshFrame {
+            if let latestMesh, latestMesh.elapsed == elapsed { return latestMesh.frame }
+            run(to: elapsed)
+            let frame: FigureMeshFrame = Self.drawn(make(player))
+            latestMesh = (elapsed, frame)
+            return frame
+        }
+
+        /// A mesh frame of the player as the stretch draws it (`drawn(_:)`'s rule).
+        static func drawn(_ frame: FigureMeshFrame) -> FigureMeshFrame {
+            guard !RigPoseSource.stretchAttachments else { return frame }
+            var frame = frame
+            for k in frame.items.indices { frame.items[k].attachment = nil }
+            return frame
         }
     }
 
@@ -524,6 +574,8 @@ final class RigPoseSource: FigurePoseSource {
         private(set) var stage: FigureActionStage
         private(set) var budget: FigureStripBudget = RigPoseSource.stripBudget
         private var latest: (time: Double, pose: FigurePose)?
+        /// The latest mesh frame (the Metal path), kept as `latest` is.
+        private var latestMesh: (time: Double, pose: FigureMeshPose)?
 
         /// Starting at `firstTime`, with the bundled clips and state table.
         init(parameters: WalkParameters, actions: FigureActions, firstTime: Double) {
@@ -546,6 +598,18 @@ final class RigPoseSource: FigurePoseSource {
             let now: FigureActionStage = stage
             let pose: FigurePose = now.pose(stripTolerance: budget.tolerance)
             latest = (now.time, pose)
+            return pose
+        }
+
+        /// `pose(at:)` as a mesh frame (the Metal path; the budget's decisions are taken as for the strips, so the stage keeps
+        /// the same grid), holding once the stage is past its freeze.
+        mutating func meshPose(at time: Double) -> FigureMeshPose {
+            budget.advance(&stage, to: time)
+            if let latestMesh, latestMesh.time == stage.time { return latestMesh.pose }
+            let now: FigureActionStage = stage
+            let frozen: Bool = now.freezeAt.map { now.time >= now.startTime + $0 } ?? false
+            let pose = FigureMeshPose(frame: now.meshFrame(), holds: frozen)
+            latestMesh = (now.time, pose)
             return pose
         }
     }

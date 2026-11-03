@@ -1472,7 +1472,14 @@ docs) were traced through their callers; each fix below was checked against the 
     or without an image draws nothing; an attachment of that part with an image, else the part's own; a rigid part's attachment as
     a quad over its own rect); `FigureClipTransform` into clip space; `FigureMesh.frame(rigid:)` for the drawn pose;
     `FigurePlaybackClock` (host time to the scene clock, monotonic, re-anchored at each resume), `FigurePlaybackGate` (the pause
-    rules) and `FigureRedraw`. `MeshDrawListTests` (8) and `PlaybackTests` (6).
+    rules) and `FigureRedraw`. `MeshDrawListTests` (8) and `PlaybackTests` (5).
+  - **The Metal path (SceneRendering, selected only by `-DVFigureRenderer metal`, DEBUG):** `FigureMetalRenderer` (shader from
+    source, premultiplied mipmapped `rgba8Unorm` textures, `bgra8Unorm` target, `one, oneMinusSourceAlpha`, made once off the main
+    thread), `FigureMetalView` (a `CAMetalLayer` on a `CADisplayLink` asking for exactly 30 fps, posed at `targetTimestamp`), the
+    pause rules (inactive, a full sheet, off-screen, a held pose; Reduce Motion never makes it), `[frame-log metal]` with
+    `presentedTime`, `FigureMetal` signposts; `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
+    mirrored dispatch in `RigPoseSource+Mesh.swift`); one `if` in `WatercolorFigureLayer`. App probe `check` holds mesh frames to
+    strips on every branch: passed.
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable

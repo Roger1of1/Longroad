@@ -1,6 +1,7 @@
 // The app's pure figure code off the Mac (built by run.sh beside it, in one module with SceneRendering's pure files).
 //   check                     the adapter's mapping and caches, the stretch at a focus session's end, a walk changing body,
-//                             spirit or slope (the blend), the placement maths; exits 1 on a failure
+//                             spirit or slope (the blend), the placement maths, the Metal path's mesh frames against the strips
+//                             and its art table; exits 1 on a failure
 //   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
 //   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
 //   clips [--adaptive]        each bundled clip as the DEBUG preview plays it: strips per pose, a frame's time, the root's move
@@ -269,9 +270,120 @@ func check() -> Int32 {
     }
     checkStretch()
     checkWalkChanges()
+    checkMeshPoses()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
+}
+
+// MARK: - The Metal path's mesh frames (the GPU mesh plan, phase P2)
+
+/// A mesh frame draws what the strips' pose draws: the same parts in the same order with the same attachments, and every part
+/// placed by one map (the rigid parts; every part of the drawn pose) has it from its one strip's transform.
+func sameDrawList(_ mesh: FigureMeshFrame, _ pose: FigurePose, _ label: String) {
+    expect(mesh.items.map(\.part) == pose.parts.map(\.part), "\(label): the parts' order")
+    expect(mesh.items.map(\.attachment) == pose.parts.map(\.attachment), "\(label): the attachments")
+    for (item, part) in zip(mesh.items, pose.parts) {
+        let rigid: Bool = !FigureMesh.standard.parts[item.meshPart].bends
+        guard let map = item.map else {
+            expect(!rigid, "\(label): \(item.part) is rigid and has a map")
+            continue
+        }
+        guard let strip = part.strips.first, part.strips.count == 1 else {
+            expect(false, "\(label): \(item.part) placed by one map is one strip")
+            continue
+        }
+        let t = strip.transform
+        let gap = [map.a - t.a, map.b - t.b, map.c - t.c, map.d - t.d, map.tx - t.tx, map.ty - t.ty].map(abs).max() ?? 0
+        expect(gap < 1e-9, "\(label): \(item.part)'s map is its strip's (\(gap))")
+    }
+}
+
+/// `RigPoseSource.meshPose(for:)` against `pose(for:)`: two sources asked the same requests in the same order, every branch (the
+/// walk, a new body blending in, the stretch after a focus session with its hand-over, the drawn pose, a clip, the trigger
+/// table, a frozen preview); whether a frame holds; and the bundled art as the draw list sees it.
+func checkMeshPoses() {
+    let t0 = 800_000_000.0
+    let end = t0 + 3
+    var requests: [(String, FigurePoseRequest)] = []
+    for k in 0..<60 { requests.append(("walk \(k)", request(sceneParameters(), time: t0 + Double(k) / 30))) }
+    for k in 60..<90 { requests.append(("an older body \(k)", request(sceneParameters(bodyTier: 3), time: t0 + Double(k) / 30))) }
+    for k in 0..<150 {
+        var r = request(sceneParameters(), time: end + Double(k) / 30)
+        r.focusEnd = end
+        requests.append(("focus end +\(k)", r))
+    }
+    for posture in [Posture.standing, .reading, .resting, .running] {
+        requests.append(("\(posture)", request(sceneParameters(posture: posture), time: end + 6)))
+    }
+    for k in 0..<40 {
+        var r = request(sceneParameters(), time: end + 7 + Double(k) / 10)
+        r.actions = FigureActions(program: .clip("scratch_head"), freezeAt: nil)
+        requests.append(("scratch_head \(k)", r))
+    }
+    let strips = RigPoseSource(), meshes = RigPoseSource()
+    for (label, r) in requests {
+        let pose = strips.pose(for: r)
+        guard let mesh = meshes.meshPose(for: r) else {
+            expect(false, "\(label): a moving request has a mesh frame")
+            continue
+        }
+        sameDrawList(mesh.frame, pose, label)
+        expect(mesh.holds == (r.parameters.posture != .walking && r.actions == nil), "\(label): holds only for the drawn pose")
+        expect(mesh.frame.items.allSatisfy(\.isDrawable), "\(label): drawable")
+    }
+    // The drawn pose's vertices are its strips' maps applied to the mesh's own points.
+    let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+    expect(meshes.meshPose(for: request(sceneParameters(posture: .standing), time: end + 9))?.frame == FigureMesh.standard.frame(rigid: drawn),
+           "the drawn pose as a mesh frame")
+    expect(meshes.meshPose(for: request(sceneParameters(), time: nil)) == nil, "a still has no mesh frame")
+    // The trigger table on a standing figure, and a frozen preview, which holds once frozen.
+    let table = RigPoseSource(triggers: .recommended), tableStrips = RigPoseSource(triggers: .recommended)
+    for k in 0..<30 {
+        let r = request(sceneParameters(posture: .standing), time: t0 + Double(k) / 10)
+        if let mesh = table.meshPose(for: r) {
+            sameDrawList(mesh.frame, tableStrips.pose(for: r), "triggers \(k)")
+            expect(!mesh.holds, "triggers \(k): the stand moves")
+        } else {
+            expect(false, "triggers \(k): a mesh frame")
+        }
+    }
+    let frozen = RigPoseSource()
+    var still = request(sceneParameters(), time: t0)
+    still.actions = FigureActions(program: .clip("wave"), freezeAt: 1)
+    expect(frozen.meshPose(for: still)?.holds == false, "a preview before its freeze moves")
+    still.time = t0 + 0.9
+    expect(frozen.meshPose(for: still)?.holds == false, "still moving at 0.9 s")
+    still.time = t0 + 1.5
+    let held = frozen.meshPose(for: still)
+    expect(held?.holds == true, "frozen at 1 s")
+    still.time = t0 + 3
+    expect(frozen.meshPose(for: still) == held, "the same frame after the freeze")
+
+    // The bundled art as the draw list sees it: each part's art chosen as the strips' renderer chooses it.
+    let art = FigurePartArt.meshArt()
+    let keys = Set(FigurePartArt.attachmentKeys)
+    for part in FigurePart.allCases { expect(art.parts[part] == FigurePartArt.imageRect(part), "\(part)'s image rect") }
+    for key in keys { expect(art.attachments[key]?.rect == FigurePartArt.imageRect(FigurePartArt.attachment(key)!.part, attachment: key), "\(key)'s rect") }
+    var stage = FigureActionStage(program: .clip("scratch_head"), parameters: WalkParameters(), states: FigureStates.bundled,
+                                  stripTolerance: RigPoseSource.stripTolerance, time: t0)
+    var attached = 0
+    for k in 1...45 {
+        stage.advance(to: t0 + Double(k) / 15)
+        let pose = stage.pose(), frame = stage.meshFrame()
+        let draws = art.drawList(frame).draws
+        let shown = pose.parts.filter { !$0.isHidden }
+        expect(draws.map(\.part) == shown.map(\.part), "scratch_head \(k): the parts drawn")
+        for (draw, part) in zip(draws, shown) {
+            let expected: FigureMeshArt.Image = FigurePartArt.drawnAttachment(part, available: keys).map { .attachment($0) } ?? .part(part.part)
+            expect(draw.image == expected, "scratch_head \(k): \(part.part) draws \(expected), not \(draw.image)")
+            if case .attachment = expected { attached += 1 }
+        }
+        // An attachment whose image did not load: the part's own image, as the strips' renderer draws it.
+        let partsOnly = FigurePartArt.meshArt(loaded: Set(FigurePart.allCases.map { FigureMeshArt.Image.part($0) }))
+        expect(partsOnly.drawList(frame).draws.allSatisfy { $0.image == .part($0.part) }, "scratch_head \(k): no attachment images")
+    }
+    expect(attached > 10, "scratch_head shows its attachments (\(attached))")
 }
 
 // MARK: - A new body, spirit or slope while the figure walks (the smooth-player research, item 4)
