@@ -4,7 +4,102 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (`claude/animation-main` merged into this branch, see its section below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
+
+An overnight lane (Roger asleep; the lead session's task): merge `main` (`8373f6f`, the takeover Roger merged) into
+`claude/animation` (`eef01ba`) on a new branch, so that one Mac round validates both and the animation can follow into `main`.
+`claude/animation` and `main` are untouched. `git merge origin/main` gave 23 conflicts; the merge commit's message says how each
+was resolved, so a lane still on `claude/animation` can repeat it.
+- **One player.** This branch's `FigureActionPlayer` (format versions 1–3, rig v2) stays; `main`'s first port (its `FigureClip`,
+  `FigureActionPlayer` for version 1, `ClipSampling`, `ClipTargeting`, `StandSolver`, `export_lab_clips.js`,
+  `lab-clip-frames.json`) is retired. Ported into ours from it: `update(by:)` (the lab's `update(dt)`); `still(of:at:)` for widgets
+  (`FigureActionStill`), ported anew from the lab's rig v2 `evalStatic` and matched against it; `pose(handingOverTo:weight:)`
+  with `LabJoints.aboutOrigin` (the focus-end stretch's blend); and its input checks: a slope that is not finite or is 89° or
+  steeper, a gait that would divide by zero (`WalkParameters.walkable`, the gait divide-by-zero fix, also in `WalkSolver`), positions,
+  phases and fades that are not finite, a seat with a negative height or no depth, a time the step count cannot hold (in
+  `FigureActionStage` too); in the reader, a number that is not finite or above 10⁶, a stage slope of 90° or more, an event that is
+  neither the format's nor `x` + a capital, event data that is not an object, a title or note that is not text.
+  `FigureOrigin` (main's shared origin rule) stays; its doc names the player's `distance`.
+- **The walk is `main`'s, bit for bit.** `main`'s `WalkSolver`/`WalkParameters` fixes (`walkable`), the eye white under the
+  features (`FigureSkin.drawOrder`, `rig.js`) and the NaN guards in `FigureSkin` went into this branch's restructured solver and
+  skin. The lab's fingerprints: `walk`, `metrics` and `player` unchanged; `meshes` changed only by `main`'s eye order (`rig.meshes`
+  lists `eye_hi` before `features`; with the old order the hash is the old one, checked), so `test_player.js` holds the new
+  golden. `lab-clip-poses.json` and `lab-director.json` regenerated: every sequence, event and attachment bit-identical (only
+  `rig.js`'s source hash moved); added the stills and the hair's mesh.
+- **SceneRendering keeps both.** `main`'s focus-end stretch stays on its own path in `RigPoseSource` (the stage's `focusEnded`
+  cue could not keep it exact: only while walking, one step, the 0.5 s blend, frames a function of the time since the session's
+  end), now played by the merged player. The trigger table's `focusEnded` cue reads the same `focusEnd` (`focusActive` is gone)
+  and defers to it: a session that ends while the figure walks is the walk's stretch, never also a cue. `main`'s walk pause
+  (`SceneAnimationClock`, `SceneViewport`, `HomeSheetCover`), origin rule, folding parts' split layers, eye order and its part
+  images made once (the attachments' images now too) stay; so do this branch's `FigureActionStage`, DEBUG switches, attachments
+  and strip budget. `FigurePoseSources.triggers` stays nil. Home passes both `focusEnd` and the DEBUG preview.
+- **Release against `main`: the same behaviour.** The stretch after a focus session, nothing else new: walking only, the same clip
+  (the version 1 stretch Roger approved, `figure-clip-stretch.json`; the library's own `stretch` is version 2 and retuned), the same
+  hand-over (3.571 s after the end at phase 0.501) and 0.5 s blend, every part its own art (`RigPoseSource.stretchAttachments`
+  false, so the clip's closed eyes and the player's blinks are not drawn, as on `main`). Measured by running both players on the
+  stretch: the merged player pins the stand's feet exactly, so the far knee moves up to 5.5 PSD px (about 0.5 pt on Home) and the
+  far ankle 1.8 px; every other joint is identical. No engine output changes, so no version or fingerprint moves.
+- **Tests.** Dropped: `main`'s `ClipGoldenTests` (17 scenarios against the lab before rig v2, which our player differs from by
+  design: standing feet pinned, `sit_down` and `scratch_head` retuned) and its skin golden, replaced by this branch's 13 sequences,
+  a new stills golden (`ClipGoldenTests.stills`: 144 stills of all 35 clips against `evalStatic`, joints within 0.0007 px,
+  attachments, draw order, look-at) and the hair's mesh in `SlotPoseTests` (126 meshes within 0.0007 px). `main`'s `ClipFormatTests`
+  keeps the refusals ours lacked; its other cases are dropped: `"version": 2` is valid here (version 4 is refused instead), unknown
+  keys, bones, channels and mask bones are skipped by design since format version 2 (the version guards), `"hip": {}` reads in the
+  lab too, and its lab-clip values, random numbers, easing, channel round trip and contacts duplicate `FigureClipTests` and
+  `ActionPlayerTests`. `main`'s `FigureActionPlayerTests` keeps the clock (`update(by:)` against `advance(to:)`), the stop's and
+  the start's hip, bad inputs, stills and the hand-over; every clip to its end, the seat, the blinks, the poses and the cost
+  duplicate `ActionPlayerTests`. Changed: the cue test (`focusEnd`), `FigureActionsRenderingTests` (`focusEnd`, the drawn pose on
+  the request's slope, one stretch per session, a preview over the stretch), `RigPoseSourceStretchTests` (the bundled clip is the
+  frozen version 1 stretch line for line; the stretch's frames are the player's without attachments).
+- **Docs.** The handoff keeps this branch's text with `main`'s facts folded in; "For any agent": once this branch passes the
+  Mac round and Roger merges it, `main` has one player. FORMAT.md, the FigureRig README, the actions README and the docs index
+  updated; the branch cleanup command in section 5 no longer deletes `claude/animation`. CLAUDE.md is `main`'s.
+- **Checks (Linux):** `tools/linux-check/run.sh`: 2,402 tests in 361 suites, the only failures the 16 known bitwise-fingerprint
+  tests, exit 0; `--filter "FigureRigTests|VitalsCoreTests"`: 322 tests, all passed (the 13 golden sequences within 0.0007 px,
+  the 144 stills within 0.0007 px, the 126 slot meshes within 0.0007 px). `app-typecheck/run-all.sh` exit 0: App and Widget in
+  Debug, Release, Internal and Beta and through SIL, AppCore, AppPresentation, WidgetCore and SceneRendering's bodies (also in
+  DEBUG), 0 errors and 0 warnings; UITests only the 5 known Linux gaps. `RigPoseSourceStretchTests`, `SceneViewportTests`,
+  `FigureActionsRenderingTests`, `RigPoseSourceTests`, `LimbClockTests` (with SceneRendering's sources) and `HomeSheetCoverTests`
+  type-check clean against the same stubs (`WatercolorFigureStyleTests` only misses stub APIs for its pixel reads, as before);
+  they run only on macOS. `app-probe/run.sh check`: all passed, the stretch hands over 3.571 s after the end at phase 0.501, no
+  holes in the walk's or the stretch's seams (51 and 55 doubled outline pixels). `build_figure_parts.py --check`,
+  `make_standins.py --check`, `sync_clips.py --check` clean. The lab: `test_player.js` 38, `clip_check.js` (every clip, 0 errors),
+  `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12 (195 editor checks), `test_characters.js` 8, and after
+  `build.py --actions` `editor_check.js build/action-editor.html` all 195 checks passed.
+- **Only the Mac:** the app, widget and UI-test builds with zero warnings (the stubs type-check them); `RigPoseSourceStretchTests`,
+  `HomeSheetCoverTests`, `SceneViewportTests`, `FigureActionsRenderingTests` and the other SceneRenderingTests; `FigureActionsTests`'
+  screenshots; the FigureRig goldens against macOS's math library; then on a device, the stretch on Home and 30 fps.
+- **Open for Roger** (none changes Release today): the app's stretch could move to the library's version 2 `stretch` (retuned
+  chest and head: up to 4.5 PSD px at the hands), and draw its closed eyes and the blinks (`stretchAttachments`); the trigger
+  table is still his call (the figure-animation handoff, open question 2).
+- **Mac round on `ef0e6db` (`a5f73cf`, 31 October 2026; macOS 15.7.7, Xcode 26.3).** An earlier attempt the same day was
+  void: the checkout was switched to another branch mid-build (`error: fatalError`), and its result commit landed on that branch
+  unpushed; Roger dropped it and ran again alone. The rerun: App and Widget in Debug, Release, Internal and Beta built
+  with 0 warnings; UI tests 68 executed, 0 failures, 150 screenshots. `swift test` (DV_SLOW_TESTS=1): 4,197 tests, 3 failed:
+  - `FigureActionsRenderingTests.playsActions` ("a preview over the stretch", added by this branch's merge): the test's
+    second pose source was first asked at t0 + 3.5, so its stage started there and drew the clip's first frame, not the
+    3.5 s seated frame. The test now asks it at t0 first, as the first source was. `app-probe check` holds the same case
+    (passes on Linux; without the first request it differs, confirming the cause).
+  - `SceneViewportTests.figureReach` (from `main`): `SceneViewport.enclosing` rebuilt a single rectangle from its edges and
+    missed its width by an ulp. Ported `claude/sleepy-meitner-fcf9up`'s fix (`e26dd09`) verbatim: a single rectangle comes
+    back as it is.
+  - `VitalsStoreCompactionTests.timedOutVacuumIsRolledBackThenGivenUp` (from `main`; passed on the earlier Mac rounds of
+    `887cd37` and `b830ecc`, failed here): after three zero-budget attempts the marker was still pending, so at least one
+    attempt was not a timed-out VACUUM. The likely cause: a budget of 0 waits for no lock, and the containers the test used
+    just before close their connections when SwiftData lets them go, not always at once. The test now waits (at most 5 s)
+    until a raw connection can checkpoint the log in full and take a write lock, and names each attempt's outcome on a
+    failure (that line ported from `cb41863`). The wait's SQLite logic was checked with Python's sqlite3 (a reader
+    mid-read or a writer holding the lock: not free; idle connections: free); the test file type-checks clean against the
+    app-typecheck stubs with Storage's prepared sources (an injected error is caught); the test itself runs only on macOS.
+  - Checks (Linux): `app-typecheck/run-all.sh` exit 0 (App and Widget in all four configurations and through SIL, 0 errors,
+    0 warnings; UITests only the 5 known Linux gaps); `app-probe/run.sh check` all passed.
+- **Mac round on `720b0f4` (`5f60e01`, 1 November 2026): green.** `swift test` with DV_SLOW_TESTS=1: 4,197 tests in 658
+  suites passed (the three fixes above hold, the compaction time-out test included); App and Widget in Debug, Release,
+  Internal and Beta built with 0 warnings. UI tests were not rerun: they passed on `ef0e6db` (68, 0 failures) and the fixes
+  touch only tests and the single-rectangle case of `SceneViewport.enclosing`. `main` (`8373f6f`) is contained in this branch.
+  Ready for Roger's approval to merge into `main`.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -2032,6 +2127,248 @@ docs) were traced through their callers; each fix below was checked against the 
      (`completeFileProtectionUnlessOpen`: it can be created while locked and cannot be opened again until the next unlock once
      closed), which keeps the copy left in the temporary folder unreadable on a locked phone.]
 
+## Roger takes the round 6 fixes (31 October 2026, `claude/animation`)
+
+Roger: "先换上".
+- **Adopted as canonical clips:**
+  - `scratch_head` ← `scratch_head_far_close`, the far hand on the crown.
+  - `wipe_sweat` ← `wipe_sweat_far_soft`.
+  - `shrug`, `wave` and `yawn` ← their `_soft_entry` variants.
+  - `stand_up` ← `stand_up_release`, `sit_look_around` ← `sit_look_around_elbow`, `shade_eyes` ← `shade_eyes_order`.
+  - The replaced files are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`, and the earlier edit lists point at them.
+- **The stop/start hop fix** (`claude/stop-start-hop`) is merged.
+- **Product triggers stay off.** Turning them on is a new behaviour, not a swap, and waits for Roger's word.
+- **Tool and test updates:**
+  - The side-view check no longer flags a far hand whose target is the head, since it belongs behind the head.
+  - Every canonical clip is clean.
+  - The tests that used the old near-hand scratch as an example read its frozen copy.
+  - The Swift tests expect the far-hand scratch.
+  - The probe's shared scratch folder in /tmp must be cleared when another worktree has used it: a stale link broke one run.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests 303 passed, Swift resources and goldens regenerated, `app-probe check` passed.
+  - `test_player` 39, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8, `clip_check` exit 0.
+  - `audit`: every canonical clip clean.
+  - `audit --transitions`: every clip "nothing clearly visible" or below.
+- **Media:** the review GIFs of the eight clips are redrawn.
+
+## Round 6: interim joint and hand art, transitions, the main reconciliation (31 October 2026, `claude/animation`)
+
+Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己生成补齐吗，这个还是有点怪异，动作库里有很多衔接都不自然", then "还能做什么，我要睡了不要停" and
+"达到上限了定时检查重启". An hourly scheduled task resumes the lanes after a usage limit and integrates them.
+- **Interim art from her own paint** (`claude/art-fill`), made with NumPy and Pillow only: no generative model, D-UI-2. Each piece is marked `interim`, with the step 2 layer that replaces it.
+  - Joint ends, now at the spec's minimum: hips, knees, ankles, the upper-arm ends, the far elbow and the neck. They are drawn by the step 2 rig only; the walk still draws her original parts.
+  - Six hand shapes: near open, fist, scratch and hold; far fist and scratch. Also a yawning mouth, and smiling and upward eyes.
+  - Left for her: the wrists (cuffs too short), a palm-up hand, the far open hand and a pointing hand.
+  - The app bundles 9 attachments (19,956 bytes); they show only in DEBUG previews.
+  - The fold on the inside of a deep bend is the rig's skinning, not art (backlog 3).
+  - Review: `docs/specs/ui-mocks/art-fill/index.html`.
+- **Transitions** (`claude/transitions`):
+  - `node tools/motion.js audit --transitions` plays each clip in context and ranks visible seams.
+  - Variants for Roger in `tuning-examples/transitions/`:
+    - `sit_look_around_elbow` (the far elbow flipped 147 px in a step);
+    - `wipe_sweat_far_soft`;
+    - `shrug_soft_entry`, `wave_soft_entry` and `yawn_soft_entry` (the arms were flicked in from the walk in 0.12 s);
+    - `shade_eyes_order`;
+    - `stand_up_release`.
+  - Three head scratches: `scratch_head_far_behind`, `scratch_head_far_close` (recommended) and `scratch_head_near_nape`.
+  - New operations: `fade`, `ik`, `order`, `swap`, `key`.
+  - A `pose` wrapping bug is fixed, along with the scene GIFs for seated and over-the-walk gestures.
+  - A player defect: the stop/start hop (backlog 11). Fixed in `lab/rig.js` and the Swift player on `claude/stop-start-hop` (the
+    walk unchanged; the stop/start fingerprints and goldens changed); it waits for Roger's OK and is not merged.
+  - Review: `docs/specs/ui-mocks/actions/transitions/index.html`.
+- **Poses:** `hand_head` and `wipe_brow` were rebuilt with the far hand, and the pose check now errors on a raised near arm folded back (133 poses, 0 failing).
+- **`main` into the animation work** (`claude/animation-main`, a separate branch; `b468f5b`, round 6 included):
+  - One clip player: ours, with `main`'s API and guards ported. `main`'s first player and its pre-rig-v2 goldens are retired.
+  - `main`'s walk work and the focus-end stretch are kept on `main`'s own path, running on our player.
+  - Release is `main`'s behaviour: the far knee moves up to 0.5 pt during the stretch, because the standing feet are pinned.
+  - Checks on Linux: the full `run.sh` (2,402 tests, only the 16 known fingerprint failures); FigureRig and VitalsCore 322; `app-typecheck` status 0; `app-probe` passed with no seam holes; all lab tests.
+  - It needs Roger's Mac round before any merge into `main`.
+  - Left for Roger: whether the app's stretch moves to the library's version 2 `stretch`, whether the stretch draws closed eyes, and the trigger table.
+- **The stop and start hop** (`claude/stop-start-hop`, `0ed5d19`, waiting for Roger's OK; not merged):
+  - The hip clamp now eases in and out over each transition's ends, and feet ease into and out of the minimum.
+  - Repro hops go from −2.2, +4.1, −3.9 and +4.5 px to under 1 px, continuing the walk's own motion. The audit's eight player hops are gone.
+  - The steady walk, meshes and metrics are unchanged; the `player` fingerprint changes, and the springs settle within 1.5 s.
+  - Swift matches within 0.0007 px. FigureRigTests pass; `test_player` 39.
+  - GIF: `docs/specs/ui-mocks/actions/transitions/stop-start/stop-start.gif`.
+- **Checks (Linux, after both merges):**
+  - FigureRigTests|VitalsCoreTests: 303 passed.
+  - `build_figure_parts`, `gen_art` and `make_standins --check`: all match. `app-probe check`: all passed.
+  - `test_player` 38, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8.
+  - `clip_check`: exit 0. `audit`: 43 clips, 8 with side-view warnings (all known; fixes wait for Roger).
+
+## The reversed head scratch; this branch as the animation entry point (31 October 2026, `claude/animation`)
+
+Roger: "播放器你能调用就行，推到一个分支并告诉其他agent以后涉及动画可以调用。这个挠头还是反关节不合理".
+- **The branch.**
+  - `claude/animation` was deleted on GitHub by the takeover session's branch cleanup (its list in this file on `main`, item "Remote branch cleanup") and pushed back from this session with all of rounds 2–5. Nothing was lost.
+  - `main` has its own older Swift player and the focus-end stretch. Merging `main` in gives 23 conflicts, so it was aborted pending reconciliation. Roger does not need the two players merged now: he asked that the player be callable from this branch, and that other agents use it.
+  - The handoff now opens with "For any agent": which calls to make, the DEBUG switches, the tools, and "do not delete this branch".
+- **The head scratch.**
+  - As played, the chosen B held the near upper arm 42° past vertical with the elbow bent about 80° backwards, keyed that way, with the hand target's `fold: back`.
+  - The side-view audit missed it: it treated elbows past −30° as "pointing back by design". New check `SIDE.raisedReversed`: a raised near arm with its elbow folded back past −30° is a warning. It flags `scratch_head` and `wipe_sweat` (and their earlier variants).
+  - Near-hand fixes all cover the face in this side view, because the shoulder sits at the front of the neck and the bones don't foreshorten. Tried: elbow forward and up, elbow up behind the head, and the hand above the ear in three placements.
+  - So `scratch_head_far_hand` and `wipe_sweat_far_hand` (`mirror` on the arms) use the far hand, whose arm is drawn behind the head. Both have no side-view warnings. They wait for Roger; `test_motion_tune` lists the two canonical clips as flagged until he adopts the fixes.
+- **Checks:** `test_motion_tune` 20 passed; `clip_check` and `check` on both variants 0 errors (the far scratch hand's target is at full reach, a warning).
+- **Next:** Roger's choice on the two far-hand variants. The catalogue pose `hand_head`, captured from the old scratch, has the same reversed elbow and should follow; the pose maker's own check does not catch it yet.
+
+## Animation round 5: actions in the app (DEBUG), rig loose ends, editor version 3 (31 October 2026, merged into `claude/animation`)
+
+Roger: "继续？" Three lanes on what did not wait for his answers, merged into `claude/animation`:
+- **Actions in the app, DEBUG only** (`claude/app-actions`):
+  - `FigureActionStage` (FigureRig) drives the player or the director on the screen's clock. `RigPoseSource` draws it, places the figure at the player's `distance`, skips hidden parts and draws attachments.
+  - Three eye attachments (2,698 bytes) are cut by `build_figure_parts.py`.
+  - An adaptive strip budget (3 px, or 6 px past 260 strips) keeps seated clips at 228–254 strips against the walk's 183.
+  - Launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES` and `-DVFigureAt <s>` are compiled only in DEBUG. Release is unchanged; no trigger is wired.
+  - The recommended trigger table (`FigureActionTriggers.recommended`) waits for Roger. Turning it on is one change: `FigurePoseSources.triggers`.
+  - `UITests/FigureActionsTests` saves screenshots of sit_down, scratch_head and step_forward for the Mac round.
+- **Rig loose ends** (`claude/rig-fixes`):
+  - Thigh limits are measured against the pelvis (`R.jointAngle`), so lying and ground poses no longer trip the lint.
+  - The level-ground tools set slope 0.
+  - The hand's reach point stays the palm. New `HAND_TIP` and a lint for drawn fingers in the ground flag `pick_up` (about 30 px) and `crouch_tie_shoe` (about 50 px); these are for Roger, since fixing them changes what plays.
+  - `stand_up`'s near hand gets `fold: forward`; the reference is bit-identical.
+  - The 4 pt posture jump is written up for the renderer (handoff backlog 2).
+  - `wipe_sweat` has two variants for Roger; B is recommended.
+  - Every clip plays bit-identically on the reference; goldens and walk fingerprints are unchanged.
+- **Editor version 3** (`claude/editor-v3`):
+  - Authors feet by stance and relative foot targets, with a stand toggle; the version follows the keys.
+  - Fixed: stance clips threw an error while drawing.
+  - Another body is shown beside hers; editing stays on her.
+  - The pose panel groups the 133 poses by family, with search, thumbnails and 等画 badges.
+  - `editor_check`: 195 checks; tour `editor-v3-tour.gif`.
+- **Integration:**
+  - `test_characters` measures slope poses on their own slope and compares sinking against the reference's own depth (8 passed again).
+  - `pose-maker.js` reads limits through `jointAngle`.
+  - The editor tap check was flaky about one run in four: the tap after a drag lost its click to the drag's momentum. The check now waits for it to settle (8 of 8 runs pass); the editor's touch controls get `touch-action: manipulation`.
+  - The director's doc comment now says the table is bundled.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests: 303 passed. `app-typecheck/run-all.sh`: status 0; App and Widget have 0 errors and 0 warnings in four configurations; the UI tests show only the 5 known Linux `NSPredicate` gaps. `app-probe check`: all passed. `build_figure_parts --check`: matches.
+  - `test_player` 38, `clip_check` exit 0, `test_motion_tune` 20, `test_pose_maker --editor` 12, `test_characters` 8, `test_pose_map` 9, `editor_check` all passed.
+  - `pose.js check`: 0 failing. `make_standins --check`, `test_character.py` and `test_psd_read.py` OK. `audit`: 41 clips, 3 flagged (stretch_big_a, stretch_big_b, wipe_sweat).
+- **Next:** Roger's answers (the trigger table, `stretch_big_b2`, the wipe_sweat variant, the pose sheets), then the Mac round on this branch: zero-warning builds, the new rendering and UI tests, and the screenshots.
+
+## Animation round 4: the one-sentence platform (30 October 2026, merged into `claude/animation`)
+
+Roger: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成".
+Four lanes, merged into `claude/animation`:
+- **Feet** (`claude/feet-relative`):
+  - Clip format version 3: feet by stance (`footFront`/`footBack`) and relative foot targets. The older Swift reader refuses version 3.
+  - Fixed in both players: the additive-exit root jump, and a hand-over that moved the stand one step late.
+  - New clips: `kick_stone`, `step_forward`, `step_back`, `shift_weight`, `sit_stretch_legs`.
+  - 13 Swift golden sequences within 0.001 px.
+- **One sentence** (`claude/motion-compose`):
+  - Beat sheets (`longroad-motion-beats`) compile into clips (`compose`). `style` covers ages and moods.
+  - `motion.js make` runs compose, style, check, stats and preview in one command, with variants.
+  - `audit` adds side-view checks: the broken-looking overhead arm, a backward elbow, the arm across the face, a hand inside the head.
+  - Four worked sentences are in `docs/specs/ui-mocks/actions/compose-examples/`. The skill and the procedure doc cover flows (a)–(f).
+- **Characters** (`claude/character-rig`):
+  - `tools/psd_read.py` reads PSD with no dependency. `tools/character.py add|check|list` imports a figure by layer names and its `pivots` layer.
+  - Retargeting by body proportions is in FORMAT.md, "Characters and retargeting"; her figure plays bit-identically.
+  - Walks by age (`middle`, `older`, `child`; C untouched).
+  - TEST-ONLY bodies `test_elder` and `test_child`, made from her parts, with sheets in `docs/specs/ui-mocks/characters/`.
+  - Character pickers in the lab and the editor. Handoff: [handoffs/characters.md](handoffs/characters.md).
+- **Poses** (`claude/pose-maker`):
+  - `lab/pose-maker.js` compiles pose recipes on any body, with balance, contact, limits and the side-view checks.
+  - `tools/pose.js` has make, check, compile, sheet, list, grid, fit, overlay and save, plus the annotation page `build/pose-fit.html`.
+  - The catalogue grows from 35 to 133 poses in 9 families: 105 from recipes, 28 captured; 8 wait for props.
+  - Fitter round trips: 1.9 px mean exact, 8.1 px with 3 px noise.
+  - The docs are in `clips/POSES.md`.
+- **Integration:**
+  - `rig.js` conflicts were resolved: `evalStatic` retargets, then resolves stance names.
+  - Generated pages were rebuilt.
+  - The skill and the procedure doc now name the shipped commands.
+  - LIBRARY.md's pose table now points to POSES.md.
+  - The handoff lists the loose ends (backlog 10).
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 284 passed. `sync_clips.py`: 25 clips.
+  - `test_player.js` 36, `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12, `test_characters.js` 8 (true after the character merge; after the pose merge two of its tests failed, unnoticed until round 5, which fixed them), `test_pose_map.js` 9.
+  - `test_character.py` and `test_psd_read.py` OK.
+  - `clip_check.js`: exit 0. `pose.js check`: 133 poses, 0 failing. `editor_check.js`: all passed. `make_standins.py --check`: up to date.
+- **Next:** show Roger the pose catalogue, the sentence examples and the test elder. Then the Mac round on this branch before any merge.
+
+## Roger's first tuning picks (30 October 2026, `claude/animation`)
+
+Roger: "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as B for the first two comparisons as his app listed them, and a fix
+for the third (the log quotes it, so he can correct the reading):
+- `scratch_head` and `sit_down` are now their B variants.
+  - The earlier examples rebuild from frozen copies in `tuning-examples/sources/`.
+  - Swift resources and goldens were regenerated; `FigureClipTests` no longer pins the two clips' old durations.
+  - The two review GIFs were redrawn.
+- `stretch_big_b2` fixes the stretch, shown to Roger, not yet canonical.
+  - The arms had stood 30 degrees past vertical with the wrists bent back 33 degrees.
+  - Now they stand 15 degrees past vertical, the shoulders lift and draw back so the arm passes beside the face, and the wrists are nearly straight.
+- The skill `figure-motion` gains three rules:
+  - the current bundling;
+  - freeze a canonical clip before overwriting it;
+  - look at overhead arms large.
+- Checks:
+  - FigureRigTests|VitalsCoreTests: 282 passed;
+  - test_player: 31;
+  - test_motion_tune: 13;
+  - clip_check: 20 clips, 0 errors;
+  - editor_check: all passed.
+
+## Animation round 3: player, tuning by words, motion library (30 October 2026, merged into `claude/animation`)
+
+Roger: "继续做播放器，我需要那个调试根据我的prompt而非我自己来。储存一些通用动作与相对应的骨架动作". Three lanes, merged cleanly:
+- **Swift player v2** (`claude/player-v2`):
+  - `FigureActionPlayer` reads clip format version 2 and runs rig v2: look-at, the new hand spaces, springs, pins, weighted exits.
+  - Stand feet are pinned exactly, so they no longer drift or jump.
+  - The step 2 slots (`FigureSlot`, `slotPose()`) and the director table (`FigureStates`, `FigureDirector`) are ported.
+  - `sync_clips.py` bundles the lab's own `clips/` again.
+  - 10 golden sequences match the lab within 0.001 px. The walk is bit-identical.
+  - `FigurePart` gained no cases (the app's art generator owns that switch). The renderer and triggers remain (handoff backlog 4).
+- **Tuning from Roger's words** (`claude/motion-prompt`):
+  - `lab/motion-tune.js`: 15 clip operations, including retime, amplitude, hold, anticipate, overshoot, delay, pose, touch, look, mirror and vary.
+  - `tools/motion.js`: tune, apply edit lists, stats (plain-word motion checks), check, preview (GIF, contact sheet, motion paths), compare.
+  - The vocabulary and procedure in [handoffs/prompt-to-motion.md](handoffs/prompt-to-motion.md), and the repo skill `.claude/skills/figure-motion/`.
+  - `clips/TUNING-LOG.md`, with three worked examples in `docs/specs/ui-mocks/actions/tuning-examples/`.
+- **Motion library** (`claude/motion-library`):
+  - 35 key poses in `clips/poses.json`, loaded by the editor's pose panel.
+  - 15 new draft clips, indexed in `clips/LIBRARY.md` (use, timing, key poses, art each waits for).
+  - The page `docs/specs/ui-mocks/actions/library.html`, with a GIF and a contact sheet per clip.
+  - Dropped: `shake_head` (a side view can't show it), `kick_stone` and `sit_stretch_legs` (a foot can't move from where it stands; backlog 8).
+- **Integration:**
+  - Swift bundles all 20 clips.
+  - Editor and library pages rebuilt.
+  - `motion-tune.js` fixes found once the library's clips met the tuning tests:
+    - a touch that emptied a hand's weight track crashed;
+    - an operation's result now takes the version its keys need, so mirroring twice gives version 1 back.
+  - The test now fails on a crash rather than counting it as a refusal; refusals are budgeted per operation; slopes are compared to 2e-4 after a retime round trip.
+  - The editor's export keeps `pins` and `springs`.
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 282 passed, with `sync_clips.py --check` matching 20 clips.
+  - `test_player.js`: 31 passed.
+  - `test_motion_tune.js`: 13 passed.
+  - `clip_check.js`: 20 clips, 0 errors.
+  - `editor_check.js`: all checks passed.
+- **Next:** show Roger the library and the three tuning examples. Then the renderer and triggers in the app, relative foot targets, and the Mac round on this branch before any merge.
+
+## Animation bench, round 2 (30 October 2026, merged into `claude/animation`)
+
+Roger: "在获得素材之前继续搭建动画骨架创造台，可以参考github一些已有项目，继续完善动作骨架". Four lanes, merged cleanly:
+- **Research** (`claude/anim-research`): `docs/research/2026-10-30-animation-tools-survey.md`.
+  - It surveys DragonBones, Spine (concepts only), Rive, Godot, three.js, Theatre.js (its editor package is AGPL-3.0, so concepts only), Blender, Live2D, IK and springs, and video pose.
+  - Main advice: keep our track player and add a small director table.
+- **Rig v2** (`claude/rig-v2`):
+  - Slots and attachments under the step 2 names, with stand-ins cut from her parts (`tools/make_standins.py`).
+  - A waist joint (chest over pelvis), a shoulder cap, look-at, more IK spaces, per-bone springs.
+  - Clip format version 2 with motion lints.
+  - Stand feet pinned exactly (no drift, no hand-over jump).
+  - The walk is bit-identical.
+- **Editor v2** (`claude/editor-v2`):
+  - Graph editor, motion paths, pose library with mirror, auto-key and dopesheet tools, ghosts.
+  - A state-machine preview whose table, `clips/states.json`, is the contract for app triggers.
+  - A checker, iPad touch and Chinese help; tour GIF `docs/specs/ui-mocks/actions/editor-v2-tour.gif`.
+- **Swift clip player** (`claude/clip-player-swift`): `FigureActionPlayer` in `FigureRig` plays format version 1 over the walk, matching the lab within 0.01 px on five sequences. `PartPose` gains an additive `attachment`.
+- **Integration:** the lab's clips are now version 2, so `tools/figure-rig/sync_clips.py` bundles the frozen version 1 copies (`tools/fixtures/clips-v1/`) until the Swift player reads version 2. The copies differ from the bundled ones only in their `$schema` path. The editor copy is rebuilt on the merged rig.
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 267 passed (with `gen_art.py` and `sync_clips.py --check`).
+  - `test_player.js`: 31 passed.
+  - `clip_check.js`: all clips play, 0 errors.
+  - `make_standins.py --check`: up to date.
+  - `editor_check.js` on the rebuilt editor: 135 passed.
+- **Next** (handoff backlog): the Swift player on version 2 and rig v2, the renderer drawing attachments, triggers once Roger decides when actions play, and the editor tried in Safari and on an iPad.
+
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
 Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).
@@ -2043,6 +2380,8 @@ Roger: "把动画这部分的进度放到github一个分支方便以后的agent�
   - **The failing test:** "Cut into four slices per part … no seam, no outline drawn twice" (`FigureStripTests`). The sliced figure was **darker by 18 of 255** at its worst channel, against a bound of 16; no seam (lightening) was reported.
   - **Fix (not verified on the Mac yet):** the test keeps 16 for seams but bounds darkening separately at 32. A doubled outline is about 90 darker (+48 % alpha on the outline), up to 120 in the renderer lane's simulation, so 32 still catches it, while 18 is the noise of drawing through a layer. The message now also counts the channels darker than 16.
   - **Checked on the Mac (29 October 2026):** Roger ran `swift test --filter FigureStripTests` on `claude/animation` at `b021f25` and both tests of the suite passed (2 of 2, including the seam test). The full suite runs again in the next Mac round on this branch.
+- **Picture guides for the parts brief (29 October 2026):** Roger found the written brief too abstract for the illustrator, so `docs/ui-artist/parts-v2/visual/` now has 12 images in plain Chinese: the 20 parts on the figure (two maps) and as cards, the torso split, the far limbs to lengthen, the joint rule, four covered-end lines to erase, the 15 pivot dots, the hands, eyes and mouths, the shoulder cap and the Procreate layer order. Only her art and plain diagram shapes; emoji appear only as gesture and face references, labelled as such. Generator: `examples/character-parts-lab/tools/parts_visual.py` (Pillow and NumPy; reproducible). The brief itself does not link them yet.
+- **Animation tools survey (30 October 2026, branch `claude/anim-research`, documents only):** [research/2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) compares DragonBones, Spine (concepts), Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK solvers, secondary motion and video pose tools with the bench, and ranks editor work (must-have before the parts arrive: v2 slot and attachment names, format v1.1 before the Swift player port, motion lints, a pose library with mirror, motion paths, chain ghosting, retime tools, key mode, a Safari and iPad pass). Not adopted; Spine's, Rive's, Godot's and three.js's own doc sites were unreachable from the session, so the Spine concepts are unverified there.
 - **Not done:** a full Mac round on `claude/animation`, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
 
 ## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
@@ -2686,6 +3025,9 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    type), store screenshots.
 4. **Waiting for Roger:**
    - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
+   - `claude/animation-main` (one clip player, `main` merged into the animation work, 31 October 2026): its Mac round, then the
+     merge into `main`; and two choices that do not change Release today: the focus-end stretch on the library's version 2
+     `stretch`, and drawing its closed eyes and blinks (`RigPoseSource.stretchAttachments`). See the top entry.
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
@@ -2706,10 +3048,13 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - Remote branch cleanup (Roger, 29 October 2026: "过时的可以都清理掉"). This session's GitHub access is limited to its own branch,
      so Roger runs it on the Mac. It archives the three branches with commits of their own as tags (`archive/character-parts-lab`
      `b073737`, `archive/gifted-ride-wodtmy` `d1d4f58`, `archive/codex-widget-animation-handoff` `63fc408`), then deletes every
-     branch except `main` and the current work branch; all the others are contained in the work branch:
+     branch except `main` and the current work branch; all the others are contained in the work branch. **Keep `claude/animation`
+     and `claude/animation-main`** (Roger, 31 October 2026: the animation's entry point for other agents; an earlier run of this
+     command deleted `claude/animation` and it was pushed back), so `claude/animation` is no longer in the list below; the animation
+     rounds' lane branches (`claude/player-v2`, `claude/app-actions`, …) are contained in `claude/animation-main`:
 
      ```sh
-     cd ~/Longroad && git fetch origin && git tag archive/character-parts-lab origin/claude/character-parts-lab && git tag archive/gifted-ride-wodtmy origin/claude/gifted-ride-wodtmy && git tag archive/codex-widget-animation-handoff origin/codex/widget-animation-handoff && git push origin archive/character-parts-lab archive/gifted-ride-wodtmy archive/codex-widget-animation-handoff && git push origin --delete claude/action-editor claude/animation claude/cards-detail claude/cards-everywhere claude/cards-onboarding claude/cards-settings claude/character-parts-lab claude/figure-render claude/figure-rig claude/free-beta claude/gifted-ride-wodtmy claude/home-clarity claude/lanes-integration claude/lp1-nap-aware-forecast claude/lp2-typed-forecast-labels claude/lp3-issued-forecasts claude/lp4-lp6-design claude/lp5-quality-freshness-audit claude/parts-spec claude/public-build claude/storage-cleanup claude/ui-audit-round2 claude/ui-refresh claude/walk claude/walk-base claude/walk-lab claude/widget-animation-spike claude/yellow-pad claude/yellow-pad-build codex/widget-animation-handoff
+     cd ~/Longroad && git fetch origin && git tag archive/character-parts-lab origin/claude/character-parts-lab && git tag archive/gifted-ride-wodtmy origin/claude/gifted-ride-wodtmy && git tag archive/codex-widget-animation-handoff origin/codex/widget-animation-handoff && git push origin archive/character-parts-lab archive/gifted-ride-wodtmy archive/codex-widget-animation-handoff && git push origin --delete claude/action-editor claude/cards-detail claude/cards-everywhere claude/cards-onboarding claude/cards-settings claude/character-parts-lab claude/figure-render claude/figure-rig claude/free-beta claude/gifted-ride-wodtmy claude/home-clarity claude/lanes-integration claude/lp1-nap-aware-forecast claude/lp2-typed-forecast-labels claude/lp3-issued-forecasts claude/lp4-lp6-design claude/lp5-quality-freshness-audit claude/parts-spec claude/public-build claude/storage-cleanup claude/ui-audit-round2 claude/ui-refresh claude/walk claude/walk-base claude/walk-lab claude/widget-animation-spike claude/yellow-pad claude/yellow-pad-build codex/widget-animation-handoff
      ```
 5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.

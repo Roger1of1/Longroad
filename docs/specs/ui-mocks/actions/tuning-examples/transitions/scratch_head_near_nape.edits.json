@@ -1,0 +1,25 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "这个还是有点怪异",
+  "source": "../sources/scratch_head.before-2026-10-31.json",
+  "edits": [
+    { "op": "ik", "effector": "hand0", "fold": "forward" },
+    { "op": "offset", "channels": ["ik.hand0.y"], "by": -0.83, "keepEnds": false },
+    { "op": "offset", "channels": ["ik.hand0.x"], "by": 0.02, "keepEnds": false },
+    { "op": "pose", "pose": { "uarm0.rot": 45, "farm0.rot": 80 }, "bones": "uarm0,farm0", "at": 0.4 },
+    { "op": "pose", "pose": { "uarm0.rot": 92, "farm0.rot": 138 }, "bones": "uarm0,farm0", "at": 0.5667 },
+    { "op": "pose", "pose": { "uarm0.rot": 102, "farm0.rot": 144 }, "bones": "uarm0,farm0", "at": 0.7333, "hold": 1.1667 },
+    { "op": "pose", "pose": { "uarm0.rot": 95, "farm0.rot": 138 }, "bones": "uarm0,farm0", "at": 2.1333 },
+    { "op": "pose", "pose": { "uarm0.rot": 72, "farm0.rot": 118 }, "bones": "uarm0,farm0", "at": 2.2333 },
+    { "op": "pose", "pose": { "uarm0.rot": 35, "farm0.rot": 60 }, "bones": "uarm0,farm0", "at": 2.3667 },
+    { "op": "offset", "channels": ["shoulder0.x"], "by": -0.15, "from": 0.6, "to": 2.0667, "ramp": 0.3 },
+    { "op": "offset", "channels": ["shoulder0.y"], "by": -0.04, "from": 0.6, "to": 2.0667, "ramp": 0.3 },
+    { "op": "order", "at": 0.4667, "until": 2.4, "value": "nearArmFront" },
+    { "op": "offset", "bones": "head", "by": -6, "from": 0.7333, "to": 1.9333, "ramp": 0.25 },
+    { "op": "retime", "from": 2.0667, "to": 2.6, "factor": 1.4 }
+  ],
+  "name": "scratch_head_near_nape",
+  "title": "挠头（近侧手挠后脑勺下面）",
+  "note": "scratch_head with the near hand scratching low at the back of the head, behind the ear (Roger, 31 October 2026: 这个还是有点怪异), the best near-hand reading found. The elbow folds forward (fold: forward, no reversed joint) and stays below the chin: the hand target is 0.83 lower in the head's space, the shoulder drawn 0.15 back and its shrug taken out while the hand is up, the chin lifted 6 degrees; the arm is drawn in front of the head (nearArmFront). The face check passes (the eye stays clear), but the thick sleeve still covers the mouth and nose: with this rig the shoulder sits at the front of the neck and the bones do not foreshorten, so a near hand on the head always brings the forearm across the face."
+}

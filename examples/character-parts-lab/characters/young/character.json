@@ -1,0 +1,21 @@
+{
+ "format": "longroad-character",
+ "version": 1,
+ "id": "young",
+ "title": "年轻",
+ "age": "young",
+ "note": "The illustrator's first PSD (24 October 2026), the reference figure: the clips, clips/poses.json and walk-variants.json are written in its units, and every other body is measured and retargeted against it. Its art stays in art/, which many tools read.",
+ "art": "../../art",
+ "walk": "C",
+ "style": {
+  "spirit": 1,
+  "tempo": 1
+ },
+ "stand": {},
+ "source": {
+  "files": [
+   "the first PSD (not committed; tools/extract_psd.py --v1)"
+  ],
+  "imported": "2026-10-24"
+ }
+}

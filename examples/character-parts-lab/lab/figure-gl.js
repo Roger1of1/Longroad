@@ -8,8 +8,11 @@
 // Part swaps: swaps maps a part to an attachment name ("none" hides it). Attachments live in ART.attachments["part:name"] as
 // { src, bbox? }: drawn with the part's mesh when the box is the part's own, else as one quad on the part's rigid bone (pass bones,
 // what rig.pose returns). A missing attachment draws the part's own art and is listed by fig.missing().
-// order: part names back to front (an arrangement from CLIP_ORDERS, see orderFor); alpha: opacity for onion skins; clear: false
-// draws over what is there.
+// Rig v2 (a rig made with parts: 'v2'): each slot's mesh carries its attachments' meshes (mesh.attachments), each with its own
+// image (ART.images[mesh.image], real art or a stand-in); swaps maps a slot to one of them, and a name the slot lacks draws its
+// default and is listed by fig.missing() as "slot:name".
+// order: part names back to front (rig.orderFor, or orderFor here, from an arrangement of CLIP_ORDERS_V2 or a { move, after }
+// object); alpha: opacity for onion skins; clear: false draws over what is there.
 'use strict';
 function createFigureGL(canvas, ART, meshes, opts) {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true, preserveDrawingBuffer: !!(opts && opts.preserve) });
@@ -40,13 +43,22 @@ void main(){ vec4 c = texture2D(t, v);
     img.src = src;
     return t;
   };
-  const parts = meshes.map(geo => {
-    const m = { geo, tx: texture(ART.parts[geo.name].src), pbuf: gl.createBuffer(), ubuf: gl.createBuffer(), ibuf: gl.createBuffer(), count: geo.idx.length };
+  // A mesh's image: rig v2 meshes (geo.slot) name theirs (ART.images), version 1 meshes are the parts (a rig v2 joint fill of the same
+  // name, tools/art_fill.py, is not theirs)
+  const srcOf = geo => ((!geo.slot && ART.parts && ART.parts[geo.name]) || (geo.image && ART.images && ART.images[geo.image]) || ART.parts[geo.image || geo.name]).src;
+  const glMesh = geo => {
+    const m = { geo, tx: texture(srcOf(geo)), pbuf: gl.createBuffer(), ubuf: gl.createBuffer(), ibuf: gl.createBuffer(), count: geo.idx.length };
     gl.bindBuffer(gl.ARRAY_BUFFER, m.ubuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.uvs), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(geo.idx), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.pbuf); gl.bufferData(gl.ARRAY_BUFFER, geo.pos.byteLength, gl.DYNAMIC_DRAW);
     return m;
+  };
+  const parts = meshes.map(geo => {
+    const m = glMesh(geo);
+    if (geo.attachments) m.att = Object.fromEntries(Object.entries(geo.attachments).map(([a, g]) => [a, g === geo ? m : glMesh(g)]));
+    return m;
   });
+  const allParts = parts.flatMap(m => [m, ...Object.values(m.att || {}).filter(x => x !== m)]);
   const byName = Object.fromEntries(parts.map((m, i) => [m.geo.name, i]));
   // Attachments, made on first use; one quad (two triangles) for an attachment with its own box
   const att = {}, missing = new Set();
@@ -66,12 +78,15 @@ void main(){ vec4 c = texture2D(t, v);
   const bind = (buf, loc2, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc2); gl.vertexAttribPointer(loc2, n, gl.FLOAT, false, 0, 0); };
   return {
     gl,
-    ready: () => parts.every(m => m.tx.ready),
+    ready: () => allParts.every(m => m.tx.ready),
     missing: () => [...missing],
     // Back-to-front part names for a draw-order arrangement ({ move, after }), or the rig's own order
+    // arr: an arrangement object ({ move, after | before }) or a list of them, or (version 2) an arrangement's name
     orderFor(arr) {
       const names = parts.map(m => m.geo.name);
+      if (typeof arr === 'string') arr = (typeof CLIP_ORDERS_V2 !== 'undefined' ? CLIP_ORDERS_V2 : {})[arr];
       if (!arr) return names;
+      if (typeof orderParts === 'function') return orderParts(names, arr);
       const rest = names.filter(n => !arr.move.includes(n)), at = rest.indexOf(arr.after) + 1;
       return [...rest.slice(0, at), ...arr.move.filter(n => n in byName), ...rest.slice(at)];
     },
@@ -85,8 +100,21 @@ void main(){ vec4 c = texture2D(t, v);
       const k = ink || [0.93, 0.93, 0.9]; gl.uniform3f(loc.ink, k[0], k[1], k[2]);
       const order = o.order ? o.order.map(n => byName[n]) : parts.map((m, i) => i);
       for (const i of order) {
+        if (i === undefined) continue;
         const m = parts[i], sw = o.swaps && o.swaps[m.geo.name];
         if (sw === 'none') continue;
+        if (m.att) {
+          // Rig v2: the slot's current attachment, its own mesh and image
+          let g = sw ? m.att[sw] : m;
+          if (!g) { missing.add(`${m.geo.name}:${sw}`); g = m; }
+          if (!g.tx.ready) g = m;
+          if (!g.tx.ready) continue;
+          gl.bindTexture(gl.TEXTURE_2D, g.tx.tex);
+          gl.bindBuffer(gl.ARRAY_BUFFER, g.pbuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.geo.pos); bind(g.pbuf, loc.p, 2);
+          bind(g.ubuf, loc.uv, 2);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_SHORT, 0);
+          continue;
+        }
         const a = sw ? attachment(m.geo.name, sw) : null;
         const tex = a && a.tx.ready ? a.tx : m.tx;
         if (!tex.ready) continue;
@@ -111,6 +139,7 @@ void main(){ vec4 c = texture2D(t, v);
 // layer, moving the upper lid's stroke down over the eye. eyesHalf: the lid halfway, the lower half of the eye white kept;
 // eyesClosed: the lid's arc at the bottom of the eye (a closed, smiling eye). Resolves to ART.attachments entries.
 function makeEyeStandIns(ART) {
+  if (!ART.parts.features || !ART.parts.eye_hi) return Promise.resolve(ART.attachments || {});   // step 2 art: eye.* slots instead
   const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = src; });
   return Promise.all([load(ART.parts.features.src), load(ART.parts.eye_hi.src)]).then(([f, e]) => {
     const fb = ART.parts.features.bbox, eb = ART.parts.eye_hi.bbox;

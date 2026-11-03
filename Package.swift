@@ -111,8 +111,9 @@ let package = Package(
         // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
         // tools/watercolor-art/build_scene_art.py.
         // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
-        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws.
-        .target(name: "FigureRig"),
+        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws. Its resources
+        // are the parts lab's action clips (`FigureActionPlayer`), copied by tools/figure-rig/sync_clips.py.
+        .target(name: "FigureRig", resources: [.process("Resources")]),
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         // FigureRig: SceneRendering draws its `FigurePose` (the figure's parts, `Resources/figure-part-*.png`, written by
         // tools/watercolor-art/build_figure_parts.py). So FigureRig joins the widget's link set through SceneRendering.

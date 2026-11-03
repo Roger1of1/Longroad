@@ -30,7 +30,7 @@
 
 | Document | Contents |
 | --- | --- |
-| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion (branch `claude/animation`): the walk (variant C), the Swift rig and renderer, the clip format, player and action editor, the illustrator's step 2 parts, commands, open questions and the improvement backlog |
+| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion (branch `claude/animation-main`: `claude/animation` with `main` merged in, one clip player): the walk (variant C), the Swift rig and renderer, the clip format, player and action editor, the illustrator's step 2 parts, commands, open questions and the improvement backlog |
 | [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
 | [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
 
@@ -94,6 +94,7 @@
 | [2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/) | Field Notebook UI 实施前的逐屏调研：五份样稿、现有代码、端口数据、图标与字体、文档改动，加完整性批评 |
 | [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
 | [2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md) | TS-6: the replay lab's synthetic users against open wearable data (LifeSnaps, sleep-accel): variability, tails, missing-night runs, weekly rhythm and between-person spread, with candidate generator changes for a later preregistration. Checks realism, not engine validity |
+| [2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) | Open animation tools (DragonBones, Spine concepts, Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK, secondary motion, video pose) for the action bench: what to adopt, ranked editor work, clip format v1.1 additions, licence limits |
 
 ## history/：已结束的记录
 

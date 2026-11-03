@@ -1,108 +1,1047 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/Roger1of1/Longroad/examples/character-parts-lab/clips/clip.schema.json",
- "title": "Longroad action clip, format version 1",
- "description": "A keyframed action for the illustrator's figure, layered over the procedural walk and stand. The rules the schema cannot say (key times increasing, the loop inside the clip, Bézier x in 0..1, and how a player samples, blends and solves) are in FORMAT.md; lab/rig.js parseClip checks all of them.",
+ "title": "Longroad action clip, format versions 1 to 3",
+ "description": "A keyframed action for the illustrator's figure, layered over the procedural walk and stand. Versions 2 and 3 add optional keys (FORMAT.md, \"Version 2\" and \"Version 3\"); a file says the lowest version that has every key it uses (version 1 when it uses none). The rules the schema cannot say (that version rule, key times increasing, the loop inside the clip, Bézier x in 0..1, a hand not in its own arm's space, the feet named by side or by stance but not both, and how a player samples, blends and solves) are in FORMAT.md; lab/rig.js parseClip checks all of them.",
  "type": "object",
- "required": ["format", "version", "name", "duration"],
+ "required": [
+  "format",
+  "version",
+  "name",
+  "duration"
+ ],
  "additionalProperties": false,
  "properties": {
-  "$schema": { "type": "string" },
-  "format": { "const": "longroad-clip" },
-  "version": { "const": 1 },
-  "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Identifier, also the file name (name.json)." },
-  "title": { "type": "string", "description": "Shown to people (Chinese)." },
-  "note": { "type": "string", "description": "What the clip does, for the next animator." },
-  "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds." },
-  "fps": { "type": "number", "exclusiveMinimum": 0, "description": "The authoring grid (keys sit on its frames); sampling is continuous. Default 30." },
+  "$schema": {
+   "type": "string"
+  },
+  "format": {
+   "const": "longroad-clip"
+  },
+  "version": {
+   "enum": [
+    1,
+    2,
+    3
+   ],
+   "description": "1; 2 when the clip uses a version 2 key; 3 when it uses a version 3 key (feet by stance, relative foot targets)."
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*$",
+   "description": "Identifier, also the file name (name.json)."
+  },
+  "title": {
+   "type": "string",
+   "description": "Shown to people (Chinese)."
+  },
+  "note": {
+   "type": "string",
+   "description": "What the clip does, for the next animator."
+  },
+  "duration": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Seconds."
+  },
+  "fps": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "The authoring grid (keys sit on its frames); sampling is continuous. Default 30."
+  },
   "loop": {
    "oneOf": [
-    { "type": "null" },
-    { "type": "object", "required": ["start", "end"], "additionalProperties": false,
-      "properties": { "start": { "type": "number", "minimum": 0 }, "end": { "type": "number", "exclusiveMinimum": 0 } } }
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "required": [
+      "start",
+      "end"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "start": {
+       "type": "number",
+       "minimum": 0
+      },
+      "end": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      }
+     }
+    }
    ],
    "description": "While held, time wraps from end back to start. Default null."
   },
   "layer": {
-   "type": "object", "additionalProperties": false,
+   "type": "object",
+   "additionalProperties": false,
    "properties": {
-    "track": { "enum": ["body", "gesture"], "description": "body: over the walk or stand; gesture: over the body track. Default body." },
-    "mode": { "enum": ["override", "additive"], "description": "Default override." },
-    "mask": { "type": "object", "additionalProperties": false, "description": "The bones the clip owns, each with a weight 0..1. Default: every bone with keys, at 1.",
-      "patternProperties": { "^(root|hip|pelvis|chest|neck|head|shoulder[01]|uarm[01]|farm[01]|hand[01]|thigh[01]|shin[01]|foot[01]|toe[01])$": { "type": "number", "minimum": 0, "maximum": 1 } } }
+    "track": {
+     "enum": [
+      "body",
+      "gesture"
+     ],
+     "description": "body: over the walk or stand; gesture: over the body track. Default body."
+    },
+    "mode": {
+     "enum": [
+      "override",
+      "additive"
+     ],
+     "description": "Default override."
+    },
+    "mask": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "The bones the clip owns, each with a weight 0..1. Default: every bone with keys, at 1.",
+     "patternProperties": {
+      "^(root|hip|pelvis|chest|neck|head|shoulder[01]|uarm[01]|farm[01]|hand[01]|thigh[01]|shin[01]|foot[01]|toe[01])$": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "reference": {
+     "enum": [
+      "stand",
+      "start"
+     ],
+     "description": "Version 2, additive clips only: keys are absolute and the clip adds its difference from the still stand's channels or from its own first values."
+    }
    }
   },
   "fade": {
-   "type": "object", "additionalProperties": false,
-   "properties": { "in": { "type": "number", "minimum": 0 }, "out": { "type": "number", "minimum": 0 } },
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "in": {
+     "type": "number",
+     "minimum": 0
+    },
+    "out": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
    "description": "Crossfade seconds into the clip and out of it. Default 0.3 each."
   },
   "entry": {
-   "type": "object", "additionalProperties": false,
-   "properties": { "locomotion": { "enum": ["stand", "any"], "description": "stand: the player stops the walk on a foot plant first. Default stand." } }
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "locomotion": {
+     "enum": [
+      "stand",
+      "any"
+     ],
+     "description": "stand: the player stops the walk on a foot plant first. Default stand."
+    },
+    "posture": {
+     "enum": [
+      "stand",
+      "seated"
+     ],
+     "description": "Version 2: the posture the clip starts from (routes, the chain-seam lint)."
+    }
+   }
   },
   "exit": {
-   "type": "object", "additionalProperties": false,
-   "properties": { "next": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }], "description": "The clip that follows (crossfaded), or null to fade back to the stand. Default null." } }
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "next": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "required": [
+         "name",
+         "weight"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+         },
+         "weight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         }
+        }
+       }
+      }
+     ],
+     "description": "The clip that follows (crossfaded), null to fade back to the stand, or (version 2) a weighted list drawn from the player's seed. Default null."
+    },
+    "posture": {
+     "enum": [
+      "stand",
+      "seated"
+     ],
+     "description": "Version 2: the posture the clip ends in."
+    }
+   }
   },
   "stage": {
-   "type": "object", "additionalProperties": false,
+   "type": "object",
+   "additionalProperties": false,
    "properties": {
-    "slope": { "type": "number", "description": "Degrees; the ground the clip was authored on (editor and previews). Default 0." },
-    "seat": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/seat" }], "description": "The seat the clip was authored with, relative to where it starts; a player without a seat in its scene uses it. Default null." }
+    "slope": {
+     "type": "number",
+     "description": "Degrees; the ground the clip was authored on (editor and previews). Default 0."
+    },
+    "seat": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/seat"
+      }
+     ],
+     "description": "The seat the clip was authored with, relative to where it starts; a player without a seat in its scene uses it. Default null."
+    }
    }
   },
   "bones": {
-   "type": "object", "additionalProperties": false,
+   "type": "object",
+   "additionalProperties": false,
    "patternProperties": {
-    "^(root|hip|shoulder[01])$": { "type": "object", "additionalProperties": false, "minProperties": 1,
-      "properties": { "x": { "$ref": "#/$defs/keys" }, "y": { "$ref": "#/$defs/keys" } } },
-    "^(pelvis|chest|neck|head|uarm[01]|farm[01]|hand[01]|thigh[01]|shin[01]|foot[01]|toe[01])$": { "type": "object", "additionalProperties": false,
-      "required": ["rot"], "properties": { "rot": { "$ref": "#/$defs/keys" } } }
+    "^(root|hip|shoulder[01])$": {
+     "type": "object",
+     "additionalProperties": false,
+     "minProperties": 1,
+     "properties": {
+      "x": {
+       "$ref": "#/$defs/keys"
+      },
+      "y": {
+       "$ref": "#/$defs/keys"
+      }
+     }
+    },
+    "^(pelvis|chest|neck|head|uarm[01]|farm[01]|hand[01]|thigh[01]|shin[01]|foot[01]|toe[01])$": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "rot"
+     ],
+     "properties": {
+      "rot": {
+       "$ref": "#/$defs/keys"
+      }
+     }
+    }
    }
   },
   "ik": {
-   "type": "object", "additionalProperties": false,
+   "type": "object",
+   "additionalProperties": false,
    "properties": {
-    "hand0": { "$ref": "#/$defs/handTarget" }, "hand1": { "$ref": "#/$defs/handTarget" },
-    "foot0": { "$ref": "#/$defs/footTarget" }, "foot1": { "$ref": "#/$defs/footTarget" },
-    "hip": { "type": "object", "additionalProperties": false, "required": ["space", "weight"],
-      "properties": { "space": { "enum": ["seat", "root", "ground"] }, "x": { "$ref": "#/$defs/keys" }, "y": { "$ref": "#/$defs/keys" }, "weight": { "$ref": "#/$defs/weightKeys" } } }
+    "hand0": {
+     "$ref": "#/$defs/handTarget0"
+    },
+    "hand1": {
+     "$ref": "#/$defs/handTarget1"
+    },
+    "foot0": {
+     "$ref": "#/$defs/footTarget"
+    },
+    "foot1": {
+     "$ref": "#/$defs/footTarget"
+    },
+    "footFront": {
+     "$ref": "#/$defs/footTarget",
+     "description": "Version 3: the foot further forward when the clip starts (foot0 or foot1), so a clip moves \"the front foot\" whichever side it is."
+    },
+    "footBack": {
+     "$ref": "#/$defs/footTarget",
+     "description": "Version 3: the other foot."
+    },
+    "hip": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "space",
+      "weight"
+     ],
+     "properties": {
+      "space": {
+       "enum": [
+        "seat",
+        "root",
+        "ground"
+       ]
+      },
+      "x": {
+       "$ref": "#/$defs/keys"
+      },
+      "y": {
+       "$ref": "#/$defs/keys"
+      },
+      "weight": {
+       "$ref": "#/$defs/weightKeys"
+      }
+     }
+    },
+    "look": {
+     "$ref": "#/$defs/lookTarget"
+    }
    }
   },
   "swaps": {
-   "type": "object", "additionalProperties": false,
-   "patternProperties": { "^(hand_far|farm_far|uarm_far|shin_far|thigh_far|shoe_far|shin_near|thigh_near|shoe_near|neck|torso|hand_near|uarm_near|farm_near|face|features|eye_hi|hair|scarf_tail|scarf_collar)$": { "$ref": "#/$defs/stepKeys" } },
-   "description": "Part swaps: step keys whose value is an attachment name, \"none\" (hidden) or null (the part's own art)."
+   "type": "object",
+   "additionalProperties": false,
+   "patternProperties": {
+    "^(hand_far|farm_far|uarm_far|shin_far|thigh_far|shoe_far|shin_near|thigh_near|shoe_near|neck|torso|hand_near|uarm_near|farm_near|face|features|eye_hi|hair|scarf_tail|scarf_collar|toe_far|toe_near|pelvis|chest|cup|book|shoulder_near|eye|mouth|hair_tuft_back|hair_tuft_front)$": {
+     "$ref": "#/$defs/stepKeys"
+    }
+   },
+   "description": "Part swaps: step keys whose value is an attachment name, \"none\" (hidden) or null (the part's own art). Keys are the first PSD's parts or (version 2) the step 2 slots, values the slot's attachments (hand_near: relaxed, open, fist, scratch, hold, palm_up; hand_far: relaxed, open, fist; eye: open, half, closed, up, smile; mouth: smile, yawn, content; book: open, closed; scarf_tail: blown, hang). lab/rig.js SWAP_ALIASES shows each art set the other's names (features eyesClosed = eye closed)."
   },
-  "order": { "type": "array", "items": { "$ref": "#/$defs/stepKey" }, "description": "Draw-order arrangement: step keys naming an arrangement (nearArmFront, nearHandFront) or null; empty for the rig's order." },
+  "order": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/orderKey"
+   },
+   "description": "Draw-order arrangement: step keys naming an arrangement (nearArmFront, nearHandFront; version 2 farHandFront) or (version 2) giving one as { move, after | before }, or null; empty for the rig's order."
+  },
   "events": {
    "type": "array",
-   "items": { "type": "object", "required": ["t", "name"], "additionalProperties": false,
-     "properties": { "t": { "type": "number", "minimum": 0 }, "name": { "type": "string", "pattern": "^(footPlant|loopStart|canInterrupt|contact|x[A-Z][A-Za-z0-9]*)$" }, "data": { "type": "object" } } }
+   "items": {
+    "type": "object",
+    "required": [
+     "t",
+     "name"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "t": {
+      "type": "number",
+      "minimum": 0
+     },
+     "name": {
+      "type": "string",
+      "pattern": "^(footPlant|loopStart|canInterrupt|contact|x[A-Z][A-Za-z0-9]*)$"
+     },
+     "data": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "pins": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "foot0": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "foot1": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "footFront": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "footBack": {
+     "$ref": "#/$defs/weightKeys"
+    }
+   },
+   "description": "Version 2: how firmly each foot stays where the stand put it (0..1), replacing the automatic rule while the clip plays. Version 3: footFront and footBack name the feet by stance, as in ik."
+  },
+  "springs": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "farm0": {
+     "$ref": "#/$defs/spring_farm"
+    },
+    "farm1": {
+     "$ref": "#/$defs/spring_farm"
+    },
+    "hand0": {
+     "$ref": "#/$defs/spring_hand"
+    },
+    "hand1": {
+     "$ref": "#/$defs/spring_hand"
+    },
+    "bow0": {
+     "$ref": "#/$defs/spring_bow"
+    },
+    "bow1": {
+     "$ref": "#/$defs/spring_bow"
+    },
+    "tuft0": {
+     "$ref": "#/$defs/spring_tuft"
+    },
+    "tuft1": {
+     "$ref": "#/$defs/spring_tuft"
+    },
+    "head": {
+     "$ref": "#/$defs/spring_head"
+    },
+    "hair": {
+     "$ref": "#/$defs/spring_hair"
+    },
+    "scarf": {
+     "$ref": "#/$defs/spring_scarf"
+    }
+   },
+   "description": "Version 2: per-bone spring settings while the clip plays (lab/rig.js SPRING_DEFAULTS), lerped in by the clip's weight; mix scales the spring's motion."
   }
  },
  "$defs": {
   "ease": {
    "oneOf": [
-    { "enum": ["smooth", "linear", "hold", "in", "out", "inOut", "backIn", "backOut", "backInOut"] },
-    { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "Cubic Bézier x1, y1, x2, y2 (CSS), x1 and x2 in 0..1." }
+    {
+     "enum": [
+      "smooth",
+      "linear",
+      "hold",
+      "in",
+      "out",
+      "inOut",
+      "backIn",
+      "backOut",
+      "backInOut"
+     ]
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Cubic Bézier x1, y1, x2, y2 (CSS), x1 and x2 in 0..1."
+    }
    ]
   },
-  "key": { "type": "object", "required": ["t", "v"], "additionalProperties": false,
-    "properties": { "t": { "type": "number", "minimum": 0 }, "v": { "type": "number" }, "ease": { "$ref": "#/$defs/ease" } } },
-  "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/key" } },
-  "weightKey": { "type": "object", "required": ["t", "v"], "additionalProperties": false,
-    "properties": { "t": { "type": "number", "minimum": 0 }, "v": { "type": "number", "minimum": 0, "maximum": 1 }, "ease": { "$ref": "#/$defs/ease" } } },
-  "weightKeys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/weightKey" } },
-  "stepKey": { "type": "object", "required": ["t", "v"], "additionalProperties": false,
-    "properties": { "t": { "type": "number", "minimum": 0 }, "v": { "type": ["string", "null"] } } },
-  "stepKeys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/stepKey" } },
-  "handTarget": { "type": "object", "additionalProperties": false, "required": ["space", "weight"],
-    "properties": { "space": { "enum": ["head", "chest", "root", "ground", "seat"] }, "x": { "$ref": "#/$defs/keys" }, "y": { "$ref": "#/$defs/keys" }, "weight": { "$ref": "#/$defs/weightKeys" } } },
-  "footTarget": { "type": "object", "additionalProperties": false, "required": ["space", "weight"],
-    "properties": { "space": { "enum": ["ground", "root", "seat"] }, "x": { "$ref": "#/$defs/keys" }, "y": { "$ref": "#/$defs/keys" }, "roll": { "$ref": "#/$defs/keys" }, "weight": { "$ref": "#/$defs/weightKeys" } } },
-  "seat": { "type": "object", "required": ["x", "height", "depth"], "additionalProperties": false,
-    "properties": { "x": { "type": "number" }, "height": { "type": "number", "minimum": 0 }, "depth": { "type": "number", "exclusiveMinimum": 0 } } }
+  "key": {
+   "type": "object",
+   "required": [
+    "t",
+    "v"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "t": {
+     "type": "number",
+     "minimum": 0
+    },
+    "v": {
+     "type": "number"
+    },
+    "ease": {
+     "$ref": "#/$defs/ease"
+    },
+    "tin": {
+     "type": "number",
+     "description": "Version 2: the slope arriving at this key (value per second) in a smooth segment."
+    },
+    "tout": {
+     "type": "number",
+     "description": "Version 2: the slope leaving this key (value per second) in a smooth segment."
+    }
+   }
+  },
+  "keys": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/key"
+   }
+  },
+  "weightKey": {
+   "type": "object",
+   "required": [
+    "t",
+    "v"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "t": {
+     "type": "number",
+     "minimum": 0
+    },
+    "v": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "ease": {
+     "$ref": "#/$defs/ease"
+    },
+    "tin": {
+     "type": "number",
+     "description": "Version 2: the slope arriving at this key (value per second) in a smooth segment."
+    },
+    "tout": {
+     "type": "number",
+     "description": "Version 2: the slope leaving this key (value per second) in a smooth segment."
+    }
+   }
+  },
+  "weightKeys": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/weightKey"
+   }
+  },
+  "stepKey": {
+   "type": "object",
+   "required": [
+    "t",
+    "v"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "t": {
+     "type": "number",
+     "minimum": 0
+    },
+    "v": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "stepKeys": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/stepKey"
+   }
+  },
+  "footTarget": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "space",
+    "weight"
+   ],
+   "properties": {
+    "space": {
+     "enum": [
+      "ground",
+      "root",
+      "seat"
+     ]
+    },
+    "relative": {
+     "type": "boolean",
+     "description": "Version 3: true, the keyed x, y and roll are offsets from the foot's contact captured when the target's weight rises from zero (an unkeyed channel: offset 0); false or absent, version 1 targets."
+    },
+    "x": {
+     "$ref": "#/$defs/keys"
+    },
+    "y": {
+     "$ref": "#/$defs/keys"
+    },
+    "roll": {
+     "$ref": "#/$defs/keys"
+    },
+    "weight": {
+     "$ref": "#/$defs/weightKeys"
+    }
+   }
+  },
+  "seat": {
+   "type": "object",
+   "required": [
+    "x",
+    "height",
+    "depth"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number",
+     "minimum": 0
+    },
+    "depth": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    }
+   }
+  },
+  "mixKeys": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "t",
+     "v"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "t": {
+      "type": "number",
+      "minimum": 0
+     },
+     "v": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+     },
+     "ease": {
+      "$ref": "#/$defs/ease"
+     },
+     "tin": {
+      "type": "number",
+      "description": "Version 2: the slope arriving at this key (value per second) in a smooth segment."
+     },
+     "tout": {
+      "type": "number",
+      "description": "Version 2: the slope leaving this key (value per second) in a smooth segment."
+     }
+    }
+   }
+  },
+  "arrangement": {
+   "type": "object",
+   "required": [
+    "move"
+   ],
+   "additionalProperties": false,
+   "minProperties": 2,
+   "maxProperties": 2,
+   "properties": {
+    "move": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "pattern": "^(hand_far|farm_far|uarm_far|shin_far|thigh_far|shoe_far|shin_near|thigh_near|shoe_near|neck|torso|hand_near|uarm_near|farm_near|face|features|eye_hi|hair|scarf_tail|scarf_collar|toe_far|toe_near|pelvis|chest|cup|book|shoulder_near|eye|mouth|hair_tuft_back|hair_tuft_front)$"
+     }
+    },
+    "after": {
+     "type": "string",
+     "pattern": "^(hand_far|farm_far|uarm_far|shin_far|thigh_far|shoe_far|shin_near|thigh_near|shoe_near|neck|torso|hand_near|uarm_near|farm_near|face|features|eye_hi|hair|scarf_tail|scarf_collar|toe_far|toe_near|pelvis|chest|cup|book|shoulder_near|eye|mouth|hair_tuft_back|hair_tuft_front)$"
+    },
+    "before": {
+     "type": "string",
+     "pattern": "^(hand_far|farm_far|uarm_far|shin_far|thigh_far|shoe_far|shin_near|thigh_near|shoe_near|neck|torso|hand_near|uarm_near|farm_near|face|features|eye_hi|hair|scarf_tail|scarf_collar|toe_far|toe_near|pelvis|chest|cup|book|shoulder_near|eye|mouth|hair_tuft_back|hair_tuft_front)$"
+    }
+   }
+  },
+  "orderKey": {
+   "type": "object",
+   "required": [
+    "t",
+    "v"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "t": {
+     "type": "number",
+     "minimum": 0
+    },
+    "v": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "enum": [
+        "nearArmFront",
+        "nearHandFront",
+        "farHandFront"
+       ]
+      },
+      {
+       "$ref": "#/$defs/arrangement"
+      },
+      {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "$ref": "#/$defs/arrangement"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "handTarget0": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "space",
+    "weight"
+   ],
+   "properties": {
+    "space": {
+     "enum": [
+      "head",
+      "chest",
+      "root",
+      "ground",
+      "seat",
+      "pelvis",
+      "neck",
+      "thigh0",
+      "thigh1",
+      "shin0",
+      "shin1",
+      "uarm1",
+      "farm1",
+      "hand1"
+     ],
+     "description": "Version 2 adds the bone spaces after seat (origin at the bone's start, y along it, x to its front)."
+    },
+    "x": {
+     "$ref": "#/$defs/keys"
+    },
+    "y": {
+     "$ref": "#/$defs/keys"
+    },
+    "rot": {
+     "$ref": "#/$defs/keys",
+     "description": "Version 2: the hand's angle from straight down (+ forward), as with the space in its rest orientation."
+    },
+    "reach": {
+     "enum": [
+      "wrist",
+      "hand"
+     ],
+     "description": "Version 2: the point that lands on the target, the wrist (default) or the hand's end."
+    },
+    "weight": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "fold": {
+     "enum": [
+      "forward",
+      "back"
+     ],
+     "description": "Version 2: the elbow's side: the forearm folds forward (as a positive farm.rot) or back. Default: the solution nearer the FK elbow."
+    }
+   }
+  },
+  "handTarget1": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "space",
+    "weight"
+   ],
+   "properties": {
+    "space": {
+     "enum": [
+      "head",
+      "chest",
+      "root",
+      "ground",
+      "seat",
+      "pelvis",
+      "neck",
+      "thigh0",
+      "thigh1",
+      "shin0",
+      "shin1",
+      "uarm0",
+      "farm0",
+      "hand0"
+     ],
+     "description": "Version 2 adds the bone spaces after seat (origin at the bone's start, y along it, x to its front)."
+    },
+    "x": {
+     "$ref": "#/$defs/keys"
+    },
+    "y": {
+     "$ref": "#/$defs/keys"
+    },
+    "rot": {
+     "$ref": "#/$defs/keys",
+     "description": "Version 2: the hand's angle from straight down (+ forward), as with the space in its rest orientation."
+    },
+    "reach": {
+     "enum": [
+      "wrist",
+      "hand"
+     ],
+     "description": "Version 2: the point that lands on the target, the wrist (default) or the hand's end."
+    },
+    "weight": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "fold": {
+     "enum": [
+      "forward",
+      "back"
+     ],
+     "description": "Version 2: the elbow's side: the forearm folds forward (as a positive farm.rot) or back. Default: the solution nearer the FK elbow."
+    }
+   }
+  },
+  "lookTarget": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "space",
+    "weight"
+   ],
+   "properties": {
+    "space": {
+     "enum": [
+      "ground",
+      "root",
+      "seat",
+      "chest",
+      "pelvis",
+      "thigh0",
+      "thigh1",
+      "shin0",
+      "shin1",
+      "farm0",
+      "farm1",
+      "hand0",
+      "hand1"
+     ]
+    },
+    "x": {
+     "$ref": "#/$defs/keys"
+    },
+    "y": {
+     "$ref": "#/$defs/keys"
+    },
+    "weight": {
+     "$ref": "#/$defs/weightKeys"
+    },
+    "eyes": {
+     "type": "boolean",
+     "description": "Past the head's range, look up with the eyes (eye: up). Default true."
+    }
+   },
+   "description": "Version 2: the head's look-at (pitch only): the neck and the head turn so the gaze passes through the target."
+  },
+  "spring_farm": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stiffness": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "damping": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  },
+  "spring_hand": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stiffness": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "damping": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  },
+  "spring_bow": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stiffness": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "damping": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  },
+  "spring_head": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stiffness": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "damping": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "turn": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  },
+  "spring_hair": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stiffness": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "damping": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "turn": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  },
+  "spring_scarf": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "halfLife": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "gainX": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gravity": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "wind": {
+     "type": "number"
+    },
+    "windFreq": {
+     "type": "number",
+     "minimum": 0
+    },
+    "windLag": {
+     "type": "number"
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  },
+  "spring_tuft": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stiffness": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "damping": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gain": {
+     "type": "number"
+    },
+    "turn": {
+     "type": "number"
+    },
+    "limit": {
+     "type": "number",
+     "minimum": 0
+    },
+    "gravity": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "wind": {
+     "type": "number"
+    },
+    "windFreq": {
+     "type": "number",
+     "minimum": 0
+    },
+    "windLag": {
+     "type": "number"
+    },
+    "mix": {
+     "$ref": "#/$defs/mixKeys"
+    }
+   }
+  }
  }
 }

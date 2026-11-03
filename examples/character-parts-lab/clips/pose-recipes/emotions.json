@@ -1,0 +1,20 @@
+{
+  "format": "longroad-pose-recipes",
+  "version": 1,
+  "family": "emotions",
+  "title": "情绪",
+  "recipes": [
+    {"name":"cheer","title":"欢呼","tags":["arms","joy","summit"],"note":"Both fists up in a V, chest and chin up, on the toes, the weight over the balls of the feet: reaching the top.","toes":-20,"weight":0.5,"spine":{"bend":-8,"round":0.8},"head":-12,"shoulders":{"shrug":0.5,"forward":-0.7},"arms":{"near":{"raise":186,"elbow":12,"wrist":0},"far":{"raise":150,"elbow":34,"wrist":-2}},"swaps":{"hand_near":"fist","hand_far":"fist","eye":"smile"}},
+    {"name":"triumph","title":"胜利握拳","tags":["arms","joy","win"],"note":"One fist up, the other pumped down at the side, chest out: yes!","base":{"type":"step","stride":0.5,"weight":0.6},"spine":-5,"head":-6,"arms":{"far":{"raise":160,"elbow":36,"wrist":0},"near":{"raise":-16,"elbow":72,"wrist":0}},"swaps":{"hand_near":"fist","hand_far":"fist","eye":"smile"}},
+    {"name":"joy_toes","title":"开心踮脚","tags":["joy","light"],"note":"Up on the toes, arms a little out, chin up, smiling.","toes":true,"weight":0.45,"spine":-4,"head":-8,"arms":{"near":{"raise":-18,"elbow":26,"wrist":-10},"far":{"raise":-12,"elbow":22,"wrist":-8}},"swaps":{"eye":"smile"}},
+    {"name":"laugh_lean_back","title":"仰头大笑","tags":["joy","laugh"],"note":"Leaning back laughing, the near hand on the belly.","spine":{"bend":-12,"round":0.7},"head":-16,"arms":{"near":"belly","far":{"raise":14,"elbow":30}},"swaps":{"eye":"smile"}},
+    {"name":"slump","title":"垂头丧气","tags":["sad","tired","low energy"],"note":"Back rounded, shoulders down and forward, head hanging, arms dead weight, knees soft.","spine":{"bend":18,"round":0.95},"head":26,"shoulders":{"shrug":-0.5,"forward":0.6},"legs":{"bend":32},"arms":{"both":"hang"}},
+    {"name":"sigh","title":"叹气","tags":["sad","tired"],"note":"Shoulders sinking on a long breath out, head a little down, eyes half shut.","spine":{"bend":6,"round":0.9},"head":10,"shoulders":{"shrug":-0.4},"weight":-0.3,"arms":{"both":"hang"},"swaps":{"eye":"half"}},
+    {"name":"startled_step_back","title":"吓得后退","tags":["surprise","fear","step"],"note":"A step back with the weight on the back foot, leaning away, hands up in front, palms out.","base":{"type":"step","stride":0.55,"weight":0.15,"front_roll":18},"spine":-10,"head":-8,"arms":{"near":{"raise":26,"elbow":134,"wrist":-50},"far":{"raise":22,"elbow":136,"wrist":-50}},"swaps":{"hand_near":"open","hand_far":"open"}},
+    {"name":"gasp","title":"惊讶","tags":["surprise"],"note":"The far hand to the mouth, the near hand to the chest, leaning back.","spine":-8,"head":-6,"weight":-0.3,"arms":{"far":"mouth","near":"chest"},"order":"farHandFront","swaps":{"hand_far":"open"}},
+    {"name":"nervous","title":"紧张","tags":["nervous","shy"],"note":"Hands wrung together in front of the chest, shoulders up, head down a little.","spine":4,"head":8,"shoulders":{"shrug":0.5,"forward":0.4},"weight":-0.2,"arms":{"far":{"on":"chest","dx":0.02,"dy":-0.22,"dir":160},"near":"hand_far"}},
+    {"name":"relieved","title":"松了口气","tags":["calm","relief"],"note":"The near hand on the chest, shoulders let down, chin up, eyes closed: phew.","spine":-4,"head":-8,"shoulders":{"shrug":-0.4},"arms":{"near":"chest","far":"hang"},"swaps":{"eye":"closed"}},
+    {"name":"annoyed","title":"生气","tags":["angry"],"note":"Arms straight down with fists, shoulders up, head forward and down a little.","base":{"type":"stand","stance":0.4},"spine":4,"head":8,"shoulders":{"shrug":0.4},"arms":{"both":{"pose":"hang","raise":-6,"elbow":6,"wrist":0}},"swaps":{"hand_near":"fist","hand_far":"fist"}},
+    {"name":"sad_hug_knees","title":"难过抱膝","tags":["sad","ground"],"note":"On the ground hugging the knees, the head bowed onto them.","base":{"type":"ground","legs":"hug"},"spine":{"bend":18,"round":0.9},"head":38,"arms":{"both":"shin"}}
+  ]
+}

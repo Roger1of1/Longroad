@@ -16,8 +16,20 @@ What it writes:
 - `Sources/SceneRendering/Resources/figure-part-<part>.png`, one per part (`<part>` is `FigurePart`'s raw value, the lab's file
   name): the part resampled onto the PSD canvas's pixel grid scaled by IMAGE_SCALE (Lanczos on premultiplied alpha), with one
   transparent pixel all round, so every image maps to PSD pixels by the same exact scale and its edges fade out when drawn.
+- `Sources/SceneRendering/Resources/figure-part-<part>@<attachment>.png`, one per attachment with art of its own (31 October
+  2026, the figure-animation handoff's backlog item 4): what a clip's part swap or a blink draws instead of the part
+  (`PartPose.attachment`, clips/FORMAT.md "Part swaps"), resampled the same way. The illustrator's own attachments in
+  `art/attachments/<part>@<name>.png` (in the part's box, or in a box of their own under `attachments` in parts.json) win; until
+  she paints them, stand-ins cut from her first PSD: the half-closed and closed eyes the lab draws over the first PSD's parts
+  (`features@eyesHalf`, `features@eyesClosed`, `eye_hi@eyesHalf`: makeEyeStandIns in lab/figure-gl.js, cut here with
+  make_standins.py's own `lid_eye`), and the rig v2 hand stand-ins (`art/standins/hand_near.<name>.png` as `hand_near@<name>`)
+  unless they are the part's own pixels: since round 6 (31 October 2026) tools/art_fill.py derives hand_near open, fist, scratch
+  and hold and hand_far fist and scratch from her hands (interim; art/standins/parts.json lists how), and the other shapes stay
+  copies, which are skipped: an attachment without an image draws the part's own. The rig v2 joint fills (`fills`) are not
+  bundled: the app draws her 20 parts.
 - `Sources/SceneRendering/FigurePartArt.swift`: the table the renderer reads (the scale, each part's PSD box and its image's
-  pixels on the scaled grid, the PSD's layer order, the drawn figure's height and a point of the ground its soles stand on).
+  pixels on the scaled grid, the PSD's layer order, the drawn figure's height, a point of the ground its soles stand on, and
+  the attachments' boxes).
 - `tools/watercolor-art/figure-parts.json`: the same table for the Python tools (render_figure_still.py, the mock-ups).
 
 The scale: the figure is drawn largest on Home on a 440-pt-wide iPhone (Pro Max): the 386 : 428 frame is 424 pt wide there, the
@@ -53,6 +65,16 @@ SWIFT_TABLE = ROOT / "Sources" / "SceneRendering" / "FigurePartArt.swift"
 JSON_TABLE = HERE / "figure-parts.json"
 LAB_REF = "origin/claude/character-parts-lab"
 LAB_ART = "examples/character-parts-lab/art"
+# The rig v2 stand-ins' maker (its `lid_eye` cuts the eye attachments here as it cuts the slots' eyes there).
+MAKE_STANDINS = ROOT / "examples" / "character-parts-lab" / "tools" / "make_standins.py"
+# The eye stand-ins as makeEyeStandIns makes them (lab/figure-gl.js; make_standins.py's face_parts): the upper lid dropped by
+# `drop` PSD px and the eye cleared down to `keep_from` (rows of the features layer), and the eye white cleared above the half
+# lid.
+EYE_HALF = {"drop": 13, "keep_from": 58}
+EYE_CLOSED_DROP = 27
+EYE_WHITE_HALF_BELOW_LID = 6
+# The hand slots whose rig v2 stand-ins keep their names as the first PSD's attachments (ArtSet's aliases drop `relaxed`).
+HAND_SLOTS = ("hand_near", "hand_far")
 
 IMAGE_SCALE = 0.375
 # One transparent image pixel all round.
@@ -76,6 +98,24 @@ def read_from_folder(folder: Path):
     table = json.loads((folder / "parts.json").read_text())
     images = {name: Image.open(folder / f"{name}.png").convert("RGBA") for name in table["parts"]}
     return table, images
+
+
+def read_attachments_from_folder(folder: Path):
+    """The illustrator's attachments (`attachments/<part>@<name>.png`) and the rig v2 hand stand-ins (`standins/`, with their
+    parts.json) in a lab art folder: ({key: image}, {key: bbox from parts.json}, {stand-in key: image}, the stand-ins' table)."""
+    table = json.loads((folder / "parts.json").read_text())
+    real = {}
+    if (folder / "attachments").is_dir():
+        for path in sorted((folder / "attachments").glob("*@*.png")):
+            real[path.stem] = Image.open(path).convert("RGBA")
+    boxes = {key: entry["bbox"] for key, entry in table.get("attachments", {}).items()}
+    standins, standin_table = {}, None
+    if (folder / "standins" / "parts.json").exists():
+        standin_table = json.loads((folder / "standins" / "parts.json").read_text())
+        for key in standin_table["images"]:
+            if key.split(".")[0] in HAND_SLOTS:
+                standins[key] = Image.open(folder / "standins" / f"{key}.png").convert("RGBA")
+    return real, boxes, standins, standin_table
 
 
 def read_from_git(ref: str):
@@ -120,7 +160,70 @@ def lowest_ink(part: Image.Image, box):
     raise SystemExit("a shoe without ink")
 
 
-def build(table, sources):
+def premultiplied(image: Image.Image):
+    a = np.asarray(image, np.float64) / 255.0
+    a[..., :3] *= a[..., 3:4]
+    return a
+
+
+def straight(a) -> Image.Image:
+    """Premultiplied float RGBA -> a straight RGBA image of the same size."""
+    alpha = a[..., 3:4]
+    rgb = np.where(alpha > 0, a[..., :3] / np.maximum(alpha, 1e-12), 0)
+    return Image.fromarray(np.round(np.clip(np.concatenate([rgb, alpha], axis=2), 0, 1) * 255).astype(np.uint8), "RGBA")
+
+
+def load_make_standins():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("make_standins", MAKE_STANDINS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def eye_standins(table, sources):
+    """The first PSD's eye attachments as the lab draws them over her parts (makeEyeStandIns in lab/figure-gl.js), each in its
+    part's box: `features@eyesHalf` and `features@eyesClosed` (her upper-lid stroke moved down over the eye, by
+    make_standins.py's `lid_eye`), and `eye_hi@eyesHalf` (the eye white's rows above the half-closed lid cleared)."""
+    ms = load_make_standins()
+    fbox, ebox = table["parts"]["features"]["bbox"], table["parts"]["eye_hi"]["bbox"]
+    feat = premultiplied(sources["features"])
+    half = ms.lid_eye(feat, EYE_HALF["drop"], EYE_HALF["keep_from"])
+    closed = ms.lid_eye(feat, EYE_CLOSED_DROP, ms.LID["bottom"])
+    white = premultiplied(sources["eye_hi"])
+    white[: max(0, fbox[1] + ms.LID["top"] + EYE_HALF["drop"] + EYE_WHITE_HALF_BELOW_LID - ebox[1])] = 0
+    return {
+        "features@eyesHalf": (straight(half), fbox, "the upper-lid stroke moved down halfway (makeEyeStandIns)"),
+        "features@eyesClosed": (straight(closed), fbox, "the upper-lid stroke at the bottom of the eye (makeEyeStandIns)"),
+        "eye_hi@eyesHalf": (straight(white), ebox, "the eye white below the half-closed lid (makeEyeStandIns)"),
+    }
+
+
+def attachment_art(table, sources, real, boxes, standins, standin_table):
+    """{key: (image at PSD px, its box, stand-in note or None)}: the illustrator's attachments, else the stand-ins (the eyes,
+    and the hand stand-ins that are not the part's own pixels)."""
+    out = {}
+    if "features" in sources and "eye_hi" in sources:
+        out.update(eye_standins(table, sources))
+    for key, image in standins.items():
+        slot, name = key.split(".", 1)
+        if name == "relaxed" or slot not in table["parts"]:
+            continue
+        box = standin_table["images"][key]["bbox"]
+        own = table["parts"][slot]["bbox"]
+        if box == own and np.array_equal(np.asarray(image), np.asarray(sources[slot])):
+            continue  # a copy of the part: the renderer draws the part's own image for it
+        out[f"{slot}@{name}"] = (image, box, standin_table["images"][key].get("from", "a stand-in"))
+    for key, image in real.items():
+        part = key.split("@", 1)[0]
+        if part not in table["parts"]:
+            raise SystemExit(f"attachments/{key}.png: no part {part}")
+        box = boxes.get(key) or table["parts"][part]["bbox"]
+        out[key] = (image, box, None)
+    return out
+
+
+def build(table, sources, attachments=None):
     names = sorted(table["parts"], key=lambda n: table["parts"][n]["layerIndex"])
     if set(names) != set(CASES):
         raise SystemExit(f"expected the 20 parts of FigurePart, found {sorted(names)}")
@@ -137,6 +240,16 @@ def build(table, sources):
     bottom = max(p["box"][3] for p in parts.values())
     feet = {side: lowest_ink(sources[f"shoe_{side}"], table["parts"][f"shoe_{side}"]["bbox"]) for side in ("far", "near")}
     ground = [round((feet["far"][0] + feet["near"][0]) / 2, 2), round((feet["far"][1] + feet["near"][1]) / 2, 2)]
+    extras = {}
+    for key in sorted(attachments or {}):
+        image, box, note = attachments[key]
+        if image.size != (box[2] - box[0], box[3] - box[1]):
+            raise SystemExit(f"{key}: image {image.size} does not match its box {box}")
+        grid = scaled_grid(box)
+        images[key] = resample(image, box, grid)
+        extras[key] = {"part": key.split("@", 1)[0], "box": box, "image": grid, "standIn": note is not None}
+        if note:
+            extras[key]["from"] = note
     record = {
         "source": LAB_ART,
         "canvas": table["canvas"],
@@ -146,6 +259,7 @@ def build(table, sources):
         "ground": ground,
         "layerOrder": names,
         "parts": parts,
+        "attachments": extras,
     }
     return images, record
 
@@ -169,6 +283,21 @@ def swift_table(record) -> str:
                     f"image: PixelRect(x: {gx0}, y: {gy0}, width: {gx1 - gx0}, height: {gy1 - gy0}))")
     order = ",\n".join(f"        .{CASES[name]}" for name in record["layerOrder"])
     ground = record["ground"]
+    keys = sorted(record["attachments"])
+    key_list = "".join(f"        \"{key}\",\n" for key in keys)
+    attachment_rows = []
+    for key in keys:
+        a = record["attachments"][key]
+        x0, y0, x1, y1 = a["box"]
+        gx0, gy0, gx1, gy1 = a["image"]
+        attachment_rows.append(
+            f"        case \"{key}\":\n"
+            f"            Attachment(\n"
+            f"                part: .{CASES[a['part']]}, isStandIn: {'true' if a['standIn'] else 'false'},\n"
+            f"                entry: Entry(box: RigRect(x: {x0}, y: {y0}, width: {x1 - x0}, height: {y1 - y0}), "
+            f"image: PixelRect(x: {gx0}, y: {gy0}, width: {gx1 - gx0}, height: {gy1 - gy0}))\n"
+            f"            )")
+    attachment_rows.append("        default:\n            nil")
     return f"""// Generated by tools/watercolor-art/build_figure_parts.py from the parts lab's art
 // ({record["source"]}).
 // Do not edit by hand: change the script and run it again; `--check` compares this file with what it would write.
@@ -222,6 +351,27 @@ enum FigurePartArt {{
 {chr(10).join(rows)}
         }}
     }}
+
+    /// An attachment with a bundled image (`Resources/figure-part-<part>@<attachment>.png`): what a clip's part swap or a blink
+    /// draws instead of the part (`PartPose.attachment`; clips/FORMAT.md, "Part swaps").
+    struct Attachment: Sendable, Equatable {{
+        let part: FigurePart
+        /// Cut from the first PSD until the illustrator paints it (the script's header says how), not her own art.
+        let isStandIn: Bool
+        /// Its box on the PSD canvas (the part's, or its own) and its image's pixels on the scaled grid, as a part's.
+        let entry: Entry
+    }}
+
+    /// The attachments with a bundled image, by key (`PartPose.attachmentKey`, `<part>@<attachment>`). An attachment without
+    /// one draws its part's own image.
+    static let attachmentKeys: [String] = [
+{key_list}    ]
+
+    static func attachment(_ key: String) -> Attachment? {{
+        switch key {{
+{chr(10).join(attachment_rows)}
+        }}
+    }}
 }}
 """
 
@@ -257,9 +407,12 @@ def check(images, record) -> int:
             print("  " + problem)
         print("Generated files are not edited by hand; run python3 -I tools/watercolor-art/build_figure_parts.py")
         return 1
-    total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in images)
-    print(f"build_figure_parts --check: {len(images)} part images ({total:,} bytes), FigurePartArt.swift and "
-          f"figure-parts.json match")
+    parts = [name for name in images if "@" not in name]
+    extras = [name for name in images if "@" in name]
+    total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in parts)
+    extra = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in extras)
+    print(f"build_figure_parts --check: {len(parts)} part images ({total:,} bytes) and {len(extras)} attachments "
+          f"({extra:,} bytes), FigurePartArt.swift and figure-parts.json match")
     return 0
 
 
@@ -273,9 +426,12 @@ def main() -> int:
 
     if args.ref:
         table, sources = read_from_git(args.ref)
+        attachments = {}  # a revision's lab folder: the parts only
     else:
-        table, sources = read_from_folder(args.parts or ROOT / LAB_ART)
-    images, record = build(table, sources)
+        folder = args.parts or ROOT / LAB_ART
+        table, sources = read_from_folder(folder)
+        attachments = attachment_art(table, sources, *read_attachments_from_folder(folder))
+    images, record = build(table, sources, attachments)
     if args.check:
         return check(images, record)
 
@@ -285,9 +441,13 @@ def main() -> int:
         image.save(RESOURCES / f"figure-part-{name}.png", optimize=True)
     SWIFT_TABLE.write_text(swift_table(record))
     JSON_TABLE.write_text(json_table(record))
-    total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in images)
-    print(f"{len(images)} part images at {IMAGE_SCALE} image px per PSD px, {total:,} bytes; figure height "
-          f"{record['figureHeight']} PSD px, ground {record['ground']}")
+    parts = [name for name in images if "@" not in name]
+    extras = [name for name in images if "@" in name]
+    total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in parts)
+    extra = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in extras)
+    print(f"{len(parts)} part images at {IMAGE_SCALE} image px per PSD px, {total:,} bytes; {len(extras)} attachments "
+          f"({', '.join(sorted(extras))}), {extra:,} bytes; figure height {record['figureHeight']} PSD px, "
+          f"ground {record['ground']}")
     return 0
 
 

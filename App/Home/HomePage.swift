@@ -235,6 +235,11 @@ struct HomePicture: View {
     /// The space either side of the picture's frame (the frame is the page's width less twice this).
     static let horizontalInset: CGFloat = 8
 
+    #if DEBUG
+    /// The launch arguments' figure preview, read once.
+    private static let figurePreview: SceneFigurePreview? = DebugLaunchScreen.figurePreview
+    #endif
+
     /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
     var body: some View {
         let drawn: SceneSnapshot? = model.drawnSnapshot
@@ -255,6 +260,10 @@ struct HomePicture: View {
                 )
             }
         }
+        #if DEBUG
+        // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
+        .environment(\.sceneFigurePreview, Self.figurePreview)
+        #endif
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)

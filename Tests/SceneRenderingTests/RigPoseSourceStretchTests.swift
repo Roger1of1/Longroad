@@ -37,15 +37,21 @@ struct RigPoseSourceStretchTests {
         return player
     }
 
-    @Test("The bundled clip is the parts lab's stretch, byte for byte")
+    /// The stretch Roger approved on `main` (30 October 2026) is the lab's stretch before rig v2: its frozen version 1 copy
+    /// (`tools/fixtures/clips-v1/stretch.json`, the same file but its `$schema` path). The lab's current stretch (version 2,
+    /// retuned) is FigureRig's bundled one; switching the app to it is Roger's call (`claude/animation-main`, 31 October 2026).
+    @Test("The bundled clip is the lab's version 1 stretch, the one Roger approved, line for line")
     func bundledClip() throws {
         let lab = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("examples/character-parts-lab/clips/stretch.json")
+            .appendingPathComponent("examples/character-parts-lab/tools/fixtures/clips-v1/stretch.json")
         let bundled = try #require(FigureActionClips.url(named: "stretch"))
-        #expect(try Data(contentsOf: bundled) == Data(contentsOf: lab), "copy clips/stretch.json to Resources/figure-clip-stretch.json")
+        func lines(_ url: URL) throws -> [Substring] {
+            try String(decoding: Data(contentsOf: url), as: UTF8.self).split(separator: "\n").filter { !$0.contains("\"$schema\"") }
+        }
+        #expect(try lines(bundled) == lines(lab), "Resources/figure-clip-stretch.json is the frozen version 1 stretch")
         let clip = try Self.clip()
-        #expect(clip.name == "stretch" && clip.track == .body && clip.entry == .stand)
+        #expect(clip.name == "stretch" && clip.track == .body && clip.entry == .stand && clip.version == 1)
         let labClip = try FigureClip(json: Data(contentsOf: lab))
         #expect(clip == labClip)
     }
@@ -65,13 +71,18 @@ struct RigPoseSourceStretchTests {
             let pose = source.pose(for: Self.request(time: time))
             if frame % 9 == 0 {
                 let scripted: FigureActionPlayer = try Self.scripted(to: time - Self.end)
-                #expect(pose == scripted.pose(), "frame \(frame): the stretch's")
+                #expect(pose == RigPoseSource.Stretch.drawn(scripted.pose()), "frame \(frame): the stretch's")
             }
             frame += 1
         }
-        // Mid-stretch the hands are overhead: a stretch, not a stand or a walk.
-        let overhead = try Self.scripted(to: 1.3).joints()
-        #expect(overhead.arms.allSatisfy { $0.hand.y < overhead.head.y })
+        // Mid-stretch the hands are overhead: a stretch, not a stand or a walk; the eyes the clip closes stay open, every part
+        // its own art (`stretchAttachments`, as on `main`).
+        let overhead = try Self.scripted(to: 1.3)
+        let joints = overhead.joints()
+        #expect(joints.arms.allSatisfy { $0.hand.y < joints.head.y })
+        #expect(overhead.attachments["features"] == "eyesClosed", "the clip closes the eyes")
+        #expect(!RigPoseSource.stretchAttachments)
+        #expect(source.pose(for: Self.request(time: Self.end + 1.3)).parts.allSatisfy { $0.attachment == nil }, "drawn as on main")
         while Double(frame) / 30 < handover.elapsed + RigPoseSource.Handover.blend + 1.5 {
             _ = source.pose(for: Self.request(time: Self.end + Double(frame) / 30))
             frame += 1

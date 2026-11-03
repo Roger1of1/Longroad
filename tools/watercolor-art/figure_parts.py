@@ -85,11 +85,22 @@ def legacy_piece(name: str) -> Image.Image:
     return sheet.resize(LEGACY_SIZE, Image.LANCZOS, box=tuple(v * SCALE for v in LEGACY_FRAME))
 
 
-def image_rect(name: str):
-    """Where a part's image lies in its part space (PSD px), as `FigurePartArt.imageRect`: x, y, width, height."""
+def image_rect(name: str, attachment: str | None = None):
+    """Where a part's image lies in its part space (PSD px), as `FigurePartArt.imageRect(_:attachment:)`: x, y, width, height;
+    an attachment's (`<part>@<name>`) image measured from the part's box."""
     box = TABLE["parts"][name]["box"]
-    grid = TABLE["parts"][name]["image"]
+    grid = TABLE["attachments"][attachment]["image"] if attachment else TABLE["parts"][name]["image"]
     return (grid[0] / SCALE - box[0], grid[1] / SCALE - box[1], (grid[2] - grid[0]) / SCALE, (grid[3] - grid[1]) / SCALE)
+
+
+def drawn_attachment(part) -> str | None:
+    """The attachment a pose's part draws (`FigurePartArt.drawnAttachment`): its key when the table has its image, else None
+    for the part's own image. A hidden part ("none") is skipped by the caller."""
+    name = part.get("attachment")
+    if not name or name == "none":
+        return None
+    key = f"{part['part']}@{name}"
+    return key if key in TABLE.get("attachments", {}) else None
 
 
 _IMAGES: dict = {}
@@ -101,14 +112,19 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
     the strip's slice grown by `reach` (L: 4 x 4 supersampled when `antialiased`, else 0 or 255). `pose`: parts back to front,
     each {"part": name, "strips": [[sx, sy, sw, sh, a, b, c, d, tx, ty], ...]} (source rect in part space, map into figure
     space), as tools/figure-rig/app-probe exports them. `origin`: where figure space's origin lands (px); `scale`: px per PSD
-    px; `reach`: px (the app's 0.5 pt). Bicubic sampling of the part image."""
+    px; `reach`: px (the app's 0.5 pt). Bicubic sampling of the part image. A part may carry `attachment` (an action's part
+    swap or blink): "none" is not drawn; a name with an image in the table draws that image (`figure-part-<part>@<name>.png`)."""
     ox, oy = origin
     for part in pose:
         name = part["part"]
-        if name not in _IMAGES:
-            _IMAGES[name] = part_image(name)
-        image = _IMAGES[name]
-        rx, ry, _, _ = image_rect(name)
+        if part.get("attachment") == "none":
+            continue
+        key = drawn_attachment(part)
+        art = key or name
+        if art not in _IMAGES:
+            _IMAGES[art] = part_image(art)
+        image = _IMAGES[art]
+        rx, ry, _, _ = image_rect(name, key)
         count = len(part["strips"])
         for sx, sy, sw, sh, a, b, c, d, tx, ty in part["strips"]:
             det = a * d - b * c

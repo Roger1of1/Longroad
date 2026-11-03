@@ -11,6 +11,10 @@
 #   tools/figure-rig/app-probe/run.sh measure                   # strips per pose and the time a pose takes, per tolerance
 #   tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps and its stills, for
 #                                                               # tools/watercolor-art/render_figure_walk.py
+#   tools/figure-rig/app-probe/run.sh clips [--adaptive]        # each bundled clip as the DEBUG preview plays it: strips per
+#                                                               # pose and a frame's time, per tolerance or with the budget
+#   tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
+#                                                               # the pose source playing actions, for render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #
@@ -43,7 +47,7 @@ let package = Package(
     targets: [
         .target(name: "VitalsCore", resources: [.process("Resources")]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
-        .target(name: "FigureRig"),
+        .target(name: "FigureRig", resources: [.process("Resources")]),
         .executableTarget(name: "Probe", dependencies: ["SceneEngine", "FigureRig"], resources: [.process("Resources")]),
     ]
 )

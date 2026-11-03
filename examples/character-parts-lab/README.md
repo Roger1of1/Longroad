@@ -10,22 +10,32 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | --- | --- |
 | `art/*.png`, `art/parts.json` | 20 parts cut from the PSD (bounding boxes in PSD pixels). The PSD itself is not committed: it also holds third-party reference images. |
 | `art/landmarks.json` | Joint positions measured by hand on the PSD (PSD pixels). `evidence/landmarks.png` shows them on the art. |
+| `art/standins/` | Rig v2 stand-ins for the step 2 parts, cut from her own pixels by `tools/make_standins.py` (`parts.json` there lists them; `evidence/standins.png` shows them), some derived by `tools/art_fill.py` (marked `interim`, with their sources, method, rating and the step 2 layer that replaces them; `fills`: the limbs with their joint ends filled). Real art in `art/` named `<slot>.<attachment>.png` wins over them. Never final art. |
 | `walk-variants.json` | The walk parameter sets A, B and C ([Walk variants](#walk-variants-28-october-2026)); the lab, the review page and the Swift port read the same keys. |
 | `lab/rig.js` | The rig: skeleton from the landmarks, gait, springs, bones and skinning; and the action player (clip format, kinematics, transitions, IK, breathing, blinks, follow-through). Pure JavaScript without the DOM: the pages inline it and the Node tools `require` it. |
 | `lab/figure-gl.js` | Draws the posed parts with WebGL (one textured mesh per part), with part swaps, draw-order arrangements and onion-skin ghosts; makes the eye stand-ins. |
-| `clips/` | The action clips (`*.json`), the format ([`FORMAT.md`](clips/FORMAT.md)) and its JSON Schema (`clip.schema.json`). |
+| `clips/` | The action clips (`*.json`), the format ([`FORMAT.md`](clips/FORMAT.md)) and its JSON Schema (`clip.schema.json`); the motion library's index, [`LIBRARY.md`](clips/LIBRARY.md) (every clip with its use, timing and key poses), and its pose library `poses.json`. |
 | `lab/editor.html`, `lab/scene.js` | The action editor ([Actions](#actions-28-october-2026)); `build.py` writes `build/action-editor.html`. `scene.js`: actions in context (walk in, stop, act, walk on), shared by the editor's preview and the actions review page. |
 | `lab/actions-review.html` | The actions review page for Roger; `build.py --actions` writes it, and a copy of the editor, to [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/). |
 | `lab/template.html`, `lab/build.py` | The lab page. `build.py` inlines the art, `walk-variants.json`, `rig.js` and `figure-gl.js` and writes `build/parts-lab.html` (ignored by git), one self-contained file that runs in Safari. |
 | `lab/review.html` | The walk review page for Roger; `build.py --review` writes it, self-contained, to [`docs/specs/ui-mocks/walk/walk-review.html`](../../docs/specs/ui-mocks/walk/). |
-| `tools/extract_psd.py` | PSD → `art/`. Layers are unnamed, so parts are picked by layer index; re-check for a new PSD. |
+| `tools/extract_psd.py`, `tools/psd_read.py` | Layered art → parts, by layer name as the delivery contract says (`slot`, `slot.attachment`, groups, the `pivots` dots → landmarks; validation; [parts-v2-spec.md](../../docs/ui-artist/parts-v2-spec.md) sections 7 and 8); `--v1` picks the first PSD's unnamed layers by index. `psd_read.py` reads PSDs with the standard library and NumPy (no psd-tools). |
+| `characters/`, `tools/character.py` | Other bodies (ages, builds) for the same rig, clips and poses ([Characters](#characters-30-october-2026)): `add` imports a PSD or a folder of PNGs in one command, `check` validates, measures, lints every clip and pose on the body and draws `characters/<id>/check.jpg`, `list`. The registry is `characters/index.json`; the reference figure (`young`) keeps its art in `art/`. |
+| `tools/make_test_bodies.py`, `tools/character_check.js`, `tools/character_page.js` | TEST-ONLY bodies made by transforms of her parts (never shipped); a body's measures, lints and images (contact images, the review sheets in [`docs/specs/ui-mocks/characters/`](../../docs/specs/ui-mocks/characters/)). |
+| `tools/test_psd_read.py`, `tools/test_character.py`, `tools/test_characters.js` | The PSD reader on PSDs the tests write; the importer on a test body as PNGs and as PSDs; retargeting, contacts, the test bodies' lints and the walks by age. |
 | `tools/bake_loop.js`, `tools/banks.json` | Exports 30-frame, one-second loops (510 px, opaque) per bank, in the layout `../widget-animation-mvp/Tools/bake_runner_fonts.py --banks` reads. A bank may name a `walk` (default A). |
-| `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser. |
+| `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser; then the rig v2 waist in a render (the chest's overlap on the pelvis stays closed when bending). |
 | `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
 | `tools/walk_review_media.js` | The review GIFs, from the built review page. |
 | `tools/actions_review_media.js` | The actions review GIFs, from the built actions review page. |
-| `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end; tests of the player; the editor driven in Chromium. |
+| `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end and linted (planted feet, ground and seat, reach, joint limits, kinks, seams, attachments); tests of the player and rig v2; the editor driven in Chromium. |
 | `tools/extract_pose.swift`, `tools/pose_map.js`, `tools/test_pose_map.js`, `tools/typecheck_extract_pose.sh` | Reference video → draft clip on a Mac (Vision); the mapping in JavaScript, its tests, and a Linux type-check of the Swift script against stand-ins. |
+| `tools/make_standins.py` | Makes `art/standins/` from the first PSD's parts (Pillow, NumPy); `--check` compares with the committed ones. |
+| `tools/art_fill.py`, `tools/art_fill_review.js` | Interim art derived from her paint (round 6): rig v2's limbs with their covered joint ends filled to the spec's lengths (the stand-ins' `fills`; the version 1 parts and the pose maker's masks keep her drawing), hand shapes and eye and mouth states by warps of her hands and strokes; `measure` checks the ends against the spec. The review page with before and after: [`docs/specs/ui-mocks/art-fill/`](../../docs/specs/ui-mocks/art-fill/index.html). |
+| `tools/load_art.js`, `tools/rig_page.js` | The art as the pages embed it (v1 parts, v2 images and slots) for the Node tools; a Chromium page with the rig and renderer for render checks and stills. |
+| `tools/rig_hash.js`, `tools/fixtures/clips-v1/` | Fingerprints of the walk, its meshes, its metrics and the player on the frozen version 1 clips; `test_player.js` holds the goldens. |
+| `lab/motion-tune.js`, `tools/motion.js`, `tools/motion/`, `tools/test_motion_tune.js` | Clip edits by intent for agents tuning an action from a prompt in words ([`docs/handoffs/prompt-to-motion.md`](../../docs/handoffs/prompt-to-motion.md), the repo skill `.claude/skills/figure-motion`): retime, amplitude, offset, hold, ease, anticipate, overshoot, delay, pose, touch, look, mirror, micro-motion, vary, as pure operations and edit lists; `stats` (moves, ranges, speeds and the animation-principle checks in plain words), and `preview` / `compare` (the review scene as a GIF, a contact sheet, motion paths; variants side by side). Prompts and outcomes: [`clips/TUNING-LOG.md`](clips/TUNING-LOG.md). |
+| `lab/pose-maker.js`, `tools/pose.js`, `tools/pose/`, `tools/test_pose_maker.js`, `lab/pose-fit.html` | The pose maker ([`clips/POSES.md`](clips/POSES.md)): a pose from a recipe in words (a base posture and part settings, solved on the character's own rig with balance, contact and limit checks) or from points marked on a drawing (a fitter, and the annotation page `build/pose-fit.html`); the catalogue of 133 poses in `clips/pose-recipes/`, compiled into `clips/poses.json`; contact sheets in [`docs/specs/ui-mocks/poses/`](../../docs/specs/ui-mocks/poses/). |
 | `tools/pose_extremes.js` | Poses the rig joint by joint in the extreme poses of the first actions (seated, seat-off, arms overhead, a hand on the head, bending forward and back) and renders them with the lab's renderer; `--tex` swaps in other part images. |
 | `tools/parts_audit.py` | Measures the parts (sizes, overlaps past each joint, contours on covered ends, the range each joint closes rigidly, areas hidden in the drawn pose) and draws the evidence images of the step 2 parts brief ([`docs/ui-artist/parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)). |
 | `evidence/` | Version 5: rigid vs mesh, one walk cycle, the 30 frames of the 5° loop, landmarks. `walk-variants.png`: A, B and C at eight phases of the cycle (young, Steady, 5°; joints in blue). |
@@ -38,7 +48,18 @@ open examples/character-parts-lab/build/parts-lab.html          # or AirDrop it 
 open examples/character-parts-lab/build/action-editor.html      # the action editor
 python3 examples/character-parts-lab/lab/build.py --actions    # the actions review page and a copy of the editor in docs/specs/ui-mocks/actions/
 node examples/character-parts-lab/tools/clip_check.js && node examples/character-parts-lab/tools/test_player.js && node examples/character-parts-lab/tools/test_pose_map.js
+node examples/character-parts-lab/tools/test_motion_tune.js      # the clip edits by intent and the tuning examples' edit lists
+node examples/character-parts-lab/tools/motion.js stats sit_down  # a clip measured and checked (ops, tune, apply, check, preview, compare: see its head)
+node examples/character-parts-lab/tools/pose.js make --inline '{"name":"p","from":"sit_chin_hand","head":10}'   # a pose from words (clips/POSES.md)
+node examples/character-parts-lab/tools/test_pose_maker.js       # the pose maker, the catalogue and the fitter (--page, --editor: in Chromium)
+node examples/character-parts-lab/tools/rig_hash.js              # the walk's and the player's fingerprints (test_player.js checks them)
+python3 examples/character-parts-lab/tools/make_standins.py      # the rig v2 stand-ins (--check to compare)
 node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html
+/usr/bin/python3 examples/character-parts-lab/tools/character.py list                      # the bodies (characters/index.json)
+/usr/bin/python3 examples/character-parts-lab/tools/character.py add new.psd --name old --title 老人 --age old   # a new body
+/usr/bin/python3 examples/character-parts-lab/tools/character.py check old                 # its report and characters/old/check.jpg
+node examples/character-parts-lab/tools/test_characters.js && /usr/bin/python3 examples/character-parts-lab/tools/test_character.py
+node examples/character-parts-lab/tools/character_check.js sheets docs/specs/ui-mocks/characters   # the review sheets and GIFs
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
 node examples/character-parts-lab/tools/check_motion.js examples/character-parts-lab/build/parts-lab.html
@@ -49,7 +70,7 @@ cd examples/widget-animation-mvp && python3 Tools/bake_runner_fonts.py --banks .
      --frames ../character-parts-lab/build/banks --out ../character-parts-lab/build/fonts
 ```
 
-`walk_metrics.js`, `clip_check.js`, `test_player.js` and `test_pose_map.js` need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, psd-tools and NumPy for extraction; `build.py` needs only the standard library). All are build-time tools, never shipped. The pages use WebGL and no libraries.
+`walk_metrics.js`, `clip_check.js`, `test_player.js`, `test_pose_map.js`, `test_motion_tune.js`, `test_characters.js` and `motion.js` (except `preview` and `compare`) need only Node. The other Node scripts need Playwright with Chromium, and `walk_review_media.js` and `character_check.js sheets` also ffmpeg; Python needs Pillow for the evidence images (and fontTools for the fonts, NumPy for extraction and the characters; `build.py` needs only the standard library). In the cloud sessions run Python as `/usr/bin/python3`. All are build-time tools, never shipped. The pages use WebGL and no libraries.
 
 ## How the figure moves
 
@@ -211,12 +232,31 @@ and pins that capture where an effector is; part swaps and draw-order arrangemen
 `loopStart`, `canInterrupt`, `contact`); tracks (`body`, `gesture`), masks, override or additive layering, fades, loops held until
 released, and chaining (`exit.next`).
 
+**Format version 2** (30 October 2026, `claude/rig-v2`): additive; a clip that uses a new key says version 2 and one that uses
+none stays version 1. It adds per-key tangent slopes, additive clips over a reference pose, postures on entry and exit, weighted
+exits, a head look-at, hand targets in bone spaces (a hand on the head or a knee, landing its end, with its angle and elbow side),
+swaps on the step 2 slots, draw-order arrangements as data, foot locks and per-bone springs ([`FORMAT.md`](clips/FORMAT.md),
+"Version 2: what it adds").
+
+**Rig v2** (the same day): the rig is ready for the illustrator's step 2 parts ([`parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)).
+`createRig(ART, WALKS, { parts: 'v2' })` (and the player's `parts` option) draws the spec's slots, each showing one attachment
+(`hand_near.scratch`, `eye.closed`); real art in `art/` wins, else the stand-ins in `art/standins/`; slots without art (the toe split,
+the props, the hair tufts) are not drawn. The torso is a chest over a pelvis, turning at the waist with a short blend instead of
+bending as one sweater; a shoulder cap turns with half the upper arm; the toes bend at the ball once they are parts. Version 1 (the
+first PSD's 20 parts) stays the default while that art is in, so the walk, its meshes and its metrics are unchanged bit for bit
+(`tools/rig_hash.js`). The stand-ins are cut from her own pixels, not painted: the torso split at the waist with a feathered band and
+a seat from the near thigh's paint, a soft shoulder cap from the sleeve and the sweater, copies of the hands, and the eyes and mouth
+split from her features with the closed and half-closed eyes made from her upper-lid stroke. When the step 2 PSD arrives, only the
+images change.
+
 **The player** (`createActionPlayer` in `lab/rig.js`) steps at 240 Hz and is deterministic with a seed. It stops the walk on the
 next foot plant (the planted foot pinned and rolling flat, the other stepping up beside it, the hip braking at a constant rate)
 and starts it with one step that hands over to the walk at a heel strike; composites the clips by mask; solves the hip, feet and
 hands after forward kinematics; and adds breathing (about 0.25 Hz), blinks every 3–6 s for 100–150 ms (a part swap), forearm, hand
-and head follow-through where clips move them, and hair and scarf motion on the final pose. The walk itself is unchanged, bit for
-bit.
+and head follow-through where clips move them, and hair and scarf motion on the final pose (rig v2: from a table of per-bone springs,
+set globally or per clip). The walk itself is unchanged, bit for bit. Standing feet are pinned exactly where the stand means them
+(30 October 2026, found by the Swift port): they no longer drift up to 0.5 px with the stand's sway or jump 0.8–1.9 px when a stop or
+a start hands over.
 
 **The action editor** (`lab/editor.html` → `build/action-editor.html`, and a copy in `docs/specs/ui-mocks/actions/`): one
 self-contained page for Safari on a Mac and on an iPad, labels in Chinese. Open the file in Safari; on an iPad, AirDrop it, save it
@@ -235,6 +275,63 @@ to Files and open it in Safari.
 - 「场景预览」: the clip in context in the app's watercolor picture, with its chain, the transitions and the automatic motion.
 
 Editing plays the keys alone; breathing, blinks and the scarf's and hair's follow-through are added in 「场景预览」.
+
+**Editor v2** (30 October 2026, branch `claude/editor-v2`; concepts from Spine, Blender, Theatre.js, DragonBones, Rive and Godot,
+no code from any of them). The page is `lab/editor.html` plus `lab/editor-*.js` (common names and groups, touch gestures and
+menus, the graph, ghosts and motion paths, poses, the checker, the state machine), inlined by `build.py`. It adds:
+
+- 「曲线图」 (G): several channels' curves at once with the keys' Bézier handles (kept within format v1: the outgoing key's `ease`;
+  with 「把手连着」 the key's other handle turns with it), ease presets for every selected key, box select across channels, scaling
+  keys in time and value (grips on the selection or numbers), 「全部显示」 (F), and 「看速度」, with jumps in speed ringed in red.
+- 「轨迹」 (P): the path of the selected joint (and of hands, feet, head or hip) over the loop range, one dot per frame, so the
+  spacing shows; keys are rings with their frame numbers, sharp turns are ringed; tapping a dot jumps to its frame.
+- 「姿势库」: starter poses from the clips (站着, 坐着, 手扶头, 双手举起), saving the current frame, applying a pose to the whole body,
+  a body part or the selected bones, mirroring near ↔ far, blending two poses with a slider, and a breakdown slider (a key part-way
+  between the neighbouring keys).
+- 「自动打帧」 (N) and key filters (转 / 移 / IK): with auto-key off, or a channel kind filtered out, posing waits in orange until K.
+- The timeline groups channels by body part (身体 / 头 / 手臂 / 腿 / 围巾 / 层次 · 事件) under a 「全部」 summary row; filters,
+  box select, copy and paste of key ranges, 「拉长」「压短」 and a retime box with grips, nudging (`,` `.`), ripple insert and delete
+  (「＋帧」「－帧」), 「错开」 (stagger down a chain), time zoom, and changing the duration with the keys stretched.
+- 「洋葱皮」 (O): by keys or every k-th frame, up to six before and after, tinted and fading, filled or as lines; at a chain's seams
+  the previous clip's last pose and the next clip's first pose; optionally the stand.
+- 「检查」: live problems with a count on the stage and marks under the ruler: keys past the end (with fixes), feet sliding or below
+  the ground, pins out of reach, joint angles past their limits, loop and chain seams, missing art, keys off the grid; and notes on
+  cut edges likely to show, speed kinks, long fades. Export waits until the errors are fixed.
+- 「状态机」: the director of `clips/states.json` (FORMAT.md, appendix "State machine") previewed on the watercolor backdrop:
+  trigger buttons, a graph of states and transitions to edit (crossfade, wait for a foot plant, canInterrupt, weights, after N
+  seconds), double-tap a state to travel there, export `states.json`.
+- Touch: 44 px targets, pinch to zoom the stage, the timeline and the graph, two-finger scrub on the timeline, long-press menus on
+  joints, keys and states (right-click with a mouse), and a resizable timeline. 「?」 opens the help in Chinese, with a five-step
+  「怎么做一个新动作」.
+
+**Editor and clip format version 3** (31 October 2026, branch `claude/editor-v3`): the editor authors what it reads and exports.
+
+- Feet by side (近侧 · 远侧) or by stance (前脚 · 后脚) in the 姿势 panel's IK box; an existing target switches to another foot.
+  A clip names its feet one way (FORMAT.md): asking for the other way explains the rule in Chinese and offers to convert every
+  target and lock, for the stand being previewed (the near foot in front: `foot0` ↔ `footFront`).
+- 相对当前位置 (`relative: true`): the keys move by the captured contact, so the motion stays as it is. The stage draws the start
+  (a diamond, the contact when the weight rose, as the player captures it), the offset (a line) and the target (a ring); dragging the
+  ring keys the offset. The values at the playhead can be typed (前后, 上下, 脚掌).
+- 前脚：近侧 / 远侧 (the stage's pill, the IK box, 场景与显示) previews the clip over either stand; the checker checks the stand shown.
+- Foot locks (`pins`, by side or by stance): rows on the timeline, 锁住 / 放开 at the playhead.
+- The version follows the keys on every edit (`clipMinVersion`); a file opened with a lower version than its keys need opens anyway,
+  and 检查 says in Chinese which keys need which version, with a one-tap fix (export waits for it); a higher one is a warning.
+- Fixed on the way: every clip that names its feet by stance threw while drawing (the handles read `footBack` as a side) and showed no
+  IK rows; hand `rot` keys and version 2 draw orders were missed by the timeline tools and the ghosts; the checker counted a foot
+  within 2.9 px of the ground as standing on it, so landing steps read as slides (now within 1 px).
+- **Other bodies: edited on her, shown beside her.** Picking a body in 人物 stands it to her right, on the same ground and scale,
+  doing the same frame as its own player retargets the clip. The clip is one for every body and in her units, so it is edited on her:
+  handles on the other body would have to be mapped back through the retargeting, and the legs a clip moves are re-solved there to
+  keep their contacts (`keepContacts`), so a dragged knee would not follow the pointer. Side by side, one fix shows on both.
+- The pose library (`clips/poses.json`, 133 poses): grouped by the catalogue's nine families (folding), a search box (Chinese title,
+  name, tags), stick-figure thumbnails drawn once, and 等画 on the poses that wait for art, with what they wait for.
+
+`node tools/editor_check.js build/action-editor.html [shots/]` drives all of it on a desktop viewport and with iPad touch emulation
+(landscape and portrait), and checks the director and the checker in Node: every clip in `clips/` opens, draws from either stand and
+exports byte for byte, and a clip authored in the editor with feet by stance, a relative target and a lock plays through rig.js's
+player exactly as the editor shows it, from either stand. `node tools/editor_tour.js build/action-editor.html
+docs/specs/ui-mocks/actions/editor-v3-tour.gif --only v3` records the version 3 tour (`--only v2` the earlier one) with Chinese
+captions.
 
 **Reference video → draft clip** (on a Mac, macOS 14 or later):
 
@@ -255,14 +352,13 @@ written in the editor's own format (each file is exactly what 导出 writes):
 
 | Clip | Length | What reads | What the missing parts limit |
 | --- | --- | --- | --- |
-| `sit_down` → `sit_idle` → `stand_up` | 1.4 s, 3.2 s loop, 1.4 s | The glance and the knees giving before the sit, the hips going back on an arc with the chest forward, the contact and the late settle; a stone of another height still works (seat-space hip target). | The thighs' tops sit under the jacket when level; the stone is a placeholder. |
-| `scratch_head` (gesture track) | 2.3 s | The arc up, four scratches at about 4 Hz with a squint and the head leaning in, the overswing; the face stays clear (the elbow out behind, only the hand in front of the hair). | The relaxed hand reads as a pat; the squint is a stand-in. |
-| `stretch` | 3.0 s | The sink, the far arm a beat behind, the hold with a tremble, the fall of the arms past rest and the sigh. | No open hands; the raised arm shows the sleeve's rounded top; the closed eyes are a stand-in. |
+| `sit_down` → `sit_idle` → `stand_up` | 1.4 s, 3.2 s loop, 1.4 s | The glance and the knees giving before the sit, the hips going back on an arc with the chest leaning forward over the pelvis at the waist (rig v2: the pelvis keeps 0.8 of the old lean, the chest takes the rest with the neck where it was), the contact and the late settle; a stone of another height still works (seat-space hip target). Postures: stand → seated → seated → stand. | The seat is the near thigh's paint, a stand-in; the stone is a placeholder. |
+| `scratch_head` (gesture track) | 2.3 s | The arc up, four scratches at about 4 Hz with the scratching hand (`hand_near: scratch`) and a squint (`eye: half`), the head leaning in, the overswing; the face stays clear (the elbow kept back with `fold: back`, only the hand in front of the hair). The drop no longer stalls at 2.03 s. | The scratching hand is a copy of the relaxed one; the squint is a stand-in. |
+| `stretch` | 3.0 s | The sink, the far arm a beat behind, the chest arching back over the pelvis, the hold with a tremble and closed eyes (`eye: closed`), open hands, the fall of the arms past rest and the sigh. | The open hands are copies of the relaxed ones; the shoulder cap is a stand-in; the closed eyes are a stand-in. |
 
-Parts that would most improve them, in order: closed and half-closed eyes (`features`, `eye_hi`); an open hand and a scratching
-hand (`hand_near`, `hand_far`); sleeves and the torso's side for raised arms; the thighs seen from the side while sitting (or a
-jacket hem over them); a stone or bench in her style. Drawn on the same PSD canvas and saved as
-`art/attachments/<part>@<name>.png`, they replace the stand-ins without any change to the clips.
+The clips use the step 2 names; on the first PSD's parts the player shows them through aliases (`eye: closed` as `features:
+eyesClosed`). The illustrator's step 2 parts replace the stand-ins with no change to the clips. Their GIFs, regenerated with the
+rig v2 stand-ins, are in [`docs/specs/ui-mocks/actions/`](../../docs/specs/ui-mocks/actions/).
 
 ## Widget loops (timer-font technique, ≤ 30 fps)
 
@@ -271,14 +367,106 @@ jacket hem over them); a stone or bench in her style. Drawn on the same PSD canv
 - Fonts baked with the existing `bake_runner_fonts.py --banks`: 595,448–616,220 bytes per 30-frame bank (four banks plus the shared shutter font: 2,431,496 bytes), in line with the 0.55–0.68 MB per loop in the feasibility report. Its memory, energy and Home Screen frame-rate open items apply unchanged.
 - Placeholder backdrop: sky and grass are flat colours. No device test has been run.
 
+## Characters (30 October 2026)
+
+Roger: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成" (build
+the platform so that any drawing of the figure at another age or build fits the skeleton and plays every pose and action, from one
+sentence). Branch `claude/character-rig`. The handoff for agents is [`docs/handoffs/characters.md`](../../docs/handoffs/characters.md);
+the retargeting rules are in [`clips/FORMAT.md`](clips/FORMAT.md), "Characters and retargeting".
+
+- **One command per step.** `tools/character.py add <PSD(s) or folder of PNGs> --name <id> --title <中文> --age child|young|middle|old`
+  reads the layers by name (the delivery contract, [parts-v2-spec.md](../../docs/ui-artist/parts-v2-spec.md) sections 3–8; PSDs read
+  by `tools/psd_read.py` without psd-tools), composites groups, turns the `pivots` dots into landmarks (matched by least total
+  distance to where the first PSD has them, scaled to the new figure's box; touching dots, such as the shared shoulder, are split),
+  carries the points that are not dots over from the first PSD by each part's centroid, axis and size (heel, toe, scarf tip,
+  crown, eye, hair pivot), cuts the parts, validates (section 7), makes stand-ins for the step 2 images it lacks
+  (`make_standins.py --dir`), measures the body with the rig, and writes `characters/<id>/` and the registry. `check <id>` repeats
+  the validation, plays every clip and pose on the body with the lints, and draws `characters/<id>/check.jpg`; `list` lists.
+- **The rig measures every body from its art** (`createRig` with `ART.character`): its thigh against the reference's, its legs'
+  ratio `KB` (the stand's feet, the walk's lengths, the hand, the small offsets in units), its drawn lean against the reference's
+  (a body drawn stooped stands and walks stooped), its waist, crown, eye and hair pivot. The reference figure's numbers are as they
+  were: the walk, the player and the Swift goldens are bit for bit unchanged.
+- **The clips are retargeted** to each body when the player adds them (positions by the legs' ratio, the hip's height by the
+  stands', rotations against the stand, IK targets by their space's scale), and the feet and the hands near the ground follow where
+  the reference's would be, scaled, so contacts hold on other proportions (FORMAT.md). Characters' clips can also play at their own
+  tempo (`style.tempo`).
+- **Pickers.** The lab page has a 人物 row (the body and its walk); the action editor's header has 人物 for 「场景预览」 and 「状态机」,
+  and while editing it stands the picked body beside her (editing stays on the reference body, the clips' units; "Editor and clip
+  format version 3" above). `tools/motion/context.js` takes `lab({ character })` for the motion tools.
+- **TEST-ONLY bodies.** No second illustration exists yet, so `tools/make_test_bodies.py` makes two from her own parts by
+  deterministic transforms (never shipped, not art, no AI imagery), writes each as a layered delivery with a `pivots` layer, and
+  imports it with `character.py add`: `test_elder` (legs 0.95, torso 1.05, arms 0.97, the chest turned 14° forward at the waist,
+  knees a little bent when standing; the `older` walk, clips at tempo 1.15) and `test_child` (legs 0.64, torso 0.70, arms 0.66,
+  head 0.88, about 4.5 heads tall against her 5.6; the `child` walk). Every clip and every pose plays on both with no lint error of
+  their own; their sheets and GIFs are in [`docs/specs/ui-mocks/characters/`](../../docs/specs/ui-mocks/characters/).
+
+### Walks by age
+
+`walk-variants.json` adds three walks (A, B and C, Roger's chosen walk, and their fingerprints are untouched): `middle`, `older` and
+`child`, with `byAge` naming the default walk of each age (`young` → C). Their lengths are in the reference figure's units, and the
+rig scales them to each body's legs, so a set describes the gait's shape against the leg; cadence is as written.
+
+| Key | C (young, chosen) | `middle` | `older` | `child` |
+| --- | --- | --- | --- | --- |
+| `cycle` (s) / cadence | 1.08 / 111 steps/min | 1.12 / 107 | 1.16 / 103 | 0.84 / 143 |
+| `stride` | 2.47 | 2.40 | 2.17 | 2.47 |
+| `beta` (stance share; double support 2 × (β − 0.5)) | 0.6 (20 %) | 0.61 (22 %) | 0.63 (26 %) | 0.59 |
+| `strike` / `push` (heel strike toe-up, push-off) | 20 / −60° | 18 / −54° | 12 / −42° | 18 / −55° |
+| `hipReach` / `footReach` / `ikSoft` (stance knee) | 0.99 / 0.996 / 0.997 | 0.985 / 0.993 / 0.994 | 0.965 / 0.984 / 0.984 | as C |
+| `lift`, `bobAmp` | 0.26, 0.048 | 0.24, 0.045 | 0.18, 0.034 | 0.28, 0.05 |
+| `lean` (walking, °) | 2 | 3 | 6 | 1 |
+| `armAmp` / `elbow` | 26 / 14° | 23 / 16° | 15 / 22° | 28 / 12° |
+| Measured (`walk_metrics.js`, young body, Steady, 5°): stride / hip height; speed at a 0.85 m leg; knee at mid-stance; arm swing | 1.67; 1.32 m/s; 14°; 48° | 1.63; 1.24 m/s; 17°; 43° | 1.50; 1.10 m/s; 24°; 28° | 1.67 (on the child's legs, about 1.1 m/s); 14°; 49° |
+
+No variant has a foot miss over 0.6 px or a velocity kink over the existing ones in `walk_metrics.js --matrix` (5 bodies × 4
+spirits × 4 slopes). What the numbers follow:
+
+- **Speed.** Comfortable walking speed holds through middle age and falls after 60: means from about 1.43 m/s (men in their 40s) to
+  0.94 m/s (women aged 80–99), 23,111 adults in 41 studies (Bohannon RW, Andrews AW, "Normal walking speed: a descriptive
+  meta-analysis", *Physiotherapy* 97(3):182–189, 2011). The decade means as tabulated there, about 1.36/1.34 m/s (men/women) in the
+  20s, 1.43/1.31–1.39 in the 40s and 50s, 1.34/1.24 in the 60s, 1.26/1.13 in the 70s, are from that table as summarised secondarily;
+  only the two extremes were checked against the paper's abstract in this session. `middle` is 6 % slower than C (a calmer
+  walk, not an older one); `older`, 17 %, a walker in their mid-70s.
+- **Shorter steps, the cadence kept, longer double support, a flatter landing and less push-off** with age: Winter DA, Patla AE,
+  Frank JS, Walt SE, "Biomechanical walking pattern changes in the fit and healthy elderly", *Physical Therapy* 70(6):340–347, 1990;
+  in the Baltimore Longitudinal Study of Aging, older age went with slower speed, shorter strides and more flat-footed landing
+  (Ko and colleagues, 2009; PubMed Central PMC2725196). `older` shortens the stride by 12 %, keeps most of the
+  cadence (−7 %), stands 63 % of the cycle, lands with the toes up 12° instead of 20° and pushes off to −42° instead of −60°.
+- **Less hip extension and ankle push-off, more forward tilt, independent of speed**: Kerrigan DC et al., "Biomechanical gait
+  alterations independent of speed in the healthy elderly: evidence for specific limiting impairments", *Archives of Physical
+  Medicine and Rehabilitation* 79(3):317–322, 1998. `older` leans 6° and keeps the stance knee bent (24° at mid-stance against
+  14°), the "more knee flex" Roger's brief asks for; a stooped body adds its own drawn lean on top (`test_elder`).
+- **Less arm swing and a more bent elbow** in older men: Murray MP, Kory RC, Clarkson BH, "Walking patterns in healthy old men",
+  *Journal of Gerontology* 24(2):169–178, 1969. `older` swings 28° in all against C's 48°, the elbow at 22° against 14°.
+- **Thoracic kyphosis grows with age** (Fon GT, Pitt MJ, Thies AC, "Thoracic kyphosis: range in normal subjects", *American Journal
+  of Roentgenology* 134(5):979–983, 1980): the stoop belongs to the body's drawing (its `REST_LEAN`), not to the walk.
+- **Children**: cadence falls as they grow, to about 140–145 steps a minute at 7, with mature step lengths for their legs (Sutherland
+  DH, Olshen R, Cooper L, Woo SL, "The development of mature gait", *Journal of Bone and Joint Surgery* 62-A(3):336–353, 1980).
+  `child` is C at 143 steps a minute; on `test_child`'s legs (0.64) that is about 1.1 m/s.
+
+The full texts were not reachable from this session (the network allows search only), so the numbers are from the papers'
+abstracts and summaries; check them against the papers before tuning further. Roger has not reviewed any of these walks.
+
 ## Known gaps
 
 The step 2 parts brief for the illustrator ([`docs/ui-artist/step2-parts-v2.html`](../../docs/ui-artist/step2-parts-v2.html),
 with its technical counterpart [`parts-v2-spec.md`](../../docs/ui-artist/parts-v2-spec.md)) asks for the art that closes the gaps
 below and adds the hands, faces and pieces the first actions need.
 
+- Characters (another age or build): the limits are in [`docs/handoffs/characters.md`](../../docs/handoffs/characters.md), "Known
+  limits"; the two bodies registered besides hers are TEST-ONLY transforms of her parts.
 - The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; running works but was not reviewed (it keeps version 5's values).
-- The torso is one part: the waist bends by mesh only; no pelvis or chest rotation. Shoes are one part each, with a mesh crease at the ball.
+- With the first PSD's parts (the default), the torso is one part and bends by mesh only. Rig v2 splits it into chest and pelvis,
+  but only as stand-ins cut from that torso at an estimated waist (0.47 of hip to neck); the real split, the waist dot and the hem
+  wait for step 2. Shoes are one part each, with a mesh crease at the ball, until the optional toe split arrives.
+- Rig v2 stand-ins: the shoulder cap hides most of the sleeve's U-shaped top when an arm is overhead but leaves a faint arc, and
+  hides the sleeve's own outline within about 55 px of the shoulder; the seat is the near thigh's paint with a soft lower edge; the
+  hands and the extra eyes and mouths are copies. No stand-ins for the toes, the cup, the book, the hair tufts or the hanging scarf:
+  their slots draw nothing until the art arrives (the tufts' springs and the scarf's gravity already run). A hanging scarf drawn on
+  the blown scarf's bones needs its own tip dot.
+- A hand target without `fold` takes the elbow solution nearer the FK elbow, as in version 1; with an arm overhead that choice can
+  flip in one step (it did in the scratch). Clips with an arm overhead should set `fold`.
+- The lints warn that the hands pressing on the knees in `sit_idle` and `stand_up` are at full reach; that is by design.
 - The far leg is stretched (above); the far shoulder point is moved (above).
 - B and C land with the knee bent 19–20° (the drawing: 3°; people: about 5°): straighter would need the knee IK to ease closer to full extension, where it starts to snap.
 - Just after toe-off the swinging foot of B and C points down to −71° … −74° (ankle −30°; people about −20°), a quick flick of the toe that follows from the −60° push.

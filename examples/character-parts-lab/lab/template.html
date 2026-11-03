@@ -45,13 +45,14 @@ li { margin: 4px 0; }
     <canvas id="bg"></canvas><canvas id="gl"></canvas><canvas id="fg"></canvas>
     <div id="hud"></div>
   </div>
+  <div class="row"><div class="lab">人物（另一个年龄、体型的画；「测试」的是从她的零件变形出来试平台的，不是画）</div><div class="seg" id="g-char"></div></div>
   <div class="row"><div class="lab">变形方式（重点对比这个）</div><div class="seg" id="g-skin"></div></div>
   <div class="row"><div class="lab">看法</div><div class="seg" id="g-view"></div></div>
   <div class="row"><div class="lab">姿态</div><div class="seg" id="g-posture"></div></div>
   <div class="row"><div class="lab">坡度</div><div class="seg" id="g-slope"></div></div>
   <div class="row"><div class="lab">体型（身体年龄）</div><div class="seg" id="g-body"></div></div>
   <div class="row"><div class="lab">精神头</div><div class="seg" id="g-spirit"></div></div>
-  <div class="row"><div class="lab">走法（walk-variants.json：A 现在的步子，B 大一点，C 再大一点，默认 C）</div><div class="seg" id="g-walk"></div></div>
+  <div class="row"><div class="lab">走法（walk-variants.json：A 现在的步子，B 大一点，C 再大一点，默认 C；中、老、童是别的年龄的走法）</div><div class="seg" id="g-walk"></div></div>
   <div class="row"><div class="lab">柔软度（网格弯曲时：0 = 只在关节处弯，越大整条肢体越像一根有弹性的管子）</div><div class="seg" id="g-flex"></div></div>
   <div class="row"><div class="lab">手臂摆法</div><div class="seg" id="g-arms"></div></div>
   <div class="row"><div class="lab">速度</div><div class="seg" id="g-speed"></div></div>
@@ -73,10 +74,15 @@ li { margin: 4px 0; }
 'use strict';
 const ART = /*ART_JSON*/null;
 const WALKS = /*WALKS_JSON*/null;   // walk-variants.json (build.py)
+// Other bodies (characters/index.json, build.py): { default, list, arts: { id: ART }, srcs }; an image's srcRef indexes srcs
+const CHARS = /*CHARACTERS_JSON*/null;
+if (CHARS) for (const A of Object.values(CHARS.arts)) for (const g of ['parts', 'images']) for (const m of Object.values(A[g] || {})) if (m.srcRef !== undefined) m.src = CHARS.srcs[m.srcRef];
+const artOf = id => !CHARS || id === CHARS.default ? ART : CHARS.arts[id];
 /*RIG_JS*/
-const rig = createRig(ART, WALKS, { walk: WALKS.chosen || WALKS.recommended });   // Roger chose C (walk-variants.json)
-const { state, BODY, SPIRIT, SLOPE, POSTURE } = rig;
-const { FIG_H } = rig.consts;
+let rig = createRig(ART, WALKS, { walk: WALKS.chosen || WALKS.recommended });   // Roger chose C (walk-variants.json)
+let { state } = rig, character = CHARS ? CHARS.default : null;
+const { BODY, SPIRIT, SLOPE, POSTURE } = rig;
+let { FIG_H } = rig.consts;
 const lerp = (a, b, t) => a + (b - a) * t;
 const groundY = x => rig.groundY(x);
 
@@ -85,7 +91,7 @@ const groundY = x => rig.groundY(x);
 const stage = document.getElementById('stage');
 const cBg = document.getElementById('bg'), cGl = document.getElementById('gl'), cFg = document.getElementById('fg');
 const bx = cBg.getContext('2d'), fx = cFg.getContext('2d');
-const figure = createFigureGL(cGl, ART, rig.meshes);
+let figure = createFigureGL(cGl, ART, rig.meshes);
 
 // ---------- Drawing ----------
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -164,6 +170,25 @@ function seg(id, items, key, onPick) {
     el.appendChild(b);
   });
 }
+// The body: another character's art on the same rig, with its own walk (character.json); the other choices carry over
+function setCharacter(id) {
+  const info = CHARS.list.find(c => c.id === id), A = artOf(id);
+  rig = createRig(A, WALKS, { ...state, walk: (info && info.walk) || state.walk });
+  state = rig.state; FIG_H = rig.consts.FIG_H; character = id;
+  rig.setSlope(SLOPE[state.slope].deg); rig.reset(); camX = 0; camY = 0;
+  figure = createFigureGL(cGl, A, rig.meshes);
+  Object.assign(window.__lab, { rig, state, solve: rig.solve, bones: rig.bones, setSlope: rig.setSlope });
+  document.querySelectorAll('#g-walk button').forEach(b => b.setAttribute('aria-pressed', String(b.id === `g-walk-${state.walk}`)));
+}
+if (CHARS && CHARS.list.length > 1) {
+  const el = document.getElementById('g-char');
+  for (const c of CHARS.list) {
+    const b = document.createElement('button'); b.type = 'button'; b.id = `g-char-${c.id}`; b.textContent = c.title;
+    b.setAttribute('aria-pressed', String(c.id === character));
+    b.addEventListener('click', () => { setCharacter(c.id); el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    el.appendChild(b);
+  }
+} else document.getElementById('g-char').closest('.row').hidden = true;
 seg('g-skin', [{ v: 'rigid', label: '零件硬转动' }, { v: 'mesh', label: '网格弯曲' }], 'skin');
 seg('g-view', [{ v: 'anim', label: '动画' }, { v: 'widget', label: '小组件静帧' }, { v: 'lock', label: '锁屏剪影' }], 'view');
 seg('g-posture', POSTURE.map(p => ({ v: p.id, label: p.name })), 'posture');
@@ -183,7 +208,7 @@ seg('g-speed', [{ v: 1, label: '1×' }, { v: 0.5, label: '½×' }, { v: 0.25, la
     el.appendChild(b);
   });
 })();
-window.__lab = { rig, state, solve: rig.solve, bones: rig.bones, setSlope: rig.setSlope, reset: () => { rig.reset(); camX = 0; camY = 0; },
+window.__lab = { rig, state, solve: rig.solve, bones: rig.bones, setSlope: rig.setSlope, reset: () => { rig.reset(); camX = 0; camY = 0; }, setCharacter,
   step: (n, dt) => { const J = rig.step(n, dt); if (J) render(J); } };
 requestAnimationFrame(t => { last = t; requestAnimationFrame(tick); });
 })();

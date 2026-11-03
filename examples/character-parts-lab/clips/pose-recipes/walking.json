@@ -1,0 +1,21 @@
+{
+  "format": "longroad-pose-recipes",
+  "version": 1,
+  "family": "walking",
+  "title": "走",
+  "recipes": [
+    {"name":"walk_contact","title":"走·落脚","tags":["walk","key"],"note":"The chosen walk (variant C) at the near heel's strike: the widest pose of the step.","base":{"type":"walk","phase":"contact"}},
+    {"name":"walk_down","title":"走·下沉","tags":["walk","key"],"note":"The walk just after the strike: the hips at their lowest, the weight taken.","base":{"type":"walk","phase":"down"}},
+    {"name":"walk_passing","title":"走·过步","tags":["walk","key"],"note":"The walk as the far foot swings past the near one.","base":{"type":"walk","phase":"passing"}},
+    {"name":"walk_up","title":"走·抬起","tags":["walk","key"],"note":"The walk at its highest, pushing off the near foot.","base":{"type":"walk","phase":"up"}},
+    {"name":"walk_contact_far","title":"走·落脚（远脚）","tags":["walk","key"],"note":"The walk at the far heel's strike (the other half of the cycle).","base":{"type":"walk","phase":0.5}},
+    {"name":"walk_brisk","title":"精神地走","tags":["walk","high energy"],"note":"The contact pose with the chest up and the chin lifted.","base":{"type":"walk","phase":"contact"},"spine":-3,"head":-5},
+    {"name":"walk_tired","title":"累着走","tags":["walk","tired"],"note":"The passing pose with a rounded back, shoulders let down and the head hanging.","base":{"type":"walk","phase":"passing"},"spine":{"bend":10,"round":0.9},"head":12,"shoulders":{"shrug":-0.3}},
+    {"name":"walk_hands_behind","title":"背着手走","tags":["walk","slow"],"note":"Strolling with the hands clasped behind the back.","base":{"type":"walk","phase":"passing"},"arms":{"near":"lower_back","far":"hand_near"}},
+    {"name":"walk_uphill","title":"上坡","tags":["walk","slope","uphill"],"note":"The walk on an 11° climb at the strike, leaning into the hill. Made on the slope: its feet sit on a slope.","base":{"type":"walk","phase":"contact","slope":11},"spine":6},
+    {"name":"walk_uphill_passing","title":"上坡·过步","tags":["walk","slope","uphill"],"note":"Climbing an 11° slope as the back foot passes.","base":{"type":"walk","phase":"passing","slope":11},"spine":6},
+    {"name":"walk_downhill","title":"下坡","tags":["walk","slope","downhill"],"note":"The walk down an 11° slope at the strike, leaning back a little, braking.","base":{"type":"walk","phase":"contact","slope":-11},"spine":-4},
+    {"name":"walk_downhill_passing","title":"下坡·过步","tags":["walk","slope","downhill"],"note":"Going down an 11° slope as the back foot passes.","base":{"type":"walk","phase":"passing","slope":-11},"spine":-4},
+    {"name":"step_forward","title":"迈出一步","tags":["walk","step"],"note":"A held step: the near foot forward, the weight between the feet, the arms swung opposite.","base":{"type":"step","stride":0.72,"weight":0.55},"arms":{"near":"swing_back","far":"swing_forward"}}
+  ]
+}

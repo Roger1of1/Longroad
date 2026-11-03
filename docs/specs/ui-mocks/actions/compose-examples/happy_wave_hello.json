@@ -1,0 +1,142 @@
+{
+  "$schema": "./clip.schema.json",
+  "format": "longroad-clip",
+  "version": 2,
+  "name": "happy_wave_hello",
+  "title": "开心地挥手打招呼",
+  "note": "A happy hello: the chin lifts and the chest opens as the near arm swings up to wave_high (open hand, in front of the head, 16 degrees lower so the forearm stays clear of the face), three waves of the forearm, each flicking out quicker than it comes back and each a little different, then the arm drops past rest and settles. A gesture over the walk or the stand; style happy (quicker, bigger, chin up, smiling eyes). Composed from a beat sheet (tools/motion.js compose): wave_high at 0.6 s (hold 0.067), adjust at 0.833 s, adjust at 1.133 s, adjust at 1.333 s, adjust at 1.533 s, adjust at 1.667 s, adjust at 1.9 s, rest at 2.467 s.",
+  "duration": 2.6667,
+  "fps": 30,
+  "loop": null,
+  "layer": {
+    "track": "gesture",
+    "mode": "override",
+    "mask": { "chest": 0.5, "head": 0.6, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1 }
+  },
+  "fade": { "in": 0.15, "out": 0.3 },
+  "entry": { "locomotion": "any" },
+  "exit": { "next": null },
+  "stage": { "slope": 0, "seat": null },
+  "bones": {
+    "chest": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.0667, "v": -0.667 },
+        { "t": 0.2, "v": -2.113, "tout": 0, "tin": 0 },
+        { "t": 0.2667, "v": -2.9343, "tout": -4.7418, "tin": -4.7418 },
+        { "t": 0.6, "v": -5.2, "tin": 0, "tout": 0 },
+        { "t": 1.2667, "v": -4.8235 },
+        { "t": 1.8, "v": -5.2 },
+        { "t": 2.3333, "v": -2.824, "tout": 0, "tin": 0 },
+        { "t": 2.4, "v": -2.8515, "tout": -0.8072, "tin": -0.8072 },
+        { "t": 2.5667, "v": -1, "tin": 0 },
+        { "t": 2.6667, "v": 0 }
+      ]
+    },
+    "head": {
+      "rot": [
+        { "t": 0, "v": -3 },
+        { "t": 0.1667, "v": -4.667, "tout": 0, "tin": 0 },
+        { "t": 0.2667, "v": -5.6057, "tout": 2.7547, "tin": 2.7547 },
+        { "t": 0.3, "v": -5.56, "tin": 0, "tout": 0 },
+        { "t": 0.7, "v": -10.4 },
+        { "t": 1.1, "v": -9.5619 },
+        { "t": 1.9, "v": -10.4, "tout": 0, "tin": 0 },
+        { "t": 2.4, "v": -5.5211, "tout": 3.1377, "tin": 3.1377 },
+        { "t": 2.4333, "v": -5.139, "tin": 0, "tout": 0 },
+        { "t": 2.6667, "v": -3 }
+      ]
+    },
+    "shoulder0": {
+      "x": [
+        { "t": 0, "v": 0.0048 },
+        { "t": 0.0333, "v": 0.0048 },
+        { "t": 0.5333, "v": 0.008 },
+        { "t": 1.9333, "v": 0.0029 },
+        { "t": 2.3, "v": 0.0048 }
+      ],
+      "y": [
+        { "t": 0, "v": 0 },
+        { "t": 0.0333, "v": 0.0006 },
+        { "t": 0.2, "v": -0.0011, "tout": 0, "tin": 0 },
+        { "t": 0.2667, "v": 0.0071, "tout": 0.1293, "tin": 0.1293 },
+        { "t": 0.5667, "v": 0.049, "tin": 0, "tout": 0 },
+        { "t": 1.1667, "v": 0.0456 },
+        { "t": 1.7667, "v": 0.049 },
+        { "t": 2.3, "v": 0.0015, "tout": 0, "tin": 0 },
+        { "t": 2.4, "v": 0.0026, "tout": 0.0201, "tin": 0.0201 },
+        { "t": 2.5333, "v": 0.0022, "tin": 0 },
+        { "t": 2.6667, "v": 0 }
+      ]
+    },
+    "uarm0": {
+      "rot": [
+        { "t": 0, "v": 4 },
+        { "t": 0.0333, "v": 4 },
+        { "t": 0.2, "v": -7.44 },
+        { "t": 0.5667, "v": 118.4 },
+        { "t": 0.6333, "v": 118.598 },
+        { "t": 0.8, "v": 121.7 },
+        { "t": 1.0667, "v": 118.7678 },
+        { "t": 1.2667, "v": 121.3768 },
+        { "t": 1.4333, "v": 117.8475 },
+        { "t": 1.5667, "v": 121.3167 },
+        { "t": 1.7667, "v": 117.4123 },
+        { "t": 2.3, "v": -5.073 },
+        { "t": 2.5333, "v": 4 }
+      ]
+    },
+    "farm0": {
+      "rot": [
+        { "t": 0, "v": 10 },
+        { "t": 0.1, "v": 10 },
+        { "t": 0.2333, "v": 5.82 },
+        { "t": 0.6333, "v": 51.8 },
+        { "t": 0.7, "v": 49.82 },
+        { "t": 0.8667, "v": 18.8 },
+        { "t": 1.1333, "v": 48.1222 },
+        { "t": 1.3333, "v": 22.0322 },
+        { "t": 1.5, "v": 57.3262 },
+        { "t": 1.6333, "v": 22.6339 },
+        { "t": 1.8333, "v": 61.6769 },
+        { "t": 2.3667, "v": 3.7987 },
+        { "t": 2.6, "v": 10 }
+      ]
+    },
+    "hand0": {
+      "rot": [
+        { "t": 0, "v": 6 },
+        { "t": 0.1333, "v": 6 },
+        { "t": 0.2667, "v": 7.76 },
+        { "t": 0.6667, "v": -11.6 },
+        { "t": 0.7333, "v": -10.94 },
+        { "t": 0.9, "v": -0.6 },
+        { "t": 1.1667, "v": -10.374 },
+        { "t": 1.3333, "v": -1.6775 },
+        { "t": 1.5333, "v": -13.4421 },
+        { "t": 1.6667, "v": -1.878 },
+        { "t": 1.8667, "v": -14.8923 },
+        { "t": 2.4, "v": 8.9249 },
+        { "t": 2.6333, "v": 6 }
+      ]
+    }
+  },
+  "ik": {},
+  "swaps": {
+    "hand_near": [
+      { "t": 0.4667, "v": "open" },
+      { "t": 1.9667, "v": null }
+    ],
+    "eye": [
+      { "t": 0.1667, "v": "smile" },
+      { "t": 2.2667, "v": null }
+    ]
+  },
+  "order": [
+    { "t": 0.1667, "v": "nearArmFront" },
+    { "t": 2.0667, "v": null }
+  ],
+  "events": [
+    { "t": 1.7333, "name": "canInterrupt" }
+  ]
+}

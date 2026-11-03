@@ -3,6 +3,10 @@
 //                             exits 1 on a failure
 //   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
 //   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
+//   clips [--adaptive]        each bundled clip as the DEBUG preview plays it: strips per pose, a frame's time, the root's move
+//   seated                    a seated pose's strips per part at several tolerances
+//   export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
+//                             the pose source playing actions at 30 fps, for render_figure_walk.py
 //   export-focus-end OUT.json Home at a focus session's end (reading, the stretch, the walk), for render_figure_action.py
 //   export-clips OUT.json     the lab's three action scenes played by the Swift player, for render_figure_action.py
 import FigureRig
@@ -203,6 +207,57 @@ func check() -> Int32 {
     }
     expect(FigurePlacement.bounds(of: [], under: placement, reachPoints: 0.5) == nil, "no strips, no bounds")
 
+    // Actions (31 October 2026): a request's actions are played by a stage within the strip budget; without them, as before.
+    let actions = FigureActions(program: .clip("sit_down"), freezeAt: nil)
+    let acting = RigPoseSource()
+    func acted(_ posture: Posture = .walking, _ time: Double?, _ actions: FigureActions?) -> FigurePoseRequest {
+        var r = request(sceneParameters(posture: posture), time: time)
+        r.actions = actions
+        return r
+    }
+    _ = acting.pose(for: acted(.walking, t0, actions))
+    let seated = acting.pose(for: acted(.walking, t0 + 3.5, actions))
+    var stage = FigureActionStage(program: .clip("sit_down"), parameters: WalkParameters(), states: FigureStates.bundled,
+                                  stripTolerance: RigPoseSource.stripTolerance, time: t0)
+    stage.advance(to: t0 + 3.5)
+    var budget = RigPoseSource.stripBudget
+    let staged = stage
+    expect(seated == budget.pose { staged.pose(stripTolerance: $0) }, "actions: the stage's pose within the budget")
+    expect(budget.isCoarse && seated.stripCount < 360, "a seated pose is cut coarser: \(seated.stripCount) strips")
+    expect(seated != RigPoseSource().pose(for: request(sceneParameters(), time: t0 + 3.5)), "actions: not the walk")
+    expect(acting.pose(for: acted(.walking, nil, actions)) == still, "actions: a still stays the walk's still")
+    let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+    expect(acting.pose(for: acted(.standing, t0 + 4, actions)) != drawn, "actions on any posture")
+    // A preview plays over the stretch after a focus session too: from the preview's first request, as without the session.
+    var ended = acted(.walking, t0 + 3.5, actions)
+    ended.focusEnd = t0 + 2
+    let previewed = RigPoseSource()
+    _ = previewed.pose(for: acted(.walking, t0, actions))
+    expect(previewed.pose(for: ended) == seated, "actions: a preview plays over the stretch")
+    expect(FigurePoseSources.triggers == nil, "no product triggers until Roger decides")
+    let triggered = RigPoseSource(triggers: .recommended)
+    expect(triggered.pose(for: request(sceneParameters(posture: .standing), time: t0)) != drawn, "triggers: the stand plays")
+    expect(triggered.pose(for: request(sceneParameters(posture: .standing), time: nil)) == drawn, "triggers: stills stay")
+    expect(triggered.actions(for: request(sceneParameters(), time: t0)) == nil, "triggers: the walk stays the walk")
+    // Attachments: the table's stand-ins, how a part's art is chosen, where it lies.
+    let keys = Set(FigurePartArt.attachmentKeys)
+    // (the eyes cut from her lid stroke; the hands tools/art_fill.py derives from hers, round 6; the hands' other shapes are copies)
+    expect(keys == ["features@eyesHalf", "features@eyesClosed", "eye_hi@eyesHalf", "hand_near@open", "hand_near@fist", "hand_near@scratch",
+                    "hand_near@hold", "hand_far@fist", "hand_far@scratch"], "attachments: \(keys)")
+    let half = PartPose(part: .features, strips: [], attachment: "eyesHalf")
+    expect(FigurePartArt.drawnAttachment(half, available: keys) == "features@eyesHalf", "an attachment with an image")
+    expect(FigurePartArt.drawnAttachment(half, available: []) == nil, "an image that did not load: the part's own")
+    expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "palm_up"), available: keys) == nil,
+           "an attachment without an image: the part's own")
+    expect(FigurePartArt.drawnAttachment(PartPose(part: .handNear, strips: [], attachment: "scratch"), available: keys) == "hand_near@scratch",
+           "a derived hand")
+    expect(FigurePartArt.drawnAttachment(PartPose(part: .eyeHighlight, strips: [], attachment: "none"), available: keys) == nil, "hidden")
+    expect(FigurePartArt.imageRect(.features, attachment: "features@eyesHalf") == FigurePartArt.imageRect(.features), "rect in the part's box")
+    expect(FigurePartArt.imageRect(.handNear, attachment: "features@eyesHalf") == FigurePartArt.imageRect(.handNear), "another part's key")
+    expect(FigurePartArt.imageRect(.handNear, attachment: "hand_near@open") != FigurePartArt.imageRect(.handNear), "a hand in its own box")
+    for key in keys {
+        expect(FigurePartArt.attachment(key)?.isStandIn == true, "\(key) is a stand-in")
+    }
     checkStretch()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
@@ -260,6 +315,65 @@ func measure() -> Int32 {
     return 0
 }
 
+// MARK: - clips
+
+/// Every bundled clip as the app's DEBUG preview plays it (`FigureActionStage`, program `.clip`, one turn through its chain):
+/// strips per pose at 30 fps and the time a frame takes (the stage's tick and its pose), at each tolerance; the walk for
+/// comparison. With `--adaptive`, RigPoseSource's own tolerance rule instead.
+func clipCosts(tolerances: [Double], adaptive: Bool) -> Int32 {
+    let library = FigureClipLibrary.bundled
+    let fps = 30.0
+    print("Each clip as the DEBUG preview plays it (one turn: a seated clip sits down first and stands up after), 30 fps,")
+    print("young, Steady, 5°. Strips per pose (mean, max), a frame's time (stage tick + pose, optimized, mean / max), net root move.")
+    func run(_ program: FigureActionStage.Program, seconds: Double, tolerance: Double?) -> (mean: Double, max: Int, ms: Double, maxMs: Double, moved: Double) {
+        let t0 = 800_000_000.0
+        var stage = FigureActionStage(program: program, parameters: WalkParameters(), clips: library, states: FigureStates.bundled,
+                                      stripTolerance: tolerance ?? RigPoseSource.stripTolerance, time: t0)
+        var counts: [Int] = []
+        var total = 0.0, worst = 0.0
+        var budget = RigPoseSource.stripBudget
+        let frames = Int((seconds * fps).rounded(.up))
+        for frame in 1...frames {
+            let clock = ContinuousClock()
+            var pose: FigurePose?
+            let elapsed = clock.measure {
+                stage.advance(to: t0 + Double(frame) / fps)
+                let now = stage
+                pose = tolerance == nil ? budget.pose { now.pose(stripTolerance: $0) } : now.pose()
+            }
+            let s = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18
+            total += s
+            worst = max(worst, s)
+            if let pose { counts.append(pose.parts.reduce(0) { $0 + ($1.isHidden ? 0 : $1.strips.count) }) }
+        }
+        let mean = Double(counts.reduce(0, +)) / Double(max(counts.count, 1))
+        return (mean, counts.max() ?? 0, total / Double(frames) * 1000, worst * 1000, stage.groundDistance)
+    }
+    for tolerance in adaptive ? [nil] : tolerances.map(Optional.some) {
+        let label = tolerance.map { String(format: "tolerance %.0f px", $0) } ?? "adaptive"
+        print("  \(label)")
+        var walk = FigureRig(parameters: WalkParameters(), stripTolerance: tolerance ?? RigPoseSource.stripTolerance)
+        var walkCounts: [Int] = []
+        for frame in 0..<90 {
+            walk.advance(to: 8 + Double(frame) / fps)
+            walkCounts.append(walk.pose().parts.reduce(0) { $0 + $1.strips.count })
+        }
+        print(String(format: "    %-18@ strips %5.1f (max %3d)", "walk (FigureRig)" as NSString,
+                     Double(walkCounts.reduce(0, +)) / Double(walkCounts.count), walkCounts.max() ?? 0))
+        for name in library.names {
+            guard let clip = library[name] else { continue }
+            let seated = clip.entryPosture == .seated || name == "sit_down"
+            let seconds = clip.duration + (seated ? 1.84 + 1.5 + 3.2 + 1.4 + 0.5 : 0) + (clip.loop.map { max(2.5, $0.end - $0.start) } ?? 0) + 0.6
+            let r = run(.clip(name), seconds: seconds, tolerance: tolerance)
+            print(String(format: "    %-18@ strips %5.1f (max %3d)  frame %.3f ms (max %.2f)  moved %+.1f px", name as NSString,
+                         r.mean, r.max, r.ms, r.maxMs, r.moved))
+        }
+        let d = run(.director, seconds: 60, tolerance: tolerance)
+        print(String(format: "    %-18@ strips %5.1f (max %3d)  frame %.3f ms (max %.2f)  60 s", "director tour" as NSString, d.mean, d.max, d.ms, d.maxMs))
+    }
+    return 0
+}
+
 // MARK: - export
 
 func json(_ pose: FigurePose) -> [[String: Any]] {
@@ -268,7 +382,37 @@ func json(_ pose: FigurePose) -> [[String: Any]] {
             let s = strip.source, m = strip.transform
             return [s.x, s.y, s.width, s.height, m.a, m.b, m.c, m.d, m.tx, m.ty].map { ($0 * 1e4).rounded() / 1e4 }
         }
-        return ["part": part.part.rawValue, "strips": strips]
+        var entry: [String: Any] = ["part": part.part.rawValue, "strips": strips]
+        if let attachment = part.attachment { entry["attachment"] = attachment }
+        return entry
+    }
+}
+
+/// The app's pose source playing actions (`FigurePoseRequest.actions`, as the DEBUG preview asks): Home's normal state at
+/// 30 fps for `seconds`, for render_figure_walk.py (which draws attachments and skips hidden parts as the app does).
+func exportActions(_ path: String, program: FigureActionStage.Program, seconds: Double, freezeAt: Double?) -> Int32 {
+    let source = RigPoseSource()
+    let parameters = sceneParameters()
+    let t0 = 800_000_000.0
+    let actions = FigureActions(program: program, freezeAt: freezeAt)
+    let frames = Int((seconds * 30).rounded())
+    let poses: [[[String: Any]]] = (0..<frames).map { frame in
+        var r = request(parameters, time: t0 + Double(frame) / 30)
+        r.actions = actions
+        return json(source.pose(for: r))
+    }
+    let document: [String: Any] = [
+        "state": "young body, Steady, gentle slope (5°), actions \(program), strip budget", "slopeDegrees": parameters.slopeTier.degrees,
+        "fps": 30, "frames": poses,
+    ]
+    do {
+        let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+        try data.write(to: URL(fileURLWithPath: path))
+        print("app-probe export-actions: \(frames) frames -> \(path) (\(data.count) bytes)")
+        return 0
+    } catch {
+        print("app-probe export-actions: \(error)")
+        return 1
     }
 }
 
@@ -331,12 +475,16 @@ func extent(_ pose: FigurePose) -> (minX: Double, minY: Double, maxX: Double, ma
 }
 
 func checkStretch() {
-    // The bundled clip is the lab's, byte for byte, and reads.
-    let lab = URL(fileURLWithPath: "examples/character-parts-lab/clips/stretch.json")
+    // The bundled clip is the stretch Roger approved on main: the lab's version 1 stretch, frozen in tools/fixtures/clips-v1/
+    // (the same file but its $schema path), and it reads.
+    let lab = URL(fileURLWithPath: "examples/character-parts-lab/tools/fixtures/clips-v1/stretch.json")
     let bundled = FigureActionClips.url(named: "stretch")
     let labData = try? Data(contentsOf: lab)
-    expect(labData != nil && bundled.flatMap { try? Data(contentsOf: $0) } == labData,
-           "Resources/figure-clip-stretch.json is a copy of the lab's clips/stretch.json")
+    func lines(_ data: Data?) -> [Substring]? {
+        data.map { String(decoding: $0, as: UTF8.self).split(separator: "\n").filter { !$0.contains("\"$schema\"") } }
+    }
+    expect(labData != nil && lines(bundled.flatMap { try? Data(contentsOf: $0) }) == lines(labData),
+           "Resources/figure-clip-stretch.json is the frozen version 1 stretch (tools/fixtures/clips-v1/stretch.json)")
     guard let clip = FigureActionClips.stretch, let labClip = labData.flatMap({ try? FigureClip(json: $0) }) else {
         expect(false, "the stretch clip reads")
         return
@@ -363,7 +511,8 @@ func checkStretch() {
         let pose = source.pose(for: request(parameters, time: end + elapsed, focusEnd: end))
         if frame % 9 == 0 {
             let player = scriptedStretch(walk, clip: clip, to: (end + elapsed) - end)
-            expect(pose == player.pose(), "frame \(frame) (\(elapsed) s) is the stretch's")
+            expect(pose == RigPoseSource.Stretch.drawn(player.pose()), "frame \(frame) (\(elapsed) s) is the stretch's")
+            expect(pose.parts.allSatisfy { $0.attachment == nil }, "frame \(frame): every part its own art, as on main")
         }
         lastStretch = pose
         frame += 1
@@ -508,11 +657,11 @@ func actionScene(_ name: String, clips: [FigureClip], walkIn wanted: Double, wal
     let byName = Dictionary(uniqueKeysWithValues: clips.map { ($0.name, $0) })
     let fps = 30.0
     func make() -> FigureActionPlayer {
-        FigureActionPlayer(parameters: WalkParameters(), clips: clips, options: .init(seed: 7), stripTolerance: RigPoseSource.stripTolerance)
+        FigureActionPlayer(parameters: WalkParameters(), clips: FigureClipLibrary(clips), seed: 7, stripTolerance: RigPoseSource.stripTolerance)
     }
     // The foot plants of a walk from 0, and the stop's root when asked for at `walkIn` (the lab's dryRun).
     var probe = make()
-    probe.startWalking(atX: 0)
+    probe.placeWalking(at: 0)
     probe.update(by: 1 / 240)
     var plants: [Double] = []
     var t = 0.0
@@ -523,25 +672,25 @@ func actionScene(_ name: String, clips: [FigureClip], walkIn wanted: Double, wal
     var walkIn = wanted
     if let before = plants.last(where: { $0 <= wanted }), let after = plants.first(where: { $0 > wanted }) { walkIn = (before + after) / 2 }
     var dry = make()
-    dry.startWalking(atX: 0)
+    dry.placeWalking(at: 0)
     dry.update(by: 1 / 240)
     t = 0
     while t < walkIn { t += 1 / fps; dry.update(by: 1 / fps) }
-    dry.stop()
-    for _ in 0..<90 where dry.locomotion != .stand { dry.update(by: 1 / fps) }
-    let x0 = -dry.rootX
+    dry.stopWalking()
+    for _ in 0..<90 where dry.locomotion != .standing { dry.update(by: 1 / fps) }
+    let x0 = -dry.distance
 
     // No seat is set: a clip with seat targets uses the one it was authored with, placed where it starts. The stop lands at
     // root 0, so that is the lab scene's seat (its stage seat at world x).
     var player = make()
-    player.startWalking(atX: x0)
+    player.placeWalking(at: x0 / FigureActionPlayer.pixelsPerUnit)
     player.update(by: 1 / 240)
     var frames: [[String: Any]] = []
     var time = 0.0, acting = false, releaseAt: Double?, pauseAt: Double?, outAt: Double?
     while outAt.map({ time < $0 + walkOut }) ?? (time < 40) {
         time += 1 / fps
         if !acting && time >= walkIn {
-            player.play(name)
+            player.play(clip: name)
             acting = true
         }
         let events = player.update(by: 1 / fps)
@@ -550,19 +699,21 @@ func actionScene(_ name: String, clips: [FigureClip], walkIn wanted: Double, wal
             player.release()
             releaseAt = nil
         }
-        if acting && outAt == nil && player.locomotion == .stand && !player.isBusy {
+        if acting && outAt == nil && player.locomotion == .standing && !player.isBusy {
             if let at = pauseAt {
                 if time >= at {
-                    player.walk()
+                    player.startWalking()
                     outAt = time
                 }
             } else {
                 pauseAt = time + 0.45
             }
         }
-        var frame: [String: Any] = ["pose": json(player.pose()), "rootX": (player.rootX * 1e3).rounded() / 1e3,
-                                    "t": (time * 1e4).rounded() / 1e4, "clip": player.playing.last?.name ?? ""]
-        if let seat = player.currentSeat { frame["seat"] = [seat.x, seat.height, seat.depth].map { ($0 * 1e3).rounded() / 1e3 } }
+        var frame: [String: Any] = ["pose": json(player.pose()), "rootX": (player.distance * 1e3).rounded() / 1e3,
+                                    "t": (time * 1e4).rounded() / 1e4, "clip": player.playing.last?.clip ?? ""]
+        if let seat = player.seat {
+            frame["seat"] = [seat.x, seat.height, seat.depth].map { ($0 * FigureActionPlayer.pixelsPerUnit * 1e3).rounded() / 1e3 }
+        }
         frames.append(frame)
     }
     return frames
@@ -586,7 +737,7 @@ func exportClips(_ path: String) -> Int32 {
         counts.append("\(name) \(frames.count)")
     }
     let document: [String: Any] = [
-        "state": "the lab's action scenes (lab/scene.js) with the Swift FigureActionPlayer: walk set C, 5°, seed 7, update(by: 1/30) a frame",
+        "state": "the lab's action scenes (lab/scene.js) with the Swift FigureActionPlayer (format versions 1 to 3): walk set C, 5°, seed 7, update(by: 1/30) a frame",
         "slopeDegrees": 5.0, "fps": 30, "scenes": scenes,
     ]
     return write(document, to: path, what: counts.joined(separator: ", ") + " frames")
@@ -604,9 +755,44 @@ case "export-clips" where arguments.count >= 2:
     exit(exportClips(arguments[1]))
 case "measure":
     exit(measure())
+case "clips":
+    exit(clipCosts(tolerances: [3, 4, 5, 6], adaptive: arguments.contains("--adaptive")))
+case "trace" where arguments.count >= 3:
+    let program: FigureActionStage.Program = arguments[1] == "director" ? .director : .clip(arguments[1])
+    var stage = FigureActionStage(program: program, states: FigureStates.bundled, time: 0)
+    let seconds = Double(arguments[2]) ?? 5
+    for frame in 1...Int(seconds * 30) {
+        stage.advance(to: Double(frame) / 30)
+        guard frame % 3 == 0 else { continue }
+        let p: FigureActionPlayer = stage.engineNow()
+        let ground: Double = stage.groundDistance
+        let at = FigureGround.point(along: ground, slopeDegrees: p.slopeDegrees)
+        let j: FigureJoints = p.joints()
+        let tops: String = p.playing.map { $0.clip }.joined(separator: "+")
+        let a0 = (j.legs[0].ankle.x + at.x, j.legs[0].ankle.y + at.y)
+        let a1 = (j.legs[1].ankle.x + at.x, j.legs[1].ankle.y + at.y)
+        let head = String(format: "%6.2f %-9@ %-10@", Double(frame) / 30, "\(p.locomotion)" as NSString, (stage.directorState ?? "-") as NSString)
+        let nums = String(format: " dist %7.1f ground %7.1f  ankle0 %7.1f %6.1f  ankle1 %7.1f %6.1f ", p.distance, ground, a0.0, a0.1, a1.0, a1.1)
+        print(head + nums + tops)
+    }
+    exit(0)
+case "seated":
+    for tolerance in [3.0, 4, 6, 8, 10] {
+        var stage = FigureActionStage(program: .clip("sit_idle"), stripTolerance: tolerance, time: 0)
+        stage.advance(to: 3.5)
+        let pose = stage.pose()
+        let parts = pose.parts.filter { $0.strips.count > 1 }.map { "\($0.part.rawValue) \($0.strips.count)" }
+        print("tolerance \(tolerance): \(pose.parts.reduce(0) { $0 + $1.strips.count }) strips; " + parts.joined(separator: ", "))
+    }
+    exit(0)
+case "export-actions" where arguments.count >= 4:
+    let program: FigureActionStage.Program = arguments[2] == "director" ? .director
+        : arguments[2] == "triggers" ? .triggers(.recommended) : .clip(arguments[2])
+    exit(exportActions(arguments[1], program: program, seconds: Double(arguments[3]) ?? 5,
+                       freezeAt: arguments.count >= 5 ? Double(arguments[4]) : nil))
 case "export" where arguments.count >= 2:
     exit(export(arguments[1], frames: arguments.count >= 3 ? Int(arguments[2]) ?? 90 : 90))
 default:
-    print("usage: run.sh check | measure | export OUT.json [frames] | export-focus-end OUT.json | export-clips OUT.json")
+    print("usage: run.sh check | measure | clips [--adaptive] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json")
     exit(2)
 }

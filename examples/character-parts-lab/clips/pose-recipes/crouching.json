@@ -1,0 +1,19 @@
+{
+  "format": "longroad-pose-recipes",
+  "version": 1,
+  "family": "crouching",
+  "title": "蹲 · 跪",
+  "recipes": [
+    {"name":"crouch","title":"蹲下","tags":["crouch","low","rest"],"note":"A crouch on the balls of the feet, forearms over the knees, looking ahead.","base":{"type":"crouch","depth":0.7,"posture":"crouch"},"spine":{"bend":32,"round":0.6},"head":{"look":"ahead"},"arms":{"near":{"on":"knee","dy":-0.15,"dir":40},"far":{"on":"knee","dy":-0.15,"dir":40}}},
+    {"name":"squat_tie","title":"蹲着系鞋带","tags":["crouch","hands","shoe"],"note":"Squatting, the head down, both hands at the front shoe's laces.","base":{"type":"squat","depth":0.72},"spine":{"bend":44,"round":0.6},"head":28,"arms":{"near":{"at":[0.42,0.26],"space":"ground","rot":70},"far":{"at":[0.32,0.3],"space":"ground","rot":70}}},
+    {"name":"squat_rest","title":"深蹲歇着","tags":["crouch","low","rest"],"note":"A deep squat, heels down, arms resting on the knees, looking ahead.","base":{"type":"squat","depth":0.62},"spine":{"bend":28,"round":0.6},"head":{"look":"ahead"},"arms":{"near":{"on":"knee","dy":-0.15,"dir":40},"far":{"on":"knee","dy":-0.2,"dir":40}}},
+    {"name":"crouch_look_ground","title":"蹲下看地上","tags":["crouch","look","curious"],"note":"Crouched, looking at the ground ahead, the near hand reaching to it.","base":{"type":"crouch","depth":0.62,"posture":"crouch"},"spine":{"bend":40,"round":0.6},"head":30,"arms":{"near":{"at":[0.85,0.02],"space":"ground","rot":40},"far":{"on":"knee","dir":60}}},
+    {"name":"crouch_rest","title":"蹲着歇","tags":["crouch","tired","rest"],"note":"Crouched on the balls of the feet, the arms hanging over the knees, head a little down.","base":{"type":"crouch","depth":0.6,"posture":"crouch"},"spine":{"bend":34,"round":0.8},"head":10,"arms":{"near":{"on":"knee","dy":-0.12,"dir":38},"far":{"on":"knee","dy":-0.18,"dir":38}}},
+    {"name":"kneel_one","title":"单膝跪地","tags":["kneel","low"],"note":"The far knee down, the near foot forward, the near hand on the near knee.","base":{"type":"kneel","knee":"far"},"spine":4,"arms":{"near":"knee","far":"thigh"}},
+    {"name":"kneel_one_near","title":"单膝跪·近腿着地","tags":["kneel","low"],"note":"The near knee down, the far foot forward, both hands on the far knee.","base":{"type":"kneel","knee":"near"},"spine":8,"arms":{"near":{"on":"knee1","dir":20},"far":{"raise":30,"elbow":10,"wrist":10}}},
+    {"name":"kneel_up","title":"双膝跪直","tags":["kneel","low"],"note":"Kneeling upright on both knees, arms at the sides.","base":{"type":"kneel_both"},"spine":2},
+    {"name":"kneel_sit_heels","title":"跪坐","tags":["kneel","rest"],"note":"Kneeling and sitting back towards the heels, toes tucked, hands on the thighs.","base":{"type":"kneel_both","sit":true},"spine":2,"arms":{"near":"thigh","far":{"raise":30,"elbow":8,"wrist":10}}},
+    {"name":"kneel_tie_shoe","title":"单膝跪系鞋带","tags":["kneel","hands","shoe"],"note":"Down on the far knee, both hands at the front shoe's laces.","base":{"type":"kneel","knee":"far"},"spine":{"bend":42,"round":0.6},"head":26,"arms":{"near":{"at":[0.88,0.27],"space":"ground","rot":70},"far":{"at":[0.78,0.32],"space":"ground","rot":70}}},
+    {"name":"kneel_garden","title":"跪着看花","tags":["kneel","look","curious"],"note":"Kneeling back on the heels, leaning over something on the ground, one hand reaching to it.","base":{"type":"kneel_both","sit":true},"spine":{"bend":34,"round":0.6},"head":26,"arms":{"near":{"at":[0.62,0.03],"space":"ground","rot":30},"far":"thigh"}}
+  ]
+}

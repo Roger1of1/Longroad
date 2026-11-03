@@ -10,7 +10,9 @@ import SwiftUI
 /// at most, Roger's cap): it asks the pose source for each frame, and a walking segment moves on along the line
 /// (`Travel.position(at:)`). The clock holds while the app is not active, while the host hides the picture, and while everywhere
 /// the figure can draw (`PlaceholderLayout.figureReach`) is scrolled out of sight. Widgets, the onboarding example and Reduce
-/// Motion (the context has already turned the clock off) ask once, for the settled still pose.
+/// Motion (the context has already turned the clock off) ask once, for the settled still pose. Each moving request carries
+/// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
+/// instead of the walk; only the app's DEBUG launch arguments set one).
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
     let drivesLimbClock: Bool
@@ -21,6 +23,8 @@ struct WatercolorFigureLayer: View {
     let theme: SceneTheme
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
+
+    @Environment(\.sceneFigurePreview) private var figurePreview
 
     var body: some View {
         if drivesLimbClock {
@@ -44,7 +48,7 @@ struct WatercolorFigureLayer: View {
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
         let request = FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
-            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate
+            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions
         )
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
