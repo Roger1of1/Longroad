@@ -1486,6 +1486,12 @@ docs) were traced through their callers; each fix below was checked against the 
     `FigureMetalRenderingTests`: which figures the path draws, a frame's request and placement against the `Canvas` path's, mesh
     parity, and 9 poses' pixels (Metal offscreen against `ImageRenderer` over `WatercolorFigure` at @3x, tolerances pinned, numbers
     printed as `[figure-metal]`, diff images with `LONGROAD_FIGURE_DIFF_DIR`); `SceneFrameLogTests.presented`.
+  - **Risk 1 (the layer inside `WashFrame`'s compositing group, mask and multiply rim): it can sit inside**, by the code and
+    Apple's documentation: the UIKit-view placeholder is documented for `drawingGroup()` and the shader effects only, and nothing on
+    Home's picture uses either; `compositingGroup()`, `mask` and `blendMode` act on whole layers. No fallback built; P3's step A3
+    looks. If it fails: the plan's first fallback (edge and rim in the Metal pass, the layer between the mask and the recess), not
+    the second, because the recess shadow (up to 0.39 alpha within 8 pt of the insets) must stay over the figure.
+    [research/2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md).
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
