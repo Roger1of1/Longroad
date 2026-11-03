@@ -8,7 +8,8 @@ import VitalsCore
 /// (`OnlineChangepoint`), and raises an alarm when a lasting shift of a worthwhile size has probably begun 14–56 nights ago.
 ///
 /// It never feeds anything: no engine output, snapshot, version or fingerprint reads it, it resets, relabels or moves nothing, and
-/// nothing of it is stored, drawn or pushed. `EngineRunner` does not call it; the replay lab (section 40) and tests do.
+/// nothing of it is stored, drawn or pushed. `EngineRunner` does not call it; the replay lab (section 41), lr-inspect section 16
+/// (a copied store's nights) and tests do.
 ///
 /// **Clean nights.** A row gives a series a value when it is detector-eligible (scored, not calibrating), carries the value, and none
 /// of its labels is in `EngineParameters.LevelShift.skippedLabels` (the lagged baseline's excluded labels and LUTEAL). The labels are

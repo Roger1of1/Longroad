@@ -64,7 +64,9 @@ and "RD-1".
 - RD-2 in shadow (2 November 2026, lane b of the backend research): an online changepoint detector (Adams & MacKay 2007) on
   sleeping RHR and the slope's nightly HRV that reports unlabelled level shifts beside production and changes nothing a user sees;
   its replay evaluation injects unlabelled steps into synthetic people's readings, Apple Watch first (`EngineReplayCLI
-  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
+  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`. Since 3 November 2026 (Roger's
+  approval) lr-inspect's new section 16 runs it over a copied store's nights, with the engine's labels and restarts, and lists each
+  alarm with what production did in the 56 nights after it.
 
 ### Changed outputs
 
@@ -126,7 +128,9 @@ and "RD-1".
   by the replay lab (new section 41, `--level-shift`) and tests. No production path calls it and it is outside `DailyEngineOutput`
   and `EngineSnapshot`: no engine output, ModelEngine version (2.19.0), `PlatformFingerprint` value, golden or existing replay
   section, preset or random stream changed (the existing `--preset smoke` report is byte-identical). `UserReplay.run` gains an
-  optional `readingShift` whose nil default leaves every existing run bitwise unchanged.
+  optional `readingShift` whose nil default leaves every existing run bitwise unchanged. lr-inspect section 16 (3 November 2026)
+  reads it too, with the same settings, over section 3's replay: none (no engine output, version or fingerprint moves; the other
+  report sections are unchanged).
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
