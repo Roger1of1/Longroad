@@ -1506,6 +1506,13 @@ docs) were traced through their callers; each fix below was checked against the 
     (`docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`, on that lane's branch) shares the signposter and the summariser; it is
     referenced, not copied. Run only against a stand-in `xcrun` on Linux (`measure_summary.py --self-test` and a fake
     toolchain); xctrace's export format is Apple's and undocumented.
+  - **CI on Linux** (`.github/workflows/figure-linux.yml`, on pushes and pull requests that touch the figure). It runs on an
+    Ubuntu 24.04 runner: Swift 6.2 from `tools/linux-check/setup-swift.sh`, Python 3.13 with numpy 2.5.3 and Pillow 12.3.0,
+    and Node 22, the cloud sessions' versions. The steps are FigureRig's and SceneEngine's 393 tests
+    (`tools/figure-rig/ci-tests.sh`, a lean package of four targets and two test targets, about 2 minutes against the full
+    check's 7 to build), `node tools/test_player.js`, `intake.py --check` and `app-probe/run.sh check`. Only GitHub's own
+    actions. Each step was run here on the same OS (Ubuntu 24.04, glibc 2.39), in a fresh clone of the branch. The workflow
+    itself has not run on GitHub: it runs once the branch is pushed.
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
