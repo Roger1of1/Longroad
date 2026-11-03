@@ -18,13 +18,14 @@ struct SignpostGuardTests {
     static let signposterFiles: Set<String> = [
         "Sources/AppCore/Diagnostics/AppCoreSignposts.swift",
         "Sources/HealthKitSource/HealthKitSignposts.swift",
+        "Sources/SceneRendering/SceneRenderingSignposts.swift",
         "Sources/Ingestion/IngestionSignposts.swift",
         "Sources/Storage/StorageSignposts.swift",
         "Sources/WidgetCore/WidgetSignposts.swift",
     ]
 
-    /// The categories under `com.longroad.app`.
-    static let categories: Set<String> = ["pipeline", "healthkit", "engine", "store", "widget"]
+    /// The categories under `com.longroad.app` (`figure`: the figure's Metal path, 3 November 2026).
+    static let categories: Set<String> = ["pipeline", "healthkit", "engine", "store", "widget", "figure"]
 
     @Test("ModelEngine, SceneEngine, AgeEngine, Insights and the other pure packages import no os and use no signpost or logger")
     func pureEnginesStayFreeOfOS() throws {

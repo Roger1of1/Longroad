@@ -1477,7 +1477,7 @@ docs) were traced through their callers; each fix below was checked against the 
     source, premultiplied mipmapped `rgba8Unorm` textures, `bgra8Unorm` target, `one, oneMinusSourceAlpha`, made once off the main
     thread), `FigureMetalView` (a `CAMetalLayer` on a `CADisplayLink` asking for exactly 30 fps, posed at `targetTimestamp`), the
     pause rules (inactive, a full sheet, off-screen, a held pose; Reduce Motion never makes it), `[frame-log metal]` with
-    `presentedTime`, `FigureMetal` signposts; `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
+    `presentedTime`, signposts (category `figure`); `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
     mirrored dispatch in `RigPoseSource+Mesh.swift`); one `if` in `WatercolorFigureLayer`. App probe `check` holds mesh frames to
     strips on every branch: passed.
   - **Type-checked on Linux, Mac-only to run:** Metal and QuartzCore stubs (`tools/linux-check/app-typecheck/stubs/`), UIKit

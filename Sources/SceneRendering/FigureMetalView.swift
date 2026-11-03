@@ -117,13 +117,12 @@ final class FigureMetalHostView: UIView {
 /// presented time going to the frame log. The link runs only while `FigurePlaybackGate` says so: the app active, the picture
 /// uncovered and in sight, the view in a window, the renderer ready (made off the main thread on first use, `prepared()`), and
 /// the last frame not holding (a pose that does not change with time is drawn once; the link starts again when the scene's inputs
-/// change). It is invalidated when SwiftUI dismantles the view. Signposts (`FigureMetal`: "pose", "encode") mark each frame's work
-/// for Instruments.
+/// change). It is invalidated when SwiftUI dismantles the view. Signposts (`SceneRenderingSignposts.figure`: "pose", "encode") mark
+/// each frame's work for Instruments.
 @MainActor
 final class FigureMetalPlayer: NSObject {
     /// Roger's cap (D-UI-16), the same as `SceneAnimationClock`'s minimum interval.
     static let frameRate = FigurePlayback.FrameRate.exactly(Float((1 / SceneRenderingConstants.Animation.minimumFrameInterval).rounded()))
-    static let signposter = OSSignposter(subsystem: "com.longroad.app", category: "FigureMetal")
 
     private weak var view: FigureMetalHostView?
     private var link: CADisplayLink?
@@ -220,7 +219,7 @@ final class FigureMetalPlayer: NSObject {
         guard gate.runs, let view, let layer = view.metalLayer, let renderer, let scene, let poseSource else { return }
         let target: Double = link.targetTimestamp
         guard let time = clock.time(atTarget: target) else { return }
-        let signposter: OSSignposter = Self.signposter
+        let signposter: OSSignposter = SceneRenderingSignposts.figure
         let poseState = signposter.beginInterval("pose")
         let pose: FigureMeshPose? = poseSource.meshPose(for: scene.request(at: time))
         let size = layer.drawableSize
