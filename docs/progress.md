@@ -1511,8 +1511,21 @@ docs) were traced through their callers; each fix below was checked against the 
     and Node 22, the cloud sessions' versions. The steps are FigureRig's and SceneEngine's 393 tests
     (`tools/figure-rig/ci-tests.sh`, a lean package of four targets and two test targets, about 2 minutes against the full
     check's 7 to build), `node tools/test_player.js`, `intake.py --check` and `app-probe/run.sh check`. Only GitHub's own
-    actions. Each step was run here on the same OS (Ubuntu 24.04, glibc 2.39), in a fresh clone of the branch. The workflow
-    itself has not run on GitHub: it runs once the branch is pushed.
+    actions. Each step was run here on the same OS (Ubuntu 24.04, glibc 2.39), on an export of the branch's committed tree:
+    about 4 minutes after Swift is installed. The workflow itself has not run on GitHub: it runs once the branch is pushed.
+  - **Validation (Linux):** `run.sh` 2,787 tests in 414 suites, all passed, exit 0 (`SignpostGuardTests` with the shared
+    signposter). `app-typecheck/run-all.sh` status 0: App and Widget in four configurations and through SIL, 0 errors and 0
+    warnings; UITests show only their 6 known Linux gaps. SceneRendering's tests (`SceneAnimationHoldTests`,
+    `SceneEnergyTests`, the `RigPoseSource` suites, `SceneRenderingPackageTests`) type-check clean with its sources against the
+    stubs, 0 warnings; the three pixel-reading files lack stub APIs, as before. `app-probe/run.sh check` all passed: release
+    poses as before, the hold's replay, the energy table, no holes in the seams. `intake.py --check` is clean.
+  - **Needs the Mac or a phone:** the Mac round (SceneRenderingTests, zero-warning builds, UI tests). On a phone: that a held
+    frame costs nothing (Power Profiler, held against walking), the frame intervals and hitches, 15 fps under Low Power Mode,
+    and the measurement script against the real xctrace.
+  - **For the integrating session:** the GPU lane also bumps SceneRendering to 3.6.0, so whichever merges second takes 3.7.0
+    (version, test, CHANGELOG). Its `movingFrame` replaces `movingPose`: carry `resumes` and its first line over. Its Metal
+    branch in `WatercolorFigureLayer` goes first, then this clock with `holding:`. `app-probe/run.sh`'s file list is the union
+    of both. Its display link should take `SceneEnergy.FrameRate` (15 when reduced, stopped when still).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
