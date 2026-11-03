@@ -492,7 +492,7 @@ private struct DataSourceRowView: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(ReadoutText.source(row.source))
-                .font(NotebookFont.emphasis)
+                .notebookFont(NotebookFont.emphasis)
                 .foregroundStyle(NotebookColor.ink.color)
             ReadoutText.inputs(row.inputs)
                 .notebookText(.fine)

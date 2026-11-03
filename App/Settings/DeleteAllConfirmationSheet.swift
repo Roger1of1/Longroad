@@ -109,7 +109,7 @@ struct DeleteAllConfirmationSheet: View {
     }
 }
 
-/// 一张清单（样稿 `h3.plain` + `.plainlist`）：小型大写的表头左、条数右（Reddit Mono 10.5，最淡的墨），下面每条一行（15.5），上下横线。
+/// 一张清单（样稿 `h3.plain` + `.plainlist`）：小型大写的表头左、条数右（Reddit Mono 11，最淡的墨），下面每条一行（15.5），上下横线。
 private struct CountedList: View {
     let heading: Text
     let items: [LocalizedStringKey]

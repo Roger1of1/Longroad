@@ -143,7 +143,7 @@ struct CheckInUnwellRow: View {
                 CheckInTickBox(isTicked: tag != nil, size: boxSize)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("scene.checkIn.unwell.begin")
-                        .font(NotebookFont.emphasis)
+                        .notebookFont(NotebookFont.emphasis)
                         .foregroundStyle(NotebookColor.ink.color)
                         .fixedSize(horizontal: false, vertical: true)
                     status
@@ -196,7 +196,7 @@ struct CheckInNotedBlock: View {
                     .notebookText(.stamp)
             }
             Text("scene.checkIn.latest \(SceneVocabulary.selfRatingWord(checkIn.feel, language: language))")
-                .font(NotebookFont.agreement)
+                .notebookFont(NotebookFont.agreement)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -55,7 +55,7 @@ private struct PencilCirclePreview: View {
             Text(verbatim: tier.word)
                 .notebookText(.link, color: isCurrent ? NotebookColor.ink : NotebookColor.ink2)
             Text(verbatim: tier.sub)
-                .font(NotebookFont.caption)
+                .notebookFont(NotebookFont.caption)
                 .foregroundStyle(NotebookColor.ink2.color)
         }
         .padding(.vertical, 7)

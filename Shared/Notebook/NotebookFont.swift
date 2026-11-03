@@ -31,12 +31,28 @@ enum NotebookFont {
         case hand = "ReenieBeanie"
     }
 
-    /// 取一个字面的某个字号，随 `style` 缩放。优先用下面的角色；只出现一次的特殊字号才直接用它。
+    /// 取一个字面的某个字号，随 `style` 缩放。优先用下面的角色；只出现一次的特殊字号才直接用它。Under Bold Text (`boldText`) the
+    /// face one bundled step heavier (`Face.bolder`).
     static func face(_ face: Face, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         #if DEBUG
         _ = registrationChecked
         #endif
-        return Font.custom(face.rawValue, size: size, relativeTo: style)
+        return Font.custom(face.legible(bold: boldText).rawValue, size: size, relativeTo: style)
+    }
+
+    // MARK: - Bold Text
+
+    /// Whether the roles read in this scope are for Bold Text (Settings › Accessibility › Display & Text Size, which SwiftUI reports
+    /// as `legibilityWeight == .bold`). `Font.custom` takes a face by its PostScript name, and the system does not make a named
+    /// face heavier for Bold Text, so the roles choose the heavier face themselves: a view reads its role inside
+    /// `NotebookFont.role(for:_:)` with its environment's weight (`notebookText`, `notebookFont` and the button styles do), and
+    /// every role read there comes one bundled face heavier, the sizes and text styles unchanged. Task-local, so a role read
+    /// anywhere else is the regular face, and nothing outlives the read.
+    @TaskLocal static var boldText: Bool = false
+
+    /// `role` as it reads under `weight`: the roles it reads are one bundled face heavier for Bold Text (`boldText`).
+    static func role(for weight: LegibilityWeight?, _ role: () -> Font) -> Font {
+        $boldText.withValue(weight == .bold, operation: role)
     }
 
     #if DEBUG
@@ -108,7 +124,8 @@ enum NotebookFont {
             _ = NotebookFont.registrationChecked
             #endif
             let lining: [CFString: Any] = [kCTFontOpenTypeFeatureTag: "lnum", kCTFontOpenTypeFeatureValue: 1]
-            let attributes: [CFString: Any] = [kCTFontNameAttribute: face.rawValue, kCTFontFeatureSettingsAttribute: [lining]]
+            let name: String = face.legible(bold: NotebookFont.boldText).rawValue
+            let attributes: [CFString: Any] = [kCTFontNameAttribute: name, kCTFontFeatureSettingsAttribute: [lining]]
             let descriptor: CTFontDescriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
             return Font(CTFontCreateWithFontDescriptor(descriptor, scaledSize, nil))
         }
@@ -180,8 +197,8 @@ enum NotebookFont {
     static var fact: Font { face(.mono, size: 12, relativeTo: .caption) }
     /// 11：数值的单位 `.val small`、`.num small`、`.lgv small`、`.formula span`。
     static var unit: Font { face(.mono, size: 11, relativeTo: .caption2) }
-    /// 10.5：时间戳与页码 `.stamp`、`.pgno`、`.h3n`。
-    static var stamp: Font { face(.mono, size: 10.5, relativeTo: .caption2) }
+    /// 11 (the mock's 10.5 until 3 November 2026: Apple's 11-pt minimum for text): 时间戳与页码 `.stamp`、`.pgno`、`.h3n`.
+    static var stamp: Font { face(.mono, size: 11, relativeTo: .caption2) }
 
     // MARK: - 铅笔旁注（Reenie Beanie）：每屏最多两处，从不承载必须读的信息。
 
@@ -189,4 +206,23 @@ enum NotebookFont {
     static var pencilNote: Font { face(.hand, size: 22, relativeTo: .title2) }
     /// 19：图表与页面上的铅笔注 `.c-hand`、`.pnote`。
     static var chartNote: Font { face(.hand, size: 19, relativeTo: .title3) }
+}
+
+extension NotebookFont.Face {
+    /// The face Bold Text draws instead (`NotebookFont.boldText`): one bundled step heavier, where the app bundles one. Alegreya
+    /// Sans Regular becomes Medium and Reddit Mono Light becomes Regular; the faces with no heavier sibling in `Shared/Fonts/`
+    /// (Alegreya Sans Medium, Italic and SC Medium, Reddit Mono Regular, Reenie Beanie) stay as they are rather than take a
+    /// synthesized bold (`NotebookFont`'s rule: no `.bold()` or `.weight()`).
+    var bolder: NotebookFont.Face {
+        switch self {
+        case .text: .textMedium
+        case .monoLight: .mono
+        case .textItalic, .textMedium, .smallCaps, .mono, .hand: self
+        }
+    }
+
+    /// This face, or `bolder` for Bold Text.
+    func legible(bold: Bool) -> NotebookFont.Face {
+        bold ? bolder : self
+    }
 }

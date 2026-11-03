@@ -86,7 +86,7 @@ extension OnboardingPage where Foot == EmptyView {
 }
 
 /// 页眉（样稿 `.ohdr`，高 48）：页边栏里 44 × 44 的返回键（`back` 记号 24；第一页是一块同样宽的空白，页名不挪位），右隔 20 是小型大写的页名
-///（15，次要墨，与首页的日期同一字样），再隔 9 是「Page N」（Reddit Mono 10.5，最淡的墨），最右是走过的页数的刻痕（`TallyGates`，
+///（15，次要墨，与首页的日期同一字样），再隔 9 是「Page N」（Reddit Mono 11，最淡的墨），最右是走过的页数的刻痕（`TallyGates`，
 /// 只画走过的，A8：不露出总数）。
 ///
 /// 读屏：返回键读「Back」；页名是一句静态文字；「Page N」与刻痕合成一个元素（标识 `onboarding.progressDots`，沿用旧的进度点）。
@@ -172,7 +172,7 @@ struct OnboardingTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             title
-                .font(NotebookFont.onboardingTitle)
+                .notebookFont(NotebookFont.onboardingTitle)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)

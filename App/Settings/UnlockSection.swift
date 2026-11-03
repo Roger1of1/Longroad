@@ -253,7 +253,7 @@ private struct UnlockRowLayout<Value: View, Detail: View>: View {
 
     private var titleText: some View {
         title
-            .font(NotebookFont.lead)
+            .notebookFont(NotebookFont.lead)
             .foregroundStyle(NotebookColor.ink.color)
             .fixedSize(horizontal: false, vertical: true)
     }

@@ -28,6 +28,14 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开区的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 锁屏那一条右上的「几点转雨」一行：缩到 0.8 不截断",
         ],
+        // Bold Text (3 November 2026): a `NotebookFont` role is set through `.notebookText(_:)` or `.notebookFont(_:)`, which read it
+        // for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`: one bundled face heavier). `.font(NotebookFont.…)`
+        // always draws the regular face, so it stays only where the result must remain a `Text` (a word interpolated into a
+        // sentence), on a face with no heavier sibling.
+        ".font(NotebookFont.": [
+            "App/Focus/SessionEndSheet.swift": "「Noted: Good」：评分词是插进句子里的 Text（Alegreya Sans Medium，没有更粗的随包字面）",
+            "App/Focus/WalkBreakRating.swift": "分段自评后的「Noted …」：同上，插进句子里的 Text（Medium）",
+        ],
         // Field Notebook 的首页（第 2 步）不再封顶：读数与会话条目可折行、整页可滚动，画在上面不被字盖住（D-UI-10 第 21 条）；
         // 只剩 Live Activity 两处（系统把高度封顶 160 pt）。
         "dynamicTypeSize(...": [
