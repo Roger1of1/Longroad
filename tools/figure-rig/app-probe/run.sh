@@ -1,15 +1,17 @@
 #!/bin/bash
 # The app's pure figure code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
-# FigureActionClips, the clock's hold SceneAnimationHold, SceneFocusTimer with its Travel, the power and heat policy
-# SceneEnergy, SceneRenderingConstants with its Animation, and FigureSignposts (no os here: the work alone), which import only Foundation,
+# FigureActionClips, the Metal path's pure pieces RigPoseSource+Mesh and FigurePartArt+Mesh, the clock's hold SceneAnimationHold,
+# SceneFocusTimer with its Travel, the power and heat policy SceneEnergy, SceneRenderingConstants with its Animation, and
+# FigureSignposts (no os here: the work alone), which import only Foundation,
 # Synchronization, SceneEngine and FigureRig, with the bundled clip
 # Resources/figure-clip-stretch.json) built off the Mac, in a scratch SwiftPM package outside the repository
 # (FIGURE_PROBE_DIR, default $TMPDIR/longroad-figure-probe) with the repository's own files linked in, then main.swift run on
 # it (optimized):
 #
 #   tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the stretch at a focus
-#                                                               # session's end, the placement maths, and the seams of the
-#                                                               # walk's drawing (with Pillow)
+#                                                               # session's end, the placement maths, the Metal path's mesh
+#                                                               # frames against the strips (every branch) and its art table,
+#                                                               # and the seams of the walk's drawing (with Pillow)
 #   tools/figure-rig/app-probe/run.sh measure                   # strips per pose and the time a pose takes, per tolerance
 #   tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps and its stills, for
 #                                                               # tools/watercolor-art/render_figure_walk.py
@@ -41,8 +43,9 @@ mkdir -p "$WORK/Sources/Probe/Resources"
 for target in VitalsCore SceneEngine FigureRig; do
     ln -sfn "$ROOT/Sources/$target" "$WORK/Sources/$target"
 done
-for file in FigurePartArt FigurePlacement FigurePoseSource RigPoseSource FigureActionClips SceneAnimationHold SceneFocusTimer \
-    SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation FigureSignposts; do
+for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureActionClips \
+    SceneAnimationHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
+    FigureSignposts; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).

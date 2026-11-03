@@ -28,6 +28,12 @@ import QuartzCore
 ///   draw lands a vsync later (the pose then is a vsync behind what is shown). `date lag`: how long after its date each frame
 ///   was drawn, relative to the window's first frame (ms, min / median / max): constant when the dates are presentation-like.
 /// - `repeats`: draws that showed a date already drawn (the same pose drawn twice).
+///
+/// The Metal path (`-DVFigureRenderer metal`, the GPU mesh plan's phase P2) records instead when each frame reached the screen
+/// (`recordPresented`: the drawable's `presentedTime`, on glass, which the `Canvas` path cannot see) beside the scene time it was
+/// posed at and the display link's target time, summed up the same way with the prefix `[frame-log metal]`: the intervals are
+/// then between presentations, and `date vs draw` near 0 with a steady `date lag` says each frame was posed for when it showed. A
+/// fifth line counts the drawables never presented (dropped) and how long after its target time each frame was presented.
 public final class SceneFrameLog: @unchecked Sendable {
     /// How often a summary is printed (s of drawing).
     public let window: Double
@@ -42,6 +48,15 @@ public final class SceneFrameLog: @unchecked Sendable {
     }
 
     private let samples = Mutex<[Sample]>([])
+
+    private struct Presented {
+        let presented: Double
+        let target: Double
+        let date: Double
+    }
+
+    /// The Metal path's presentations, and its drawables dropped since the last summary.
+    private let presentations = Mutex<(list: [Presented], dropped: Int)>(([], 0))
     private let printer: @Sendable (String) -> Void
 
     /// `window`: seconds of drawing per summary (at least 2). `printer`: where the summary lines go (the console by default).
@@ -72,6 +87,43 @@ public final class SceneFrameLog: @unchecked Sendable {
         if let due {
             for line in Self.summary(hosts: due.map(\.host), dates: due.map(\.date)) { printer(line) }
         }
+    }
+
+    /// Records one frame of the Metal path: posed at `date` (scene time, s since the reference date) for the display link's
+    /// `target` (host time), presented at `presented` (host time; 0: the drawable was never presented). Prints a summary once the
+    /// presentations span `window` seconds. Called from Metal's presented handler, on any thread.
+    public func recordPresented(date: Double, target: Double, presented: Double) {
+        let due: (list: [Presented], dropped: Int)? = presentations.withLock { state in
+            guard presented > 0 else {
+                state.dropped += 1
+                return nil
+            }
+            state.list.append(Presented(presented: presented, target: target, date: date))
+            guard let first = state.list.first, presented - first.presented >= window else { return nil }
+            let full = state
+            state = ([state.list[state.list.count - 1]], 0)
+            return full
+        }
+        if let due {
+            let lines = Self.presentSummary(
+                presented: due.list.map(\.presented), targets: due.list.map(\.target), dates: due.list.map(\.date), dropped: due.dropped
+            )
+            for line in lines { printer(line) }
+        }
+    }
+
+    /// The Metal path's summary: `summary(hosts:dates:)` over the presentation times, prefixed `[frame-log metal]`, and a line
+    /// with the drawables dropped and the time from each frame's target to its presentation (ms).
+    public static func presentSummary(presented: [Double], targets: [Double], dates: [Double], dropped: Int) -> [String] {
+        let lines: [String] = summary(hosts: presented, dates: dates).map { line in
+            line.hasPrefix("[frame-log] ") ? "[frame-log metal] " + line.dropFirst("[frame-log] ".count) : line
+        }
+        guard presented.count == targets.count, !presented.isEmpty else { return lines }
+        let late: [Double] = zip(presented, targets).map { ($0 - $1) * 1000 }.sorted()
+        func f(_ x: Double) -> String { String(format: "%.1f", x) }
+        return lines + [
+            "[frame-log metal] presented \(presented.count), dropped \(dropped); presented after target (ms) min \(f(late[0])), median \(f(late[late.count / 2])), max \(f(late[late.count - 1]))"
+        ]
     }
 
     /// The summary of draws at host times `hosts` showing frames posed at `dates` (s), as lines.

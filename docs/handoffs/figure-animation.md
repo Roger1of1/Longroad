@@ -32,6 +32,7 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 | Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
 | Say what a posture plays (walk, drawn pose, clips) | one entry in `examples/character-parts-lab/postures.json` (`FigurePostures`), then `intake.py` | "Dropping in new animation" below |
 | Take in a delivery (clips, art, postures) | `python3 -I tools/figure-rig/intake.py DELIVERY`; CI: `intake.py --check` | "Dropping in new animation" below |
+| Draw the moving figure with Metal (DEBUG, the GPU mesh plan's P2) | launch argument `-DVFigureRenderer metal`; a frame as a mesh: `RigPoseSource.meshPose(for:)`; what the GPU draws: `FigureMeshArt.drawList`; when: `FigurePlaybackClock`, `FigurePlaybackGate`. A new branch in `RigPoseSource.pose(for:)` needs its twin in `meshPose(for:)` | `Sources/SceneRendering/FigureMetal*.swift`, `RigPoseSource+Mesh.swift`; `Sources/FigureRig/FigureMeshDrawList.swift`, `FigurePlayback.swift`; [mesh-p2](../research/2026-11-03-mesh-p2.md) |
 
 The library: 25 actions (`clips/LIBRARY.md`) and 133 poses (`clips/POSES.md`). Every clip passes `node tools/motion.js audit`'s
 side-view checks except those waiting on Roger (`clips/TUNING-LOG.md`).
@@ -48,7 +49,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | Parts lab (JS skeleton, WebGL) | Done; the reference for all motion | `examples/character-parts-lab/lab/rig.js`, `figure-gl.js`, `template.html` |
 | Normal walk | Roger chose **variant C** (+30 % stride, a quicker beat, a straighter stance leg) on 28 October | `examples/character-parts-lab/walk-variants.json` (`chosen: "C"`); README "Walk variants" |
 | Swift rig `FigureRig` | Done: a pure port of the lab's walk, matching it within 0.01 px; Linux-tested | `Sources/FigureRig/`, `Tests/FigureRigTests/`, `tools/figure-rig/` |
-| App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still. Since 3 November: no frames while nothing moves, 15 fps under Low Power Mode or heat, signposts, a phone measurement script and a Linux CI job ("Efficiency, measurement and CI") | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `SceneAnimationClock.swift`, `SceneAnimationHold.swift`, `SceneEnergy.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png` |
+| App renderer | Done: SceneRendering draws the 20 parts as adaptive strips (3 px tolerance, ~184 a frame) at 30 fps; widgets and Reduce Motion get a still. **GPU path (3 November 2026, phase P2 of the [GPU mesh plan](../research/2026-11-01-gpu-mesh-and-pacing-plan.md)):** behind the DEBUG switch `-DVFigureRenderer metal`, the moving figure as fixed meshes drawn by Metal on a `CADisplayLink` at 30 fps, posed at each frame's target time; Release unchanged; checked on Linux only, P3 ([checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md)) compares it on the Mac and a phone. **Since 3 November, both paths:** no frames while nothing moves, 15 fps under Low Power Mode or heat, signposts, a phone measurement script and a Linux CI job ("Efficiency, measurement and CI") | `Sources/SceneRendering/RigPoseSource.swift`, `WatercolorFigure*.swift`, `SceneAnimationClock.swift`, `SceneAnimationHold.swift`, `SceneEnergy.swift`, `FigurePartArt.swift`, `Resources/figure-part-*.png`; `FigureMetal*.swift` |
 | **Mac validation of the walk** | Done on `claude/walk` (29 October): 0 warnings in four configurations, 63/63 UI tests; the seam suite passes after its bound was split (progress). `main`'s walk fixes (the folding part's split layer, the eye white under the features, the origin under the hip, the pause while unseen) passed `main`'s rounds (30–31 October). **`claude/animation-main` needs its own round** (`FigureActionsTests`, `RigPoseSourceStretchTests`, the zero-warning builds). Frame rate and battery still need a device | command below |
 | Actions: clip format and player | JS: format **version 2** (rig v2, below: `tin`/`tout`, look-at, more IK spaces, the step 2 slots, springs, pins), with motion lints; stand feet no longer drift or jump. **Version 3** (30 October, `claude/feet-relative`): feet by stance and relative foot targets, in both players. Swift: **versions 1 to 3** and rig v2, matching the lab within 0.001 px on 13 sequences and 144 stills; the frozen version 1 copies in `tools/fixtures/clips-v1/` stay as a back-compat test. Since `claude/animation-main` it is the app's **only** Swift player: `main`'s first port (version 1, 30 October) is retired, its API (`update(by:)`, `still(of:at:)`, `pose(handingOverTo:weight:)`) and input checks ported | `examples/character-parts-lab/clips/FORMAT.md`, `clip.schema.json`; `tools/figure-rig/README.md` ("Action clips") |
 | Action editor | **v2** (30 October): graph editor, motion paths, pose library with mirror, auto-key, dopesheet tools, ghosts, a state-machine preview (`clips/states.json`), a checker, iPad touch, Chinese help. Driven in Chromium (desktop and iPad emulation), not yet in Safari or on an iPad | `lab/editor.html` + `lab/editor-*.js` → `build/action-editor.html`; copy and tour GIF in `docs/specs/ui-mocks/actions/` |
@@ -213,8 +214,8 @@ is the per-vertex call it needs).
 
 ## Efficiency, measurement and CI
 
-3 November 2026. This covers the `Canvas` path; the GPU lane's Metal path is separate (its P2 note and P3 checklist). SceneRendering
-is now 3.6.0.
+3 November 2026. Built on the `Canvas` path and carried into the GPU lane's Metal path (its P2 note) when the two merged.
+SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
 
 - **No redraw when nothing moves** (`SceneAnimationHold`, `Sources/SceneRendering/SceneAnimationHold.swift`). After a frame whose pose
   the source says is settled (`FigurePoseSource.isSettled(_:)`; `RigPoseSource`: the drawn pose, no posture change under way, no
@@ -225,15 +226,20 @@ is now 3.6.0.
   new pose source that can stand still implements `isSettled`; the default is false (every frame). The proof is a replay of a
   scripted Home with every frame and with the hold (`SceneAnimationHoldTests`, `app-probe check`): every drawn frame identical,
   every frame left out the frame on screen. A posture of clips (the manifest's `clips`), the walk, a stretch, a blend and
-  actions never hold.
+  actions never hold. The Metal path's display link stops by the same rule (`meshPose` reads `isSettled`; `FigureMetalScene`'s
+  `travels(at:)`), its first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`), and it also
+  holds a DEBUG preview past its freeze (a mesh does not depend on the strip budget).
 - **Low Power Mode and heat** (`SceneEnergy`): 30 fps; 15 fps under Low Power Mode or at `.serious`; the still at `.critical`,
   applied by `SceneRenderContext.resolved(reduceMotion:energy:)` as Reduce Motion is. The app reads `ProcessInfo` and its
-  notifications in `App/Root/SceneEnergyObserver.swift` and sets the environment's `sceneEnergy` at the root. The Metal path should
-  read the same `SceneEnergy.FrameRate` for its display link (`preferredFrameRateRange` 15 when reduced).
+  notifications in `App/Root/SceneEnergyObserver.swift` and sets the environment's `sceneEnergy` at the root. The Metal path's display
+  link asks for the same rate (`FigureMetalPlayer.rate(for:)`: exactly 30 or 15), and the gate's `isAnimating` pauses it at the
+  still.
 - **Signposts** (`FigureSignposts` on `SceneRenderingSignposts.figure`; subsystem `com.longroad.app`, category `figure`): `pose`,
   `draw`, `hand-over`, `held`, `paused` and the `rate` event, in every build. The Metal path adds `encode`.
-- **On a phone:** `tools/figure-rig/measure-device.sh`, with its checklist in `tools/figure-rig/README.md`, "Measuring on a phone".
-  Roger connects the iPhone to the Mac mini; the cloud session runs one command per phase through Remote Control.
+- **On a phone:** one checklist in two parts. P0, today's `Canvas` path from an optimized build:
+  `tools/figure-rig/measure-device.sh` (`tools/figure-rig/README.md`, "Measuring on a phone"). P3, `Canvas` against Metal:
+  [the GPU mesh P3 checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md), whose traces the same summariser reads. Roger connects
+  the iPhone to the Mac mini; the cloud session runs the commands through Remote Control.
 - **CI:** `.github/workflows/figure-linux.yml` (Ubuntu): `tools/figure-rig/ci-tests.sh` (FigureRig and SceneEngine tests),
   `test_player.js`, `intake.py --check` and `app-probe check`, on every push and pull request that touches the figure.
 - **Still open:** the frame pacing (gap 3). `TimelineView`'s exact 1/30 s interval may alias to a 2:3 cadence; measure first,

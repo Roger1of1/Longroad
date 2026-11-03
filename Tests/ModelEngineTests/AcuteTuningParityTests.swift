@@ -76,7 +76,7 @@ struct AcuteTuningParityTests {
     func productionSnapshotHasNoNewKeys() throws {
         let result = EngineRunner.replay(rows: mixedRows(), profile: profile, seed: seed, calibrationSimulations: simulations)
         let json = try #require(String(data: JSONEncoder().encode(result.snapshot), encoding: .utf8))
-        for key in ["pendingR1Residual", "acuteActivity", "gateMemory", "marginalSD", "bootstrapResidualCount"] {
+        for key in ["pendingR1Residual", "acuteActivity", "gateMemory", "marginalSD", "bootstrapResidualCount", "appleGateMemory"] {
             #expect(!json.contains(key), "\(key)")
         }
         #expect(result.snapshot.calibration != nil)

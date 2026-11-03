@@ -31,10 +31,17 @@ import SwiftUI
 /// the postures manifest (FigureRig's `FigurePostures`), whose bundled entries play what 3.4.0 played; every frame without a
 /// posture change, every still and the widgets draw as in 3.4.0 (`tools/figure-rig/app-probe`'s `release-poses` digests).
 ///
-/// 3.6.0 (3 November 2026, the player's efficiency): the app screen's figure moves at 15 frames a second under Low Power Mode or
+/// 3.6.0 (3 November 2026, the GPU mesh plan's phase P2): a second renderer for the app screen's moving figure, Metal
+/// (`FigureMetalRenderer`, `FigureMetalView`: the fixed meshes in a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, posed at
+/// each frame's target time, version 5 deformations included), selected only by the DEBUG launch argument `-DVFigureRenderer
+/// metal` (`SceneFigureRenderer`); the pose source gives mesh frames from the same choices as the strips (`meshPose(for:)`).
+/// Without the switch every build draws as in 3.5.0: the same `TimelineView` and `Canvas`, every still and the widgets.
+///
+/// 3.7.0 (3 November 2026, the player's efficiency): the app screen's figure moves at 15 frames a second under Low Power Mode or
 /// when the device is seriously hot, and shows the still when it is critically hot (`SceneEnergy`), back to 30 when conditions
-/// clear. Under normal conditions every frame is drawn as in 3.5.0; the clock only leaves out frames identical to the one on
-/// screen while nothing moves (`SceneAnimationHold`). Stills and widgets are unchanged.
+/// clear; on the `Canvas` path and the Metal path alike. Under normal conditions every frame is drawn as in 3.5.0; the clock only
+/// leaves out frames identical to the one on screen while nothing moves (`SceneAnimationHold`; the Metal path's display link
+/// stops by the same rule). Stills and widgets are unchanged.
 public enum SceneRendering {
-    public static let version = "3.6.0"
+    public static let version = "3.7.0"
 }

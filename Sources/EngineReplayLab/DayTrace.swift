@@ -171,7 +171,19 @@ public struct DayTrace: Sendable, Equatable {
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。
     public var isOverThreshold: Bool {
         guard layers.acuteCUSUM, cusumResidual != nil else { return false }
-        let multiplier = hasContextLabel ? EngineParameters.AcuteRules.contextThresholdMultiplier : 1
-        return cusumStatistic > threshold * multiplier
+        return cusumStatistic > threshold * contextThresholdMultiplier
+    }
+
+    /// The R0 multiplier the engine applied to the night's threshold (`AcuteRuleEngine.step`): the largest of its R0 labels'
+    /// multipliers (`EngineParameters.Labels.thresholdMultiplier`: 1.5, CLOCK_SHIFT 1.25 since phase 7 Task 15), 1 without an R0
+    /// label. A night marked R0 whose labels name none of the R0 labels (hand-built traces) takes 1.5.
+    ///
+    /// Until 3 November 2026 this and `CUSUMVariant` used 1.5 on every R0 night, so on a night whose only R0 label is CLOCK_SHIFT they
+    /// differed from the engine (found by the Apple acute-gap diagnosis; the preregistration's question 5, fixed as Roger approved
+    /// on 3 November 2026). Sections of `docs/replay-results.md` recorded before then stay as recorded.
+    public var contextThresholdMultiplier: Double {
+        guard hasContextLabel else { return 1 }
+        return EngineParameters.Labels.thresholdMultiplier(labels: labels, r0Labels: EngineParameters.AcuteRules.contextLabels)
+            ?? EngineParameters.AcuteRules.contextThresholdMultiplier
     }
 }

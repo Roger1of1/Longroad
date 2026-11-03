@@ -303,9 +303,11 @@ minimum interval of 1/32 s in `SceneRenderingConstants.Animation`. The hitch tim
 critical), and `pose` plus `draw` well under a frame's 33 ms. Home with a standing or reading figure should show `held` for nearly
 all of the recording, and a scrolled Home `paused`. Power Profiler's CPU lane gives the figure's energy: walk against held.
 
-**With the GPU lane:** its comparison of `Canvas` and Metal is the P3 checklist, `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`
-(on the GPU lane's branch until it merges). It uses the same signposter: the Metal path's `pose` and `encode`, and this path's
-`pose` and `draw`. The summariser reads its traces as they are (`measure_summary.py /tmp`, for its `/tmp/mesh-p3-*.trace`). Its
+**One checklist with the GPU mesh's P3:** this section is part P0, today's `Canvas` path from an optimized build; the comparison of
+`Canvas` and Metal is [the P3 checklist](../../docs/plans/2026-11-03-gpu-mesh-p3-checklist.md) (part A on the Mac, part B with the
+phone; run P0 in the same sitting as B, before it). Both read the same signposter: the Metal path's `pose` and `encode`, and this
+path's `pose` and `draw`. Both paths hold a frame by the same rule (`held` here; the display link stops there) and both follow Low
+Power Mode (`rate`). The summariser reads its traces as they are (`measure_summary.py /tmp`, for its `/tmp/mesh-p3-*.trace`). Its
 parts B2, B3 and B5 can also be run as `measure-device.sh --configuration DebugOptimized --args "-DVUITest homeCalibrated
 -DVFigureRenderer metal" --phase walk-metal` (and without the renderer argument for `walk-canvas`).
 

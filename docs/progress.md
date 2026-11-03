@@ -4,7 +4,8 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.6.0; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
 
@@ -1466,9 +1467,9 @@ docs) were traced through their callers; each fix below was checked against the 
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
 - **The player's efficiency, measurement and CI (3 November 2026; Roger: the player ready, smooth and top industry level before
-  new animation arrives).** The `Canvas` path only; the GPU lane's Metal renderer is separate. Handoff:
-  [figure-animation.md](handoffs/figure-animation.md), "Efficiency, measurement and CI". It covers the animation review's gaps 2,
-  3, 6, 7 and 8, each checked in the code first.
+  new animation arrives).** Built on the `Canvas` path, then merged with the GPU lane's phase P2 (the entry below) and carried
+  into the Metal path: SceneRendering 3.6.0 → 3.7.0. Handoff: [figure-animation.md](handoffs/figure-animation.md), "Efficiency,
+  measurement and CI". It covers the animation review's gaps 2, 3, 6, 7 and 8, each checked in the code first.
   - **No redraw when nothing moves** (`SceneAnimationHold`). The app screen's clock used to run whenever `animatesLimbs` was set,
     so the drawn still of a reading or standing figure was posed, drawn and composited with Home's whole `WashFrame` 30 times a
     second. Now, after a frame whose pose the source says is settled (`RigPoseSource.isSettled`: the drawn pose, no posture
@@ -1482,7 +1483,7 @@ docs) were traced through their callers; each fix below was checked against the 
     is the frame on screen, and 639 of 1,200 frames in sight are left out (`app-probe check`, `SceneAnimationHoldTests`). It
     also holds with the trigger table on and with a posture of clips, which are never held. Without the flag, 75 frames would
     differ: the walk after a hold would cut instead of blending.
-  - **Low Power Mode and heat** (`SceneEnergy`, SceneRendering 3.5.0 → 3.6.0). A pure policy: Roger's cap of 30 fps with nothing
+  - **Low Power Mode and heat** (`SceneEnergy`; SceneRendering 3.7.0 after the merge, 3.6.0 being the GPU lane's). A pure policy: Roger's cap of 30 fps with nothing
     to save; 15 fps (`reducedFrameInterval`, twice the cap's interval) under Low Power Mode or at `.serious`; the still at
     `.critical`, which the context applies as Reduce Motion does (`resolved(reduceMotion:energy:)`). The app is a thin observer
     (`App/Root/SceneEnergyObserver.swift`): it reads `ProcessInfo` when it appears and on `NSProcessInfoPowerStateDidChange` and
@@ -1502,9 +1503,9 @@ docs) were traced through their callers; each fix below was checked against the 
     installs it with `devicectl`. It records Animation Hitches and Time Profiler, each with os_signpost, and Power Profiler when
     Xcode has it (`xctrace record`, attached to the app). `measure_summary.py` then prints and writes `summary.md`: the frame
     intervals, the hitch time ratio, `pose` and `draw` per frame, the main thread's time in the figure's code, and the share of
-    time held or paused. `--publish` commits the summary, with Roger's authorization only. The GPU lane's P3 checklist
-    (`docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`, on that lane's branch) shares the signposter and the summariser; it is
-    referenced, not copied. Run only against a stand-in `xcrun` on Linux (`measure_summary.py --self-test` and a fake
+    time held or paused. `--publish` commits the summary, with Roger's authorization only. With the GPU lane's P3 checklist
+    (`docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`) it is one checklist: P0 on the `Canvas` path here, the `Canvas`-against-Metal
+    comparison there, the same signposter, the same summariser; the README points to it rather than copying it. Run only against a stand-in `xcrun` on Linux (`measure_summary.py --self-test` and a fake
     toolchain); xctrace's export format is Apple's and undocumented.
   - **CI on Linux** (`.github/workflows/figure-linux.yml`, on pushes and pull requests that touch the figure). It runs on an
     Ubuntu 24.04 runner: Swift 6.2 from `tools/linux-check/setup-swift.sh`, Python 3.13 with numpy 2.5.3 and Pillow 12.3.0,
@@ -1522,10 +1523,142 @@ docs) were traced through their callers; each fix below was checked against the 
   - **Needs the Mac or a phone:** the Mac round (SceneRenderingTests, zero-warning builds, UI tests). On a phone: that a held
     frame costs nothing (Power Profiler, held against walking), the frame intervals and hitches, 15 fps under Low Power Mode,
     and the measurement script against the real xctrace.
-  - **For the integrating session:** the GPU lane also bumps SceneRendering to 3.6.0, so whichever merges second takes 3.7.0
-    (version, test, CHANGELOG). Its `movingFrame` replaces `movingPose`: carry `resumes` and its first line over. Its Metal
-    branch in `WatercolorFigureLayer` goes first, then this clock with `holding:`. `app-probe/run.sh`'s file list is the union
-    of both. Its display link should take `SceneEnergy.FrameRate` (15 when reduced, stopped when still).
+  - **Merged with the GPU lane's P2** (this branch's merge of `691f44c2`). SceneRendering 3.7.0 (version, test, CHANGELOG).
+    `movingFrame` takes `resumes`. In `WatercolorFigureLayer` the Metal branch comes first, then the holding clock.
+    `app-probe/run.sh` links the union of both lanes' files. The Metal path follows the same rules:
+    - Its display link asks for `SceneEnergy.FrameRate` (`FigureMetalPlayer.rate(for:)`: exactly 30, or 15 when reduced). At
+      the still, the gate's new `isAnimating` keeps the link paused.
+    - A frame holds by `isSettled` (`meshPose`), and only once a walking segment has ended (`FigureMetalScene.travels(at:)`). A
+      DEBUG preview past its freeze also holds there: its mesh, unlike its strips, does not depend on the strip budget.
+    - The first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`, tested in
+      `PlaybackTests`).
+- **GPU mesh, phase P2: the Metal path behind a DEBUG switch (3 November 2026; Roger: the player ready at top industry level
+  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md), [P2 note](research/2026-11-03-mesh-p2.md)).
+  Built and checked on Linux; P3 next ([checklist](plans/2026-11-03-gpu-mesh-p3-checklist.md)).** Release draws as before;
+  SceneRendering 3.5.0 → 3.6.0 (a second renderer in the package, DEBUG-selected).
+  - **The pure draw list and playback rules (FigureRig, tested on Linux):** `FigureMeshArt.drawList` turns a `FigureMeshFrame` into
+    the vertices (16-byte `FigureMeshVertex`) and the draw calls a GPU takes, by `FigureDrawing.draw`'s rules (hidden, not finite
+    or without an image draws nothing; an attachment of that part with an image, else the part's own; a rigid part's attachment as
+    a quad over its own rect); `FigureClipTransform` into clip space; `FigureMesh.frame(rigid:)` for the drawn pose;
+    `FigurePlaybackClock` (host time to the scene clock, monotonic, re-anchored at each resume), `FigurePlaybackGate` (the pause
+    rules) and `FigureRedraw`. `MeshDrawListTests` (8) and `PlaybackTests` (5).
+  - **The Metal path (SceneRendering, selected only by `-DVFigureRenderer metal`, DEBUG):** `FigureMetalRenderer` (shader from
+    source, premultiplied mipmapped `rgba8Unorm` textures, `bgra8Unorm` target, `one, oneMinusSourceAlpha`, made once off the main
+    thread), `FigureMetalView` (a `CAMetalLayer` on a `CADisplayLink` asking for exactly 30 fps, posed at `targetTimestamp`), the
+    pause rules (inactive, a full sheet, off-screen, a held pose; Reduce Motion never makes it), `[frame-log metal]` with
+    `presentedTime`, signposts (category `figure`); `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
+    mirrored dispatch in `RigPoseSource+Mesh.swift`); one `if` in `WatercolorFigureLayer`. App probe `check` holds mesh frames to
+    strips on every branch: passed.
+  - **Type-checked on Linux, Mac-only to run:** Metal and QuartzCore stubs (`tools/linux-check/app-typecheck/stubs/`), UIKit
+    re-exporting QuartzCore, `UIViewRepresentable`, `displayScale` and `ImageRenderer` stubs; `build-ui.sh` type-checks every
+    SceneRenderingTests file and `silcheck.sh packages` runs SceneRendering through the SIL diagnostics (0 errors, 0 warnings).
+    `FigureMetalRenderingTests`: which figures the path draws, a frame's request and placement against the `Canvas` path's, mesh
+    parity, and 9 poses' pixels (Metal offscreen against `ImageRenderer` over `WatercolorFigure` at @3x, tolerances pinned, numbers
+    printed as `[figure-metal]`, diff images with `LONGROAD_FIGURE_DIFF_DIR`); `SceneFrameLogTests.presented`.
+  - **Risk 1 (the layer inside `WashFrame`'s compositing group, mask and multiply rim): it can sit inside**, by the code and
+    Apple's documentation: the UIKit-view placeholder is documented for `drawingGroup()` and the shader effects only, and nothing on
+    Home's picture uses either; `compositingGroup()`, `mask` and `blendMode` act on whole layers. No fallback built; P3's step A3
+    looks. If it fails: the plan's first fallback (edge and rim in the Metal pass, the layer between the mask and the recess), not
+    the second, because the recess shadow (up to 0.39 alpha within 8 pt of the insets) must stay over the figure.
+    [research/2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md).
+  - **Version 5 deformations on the mesh** (after merging the drop-in readiness lane, `1f5319ed`): `FigureMesh` displaces a
+    deformed part's rest points before skinning them, with the strips' function (`FigureSkin.deform(_:_:displacedBy:)`); a deformed
+    rigid part is drawn from a lattice over its box and 24 px past it (`FigureMesh.Lattice`, as the strips' rigid lattice), and the
+    draw list draws it as a triangle list. `MeshDeformTests` (3) on the fixture's `v5_deform`: the lab's deformed meshes within
+    0.0007 px, the Metal path's mesh within 2.79 px of the `Canvas` path's strips (1,855 points; the strips' tolerance is 3 px), the
+    far hand on its lattice. A frame without a deformation is placed as before, bit for bit (the mesh goldens unchanged).
+  - **Merged with the drop-in readiness lane** (`1f5319ed`): the Metal path follows the postures manifest and a posture change's
+    blend (`FigureRendition.of(blend:)`, `FigureRigFrame.meshFrame()`; no frame holds inside a change); `RigPoseSource`'s new
+    `movingFrame` and `drawFrame` are generic like the rest; the app probe's `release-poses` digests still match.
+  - **Validation (Linux):** `run.sh` 2,803 tests in 417 suites, exit 0, no failure; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations with SIL, SceneRendering with full bodies, through SIL and its tests, 0 errors, 0 warnings; only
+    the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed. **Needs the Mac or a phone:** the
+    P3 checklist (the close-out round, the pixel comparison, Home in the Simulator for risk 1; on a phone the frame log, Animation
+    Hitches, Time Profiler with the signposts, Metal System Trace, Power Profiler, the panel's rate, the video and the knees).
+- **Apple acute-gap preregistration: the lab defect, then Stage A and its Linux preview (3 November 2026;
+  [the preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md), approved by Roger that day with every section 13
+  answer as recommended; section 12 item 2). Nothing is adopted: adoption is Roger's decision after the Mac run of the three seed
+  sets (an engine output change: ModelEngine 2.20.0, new Apple fingerprints, spec 7.1 and the Methods copy).**
+  - **Lab defect fixed in its own commit.** `CUSUMVariant` (table H's "current" row, said to equal the engine bit for bit) and
+    `DayTrace.isOverThreshold` judged a night whose only R0 label is CLOCK_SHIFT against h × 1.5, where the engine has used 1.25
+    since phase 7 Task 15. Both now take the engine's multiplier (`DayTrace.contextThresholdMultiplier`: the largest of the
+    night's R0 labels' `EngineParameters.Labels` multipliers, 1 without one; a hand-built R0 night without a named label keeps
+    1.5), and `AcuteGapDiagnostics.contextMultiplier` reads the same property. What reads them can move on runs with a
+    CLOCK_SHIFT-only night: table H, the bundles, T33d's AL rows, the null run's over-threshold counts and the ARL0 diagnostic.
+    Recorded sections of `docs/replay-results.md` stay as recorded; the next official replay section (42) carries the note.
+  - **Before and after (Linux):** `--preset smoke` and `--comparators --preset smoke` byte-identical (the smoke users have no
+    CLOCK_SHIFT-only night that moves a red or an over-threshold night); `--acute-gap --preset smoke` differs only in its note
+    AG10, which said the two "still use 1.5". `run.sh --filter EngineReplayLabTests`: 241 tests in 53 suites passed before and
+    after (`AcuteGapDiagnosticsTests.clockShiftMultiplier` now expects `CUSUMVariant` to confirm on the CLOCK_SHIFT night).
+  - **Stage A, the engine's parts (lab tunings; production unchanged bit for bit).** `AcuteTuning.apple: AppleAcuteParts`
+    (default `.production`, every part off), read only when `profile.nightSource == .appleWatch` (`applying(to:)`), so a
+    WHOOP-format profile ignores them (H1). The route (`AppleAcuteRoute`, stateless: M_t = the median sleeping RHR of rows
+    t−63…t−7 that are detector-eligible, carry an RHR and are clear of the baseline's exclusions as relabelled at night t, at
+    least 14; a row is elevated at RHR ≥ M_r + δ; the red fires once, on the night a run of 3 calendar-consecutive elevated rows
+    is reached) either replaces the confirmation's red (C1) or adds to it (C2), and its red resets the CUSUM like any red; the
+    co-gate (C3) opens a confirmation when the confirming row and the two before are elevated; C4a counts skin temperature on
+    R4 hot nights and C4b reads the two-night merged respiratory-rate z, with their own memory (`AppleGateMemory`, an optional
+    snapshot field that production never writes); C5 (`BaselineScale.fallbackWindowStart`) gives every acute channel rows
+    t−35…t−7 when t−21…t−7 holds fewer than 10 valid nights, in step 3 and in the calibration residuals alike; C6 takes 1.25 on
+    every R0 night; m scales each calibrated h on Apple only. Constants: `EngineParameters.AppleAcuteGap`.
+  - **Where the document leaves a detail open, the code reads it so (documented in the code; no grid, threshold, seed or rule
+    changed):** under C1 a confirmation with the gate open is neither red nor withheld (no reset), one with the gate shut is
+    still marked withheld; a route red clears that night's withheld mark (red and withheld stay exclusive); the route window
+    starts no earlier than row 0 and, per the document's parenthesis, the latest hardware change; C5's window starts no earlier
+    than row 0 and the luteal window still comes first; C4b's "night before" is row t − 1 (rows are calendar days); in the tie
+    rule a combination ranks after C1 (the document ranks only C4…C1); a combination family qualifies by having a feasible cell
+    gaining 2.0 points, and its component is the family's cell selected by the rule (for C2 or C3, the rule over both); (c)
+    applies R-P7-I20's same-sex WHOOP exception to all three items, with the same people's C0 WHOOP-format null run; the holdout
+    and fresh presets run C0 and the selected cell (the cells the confirmation compares), and do not run at all when the tuning
+    seeds select none (the seeds stay unread); the robustness rows run only for a cell that passes the selection and the
+    minimum gain. One departure from the letter, needed for the approved R-a′: section 5 says "no new data variant", written
+    when V7ar was the plan; R-a′ (V1a with wear not forced) runs V1a's data variant on V1a's person built with `forcedWear`
+    false (`RealismModel.apply`, as V7ar is V7a's), so it adds no data-variant case and no random stream.
+  - **Stage A, the lab.** `AppleAcuteGapCell` (C0 and the 20 cells with ids such as `C2-d6-m1.25`; C7 has no cell),
+    `AppleAcuteGapGrid` (per user and cell the engine on `.appleNull` and `.appleAcute`, and on `.null` and `.acute` for S2; the
+    combination step's cells; the robustness rows R-a′ and R-b for C0 and the selected cell) and `AppleAcuteGapSelection` (the
+    checks (a)–(e), the selection and its tie rules, the minimum gain, the combination step, the confirmation, R-a′). Section 42
+    (`ReplayReport.Section.appleAcuteGapGrid`, `-Holdout`, `-Fresh`; markers `replay-results-apple-acute-gap-grid`, `-holdout`,
+    `-fresh`; prefixes 42., 42h., 42f.): tables AA1 (every metric of section 7 per cell, with the paired gains and McNemar's
+    exact p), AA2 (the checks), AA3 (by sex, R-P7-I20), AA4 (by Apple Watch class), AA5 (38.AC4's look-alikes), AA6 (each
+    family interpolated at C0's rate), AA7 (the combination step), AA8 (the decision and a `Selected cell id` line), AA9 (the
+    robustness rows), AA10 (notes, including step 0's). CLI: `--apple-acute-gap --preset full|holdout|apple-gap-fresh|smoke`; the
+    confirmation presets read the selected id from the `--output` file's tuning section, or `--selected <id>`.
+  - **Checks:** S1, the three smoke reports byte-identical between step 0 and Stage A (and the plain one to the original); S2,
+    0 of 4,800 WHOOP-format runs of the 20 cells differ from C0's in the preview (and none in `AppleAcuteGapGridTests`); S3, every
+    fingerprint and golden test unchanged (`run.sh` green); S4, parallel equals sequential (`AppleAcuteGapGridTests.runs`); S0, C0
+    gives the recorded 1.73 red events and 247 of 574 clusters (and the Mac's official section 40 the same for P-Apple).
+    New tests: `AppleAcutePartsTests` (ModelEngine, 10: each part on hand-built rows, the route's and co-gate's rules, the gate
+    memory, the fallback window, C1 and C2 through the engine, C6 and m on Apple only, a WHOOP profile untouched, incremental =
+    full) and `AppleAcuteGapGridTests` (replay lab, 9: the registered grid, ids, the decision rule on hand-built tallies, the
+    engine's C4 cells against `CUSUMVariant` offline, S2, S4, R-a′'s person); `AcuteTuningParityTests` also checks that a
+    production snapshot has no `appleGateMemory` key.
+  - **Validation (Linux):** `run.sh`: 2,755 tests in 405 suites, exit 0, no failure, on the Stage A commit; after merging the
+    work branch at `1f5319ed`, 2,808 tests in 416 suites, exit 0, no failure.
+  - **Linux preview (informal; `docs/replay-previews-linux.md`, "3 November 2026: the Apple acute-gap grid"; tuning seeds, 120
+    users, 298.7 person-years, 39 minutes):** **no change.** Seven cells are feasible; the best, C4b (the two-night
+    respiratory-rate gate), gains 0.3 points (249 against 247 of 574 clusters), under the 2.0-point minimum, so no family enters
+    the combination step, the robustness rows do not run, and the holdout and fresh presets read no seed (their sections say so;
+    the fresh seeds 20261102–04 stay unseen). The near miss is C1 at δ 5 bpm, the plain three-night rule in place of the
+    confirmation's red: 53.7% (308/574, +10.6 points) at 1.71 red events against 1.73, precision 39.2% against 35.1%, failing only
+    the binding drinking constraint (e): 1.47 drinking-window red events against C0's 0.60 (87% of its null red nights follow
+    drinking on 2+ nights; C0 35%). The additive families gain at m = 1 (C2 up to +18.1, C5 +11.8, C3–C6 +2.4 to +3.1) but spend
+    red events beyond C0's; at the larger m they are back within budget without the gain (C3, C4, C6) or still over (C2, C5). No
+    decision is close to a boundary, so the Mac is expected to agree; the decision is Roger's after it. A follow-up that keeps the
+    plain rule's reach without its drinking runs would be a new preregistration with new seeds.
+  - **Official run (Roger's Mac, once this lane is in the work branch; the confirmation presets read the tuning section's
+    selected cell from `docs/replay-results.md`, so the order matters):**
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset full            --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset holdout         --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset apple-gap-fresh --output docs/replay-results.md
+    caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+    ```
+
+    Never for this work: a command that writes an existing section (37 by `--final`, 20.5 by the plain `--preset full`, 38 by
+    `--comparators`, 39 by `--acute-gap`; preregistration section 11).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
@@ -3463,9 +3596,10 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
-   - The Apple acute-gap preregistration draft (candidates C1–C7, the matched-budget rule, fresh seeds; five questions in its
-     section 13): [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md).
-     Nothing runs before his approval.
+   - The Apple acute-gap preregistration ([plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md)):
+     approved on 3 November 2026; Stage A and its Linux preview are done (top entry, "Apple acute-gap preregistration"): no change
+     on the tuning seeds. Next: the Mac run of the three presets (section 42, the commands in that entry), then Roger's decision by
+     section 9, and whether to preregister a follow-up for the plain rule without its drinking runs.
    - (Answered 2 November 2026, approved as recommended: RD-1's validation targets,
      [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
      probabilities stays a separate preregistration. The replay realism generator preregistration, approved the same day.)
@@ -3492,7 +3626,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
 6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
    measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted). Now cell C4b of the Apple
-   acute-gap preregistration draft (awaiting Roger).
+   acute-gap preregistration (approved 3 November 2026): in its Linux preview C4b is feasible but gains only 0.3 points on Apple
+   data (section 42), under the minimum.
 
 ## 6. Mac validation
 

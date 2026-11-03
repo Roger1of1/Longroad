@@ -77,7 +77,6 @@ and "RD-1".
   --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`. Since 3 November 2026 (Roger's
   approval) lr-inspect's new section 16 runs it over a copied store's nights, with the engine's labels and restarts, and lists each
   alarm with what production did in the 56 nights after it.
-  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
 - TS-5's two export fixes (3 November 2026, Roger's answers of that day): the backup import refuses every wellness export, of
   this format version and of any later one (a marker starting with `wellness-export-`, or the export's event), with the same
   "not a backup" message; and the wellness export drops non-finite values from its monthly summaries, trends and coverage as its
@@ -85,14 +84,33 @@ and "RD-1".
 - TS-5 follow-up (3 November 2026): JSON Schemas for two of the payloads nested in a backup, the observation records per kind
   (`docs/schemas/observation-payloads.schema.json`, dates since 2001) and the App Group values (`app-group-values.schema.json`),
   with samples and tests against the production writers. Documents and tests only.
+- The Apple acute-gap preregistration's Stage A in the replay lab (Roger approved
+  `docs/plans/2026-11-02-apple-acute-gap-preregistration.md` on 3 November 2026): its candidate parts as lab tunings of the engine's
+  acute layer (`AcuteTuning.apple`: a plain sleeping-RHR rule in place of or beside the confirmation's red, a sleeping-RHR
+  co-gate, the gate's hot-night skin temperature and two-night respiratory-rate z, a baseline fallback window, one R0 multiplier
+  and an Apple-only threshold scale), read only on Apple Watch profiles and off in production; the grid with the decision rule,
+  the combination step and the robustness rows (`EngineReplayCLI --apple-acute-gap`, section 42, holdout and fresh-seed
+  confirmation presets). First a lab defect fixed on its own: `CUSUMVariant` and `DayTrace` now use the engine's CLOCK_SHIFT
+  multiplier. The Linux preview's answer on the tuning seeds is no change (no feasible cell gains 2.0 points; the plain rule C1 at
+  δ 5 bpm detects 10.6 points more at today's red-event rate but fails the binding drinking look-alike constraint), so the holdout
+  and fresh seeds were not read. Nothing is adopted: the official numbers and the decision follow the Mac run.
+- The figure's GPU path, phase P2 of the GPU mesh plan (3 November 2026; Roger: the player ready at top industry level before new
+  animation arrives): behind the DEBUG launch argument `-DVFigureRenderer metal`, Home's moving figure is drawn as fixed meshes by
+  Metal into a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, posed at each frame's target time on a monotonic clock, paused
+  by the same rules as today plus a held pose; the frame log records when frames reached the screen. Version 5 deformations and
+  posture blends draw on it as on the strips. Every decision is pure and tested on Linux (FigureRig's mesh draw list and playback
+  rules; the pose source's mesh frames from the same caches); the app type-check now covers Metal, QuartzCore and
+  SceneRenderingTests. Release draws exactly as before. Details:
+  `docs/research/2026-11-03-mesh-p2.md`; the comparison on the Mac and a phone: `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`.
 
 ### Changed outputs
 
-- SceneRendering 3.5.0 → 3.6.0 (3 November 2026, the player's efficiency): under Low Power Mode or a `.serious` thermal state the
-  app screen's figure is drawn at 15 frames a second, and at `.critical` it is the still (`SceneEnergy`). Under normal conditions
-  every frame is drawn as in 3.5.0, and the clock leaves out only frames identical to the one on screen
-  (`SceneAnimationHoldTests`, `app-probe check`'s replay). The `release-poses` digests and every FigureRig golden are unchanged. No
-  engine output, fingerprint or replay number moves.
+- SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
+  against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at
+  `.critical` it is the still (`SceneEnergy`). Under normal conditions every frame is drawn as in 3.5.0, and the clock leaves out
+  only frames identical to the one on screen (`SceneAnimationHoldTests`, `app-probe check`'s replay). The DEBUG Metal path follows
+  the same rate and the same hold rule, and blends a posture change after a hold as the `Canvas` path does. The `release-poses`
+  digests and every FigureRig golden are unchanged. No engine output, fingerprint or replay number moves.
 - TS-5's nested payload schemas (3 November 2026): None (documents and tests only; no encoder or stored byte changed).
 - TS-5's export fixes (3 November 2026): None. The wellness export of finite inputs is byte for byte unchanged (186 exports
   and their CSVs, the same SHA-256 before and after, docs/progress.md), so Insights stays 1.3.0; an export with a non-finite
@@ -163,6 +181,26 @@ and "RD-1".
   optional `readingShift` whose nil default leaves every existing run bitwise unchanged. lr-inspect section 16 (3 November 2026)
   reads it too, with the same settings, over section 3's replay: none (no engine output, version or fingerprint moves; the other
   report sections are unchanged).
+- Replay lab, a lab defect (the Apple acute-gap preregistration's question 5, approved on 3 November 2026): `CUSUMVariant` and
+  `DayTrace.isOverThreshold` use the engine's R0 multiplier (1.25 on a night whose only R0 label is CLOCK_SHIFT, not 1.5). No
+  engine output changed. Future runs of table H, the bundles, T33d's AL rows and the over-threshold counts can move on runs with
+  such a night; recorded sections stay as recorded. The `--preset smoke` and `--comparators --preset smoke` reports are
+  byte-identical; `--acute-gap --preset smoke` changes only in its AG10 note.
+- ModelEngine, the Apple acute-gap candidates' parts (Stage A): none. `AcuteTuning` gains `apple: AppleAcuteParts` (default
+  `.production`, every part off), `BaselineScale` an optional `fallbackWindowStart` (nil) and `EngineSnapshot` an optional
+  `appleGateMemory` (nil, so no key is written), all read only for an Apple Watch profile with a part on. ModelEngine stays 2.19.0;
+  no `PlatformFingerprint` value, golden test or existing replay section moves (S3), and the `--preset smoke`,
+  `--comparators --preset smoke` and `--acute-gap --preset smoke` reports are byte-identical before and after Stage A (S1). Replay
+  lab: a new section 42 (`--apple-acute-gap`; presets `full`, `holdout`, `apple-gap-fresh` on the new seeds 20261102–04, and
+  `smoke`). No new data variant or random stream: the real-wear row R-a′ runs V1a's data variant on V1a's person with
+  `forcedWear` false.
+- SceneRendering 3.5.0 → 3.6.0 (the figure's GPU path, P2): a second renderer for the app screen's moving figure, Metal, selected
+  only by the DEBUG launch argument `-DVFigureRenderer metal`. Without it every build draws as 3.5.0 does: the same `TimelineView`
+  and `Canvas`, every still and the widgets (`app-probe/run.sh check`'s `release-poses` digests unchanged; `RigPoseSource`'s strips
+  come from the same code, now generic over what a frame is drawn as). FigureRig gains public API only (`FigureMeshArt`,
+  `FigureClipTransform`, `FigureMesh.frame(rigid:)`, `FigureMesh.Lattice`, `FigureRigFrame.meshFrame()`, `FigurePlayback*`,
+  `FigureRedraw`); `FigureMesh` places version 5 deformations, and a frame without one exactly as before: no pose, mesh golden,
+  engine output or fingerprint moved.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Step 2: system framework stubs (os, Security, CryptoKit, CommonCrypto, UIKit, AuthenticationServices, HealthKit, SwiftData,
-# SQLite3)
+# Step 2: system framework stubs (os, Security, CryptoKit, CommonCrypto, Metal, QuartzCore, UIKit, AuthenticationServices,
+# HealthKit, SwiftData, SQLite3)
 # and the Mac-only lower packages from real sources (Storage, WhoopClient, HealthKitSource, Ingestion) with bodies skipped
 # (none of them changed since the last green Mac round; only their public API matters for the App/Widget check).
 set -euo pipefail
@@ -33,6 +33,9 @@ MODE=5 emit CryptoKit "$G/CryptoKit.swift"
 MODE=5 emit CommonCrypto "$G/CommonCrypto.swift"
 MODE=5 emit AppleFoundation "$S/ui/AppleFoundation.swift"
 MODE=5 emit CoreGraphics "$S/ui/CoreGraphics.swift"
+# Metal and QuartzCore (3 November 2026, the figure's Metal path); UIKit re-exports QuartzCore.
+MODE=5 emit Metal "$S/Metal.swift"
+MODE=5 emit QuartzCore "$S/QuartzCore.swift"
 MODE=5 emit UIKit "$S/UIKit.swift"
 MODE=5 emit AuthenticationServices "$G/AuthenticationServices.swift"
 MODE=5 emit HealthKit "$S/HealthKit.swift"
