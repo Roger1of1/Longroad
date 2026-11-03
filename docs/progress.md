@@ -1369,6 +1369,40 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **TS-5's two export fixes (3 November 2026; Roger's answers of that day: "fix the two latent export defects ... no format
+  change"; no format, member, version or engine output changed).** Findings 2 and 3 of "TS-5, the export and backup schemas" below.
+  - **Finding 2, the import guard (AppCore).** `BackupImport.run` refused a wellness export only by the exact marker
+    `wellness-export-v1`, so a file of a later format version with a new marker would have been imported as a backup. It now
+    refuses every envelope whose `engineVersion` starts with `wellness-export-` (`WellnessExportFile.envelopeMarkerPrefix`) and
+    every envelope carrying a `wellnessExport` event (`WellnessExportFile.isAnyWellnessExport`), with the same
+    `WellnessExportFile.NotABackup` and so the same "not a backup" message (`BackupFailure.notABackup`). Safe: a backup's marker is
+    a ModelEngine version or empty, and nothing writes a `wellnessExport` event into the store (the kind exists only inside the
+    export's own envelope). `WellnessExportFile.decode` still reads only version 1's marker, so a later file is refused, never
+    misread. Test: `WellnessExportImportGuardTests` (AppCoreTests, Mac only, 3 tests: the predicate for v1, v2, v10, the bare
+    prefix, an unknown marker with the event, backups; the import of three such envelopes throws `NotABackup` with nothing
+    written, the history marker kept and no state adopted; a backup still imports).
+  - **Finding 3, non-finite values (Insights).** The wellness export is `CanonicalJSON`, whose encoder throws on NaN and ±∞, and
+    `WellnessExportBuilder` passed them on, so one such value stopped the whole export. Now a non-finite daily value is a missing
+    day in the monthly summaries, as in the CSV (not counted in `validDays`, not summarized); a statistic that still comes out
+    non-finite (the median or a quartile overflowing from finite values near the largest double) is absent; a trend statement
+    with a non-finite change or interval end is left out (the schema requires both as numbers); a non-finite coverage leaves the
+    metric out of the map (the builder's coverage is a count ratio, so this guard is defensive). The schema's descriptions say
+    so; its members, `$id` and version are unchanged. Tests: `WellnessExportNonFiniteTests` (InsightsTests, Linux and Mac, 5 tests:
+    `CanonicalJSON` refuses each value; a NaN, +∞ and −∞ in daily values for every audience give the months and the CSV of the
+    same days without a value and an export that encodes and validates; an overflowing median and overflowing quartiles are
+    absent; non-finite trend statements are left out, the note on trends with them; non-finite coverage is left out).
+  - **Exports of finite inputs are byte for byte unchanged, so Insights stays 1.3.0.** Recorded check on Linux: a throwaway probe
+    (not committed) built 186 exports from finite inputs (the fixtures for every audience with and without trends, pauses and body
+    age turned off, and 60 seeded random input sets per audience over 20–400 days: every night metric, Apple days, VO2 max with
+    heat-excluded samples, heart rate recovery, SRI and body age weeks, tagged and paused ranges, device changes, both night
+    sources, random trends) and wrote their `CanonicalJSON` and CSV: 4,446,692 bytes, SHA-256
+    `f51d9048db001e2fb837c94ffc483f52bac8a5803bcd85f232ae533ff078635e` with the builder before and after the change. An export
+    whose finite inputs overflowed a statistic failed before and now succeeds; nothing that was written before changes.
+  - **Found, not changed:** a NaN daily value stops the series builder itself before the export sees it, wherever a band or an
+    uncertainty becomes a `ClosedRange` with a NaN bound (`BandCalculator.rollingMedianIQR28` for the Apple day metrics, the
+    VO2 max sample's ± SD, `rollingMedian8Weeks` once a window is full): a trap, on the charts as in the export. Not reachable
+    from stored data today (the store's `JSONEncoder` and `CanonicalJSON` refuse non-finite values, so no observation or event
+    holds one); the tests inject theirs where no band is drawn from the value (heart rate recovery, SRI, body age).
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable

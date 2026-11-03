@@ -14,7 +14,7 @@
       "maximum": 5
     },
     "engineVersion": {
-      "description": "Provenance only, never read on import: the ModelEngine version of the engine snapshot when the backup was made (semantic version, for example 2.19.0), the empty string when no snapshot existed yet, or the marker wellness-export-v1 for a wellness export (`WellnessExportFile.envelopeMarker`), which the backup import refuses.",
+      "description": "Provenance only, never read on import: the ModelEngine version of the engine snapshot when the backup was made (semantic version, for example 2.19.0), the empty string when no snapshot existed yet, or the marker wellness-export-v1 for a wellness export (`WellnessExportFile.envelopeMarker`). The backup import refuses every envelope whose engineVersion starts with wellness-export- (this version's marker and any later format version's) and every envelope carrying a wellnessExport event (`WellnessExportFile.isAnyWellnessExport`, 3 November 2026).",
       "type": "string",
       "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+|wellness-export-v1)?$"
     },

@@ -80,6 +80,9 @@ frame, its unit and, where it summarizes, its descriptive statistic.
   `-inf`, `nan`, so one bad value never stops a backup. 64-bit identifiers that must keep every bit (the engine seed) are
   decimal strings.
 - **Optional members are absent, never `null`.** No document the app writes contains `null`.
+- **No non-finite number in a `CanonicalJSON` document**: its encoder refuses NaN and ±∞. The wellness export leaves such a
+  value out (3 November 2026): a non-finite daily value is a missing day, a statistic or coverage that is not finite is
+  absent, and a trend statement with one is left out, as the CSV leaves the cell empty.
 - **Member order** is unspecified in a backup (it changes from run to run) and sorted in a `CanonicalJSON` document. Readers
   must not depend on it.
 
@@ -104,7 +107,10 @@ locations; the files live here.
   `experimentUnits` (phase 4, 4.0.0), `appState` (phase 4 close), `settlements[].ageColumns` (29 October 2026); 4 to 5 changed
   nothing in the JSON. The schema's `schemaVersion` maximum is the current major, so a new store major fails the tests until the
   schema follows.
-- **Wellness export**: `formatVersion` 1, which the envelope's marker `wellness-export-v1` repeats.
+- **Wellness export**: `formatVersion` 1, which the envelope's marker `wellness-export-v1` repeats. A later format version takes
+  the marker `wellness-export-v<n>`: the backup import refuses every marker that starts with `wellness-export-`, and any
+  envelope with a `wellnessExport` event, since 3 November 2026 (`WellnessExportFile.isAnyWellnessExport`), so no build from
+  then on imports a later export as a backup; `WellnessExportFile.decode` reads only the version it knows.
 
 ## Samples
 
@@ -143,6 +149,8 @@ stands for the files people already have. A new version adds a new sample.
 | `BackupContainerSchemaTests` | StorageTests | Mac only (CryptoKit, SwiftData) | `VitalsExport.encrypt` writes the replicated settings' JSON; `decrypt` reads every sample; golden vectors equal the samples; the container layout; a real store's export validates; `ObservationKind`, `DataQuality` and the store major |
 | `WellnessExportSchemaTests` | InsightsTests | Linux and Mac | The builder's exports for every audience and hand-built ones covering every case validate; closed sets; the sample; the CSV contract against `MetricID` and `MetricStyleCatalog` and the builder's CSV |
 | `ExportFormatContractTests` | AppCoreTests | Mac only (AppCore) | `WellnessExportFile` and its envelope validate; its constants; the sample through the real type; the journal CSV table and example against the parser |
+| `WellnessExportNonFiniteTests` | InsightsTests | Linux and Mac | NaN and ±∞ never reach the wellness export: missing days in the months as in the CSV, absent statistics and coverage, dropped trend statements; the result validates |
+| `WellnessExportImportGuardTests` | AppCoreTests | Mac only (AppCore, SwiftData) | The backup import refuses every `wellness-export-` marker and any envelope with a `wellnessExport` event, writing nothing; backups still import |
 
 The validator (`Tests/TestSupport/JSONSchema/`) is the repository's own, with no third-party package (owner decision of 8
 October 2026). It implements only the keywords these schemas use, with draft 2020-12 semantics: `$schema`, `$id`, `$defs`,

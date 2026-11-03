@@ -65,9 +65,16 @@ and "RD-1".
   sleeping RHR and the slope's nightly HRV that reports unlabelled level shifts beside production and changes nothing a user sees;
   its replay evaluation injects unlabelled steps into synthetic people's readings, Apple Watch first (`EngineReplayCLI
   --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
+- TS-5's two export fixes (3 November 2026, Roger's answers of that day): the backup import refuses every wellness export, of
+  this format version and of any later one (a marker starting with `wellness-export-`, or the export's event), with the same
+  "not a backup" message; and the wellness export drops non-finite values from its monthly summaries, trends and coverage as its
+  CSV does, so one such value no longer stops the whole export. No format change.
 
 ### Changed outputs
 
+- TS-5's export fixes (3 November 2026): None. The wellness export of finite inputs is byte for byte unchanged (186 exports
+  and their CSVs, the same SHA-256 before and after, docs/progress.md), so Insights stays 1.3.0; an export with a non-finite
+  value failed before and is now written without it. No stored byte, format version, member or golden test changed.
 - RD-1 (`0651028d`): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
   stored as a new event kind, `bandUncertainty`, one per engine run for the settled day when it has a band position. It is not
   in `DailyEngineOutput` or `EngineSnapshot`, so ModelEngine stays 2.19.0, every `engineRun` byte and every
