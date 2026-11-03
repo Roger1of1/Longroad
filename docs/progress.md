@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (`claude/animation-main` merged into this branch, see its section below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` merged into this branch, see its section below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
 
@@ -1369,6 +1369,56 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **lr-inspect section 16, "Unlabelled level shifts in shadow (RD-2)" (3 November 2026; Roger's answer of the same day: RD-2
+  stays in shadow, read it on a copy of his store).** `InspectCore.LevelShiftShadowSection`. Shadow only: no engine output,
+  version (ModelEngine 2.19.0) or fingerprint changed, no RD-2 setting changed, nothing stored or shown in the app.
+  - **What it runs.** `LevelShiftShadow.run(rows:labels:)` with the declared settings over section 3's rows, with the labels the
+    engine had on each night from section 3's replay (`DailyEngineOutput.labels`: the row's labels, R1's same-night EXOGENOUS,
+    relabels known by then; the replay lab reads the same through `DayTrace.labels`), so the clean nights and the restarts
+    (hardware change, HRV construct switch, more than 60 rows without a clean night) are the design note's. Nothing is replayed
+    again. Without a profile (no replay) it says it is skipped, as section 3 does.
+  - **What it prints**, no physiological value (dates, counts, directions, sizes in SDs, p): a "how to read it" line (an alarm is a
+    shadow, nothing changed for the person; the lab's null rate is about one alarm per person-year, so one alarm alone is not a
+    finding); the settings; per series (sleeping RHR; the HRV the slope reads, with its ln RMSSD / ln SDNN nights) the rows, the
+    clean nights used (in warm-ups, while running), the nights not used by reason (no value, not scored or calibrating, a skipped
+    label with the labels), the restarts with date and reason, the running rows with alarms per year of running rows (the lab's
+    measure), and a warm-up still in progress; a table of alarms (series, night fired with its row, direction, change start and
+    the nights since, size in SD, p) with production beside each: the tier on the alarm night, its changes in the 56 nights after
+    (nights without a tier skipped, as section 3), the long-term layer's reports on the same feature from the change start to the
+    alarm and in those 56 nights ("not read" for ln SDNN); and production's tier changes per 56 nights over the whole store, for
+    comparison.
+  - **Tests** (`LevelShiftShadowSectionTests`, 6, Mac only): an empty store and a store without a replay; too few clean nights (an
+    SDNN-only Watch, a hardware change, the engine's TRAVEL labels, an unscored and a calibrating night: both series still warming
+    up, the counts by reason); restart reasons (a 70-row gap, a switch from ln RMSSD to ln SDNN); a hand-built +4 bpm step through
+    a real `EngineRunner` replay that raises exactly one alarm, equal to `LevelShiftShadow.run` with the engine's labels, with the
+    tier and long-term columns from the same replay and no physiological value in the text; production beside two alarms (RHR and
+    ln SDNN) with hand-made tiers and long-term reports, a store that ends sooner; determinism (two evaluations, two texts, the
+    incremental `Tracker`). `CycleTemperatureShadowSectionTests` no longer assumes section 15 is the last. The six also ran green
+    on Linux in a throwaway probe (the section with `InspectFormat` and `MarkdownTable` over stubbed `InspectAnalysis` and
+    `EngineReplaySection`, real ModelEngine and AgeEngine, the empty-store test without `InspectDataset`), deleted afterwards.
+  - **Validation (Linux):** `tools/linux-check/run.sh` green, 2734 tests in 403 suites (InspectCore is not in it). InspectCore
+    with full bodies and InspectCoreTests type-check with 0 errors and 0 warnings against the stub SDKs (`app-typecheck`'s
+    `build-real.sh` and `build-sys.sh` modules, plus CalibrationTrial and ForecastScoring, API only); InspectCore is not in
+    `app-typecheck/run-all.sh`, so this was a one-off. **Needs the Mac:** the six tests and the rest of InspectCoreTests in the
+    next Mac round, and section 16 on a copy of Roger's store (below).
+  - **To read it on a copy of Roger's store** (Mac, on `claude/sleepy-meitner-fcf9up` once this commit is there; the iPhone
+    connected to the Mac and unlocked, Longroad swiped away first). Step 1 needs Roger at the phone; steps 2–4 can also run from
+    the cloud session through his Remote Control environment. The full report holds health data: it stays on the Mac and is never
+    committed; section 16 alone prints no physiological value and can be pasted back.
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    tools/pull-device-store.sh -o ~/lr-store-rd2
+    swift run -c release lr-inspect ~/lr-store-rd2 --no-sweep > ~/lr-report-rd2.md
+    sed -n '/^## 16\. /,$p' ~/lr-report-rd2.md
+    rm -rf ~/lr-store-rd2 ~/lr-report-rd2.md
+    ```
+
+    (`--no-sweep` skips only section 6's slow forecast sweep; section 16 reads section 3's replay at the production calibration
+    budget. If the report head says the profile is missing, add `--sex male --age <years>`.) What to look at: alarms per year
+    of running rows for each series against the lab's null rate (0.88 sleeping RHR, 0.26 HRV per person-year on the Apple Watch
+    panel, Linux preview), whether an alarm lines up with something Roger knows (a new Watch not detected as one, a watchOS update,
+    an illness, a training block), and whether production's tier or long-term layer moved after it.
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
@@ -1473,7 +1523,7 @@ docs) were traced through their callers; each fix below was checked against the 
     nights per person (65% toward Care), and an unlabelled RHR +3 bpm step raises red nights from 26.7 to 44.2 per 100 people in 8
     weeks. Not ready to change anything at about one false alarm per person-year; nothing is adopted.
   - **Not done:** an lr-inspect section (16) over a copied store was skipped rather than rushed; it would show the alarm rate on
-    real nights. **Needs the Mac:** the official section 41 (`swift run -c release EngineReplayCLI --level-shift --preset full`),
+    real nights (done on 3 November 2026 after Roger's approval, see "lr-inspect section 16" above). **Needs the Mac:** the official section 41 (`swift run -c release EngineReplayCLI --level-shift --preset full`),
     which may differ from Linux in the last bits (libm, B3).
   - **Questions for Roger** (recommendations): (1) keep RD-2 in shadow, no promotion now: yes, since its null alarm rate is about
     one per person-year; (2) next, the lr-inspect section on a copy of Roger's own store, to see how often it fires on real Apple
