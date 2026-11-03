@@ -1274,6 +1274,28 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
+  - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
+    questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
+    in principle; fresh seeds 20261102–04; the lab's CLOCK_SHIFT defect fixed first, in its own commit). Stage A starts.
+  - TS-5: fix the two latent export defects (refuse every `wellness-export-` marker on import; drop non-finite values from the
+    wellness export's monthly summaries), no format change; schemas for the backup's nested payloads come after the acute-gap
+    work; what a doctor or coach receives from the wellness export is decided after launch.
+  - CY-1: keep the person's own amplitude for the fever guard (2.73–4 bpm) and the window scaled to the cycle length; find a
+    tester for device check 80; CY-2 waits for that data.
+  - RD-2: stays in shadow; add its lr-inspect section (16) and read it on a copy of Roger's store; a long-term HRV signal for
+    SDNN-only watches waits for that.
+  - UI and animation: merge `claude/animation-main` into this branch now and validate it with the next Mac round;
+    `claude/player-smooth` after a Mac round of its own. Claude takes the fixes that need no taste call (a static pose stops
+    redrawing, Low Power Mode and thermal state, the focus-end hand-over off the main thread, signposts and an on-device
+    measurement, layout defects such as "Readin / g", Bold Text and the 11 pt minimum, CI for the figure tests); copy, button
+    style and art stay Roger's.
+  - Decision 15 (export file protection) waits for device check 77; the TS-6 follow-ups (G1 retried with a larger
+    population; V7a's wrist temperature) wait; the working notes record that the cloud session may run Mac rounds through
+    Roger's Remote Control environment.
+  - A TestFlight pilot of the Beta build: Roger has two testers to start with, one man and one woman.
+  - Not decided, Roger is thinking: (A) the merge of this branch into `main`; (B) the EU in the first release (individual
+    trader: an address or P.O. Box on the EU product pages) or not.
 - **Roger's decision of 3 November 2026: publish 1.0 under his own name** (individual Apple Developer account; he lives in
   Washington State, US). He weighed a single-member LLC (EU trader page shows the company's address instead of his, liability
   kept apart from personal assets, a company seller name) against its cost and paperwork, and chose to start as an individual
