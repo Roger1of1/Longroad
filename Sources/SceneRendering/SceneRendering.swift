@@ -24,6 +24,12 @@ import SwiftUI
 /// versioned engine): the start step after the focus-end stretch turns its foot in the air about a blended pivot near flat, so
 /// that foot moves by up to about 2 PSD px for a few frames and the knee no longer breaks its speed (557 px/s). Every other frame,
 /// every still and the widgets draw as in 3.3.0.
+///
+/// 3.5.0 (3 November 2026, the player and its pipeline ready for new animation): a posture change on the app screen (walking to
+/// reading, standing, running or resting and back) blends over half a second (`RigPoseSource`, the drawn pose as a skeleton mixed
+/// joint by joint with the walk) instead of cutting in one frame (the hip moved 16–48 PSD px). What each posture plays comes from
+/// the postures manifest (FigureRig's `FigurePostures`), whose bundled entries play what 3.4.0 played; every frame without a
+/// posture change, every still and the widgets draw as in 3.4.0 (`tools/figure-rig/app-probe`'s `release-poses` digests).
 public enum SceneRendering {
-    public static let version = "3.4.0"
+    public static let version = "3.5.0"
 }

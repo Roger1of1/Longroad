@@ -88,11 +88,13 @@ public struct FigurePostures: Sendable, Equatable {
 
     /// The bundled manifest (`Resources/postures.json`), its clips checked against the bundled clips (`checked(against:)`); the
     /// built-in one when it is missing or unreadable.
-    public static let bundled: FigurePostures = {
+    public static let bundled: FigurePostures = loadBundled()
+
+    private static func loadBundled() -> FigurePostures {
         guard let url = Bundle.module.url(forResource: "postures", withExtension: "json"), let data = try? Data(contentsOf: url),
               let read = try? FigurePostures(json: data) else { return builtIn }
         return read.checked(against: .bundled)
-    }()
+    }
 
     /// The plan for `posture` (a `Posture` raw value) of the figure drawn: its entry when the figure's art can be drawn, else the
     /// first figure whose art can be; walking's default is the walk, every other posture's the drawn pose.
