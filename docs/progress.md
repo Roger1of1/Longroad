@@ -1274,6 +1274,42 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Roger's decision of 3 November 2026: publish 1.0 under his own name** (individual Apple Developer account; he lives in
+  Washington State, US). He weighed a single-member LLC (EU trader page shows the company's address instead of his, liability
+  kept apart from personal assets, a company seller name) against its cost and paperwork, and chose to start as an individual
+  and revisit "once it earns money". Consequences: the privacy policy names him as the controller (his name and a contact
+  email); for the EU Digital Services Act an individual trader must show an address (a P.O. Box is accepted), a phone number
+  and an email on the EU product pages, so either use a P.O. Box or leave the EU out of the first release (release doc section 8
+  item 10, `research/2026-11-01-eu-launch-regulatory.md`). An individual account can later move to an organization (Apple
+  Developer Support, with a D-U-N-S number and a company website).
+- **UI and animation branches reviewed against the work branch (2 November 2026; read-only, nothing merged or pushed).** The
+  figure animation lives on two tips, `claude/animation-main` (Mac round green on `720b0f4e`) and `claude/player-smooth` (32
+  commits beyond it: smoothness, key poses from a sketch, GPU mesh phase 1, widget animation research; no Mac round yet); every
+  other `claude/*` animation or UI branch is contained in one of them. A trial merge of both into `421da007` in a scratch
+  worktree (`2cdaa1b7`) had one code conflict, `Tests/StorageTests/VitalsStoreCompactionTests.swift` (both sides fixed the same
+  zero-budget compaction test; this branch's fix, validated on Xcode 26.3 and 27.1, was kept), plus screenshots and progress
+  text; on Linux it passed `run.sh` (2,751 tests in 406 suites, exit 0) and `app-typecheck/run-all.sh` (status 0). Two
+  independent read-only reviews (claims spot-checked against code and screenshots) judged both at "strong beta, not yet top
+  industry level": the animation core (`FigureRig`: fixed 240 Hz step, deterministic, versioned clips) matches Spine, Rive and
+  Live2D runtimes, but Release shows little motion (only the walk is rigged; reading is a still; posture changes cut), nothing
+  is measured on an iPhone, the renderer re-cuts strips on the main thread under a `TimelineView` clock (no display link or
+  GPU mesh yet), it redraws a static pose 30 times a second and ignores Low Power Mode and thermal state, and the art is
+  interim. The UI's concept, honesty about uncertainty and accessibility foundations lead the category, but art and icon are
+  unfinished, layout defects show at the default text size ("Readin / g" on the walk rhythm screen), the Home verdict copy is
+  still marked as placeholder (`ActionConstants+Copy.swift`), the forecast is shown more precisely than its own scorecard
+  supports, and VoiceOver, the largest text sizes and the Live Activity are unchecked on a phone. Merging either branch into
+  this one, or into `main`, is Roger's decision; the recommended order is `animation-main` first, `player-smooth` after its own
+  Mac round.
+- **Mac round on `421da007` (2 November 2026, `cc1ae389`, Roger's Mac via Remote Control: macOS 15.7.7, Xcode 26.3): all
+  green.** Started from the cloud session in Roger's Remote Control environment (he allowed it the same day). `swift test` with
+  `DV_SLOW_TESTS=1`: 4,642 tests in 715 suites, 0 failures (1 known issue, the intermittent ST-3 history string row); app and
+  widget built in Debug, Release, Internal and Beta with 0 warnings; release harness clean in all three release configurations;
+  71 UI tests, 0 failures (1 skipped); 155 screenshots brought back. It covers everything merged since `main` at `c3f54b8d`:
+  the Apple acute-gap diagnosis (section 39), the TS-6 realism variants (section 40), TS-5's schemas (the Mac-only
+  `BackupContainerSchemaTests` and `ExportFormatContractTests` ran here for the first time), CY-1 (lr-inspect section 15) and
+  RD-2 (section 41). Not a failure: the test log warns that two `try? #require` lines in
+  `Tests/EngineReplayLabTests/FinalReplayTests.swift` (phase 7, unchanged since) are redundant. The official `--realism` runs
+  and the gate dumps follow in the same Mac session.
 - **RD-2: an online changepoint detector for unlabelled level shifts, in shadow (2 November 2026; the research report's
   recommendation 37, lane b; Apple first; no engine output change, nothing selected or adopted).** Level shifts nobody labels (a
   new Watch of the same model, a watchOS change in HRV aggregation, a move, a medication, a lasting fitness change) leave the
