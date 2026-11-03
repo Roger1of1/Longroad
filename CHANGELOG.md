@@ -69,9 +69,13 @@ and "RD-1".
   this format version and of any later one (a marker starting with `wellness-export-`, or the export's event), with the same
   "not a backup" message; and the wellness export drops non-finite values from its monthly summaries, trends and coverage as its
   CSV does, so one such value no longer stops the whole export. No format change.
+- TS-5 follow-up (3 November 2026): JSON Schemas for two of the payloads nested in a backup, the observation records per kind
+  (`docs/schemas/observation-payloads.schema.json`, dates since 2001) and the App Group values (`app-group-values.schema.json`),
+  with samples and tests against the production writers. Documents and tests only.
 
 ### Changed outputs
 
+- TS-5's nested payload schemas (3 November 2026): None (documents and tests only; no encoder or stored byte changed).
 - TS-5's export fixes (3 November 2026): None. The wellness export of finite inputs is byte for byte unchanged (186 exports
   and their CSVs, the same SHA-256 before and after, docs/progress.md), so Insights stays 1.3.0; an export with a non-finite
   value failed before and is now written without it. No stored byte, format version, member or golden test changed.

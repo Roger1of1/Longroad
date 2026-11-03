@@ -98,7 +98,7 @@
           "type": "string"
         },
         "payload": {
-          "description": "The record as the store keeps it: the JSON of the kind's VitalsCore type, written by `VitalsStore`'s plain JSONEncoder (its dates are Foundation's default, seconds since 2001-01-01T00:00:00Z, not the envelope's 1970 epoch).",
+          "description": "The record as the store keeps it: the JSON of the kind's VitalsCore type, written by `VitalsStore`'s plain JSONEncoder (its dates are Foundation's default, seconds since 2001-01-01T00:00:00Z, not the envelope's 1970 epoch). Its schema, per kind: docs/schemas/observation-payloads.schema.json.",
           "$ref": "#/$defs/bytes"
         },
         "observedAt": {
@@ -275,7 +275,7 @@
       }
     },
     "appState": {
-      "description": "`ExportEnvelope.AppState`. Each member is the App Group value's own bytes (Storage never decodes them); absent means the source device never stored that key, or stored bytes the app itself could not decode. On import a member that is absent or does not decode leaves the local value alone.",
+      "description": "`ExportEnvelope.AppState`. Each member is the App Group value's own bytes (Storage never decodes them); absent means the source device never stored that key, or stored bytes the app itself could not decode. On import a member that is absent or does not decode leaves the local value alone. The bytes' own schemas, per member: docs/schemas/app-group-values.schema.json.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

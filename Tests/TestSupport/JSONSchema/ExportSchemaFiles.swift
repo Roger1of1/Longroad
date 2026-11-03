@@ -13,6 +13,10 @@ public enum ExportSchemaFiles {
     public static let backupEnvelope = "backup-envelope.schema.json"
     /// The document inside a wellness export's one event (`WellnessExportFile`).
     public static let wellnessExport = "wellness-export.schema.json"
+    /// The JSON inside each raw observation's payload, per kind (TS-5, 3 November 2026).
+    public static let observationPayloads = "observation-payloads.schema.json"
+    /// The JSON inside the backup's App Group members, per member (TS-5, 3 November 2026).
+    public static let appGroupValues = "app-group-values.schema.json"
 
     /// Committed samples, one per format version the app writes or has written (`docs/schemas/examples/`).
     public enum Sample {
