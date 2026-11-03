@@ -377,9 +377,9 @@ extension ReplayReport {
         out += "- The device columns split the same people on both panels, so a difference that also shows on WHOOP-format data belongs "
             + "to the people who drew that watch, not to the watch.\n"
         out += "- Since phase 7 Task 15 the engine judges a night whose only R0 label is CLOCK_SHIFT against h × 1.25. This diagnosis "
-            + "follows the engine (`AcuteGapDiagnostics.contextMultiplier`; the run information checks it run by run). `CUSUMVariant` "
-            + "(table H) and `DayTrace.isOverThreshold` still use 1.5 on every R0 night, so their production rows can differ from the "
-            + "engine on a few runs; they are left as they are, because changing them would change existing sections.\n"
+            + "follows the engine (`AcuteGapDiagnostics.contextMultiplier`; the run information checks it run by run), and since 3 "
+            + "November 2026 so do `CUSUMVariant` (table H) and `DayTrace.isOverThreshold` (the preregistration's question 5); sections "
+            + "recorded before then used 1.5 on every R0 night there and stay as recorded.\n"
         out += "- No decision follows. Any change to the acute layer is an engine output change: it needs a preregistration committed "
             + "before its replay, Roger's decision, a ModelEngine version bump and new fingerprints.\n\n"
         return out

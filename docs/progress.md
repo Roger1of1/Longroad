@@ -4,7 +4,8 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
 
@@ -1465,6 +1466,90 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Apple acute-gap preregistration: the lab defect, then Stage A and its Linux preview (3 November 2026;
+  [the preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md), approved by Roger that day with every section 13
+  answer as recommended; section 12 item 2). Nothing is adopted: adoption is Roger's decision after the Mac run of the three seed
+  sets (an engine output change: ModelEngine 2.20.0, new Apple fingerprints, spec 7.1 and the Methods copy).**
+  - **Lab defect fixed in its own commit.** `CUSUMVariant` (table H's "current" row, said to equal the engine bit for bit) and
+    `DayTrace.isOverThreshold` judged a night whose only R0 label is CLOCK_SHIFT against h × 1.5, where the engine has used 1.25
+    since phase 7 Task 15. Both now take the engine's multiplier (`DayTrace.contextThresholdMultiplier`: the largest of the
+    night's R0 labels' `EngineParameters.Labels` multipliers, 1 without one; a hand-built R0 night without a named label keeps
+    1.5), and `AcuteGapDiagnostics.contextMultiplier` reads the same property. What reads them can move on runs with a
+    CLOCK_SHIFT-only night: table H, the bundles, T33d's AL rows, the null run's over-threshold counts and the ARL0 diagnostic.
+    Recorded sections of `docs/replay-results.md` stay as recorded; the next official replay section (42) carries the note.
+  - **Before and after (Linux):** `--preset smoke` and `--comparators --preset smoke` byte-identical (the smoke users have no
+    CLOCK_SHIFT-only night that moves a red or an over-threshold night); `--acute-gap --preset smoke` differs only in its note
+    AG10, which said the two "still use 1.5". `run.sh --filter EngineReplayLabTests`: 241 tests in 53 suites passed before and
+    after (`AcuteGapDiagnosticsTests.clockShiftMultiplier` now expects `CUSUMVariant` to confirm on the CLOCK_SHIFT night).
+  - **Stage A, the engine's parts (lab tunings; production unchanged bit for bit).** `AcuteTuning.apple: AppleAcuteParts`
+    (default `.production`, every part off), read only when `profile.nightSource == .appleWatch` (`applying(to:)`), so a
+    WHOOP-format profile ignores them (H1). The route (`AppleAcuteRoute`, stateless: M_t = the median sleeping RHR of rows
+    t−63…t−7 that are detector-eligible, carry an RHR and are clear of the baseline's exclusions as relabelled at night t, at
+    least 14; a row is elevated at RHR ≥ M_r + δ; the red fires once, on the night a run of 3 calendar-consecutive elevated rows
+    is reached) either replaces the confirmation's red (C1) or adds to it (C2), and its red resets the CUSUM like any red; the
+    co-gate (C3) opens a confirmation when the confirming row and the two before are elevated; C4a counts skin temperature on
+    R4 hot nights and C4b reads the two-night merged respiratory-rate z, with their own memory (`AppleGateMemory`, an optional
+    snapshot field that production never writes); C5 (`BaselineScale.fallbackWindowStart`) gives every acute channel rows
+    t−35…t−7 when t−21…t−7 holds fewer than 10 valid nights, in step 3 and in the calibration residuals alike; C6 takes 1.25 on
+    every R0 night; m scales each calibrated h on Apple only. Constants: `EngineParameters.AppleAcuteGap`.
+  - **Where the document leaves a detail open, the code reads it so (documented in the code; no grid, threshold, seed or rule
+    changed):** under C1 a confirmation with the gate open is neither red nor withheld (no reset), one with the gate shut is
+    still marked withheld; a route red clears that night's withheld mark (red and withheld stay exclusive); the route window
+    starts no earlier than row 0 and, per the document's parenthesis, the latest hardware change; C5's window starts no earlier
+    than row 0 and the luteal window still comes first; C4b's "night before" is row t − 1 (rows are calendar days); in the tie
+    rule a combination ranks after C1 (the document ranks only C4…C1); a combination family qualifies by having a feasible cell
+    gaining 2.0 points, and its component is the family's cell selected by the rule (for C2 or C3, the rule over both); (c)
+    applies R-P7-I20's same-sex WHOOP exception to all three items, with the same people's C0 WHOOP-format null run; the holdout
+    and fresh presets run C0 and the selected cell (the cells the confirmation compares), and do not run at all when the tuning
+    seeds select none (the seeds stay unread); the robustness rows run only for a cell that passes the selection and the
+    minimum gain. One departure from the letter, needed for the approved R-a′: section 5 says "no new data variant", written
+    when V7ar was the plan; R-a′ (V1a with wear not forced) runs V1a's data variant on V1a's person built with `forcedWear`
+    false (`RealismModel.apply`, as V7ar is V7a's), so it adds no data-variant case and no random stream.
+  - **Stage A, the lab.** `AppleAcuteGapCell` (C0 and the 20 cells with ids such as `C2-d6-m1.25`; C7 has no cell),
+    `AppleAcuteGapGrid` (per user and cell the engine on `.appleNull` and `.appleAcute`, and on `.null` and `.acute` for S2; the
+    combination step's cells; the robustness rows R-a′ and R-b for C0 and the selected cell) and `AppleAcuteGapSelection` (the
+    checks (a)–(e), the selection and its tie rules, the minimum gain, the combination step, the confirmation, R-a′). Section 42
+    (`ReplayReport.Section.appleAcuteGapGrid`, `-Holdout`, `-Fresh`; markers `replay-results-apple-acute-gap-grid`, `-holdout`,
+    `-fresh`; prefixes 42., 42h., 42f.): tables AA1 (every metric of section 7 per cell, with the paired gains and McNemar's
+    exact p), AA2 (the checks), AA3 (by sex, R-P7-I20), AA4 (by Apple Watch class), AA5 (38.AC4's look-alikes), AA6 (each
+    family interpolated at C0's rate), AA7 (the combination step), AA8 (the decision and a `Selected cell id` line), AA9 (the
+    robustness rows), AA10 (notes, including step 0's). CLI: `--apple-acute-gap --preset full|holdout|apple-gap-fresh|smoke`; the
+    confirmation presets read the selected id from the `--output` file's tuning section, or `--selected <id>`.
+  - **Checks:** S1, the three smoke reports byte-identical between step 0 and Stage A (and the plain one to the original); S2,
+    0 of 4,800 WHOOP-format runs of the 20 cells differ from C0's in the preview (and none in `AppleAcuteGapGridTests`); S3, every
+    fingerprint and golden test unchanged (`run.sh` green); S4, parallel equals sequential (`AppleAcuteGapGridTests.runs`); S0, C0
+    gives the recorded 1.73 red events and 247 of 574 clusters (and the Mac's official section 40 the same for P-Apple).
+    New tests: `AppleAcutePartsTests` (ModelEngine, 10: each part on hand-built rows, the route's and co-gate's rules, the gate
+    memory, the fallback window, C1 and C2 through the engine, C6 and m on Apple only, a WHOOP profile untouched, incremental =
+    full) and `AppleAcuteGapGridTests` (replay lab, 9: the registered grid, ids, the decision rule on hand-built tallies, the
+    engine's C4 cells against `CUSUMVariant` offline, S2, S4, R-a′'s person); `AcuteTuningParityTests` also checks that a
+    production snapshot has no `appleGateMemory` key.
+  - **Validation (Linux):** `run.sh`: 2,755 tests in 405 suites, exit 0, no failure, on the Stage A commit; after merging the
+    work branch at `1f5319ed`, 2,808 tests in 416 suites, exit 0, no failure.
+  - **Linux preview (informal; `docs/replay-previews-linux.md`, "3 November 2026: the Apple acute-gap grid"; tuning seeds, 120
+    users, 298.7 person-years, 39 minutes):** **no change.** Seven cells are feasible; the best, C4b (the two-night
+    respiratory-rate gate), gains 0.3 points (249 against 247 of 574 clusters), under the 2.0-point minimum, so no family enters
+    the combination step, the robustness rows do not run, and the holdout and fresh presets read no seed (their sections say so;
+    the fresh seeds 20261102–04 stay unseen). The near miss is C1 at δ 5 bpm, the plain three-night rule in place of the
+    confirmation's red: 53.7% (308/574, +10.6 points) at 1.71 red events against 1.73, precision 39.2% against 35.1%, failing only
+    the binding drinking constraint (e): 1.47 drinking-window red events against C0's 0.60 (87% of its null red nights follow
+    drinking on 2+ nights; C0 35%). The additive families gain at m = 1 (C2 up to +18.1, C5 +11.8, C3–C6 +2.4 to +3.1) but spend
+    red events beyond C0's; at the larger m they are back within budget without the gain (C3, C4, C6) or still over (C2, C5). No
+    decision is close to a boundary, so the Mac is expected to agree; the decision is Roger's after it. A follow-up that keeps the
+    plain rule's reach without its drinking runs would be a new preregistration with new seeds.
+  - **Official run (Roger's Mac, once this lane is in the work branch; the confirmation presets read the tuning section's
+    selected cell from `docs/replay-results.md`, so the order matters):**
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset full            --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset holdout         --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset apple-gap-fresh --output docs/replay-results.md
+    caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+    ```
+
+    Never for this work: a command that writes an existing section (37 by `--final`, 20.5 by the plain `--preset full`, 38 by
+    `--comparators`, 39 by `--acute-gap`; preregistration section 11).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
@@ -3402,9 +3487,10 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
-   - The Apple acute-gap preregistration draft (candidates C1–C7, the matched-budget rule, fresh seeds; five questions in its
-     section 13): [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md).
-     Nothing runs before his approval.
+   - The Apple acute-gap preregistration ([plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md)):
+     approved on 3 November 2026; Stage A and its Linux preview are done (top entry, "Apple acute-gap preregistration"): no change
+     on the tuning seeds. Next: the Mac run of the three presets (section 42, the commands in that entry), then Roger's decision by
+     section 9, and whether to preregister a follow-up for the plain rule without its drinking runs.
    - (Answered 2 November 2026, approved as recommended: RD-1's validation targets,
      [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
      probabilities stays a separate preregistration. The replay realism generator preregistration, approved the same day.)
@@ -3431,7 +3517,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
 6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
    measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted). Now cell C4b of the Apple
-   acute-gap preregistration draft (awaiting Roger).
+   acute-gap preregistration (approved 3 November 2026): in its Linux preview C4b is feasible but gains only 0.3 points on Apple
+   data (section 42), under the minimum.
 
 ## 6. Mac validation
 

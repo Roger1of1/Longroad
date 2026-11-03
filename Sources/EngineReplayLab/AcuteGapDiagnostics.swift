@@ -120,19 +120,15 @@ public enum AcuteGapDiagnostics {
     }
 
     /// The R0 multiplier the engine applied to the night's threshold: the largest of its R0 labels' multipliers
-    /// (`EngineParameters.Labels.thresholdMultiplier`: 1.5, CLOCK_SHIFT 1.25 since phase 7 Task 15), 1 without one.
-    /// `DayTrace.isOverThreshold` and `CUSUMVariant` use 1.5 on every R0 night, so on a night whose only R0 label is CLOCK_SHIFT they
-    /// differ from the engine; this diagnosis follows the engine.
+    /// (`EngineParameters.Labels.thresholdMultiplier`: 1.5, CLOCK_SHIFT 1.25 since phase 7 Task 15), 1 without one
+    /// (`DayTrace.contextThresholdMultiplier`, which `DayTrace.isOverThreshold` and `CUSUMVariant` follow since 3 November 2026).
     public static func contextMultiplier(_ day: DayTrace) -> Double {
-        guard day.hasContextLabel else { return 1 }
-        return EngineParameters.Labels.thresholdMultiplier(labels: day.labels, r0Labels: EngineParameters.AcuteRules.contextLabels)
-            ?? EngineParameters.AcuteRules.contextThresholdMultiplier
+        day.contextThresholdMultiplier
     }
 
     /// The night's statistic is over the threshold the engine applied (active layer, a residual, S > h × the R0 multiplier).
     public static func isOverThreshold(_ day: DayTrace) -> Bool {
-        guard day.layers.acuteCUSUM, day.cusumResidual != nil else { return false }
-        return day.cusumStatistic > day.threshold * contextMultiplier(day)
+        day.isOverThreshold
     }
 
     /// The secondary gate's evidence at `index`: the night and the `secondaryGateNights − 1` nights before, respiratory-rate z ≥ 2

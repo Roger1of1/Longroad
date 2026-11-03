@@ -85,10 +85,10 @@ struct AcuteGapDiagnosticsTests {
         #expect(Self.reds(days, .production) == CUSUMVariant.current.redRows(in: days))
     }
 
-    @Test("A night whose only R0 label is CLOCK_SHIFT is judged against h × 1.25, as the engine does (CUSUMVariant uses 1.5)")
+    @Test("A night whose only R0 label is CLOCK_SHIFT is judged against h × 1.25, as the engine does, here, in CUSUMVariant and in DayTrace")
     func clockShiftMultiplier() {
         // Night 0 (h = 1): S = 1.5, over. Night 1 (h = 2.2): S = 3.0, over 2.2 × 1.25 = 2.75 but not over 2.2 × 1.5 = 3.3, so the
-        // engine confirms on night 1; under 1.5 the run breaks there and night 2 (S = 4.5) is over only once in a row.
+        // engine confirms on night 1; under 1.5 the run would break there and night 2 (S = 4.5) would be over only once in a row.
         func days(_ labels: Set<ContextLabel>) -> [DayTrace] {
             [
                 Self.day(0, threshold: 1, respiratoryZ: 2.2), Self.day(1, threshold: 2.2, labels: labels, context: true),
@@ -96,12 +96,18 @@ struct AcuteGapDiagnosticsTests {
             ]
         }
         #expect(Self.reds(days([.clockShift]), .production) == [1])
-        #expect(CUSUMVariant.current.redRows(in: days([.clockShift])).isEmpty)
+        // The lab defect fixed on 3 November 2026 (the preregistration's question 5): CUSUMVariant used 1.5 here and found no red.
+        #expect(CUSUMVariant.current.redRows(in: days([.clockShift])) == [1])
+        #expect(Self.day(1, threshold: 2.2, labels: [.clockShift], context: true, statistic: 3.0).isOverThreshold)
+        #expect(!Self.day(1, threshold: 2.2, labels: [.clockShift, .weekend], context: true, statistic: 3.0).isOverThreshold)
         // With WEEKEND as well the larger multiplier, 1.5, applies.
         #expect(Self.reds(days([.clockShift, .weekend]), .production).isEmpty)
+        #expect(CUSUMVariant.current.redRows(in: days([.clockShift, .weekend])).isEmpty)
         #expect(AcuteGapDiagnostics.contextMultiplier(Self.day(0, labels: [.clockShift], context: true)) == 1.25)
         #expect(AcuteGapDiagnostics.contextMultiplier(Self.day(0, labels: [.luteal], context: true)) == 1.5)
         #expect(AcuteGapDiagnostics.contextMultiplier(Self.day(0)) == 1)
+        // A hand-built R0 night without a named R0 label keeps 1.5.
+        #expect(Self.day(0, context: true).contextThresholdMultiplier == 1.5)
     }
 
     // MARK: - Miss stages and breaks

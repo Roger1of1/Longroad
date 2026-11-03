@@ -4,7 +4,9 @@ import VitalsCore
 
 /// 确认层的反事实变体：在同一份逐日轨迹上离线重算 CUSUM，量「改某个参数会怎样」，不改引擎。
 ///
-/// 重算规则与 `UnivariateCUSUM.step` + `EngineRunner` 第 5 步逐条对应：S = max(0, S + z − k)；越阈 = S > h × R0 倍数；
+/// 重算规则与 `UnivariateCUSUM.step` + `EngineRunner` 第 5 步逐条对应：S = max(0, S + z − k)；越阈 = S > h × R0 倍数
+///（the engine's multiplier: 1.5, CLOCK_SHIFT alone 1.25, `DayTrace.contextThresholdMultiplier`; before 3 November 2026 this used 1.5 on
+/// every R0 night, the defect the Apple acute-gap diagnosis found）；
 /// 连续 `confirmationNights` 个观测夜越阈为确认成立（缺失夜打断连续），再过次要通道门（2.2.0）为红；红色后清零；
 /// 门没开不报、不清零；缺失夜不动统计量、连续缺失 >14 夜清零；当天第 0 步重置或 R3 撤销簇在 CUSUM 步之前清零
 /// （`DayTrace.resetBeforeStep`）。`current` 与引擎逐位一致（测试钉住），所以其它变体的差别只来自被改的那一项。
@@ -147,7 +149,8 @@ public struct CUSUMVariant: Sendable, Hashable {
                 if let z = residual(day, scale: scale) {
                     missing = 0
                     statistic = max(0, statistic + z - k)
-                    let multiplier = day.hasContextLabel ? EngineParameters.AcuteRules.contextThresholdMultiplier : 1
+                    // The engine's R0 multiplier (CLOCK_SHIFT alone 1.25; `DayTrace.contextThresholdMultiplier`, since 3 November 2026).
+                    let multiplier = day.contextThresholdMultiplier
                     var threshold = day.threshold
                     if let floor = fallbackThreshold, day.activePhi == 0 {
                         threshold = max(threshold, floor)
