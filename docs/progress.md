@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
 
@@ -1465,6 +1465,90 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **UI defects that need no taste call (3 November 2026; Roger's approval of the same day: "Claude takes the fixes that need no
+  taste call … layout defects such as 'Readin / g', Bold Text and the 11 pt minimum"; copy, button style, colours, type and art
+  stay Roger's).** Each claim of the UI review was checked in code before any change; the design system (tokens, text styles,
+  cards) is unchanged.
+  - **Words broken mid-word.** In the walk-rhythm rows (`App/Settings/RhythmSettingsScreen.swift:190–204`) and the "Night data"
+    row (`App/Settings/NightSourceRow.swift:55, 70`) the name sat at the same layout priority as the dotted leader, which
+    stretches without limit, so the two split what the stepper or the choices left and the name got about half: "Readin / g",
+    "Walk / break", "走动 / 段", "Night / data", "夜间 / 数据" at the default size. The name now ranks between the control (1) and
+    the leader (0), `RuledRow`'s existing rule (`nameLayoutPriority`, 0.5); in the rhythm row the minutes never wrap
+    (`fixedSize`) and a changed row's "Default 50" goes under the name when both do not fit (`LabelStampLayout`,
+    `RhythmSettingsScreen.swift:227–266`; a row at its default is laid out as before). No other mid-word break was found in the
+    46 screenshots looked at (every settings, onboarding, detail, sheet and Home state in English or Chinese or both; "short- /
+    term" breaks at its hyphen, Chinese verdicts such as "正在取回你的历史 / 数据" between words).
+  - **The focus session's entry below the fold.** Under the 428-pt picture and the verdict, the session entry's timer shape sat
+    under the actions strip on a 402 × 874 pt screen, with scroll indicators hidden (`focus_*`, `segmentRating_*`). When the entry
+    comes up (a session starts, or Home opens on one) and when its stretch changes, Home now scrolls the entry's foot just above
+    the footer (`App/Home/HomePage.swift:96–120, 202, 368–370`; anchor `home.session`), the way opening Notes scrolls the verdict
+    up (mock D): no card moves, nothing is resized, and where everything fits nothing scrolls. About 70 pt of sky goes above the
+    fold on a 6.1–6.3" iPhone. The locked Home's session card (`LockedHomePage`) is unchanged.
+  - **The alert card that pushes the picture down** (`landingAcute_*`) and **the two card insets** (Settings, onboarding and the
+    paywall at 16–386 pt with the icon inside the card; detail, check-in and session-end sheets at 56–386 pt with the icon on the
+    sheet) need Roger's call: questions 1 and 3 below. The yellow-pad README names both inset values, each for its own context
+    (Home cards 16–386, detail cards 56–386), and no record says which one Settings takes.
+  - **Bold Text.** `NotebookFont` picks faces by PostScript name, which the system never makes heavier, and nothing read
+    `legibilityWeight` (verified). Now `notebookText` and a new `notebookFont(_:)` read the role for the environment's weight
+    (`Shared/Notebook/NotebookTextStyle.swift:216–264`, `NotebookFont.role(for:_:)` and the task-local `boldText` at
+    `Shared/Notebook/NotebookFont.swift:43–56`): Alegreya Sans Regular → Medium, Reddit Mono Light → Regular
+    (`Face.bolder`, `NotebookFont.swift:211–228`); the faces with no heavier bundled sibling stay as they are (question 4). Every
+    `.font(NotebookFont.…)` in App, Shared and Widget became `.notebookFont(…)`, the Live Activity's weather word included, except
+    two words interpolated into a sentence that must stay `Text` (Medium, unaffected). D-UI-10 records the mapping.
+  - **Text below 11 pt.** The time stamps and page numbers were 10.5 pt (`NotebookFont.stamp`), now 11
+    (`NotebookFont.swift:201`); every other role was already 11 or more. Recorded in D-UI-10.
+  - **Plurals.** Verified: "1 stretches" does not occur. `SessionFactsRow.swift:133` already says "One stretch" / "一段" for one,
+    and every other count before a plural noun in the catalog is an engine constant of 2 or more (the 28-night chart's count is
+    one point per night, always 28). Nothing needed a plural form; a guard keeps it so (below), and the catalog checks
+    (`StringCatalogFile.stringUnit(of:)`, `XcodeCatalogTests`, `tools/strings.py`) now read a value with plural forms by its
+    `other` form, so the first plural variation does not break them.
+  - **Charts that say what they show.** Each detail chart kept its label (what it is) and gained a VoiceOver value in its own
+    numbers (`App/Home/Detail/DetailCharts.swift:40, 220, 307, 467`, each built in its `spokenValue` just below): the slope's
+    7-night line from its first to its last night ("7-night average: 44 ms on Oct 5, 46 ms on Nov 1"), the weekly body age from
+    its first to its last week with the age the dashed line marks, today's steps and where today's pace leads by bedtime, and
+    the forecast strip's stretches as Home words them ("Clear until 8:11 PM, cloudy until 2:01 AM, …",
+    `ReadoutText.weatherUntil` joined by `scene.summary.join.spoken`). Five new catalog keys (`detail.slope.chart.a11yValue`, `detail.bodyAge.chart.a11yValue` and
+    `.age`, `detail.road.chart.a11yValue` and `.pace`), plain words in both languages. No `AXChartDescriptor` (Audio Graphs):
+    its Swift 6 isolation cannot be checked on Linux, and the values cover what VoiceOver needs first.
+  - **Guards.** `UITests/LayoutDefectTests.swift` (Mac): in en and zh-Hans at the default size, every walk-rhythm row's name and
+    minutes (`settings.rhythm.rowLabel`) and the "Night data" name (`settings.nightSource.title`) are less than 0.75 of the
+    height of a 44-pt neighbour (a stepper key, `settings.rhythm.stepperKey`; a choice), i.e. one line (the 2 November
+    layout's two-line names, about 40 pt, would fail it); and in a focus session the session entry ends above the actions
+    strip. On Linux:
+    `NotebookTextStyleTests.rolesAreAtLeastElevenPoints` (every role ≥ 11 pt) and `.boldTextReachesTheFaces`;
+    `DynamicTypeSourceGuardTests` allows `.font(NotebookFont.` only in the two files above; `CatalogCountNounTests`: every English
+    count before a plural noun has plural forms or a listed reason it is never 1, and the list has no dead entries.
+  - **Validation (Linux):** `tools/linux-check/run.sh` 2,738 tests in 404 suites, exit 0, no failure;
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only
+    the 6 known Linux-only UITests errors, none in `LayoutDefectTests`; new stubs: SwiftUI's `LegibilityWeight` and
+    `legibilityWeight`, XCTest's `XCTAssertLessThan`); `tools/strings.py check` and `selftest` pass.
+  - **Needs the Mac:** the build and zero warnings for the new `@TaskLocal` and the modifiers; `LayoutDefectTests`; the audit
+    (`testWalkRhythm`, `testSettings`, `testFocus`). **Screenshots that should change** in the next round: `settings-rhythm_*`
+    (every name on one line), `settings_*` and `settings-purchase_*` ("Night data" on one line), `focus_*` and `segmentRating_*`
+    (the session entry whole above the strip, the date and the top of the sky scrolled up); every shot with a time stamp or
+    page number shows it 0.5 pt larger (detail and sheet headers, onboarding "Page N", "From Health", check-in, session end,
+    paywall, Methods' § numbers). Bold Text, the chart values and the Live Activity are checked on a device (VoiceOver,
+    Settings › Accessibility › Bold Text).
+  - **Questions for Roger** (unanswered ones follow the recommendation):
+    1. The strain-alert card sits above the picture and pushes it down until only the figure's head shows above the strip
+       (`landingAcute_*`). (a) Lay the card over the picture, under the header, as the mock did ("an index card laid on the
+       page: read it, answer, and it's gone"; an earlier review moved it inline because, laid over the whole page, it covered
+       the header's Settings key and date); (b) put it under the picture; (c) leave it. **Recommend (a).**
+    2. Focus: Home now scrolls the session entry into view, about 70 pt of sky going above the fold. The alternative is a
+       shorter picture during a session. **Recommend keeping the scroll.**
+    3. Card insets: keep the two, as a rule (a card that holds its own icons, on Home, Settings, onboarding and the paywall:
+       16–386 pt; a sheet whose icon sits on the sheet, the detail, check-in and session-end sheets: 56–386 pt), or move one
+       side to the other's. **Recommend keeping two, recorded as that rule.**
+    4. Bold Text reaches the Regular and Light faces only. Bundling Alegreya Sans Bold, Alegreya Sans SC Bold and Reddit Mono
+       Medium (the same OFL families) would make titles, labels, buttons and values heavier too. **Recommend adding them before
+       launch.**
+    5. Left as found, each a taste or art call: copy (the placeholder verdicts, "Sat 95 min, HR a bit high", "How do you feel?"
+       twice on the alert); the primary buttons' weight on the paywall and in onboarding; the Settings root's "‹ Home" against
+       the sheets' ×; the hat and backpack still on the rating and walk icons; the app icon's dark, clear and tinted versions;
+       the forecast to the minute ("Clear until 2:44 PM"); body age's "older than your peers" wording; the sketch figure across
+       the margin rule; the pencil ring crossing "Steady" on the slope page; Alegreya's old-style numerals inside Chinese text;
+       dark mode turning a clear midday sky to dusk; the system date picker on the WHOOP device-changes page. **Recommend
+       one batch** for copy, the primary button and the ring, the rest with the illustrator's art.
 - **Official TS-6 realism runs on Roger's Mac (`bb81c6f6`, 2 November 2026, the Mac round session through Remote Control, after
   the close-out on `421da007`).** `EngineReplayCLI --realism` with the presets apple, apple-holdout, full and holdout wrote
   sections 40a, 40ah, 40 and 40h of `docs/replay-results.md` (183, 183, 430 and 431 s). At the digits shown they equal the Linux

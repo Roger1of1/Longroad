@@ -183,6 +183,8 @@ enum AccessibilityID {
         static let languageRow = "settings.languageRow"
         static let methodsLink = "settings.methodsLink"
         static let nightSource = "settings.nightSource"
+        /// The "Night data" row's name (`LayoutDefectTests`: one line at the default text size, 2 November 2026's "Night / data").
+        static let nightSourceTitle = "settings.nightSource.title"
         static let notificationPermission = "settings.notificationPermission"
         /// 备份口令弹层页头的关闭键（Field Notebook）。
         static let passphraseClose = "settings.passphraseClose"
@@ -200,7 +202,13 @@ enum AccessibilityID {
         static let rhrScreen = "settings.rhrScreen"
         static let vo2Page = "settings.vo2Page"
         static let vo2Screen = "settings.vo2Screen"
+        /// Each walk-rhythm row's name and minutes, read as one element ("Reading, 40 min"; `LayoutDefectTests`: one line at the
+        /// default text size, 2 November 2026's "Readin / g").
+        static let rhythmRowLabel = "settings.rhythm.rowLabel"
         static let rhythmScreen = "settings.rhythmScreen"
+        /// Each key of the walk-rhythm steppers (Shorter, Longer): 44 pt tall at every text size, `LayoutDefectTests`' one-line
+        /// reference.
+        static let rhythmStepperKey = "settings.rhythm.stepperKey"
         static let rhythmTable = "settings.rhythmTable"
         static let sceneFocus = "settings.sceneFocus"
         static let screen = "settings.screen"

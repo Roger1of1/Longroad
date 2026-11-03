@@ -31,7 +31,7 @@ struct DiagnosticsSheet: View {
                             .notebookText(.fine)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(verbatim: report)
-                            .font(NotebookFont.fact)
+                            .notebookFont(NotebookFont.fact)
                             .foregroundStyle(NotebookColor.ink.color)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)

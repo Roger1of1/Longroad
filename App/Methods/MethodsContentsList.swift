@@ -136,14 +136,14 @@ private struct MethodsContentsRowLabel: View {
 
     private var titleText: some View {
         title
-            .font(NotebookFont.lead)
+            .notebookFont(NotebookFont.lead)
             .foregroundStyle(NotebookColor.ink.color)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var numberText: some View {
         Text(number, format: .number)
-            .font(NotebookFont.fact)
+            .notebookFont(NotebookFont.fact)
             .foregroundStyle(NotebookColor.ink3.color)
     }
 }

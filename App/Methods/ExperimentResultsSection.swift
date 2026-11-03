@@ -81,11 +81,11 @@ private struct ExperimentFactorRow: View {
     private var nameBlock: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: ExperimentCopy.factorName(factor.factor, language: language))
-                .font(NotebookFont.emphasis)
+                .notebookFont(NotebookFont.emphasis)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
             Text("methods.experiment.options \(optionMinutes.low) \(optionMinutes.high)")
-                .font(NotebookFont.legend)
+                .notebookFont(NotebookFont.legend)
                 .foregroundStyle(NotebookColor.ink2.color)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -93,7 +93,7 @@ private struct ExperimentFactorRow: View {
 
     private var statusText: some View {
         Text(verbatim: ExperimentCopy.status(factor, language: language))
-            .font(NotebookFont.emphasis)
+            .notebookFont(NotebookFont.emphasis)
             .foregroundStyle(NotebookColor.ink.color)
             .fixedSize(horizontal: false, vertical: true)
     }

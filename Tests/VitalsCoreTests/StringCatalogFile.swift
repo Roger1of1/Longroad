@@ -52,7 +52,7 @@ struct StringCatalogFile {
             let localizations = entry["localizations"] as? [String: Any] ?? [:]
             func unit(_ language: String) -> Unit? {
                 let localization = localizations[language] as? [String: Any]
-                guard let stringUnit = localization?["stringUnit"] as? [String: Any],
+                guard let stringUnit = Self.stringUnit(of: localization),
                       let value = stringUnit["value"] as? String, let state = stringUnit["state"] as? String else { return nil }
                 return Unit(value: value, state: state)
             }
@@ -61,6 +61,14 @@ struct StringCatalogFile {
             )
         }
         self.entries = entries
+    }
+
+    /// A localization's string unit: its `stringUnit`, or for a value with plural forms (`variations.plural`, 3 November 2026)
+    /// the `other` form, which every language has and which carries the same placeholders; the checks run on it.
+    static func stringUnit(of localization: [String: Any]?) -> [String: Any]? {
+        if let unit = localization?["stringUnit"] as? [String: Any] { return unit }
+        let plural = (localization?["variations"] as? [String: Any])?["plural"] as? [String: Any]
+        return (plural?["other"] as? [String: Any])?["stringUnit"] as? [String: Any]
     }
 
     var semanticEntries: [Entry] {

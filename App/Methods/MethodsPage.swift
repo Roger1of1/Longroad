@@ -112,11 +112,11 @@ private struct MethodsEpigraph: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: text)
-                .font(NotebookFont.epigraph)
+                .notebookFont(NotebookFont.epigraph)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: source)
-                .font(NotebookFont.captionLabel)
+                .notebookFont(NotebookFont.captionLabel)
                 .foregroundStyle(NotebookColor.ink2.color)
                 .fixedSize(horizontal: false, vertical: true)
         }

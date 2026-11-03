@@ -91,28 +91,42 @@ struct HomePage: View {
         ScrollViewReader { proxy in
             page
                 .onChange(of: notesExpanded) { _, isOpen in
-                    if isOpen { scrollToVerdict(proxy) }
+                    if isOpen { scroll(proxy, to: Self.verdictAnchor, anchor: .top) }
+                }
+                .onChange(of: sessionScrollRequests) {
+                    scroll(proxy, to: Self.sessionAnchor, anchor: .bottom)
                 }
                 .onAppear {
                     // Home can appear with Notes already open (the DEBUG `homeMore` screen opens it while Home is still
                     // being set up), when `onChange` does not fire.
-                    if notesExpanded { scrollToVerdict(proxy) }
+                    if notesExpanded { scroll(proxy, to: Self.verdictAnchor, anchor: .top) }
                 }
         }
     }
+
+    /// Counts the times the session entry came up or changed its stretch (`HomeBody.onSessionShown`); each one scrolls the
+    /// entry into view.
+    @State private var sessionScrollRequests: Int = 0
 
     /// Opening Notes scrolls the verdict's piece to the top (mock D), so the summary, the toggle and the entries it unfolded are
     /// on screen above the footer rather than under it.
     fileprivate static let verdictAnchor: String = "home.verdict"
 
-    /// Scrolls once the unfolded entries are laid out: in the update that inserts them the page is not yet tall enough to bring
-    /// the verdict up (Mac close-out of 26 October 2026: the Notes shot still showed the picture and the entries under the footer).
-    private func scrollToVerdict(_ proxy: ScrollViewProxy) {
+    /// When the session entry comes up (a session starts, or Home opens on one) and when its stretch changes (reading to the walk
+    /// break and back), the page scrolls the entry's foot just above the footer (3 November 2026). Under the 428-pt picture and
+    /// the verdict, the entry's timer shape sat below the fold on a 6.1-6.3" iPhone, with no scroll indicator to say so (Mac
+    /// round of 2 November 2026, `focus_en`, `segmentRating_en`). The page scrolls only as far as the entry needs, the order and
+    /// sizes unchanged, as opening Notes does; where everything fits, nothing moves.
+    fileprivate static let sessionAnchor: String = "home.session"
+
+    /// Scrolls once what it brings up is laid out: in the update that inserts it the page is not yet tall enough (Mac close-out
+    /// of 26 October 2026: the Notes shot still showed the picture and the entries under the footer).
+    private func scroll(_ proxy: ScrollViewProxy, to anchorID: String, anchor: UnitPoint) {
         let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.35)
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(150))
             withAnimation(animation) {
-                proxy.scrollTo(Self.verdictAnchor, anchor: .top)
+                proxy.scrollTo(anchorID, anchor: anchor)
             }
         }
     }
@@ -185,7 +199,7 @@ struct HomePage: View {
     private func homeBody(at date: Date) -> HomeBody {
         HomeBody(
             state: homeFrame(date), notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop,
-            noted: noted, actions: actions
+            noted: noted, actions: actions, onSessionShown: { sessionScrollRequests += 1 }
         )
     }
 }
@@ -298,6 +312,8 @@ private struct HomeBody: View {
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// The session entry came up or changed its stretch (Home scrolls it into view, `HomePage.sessionAnchor`).
+    let onSessionShown: () -> Void
 
     /// VoiceOver moves to the first entry when the toggle opens the section (the toggle's value says it is open).
     @AccessibilityFocusState private var firstEntryFocused: Bool
@@ -353,6 +369,9 @@ private struct HomeBody: View {
                     onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
                 )
                 .padding(.top, 6)
+                .id(HomePage.sessionAnchor)
+                .onAppear(perform: onSessionShown)
+                .onChange(of: HomeFrame.stage(of: panel)) { onSessionShown() }
             }
             if state.layout.showsNotes {
                 HomeNotesToggle(isExpanded: notesExpanded, action: toggleNotes)

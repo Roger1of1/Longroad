@@ -124,7 +124,7 @@ private struct PassphraseField<Field: View>: View {
                 .notebookText(.factLabel)
                 .accessibilityHidden(true)
             field
-                .font(NotebookFont.lead)
+                .notebookFont(NotebookFont.lead)
                 .foregroundStyle(NotebookColor.ink.color)
                 .padding(.vertical, 8)
                 .frame(minHeight: NotebookMetrics.minimumHitTarget)

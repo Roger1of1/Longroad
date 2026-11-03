@@ -85,6 +85,39 @@ struct NotebookTextStyleTests {
         }
     }
 
+    /// Every role's size at the default text size (`static var <role>: Font { face(…, size: <n>, …) }` and the lining roles).
+    static func roleSizes() throws -> [String: Double] {
+        let pattern = #"static var (\w+): (?:Font|LiningRole) \{ (?:face|LiningRole)\(\.\w+, size: ([0-9.]+), relativeTo: \.\w+\) \}"#
+        let pairs = matches(pattern, in: try source(fontSource))
+        return Dictionary(pairs.compactMap { pair in Double(pair[1]).map { (pair[0], $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Apple's minimum text size is 11 pt at the default text size (Human Interface Guidelines, Typography). The time stamps were
+    /// 10.5 pt, the mock's size, until 3 November 2026; every role now starts at 11 or more and grows with Dynamic Type.
+    @Test("Every NotebookFont role is at least 11 pt at the default text size")
+    func rolesAreAtLeastElevenPoints() throws {
+        let sizes = try Self.roleSizes()
+        let roles = try Self.fontRoles()
+        #expect(!sizes.isEmpty && Set(sizes.keys) == Set(roles.keys), "Sizes parsed for \(sizes.count) of \(roles.count) roles (adjust the pattern if the layout changed)")
+        for (role, size) in sizes.sorted(by: { $0.key < $1.key }) {
+            #expect(size >= 11, "\(role): \(size) pt is below Apple's 11-pt minimum")
+        }
+    }
+
+    /// Bold Text: the modifiers that set a role read it for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`),
+    /// and the face lookup takes the heavier face inside that scope. Source check: the app's Swift builds only on the Mac.
+    @Test("Bold Text: notebookText and notebookFont read their role for the legibility weight, and the face follows it")
+    func boldTextReachesTheFaces() throws {
+        let style = try Self.source(Self.styleSource)
+        let font = try Self.source(Self.fontSource)
+        #expect(style.components(separatedBy: "@Environment(\\.legibilityWeight)").count - 1 == 2,
+                "NotebookTextModifier and NotebookFontModifier each read the legibility weight")
+        #expect(style.components(separatedBy: "NotebookFont.role(for: legibilityWeight").count - 1 == 2,
+                "both read their role through NotebookFont.role(for:_:)")
+        #expect(font.contains("Font.custom(face.legible(bold: boldText).rawValue"), "face(_:size:relativeTo:) takes the Bold Text face")
+        #expect(font.contains("face.legible(bold: NotebookFont.boldText).rawValue"), "the lining roles take the Bold Text face")
+    }
+
     /// A style drawn with lining figures (`NotebookTextStyle.lining`) names the same lining role as its `font`, and every style whose
     /// `font` is a lining role draws it with lining figures: `NotebookTextModifier` scales the role's size with the style's text
     /// style, which the test above ties to the role's.

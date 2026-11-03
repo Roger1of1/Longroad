@@ -103,7 +103,8 @@ enum ReadoutText {
         }
     }
 
-    private static func weatherUntil(_ weather: Weather, date: Date) -> Text {
+    /// 「Clear until 2:10 PM」(the weather title, and each stretch the forecast chart speaks).
+    static func weatherUntil(_ weather: Weather, date: Date) -> Text {
         switch weather {
         case .clear: Text("home.weather.until.clear \(date, format: .dateTime.hour().minute())")
         case .cloudy: Text("home.weather.until.cloudy \(date, format: .dateTime.hour().minute())")

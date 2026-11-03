@@ -576,6 +576,42 @@
         }
       }
     },
+    "detail.bodyAge.chart.a11yValue %lld %@ %lld %@" : {
+      "comment" : "VoiceOver value of the weekly body-age chart: the first and last weeks' values with their dates (no birth year: the values are the difference from peers).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld on %2$@, %3$lld on %4$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 是 %1$lld，%4$@ 是 %3$lld"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.chart.a11yValue.age %lld %@ %lld %@ %lld" : {
+      "comment" : "VoiceOver value of the weekly body-age chart: the first and last weeks' body age with their dates, then the actual age the dashed line marks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld on %2$@, %3$lld on %4$@; your age %5$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 是 %1$lld，%4$@ 是 %3$lld；你的年龄 %5$lld"
+          }
+        }
+      }
+    },
     "detail.bodyAge.chart.hidden" : {
       "comment" : "Words on the veiled chart.",
       "extractionState" : "manual",
@@ -1926,6 +1962,42 @@
         }
       }
     },
+    "detail.road.chart.a11yValue %@ %@" : {
+      "comment" : "VoiceOver value of today's steps chart: steps so far (a formatted number) and the time of the latest point.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ steps by %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到 %2$@ 走了 %1$@ 步"
+          }
+        }
+      }
+    },
+    "detail.road.chart.a11yValue.pace %@ %@ %@ %@" : {
+      "comment" : "VoiceOver value of today's steps chart with the dashed projection: steps so far and their time, then where today's pace leads and when (bedtime).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ steps by %2$@; about %3$@ by %4$@ at today's pace"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到 %2$@ 走了 %1$@ 步；按今天的步速，到 %4$@ 约 %3$@ 步"
+          }
+        }
+      }
+    },
     "detail.road.chart.title" : {
       "comment" : "Section heading over the steps chart.",
       "extractionState" : "manual",
@@ -2192,6 +2264,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近 %lld 晚每晚的心率变异性，带滚动均值与你的平常范围"
+          }
+        }
+      }
+    },
+    "detail.slope.chart.a11yValue %lld %lld %@ %lld %@" : {
+      "comment" : "VoiceOver value of the slope's 28-night chart: the rolling line's first and last values with their nights (short dates).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld-night average: %2$lld ms on %3$@, %4$lld ms on %5$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 晚均值：%3$@ %2$lld 毫秒，%5$@ %4$lld 毫秒"
           }
         }
       }
