@@ -127,6 +127,11 @@ and "RD-1".
   and `EngineSnapshot`: no engine output, ModelEngine version (2.19.0), `PlatformFingerprint` value, golden or existing replay
   section, preset or random stream changed (the existing `--preset smoke` report is byte-identical). `UserReplay.run` gains an
   optional `readingShift` whose nil default leaves every existing run bitwise unchanged.
+- Replay lab, a lab defect (the Apple acute-gap preregistration's question 5, approved on 3 November 2026): `CUSUMVariant` and
+  `DayTrace.isOverThreshold` use the engine's R0 multiplier (1.25 on a night whose only R0 label is CLOCK_SHIFT, not 1.5). No
+  engine output changed. Future runs of table H, the bundles, T33d's AL rows and the over-threshold counts can move on runs with
+  such a night; recorded sections stay as recorded. The `--preset smoke` and `--comparators --preset smoke` reports are
+  byte-identical; `--acute-gap --preset smoke` changes only in its AG10 note.
 - Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 

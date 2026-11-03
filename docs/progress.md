@@ -1369,6 +1369,19 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **Apple acute-gap preregistration: the lab defect first (3 November 2026; approved answer 5 of
+  [the preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md); lab only, no engine change).**
+  - **Lab defect fixed in its own commit.** `CUSUMVariant` (table H's "current" row, said to equal the engine bit for bit) and
+    `DayTrace.isOverThreshold` judged a night whose only R0 label is CLOCK_SHIFT against h × 1.5, where the engine has used 1.25
+    since phase 7 Task 15. Both now take the engine's multiplier (`DayTrace.contextThresholdMultiplier`: the largest of the
+    night's R0 labels' `EngineParameters.Labels` multipliers, 1 without one; a hand-built R0 night without a named label keeps
+    1.5), and `AcuteGapDiagnostics.contextMultiplier` reads the same property. What reads them can move on runs with a
+    CLOCK_SHIFT-only night: table H, the bundles, T33d's AL rows, the null run's over-threshold counts and the ARL0 diagnostic.
+    Recorded sections of `docs/replay-results.md` stay as recorded; the next official replay section (42) carries the note.
+  - **Before and after (Linux):** `--preset smoke` and `--comparators --preset smoke` byte-identical (the smoke users have no
+    CLOCK_SHIFT-only night that moves a red or an over-threshold night); `--acute-gap --preset smoke` differs only in its note
+    AG10, which said the two "still use 1.5". `run.sh --filter EngineReplayLabTests`: 241 tests in 53 suites passed before and
+    after (`AcuteGapDiagnosticsTests.clockShiftMultiplier` now expects `CUSUMVariant` to confirm on the CLOCK_SHIFT night).
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
