@@ -1,7 +1,7 @@
 #!/bin/bash
 # Step 4: UI framework stubs (CoreGraphics, UniformTypeIdentifiers, CoreText, AppIntents, ActivityKit, UserNotifications,
 # BackgroundTasks, MetricKit, StoreKit, SwiftUI, WidgetKit), then SceneRendering and WidgetCore from real sources with full
-# body type-checking.
+# body type-checking, and SceneRenderingTests.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
@@ -42,7 +42,8 @@ MODE=5 emit XCTest "$U/XCTest.swift" || stop
 MODE=5 emit ImageIO "$U/ImageIO.swift" || stop
 
 status=0
-SKIP=1 emit SceneRendering $(src SceneRendering) "$HERE/stubs/BundleModule.swift" || status=1
+# Emitted for testing too, so that SceneRenderingTests' `@testable import` type-checks below (3 November 2026).
+SKIP=1 emit SceneRendering -enable-testing $(src SceneRendering) "$HERE/stubs/BundleModule.swift" || status=1
 # Full bodies of the watercolor renderer (24 October 2026): typecheck only, against the module just emitted.
 "$SW" -typecheck -parse-as-library -swift-version 6 -I "$M" -module-name SceneRenderingFull $(src SceneRendering) "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-full.log" 2>&1
 rc_full=$?
@@ -60,5 +61,16 @@ for pass in full debug; do
     grep -E '^(/|<unknown>).*(error|warning):' "$log" | sort -u | awk 'NR <= 40'
     if [ "${!rc_var}" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
 done
+# SceneRenderingTests (Mac-only; 3 November 2026, with the figure's Metal path and its pixel tests): type-checked against the
+# stubs with Swift Testing, as `swift test` builds them on the Mac (DEBUG).
+find "$WT/Tests/SceneRenderingTests" -name '*.swift' | sort > "$G/scene-tests.list"
+"$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" -module-name SceneRenderingTests $(cat "$G/scene-tests.list") \
+    > "$LOG/SceneRenderingTests.log" 2>&1
+rc_tests=$?
+errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/SceneRenderingTests.log")
+warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/SceneRenderingTests.log")
+echo "-- SceneRenderingTests: rc=$rc_tests errors=$errors warnings=$warnings"
+grep -E '^(/|<unknown>).*(error|warning):' "$LOG/SceneRenderingTests.log" | sort -u | awk 'NR <= 40'
+if [ "$rc_tests" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
 emit WidgetCore $(src WidgetCore) || status=1
 exit $status

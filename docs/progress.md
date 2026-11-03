@@ -1480,6 +1480,12 @@ docs) were traced through their callers; each fix below was checked against the 
     `presentedTime`, `FigureMetal` signposts; `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
     mirrored dispatch in `RigPoseSource+Mesh.swift`); one `if` in `WatercolorFigureLayer`. App probe `check` holds mesh frames to
     strips on every branch: passed.
+  - **Type-checked on Linux, Mac-only to run:** Metal and QuartzCore stubs (`tools/linux-check/app-typecheck/stubs/`), UIKit
+    re-exporting QuartzCore, `UIViewRepresentable`, `displayScale` and `ImageRenderer` stubs; `build-ui.sh` type-checks every
+    SceneRenderingTests file and `silcheck.sh packages` runs SceneRendering through the SIL diagnostics (0 errors, 0 warnings).
+    `FigureMetalRenderingTests`: which figures the path draws, a frame's request and placement against the `Canvas` path's, mesh
+    parity, and 9 poses' pixels (Metal offscreen against `ImageRenderer` over `WatercolorFigure` at @3x, tolerances pinned, numbers
+    printed as `[figure-metal]`, diff images with `LONGROAD_FIGURE_DIFF_DIR`); `SceneFrameLogTests.presented`.
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable

@@ -25,9 +25,10 @@ python3 tools/linux-check/app-typecheck/missing.py       # rough list of identif
 logs, default `.build/app-typecheck`, git-ignored) and `SWIFTC`. `run-all.sh` exits 0 only when every step is clean;
 read `$OUT/logs/` for details.
 
-Steps: `build-real.sh` (the pure packages, API only), `build-sys.sh` (system stubs and the lower Mac-only packages, API
-only; `prep-storage.py` expands the SwiftData macros), `build-upper.sh` (AppCore and AppPresentation, full bodies),
-`build-ui.sh` (UI stubs, SceneRendering with full bodies, WidgetCore), `typecheck.sh` (App and Widget in Debug,
+Steps: `build-real.sh` (the pure packages, API only), `build-sys.sh` (system stubs, Metal and QuartzCore among them, and the
+lower Mac-only packages, API only; `prep-storage.py` expands the SwiftData macros), `build-upper.sh` (AppCore and
+AppPresentation, full bodies), `build-ui.sh` (UI stubs, SceneRendering with full bodies, SceneRenderingTests against Swift
+Testing, WidgetCore), `typecheck.sh` (App and Widget in Debug,
 Release, Internal and Beta, each with that configuration's compilation conditions from `project.yml`; UITests; `preview.py`
 turns `#Preview` blocks into functions), `silcheck.sh`.
 
@@ -41,6 +42,13 @@ turns `#Preview` blocks into functions), `silcheck.sh`.
 - Stubs follow the iOS 26 SDK, including `@MainActor` on `View`, `App`, `Widget` and UIKit classes, and the SDK's
   interpolation rules (`Logger` messages, `LocalizedStringKey`, `String.LocalizationValue`), which are real compile
   errors on the Mac.
+
+The figure's Metal path (3 November 2026, the GPU mesh plan's phase P2): `stubs/Metal.swift` and `stubs/QuartzCore.swift`
+hold the device, buffers, textures, pipeline and encoders, `CAMetalLayer`, `CADisplayLink` and `CACurrentMediaTime()`; UIKit
+re-exports QuartzCore, as the SDK's does, and `stubs/ui/SwiftUIMore4.swift` adds `UIViewRepresentable`, `displayScale` and
+`ImageRenderer`. With them `canImport(Metal)`, `canImport(QuartzCore)` and `canImport(UIKit)` are true here, so the iOS-only
+`FigureMetalView` is checked too. Code that needs the Objective-C runtime (the display link's target and selector) sits under
+`#if _runtime(_ObjC)` and is read, not compiled, on Linux.
 
 ## Limits
 
