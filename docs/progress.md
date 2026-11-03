@@ -1465,6 +1465,14 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **GPU mesh, phase P2: the Metal path behind a DEBUG switch (3 November 2026; Roger: the player ready at top industry level
+  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md)). In progress.** Release is unchanged.
+  - **The pure draw list and playback rules (FigureRig, tested on Linux):** `FigureMeshArt.drawList` turns a `FigureMeshFrame` into
+    the vertices (16-byte `FigureMeshVertex`) and the draw calls a GPU takes, by `FigureDrawing.draw`'s rules (hidden, not finite
+    or without an image draws nothing; an attachment of that part with an image, else the part's own; a rigid part's attachment as
+    a quad over its own rect); `FigureClipTransform` into clip space; `FigureMesh.frame(rigid:)` for the drawn pose;
+    `FigurePlaybackClock` (host time to the scene clock, monotonic, re-anchored at each resume), `FigurePlaybackGate` (the pause
+    rules) and `FigureRedraw`. `MeshDrawListTests` (8) and `PlaybackTests` (6).
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
   - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
