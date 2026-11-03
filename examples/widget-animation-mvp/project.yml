@@ -62,6 +62,36 @@ targets:
           - Longroad2DRun28-Regular.ttf
           - Longroad2DRun29-Regular.ttf
           - LongroadBlink-Regular.ttf
+          - LRFigure0-Regular.ttf
+          - LRFigure1-Regular.ttf
+          - LRFigure2-Regular.ttf
+          - LRFigure3-Regular.ttf
+          - LRFigure4-Regular.ttf
+          - LRFigure5-Regular.ttf
+          - LRFigure6-Regular.ttf
+          - LRFigure7-Regular.ttf
+          - LRFigure8-Regular.ttf
+          - LRFigure9-Regular.ttf
+          - LRFigure10-Regular.ttf
+          - LRFigure11-Regular.ttf
+          - LRFigure12-Regular.ttf
+          - LRFigure13-Regular.ttf
+          - LRFigure14-Regular.ttf
+          - LRFigure15-Regular.ttf
+          - LRFigure16-Regular.ttf
+          - LRFigure17-Regular.ttf
+          - LRFigure18-Regular.ttf
+          - LRFigure19-Regular.ttf
+          - LRFigure20-Regular.ttf
+          - LRFigure21-Regular.ttf
+          - LRFigure22-Regular.ttf
+          - LRFigure23-Regular.ttf
+          - LRFigure24-Regular.ttf
+          - LRFigure25-Regular.ttf
+          - LRFigure26-Regular.ttf
+          - LRFigure27-Regular.ttf
+          - LRFigure28-Regular.ttf
+          - LRFigure29-Regular.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.roger1of1.longroad.runnerlab

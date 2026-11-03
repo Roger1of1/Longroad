@@ -25,7 +25,8 @@ import SwiftUI
 /// 见 `sampleLanding`）。
 /// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
 /// The figure's actions on Home's picture (DEBUG only, 31 October 2026): `-DVFigureClip <clip>`, `-DVFigureDirector YES`,
-/// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`.
+/// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`. The moving figure's frame pacing (DEBUG only,
+/// 1 November 2026): `-DVFrameLog YES` or `-DVFrameLog <seconds>`, see `frameLog`.
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -154,6 +155,28 @@ enum DebugLaunchScreen: String {
             return SceneFigurePreview.triggers(freezeAt: freezeAt)
         }
         return nil
+    }
+    #endif
+
+    #if DEBUG
+    /// The moving figure's frame-pacing log on Home's picture (the smooth-player research, item 1, step A): every draw of the
+    /// figure's `Canvas` is recorded with `CACurrentMediaTime()` and the `TimelineView` date it was posed at, and a summary is
+    /// printed to the console every 20 seconds of drawing (or every `<seconds>`): the histogram of the intervals between draws,
+    /// the share within 2 ms of 33.3 ms, the hitch time, and how the dates' spacing differs from the draws' (`SceneFrameLog`).
+    /// It changes nothing the figure draws or when (Roger's 30 fps cap stays):
+    ///
+    ///     -DVFrameLog YES                   a summary every 20 s of drawing
+    ///     -DVFrameLog 10                    every 10 s
+    ///
+    ///     xcrun simctl launch --console booted com.longroad.app -DVUITest homeCalibrated -DVFrameLog YES
+    ///
+    /// With `-DVFigureClip sit_idle` too, the actions' frames are measured instead of the walk's. Release builds compile none of
+    /// it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFrameLog` is inert without them).
+    static var frameLog: SceneFrameLog? {
+        let defaults: UserDefaults = .standard
+        guard let value = defaults.string(forKey: "DVFrameLog") else { return nil }
+        if let seconds = Double(value), seconds > 0 { return SceneFrameLog(window: seconds) }
+        return defaults.bool(forKey: "DVFrameLog") ? SceneFrameLog() : nil
     }
     #endif
 

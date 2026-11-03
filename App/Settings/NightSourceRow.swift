@@ -52,6 +52,7 @@ struct NightSourceRow: View {
         } else {
             HStack(alignment: .center, spacing: 6) {
                 titleText
+                    .layoutPriority(Self.titleLayoutPriority)
                 DottedLeader()
                     .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
                     .frame(minWidth: 10, maxWidth: .infinity)
@@ -63,11 +64,18 @@ struct NightSourceRow: View {
         }
     }
 
+    /// The name's layout priority on the line: below the two choices' 1, above the leader's 0 (`RuledRow`'s rule). At the
+    /// leader's rank the two shared what the choices left, and "Night data" wrapped to "Night / data" (Chinese "夜间 / 数据")
+    /// beside a leader 86 pt long at the default text size (Mac round of 2 November 2026, `settings_en`, `settings_zh-Hans`).
+    private static var titleLayoutPriority: Double { 0.5 }
+
+    /// The row's name; `settings.nightSource.title` for the UI tests' one-line check (`LayoutDefectTests`).
     private var titleText: some View {
         Text("settings.nightData.title")
-            .font(NotebookFont.lead)
+            .notebookFont(NotebookFont.lead)
             .foregroundStyle(NotebookColor.ink.color)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(AccessibilityID.Settings.nightSourceTitle)
     }
 
     private var choices: some View {
@@ -126,7 +134,7 @@ private struct RingChoiceButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(NotebookFont.emphasis)
+            .notebookFont(NotebookFont.emphasis)
             .foregroundStyle(isChosen ? NotebookColor.ink.color : NotebookColor.pen.color)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 9)

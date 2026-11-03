@@ -11,6 +11,8 @@ function createGraphEditor(E, cv, chanEl, barEl) {
   const cx = cv.getContext('2d');
   let w = 0, hh = 0;
   const ui = E.ui, FPS = E.FPS, hit = E.COARSE ? 15 : 9;
+  // Format version 4: a cyclic loop's seam keys take their slope across the wrap, as the player samples them (rig.js clipSeam)
+  const seam = () => clipSeam(E.clip);
 
   // ---------- Channels ----------
   const numericRows = () => channelRows(E.clip, E.K.MOVES, ui.feet).filter(r => !r.step);
@@ -30,7 +32,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
     const keys = keysOf(r); if (!keys.length) return { mid: 0, half: 1 };
     const end = Math.max(E.clip.duration, keys[keys.length - 1].t);
     let lo = Infinity, hi = -Infinity;
-    for (let j = 0; j <= 160; j++) { const v = sampleKeys(keys, end * j / 160); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    for (let j = 0; j <= 160; j++) { const v = sampleKeys(keys, end * j / 160, seam()); lo = Math.min(lo, v); hi = Math.max(hi, v); }
     for (const k of keys) { lo = Math.min(lo, k.v); hi = Math.max(hi, k.v); }
     const minHalf = r.kind === 'rot' ? 2 : 0.02;
     return { mid: (lo + hi) / 2, half: Math.max(minHalf, (hi - lo) / 2) };
@@ -39,7 +41,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
   // Plot units: the value itself, or normalised to -1..1 (each curve its own range)
   const toN = (r, v, R) => g.norm ? (v - R[pathId(r.path)].mid) / R[pathId(r.path)].half : v;
   const fromN = (r, n, R) => g.norm ? n * R[pathId(r.path)].half + R[pathId(r.path)].mid : n;
-  const derivative = (keys, t) => { const d = 1 / 480; return (sampleKeys(keys, t + d) - sampleKeys(keys, t - d)) / (2 * d); };
+  const derivative = (keys, t) => { const d = 1 / 480; return (sampleKeys(keys, t + d, seam()) - sampleKeys(keys, t - d, seam())) / (2 * d); };
 
   // ---------- View ----------
   const X = t => M.l + (t - g.view.t0) / (g.view.t1 - g.view.t0) * (w - M.l - M.r);
@@ -51,7 +53,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
     let lo = Infinity, hi = -Infinity;
     for (const r of rows) {
       const keys = keysOf(r);
-      for (let j = 0; j <= 200; j++) { const t = end * j / 200, n = g.vel ? velN(r, keys, t, R) : toN(r, sampleKeys(keys, t), R); lo = Math.min(lo, n); hi = Math.max(hi, n); }
+      for (let j = 0; j <= 200; j++) { const t = end * j / 200, n = g.vel ? velN(r, keys, t, R) : toN(r, sampleKeys(keys, t, seam()), R); lo = Math.min(lo, n); hi = Math.max(hi, n); }
     }
     if (!(hi > lo)) { lo = -1; hi = 1; }
     const pad = (hi - lo) * 0.1, tp = end * 0.03 + 1 / FPS;
@@ -73,7 +75,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
     if (e === 'linear') return [1 / 3, 1 / 3, 2 / 3, 2 / 3];
     const dv = b.v - a.v, hseg = b.t - a.t;
     if (Math.abs(dv) < 1e-9) return [1 / 3, 0, 2 / 3, 1];
-    return [1 / 3, keyTangent(keys, i) * hseg / (3 * dv), 2 / 3, 1 - keyTangent(keys, i + 1) * hseg / (3 * dv)];
+    return [1 / 3, keyTangent(keys, i, seam()) * hseg / (3 * dv), 2 / 3, 1 - keyTangent(keys, i + 1, seam()) * hseg / (3 * dv)];
   }
   const r4 = x => Math.round(x * 10000) / 10000;
   function handlePoints(keys, i) {   // the out handle of key i and the in handle of key i + 1, in (t, v)
@@ -113,7 +115,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
         const t = keys[i].t;
         if (keys[i - 1].ease === 'hold' && Math.abs(keys[i].v - keys[i - 1].v) > 1e-9) { out.push({ r, t, kind: 'jump' }); continue; }
         if (keys[i].ease === 'hold') continue;
-        const vl = (sampleKeys(keys, t) - sampleKeys(keys, t - d)) / d, vr = (sampleKeys(keys, t + d) - sampleKeys(keys, t)) / d;
+        const vl = (sampleKeys(keys, t, seam()) - sampleKeys(keys, t - d, seam())) / d, vr = (sampleKeys(keys, t + d, seam()) - sampleKeys(keys, t, seam())) / d;
         if (Math.abs(vr - vl) > Math.max(thr, 0.5 * Math.max(Math.abs(vl), Math.abs(vr)))) out.push({ r, t, kind: 'kink', dv: vr - vl });
       }
       const end = keys[keys.length - 1].t, n = Math.max(30, Math.round(end * 60)), sp = [];
@@ -165,7 +167,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
       const keys = keysOf(r), col = colorOf(r);
       cx.strokeStyle = col; cx.lineWidth = 1.8; cx.beginPath();
       const n = Math.max(2, Math.round((X(t1) - X(t0)) / 2));
-      for (let j = 0; j <= n; j++) { const t = t0 + (t1 - t0) * j / n, y = Y(g.vel ? velN(r, keys, t, R) : toN(r, sampleKeys(keys, t), R)); j ? cx.lineTo(X(t), y) : cx.moveTo(X(t), y); }
+      for (let j = 0; j <= n; j++) { const t = t0 + (t1 - t0) * j / n, y = Y(g.vel ? velN(r, keys, t, R) : toN(r, sampleKeys(keys, t, seam()), R)); j ? cx.lineTo(X(t), y) : cx.moveTo(X(t), y); }
       cx.stroke();
     }
     // Keys and, for selected keys, their handles
@@ -191,7 +193,7 @@ function createGraphEditor(E, cv, chanEl, barEl) {
     g.spikes = findSpikes(rows);
     cx.strokeStyle = css('--bad'); cx.lineWidth = 2;
     for (const s of g.spikes) {
-      const keys = keysOf(s.r), x = X(s.t), y = Y(g.vel ? velN(s.r, keys, s.t, R) : toN(s.r, sampleKeys(keys, s.t), R));
+      const keys = keysOf(s.r), x = X(s.t), y = Y(g.vel ? velN(s.r, keys, s.t, R) : toN(s.r, sampleKeys(keys, s.t, seam()), R));
       cx.beginPath(); cx.arc(x, y, 9, 0, Math.PI * 2); cx.stroke();
       cx.beginPath(); cx.moveTo(x, hh - M.b); cx.lineTo(x, hh - M.b - 7); cx.stroke();
     }

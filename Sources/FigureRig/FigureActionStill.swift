@@ -1,7 +1,7 @@
 import Foundation
 
 /// A clip's pose at one of its times, without the clock: for widgets, Reduce Motion and previews (the lab's `evalStatic`, the
-/// action editor's pose).
+/// action editor's pose), with a version 5 clip's deformations at that time.
 public struct FigureActionStill: Sendable, Equatable {
     /// The first PSD's 20 parts, every part once, back to front in the clip's draw order, each with its attachment. Figure
     /// space's origin is the ground under the root (`FigureOrigin`): the still stand's hip, at the clip's start.
@@ -19,7 +19,7 @@ public struct FigureActionStill: Sendable, Equatable {
 
 extension FigureActionPlayer {
     /// `clip` at its time `t` (s) over the still stand at the origin (the lab's `evalStatic`, rig v2 and format versions 1 to
-    /// 3): no clock, no springs, no breathing or blinks, no walk; the stand's feet pinned where the stand means them (the clip's
+    /// 5): no clock, no springs, no breathing or blinks, no walk; the stand's feet pinned where the stand means them (the clip's
     /// own `pins` and the legs it owns free them). An unkeyed IK channel captures the clip's own pose where that effector's
     /// activation began (a relative foot target: the stand's foot there). `seat`: lab units, as `FigureActionPlayer.seat`; nil
     /// uses the seat the clip was authored with. `front`: the stand's front foot (0 near, 1 far), which also names the feet of
@@ -41,11 +41,13 @@ extension FigureActionPlayer {
     }
 
     /// The still's frame (lab space: the still stand's root at x = 0) and the player whose spaces and layout made it.
+    /// `c2Weights`: the posing player's option of that name (its gap fades pose stills as it plays).
     static func stillFrame(
-        of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double
+        of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double,
+        c2Weights: Bool = false
     ) -> (PlayerFrame, FigureActionPlayer) {
         var player = FigureActionPlayer(
-            parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false),
+            parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false, c2Weights: c2Weights),
             stripTolerance: stripTolerance
         )
         if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = clip.stageSeat }
@@ -106,11 +108,13 @@ struct StillEvaluation {
 
     /// The target's sample at `t` (weight clamped to 0…1, as the player samples it), at full instance weight.
     func sample(_ e: FigureClip.Effector, _ target: FigureClip.Target, at t: Double) -> TargetSample {
-        let weight = min(1, max(0, FigureClip.value(of: target.weight, at: t)))
+        let seam = clip.seam
+        let weight = min(1, max(0, FigureClip.value(of: target.weight, at: t, seam: seam, weight: player.options.c2Weights)))
         return TargetSample(
             effector: e, space: target.space, clipWeight: weight,
-            x: target.x.map { FigureClip.value(of: $0, at: t) }, y: target.y.map { FigureClip.value(of: $0, at: t) },
-            roll: target.roll.map { FigureClip.value(of: $0, at: t) }, rot: target.rot.map { FigureClip.value(of: $0, at: t) },
+            x: target.x.map { FigureClip.value(of: $0, at: t, seam: seam) }, y: target.y.map { FigureClip.value(of: $0, at: t, seam: seam) },
+            roll: target.roll.map { FigureClip.value(of: $0, at: t, seam: seam) },
+            rot: target.rot.map { FigureClip.value(of: $0, at: t, seam: seam) },
             reach: target.reach, fold: target.fold, eyes: target.eyes, relative: target.relative == true,
             track: 0, instance: 0, weight: weight
         )
@@ -118,8 +122,8 @@ struct StillEvaluation {
 
     /// When the effector's current activation began (the lab's `activationStart`): the start of the run of positive weight
     /// that holds `t` (0 when it runs from the start), or nil when the weight at `t` is not positive.
-    static func activationStart(_ keys: [FigureClip.Key], _ t: Double) -> Double? {
-        guard FigureClip.value(of: keys, at: t) > 0 else { return nil }
+    static func activationStart(_ keys: [FigureClip.Key], _ t: Double, seam: FigureClip.Loop? = nil, c2Weights: Bool = false) -> Double? {
+        guard FigureClip.value(of: keys, at: t, seam: seam, weight: c2Weights) > 0 else { return nil }
         var start = 0.0
         for (i, k) in keys.enumerated() where k.t <= t && k.v <= 0 {
             start = k.ease == .hold && i + 1 < keys.count ? keys[i + 1].t : k.t
@@ -142,7 +146,7 @@ struct StillEvaluation {
         -> (origin: SpaceOrigin, x: Double, y: Double, roll: Double)? {
         let e = s.effector, spec = targets.first { $0.effector == e }!.target
         if needsCapture(s) && captures[e.index] == nil {
-            guard let start = Self.activationStart(spec.weight, t), let origin = player.origin(s.space, anchorX: 0, p, j) else { return nil }
+            guard let start = Self.activationStart(spec.weight, t, seam: clip.seam, c2Weights: player.options.c2Weights), let origin = player.origin(s.space, anchorX: 0, p, j) else { return nil }
             if abs(start - t) < 1e-9 || upto == e {
                 captures[e.index] = player.capture(s, origin, p, j)
             } else if case .capture(let held) = pose(at: start, upto: e) {
@@ -182,8 +186,9 @@ struct StillEvaluation {
         typealias C = ChannelPose
         let additive = clip.clip.mode == .additive
         var p = base
-        for (c, keys) in clip.channels {
-            let v = FigureClip.value(of: keys, at: t), m = clip.channelMask[c]
+        let lagIK = clip.overlapWeights(targets, at: t, c2Weights: player.options.c2Weights)
+        for (n, (c, keys)) in clip.channels.enumerated() {
+            let v = FigureClip.value(of: keys, at: clip.time(n, at: t, ik: lagIK, wrapped: false), seam: clip.seam), m = clip.channelMask[c]
             p[c] = additive ? base[c] + (reference.map { v - $0[c] } ?? v) * m : RigMath.lerp(base[c], v, m)
         }
         let samples = targets.map { sample($0.effector, $0.target, at: t) }
@@ -197,20 +202,21 @@ struct StillEvaluation {
         }
         var j = ClipKinematics.forward(p, tangent: player.tangent)
         let th = player.parameters.slopeDegrees
-        let locks = pins.map { (side: $0.side, value: min(1, max(0, FigureClip.value(of: $0.keys, at: t))), weight: 1.0) }
+        let c2 = player.options.c2Weights
+        let locks = pins.map { (side: $0.side, value: min(1, max(0, FigureClip.value(of: $0.keys, at: t, seam: clip.seam, weight: c2))), weight: 1.0) }
         for i in 0...1 {
             let c = contacts[i]
             var w = 1 - max(own[FigureClip.Bone.thigh(i).index], own[FigureClip.Bone.shin(i).index])
             for lock in locks where lock.side == i { w = RigMath.lerp(w, lock.value, lock.weight) }
             guard w > 0 else { continue }
-            let foot = ClipKinematics.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th)
+            let foot = ClipKinematics.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th, ground: player.tangent)
             ClipKinematics.leg(&j, i, to: foot, weight: w, soft: PlayerTuning.legSoft)
         }
         for s in samples where s.effector.isFoot && active(s) {
             if upto == s.effector { return capture(s, p, j) }
             guard let tg = resolve(s, at: t, p, j, upto: upto) else { continue }
             let q = player.world(tg.origin, tg.x, tg.y)
-            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: player.supportAngle(s.space))
+            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: player.supportAngle(s.space), ground: player.tangent)
             ClipKinematics.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: PlayerTuning.legSoft)
         }
         // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.
@@ -246,7 +252,12 @@ struct StillEvaluation {
             if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
         }
         let order = clip.clip.order.isEmpty ? nil : FigureClip.value(of: clip.clip.order, at: t)
+        // Version 5: the clip's deformations at its full weight.
+        var deform: [String: [DeformTerm]]?
+        if !clip.deforms.isEmpty {
+            deform = Dictionary(uniqueKeysWithValues: clip.deformations(at: t, ik: lagIK, wrapped: false, weight: 1).map { ($0.part, $0.terms) })
+        }
         return .frame(PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps, blink: nil,
-                                  look: look, drawOrder: order, walkShare: 0, springs: .defaults))
+                                  look: look, drawOrder: order, walkShare: 0, springs: .defaults, deform: deform))
     }
 }

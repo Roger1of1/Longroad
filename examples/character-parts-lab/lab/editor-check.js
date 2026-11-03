@@ -144,14 +144,16 @@ function checkClip(clip, ctx) {
     edge(fr => fr.J.leg[i].pitch < th - 55, `${side}脚尖蹬得太狠：鞋会往里折`, `foot${i}`);
   }
   edge(fr => Math.abs(fr.S['head.rot'] + fr.S['neck.rot']) > 42, '头转得多：脖子的接缝可能露出来', 'neck');
-  // Velocity kinks at keys (a key where the speed changes abruptly; smooth keys never do)
+  // Velocity kinks at keys (a key where the speed changes abruptly; smooth keys never do). Format version 4: a cyclic loop's seam keys
+  // take their slope across the wrap, as the player samples them
+  const seam = clip.loop && clip.loop.cyclic === true ? clip.loop : null;
   for (const tr of tracks) {
     if (!tr.num || tr.keys.length < 3 || tr.path[2] === 'weight') continue;
     const isRot = tr.path[2] === 'rot' || tr.path[2] === 'roll', thr = isRot ? 60 : 0.4, d = 1 / 240;
     for (let j = 1; j < tr.keys.length - 1; j++) {
       const k = tr.keys[j], p = tr.keys[j - 1];
       if (p.ease === 'hold' || k.ease === 'hold') continue;
-      const vl = (R.sampleKeys(tr.keys, k.t) - R.sampleKeys(tr.keys, k.t - d)) / d, vr = (R.sampleKeys(tr.keys, k.t + d) - R.sampleKeys(tr.keys, k.t)) / d;
+      const vl = (R.sampleKeys(tr.keys, k.t, seam) - R.sampleKeys(tr.keys, k.t - d, seam)) / d, vr = (R.sampleKeys(tr.keys, k.t + d, seam) - R.sampleKeys(tr.keys, k.t, seam)) / d;
       if (Math.abs(vr - vl) > Math.max(thr, 0.6 * Math.max(Math.abs(vl), Math.abs(vr)))) {
         const name = tr.path[0] === 'bones' ? bn(tr.path[1]) : tr.path.join('.');
         add('info', 'kink', `${name}在第 ${Math.round(k.t * FPS)} 帧速度突变（${vl.toFixed(0)} → ${vr.toFixed(0)}${isRot ? '°' : ''}/秒）`, Math.round(k.t * FPS), undefined, { bone: tr.path[0] === 'bones' ? tr.path[1] : null });
@@ -164,8 +166,8 @@ function checkClip(clip, ctx) {
     const bad = [];
     for (const tr of tracks) {
       if (!tr.num) continue;
-      const a = R.sampleKeys(tr.keys, clip.loop.start), b = R.sampleKeys(tr.keys, clip.loop.end), isRot = tr.path[2] === 'rot' || tr.path[2] === 'roll';
-      const sa = (R.sampleKeys(tr.keys, clip.loop.start + 1 / 240) - a) * 240, sb = (b - R.sampleKeys(tr.keys, clip.loop.end - 1 / 240)) * 240;
+      const a = R.sampleKeys(tr.keys, clip.loop.start, seam), b = R.sampleKeys(tr.keys, clip.loop.end, seam), isRot = tr.path[2] === 'rot' || tr.path[2] === 'roll';
+      const sa = (R.sampleKeys(tr.keys, clip.loop.start + 1 / 240, seam) - a) * 240, sb = (b - R.sampleKeys(tr.keys, clip.loop.end - 1 / 240, seam)) * 240;
       if (Math.abs(a - b) > (isRot ? 0.5 : 0.005) || Math.abs(sa - sb) > (isRot ? 25 : 0.2)) bad.push(tr.path[0] === 'bones' ? bn(tr.path[1]) : tr.path.join('.'));
     }
     if (bad.length) add('warn', 'loopSeam', `循环接缝会跳：${[...new Set(bad)].join('、')}（结尾的值或速度和开头不一样）`, Math.round(clip.loop.end * FPS));

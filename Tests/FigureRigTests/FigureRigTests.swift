@@ -145,3 +145,28 @@ struct FigureRigTests {
         }
     }
 }
+
+/// Blending two walks (`FigureRigFrame`, SceneRendering's change of body, spirit or slope while the figure walks).
+@Suite("FigureRig frames")
+struct FigureRigFrameTests {
+
+    @Test("a rig's own frame is its skeleton (about its origin); a blend runs from one frame to the other, joint by joint")
+    func blend() {
+        var a = FigureRig(parameters: WalkParameters(), time: 0)
+        var b = FigureRig(parameters: WalkParameters(labBody: 2, labSpirit: 2, slopeDegrees: 11), time: 0.3)
+        a.advance(to: 5)
+        b.advance(to: 5)
+        // The same joints in figure space (the shift to the origin rounds in the last bits, so a tile on the edge of its split
+        // tolerance may be cut otherwise: the frame draws the same skeleton, not always the same strips).
+        let own = a.frame().figureJoints, joints = a.joints()
+        #expect(abs(own.head.x - joints.head.x) < 1e-9 && abs(own.head.y - joints.head.y) < 1e-9)
+        #expect(abs(own.legs[1].ankle.x - joints.legs[1].ankle.x) < 1e-9 && abs(own.arms[0].hand.y - joints.arms[0].hand.y) < 1e-9)
+        #expect(a.pose(a.frame()).parts.map(\.part) == a.pose().parts.map(\.part))
+        let start = a.frame(), end = b.frame()
+        #expect(start.blended(to: end, weight: 0) == start)
+        #expect(abs(start.blended(to: end, weight: 1).figureJoints.head.x - end.figureJoints.head.x) < 1e-9)
+        #expect(start.blended(to: end, weight: .nan) == start.blended(to: end, weight: 1))
+        let half = start.blended(to: end, weight: 0.5).figureJoints
+        #expect(abs(half.hip.y - (start.figureJoints.hip.y + end.figureJoints.hip.y) / 2) < 1e-9)
+    }
+}

@@ -2,7 +2,8 @@
 """Create asset metadata. project.yml declares the bundled fonts for both targets.
 
 Without arguments this keeps the original behaviour for the single installed bank: poster and app
-icon from Resources/Frames/runner-00.png, and a check that project.yml declares all 31 fonts.
+icon from Resources/Frames/runner-00.png, and a check that project.yml declares all 31 runner fonts (and the Figure Overlay
+test's 30, when present).
 
 With --catalog (written by `bake_runner_fonts.py --banks`) it prepares a multi-bank build:
 
@@ -41,7 +42,9 @@ def legacy():
     (icon / 'Contents.json').write_text(json.dumps({**metadata, 'images': [{'filename': 'AppIcon.png', 'idiom': 'universal', 'platform': 'ios', 'size': '1024x1024'}]}, indent=2))
     fonts = sorted(p.name for p in (root / 'Resources' / 'Fonts').glob('*.ttf'))
     spec = (root / 'project.yml').read_text()
-    assert len(fonts) == 31 and all(name in spec for name in fonts)
+    # The runner's 31 fonts, plus (since 2 November 2026) the Figure Overlay test's 30 (LRFigure0..29).
+    runner = [name for name in fonts if not name.startswith('LRFigure')]
+    assert len(runner) == 31 and len(fonts) - len(runner) in (0, 30) and all(name in spec for name in fonts)
     print(f'Assets created; {len(fonts)} font declarations verified in project.yml.')
 
 

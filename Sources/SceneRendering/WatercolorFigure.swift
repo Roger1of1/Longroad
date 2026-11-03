@@ -15,14 +15,23 @@ struct WatercolorFigure: View {
     let size: CGSize
     let theme: SceneTheme
     let silhouette: SceneColor?
+    /// The frame-pacing log (DEBUG only, `SceneFrameLog`): each draw of a moving frame is recorded with `frameTime`, the
+    /// clock's date the pose was made for (s since the reference date). Nil: nothing is recorded.
+    var frameLog: SceneFrameLog? = nil
+    var frameTime: Double? = nil
 
     var body: some View {
         let book: FigureDrawing.Book? = style.holdsBook ? FigureDrawing.Book(theme: theme) : nil
         let drawing = FigureDrawing(
             pose: pose, images: Self.partImages, attachments: Self.attachmentImages, placement: placement, book: book
         )
+        let log: SceneFrameLog? = frameLog
+        let time: Double? = frameTime
         let canvas = Canvas { context, _ in
             drawing.draw(in: &context)
+            if let log, let time {
+                log.recordDraw(date: time)
+            }
         }
         let figure = Group {
             if let silhouette {

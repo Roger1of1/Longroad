@@ -68,9 +68,10 @@ struct UpcomingWeatherLabel: View {
             .foregroundStyle(NotebookColor.ink.color)
     }
 
-    private func word(_ font: Font) -> some View {
+    /// The word in `font`, which follows Bold Text (`notebookFont`) where its face has a heavier sibling.
+    private func word(_ font: @autoclosure @escaping () -> Font) -> some View {
         Text(weather.word(language: WidgetLanguage.current))
-            .font(font)
+            .notebookFont(font())
             .foregroundStyle(NotebookColor.ink2.color)
     }
 

@@ -20,7 +20,8 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
   const S = { phase: 'walkIn', t: 0, clipT: 0, releaseAt: null, pauseAt: null, done: false, stopX: 0 };
   const D2R = Math.PI / 180;
 
-  const make = () => createActionPlayer(ART, WALKS, { slope: o.slope, seed: o.seed, clips: o.clips, parts: o.parts });
+  // o.player: more player options (the motion tools' --player, to show a player option off and on)
+  const make = () => createActionPlayer(ART, WALKS, Object.assign({ slope: o.slope, seed: o.seed, clips: o.clips, parts: o.parts }, o.player || {}));
   // Picture geometry (CSS px): size, scale (px per rig unit), the ground line's height at world x = 0
   function layout() {
     const r = pic.getBoundingClientRect(), w = r.width || 640, h = r.height || 340;
@@ -114,7 +115,7 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
     const L = layout();
     if (dirty) { drawBackdrop(L, dpr); dirty = false; }
     const ox = L.w / 2, oy = L.y0;   // world (0, ground at 0) on screen
-    const J = F.J, B = player.rig.pose(J);
+    const J = F.J, B = player.rig.pose(J, F.deform);   // (format version 5: a clip's deformation of her parts, when it has one)
     const order = F.order ? gl.orderFor(F.order) : null;   // an arrangement's name or (format version 2) the arrangement
     gl.draw(L.s * dpr, ox * dpr, (oy + player.rig.groundY(0) * L.s) * dpr, 0, null, { swaps: F.swaps, order, bones: B });
   }

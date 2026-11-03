@@ -132,6 +132,12 @@
 - **第 18 条的收尾（第 6 步，2026-10-15）**：句首大写定成整张目录的守门（`UIStringCatalogTests.englishValuesStartUppercase` 与 `tools/strings.py check` 同规则）：
   英文值不以小写字母开头，例外只有跟在数后面的单位（显式清单）、以占位符开头的值与 iPhone。样稿里小写的印戳与小注（「page 3」「connected」「from Health」
   「default 50」「today」「stops」……）一并改成句首大写；第 17 条与计划第 4 节写的「page N」随之是「Page N」。
+- **Type below 11 pt and Bold Text (3 November 2026; Roger's approval of the same day to the fixes that need no taste call):**
+  the time stamps and page numbers (`stamp`, Reddit Mono) are 11 pt, not the mock's 10.5, Apple's minimum for text; every role is
+  11 pt or more (`NotebookTextStyleTests.rolesAreAtLeastElevenPoints`). Under Bold Text each role takes the next heavier face the
+  app bundles: Alegreya Sans Regular → Medium, Reddit Mono Light → Regular; the faces with no heavier sibling (Alegreya Sans
+  Medium, Italic and SC Medium, Reddit Mono Regular, Reenie Beanie) stay as they are, never a synthesized bold
+  (`NotebookFont.role(for:_:)`, `Face.bolder`). Sizes and the look at the default setting are otherwise unchanged.
 
 ## D-UI-11 app 图标：人手绘，大色块人物 + 从背后看向远方（2026-10-10）
 

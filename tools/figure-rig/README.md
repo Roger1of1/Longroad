@@ -255,6 +255,16 @@ tools/figure-rig/app-probe/run.sh clips [--adaptive]        # each bundled clip 
 tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]   # for render_figure_walk.py
 ```
 
+## Meshes for a GPU renderer (not drawn yet)
+
+`FigureMesh` (2 November 2026; the GPU mesh plan's phase P1, [docs/research/2026-11-02-mesh-p1.md](../../docs/research/2026-11-02-mesh-p1.md))
+holds the 20 parts as fixed triangle grids, built once: graded cells (7 px at the shoes, 14 px on the limbs, 22 px elsewhere),
+cells without paint left out, a rigid part one quad. `FigureRig.meshFrame()`, `FigureActionPlayer.meshFrame()` (and its
+hand-over) and `FigureActionStage.meshFrame()` place every vertex for the frame with the same `FigureSkin.deform` the strips
+are cut against, and give the draw list (the clip's order, attachments, folds). Nothing in the app draws it; the strips stay
+what every renderer draws. Checks: `MeshTests` and `MeshGoldenTests` (`fixtures/mesh-poses.json`); measurements and pictures:
+`mesh-probe/run.sh` and `mesh-probe/render_mesh_pair.py`.
+
 
 ## Checks and data
 

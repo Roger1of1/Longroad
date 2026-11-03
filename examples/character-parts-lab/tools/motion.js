@@ -22,15 +22,25 @@
 //                                                              # sit down, rest, act, stand up) and its boundaries measured, ranked by how
 //                                                              # visible the worst problem is (tools/motion/transitions.js); --strips: a
 //                                                              # PNG per clip and context, a row of frames over each boundary
+//   node tools/motion.js smooth [<clip> ...] [--out scores.json] [--compare old.json] [--top 15] [--md] [--pacing]
+//        [--shimmer probe.json] [--ablation false]
+//                                                              # the player's smoothness (tools/motion/smoothness.js): pops, C1 breaks,
+//                                                              # jerk, foot skate, jitter, swaps and eyes per clip and per transition;
+//                                                              # --out: the raw scores (format longroad-smoothness), --compare: what
+//                                                              # moved against an earlier file; --pacing: the 30 fps frame-pacing
+//                                                              # model; --shimmer: the app probe's strip numbers (app-probe run.sh shimmer)
 //
 // preview writes <name>.gif (the scene of the review GIFs: walk in, stop, act, walk on), <name>-sheet.png (a contact sheet: frames
 // across the clip with onion skin) and <name>-paths.png (the paths of the head, hands, hip and ankles, and their speeds). compare
 // writes the same side by side, its scenes in the Home picture's taller shape so the figure stays large (--tall false: the wide one);
-// --gif plain draws the figures large on paper, from the clip's start. Default folder: build/motion/ (ignored by git). tune and apply
-// print the result to stdout unless --out is given, and a one-line summary per operation to stderr. make writes into build/motion/<name>/
+// --gif plain draws the figures large on paper, from the clip's start; with --focus x0,y0,x1,y1 (rig units from the clip's start, y up)
+// it draws only that box, a close-up (the arm of a scratch: --focus -0.9,3.7,1.1,5.7). Default folder: build/motion/ (ignored by
+// git). tune and apply print the result to stdout unless --out is given, and a one-line summary per operation to stderr. make writes into build/motion/<name>/
 // by default: the clip(s), <name>.gif and <name>-sheet.png (with variants or --against: <name>-compare.gif and -sheet.png), and prints one
 // paragraph per clip ending in a verdict (ready to show, look closely, fix first). --character <id> picks the figure
 // (tools/motion/context.js lab({ character }); docs/handoffs/characters.md).
+// --player '<json>' (audit --transitions, smooth, preview, compare): options for the players they make, e.g. '{"gapFades":false}';
+// compare --players '[{...}, {...}]': per clip, so one clip can be shown with a player option off and on side by side.
 // Needs Node; preview, compare and make's pictures also Playwright with Chromium, and ffmpeg.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -181,16 +191,20 @@ async function cmdPreview(L, argv, compare) {
   if (!pos.length) die(`${compare ? 'compare' : 'preview'}: which clip${compare ? 's' : ''}?`);
   if (compare && pos.length < 2) die('compare: give two or three clips');
   const labels = opts.labels ? String(opts.labels).split(',') : opts.label ? [String(opts.label)] : [];
+  // --player <json>: player options for every item; --players <json list>: per item (a player option off and on, side by side)
+  const players = Array.isArray(opts.players) ? opts.players : null;
   const items = pos.map((arg, k) => {
     const { clip, file } = L.resolve(arg), lead = seatedLeadIn(L.setWith(...chainBeside(L, clip, file), clip), clip.name);
-    return { clips: lead.clips, name: clip.name, label: labels[k] || path.basename(file, '.json'), file, play: lead.play };
+    const player = Object.assign({}, opts.player && typeof opts.player === 'object' ? opts.player : {}, players && players[k] ? players[k] : {});
+    return { clips: lead.clips, name: clip.name, label: labels[k] || path.basename(file, '.json'), file, play: lead.play, player };
   });
   const base = opts.name || (compare ? `compare-${items.map(i => path.basename(i.file, '.json')).join('-')}` : path.basename(items[0].file, '.json'));
   const moves = items.map(i => L.MT.findMoves(i.clips[i.name], 'body'));
   const { render } = require('./motion/render.js');
   const out = opts.out || path.join(L.ROOT, 'build', 'motion');
   const r = await render(items.map(({ clips, name, label, play }) => ({ clips, name, label, play })), { out, base, gif: opts.gif || 'scene', count: opts.count || 12, moves, slope: opts.slope === undefined ? 5 : opts.slope,
-    sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}), ...(opts.width ? { width: +opts.width } : {}) });
+    sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}), ...(opts.width ? { width: +opts.width } : {}),
+    ...(opts.focus ? { focus: String(opts.focus).split(',').map(Number) } : {}) });
   for (const f of r.written) console.log(f);
 }
 
@@ -397,6 +411,34 @@ function cmdAuditTransitions(L, argv) {
     console.log(JSON.stringify(slim, (k, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v, 1));
   } else console.log(formatTransitions(results, { top: opts.top || 4, min: opts.min === undefined ? 1 : opts.min }));
 }
+// smooth: the action player's smoothness over the clip library (tools/motion/smoothness.js), every clip in the transition audit's
+// contexts with loops wrapped twice, and the walk, the stand and the stop and start alone. Clip arguments narrow the clips (a
+// variant file plays in place of the canonical clip, with the clips beside it that chain into it). --out writes the raw scores,
+// --compare <file> lists the scores that moved against an earlier --out (exit status 1 if any got worse with --strict), --md
+// prints the tables as Markdown, --pacing adds the frame-pacing model, --shimmer <file> the app probe's strip shimmer
+function cmdSmooth(L, argv) {
+  const { pos, opts } = parseArgs(argv);
+  const S = require('./motion/smoothness.js');
+  let clips = L.clips, names;
+  if (pos.length) {
+    const extra = [];
+    names = pos.map(a => { const { clip, file } = L.resolve(a); extra.push(...chainBeside(L, clip, file), clip); return clip.name; });
+    clips = L.setWith(...extra);
+  }
+  const r = S.measureLibrary(L, { names, clips, ablation: opts.ablation !== false, log: m => console.error(`- ${m}`) });
+  const extra = {};
+  if (opts.pacing) extra.pacing = S.pacing(L);
+  if (opts.shimmer) extra.shimmer = readJSON(String(opts.shimmer));
+  const doc = S.toJSON(r, extra);
+  if (opts.md) console.log(S.formatMarkdown(r, doc, { top: opts.top || 15 }));
+  else console.log(S.formatText(r, { top: opts.top || 15 }));
+  if (opts.out) writeFile(String(opts.out), S.stringify(doc));
+  if (opts.compare) {
+    const rows = S.compare(readJSON(String(opts.compare)), JSON.parse(JSON.stringify(doc)));
+    console.log(`\nAgainst ${opts.compare}:\n${S.formatCompare(rows)}`);
+    if (opts.strict && rows.some(x => x.verdict === 'worse')) process.exit(1);
+  }
+}
 // audit: the side-view checks on many clips at once (a seated clip with the clips beside it that chain into it)
 function cmdAudit(L, argv) {
   if (argv.includes('--transitions')) return cmdAuditTransitions(L, argv.filter(a => a !== '--transitions'));
@@ -421,6 +463,9 @@ async function main() {
   const ci = argv.indexOf('--character'), character = ci >= 0 ? argv[ci + 1] : null;
   if (ci >= 0) argv.splice(ci, 2);
   const L = lab(character ? { character } : undefined);
+  // --player <json> (audit --transitions, smooth): player options for every player the measures make, e.g. '{"gapFades":false}'
+  const pi = argv.indexOf('--player');
+  if (pi >= 0 && cmd !== 'preview' && cmd !== 'compare') { L.playerOptions = JSON.parse(argv[pi + 1]); argv.splice(pi, 2); }
   switch (cmd) {
     case 'ops': return cmdOps(L);
     case 'poses': return cmdPoses(L);
@@ -435,7 +480,8 @@ async function main() {
     case 'styles': return cmdStyles(L);
     case 'make': return cmdMake(L, argv, character);
     case 'audit': return cmdAudit(L, argv);
-    default: die('usage: node tools/motion.js ops | poses | styles | tune | apply | compose | style | make | stats | check | audit | preview | compare (see the head of tools/motion.js)');
+    case 'smooth': return cmdSmooth(L, argv);
+    default: die('usage: node tools/motion.js ops | poses | styles | tune | apply | compose | style | make | stats | check | audit | smooth | preview | compare (see the head of tools/motion.js)');
   }
 }
 if (require.main === module) main().catch(e => die(e.stack || String(e)));

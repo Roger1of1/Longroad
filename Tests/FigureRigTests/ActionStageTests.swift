@@ -262,25 +262,56 @@ struct ActionStageTests {
 
     // MARK: - Cost
 
-    @Test("the strip budget: fine below `high`, coarse above it until under `low`, no flicker in between")
+    /// The app's rule (SceneRendering's `RigPoseSource.stripBudget`).
+    static func budget() -> FigureStripBudget {
+        FigureStripBudget(fine: 3, coarse: 6, high: 300, low: 220, dwell: 0.5, every: 0.1)
+    }
+
+    @Test("the strip budget: one measure (strips at fine), coarse above `high`, fine below `low`, at least `dwell` in a state")
     func stripBudget() {
-        func pose(_ strips: Int) -> FigurePose {
-            FigurePose(parts: [PartPose(part: .torso, strips: Array(repeating: StripPose(source: RigRect(x: 0, y: 0, width: 1, height: 1), transform: .identity), count: strips))])
+        var budget = Self.budget()
+        #expect(budget.tolerance == 3 && !budget.isCoarse)
+        // (time, strips at 3 px, coarse after the decision)
+        let steps: [(Double, Int, Bool)] = [
+            (0, 180, false), (0.1, 299, false), (0.2, 310, true), (0.3, 150, true), (0.6, 150, true), (0.7, 250, true),
+            (0.8, 219, false), (0.9, 400, false), (1.2, 400, false), (1.3, 400, true),
+        ]
+        for (time, strips, coarse) in steps {
+            budget.decide(stripsAtFine: strips, at: time)
+            #expect(budget.isCoarse == coarse, "\(time) s, \(strips) strips")
         }
-        var budget = FigureStripBudget(fine: 3, coarse: 6, high: 260, low: 150)
-        // Strips at 3 px and at 6 px for a pose that bends more and more, then less.
-        let scenes: [(fine: Int, coarse: Int)] = [(180, 120), (250, 160), (300, 200), (600, 340), (280, 170), (255, 155), (240, 145), (230, 140)]
-        var used: [Double] = []
-        for scene in scenes {
-            var asked: [Double] = []
-            let p = budget.pose { tolerance in
-                asked.append(tolerance)
-                return pose(tolerance == 3 ? scene.fine : scene.coarse)
+        #expect(budget.tolerance == 6 && budget.since == 1.3)
+    }
+
+    @Test("the strip budget is a function of time: a sitting chain switches once down and once up, at the same moments at any frame rate")
+    func stripBudgetSteady() {
+        var switchTimes: [[Double]] = []
+        var tolerances: [[Double]] = []
+        for rate in [30.0, 60.0, 240.0] {
+            var stage = FigureActionStage(program: .clip("sit_idle"), stripTolerance: 3, time: Self.t0)
+            var budget = Self.budget()
+            var switches: [Double] = []
+            var sampled: [Double] = []
+            let step = Int(rate / 30)
+            for frame in 1...Int(7.8 * rate) {
+                let wasCoarse = budget.isCoarse
+                budget.advance(&stage, to: Self.t0 + Double(frame) / rate)
+                if budget.isCoarse != wasCoarse { switches.append(budget.since - Self.t0) }
+                if frame % step == 0 { sampled.append(budget.tolerance) }
             }
-            used.append(asked.last!)
-            #expect(p.stripCount == (asked.last! == 3 ? scene.fine : scene.coarse))
+            #expect(stage.time == Self.t0 + 7.8, "the stage is at the frame's time")
+            switchTimes.append(switches)
+            tolerances.append(sampled)
         }
-        #expect(used == [3, 3, 6, 6, 6, 6, 3, 3], "\(used)")
+        #expect(switchTimes[0].count == 2, "one turn: down and up, \(switchTimes[0])")
+        #expect(switchTimes.allSatisfy { $0 == switchTimes[0] }, "the same moments: \(switchTimes)")
+        #expect(tolerances.allSatisfy { $0 == tolerances[0] }, "the same tolerance at the same times")
+        // Asked at once (within `FigureActionPlayer.maxCatchUp`, beyond which the stage and the budget skip), the same state as
+        // frame by frame.
+        var once = FigureActionStage(program: .clip("sit_idle"), stripTolerance: 3, time: Self.t0)
+        var budget = Self.budget()
+        budget.advance(&once, to: Self.t0 + 1.9)
+        #expect(budget.isCoarse && budget.since - Self.t0 == switchTimes[0][0])
     }
 
     @Test("pose(layout:) is pose() on the player's own layout (the copy of pose()'s lines stays in step)")
@@ -299,11 +330,10 @@ struct ActionStageTests {
     @Test("a seated pose cut within the budget costs far fewer strips")
     func seatedCost() {
         var stage = FigureActionStage(program: .clip("sit_idle"), stripTolerance: 3, time: Self.t0)
-        Self.run(&stage, seconds: 3.5)
+        var budget = Self.budget()
+        budget.advance(&stage, to: Self.t0 + 3.5)
         let fine = stage.pose().stripCount
-        var budget = FigureStripBudget(fine: 3, coarse: 6, high: 260, low: 150)
-        let now = stage
-        let cut = budget.pose { now.pose(stripTolerance: $0) }.stripCount
+        let cut = stage.pose(stripTolerance: budget.tolerance).stripCount
         #expect(fine > 350, "seated at 3 px: \(fine)")
         #expect(cut < fine * 2 / 3 && budget.isCoarse, "within the budget: \(cut)")
     }

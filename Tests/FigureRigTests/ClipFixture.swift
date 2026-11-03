@@ -116,12 +116,44 @@ struct ClipFixture: Decodable {
         let parts: [String: MeshPart]
     }
 
+    /// Version 5: a first-PSD part's skinned mesh in a frame that deforms it (the lab's grid over the part's box, positions in
+    /// world PSD px) and the weights of its shapes, in order.
+    struct PartMesh: Decodable {
+        let vertices: Int
+        let positions: [Double]
+        let weights: [Double]
+    }
+
+    struct PartMeshes: Decodable {
+        let step: Int
+        let parts: [String: PartMesh]
+    }
+
+    /// Player options a sequence plays with (the lab's names; nil: the default).
+    struct PlayerOptions: Decodable {
+        let gapFades: Bool?
+        let c2Weights: Bool?
+        let idle: Double?
+        let blinkShape: String?
+
+        /// As the Swift player's options.
+        var options: FigureActionPlayer.Options {
+            var o = FigureActionPlayer.Options()
+            if let gapFades { o.gapFades = gapFades }
+            if let c2Weights { o.c2Weights = c2Weights }
+            if let idle { o.idle = idle }
+            if let blinkShape { o.blinkShape = FigureActionPlayer.BlinkShape(rawValue: blinkShape)! }
+            return o
+        }
+    }
+
     struct Sequence: Decodable {
         let name: String
         /// "lab": the lab's clips/ and the test clips; "v1": the frozen version 1 copies.
         let clips: String
         let slopeDegrees: Double
         let seed: UInt32
+        let options: PlayerOptions?
         let steps: Int
         let script: [Command]
         let samples: [Sample]
@@ -130,6 +162,8 @@ struct ClipFixture: Decodable {
         let slotAttachments: [SlotAttachments]
         let locomotion: [Locomotion]
         let slotMeshes: [Mesh]
+        /// Version 5: the deformed parts' meshes at a few steps (nil for a sequence without deformations).
+        let partMeshes: [PartMeshes]?
     }
 
     /// A clip's still (the lab's `evalStatic`) over the still stand: the joints as a sample's (world PSD px from the stand's
@@ -154,10 +188,12 @@ struct ClipFixture: Decodable {
         let slotSwaps: [String: String]
         let order: FigureClip.Value?
         let look: Look?
+        /// Version 5: the deformed parts' meshes (nil for a clip without deformations).
+        let partMeshes: [String: PartMesh]?
 
         enum CodingKeys: String, CodingKey {
             case clip, t, slopeDegrees, front, seat, root, headAngleDeg, hip, spineMid, neck, headBase, head, legs, arms, tail, swaps
-            case slotSwaps, order, look
+            case slotSwaps, order, look, partMeshes
         }
 
         init(from decoder: Decoder) throws {
@@ -183,6 +219,7 @@ struct ClipFixture: Decodable {
             slotSwaps = try c.decode([String: String].self, forKey: .slotSwaps)
             order = try c.decodeIfPresent(FigureClip.Value.self, forKey: .order).flatMap { $0 == .null ? nil : $0 }
             look = try c.decodeIfPresent(Look.self, forKey: .look)
+            partMeshes = try c.decodeIfPresent([String: PartMesh].self, forKey: .partMeshes)
         }
     }
 
@@ -260,7 +297,7 @@ struct ClipReplay {
     init(_ sequence: ClipFixture.Sequence, clips: FigureClipLibrary) {
         self.sequence = sequence
         player = FigureActionPlayer(parameters: WalkParameters(labBody: 0, labSpirit: 1, gait: .c, slopeDegrees: sequence.slopeDegrees),
-                                    clips: clips, seed: sequence.seed)
+                                    clips: clips, seed: sequence.seed, options: sequence.options?.options ?? FigureActionPlayer.Options())
         let start = sequence.script[0]
         if start.op == "startWalking" {
             player.placeWalking(at: start.x ?? 0, phase: start.phase ?? 0)

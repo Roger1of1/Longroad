@@ -150,11 +150,52 @@ const TEST_CLIPS = [
     ik: { footFront: { space: 'ground', relative: true, y: K([0, 0], [0.4, 0], [1.2, 0.2]), roll: K([0, 0], [1.2, 25]), weight: K([0, 1], [2.6, 1], [3, 0]) } },
     pins: { footBack: K([0, 1], [0.8, 1], [1.4, 0.5]) },
   },
+  // Version 4: overlap, with a hand target that takes the arm halfway through (the lag gives way by its weight)
+  {
+    format: 'longroad-clip', version: 4, name: 't_overlap', title: '挥两下',
+    note: 'Test clip: overlap 1.5 on a two-beat arm swing and a nod; the near hand then reaches the chest by IK (its arm\'s lag gives way).',
+    duration: 2.4, overlap: 1.5, fade: { in: 0.25, out: 0.3 }, entry: { locomotion: 'any' },
+    layer: { track: 'gesture', mask: { neck: 1, head: 1, uarm0: 1, farm0: 1, hand0: 1 } },
+    bones: {
+      uarm0: { rot: K([0, 4], [0.4, 80], [0.8, 30], [1.2, 80], [1.6, 20], [2.4, 4]) }, farm0: { rot: K([0, 10], [0.4, 50], [0.8, 20], [1.2, 50], [2.4, 10]) },
+      hand0: { rot: K([0, 6], [0.4, 30], [0.8, -10], [1.2, 30], [2.4, 6]) },
+      neck: { rot: K([0, 0], [0.5, 8], [1, -2], [2.4, 0]) }, head: { rot: K([0, -3], [0.6, 6], [1.1, -6], [2.4, -3]) },
+    },
+    ik: { hand0: { space: 'chest', reach: 'hand', x: K([0, 0.35]), y: K([0, 0.55]), weight: K([0, 0], [1.4, 0], [1.7, 1], [2.0, 1], [2.3, 0]) } },
+  },
+  // Version 5: corrective deformations (deform), on a bending part with two shapes (one keyed with slopes), a rigid part, and a
+  // step 2 slot name the first PSD draws as its torso; with overlap, so the far forearm's and hand's weights lag with their bones
+  {
+    format: 'longroad-clip', version: 5, name: 't_deform', title: '袖子堆起',
+    note: 'Test clip: deform on farm_far (two shapes), hand_far (rigid) and chest (the first PSD\'s torso), overlap 1, over a far-arm raise.',
+    duration: 2, overlap: 1, fade: { in: 0.3, out: 0.3 }, entry: { locomotion: 'any' },
+    layer: { track: 'body', mask: { uarm1: 1, farm1: 1, hand1: 1 } },
+    bones: { uarm1: { rot: K([0, -3], [0.8, 40], [1.4, 40], [2, -3]) }, farm1: { rot: K([0, 8], [0.8, 70], [1.4, 70], [2, 8]) } },
+    deform: {
+      farm_far: { box: [932, 773, 1098, 964], lattice: [4, 5], shapes: { bunch: deformShape(4, 5, 7, 0.0), curl: deformShape(4, 5, 5, 1.7) },
+        weight: { bunch: K([0, 0], [0.6, 1], [1.4, 1], [2, 0]), curl: K([0, 0], [1, 0.5, { ease: 'linear' }], [2, 0]) } },
+      hand_far: { box: [1042, 903, 1143, 1012], lattice: [3, 3], shapes: { turn: deformShape(3, 3, 6, 0.6) }, weight: { turn: K([0, 0], [0.8, 1], [2, 0]) } },
+      chest: { box: [712, 533, 969, 800], lattice: [3, 4], shapes: { lean: deformShape(3, 4, 6, 2.3) }, weight: { lean: K([0, 0, { tout: 0 }], [1, 1], [2, 0, { tin: 0 }]) } },
+    },
+  },
+  {
+    format: 'longroad-clip', version: 5, name: 't_deform_add', note: 'Test clip: an additive deformation of farm_far on the gesture track, over t_deform\'s override.',
+    duration: 1.2, fade: { in: 0.2, out: 0.2 }, entry: { locomotion: 'any' }, layer: { track: 'gesture', mode: 'additive' },
+    deform: { farm_far: { box: [940, 780, 1090, 950], lattice: [3, 3], shapes: { swell: deformShape(3, 3, 4, 0.9) }, weight: { swell: K([0, 0], [0.5, 1], [1.2, 0]) } } },
+  },
 ];
+// A test shape: nx x ny smooth control offsets (PSD px) up to `amplitude`, from a phase.
+function deformShape(nx, ny, amplitude, phase) {
+  const out = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    out.push([Math.round(amplitude * Math.sin(1.3 * i + 0.7 * j + phase) * 100) / 100, Math.round(amplitude * Math.cos(0.9 * i - 1.1 * j + phase) * 100) / 100]);
+  }
+  return out;
+}
 const TEST = {};
 for (const c of TEST_CLIPS) {
   R.parseClip(c);
-  if (R.clipMinVersion(c).version !== c.version || c.version < 2) throw new Error(`${c.name} does not need version ${c.version}`);
+  if (R.clipMinVersion(c).version !== c.version || c.version < 2) throw new Error(`${c.name} does not need version ${c.version}`);   // (t_overlap: 4)
   TEST[c.name] = c;
 }
 const LIBRARIES = { lab: { ...LAB_CLIPS, ...TEST }, v1: V1_CLIPS };
@@ -375,8 +416,100 @@ const SEQUENCES = [
       };
     },
   },
+  {
+    name: 'v4_cyclic_loops', clips: 'lab', slope: 0, seed: 14, start: { op: 'startStanding', x: 0, front: 0 },
+    note: 'version 4, cyclic loops: hands_on_knees (an inner loop) wraps twice and is released to play on to its end; idle_breathe (a loop to the clip\'s end) wraps once and is released 0.05 s before its next wrap, so it keeps wrapping while it fades out',
+    driver() {
+      let kneeLoops = 0, kneeDone = null, idleAt = null, releasedAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 30) cmd('play', { clip: 'hands_on_knees' });
+        for (const e of events) {
+          if (e.name === 'loopStart' && e.source === 'hands_on_knees' && ++kneeLoops === 2) cmd('release', { track: 'body' });
+          if (e.name === 'loopStart' && e.source === 'idle_breathe' && idleAt === null) idleAt = step;
+        }
+        if (kneeLoops >= 2 && kneeDone === null && !p.busy()) { kneeDone = step; cmd('play', { clip: 'idle_breathe' }); }
+        if (idleAt !== null && releasedAt === null && step === idleAt + Math.round(6.35 * STEP_HZ)) { releasedAt = step; cmd('release', { track: 'body' }); }
+        return releasedAt !== null && step >= releasedAt + 240;
+      };
+    },
+  },
+  {
+    name: 'opt_c2_weights', clips: 'lab', slope: 0, seed: 15, start: { op: 'startStanding', x: 0, front: 0 }, options: { c2Weights: true },
+    note: 'the player option c2Weights: pick_up and wipe_sweat, their IK weight ramps and stand_up\'s (after sit_down) with the quintic',
+    driver() {
+      const order = ['pick_up', 'wipe_sweat'];
+      let k = 0, quietSince = null, sat = false, loops = 0, doneAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 30) { cmd('play', { clip: order[k++] }); return false; }
+        if (step < 30) return false;
+        for (const e of events) if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1) cmd('release', { track: 'body' });
+        if (doneAt !== null) return step >= doneAt + 120;
+        if (p.busy()) { quietSince = null; return false; }
+        if (quietSince === null) quietSince = step;
+        if (step === quietSince + 60) {
+          quietSince = null;
+          if (k < order.length) cmd('play', { clip: order[k++] });
+          else if (!sat) { cmd('play', { clip: 'sit_down' }); sat = true; } else doneAt = step;
+        }
+        return false;
+      };
+    },
+  },
+  {
+    name: 'v4_overlap', clips: 'lab', slope: 0, seed: 17, start: { op: 'startWalking', x: 0, phase: 0.2 },
+    note: 'version 4, overlap: t_overlap over the walk (an arm swing, a nod, then a hand target on the chest), then from the stand',
+    driver() {
+      let ends = 0, walkAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 120) cmd('play', { clip: 't_overlap' });
+        for (const e of events) if (e.name === 'clipEnd' && e.source === 't_overlap' && ++ends === 1) cmd('stop');
+        if (ends === 1 && p.loco === 'stand' && walkAt === null) { walkAt = step; cmd('play', { clip: 't_overlap' }); }
+        return ends >= 2 && !p.busy() && step >= walkAt + 240;
+      };
+    },
+  },
+  {
+    name: 'opt_idle_layers', clips: 'lab', slope: 5, seed: 16, start: { op: 'startStanding', x: 0, front: 1 }, options: { idle: 1.5, blinkShape: 'asymmetric' },
+    note: 'the player options idle (the layered idle) at 1.5 and blinkShape asymmetric: standing for 8 s, idle_breathe for a turn, then walking on (no idle in the walk)',
+    driver() {
+      let loops = 0, walkAt = null;
+      return (step, events, cmd, p) => {
+        if (step === 240 * 8) cmd('play', { clip: 'idle_breathe' });
+        for (const e of events) if (e.name === 'loopStart' && e.source === 'idle_breathe' && ++loops === 1) { cmd('release', { track: 'body' }); cmd('walk'); }
+        if (walkAt === null && loops >= 1 && p.loco === 'walk') walkAt = step;
+        return walkAt !== null && step >= walkAt + 240;
+      };
+    },
+  },
+  {
+    name: 'v5_deform', clips: 'lab', slope: 0, seed: 18, start: { op: 'startStanding', x: 0, front: 0 },
+    note: 'version 5, deform: t_deform on the body track (two shapes on the far forearm, the far hand, the chest as the torso, overlap), t_deform_add (additive) on the gesture track over it',
+    partMeshAt: [96, 180, 240, 300, 420, 520],
+    driver() {
+      let ends = 0;
+      return (step, events, cmd, p) => {
+        if (step === 30) cmd('play', { clip: 't_deform' });
+        if (step === 150) cmd('play', { clip: 't_deform_add' });
+        for (const e of events) if (e.name === 'clipEnd' && e.source.startsWith('t_deform')) ends++;
+        return ends >= 2 && !p.busy() && step >= 600;
+      };
+    },
+  },
 ];
 const MAX_STEPS = 240 * 40;
+// Version 5: the first PSD's skinned meshes of the parts a frame deforms (deform, rig.pose(J, deform)): positions in world PSD px,
+// vertices on the lab's grid over the part's box, and the weights of the part's shapes in order
+function partMeshes(rig, J, deform) {
+  rig.pose(J, deform);
+  const drawn = R.deformFor(deform, 'v1'), parts = {};
+  for (const m of rig.meshes) {
+    if (!drawn[m.name]) continue;
+    const pos = [];
+    for (let k = 0; k < m.n; k++) pos.push(r3(m.pos[2 * k] * U), r3(-m.pos[2 * k + 1] * U));
+    parts[m.name] = { vertices: m.n, positions: pos, weights: drawn[m.name].map(([, , w]) => r5(w)) };
+  }
+  return parts;
+}
 // The slots whose meshes are recorded: the waist's two (rigid with a blend across it), the shoulder cap, the face's new slots,
 // the hands' attachments, and the hair bending with its follow-through (the player's `hairMesh`).
 const MESH_SLOTS = ['pelvis', 'chest', 'shoulder_near', 'eye', 'mouth', 'hand_near', 'hand_far', 'hair'];
@@ -389,7 +522,8 @@ const jointsKey = J => JSON.stringify([J.hip, J.spineMid, J.neck, J.headBase, J.
 
 function run(seq) {
   const clips = LIBRARIES[seq.clips];
-  const opts = { ...PLAYER, slope: seq.slope, seed: seq.seed, clips };
+  // seq.options: player options a sequence plays with (the opt-in ones: c2Weights, idle, blinkShape), recorded for the Swift replay
+  const opts = { ...PLAYER, slope: seq.slope, seed: seq.seed, clips, ...(seq.options || {}) };
   const p = R.createActionPlayer(ART, WALKS, opts), p2 = R.createActionPlayer(ART2, WALKS, { ...opts, parts: 'v2' });
   if (p.partSet !== 'v1' || p2.partSet !== 'v2') throw new Error('art sets');
   const script = [{ step: 0, ...seq.start }];
@@ -397,7 +531,7 @@ function run(seq) {
     if (seq.start.op === 'startWalking') q.startWalking(seq.start.x, seq.start.phase); else q.startStanding(seq.start.x, seq.start.front);
   }
   const drive = seq.driver();
-  const samples = [], events = [], attachments = [], slotAttachments = [], locomotion = [], meshes = [];
+  const samples = [], events = [], attachments = [], slotAttachments = [], locomotion = [], meshes = [], partMeshList = [];
   let lastSwaps = null, lastSlots = null, lastLoco = null, step = 0;
   for (;;) {
     const F = p.update(1 / STEP_HZ), F2 = p2.update(1 / STEP_HZ);
@@ -437,6 +571,7 @@ function run(seq) {
       }
       meshes.push({ step, parts });
     }
+    if ((seq.partMeshAt || []).includes(step)) partMeshList.push({ step, parts: F.deform ? partMeshes(p.rig, F.J, F.deform) : {} });
     const cmd = (op, o) => {
       script.push({ step, op, ...(o || {}) });
       for (const q of [p, p2]) {
@@ -447,8 +582,8 @@ function run(seq) {
     if (drive(step, F.events, cmd, p)) break;
     if (step >= MAX_STEPS) throw new Error(`${seq.name}: did not finish in ${MAX_STEPS} steps`);
   }
-  return { name: seq.name, note: seq.note, clips: seq.clips, slopeDegrees: seq.slope, seed: seq.seed, steps: step, script, samples, events,
-    attachments, slotAttachments, locomotion, slotMeshes: meshes };
+  return { name: seq.name, note: seq.note, clips: seq.clips, slopeDegrees: seq.slope, seed: seq.seed, options: seq.options || null, steps: step, script, samples, events,
+    attachments, slotAttachments, locomotion, slotMeshes: meshes, ...(seq.partMeshAt ? { partMeshes: partMeshList } : {}) };
 }
 
 // ---------- The director (clips/states.json) ----------
@@ -517,6 +652,8 @@ function stills() {
         swaps: Object.fromEntries(Object.keys(o.swaps).sort().map(n => [n, o.swaps[n]])),
         slotSwaps: Object.fromEntries(Object.keys(o2.swaps).sort().map(n => [n, o2.swaps[n]])), order: o.order || null,
         look: o.look ? { target: P(o.look.target), weight: r5(o.look.weight), errorDeg: r5(o.look.error), eye: o.look.eye || null } : null,
+        // Version 5: the deformed parts' meshes (a clip without deform has none, and its record is as before)
+        ...(o.deform ? { partMeshes: partMeshes(p.rig, o.J, o.deform) } : {}),
       });
     }
   }

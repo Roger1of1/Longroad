@@ -12,6 +12,10 @@ import VitalsCore
 /// - **片段**：负荷信号提醒、身体不适标签、跨时区出行、高原（T15 的标签合入后自动有），只列发生过的。
 /// - **覆盖率**：每个指标有值的天数 / 窗长。**缺的天就是缺**：CSV 里留空，不填补、不校正（`csvRows`）。
 /// - **方法说明**（键）：免责句第一（「仅供健康参考，非医疗器械」——全部文案里唯一含「医疗」字样的一句，沿用方法页），其余按需。
+/// - **Non-finite values** (TS-5 finding 3, 3 November 2026): the export is `CanonicalJSON`, which refuses NaN and ±∞, so none
+///   reaches it. A non-finite daily value is a missing day in the monthly summaries, as in the CSV; a statistic, a coverage or a
+///   trend statement that is not finite is left out (the statistic absent, the metric out of the coverage map, the statement out
+///   of the trends), each as the schema allows. Exports of finite inputs are byte for byte what they were.
 public enum WellnessExportBuilder {
 
     public static func build(_ inputs: WellnessExportInputs) -> WellnessExport {
@@ -24,10 +28,11 @@ public enum WellnessExportBuilder {
             monthly[metric] = months(series)
             coverage[metric] = series.summary.coverage
         }
-        let trends = inputs.trends.filter { metrics.contains($0.metric) }
+        // Non-finite values are dropped (TS-5 finding 3; `months`, `isFinite`, `finiteCoverage`).
+        let trends = inputs.trends.filter { metrics.contains($0.metric) && isFinite($0) }
         return WellnessExport(
             generatedAt: inputs.generatedAt, days: inputs.days, audience: inputs.audience, monthly: monthly, trends: trends,
-            episodes: episodes(inputs), coverage: coverage,
+            episodes: episodes(inputs), coverage: finiteCoverage(coverage),
             methodNotes: methodNotes(inputs, trends: trends, excludesBodyAge: excludesBodyAge, monthly: monthly),
             excludesBodyAge: excludesBodyAge
         )
@@ -60,10 +65,15 @@ public enum WellnessExportBuilder {
 
     // MARK: - 按月
 
+    /// A non-finite daily value (NaN, ±∞) is a missing day here, as in the CSV (`ExportCSV.text` leaves its cell empty): it is not
+    /// counted in `validDays` and not summarized. A statistic that still comes out non-finite (an overflow of the interpolation
+    /// between finite values near the largest double) is left absent, as for a month without a value: the export is
+    /// `CanonicalJSON`, which refuses a non-finite number, so one such value would otherwise stop the whole export (TS-5 finding
+    /// 3, approved by Roger on 3 November 2026). Finite values give exactly the summaries they gave before.
     static func months(_ series: MetricSeries) -> [MonthSummary] {
         var byMonth: [(year: Int, month: Int, values: [Double])] = []
         for point in series.points {
-            let value = point.outlier == .heatExcluded ? nil : point.value
+            let value = point.outlier == .heatExcluded ? nil : point.value.flatMap(finite)
             if let last = byMonth.last, last.year == point.day.year, last.month == point.day.month {
                 if let value { byMonth[byMonth.count - 1].values.append(value) }
             } else {
@@ -73,10 +83,31 @@ public enum WellnessExportBuilder {
         return byMonth.map { month in
             let (median, lower, upper) = quartiles(month.values, circular: series.style.scale == .circular24h)
             return MonthSummary(
-                year: month.year, month: month.month, median: median, lowerQuartile: lower, upperQuartile: upper,
-                validDays: month.values.count, sources: month.values.isEmpty ? [] : [series.style.source]
+                year: month.year, month: month.month, median: median.flatMap(finite), lowerQuartile: lower.flatMap(finite),
+                upperQuartile: upper.flatMap(finite), validDays: month.values.count, sources: month.values.isEmpty ? [] : [series.style.source]
             )
         }
+    }
+
+    // MARK: - Non-finite values (TS-5 finding 3)
+
+    /// The value when it is finite; nil for NaN and ±∞, which `CanonicalJSON` cannot write.
+    static func finite(_ value: Double) -> Double? {
+        value.isFinite ? value : nil
+    }
+
+    /// Whether every number of a trend statement is finite. A statement with a non-finite change or interval end is left out of
+    /// the export: its schema requires both, as numbers, so there is no member to leave absent. `TrendStatement.longTerm`
+    /// already returns nil for a finding with a non-finite input; its conversion to a percent can still overflow.
+    static func isFinite(_ trend: TrendStatement) -> Bool {
+        trend.change.isFinite && trend.interval90.lowerBound.isFinite && trend.interval90.upperBound.isFinite
+    }
+
+    /// The coverage map without its non-finite values (a metric whose coverage is not finite is left out of the map, as a metric
+    /// that is not exported). The builder's coverage is a count of days over the window's length, so it is always finite today;
+    /// the guard keeps the export writable whatever a later coverage rule computes.
+    static func finiteCoverage(_ coverage: [MetricID: Double]) -> [MetricID: Double] {
+        coverage.filter { $0.value.isFinite }
     }
 
     /// 中位与四分位（第 7 型）；空为 nil。环形量见类型注释。

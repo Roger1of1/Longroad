@@ -190,10 +190,10 @@ test('vary and micro are seeded; moves are found where the actions move', () => 
   assert(moves.some(mv => mv.start >= 1.4 && mv.start <= 1.8 && mv.end >= 2.2), 'the release');
 });
 
-test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/)', () => {
+test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/, the smoothness variants in smooth/)', () => {
   const { loadEdits } = require('./motion.js');
   let n = 0;
-  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions')]) {
+  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions'), path.join(EXAMPLES, 'smooth')]) {
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.edits.json')) : [];
     for (const f of files) {
       const { clip, edits } = loadEdits(L, path.join(dir, f));
@@ -249,15 +249,21 @@ test('transition audit: the seated elbow flip, the swoop over the walk and the p
   assert(a.findings.some(f => f.check === 'speed jump' && /far elbow/.test(f.point) && f.value > 10000 && f.boundary === 'chain'), 'the far elbow flips at the hand-over from sit_idle');
   assert(b.score < 1, `sit_look_around_elbow scores ${b.score}`);
   assert(a.score > 20 * b.score, 'the fix is far quieter');
-  const s = audit(was('shrug')), s2 = audit(ex('shrug_soft_entry'));
+  // (the swoop is played as the player played it then, with each clip's own fades: since 1 November 2026 the player sizes a fade
+  // by the pose gap it covers, which removes this one by itself)
+  L.playerOptions = { gapFades: false };
+  const s = audit(was('shrug')), sAgain = audit(was('shrug'));
+  L.playerOptions = null;
+  const s2 = audit(ex('shrug_soft_entry')), s3 = audit(was('shrug'));
   assert(s.findings.some(f => f.check === 'crossfade' && f.scene === 'over the walk' && f.boundary === 'in'), 'the shrug flicks in over the walk');
   assert(!s2.findings.some(f => f.check === 'crossfade' && f.vis >= 1), 'shrug_soft_entry fades in');
+  assert(!s3.findings.some(f => f.check === 'crossfade'), 'with fades sized by the gap, the old shrug no longer swoops');
   // the walk's stop and start: what the player does there is reported as the player's, outside the clip's score; the whole body
   // no longer hops at them (it did by 600 to 1700 px/s under every clip until lab/rig.js's hip clamp eased in and out, backlog 11)
   assert(!a.player.some(f => f.point === 'whole body' || f.point === 'hip'), 'the stop or the start hops the whole body');
   assert(!a.findings.some(f => f.player), 'the player\'s findings are kept apart');
   // deterministic
-  assert.strictEqual(JSON.stringify(audit(was('shrug')).findings), JSON.stringify(s.findings));
+  assert.strictEqual(JSON.stringify(sAgain.findings), JSON.stringify(s.findings));
   // the scenes play a seated clip after sit_down and sit_idle, as the app does
   const lead = seatedLeadIn(L.setWith(clips.sit_look_around), 'sit_look_around');
   assert.strictEqual(lead.play, 'sit_look_around_sit');

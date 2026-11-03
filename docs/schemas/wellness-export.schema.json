@@ -73,7 +73,7 @@
           }
         },
         "trends": {
-          "description": "The latest long-term (8-week) or year-over-year finding per exported metric, in `MetricID` order.",
+          "description": "The latest long-term (8-week) or year-over-year finding per exported metric, in `MetricID` order. A finding whose change or interval end is not finite is left out (both members are required numbers).",
           "type": "array",
           "items": { "$ref": "#/$defs/trendStatement" }
         },
@@ -83,7 +83,7 @@
           "items": { "$ref": "#/$defs/episodeSummary" }
         },
         "coverage": {
-          "description": "For each exported metric, the share of the window's days with a value, 0 to 1. Missing days are not filled in.",
+          "description": "For each exported metric, the share of the window's days with a value, 0 to 1. Missing days are not filled in. A metric whose share is not finite is left out of the map.",
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/metricID" },
           "additionalProperties": { "description": "The share of days with a value.", "type": "number", "minimum": 0, "maximum": 1 }
@@ -113,10 +113,10 @@
       "properties": {
         "year": { "description": "The month's year.", "type": "integer" },
         "month": { "description": "The month, 1 to 12.", "type": "integer", "minimum": 1, "maximum": 12 },
-        "median": { "description": "The median, in the metric's storage unit; absent when the month has no value.", "type": "number" },
-        "lowerQuartile": { "description": "The 25th percentile (type 7), in the storage unit; absent when the month has no value.", "type": "number" },
-        "upperQuartile": { "description": "The 75th percentile (type 7), in the storage unit; absent when the month has no value.", "type": "number" },
-        "validDays": { "description": "The days of the month with a value.", "type": "integer", "minimum": 0 },
+        "median": { "description": "The median, in the metric's storage unit; absent when the month has no value, or when the median is not finite (an overflow; never written as null or a string).", "type": "number" },
+        "lowerQuartile": { "description": "The 25th percentile (type 7), in the storage unit; absent when the month has no value, or when it is not finite.", "type": "number" },
+        "upperQuartile": { "description": "The 75th percentile (type 7), in the storage unit; absent when the month has no value, or when it is not finite.", "type": "number" },
+        "validDays": { "description": "The days of the month with a finite value (a NaN or infinite daily value is a missing day, as in the CSV).", "type": "integer", "minimum": 0 },
         "sources": {
           "description": "The devices the values came from (empty when the month has no value).",
           "type": "array",

@@ -63,6 +63,12 @@ the trouser's outline; the check said "below the ground: the shin by 29 px", and
 the fit got the body within 1–8° and the hip's height within 2 px of the truth; the near elbow, hidden in the sleeve, was read 15–30°
 off, which the overlay shows.
 
+**A key pose with her shapes** (2 November 2026, `claude/keypose-fit`). When the drawing is the illustrator's sketch of an action's
+strongest moment and changes the shape of her parts as well (a sleeve bunched at the elbow, a hand bent), `node tools/keypose.js fit`
+fits the skeleton as above and then a small corrective deformation of those parts, which a clip keys as format version 5 `deform`
+([FORMAT.md](FORMAT.md#deform-v5)). The annotation page also takes the ground line's two ends (it levels a photo) and outline hints
+(点轮廓). The method, the numbers and what to ask her for: [the research note](../../../docs/research/2026-11-02-keypose-from-sketch.md).
+
 **Proportions.** The fitter matches both the points and the bones' directions, so a drawing with other proportions (a child, an elder)
 still gives the right joint angles on this figure. A drawing of a new character goes to the character lane first (its art and
 landmarks in `characters/<id>/`), and `--character <id>` then fits on that body.

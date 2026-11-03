@@ -212,6 +212,14 @@ struct FigureSkin {
     /// Distance of `p` along the bone `s → e` from `s` (the lab's `along`).
     private static func along(_ p: Vec2, _ s: Vec2, _ e: Vec2) -> Double { (p - s).dot((e - s).normalized) }
 
+    /// The place of the rest point `p` (lab space) on segment `segment` of `chain`'s rest bones (the lab's `chainParam`).
+    static func place(_ chain: ChainID, _ segment: Int, _ p: Vec2) -> CurvePlace {
+        let rest = chain.rest
+        let a = segment == 0 ? rest.0 : rest.1, b = segment == 0 ? rest.1 : rest.2
+        let direction = (b - a).normalized, d = p - a
+        return CurvePlace(chain: chain, segment: segment, along: d.dot(direction), offset: direction.cross(d))
+    }
+
     /// The lab's mesh weights and curve place for a rest point `p` (lab space) of a bending part.
     static func binding(_ part: FigurePart, at p: Vec2) -> Binding {
         typealias K = RigSkeleton
@@ -221,12 +229,7 @@ struct FigureSkin {
             binding.add(b, w)
             return binding
         }
-        func onCurve(_ chain: ChainID, _ segment: Int) -> CurvePlace {
-            let rest = chain.rest
-            let a = segment == 0 ? rest.0 : rest.1, b = segment == 0 ? rest.1 : rest.2
-            let direction = (b - a).normalized, d = p - a
-            return CurvePlace(chain: chain, segment: segment, along: d.dot(direction), offset: direction.cross(d))
-        }
+        func onCurve(_ chain: ChainID, _ segment: Int) -> CurvePlace { place(chain, segment, p) }
         switch part {
         case .forearmFar, .forearmNear:
             let side = part == .forearmNear ? 0 : 1, arm = K.arms[side]

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A keyframed action for the figure: sit down, scratch the head, stretch, … The contract is the parts lab's clip format,
-/// versions 1 to 3 (`examples/character-parts-lab/clips/FORMAT.md`; `parseClip` in `lab/rig.js` is its JavaScript reader),
+/// versions 1 to 5 (`examples/character-parts-lab/clips/FORMAT.md`; `parseClip` in `lab/rig.js` is its JavaScript reader),
 /// and `FigureActionPlayer` plays it over the walk and the stand.
 ///
 /// Space and units are the lab's: 1 unit = 240 PSD px, x the way the figure faces, y up; degrees; seconds. Every bone channel is
@@ -11,9 +11,12 @@ import Foundation
 /// version 2 files with their additions (key slopes `tin`/`tout`, `layer.reference`, postures, weighted `exit.next`, the
 /// look-at and the hands' bone spaces with `rot`, `reach` and `fold`, the step 2 slots, draw-order moves, `pins`, `springs`),
 /// and version 3 files with theirs (the feet by stance, `footFront` and `footBack`, and foot targets `relative` to the foot's
-/// contact). A file that uses a key of a later version than it says is refused, as the lab refuses it; versions from 4 on are
-/// refused. A key this reader does not know at all (at any level, including bones, channels and effectors it does not know)
-/// is skipped rather than refused, so a file that only adds keys still reads; part swaps are kept by slot name as strings.
+/// contact), version 4 files with theirs (a cyclic loop, `loop.cyclic`, and `overlap`), and version 5 files with theirs (the
+/// parts' corrective deformations, `deform`; `FigureDeform.swift`). A file that uses a key of a later version than it says is
+/// refused, as the lab refuses it; versions from 6 on are refused. A key this reader does not know at all (at any level,
+/// including bones, channels and effectors it does not know) is skipped rather than refused, so a file that only adds keys
+/// still reads; part swaps are kept by slot name as strings. `deform` is read exactly as the lab reads it: an unknown part or
+/// slot, or an unknown key in a part's deformation, is refused there.
 /// That is why a new key raises the version: an older reader refuses the file instead of playing it without the key.
 /// Everything the reader does read is checked as `parseClip` checks it, and a problem throws `FormatError` listing every
 /// problem found. It also refuses, as `clip.schema.json` does, an event that is neither one of the format's
@@ -30,8 +33,8 @@ public struct FigureClip: Sendable, Equatable {
 
     /// The value of `format`.
     public static let format = "longroad-clip"
-    /// The newest version this reader implements. It reads versions 1 to 3 (and 1.x, 2.x and 3.x).
-    public static let version = 3
+    /// The newest version this reader implements. It reads versions 1 to 5 (and 1.x to 5.x).
+    public static let version = 5
 
     /// The skeleton's bones as clips name them (FORMAT.md): 0 is the near side (towards the viewer), 1 the far side.
     public enum Bone: String, CaseIterable, Sendable {
@@ -310,10 +313,14 @@ public struct FigureClip: Sendable, Equatable {
     public struct Loop: Sendable, Equatable {
         public var start: Double
         public var end: Double
+        /// Version 4 (`loop.cyclic`; nil when the file does not say): the keys at `start` and `end` are one key across the
+        /// wrap, their automatic tangent taken across the seam (FORMAT.md, "Cyclic loops").
+        public var cyclic: Bool?
 
-        public init(start: Double, end: Double) {
+        public init(start: Double, end: Double, cyclic: Bool? = nil) {
             self.start = start
             self.end = end
+            self.cyclic = cyclic
         }
     }
 
@@ -564,6 +571,11 @@ public struct FigureClip: Sendable, Equatable {
     public var pins: Pins?
     /// Version 2: spring settings while the clip plays.
     public var springs: [SpringName: SpringSetting]?
+    /// Version 4: overlap (0…4; nil, absent): the neck, the head, the forearms and the hands sampled a little later down each
+    /// chain (FORMAT.md, "Overlap").
+    public var overlap: Double?
+    /// Version 5: corrective deformations of the painted parts, by part or step 2 slot name (FORMAT.md, "Deform (v5)").
+    public var deform: [String: Deform]?
 
     public init(
         name: String, duration: Double, title: String? = nil, note: String? = nil, fps: Double = 30, loop: Loop? = nil,
@@ -572,7 +584,7 @@ public struct FigureClip: Sendable, Equatable {
         bones: [Bone: [Channel: [Key]]] = [:], ik: [Effector: Target] = [:], swaps: [String: [StepKey]] = [:],
         order: [OrderKey] = [], events: [Event] = [], reference: Reference? = nil, entryPosture: Posture? = nil,
         exitPosture: Posture? = nil, nextChoices: [NextChoice]? = nil, ikOrder: [Effector]? = nil, pins: Pins? = nil,
-        springs: [SpringName: SpringSetting]? = nil
+        springs: [SpringName: SpringSetting]? = nil, overlap: Double? = nil, deform: [String: Deform]? = nil
     ) {
         version = 1
         self.name = name
@@ -602,15 +614,30 @@ public struct FigureClip: Sendable, Equatable {
         self.events = events
         self.pins = pins
         self.springs = springs
+        self.overlap = overlap
+        self.deform = deform
         version = Double(minimumVersion)
     }
 
     /// Whether any IK target is given in seat space.
     public var usesSeat: Bool { ik.values.contains { $0.space == .seat } }
 
-    /// The lowest version that has every key the clip uses (the lab's `clipMinVersion`): 3 if it uses a version 3 key, 2 if it
-    /// uses a version 2 key.
-    public var minimumVersion: Int { !versionThreeUses.isEmpty ? 3 : versionTwoUses.isEmpty ? 1 : 2 }
+    /// The lowest version that has every key the clip uses (the lab's `clipMinVersion`): 5 if it uses a version 5 key, 4 if a
+    /// version 4 key, 3 if a version 3 key, 2 if a version 2 key.
+    public var minimumVersion: Int {
+        !versionFiveUses.isEmpty ? 5 : !versionFourUses.isEmpty ? 4 : !versionThreeUses.isEmpty ? 3 : versionTwoUses.isEmpty ? 1 : 2
+    }
+
+    /// The version 5 keys the clip uses (the lab's `clipMinVersion(c).byVersion[5]`): the parts' deformations.
+    public var versionFiveUses: [String] { deform != nil ? ["deform"] : [] }
+
+    /// The version 4 keys the clip uses (the lab's `clipMinVersion(c).byVersion[4]`): a cyclic loop.
+    public var versionFourUses: [String] {
+        (loop?.cyclic != nil ? ["loop.cyclic"] : []) + (overlap != nil ? ["overlap"] : [])
+    }
+
+    /// Version 4: the loop when it is cyclic (the lab's `clipSeam`), else nil: every numeric channel is sampled with it.
+    public var cyclicSeam: Loop? { loop?.cyclic == true ? loop : nil }
 
     /// The version 2 keys the clip uses (the lab's `clipMinVersion(c).byVersion[2]`).
     public var versionTwoUses: [String] {
@@ -626,6 +653,7 @@ public struct FigureClip: Sendable, Equatable {
             for channel in TargetChannel.allCases where sloped(s.keys(channel) ?? []) { use("tin/tout") }
             if sloped(s.weight) { use("tin/tout") }
         }
+        for d in (deform ?? [:]).values where d.shapes.contains(where: { sloped($0.weight) }) { use("tin/tout") }
         if reference != nil { use("layer.reference") }
         for slot in swaps.keys.sorted() where FigurePart(rawValue: slot) == nil { use("swaps.\(slot)") }
         for k in order {
@@ -747,7 +775,11 @@ extension FigureClip: Codable {
         var o: [String: Value] = [
             "format": .string(Self.format), "version": .number(version), "name": .string(name),
             "duration": .number(duration), "fps": .number(fps),
-            "loop": loop.map { .object(["start": .number($0.start), "end": .number($0.end)]) } ?? .null,
+            "loop": loop.map { l in
+                var o: [String: Value] = ["start": .number(l.start), "end": .number(l.end)]
+                if let cyclic = l.cyclic { o["cyclic"] = .bool(cyclic) }
+                return .object(o)
+            } ?? .null,
             "layer": .object(layer),
             "fade": .object(["in": .number(fadeIn), "out": .number(fadeOut)]),
             "entry": .object(entryTree),
@@ -778,6 +810,20 @@ extension FigureClip: Codable {
         ]
         if let title { o["title"] = .string(title) }
         if let note { o["note"] = .string(note) }
+        if let overlap { o["overlap"] = .number(overlap) }
+        if let deform {
+            o["deform"] = .object(deform.mapValues { d in
+                let l = d.lattice
+                return .object([
+                    "box": .array([l.x0, l.y0, l.x1, l.y1].map(Value.number)),
+                    "lattice": .array([Double(l.columns), Double(l.rows)].map(Value.number)),
+                    "shapes": .object(Dictionary(uniqueKeysWithValues: d.shapes.map { shape in
+                        (shape.name, Value.array(shape.offsets.map { .array([.number($0.dx), .number($0.dy)]) }))
+                    })),
+                    "weight": .object(Dictionary(uniqueKeysWithValues: d.shapes.map { ($0.name, keys($0.weight)) })),
+                ])
+            })
+        }
         if let pins {
             var p: [String: Value] = [:]
             if let k = pins.foot0 { p["foot0"] = keys(k) }
@@ -814,8 +860,8 @@ private struct ClipReader {
         let name = o["name"]?.string
         if o["format"]?.string != FigureClip.format { problem("format must be \"\(FigureClip.format)\"") }
         let version = o["version"]?.number ?? .nan
-        if !(version >= 1 && version < 4) {
-            problem("version \(o["version"]?.number.map { String($0) } ?? "missing") is not 1, 2 or 3: this reader reads versions 1 to 3")
+        if !(version >= 1 && version < 6) {
+            problem("version \(o["version"]?.number.map { String($0) } ?? "missing") is not 1, 2, 3, 4 or 5: this reader reads versions 1 to 5")
         }
         if name.map(Self.isName) != true { problem("name must be lower_snake_case") }
         let duration = o["duration"]?.number ?? .nan
@@ -827,13 +873,22 @@ private struct ClipReader {
         let span = duration.isFinite ? duration : 0
         let fps = number(o["fps"], default: 30, "fps")
         if !(fps > 0) { problem("fps must be positive") }
+        var overlap: Double?
+        if let v = o["overlap"] {
+            overlap = v.number
+            if !(overlap.map { $0 >= 0 && $0 <= 4 } ?? false) { problem("overlap must be a number 0..4") }
+        }
         for key in ["title", "note"] where o[key] != nil && o[key]?.string == nil { problem("\(key) must be text") }
 
         var loop: FigureClip.Loop?
         if let l = o["loop"], l != .null {
             let start = l.object?["start"]?.number ?? .nan, end = l.object?["end"]?.number ?? .nan
             if !(start >= 0 && end > start && end <= span + 1e-9) { problem("loop needs 0 <= start < end <= duration") }
-            loop = FigureClip.Loop(start: start, end: end)
+            var cyclic: Bool?
+            if let c = l.object?["cyclic"] {
+                if case .bool(let b) = c { cyclic = b } else { problem("loop.cyclic must be true or false") }
+            }
+            loop = FigureClip.Loop(start: start, end: end, cyclic: cyclic)
         }
 
         let layer = o["layer"]?.object ?? [:]
@@ -1003,17 +1058,21 @@ private struct ClipReader {
             events.append(FigureClip.Event(t: t, name: eventName, data: e.object?["data"]))
         }
 
+        var deform: [String: FigureClip.Deform]?
+        if let tree = o["deform"] { deform = deformations(tree, span) }
+
         if !problems.isEmpty { throw FigureClip.FormatError(clip: name ?? "?", problems: problems) }
         var clip = FigureClip(
             name: name!, duration: duration, title: o["title"]?.string, note: o["note"]?.string, fps: fps, loop: loop,
             track: track, mode: mode, mask: mask, fadeIn: fadeIn, fadeOut: fadeOut, entry: entry, next: next,
             stageSlope: stageSlope, stageSeat: seat, bones: bones, ik: ik, swaps: swaps, order: order, events: events,
             reference: reference, entryPosture: entryPosture, exitPosture: exitPosture, nextChoices: nextChoices,
-            ikOrder: listed, pins: pins, springs: springs
+            ikOrder: listed, pins: pins, springs: springs, overlap: overlap, deform: deform
         )
         // A file must not use keys of a later version than it says: a reader of that version would misread it (FORMAT.md,
         // "Versioning").
         let later = (version < 2 ? clip.versionTwoUses : []) + (version < 3 ? clip.versionThreeUses : [])
+            + (version < 4 ? clip.versionFourUses : []) + (version < 5 ? clip.versionFiveUses : [])
         if !later.isEmpty {
             let says = version.rounded(.down) == version ? String(Int(version)) : String(version)
             let problem = "version \(says) cannot use \(later.joined(separator: ", ")): set version \(clip.minimumVersion)"
@@ -1125,6 +1184,70 @@ private struct ClipReader {
 
     static func text(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(x) }
 
+    /// Version 5: `deform`, checked as the lab's `parseClip` checks it: per part or slot, a box, a lattice of 2 to 16 control
+    /// points a side, at least one shape of `nx × ny` offsets within ±64 PSD px, and a weight track (0…1) for each shape and
+    /// no other.
+    mutating func deformations(_ tree: FigureClip.Value, _ span: Double) -> [String: FigureClip.Deform] {
+        guard let parts = tree.object else {
+            problem("deform must be an object: { part: { box, lattice, shapes, weight } }")
+            return [:]
+        }
+        var out: [String: FigureClip.Deform] = [:]
+        for part in parts.keys.sorted() {
+            let at = "deform.\(part)"
+            guard FigureClip.deformNames.contains(part) else {
+                problem("deform: unknown part or slot \"\(part)\"")
+                continue
+            }
+            guard let d = parts[part]?.object else {
+                problem("\(at): an object { box, lattice, shapes, weight }")
+                continue
+            }
+            for key in d.keys.sorted() where !["box", "lattice", "shapes", "weight"].contains(key) { problem("\(at): unknown key \"\(key)\"") }
+            let box = (d["box"]?.array ?? []).compactMap(\.number)
+            let boxOK = d["box"]?.array?.count == 4 && box.count == 4 && box.allSatisfy(Self.inRange) && box[2] > box[0] && box[3] > box[1]
+            if !boxOK { problem("\(at).box: [x0, y0, x1, y1] in PSD px with x1 > x0 and y1 > y0") }
+            let sides = DeformLattice.sides
+            let n = (d["lattice"]?.array ?? []).compactMap(\.number)
+            let latticeOK = d["lattice"]?.array?.count == 2 && n.count == 2
+                && n.allSatisfy { $0 == $0.rounded() && $0 >= Double(sides.lowerBound) && $0 <= Double(sides.upperBound) }
+            if !latticeOK { problem("\(at).lattice: [nx, ny], whole numbers \(sides.lowerBound)..\(sides.upperBound)") }
+            let count: Int? = latticeOK ? Int(n[0]) * Int(n[1]) : nil
+            let shapeTree = d["shapes"]?.object ?? [:]
+            if shapeTree.isEmpty { problem("\(at).shapes: at least one shape") }
+            let weightTree = d["weight"]?.object ?? [:]
+            var shapes: [FigureClip.Deform.Shape] = []
+            for name in shapeTree.keys.sorted() {
+                if !Self.isName(name) { problem("\(at).shapes: a shape's name is lower_snake_case (\"\(name)\")") }
+                guard let list = shapeTree[name]?.array, count.map({ list.count == $0 }) ?? true else {
+                    problem("\(at).shapes.\(name): \(count.map(String.init) ?? "nx x ny") offsets [dx, dy]")
+                    continue
+                }
+                let limit = DeformLattice.largestOffset
+                let offsets: [DeformOffset] = list.compactMap { item in
+                    guard let pair = item.array, pair.count == 2, let dx = pair[0].number, let dy = pair[1].number,
+                          dx.isFinite, dy.isFinite, abs(dx) <= limit, abs(dy) <= limit else { return nil }
+                    return DeformOffset(dx: dx, dy: dy)
+                }
+                if offsets.count != list.count {
+                    problem("\(at).shapes.\(name): each offset is [dx, dy] in PSD px, each within ±\(Self.text(limit))")
+                }
+                if weightTree[name] == nil { problem("\(at).weight: the shape \"\(name)\" needs weight keys") }
+                shapes.append(FigureClip.Deform.Shape(name: name, offsets: offsets, weight: []))
+            }
+            var weights: [String: [FigureClip.Key]] = [:]
+            for name in weightTree.keys.sorted() {
+                if shapeTree[name] == nil { problem("\(at).weight: no shape \"\(name)\"") }
+                weights[name] = keys(weightTree[name]!, span, "\(at).weight.\(name)", range: (0, 1))
+            }
+            guard boxOK, latticeOK else { continue }
+            for k in shapes.indices { shapes[k].weight = weights[shapes[k].name] ?? [] }
+            let lattice = DeformLattice(x0: box[0], y0: box[1], x1: box[2], y1: box[3], columns: Int(n[0]), rows: Int(n[1]))
+            out[part] = FigureClip.Deform(lattice: lattice, shapes: shapes)
+        }
+        return out
+    }
+
     /// A step track's keys: at least one, times increasing within 0…duration, values strings or null.
     mutating func steps(_ tree: FigureClip.Value, _ span: Double, _ at: String) -> [FigureClip.StepKey] {
         guard let list = tree.array, !list.isEmpty else {
@@ -1200,7 +1323,11 @@ private struct ClipReader {
 extension FigureClip {
     /// A numeric channel at time `t`: the first key's value before it, the last key's after it; between keys, the outgoing
     /// key's easing. A smooth segment uses the keys' own slopes (version 2 `tout` leaving, `tin` arriving) where given.
-    public static func value(of keys: [Key], at t: Double) -> Double {
+    /// `seam` (version 4): the clip's cyclic loop (`cyclicSeam`), whose seam keys take their tangent across the wrap.
+    /// `weight` (the player's `Options.c2Weights`, for an IK weight or a foot lock): a smooth segment that leaves and arrives
+    /// flat is the quintic smoother, C2 at both keys, so a limb blended towards a far target starts and stops without a step in
+    /// its acceleration.
+    public static func value(of keys: [Key], at t: Double, seam: Loop? = nil, weight: Bool = false) -> Double {
         let n = keys.count
         if t <= keys[0].t { return keys[0].v }
         if t >= keys[n - 1].t { return keys[n - 1].v }
@@ -1216,7 +1343,9 @@ extension FigureClip {
         case .linear:
             return a.v + (b.v - a.v) * u
         case .smooth:
-            return RigMath.hermite(a.v, b.v, (a.tout ?? tangent(keys, lo)) * h, (b.tin ?? tangent(keys, lo + 1)) * h, u)
+            let m0 = (a.tout ?? tangent(keys, lo, seam: seam)) * h, m1 = (b.tin ?? tangent(keys, lo + 1, seam: seam)) * h
+            if weight && m0 == 0 && m1 == 0 { return a.v + (b.v - a.v) * (u * u * u * (u * (6 * u - 15) + 10)) }
+            return RigMath.hermite(a.v, b.v, m0, m1, u)
         case .named(let preset):
             let p = preset.controlPoints
             return a.v + (b.v - a.v) * bezier(p.x1, p.y1, p.x2, p.y2, u)
@@ -1227,13 +1356,30 @@ extension FigureClip {
 
     /// The tangent (value per second) of key `j` for smooth segments: zero at the first and the last key and at turning
     /// points; otherwise the slope between its neighbours, limited to three times the smaller adjacent slope so a segment
-    /// never overshoots its keys.
-    static func tangent(_ keys: [Key], _ j: Int) -> Double {
+    /// never overshoots its keys. `seam` (version 4): a cyclic loop's seam keys take `seamTangent` instead.
+    static func tangent(_ keys: [Key], _ j: Int, seam: Loop? = nil) -> Double {
+        if let seam, let m = seamTangent(keys, j, seam) { return m }
         if j <= 0 || j >= keys.count - 1 { return 0 }
         let a = keys[j - 1], k = keys[j], b = keys[j + 1]
         let dl = (k.v - a.v) / (k.t - a.t), dr = (b.v - k.v) / (b.t - k.t)
         if dl * dr <= 0 { return 0 }
         let m = (b.v - a.v) / (b.t - a.t), limit = 3 * min(abs(dl), abs(dr))
+        return abs(m) > limit ? (m > 0 ? limit : -limit) : m
+    }
+
+    /// Version 4: the tangent of a cyclic loop's seam key (the key at `loop.start` or at `loop.end`) (the lab's
+    /// `seamTangent`): the automatic rule across the wrap, from the last key before `end` through the seam to the first key
+    /// after `start`, so the entry into the loop, the wrap and the exit after `release` pass the seam at one speed. nil when
+    /// key `j` is not at the seam or the channel lacks a key at either end.
+    static func seamTangent(_ keys: [Key], _ j: Int, _ seam: Loop) -> Double? {
+        let t = keys[j].t
+        if abs(t - seam.start) > 1e-9 && abs(t - seam.end) > 1e-9 { return nil }
+        guard let i0 = keys.firstIndex(where: { abs($0.t - seam.start) <= 1e-9 }),
+              let i1 = keys.firstIndex(where: { abs($0.t - seam.end) <= 1e-9 }), i1 > i0 else { return nil }
+        let a = keys[i1 - 1], b = keys[i0 + 1], ha = seam.end - a.t, hb = b.t - seam.start
+        let dl = (keys[i1].v - a.v) / ha, dr = (b.v - keys[i0].v) / hb
+        if dl * dr <= 0 { return 0 }
+        let m = (b.v - a.v) / (ha + hb), limit = 3 * min(abs(dl), abs(dr))
         return abs(m) > limit ? (m > 0 ? limit : -limit) : m
     }
 

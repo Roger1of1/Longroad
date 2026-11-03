@@ -18,6 +18,13 @@ for the seams `node tools/motion.js audit --transitions` ranked visible, and thr
 `stand_up_release`, `scratch_head_far_behind`, `scratch_head_far_close`, `scratch_head_near_nape`). Their GIFs, sheets and the review
 page are in [`../transitions/`](../transitions/); the judgements in `clips/TUNING-LOG.md`.
 
+[`smooth/`](smooth/): the smooth player round (1 November 2026): variants for Roger to pick that remove roughness the smoothness
+measure (`node tools/motion.js smooth`) found in the clips: slower reaches (`wipe_sweat_slow_reach`, `pick_up_slow_reach`), fast
+gestures under 100 PSD px per 30 fps frame (`cheer_calm`, `stretch_calm`, `scratch_head_calm`, `wave_calm`), softer keys
+(`kick_stone_soft_keys`, `shrug_soft_keys`) and half-closed eyes between open and closed or smiling (`sit_stretch_legs_eye_half`,
+`pick_up_eye_half`). Their GIFs are in [`../smooth/clips/`](../smooth/clips/); the numbers in
+[`docs/research/2026-11-01-smooth-clip-variants.md`](../../../../research/2026-11-01-smooth-clip-variants.md).
+
 Rebuild (in `examples/character-parts-lab/`; `node tools/test_motion_tune.js` checks that every edit list still gives its variant):
 
 ```sh

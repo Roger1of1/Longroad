@@ -161,7 +161,7 @@ struct OnboardingCountedRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let note {
                 note
-                    .font(NotebookFont.caption)
+                    .notebookFont(NotebookFont.caption)
                     .foregroundStyle(NotebookColor.ink2.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -200,7 +200,7 @@ private struct NumberedStep: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(number, format: .number)
-                .font(NotebookFont.listNumber)
+                .notebookFont(NotebookFont.listNumber)
                 .foregroundStyle(NotebookColor.pen.color)
                 .frame(width: numberWidth, alignment: .leading)
             text

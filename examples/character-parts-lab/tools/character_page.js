@@ -27,7 +27,7 @@ function installCharacterPage(ARTS, WALKS, CLIPS, TITLES) {
   // Draws a pose (J, swaps, order) of a body into the 2D context: the figure's ground point (world x0, 0) at screen (sx, sy)
   function drawPose(g, b, F, sx, sy, s, w, h, ghost) {
     if (b.gc.width !== w || b.gc.height !== h) { b.gc.width = w; b.gc.height = h; }
-    const B = b.rig.pose(F.J);
+    const B = b.rig.pose(F.J, F.deform);
     b.fig.draw(s, sx - F.x0 * s, sy, ghost ? 2 : 0, ghost ? [0.55, 0.58, 0.66] : null, { swaps: F.swaps || {}, order: F.order ? b.fig.orderFor(F.order) : null, bones: B, alpha: ghost ? 0.28 : 1 });
     g.drawImage(b.gc, 0, 0);
   }

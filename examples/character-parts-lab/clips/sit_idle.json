@@ -1,13 +1,13 @@
 {
   "$schema": "./clip.schema.json",
   "format": "longroad-clip",
-  "version": 2,
+  "version": 4,
   "name": "sit_idle",
   "title": "坐着歇一会儿",
-  "note": "Seated rest, looping: the head drifts up to the sky and back, a small sway, one pat of the near hand on the knee.",
+  "note": "Seated rest, looping: the head drifts up to the sky and back, a small sway, one pat of the near hand on the knee; a cyclic loop, so the sway carries on through the seam.",
   "duration": 3.2,
   "fps": 30,
-  "loop": { "start": 0, "end": 3.2 },
+  "loop": { "start": 0, "end": 3.2, "cyclic": true },
   "layer": {
     "track": "body",
     "mode": "override",

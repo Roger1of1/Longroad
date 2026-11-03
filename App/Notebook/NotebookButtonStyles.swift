@@ -51,7 +51,7 @@ private struct NotebookPrimaryButtonBody: View {
     var body: some View {
         configuration.label
             .labelStyle(NotebookButtonLabelStyle(iconSize: iconSize, spacing: 10, iconSideTrim: Self.iconSideTrim))
-            .font(NotebookFont.button)
+            .notebookFont(NotebookFont.button)
             .foregroundStyle(ink)
             .multilineTextAlignment(.leading)
             .padding(.horizontal, Self.wordsPadding)
@@ -102,7 +102,7 @@ private struct NotebookSecondaryButtonBody: View {
     var body: some View {
         configuration.label
             .labelStyle(NotebookButtonLabelStyle(iconSize: iconSize, spacing: 7))
-            .font(NotebookFont.secondaryButton)
+            .notebookFont(NotebookFont.secondaryButton)
             .foregroundStyle(tone == .rust ? NotebookColor.rust.color : NotebookColor.pen.color)
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 10)
@@ -151,7 +151,7 @@ private struct NotebookLinkButtonBody: View {
                     .frame(width: chevronSize, height: chevronSize)
             }
         }
-        .font(size == .small ? NotebookFont.link : NotebookFont.secondaryButton)
+        .notebookFont(size == .small ? NotebookFont.link : NotebookFont.secondaryButton)
         .foregroundStyle(NotebookColor.pen.color)
         .padding(.horizontal, 6)
         .frame(minWidth: NotebookMetrics.minimumHitTarget, minHeight: NotebookMetrics.minimumHitTarget, alignment: .leading)
@@ -183,7 +183,7 @@ struct NotebookPillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(NotebookFont.emphasis)
+            .notebookFont(NotebookFont.emphasis)
             .foregroundStyle(NotebookColor.pen.color)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14)

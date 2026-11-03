@@ -1,0 +1,22 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "stretch",
+  "edits": [
+    { "op": "retime", "from": 2.2, "to": 2.2333, "length": 0.0667 },
+    { "op": "retime", "from": 2.1333, "to": 2.2, "length": 0.1 },
+    { "op": "retime", "from": 2.0667, "to": 2.1333, "length": 0.1334 },
+    { "op": "retime", "from": 2.0333, "to": 2.0667, "length": 0.0667 },
+    { "op": "retime", "from": 2, "to": 2.0333, "length": 0.0667 },
+    { "op": "retime", "from": 1.9333, "to": 2, "length": 0.1 },
+    { "op": "retime", "from": 1.8667, "to": 1.9333, "length": 0.1334 },
+    { "op": "retime", "from": 1.8333, "to": 1.8667, "length": 0.0667 },
+    { "op": "retime", "from": 0.6, "to": 0.6667, "length": 0.1 },
+    { "op": "retime", "from": 0.5333, "to": 0.6, "length": 0.1333 },
+    { "op": "retime", "from": 0.3, "to": 0.5333, "length": 0.3 }
+  ],
+  "name": "stretch_calm",
+  "title": "伸懒腰（快处放慢）",
+  "note": "The library's stretch (not the frozen version 1 stretch Release plays) with only its fastest stretches slowed, so no point moves more than about 100 PSD px between two 30 fps frames (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): the arms' rise (0.30-0.67 s) takes 0.53 s instead of 0.37 s and their release (1.83-2.23 s) 0.73 s instead of 0.4 s, each key-to-key stretch lengthened by whole frames where the 30 fps step was over 95 px (largest step 165 -> 94 px); the poses and the hold are unchanged. The clip is 0.5 s longer."
+}

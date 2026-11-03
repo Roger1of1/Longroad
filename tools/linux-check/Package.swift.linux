@@ -81,6 +81,9 @@ let package = Package(
             sources: [
                 "GoldenVector.swift", "GoldenVectorAppState.swift", "Schemas/BackupEnvelopeSamples.swift",
                 "Schemas/BackupEnvelopeSchemaTests.swift", "Schemas/JSONSchemaValidatorTests.swift",
+                // The nested payloads' schemas (3 November 2026); their store and AppCore checks are Mac-only files.
+                "Schemas/ObservationPayloadSamples.swift", "Schemas/ObservationPayloadSchemaTests.swift",
+                "Schemas/AppGroupValueSchemaTests.swift",
             ]
         ),
         .target(name: "Ingestion", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"], sources: ingestionSources),

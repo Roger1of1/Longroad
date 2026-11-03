@@ -6,8 +6,10 @@ import SwiftUI
 import VitalsCore
 
 // 四个详情页的图（样稿 field-notebook 的 `slopeChart`、`weatherChart`、`bodyChart`、`roadChart`）。数据换成比例点在这里，
-// 坐标换算是纯函数 `ChartScale`（AppPresentation，云端测）；画法在 `ChartKit`。图本身读屏不读（`accessibilityHidden` 的标签与形状），
-// 整幅图给一句不带数的说明——数在图上面的大读数与事实行里。
+// 坐标换算是纯函数 `ChartScale`（AppPresentation，云端测）；画法在 `ChartKit`。图本身读屏不读（`accessibilityHidden` 的标签与形状）。
+// VoiceOver reads each chart as one element: its label says what it is, and since 3 November 2026 its value says what it shows,
+// in the chart's own numbers (the 7-night line's course, the weekly body age's course, today's steps and where today's pace
+// leads, the sky's stretches), so the chart is no longer only a name with its figures left to the sighted.
 
 // MARK: - 坡度：最近 28 夜
 
@@ -35,8 +37,25 @@ struct NightsChart: View {
                     .frame(height: 172)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
+                    .accessibilityValue(spokenValue)
             }
         }
+    }
+
+    /// The 7-night line's course: its first and last values with their nights ("7-night average: 44 ms on Oct 5, 46 ms on
+    /// Nov 1"), as the line and its pen value draw them. Empty with fewer than two such nights.
+    private var spokenValue: Text {
+        let averaged: [SlopeReadout.ChartNight] = nights.filter { night in night.rolling7 != nil }
+        guard averaged.count > 1, let first = averaged.first, let last = averaged.last,
+              let firstValue = first.rolling7, let lastValue = last.rolling7,
+              let firstDate = first.day.startDate(in: calendar), let lastDate = last.day.startDate(in: calendar) else {
+            return Text(verbatim: "")
+        }
+        let from: Int = Int(firstValue.rounded())
+        let to: Int = Int(lastValue.rounded())
+        let fromDay: Text = ReadoutText.shortDay(firstDate)
+        let toDay: Text = ReadoutText.shortDay(lastDate)
+        return Text("detail.slope.chart.a11yValue \(ReadoutConstants.rollingNights) \(from) \(fromDay) \(to) \(toDay)")
     }
 
     /// The 7-night line reaches the last night (where the arrow points).
@@ -198,6 +217,18 @@ struct ForecastChart: View {
         .frame(height: 96)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("detail.weather.chart.a11y"))
+        .accessibilityValue(spokenValue)
+    }
+
+    /// The stretches from now to the strip's end, in order, each as Home says it ("Clear until 8:11 PM, cloudy until 2:01 AM,
+    /// rain until 5:01 AM"), joined as Home's spoken summary joins its parts (`scene.summary.join.spoken`).
+    private var spokenValue: Text {
+        let stretches: [Text] = readout.strip.compactMap { span in
+            let end: Date = span.end ?? readout.stripEnd
+            return end > now ? ReadoutText.weatherUntil(span.weather, date: end) : nil
+        }
+        guard let first = stretches.first else { return Text(verbatim: "") }
+        return stretches.dropFirst().reduce(first) { line, next in Text("scene.summary.join.spoken \(line) \(next)") }
     }
 
     /// A vertical pen stroke at `x` through the strip, a little past its top and bottom (the "Now" and next-change lines).
@@ -273,7 +304,27 @@ struct WeeklyAgeChart: View {
                 .frame(height: 150)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(ReadoutConstants.bodyAgeChartWeeks)"))
+                .accessibilityValue(spokenValue)
         }
+    }
+
+    /// The weekly line's course: its first and last weeks with their values ("38 on Aug 11, 37 on Nov 2"), then the age the
+    /// dashed line marks ("your age 40") when there is one (without a birth year the line is the difference and the reference
+    /// 0). Empty with fewer than two weeks.
+    private var spokenValue: Text {
+        guard weeks.count > 1, let first = weeks.first, let last = weeks.last,
+              let firstDate = first.day.startDate(in: calendar), let lastDate = last.day.startDate(in: calendar) else {
+            return Text(verbatim: "")
+        }
+        let from: Int = Int(first.value.rounded())
+        let to: Int = Int(last.value.rounded())
+        let fromDay: Text = ReadoutText.shortDay(firstDate)
+        let toDay: Text = ReadoutText.shortDay(lastDate)
+        let age: Int = Int(reference.rounded())
+        guard age > 0 else {
+            return Text("detail.bodyAge.chart.a11yValue \(from) \(fromDay) \(to) \(toDay)")
+        }
+        return Text("detail.bodyAge.chart.a11yValue.age \(from) \(fromDay) \(to) \(toDay) \(age)")
     }
 
     private var domain: ClosedRange<Double>? {
@@ -413,8 +464,22 @@ struct StepsChart: View {
                     .frame(height: 160)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("detail.road.chart.a11y"))
+                    .accessibilityValue(spokenValue(now: last))
             }
         }
+    }
+
+    /// The steps the line reaches now and, with a projection, where the dashed line ends ("5,935 steps by 12:24 PM; about 9,100
+    /// by 4:54 AM at today's pace"): the chart's two pen values with their times.
+    private func spokenValue(now: StepsCurve.Point) -> Text {
+        let steps: Text = Text(Int(now.steps.rounded()), format: .number)
+        let time: Text = ReadoutText.time(now.at)
+        guard let end = projection?.last else {
+            return Text("detail.road.chart.a11yValue \(steps) \(time)")
+        }
+        let projected: Text = Text(Int(end.steps.rounded()), format: .number)
+        let endTime: Text = ReadoutText.time(end.at)
+        return Text("detail.road.chart.a11yValue.pace \(steps) \(time) \(projected) \(endTime)")
     }
 
     private func plot(start: Date, now: StepsCurve.Point) -> some View {

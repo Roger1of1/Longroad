@@ -10,6 +10,9 @@ import Foundation
 ///   a state table (`FigureStates`, the lab's `clips/states.json`) and fires the triggers of `tour` in turn after seeded waits;
 ///   the table's own `idle` trigger draws its clip by weight from the director's seeded generator. `triggers` runs a trigger
 ///   table (`FigureActionTriggers`): idle picks while the figure stands, and the clips of the cues it is given (`cue`).
+///   `posture` plays a posture from the postures manifest (`FigurePostures.Clips`): its `enter` clip, then its `hold` loop,
+///   held for as long as the posture lasts; `leave()` releases the hold and plays its `exit` clip, and `hasLeft` says when the
+///   figure stands again, for the next posture to take over.
 /// - **Time.** Decisions (play, release, fire) are taken on a grid of `tick` seconds from `startTime`, and the player or the
 ///   director is advanced to each grid time; `pose()` advances a copy from the last grid time to the time asked for. So the
 ///   same program, seed and times give the same poses, and the pose at a time does not depend on how often frames were asked
@@ -32,6 +35,8 @@ public struct FigureActionStage: Sendable {
         case director
         /// A trigger table: idle picks while standing, clips on cues.
         case triggers(FigureActionTriggers)
+        /// A posture's clips (the postures manifest): enter, then hold until `leave()`, then exit.
+        case posture(FigurePostures.Clips)
     }
 
     /// The grid of decisions (s).
@@ -84,6 +89,11 @@ public struct FigureActionStage: Sendable {
     // The triggers program.
     var idle: FigureIdleSchedule?
     var cues: [FigureActionTriggers.Cue] = []
+    // The posture program.
+    var postureStarted = false
+    /// `leave()` was asked (taken at the next tick) and, once taken, done.
+    public private(set) var isLeaving = false
+    var left = false
 
     /// A stage starting at `time`: standing for the clip and triggers programs, as the table's initial state says for the
     /// director (`states`, required for it; without it the director program stands still). `seed` drives the player's blinks
@@ -108,7 +118,7 @@ public struct FigureActionStage: Sendable {
             tourDue = time + tourRandom.uniform(Self.tourWait)
         case .triggers(let table):
             idle = FigureIdleSchedule(triggers: table, seed: seed, time: time)
-        case .clip:
+        case .clip, .posture:
             break
         }
         lastDistance = engine.distance
@@ -141,6 +151,14 @@ public struct FigureActionStage: Sendable {
             decide(at: g)
         }
     }
+
+    /// The posture program: ends the posture at the next tick (its hold released, its exit played).
+    public mutating func leave() {
+        isLeaving = true
+    }
+
+    /// The posture program: whether the posture has been left and the figure stands again, every clip done.
+    public var hasLeft: Bool { left && !engine.isBusy && engine.locomotion == .standing }
 
     /// Gives the triggers program a cue; it plays the cue's clip at the next tick.
     public mutating func cue(_ cue: FigureActionTriggers.Cue) {
@@ -214,7 +232,29 @@ public struct FigureActionStage: Sendable {
         case .clip(let name): decideClip(name, at: g)
         case .director: decideDirector(at: g)
         case .triggers(let table): decideTriggers(table, at: g)
+        case .posture(let clips): decidePosture(clips)
         }
+    }
+
+    /// The posture program's decision at a tick: the enter clip (or the hold) first; the hold whenever the figure stands idle
+    /// before the posture is left; on leaving, the hold released and the exit played unless the hold's own chain plays it.
+    mutating func decidePosture(_ clips: FigurePostures.Clips) {
+        if !postureStarted {
+            postureStarted = true
+            player.play(clip: clips.enter ?? clips.hold)
+            return
+        }
+        if isLeaving {
+            guard !left else { return }
+            left = true
+            let playing = player.playing
+            for track in FigureClip.Track.allCases where playing.last(where: { $0.track == track })?.held == true {
+                player.release(track: track)
+            }
+            if let exit = clips.exit, player.library[clips.hold]?.next != exit { player.play(clip: exit) }
+            return
+        }
+        if !player.isBusy && player.locomotion == .standing { player.play(clip: clips.hold) }
     }
 
     /// The held loops on top of their tracks (`release` ends the top's hold), with how long each has been held; forgets the
