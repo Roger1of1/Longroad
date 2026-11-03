@@ -1465,6 +1465,23 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **The player's efficiency, measurement and CI (3 November 2026; Roger: the player ready, smooth and top industry level before
+  new animation arrives).** The `Canvas` path only; the GPU lane's Metal renderer is separate. Handoff:
+  [figure-animation.md](handoffs/figure-animation.md), "Efficiency, measurement and CI". It covers the animation review's gaps 2,
+  3, 6, 7 and 8, each checked in the code first.
+  - **No redraw when nothing moves** (`SceneAnimationHold`). The app screen's clock used to run whenever `animatesLimbs` was set,
+    so the drawn still of a reading or standing figure was posed, drawn and composited with Home's whole `WashFrame` 30 times a
+    second. Now, after a frame whose pose the source says is settled (`RigPoseSource.isSettled`: the drawn pose, no posture
+    change under way, no actions, the trigger table not counting a seated figure) while the figure does not travel
+    (`Travel.moves(after:)`), `SceneAnimationClock` shows that frame as a plain view with no timeline under it. It draws again
+    when the request changes (a posture, body, slope, a session's end, a preview, a segment). The first frame after the hold
+    carries `FigurePoseRequest.resumesHold`, so a posture change still blends from the held pose. When the picture goes out of
+    sight (the app not active, a sheet over Home, scrolled away), the hold ends and the clock pauses as before. Proof: the same
+    scripted Home (walk, reading, standing on two slopes, out of sight, a change out of sight, travelling, a session's end with
+    its stretch, a new body) is replayed with every frame and with the hold. Every drawn frame is identical, every frame left out
+    is the frame on screen, and 639 of 1,200 frames in sight are left out (`app-probe check`, `SceneAnimationHoldTests`). It
+    also holds with the trigger table on and with a posture of clips, which are never held. Without the flag, 75 frames would
+    differ: the walk after a hold would cut instead of blending.
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
   [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".

@@ -15,19 +15,11 @@ import SwiftUI
 ///
 /// It also stops while nothing moves (3 November 2026). After a frame that `settles` says stays as it is while `subject` does
 /// (the drawn pose of a reading or standing figure), the clock holds that frame on screen and draws nothing. It draws again
-/// when `subject` changes (`SceneAnimationHold`). While it holds, `content` is a plain view of the held frame (`Frame.isHeld`)
+/// when `subject` changes (`SceneAnimationHold`). While it holds, `content` is a plain view of the held frame (`SceneAnimationFrame.isHeld`)
 /// with no timeline under it. When frames are needed again, a new timeline starts from the current time. The first frame after
-/// a hold says so (`Frame.resumesHold`).
+/// a hold says so (`SceneAnimationFrame.resumesHold`).
 struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
-    /// One frame the clock asks `content` for.
-    struct Frame {
-        /// The date the frame is posed at.
-        let date: Date
-        /// The held frame drawn again (a new layout, a new theme), not a tick of the clock.
-        let isHeld: Bool
-        /// The first frame after a hold: the picture held until now stayed on screen.
-        let resumesHold: Bool
-    }
+    typealias Frame = SceneAnimationFrame
 
     /// Where the figure can draw, in this view's coordinates: a figure layer fills its scene, so these are the layout's.
     let reach: CGRect
@@ -95,6 +87,16 @@ struct SceneAnimationClock<Subject: Equatable, Content: View>: View {
     private var isPaused: Bool {
         scenePhase != .active || hostPaused || !inViewport
     }
+}
+
+/// One frame `SceneAnimationClock` asks its content for.
+struct SceneAnimationFrame {
+    /// The date the frame is posed at.
+    let date: Date
+    /// The held frame drawn again (a new layout, a new theme), not a tick of the clock.
+    let isHeld: Bool
+    /// The first frame after a hold: the picture held until now stayed on screen.
+    let resumesHold: Bool
 }
 
 extension SceneAnimationClock where Subject == Bool {
