@@ -40,7 +40,8 @@ public enum BackupImport {
         job: DataJobRun? = nil
     ) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
         // 给医生 / 教练的导出文件与备份同一种加密格式，但不是备份（阶段 7 Task 24）：什么都不写，直接拒绝。
-        guard !WellnessExportFile.isWellnessExport(envelope) else { throw WellnessExportFile.NotABackup() }
+        // Every format version's marker, and any envelope with a wellness export event, not only version 1's marker (TS-5).
+        guard !WellnessExportFile.isAnyWellnessExport(envelope) else { throw WellnessExportFile.NotABackup() }
         return try await gate.performLocalMaintenance {
             try job?.checkpoint()
             job?.enter(.importRecords)

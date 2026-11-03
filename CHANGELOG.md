@@ -67,9 +67,21 @@ and "RD-1".
   --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`. Since 3 November 2026 (Roger's
   approval) lr-inspect's new section 16 runs it over a copied store's nights, with the engine's labels and restarts, and lists each
   alarm with what production did in the 56 nights after it.
+  --level-shift`, section 41). Design note: `docs/plans/2026-11-02-rd2-changepoint-shadow.md`.
+- TS-5's two export fixes (3 November 2026, Roger's answers of that day): the backup import refuses every wellness export, of
+  this format version and of any later one (a marker starting with `wellness-export-`, or the export's event), with the same
+  "not a backup" message; and the wellness export drops non-finite values from its monthly summaries, trends and coverage as its
+  CSV does, so one such value no longer stops the whole export. No format change.
+- TS-5 follow-up (3 November 2026): JSON Schemas for two of the payloads nested in a backup, the observation records per kind
+  (`docs/schemas/observation-payloads.schema.json`, dates since 2001) and the App Group values (`app-group-values.schema.json`),
+  with samples and tests against the production writers. Documents and tests only.
 
 ### Changed outputs
 
+- TS-5's nested payload schemas (3 November 2026): None (documents and tests only; no encoder or stored byte changed).
+- TS-5's export fixes (3 November 2026): None. The wellness export of finite inputs is byte for byte unchanged (186 exports
+  and their CSVs, the same SHA-256 before and after, docs/progress.md), so Insights stays 1.3.0; an export with a non-finite
+  value failed before and is now written without it. No stored byte, format version, member or golden test changed.
 - RD-1 (`0651028d`): a new versioned shadow output, `rd1-band-uncertainty 1.0.0` (`ModelEngine.SWCBandUncertainty`),
   stored as a new event kind, `bandUncertainty`, one per engine run for the settled day when it has a band position. It is not
   in `DailyEngineOutput` or `EngineSnapshot`, so ModelEngine stays 2.19.0, every `engineRun` byte and every

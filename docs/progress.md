@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 3 November 2026 (TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration draft awaiting Roger; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
 
@@ -1465,6 +1465,86 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **TS-5 follow-up: schemas for the backup's nested payloads (3 November 2026; the schemas README's next step; documents and
+  tests only: no encoder, stored byte, member, version or engine output changed).** Roger's answers of that day put these after
+  the acute-gap work; they were done in a parallel lane, with the two fixes below. The backup envelope's schema stops at its
+  base64 members; two of them now have schemas of their own, each definition validated against the production writer:
+  - **[observation-payloads.schema.json](schemas/observation-payloads.schema.json)** (`urn:longroad:schema:observation-payloads:5`):
+    the JSON inside `observations[].payload`, one definition per kind (cycle, sleep, recovery, workout, whoopWorkout, appleDaily,
+    appleNight; `#/$defs/<kind>`, the root accepting any). Written by `VitalsStore`'s plain `JSONEncoder`: **dates in seconds
+    since 2001**, member order unspecified, no non-finite number (the encoder refuses one, so it is never stored). Every member
+    has its time frame, unit and statistic; closed sets `ScoreState`, `WorkoutSource`, `WorkoutActivityKind`. The cycle, sleep
+    and recovery kinds also hold the records `AppleNightAssembler` builds from an Apple Watch night (ids `aw-…`, a recovery's
+    `hrvSDNN` for an SDNN-only Watch); `workout` is described though no build stores one.
+  - **[app-group-values.schema.json](schemas/app-group-values.schema.json)** (`urn:longroad:schema:app-group-values:5`): the five
+    App Group values `appState` carries as bytes, one definition per member. profileSettings (sorted-keys `JSONEncoder`, **dates
+    since 2001**), preferences and notificationReadiness (no dates), experimentLifecycle and forecastCalibration (`CanonicalJSON`,
+    **dates since 1970**); the seed stays text in the envelope. Members a later writer added are optional (so older values
+    validate); one legacy member, the forecast's `e0` that writers before SceneEngine 3.4.0 wrote, is listed as optional and
+    ignored on read.
+  - **Samples** (`docs/schemas/examples/`): one payload per stored kind and one App Group value per member as this version
+    writes them, the older shapes of the Apple day (before phase 4) and the Apple night (before HK-4), and profile settings
+    before phase 4 (constructed: no such bytes were kept). The App Group values the app really wrote on 24 September 2026 are
+    the golden vector's, inside `backup.schemaVersion-4.json`, and are validated too. The `CanonicalJSON` samples are their
+    writer's exact bytes; the others are the writers' JSON value (sorted keys for a stable file).
+  - **Tests.** Linux and Mac: `ObservationPayloadSchemaTests` (StorageTests, 8: representative records through the store's coder
+    validate against their kind and only their kind; with the samples they reach every member and closed-set value; the enums;
+    samples decode to their records and round-trip; dates since 2001; the store's coder refuses NaN; 10 breaking changes
+    rejected), `AppGroupValueSchemaTests` (StorageTests, 5: the schema names the envelope's App Group members; the golden and
+    current values validate; readiness lists sorted and unique; 10 breaking changes rejected), `ExperimentLifecycleSchemaTests`
+    (ExperimentTests, 3) and `ForecastCalibrationSchemaTests` (SceneEngineTests, 3): the production coder's output validates and
+    covers its definition, the enums or members match, the sample is the coder's exact bytes, the 24 September 2026 value
+    decodes. Mac only, type-checked on Linux against the stubs: `ObservationPayloadStoreTests` (StorageTests, 2: what a real store
+    writes through `ingest` and `exportEnvelope` validates, decodes and equals the coder's value; every sample survives an
+    import and export verbatim) and `AppStateBackupSchemaTests` (AppCoreTests, 4: all five values through their production
+    writers and `AppStateBackup.capture` validate and cover the schema; `NightSource`, `NotificationLayer`,
+    `NotificationChoice` and the rhythm tiers; the sorted-keys samples are the writers' exact bytes; every sample and the golden
+    values restore through `AppStateBackup.restore`). The Linux manifest compiles the three new Linux StorageTests files.
+  - **Not covered yet:** the event details (about forty kinds, each with its writer's coder), the position ladder, scene
+    snapshots, focus segments and cost, experiment units; the event details are the next step.
+  - **Validation (Linux, with the two fixes below):** `run.sh` 2,758 tests in 408 suites, exit 0, no failure (24 new tests in 5
+    new suites); `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0
+    warnings; only the 6 known Linux-only UITests errors). Against its stubs, with TestSupport built and Storage, AppCore and
+    HealthKitSource rebuilt with `-enable-testing`, all of `StorageTests/Schemas/` with the golden vectors and all of
+    AppCoreTests type-check with 0 errors and 0 warnings (AppCopyLanguageTests left out: it needs `SubtitleWidth`, which the
+    stubs' CoreText cannot build, the known gap); an injected error is reported.
+  - **Needs the Mac:** `ObservationPayloadStoreTests` (2), `AppStateBackupSchemaTests` (4) and `WellnessExportImportGuardTests`
+    (3) have only been type-checked; the full StorageTests, AppCoreTests, ExperimentTests and SceneEngineTests suites with the
+    new files.
+- **TS-5's two export fixes (3 November 2026; Roger's answers of that day: "fix the two latent export defects ... no format
+  change"; no format, member, version or engine output changed).** Findings 2 and 3 of "TS-5, the export and backup schemas" below.
+  - **Finding 2, the import guard (AppCore).** `BackupImport.run` refused a wellness export only by the exact marker
+    `wellness-export-v1`, so a file of a later format version with a new marker would have been imported as a backup. It now
+    refuses every envelope whose `engineVersion` starts with `wellness-export-` (`WellnessExportFile.envelopeMarkerPrefix`) and
+    every envelope carrying a `wellnessExport` event (`WellnessExportFile.isAnyWellnessExport`), with the same
+    `WellnessExportFile.NotABackup` and so the same "not a backup" message (`BackupFailure.notABackup`). Safe: a backup's marker is
+    a ModelEngine version or empty, and nothing writes a `wellnessExport` event into the store (the kind exists only inside the
+    export's own envelope). `WellnessExportFile.decode` still reads only version 1's marker, so a later file is refused, never
+    misread. Test: `WellnessExportImportGuardTests` (AppCoreTests, Mac only, 3 tests: the predicate for v1, v2, v10, the bare
+    prefix, an unknown marker with the event, backups; the import of three such envelopes throws `NotABackup` with nothing
+    written, the history marker kept and no state adopted; a backup still imports).
+  - **Finding 3, non-finite values (Insights).** The wellness export is `CanonicalJSON`, whose encoder throws on NaN and ±∞, and
+    `WellnessExportBuilder` passed them on, so one such value stopped the whole export. Now a non-finite daily value is a missing
+    day in the monthly summaries, as in the CSV (not counted in `validDays`, not summarized); a statistic that still comes out
+    non-finite (the median or a quartile overflowing from finite values near the largest double) is absent; a trend statement
+    with a non-finite change or interval end is left out (the schema requires both as numbers); a non-finite coverage leaves the
+    metric out of the map (the builder's coverage is a count ratio, so this guard is defensive). The schema's descriptions say
+    so; its members, `$id` and version are unchanged. Tests: `WellnessExportNonFiniteTests` (InsightsTests, Linux and Mac, 5 tests:
+    `CanonicalJSON` refuses each value; a NaN, +∞ and −∞ in daily values for every audience give the months and the CSV of the
+    same days without a value and an export that encodes and validates; an overflowing median and overflowing quartiles are
+    absent; non-finite trend statements are left out, the note on trends with them; non-finite coverage is left out).
+  - **Exports of finite inputs are byte for byte unchanged, so Insights stays 1.3.0.** Recorded check on Linux: a throwaway probe
+    (not committed) built 186 exports from finite inputs (the fixtures for every audience with and without trends, pauses and body
+    age turned off, and 60 seeded random input sets per audience over 20–400 days: every night metric, Apple days, VO2 max with
+    heat-excluded samples, heart rate recovery, SRI and body age weeks, tagged and paused ranges, device changes, both night
+    sources, random trends) and wrote their `CanonicalJSON` and CSV: 4,446,692 bytes, SHA-256
+    `f51d9048db001e2fb837c94ffc483f52bac8a5803bcd85f232ae533ff078635e` with the builder before and after the change. An export
+    whose finite inputs overflowed a statistic failed before and now succeeds; nothing that was written before changes.
+  - **Found, not changed:** a NaN daily value stops the series builder itself before the export sees it, wherever a band or an
+    uncertainty becomes a `ClosedRange` with a NaN bound (`BandCalculator.rollingMedianIQR28` for the Apple day metrics, the
+    VO2 max sample's ± SD, `rollingMedian8Weeks` once a window is full): a trap, on the charts as in the export. Not reachable
+    from stored data today (the store's `JSONEncoder` and `CanonicalJSON` refuse non-finite values, so no observation or event
+    holds one); the tests inject theirs where no band is drawn from the value (heart rate recovery, SRI, body age).
 - **UI defects that need no taste call (3 November 2026; Roger's approval of the same day: "Claude takes the fixes that need no
   taste call … layout defects such as 'Readin / g', Bold Text and the 11 pt minimum"; copy, button style, colours, type and art
   stay Roger's).** Each claim of the UI review was checked in code before any change; the design system (tokens, text styles,

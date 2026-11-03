@@ -216,7 +216,9 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 **Export and backup formats** (TS-5, 2 November 2026): [schemas/](schemas/README.md) is the contract for every file a person's data
 leaves the phone in: the encrypted container's layout, JSON Schemas (draft 2020-12) for the backup envelope
 (`backup-envelope.schema.json`) and the wellness export (`wellness-export.schema.json`), column contracts for the wellness CSV and
-WHOOP's journal CSV, and one committed sample per format version. Tests validate the production encoders' output against them
+WHOOP's journal CSV, and one committed sample per format version. Since 3 November 2026 also two of the payloads nested in the
+backup: the observation records per kind (`observation-payloads.schema.json`, dates since 2001) and the App Group values
+(`app-group-values.schema.json`). Tests validate the production encoders' output against them
 (`StorageTests/Schemas/`, `WellnessExportSchemaTests`, `ExportFormatContractTests`; the envelope's and the wellness export's parts
 also on Linux), check that every sample still decodes to its value, and fail on a member renamed, dropped or added without a schema
 change. A format change updates the schema in the same commit ([schemas/README.md](schemas/README.md#changing-a-format)).

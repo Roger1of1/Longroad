@@ -1,0 +1,1 @@
+{"lastRunAt":1793400000,"parameters":{"a12":0.1,"a24":0.18,"e0General":-0.1,"e0LongOrHard":0.2,"forecastWindow":10800,"hysteresis":0.02,"phi12OffsetHours":9.5,"sleepDebtKappa":0.003,"sunnyMinimumWindow":5400,"tauDecayHours":4.2,"tauEMinutes":90,"tauRiseHours":18.2,"tauWHours":0.5,"theta":0.35,"w0":0.1}}
