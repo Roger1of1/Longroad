@@ -43,6 +43,16 @@ recommendations be adopted, Roger answered "全面开干" (4 November). Branched
   cross-fade to the standing still; every walk shows 7–15 stray shoe pixels at push-off, as Home's walk does (to fix).
 - **Checks (Linux):** FigureRig and VitalsCore 408 passed, the figure CI subset 415 passed, `app-probe check` all passed,
   `app-typecheck/run-all.sh` exit 0, lab tests and audits clean, `sync_clips --check` and `intake --check` clean.
+- **Shoe specks fixed** (`claude/shoe-specks`, on top of this branch: `f0f6063b`, `docs/research/2026-11-04-shoe-specks.md`):
+  at push-off the instep folds over itself in the shoe's narrow crease band, and each strip's reach past its tile (margin plus
+  the seam overlap, growing as 1/√areaScale) carried the instep's paint off the shoe. A shoe now "creases" in a frame when one of
+  its strips keeps under 0.3 of its area (`PartPose.creases`); those frames are cut to 4 px tiles that reach only as far as
+  their seams need (folded tiles not at all), and `FigureDrawing` draws a creasing shoe without the seam overlap
+  (`figure_parts.py` matches). Every other frame and part is cut and drawn as before; skin, lab and joints unchanged. Stray pixels
+  over 36 walk cases 2,613 → 0, no new holes; doubled outline px 51 / 55 / 9 → 32 / 25 / 3 (walk / focus end / alive); strips
+  per pose 216 (425) → 219 (438); frame time within noise; the GPU mesh never had them. SceneRendering 3.9.0; the six walking
+  `release-poses` digests moved (the walking still's far shoe: 34 device px at the crease on Home @3x). `app-probe check` now
+  fails on specks. For the Mac round: `FigureStripTests.noHolesAcrossTheWalk`.
 - **Next:** Roger's Mac round on this branch, then a TestFlight Beta from it (scheme "Longroad Beta", Internal Only). The
   illustrator's sketch reference: the calmer `scratch_head` peaks at about 1.1 s (the old clip at 1.0 s).
 
