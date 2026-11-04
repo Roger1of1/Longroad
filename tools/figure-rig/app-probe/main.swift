@@ -552,7 +552,7 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
             for name in tops where !last.contains(name) && name != "idle_breathe" { picks.append(String(format: "%@ at %.2f s", name, t)) }
             last = tops
             var frame: [String: Any] = ["t": (t * 1e4).rounded() / 1e4, "posture": posture.rawValue, "clips": tops]
-            if windows.contains(where: { $0.contains(t) }) { frame["parts"] = json(pose) }
+            if windows.contains(where: { $0.contains(t) }) { frame["pose"] = json(pose) }
             frames.append(frame)
             k += 1
         }

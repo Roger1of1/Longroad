@@ -55,19 +55,22 @@ struct RigPoseSourceTests {
         #expect(walk.slopeDegrees == 0)
     }
 
-    @Test("Running and reading keep the drawn pose (the reading book included); standing breathes, its still the stand")
+    @Test("Running and reading keep the drawn pose (the reading book included); standing and resting breathe, their still the stand")
     func otherPostures() {
         let source = RigPoseSource()
         let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
         for posture in [Posture.standing, .running, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
         }
-        for posture in [Posture.running, .reading, .resting] {
+        for posture in [Posture.running, .reading] {
             #expect(source.pose(for: Self.request(posture: posture, time: 12)) == drawn, "\(posture)")
             #expect(source.pose(for: Self.request(posture: posture)) == drawn, "\(posture)")
         }
-        #expect(source.pose(for: Self.request(posture: .standing, time: 20)) != drawn, "standing breathes")
-        #expect(source.pose(for: Self.request(posture: .standing)) != drawn, "its still is the breath's first frame")
+        for (k, posture) in [Posture.standing, .resting].enumerated() {
+            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) breathes")
+            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is the breath's first frame")
+        }
+        #expect(source.pose(for: Self.request(posture: .standing)) == source.pose(for: Self.request(posture: .resting)), "the same still")
     }
 
     /// Until 30 October 2026 the drawn pose's origin was midway between its soles, its hip 43.25 PSD px behind the walk's: about

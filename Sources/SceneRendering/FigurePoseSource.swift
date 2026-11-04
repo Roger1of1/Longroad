@@ -76,7 +76,8 @@ enum FigurePoseSources {
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order.
-/// `RigPoseSource` draws it for every posture but walking.
+/// `RigPoseSource` draws it for the postures the postures manifest draws (running and reading since 4 November 2026, when
+/// standing and resting began to breathe), and blends from and into it.
 ///
 /// Its origin is the walk's (`FigureOrigin`): the ground point under the drawn hip, so a posture change keeps the hip over the
 /// scene's ground point. The drawn soles stand on the line through the point midway between their lowest ink

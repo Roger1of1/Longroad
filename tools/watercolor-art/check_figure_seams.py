@@ -67,13 +67,14 @@ def measure(part, scale: float, size, origin):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--poses", type=Path, required=True,
-                        help="tools/figure-rig/app-probe/run.sh export's (or export-focus-end's) JSON")
+                        help="tools/figure-rig/app-probe/run.sh export's (or export-focus-end's, export-alive's) JSON")
     args = parser.parse_args()
 
     document = json.loads(args.poses.read_text())
-    # A frame is a pose, or (export-focus-end) a record holding one under "pose".
+    # A frame is a pose, or (export-focus-end, export-alive) a record holding one under "pose" (export-alive's frames outside
+    # its windows hold none).
     poses = [(f"frame {index}", frame["pose"] if isinstance(frame, dict) else frame)
-             for index, frame in enumerate(document["frames"])]
+             for index, frame in enumerate(document["frames"]) if not isinstance(frame, dict) or "pose" in frame]
     poses += [(f"still {phase}", pose) for phase, pose in sorted(document.get("stills", {}).items())]
     height = figure_parts.TABLE["figureHeight"]
     scale = POINTS_PER_UNIT * K

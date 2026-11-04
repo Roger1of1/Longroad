@@ -97,6 +97,9 @@ if [ "${1:-}" = check ]; then
         # The same for the stretch at a focus session's end (the hair in strips, the arms overhead) and the step after it.
         "$WORK/.build/release/Probe" export-focus-end "$WORK/seam-focus-end.json" > /dev/null
         python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-focus-end.json"
+        # And for the standing figure (since 4 November 2026): the change from the walk, the breath, the first pick (a nod).
+        "$WORK/.build/release/Probe" export-alive "$WORK/seam-alive.json" 15 2.5-5 22.5-26 > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-alive.json"
     else
         echo "app-probe: the seam check skipped: this python3 has no Pillow"
     fi

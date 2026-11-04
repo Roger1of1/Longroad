@@ -5,8 +5,9 @@ import Testing
 @testable import SceneRendering
 
 /// Postures by data (the postures manifest, `FigurePostures`) and their changes in the pose source: the bundled manifest (the
-/// walk, the breathing stand with the trigger table, the drawn pose), a posture change blends, a posture of clips sits down and
-/// stands up, the standing figure's picks keep out of its changes, and the stretch's hand-over can be found ahead.
+/// walk, the breathing stand with the trigger table, the quiet breathing rest, the drawn pose), a posture change blends, a posture
+/// of clips sits down and stands up, the standing figure's picks keep out of its changes, and the stretch's hand-over can be
+/// found ahead.
 /// tools/figure-rig/app-probe (`check`, `release-poses`) runs the same off the Mac.
 @Suite("Rig pose source: postures")
 struct RigPoseSourcePostureTests {
@@ -26,12 +27,20 @@ struct RigPoseSourcePostureTests {
         return out
     }
 
-    @Test("the bundled manifest: the walk for walking, the breath for standing, the drawn pose for the rest")
+    @Test("the bundled manifest: the walk for walking, the breath for standing and resting, the drawn pose for running and reading")
     func bundled() {
         let postures = RigPoseSource().postures
         #expect(postures.plan("walking") == .walk)
-        #expect(postures.plan("standing") == .clips(FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)))
-        for posture in [Posture.running, .reading, .resting] { #expect(postures.plan(posture.rawValue) == .drawn, "\(posture)") }
+        let breath = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
+        #expect(postures.plan("standing") == .clips(breath) && postures.plan("resting") == .clips(breath))
+        for posture in [Posture.running, .reading] { #expect(postures.plan(posture.rawValue) == .drawn, "\(posture)") }
+        // Only the standing figure plays the trigger table: resting breathes quietly, and changing over between the two lets
+        // one breath go and blends into the other.
+        let product = RigPoseSource(triggers: .recommended)
+        let standing = product.source(for: Self.request(posture: .standing, time: Self.t0))
+        let resting = product.source(for: Self.request(posture: .resting, time: Self.t0))
+        #expect(standing.kind != resting.kind, "a posture change")
+        if case .posture(_, let actions) = resting, case .posture(_, let table) = actions.program { #expect(table == nil, "no picks resting") }
         // Without a change of posture, blending or not draws the same frames.
         for posture in Posture.allCases {
             #expect(Self.frames(RigPoseSource(), [(posture, 20)]) == Self.frames(RigPoseSource(blendsPostures: false), [(posture, 20)]), "\(posture)")

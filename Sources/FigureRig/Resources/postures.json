@@ -12,7 +12,7 @@
         "standing": { "plays": "clips", "hold": "idle_breathe", "still": { "clip": "idle_breathe", "t": 0 }, "note": "Roger, 4 November 2026 (\"全面开干\"): the standing figure breathes (the cyclic idle_breathe, with the player's layered idle) instead of the PSD's still, and the trigger table (FigurePoseSources.triggers) picks a look around, a nod or a shift of weight over it now and then. Widgets and Reduce Motion draw idle_breathe's first frame, the stand." },
         "running": { "plays": "drawn" },
         "reading": { "plays": "drawn" },
-        "resting": { "plays": "drawn" }
+        "resting": { "plays": "clips", "hold": "idle_breathe", "still": { "clip": "idle_breathe", "t": 0 }, "note": "Roger, 4 November 2026 (\"全面开干\"): resting animates. The drawn pose it replaces stands (the PSD's figure mid-stride; the spec's resting sits, but Home's picture has no stone, bench or other seat where the figure stands, and no clip sits on the ground), so resting holds the same standing breath, quietly: no trigger table, no picks. A seated rest (sit_down, sit_idle, stand_up) waits for a seat in the art." }
       }
     }
   }
