@@ -20,7 +20,12 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 const say = s => console.log(`   (${s})`);
 const hasFFmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'pipe' }); return true; } catch (e) { return false; } })();
-const clips = KP.clipsOf(), F = createFigure({ clips });
+// The test sketches are traced from scratch_head at 1.0 s as it was when the research note measured them
+// (docs/research/2026-11-02-keypose-from-sketch.md) and the committed media were made; Roger took its calmer variant on 4 November
+// 2026, which is elsewhere at 1.0 s, so the sketches, the fits and the keyed clip use the frozen copy
+const clips = Object.assign(KP.clipsOf(), {
+  scratch_head: JSON.parse(fs.readFileSync(path.join(REPO, 'docs', 'specs', 'ui-mocks', 'actions', 'tuning-examples', 'sources', 'scratch_head.before-2026-11-04.json'), 'utf8')),
+}), F = createFigure({ clips });
 
 test('a pencil line on unevenly lit, grainy paper: the ink is found, and the ground line levels it', () => {
   // A drawing: three lines (one the ground, sloping 3°) of darkness 0.55, 2.4 px wide, on paper lit 35 % brighter at one corner,
@@ -59,8 +64,8 @@ const CASES = {
 const RUNS = {};
 function fitCase(name) {
   if (RUNS[name]) return RUNS[name];
-  const ts = KP.testSketch(F, name), img = I.fromRGBA(ts.w, ts.h, ts.rgba);
-  const run = KP.runFit(F, img, ts.landmarks, Object.assign({ truth: ts.truth }, CASES[name]));
+  const ts = KP.testSketch(F, name, null, clips), img = I.fromRGBA(ts.w, ts.h, ts.rgba);
+  const run = KP.runFit(F, img, ts.landmarks, Object.assign({ truth: ts.truth, clips }, CASES[name]));
   return (RUNS[name] = { ts, run });
 }
 const line = (name, run) => {
@@ -144,8 +149,8 @@ test('crouch_knee (crouch_tie_shoe, the near trouser leg bunched below the knee)
 
 test('the fit without the outline hints and without the registration: what each step brings (scratch_peak)', () => {
   const { ts } = fitCase('scratch_peak'), img = I.fromRGBA(ts.w, ts.h, ts.rgba), D = fitCase('scratch_peak').run.report.deform;
-  const noHints = KP.runFit(F, img, ts.landmarks, Object.assign({ truth: ts.truth, hints: false }, CASES.scratch_peak)).report.deform;
-  const noReg = KP.runFit(F, img, ts.landmarks, Object.assign({ truth: ts.truth, register: false }, CASES.scratch_peak)).report.deform;
+  const noHints = KP.runFit(F, img, ts.landmarks, Object.assign({ truth: ts.truth, hints: false, clips }, CASES.scratch_peak)).report.deform;
+  const noReg = KP.runFit(F, img, ts.landmarks, Object.assign({ truth: ts.truth, register: false, clips }, CASES.scratch_peak)).report.deform;
   const f = r => `farm_far ${r.after.farm_far.truth.median}/${r.after.farm_far.truth.p90}/${r.after.farm_far.truth.max}, uarm_far ${r.after.uarm_far.truth.median}/${r.after.uarm_far.truth.p90}/${r.after.uarm_far.truth.max}`;
   say(`all: ${f(D)}; no hints: ${f(noHints)}; no registration: ${f(noReg)}`);
   assert(noHints.after.farm_far.truth.max <= 0.75 * noHints.before.farm_far.truth.max, 'the lines alone still pull the sleeve');
@@ -197,7 +202,7 @@ test('the committed media: the keyed clip is the committed keypose keyed again, 
   if (!hasFFmpeg) { say('no ffmpeg: the JPEG sketches are not refitted'); return; }
   // the JPEG (a phone photo's format) decodes through ffmpeg; a decoder can differ in the last bit, so the offsets are compared loosely
   const img = I.load(path.join(MEDIA, 'scratch_peak.jpg')), doc = JSON.parse(fs.readFileSync(path.join(MEDIA, 'scratch_peak.landmarks.json'), 'utf8'));
-  const run = KP.runFit(F, img, doc, CASES.scratch_peak);
+  const run = KP.runFit(F, img, doc, Object.assign({ clips }, CASES.scratch_peak));
   let worst = 0;
   for (const [s, d] of Object.entries(kp.deform)) d.shapes.sketch.forEach((o, i) => { const q = run.res.deform[s].shapes.sketch[i]; worst = Math.max(worst, Math.hypot(o[0] - q[0], o[1] - q[1])); });
   say(`refitted from the JPEG: control offsets within ${worst.toFixed(2)} px of the committed fit`);

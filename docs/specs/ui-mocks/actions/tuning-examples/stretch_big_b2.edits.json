@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "伸懒腰幅度大一点，结尾放松一点 / 第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。",
-  "source": "stretch",
+  "source": "sources/stretch.before-2026-11-04.json",
   "name": "stretch_big_b2",
   "title": "伸懒腰（幅度大一点，结尾更松）B 修",
   "note": "Variant B fixed after Roger saw the arms fold the wrong way: as B, but overhead the arms stop about 15 degrees past vertical instead of 30, the shoulders lift and draw back a little (so the near arm passes beside the head, not across the face), the wrists stay nearly straight instead of bending back about 33 degrees, and the hands no longer flop back as the arms settle.",

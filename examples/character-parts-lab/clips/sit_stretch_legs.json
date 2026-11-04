@@ -4,7 +4,7 @@
   "version": 3,
   "name": "sit_stretch_legs",
   "title": "坐着伸腿",
-  "note": "Seated on the stone, stretch the legs out: a small gather (the chest forward, the eyes on the feet, 0.4 s); the feet lift a little and slide out until the legs are nearly straight (the back foot further, so they end side by side; heels down at 1.1 s) while the body leans back and the hands slide along the thighs; the ankles flex, toes pulled back (1.5-2.0 s, a small tremble), the eyes closed and a sigh in the shoulders; the toes let go, the feet lift and come back to where they were (3.4 s) as the body comes forward again; settle into sit_idle (it chains there).",
+  "note": "sit_stretch_legs with a half-closed frame pair before the eyes close (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): the eyes show the half-closed art (the art the blinks use) for two frames from 1.47 s and close at 1.53 s, instead of going from open to closed in one frame; they already open through half (2.13-2.27 s). Nothing else changes. Adopted as sit_stretch_legs on 4 November 2026 (Roger: \"全面开干\", the smooth player review's recommendations; variant sit_stretch_legs_eye_half, tuning-examples/smooth/; the previous file is tuning-examples/sources/sit_stretch_legs.before-2026-11-04.json).",
   "duration": 4.6,
   "fps": 30,
   "loop": null,
@@ -309,6 +309,7 @@
     "eye": [
       { "t": 0.3333, "v": "half" },
       { "t": 0.5333, "v": null },
+      { "t": 1.4667, "v": "half" },
       { "t": 1.5333, "v": "closed" },
       { "t": 2.1333, "v": "half" },
       { "t": 2.2667, "v": null }

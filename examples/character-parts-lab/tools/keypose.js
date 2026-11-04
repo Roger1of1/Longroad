@@ -188,11 +188,11 @@ function skeletonError(pm, Ptrue, Pfit) {
   for (const c of ['pelvis.rot', 'chest.rot', 'uarm0.rot', 'farm0.rot', 'uarm1.rot', 'farm1.rot', 'hand1.rot', 'thigh0.rot', 'shin0.rot', 'thigh1.rot', 'shin1.rot']) ang[c] = +(((Pfit[c] - Ptrue[c]) % 360 + 540) % 360 - 180).toFixed(1);
   return { jointMean: +(d.reduce((a, b) => a + b, 0) / d.length).toFixed(2), jointMax: +Math.max(...d).toFixed(1), angles: ang };
 }
-// A test sketch from a preset (or a recipe of the same shape)
-function testSketch(F, name, recipe) {
+// A test sketch from a preset (or a recipe of the same shape), traced from `clips` (default: the lab's)
+function testSketch(F, name, recipe, clipSet) {
   const p = recipe || PRESETS[name];
   if (!p) throw new Error(`no preset "${name}" (${Object.keys(PRESETS).join(', ')})`);
-  const clips = clipsOf(), pm = poseMaker(F);
+  const clips = clipSet || clipsOf(), pm = poseMaker(F);
   const cf = clipFrame(F, clips, p.clip, p.at);
   let J = cf.J;
   if (p.bones) {

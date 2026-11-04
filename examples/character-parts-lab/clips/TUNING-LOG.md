@@ -22,7 +22,9 @@ Each entry:
 
 ## 2026-11-01 · ten variants of nine clips (smoothness round) · "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画"
 
-- Status: for Roger to pick (one word each: adopt, or keep the original)
+- Status: chosen: `wipe_sweat_slow_reach`, `pick_up_slow_reach`, `kick_stone_soft_keys`, `shrug_soft_keys`, `sit_stretch_legs_eye_half`,
+  `cheer_calm`, `wave_calm` (with `overlap: 1`), `scratch_head_calm` and `stretch_calm` are now the canonical clips; `pick_up_eye_half`
+  is not taken (the app's eyes have no smile)
 - Read as: the smooth player round's measurements ([smoothness baseline](../../../docs/research/2026-11-01-smoothness-baseline.md),
   [player changes](../../../docs/research/2026-11-01-smooth-core-changes.md)) left roughness that lives in the clips: two reaches whose
   IK target takes over in 0.10-0.13 s while the arm's own pose is far from it, four fast gestures that step over 100 PSD px between two
@@ -52,7 +54,11 @@ Each entry:
   them. The calm gestures do what was asked but trade snap for smoothness, `cheer` most (its fling up is three times as long); they
   are the "slow them down" answer to the 30 fps question, against 60 fps during fast gestures. `sit_stretch_legs_eye_half` is safe in
   both art sets; `pick_up_eye_half` should wait until the app draws the step 2 slots.
-- Roger: not yet
+- Roger (4 November 2026): "全面开干", to the proposal that adopted the smooth player review's recommendations (with standing and
+  resting animated and the trigger table on). Adopted on `claude/figure-alive`: the replaced clips are frozen as
+  `tuning-examples/sources/<clip>.before-2026-11-04.json` and the edit lists that named them point there; `wave` also takes the
+  per-bone overlap at 1 (the new `overlap` operation; audit: side view clean, transitions 0.0), `scratch_head` keeps none (its
+  elbow flips). The library's `stretch` is the calm one; Release's stretch after a focus session stays the frozen version 1.
 - Media: `docs/specs/ui-mocks/actions/smooth/clips/<variant>.gif` (原来 | variant, her parts on plain paper at 30 fps; the eye ones are
   close-ups at 1/3 speed); the numbers per variant in
   [`docs/research/2026-11-01-smooth-clip-variants.md`](../../../docs/research/2026-11-01-smooth-clip-variants.md)

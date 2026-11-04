@@ -41,29 +41,35 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle_breathe` | 站着呼吸 | Idle on Home | 6.4 s loop | body / override / upper body | stand → stand | good (subtle by design) | draft |
 | `nod` | 点头 | Acknowledging a finished task or a confirmed setting | 1.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good | draft |
-| `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.5 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | draft |
-| `wave` | 挥手 | Greeting when the app opens | 2.5 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | draft |
-| `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 2.4 s | gesture / override / far arm, chest 0.6, neck, head | any | good (the far hand across the brow since 31 October 2026; the near arm's elbow folded back) | Roger's pick |
+| `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.8 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | Roger's pick (`shrug_soft_keys`, 4 November 2026) |
+| `wave` | 挥手 | Greeting when the app opens | 3.0 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | Roger's pick (`wave_calm`, with `overlap: 1`, 4 November 2026) |
+| `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 2.6 s | gesture / override / far arm, chest 0.6, neck, head | any | good (the far hand across the brow since 31 October 2026; the near arm's elbow folded back) | Roger's pick (`wipe_sweat_slow_reach`, 4 November 2026) |
 | `yawn` | 打哈欠 | Evening, time to sleep | 4.4 s | gesture / override / both arms, chest 0.8, neck, head | any | good | draft |
 | `look_up_sky` | 抬头看天 | Weather changes; a clear day | 3.8 s | body / override / upper body | stand → stand | good | draft |
 | `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 3.8 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | draft |
 | `look_around` | 左右张望 | Stopping on the way to look at the view | 4.6 s | body / override / upper body | stand → stand | fair (pitch and shoulders only) | draft |
 | `deep_breath` | 深呼吸 | The end of a focus session; calming down | 6.0 s | body / override / upper body | stand → stand | good | draft |
 | `hands_on_knees` | 弯腰扶膝喘气 | After a steep climb or hard exercise | 4.5 s, inner loop 0.9-3.1 s | body / override / upper body | stand → stand | good | draft |
-| `cheer` | 欢呼 | Reaching the top; a goal met | 2.9 s | body / override / upper body | stand → stand | good | draft |
+| `cheer` | 欢呼 | Reaching the top; a goal met | 3.5 s | body / override / upper body | stand → stand | good | Roger's pick (`cheer_calm`, 4 November 2026) |
 | `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | draft |
-| `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | draft |
+| `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | Roger's pick (`pick_up_slow_reach`, 4 November 2026) |
 | `sit_look_around` | 坐着张望 | Now and then while sitting | 4.4 s | body / override / upper body | seated → seated, then `sit_idle` | fair | draft |
 | `shift_weight` | 换重心 | Idle on Home, in turn with `idle_breathe` | 5.4 s | body / additive (`reference: stand`) / upper body; both feet by stance, relative (rolls only) | stand → stand | fair (subtle by design: 17 px of hip travel and a heel that peels) | draft |
-| `kick_stone` | 踢石子 | Stopping on the way; idling | 2.6 s | body / override / upper body; the back foot (`footBack`, relative) | stand → stand | fair (reads as a kick; when the far foot kicks it is half hidden behind the near leg, and the stone is not drawn) | draft |
+| `kick_stone` | 踢石子 | Stopping on the way; idling | 2.7 s | body / override / upper body; the back foot (`footBack`, relative) | stand → stand | fair (reads as a kick; when the far foot kicks it is half hidden behind the near leg, and the stone is not drawn) | Roger's pick (`kick_stone_soft_keys`, 4 November 2026) |
 | `step_forward` | 上前一步 | Moving closer to look at something; called back | 2.2 s | body / override / root and upper body; `footBack` steps 0.8, `footFront` follows 0.2 | stand → stand (the stand 0.5 ahead, the other foot in front) | good | draft |
 | `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | draft |
-| `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | draft |
+| `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | Roger's pick (`sit_stretch_legs_eye_half`, 4 November 2026) |
 | `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
-| `scratch_head` | 挠头 | Puzzled: odd data | 2.8 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | Roger's pick |
-| `stretch` | 伸懒腰 | Morning; after sitting long | 3.0 s | body / override / upper body | stand | round 1 prototype | prototype |
+| `scratch_head` | 挠头 | Puzzled: odd data | 3.1 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | Roger's pick (`scratch_head_calm`, 4 November 2026) |
+| `stretch` | 伸懒腰 | Morning; after sitting long | 3.5 s | body / override / upper body | stand | round 1 prototype | Roger's pick (`stretch_calm`, 4 November 2026; Release's focus-end stretch is the frozen version 1) |
 
 ### Skeleton motion
+
+On 4 November 2026 Roger took the smoothness round's variants of nine clips (`wipe_sweat`, `pick_up`, `kick_stone`, `shrug`,
+`sit_stretch_legs`, `cheer`, `wave`, `scratch_head`, `stretch`; [TUNING-LOG.md](TUNING-LOG.md), 2026-11-01): their fastest
+stretches are a few frames longer, so the times below are the earlier clips' (frozen as
+`docs/specs/ui-mocks/actions/tuning-examples/sources/<clip>.before-2026-11-04.json`); each file's `note` gives the new timing.
+The key poses and their order are unchanged.
 
 The key poses (names from [`poses.json`](poses.json)) each clip passes through, and when. "Leads" and "behind" are the overlap
 between parts; "past" is an overshoot that settles.

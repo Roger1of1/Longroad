@@ -307,6 +307,7 @@ reachable from the session):
 | `order` | the draw order from a time (until a time): a hand to the other side of the head where the change is hidden | `v` (`nearArmFront`, `nearHandFront`, `farHandFront`, or null), `at`, `until` |
 | `swap` | a part's attachment from a time (until a time): the hand's shape, the eyes | `part` (`hand_near`, `hand_far`, `eye`, …), `v` (`open`, `fist`, `scratch`, `half`, … or null), `at`, `until` |
 | `key` | a breakdown key: an exact value on one channel at a time, so a limb travels on an arc (around the head, not through it) | `channel` (`uarm1.rot`, `ik.hand1.x`, …), `at`, `v` |
+| `overlap` | parts that follow the ones they hang from (format version 4): the neck, head, forearms and hands a little later down each chain; not on a clip whose elbow flips from back to front (`scratch_head`) | `amount` (0 to 4; 1 as on `wave`) |
 
 Body parts (`bones`, and a beat's `on`): `head` (neck, head), `spine` (pelvis, chest), `torso` (hip, pelvis, chest), `arm0` /
 `near_arm`, `arm1` / `far_arm`, `arms`, `leg0` / `near_leg`, `leg1` / `far_leg`, `legs`, `upper` (spine, head, arms), `body` (all but the
