@@ -11,18 +11,21 @@ struct StripTests {
     @Test("the default strips stay within 4 px of the lab's deformation, leave no seam open and number about 260 a pose")
     func followTheLab() {
         // Measured on Linux: at most 3.7 px off (the lab's own 22-px mesh strays up to 5 px from it), every seam covered with
-        // at least 0.8 px to spare, 262 strips a pose on average and 389 at most (the normal walk alone: 190–295). At B's and
-        // C's 60° push-off the lab's foot-and-toe blend folds the shoe's crease over (a few 8-px tiles), and a fully bent knee
-        // squeezes the back of the thigh; there is no seam to cover in a fold.
+        // at least 0.2 px to spare (0.8 px before a creasing shoe's tiles met without the overlap, 4 November 2026), 272 strips
+        // a pose on average and 406 at most (262 and 389 before; the normal walk alone: 190–295). At B's and C's 60° push-off
+        // the lab's foot-and-toe blend folds the shoe's crease over, and a fully bent knee squeezes the back of the thigh;
+        // there is no seam to cover in a fold.
         let result = StripMeasure.worst(samples: 8, cellStep: 2)
         #expect(result.parts.count == 12)
         for (part, m) in result.parts {
             #expect(m.fitError < 4, "\(part): \(m.fitError) px off the lab's deformation")
             #expect(m.gap <= 0, "\(part): a seam opens \(m.gap) px")
-            // Folds only where the lab's deformation folds: the shoe's crease, and the back of a fully bent knee.
+            // Folds only where the lab's deformation folds: the shoe's crease, and the back of a fully bent knee. A creasing
+            // shoe is cut down to 4-px tiles (`StripLayout.creaseUnit`, 4 November 2026), so its fold holds up to four times as
+            // many tiles as the 8-px cut's 6: 12 at most, measured on Linux.
             let shoe = part == .shoeNear || part == .shoeFar
             let leg = [FigurePart.thighNear, .thighFar, .shinNear, .shinFar].contains(part)
-            #expect(m.folded <= (shoe ? 6 : leg ? 2 : 0), "\(part): \(m.folded) tiles folded")
+            #expect(m.folded <= (shoe ? 16 : leg ? 2 : 0), "\(part): \(m.folded) tiles folded")
         }
         #expect(result.meanStrips > 150 && result.meanStrips < 350, "\(result.meanStrips) strips a pose")
         #expect(result.maxStrips < 450)

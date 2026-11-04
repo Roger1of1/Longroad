@@ -22,12 +22,31 @@ import Foundation
 /// The map is a smooth function of the corners, so the strips move smoothly from frame to frame; a split changes the picture
 /// by less than the tolerance.
 ///
-/// Measured over a settled cycle of seven walks (`StripTests`): about 260 strips a pose (the normal walk, set C: 190–295),
-/// within 3.7 px of the lab's deformation (its own 22-px mesh strays up to 5 px from it), no seam left open.
+/// **The shoes' crease** (4 November 2026, docs/research/2026-11-04-shoe-specks.md). A shoe blends its foot and toe bones over
+/// about 22 px at the ball (`FigureSkin.binding`). At push-off the toe bends up to 60° against the foot, so across that band the
+/// deformation turns by about h/22 per px (h: the height above the ball, up to 50 px on the instep): the instep folds over
+/// itself. A tile's map reaches past the tile by its margin and by the renderer's seam overlap (0.5 pt, more in part space
+/// the more the map squeezes the tile), and across the fold that reach carries the instep's paint off the shoe: the 7–15 stray
+/// pixels a walk showed at each push-off. So in a frame where a shoe creases (a tile's map keeps under `StripPose.creaseArea` of
+/// its area, `PartPose.creases`), the shoe is cut again with tiles down to `creaseUnit` px, and its tiles reach past their sides
+/// only as far as their seams need: half their twist (at least `creaseReach` unless the crease squeezes them), the tiles the fold
+/// turns over (under `foldArea`) not at all, and those come first in the crease's layer, so that their unpainted corners replace
+/// nothing. The renderer then draws the shoe without its seam overlap. Every other frame, and every other part, is cut as
+/// before, bit for bit.
+///
+/// Measured over a settled cycle of seven walks (`StripTests`): about 270 strips a pose (262 before the shoes' crease cut; the
+/// normal walk, set C: 190–295), within 3.7 px of the lab's deformation (its own 22-px mesh strays up to 5 px from it), no seam
+/// left open.
 struct StripLayout: Sendable {
     /// The smallest tile's side (px), and how many times the largest may split (the largest is `unit × 2^levels`).
     static let unit = 8.0
     static let defaultLevels = 4
+    /// The shoes' lattice step (px): the smallest tile of a frame where a shoe creases. Their tiles are cut at `unit` in every
+    /// other frame, and the largest stays `unit × 2^levels`.
+    static let creaseUnit = 4.0
+    /// How far (px) a tile of a creasing shoe reaches past its sides at least (more where its twist needs it to meet its
+    /// neighbours), unless the crease squeezes it under `StripPose.creaseArea`.
+    static let creaseReach = 1.0
     /// The default split tolerance (px).
     static let defaultTolerance = 2.0
     /// The least overlap (px) a tile's source reaches past its sides.
@@ -104,15 +123,21 @@ struct StripLayout: Sendable {
         /// The part-space rect a tile's source may cover: nil, the image's box (a rigid part's lattice for a deformation reaches
         /// `rigidReach` past it).
         var bounds: RigRect? = nil
+        /// The lattice step (px): `StripLayout.unit`, or `creaseUnit` for a shoe.
+        var unit = StripLayout.unit
+        /// A shoe bending at the ball: its frames that crease are cut again finer and meet without reach (`StripLayout`).
+        var creases = false
 
         var bends: Bool { paint != nil }
         var cornerCount: Int { (along + 1) * (across + 1) }
         /// The first PSD's part it lays out, or nil for a step 2 image.
         var part: FigurePart? { if case .part(let p) = piece { p } else { nil } }
+        /// The smallest tile (lattice units) of an ordinary frame: `StripLayout.unit` px.
+        var smallest: Int { max(1, Int((StripLayout.unit / unit).rounded())) }
 
         /// The part-space point of lattice corner (i, j).
         func point(_ i: Int, _ j: Int) -> Vec2 {
-            let a = Double(i) * StripLayout.unit, c = Double(j) * StripLayout.unit
+            let a = Double(i) * unit, c = Double(j) * unit
             return axis == .rows ? Vec2(x: origin.x + c, y: origin.y + a) : Vec2(x: origin.x + a, y: origin.y + c)
         }
 
@@ -203,13 +228,17 @@ struct StripLayout: Sendable {
         let alongCells = mask.extent(along: axis)!, acrossCells = mask.extent(across: axis, alongCells: alongCells)!
         let alongFirst = Double(alongCells.lowerBound) * cell, alongLast = Double(alongCells.upperBound + 1) * cell
         let acrossFirst = Double(acrossCells.lowerBound) * cell, acrossLast = Double(acrossCells.upperBound + 1) * cell
-        let base = 1 << levels, baseSide = unit * Double(base)
+        // A shoe's lattice steps `creaseUnit` px, one level deeper, so that its largest tile is the same.
+        let creases = Self.creasesAtBall(rigid)
+        let step = creases ? creaseUnit : unit
+        let deeper = Int((unit / step).rounded()).trailingZeroBitCount
+        let base = 1 << (levels + deeper), baseSide = step * Double(base)
         let along = base * Int(((alongLast - alongFirst) / baseSide).rounded(.up))
         let across = base * Int(((acrossLast - acrossFirst) / baseSide).rounded(.up))
         let origin = axis == .rows ? Vec2(x: acrossFirst, y: alongFirst) : Vec2(x: alongFirst, y: acrossFirst)
         let paint = PaintIndex(mask)
         let grid = Part(piece: piece, rigid: rigid, box: box, axis: axis, along: along, across: across, roots: [], paint: paint,
-                        origin: origin, restPoints: [], bindings: [])
+                        origin: origin, restPoints: [], bindings: [], unit: step, creases: creases)
         var roots: [Leaf] = []
         for i in stride(from: 0, to: along, by: base) {
             for j in stride(from: 0, to: across, by: base) where paint.anyPaint(grid.rect(i, j, base, margin: 0)) {
@@ -228,8 +257,11 @@ struct StripLayout: Sendable {
             }
         }
         return Part(piece: piece, rigid: rigid, box: box, axis: axis, along: along, across: across, roots: roots, paint: paint,
-                    origin: origin, restPoints: restPoints, bindings: bindings)
+                    origin: origin, restPoints: restPoints, bindings: bindings, unit: step, creases: creases)
     }
+
+    /// Whether a part on `rigid` that bends is a shoe creasing at the ball (`FigureSkin.binding`): a foot bone.
+    static func creasesAtBall(_ rigid: BoneID) -> Bool { rigid == .footNear || rigid == .footFar }
 
     // MARK: - Version 5: lattices for deformed rigid parts
 
@@ -342,8 +374,47 @@ struct StripLayout: Sendable {
     private func leaves(_ layout: Part, _ corners: inout CornerCache) -> [Leaf] {
         guard let paint = layout.paint else { return [] }
         var leaves: [Leaf] = []
-        for root in layout.roots { split(root, layout, paint, &corners, &leaves) }
+        for root in layout.roots { split(root, layout, paint, layout.smallest, &corners, &leaves) }
+        // A shoe that creases this frame: cut again down to `creaseUnit` px, its tiles meeting without reach (see the type's
+        // notes). Whether it creases is read from the strips' own maps, as `PartPose.creases` reads it.
+        if layout.creases && leaves.contains(where: { area(of: $0, layout, &corners) < StripPose.creaseArea }) {
+            var fine: [Leaf] = []
+            for root in layout.roots { split(root, layout, paint, 1, &corners, &fine) }
+            fine.sort { $0.i != $1.i ? $0.i < $1.i : $0.j < $1.j }
+            let areas = fine.map { area(of: $0, layout, &corners) }
+            if let crease = areas.firstIndex(where: { $0 < StripPose.creaseArea }) {
+                // Each tile reaches as far as its twist needs to meet its neighbours (at least `creaseReach`, unless the
+                // crease squeezes it); a tile the fold turns over, not at all.
+                for k in fine.indices {
+                    let need = seamNeed(fine[k], layout, &corners)
+                    fine[k].margin = areas[k] < Self.foldArea ? 0 : areas[k] < StripPose.creaseArea ? need : max(Self.creaseReach, need)
+                }
+                // The tiles the fold turns over come first in the crease's layer (which starts at the first squeezed tile,
+                // `FigureDrawing.joinedLayers`): drawn after their neighbours, their unpainted corners would replace the
+                // neighbours' paint there (each strip replaces what lies under it in a layer).
+                let rest = fine[crease...].indices
+                fine[crease...] = ArraySlice(rest.filter { areas[$0] < Self.foldArea }.map { fine[$0] }
+                    + rest.filter { areas[$0] >= Self.foldArea }.map { fine[$0] })
+            }
+            return fine
+        }
         return leaves.sorted { $0.i != $1.i ? $0.i < $1.i : $0.j < $1.j }
+    }
+
+    /// The share of its area a tile's map keeps: its strip's `areaScale`, bit for bit.
+    private func area(of leaf: Leaf, _ layout: Part, _ corners: inout CornerCache) -> Double {
+        let m = place(leaf, layout, &corners)
+        return m.a * m.d - m.b * m.c
+    }
+
+    /// How far (px) a tile must reach past its sides to meet its neighbours: half its twist, as the tile draws it.
+    private func seamNeed(_ leaf: Leaf, _ layout: Part, _ corners: inout CornerCache) -> Double {
+        let s = leaf.size, side = Double(s) * layout.unit
+        let f00 = corners(leaf.i, leaf.j), f01 = corners(leaf.i, leaf.j + s)
+        let f10 = corners(leaf.i + s, leaf.j), f11 = corners(leaf.i + s, leaf.j + s)
+        let twist = (f00 - f10 - f01 + f11).length
+        let stretch = min(((f10 - f00) + (f11 - f01)).length, ((f01 - f00) + (f11 - f10)).length) / (2 * side)
+        return twist / 2 / max(min(1, stretch), 0.25)
     }
 
     /// The corners mapped into figure space this frame, each computed once.
@@ -384,17 +455,18 @@ struct StripLayout: Sendable {
     }
 
     /// Splits `tile` while its map would stray from the lab's deformation by more than the tolerance, or while two
-    /// neighbours could part by more than the overlap covers; collects the leaves.
-    private func split(_ tile: Leaf, _ layout: Part, _ paint: PaintIndex, _ corners: inout CornerCache, _ leaves: inout [Leaf]) {
+    /// neighbours could part by more than the overlap covers, down to `smallest` lattice units; collects the leaves.
+    private func split(_ tile: Leaf, _ layout: Part, _ paint: PaintIndex, _ smallest: Int, _ corners: inout CornerCache,
+                       _ leaves: inout [Leaf]) {
         let s = tile.size
         let f00 = corners(tile.i, tile.j), f01 = corners(tile.i, tile.j + s)
         let f10 = corners(tile.i + s, tile.j), f11 = corners(tile.i + s, tile.j + s)
         let twist = (f00 - f10 - f01 + f11).length
         // The overlap covers `overlap` source px, which a compressed tile draws smaller: scale it by the tile's least stretch.
-        let side = Double(s) * Self.unit
+        let side = Double(s) * layout.unit
         let stretch = min(((f10 - f00) + (f11 - f01)).length, ((f01 - f00) + (f11 - f10)).length) / (2 * side)
         let covered = twist / 2 <= overlap * min(1, stretch)
-        if s > 1 {
+        if s > smallest {
             var needsSplit = twist / 4 > tolerance || !covered
             if !needsSplit {
                 // The map takes the tile's centre to the corners' mean; the deformation may bend away from it.
@@ -405,7 +477,9 @@ struct StripLayout: Sendable {
                 let h = s / 2
                 for quarter in 0..<4 {
                     let child = Leaf(i: tile.i + (quarter >> 1) * h, j: tile.j + (quarter & 1) * h, size: h)
-                    if paint.anyPaint(layout.rect(child.i, child.j, h, margin: 0)) { split(child, layout, paint, &corners, &leaves) }
+                    if paint.anyPaint(layout.rect(child.i, child.j, h, margin: 0)) {
+                        split(child, layout, paint, smallest, &corners, &leaves)
+                    }
                 }
                 return
             }
@@ -424,7 +498,7 @@ struct StripLayout: Sendable {
     /// The tile's map: the affine map closest to the deformation at its four corners (least squares). For a square that is
     /// the mean of each pair of opposite edges, with the tile's centre on the corners' mean.
     private func place(_ leaf: Leaf, _ layout: Part, _ corners: inout CornerCache) -> RigAffine {
-        let s = leaf.size, side = Double(s) * Self.unit
+        let s = leaf.size, side = Double(s) * layout.unit
         let f00 = corners(leaf.i, leaf.j), f01 = corners(leaf.i, leaf.j + s)
         let f10 = corners(leaf.i + s, leaf.j), f11 = corners(leaf.i + s, leaf.j + s)
         let along = ((f10 - f00) + (f11 - f01)) * (0.5 / side)

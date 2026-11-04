@@ -136,6 +136,11 @@ struct WatercolorFigure: View {
 /// strips run along the bone), composited normally: the outline is laid down twice only where the two meet it, under one
 /// pixel a frame on average (tools/watercolor-art/check_figure_seams.py). A part in one strip is drawn straight, its clip
 /// antialiased.
+///
+/// A creasing shoe (FigureRig's `PartPose.creases`: at push-off its instep folds over) is drawn without the seam's reach: its
+/// strips are cut to meet on their own there, and reaching past them across the fold (in part space the 0.5 pt grows as
+/// 1/√areaScale, so a squeezed strip reached furthest) carried the instep's paint off the shoe, 7–15 stray pixels a walk at each
+/// push-off (4 November 2026, docs/research/2026-11-04-shoe-specks.md).
 struct FigureDrawing {
 
     /// The book's colours: ochre boards, paper pages, a pencil outline (the five-piece figure's).
@@ -164,7 +169,7 @@ struct FigureDrawing {
     /// (young to old bodies, 0–18°) every pose whose single layer left a hole had a strip under 0.12; the fold itself is under
     /// 0.1 (`StripLayout.foldArea`). Higher, the split comes on more frames and further from the fold (0.5: about 2 doubled
     /// pixels a pose, 0.7: about 8).
-    static let creaseArea: Double = 0.3
+    static let creaseArea: Double = StripPose.creaseArea
 
     func draw(in context: inout GraphicsContext) {
         var bookDrawn = false
@@ -175,7 +180,11 @@ struct FigureDrawing {
                 let resolved: GraphicsContext.ResolvedImage = context.resolve(image)
                 let imageRect = CGRect(FigurePartArt.imageRect(part.part, attachment: key))
                 if part.strips.count > 1 {
-                    Self.drawJoined(part.strips, of: resolved, in: imageRect, placement: placement, context: context)
+                    // A creasing shoe's strips meet without reach (FigureRig's `PartPose.creases`).
+                    let overlap: Double = part.creases ? 0 : Self.seamOverlap
+                    Self.drawJoined(
+                        part.strips, of: resolved, in: imageRect, placement: placement, context: context, overlap: overlap
+                    )
                 } else if let strip = part.strips.first {
                     let clip: RigRect? = key == nil ? nil : FigurePartArt.union(strip.source, FigurePartArt.imageRect(part.part, attachment: key))
                     Self.draw(strip, of: resolved, in: imageRect, placement: placement, context: context, clip: clip)
@@ -195,13 +204,14 @@ struct FigureDrawing {
     /// One strip: the context mapped into the part's space, clipped to the slice (grown by the seam's reach), the image drawn
     /// where it lies in that space. `joined`: inside a part's layer, replacing what is under the clip (aliased).
     /// `clip`: the part-space rect to clip to instead of the strip's slice (a one-strip part's attachment with a box of its own).
+    /// `overlap`: the seam's reach (points); 0 for a creasing shoe.
     static func draw(
         _ strip: StripPose, of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
-        context: GraphicsContext, joined: Bool = false, clip: RigRect? = nil
+        context: GraphicsContext, joined: Bool = false, clip: RigRect? = nil, overlap: Double = seamOverlap
     ) {
         let map: RigAffine = placement.map(strip)
         guard map.isDrawable else { return }
-        let reach: Double = FigurePlacement.reach(points: seamOverlap, under: map)
+        let reach: Double = FigurePlacement.reach(points: overlap, under: map)
         var stripContext = context
         stripContext.concatenate(CGAffineTransform(map))
         let slice: RigRect = clip ?? strip.source
@@ -216,10 +226,10 @@ struct FigureDrawing {
     /// part that folds, two such layers (`joinedLayers`), composited normally.
     static func drawJoined(
         _ strips: [StripPose], of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
-        context: GraphicsContext
+        context: GraphicsContext, overlap: Double = seamOverlap
     ) {
         for layer in joinedLayers(strips) {
-            drawLayer(layer, of: image, in: imageRect, placement: placement, context: context)
+            drawLayer(layer, of: image, in: imageRect, placement: placement, context: context, overlap: overlap)
         }
     }
 
@@ -233,14 +243,14 @@ struct FigureDrawing {
     /// One layer of a part: bounded by its strips' clips, each strip replacing what lies under it.
     private static func drawLayer(
         _ strips: [StripPose], of image: GraphicsContext.ResolvedImage, in imageRect: CGRect, placement: FigurePlacement,
-        context: GraphicsContext
+        context: GraphicsContext, overlap: Double
     ) {
-        guard let bounds = FigurePlacement.bounds(of: strips, under: placement, reachPoints: seamOverlap) else { return }
+        guard let bounds = FigurePlacement.bounds(of: strips, under: placement, reachPoints: overlap) else { return }
         var partContext = context
         partContext.clip(to: Path(bounds.insetBy(dx: -1, dy: -1)))
         partContext.drawLayer { layer in
             for strip in strips {
-                Self.draw(strip, of: image, in: imageRect, placement: placement, context: layer, joined: true)
+                Self.draw(strip, of: image, in: imageRect, placement: placement, context: layer, joined: true, overlap: overlap)
             }
         }
     }

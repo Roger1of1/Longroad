@@ -4,6 +4,9 @@
 //                             and its art table; exits 1 on a failure
 //   measure                   strips per pose and the time a pose takes, per strip tolerance, over a settled cycle; the stretch
 //   export OUT.json [frames]  the app's walk at 30 fps (Home's normal state) and its stills, for render_figure_walk.py
+//   export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX]
+//                             walk set C for one slope tier and body row (Home's strips, or FigureRig's at PX), for
+//                             check_figure_seams.py --specks-only
 //   clips [--adaptive]        each bundled clip as the DEBUG preview plays it: strips per pose, a frame's time, the root's move
 //   shimmer [OUT.json] [--rate HZ]
 //                             the strip budget's tolerance switches and strip-count changes per clip at 30 fps (or HZ), how far a
@@ -1347,6 +1350,33 @@ func export(_ path: String, frames: Int) -> Int32 {
     }
 }
 
+/// The app's walk for one slope tier and body row (`sceneParameters`: the tier's spirit, the cane on the last row), `seconds` at
+/// `rate` Hz, already walking: from Home's pose source (its 3 px strips), or, with `tolerance`, from `FigureRig` cut at that
+/// tolerance (the widget bake's 1 px). For the shoes' speck check (tools/watercolor-art/check_figure_seams.py --specks).
+func exportWalk(_ path: String, slope: SlopeTier, bodyTier: Int, rate: Double, seconds: Double, tolerance: Double?) -> Int32 {
+    let parameters = sceneParameters(slope: slope, bodyTier: bodyTier)
+    let t0 = 800_000_000.0
+    let frames = max(1, Int((seconds * rate).rounded()))
+    let poses: [[[String: Any]]]
+    if let tolerance {
+        let walk = RigPoseSource.walk(for: request(parameters, time: nil))!
+        var rig = FigureRig(parameters: walk, stripTolerance: tolerance, time: 0)
+        poses = (0..<frames).map { frame in
+            rig.advance(to: 8 + Double(frame) / rate)
+            return json(rig.pose())
+        }
+    } else {
+        let source = RigPoseSource()
+        poses = (0..<frames).map { frame in json(source.pose(for: request(parameters, time: t0 + Double(frame) / rate))) }
+    }
+    let strips = tolerance.map { "strip tolerance \($0) px" } ?? "strip tolerance \(RigPoseSource.stripTolerance) px"
+    let document: [String: Any] = [
+        "state": "body row \(bodyTier), \(slope) slope (\(slope.degrees)°), walk set C at \(rate) Hz, \(strips)",
+        "slopeDegrees": slope.degrees, "fps": rate, "frames": poses,
+    ]
+    return write(document, to: path, what: "\(frames) frames")
+}
+
 // MARK: - The stretch at a focus session's end (check, measure, export-focus-end)
 
 /// A walking request on the app screen's clock, after a focus session that ended at `focusEnd`.
@@ -2027,6 +2057,18 @@ case "export-seated" where arguments.count >= 2:
                       legacy: arguments.contains("--legacy-budget")))
 case "export" where arguments.count >= 2:
     exit(export(arguments[1], frames: arguments.count >= 3 ? Int(arguments[2]) ?? 90 : 90))
+case "export-walk" where arguments.count >= 2:
+    // export-walk OUT.json [--slope flat|gentle|uphill|steep] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX]
+    func option(_ flag: String) -> String? {
+        arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+    }
+    guard let slope = SlopeTier(rawValue: option("--slope") ?? "gentle") else {
+        print("app-probe export-walk: --slope is one of \(SlopeTier.allCases.map(\.rawValue).joined(separator: ", "))")
+        exit(2)
+    }
+    exit(exportWalk(arguments[1], slope: slope, bodyTier: option("--body").flatMap { Int($0) } ?? 0,
+                    rate: option("--rate").flatMap { Double($0) } ?? 30, seconds: option("--seconds").flatMap { Double($0) } ?? 1.1,
+                    tolerance: option("--tolerance").flatMap { Double($0) }))
 case "export-alive" where arguments.count >= 2:
     // export-alive OUT.json [FPS] [FROM-TO ...]: the windows (seconds) whose poses are written; none: every frame's.
     let fps = arguments.count >= 3 ? Double(arguments[2]) ?? 30 : 30
@@ -2041,6 +2083,6 @@ case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]")
     exit(2)
 }

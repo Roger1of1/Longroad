@@ -240,6 +240,13 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
   about 4 of 33 frames per shoe): a part with a strip squeezed under 0.3 of its area (`StripPose.areaScale`) is two layers,
   split there (29 October 2026). `app-probe/run.sh check` draws the walk's joined parts as the app does
   (`tools/watercolor-art/check_figure_seams.py`) and fails on a hole or on outlines laid down twice.
+- **The shoes' crease** (4 November 2026, [docs/research/2026-11-04-shoe-specks.md](../../docs/research/2026-11-04-shoe-specks.md)):
+  at push-off the instep folds over, and strips reaching past their tiles across the fold (their margin, and the seam overlap
+  of 0.5 pt, more in part space the more a strip is squeezed) left 7–15 stray pixels a walk. A shoe that creases (a strip under
+  0.3 of its area, `PartPose.creases`) is now cut again down to 4-px tiles, its tiles reach only as far as their seams need,
+  and it is drawn without the seam overlap; every other frame and part is cut and drawn as before. `app-probe/run.sh check`
+  also fails on a stray shoe pixel over walk set C at the four slope tiers, two bodies, 30 fps and 240 Hz
+  (`check_figure_seams.py --specks-only` on `export-walk`).
 
 `app-probe/` builds those SceneRendering files (which import only Foundation, Synchronization, SceneEngine and FigureRig; with
 `FigureActionClips` and the bundled clip) in a scratch package outside the repository, so the adapter can be checked and its
@@ -247,7 +254,10 @@ poses exported off the Mac:
 
 ```sh
 tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the stretch, the placement
-                                                            # maths, the seams of the walk's and the stretch's drawing
+                                                            # maths, the seams of the walk's and the stretch's drawing, and
+                                                            # the shoes' specks across slopes, bodies and rates
+tools/figure-rig/app-probe/run.sh export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX]
+                                                            # walk set C for one slope tier and body, for the speck check
 tools/figure-rig/app-probe/run.sh measure                   # strips per pose and pose time, per tolerance; the stretch
 tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps, for render_figure_walk.py
 tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end, for render_figure_action.py

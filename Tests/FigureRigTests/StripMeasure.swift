@@ -56,7 +56,7 @@ struct StripMeasure {
         func lattice(_ q: Vec2) -> (i: Int, j: Int) {
             let d = q - part.origin
             let along = rows ? d.y : d.x, across = rows ? d.x : d.y
-            return (Int((along / StripLayout.unit).rounded(.down)), Int((across / StripLayout.unit).rounded(.down)))
+            return (Int((along / part.unit).rounded(.down)), Int((across / part.unit).rounded(.down)))
         }
 
         // Fit: painted cells' centres under their own tile.
