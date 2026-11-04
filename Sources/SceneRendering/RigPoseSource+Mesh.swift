@@ -3,8 +3,8 @@ import Foundation
 
 /// A moving frame for the Metal path (the GPU mesh plan, phase P2; `FigureMetalView`): the figure as a mesh frame
 /// (`FigureMeshFrame`, FigureRig), and whether it holds: the pose is the same at every later time, so the display link can stop
-/// after drawing it. The rule is the `Canvas` clock's (`RigPoseSource.isSettled`: the drawn pose with no posture change under way,
-/// no actions, the trigger table not counting a seated figure); the Metal path also holds a DEBUG preview past its `freezeAt`,
+/// after drawing it. The rule is the `Canvas` clock's (`RigPoseSource.isSettled`: the drawn pose, or a posture's clips past a
+/// DEBUG freeze, with no posture change under way and no actions); the Metal path also holds a DEBUG preview past its `freezeAt`,
 /// whose mesh, unlike its strips, does not depend on the strip budget.
 struct FigureMeshPose: Sendable, Equatable {
     var frame: FigureMeshFrame
@@ -136,7 +136,7 @@ extension RigPoseSource: FigureMeshPoseSource {
         if let actions = actions(for: request) {
             return caches.withLock { $0.stageFrame(Self.parameters(for: request), actions, at: time) }
         }
-        let source = Source(plan(for: request), request: request, stretch: stretch)
+        let source: Source = source(for: request)
         let walk: WalkParameters = Self.parameters(for: request), clip: FigureClip? = stretch, blends: Bool = blendsPostures
         let resumes: Bool = request.resumesHold
         let (pose, prepare) = caches.withLock { c -> (FigureMeshPose, Bool) in
@@ -146,8 +146,8 @@ extension RigPoseSource: FigureMeshPoseSource {
         if prepare, let clip {
             Task.detached(priority: .utility) { [self] in self.prepareHandover(walk, clip: clip) }
         }
-        // The `Canvas` clock's rule (`isSettled`): the drawn pose holds once a posture change is over, unless the trigger table
-        // counts a seated figure's frames.
+        // The `Canvas` clock's rule (`isSettled`): the drawn pose, or a posture's clips stopped at a DEBUG freeze, holds once a
+        // posture change is over.
         return FigureMeshPose(frame: pose.frame, holds: isSettled(request))
     }
 }

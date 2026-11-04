@@ -14,19 +14,22 @@ struct FigurePoseRequest: Sendable, Equatable {
     var time: TimeInterval?
     /// When the focus session shown last ended, on the same clock (`SceneRenderContext.focusEnd`); nil while one runs or when
     /// none has ended. A moving walk stretches from that moment, then walks on (`RigPoseSource`); a still ignores it. The trigger
-    /// table's `focusEnded` cue (`FigurePoseSources.triggers`, off) reads it too.
+    /// table's `focusEnded` cue (`FigurePoseSources.triggers`, the standing figure's) reads it too.
     var focusEnd: TimeInterval? = nil
-    /// Actions the figure plays instead of the walk and the drawn pose while it moves (a DEBUG preview, `SceneFigurePreview`),
-    /// or nil: the walk and the drawn pose, as before (and the product's trigger table, `FigurePoseSources.triggers`, once
-    /// Roger turns it on).
+    /// Actions the figure plays instead of its posture while it moves (a DEBUG preview, `SceneFigurePreview`), or nil: the
+    /// posture as the manifest says (the walk, the drawn pose, or a posture's clips; the standing figure's with the trigger table).
     var actions: FigureActions? = nil
+    /// DEBUG: seconds after a posture's clips start at which they stop (`SceneFigurePreview.postures(freezeAt:)`, the launch
+    /// argument `-DVFigureAt` alone: the UI tests' screenshots), or nil: they play on. Only the app's DEBUG code sets it.
+    var postureFreezeAt: Double? = nil
     /// Whether this moving request follows a frame that the clock held on screen until now. The clock stops while nothing moves
     /// (`SceneAnimationHold`), so it asked for no frames in between. The pose source then counts the pose drawn last as shown
     /// until this request, as though frames had come every 1/30 s: a posture change blends from it.
     var resumesHold: Bool = false
 }
 
-/// What a figure plays instead of the walk and the drawn pose (`RigPoseSource` keeps a `FigureActionStage` for it).
+/// What a figure plays on a `FigureActionStage` (`RigPoseSource` keeps one for it): a DEBUG preview instead of the posture, or a
+/// posture's own clips (`FigureActionStage.Program.posture`).
 struct FigureActions: Sendable, Hashable {
     var program: FigureActionStage.Program
     /// Seconds after the actions start at which the figure stops (a still for screenshots), or nil.
@@ -42,9 +45,9 @@ struct FigureActions: Sendable, Hashable {
 /// A still (`time` nil) is a function of the request alone. A moving pose also follows from the frames asked before (the
 /// skeleton integrates its springs as time moves forward), so the app screen asks every frame and a widget once. The stretch at
 /// a focus session's end is the exception that holds strictly: its frames are a function of the request (the session's end
-/// included), whatever was asked before. Actions (`FigureActions`: a DEBUG preview, or the trigger table once it is on) play on
-/// a `FigureActionStage` whose decisions fall on a fixed grid, so their pose at a time does not depend on how often frames
-/// were asked for either.
+/// included), whatever was asked before. Actions (`FigureActions`: a DEBUG preview, or a posture's clips with the standing
+/// figure's trigger table) play on a `FigureActionStage` whose decisions fall on a fixed grid, so their pose at a time does not
+/// depend on how often frames were asked for either.
 protocol FigurePoseSource: Sendable {
     func pose(for request: FigurePoseRequest) -> FigurePose
 
@@ -58,16 +61,18 @@ extension FigurePoseSource {
     func isSettled(_ request: FigurePoseRequest) -> Bool { false }
 }
 
-/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the drawn pose for the rest.
+/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the postures manifest's clips for
+/// standing and resting (4 November 2026), the drawn pose for the rest.
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
 
-    /// When the figure plays actions in the product: nil, none, until Roger decides (the figure-animation handoff, open
-    /// question 2, and its "Triggers" section with the recommended table). This is the one place that turns them on: set it to
-    /// `.recommended` (or the table he approves), and `RigPoseSource` plays the table on Home's standing figure (idle picks
-    /// instead of the drawn stand; a stretch when a session ends while it stands, as the walk already stretches; a head scratch
-    /// after a long seated stretch). Widgets and Reduce Motion keep their stills either way.
-    static let triggers: FigureActionTriggers? = nil
+    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended table, which
+    /// Roger turned on on 4 November 2026 ("全面开干"). `RigPoseSource` plays it on Home's standing figure, over the standing
+    /// posture's breathing hold: an idle pick every 20–40 s (a look around, a nod, a shift of weight; a pick of the breath keeps
+    /// breathing), and a stretch when a session ends while the figure stands (the walk stretches by itself). Its head scratch
+    /// after a long seated stretch plays only on a seated hold, so not while reading draws the PSD's pose. nil turns it off.
+    /// Widgets and Reduce Motion keep their stills either way.
+    static let triggers: FigureActionTriggers? = .recommended
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order.

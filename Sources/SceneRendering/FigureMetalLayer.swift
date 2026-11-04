@@ -13,19 +13,22 @@ struct FigureMetalScene: Equatable {
     /// When the last focus session ended (s since the reference date), for the stretch after it.
     let focusEnd: Double?
     let actions: FigureActions?
+    /// DEBUG: when a posture's clips stop (`FigurePoseRequest.postureFreezeAt`), or nil.
+    let postureFreezeAt: Double?
     /// The layer's rect in the scene (points): everywhere the figure can draw (`PlaceholderLayout.figureReach`), grown to whole
     /// device pixels so that the drawable is exactly the layer's size.
     let reach: CGRect
 
     init(
         parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?, focusEnd: Date?,
-        actions: FigureActions?, pixelsPerPoint: CGFloat
+        actions: FigureActions?, pixelsPerPoint: CGFloat, postureFreezeAt: Double? = nil
     ) {
         self.parameters = parameters
         self.layout = layout
         self.travel = travel
         self.focusEnd = focusEnd?.timeIntervalSinceReferenceDate
         self.actions = actions
+        self.postureFreezeAt = postureFreezeAt
         reach = Self.pixelAligned(layout.figureReach(at: parameters.position, travel: travel), pixelsPerPoint: pixelsPerPoint)
     }
 
@@ -54,7 +57,8 @@ struct FigureMetalScene: Equatable {
     /// The pose request of the frame at scene time `time` (`WatercolorFigureLayer.figure(at:time:)`'s).
     func request(at time: Double) -> FigurePoseRequest {
         FigurePoseRequest(
-            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time, focusEnd: focusEnd, actions: actions
+            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time, focusEnd: focusEnd, actions: actions,
+            postureFreezeAt: postureFreezeAt
         )
     }
 
@@ -107,7 +111,8 @@ struct FigureMetalLayer: View {
     /// anchor, never draws this path).
     init?(
         renderer: SceneFigureRenderer, parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?,
-        focusEnd: Date?, actions: FigureActions?, silhouette: SceneColor?, poseSource: any FigurePoseSource, displayScale: CGFloat
+        focusEnd: Date?, actions: FigureActions?, silhouette: SceneColor?, poseSource: any FigurePoseSource, displayScale: CGFloat,
+        postureFreezeAt: Double? = nil
     ) {
         // The Release build's path, and every build's without the DEBUG switch: the first test, nothing else is computed.
         guard renderer == .metal else { return nil }
@@ -116,7 +121,8 @@ struct FigureMetalLayer: View {
             poseSource: poseSource
         ), let meshSource = poseSource as? any FigureMeshPoseSource else { return nil }
         let scene = FigureMetalScene(
-            parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd, actions: actions, pixelsPerPoint: displayScale
+            parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd, actions: actions, pixelsPerPoint: displayScale,
+            postureFreezeAt: postureFreezeAt
         )
         self.scene = scene
         self.poseSource = meshSource

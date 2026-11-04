@@ -5,8 +5,8 @@ import Testing
 @testable import SceneRendering
 
 /// The figure's actions in the renderer (31 October 2026; the figure-animation handoff, backlog item 4): the pose source plays a
-/// request's actions with a `FigureActionStage` and leaves every other request as it was; the trigger table plays on a standing
-/// figure only once it is on; the attachments' images and boxes. Pure logic; tools/figure-rig/app-probe runs the same checks off
+/// request's actions with a `FigureActionStage` and leaves every other request as it was; the trigger table plays over the
+/// standing posture's breath (on since 4 November 2026); the attachments' images and boxes. Pure logic; tools/figure-rig/app-probe runs the same checks off
 /// the Mac, and FigureRigTests the stage itself. The stretch at a focus session's end is `RigPoseSourceStretchTests`'.
 @Suite("Figure actions in the renderer")
 struct FigureActionsRenderingTests {
@@ -52,7 +52,7 @@ struct FigureActionsRenderingTests {
         #expect(stretching == seated, "the preview's frame, not the stretch's")
     }
 
-    @Test("Without actions and without triggers, every request is answered as before: the walk, its stretch, the drawn pose")
+    @Test("Without actions the walk and its stretch are as before and running and reading keep the drawn pose; the product's table is on")
     func unchanged() {
         let plain = RigPoseSource()
         let reference = RigPoseSource()
@@ -60,10 +60,11 @@ struct FigureActionsRenderingTests {
             let time = Self.t0 + Double(k) / 30
             #expect(plain.pose(for: Self.request(time: time)) == reference.pose(for: Self.request(time: time)))
         }
-        for posture in [Posture.standing, .reading, .resting] {
+        for posture in [Posture.running, .reading] {
             #expect(plain.pose(for: Self.request(posture: posture, time: Self.t0 + 2, focusEnd: Self.t0 + 1.5)) == Self.drawn, "\(posture)")
         }
-        #expect(FigurePoseSources.triggers == nil, "no product triggers until Roger decides")
+        #expect(plain.pose(for: Self.request(posture: .standing, time: Self.t0 + 2)) != Self.drawn, "standing breathes")
+        #expect(FigurePoseSources.triggers == .recommended, "Roger turned the recommended table on (4 November 2026)")
     }
 
     @Test("Triggers on: a session's end is one stretch, the walk's while it walks, the table's cue while it stands")
@@ -86,15 +87,26 @@ struct FigureActionsRenderingTests {
         #expect(stretched != idle.pose(for: Self.request(posture: .standing, time: end + 1.5)), "the stage stretches")
     }
 
-    @Test("Triggers on: the standing figure is the player's stand, the walk is still the walk")
+    @Test("Triggers on: the table plays over the standing posture's breath; the walk is still the walk; the still is the breath's")
     func triggersOn() {
         let source = RigPoseSource(triggers: .recommended)
         let standing = source.pose(for: Self.request(posture: .standing, time: Self.t0))
         #expect(standing != Self.drawn)
-        #expect(source.actions(for: Self.request(posture: .standing, time: Self.t0))?.program == .triggers(.recommended))
+        #expect(source.actions(for: Self.request(posture: .standing, time: Self.t0)) == nil, "no actions: the posture plays")
+        guard case .clips(let breath) = source.plan(for: Self.request(posture: .standing, time: nil)),
+              let clip = FigureClipLibrary.bundled[breath.stillClip] else {
+            Issue.record("standing plays bundled clips")
+            return
+        }
+        let program: FigureActionStage.Program = .posture(breath, triggers: .recommended)
+        #expect(source.source(for: Self.request(posture: .standing, time: Self.t0)) == .posture(
+            RigPoseSource.parameters(for: Self.request(posture: .standing, time: Self.t0)), FigureActions(program: program, freezeAt: nil)))
         #expect(source.actions(for: Self.request(posture: .walking, time: Self.t0)) == nil)
         #expect(source.pose(for: Self.request(time: Self.t0 + 1)) == RigPoseSource().pose(for: Self.request(time: Self.t0 + 1)))
-        #expect(source.pose(for: Self.request(posture: .standing, time: nil)) == Self.drawn, "a still stays a still")
+        let still = Self.request(posture: .standing, time: nil)
+        let expected = FigureActionPlayer.still(of: clip, at: breath.stillAt, parameters: RigPoseSource.parameters(for: still),
+                                                stripTolerance: RigPoseSource.stripTolerance).pose
+        #expect(source.pose(for: still) == expected, "a still stays a still: the breath's first frame, the stand")
     }
 
     @Test("Attachments: a hidden part draws nothing, a bundled attachment its own image and rect, any other its part's")

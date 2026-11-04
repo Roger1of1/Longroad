@@ -1,7 +1,8 @@
-# Digests of what Release draws (tools/figure-rig/app-probe/run.sh release-poses), from the code before the postures manifest
-# (9028b540, 3 November 2026), on Linux; app-probe check compares them. Regenerate only for an approved change to Release.
-still standing 8007921feaa68f65
-moving standing a3b6edbb952cfe81
+# Digests of what Release draws (tools/figure-rig/app-probe/run.sh release-poses), on Linux; app-probe check compares them.
+# Regenerate only for an approved change to Release. From the code before the postures manifest (9028b540, 3 November 2026),
+# except standing, which breathes since Roger's answer of 4 November 2026 ("全面开干", claude/figure-alive).
+still standing 0ab52dc9c97d2fb2
+moving standing bf7eff4ddb11cebe
 still walking 59bdada1fcc19654
 moving walking ab4f9db4c955eeb5
 still reading 8007921feaa68f65

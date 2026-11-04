@@ -7,15 +7,22 @@ import Testing
 struct PostureManifestTests {
     static let sitting = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
 
-    @Test("the bundled manifest says what the app drew before it: the walk for walking, the drawn pose for the rest")
+    /// What the bundled manifest has each posture play (Roger, 4 November 2026: standing breathes; running and reading keep
+    /// the drawn pose, resting until its loop is chosen).
+    static let breathing = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
+
+    @Test("the bundled manifest: the walk for walking, the breath for standing, the drawn pose for the rest")
     func bundled() throws {
         let url = try #require(Bundle.module.url(forResource: "postures", withExtension: "json"))
         let read = try FigurePostures(json: Data(contentsOf: url))
         #expect(read == FigurePostures.bundled)
+        #expect(read.checked(against: .bundled) == read, "every clip it names is bundled, every hold loops")
+        let want: [String: FigurePostures.Plan] = ["walking": .walk, "standing": .clips(Self.breathing), "running": .drawn,
+                                                   "reading": .drawn, "resting": .drawn]
         for posture in FigurePostures.postureNames.sorted() {
-            #expect(FigurePostures.bundled.plan(posture) == FigurePostures.builtIn.plan(posture), "\(posture)")
+            #expect(FigurePostures.bundled.plan(posture) == want[posture], "\(posture)")
         }
-        #expect(FigurePostures.bundled.plan("walking") == .walk && FigurePostures.bundled.plan("reading") == .drawn)
+        #expect(FigureClipLibrary.bundled["idle_breathe"]?.loop?.cyclic == true, "the breath loops without a seam")
     }
 
     @Test("a clips plan reads, falls back to the drawn pose when a clip is missing or its hold has no loop, and refuses bad entries")

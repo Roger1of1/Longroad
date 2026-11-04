@@ -111,7 +111,10 @@ struct FigureMetalRenderingTests {
         var requests: [FigurePoseRequest] = []
         for k in 0..<30 { requests.append(Self.request(time: Self.t0 + Double(k) / 30)) }
         for k in 0..<130 { requests.append(Self.request(time: end + Double(k) / 30, focusEnd: end)) }
-        for posture in [Posture.standing, .reading, .resting] { requests.append(Self.request(posture: posture, time: end + 6)) }
+        // Half a second apart, so each is drawn as it is (no posture change's blend).
+        for (k, posture) in [Posture.standing, .reading, .resting].enumerated() {
+            requests.append(Self.request(posture: posture, time: end + 5 + 0.5 * Double(k)))
+        }
         for k in 0..<20 {
             requests.append(Self.request(time: end + 7 + Double(k) / 10, actions: FigureActions(program: .clip("scratch_head"), freezeAt: nil)))
         }
@@ -127,7 +130,9 @@ struct FigureMetalRenderingTests {
                            map.tx - t.transform.tx, map.ty - t.transform.ty].map(abs).max() ?? 0
                 #expect(part.strips.count == 1 && gap < 1e-9, "\(item.part): \(gap)")
             }
-            #expect(mesh.holds == (request.parameters.posture != .walking && request.actions == nil))
+            // The Canvas clock's rule: the drawn pose holds; the walk, actions and a posture's clips (the standing breath) do not.
+            #expect(mesh.holds == strips.isSettled(request))
+            #expect(mesh.holds == (strips.plan(for: request) == .drawn && request.actions == nil), "\(request.parameters.posture)")
         }
         #expect(meshes.meshPose(for: Self.request(time: nil)) == nil, "stills stay on Canvas")
     }

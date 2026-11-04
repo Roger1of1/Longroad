@@ -12,7 +12,12 @@ import Foundation
 ///   table (`FigureActionTriggers`): idle picks while the figure stands, and the clips of the cues it is given (`cue`).
 ///   `posture` plays a posture from the postures manifest (`FigurePostures.Clips`): its `enter` clip, then its `hold` loop,
 ///   held for as long as the posture lasts; `leave()` releases the hold and plays its `exit` clip, and `hasLeft` says when the
-///   figure stands again, for the next posture to take over.
+///   figure stands again, for the next posture to take over. With a trigger table (the product's standing figure, since
+///   4 November 2026) the posture also plays the table: while the figure idles in its hold (the hold alone, nothing else
+///   playing or waiting), an idle pick after each seeded wait and the clip of each cue it accepts (`accepts(_:)`), over the
+///   hold, which takes over again when the pick ends; a pick of the hold itself only keeps it going. Nothing is picked or cued
+///   once `leave()` is asked, and a pick still playing then is cut (faded out over its own fade), so it does not keep the next
+///   posture waiting. A posture whose hold is a standing loop plays with the layered idle at `standingIdle`.
 /// - **Time.** Decisions (play, release, fire) are taken on a grid of `tick` seconds from `startTime`, and the player or the
 ///   director is advanced to each grid time; `pose()` advances a copy from the last grid time to the time asked for. So the
 ///   same program, seed and times give the same poses, and the pose at a time does not depend on how often frames were asked
@@ -35,8 +40,9 @@ public struct FigureActionStage: Sendable {
         case director
         /// A trigger table: idle picks while standing, clips on cues.
         case triggers(FigureActionTriggers)
-        /// A posture's clips (the postures manifest): enter, then hold until `leave()`, then exit.
-        case posture(FigurePostures.Clips)
+        /// A posture's clips (the postures manifest): enter, then hold until `leave()`, then exit; with a trigger table, its idle
+        /// picks and cues over the hold while the figure idles in it.
+        case posture(FigurePostures.Clips, triggers: FigureActionTriggers? = nil)
     }
 
     /// The grid of decisions (s).
@@ -55,6 +61,10 @@ public struct FigureActionStage: Sendable {
     public static let tourPatience = 20.0
     /// How fast the ground offset eases back to the origin while the figure walks in place (PSD px a second).
     public static let recentreSpeed = 60.0
+    /// The layered idle's amplitude (`FigureActionPlayer.Options.idle`) for a posture whose hold is a standing loop: the smooth
+    /// player review's recommendation (`idle: 1`, docs/research/2026-11-01-smooth-core-changes.md, item 3), which Roger took on
+    /// 4 November 2026 ("全面开干"). A seated hold and the other programs play without it (0).
+    public static let standingIdle = 1.0
     /// The clip that sits the figure down before a seated clip, and the seated loop it chains to.
     public static let sitDown = "sit_down"
     public static let sitIdle = "sit_idle"
@@ -89,6 +99,8 @@ public struct FigureActionStage: Sendable {
     // The triggers program.
     var idle: FigureIdleSchedule?
     var cues: [FigureActionTriggers.Cue] = []
+    /// No idle pick and no cue's clip at a tick up to this time (`quiet(until:)`).
+    var quietUntil = -Double.infinity
     // The posture program.
     var postureStarted = false
     /// `leave()` was asked (taken at the next tick) and, once taken, done.
@@ -107,7 +119,12 @@ public struct FigureActionStage: Sendable {
         startTime = time
         self.time = time
         tourRandom = Mulberry32(seed: seed ^ 0x9E37_79B9)
-        player = FigureActionPlayer(parameters: parameters, clips: clips, seed: seed, stripTolerance: stripTolerance, time: time)
+        var options = FigureActionPlayer.Options()
+        if case .posture(let posture, _) = program, let hold = clips[posture.hold], hold.entryPosture != .seated {
+            options.idle = Self.standingIdle
+        }
+        player = FigureActionPlayer(parameters: parameters, clips: clips, seed: seed, options: options, stripTolerance: stripTolerance,
+                                    time: time)
         switch program {
         case .director:
             if let states {
@@ -116,7 +133,7 @@ public struct FigureActionStage: Sendable {
                 director = d
             }
             tourDue = time + tourRandom.uniform(Self.tourWait)
-        case .triggers(let table):
+        case .triggers(let table), .posture(_, triggers: let table?):
             idle = FigureIdleSchedule(triggers: table, seed: seed, time: time)
         case .clip, .posture:
             break
@@ -142,7 +159,12 @@ public struct FigureActionStage: Sendable {
         self.time = t
         let last = Int(grid)
         let catchUp = Int((FigureActionPlayer.maxCatchUp / Self.tick).rounded())
-        if last - ticks > catchUp { ticks = last - catchUp }
+        if last - ticks > catchUp {
+            ticks = last - catchUp
+            // The figure was away (the app in the background, the picture out of sight): the next idle pick waits a whole wait
+            // from the return, not one that ran out while nothing was drawn.
+            if idle?.due != nil { idle?.rearm(at: startTime + Double(ticks) * Self.tick) }
+        }
         while ticks < last {
             ticks += 1
             let g = startTime + Double(ticks) * Self.tick
@@ -160,9 +182,35 @@ public struct FigureActionStage: Sendable {
     /// The posture program: whether the posture has been left and the figure stands again, every clip done.
     public var hasLeft: Bool { left && !engine.isBusy && engine.locomotion == .standing }
 
-    /// Gives the triggers program a cue; it plays the cue's clip at the next tick.
+    /// Gives the triggers program, or a posture with a trigger table, a cue; it plays the cue's clip at the next tick (a posture
+    /// only a cue it `accepts`).
     public mutating func cue(_ cue: FigureActionTriggers.Cue) {
         cues.append(cue)
+    }
+
+    /// Keeps the posture's trigger table quiet up to `time`: no idle pick starts and a cue waits (`RigPoseSource` calls it while a
+    /// posture change's blend draws this stage, so nothing is picked during a change). The idle wait starts again after it.
+    public mutating func quiet(until time: Double) {
+        if time.isFinite { quietUntil = max(quietUntil, time) }
+    }
+
+    /// Whether the stage plays `cue` now: the triggers program every cue; a posture with a trigger table, until it is left, the
+    /// cues that fit its hold: `focusEnded` (a stretch, from the stand) on a standing hold, `longSeated` on a seated one. The
+    /// other programs play none.
+    public func accepts(_ cue: FigureActionTriggers.Cue) -> Bool {
+        switch program {
+        case .triggers:
+            return true
+        case .posture(let clips, let triggers?):
+            guard !isLeaving, triggers.cues[cue] != nil else { return false }
+            let seated: Bool = engine.library[clips.hold]?.entryPosture == .seated
+            switch cue {
+            case .focusEnded: return !seated
+            case .longSeated: return seated
+            }
+        case .clip, .director, .posture:
+            return false
+        }
     }
 
     /// Where the pose is placed from the stage's origin (PSD px along the level) at the latest time.
@@ -232,13 +280,14 @@ public struct FigureActionStage: Sendable {
         case .clip(let name): decideClip(name, at: g)
         case .director: decideDirector(at: g)
         case .triggers(let table): decideTriggers(table, at: g)
-        case .posture(let clips): decidePosture(clips)
+        case .posture(let clips, let triggers): decidePosture(clips, triggers: triggers, at: g)
         }
     }
 
     /// The posture program's decision at a tick: the enter clip (or the hold) first; the hold whenever the figure stands idle
-    /// before the posture is left; on leaving, the hold released and the exit played unless the hold's own chain plays it.
-    mutating func decidePosture(_ clips: FigurePostures.Clips) {
+    /// before the posture is left; with a trigger table, its cues and idle picks over the hold (`decidePicks`); on leaving, a
+    /// pick still playing cut, the hold released and the exit played unless the hold's own chain plays it.
+    mutating func decidePosture(_ clips: FigurePostures.Clips, triggers: FigureActionTriggers?, at g: Double) {
         if !postureStarted {
             postureStarted = true
             player.play(clip: clips.enter ?? clips.hold)
@@ -247,6 +296,16 @@ public struct FigureActionStage: Sendable {
         if isLeaving {
             guard !left else { return }
             left = true
+            idle?.disarm()
+            cues = []
+            if let triggers {
+                // The table's clips still playing (not the hold) fade out now over their own fades, so a pick or a cue's clip
+                // does not hold the figure in the posture after it was left.
+                let picked: Set<String> = Set(triggers.clips).subtracting([clips.hold])
+                for track in FigureClip.Track.allCases where player.playing.contains(where: { $0.track == track && picked.contains($0.clip) }) {
+                    player.cut(track: track)
+                }
+            }
             let playing = player.playing
             for track in FigureClip.Track.allCases where playing.last(where: { $0.track == track })?.held == true {
                 player.release(track: track)
@@ -254,7 +313,40 @@ public struct FigureActionStage: Sendable {
             if let exit = clips.exit, player.library[clips.hold]?.next != exit { player.play(clip: exit) }
             return
         }
+        if let triggers { decidePicks(clips, triggers, at: g) }
         if !player.isBusy && player.locomotion == .standing { player.play(clip: clips.hold) }
+    }
+
+    /// Whether the figure idles in its posture's hold: the hold alone on the tracks, held, nothing waiting, the legs standing.
+    func idles(holding hold: String) -> Bool {
+        let playing = player.playing
+        return player.queue.isEmpty && player.locomotion == .standing && playing.count == 1 && playing[0].clip == hold && playing[0].held
+    }
+
+    /// A posture's trigger table at a tick: each cue it accepts plays its clip (over whatever plays: a session's end is not kept
+    /// waiting); while the figure idles in the hold, the idle schedule waits and picks (a pick of the hold itself, or of a clip
+    /// the library lacks, only starts the next wait); while anything else plays, the schedule waits for the hold again.
+    mutating func decidePicks(_ clips: FigurePostures.Clips, _ table: FigureActionTriggers, at g: Double) {
+        guard g > quietUntil else {
+            idle?.disarm()
+            return
+        }
+        while !cues.isEmpty {
+            let cue = cues.removeFirst()
+            if accepts(cue), let clip = table.cues[cue], player.play(clip: clip) { idle?.disarm() }
+        }
+        guard var schedule = idle else { return }
+        defer { idle = schedule }
+        guard idles(holding: clips.hold) else {
+            schedule.disarm()
+            return
+        }
+        guard schedule.due != nil else {
+            schedule.rearm(at: g)
+            return
+        }
+        guard let pick = schedule.pick(at: g) else { return }
+        if pick == clips.hold || !player.play(clip: pick) { schedule.rearm(at: g) }
     }
 
     /// The held loops on top of their tracks (`release` ends the top's hold), with how long each has been held; forgets the

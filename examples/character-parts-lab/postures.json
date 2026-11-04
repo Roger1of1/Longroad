@@ -9,7 +9,7 @@
       "art": "first_psd",
       "postures": {
         "walking": { "plays": "walk" },
-        "standing": { "plays": "drawn" },
+        "standing": { "plays": "clips", "hold": "idle_breathe", "still": { "clip": "idle_breathe", "t": 0 }, "note": "Roger, 4 November 2026 (\"全面开干\"): the standing figure breathes (the cyclic idle_breathe, with the player's layered idle) instead of the PSD's still, and the trigger table (FigurePoseSources.triggers) picks a look around, a nod or a shift of weight over it now and then. Widgets and Reduce Motion draw idle_breathe's first frame, the stand." },
         "running": { "plays": "drawn" },
         "reading": { "plays": "drawn" },
         "resting": { "plays": "drawn" }
