@@ -467,8 +467,8 @@ func stageTops(_ source: RigPoseSource) -> [String] {
 /// standing for `standing` frames, then walking again for `after` frames, at 30 fps from `t0`; the picks with the time they
 /// started (seconds after standing began), every frame's pose, and whether the walk is drawn alone at the end.
 func standingRun(_ source: RigPoseSource, t0: Double = 2_000, standing: Int = 1800, after: Int = 45)
-    -> (frames: [FigurePose], picks: [(Double, String)], walkingAtEnd: Bool) {
-    var frames: [FigurePose] = [], picks: [(Double, String)] = [], last: [String] = []
+    -> (frames: [FigurePose], picks: [(Double, String)], walkingAtEnd: Bool, joints: [FigureJoints]) {
+    var frames: [FigurePose] = [], picks: [(Double, String)] = [], last: [String] = [], joints: [FigureJoints] = []
     var k = 0
     for (posture, count) in [(Posture.walking, 30), (.standing, standing), (.walking, after)] {
         for _ in 0..<count {
@@ -477,12 +477,14 @@ func standingRun(_ source: RigPoseSource, t0: Double = 2_000, standing: Int = 18
                 let tops = stageTops(source)
                 for name in tops where !last.contains(name) && name != "idle_breathe" { picks.append((Double(k - 30) / 30, name)) }
                 last = tops
+                // The stage's skeleton once the change's blend is over.
+                if k >= 30 + 30, let j = source.caches.withLock({ $0.stages.last?.stage.engineNow().joints() }) { joints.append(j) }
             }
             k += 1
         }
     }
     let walking: Bool = source.caches.withLock { c in c.transition == nil && c.shown?.source.kind == .walk }
-    return (frames, picks, walking)
+    return (frames, picks, walking, joints)
 }
 
 /// Standing breathes and plays the trigger table (Roger, 4 November 2026): it blends in from the walk and out to it with no
@@ -517,6 +519,26 @@ func checkStanding() {
         expect(run.walkingAtEnd && quiet.walkingAtEnd, "standing: the walk alone 1.5 s after it is asked for")
         if seconds == 180 { expect(run.picks.count >= 2, "standing: picks within three minutes (\(run.picks.count))") }
     }
+    // The hand-overs between the breath and the picks: no joint's velocity jumps more than the picks' own do, played alone from
+    // the stand (each through its own fade in and out).
+    let long = standingRun(RigPoseSource(triggers: table), standing: 180 * 30, after: 0)
+    let together = motionPeaks(long.joints, dt: 1.0 / 30)
+    var alone = (step: 0.0, velocityJump: 0.0)
+    let parameters = RigPoseSource.parameters(for: request(sceneParameters(posture: .standing), time: 0))
+    for name in ["idle_breathe", "look_around", "nod", "shift_weight"] {
+        var stage = FigureActionStage(program: .clip(name), parameters: parameters, stripTolerance: RigPoseSource.stripTolerance, time: 0)
+        var joints: [FigureJoints] = []
+        let clip = FigureClipLibrary.bundled[name]!
+        for frame in 1...Int(((clip.duration + 3 + (clip.loop.map { max(2.5, $0.end - $0.start) } ?? 0)) * 30).rounded()) {
+            stage.advance(to: Double(frame) / 30)
+            joints.append(stage.engineNow().joints())
+        }
+        let peaks = motionPeaks(joints, dt: 1.0 / 30)
+        alone = (max(alone.step, peaks.step), max(alone.velocityJump, peaks.velocityJump))
+    }
+    print(String(format: "standing 180 s at 30 fps: a joint's largest step %.1f px, velocity jump %.0f px/s (the picks alone from the stand: %.1f px, %.0f px/s)",
+                 together.step, together.velocityJump, alone.step, alone.velocityJump))
+    expect(together.velocityJump <= 1.25 * alone.velocityJump + 30, "standing: the hand-overs jump no more than the picks themselves")
     // Leaving mid-pick: find a pick, ask for the walk half a second into it.
     let probe = standingRun(RigPoseSource(triggers: table), standing: 180 * 30, after: 0)
     if let pick = probe.picks.first {
