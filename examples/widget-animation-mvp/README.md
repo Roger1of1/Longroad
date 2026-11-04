@@ -204,7 +204,7 @@ command, [`tools/widget-bake/bake.sh`](../../tools/widget-bake/); findings in
 - Rebuild everything (Linux or a Mac; a Swift toolchain, and Python 3 for a scratch virtual environment the script makes):
 
 ```sh
-tools/widget-bake/bake.sh             # about 3 minutes on 4 cores after the probe's first build (about 2 minutes)
+tools/widget-bake/bake.sh             # about 4 minutes on 4 cores after the probe's first build (about 1.5 minutes)
 tools/widget-bake/bake.sh --install   # the same, then the banks above, the manifest and the evidence into this folder
 ```
 

@@ -1,0 +1,37 @@
+{
+  "name": "tile-walk-s05-b0-3x",
+  "scheme": "exclusive-tile",
+  "source": "walk set C in loop mode (1.0 s), steady (slope 5.0\u00b0), body row 0, strip tolerance 1.0 px",
+  "scene": {
+    "posture": "walking",
+    "statusTier": "steady",
+    "slopeTier": "gentle",
+    "slopeDegrees": 5,
+    "spirit": "steady",
+    "bodyTier": 0,
+    "cane": false,
+    "bodyKey": "b0"
+  },
+  "loopSeconds": 1,
+  "framesPerLoop": 30,
+  "fontBytesPerLoop": 758928,
+  "manifest": "../widget-bake-manifest.json",
+  "tile": {
+    "x": 0.35888235294117654,
+    "y": 0.42238912742258183,
+    "edge": 0.3980394117647059,
+    "px3x": [
+      183,
+      215,
+      203
+    ],
+    "sweptBoxPx3x": [
+      228,
+      215,
+      113,
+      203
+    ]
+  },
+  "fonts": "LRFigure0-Regular ... LRFigure29-Regular (the Figure Overlay (test) widget's names)",
+  "scale": 3
+}
