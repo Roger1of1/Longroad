@@ -1,0 +1,73 @@
+{
+  "format": "longroad-widget-bake-catalog",
+  "version": 1,
+  "note": "What tools/widget-bake/bake.sh bakes (docs/plans/2026-11-02-widget-animation-plan.md, step 2; docs/research/2026-11-04-widget-bake.md). Plan A: the figure alone as transparent tiles for the exclusive lane scheme, sky, weather, slope line and position drawn live by the widget. Plan B: the opaque whole-picture stack (the MVP's scheme) at 255-340 px. Slope and spirit come from one status tier (SlopeTier(tier:), SpiritMapper), as SceneEngine couples them until LP4. Budgets are proposals: spec 11.6's 15 MB target for the extension on screen; the font caps are this lane's, for Roger to confirm.",
+  "fps": 30,
+  "stripTolerance": 1,
+  "warmUpLoops": 8,
+  "widget": {
+    "referencePt": [170, 170],
+    "families": {
+      "systemSmall": [170, 170],
+      "systemMedium": [364, 170]
+    },
+    "metrics": {
+      "systemSmall": {"slopeStartX": 0.12, "slopeEndX": 0.80, "baselineY": 0.84, "topMarginY": 0.08, "figureSize": 0.30},
+      "systemMedium": {"slopeStartX": 0.08, "slopeEndX": 0.80, "baselineY": 0.84, "topMarginY": 0.06, "figureSize": 0.30}
+    },
+    "figureHeightShare": 1.2,
+    "seamOverlapPt": 0.5,
+    "u": 0.62,
+    "uProjected": 0.86
+  },
+  "statusTiers": {
+    "go": {"slopeTier": "flat", "slopeDegrees": 0, "spirit": "go"},
+    "steady": {"slopeTier": "gentle", "slopeDegrees": 5, "spirit": "steady"},
+    "care": {"slopeTier": "uphill", "slopeDegrees": 11, "spirit": "care"},
+    "recover": {"slopeTier": "steep", "slopeDegrees": 18, "spirit": "recover"}
+  },
+  "bodies": [
+    {"key": "b0", "bodyTier": 0, "cane": false},
+    {"key": "b1", "bodyTier": 1, "cane": false},
+    {"key": "b2", "bodyTier": 2, "cane": false},
+    {"key": "b3", "bodyTier": 3, "cane": false},
+    {"key": "b4", "bodyTier": 4, "cane": false},
+    {"key": "b4c", "bodyTier": 4, "cane": true}
+  ],
+  "planA": {
+    "scales": [2, 3],
+    "walk": {"loopSeconds": 1, "statusTiers": ["go", "steady", "care", "recover"], "bodies": "all"},
+    "bursts": [
+      {"name": "wave", "clip": "wave", "seconds": 3, "statusTiers": ["steady"], "bodies": "all", "scales": [2],
+       "note": "2x only: at 3x the 91 square 216 px pictures decode to 17 MB, over the 15 MB target with the backdrop (trial bake, docs/research/2026-11-04-widget-bake.md); a 3x screen draws the 2x wave scaled up"}
+    ]
+  },
+  "planB": {
+    "edges": [340, 255],
+    "quality": 88,
+    "sky": "clear",
+    "walk": {"loopSeconds": 1, "statusTiers": ["go", "steady", "care", "recover"], "bodies": "all"}
+  },
+  "projection": {
+    "planA": {"burstStatusTiers": 4},
+    "planB": {"skies": 4}
+  },
+  "checks": {
+    "seamPosePx3x": 0.05,
+    "seamPixelMaxDelta": 2,
+    "seamPixelsDiffering": 8,
+    "seamStepRatio": 1.6,
+    "contactBeyondLinePt": 0.5,
+    "slipPx3x": 1.0,
+    "burstHoldStepPx3x": 0.5,
+    "tileMarginPx": 1,
+    "haloMaxDelta": 2,
+    "onScreenBytes": 15000000,
+    "fontBytesPerBank": {"walk-tile": 1000000, "burst-tile": 3500000, "walk-stack": 800000}
+  },
+  "install": {
+    "note": "Representative banks copied into examples/widget-animation-mvp/Banks/ by bake.sh --install, with the MVP's font names so use_bank.sh can play them; the full catalog stays in the bake's output directory.",
+    "banks": ["tile-walk-s05-b0-3x", "tile-walk-s18-b4c-3x", "tile-walk-s05-b0-2x", "stack-walk-s05-b0-340", "stack-walk-s18-b4c-255"],
+    "previews": ["tile-walk-s05-b0-3x", "tile-walk-s18-b4c-3x", "tile-wave-s05-b0-2x"]
+  }
+}

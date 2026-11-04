@@ -1,0 +1,24 @@
+{
+  "name": "stack-walk-s18-b4c-255",
+  "scheme": "stack",
+  "source": "walk set C in loop mode (1.0 s), recover (slope 18.0\u00b0), body row 4 with cane, strip tolerance 1.0 px",
+  "scene": {
+    "posture": "walking",
+    "statusTier": "recover",
+    "slopeTier": "steep",
+    "slopeDegrees": 18,
+    "spirit": "recover",
+    "bodyTier": 4,
+    "cane": true,
+    "bodyKey": "b4c",
+    "sky": "clear"
+  },
+  "loopSeconds": 1,
+  "framesPerLoop": 30,
+  "fontBytesPerLoop": 492484,
+  "manifest": "../widget-bake-manifest.json",
+  "edge": 255,
+  "quality": 88,
+  "fonts": "Longroad2DRun0-Regular ... Longroad2DRun29-Regular (Running Person's names)",
+  "decodedBytesPerLoop": 7803000
+}

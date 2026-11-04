@@ -1,0 +1,54 @@
+{
+  "stack L=1": {
+    "fonts": 30,
+    "glyphsPerFont": 1,
+    "framesStored": 30,
+    "msWithWrongFrame": 0,
+    "frameChangesPerSecond": 29.991666666666667
+  },
+  "stack L=2": {
+    "fonts": 60,
+    "glyphsPerFont": 1,
+    "framesStored": 60,
+    "msWithWrongFrame": 0,
+    "frameChangesPerSecond": 29.991666666666667
+  },
+  "stack L=4": {
+    "fonts": 60,
+    "glyphsPerFont": 2,
+    "framesStored": 120,
+    "msWithWrongFrame": 0,
+    "frameChangesPerSecond": 29.991666666666667
+  },
+  "stack L=6": {
+    "fonts": 60,
+    "glyphsPerFont": 3,
+    "framesStored": 180,
+    "msWithWrongFrame": 0,
+    "frameChangesPerSecond": 29.991666666666667
+  },
+  "exclusive": {
+    "msWithNoLane": 0,
+    "msWithTwoOrMore": 0,
+    "msWithWrongLane": 0,
+    "views": "60 picture texts + 120 shutter texts (masks), no gate, no base"
+  },
+  "one lane 1/60 s late (per 2 s)": {
+    "stack: ms showing another frame": 17,
+    "exclusive: ms with no lane": 17,
+    "exclusive: ms with two lanes": 17
+  },
+  "oneshot D=2s": {
+    "framesAfterStop": [
+      13
+    ],
+    "frameOfStopTime": 13
+  },
+  "oneshot D=3s": {
+    "framesAfterStop": [
+      13
+    ],
+    "frameOfStopTime": 13
+  }
+}
+all claims hold

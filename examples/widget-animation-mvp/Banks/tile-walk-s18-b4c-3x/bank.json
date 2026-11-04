@@ -1,0 +1,37 @@
+{
+  "name": "tile-walk-s18-b4c-3x",
+  "scheme": "exclusive-tile",
+  "source": "walk set C in loop mode (1.0 s), recover (slope 18.0\u00b0), body row 4 with cane, strip tolerance 1.0 px",
+  "scene": {
+    "posture": "walking",
+    "statusTier": "recover",
+    "slopeTier": "steep",
+    "slopeDegrees": 18,
+    "spirit": "recover",
+    "bodyTier": 4,
+    "cane": true,
+    "bodyKey": "b4c"
+  },
+  "loopSeconds": 1,
+  "framesPerLoop": 30,
+  "fontBytesPerLoop": 738620,
+  "manifest": "../widget-bake-manifest.json",
+  "tile": {
+    "x": 0.3882941176470589,
+    "y": 0.3345473624181386,
+    "edge": 0.386274705882353,
+    "px3x": [
+      198,
+      171,
+      197
+    ],
+    "sweptBoxPx3x": [
+      238,
+      171,
+      116,
+      197
+    ]
+  },
+  "fonts": "LRFigure0-Regular ... LRFigure29-Regular (the Figure Overlay (test) widget's names)",
+  "scale": 3
+}
