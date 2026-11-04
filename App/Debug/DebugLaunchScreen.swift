@@ -130,14 +130,17 @@ enum DebugLaunchScreen: String {
     }
 
     #if DEBUG
-    /// The figure's actions on Home's picture instead of its walk or drawn pose (the figure-animation handoff, backlog item 4),
-    /// before Roger decides when they play; any posture, any Home state:
+    /// The figure's actions on Home's picture instead of its posture (the figure-animation handoff, backlog item 4); any posture,
+    /// any Home state:
     ///
     ///     -DVFigureClip sit_down            one bundled clip, again and again through its chain (a seated clip such as
     ///                                       sit_look_around sits down first and stands up after); an unknown name is ignored
     ///     -DVFigureDirector YES             the bundled state table (clips/states.json) touring its triggers, seeded
-    ///     -DVFigureTriggers YES             the recommended trigger table: a seeded idle pick every 20–40 s while standing
-    ///     -DVFigureAt 3.5                   with any of them: the figure stops 3.5 s after it starts (screenshots)
+    ///     -DVFigureTriggers YES             the standing figure as Release plays it (its breathing hold and the recommended
+    ///                                       trigger table's seeded idle pick every 20–40 s), whatever the posture
+    ///     -DVFigureAt 3.5                   with any of them: the figure stops 3.5 s after it starts (screenshots); alone,
+    ///                                       a posture's own clips (standing and resting breathe) stop 3.5 s after they start
+    ///                                       and the walk walks on (the UI tests pass -DVFigureAt 0: `LaunchScenario`)
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureClip wave
     ///
@@ -155,7 +158,7 @@ enum DebugLaunchScreen: String {
         if defaults.bool(forKey: "DVFigureTriggers") {
             return SceneFigurePreview.triggers(freezeAt: freezeAt)
         }
-        return nil
+        return freezeAt.map { SceneFigurePreview.postures(freezeAt: $0) }
     }
     #endif
 

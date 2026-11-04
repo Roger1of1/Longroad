@@ -226,10 +226,11 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
   again at the phase it was at (the rig never runs backwards). Stills (widgets, Reduce Motion, the onboarding example)
   are `settledPose` at phase 0, the contact pose. Up to 4 rigs and 16 stills are kept, behind one lock.
 - **Actions** (31 October 2026; the figure-animation handoff, backlog item 4): a request's `actions` (only the App's DEBUG
-  launch arguments set them: `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`, `-DVFigureAt`) or, once Roger turns it
-  on, the trigger table on a standing figure (`FigurePoseSources.triggers`, nil) play on a `FigureActionStage`, within the strip
-  budget (`FigureStripBudget`: 3 px, or 6 px for a pose over 260 strips). The table's `focusEnded` cue reads `focusEnd` too and
-  defers to the walk's stretch: a session that ends while the figure walks stretches it once. Release asks for no actions.
+  launch arguments set them: `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`, `-DVFigureAt`) and a posture's clips
+  play on a `FigureActionStage`, within the strip budget (`FigureStripBudget`: 3 px, or 6 px for a pose over 300 strips). Since
+  4 November 2026 standing and resting breathe (the postures manifest's `idle_breathe` hold) and the trigger table
+  (`FigurePoseSources.triggers`, `.recommended`) plays over the standing hold. The table's `focusEnded` cue reads `focusEnd` too
+  and defers to the walk's stretch: a session that ends while the figure walks stretches it once.
 - **Strips:** tolerance 3 px in the app. Measured by `app-probe/run.sh measure` over a settled cycle at 30 fps (Linux,
   optimized): the normal walk 147–219 strips a pose (mean 184) and 0.13 ms a pose; at 2 px 194–295 (0.18 ms), at 4 px 119–187
   (0.11 ms); an old body on 18° needs about a third more.
@@ -281,7 +282,7 @@ Control, as for a close-out round) runs one command per phase:
 
 ```sh
 cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase
-tools/figure-rig/measure-device.sh --phase home                                 # Home as it opens: reading or standing is `held`
+tools/figure-rig/measure-device.sh --phase home                                 # Home as it opens: reading is `held`; standing breathes
 tools/figure-rig/measure-device.sh --phase focus --skip-build --keep-running    # a focus session running: the figure walks
 tools/figure-rig/measure-device.sh --phase scrolled --skip-build --keep-running # Home scrolled down to its Notes: `paused`
 tools/figure-rig/measure-device.sh --phase lowpower --skip-build                # Low Power Mode on (Control Center): 15 fps
@@ -300,8 +301,9 @@ so the DEBUG launch arguments work: Home on sample data, the figure walking, the
 **Pass marks** (the GPU plan's P0): while drawing, at least 99 % of the intervals within 2 ms of 33.3 ms (66.7 ms in Low Power
 Mode). Many intervals of about 50 ms are the 2:3 cadence the baseline predicts for `TimelineView`; the hedge is one constant, a
 minimum interval of 1/32 s in `SceneRenderingConstants.Animation`. The hitch time ratio should be under 5 ms/s (Apple: 5–10 a warning, over 10
-critical), and `pose` plus `draw` well under a frame's 33 ms. Home with a standing or reading figure should show `held` for nearly
-all of the recording, and a scrolled Home `paused`. Power Profiler's CPU lane gives the figure's energy: walk against held.
+critical), and `pose` plus `draw` well under a frame's 33 ms. Home with a reading figure should show `held` for nearly all of the
+recording (a standing or resting figure breathes since 4 November 2026 and draws every frame, as the walk does), and a scrolled
+Home `paused`. Power Profiler's CPU lane gives the figure's energy: walk and breath against held.
 
 **One checklist with the GPU mesh's P3:** this section is part P0, today's `Canvas` path from an optimized build; the comparison of
 `Canvas` and Metal is [the P3 checklist](../../docs/plans/2026-11-03-gpu-mesh-p3-checklist.md) (part A on the Mac, part B with the

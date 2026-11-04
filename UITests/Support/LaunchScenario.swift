@@ -37,6 +37,11 @@ struct LaunchScenario {
     var whoopConnect: String?
     /// 其余启动参数（如双倍长度伪语言 `-NSDoubleLocalizedStrings YES`，截图巡览用）。
     var extraArguments: [String] = []
+    /// The figure's posture clips stop at their first frame (`-DVFigureAt 0`, DEBUG): since 4 November 2026 a standing or resting
+    /// figure breathes and now and then plays an action, so without the pin two runs' screenshots of the same screen would show
+    /// it at different moments. The walk still walks, as before. A test that passes its own `-DVFigureAt` (`FigureActionsTests`)
+    /// keeps it.
+    static let figurePin: [String] = ["-DVFigureAt", "0"]
 
     init(
         _ scenario: Scenario, language: String? = nil, contentSize: String? = nil, appearance: Appearance? = nil,
@@ -59,6 +64,7 @@ struct LaunchScenario {
         if let screen { arguments += ["-DVScreen", screen] }
         if let step { arguments += ["-DVStep", step] }
         if let whoopConnect { arguments += ["-DVWhoopConnect", whoopConnect] }
+        if !extraArguments.contains(Self.figurePin[0]) { arguments += Self.figurePin }
         return arguments + extraArguments
     }
 }

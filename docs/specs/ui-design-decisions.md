@@ -233,6 +233,15 @@
     waits for a reading pose on the skeleton. Neither is wired.
   - In the app (SceneRendering's `RigPoseSource`, the handoff `docs/handoffs/figure-animation.md`): on the app screen only, and
     only when the scene draws walking after the session; widgets and Reduce Motion keep their stills.
+- **The figure alive (Roger, 4 November 2026, "全面开干" to the proposal):** standing and resting animate, the trigger table is on,
+  and the smooth-player review's recommendations are adopted (SceneRendering 3.8.0;
+  [figure-alive notes](../research/2026-11-04-figure-alive.md)).
+  - Standing breathes (`idle_breathe`, cyclic, with the layered idle) and, while it idles, plays the recommended table: a look
+    around, a nod or a shift of weight every 20–40 s (seeded), the library's stretch when a focus session ends while it stands.
+  - Resting breathes the same way, quietly (no picks): the picture has no seat where the figure stands, so it does not sit.
+  - Running and reading keep the drawn pose (no run cycle; reading is seated and there is no seat).
+  - Nine library clips take their calmer or smoother variants (`wave` with `overlap: 1`); `pick_up_eye_half` is not taken.
+  - Widgets and Reduce Motion keep stills; standing's and resting's still is now the stand.
 
 ## 附：美术路线调研（2026-10-07）
 

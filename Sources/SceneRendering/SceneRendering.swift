@@ -42,6 +42,18 @@ import SwiftUI
 /// clear; on the `Canvas` path and the Metal path alike. Under normal conditions every frame is drawn as in 3.5.0; the clock only
 /// leaves out frames identical to the one on screen while nothing moves (`SceneAnimationHold`; the Metal path's display link
 /// stops by the same rule). Stills and widgets are unchanged.
+///
+/// 3.8.0 (4 November 2026, Roger: "全面开干"; the figure-alive notes, docs/research/2026-11-04-figure-alive.md): the standing and
+/// resting figures are alive. Moving, a standing figure plays the postures manifest's breathing hold (the cyclic `idle_breathe`
+/// with the player's layered idle) instead of the PSD's drawn stride, and the trigger table on it (`FigurePoseSources.triggers`,
+/// now the recommended table): a seeded look around, nod or shift of weight every 20–40 s while it idles, and the library's
+/// stretch when a focus session ends while it stands. A resting figure breathes the same way, without picks. Posture changes
+/// into and out of them blend as 3.5.0's do. Stills (widgets, Reduce Motion, critical heat) of standing and resting draw the
+/// breath's first frame, the player's stand, instead of the drawn stride. Their frames are no longer held by the clock: a
+/// standing or resting Home asks for frames as a walking one does, at 30 fps (15 under Low Power Mode or serious heat). The
+/// actions the player plays are the library's since 4 November too (nine clips calmer or smoother; Release's stretch after a
+/// focus session is the frozen version 1, unchanged). Walking, running and reading, their stills and the walk's stretch draw as
+/// in 3.7.0; a drawn reading figure also holds its frame now with the table on.
 public enum SceneRendering {
-    public static let version = "3.7.0"
+    public static let version = "3.8.0"
 }
