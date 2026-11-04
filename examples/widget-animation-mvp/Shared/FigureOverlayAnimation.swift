@@ -51,12 +51,10 @@ struct FigureOverlayLane: View {
     }
 }
 
-/// Where the figure's square tile sits in the systemSmall picture, as fractions of the widget's side (the bake's tile.json:
-/// 205 px at (182, 216) in the 510 px picture, round the 113 x 205 px box the walk sweeps).
+/// Where the figure's square tile sits in the systemSmall picture, as fractions of the widget's side: `x`, `y` and `edge` are in
+/// FigureOverlayTile+Bank.swift, which Tools/watercolor/use_bank.sh rewrites for the tile bank it installs (the checked-in values
+/// are the 2 November prototype's: 205 px at (182, 216) in the 510 px picture, round the 113 x 205 px box the walk sweeps).
 enum FigureOverlayTile {
-    static let x: CGFloat = 182.0 / 510.0
-    static let y: CGFloat = 216.0 / 510.0
-    static let edge: CGFloat = 205.0 / 510.0
     static let widgetKind = "LongroadFigureOverlay30"
 
     static func fontName(_ frame: Int) -> String {
