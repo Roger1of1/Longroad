@@ -163,6 +163,35 @@ struct AppleAcutePartsTests {
         #expect(RobustBaseline.assess(rows: rows, at: 20, options: .standard, scale: on) == nil)
     }
 
+    @Test("C5: the calibration memo's invalidation reach covers the fallback window (engines review E4), production stays at 49")
+    func fallbackWindowWithinBaselineReach() {
+        typealias B = EngineParameters.Baseline
+        let production = AcuteTuning.production
+        #expect(production.baselineReach == max(B.lutealWindowStartDays, B.lagStartDays))
+        #expect(production.baselineReach == 49)
+        let grid = production.with(
+            apple: AppleAcuteParts(baselineFallbackWindowStart: EngineParameters.AppleAcuteGap.baselineFallbackWindowStartDays)
+        )
+        #expect(grid.baselineReach == 49, "today's s = 35 reads no further than the luteal window")
+        let long = production.with(apple: AppleAcuteParts(baselineFallbackWindowStart: 60))
+        #expect(long.baselineReach == 60)
+        // With the Qn clean window the longer of the two reaches counts.
+        let qn = AcuteTuning(scale: AcuteTuning.qnCleanScale)
+        #expect(qn.baselineReach == 73)
+        #expect(qn.with(apple: AppleAcuteParts(baselineFallbackWindowStart: 60)).baselineReach == 73)
+        #expect(qn.with(apple: AppleAcuteParts(baselineFallbackWindowStart: 90)).baselineReach == 90)
+
+        // The memo: with s = 60, day 70's fallback window is rows 10…63, so a relabel of day 10 must drop day 70's cached z.
+        var context = EngineRunContext(profile: Self.apple, baselineReach: long.baselineReach)
+        _ = context.calibrationZ(at: 70) { 1 }
+        _ = context.calibrationZ(at: 71) { 1 }
+        context.invalidateCalibrationZ(affectedBy: 10)
+        var recomputed: [Int] = []
+        _ = context.calibrationZ(at: 70) { recomputed.append(70); return 2 }
+        _ = context.calibrationZ(at: 71) { recomputed.append(71); return 2 }
+        #expect(recomputed == [70], "day 70 is recomputed, day 71 (window 11…64) keeps its z")
+    }
+
     @Test("Parts: production is every part off, the tie count, and the parts apply only to an Apple Watch profile")
     func partsAndProfiles() {
         #expect(AcuteTuning.production.apple == .production)

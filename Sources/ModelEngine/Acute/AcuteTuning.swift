@@ -227,8 +227,14 @@ public struct AcuteTuning: Sendable, Hashable {
 
     /// `RobustBaseline.assess` 从 t 往回读到的最远的滞后夜（不含皮温 60 日趋势）：Qn 干净窗的起点、或分层窗 49 / 标准窗 21。
     /// 急性激活的红事件期还要再往前 6 夜（红夜在窗前、事件期伸进窗里）。校准残差备忘按它作废（`EngineRunContext`）。
+    /// The Apple acute-gap candidates' C5 fallback window reads rows t−s…t−7 (`AppleAcuteParts.baselineFallbackWindowStart`, lab
+    /// only), so s counts too (engines review E4, 8 November 2026): an s above 49 would otherwise leave cached calibration z stale
+    /// after a relabel and break "incremental = full replay". The same 49 for production (no fallback) and for today's s = 35.
     var baselineReach: Int {
-        let standard = max(EngineParameters.Baseline.lutealWindowStartDays, EngineParameters.Baseline.lagStartDays)
+        let standard = max(
+            EngineParameters.Baseline.lutealWindowStartDays, EngineParameters.Baseline.lagStartDays,
+            apple.baselineFallbackWindowStart ?? 0
+        )
         guard case .qnClean(let windowStart, _, _) = scale else { return standard }
         return max(standard, windowStart + EngineParameters.AcuteScale.redActivityNights - 1)
     }
