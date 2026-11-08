@@ -281,9 +281,12 @@ struct SceneAnimationHoldTests {
             asked += 1
             return true
         }
-        #expect(!FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start))
+        // Asked outside the expectations: a macro would evaluate `settled()` before the rule could skip it.
+        let travelling = FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start)
+        #expect(!travelling)
         #expect(asked == 0, "the pose source is not asked while the figure travels")
-        #expect(FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start.addingTimeInterval(60)))
+        let ended = FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start.addingTimeInterval(60))
+        #expect(ended && asked == 1)
         #expect(!FigureHold.mayStop(settled: false, showsGround: true, travel: nil, at: start))
         // The Metal scene asks the same rule.
         let layout = PlaceholderLayout(size: CGSize(width: 386, height: 428), canvas: .appScreen, slope: .gentle,
