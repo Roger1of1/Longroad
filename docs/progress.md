@@ -312,6 +312,19 @@ docs) were traced through their callers; each fix below was checked against the 
     type name, no cycle, at most one per reason and local day; the diagnostics report counts them ("Settlement failures (days
     per error type)"). A lock, WHOOP's states and failed fetches are not failures. Tests (macOS): `SettlementFailureTests`,
     `DiagnosticsReportTests.settlementFailures`.
+  - **Small ones.** D12: the report-shown mark is behind the erasure fence too (a refused call writes neither mark nor record;
+    the next admitted refresh writes both); `IssuedReadinessLogTests.fenceAndNoTier` updated. D13: `cycleEvents` asks the store for
+    the wanted kinds only. D16: a schema marker that cannot be written after the store opened is logged, no longer the
+    startup-failed page (the widget waits for a later launch); a failed backup exclusion still fails the launch and now logs
+    which file. D17: the next background refresh's time (the typical wake + 20 min) is logged as private, the hours until it as
+    public. E6 (engines review): RD-1's band shadow is encoded in its own `do/catch`, so an encoding error leaves out the shadow
+    event and nothing else.
+  - **Skipped.** D19: `IssuedForecastLog.all(store:)` is not dead, nine AppCore tests read stored records through it. D11: the
+    caches need a store-side change counter for check-ins and a shared Apple-night cache (the review's M); left for a later pass.
+  - **For Roger (storage or meaning changes, not done):** D3 pruning superseded `engineRun` / `dailyReport` rows or leaving them
+    out of backups (breaks append-only and "export → import → export" identity; measure a 3-year synthetic store first); D5
+    schema V6 with `#Index` on `EventLogEntry` (kind, recordedAt / cycleID) and `RawObservation` (kind, externalID / observedAt);
+    D15 EV-2's "0 steps" when no step source exists (store nil instead); D18 check-in IDs with sub-second resolution.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

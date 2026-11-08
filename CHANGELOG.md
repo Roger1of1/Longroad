@@ -110,7 +110,10 @@ and "RD-1".
   rebuild after an engine update reads each day's latest engine run only and writes every revision in one step; Delete All
   Data deletes in the store without loading every row first; every settlement, replay or backfill asks iOS for background time
   until it is done, so the app is not suspended in the middle of a store write; a settlement that fails is recorded (once a day
-  per error type) and counted in the diagnostics report, where it used to look like a night without data.
+  per error type) and counted in the diagnostics report, where it used to look like a night without data. Smaller: the
+  report-shown mark is written only when no deletion is under way, a schema marker that cannot be written no longer stops the
+  launch, the typical wake time is no longer in public logs, and a band shadow that cannot be encoded no longer stops the
+  morning's engine run.
 
 ### Changed outputs
 

@@ -132,19 +132,20 @@ struct IssuedReadinessLogTests {
         #expect(record.issueTrigger == "refresh-\(Int(record.issuedAt.timeIntervalSince(Self.drawnAt)))", "one call wrote both")
     }
 
-    @Test("The fence's refusal writes the mark alone, as before EV-1; the cycle never gets a record later; no tier writes nothing")
+    @Test("The fence's refusal writes nothing, the mark included (D12); the next admitted refresh writes both; no tier writes nothing")
     func fenceAndNoTier() async throws {
         let store = try Self.makeStore()
         let refused = try await IssuedReadinessLog.markShown(
             Self.report(), at: Self.drawnAt, trigger: "session", store: store, admit: { false }
         )
-        #expect(refused == IssuedReadinessLog.Outcome(markWritten: true, recordWritten: false))
+        #expect(refused == .none, "no mark can outlive the deletion that the fence saw")
+        #expect(try await Self.events(ReportShown.eventKind, store).isEmpty)
         let admitted = try await IssuedReadinessLog.markShown(
             Self.report(), at: Self.drawnAt.addingTimeInterval(60), trigger: "settlement", store: store, admit: { true }
         )
-        #expect(admitted == .none, "a mark without a record is never given one: no reconstruction")
-        #expect(try await Self.events(ReportShown.eventKind, store).count == 1)
-        #expect(try await Self.events(IssuedReadiness.eventKind, store).isEmpty)
+        #expect(admitted == IssuedReadinessLog.Outcome(markWritten: true, recordWritten: true))
+        #expect(try await Self.events(ReportShown.eventKind, store).map(\.recordedAt) == [Self.drawnAt.addingTimeInterval(60)])
+        #expect(try await Self.events(IssuedReadiness.eventKind, store).count == 1)
 
         let dashed = Self.report(cycle: "c2", tier: nil)
         #expect(dashed.displayTier == nil)

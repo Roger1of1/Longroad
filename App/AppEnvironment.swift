@@ -483,9 +483,18 @@ final class AppEnvironment {
         let container = try VitalsSchema.container(at: storeURL)
         try VitalsStoreLocation.excludeFromBackup(at: storeURL)
         // 迁移完成后写 schema 标记（Task 10）：widget 的只读容器先比对标记再开库，不让 SwiftData 在 widget 进程里推断迁移。
-        try VitalsStoreLocation.writeSchemaMarker(
-            inStoreDirectory: storeURL.deletingLastPathComponent(), version: VitalsSchema.schema.version
-        )
+        // D16 (8 November 2026): best effort, as `container(at:)` itself writes it: the store is open and migrated, so a full
+        // disk or a file error here no longer turns a working store into the startup-failed page. The widget shows its
+        // placeholder until a later launch writes the marker. (The backup exclusion above still fails the launch: it keeps the
+        // store out of iCloud backups.)
+        do {
+            try VitalsStoreLocation.writeSchemaMarker(
+                inStoreDirectory: storeURL.deletingLastPathComponent(), version: VitalsSchema.schema.version
+            )
+        } catch {
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
+                .error("The schema marker could not be written; the widget waits for a later launch: \(String(describing: error), privacy: .public)")
+        }
 
         guard let groupDefaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else {
             throw AppEnvironmentError.appGroupDefaultsUnavailable(identifier: VitalsSchema.appGroupIdentifier)

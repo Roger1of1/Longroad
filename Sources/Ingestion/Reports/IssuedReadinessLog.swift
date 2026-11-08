@@ -12,10 +12,11 @@ import VitalsCore
 /// at:decide:)`, one transaction), and only when the cycle has no mark yet. So the record is written exactly when the mark is, from
 /// the same report, at the same time, and at most once per cycle: concurrent refreshes cannot both write, and later refreshes of a
 /// shown cycle add nothing. The mark itself is written as `DailyReportLog.markShown` always wrote it (same condition, detail and
-/// time); the record additionally needs the erasure write fence to admit the refresh's ticket, asked inside the same store call,
-/// so a pass that read the store before a deletion began cannot leave a record behind it. A cycle whose record was refused (the
-/// fence) or could not be encoded keeps its mark without a record and is never given one later: a missing record means "not
-/// issued under EV-1", never a reconstruction.
+/// time). Both need the erasure write fence to admit the refresh's ticket, asked inside the same store call, so a pass that read
+/// the store before a deletion began leaves neither behind it (the mark since D12, 8 November 2026: the scene's focus-session
+/// writes are not gated, so a deletion could purge between the snapshot and the mark). A refused call writes nothing, and the
+/// next admitted refresh writes both. A cycle whose record could not be encoded keeps its mark without a record and is never
+/// given one later: a missing record means "not issued under EV-1", never a reconstruction.
 ///
 /// Cost: a refresh of a cycle already shown (almost every refresh) makes one indexed read of the cycle's marks, as before. Only
 /// the first drawing of a cycle reads the facts beyond the report (the cycle's `engineRun` and `bandUncertainty` events and its
@@ -62,8 +63,11 @@ public enum IssuedReadinessLog {
         let record: Data? = await encodedRecord(report, at: at, trigger: trigger, store: store)
         let written = try await store.appendEvents(cycleID: cycleID, reading: kinds, at: at) { existing in
             guard (existing[ReportShown.eventKind] ?? []).isEmpty else { return [] }
+            // D12 (8 November 2026): the mark is behind the fence too. A deletion that purged after this refresh's snapshot was
+            // admitted would otherwise be followed by a mark that survives Delete All Data.
+            guard admit() else { return [] }
             var pending: [VitalsStore.PendingEvent] = [(ReportShown.eventKind, mark)]
-            if let record, (existing[IssuedReadiness.eventKind] ?? []).isEmpty, admit() {
+            if let record, (existing[IssuedReadiness.eventKind] ?? []).isEmpty {
                 pending.append((IssuedReadiness.eventKind, record))
             }
             return pending

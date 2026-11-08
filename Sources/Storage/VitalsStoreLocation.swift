@@ -100,13 +100,22 @@ public enum VitalsStoreLocation: Sendable {
     /// 只能一次性地对"调用这一刻已经存在"的文件打标志（之后重建的 `-wal`/`-shm` 不在其内）。
     ///
     /// 幂等：某个文件还不存在时直接跳过，不抛错；已经设置过的文件重复调用同样成功。
+    /// A failure is logged with the file's name (D16, 8 November 2026: the store's own file or one of its two companions) and
+    /// thrown as before.
     public static func excludeFromBackup(at url: URL) throws {
         for candidate in candidateURLs(for: url) {
             guard FileManager.default.fileExists(atPath: candidate.path) else { continue }
             var mutableCandidate = candidate
             var resourceValues = URLResourceValues()
             resourceValues.isExcludedFromBackup = true
-            try mutableCandidate.setResourceValues(resourceValues)
+            do {
+                try mutableCandidate.setResourceValues(resourceValues)
+            } catch {
+                Logger(subsystem: "com.longroad.app", category: "store").error(
+                    "Excluding \(candidate.lastPathComponent, privacy: .public) from backup failed: \(String(describing: error), privacy: .public)"
+                )
+                throw error
+            }
         }
     }
 

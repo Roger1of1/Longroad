@@ -81,7 +81,10 @@ public actor BackgroundRefreshRunner {
         let earliest = BackgroundRefreshPolicy.earliestBeginDate(mainSleepEnds: ends, now: at, calendar: calendar)
         do {
             try scheduler.submit(identifier: AppCoreConstants.Background.taskIdentifier, earliestBeginDate: earliest)
-            logger.info("后台刷新已提交，最早 \(earliest, privacy: .public)")
+            // D17 (8 November 2026): the time follows the typical wake (14 nights of sleep ends), so it stays out of public logs:
+            // the hours until it are public, the time itself private.
+            let hours = (earliest.timeIntervalSince(at) / 3_600).rounded()
+            logger.info("Background refresh submitted, earliest \(earliest, privacy: .private) (in about \(Int(hours), privacy: .public) h)")
             if let statsDefaults { BackgroundRefreshStats.recordRequest(in: statsDefaults, earliestBeginDate: earliest) }
         } catch {
             logger.error("后台刷新提交失败：\(String(describing: error), privacy: .public)")

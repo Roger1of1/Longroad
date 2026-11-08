@@ -11,14 +11,14 @@ extension VitalsStore {
     /// 一段要追加的事件（同一周期、同一记录时刻）。
     public typealias PendingEvent = (kind: String, detail: Data)
 
-    /// `cycleID` 这一周期里 `kinds` 各自的事件，按记录时刻升序；没有的种类是空数组。
+    /// `cycleID` 这一周期里 `kinds` 各自的事件，按记录时刻升序；没有的种类是空数组。D13 (8 November 2026): the store is asked for
+    /// those kinds only, not for every event of the cycle (its issued forecasts, sleep histories and every replay's `engineRun`).
     func cycleEvents(cycleID: String, kinds: [String]) throws -> [String: [EventLogSnapshot]] {
-        let wanted = Set(kinds)
         let descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.cycleID == cycleID }, sortBy: [SortDescriptor(\.recordedAt)]
+            predicate: #Predicate { $0.cycleID == cycleID && kinds.contains($0.kind) }, sortBy: [SortDescriptor(\.recordedAt)]
         )
         var result = Dictionary(uniqueKeysWithValues: kinds.map { ($0, [EventLogSnapshot]()) })
-        for entry in try modelContext.fetch(descriptor) where wanted.contains(entry.kind) {
+        for entry in try modelContext.fetch(descriptor) {
             result[entry.kind, default: []].append(EventLogSnapshot(entry))
         }
         return result
