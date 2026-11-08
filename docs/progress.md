@@ -262,6 +262,11 @@ docs) were traced through their callers; each fix below was checked against the 
     (`CheckInPort.timeZone`, which `adoptCalendar` swaps), and keeps one Gregorian calendar per zone
     (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:54–121`; `App/Screens/SceneScreenContent.swift:68–71`). Test:
     `HomeReadoutsModelTests.todayFollowsTheZoneInUse` (Mac).
+  - **U4, a session started or ended outside the app reaches Home at once.** Siri, Shortcuts, the Action button, the widget and
+    the Live Activity wrote the session and notified nobody, so for up to 60 s Home still said "Start focus" while the Live
+    Activity ran, or the reverse. After a successful start, end, toggle or rating, `FocusIntentHandler` now bumps the scene
+    revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–107`, `refreshHome()`), as a
+    check-in does. Device: start and end focus from Siri with Home open.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
