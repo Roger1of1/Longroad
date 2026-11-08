@@ -146,8 +146,10 @@ logrun sit-canvas  -DVUITest homeCalibrated -DVFigureClip sit_idle
 logrun sit-metal   -DVUITest homeCalibrated -DVFigureClip sit_idle -DVFigureRenderer metal
 ```
 
-`Canvas` logs its draws (`[frame-log]`), Metal when each frame reached the screen (`[frame-log metal]`, the drawable's
-`presentedTime`), with a fifth line: drawables dropped and how long after its target time each frame was presented.
+`Canvas` logs its draws (`[frame-log]`), Metal when the GPU finished each frame (`[frame-log metal]`, from the command
+buffer's completed handler: the drawable's `presentedTime` is not available to Swift on `CAMetalDrawable` in the 26 SDKs, so
+the time on glass comes from the Animation Hitches trace), with a fifth line: frames dropped and how long after its target
+time each frame finished.
 
 - **Pass:** intervals within 2 ms of 33.3 ms for at least 99 % (many 50 ms intervals are the 2:3 cadence the baseline predicts for
   `TimelineView`); hitch at most 10 ms/s; Metal's `date vs draw` standard deviation under 2 ms (each frame posed for when it shows)

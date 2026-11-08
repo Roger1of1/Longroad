@@ -88,14 +88,13 @@ public protocol MTLRenderPipelineState: NSObjectProtocol {
     var label: String? { get }
 }
 
+// No `presentedTime` or `addPresentedHandler`: Xcode 26.3 (iOS 26 and macOS 26 SDKs) reports "value of type 'any CAMetalDrawable' has
+// no member 'addPresentedHandler'", so the stub leaves them out and a use fails here as it fails on the Mac.
 public protocol MTLDrawable: NSObjectProtocol {
     func present()
-    var presentedTime: CFTimeInterval { get }
     var drawableID: Int { get }
-    func addPresentedHandler(_ block: @escaping MTLDrawablePresentedHandler)
 }
 
-public typealias MTLDrawablePresentedHandler = @Sendable (any MTLDrawable) -> Void
 public typealias MTLCommandBufferHandler = @Sendable (any MTLCommandBuffer) -> Void
 
 public protocol MTLCommandEncoder: NSObjectProtocol {

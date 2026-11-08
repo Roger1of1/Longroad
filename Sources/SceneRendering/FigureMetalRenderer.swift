@@ -281,8 +281,10 @@ final class FigureMetalRenderer: @unchecked Sendable {
     }
 
     #if canImport(QuartzCore)
-    /// Draws `frame` into the layer's next drawable and presents it; `presented` gets the time it reached the screen (host time,
-    /// 0 when it never did), on any thread. False when the frame was skipped (no free vertex buffer, no drawable).
+    /// Draws `frame` into the layer's next drawable and presents it; `presented` gets the host time at which the GPU finished the
+    /// frame, on any thread (the drawable's own presented handler is not available to Swift on `CAMetalDrawable` in the iOS 26 and
+    /// macOS 26 SDKs: Xcode 26.3 reports "no member 'addPresentedHandler'"; Instruments' Animation Hitches shows the time on glass).
+    /// False when the frame was skipped (no free vertex buffer, no drawable).
     @MainActor
     func draw(
         _ frame: FigureMeshFrame, transform: FigureClipTransform, in layer: CAMetalLayer,
@@ -291,8 +293,8 @@ final class FigureMetalRenderer: @unchecked Sendable {
         guard let commandBuffer = queue.makeCommandBuffer() else { return false }
         guard let drawable = layer.nextDrawable() else { return false }
         guard encode(frame, transform: transform, into: drawable.texture, on: commandBuffer) else { return false }
-        // Sendable, so not the main actor's: Metal calls it on a thread of its own.
-        drawable.addPresentedHandler { @Sendable shown in presented(shown.presentedTime) }
+        // Sendable, so not the main actor's: Metal calls it on a thread of its own, once the GPU has finished the frame.
+        commandBuffer.addCompletedHandler { @Sendable _ in presented(CACurrentMediaTime()) }
         commandBuffer.present(drawable)
         commandBuffer.commit()
         return true

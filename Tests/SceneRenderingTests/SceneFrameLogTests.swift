@@ -55,10 +55,10 @@ struct SceneFrameLogTests {
             log.recordPresented(date: 5_000 + Double(k) / 30, target: presented - 0.004, presented: presented)
         }
         let lines: [String] = printed.lines.withLock { $0 }
-        #expect(lines.count == 5, "one summary after two seconds on glass: \(lines)")
+        #expect(lines.count == 5, "one summary after two seconds of finished frames: \(lines)")
         #expect(lines.first?.hasPrefix("[frame-log metal] draws 61") == true, "\(lines.first ?? "")")
         #expect(lines.dropLast().allSatisfy { $0.hasPrefix("[frame-log metal] ") })
-        #expect(lines.last?.contains("presented 61, dropped 1") == true && lines.last?.contains("median 4.0") == true, "\(lines.last ?? "")")
+        #expect(lines.last?.contains("finished 61, dropped 1") == true && lines.last?.contains("median 4.0") == true, "\(lines.last ?? "")")
         let summary = SceneFrameLog.presentSummary(presented: [1, 1.0 + 1.0 / 30], targets: [0.99, 1.0 + 1.0 / 30 - 0.01], dates: [7, 7 + 1.0 / 30],
                                                    dropped: 0)
         #expect(summary.count == 5 && summary[4].contains("min 10.0") && summary[4].contains("max 10.0"), "\(summary)")

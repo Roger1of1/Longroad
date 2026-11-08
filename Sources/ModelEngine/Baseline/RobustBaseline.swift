@@ -74,7 +74,6 @@ public enum RobustBaseline {
     ) -> BaselineAssessment? {
         guard rows.indices.contains(t) else { return nil }
         let windowStart = t - EngineParameters.Baseline.lagStartDays
-        let windowEnd = t - EngineParameters.Baseline.lagEndDays
         guard windowStart >= 0 else { return nil }
         let isLegacy = scale.isLegacy
         let floor = HardwareChangeFloor.index(

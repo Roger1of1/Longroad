@@ -29,11 +29,12 @@ import QuartzCore
 ///   was drawn, relative to the window's first frame (ms, min / median / max): constant when the dates are presentation-like.
 /// - `repeats`: draws that showed a date already drawn (the same pose drawn twice).
 ///
-/// The Metal path (`-DVFigureRenderer metal`, the GPU mesh plan's phase P2) records instead when each frame reached the screen
-/// (`recordPresented`: the drawable's `presentedTime`, on glass, which the `Canvas` path cannot see) beside the scene time it was
-/// posed at and the display link's target time, summed up the same way with the prefix `[frame-log metal]`: the intervals are
-/// then between presentations, and `date vs draw` near 0 with a steady `date lag` says each frame was posed for when it showed. A
-/// fifth line counts the drawables never presented (dropped) and how long after its target time each frame was presented.
+/// The Metal path (`-DVFigureRenderer metal`, the GPU mesh plan's phase P2) records instead when the GPU finished each frame
+/// (`recordPresented`: host time from the command buffer's completed handler; the drawable's own presented time is not available
+/// to Swift on `CAMetalDrawable` in the 26 SDKs, so the time on glass comes from Instruments' Animation Hitches) beside the scene
+/// time it was posed at and the display link's target time, summed up the same way with the prefix `[frame-log metal]`: the
+/// intervals are then between finished frames, and `date vs draw` near 0 with a steady `date lag` says each frame was posed for
+/// when it was due. A fifth line counts the frames never finished (dropped) and how long after its target time each one finished.
 public final class SceneFrameLog: @unchecked Sendable {
     /// How often a summary is printed (s of drawing).
     public let window: Double
@@ -90,8 +91,8 @@ public final class SceneFrameLog: @unchecked Sendable {
     }
 
     /// Records one frame of the Metal path: posed at `date` (scene time, s since the reference date) for the display link's
-    /// `target` (host time), presented at `presented` (host time; 0: the drawable was never presented). Prints a summary once the
-    /// presentations span `window` seconds. Called from Metal's presented handler, on any thread.
+    /// `target` (host time), finished by the GPU at `presented` (host time; 0: never finished). Prints a summary once the
+    /// recorded frames span `window` seconds. Called from the command buffer's completed handler, on any thread.
     public func recordPresented(date: Double, target: Double, presented: Double) {
         let due: (list: [Presented], dropped: Int)? = presentations.withLock { state in
             guard presented > 0 else {
@@ -122,7 +123,7 @@ public final class SceneFrameLog: @unchecked Sendable {
         let late: [Double] = zip(presented, targets).map { ($0 - $1) * 1000 }.sorted()
         func f(_ x: Double) -> String { String(format: "%.1f", x) }
         return lines + [
-            "[frame-log metal] presented \(presented.count), dropped \(dropped); presented after target (ms) min \(f(late[0])), median \(f(late[late.count / 2])), max \(f(late[late.count - 1]))"
+            "[frame-log metal] finished \(presented.count), dropped \(dropped); finished after target (ms) min \(f(late[0])), median \(f(late[late.count / 2])), max \(f(late[late.count - 1]))"
         ]
     }
 
