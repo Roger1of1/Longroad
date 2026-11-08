@@ -643,8 +643,7 @@ public actor EngineService: EngineRunning {
     static func bandShadow(
         rows: [FeatureRow], at t: Int, snapshot: EngineSnapshot, before: SWCState, output: DailyEngineOutput
     ) -> SWCBandUncertainty.Shadow? {
-        var overrides = snapshot.relabels
-        if output.acute == .exogenousSingleNight { overrides[t] = .exogenous }
+        let overrides = EngineRunner.swcOverrides(relabels: snapshot.relabels, at: t, verdict: output.acute)
         return SWCBandUncertainty.shadow(
             rows: rows, at: t, labelOverrides: overrides, before: before, after: snapshot.swc, output: output
         )

@@ -468,10 +468,7 @@ public enum EngineRunner {
         var swcRolling7Mean: Double?
         var kiviniemiTrigger = false
         if active.swcBand {
-            var overrides = snapshot.relabels
-            if acuteStep.verdict == .exogenousSingleNight {
-                overrides[t] = .exogenous
-            }
+            let overrides = swcOverrides(relabels: snapshot.relabels, at: t, verdict: acuteStep.verdict)
             let swcStep = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides)
             band = swcStep.position
             sustainedBand = swcStep.sustainedPosition
@@ -678,14 +675,21 @@ public enum EngineRunner {
         verdict: .none, relabelDays: [:], thresholdMultiplier: 1, allowsStandaloneTrigger: true, isYellow: false
     )
 
+    /// The label overrides step 7 gives `SWCBand.step` at t: `relabels` (the snapshot's, after the day merged its relabels) plus t's
+    /// provisional EXOGENOUS on an R1 night (the 7-night mean includes the night itself). Public for RD-1's record of the same
+    /// decision (`Ingestion.EngineService.bandShadow`), which used to repeat these lines (engines review E10, 8 November 2026).
+    public static func swcOverrides(relabels: [Int: ContextLabel], at t: Int, verdict: AcuteVerdict) -> [Int: ContextLabel] {
+        var overrides = relabels
+        if verdict == .exogenousSingleNight {
+            overrides[t] = .exogenous
+        }
+        return overrides
+    }
+
     /// 第 s 行叠加事后改标（`relabels[s]`）后的有效标签（任务书要求的 effectiveLabels）。
     /// 当天 t 的临时标签（R1 判定夜的 EXOGENOUS）由 `advance` 另加，调用方对 s == t 用 `todayRow.labels`。
     private static func effectiveLabels(rows: [FeatureRow], at s: Int, relabels: [Int: ContextLabel]) -> Set<ContextLabel> {
-        var labels = rows[s].labels
-        if let relabel = relabels[s] {
-            labels.insert(relabel)
-        }
-        return labels
+        rows[s].effectiveLabels(relabel: relabels[s])
     }
 
     /// 第 s 行叠加事后改标后的行副本（喂给 `FeatureFilter.observationValue`）。无改标时直接返回原行，不复制。
@@ -850,12 +854,8 @@ public enum EngineRunner {
     private static func unconfirmedR1Residual(
         row: FeatureRow, relabel: ContextLabel?, verdict: AcuteVerdict, baseline: BaselineAssessment?
     ) -> Double? {
-        guard verdict == .exogenousSingleNight, row.isDetectorEligible else { return nil }
-        var labels = row.labels
-        if let relabel {
-            labels.insert(relabel)
-        }
-        guard labels.isDisjoint(with: Runner.cusumExcludedLabels) else { return nil }
+        guard verdict == .exogenousSingleNight, row.isDetectorEligible,
+              row.effectiveLabels(relabel: relabel).isDisjoint(with: Runner.cusumExcludedLabels) else { return nil }
         return baseline?.z[.sleepRHR]
     }
 

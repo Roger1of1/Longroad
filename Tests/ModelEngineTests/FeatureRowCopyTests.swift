@@ -114,6 +114,18 @@ struct FeatureRowCopyTests {
         )
     }
 
+    @Test("effectiveLabels(relabel:): the row's labels, plus the relabel when there is one (E10's one copy of the union)")
+    func effectiveLabels() {
+        let full = Self.full
+        #expect(full.effectiveLabels(relabel: nil) == [.weekend, .training])
+        #expect(full.effectiveLabels(relabel: .exogenous) == [.weekend, .training, .exogenous])
+        #expect(full.effectiveLabels(relabel: .weekend) == [.weekend, .training])
+        #expect(full.adding(labels: [.transientImmune]).labels == full.effectiveLabels(relabel: .transientImmune))
+        #expect(EngineRunner.swcOverrides(relabels: [3: .transientImmune], at: 5, verdict: .exogenousSingleNight)
+            == [3: .transientImmune, 5: .exogenous])
+        #expect(EngineRunner.swcOverrides(relabels: [3: .transientImmune], at: 5, verdict: .none) == [3: .transientImmune])
+    }
+
     @Test("The Codable round trip carries every stored property")
     func codableRoundTrip() throws {
         let decoded = try JSONDecoder().decode(FeatureRow.self, from: JSONEncoder().encode(Self.full))

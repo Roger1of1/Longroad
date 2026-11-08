@@ -344,6 +344,17 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         return copy
     }
 
+    /// The row's effective labels (R-8-4, R-1-7's union): its own labels plus `relabel`, the engine's later relabel of this row
+    /// (`EngineSnapshot.relabels`, or a caller's overrides), when there is one. The one expression behind the baseline's, the band's,
+    /// the runner's and the Apple acute-gap route's effective labels (engines review E10, 8 November 2026; each was a copy of it).
+    public func effectiveLabels(relabel: ContextLabel?) -> Set<ContextLabel> {
+        var labels = self.labels
+        if let relabel {
+            labels.insert(relabel)
+        }
+        return labels
+    }
+
     /// 规格 5.7：`user_calibrating` 的夜只入滤波（×4 噪声），**不进任何检测器**——基线窗成员、CUSUM 喂入、
     /// R1–R4 的当夜观测、SWC 带的窗与 7 日均值、校准残差集合都只看这个值（阶段 3 Task 2，承接清单第 3 条）。
     /// 之前 `isCalibrating` 只用于噪声倍数，校准期 WHOOP 尚未收敛的 RHR/HRV 会进基线窗压低 MAD、进 CUSUM 累积假残差。

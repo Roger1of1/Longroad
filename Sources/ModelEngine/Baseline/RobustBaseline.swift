@@ -231,11 +231,16 @@ public enum RobustBaseline {
 
     /// 第 i 行的有效标签 = 自带 ∪ 覆盖（R-8-4）。
     private static func effectiveLabels(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Set<ContextLabel> {
-        var labels = rows[i].labels
-        if let override = overrides[i] {
-            labels.insert(override)
-        }
-        return labels
+        rows[i].effectiveLabels(relabel: overrides[i])
+    }
+
+    /// The rule below, public for Insights' bands (`BandCalculator`, engines review E10, 8 November 2026): row `i` may enter the
+    /// lagged baseline and the skin-temperature trend. With no overrides and floor 0, a detector-eligible row whose labels are
+    /// clear of `EngineParameters.Baseline.excludedLabels`.
+    public static func isBaselineEligible(
+        rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel] = [:], floor: Int = 0
+    ) -> Bool {
+        isEligible(rows, at: i, overrides: overrides, floor: floor)
     }
 
     /// 第 i 行是否可用于基线与趋势：不早于硬件更换下界 `floor`（阶段 4 Task 4；0 = 不设），检测器可用（已打分且非校准，
@@ -400,7 +405,9 @@ public enum RobustBaseline {
     /// 见 `RobustBaselineTests.rollingMedianWindowIsSixtyIndices`。
     ///
     /// 生产路径用 `SkinTempTrend` 的滑动实现；本函数是单窗参考实现，供上面那条窗长测试与「滑动 == 逐窗」等式测试。
-    static func rollingMedian(
+    /// Public since 8 November 2026 (engines review E10): Insights' skin-temperature trend (`BandCalculator.skinTempTrend`) is
+    /// this function, so the typical range and the chart subtract the engine's trend, not a copy of its rule.
+    public static func rollingMedian(
         rows: [FeatureRow],
         endingAt end: Int,
         overrides: [Int: ContextLabel],
