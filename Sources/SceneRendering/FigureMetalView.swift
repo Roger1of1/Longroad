@@ -22,6 +22,8 @@ struct FigureMetalView: UIViewRepresentable {
     /// What the device's power and heat allow (`SceneEnergy.frameRate`): 30 or 15 frames a second, or none.
     let frameRate: SceneEnergy.FrameRate
     let frameLog: SceneFrameLog?
+    /// Called once if the renderer cannot be made (`FigureMetalRenderer.prepared()` gave nil): the layer falls back to `Canvas`.
+    let onUnavailable: @MainActor () -> Void
 
     func makeCoordinator() -> FigureMetalPlayer {
         FigureMetalPlayer()
@@ -41,7 +43,7 @@ struct FigureMetalView: UIViewRepresentable {
     private func update(_ player: FigureMetalPlayer) {
         player.update(
             scene: scene, poseSource: poseSource, isActive: isActive, isCovered: isCovered, isInViewport: isInViewport,
-            frameRate: frameRate, frameLog: frameLog
+            frameRate: frameRate, frameLog: frameLog, onUnavailable: onUnavailable
         )
     }
 
@@ -140,6 +142,8 @@ final class FigureMetalPlayer: NSObject {
     private var scene: FigureMetalScene?
     private var poseSource: (any FigureMeshPoseSource)?
     private var frameLog: SceneFrameLog?
+    /// Tells the layer the renderer could not be made.
+    private var onUnavailable: (@MainActor () -> Void)?
     private var clock = FigurePlaybackClock()
     private var gate = FigurePlaybackGate()
     private var redraw = FigureRedraw<FigureMetalFrameKey>()
@@ -176,6 +180,7 @@ final class FigureMetalPlayer: NSObject {
             guard let self, !self.stopped else { return }
             self.renderer = renderer
             self.view?.metalLayer?.device = renderer?.device
+            if renderer == nil { self.onUnavailable?() }
             if let renderer, self.frameLog != nil {
                 let ms: String = String(format: "%.1f", renderer.preparationSeconds * 1000)
                 print("[frame-log metal] renderer ready: \(ms) ms of first-use work off the main thread")
@@ -187,8 +192,9 @@ final class FigureMetalPlayer: NSObject {
     /// The scene's inputs at a SwiftUI update: a change draws again (a frame that held is drawn anew).
     func update(
         scene: FigureMetalScene, poseSource: any FigureMeshPoseSource, isActive: Bool, isCovered: Bool, isInViewport: Bool,
-        frameRate: SceneEnergy.FrameRate, frameLog: SceneFrameLog?
+        frameRate: SceneEnergy.FrameRate, frameLog: SceneFrameLog?, onUnavailable: @escaping @MainActor () -> Void
     ) {
+        self.onUnavailable = onUnavailable
         if frameRate != energyRate {
             energyRate = frameRate
             applyRate()

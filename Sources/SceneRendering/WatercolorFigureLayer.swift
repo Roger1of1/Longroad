@@ -39,23 +39,29 @@ struct WatercolorFigureLayer: View {
             if let metal = FigureMetalLayer(
                 renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
                 actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale,
-                postureFreezeAt: figurePreview?.postureFreezeAt
+                postureFreezeAt: figurePreview?.postureFreezeAt, fallback: { AnyView(canvasClock) }
             ) {
                 metal
             } else {
-                let held = Held(
-                    parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, focusEnd: focusEnd, actions: figurePreview?.actions,
-                    postureFreezeAt: figurePreview?.postureFreezeAt, travel: travel
-                )
-                SceneAnimationClock(
-                    reach: layout.figureReach(at: parameters.position, travel: travel), holding: held, settles: { settles(at: $0) }
-                ) { frame in
-                    figure(at: position(at: frame.date), time: frame.date.timeIntervalSinceReferenceDate, resumesHold: frame.resumesHold,
-                           logs: !frame.isHeld)
-                }
+                canvasClock
             }
         } else {
             figure(at: parameters.position, time: nil)
+        }
+    }
+
+    /// The moving figure on `Canvas`, on the app screen's clock (`SceneAnimationClock`), held while it settles. Also what the
+    /// DEBUG Metal path falls back to when its renderer cannot be made (`FigureMetalLayer`'s `fallback`).
+    private var canvasClock: some View {
+        let held = Held(
+            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, focusEnd: focusEnd, actions: figurePreview?.actions,
+            postureFreezeAt: figurePreview?.postureFreezeAt, travel: travel
+        )
+        return SceneAnimationClock(
+            reach: layout.figureReach(at: parameters.position, travel: travel), holding: held, settles: { settles(at: $0) }
+        ) { frame in
+            figure(at: position(at: frame.date), time: frame.date.timeIntervalSinceReferenceDate, resumesHold: frame.resumesHold,
+                   logs: !frame.isHeld)
         }
     }
 

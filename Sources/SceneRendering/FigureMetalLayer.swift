@@ -97,12 +97,15 @@ struct FigureMetalScene: Equatable {
 /// alongside it.
 ///
 /// `WatercolorFigureLayer` chooses it (`draws(...)`) only for the moving, opaque, coloured figure without a book, on a device
-/// with Metal and UIKit, from a pose source that gives mesh frames; anything else stays on `Canvas`.
+/// with Metal and UIKit, from a pose source that gives mesh frames; anything else stays on `Canvas`. If the renderer cannot be
+/// made (`FigureMetalRenderer.isUnavailable`), it draws `fallback`, the `Canvas` path, instead of a blank figure.
 struct FigureMetalLayer: View {
     let scene: FigureMetalScene
     let poseSource: any FigureMeshPoseSource
     /// The drawn figure's bounds at this update's position (scene points), for the anchor.
     let anchor: CGRect
+    /// The `Canvas` path, drawn instead when the renderer cannot be made.
+    let fallback: () -> AnyView
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.sceneAnimationPaused) private var hostPaused
@@ -111,6 +114,8 @@ struct FigureMetalLayer: View {
     @Environment(\.sceneEnergy) private var energy
     /// Some of the reach lies where the scroll view shows its content, or there is no scroll view.
     @State private var inViewport = true
+    /// The renderer could not be made (the view said so): `fallback` instead.
+    @State private var unavailable = false
 
     /// The Metal path for `WatercolorFigureLayer`'s moving figure, or nil when it stays on `Canvas` (`draws(...)`). The anchor is
     /// where the figure stands at this update (a walking segment's travel moves it between updates: the widget, which reads the
@@ -118,7 +123,7 @@ struct FigureMetalLayer: View {
     init?(
         renderer: SceneFigureRenderer, parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?,
         focusEnd: Date?, actions: FigureActions?, silhouette: SceneColor?, poseSource: any FigurePoseSource, displayScale: CGFloat,
-        postureFreezeAt: Double? = nil
+        postureFreezeAt: Double? = nil, fallback: @escaping () -> AnyView = { AnyView(EmptyView()) }
     ) {
         // The Release build's path, and every build's without the DEBUG switch: the first test, nothing else is computed.
         guard renderer == .metal else { return nil }
@@ -132,6 +137,7 @@ struct FigureMetalLayer: View {
         )
         self.scene = scene
         self.poseSource = meshSource
+        self.fallback = fallback
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: scene.position(at: Date().timeIntervalSinceReferenceDate))
         anchor = placement.rect(FigurePartArt.restBounds)
     }
@@ -157,18 +163,27 @@ struct FigureMetalLayer: View {
     }
 
     /// Whether this platform can host the Metal view (an iPhone or iPad with Metal; never macOS, where SceneRendering only runs
-    /// its tests).
+    /// its tests), and the renderer has not failed to be made in this process.
     static var isAvailable: Bool {
         #if canImport(UIKit) && canImport(Metal)
-        FigureMetalRenderer.isSupported
+        FigureMetalRenderer.isSupported && !FigureMetalRenderer.isUnavailable
         #else
         false
         #endif
     }
 
     var body: some View {
+        if unavailable {
+            fallback()
+        } else {
+            metalLayer
+        }
+    }
+
+    /// The layer over the reach, and the figure's anchor.
+    private var metalLayer: some View {
         let reach: CGRect = scene.reach
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             metalView
                 .frame(width: reach.width, height: reach.height)
                 .position(x: reach.midX, y: reach.midY)
@@ -193,7 +208,7 @@ struct FigureMetalLayer: View {
         #if canImport(UIKit) && canImport(Metal)
         FigureMetalView(
             scene: scene, poseSource: poseSource, isActive: scenePhase == .active, isCovered: hostPaused, isInViewport: inViewport,
-            frameRate: energy.frameRate, frameLog: frameLog
+            frameRate: energy.frameRate, frameLog: frameLog, onUnavailable: { unavailable = true }
         )
         .allowsHitTesting(false)
         #else
