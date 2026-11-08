@@ -455,6 +455,20 @@ func checkPostures() {
         same = same && ahead.pose(for: r) == late.pose(for: r)
     }
     expect(same, "the hand-over found ahead or late gives the same frames")
+    // A hand-over kept is no longer marked as being found, from the background or from the synchronous fallback, so one evicted
+    // from the cache (it keeps four) is found off the main thread again instead of on it at a session's end.
+    var marks = RigPoseSource.Caches()
+    let found = RigPoseSource.Handover(elapsed: 3.5, phase: 0.5)
+    let walks: [WalkParameters] = (0..<5).map { WalkParameters(slopeDegrees: Double($0)) }
+    for w in walks.prefix(4) {
+        expect(marks.needsHandover(w, clip: clip), "a new walk's hand-over is to be found")
+        expect(!marks.needsHandover(w, clip: clip), "and is then being found")
+        marks.remember(found, w, clip: clip)
+    }
+    expect(marks.preparing.isEmpty, "found: no longer being found")
+    marks.remember(found, walks[4], clip: clip)   // the synchronous fallback, for a walk never marked
+    expect(!marks.handovers.contains { $0.parameters == walks[0] }, "the first walk's hand-over evicted")
+    expect(marks.needsHandover(walks[0], clip: clip), "an evicted hand-over is found in the background again")
 }
 
 /// The clips on top of the standing stage's tracks (the stage the source drew last).

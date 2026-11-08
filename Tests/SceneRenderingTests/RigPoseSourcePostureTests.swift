@@ -136,4 +136,21 @@ struct RigPoseSourcePostureTests {
             #expect(ahead.pose(for: r) == late.pose(for: r), "frame \(frame)")
         }
     }
+
+    @Test("a hand-over kept is no longer being found, so one evicted from the cache is found in the background again")
+    func handoverMarks() throws {
+        let clip = try #require(FigureActionClips.stretch)
+        var caches = RigPoseSource.Caches()
+        let found = RigPoseSource.Handover(elapsed: 3.5, phase: 0.5)
+        let walks: [WalkParameters] = (0..<5).map { WalkParameters(slopeDegrees: Double($0)) }
+        for walk in walks.prefix(4) {
+            #expect(caches.needsHandover(walk, clip: clip))
+            #expect(!caches.needsHandover(walk, clip: clip), "being found")
+            caches.remember(found, walk, clip: clip)
+        }
+        #expect(caches.preparing.isEmpty)
+        caches.remember(found, walks[4], clip: clip)   // the synchronous fallback, for a walk never marked
+        #expect(!caches.handovers.contains { $0.parameters == walks[0] }, "evicted (four are kept)")
+        #expect(caches.needsHandover(walks[0], clip: clip), "found off the main thread again, not on it at a session's end")
+    }
 }

@@ -405,8 +405,11 @@ final class RigPoseSource: FigurePoseSource {
             return found
         }
 
-        /// Keeps a hand-over found for `parameters` and `clip`, the most recently found last.
+        /// Keeps a hand-over found for `parameters` and `clip`, the most recently found last, and no longer marks it as being found
+        /// (`preparing`), whether it came from the background search or from the synchronous fallback (`handover`): once evicted
+        /// from the cache it is found off the main thread again (`needsHandover`), not on it at the session's end.
         mutating func remember(_ handover: Handover?, _ parameters: WalkParameters, clip: FigureClip) {
+            preparing.removeAll { $0.parameters == parameters && $0.clip == clip }
             guard !handovers.contains(where: { $0.parameters == parameters && $0.clip == clip }) else { return }
             handovers.append((parameters, clip, handover))
             if handovers.count > RigPoseSource.rigCapacity { handovers.removeFirst(handovers.count - RigPoseSource.rigCapacity) }
