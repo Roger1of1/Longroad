@@ -301,6 +301,12 @@ docs) were traced through their callers; each fix below was checked against the 
     history deletion and the compaction marker as before, and the tombstone's resume unchanged. A table's batch delete may
     commit on its own: a deletion killed between tables is finished by the resume, as any interrupted step. Tests (macOS):
     `VitalsStorePurgeTests.batchDeletesCountAndForget` (exact counts; rows the store's own context had read do not come back).
+  - **D9, a background-task assertion per pipeline pass (`PipelineGate`, `PipelineBackgroundAssertions`).** The gate begins
+    one when it admits a pass and ends it when the pass is handed back, after the work it holds (the observer's settlement after
+    its 20 s answer, the BGTask's settlement after its deadline, a foreground replay the person leaves), or at once when the
+    second admission check refuses the pass; `perform` (the backfill without a hub) is covered too. The system's expiration ends
+    it (logged); the work is unchanged. UIKit's assertion box is now shared with the data jobs (`UIKitBackgroundAssertion`).
+    Tests (macOS): `PipelineGateAssertionTests`. Device: field check 77's new last item.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

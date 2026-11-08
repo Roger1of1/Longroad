@@ -304,6 +304,7 @@ final class AppEnvironment {
         notifications: any NotificationScheduling & NotificationAuthorizing,
         backgroundScheduler: any BackgroundTaskScheduling,
         dataJobBackground: any DataJobBackgroundProviding,
+        pipelineAssertions: (any PipelineAssertionProviding)?,
         purchases: (any PurchaseStoreProviding)?,
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
@@ -435,6 +436,10 @@ final class AppEnvironment {
         }
         // 本机维护（备份与 journal 导入，R-P5-B15）只认删除、不认权益：锁定时照导入、照重放（不产出呈现，解锁时引擎状态已对）。
         gate.installLocalMaintenanceAdmission { !erasure.isPending }
+        // D9: every pass holds a background-task assertion from its admission to its release (`PipelineBackgroundAssertions`).
+        if let pipelineAssertions {
+            gate.installBackgroundAssertions(pipelineAssertions)
+        }
         // 全部存储属性都有了：「身体不适」标签改了 → 经此刻这一代的触发中枢让引擎续跑。
         tagChanges.install { [weak self] in await self?.userStateTagsChanged() }
         // The purchase-free build has one answer and needs no judgement first: unlocked from the start (`purchasesAvailable`).
@@ -538,6 +543,7 @@ final class AppEnvironment {
             notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
             dataJobBackground: DataJobBackgroundAdapter(),
+            pipelineAssertions: PipelineBackgroundAssertions(),
             purchases: purchasesAvailable ? StoreKitPurchaseStore() : nil,
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,

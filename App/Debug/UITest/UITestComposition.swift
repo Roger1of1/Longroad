@@ -88,6 +88,8 @@ extension AppEnvironment {
             notifications: RecordingNotificationScheduler(permission: scenario.onboardingCompleted ? .allowed : .notDetermined),
             backgroundScheduler: NoopBackgroundScheduler(),
             dataJobBackground: NoopDataJobBackground(),
+            // D9's assertions: none in UI tests (as the data jobs' background time).
+            pipelineAssertions: nil,
             purchases: purchases,
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,

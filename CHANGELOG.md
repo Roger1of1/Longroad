@@ -108,7 +108,8 @@ and "RD-1".
   and its calibration shadow, which now reads the stored forecasts once a month of history instead of once per answer; the
   body-age page, the weekly digest and the wellness export no longer read and decode every engine run ever stored; the report
   rebuild after an engine update reads each day's latest engine run only and writes every revision in one step; Delete All
-  Data deletes in the store without loading every row first.
+  Data deletes in the store without loading every row first; every settlement, replay or backfill asks iOS for background time
+  until it is done, so the app is not suspended in the middle of a store write.
 
 ### Changed outputs
 

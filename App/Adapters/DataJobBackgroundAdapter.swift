@@ -50,7 +50,7 @@ struct DataJobBackgroundAdapter: DataJobBackgroundProviding {
     @MainActor
     func beginBackgroundAssertion(job: DataJob, expired: @escaping @MainActor @Sendable () -> Void) -> (any DataJobBackgroundAssertion)? {
         let application = UIApplication.shared
-        let assertion = BackgroundAssertion(application: application)
+        let assertion = UIKitBackgroundAssertion(application: application)
         let identifier = application.beginBackgroundTask(withName: "Longroad data job: \(job.rawValue)") {
             assertion.end()
             expired()
@@ -136,38 +136,5 @@ private final class ContinuedTask: DataJobSystemTask, @unchecked Sendable {
         guard !completed else { return }
         completed = true
         task.setTaskCompleted(success: success)
-    }
-}
-
-/// One `beginBackgroundTask` assertion, ended once (by the job, or by its own expiration handler). The identifier arrives after
-/// `beginBackgroundTask` returns; an end asked for before that is carried out when it arrives.
-private final class BackgroundAssertion: DataJobBackgroundAssertion, @unchecked Sendable {
-    private let application: UIApplication
-    private let lock = NSLock()
-    private var identifier: UIBackgroundTaskIdentifier?
-    private var ended = false
-
-    init(application: UIApplication) {
-        self.application = application
-    }
-
-    func attach(_ identifier: UIBackgroundTaskIdentifier) {
-        lock.lock()
-        defer { lock.unlock() }
-        if ended {
-            application.endBackgroundTask(identifier)
-        } else {
-            self.identifier = identifier
-        }
-    }
-
-    func end() {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !ended else { return }
-        ended = true
-        if let identifier {
-            application.endBackgroundTask(identifier)
-        }
     }
 }

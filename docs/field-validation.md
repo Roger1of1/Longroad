@@ -1035,6 +1035,15 @@ Before each item open the app and stay in Settings › Your data until the job h
 - **Which time.** Over these runs Console's job line says `time continued processing`. A run that says `background assertion`
   was refused by the system: note the `continued processing not submitted (…)` line before it ___. No run ends the app at the
   tap (a submission whose identifier has no launch handler would): □ none　□ the app ended ___
+- **Pipeline passes in the background (D9, 8 November 2026).** Since D9 every pipeline pass (a settlement, a replay, a backfill
+  page, a report rebuild) holds UIKit's background-task assertion from its admission to its release, so the store in the App
+  Group container is not written after the app's time ends unannounced (`PipelineBackgroundAssertions`). Three runs, the iPhone
+  on a cable, Console filtered to `com.longroad.app` (category `bg-task`): (1) open the app on a morning with an unsettled night
+  and go to the Home Screen within a second; (2) start a full replay (Settings, change the night source or import a backup) and
+  leave the app at once; (3) let a HealthKit delivery settle in the background (item 76). Each time the pass finishes (Console,
+  category `pipeline`, the settlement's or replay's last line) and the app is suspended only afterwards; Xcode → Devices → View
+  Device Logs shows no `0xdead10cc` report for Longroad: □ yes　□ a `0xdead10cc` report ___. If the time ran out, Console shows
+  "The background time ran out while a pipeline pass was in flight" and the next launch opens normally: □ not seen　□ seen ___
 
 ## 78. Schema 5.0.0 over an existing store (decision 10, 1 November 2026)
 
