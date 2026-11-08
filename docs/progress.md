@@ -253,6 +253,18 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Data-side integration pass (8 November 2026; Roger: a full integration and optimization pass; review "Data in and out" of
+  `5b056efd`; no stored format, engine output, fingerprint, golden vector or schema hash changed; nothing pushed).** Each finding
+  was traced to its caller before it was fixed.
+  - **D1, HealthKit observers on a background launch (`App/AppDelegate.swift`).** The observer queries waited for the trigger
+    hub, which needs a UI scene's `.task` and a readable Health profile; a HealthKit background launch has neither (and a locked
+    phone never reads the profile), so its deliveries went unanswered and HealthKit stops after three. An app delegate
+    (`@UIApplicationDelegateAdaptor`) now executes them in `didFinishLaunching`, before anything awaits, on the process's one
+    `HKHealthStore` (`HealthObserverAdapter.executeAtLaunch`, once onboarding is completed). Each delivery builds the composition
+    root and completes the HealthKit half if it can (`AppEnvironment.healthObserverDelivered`); with no hub it returns at once,
+    so the handler is answered within its 20 s and the unlock trigger settles. Background delivery is still (re-)enabled only
+    once a hub exists, after the queries (HK-2's order). The foreground path is unchanged: `start` executes the queries itself
+    when the launch did not. Device: field check 76, rewritten for it (unlocked and locked).
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

@@ -102,8 +102,12 @@ and "RD-1".
   rules; the pose source's mesh frames from the same caches); the app type-check now covers Metal, QuartzCore and
   SceneRenderingTests. Release draws exactly as before. Details:
   `docs/research/2026-11-03-mesh-p2.md`; the comparison on the Mac and a phone: `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`.
+- The data side, integrated and faster (8 November 2026; Roger's integration and optimization pass): HealthKit deliveries are
+  answered on a background launch, locked or not (the observers run from launch, through an app delegate).
 
 ### Changed outputs
+
+- The data-side pass (8 November 2026): None. No engine output, fingerprint, golden vector, stored format or schema hash changed.
 
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at

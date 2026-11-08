@@ -30,6 +30,13 @@ extension EnvironmentValues {
     public var displayScale: CGFloat { get { 3 } set {} }
 }
 
+// The app delegate adaptor (D1, 8 November 2026; SDK signature).
+@MainActor @preconcurrency @propertyWrapper public struct UIApplicationDelegateAdaptor<DelegateType>: DynamicProperty
+where DelegateType: NSObject, DelegateType: UIApplicationDelegate {
+    @MainActor @preconcurrency public var wrappedValue: DelegateType { fatalError() }
+    @MainActor @preconcurrency public init(_ delegateType: DelegateType.Type = DelegateType.self) {}
+}
+
 @MainActor @preconcurrency final public class ImageRenderer<Content: View> {
     public init(content view: Content) {}
     public var content: Content { fatalError() }

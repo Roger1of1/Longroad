@@ -252,7 +252,6 @@ final class AppEnvironment {
     @ObservationIgnored var timeZoneRetry: Task<Void, Never>?
     @ObservationIgnored var timeZoneObservation: [Task<Void, Never>] = []
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
-    @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
     /// 这个进程的授权页按哪个夜间来源申请的（`requestHealthAuthorizationOnce`）；设置里换成 Apple Watch 时据此补申请（R-P6-35）。
     @ObservationIgnored private var authorizedNightSource: NightSource?
@@ -459,7 +458,8 @@ final class AppEnvironment {
             throw AppEnvironmentError.appGroupDefaultsUnavailable(identifier: VitalsSchema.appGroupIdentifier)
         }
 
-        let healthStore = HKHealthStore()
+        // The process's one store, the HealthKit observers' too (they are executed at launch, before this runs: D1).
+        let healthStore = HealthObserverAdapter.processStore
         // Research HK-2: Apple asks apps to check `isHealthDataAvailable()` before authorization. Where Health data is unavailable
         // (an iPhone app run on a Mac or on Apple Vision Pro, while its availability there is left on), the authorizer and the
         // observers get nil: the app shows the unsupported state instead of failing the request, and reads fail as unauthorized ones.
@@ -967,6 +967,8 @@ final class AppEnvironment {
 
     /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与后台刷新（档案缺失时这些保持 nil）→ 刷来源缓存 → 注册观察者。全部成功返回 true。
     /// 观察者的注册（开后台交付约 7 次 IPC + 执行查询）放进独立任务，不挡首屏与首次结算；它首次执行时的即时交付由触发中枢合并。
+    /// Since D1 (8 November 2026) the queries themselves are normally executed at launch by the app delegate
+    /// (`HealthObserverAdapter.executeAtLaunch`); this step then only (re-)enables background delivery.
     ///
     /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`HealthSourceError.protectedDataUnavailable`，profile reader 与查询层都把
     /// `errorDatabaseInaccessible` 归一成它）不是——返回 false，不 apply，稍后再读。
@@ -1100,19 +1102,43 @@ final class AppEnvironment {
         }
     }
 
-    /// 有触发中枢（档案齐全）才注册观察者：没有引擎时后台交付只会白白唤醒 app。适配器只建一次，交付经闭包送进**当前**中枢。
+    /// 有触发中枢（档案齐全）才开后台交付：没有引擎时后台交付只会白白唤醒 app。The observer queries themselves are usually executed
+    /// already, at launch (`HealthObserverAdapter.executeAtLaunch`, D1); `start` executes them first when they are not (onboarding
+    /// completed in this process). One adapter per process; its deliveries reach the **current** hub (`healthObserverDelivered`).
     private func startObserversIfNeeded() async {
         guard hub != nil, let healthStore else { return }
-        let adapter: HealthObserverAdapter
-        if let observers {
-            adapter = observers
-        } else {
-            adapter = HealthObserverAdapter(store: healthStore) { [weak self] identifier in
-                await self?.healthObserverFired(identifier)
-            }
-            observers = adapter
+        await HealthObserverAdapter.process(store: healthStore).start()
+    }
+
+    /// A HealthKit observer's delivery (`HealthObserverAdapter`, D1, 8 November 2026). The queries are executed at launch, so on a
+    /// background launch this is often the first thing to ask for the composition root: it is built here, as for a BGTask or a
+    /// notification action. A root that cannot be built answers nothing (logged); the observer's completion handler runs anyway.
+    static func healthObserverDelivered(_ identifier: String) async {
+        let environment: AppEnvironment
+        do {
+            environment = try shared()
+        } catch {
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
+                .error("HealthKit 交付到达时组合根启动失败：\(String(describing: error), privacy: .public)")
+            return
         }
-        await adapter.start()
+        await environment.observerDelivered(identifier)
+    }
+
+    /// Completes the HealthKit half first when this process has not yet (a background launch: nothing else read the profile),
+    /// as the BGTask handler does: no authorization sheet, and on a locked phone the readiness gate answers at once, so the
+    /// delivery returns without a hub and the unlock trigger settles. Not before onboarding is completed or while a deletion is in
+    /// progress (the deletion left the profile unread on purpose). Then the delivery goes to the current hub, if any.
+    private func observerDelivered(_ identifier: String) async {
+        if preferences.onboardingCompleted, !erasure.isPending {
+            // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
+            if let authorization { await authorization.value }
+            await ensureHealthReady()
+        }
+        if hub == nil {
+            logger.notice("HealthKit delivery \(identifier, privacy: .public) with no trigger hub (locked, no profile or onboarding not done): answered, nothing run")
+        }
+        await healthObserverFired(identifier)
     }
 
     private func healthObserverFired(_ identifier: String) async {
