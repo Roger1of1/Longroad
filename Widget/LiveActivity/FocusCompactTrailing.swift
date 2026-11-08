@@ -19,7 +19,7 @@ struct FocusCompactTrailing: View {
             FocusTimerBar(timer: timer, label: label, compact: true)
                 .frame(width: FocusActivityMetrics.compactTrailing, height: FocusActivityMetrics.compactTrailing)
         } else if let weather = presentation.upcomingWeather {
-            MarkImage(UpcomingWeatherLabel.mark(for: weather.weather))
+            MarkImage(NotebookMark.weather(weather.weather))
                 .foregroundStyle(NotebookColor.ink.color)
                 .frame(width: FocusActivityMetrics.compactTrailing, height: FocusActivityMetrics.compactTrailing)
                 .accessibilityElement(children: .ignore)

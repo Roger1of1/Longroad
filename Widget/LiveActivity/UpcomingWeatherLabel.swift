@@ -64,7 +64,7 @@ struct UpcomingWeatherLabel: View {
     }
 
     private var weatherMark: some View {
-        MarkImage(Self.mark(for: weather.weather))
+        MarkImage(NotebookMark.weather(weather.weather))
             .foregroundStyle(NotebookColor.ink.color)
     }
 
@@ -80,14 +80,5 @@ struct UpcomingWeatherLabel: View {
         Text(weather.at, style: .time)
             .notebookFont(font())
             .foregroundStyle(NotebookColor.ink.color)
-    }
-
-    /// 天气档 → 笔记本的天气记号（与首页天气那一条同一套：晴、多云、雨）。
-    static func mark(for weather: Weather) -> NotebookMark {
-        switch weather {
-        case .clear: .weatherClear
-        case .cloudy: .weatherCloudy
-        case .rain: .weatherRain
-        }
     }
 }

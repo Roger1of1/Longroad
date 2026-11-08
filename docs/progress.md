@@ -329,6 +329,11 @@ docs) were traced through their callers; each fix below was checked against the 
     and Home reads through `SettingsPort.homePreferences` (`Sources/AppPresentation/Ports/SettingsPort.swift:9–12, 25–30`;
     `HomeReadoutsModel.swift:158–165`; `SceneScreenModel.swift:196–197`); other ports derive it. Mac: the Settings UI tests and
     the hide-age-line round trip on Home.
+  - **U11, one weather mark.** Home's weather entry and page, the onboarding tour and the Live Activity each mapped the sky to
+    its mark; now one `NotebookMark.weather(_:)` does (`Shared/Notebook/NotebookMark+Weather.swift`; used by
+    `App/Home/ReadoutText.swift:152–154`, `App/Onboarding/TourCells.swift:165`, `Widget/LiveActivity/UpcomingWeatherLabel.swift:67`,
+    `Widget/LiveActivity/FocusCompactTrailing.swift:22`). Not done: moving `StripSegment.make` into AppPresentation (it would
+    still be tested only on the Mac).
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
