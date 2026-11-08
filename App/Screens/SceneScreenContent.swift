@@ -21,7 +21,9 @@ import VitalsCore
 ///   收起时记进跳过自评的记忆。
 /// - **身体年龄**（A4，D-UI-10 第 3 条）：首页默认遮住，每次进入首页（回到前台）重新遮上；详情页的「Show」「Hide on Home again」
 ///   改的是同一个状态。不存盘。
-/// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load()`）；详情页打开时读它的序列。
+/// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load(drawnAt:)`）；详情页打开时读它的序列。
+///   A refresh changes both the revision and the drawn snapshot: the readouts read once for the pair
+///   (`HomeReadoutsModel.reloadIfChanged(drawnAt:)`).
 /// - **落点卡片**（裁定 R-P6-12）：点开急性 / 周报通知后放在页眉下面，有用 / 无关记一次反馈后收起，关闭不记。
 /// - **The figure under a sheet** (D-UI-16): SwiftUI keeps Home on screen under its sheets, so the picture's figure would walk on
 ///   unseen. While a full-height sheet hides it (`HomeSheetCover`) the page holds the figure (`HomePictureCover`), once the sheet
@@ -91,7 +93,7 @@ struct SceneScreenContent: View {
                 }
                 #endif
                 await model.load()
-                await readouts.load()
+                await readouts.load(drawnAt: drawnAt)
                 #if DEBUG
                 await runDebugLaunch()
                 #endif
@@ -101,7 +103,7 @@ struct SceneScreenContent: View {
             .onChange(of: environment.sceneRevision) {
                 Task {
                     await model.reloadIfSceneChanged()
-                    await readouts.reloadIfSceneChanged()
+                    await readouts.reloadIfChanged(drawnAt: drawnAt)
                 }
             }
             // 点开通知留下的落点、权益判定出来（未判定时落点先留在端口里）：立即重读，不等下一分钟。
@@ -112,15 +114,16 @@ struct SceneScreenContent: View {
             .onChange(of: environment.entitlement) {
                 Task {
                     await model.load()
-                    await readouts.load()
+                    await readouts.load(drawnAt: drawnAt)
                 }
             }
-            // 画的快照换了（每分钟重读到新的一张）、设置里关掉或打开身体年龄：读数跟着重读。
-            .onChange(of: model.drawnSnapshot?.generatedAt) {
-                Task { await readouts.load() }
+            // 画的快照换了（每分钟重读到新的一张）：读数跟着重读, unless the revision's reload above already read for this
+            // snapshot. 设置里关掉或打开身体年龄：always.
+            .onChange(of: drawnAt) {
+                Task { await readouts.reloadIfChanged(drawnAt: drawnAt) }
             }
             .onChange(of: readouts.bodyAgeOptOut) {
-                Task { await readouts.load() }
+                Task { await readouts.load(drawnAt: drawnAt) }
             }
             // 每次进入首页，身体年龄重新遮上（A4），and the Notes section closes again (D-UI-14).
             .onChange(of: scenePhase) { _, phase in
@@ -193,6 +196,11 @@ struct SceneScreenContent: View {
 
     private var lockReason: LockReason? {
         lockReason(under: model.chrome)
+    }
+
+    /// The write time of the snapshot Home draws now (the readouts' load key, `HomeReadoutsModel.reloadIfChanged(drawnAt:)`).
+    private var drawnAt: Date? {
+        model.drawnSnapshot?.generatedAt
     }
 
     /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。

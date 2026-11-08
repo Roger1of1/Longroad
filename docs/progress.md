@@ -267,6 +267,20 @@ docs) were traced through their callers; each fix below was checked against the 
     Activity ran, or the reverse. After a successful start, end, toggle or rating, `FocusIntentHandler` now bumps the scene
     revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–107`, `refreshHome()`), as a
     check-in does. Device: start and end focus from Siri with Home open.
+  - **U2 and U3, one refresh, one load, and the picture kept.** Each scene refresh (the live refresh about every 5 minutes in
+    front, each health delivery) reached Home twice, as a new revision and as a new snapshot, and each trigger loaded the
+    readouts (the report history, the weekly age events, the scorecard, today's detail). A load now records what it read for (the
+    revision, the drawn snapshot's write time and the day) before it reads, and `reloadIfChanged(drawnAt:)` skips a load done or
+    under way for the same key (`HomeReadoutsModel.swift:64–72, 298–324`; `SceneScreenContent.swift:96–126, 201–204`); the
+    entitlement and the body-age switch still always read. The picture's and the idle Notes' `.id` was the snapshot's write time,
+    so every refresh rebuilt the picture, its figure's clock (hold, posture blend) and the Notes section with VoiceOver's focus in
+    it; it is now the schedule's own inputs, `SceneScheduleIdentity` (`Sources/AppPresentation/Scene/SceneScheduleIdentity.swift`:
+    the weather transitions, the session's and the base posture's change points, the 20:00 entry, the age line, a blank sky and
+    the session's start and end; not the write time, the figure's position, a walk's step share or a base interval's end),
+    used at `App/Home/HomePage.swift:196, 292`. A new snapshot with the same identity is still drawn at once (the picture reads
+    the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
+    sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
+    `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

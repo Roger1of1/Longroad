@@ -178,7 +178,8 @@ struct HomePage: View {
     }
 
     /// 会话条目与读数条目的时刻表：会话中每秒（计时形状）；空闲时与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），
-    /// 换天气的那一刻天气条目与画一起换，不按自己的一分钟晚到最多一分钟。身份同画（快照与会话一变，从此刻重新排起）。
+    /// 换天气的那一刻天气条目与画一起换，不按自己的一分钟晚到最多一分钟。身份同画（`SceneScheduleIdentity`: its moments and the
+    /// session, so a refresh keeps the section, and VoiceOver's focus in it).
     /// The verdict line is read on the same schedule (the evening subtitle at 20:00 and the trial's last day land on scheduled
     /// moments; in a session every second covers them), so the verdict's piece and what is on it change together.
     @ViewBuilder
@@ -225,7 +226,9 @@ struct HomeActions {
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
 /// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:focusEnd:layoutInsets:sketchesOnPage:))`；肢体动画由渲染器自己驱动
 /// (`focusEnd`: the session's end, kept through its 15-minute retention, so the figure stretches after a focus session).
-/// 时刻表的身份随画的快照与会话变，会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
+/// The schedule's identity (`SceneScheduleIdentity`) changes with its moments and the session, not with every snapshot a refresh
+/// writes: a refresh redraws the picture in place and its figure's clock goes on. 画上没有手势（A1：开始专注只在页脚的按钮）；标识
+/// `scene.canvas`.
 ///
 /// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
 /// a ragged wash edge with a slightly darker wet rim. Since D-UI-15 v3 (27 October 2026) the painting is sunk into the pad along
@@ -289,14 +292,6 @@ struct HomePicture: View {
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
-    }
-}
-
-extension SceneScreenModel {
-    /// 画的时刻表（`SceneSchedule`）的身份：画的快照（`drawn`，生成时刻）与会话（起止）。身份一变，时刻表从此刻重新排起（画与空闲时的首页条目共用）。
-    @MainActor
-    fileprivate func sceneScheduleIdentity(drawn: SceneSnapshot?) -> [Date?] {
-        [drawn?.generatedAt, session?.start, session?.end]
     }
 }
 

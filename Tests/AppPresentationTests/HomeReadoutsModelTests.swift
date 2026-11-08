@@ -429,14 +429,51 @@ struct HomeReadoutsModelTests {
     func reloadsOnlyWhenTheSceneChanged() async throws {
         let h = try Harness()
         await h.model.load()
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
         h.scene.sceneRevision += 1
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 2)
     }
 
-    @Test("挡住的读不记 sceneRevision：未判定且没有缓存时 load 什么也不读，判定放行后 sceneRevision 没变 reloadIfSceneChanged 也重读；详情页被挡住清空过同样")
+    @Test("One refresh, one load: the new revision and the new snapshot it wrote read once, whichever reaches the model first; a snapshot found without a new revision, a new day and the body-age switch read again (8 November 2026)")
+    func oneRefreshOneLoad() async throws {
+        let first = ReadoutFixtures.now
+        let second = first.addingTimeInterval(300)
+        let h = try Harness()
+        await h.model.load(drawnAt: first)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
+
+        // A scene refresh: the revision, then the snapshot it wrote (`SceneScreenContent`'s two triggers).
+        h.scene.sceneRevision += 1
+        await h.model.reloadIfChanged(drawnAt: second)
+        await h.model.reloadIfChanged(drawnAt: second)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "the second trigger of the same refresh does not read")
+        #expect(h.experiment.calls.count == 2 && h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+
+        // The minute reload found a snapshot an observer wrote (no new revision): read.
+        let third = second.addingTimeInterval(60)
+        await h.model.reloadIfChanged(drawnAt: third)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 3)
+
+        // The body-age switch (and the entitlement) always read.
+        await h.model.load(drawnAt: third)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 4)
+    }
+
+    @Test("A new day reads again with the same revision and snapshot (the window moves)")
+    func aNewDayReadsAgain() async throws {
+        let zone = ZoneBox(try #require(TimeZone(secondsFromGMT: 0)))
+        let h = Harness(zone: zone, now: ReadoutFixtures.now)
+        await h.model.load(drawnAt: ReadoutFixtures.now)
+        await h.model.reloadIfChanged(drawnAt: ReadoutFixtures.now)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
+        zone.value = try #require(TimeZone(secondsFromGMT: 14 * 3_600))
+        await h.model.reloadIfChanged(drawnAt: ReadoutFixtures.now)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "10:00 UTC is the next day at +14")
+    }
+
+    @Test("挡住的读不记 sceneRevision：未判定且没有缓存时 load 什么也不读，判定放行后 sceneRevision 没变 reloadIfChanged 也重读；详情页被挡住清空过同样")
     func blockedLoadDoesNotRecordTheRevision() async throws {
         let h = try Harness(entitlement: nil)
         await h.model.load()
@@ -444,17 +481,17 @@ struct HomeReadoutsModelTests {
         #expect(!h.model.isLoaded)
 
         h.entitlement.entitlement = .unlocked
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls == ["reports", "latestAgeWeekly"])
         #expect(h.model.isLoaded)
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 1, "读过之后 sceneRevision 没变不再重读")
 
         h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
         await h.model.loadDetail(.slope)
         #expect(!h.model.isLoaded && h.insights.seriesRequests.isEmpty)
         h.entitlement.entitlement = .unlocked
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "详情页被挡住清空过：放行后同样重读")
     }
 }
