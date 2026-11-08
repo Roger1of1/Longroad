@@ -76,9 +76,11 @@ public struct FigureActionStage: Sendable {
     /// The latest time asked for.
     public private(set) var time: Double
 
-    /// The clip and triggers programs' player; the director program's player is the director's.
+    /// The clip, triggers and posture programs' player; the director program's player is the director's.
     var player: FigureActionPlayer
-    var director: FigureDirector?
+    /// The director program's director. Boxed (`CopyOnWriteBox`): the other programs' stages (the product's posture among them)
+    /// do not carry room for a second player inline.
+    @CopyOnWriteBox var director: FigureDirector? = nil
     /// Ticks taken since `startTime` (tick 0 is `startTime` itself).
     var ticks = 0
     /// PSD px along the level from the stage's origin to the root at the last tick.
@@ -142,8 +144,12 @@ public struct FigureActionStage: Sendable {
         decide(at: time)
     }
 
-    /// The player that makes the pose (the director's for the director program).
-    public var engine: FigureActionPlayer { director?.player ?? player }
+    /// The player that makes the pose (the director's for the director program), borrowed in place: reading it copies no player.
+    public var engine: FigureActionPlayer {
+        _read {
+            if director != nil { yield director!.player } else { yield player }
+        }
+    }
 
     /// The director, for the director program.
     public var directorState: String? { director?.state }
@@ -215,26 +221,27 @@ public struct FigureActionStage: Sendable {
 
     /// Where the pose is placed from the stage's origin (PSD px along the level) at the latest time.
     public var groundDistance: Double {
-        let p = engineNow()
-        return offset(of: p)
+        withEngineNow { (p: FigureActionPlayer) -> Double in offset(of: p) }
     }
 
     /// The figure at the latest time, placed on the ground where its root is (figure space with the stage's origin on the
     /// scene's ground point), in the first PSD's 20 parts with their attachments; a hidden part keeps its strips and says so
     /// (`PartPose.isHidden`).
     public func pose() -> FigurePose {
-        let p = engineNow()
-        let at = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
-        return p.pose().moved(x: at.x, y: at.y)
+        withEngineNow { (p: FigureActionPlayer) -> FigurePose in
+            let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
+            return p.pose().moved(x: at.x, y: at.y)
+        }
     }
 
     /// `pose()` cut at another strip tolerance (PSD px), for `FigureStripBudget`.
     public func pose(stripTolerance: Double) -> FigurePose {
-        let p = engineNow()
-        let at = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
-        let tolerance = max(0.25, stripTolerance)
-        let layout = tolerance == p.stripTolerance ? p.layout : StripLayout(tolerance: tolerance, hairBends: true)
-        return p.pose(layout: layout).moved(x: at.x, y: at.y)
+        withEngineNow { (p: FigureActionPlayer) -> FigurePose in
+            let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
+            let tolerance: Double = max(0.25, stripTolerance)
+            let layout: StripLayout = tolerance == p.stripTolerance ? p.layout : StripLayout(tolerance: tolerance, hairBends: true)
+            return p.pose(layout: layout).moved(x: at.x, y: at.y)
+        }
     }
 
     // MARK: - Engine
@@ -245,6 +252,17 @@ public struct FigureActionStage: Sendable {
         var p = engine
         p.advance(to: time)
         return p
+    }
+
+    /// `body` on the engine at the latest time, as `engineNow()` gives it: the engine itself, borrowed, when it is there already
+    /// (a frame at a tick's own time, the strip budget's decisions on its grid; advancing would change nothing), else one copy
+    /// advanced from the last tick. The poses, frames and tilings at the latest time all go through it, so none copies the
+    /// player more than once.
+    func withEngineNow<R>(_ body: (FigureActionPlayer) -> R) -> R {
+        guard time > engine.time else { return body(engine) }
+        var p: FigureActionPlayer = engine
+        p.advance(to: time)
+        return body(p)
     }
 
     func offset(of p: FigureActionPlayer) -> Double {
@@ -262,9 +280,8 @@ public struct FigureActionStage: Sendable {
     /// Follows the root at a tick: standing, a step moves the figure on the ground; the walk (with its stop and its start)
     /// walks in place and eases back to the origin.
     mutating func track() {
-        let p = engine
-        let d = p.distance
-        if p.locomotion != .standing {
+        let d: Double = engine.distance
+        if engine.locomotion != .standing {
             let ease = Self.recentreSpeed * Self.tick
             ground = abs(ground) <= ease ? 0 : ground - (ground > 0 ? ease : -ease)
         } else {
@@ -412,12 +429,11 @@ public struct FigureActionStage: Sendable {
     }
 
     mutating func decideDirector(at g: Double) {
-        guard var d = director else { return }
-        defer { director = d }
-        guard d.pending == nil, g >= tourDue else { return }
+        // In place (no copy of the director and its player out of the stage and back).
+        guard director != nil, director!.pending == nil, g >= tourDue else { return }
         let trigger = Self.tour[tourIndex % Self.tour.count]
-        if d.available.contains(trigger) {
-            d.fire(trigger)
+        if director!.available.contains(trigger) {
+            director!.fire(trigger)
         } else {
             tourWaiting += Self.tick
             guard tourWaiting >= Self.tourPatience else { return }
