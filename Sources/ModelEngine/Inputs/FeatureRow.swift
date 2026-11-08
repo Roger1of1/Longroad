@@ -384,8 +384,9 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         return copy
     }
 
-    /// The row with its three night readings replaced, every other field the same: DQ-1's counterfactual rows
-    /// (`Ingestion.AppleNightQualityShadow`) and the replay lab's injected level shifts (RD-2, `LevelShiftInjection`).
+    /// The row with its three night readings replaced, every other field the same: DQ-1's counterfactual rows (Ingestion's
+    /// Apple night quality shadow, which only lr-inspect runs) and the replay lab's injected level shifts (RD-2,
+    /// `LevelShiftInjection`).
     public func replacingNightReadings(sleepRHR: Double?, lnRMSSD: Double?, lnSDNN: Double?) -> FeatureRow {
         var copy = self
         copy.sleepRHR = sleepRHR
