@@ -224,10 +224,10 @@ struct SceneAnimationHoldTests {
         let early = source.pose(for: stopped)
         #expect(!source.isSettled(stopped), "a preview before its freeze moves")
         stopped.time = Self.t0 + 2
-        let frozen = source.pose(for: stopped)
+        let stoppedPose = source.pose(for: stopped)
         #expect(source.isSettled(stopped), "a preview past its freeze holds")
         stopped.time = Self.t0 + 6
-        #expect(source.pose(for: stopped) == frozen && frozen != early, "and shows the frozen frame later on")
+        #expect(source.pose(for: stopped) == stoppedPose && stoppedPose != early, "and shows the frozen frame later on")
         let tabled = RigPoseSource(triggers: .recommended)
         _ = tabled.pose(for: reading)
         #expect(tabled.isSettled(reading), "a drawn reading figure holds with the table on: its long-seated cue waits for a seated hold")
