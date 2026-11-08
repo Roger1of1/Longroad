@@ -347,6 +347,22 @@ docs) were traced through their callers; each fix below was checked against the 
     about 10:30 (Home's header in every `home*`, `focus*`, `segmentRating*`, `locked*`, `landing*` shot, the detail pages'
     stamps, the session-end sheet, settings' unlock tally, onboarding's notifications and finale pages); after that, two rounds of
     one commit should match.
+  - **U7 and U8, the screens no test looked at.** The accessibility audit has 18 more cases (34 → 52,
+    `UITests/AccessibilityAuditTests.swift`, "The screens the tour reached without an audit"), each on its tour stop's launch:
+    onboarding's Apple Health, notifications and duplicate-steps pages; Home's walk-break rating; the strain alert's card; the
+    road, body-age, body-age-calibrating and first-run detail pages; alert layers, hardware changes, diagnostics and the privacy
+    policy; Methods' experiment section; the public and Beta builds' Home and Settings. About 10 more minutes per round (two
+    launches each). New UI tests: `LandingCardTests` (an answer holds "Thanks" and closes the card; the close key after an
+    answer closes it at once; before one, without; the strain card's check-in link opens the check-in),
+    `OnboardingFlowTests.testBackReturnsToThePreviousPage`, and `CheckInTests` now ticks an energy box. Three tour stops
+    (`UITests/Support/ScreenshotTour.swift`, 75 → 78): `settings-vo2`, `settings-rhr` and `settings-passphrase`. Still not covered,
+    and not cheap here: the region sheet in the audit (it opens on a tap; the tour has it), the startup-failure page and its retry
+    (needs a DEBUG way to fail the composition root), the share sheets (`exportShare`, `diagnosticsShare`, system UI), the
+    language row and the Methods link out of Settings, the paywall's retry and close, the journal import's result, the
+    erasure-incomplete alert, and the five widget families, the lock-screen Live Activity and the Dynamic Island, which XCUITest
+    cannot render inside the app (the review's route is an `ImageRenderer` test on the Mac, a separate piece of work).
+    **Screenshots that change:** three new stops, `settings-vo2_*`, `settings-rhr_*`, `settings-passphrase_*`, and the new audits'
+    `audit_*` evidence shots when they report anything.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
