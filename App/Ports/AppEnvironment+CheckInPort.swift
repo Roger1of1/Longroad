@@ -10,7 +10,8 @@ import VitalsCore
 /// Home drew when the sheet opened (`SceneScreenModel.checkInExposure(at:)`, LP6 protocol section 3).
 extension AppEnvironment: CheckInPort {
 
-    /// 组合根日历的时区（`FeelCheckInService.record` 记时段用的就是它；启动时取的快照，进程活着时换时区不跟）。
+    /// The composition root's calendar's zone (`FeelCheckInService.record` takes its slot in it). It follows a time-zone change
+    /// with the process alive (`adoptCalendar`, `AppEnvironment+TimeZone.swift`); Home's readouts read it too.
     var timeZone: TimeZone { calendar.timeZone }
 
     func recordFeelCheckIn(feel: Int, energy: Int?, exposure: CheckInExposure?) async throws {

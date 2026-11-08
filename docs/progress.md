@@ -253,6 +253,15 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **UI integration fixes that need no taste call (8 November 2026; Roger's request of that day for a full integration and
+  optimization pass; the UI lane of the review at `5b056efd`, findings U1–U15).** Each finding was checked in code before it was
+  fixed; copy, colours, typefaces, layout style and the figure's code are unchanged.
+  - **U1, Home's "today" follows the zone in use.** `HomeReadoutsModel` copied the launch zone into its calendar once, so after
+    flying east with the process alive Home's summary, Notes and the detail pages showed yesterday's report under today's picture
+    until relaunch (`load()` asked for reports up to the old day). It now reads its zone at every use, the composition root's
+    (`CheckInPort.timeZone`, which `adoptCalendar` swaps), and keeps one Gregorian calendar per zone
+    (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:54–121`; `App/Screens/SceneScreenContent.swift:68–71`). Test:
+    `HomeReadoutsModelTests.todayFollowsTheZoneInUse` (Mac).
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

@@ -39,6 +39,25 @@ struct HomeReadoutsModelTests {
                 entitlement: entitlement, language: .en, calendar: calendar, now: { now }
             )
         }
+
+        /// The zone read from `zone` at every use, as the app reads the composition root's (`CheckInPort.timeZone`).
+        init(zone: ZoneBox, now: Date) {
+            entitlement = FakeEntitlementPort(entitlement: .unlocked)
+            model = HomeReadoutsModel(
+                insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
+                entitlement: entitlement, language: .en, timeZone: { zone.value }, now: { now }
+            )
+        }
+    }
+
+    /// The zone in use, changed by a test as `adoptCalendar` changes the composition root's.
+    @MainActor
+    final class ZoneBox {
+        var value: TimeZone
+
+        init(_ value: TimeZone) {
+            self.value = value
+        }
     }
 
     private static func weekly(estimate: BaselineAgeEstimate, scoredNights: Int = 21, vo2: Int = 2, walking: Int = 1) -> AgeWeeklyEvent {
@@ -82,6 +101,30 @@ struct HomeReadoutsModelTests {
             return
         }
         #expect(readout.tier == .steady && readout.confidenceMarks == 3)
+    }
+
+    @Test("A time-zone change with the process alive moves today at the next read: after flying east the report waking on the new day is read and picked, not yesterday's (8 November 2026)")
+    func todayFollowsTheZoneInUse() async throws {
+        // 2026-10-09 22:00 UTC: 23:00 on the 9th at +1 (London in October), 06:00 on the 10th at +8 (Shanghai).
+        let instant: Date = ReadoutFixtures.now.addingTimeInterval(ReadoutFixtures.hours(12))
+        let london = try #require(TimeZone(secondsFromGMT: 3_600))
+        let shanghai = try #require(TimeZone(secondsFromGMT: 8 * 3_600))
+        let zone = ZoneBox(london)
+        let h = Harness(zone: zone, now: instant)
+        let yesterdays = ReadoutFixtures.report()
+        let woke = ReadoutFixtures.report(day: ReadoutFixtures.today, wakeDay: ReadoutFixtures.today.adding(days: 1))
+        h.insights.reports = [yesterdays, woke]
+        await h.model.load()
+        #expect(h.model.today == ReadoutFixtures.today)
+        #expect(h.model.todayReport(drawn: ReadoutFixtures.snapshot()) == yesterdays)
+
+        zone.value = shanghai
+        #expect(h.model.today == ReadoutFixtures.today.adding(days: 1), "the zone is read again, not kept from the launch")
+        await h.model.load()
+        #expect(h.model.todayReport(drawn: ReadoutFixtures.snapshot()) == woke, "the window reaches the new day")
+
+        zone.value = london
+        #expect(h.model.today == ReadoutFixtures.today, "and back")
     }
 
     @Test("画面同源：今天的报告还没有时，画面是当前的（过了午夜还没睡）用昨天醒来的那份；画面虚线（醒来、新的一夜待结算）不用——睡眠不冒充昨晚的")

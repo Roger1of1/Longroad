@@ -51,15 +51,47 @@ public final class HomeReadoutsModel {
     @ObservationIgnored private let whoopPort: any WhoopConnectionPort
     @ObservationIgnored private let entitlementPort: any EntitlementPort
     @ObservationIgnored private let language: CopyLanguage
-    @ObservationIgnored private let calendar: Calendar
+    /// The zone "today", age and the sleep window are worked out in, read at each use (`calendar`).
+    @ObservationIgnored private let timeZoneSource: @MainActor () -> TimeZone
+    /// The Gregorian calendar of the last zone read (`calendar`), so that a read does not build one each time.
+    @ObservationIgnored private var cachedCalendar: Calendar?
     @ObservationIgnored private let clock: @Sendable () -> Date
     /// 上一次真读过的 `load()` 开读时端口的 `sceneRevision`；挡住或清空时为 nil（下一次 `reloadIfSceneChanged()` 必重读）。
     @ObservationIgnored private var loadedRevision: Int?
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "home-readouts")
 
-    /// `calendar`：只取它的时区（app 传 `.current`）；「今天」与实际年龄按这个时区里的公历算——`LocalDay` 是公历日序号，报告与序列按公历日存，
-    /// HealthKit 的生日也是公历，手机设成和历、佛历时直接拿它取年月日会落到 8 年、2569 年（同 `ExperimentWiring.restDay`）。`now`：此刻（缺省真时钟）。
+    /// `timeZone`：the zone "today", actual age and the sleep window are worked out in, read at every use. The app passes the
+    /// composition root's (`CheckInPort.timeZone`), which follows a time-zone change with the process alive
+    /// (`AppEnvironment+TimeZone.swift`): taken once, "today" stayed on the launch zone, and after flying east Home showed
+    /// yesterday's report under today's picture until relaunch (8 November 2026). 「今天」与实际年龄按这个时区里的公历算——`LocalDay`
+    /// 是公历日序号，报告与序列按公历日存，HealthKit 的生日也是公历，手机设成和历、佛历时直接拿它取年月日会落到 8 年、2569 年
+    ///（同 `ExperimentWiring.restDay`）。`now`：此刻（缺省真时钟）。
     public init(
+        insights: any InsightsPort,
+        scene: any ScenePort,
+        experiment: any ExperimentStatusPort,
+        health: any HealthAccessPort,
+        settings: any SettingsPort,
+        whoop: any WhoopConnectionPort,
+        entitlement: any EntitlementPort,
+        language: CopyLanguage,
+        timeZone: @escaping @MainActor () -> TimeZone,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        insightsPort = insights
+        scenePort = scene
+        experimentPort = experiment
+        healthPort = health
+        settingsPort = settings
+        whoopPort = whoop
+        entitlementPort = entitlement
+        self.language = language
+        timeZoneSource = timeZone
+        clock = now
+    }
+
+    /// A fixed zone: `calendar`'s (only its zone is taken; the example and tests, whose zone does not change).
+    public convenience init(
         insights: any InsightsPort,
         scene: any ScenePort,
         experiment: any ExperimentStatusPort,
@@ -71,18 +103,21 @@ public final class HomeReadoutsModel {
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
-        insightsPort = insights
-        scenePort = scene
-        experimentPort = experiment
-        healthPort = health
-        settingsPort = settings
-        whoopPort = whoop
-        entitlementPort = entitlement
-        self.language = language
+        let zone: TimeZone = calendar.timeZone
+        self.init(
+            insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
+            entitlement: entitlement, language: language, timeZone: { zone }, now: now
+        )
+    }
+
+    /// The Gregorian calendar in the zone in use at this moment (`timeZone`, read each time; built again only when it changed).
+    private var calendar: Calendar {
+        let zone: TimeZone = timeZoneSource()
+        if let cachedCalendar, cachedCalendar.timeZone == zone { return cachedCalendar }
         var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
-        self.calendar = gregorian
-        clock = now
+        gregorian.timeZone = zone
+        cachedCalendar = gregorian
+        return gregorian
     }
 
     // MARK: - 门与事实
@@ -93,7 +128,7 @@ public final class HomeReadoutsModel {
         return SceneChrome.admitsLastData(entitlement: state, cachedEntitlement: state == nil ? entitlementPort.cachedEntitlement() : nil)
     }
 
-    /// 今天（当地日：注入日历的时区里的公历日）。
+    /// 今天（当地日：此刻所用时区里的公历日，`timeZone` 每次现读）。
     public var today: LocalDay {
         LocalDay(date: clock(), calendar: calendar)
     }
