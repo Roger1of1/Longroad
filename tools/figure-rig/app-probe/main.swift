@@ -2015,6 +2015,17 @@ func checkEnergy() {
     expect(SceneEnergy.normal.frameRate == .full && SceneEnergy.FrameRate.full.minimumInterval == 1.0 / 30, "energy: Roger's cap by default")
     expect(SceneEnergy.FrameRate.reduced.minimumInterval == 2.0 / 30 && SceneEnergy.FrameRate.still.minimumInterval == nil
         && !SceneEnergy.FrameRate.still.animates, "energy: 15 fps reduced, no clock for the still")
+    // The app's reading of the device (`SceneEnergyObserver` through `init(lowPowerMode:systemThermalState:)`): ProcessInfo's raw
+    // values 0–3 in order, one this build does not know as serious.
+    for thermal in SceneEnergy.Thermal.allCases {
+        expect(SceneEnergy.Thermal(systemState: thermal.rawValue) == thermal, "energy: the system's \(thermal) read as itself")
+    }
+    expect(SceneEnergy.Thermal(systemState: 4) == .serious && SceneEnergy.Thermal(systemState: -1) == .serious, "energy: an unknown state reduces")
+    expect(SceneEnergy(lowPowerMode: true, systemThermalState: 2).frameRate == .reduced, "energy: a reading's rate")
+    // The Metal path's display link asks for the clock's rate (`FigureMetalPlayer.rate(for:)`).
+    expect(FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.full.minimumInterval) == .exactly(30)
+        && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.reduced.minimumInterval) == .exactly(15)
+        && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.still.minimumInterval) == nil, "energy: the display link's 30, 15 or nothing")
 }
 
 // MARK: - main

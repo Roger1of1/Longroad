@@ -115,24 +115,23 @@ final class FigureMetalHostView: UIView {
 }
 
 /// Runs the Metal path's frames: a `CADisplayLink` on the main run loop (`.common` modes, so it keeps going while a finger
-/// scrolls Home) asking for Roger's 30 fps cap (`FigurePlayback.FrameRate.exactly(30)` as `preferredFrameRateRange`), or 15 under Low
-/// Power Mode or when seriously hot (`SceneEnergy`, `rate(for:)`); each
-/// callback poses the figure at the frame's `targetTimestamp` mapped onto the scene clock (`FigurePlaybackClock`: monotonic,
-/// anchored afresh at each resume), builds its mesh frame from the pose source, and has the renderer draw and present it, the
-/// presented time going to the frame log. The link runs only while `FigurePlaybackGate` says so: the app active, the picture
-/// uncovered and in sight, the view in a window, the renderer ready (made off the main thread on first use, `prepared()`), and
-/// the last frame not holding (a pose that does not change with time is drawn once, by the `Canvas` clock's rule: the pose
-/// source's `isSettled` and a segment that has ended; the link starts again when the scene's inputs change, and its first frame
-/// then carries `resumesHold`, as `SceneAnimationClock`'s does, so a posture change blends from the held pose). It is invalidated when SwiftUI dismantles the view. Signposts (`SceneRenderingSignposts.figure`: "pose", "encode") mark
-/// each frame's work for Instruments.
+/// scrolls Home) asking for Roger's 30 fps cap, or 15 under Low Power Mode or when seriously hot (`SceneEnergy`, `rate(for:)`:
+/// `FigurePlayback.FrameRate.every` of the clock's interval, as `preferredFrameRateRange`). Every decision is the pure
+/// `FigurePlaybackLoop`'s (FigureRig, tested on Linux: when the link runs, which scene time a frame is posed at, whether it follows
+/// a hold, whether it is encoded, when it holds); this class is its shell. It reads both clocks and the view's state, poses the
+/// frame at the link's `targetTimestamp` (`FigurePlaybackClock`: monotonic, anchored afresh at each resume), has the renderer draw
+/// and present it, the GPU's completion time going to the frame log, and pauses the link whenever the loop says it does not run:
+/// the app not active, the picture covered or out of sight, the view out of a window, the renderer not ready (made off the main
+/// thread on first use, `prepared()`; if it cannot be made the layer falls back to `Canvas`), or the last frame holding (a pose that
+/// does not change with time is drawn once, by the `Canvas` clock's rule, `FigureHold`; the link starts again when the scene's
+/// inputs change, and its first frame then carries `resumesHold`, as `SceneAnimationClock`'s does, so a posture change blends from
+/// the held pose). It is invalidated when SwiftUI dismantles the view. Signposts (`SceneRenderingSignposts.figure`: "pose",
+/// "encode") mark each frame's work for Instruments.
 @MainActor
 final class FigureMetalPlayer: NSObject {
-    /// Roger's cap (D-UI-16), the same as `SceneAnimationClock`'s minimum interval.
-    static let frameRate = FigurePlayback.FrameRate.exactly(Float((1 / SceneRenderingConstants.Animation.minimumFrameInterval).rounded()))
-
     /// The link's request for `rate`: exactly 30 or 15 frames a second (`SceneEnergy.FrameRate.minimumInterval`), nil for the still.
     static func rate(for rate: SceneEnergy.FrameRate) -> FigurePlayback.FrameRate? {
-        rate.minimumInterval.map { FigurePlayback.FrameRate.exactly(Float((1 / $0).rounded())) }
+        FigurePlayback.FrameRate.every(rate.minimumInterval)
     }
 
     private weak var view: FigureMetalHostView?
@@ -144,32 +143,28 @@ final class FigureMetalPlayer: NSObject {
     private var frameLog: SceneFrameLog?
     /// Tells the layer the renderer could not be made.
     private var onUnavailable: (@MainActor () -> Void)?
-    private var clock = FigurePlaybackClock()
-    private var gate = FigurePlaybackGate()
-    private var redraw = FigureRedraw<FigureMetalFrameKey>()
+    /// The decisions: the clock, the gate, the redraw check.
+    private var loop = FigurePlaybackLoop<FigureMetalFrameKey>()
     private var stopped = false
     /// The rate asked of the link (`SceneEnergy`).
     private var energyRate: SceneEnergy.FrameRate = .full
-    /// The next frame follows a frame held in sight (`FigurePlaybackGate.resumesHold`).
-    private var resumesHold = false
 
-    /// Takes over `view`: its window and size changes, the display link (paused until the gate opens) and the renderer's first-use
-    /// work.
+    /// Both clocks now, for the loop's changes (used only when the link starts again).
+    private static var now: FigurePlaybackLoop<FigureMetalFrameKey>.Now {
+        FigurePlaybackLoop<FigureMetalFrameKey>.Now(host: CACurrentMediaTime(), wall: Date().timeIntervalSinceReferenceDate)
+    }
+
+    /// Takes over `view`: its window and size changes, the display link (paused until the loop runs it) and the renderer's
+    /// first-use work.
     func attach(_ view: FigureMetalHostView) {
         self.view = view
         view.windowChanged = { [weak self] inWindow in
             guard let self else { return }
-            // Back in a window, the layer may have let its contents go: one fresh frame, whatever it is.
-            if inWindow { self.redraw.forget() }
-            self.change { gate in
-                gate.isInWindow = inWindow
-                if inWindow { gate.holds = false }
-            }
+            self.apply(self.loop.windowChanged(inWindow: inWindow, at: Self.now))
         }
         view.resized = { [weak self] in
             guard let self else { return }
-            self.redraw.forget()
-            self.change { $0.holds = false }
+            self.apply(self.loop.resized(at: Self.now))
         }
         link = Self.makeLink(target: FigureMetalLinkTarget(player: self))
         applyRate()
@@ -185,7 +180,7 @@ final class FigureMetalPlayer: NSObject {
                 let ms: String = String(format: "%.1f", renderer.preparationSeconds * 1000)
                 print("[frame-log metal] renderer ready: \(ms) ms of first-use work off the main thread")
             }
-            self.change { $0.isReady = renderer != nil }
+            self.apply(self.loop.prepared(renderer != nil, at: Self.now))
         }
     }
 
@@ -200,22 +195,16 @@ final class FigureMetalPlayer: NSObject {
             applyRate()
         }
         let changed: Bool = scene != self.scene
-        // Back from the background, the layer may have let its contents go: one fresh frame, whatever it is.
-        let reactivated: Bool = isActive && !gate.isActive
-        if reactivated { redraw.forget() }
         self.scene = scene
         self.poseSource = poseSource
         self.frameLog = frameLog
-        change { gate in
-            gate.isActive = isActive
-            gate.isCovered = isCovered
-            gate.isInViewport = isInViewport
-            gate.isAnimating = frameRate.animates
-            if changed || reactivated { gate.holds = false }
-        }
+        apply(loop.update(
+            sceneChanged: changed, isActive: isActive, isCovered: isCovered, isInViewport: isInViewport,
+            isAnimating: frameRate.animates, at: Self.now
+        ))
     }
 
-    /// Asks the link for the energy policy's rate (none for the still: the gate keeps the link paused then).
+    /// Asks the link for the energy policy's rate (none for the still: the loop keeps the link paused then).
     private func applyRate() {
         guard let rate = Self.rate(for: energyRate) else { return }
         link?.preferredFrameRateRange = CAFrameRateRange(minimum: rate.minimum, maximum: rate.maximum, preferred: rate.preferred)
@@ -231,52 +220,41 @@ final class FigureMetalPlayer: NSObject {
         view?.resized = nil
     }
 
-    /// Applies a change to the gate: the link runs or pauses as it says, and the clock is anchored afresh when it starts again.
-    private func change(_ edit: (inout FigurePlaybackGate) -> Void) {
-        let old: FigurePlaybackGate = gate
-        edit(&gate)
-        if FigurePlaybackGate.resumes(from: old, to: gate) {
-            clock.anchor(host: CACurrentMediaTime(), wall: Date().timeIntervalSinceReferenceDate)
-        }
-        if FigurePlaybackGate.resumesHold(from: old, to: gate) { resumesHold = true }
-        if !gate.runs && !gate.holds { resumesHold = false }
-        link?.isPaused = !gate.runs
+    /// Runs or pauses the link as the loop says.
+    private func apply(_ runs: Bool) {
+        link?.isPaused = !runs
     }
 
-    /// One display-link callback (from the link's target): the frame for `targetTimestamp`, drawn unless it is the frame already
-    /// shown.
+    /// One display-link callback (from the link's target): the frame for `targetTimestamp`, encoded unless it is the frame already
+    /// shown, then held if it may stop.
     fileprivate func step(_ link: CADisplayLink) {
-        guard gate.runs, let view, let layer = view.metalLayer, let renderer, let scene, let poseSource else { return }
+        guard loop.runs, let view, let layer = view.metalLayer, let renderer, let scene, let poseSource else { return }
         let target: Double = link.targetTimestamp
-        guard let time = clock.time(atTarget: target) else { return }
+        guard let frame = loop.frame(atTarget: target) else { return }
+        let time: Double = frame.time
         let signposter: OSSignposter = SceneRenderingSignposts.figure
         let poseState = signposter.beginInterval("pose")
         var request: FigurePoseRequest = scene.request(at: time)
-        request.resumesHold = resumesHold
-        resumesHold = false
+        request.resumesHold = frame.resumesHold
         let pose: FigureMeshPose? = poseSource.meshPose(for: request)
         let size = layer.drawableSize
         let transform: FigureClipTransform = scene.clipTransform(at: time, width: Int(size.width), height: Int(size.height))
         signposter.endInterval("pose", poseState)
         guard let pose else { return }
         let key = FigureMetalFrameKey(frame: pose.frame, transform: transform)
-        if redraw.needsDraw(key) {
+        var drawn: Bool?
+        if loop.needsDraw(key) {
             let encodeState = signposter.beginInterval("encode")
             let log: SceneFrameLog? = frameLog
-            let drawn: Bool = renderer.draw(pose.frame, transform: transform, in: layer) { presented in
+            let encoded: Bool = renderer.draw(pose.frame, transform: transform, in: layer) { presented in
                 log?.recordPresented(date: time, target: target, presented: presented)
             }
             signposter.endInterval("encode", encodeState)
-            if drawn { redraw.drew(key) }
-            guard drawn else {
-                // Posed but never drawn (no free vertex buffer, no drawable): the frame log counts it as dropped.
-                log?.recordPresented(date: time, target: target, presented: 0)
-                return
-            }
+            // Posed but never drawn (no free vertex buffer, no drawable): the frame log counts it as dropped.
+            if !encoded { log?.recordPresented(date: time, target: target, presented: 0) }
+            drawn = encoded
         }
-        if scene.mayStop(settled: pose.holds, at: time) {
-            change { $0.holds = true }
-        }
+        apply(loop.finish(key, drawn: drawn, mayStop: scene.mayStop(settled: pose.holds, at: time), at: Self.now))
     }
 
     /// A display link calling `target`'s `step(_:)`. Without the Objective-C runtime (the Linux type-check) there is none.
