@@ -300,6 +300,17 @@ docs) were traced through their callers; each fix below was checked against the 
     (`App/Home/HomePage.swift:159–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
     notification that is no longer the one held (`SceneScreenModel.swift:446–453`). Test (Mac):
     `SceneScreenModelTests.landingFeedbackAndDiscard`.
+  - **U12, the widget extension without the app's two extra fonts (418 KB).** Alegreya Sans Italic (271 KB) and Reenie Beanie
+    (147 KB), with Reenie Beanie's licence, moved from `Shared/Fonts/` to `App/Fonts/`, so only the app bundles them; the widget's
+    `UIAppFonts` lists the five it draws (`Widget/Info.plist:29–39`). `NotebookFont.Face.isAppOnly`
+    (`Shared/Notebook/NotebookFont.swift:278`) names them; the DEBUG registration check covers the faces the process bundles
+    (`bundledFaces`, `:61–89`, by the app's `LONGROAD_APP` condition) and stops a widget build that draws an app-only face.
+    `NotebookFontTests` pins the two folders, each target's list and licences, and that no Shared or Widget code reads an
+    app-only role (`appOnlyFacesStayInTheApp`). Mac: both builds with zero warnings, the UI tests (the app's registration check),
+    the widget gallery and a Live Activity in DEBUG.
+  - **U13, Home's lining-figure fonts made once.** Each read of the verdict's, date's and summary's role built a CoreText
+    descriptor and font; they are now kept per face and size (`NotebookFont.swift:140–176`, a small `Mutex`-guarded table, bounded
+    at 64). Nothing on screen changes.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
