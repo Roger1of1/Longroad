@@ -43,9 +43,15 @@ struct FigureMetalScene: Equatable {
     }
 
     /// Whether the figure moves along the ground at or after scene time `time` (a walking segment that has not ended): its frames
-    /// never hold then. The `Canvas` clock's rule (`WatercolorFigureLayer`, `Travel.moves(after:)`).
+    /// never hold then (`FigureHold`, the `Canvas` clock's rule).
     func travels(at time: Double) -> Bool {
-        layout.showsGround && (travel?.moves(after: Date(timeIntervalSinceReferenceDate: time)) ?? false)
+        FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: time))
+    }
+
+    /// Whether the frame posed at scene time `time` may be held (`FigureHold.mayStop`): its pose `settled` and the figure does not
+    /// travel.
+    func mayStop(settled: Bool, at time: Double) -> Bool {
+        FigureHold.mayStop(settled: settled, showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: time))
     }
 
     /// The figure's position along the line at scene time `time` (`WatercolorFigureLayer.position(at:)`).

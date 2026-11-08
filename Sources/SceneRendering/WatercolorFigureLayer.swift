@@ -70,10 +70,13 @@ struct WatercolorFigureLayer: View {
         let travel: SceneFocusTimer.Travel?
     }
 
-    /// Whether the frame just posed at `date` stays as it is: the pose source says its pose does, and the figure does not travel.
+    /// Whether the frame just posed at `date` stays as it is (`FigureHold`, the Metal path's rule too): the figure does not travel,
+    /// and the pose source says its pose does.
     private func settles(at date: Date) -> Bool {
-        let travels: Bool = layout.showsGround && (travel?.moves(after: date) ?? false)
-        return !travels && poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate))
+        FigureHold.mayStop(
+            settled: poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate)), showsGround: layout.showsGround,
+            travel: travel, at: date
+        )
     }
 
     /// The pose request at `time` (nil: the still).

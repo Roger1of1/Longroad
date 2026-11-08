@@ -264,7 +264,7 @@ final class FigureMetalPlayer: NSObject {
             if drawn { redraw.drew(key) }
             guard drawn else { return }
         }
-        if pose.holds && !scene.travels(at: time) {
+        if scene.mayStop(settled: pose.holds, at: time) {
             change { $0.holds = true }
         }
     }

@@ -29,7 +29,8 @@ import Synchronization
 /// - **Settled** (`isSettled(_:)`, 3 November 2026): a moving drawn pose with no posture change under way does not move, so the
 ///   clock holds its frame instead of asking 30 times a second (`SceneAnimationHold`). The first request after the hold says so
 ///   (`resumesHold`), and the drawn pose then counts as shown until that request. So a posture change that follows the hold
-///   blends from it, as one did when every frame was asked for.
+///   blends from it, as one did when every frame was asked for. The `Canvas` path and the Metal path share the dispatch and
+///   this rule (`movingFrame(for:at:)`, 8 November 2026).
 /// - **Moving** (`time` set): one rig per walk, advanced to the request's time (seconds since the reference date, the same
 ///   clock for every view, so a walk shared by two views is one figure). A new rig starts `FigureRig.warmUpCycles` cycles before
 ///   its first request, so the figure is already walking, springs settled, when it first shows, at the phase the walk shown
@@ -135,29 +136,8 @@ final class RigPoseSource: FigurePoseSource {
 
     func pose(for request: FigurePoseRequest) -> FigurePose {
         if let time = request.time, time.isFinite {
-            if let triggers {
-                let seated: Bool = request.parameters.posture == .reading
-                // A session that ends while the figure walks is the walk's stretch below, not a cue for the stage too.
-                let walkStretches: Bool = stretch != nil && request.parameters.posture == .walking
-                caches.withLock {
-                    $0.observe(time: time, focusEnd: request.focusEnd, seated: seated, walkStretches: walkStretches, triggers: triggers)
-                }
-            }
-            if let actions = actions(for: request) {
-                return caches.withLock { $0.stagePose(Self.parameters(for: request), actions, at: time) }
-            }
-            let source: Source = source(for: request)
-            let walk: WalkParameters = Self.parameters(for: request), clip: FigureClip? = stretch, blends: Bool = blendsPostures
-            let resumes: Bool = request.resumesHold
-            let (pose, prepare) = caches.withLock { c -> (FigurePose, Bool) in
-                (c.movingPose(source, at: time, blends: blends, resumes: resumes), clip.map { c.needsHandover(walk, clip: $0) } ?? false)
-            }
-            if prepare, let clip {
-                // The stretch's hand-over, found off the main thread long before the session ends (backlog: about 860 player
-                // steps at once on the first focus-end frame otherwise).
-                Task.detached(priority: .utility) { [self] in self.prepareHandover(walk, clip: clip) }
-            }
-            return pose
+            let moving: (frame: FigurePose, settled: Bool) = movingFrame(for: request, at: time)
+            return moving.frame
         }
         switch plan(for: request) {
         case .walk:
@@ -170,21 +150,53 @@ final class RigPoseSource: FigurePoseSource {
     }
 
     /// Whether the moving pose just drawn for `request` stays as it is while the request does: the drawn pose, or a posture's
-    /// clips stopped by `FigurePoseRequest.postureFreezeAt` (DEBUG: UI tests), with no posture change under way and no actions.
-    /// The clock then holds the frame (`SceneAnimationHold`). The walk, a stretch, a blend and a posture's moving clips always
-    /// move. A drawn reading figure holds with the trigger table on too: its `longSeated` cue plays only on a seated hold, so
-    /// no frames are needed to count its time while reading is drawn.
+    /// clips stopped by `FigurePoseRequest.postureFreezeAt` (DEBUG: UI tests), with no posture change under way; or a DEBUG
+    /// preview's actions stopped at their `freezeAt`. The clock then holds the frame (`SceneAnimationHold`), and the Metal path's
+    /// display link stops by the same rule (`movingFrame(for:at:)` reads it with the frame; `FigureHold`). The walk, a stretch,
+    /// a blend, a posture's moving clips and moving actions always move. A drawn reading figure holds with the trigger table on
+    /// too: its `longSeated` cue plays only on a seated hold, so no frames are needed to count its time while reading is drawn.
     func isSettled(_ request: FigurePoseRequest) -> Bool {
-        guard let time = request.time, time.isFinite, actions(for: request) == nil else { return false }
+        guard let time = request.time, time.isFinite else { return false }
+        if let actions = actions(for: request) { return caches.withLock { $0.isFrozen(actions) } }
         let source: Source = source(for: request)
-        switch source {
-        case .drawn:
-            return caches.withLock { $0.transition == nil && $0.shown?.source == source }
-        case .posture(_, let actions) where actions.freezeAt != nil:
-            return caches.withLock { $0.transition == nil && $0.shown?.source == source && $0.isFrozen(actions) }
-        case .walk, .posture:
-            return false
+        return caches.withLock { $0.settles(source) }
+    }
+
+    /// A moving request's frame at `time`, as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshFrame`, the
+    /// Metal path), and whether it is settled (`isSettled`'s rule, read under the frame's own lock): the one dispatch both paths
+    /// go through, so they cannot drift (the integration review's F4, 8 November 2026). In order: the trigger table's cues, the
+    /// actions (a DEBUG preview), then the posture's source (the walk with its stretch after a focus session, the drawn pose, a
+    /// posture's stage, and a posture change's blend); a walk whose stretch's hand-over is not known yet starts finding it off the
+    /// main thread.
+    func movingFrame<Frame: FigureRendition>(for request: FigurePoseRequest, at time: Double) -> (frame: Frame, settled: Bool) {
+        if let triggers {
+            let seated: Bool = request.parameters.posture == .reading
+            // A session that ends while the figure walks is the walk's stretch below, not a cue for the stage too.
+            let walkStretches: Bool = stretch != nil && request.parameters.posture == .walking
+            caches.withLock {
+                $0.observe(time: time, focusEnd: request.focusEnd, seated: seated, walkStretches: walkStretches, triggers: triggers)
+            }
         }
+        let walk: WalkParameters = Self.parameters(for: request)
+        if let actions = actions(for: request) {
+            return caches.withLock { c -> (frame: Frame, settled: Bool) in
+                let frame: Frame = c.stageFrame(walk, actions, at: time)
+                return (frame, c.isFrozen(actions))
+            }
+        }
+        let source: Source = source(for: request)
+        let clip: FigureClip? = stretch, blends: Bool = blendsPostures, resumes: Bool = request.resumesHold
+        let (frame, settled, prepare) = caches.withLock { c -> (Frame, Bool, Bool) in
+            let frame: Frame = c.movingFrame(source, at: time, blends: blends, resumes: resumes)
+            let prepare: Bool = clip.map { c.needsHandover(walk, clip: $0) } ?? false
+            return (frame, c.settles(source), prepare)
+        }
+        if prepare, let clip {
+            // The stretch's hand-over, found off the main thread long before the session ends (backlog: about 860 player
+            // steps at once on the first focus-end frame otherwise).
+            Task.detached(priority: .utility) { [self] in self.prepareHandover(walk, clip: clip) }
+        }
+        return (frame, settled)
     }
 
     /// What a moving request's posture draws (`Source`): the trigger table goes with the standing posture's clips.
@@ -268,9 +280,9 @@ final class RigPoseSource: FigurePoseSource {
     }
 
     /// The rigs, the stretches, the stills and the stages, most recently used last; and when each walk hands over after its
-    /// stretch. A moving frame comes out as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshPose`, the Metal
-    /// path), whichever the caller asks for (`FigureRendition`; `walkingPose`, `focusEndPose`, `movingPose`, `draw` and `stagePose`
-    /// ask for strips): the choices made on the way are the same for both.
+    /// stretch. A moving frame comes out as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshFrame`, the
+    /// Metal path), whichever the caller asks for (`FigureRendition`; `walkingPose`, `focusEndPose`, `movingPose`, `draw` and
+    /// `stagePose` ask for strips): the choices made on the way are the same for both.
     struct Caches: Sendable {
         var walks: [Walk] = []
         var stretches: [Stretch] = []
@@ -507,7 +519,23 @@ final class RigPoseSource: FigurePoseSource {
             stages.removeAll { $0.actions == actions }
         }
 
-        /// Whether the stage kept for `actions` has stopped at its `freezeAt` (DEBUG: UI tests' stills of a posture's clips).
+        /// Whether the frame just drawn from `source` stays the same at every later time while the request does (`isSettled`, and
+        /// the Metal path's `holds` through `movingFrame(for:at:)`): the drawn pose, or a posture's clips stopped at their DEBUG
+        /// freeze, with no posture change under way. The walk, a stretch, a blend and moving clips move.
+        func settles(_ source: Source) -> Bool {
+            switch source {
+            case .drawn:
+                return transition == nil && shown?.source == source
+            case .posture(_, let actions) where actions.freezeAt != nil:
+                return transition == nil && shown?.source == source && isFrozen(actions)
+            case .walk, .posture:
+                return false
+            }
+        }
+
+        /// Whether the stage kept for `actions` has stopped at its `freezeAt` (DEBUG: the UI tests' stills of a posture's clips, and
+        /// a preview's `-DVFigureAt`): its pose and its strips' tolerance no longer change (the strip budget decides nothing past
+        /// the freeze either).
         func isFrozen(_ actions: FigureActions) -> Bool {
             guard let freezeAt = actions.freezeAt, let staged = stages.last(where: { $0.actions == actions }) else { return false }
             return staged.stage.time >= staged.stage.startTime + freezeAt
@@ -877,7 +905,7 @@ final class RigPoseSource: FigurePoseSource {
         private(set) var budget: FigureStripBudget = RigPoseSource.stripBudget
         private var latest: (time: Double, pose: FigurePose)?
         /// The latest mesh frame (the Metal path), kept as `latest` is.
-        private var latestMesh: (time: Double, pose: FigureMeshPose)?
+        private var latestMesh: (time: Double, frame: FigureMeshFrame)?
 
         /// Starting at `firstTime`, with the bundled clips and state table.
         init(parameters: WalkParameters, actions: FigureActions, firstTime: Double) {
@@ -919,14 +947,13 @@ final class RigPoseSource: FigurePoseSource {
         }
 
         /// `pose(at:)` as a mesh frame (the Metal path; the budget's decisions are taken as for the strips, so the stage keeps
-        /// the same grid), holding once the stage is past its freeze.
-        mutating func meshPose(at time: Double) -> FigureMeshPose {
+        /// the same grid).
+        mutating func meshFrame(at time: Double) -> FigureMeshFrame {
             budget.advance(&stage, to: time)
-            if let latestMesh, latestMesh.time == stage.time { return latestMesh.pose }
-            let frozen: Bool = stage.freezeAt.map { stage.time >= stage.startTime + $0 } ?? false
-            let pose = FigureMeshPose(frame: stage.meshFrame(), holds: frozen)
-            latestMesh = (stage.time, pose)
-            return pose
+            if let latestMesh, latestMesh.time == stage.time { return latestMesh.frame }
+            let frame: FigureMeshFrame = stage.meshFrame()
+            latestMesh = (stage.time, frame)
+            return frame
         }
     }
 }

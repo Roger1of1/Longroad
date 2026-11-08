@@ -708,8 +708,22 @@ func checkMeshPoses() {
     still.time = t0 + 1.5
     let held = frozen.meshPose(for: still)
     expect(held?.holds == true, "frozen at 1 s")
+    expect(frozen.isSettled(still), "a frozen preview holds by the Canvas clock's rule too (one rule, 8 November 2026)")
     still.time = t0 + 3
     expect(frozen.meshPose(for: still) == held, "the same frame after the freeze")
+    // The strips of a frozen preview stay the same too (the budget decides nothing past the freeze), so the Canvas clock may hold.
+    let frozenStrips = RigPoseSource()
+    var strip = still
+    strip.time = t0
+    _ = frozenStrips.pose(for: strip)
+    expect(!frozenStrips.isSettled(strip), "the strips' preview before its freeze moves")
+    strip.time = t0 + 1.5
+    let shown = frozenStrips.pose(for: strip)
+    expect(frozenStrips.isSettled(strip), "the strips' preview holds once frozen")
+    for later in [2.0, 4.0, 9.0] {
+        strip.time = t0 + later
+        expect(frozenStrips.pose(for: strip) == shown, "the frozen preview's strips \(later) s on are the held frame")
+    }
 
     // The bundled art as the draw list sees it: each part's art chosen as the strips' renderer chooses it.
     let art = FigurePartArt.meshArt()
@@ -1976,6 +1990,16 @@ func checkHold() {
     expect(travel.moves(after: start.addingTimeInterval(-5)) && travel.moves(after: start.addingTimeInterval(30)), "a segment moves before and while it runs")
     expect(!travel.moves(after: start.addingTimeInterval(60)), "a segment that has ended does not move")
     expect(!SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.4, to: 0.4).moves(after: start), "a segment that goes nowhere")
+    // The one rule both paths stop by (`FigureHold`): travelling never holds, and then the pose source is not even asked.
+    expect(FigureHold.travels(showsGround: true, travel: travel, at: start) && !FigureHold.travels(showsGround: false, travel: travel, at: start)
+        && !FigureHold.travels(showsGround: true, travel: nil, at: start), "FigureHold: a segment moves the figure only on a ground line")
+    var asked = 0
+    func settled() -> Bool { asked += 1; return true }
+    expect(!FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start) && asked == 0,
+           "FigureHold: a travelling frame does not hold, and the pose source is not asked")
+    expect(FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start.addingTimeInterval(60)) && asked == 1,
+           "FigureHold: a settled frame after its segment holds")
+    expect(!FigureHold.mayStop(settled: false, showsGround: false, travel: travel, at: start), "FigureHold: a moving pose does not hold")
 }
 
 /// The power and heat policy (`SceneEnergy`): Roger's cap with nothing to save, half of it under Low Power Mode or when seriously
