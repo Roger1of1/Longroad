@@ -39,8 +39,9 @@ struct FigureClipTests {
         }
     }
 
-    /// Clips whose timing changed after the move to version 2.
-    static let retuned: Set<String> = ["sit_down", "scratch_head"]
+    /// Clips whose timing changed after the move to version 2: Roger's picks of 30 October 2026 (`sit_down`, `scratch_head`) and of
+    /// 4 November 2026 (the calmer `stretch`, a calmer `scratch_head` again).
+    static let retuned: Set<String> = ["sit_down", "scratch_head", "stretch"]
 
     @Test("the frozen version 1 clips read as version 1, as before (the lab's tools/fixtures/clips-v1)")
     func frozenVersion1() throws {
@@ -50,7 +51,7 @@ struct FigureClipTests {
             #expect(clip.version == 1 && clip.minimumVersion == 1 && clip.versionTwoUses.isEmpty, "\(clip.name)")
             #expect(clip.ik.values.allSatisfy { $0.fold == nil && $0.rot == nil && $0.reach == nil })
             // Version 2 kept each clip's layering and chain, and its timing until Roger had sit_down and scratch_head retuned
-            // (30 October 2026, the lab's clips/TUNING-LOG.md).
+            // (30 October 2026) and took the calmer stretch (4 November 2026; the lab's clips/TUNING-LOG.md).
             // (Its loop's span: sit_idle's loop became cyclic in version 4, 1 November 2026.)
             let now = try #require(v2[clip.name])
             #expect(now.track == clip.track && now.next == clip.next && now.loop?.start == clip.loop?.start && now.loop?.end == clip.loop?.end)

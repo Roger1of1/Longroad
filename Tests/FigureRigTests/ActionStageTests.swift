@@ -242,6 +242,148 @@ struct ActionStageTests {
         #expect((counts["a"] ?? 0) > 2 * (counts["b"] ?? 0), "\(counts)")
     }
 
+    // MARK: - A posture with the trigger table (the product's standing figure, 4 November 2026)
+
+    /// The bundled manifest's standing posture: the cyclic breath held, its first frame the still.
+    static let breathing = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
+
+    /// Advances `stage` frame by frame (30 fps) from its latest time for `seconds`, calling `visit` with the time since its start.
+    static func play(_ stage: inout FigureActionStage, seconds: Double, _ visit: (Double, FigureActionStage) -> Void = { _, _ in }) {
+        let from = stage.time
+        for frame in 1...Int((seconds * fps).rounded()) {
+            stage.advance(to: from + Double(frame) / fps)
+            visit(stage.time - stage.startTime, stage)
+        }
+    }
+
+    @Test("standing with the table: the breath held, a pick over it after each wait, the breath alone again between picks")
+    func standingPicks() {
+        let table = FigureActionTriggers.recommended
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        #expect(stage.engine.options.idle == FigureActionStage.standingIdle, "the layered idle on a standing hold")
+        var picks: [(start: Double, clip: String)] = []
+        var breathingAlone: [Double] = []
+        var last: [String] = []
+        Self.play(&stage, seconds: 300) { t, s in
+            let tops = Self.tops(s)
+            for name in tops where !last.contains(name) && name != "idle_breathe" { picks.append((t, name)) }
+            if s.engine.playing.map(\.clip) == ["idle_breathe"] { breathingAlone.append(t) }
+            last = tops
+        }
+        #expect(picks.count >= 4, "\(picks)")
+        #expect(picks.allSatisfy { ["look_around", "nod", "shift_weight"].contains($0.clip) }, "\(picks)")
+        if let first = picks.first { #expect(first.start >= table.idleWait.lowerBound, "the first pick after a whole wait: \(first)") }
+        for (a, b) in zip(picks, picks.dropFirst()) {
+            #expect(b.start - a.start >= table.idleWait.lowerBound, "a whole wait of breathing between picks: \(a) \(b)")
+            #expect(breathingAlone.contains { $0 > a.start && $0 < b.start }, "the breath alone again between \(a) and \(b)")
+        }
+        // The same seed and times give the same picks.
+        var again = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        var picksAgain: [String] = []
+        last = []
+        Self.play(&again, seconds: 300) { _, s in
+            let tops = Self.tops(s)
+            for name in tops where !last.contains(name) && name != "idle_breathe" { picksAgain.append(name) }
+            last = tops
+        }
+        #expect(picksAgain == picks.map(\.clip))
+        // Without a table the breath is held for good; a seated hold plays without the layered idle.
+        var plain = FigureActionStage(program: .posture(Self.breathing), time: Self.t0)
+        var onlyBreath = true
+        Self.play(&plain, seconds: 60) { t, s in onlyBreath = onlyBreath && (t < 0.1 || s.engine.playing.map(\.clip) == ["idle_breathe"]) }
+        #expect(onlyBreath)
+        #expect(FigureActionStage(program: .posture(PostureManifestTests.sitting, triggers: table), time: Self.t0).engine.options.idle == 0)
+    }
+
+    @Test("a pick of the hold itself keeps the hold going: the breath is never let go")
+    func pickOfTheHold() {
+        let table = FigureActionTriggers(idleWait: 1...2, idle: [.init("idle_breathe")])
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        var alone = true
+        Self.play(&stage, seconds: 30) { t, s in alone = alone && (t < 0.1 || (s.engine.playing.count == 1 && s.engine.playing[0].held)) }
+        #expect(alone)
+    }
+
+    @Test("cues on a posture: the stretch at a session's end over the breath, then the breath; each hold takes only its own cue")
+    func postureCues() {
+        let table = FigureActionTriggers.recommended
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        Self.play(&stage, seconds: 2)
+        #expect(stage.accepts(.focusEnded) && !stage.accepts(.longSeated), "a standing hold: the session's end, not the long seat")
+        stage.cue(.focusEnded)
+        Self.play(&stage, seconds: 0.2)
+        #expect(Self.tops(stage) == ["stretch"], "\(Self.tops(stage))")
+        let stretch = FigureClipLibrary.bundled["stretch"]!
+        Self.play(&stage, seconds: stretch.duration + 1)
+        #expect(Self.tops(stage) == ["idle_breathe"], "the breath again: \(Self.tops(stage))")
+        #expect(abs(stage.groundDistance) < 2, "the feet where they were: \(stage.groundDistance) px")
+        #expect(!FigureActionStage(program: .posture(Self.breathing), time: Self.t0).accepts(.focusEnded), "no table, no cue")
+        let seated = FigureActionStage(program: .posture(PostureManifestTests.sitting, triggers: table), time: Self.t0)
+        #expect(seated.accepts(.longSeated) && !seated.accepts(.focusEnded), "a seated hold: the long seat, not a stretch from the seat")
+        #expect(!FigureActionStage(program: .clip("wave"), time: Self.t0).accepts(.focusEnded))
+    }
+
+    @Test("quiet: nothing picked or cued while a change's blend draws the stage, a whole wait after it; after a gap, a wait from the return")
+    func quietAndGaps() {
+        let table = FigureActionTriggers(idleWait: 10...12, idle: [.init("look_around")], cues: [.focusEnded: "stretch"])
+        // A blend draws the stage for 30 s (quiet at every frame): the breath alone, the cue given at 15 s kept waiting.
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        var breathOnly = true
+        for frame in 1...900 {
+            let t = Self.t0 + Double(frame) / Self.fps
+            if frame == 450 { stage.cue(.focusEnded) }
+            stage.quiet(until: t)
+            stage.advance(to: t)
+            breathOnly = breathOnly && Self.tops(stage).allSatisfy { $0 == "idle_breathe" }
+        }
+        #expect(breathOnly, "nothing picked or cued while quiet")
+        Self.play(&stage, seconds: 0.2)
+        #expect(Self.tops(stage) == ["stretch"], "the cue as soon as the quiet is over: \(Self.tops(stage))")
+        // Without the cue, the first pick comes a whole wait after the quiet.
+        var picked = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        for frame in 1...900 {
+            let t = Self.t0 + Double(frame) / Self.fps
+            picked.quiet(until: t)
+            picked.advance(to: t)
+        }
+        var first: Double?
+        Self.play(&picked, seconds: 15) { t, s in if first == nil && Self.tops(s).contains("look_around") { first = t } }
+        #expect(first.map { $0 >= 30 + 10 } == true, "the first pick a whole wait after the quiet: \(String(describing: first))")
+        // Away for a minute (no frames, the gap skipped): the pick that fell due meanwhile waits a whole wait from the return.
+        var away = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        away.advance(to: Self.t0 + 0.5)
+        away.advance(to: Self.t0 + 60)
+        #expect(Self.tops(away) == ["idle_breathe"], "not at once on the return: \(Self.tops(away))")
+        var back: Double?
+        Self.play(&away, seconds: 15) { t, s in if back == nil && Self.tops(s).contains("look_around") { back = t } }
+        #expect(back.map { $0 >= 58 + 10 } == true, "a whole wait from the return: \(String(describing: back))")
+    }
+
+    @Test("leaving a posture with the table: a pick still playing is cut, nothing more is picked or cued, the figure soon stands")
+    func leavingCutsThePick() throws {
+        let table = FigureActionTriggers.recommended
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        var picked: String?
+        for frame in 1...(30 * 120) where picked == nil {
+            stage.advance(to: Self.t0 + Double(frame) / Self.fps)
+            picked = Self.tops(stage).first { $0 != "idle_breathe" }
+        }
+        let pick = try #require(picked)
+        Self.play(&stage, seconds: 0.5)
+        #expect(Self.tops(stage).contains(pick), "\(pick) plays")
+        stage.leave()
+        stage.cue(.focusEnded)
+        var leftAfter: Double?
+        Self.play(&stage, seconds: 3) { t, s in if leftAfter == nil && s.hasLeft { leftAfter = t } }
+        let since = stage.time - stage.startTime - 3
+        let after = try #require(leftAfter.map { $0 - since }, "\(pick) was not cut")
+        #expect(after <= 1, "the figure stands \(after) s after the posture is left, mid-\(pick)")
+        #expect(!stage.accepts(.focusEnded), "no cue once left")
+        var quiet = true
+        Self.play(&stage, seconds: 60) { _, s in quiet = quiet && !s.engine.isBusy }
+        #expect(quiet, "nothing is picked after the posture is left")
+    }
+
     @Test("cues: a focus session's end once, from its end and only soon after it; a long seated stretch once per stretch")
     func cues() {
         var d = FigureCueDetector(longSeatedSeconds: 60)

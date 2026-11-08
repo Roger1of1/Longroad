@@ -87,7 +87,8 @@ for (const [name, facing, rate, noise] of [['stretch', 1, 30, 0], ['stretch', -1
 }
 
 test('a dropout of the near elbow during the hold is bridged', () => {
-  const clip = clipOf('stretch');
+  // The window was set on the stretch's timing before Roger took its calmer variant (4 November 2026), so the frozen copy plays
+  const clip = R.parseClip(fs.readFileSync(path.join(ROOT, '..', '..', 'docs', 'specs', 'ui-mocks', 'actions', 'tuning-examples', 'sources', 'stretch.before-2026-11-04.json'), 'utf8'));
   const draft = PoseMap.posesToClip(film(clip, { drop: { joint: 'rightElbow', from: 1.6, to: 1.95 } }), { name: 'x' }, { ART, WALKS });
   const e = compare(clip, draft, 0.5, ts(clip));
   assert(e.uarm0 < 9, JSON.stringify(e));

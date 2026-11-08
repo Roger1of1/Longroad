@@ -1,6 +1,8 @@
 # Figure animation: handoff
 
-Updated 3 November 2026 ("Dropping in new animation", "Efficiency, measurement and CI"; the other sections 31 October 2026). **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
+Updated 4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
+[the figure-alive notes](../research/2026-11-04-figure-alive.md)); 3 November 2026 ("Dropping in new animation", "Efficiency,
+measurement and CI"; the other sections 31 October 2026). **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
 so it holds all of this work and everything `main` has, the takeover's figure fixes among them; not merged into `main` yet. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
@@ -25,8 +27,8 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 | Hand a walk over after an action | `p.pose(handingOverTo: rig, weight: w)`; the focus-end stretch does it | `Sources/SceneRendering/RigPoseSource.swift` (`Stretch`, `Handover`) |
 | Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(.recommended), states:, time:)`, `advance(to:)`, `cue(.focusEnded)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
 | Sequence actions by rules | `FigureDirector(states:, player:)`, `start()`, `fire("idle")`, `travel(to:)`; the table is `clips/states.json` (bundled) | `Sources/FigureRig/FigureDirector.swift` |
-| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>`; Release plays only the stretch after a focus session (`main`'s) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
-| Turn on product triggers (after Roger approves the table) | `FigurePoseSources.triggers` from `nil` to `.recommended` | `Sources/SceneRendering/FigurePoseSource.swift` |
+| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>` (alone: a posture's clips stop that long after they start; the UI tests pass `-DVFigureAt 0`); Release plays the stretch after a focus session, the standing and resting figures' breath and the trigger table on the standing figure (4 November 2026) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
+| Product triggers | on since 4 November 2026: `FigurePoseSources.triggers` is `.recommended`, played over the standing posture's hold (`FigureActionStage.Program.posture(_:triggers:)`); `nil` turns it off | `Sources/SceneRendering/FigurePoseSource.swift`, `Sources/FigureRig/FigureActionStage.swift` |
 | Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
 | Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id>`; every tool then takes `--character <id>` | [characters.md](characters.md) |
 | Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
@@ -57,7 +59,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **DEBUG preview** of any clip, the director or the trigger table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget; product triggers wait on Roger (backlog item 4) | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
+| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathes without picks; running and reading keep the drawn pose ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -193,9 +195,13 @@ python3 -I tools/figure-rig/intake.py --check     # CI: changes nothing; exits 1
   the Swift player is held to the lab's on the new clips).
 - It runs `test_player.js` and `run.sh --filter FigureRigTests`, and prints the changed files.
 
-**In the app:** `RigPoseSource` asks the manifest what the request's posture plays. A `clips` posture runs on a stage
+**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (since 4 November 2026 the bundled manifest has
+standing and resting hold `idle_breathe`; running and reading draw the drawn pose). A `clips` posture runs on a stage
 (`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts; on leaving, the hold is released and
-`exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next posture blends in over 0.5 s.
+`exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next posture blends in over 0.5 s. The
+standing posture also plays the product's trigger table (`posture(_:triggers:)`): picks over the hold while the figure idles, the
+cues the hold accepts, nothing during a change's blend (`quiet(until:)`) or once it is left (a pick still playing is cut). A hold
+that stands plays with the layered idle at 1 (`FigureActionStage.standingIdle`).
 Widgets and Reduce Motion draw `still`. Every posture change blends (the drawn pose as a skeleton, `FigureRigFrame.drawn`), except one
 into or out of the stretch after a focus session, which still cuts. An entry whose clips the bundle lacks plays the drawn pose.
 
@@ -226,7 +232,8 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   new pose source that can stand still implements `isSettled`; the default is false (every frame). The proof is a replay of a
   scripted Home with every frame and with the hold (`SceneAnimationHoldTests`, `app-probe check`): every drawn frame identical,
   every frame left out the frame on screen. A posture of clips (the manifest's `clips`), the walk, a stretch, a blend and
-  actions never hold. The Metal path's display link stops by the same rule (`meshPose` reads `isSettled`; `FigureMetalScene`'s
+  actions never hold, so since 4 November 2026 a standing or resting Home draws every frame as a walking one does (about 0.33 ms a
+  frame on Linux, 133 strips: the figure-alive notes); a drawn reading figure holds, with the trigger table on too. The Metal path's display link stops by the same rule (`meshPose` reads `isSettled`; `FigureMetalScene`'s
   `travels(at:)`), its first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`), and it also
   holds a DEBUG preview past its freeze (a mesh does not depend on the strip budget).
 - **Low Power Mode and heat** (`SceneEnergy`): 30 fps; 15 fps under Low Power Mode or at `.serious`; the still at `.critical`,
@@ -272,7 +279,8 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    if a clip wants it); a shoulder cap first, raised sleeves only if needed; the far limbs keep their drawn angles and only change
    length. `docs/ui-artist/step2-parts-v2.html` is ready for Roger to forward.
 2. **When actions play:** decided on 30 October 2026 (the recommendation Roger let stand, D-UI-16): a stretch when a focus
-   session ends, then the figure walks on (`RigPoseSource`, from `SceneRenderContext.focusEnd`). Sitting down to read needs a
+   session ends, then the figure walks on (`RigPoseSource`, from `SceneRenderContext.focusEnd`). On 4 November 2026 Roger
+   turned the recommended trigger table on and had standing and resting animate ("全面开干"; D-UI-16, the figure-alive notes). Sitting down to read needs a
    seated drawing with the book from the illustrator, the head scratch during long reading a reading pose on the skeleton; both
    wait for the art. Open: the stretch plays only when the scene draws walking after the session (after a reading session at a
    desk the recognizer usually gives sitting, so it does not show then); playing it into the drawn pose would end in a cut.
@@ -387,8 +395,8 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      260 strips at 3 px, back to 3 px when a pose at 6 px needs fewer than 150 (hysteresis: no flicker at the threshold). A
      6 px strip strays at most 0.6 pt on Home from the lab's bend, only at the folded joints. A frame (the stage's ticks and
      its pose) takes 0.2–0.32 ms on Linux, about the walk's. Device frame rate, CPU and battery: the Mac round, on a device.
-   - **Triggers** (for Roger to approve; `FigureActionTriggers.recommended`): small actions that keep the feet where they are,
-     never during the walk, one at a time, none in widgets or with Reduce Motion:
+   - **Triggers** (on since 4 November 2026; `FigureActionTriggers.recommended`): small actions that keep the feet where they
+     are, never during the walk, one at a time, none in widgets or with Reduce Motion:
 
      | When | What the figure does |
      |---|---|
@@ -396,15 +404,17 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      | A focus session ends | `stretch` (cue `focusEnded`) |
      | Seated (reading) for 25 minutes without a break | `scratch_head` (cue `longSeated`) |
 
-     **The one-place change** that turns them on: `FigurePoseSources.triggers` in
-     `Sources/SceneRendering/FigurePoseSource.swift`, `nil` → `.recommended` (or the table he approves). `RigPoseSource` then
-     plays the table whenever Home's figure stands (the player's stand with its breath and blinks instead of the PSD's
-     drawn stand, and the idle picks), and finds the cues in the requests it gets (`FigureCueDetector`: a session's end,
-     `FigurePoseRequest.focusEnd`, seen within 10 s of it, the same moment the walk's stretch starts from; a reading posture
-     held for the table's time). The table's `focusEnded` defers to the walk's stretch: a session that ends while the figure
-     walks is that stretch, never a cue too, so a session stretches the figure once. A cue waits 10 s for a standing figure: while the seated
-     postures still draw the PSD's pose, `longSeated` shows only once the reading figure is rigged as seated (`sit_idle` with
-     the book), which is the next step after Roger's answer. `-DVFigureTriggers YES` previews the idle picks today.
+     **On** (4 November 2026): `FigurePoseSources.triggers` in `Sources/SceneRendering/FigurePoseSource.swift` is
+     `.recommended` (`nil` turns it off). `RigPoseSource` plays the table over the standing posture's breathing hold
+     (`FigureActionStage.Program.posture(_:triggers:)`; a pick of `idle_breathe` only keeps breathing), and finds the cues in
+     the requests it gets (`FigureCueDetector`: a session's end, `FigurePoseRequest.focusEnd`, seen within 10 s of it, the same
+     moment the walk's stretch starts from; a reading posture held for the table's time). A cue goes to a stage that accepts
+     it (`FigureActionStage.accepts`): `focusEnded` to a standing hold, `longSeated` to a seated one, so the head scratch does
+     not play while reading draws the PSD's pose (and a drawn reading figure holds its frame). The table's `focusEnded` defers
+     to the walk's stretch: a session that ends while the figure walks is that stretch, never a cue too, so a session stretches
+     the figure once. No pick or cue while a posture change blends the stage, none once it is left (a pick still playing is
+     cut), and after a gap with no frames the next pick waits a whole wait. `-DVFigureTriggers YES` previews the same program
+     on any posture.
    - **What only the Mac can check**: the app, widget and UI-test builds with zero warnings (the stubs type-check them);
      `FigureActionsTests`' screenshots; `RigPoseSourceStretchTests`, `HomeSheetCoverTests` and `SceneViewportTests` (from `main`); that `@` in the attachment resources' names survives SwiftPM's resource processing
      (`Bundle.module.url(forResource: "figure-part-features@eyesHalf", withExtension: "png")`); SceneRenderingTests' new

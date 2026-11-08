@@ -41,6 +41,14 @@ public struct PartPose: Sendable, Equatable {
 
     /// Whether the part is hidden this frame.
     public var isHidden: Bool { attachment == Self.hidden }
+
+    /// Whether the part creases this frame: a shoe (which bends at the ball) in several strips, one of them squeezed under
+    /// `StripPose.creaseArea` of its area (at push-off its instep folds over). Its strips then reach past their tiles only as
+    /// far as their seams need (`StripLayout`, "The shoes' crease"), and a renderer draws them without a seam overlap of its own:
+    /// reaching further across the fold, a strip carries the instep's paint off the shoe (docs/research/2026-11-04-shoe-specks.md).
+    public var creases: Bool {
+        (part == .shoeNear || part == .shoeFar) && strips.count > 1 && strips.contains { $0.areaScale < StripPose.creaseArea }
+    }
 }
 
 /// A slice of a part image and where it lands.
@@ -62,6 +70,11 @@ public struct StripPose: Sendable, Equatable {
     public var areaScale: Double {
         transform.a * transform.d - transform.b * transform.c
     }
+
+    /// A strip squeezed under this share of its area lies in a crease, or next to one as it opens: a renderer splits its part's
+    /// layer there (SceneRendering's `FigureDrawing.joinedLayers`, `FigureMesh.creaseArea`), and a shoe with one creases
+    /// (`PartPose.creases`).
+    public static let creaseArea = 0.3
 }
 
 /// A rectangle in art units.

@@ -11,10 +11,14 @@
 #   tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the stretch at a focus
 #                                                               # session's end, the placement maths, the Metal path's mesh
 #                                                               # frames against the strips (every branch) and its art table,
-#                                                               # and the seams of the walk's drawing (with Pillow)
+#                                                               # the seams of the walk's drawing and the shoes' specks across
+#                                                               # slopes, bodies and rates (with Pillow)
 #   tools/figure-rig/app-probe/run.sh measure                   # strips per pose and the time a pose takes, per tolerance
 #   tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps and its stills, for
 #                                                               # tools/watercolor-art/render_figure_walk.py
+#   tools/figure-rig/app-probe/run.sh export-walk OUT.json [--slope flat|gentle|uphill|steep] [--body ROW] [--rate HZ]
+#       [--seconds S] [--tolerance PX]                          # walk set C for one slope tier and body row (Home's strips,
+#                                                               # or FigureRig's at PX), for check_figure_seams.py --specks-only
 #   tools/figure-rig/app-probe/run.sh clips [--adaptive]        # each bundled clip as the DEBUG preview plays it: strips per
 #                                                               # pose and a frame's time, per tolerance or with the budget
 #   tools/figure-rig/app-probe/run.sh shimmer [OUT.json] [--rate HZ]
@@ -26,6 +30,12 @@
 #   tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
 #                                                               # the pose source playing actions, for render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
+#   tools/figure-rig/app-probe/run.sh export-alive OUT.json [FPS] [FROM-TO ...]
+#                                                               # Release's figure through walking, standing (the breath and the
+#                                                               # trigger table's picks), resting, walking: every frame's posture
+#                                                               # and clips, the poses inside the windows (seconds), for
+#                                                               # tools/watercolor-art/render_figure_alive.py
+#   tools/figure-rig/app-probe/run.sh measure-alive             # what those holds cost at 30 and 15 fps (strips, frame time)
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
 #                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)
@@ -91,6 +101,21 @@ if [ "${1:-}" = check ]; then
         # The same for the stretch at a focus session's end (the hair in strips, the arms overhead) and the step after it.
         "$WORK/.build/release/Probe" export-focus-end "$WORK/seam-focus-end.json" > /dev/null
         python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-focus-end.json"
+        # And for the standing figure (since 4 November 2026): the change from the walk, the breath, the first pick (a nod).
+        "$WORK/.build/release/Probe" export-alive "$WORK/seam-alive.json" 15 2.5-5 22.5-26 > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-alive.json"
+        # No paint torn off a shoe at push-off (since 4 November 2026, docs/research/2026-11-04-shoe-specks.md): walk set C at
+        # the four slope tiers, the young and the oldest body, at 30 fps and 240 Hz with Home's strips, and at 30 fps with the
+        # widget bake's 1 px strips.
+        for slope in flat gentle uphill steep; do
+            for body in 0 4; do
+                for run in "--rate 30" "--rate 240" "--rate 30 --tolerance 1"; do
+                    # shellcheck disable=SC2086
+                    "$WORK/.build/release/Probe" export-walk "$WORK/specks.json" --slope $slope --body $body --seconds 1.2 $run > /dev/null
+                    python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/specks.json" --specks-only
+                done
+            done
+        done
     else
         echo "app-probe: the seam check skipped: this python3 has no Pillow"
     fi

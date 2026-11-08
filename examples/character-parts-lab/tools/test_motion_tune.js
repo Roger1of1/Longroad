@@ -11,6 +11,10 @@ const EXAMPLES = path.resolve(ROOT, '..', '..', 'docs', 'specs', 'ui-mocks', 'ac
 // The near-hand head scratch the operation tests were written on; Roger took a far-hand scratch on 31 October 2026, and this one is
 // frozen under the examples' sources/
 const NEAR_SCRATCH = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'scratch_head.before-2026-10-31.json'), 'utf8'));
+// The stretch and the wave the timing tests were written on; Roger took their calmer variants on 4 November 2026, and these are frozen
+// there too
+const OLD_STRETCH = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'stretch.before-2026-11-04.json'), 'utf8'));
+const OLD_WAVE = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'wave.before-2026-11-04.json'), 'utf8'));
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 const near = (a, b, eps, what) => assert(Math.abs(a - b) <= eps, `${what}: ${a} vs ${b}`);
@@ -123,7 +127,7 @@ test('retime: by 1 exact, by 2 then 0.5 restores every key (slopes to 2e-4), dur
     for (const tr of MT.numericTracks(c)) { const k0 = tr.keys[0]; const k1 = MT.numericTracks(r).find(t => t.path.join() === tr.path.join()).keys[0]; near(k1.t, Math.round(k0.t * 1.5 * 30) / 30, 1e-4, `${name} ${tr.path.join('.')} first key`); }
   }
   // a range: keys before it stay, keys after it shift by the added time
-  const c = clips.stretch, r = MT.apply(c, { op: 'retime', from: 1.6, to: 2.5, factor: 1.5 }, L.ctx).clip;
+  const c = OLD_STRETCH, r = MT.apply(c, { op: 'retime', from: 1.6, to: 2.5, factor: 1.5 }, L.ctx).clip;
   near(r.duration, Math.round(3.45 * 30) / 30, 1e-4, 'range duration (on the grid)');
   assert.deepStrictEqual(r.bones.chest.rot.filter(k => k.t <= 1.6), c.bones.chest.rot.filter(k => k.t <= 1.6), 'keys before the range');
   assert.strictEqual(r.swaps.eye[0].t, c.swaps.eye[0].t, 'swaps before the range');
@@ -139,7 +143,7 @@ test('amplitude scales about the stand and holds the joint limits', () => {
 });
 
 test('hold inserts time and holds with a drift; delay shifts a part and keeps its ends', () => {
-  const c = clips.stretch, h = MT.apply(c, { op: 'hold', at: 1.3333, duration: 0.4, drift: 0.1 }, L.ctx).clip;
+  const c = OLD_STRETCH, h = MT.apply(c, { op: 'hold', at: 1.3333, duration: 0.4, drift: 0.1 }, L.ctx).clip;
   near(h.duration, 3.4, 1e-4, 'duration');
   const k = h.bones.uarm0.rot, i = k.findIndex(q => Math.abs(q.t - 1.3333) < 1e-4), nx = k[i + 2];
   near(k[i + 1].t, 1.7333, 1e-4, 'hold end'); near(k[i + 1].v, k[i].v + (nx.v - k[i].v) * 0.1, 1e-3, 'drift');
@@ -185,7 +189,7 @@ test('vary and micro are seeded; moves are found where the actions move', () => 
   assert.deepStrictEqual(xt, yt, 'x and y of a target keep their keys together');
   const m = MT.apply(clips.sit_idle, { op: 'micro', seed: 2 }, L.ctx).clip;
   assert(MT.numericTracks(m).reduce((s, tr) => s + tr.keys.length, 0) > MT.numericTracks(clips.sit_idle).reduce((s, tr) => s + tr.keys.length, 0), 'micro adds keys in holds');
-  const moves = MT.findMoves(clips.stretch, 'body');
+  const moves = MT.findMoves(OLD_STRETCH, 'body');
   assert(moves.length >= 3, 'stretch: sink, rise, release');
   assert(moves.some(mv => mv.start >= 1.4 && mv.start <= 1.8 && mv.end >= 2.2), 'the release');
 });
@@ -235,6 +239,13 @@ test('fade, ik, order and key: exact, refusing what they cannot do', () => {
   // pose: an angle is the turn nearest the clip's value that the joint can take (144, not -216, where the clip has -40)
   const p = MT.apply(NEAR_SCRATCH, { op: 'pose', pose: { 'farm0.rot': 144 }, bones: 'farm0', at: 0.7333 }, L.ctx).clip;
   assert.strictEqual(R.sampleKeys(p.bones.farm0.rot, 0.7333), 144);
+  // overlap: the version 4 key, written after the fade; 0 takes it off and the version goes back down with it
+  const ov = MT.apply(OLD_WAVE, { op: 'overlap', amount: 1 }, L.ctx).clip;
+  assert.strictEqual(ov.overlap, 1); assert.strictEqual(ov.version, 4);
+  assert(MT.clipJSON(ov).indexOf('"overlap": 1') > MT.clipJSON(ov).indexOf('"fade"'), 'overlap after the fade');
+  const off = MT.apply(ov, { op: 'overlap', amount: 0 }, L.ctx).clip;
+  assert.strictEqual(off.overlap, undefined); assert.strictEqual(off.version, OLD_WAVE.version);
+  assert.throws(() => MT.apply(OLD_WAVE, { op: 'overlap', amount: 5 }, L.ctx), /0 to 4/);
 });
 
 // ---------- The transition audit (tools/motion/transitions.js) ----------
@@ -421,14 +432,14 @@ test('side view: the broken-looking stretch and the reversed raised elbow are fl
     assert(flags(ex(`sources/${name}.before-2026-10-31`)).some(t => /reversed joint/.test(t)), `the old ${name} must flag the reversed elbow`);
     assert.deepStrictEqual(flags(ex(`${name}_far_hand`)), [], `${name}_far_hand must not flag`);
   }
-  const elbow = MT.apply(clips.stretch, { op: 'offset', channels: ['farm0.rot'], by: -22, from: 1.0, to: 1.6 }, L.ctx).clip;
+  const elbow = MT.apply(OLD_STRETCH, { op: 'offset', channels: ['farm0.rot'], by: -22, from: 1.0, to: 1.6 }, L.ctx).clip;
   assert(flags(elbow).some(t => /elbow bends/.test(t)), 'a backwards elbow');
   const s = JSON.parse(JSON.stringify(NEAR_SCRATCH));
   s.order = []; s.ik.hand0.y = s.ik.hand0.y.map(k => ({ ...k, v: k.v - 0.45 })); s.ik.hand0.x = s.ik.hand0.x.map(k => ({ ...k, v: k.v + 0.35 }));
   assert(flags(s).some(t => /disappears into the head/.test(t)), 'a hand inside the head');
   s.order = [{ t: 0, v: 'nearHandFront' }];
   assert(!flags(s).some(t => /disappears into the head/.test(t)), 'drawn in front, it is a touch');
-  const wave = MT.apply(clips.wave, { op: 'offset', channels: ['uarm0.rot'], by: 25, from: 0.6, to: 1.7 }, L.ctx).clip;
+  const wave = MT.apply(OLD_WAVE, { op: 'offset', channels: ['uarm0.rot'], by: 25, from: 0.6, to: 1.7 }, L.ctx).clip;
   assert(flags(wave).some(t => /front of the face/.test(t)), 'an arm held across the face');
 });
 

@@ -226,10 +226,11 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
   again at the phase it was at (the rig never runs backwards). Stills (widgets, Reduce Motion, the onboarding example)
   are `settledPose` at phase 0, the contact pose. Up to 4 rigs and 16 stills are kept, behind one lock.
 - **Actions** (31 October 2026; the figure-animation handoff, backlog item 4): a request's `actions` (only the App's DEBUG
-  launch arguments set them: `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`, `-DVFigureAt`) or, once Roger turns it
-  on, the trigger table on a standing figure (`FigurePoseSources.triggers`, nil) play on a `FigureActionStage`, within the strip
-  budget (`FigureStripBudget`: 3 px, or 6 px for a pose over 260 strips). The table's `focusEnded` cue reads `focusEnd` too and
-  defers to the walk's stretch: a session that ends while the figure walks stretches it once. Release asks for no actions.
+  launch arguments set them: `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`, `-DVFigureAt`) and a posture's clips
+  play on a `FigureActionStage`, within the strip budget (`FigureStripBudget`: 3 px, or 6 px for a pose over 300 strips). Since
+  4 November 2026 standing and resting breathe (the postures manifest's `idle_breathe` hold) and the trigger table
+  (`FigurePoseSources.triggers`, `.recommended`) plays over the standing hold. The table's `focusEnded` cue reads `focusEnd` too
+  and defers to the walk's stretch: a session that ends while the figure walks stretches it once.
 - **Strips:** tolerance 3 px in the app. Measured by `app-probe/run.sh measure` over a settled cycle at 30 fps (Linux,
   optimized): the normal walk 147–219 strips a pose (mean 184) and 0.13 ms a pose; at 2 px 194–295 (0.18 ms), at 4 px 119–187
   (0.11 ms); an old body on 18° needs about a third more.
@@ -239,6 +240,13 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
   about 4 of 33 frames per shoe): a part with a strip squeezed under 0.3 of its area (`StripPose.areaScale`) is two layers,
   split there (29 October 2026). `app-probe/run.sh check` draws the walk's joined parts as the app does
   (`tools/watercolor-art/check_figure_seams.py`) and fails on a hole or on outlines laid down twice.
+- **The shoes' crease** (4 November 2026, [docs/research/2026-11-04-shoe-specks.md](../../docs/research/2026-11-04-shoe-specks.md)):
+  at push-off the instep folds over, and strips reaching past their tiles across the fold (their margin, and the seam overlap
+  of 0.5 pt, more in part space the more a strip is squeezed) left 7–15 stray pixels a walk. A shoe that creases (a strip under
+  0.3 of its area, `PartPose.creases`) is now cut again down to 4-px tiles, its tiles reach only as far as their seams need,
+  and it is drawn without the seam overlap; every other frame and part is cut and drawn as before. `app-probe/run.sh check`
+  also fails on a stray shoe pixel over walk set C at the four slope tiers, two bodies, 30 fps and 240 Hz
+  (`check_figure_seams.py --specks-only` on `export-walk`).
 
 `app-probe/` builds those SceneRendering files (which import only Foundation, Synchronization, SceneEngine and FigureRig; with
 `FigureActionClips` and the bundled clip) in a scratch package outside the repository, so the adapter can be checked and its
@@ -246,7 +254,10 @@ poses exported off the Mac:
 
 ```sh
 tools/figure-rig/app-probe/run.sh check                     # the adapter's mapping and caches, the stretch, the placement
-                                                            # maths, the seams of the walk's and the stretch's drawing
+                                                            # maths, the seams of the walk's and the stretch's drawing, and
+                                                            # the shoes' specks across slopes, bodies and rates
+tools/figure-rig/app-probe/run.sh export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX]
+                                                            # walk set C for one slope tier and body, for the speck check
 tools/figure-rig/app-probe/run.sh measure                   # strips per pose and pose time, per tolerance; the stretch
 tools/figure-rig/app-probe/run.sh export OUT.json [frames]  # the app's walk at 30 fps, for render_figure_walk.py
 tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end, for render_figure_action.py
@@ -281,7 +292,7 @@ Control, as for a close-out round) runs one command per phase:
 
 ```sh
 cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase
-tools/figure-rig/measure-device.sh --phase home                                 # Home as it opens: reading or standing is `held`
+tools/figure-rig/measure-device.sh --phase home                                 # Home as it opens: reading is `held`; standing breathes
 tools/figure-rig/measure-device.sh --phase focus --skip-build --keep-running    # a focus session running: the figure walks
 tools/figure-rig/measure-device.sh --phase scrolled --skip-build --keep-running # Home scrolled down to its Notes: `paused`
 tools/figure-rig/measure-device.sh --phase lowpower --skip-build                # Low Power Mode on (Control Center): 15 fps
@@ -300,8 +311,9 @@ so the DEBUG launch arguments work: Home on sample data, the figure walking, the
 **Pass marks** (the GPU plan's P0): while drawing, at least 99 % of the intervals within 2 ms of 33.3 ms (66.7 ms in Low Power
 Mode). Many intervals of about 50 ms are the 2:3 cadence the baseline predicts for `TimelineView`; the hedge is one constant, a
 minimum interval of 1/32 s in `SceneRenderingConstants.Animation`. The hitch time ratio should be under 5 ms/s (Apple: 5–10 a warning, over 10
-critical), and `pose` plus `draw` well under a frame's 33 ms. Home with a standing or reading figure should show `held` for nearly
-all of the recording, and a scrolled Home `paused`. Power Profiler's CPU lane gives the figure's energy: walk against held.
+critical), and `pose` plus `draw` well under a frame's 33 ms. Home with a reading figure should show `held` for nearly all of the
+recording (a standing or resting figure breathes since 4 November 2026 and draws every frame, as the walk does), and a scrolled
+Home `paused`. Power Profiler's CPU lane gives the figure's energy: walk and breath against held.
 
 **One checklist with the GPU mesh's P3:** this section is part P0, today's `Canvas` path from an optimized build; the comparison of
 `Canvas` and Metal is [the P3 checklist](../../docs/plans/2026-11-03-gpu-mesh-p3-checklist.md) (part A on the Mac, part B with the

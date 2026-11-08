@@ -38,13 +38,14 @@ struct WatercolorFigureLayer: View {
         if drivesLimbClock {
             if let metal = FigureMetalLayer(
                 renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
-                actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale
+                actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale,
+                postureFreezeAt: figurePreview?.postureFreezeAt
             ) {
                 metal
             } else {
                 let held = Held(
                     parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, focusEnd: focusEnd, actions: figurePreview?.actions,
-                    travel: travel
+                    postureFreezeAt: figurePreview?.postureFreezeAt, travel: travel
                 )
                 SceneAnimationClock(
                     reach: layout.figureReach(at: parameters.position, travel: travel), holding: held, settles: { settles(at: $0) }
@@ -65,6 +66,7 @@ struct WatercolorFigureLayer: View {
         let slopeDegrees: Double
         let focusEnd: Date?
         let actions: FigureActions?
+        let postureFreezeAt: Double?
         let travel: SceneFocusTimer.Travel?
     }
 
@@ -79,7 +81,7 @@ struct WatercolorFigureLayer: View {
         FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
             focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions,
-            resumesHold: resumesHold
+            postureFreezeAt: figurePreview?.postureFreezeAt, resumesHold: resumesHold
         )
     }
 

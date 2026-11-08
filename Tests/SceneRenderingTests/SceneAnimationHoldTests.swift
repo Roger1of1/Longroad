@@ -123,7 +123,9 @@ struct SceneAnimationHoldTests {
     func replayMatches() {
         let product = Self.replay { RigPoseSource() }
         #expect(product.mismatches.isEmpty, "\(product.mismatches.prefix(5))")
-        let staticFrames: Int = Self.script.filter { !$0.hidden && !$0.travels && $0.posture != .walking }
+        // The postures that draw the drawn pose (reading, resting); standing breathes since 4 November 2026.
+        let drawn = RigPoseSource().postures
+        let staticFrames: Int = Self.script.filter { !$0.hidden && !$0.travels && drawn.plan($0.posture.rawValue) == .drawn }
             .reduce(0) { $0 + max(0, $1.frames - 20) }
         #expect(product.skipped >= staticFrames, "\(product.skipped) left out, at least \(staticFrames) expected")
         let prompt = Self.replay({ RigPoseSource() }, stale: 1)
@@ -140,7 +142,9 @@ struct SceneAnimationHoldTests {
         let product = Self.replay { RigPoseSource() }
         let triggered = Self.replay { RigPoseSource(triggers: .recommended) }
         #expect(triggered.mismatches.isEmpty, "\(triggered.mismatches.prefix(5))")
-        #expect(triggered.skipped > 0 && triggered.skipped < product.skipped)
+        // The table plays over the standing figure's breath, which moves with it or without it, and a drawn reading figure
+        // holds either way (its long-seated cue waits for a seated hold): the same frames left out.
+        #expect(triggered.skipped > 0 && triggered.skipped == product.skipped)
         let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
         var manifest = FigurePostures.builtIn
         manifest.figures["young"]?.postures["reading"] = .clips(clips)
@@ -193,7 +197,7 @@ struct SceneAnimationHoldTests {
         #expect(skipped == Self.replay { RigPoseSource() }.skipped)
     }
 
-    @Test("what settles: the drawn pose once its posture change is over; never the walk, actions or a stage")
+    @Test("what settles: the drawn pose once its posture change is over, a posture's clips at a DEBUG freeze; never the walk, actions or moving clips")
     func settles() {
         let source = RigPoseSource()
         let reading = Self.request(Step(posture: .reading, frames: 1), time: Self.t0)
@@ -212,8 +216,21 @@ struct SceneAnimationHoldTests {
         acting.actions = FigureActions(program: .clip("wave"), freezeAt: nil)
         _ = source.pose(for: acting)
         #expect(!source.isSettled(acting), "actions move")
-        #expect(!RigPoseSource(triggers: .recommended).isSettled(reading), "the trigger table counts a seated figure's frames")
+        let tabled = RigPoseSource(triggers: .recommended)
+        _ = tabled.pose(for: reading)
+        #expect(tabled.isSettled(reading), "a drawn reading figure holds with the table on: its long-seated cue waits for a seated hold")
         #expect(!RestPoseProvider().isSettled(reading), "the protocol's default: every frame is asked for")
+        // The standing figure breathes; stopped at a DEBUG freeze (the UI tests' pin), it holds once its stage has stopped.
+        let standing = Self.request(Step(posture: .standing, frames: 1), time: Self.t0)
+        _ = tabled.pose(for: standing)
+        #expect(!tabled.isSettled(standing), "standing breathes")
+        let pinned = RigPoseSource(triggers: .recommended)
+        var frozen = standing
+        frozen.postureFreezeAt = 0
+        _ = pinned.pose(for: frozen)
+        #expect(pinned.isSettled(frozen), "a posture's clips stopped at their first frame")
+        frozen.time = Self.t0 + 5
+        #expect(pinned.pose(for: frozen) == pinned.pose(for: standing.with(time: Self.t0, freezeAt: 0)), "the same frame later")
     }
 
     @Test("the hold's rules: held while the subject stays, resumed by a new one, released out of sight")
@@ -238,5 +255,15 @@ struct SceneAnimationHoldTests {
         #expect(travel.moves(after: start.addingTimeInterval(30)))
         #expect(!travel.moves(after: start.addingTimeInterval(60)))
         #expect(!SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.4, to: 0.4).moves(after: start))
+    }
+}
+
+private extension FigurePoseRequest {
+    /// This request at `time`, its posture's clips stopped `freezeAt` seconds after they start.
+    func with(time: Double, freezeAt: Double?) -> FigurePoseRequest {
+        var request = self
+        request.time = time
+        request.postureFreezeAt = freezeAt
+        return request
     }
 }

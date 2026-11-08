@@ -55,15 +55,22 @@ struct RigPoseSourceTests {
         #expect(walk.slopeDegrees == 0)
     }
 
-    @Test("Standing, running, reading and resting keep the drawn pose (the reading book included)")
+    @Test("Running and reading keep the drawn pose (the reading book included); standing and resting breathe, their still the stand")
     func otherPostures() {
         let source = RigPoseSource()
         let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
         for posture in [Posture.standing, .running, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
+        }
+        for posture in [Posture.running, .reading] {
             #expect(source.pose(for: Self.request(posture: posture, time: 12)) == drawn, "\(posture)")
             #expect(source.pose(for: Self.request(posture: posture)) == drawn, "\(posture)")
         }
+        for (k, posture) in [Posture.standing, .resting].enumerated() {
+            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) breathes")
+            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is the breath's first frame")
+        }
+        #expect(source.pose(for: Self.request(posture: .standing)) == source.pose(for: Self.request(posture: .resting)), "the same still")
     }
 
     /// Until 30 October 2026 the drawn pose's origin was midway between its soles, its hip 43.25 PSD px behind the walk's: about
@@ -79,7 +86,7 @@ struct RigPoseSourceTests {
                 var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
                 rig.advance(to: (Double(FigureRig.warmUpCycles) + RigPoseSource.stillPhase) * walk.cycleDuration)
                 let walkHip: FigureJoints.Point = rig.joints().hip
-                let drawn = RigPoseSource().pose(for: Self.request(slope: slope, bodyTier: tier, posture: .standing))
+                let drawn = RigPoseSource().pose(for: Self.request(slope: slope, bodyTier: tier, posture: .running))
                 let hip = try Self.placed(FigureOrigin.drawnHip, by: drawn, part: .torso)
                 let ground = try Self.placed(soles, by: drawn, part: .shoeNear)
                 #expect(abs(walkHip.x) < 1e-9, "\(slope) tier \(tier): the walk's hip over its origin")

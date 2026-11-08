@@ -134,9 +134,14 @@ struct RigPoseSourceStretchTests {
                 == RigPoseSource().pose(for: Self.request(time: Self.end - 0.5, focusEnd: nil)), "before the end: the walk")
         #expect(RigPoseSource(stretch: nil).pose(for: Self.request(time: Self.end + 1))
                 == RigPoseSource(stretch: nil).pose(for: Self.request(time: Self.end + 1, focusEnd: nil)), "no clip: the walk")
+        // The other postures play as they would without the session (each on a fresh source, so no posture change blends): the
+        // drawn ones the drawn pose, the standing breath its own (the trigger table's stretch on a standing figure is
+        // FigureActionsRenderingTests').
         let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
         for posture in [Posture.standing, .running, .reading, .resting] {
-            #expect(source.pose(for: Self.request(posture: posture, time: Self.end + 1)) == drawn, "\(posture)")
+            let after = RigPoseSource().pose(for: Self.request(posture: posture, time: Self.end + 1))
+            #expect(after == RigPoseSource().pose(for: Self.request(posture: posture, time: Self.end + 1, focusEnd: nil)), "\(posture)")
+            if RigPoseSource().plan(for: Self.request(posture: posture, time: Self.end + 1)) == .drawn { #expect(after == drawn, "\(posture)") }
         }
     }
 

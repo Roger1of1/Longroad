@@ -18,7 +18,7 @@ final class FigureActionsTests: XCTestCase {
     private static let shots: [Shot] = [
         // sit_down (1.8 s) chains to the held sit_idle: seated on the stone.
         Shot(clip: "sit_down", at: 3.4, name: "figure_sit_idle"),
-        // scratch_head: the near hand on the head, the eyes half closed (the stand-in attachment).
+        // scratch_head: the far hand on the crown, the eyes half closed (the stand-in attachment).
         Shot(clip: "scratch_head", at: 1.3, name: "figure_scratch_head"),
         // step_forward: mid-step, the back foot swinging through, the front foot planted where it stood.
         Shot(clip: "step_forward", at: 0.6, name: "figure_step_forward"),

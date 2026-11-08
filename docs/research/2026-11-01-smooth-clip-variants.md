@@ -1,5 +1,9 @@
 # Smooth player: clip variants for Roger to pick
 
+**Adopted on 4 November 2026** (Roger: "全面开干", branch `claude/figure-alive`): every variant below but `pick_up_eye_half` is now
+its canonical clip (the originals frozen as `tuning-examples/sources/<clip>.before-2026-11-04.json`), `wave` with `overlap: 1`;
+see [the figure-alive notes](2026-11-04-figure-alive.md).
+
 1 November 2026, branch `claude/smooth-clips` (from `claude/player-smooth` at `472cb87f`). The clip lane of the smooth player
 round (Roger: "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画"). The [smoothness baseline](2026-11-01-smoothness-baseline.md)
 and the [player changes](2026-11-01-smooth-core-changes.md) left four kinds of roughness that live in the clips, not in the player:

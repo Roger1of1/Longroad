@@ -178,6 +178,40 @@ python Tools/watercolor/analyze_recording.py REC.mp4 --bank Banks/watercolor-wal
 - `Evidence/watercolor-walk/`: the bake's measurements (font bytes, decoded bytes, JPEG error, seam, foot contact, overlay
   tile) and the lane simulation's output.
 
+## Banks from the widget bake (4 November 2026)
+
+Step 2 of [the widget plan](../../docs/plans/2026-11-02-widget-animation-plan.md): the production figure baked into banks by one
+command, [`tools/widget-bake/bake.sh`](../../tools/widget-bake/); findings in
+[docs/research/2026-11-04-widget-bake.md](../../docs/research/2026-11-04-widget-bake.md).
+
+- Five representative banks are installed here with the MVP's font names, so the device test (research doc of 2 November,
+  section 6) plays them with `use_bank.sh`, no Swift edit by hand:
+
+| Bank | Widget it drives | What it is |
+| --- | --- | --- |
+| `tile-walk-s05-b0-3x` | Figure Overlay (test) | plan A tile: 5° (Steady), young body, 3x |
+| `tile-walk-s18-b4c-3x` | Figure Overlay (test) | plan A tile: 18° (Recover), oldest body with the cane key, 3x |
+| `tile-walk-s05-b0-2x` | Figure Overlay (test) | plan A tile at 2x (for a 2x iPhone, or to compare softness) |
+| `stack-walk-s05-b0-340` | Running Person | plan B stack: 5°, young body, clear sky, 340 px |
+| `stack-walk-s18-b4c-255` | Running Person | plan B stack: 18°, oldest body, clear sky, 255 px |
+
+  A tile bank also replaces Figure Overlay's backdrop (the picture at the bank's slope) and the tile's place
+  (`Shared/FigureOverlayTile+Bank.swift`, `Tools/watercolor/overlay-tile.json` for `analyze_recording.py --overlay`);
+  `use_bank.sh legacy` restores both widgets.
+- `Banks/widget-bake-manifest.json` describes the whole catalog (102 banks: scene keys, fonts, bytes, decoded memory, tile
+  placement, the positions where the tile stays inside the widget); `Evidence/widget-bake/` holds the checks' report, the lane
+  simulation, the reproducibility comparison, the bake's tests and timings.
+- Rebuild everything (Linux or a Mac; a Swift toolchain, and Python 3 for a scratch virtual environment the script makes):
+
+```sh
+tools/widget-bake/bake.sh             # about 4 minutes on 4 cores after the probe's first build (about 1.5 minutes)
+tools/widget-bake/bake.sh --install   # the same, then the banks above, the manifest and the evidence into this folder
+```
+
+  Outputs go to `$TMPDIR/longroad-widget-bake` (outside the repository); only `--install` writes here and to
+  `docs/specs/ui-mocks/widget/bake/`. Re-run it whenever the rig, the clips or the painted parts change: the manifest's
+  `inputs` digests say what a bank was made from.
+
 ## Device checks to record
 
 | Check | What to look for |

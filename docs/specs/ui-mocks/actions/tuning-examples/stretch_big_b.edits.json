@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "伸懒腰幅度大一点，结尾放松一点",
-  "source": "stretch",
+  "source": "sources/stretch.before-2026-11-04.json",
   "name": "stretch_big_b",
   "title": "伸懒腰（幅度大一点，结尾更松）B",
   "note": "Variant B of stretch for the prompt above: as A 25 % bigger, the hips shifted 0.15 units forward while on the toes (stats: the weight was behind the balls of the feet), the release 45 % slower and softer with the forearms and hands trailing 2 frames, and the head settling 4 degrees lower at the end.",

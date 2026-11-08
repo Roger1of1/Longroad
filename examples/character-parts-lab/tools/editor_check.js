@@ -128,7 +128,8 @@ function nodeChecks() {
   check(lowIssue && lowIssue.level === 'error' && lowIssue.need === 3 && /第 2 版.*第 3 版.*按前后叫的脚（后脚钉）.*相对当前位置/.test(lowIssue.text),
     `a version lower than the keys need is an error, explained in words (${lowIssue && lowIssue.text})`);
   check(!C.checkClip(low, ctx).some(i => i.kind === 'invalid'), 'and is not reported again as a format problem');
-  const high = { ...clips.wave, version: 3 }, highIssue = C.checkClip(high, ctx).find(i => i.kind === 'version');
+  // (shrug: a version 1 clip; wave uses overlap, a version 4 key, since 4 November 2026)
+  const high = { ...clips.shrug, version: 3 }, highIssue = C.checkClip(high, ctx).find(i => i.kind === 'version');
   check(highIssue && highIssue.level === 'warn' && highIssue.need === 1, `a version higher than the keys need is a warning with the fix to version 1 (${highIssue && highIssue.text})`);
   check(Object.values(clips).every(c => !C.checkClip(c, ctx).some(i => i.kind === 'version')), 'the shipped clips say the version their keys need');
   const legs = R.parseClip({ ...JSON.parse(JSON.stringify(clips.kick_stone)), bones: { ...clips.kick_stone.bones, thigh0: { rot: [{ t: 0, v: 18 }, { t: 1, v: 30 }] } },
@@ -523,13 +524,14 @@ async function versionThree(p, E, files, tmp, handle, drag) {
   check(!opened.length, `every clip in clips/ opens, draws from either stand and exports byte for byte, also after an edit (${opened.join(', ') || `${Object.keys(files).length} clips`})`);
   check(['kick_stone', 'step_forward', 'step_back', 'shift_weight', 'sit_stretch_legs'].every(n => files[n] && JSON.parse(files[n]).version === 3), 'they include the five version 3 clips');
 
-  // kick_stone: the back foot's relative target, from either stand; its start is the stand's back foot
-  await E(() => { const ed = window.__editor; ed.open('kick_stone'); ed.front(0); ed.seek(0.9); ed.openTab('pose'); });
+  // kick_stone: the back foot's relative target, from either stand; its start is the stand's back foot. Its follow-through key
+  // (0.75, 0.24) is at 1.0 s since Roger took the soft-keys kick (4 November 2026; 0.9 s before)
+  await E(() => { const ed = window.__editor; ed.open('kick_stone'); ed.front(0); ed.seek(1.0); ed.openTab('pose'); });
   const kh = await E(() => window.__editor.handles().filter(q => q.kind === 'target').map(q => `${q.eff}${q.rel ? ' rel' : ''} ${q.bone}`));
   check(kh.includes('footBack rel shin1'), `kick_stone's relative back-foot target is drawn and dragged on the far leg when the near foot leads (${kh})`);
   for (const front of [0, 1]) {
-    const tg = await E(f => { const ed = window.__editor; ed.front(f); ed.seek(0.9); return ed.target('footBack'); }, front);
-    const moved = await contact(front, 0.9, 1 - front), start = await contact(front, 0, 1 - front);
+    const tg = await E(f => { const ed = window.__editor; ed.front(f); ed.seek(1.0); return ed.target('footBack'); }, front);
+    const moved = await contact(front, 1.0, 1 - front), start = await contact(front, 0, 1 - front);
     check(near(tg.cap.x, -0.22, 1e-3) && near(tg.cap.y, 0, 1e-6) && near(tg.pos.x - tg.cap.x, 0.75, 1e-6) && near(tg.pos.y - tg.cap.y, 0.24, 1e-6),
       `front ${front}: the target is drawn at the back foot's start plus the keyed offset (start ${tg.cap.x.toFixed(3)}, offset ${(tg.pos.x - tg.cap.x).toFixed(3)}, ${(tg.pos.y - tg.cap.y).toFixed(3)})`);
     check(near((moved.x - start.x) * 240, 0.75 * 240, 0.5) && near(moved.x, tg.pos.x, 0.5 / 240), `front ${front}: the ${front ? 'near' : 'far'} foot kicks 0.75 forward from where it stood (${((moved.x - start.x) * 240).toFixed(1)} px)`);

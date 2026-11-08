@@ -4,8 +4,57 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 3 November 2026 (the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
+
+Roger installed TestFlight 1.0.0 (1446.2 / 1025.2) and saw the figure still: in Release only `walking` moved (the postures
+manifest drew standing, running, reading and resting; `FigurePoseSources.triggers` was nil), and walking needs the watch to report
+sustained walking. Asked whether standing and resting should animate, the trigger table turn on and the smooth-player review's
+recommendations be adopted, Roger answered "全面开干" (4 November). Branched from the main line `claude/sleepy-meitner-fcf9up` at
+`ba651a83`; not in `main`; no Mac round yet.
+- **Adopted clips** (`beea1668`, `b8e54801`): `wipe_sweat` ← `wipe_sweat_slow_reach`, `pick_up` ← `pick_up_slow_reach`,
+  `kick_stone` ← `kick_stone_soft_keys`, `shrug` ← `shrug_soft_keys`, `sit_stretch_legs` ← `sit_stretch_legs_eye_half`, `cheer` ←
+  `cheer_calm`, `wave` ← `wave_calm` (with `overlap: 1`, a new `overlap` tune operation; side view clean), `scratch_head` ←
+  `scratch_head_calm`, the library's `stretch` ← `stretch_calm` (Release's frozen version-1 focus-end stretch unchanged). Originals
+  frozen as `sources/<clip>.before-2026-11-04.json`. Blink shape and `c2Weights` unchanged.
+- **Standing** (`99cfe597`): `idle_breathe` with the layered idle at 1, and the recommended trigger table on, as one stage program
+  (`Program.posture(_:triggers:)`): a pick every 20–40 s (look around, nod, shift weight), the library's stretch when a focus session
+  ends while standing, no pick during a posture blend or after the posture is left; changes into and out of standing blend.
+- **Resting** (`2c40b9bf`) breathes the same way without picks: Home's picture has nothing to sit on and no clip sits on the
+  ground (the drawn rest pose stands). **Reading** stays drawn (seated; no seat; the book does follow the far hand). **Running**
+  stays drawn (no run cycle). Open: a seat in the art, then a seated rest and reading with the book; a run cycle.
+- **Release consequences** (`9213f1e9`, SceneRendering 3.8.0, its note lists what Release draws differently): widget and Reduce
+  Motion stills for standing and resting are the standing pose instead of the painted stride; standing and resting redraw at
+  30 fps (15 under Low Power Mode or heat) instead of holding the frame; tests that assumed drawn standing or `triggers == nil`
+  rewritten; release-pose fingerprints regenerated; UI tests launch with `-DVFigureAt 0` (DEBUG only) so screenshots stay
+  deterministic.
+- **Numbers (Linux, optimized):** standing 133 strips (max 178), 0.33–0.41 ms a frame at 30 fps; walking 185 strips, 0.24–0.29
+  ms. Over 180 s of standing the largest velocity jump is 297 px/s. Standing seams: 9 doubled outline px over 91 poses, no holes.
+  `smooth --compare` against the 1 November baseline: 77 better, 4 worse, all four the count of frames moving more than 60 px in
+  `cheer`, `stretch`, `wave` and the wave's fade (the calm variants' known trade: each clip's largest frame-to-frame jump falls
+  from 142–244 to 89–94 px). Media: `docs/specs/ui-mocks/actions/alive/`; write-up `docs/research/2026-11-04-figure-alive.md`.
+- **Widget bake pipeline** (`claude/widget-bake`, merged here; tools only; `docs/research/2026-11-04-widget-bake.md`):
+  `tools/widget-bake/bake.sh [--install]` builds 102 banks from the production rig (tile walks for 4 slopes × 6 body keys at 2x
+  and 3x, the wave at 2x, plan B stacks at 340 and 255 px), all checks pass (seam, feet, bounds, transparency, fonts, lane
+  simulation, budget, reproducible); an adapter with 31 Linux tests; five banks installed in the MVP for the device test.
+  Findings: the 3x wave is over budget (2x only); systemMedium at 18° overflows at u > 0.96 (the still does too); the wave needs a
+  cross-fade to the standing still; every walk shows 7–15 stray shoe pixels at push-off, as Home's walk does (to fix).
+- **Checks (Linux):** FigureRig and VitalsCore 408 passed, the figure CI subset 415 passed, `app-probe check` all passed,
+  `app-typecheck/run-all.sh` exit 0, lab tests and audits clean, `sync_clips --check` and `intake --check` clean.
+- **Shoe specks fixed** (`claude/shoe-specks`, on top of this branch: `f0f6063b`, `docs/research/2026-11-04-shoe-specks.md`):
+  at push-off the instep folds over itself in the shoe's narrow crease band, and each strip's reach past its tile (margin plus
+  the seam overlap, growing as 1/√areaScale) carried the instep's paint off the shoe. A shoe now "creases" in a frame when one of
+  its strips keeps under 0.3 of its area (`PartPose.creases`); those frames are cut to 4 px tiles that reach only as far as
+  their seams need (folded tiles not at all), and `FigureDrawing` draws a creasing shoe without the seam overlap
+  (`figure_parts.py` matches). Every other frame and part is cut and drawn as before; skin, lab and joints unchanged. Stray pixels
+  over 36 walk cases 2,613 → 0, no new holes; doubled outline px 51 / 55 / 9 → 32 / 25 / 3 (walk / focus end / alive); strips
+  per pose 216 (425) → 219 (438); frame time within noise; the GPU mesh never had them. SceneRendering 3.9.0; the six walking
+  `release-poses` digests moved (the walking still's far shoe: 34 device px at the crease on Home @3x). `app-probe check` now
+  fails on specks. For the Mac round: `FigureStripTests.noHolesAcrossTheWalk`.
+- **Next:** Roger's Mac round on this branch, then a TestFlight Beta from it (scheme "Longroad Beta", Internal Only). The
+  illustrator's sketch reference: the calmer `scratch_head` peaks at about 1.1 s (the old clip at 1.0 s).
 
 ## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
 

@@ -1,0 +1,24 @@
+{
+  "name": "stack-walk-s05-b0-340",
+  "scheme": "stack",
+  "source": "walk set C in loop mode (1.0 s), steady (slope 5.0\u00b0), body row 0, strip tolerance 1.0 px",
+  "scene": {
+    "posture": "walking",
+    "statusTier": "steady",
+    "slopeTier": "gentle",
+    "slopeDegrees": 5,
+    "spirit": "steady",
+    "bodyTier": 0,
+    "cane": false,
+    "bodyKey": "b0",
+    "sky": "clear"
+  },
+  "loopSeconds": 1,
+  "framesPerLoop": 30,
+  "fontBytesPerLoop": 762840,
+  "manifest": "../widget-bake-manifest.json",
+  "edge": 340,
+  "quality": 88,
+  "fonts": "Longroad2DRun0-Regular ... Longroad2DRun29-Regular (Running Person's names)",
+  "decodedBytesPerLoop": 13872000
+}

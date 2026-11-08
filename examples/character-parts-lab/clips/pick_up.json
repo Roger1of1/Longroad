@@ -4,7 +4,7 @@
   "version": 2,
   "name": "pick_up",
   "title": "弯腰捡东西",
-  "note": "The head drops to something on the ground (0.27 s); bend with the knees and the back, the far arm hanging for balance, the near hand reaching to the ground in front of the feet (reach_ground at 0.93 s) and a beat to grasp (hand_near: hold); rise with the hips leading and the hand coming up in front of the chest, palm up; a look at the find with the head bowed over it and a small turn of the hand (1.9-2.8 s); it goes into the front pocket, the head comes up, settle. The object itself is not drawn yet (a pebble or a flower would be a prop slot).",
+  "note": "pick_up with a longer reach (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md). The near hand's target fades in over 0.27 s from 0.67 s instead of over 0.10 s from 0.83 s, and the arm's own pose at the contact (0.93 s) is the one the target solves to (upper arm 41, elbow 26, wrist 29 instead of 58, 20, 38), so the hand no longer swings 110 px back towards the feet in 0.1 s as the target takes over (the 377 and 331 px/s acceleration steps); the elbow is a little bent on the way down (30 at 0.73 s instead of 18), so the arm is not held at full stretch while the find is still out of reach. The contact, the pick and the timing are unchanged. Adopted as pick_up on 4 November 2026 (Roger: \"全面开干\", the smooth player review's recommendations; variant pick_up_slow_reach, tuning-examples/smooth/; the previous file is tuning-examples/sources/pick_up.before-2026-11-04.json).",
   "duration": 3.8,
   "fps": 30,
   "loop": null,
@@ -137,7 +137,7 @@
         { "t": 0, "v": 4 },
         { "t": 0.3333, "v": 10 },
         { "t": 0.7333, "v": 46 },
-        { "t": 0.9333, "v": 58 },
+        { "t": 0.9333, "v": 41 },
         { "t": 1.1333, "v": 57 },
         { "t": 1.4, "v": 46 },
         { "t": 1.6667, "v": 24 },
@@ -154,8 +154,8 @@
       "rot": [
         { "t": 0, "v": 10 },
         { "t": 0.4, "v": 14 },
-        { "t": 0.7333, "v": 18 },
-        { "t": 0.9333, "v": 20 },
+        { "t": 0.7333, "v": 30 },
+        { "t": 0.9333, "v": 26 },
         { "t": 1.1333, "v": 22 },
         { "t": 1.4, "v": 40 },
         { "t": 1.6667, "v": 88 },
@@ -173,7 +173,7 @@
         { "t": 0, "v": 6 },
         { "t": 0.4667, "v": 12 },
         { "t": 0.8, "v": 30 },
-        { "t": 0.9333, "v": 38 },
+        { "t": 0.9333, "v": 29 },
         { "t": 1.1333, "v": 30 },
         { "t": 1.4667, "v": 10 },
         { "t": 1.7333, "v": -16 },
@@ -247,7 +247,8 @@
         { "t": 0.8667, "v": 16 }
       ],
       "weight": [
-        { "t": 0.8333, "v": 0 },
+        { "t": 0.6667, "v": 0 },
+        { "t": 0.8333, "v": 0.35 },
         { "t": 0.9333, "v": 1 },
         { "t": 1.1, "v": 1 },
         { "t": 1.2667, "v": 0 }

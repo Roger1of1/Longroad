@@ -1,16 +1,19 @@
-# Digests of what Release draws (tools/figure-rig/app-probe/run.sh release-poses), from the code before the postures manifest
-# (9028b540, 3 November 2026), on Linux; app-probe check compares them. Regenerate only for an approved change to Release.
-still standing 8007921feaa68f65
-moving standing a3b6edbb952cfe81
-still walking 59bdada1fcc19654
-moving walking ab4f9db4c955eeb5
+# Digests of what Release draws (tools/figure-rig/app-probe/run.sh release-poses), on Linux; app-probe check compares them.
+# Regenerate only for an approved change to Release. From the code before the postures manifest (9028b540, 3 November 2026),
+# except standing and resting, which breathe since Roger's answer of 4 November 2026 ("全面开干", claude/figure-alive), and the
+# walking cases, whose creasing shoes are cut finer and meet without reach since 4 November 2026 (claude/shoe-specks,
+# docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before).
+still standing 0ab52dc9c97d2fb2
+moving standing bf7eff4ddb11cebe
+still walking 211c2c26ab41d515
+moving walking fa9fe64bba7a6fb8
 still reading 8007921feaa68f65
 moving reading a3b6edbb952cfe81
 still running 8007921feaa68f65
 moving running a3b6edbb952cfe81
-still resting 8007921feaa68f65
-moving resting a3b6edbb952cfe81
-walk gentle body 0 7b4cc861bf78b951
-walk uphill body 2 63015ad4ead66a4f
-focus end, stretch and walk 2cbb9869632956f7
-walk changing body 95dd21caa07da3c3
+still resting 0ab52dc9c97d2fb2
+moving resting bf7eff4ddb11cebe
+walk gentle body 0 0607c6f827c72d2c
+walk uphill body 2 9782367e6a7ae027
+focus end, stretch and walk 3d611bba1945d7a0
+walk changing body cf78c2d45ce0893f

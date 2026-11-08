@@ -151,13 +151,26 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
             yield name, count, layer, clip, left, top
 
 
-CREASE_AREA = 0.3   # FigureDrawing.creaseArea
+CREASE_AREA = 0.3   # FigureDrawing.creaseArea, StripPose.creaseArea
+SHOES = ("shoe_near", "shoe_far")
 
 
 def area_scale(strip) -> float:
     """`StripPose.areaScale`: the share of its slice's area the strip's map keeps (negative where it folds the paint over)."""
     a, b, c, d = strip[4:8]
     return a * d - b * c
+
+
+def creases(part) -> bool:
+    """`PartPose.creases`: a shoe in several strips, one squeezed under CREASE_AREA. FigureRig cuts its strips to meet on their
+    own then, and `FigureDrawing` draws them without the seam's reach (4 November 2026, docs/research/2026-11-04-shoe-specks.md)."""
+    strips = part["strips"]
+    return part["part"] in SHOES and len(strips) > 1 and any(area_scale(s) < CREASE_AREA for s in strips)
+
+
+def seam_reach(part, reach: float) -> float:
+    """The seam's reach (px) a part's strips are drawn with: `reach`, or 0 for a creasing shoe (`creases`)."""
+    return 0.0 if creases(part) else reach
 
 
 def joined_layers(strips):
@@ -170,16 +183,18 @@ def joined_layers(strips):
 def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> None:
     """Draws a pose onto an RGBA sheet as `FigureDrawing` does: a part in one strip straight, its clip antialiased; a part in
     several strips in a layer of its own (two where it folds, `joined_layers`), where each strip replaces what lies under its
-    aliased clip (`.copy`), each layer then composited over the sheet."""
+    aliased clip (`.copy`), each layer then composited over the sheet. A creasing shoe's strips are drawn without the reach
+    (`seam_reach`)."""
     for part in pose:
         if len(part["strips"]) < 2:
             for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach):
                 image.putalpha(ImageChops.multiply(image.getchannel("A"), clip))
                 sheet.alpha_composite(image, (left, top))
             continue
+        part_reach = seam_reach(part, reach)
         for strips in joined_layers(part["strips"]):
             layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
-            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, reach,
+            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, part_reach,
                                                              antialiased=False):
                 layer.paste(image, (left, top), clip)
             sheet.alpha_composite(layer)

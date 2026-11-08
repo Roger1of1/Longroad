@@ -937,6 +937,19 @@ function createMotionTune(R) {
       return `key ${a.channel} = ${fmt(r.key.v)} at ${fmt(at)} s (was ${fmt(was)})`;
     },
   };
+  // Per-bone overlap (clip format version 4, FORMAT.md "Overlap"): the player samples the neck, the head, the forearms and the hands a
+  // little later down each chain, so a gesture bends rather than swings (adopted on wave, 4 November 2026)
+  OPS.overlap = {
+    help: 'Per-bone overlap (format version 4): the neck, the head, the forearms and the hands follow the parts they hang from, sampled the player\'s lag times amount later (0 to 4; 0 takes it off). Leave it off a clip whose elbow flips from back to front (scratch_head: the lagging forearm bends it backwards).',
+    args: { amount: '0 to 4 (1: the research\'s lags; 2: twice as loose)' },
+    run(c, a) {
+      const v = round4(+a.amount), was = c.overlap || 0;
+      if (!(v >= 0 && v <= 4)) throw new Error('overlap: amount must be 0 to 4');
+      if (v === was) return `no change: overlap ${fmt(was)}`;
+      if (v === 0) delete c.overlap; else c.overlap = v;
+      return `overlap ${fmt(was)} -> ${fmt(v)}`;
+    },
+  };
   OPS.rename = {
     help: 'Name, title or note of the result (an edit list\'s variant).',
     args: { name: 'lower_snake_case', title: 'Chinese title', note: 'a note for the next animator' },

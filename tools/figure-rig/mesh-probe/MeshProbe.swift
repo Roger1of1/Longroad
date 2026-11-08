@@ -29,6 +29,8 @@ public enum MeshProbe {
         var count = 0
         for part in layout.parts where part.bends {
             guard let paint = part.paint else { continue }
+            // In the part's own lattice steps (a shoe's are 4 px since 4 November 2026).
+            let size = size * part.smallest
             for i in stride(from: 0, to: part.along, by: size) {
                 for j in stride(from: 0, to: part.across, by: size) where paint.anyPaint(part.rect(i, j, size, margin: 0)) {
                     count += 1
@@ -40,7 +42,7 @@ public enum MeshProbe {
 
     /// A tile's map: the affine map closest to the bend at its four corners (as StripLayout places a tile).
     static func tileMap(_ layout: StripLayout.Part, i: Int, j: Int, size s: Int, corner: (Int, Int) -> Vec2) -> RigAffine {
-        let side = Double(s) * StripLayout.unit
+        let side = Double(s) * layout.unit
         let f00 = corner(i, j), f01 = corner(i, j + s), f10 = corner(i + s, j), f11 = corner(i + s, j + s)
         let along = ((f10 - f00) + (f11 - f01)) * (0.5 / side)
         let across = ((f01 - f00) + (f11 - f10)) * (0.5 / side)
@@ -53,7 +55,7 @@ public enum MeshProbe {
 
     /// The fixed tile holding a part-space point (its low lattice corner).
     static func tile(_ part: StripLayout.Part, _ local: Vec2, size: Int) -> (Int, Int)? {
-        let unit = StripLayout.unit
+        let unit = part.unit
         let a = (part.axis == .rows ? local.y - part.origin.y : local.x - part.origin.x) / unit
         let c = (part.axis == .rows ? local.x - part.origin.x : local.y - part.origin.y) / unit
         guard a >= 0, c >= 0 else { return nil }
@@ -335,6 +337,8 @@ public enum MeshProbe {
                 var maps: [Int: RigAffine] = [:]
                 return points.map { s in
                     let part = layout.parts[s.partIndex]
+                    // `size` in 8-px units; the part's lattice may step finer (a shoe's: 4 px).
+                    let size = size * part.smallest
                     guard let (i, j) = tile(part, s.local, size: size) else { return nil }
                     let key = (s.partIndex * 1000 + i) * 1000 + j
                     if maps[key] == nil {
@@ -524,8 +528,8 @@ public enum MeshProbe {
         GoldenPose(name: "walk, the other shoe's crease at push-off", clip: nil, frame: 22),
         GoldenPose(name: "sit_idle, sitting down (deepest knee fold)", clip: "sit_idle", frame: 42),
         GoldenPose(name: "pick_up, deepest bend", clip: "pick_up", frame: 27),
-        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 52),
-        GoldenPose(name: "wave, hand highest", clip: "wave", frame: 36),
+        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 57),
+        GoldenPose(name: "wave, hand highest", clip: "wave", frame: 43),
     ]
 
     /// A golden pose's mesh frame, made as FigureRigTests' `MeshGoldenTests` makes it.

@@ -2,7 +2,7 @@
   "format": "longroad-motion-edits",
   "version": 1,
   "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
-  "source": "cheer",
+  "source": "../sources/cheer.before-2026-11-04.json",
   "edits": [
     { "op": "retime", "from": 1.7333, "to": 1.7667, "length": 0.0667 },
     { "op": "retime", "from": 1.7, "to": 1.7333, "length": 0.0667 },
