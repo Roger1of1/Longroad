@@ -20,6 +20,9 @@ public struct DiagnosticsInputs: Sendable, Equatable {
     public var degradationKeys: [String: Int] = [:]
     /// `settlement` 事件按（触发, 结果）的条数。
     public var settlementOutcomes: [SettlementOutcomeKey: Int] = [:]
+    /// Failed settlements (D10, 8 November 2026): the `settlement.failed` degradations by the error's type name, each counting a
+    /// local day on which a settlement failed with it.
+    public var settlementFailures: [String: Int] = [:]
     /// The build has WHOOP (public release scope): false in the public build, whose report has no "WHOOP requests" section.
     public var includesWhoop = true
     /// 当地日的 WHOOP 请求计数。

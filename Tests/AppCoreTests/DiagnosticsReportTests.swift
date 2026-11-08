@@ -321,6 +321,20 @@ struct DiagnosticsReportTests {
         #expect(text.contains("First-launch backfill"), "the other sections stay")
     }
 
+    @Test("D10: failed settlements, as days per error type; none says None; a type name that is no identifier is (other)")
+    func settlementFailures() {
+        var inputs = DiagnosticsInputs(
+            environment: DiagnosticsEnvironment(appVersion: "1.0.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"),
+            generatedOn: "2026-09-24", versions: [:], schemaVersion: "5.0.0"
+        )
+        let none = DiagnosticsReportBuilder.markdown(inputs)
+        #expect(none.contains("## Settlement failures (days per error type)\n\n- None"))
+        inputs.settlementFailures = ["SwiftDataError": 2, "DecodingError": 1, "Wrapper<Int>": 1]
+        let text = DiagnosticsReportBuilder.markdown(inputs)
+        #expect(text.contains("| DecodingError | 1 |") && text.contains("| SwiftDataError | 2 |"))
+        #expect(text.contains("| (other) | 1 |") && !text.contains("Wrapper<"))
+    }
+
     @Test("代际闸计数：签发的代数、等交接、被取代的进入")
     func pipelineGateStatistics() async throws {
         let gate = PipelineGate(handoverTimeout: 5)

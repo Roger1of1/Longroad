@@ -307,6 +307,11 @@ docs) were traced through their callers; each fix below was checked against the 
     second admission check refuses the pass; `perform` (the backfill without a hub) is covered too. The system's expiration ends
     it (logged); the work is unchanged. UIKit's assertion box is now shared with the data jobs (`UIKitBackgroundAssertion`).
     Tests (macOS): `PipelineGateAssertionTests`. Device: field check 77's new last item.
+  - **D10, failed settlements recorded (`SettlementCoordinator`).** The catch-all still returns `.noData` (screens and triggers
+    unchanged), and now also writes a `degraded` event with the new key `settlement.failed` (additive), reason = the error's
+    type name, no cycle, at most one per reason and local day; the diagnostics report counts them ("Settlement failures (days
+    per error type)"). A lock, WHOOP's states and failed fetches are not failures. Tests (macOS): `SettlementFailureTests`,
+    `DiagnosticsReportTests.settlementFailures`.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

@@ -109,11 +109,14 @@ and "RD-1".
   body-age page, the weekly digest and the wellness export no longer read and decode every engine run ever stored; the report
   rebuild after an engine update reads each day's latest engine run only and writes every revision in one step; Delete All
   Data deletes in the store without loading every row first; every settlement, replay or backfill asks iOS for background time
-  until it is done, so the app is not suspended in the middle of a store write.
+  until it is done, so the app is not suspended in the middle of a store write; a settlement that fails is recorded (once a day
+  per error type) and counted in the diagnostics report, where it used to look like a night without data.
 
 ### Changed outputs
 
 - The data-side pass (8 November 2026): None. No engine output, fingerprint, golden vector, stored format or schema hash changed.
+  New stored rows, additive: a `degraded` event with the new key `settlement.failed` (reason = the error's type name, no cycle)
+  when a settlement fails unexpectedly, at most one per reason and local day (D10).
 
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at

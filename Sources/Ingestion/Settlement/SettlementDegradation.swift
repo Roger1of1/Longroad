@@ -47,4 +47,10 @@ public enum SettlementDegradation {
 
     /// 见 `limitedHistory`：放开成完整历史。
     public static let limitedHistoryLiftedReason = "full"
+
+    /// A settlement failed with an error other than the expected ones (D10, 8 November 2026: a store save, a decoding regression, a
+    /// source cache not ready; not a lock, a WHOOP connection, a rate limit or a fetch that failed): reason = the error's type name
+    /// (no values). At most one per reason and local day, on no cycle (`""`). The settlement's result stays `.noData`; the
+    /// diagnostics report counts these.
+    public static let settlementFailed = "settlement.failed"
 }
