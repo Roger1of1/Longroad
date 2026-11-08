@@ -149,7 +149,8 @@ struct SceneScreenContent: View {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
             .sheet(item: $model.endSheet, onDismiss: { endSheetDismissed() }) { summary in
-                SessionEndSheet(summary: summary, atFullHeight: $endSheetAtFullHeight) { rating in
+                // The session Home already holds (the one that just ended), so the sheet does not read it again through the port.
+                SessionEndSheet(summary: summary, session: model.session, atFullHeight: $endSheetAtFullHeight) { rating in
                     Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }

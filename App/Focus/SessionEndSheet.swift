@@ -82,9 +82,11 @@ struct SessionEndSheet: View {
 
     /// 画的那一场：调用方给的或从组合根取来的；DEBUG 的 `-DVEndSheetSample` 换成样例会话（id 用这张弹层的）。Release 里样例恒为 nil。
     private var shownSession: FocusSessionState? {
+        #if DEBUG
         if let sample = DebugLaunchScreen.endSheetSample {
             return DebugLaunchScreen.sampleEndedSession(kind: sample, id: summary.sessionID)
         }
+        #endif
         return session ?? loadedSession
     }
 

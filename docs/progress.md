@@ -311,6 +311,17 @@ docs) were traced through their callers; each fix below was checked against the 
   - **U13, Home's lining-figure fonts made once.** Each read of the verdict's, date's and summary's role built a CoreText
     descriptor and font; they are now kept per face and size (`NotebookFont.swift:140–176`, a small `Mutex`-guarded table, bounded
     at 64). Nothing on screen changes.
+  - **U14, small leftovers.** (1) Bold Text: the three places that set a `NotebookFont` role through a variable now go through
+    `.notebookFont(_:)` (`App/Onboarding/OnboardingRows.swift:221`, `Widget/LiveActivity/FocusActivityLockScreenView.swift:47`,
+    `Widget/LiveActivity/UpcomingWeatherLabel.swift:79–81`; each face has no heavier sibling, so nothing changes today), and
+    `DynamicTypeSourceGuardTests.noFontByAnotherName` (`:46–125`) now fails any `.font(` that takes neither a system text style nor
+    a listed `NotebookFont.` role, outside `NotebookTextStyle.swift`. (2) The unused `NotebookTextStyle.pencilNote` is gone (the
+    onboarding note keeps `NotebookFont.pencilNote` and its Chinese system face). (3) The marks preview is in `#if DEBUG`
+    (`Shared/Notebook/NotebookMark.swift:124–136`). (4) The DEBUG sample builders (`sampleEndedSession`, `samplePanel` and its two
+    helpers, `sampleLanding`) are no longer compiled into Release (`App/Debug/DebugLaunchScreen.swift:112–130, 258–331`;
+    `App/Focus/SessionEndSheet.swift:84–90`). (5) The session-end sheet takes the session Home holds instead of reading it again
+    through the port (`App/Screens/SceneScreenContent.swift:152–153`). Mac: `tools/check-release-harness.sh`, the zero-warning
+    builds.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

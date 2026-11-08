@@ -44,7 +44,7 @@ private struct FocusActivityText: View {
             FocusActivityTopLine(presentation: presentation)
             if let say = presentation.say(language: WidgetLanguage.current) {
                 Text(say)
-                    .font(sayFont)
+                    .notebookFont(sayFont)
                     .foregroundStyle(NotebookColor.ink.color)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)

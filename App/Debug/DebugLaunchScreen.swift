@@ -109,9 +109,10 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    #if DEBUG
     /// 样例会话（样稿 p5）：读书今天 10:02 起 105 分钟、本人结束，坐 95 分钟、心率 +8、走动后 4 分钟回落；运动 18:12 起 48 分钟、
     /// 自动收尾、心率 +22（没有走动段）。节奏 25 / 5，心率覆盖 0.9。时刻取今天的本地时间（时刻戳与样稿同字）；id 用弹层那一场的，
-    /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。
+    /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。DEBUG only, as the other samples here (8 November 2026).
     static func sampleEndedSession(kind: FocusKind, id: UUID) -> FocusSessionState {
         let isReading: Bool = kind == .reading
         let today: Date = Date()
@@ -129,7 +130,6 @@ enum DebugLaunchScreen: String {
         return state
     }
 
-    #if DEBUG
     /// The figure's actions on Home's picture instead of its posture (the figure-animation handoff, backlog item 4); any posture,
     /// any Home state:
     ///
@@ -253,8 +253,9 @@ enum DebugLaunchScreen: String {
         }
     }
 
+    #if DEBUG
     /// The sample session entry Home draws instead of a real session's: `segmentRating` and `exerciseSession`; nil for the other
-    /// screens.
+    /// screens. DEBUG only, with the sample landing below (8 November 2026: they were compiled into Release, inert).
     func samplePanel(at date: Date) -> FocusPanelState? {
         switch self {
         case .segmentRating: Self.sampleWalkBreak(at: date)
@@ -319,12 +320,9 @@ enum DebugLaunchScreen: String {
         )
     }
 
-    /// `-DVLanding acute`：样例落点换成负荷提醒（见 `sampleLanding`）。Release 恒为 nil。
+    /// `-DVLanding acute`：样例落点换成负荷提醒（见 `sampleLanding`）。
     private static var landingSample: String? {
-        #if DEBUG
         UserDefaults.standard.string(forKey: "DVLanding")
-        #else
-        nil
-        #endif
     }
+    #endif
 }

@@ -75,9 +75,10 @@ struct UpcomingWeatherLabel: View {
             .foregroundStyle(NotebookColor.ink2.color)
     }
 
-    private func time(_ font: Font) -> some View {
+    /// The time in `font`, which follows Bold Text (`notebookFont`) where its face has a heavier sibling.
+    private func time(_ font: @autoclosure @escaping () -> Font) -> some View {
         Text(weather.at, style: .time)
-            .font(font)
+            .notebookFont(font())
             .foregroundStyle(NotebookColor.ink.color)
     }
 
