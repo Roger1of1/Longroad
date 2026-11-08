@@ -268,7 +268,11 @@ final class FigureMetalPlayer: NSObject {
             }
             signposter.endInterval("encode", encodeState)
             if drawn { redraw.drew(key) }
-            guard drawn else { return }
+            guard drawn else {
+                // Posed but never drawn (no free vertex buffer, no drawable): the frame log counts it as dropped.
+                log?.recordPresented(date: time, target: target, presented: 0)
+                return
+            }
         }
         if scene.mayStop(settled: pose.holds, at: time) {
             change { $0.holds = true }

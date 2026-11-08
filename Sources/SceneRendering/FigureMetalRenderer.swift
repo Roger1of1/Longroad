@@ -314,7 +314,7 @@ final class FigureMetalRenderer: @unchecked Sendable {
         guard let drawable = layer.nextDrawable() else { return false }
         guard encode(frame, transform: transform, into: drawable.texture, on: commandBuffer) else { return false }
         // Sendable, so not the main actor's: Metal calls it on a thread of its own, once the GPU has finished the frame.
-        commandBuffer.addCompletedHandler { @Sendable _ in presented(CACurrentMediaTime()) }
+        commandBuffer.addCompletedHandler { @Sendable buffer in presented(buffer.status == .error ? 0 : CACurrentMediaTime()) }
         commandBuffer.present(drawable)
         commandBuffer.commit()
         return true

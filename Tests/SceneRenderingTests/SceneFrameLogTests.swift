@@ -45,7 +45,7 @@ struct SceneFrameLogTests {
         #expect(lines.first?.contains("draws 61") == true, "\(lines.first ?? "")")
     }
 
-    @Test("The Metal path's presentations: summed up on glass with their own prefix, the dropped drawables and the lateness counted")
+    @Test("The Metal path's frames: summed up as the GPU finished them, with their own prefix, the dropped frames and the lateness counted")
     func presented() {
         let printed = Printed()
         let log = SceneFrameLog(window: 2) { line in printed.lines.withLock { $0.append(line) } }
