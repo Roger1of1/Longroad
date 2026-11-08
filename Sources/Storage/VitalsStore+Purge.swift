@@ -2,8 +2,16 @@ import Foundation
 import os
 import SwiftData
 
-/// 数据权利的两种删除（阶段 5 B 线，裁定 R-P5-B10、B11）。两个方法都是**一次 `save()`**：SQLite 一个事务，进程在中途被杀要么全删、
-/// 要么一条没删；都幂等（已经删过的再删是空操作），调用方的墓碑续做（`AppCore.DataErasureService`）靠这一点。
+/// 数据权利的两种删除（阶段 5 B 线，裁定 R-P5-B10、B11）。都幂等（已经删过的再删是空操作），调用方的墓碑续做（`AppCore.DataErasureService`）
+/// 靠这一点。
+///
+/// **Batch deletes** (D8, 8 November 2026): each table, or each table's matching rows, goes with SwiftData's
+/// `delete(model:where:)`, which deletes in the store without loading the rows. The old way fetched every row of every table
+/// (every payload and detail) into memory first, which on a large store could end the process and, since the tombstone makes the
+/// next launch start the deletion again, do so on every launch. The rows are counted first (`fetchCount`) for the return value.
+/// Then one `save()` as before. SwiftData may commit a table's batch delete on its own rather than with the others; a process
+/// killed between two tables leaves the rest for the tombstone's resume, which deletes again from the start, so the end state is
+/// the same as before: every row gone. The change history and the compaction marker follow as before.
 ///
 /// 事件表平时只加不改（第三层「追加写、不可变」）；这里是唯一的例外——用户要求删除自己的数据高于审计轨迹的不可变性。
 extension VitalsStore {
@@ -18,15 +26,10 @@ extension VitalsStore {
     @discardableResult
     public func purgeWhoopData(retainingEventKinds retained: Set<String>) throws -> Int {
         var deleted = 0
-        let kinds = Set(Self.whoopPurgedObservationKinds.map(\.rawValue))
-        for row in try modelContext.fetch(FetchDescriptor<RawObservation>()) where kinds.contains(row.kind) {
-            modelContext.delete(row)
-            deleted += 1
-        }
-        for row in try modelContext.fetch(FetchDescriptor<EventLogEntry>()) where !retained.contains(row.kind) {
-            modelContext.delete(row)
-            deleted += 1
-        }
+        let kinds = Self.whoopPurgedObservationKinds.map(\.rawValue).sorted()
+        deleted += try deleteEvery(RawObservation.self, where: #Predicate { kinds.contains($0.kind) })
+        let retainedKinds = retained.sorted()
+        deleted += try deleteEvery(EventLogEntry.self, where: #Predicate { !retainedKinds.contains($0.kind) })
         deleted += try deleteEvery(EngineStateRecord.self)
         deleted += try deleteEvery(DailySettlement.self)
         deleted += try deleteEvery(SceneSnapshotRecord.self)
@@ -37,7 +40,7 @@ extension VitalsStore {
         return deleted
     }
 
-    /// 删除全部数据（R-P5-B11）：库里 8 张表逐行删。容器开着，不删文件；返回删掉的行数。
+    /// 删除全部数据（R-P5-B11）：库里 8 张表全删（D8: a batch delete per table, type doc）。容器开着，不删文件；返回删掉的行数。
     @discardableResult
     public func deleteAllRows() throws -> Int {
         var deleted = 0
@@ -93,10 +96,12 @@ extension VitalsStore {
         ]
     }
 
-    /// 标记删除某表全部行（不 `save()`，调用方一次存）。
-    private func deleteEvery<Model: PersistentModel>(_ type: Model.Type) throws -> Int {
-        let rows = try modelContext.fetch(FetchDescriptor<Model>())
-        for row in rows { modelContext.delete(row) }
-        return rows.count
+    /// 删某表全部行，或 `predicate` 选中的行（D8：batch delete, without loading them; the caller saves once）。Returns how many there
+    /// were.
+    private func deleteEvery<Model: PersistentModel>(_ type: Model.Type, where predicate: Predicate<Model>? = nil) throws -> Int {
+        let count = try modelContext.fetchCount(FetchDescriptor<Model>(predicate: predicate))
+        guard count > 0 else { return 0 }
+        try modelContext.delete(model: type, where: predicate)
+        return count
     }
 }
