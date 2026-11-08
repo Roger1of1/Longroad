@@ -156,12 +156,12 @@ public final class HomeReadoutsModel {
 
     /// 关闭身体年龄（首页三条、没有身体年龄详情页）。
     public var bodyAgeOptOut: Bool {
-        settingsPort.preferences.bodyAgeOptOut
+        settingsPort.homePreferences.bodyAgeOptOut
     }
 
     /// 首页隐藏年龄行（首页没有身体年龄这一条，D-UI-10 第 3 条）。
     public var hidesAgeLine: Bool {
-        settingsPort.preferences.hidesAgeLine
+        settingsPort.homePreferences.hidesAgeLine
     }
 
     // MARK: - 读数（`drawn` = 场景屏模型此刻画的那张快照，`SceneScreenModel.drawnSnapshot`：读数与画面同源）

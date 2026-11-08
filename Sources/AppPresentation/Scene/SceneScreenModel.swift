@@ -193,7 +193,8 @@ public final class SceneScreenModel {
     public func panel(at date: Date, under chrome: SceneChromeState) -> FocusPanelState? {
         guard !chrome.isPendingEntitlement, let session, let panel = FocusPanelState.make(session: session, at: date) else { return nil }
         guard let prompt = panel.segmentRating else { return panel }
-        let asks = settingsPort.preferences.selfRatingEnabled && !ratedSegmentPrompts.contains(prompt)
+        // `homePreferences`, not the whole `preferences`: a change elsewhere in Settings leaves Home's text alone (UI review U15).
+        let asks = settingsPort.homePreferences.selfRatingEnabled && !ratedSegmentPrompts.contains(prompt)
         return asks ? panel : panel.withoutSegmentRating
     }
 

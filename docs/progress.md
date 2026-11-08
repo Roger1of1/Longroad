@@ -322,6 +322,13 @@ docs) were traced through their callers; each fix below was checked against the 
     `App/Focus/SessionEndSheet.swift:84–90`). (5) The session-end sheet takes the session Home holds instead of reading it again
     through the port (`App/Screens/SceneScreenContent.swift:152–153`). Mac: `tools/check-release-harness.sh`, the zero-warning
     builds.
+  - **U15, Settings leaves Home alone.** Observation tracked `preferences` as one property, so every stepper tap in the
+    walk-rhythm table and every tick box re-evaluated Home's text under the Settings sheet. The three flags Home reads (body age
+    off, its line hidden, self-ratings) are now a value of their own, `HomePreferences` (`Sources/AppCore/Settings/HomePreferences.swift`),
+    which the composition root sets only when one of them changes (`App/AppEnvironment.swift:141–144, 316–318, 675–688, 1221`)
+    and Home reads through `SettingsPort.homePreferences` (`Sources/AppPresentation/Ports/SettingsPort.swift:9–12, 25–30`;
+    `HomeReadoutsModel.swift:158–165`; `SceneScreenModel.swift:196–197`); other ports derive it. Mac: the Settings UI tests and
+    the hide-age-line round trip on Home.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
