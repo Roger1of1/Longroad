@@ -18,6 +18,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
+  the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
+  can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
+  versions; Insights' bands use the engine's own helpers; corrected doc comments; the behaviour layer no longer rescans its
+  history every week, and steps 4–5 of the engine's day are one function. Nothing a person sees changes.
+
 - The figure's player saves power (3 November 2026; the figure-animation handoff, "Efficiency, measurement and CI"): Home no longer
   redraws a figure that does not move (a reading or standing figure is drawn once, not 30 times a second); Low Power Mode and a
   seriously hot phone slow the figure to 15 frames a second, and a critically hot one shows the still, back to 30 when it clears.
@@ -105,6 +111,12 @@ and "RD-1".
 
 ### Changed outputs
 
+- The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
+  output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
+  `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine
+  gains public API only (`FeatureRow.effectiveLabels(relabel:)` and `replacingNightReadings`, `HardwareChangeFloor.index`,
+  `RobustBaseline.rollingMedian` and `isBaselineEligible`, `EngineRunner.swcOverrides`); `FeatureRow`'s properties are settable
+  inside ModelEngine only.
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at
   `.critical` it is the still (`SceneEnergy`). Under normal conditions every frame is drawn as in 3.5.0, and the clock leaves out

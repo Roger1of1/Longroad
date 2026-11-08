@@ -253,6 +253,45 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The engines review's fixes that change no output (8 November 2026; Roger's full integration and optimization pass, the
+  engines lane; on this branch from `7bf292f6`).** The read-only engines review of `5b056efd` (findings E1–E14) was checked in the
+  code finding by finding; this lane fixed those that move no output and wrote the others up for Roger. Nothing a person sees
+  changes; no version moves.
+  - E3 (`77fcff18`): `ShadowIsolationGuardTests` (VitalsCoreTests). In every module linked into the app or the widget, RD-2's
+    changepoint shadow, CY-1's ovulation shadow, DQ-1's night quality shadow, the Apple acute-gap parts and RD-1's band uncertainty
+    are named only in the files it lists (two DQ-1 doc comments as comments only). Outside ModelEngine: no lab preset or
+    constructor of a tuning and no `.with(apple:)`, the engine driver built without arguments, and every `tuning:`, `menstrual:`,
+    `longTermInference:`, `longTermTrend:` and `levelFreezeCapDays:` argument one of the listed call sites. A new Sources folder
+    must be declared app-linked or a tool.
+  - E4 (`76cb267b`): `AcuteTuning.baselineReach` takes the C5 fallback window's start into its max, so a relabel drops every
+    cached calibration z the window reads (an s above 49 would have broken "incremental = full replay"); 49 for production and for
+    today's s = 35.
+  - E5 (`1fe4798e`, `90e117c5`): `FeatureRow`'s stored properties are `public internal(set) var` (read-only outside
+    ModelEngine) and its ten field-by-field copies are `var copy = self` plus their own fields; DQ-1's counterfactual rows and the
+    lab's RD-2 shifts use a new public `replacingNightReadings`. `FeatureRowCopyTests` checks every helper and the Codable round
+    trip through Mirror against a sample that sets all 27 properties.
+  - E7 (`131bf12a`): `ShadowConstantPinTests` pins RD-1's, RD-2's and CY-1's constants that alias or read production ones; a
+    failure names the method version to bump.
+  - E10 (`2e9a8f05`): `BandCalculator` uses the engine's `HardwareChangeFloor.index`, `RobustBaseline.rollingMedian` and
+    `RobustBaseline.isBaselineEligible` (now public) instead of its copies; `BandCalculatorReuseTests` keeps the copies verbatim
+    and gets the same bits on every night. "Row labels plus the relabel" is one `FeatureRow.effectiveLabels(relabel:)` (five
+    copies before), and EngineService's RD-1 record takes step 7's overrides from `EngineRunner.swcOverrides`.
+  - E13 (`a6057c75`, `958d2f7d`): the doc comments the review lists (the CUSUM precondition text, step 5's R0 multiplier, the
+    calibration's excluded labels, the same-settings list of `advance`, `BandCalculator.swc28`, `TierProbabilities`);
+    `BaselineScale.isLegacy` is `isTask10Legacy` and the lab's `SRIVariant.production` is `.v330` (raw value and printed titles
+    unchanged).
+  - E14 (`16622bf0`): the behaviour layer's prefix check reads per-run prefix anchors (`BehaviorTrendTest.PrefixAnchors`) instead
+    of walking the history at every weekly evaluation; the tests compare it with the walk, NaN anchors included.
+  - E9 (`6a1a01f6`): steps 4–5 of `EngineRunner.advance` are a function of their own, `stepAcute` (the same statements in the
+    same order); the settings bundle the review also suggests is not done.
+  - **Not done, written up for Roger in the lane's report:** E1 (Insights' rows keep the provisional EXOGENOUS of an R1 night the
+    engine lets go, so its bands and ranges can differ from the engine's for up to 28 nights: an Insights output change), E2 (the
+    lab's late R1 feed uses a 1.0/1.5 multiplier), E11 (non-finite inputs to nil at the row boundary), E12 (retire the rejected lab
+    variants with their frozen replay sections) and E8 (key the calibration memo on a calibration-algorithm version: skipped, not
+    clearly safe, since a forgotten second version would leave stale thresholds in real stores and break "incremental = full").
+  - **Checks (Linux):** CHECKS_LINE
+  - **Needs the Mac:** the next round; Ingestion's `EngineService.bandShadow` (`BandUncertaintyRecordTests`) is Mac-only and was
+    type-checked on Linux against the stubs.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
