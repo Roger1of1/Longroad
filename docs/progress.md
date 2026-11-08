@@ -274,6 +274,13 @@ docs) were traced through their callers; each fix below was checked against the 
     main thread and records, as a known issue, whether a store made on the main actor runs on it (so the Mac round shows
     SwiftData's behaviour). Not a precondition: a trap would also hit tests that make stores on the main actor. Linux can only
     type-check this (no SwiftData); whether the old store really ran on the main thread is the Mac round's answer.
+  - **D2, the C1 shadow's candidate reads and the reload order (`PersonalOffsetShadow`, `SceneService`).** One store query per
+    read range of at most 31 days (`readRanges`) instead of one per merged answer window, which was one scan of the event table
+    per energy answer ever given; each range's events are kept only inside its windows, so the records, their order, the pairs
+    and the entries are the ones before. Every scene entry now sends its widget reload before it writes the issued forecast and
+    the report-shown mark (`recordAfterSnapshot`; same writes, same times, same fence), so the shadow's first computation in a
+    process or week no longer delays the reload; the session refresh, which never reloads, writes them at once as before.
+    Tests (macOS): `SceneServiceForecastTests.reloadBeforeIssuedForecast`.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

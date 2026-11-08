@@ -104,7 +104,8 @@ and "RD-1".
   `docs/research/2026-11-03-mesh-p2.md`; the comparison on the Mac and a phone: `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`.
 - The data side, integrated and faster (8 November 2026; Roger's integration and optimization pass): HealthKit deliveries are
   answered on a background launch, locked or not (the observers run from launch, through an app delegate); the store's work no
-  longer runs on the main thread (the store is created off the main actor).
+  longer runs on the main thread (the store is created off the main actor); the widget is reloaded before the forecast record
+  and its calibration shadow, which now reads the stored forecasts once a month of history instead of once per answer.
 
 ### Changed outputs
 
