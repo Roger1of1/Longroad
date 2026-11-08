@@ -288,16 +288,6 @@ public enum AppleNightQualityShadow {
 
     /// `row` with three night values replaced, every other field as it was.
     static func replacingNightValues(_ row: FeatureRow, sleepRHR: Double?, lnRMSSD: Double?, lnSDNN: Double?) -> FeatureRow {
-        FeatureRow(
-            cycleID: row.cycleID, cycleStart: row.cycleStart, timezoneOffset: row.timezoneOffset, labels: row.labels,
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: row.spo2, skinTemp: row.skinTemp,
-            isCalibrating: row.isCalibrating, isScored: row.isScored,
-            totalSleepTime: row.totalSleepTime, remTime: row.remTime, slowWaveTime: row.slowWaveTime,
-            respiratoryRate: row.respiratoryRate, sleepOnset: row.sleepOnset, sleepEnd: row.sleepEnd,
-            strain: row.strain, steps: row.steps, walkingSpeed: row.walkingSpeed, vo2Max: row.vo2Max, standHours: row.standHours,
-            isWorkday: row.isWorkday, hardwareChanged: row.hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: row.precedingDaytimeZeroStepHR, walkingHeartRate: row.walkingHeartRate,
-            heartRateRecovery: row.heartRateRecovery
-        )
+        row.replacingNightReadings(sleepRHR: sleepRHR, lnRMSSD: lnRMSSD, lnSDNN: lnSDNN)
     }
 }

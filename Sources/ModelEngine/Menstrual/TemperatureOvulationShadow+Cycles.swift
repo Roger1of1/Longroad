@@ -231,16 +231,8 @@ extension TemperatureOvulationShadow {
 extension FeatureRow {
     /// A copy with `labels` in place of the row's own, every other field the same (CY-1's counterfactual rows).
     func replacingLabels(_ labels: Set<ContextLabel>) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.labels = labels
+        return copy
     }
 }

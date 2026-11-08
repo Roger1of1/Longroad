@@ -53,62 +53,68 @@ import VitalsCore
 /// 累积（R-1-1；Task 0 已把阶段 1 的 `CycleSelection` / `DayBoundary` 改到这个模型）。
 /// 若实机验证第 0 项结果与 WHOOP 文档相反（极不可能），只改三处：本注释与图、`precedingDaytimeStrain` 的偏移
 ///（t−1 → t）、Task 0 的三个函数。字段与签名不动。
+///
+/// The stored properties are `public internal(set) var` (engines review E5, 8 November 2026): read-only outside ModelEngine as
+/// before, and every copy helper below is `var copy = self` with only its own fields assigned, so a field added later is carried by
+/// every copy without being listed there (it used to be ten hand-written field-by-field copies, where a new field with a default
+/// in the memberwise initializer could silently become nil). Coding is hand-written, so nothing on disk changes.
+/// `FeatureRowCopyTests` checks each helper against every stored property.
 public struct FeatureRow: Sendable, Equatable, Codable {
-    public let cycleID: CycleID
+    public internal(set) var cycleID: CycleID
     /// 周期开始时刻 = `cycle.start`，WHOOP 以主睡眠**入睡**时刻划界（见上图）。只用于日历特征（星期、月份），
     /// 不做算术；白天特征的日历日取 `sleepEnd`（规则 4）。
-    public let cycleStart: Date
+    public internal(set) var cycleStart: Date
     /// `cycle.timezone_offset`，秒。引擎内所有日历运算用 `Calendar.deterministic(offset:)` 带上它。
-    public let timezoneOffset: TimeInterval
+    public internal(set) var timezoneOffset: TimeInterval
     /// 由 Ingestion 层的 ContextLabeler 打的标签；急性层会在运行时追加 EXOGENOUS / TRANSIENT_IMMUNE（`adding(labels:)`）。
-    public let labels: Set<ContextLabel>
+    public internal(set) var labels: Set<ContextLabel>
 
     // recovery（清晨，周期开头那一夜醒来时打分）
     /// ln(rMSSD)，单位 ln(ms)。`hrv_rmssd_milli` 取自然对数；非正数视为缺失。
-    public let lnRMSSD: Double?
+    public internal(set) var lnRMSSD: Double?
     /// 睡眠期静息心率，bpm。
-    public let sleepRHR: Double?
+    public internal(set) var sleepRHR: Double?
     /// 百分比。
-    public let spo2: Double?
+    public internal(set) var spo2: Double?
     /// 皮温绝对值，°C。
-    public let skinTemp: Double?
+    public internal(set) var skinTemp: Double?
     /// `recovery.score.user_calibrating`。未打分时 false。
-    public let isCalibrating: Bool
+    public internal(set) var isCalibrating: Bool
     /// `recovery.score_state == SCORED`。规格 5.7：只有 SCORED 才入模。
-    public let isScored: Bool
+    public internal(set) var isScored: Bool
 
     // 主睡眠（周期开头那一夜；与上面的 recovery 同一夜）
     /// 秒。作为 DLM 特征时换成分钟（R-4-7，Task 6）。
-    public let totalSleepTime: TimeInterval?
-    public let remTime: TimeInterval?
-    public let slowWaveTime: TimeInterval?
+    public internal(set) var totalSleepTime: TimeInterval?
+    public internal(set) var remTime: TimeInterval?
+    public internal(set) var slowWaveTime: TimeInterval?
     /// rpm。
-    public let respiratoryRate: Double?
+    public internal(set) var respiratoryRate: Double?
     /// 主睡眠 start（= 本周期的 `cycleStart`）。
-    public let sleepOnset: Date?
+    public internal(set) var sleepOnset: Date?
     /// 主睡眠 end（= 醒来时刻，白天从这里开始）。
-    public let sleepEnd: Date?
+    public internal(set) var sleepEnd: Date?
 
     // 周期
     /// 该周期**自己那个白天**（本行 recovery 之后）的 strain。注意：作为协变量时用的是 `row[t−1].strain`
     /// （规则 2）。周期未打分时 nil。
-    public let strain: Double?
+    public internal(set) var strain: Double?
 
     // Apple 日聚合（白天窗：`sleepEnd` 到 `cycle.end`）
-    public let steps: Double?
+    public internal(set) var steps: Double?
     /// m/s，当日均值。
-    public let walkingSpeed: Double?
+    public internal(set) var walkingSpeed: Double?
     /// 仅当日有新估计时非 nil。
-    public let vo2Max: Double?
+    public internal(set) var vo2Max: Double?
     /// 小时（R-16-2）。
-    public let standHours: Double?
+    public internal(set) var standHours: Double?
 
     // 日历（阶段 4 Task 3，ModelEngine 2.4.0）
     /// 夜锚点日 D（`nightAnchorDate`，规则 4）是否工作日——规格 5.1 行为特征工作日二值项的来源
     ///（`CovariateBuilder.workdayIndicator`：true → 1，false → 0）。Ingestion 的 `FeatureRowBuilder` 按居住地假日表
     ///（`HolidayCalendar.dayKind`：调休上班日算工作日、法定假日算休息日）填；**nil = 旧规则**（D 为周一至周五），
     /// 与 2.3.0 逐位相同——测试直接构造的行、2.3.0 及以前编码的行都是 nil。与规格 5.2 的 WEEKEND 同源（那一个看 D + 1）。
-    public let isWorkday: Bool?
+    public internal(set) var isWorkday: Bool?
 
     // 设备（阶段 4 Task 4，ModelEngine 2.5.0）
     /// 本行是用户登记的 WHOOP 硬件更换后的第一行（规格 5.7）。Ingestion 的 `FeatureRowBuilder` 按设置里的更换日期标记：
@@ -118,27 +124,27 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 以最近一个标记行为下界（`HardwareChangeFloor`）。
     /// 缺省 false：测试直接构造的行、2.4.0 及以前编码的行（没有这个键）都是 false，
     /// 与 2.4.0 逐位相同。
-    public let hardwareChanged: Bool
+    public internal(set) var hardwareChanged: Bool
 
     // Apple 旧表（阶段 7 车道 I T38 第二部分，ModelEngine 2.16.0）
     /// 只有 SDNN 的表那一夜的 ln(SDNN)（`RecoveryRecord.hrvSDNN`，只在打分夜）：**只进坡度**——SWC 带在 `lnRMSSD` 为 nil 时读它
     ///（`swcHRV`），并把带的半宽下限提到 `EngineParameters.SWC.sdnnMinimumHalfWidth`；不进主滤波、长期层与急性层。
     /// WHOOP 与写 RMSSD 的表恒 nil（编码缺键，行摘要也不写它），与 2.15.0 逐位相同。
-    public let lnSDNN: Double?
+    public internal(set) var lnSDNN: Double?
 
     // 白天零步心率（阶段 7 Task 13，裁定 R-P7-38）
     /// 这一夜**之前**那个白天（上一周期的白天窗）的零步心率，bpm（`AppleDailyRecord.zeroStepHeartRate`，只在白天窗是单个清醒日时取）；
     /// 上一行是占位行或没有 Apple 日聚合时 nil（规格 4.4 不插值）。与 `precedingDaytimeStrain` 同一配对（夜 t 前的白天 = 周期 t − 1 的白天）。
     /// 只作辅助通道 `AuxiliaryChannel.daytimeRestingHeartRate`（辅助基线、门的变体）；WHOOP 单持或手表不记白天心率时恒 nil，编码缺键。
-    public let precedingDaytimeZeroStepHR: Double?
+    public internal(set) var precedingDaytimeZeroStepHR: Double?
 
     // 心肺适能长期通道（阶段 7 Task 18，审计第 12 项，ModelEngine 2.18.0）
     /// 这一周期白天窗的 Apple 步行平均心率，bpm（`AppleDailyRecord.walkingHeartRateAverage`，与 `vo2Max` 同一配对）；高温日
     ///（`AppleDailyRecord.maxWorkoutTemperatureCelsius` ≥ 30 °C）由 `FeatureRowBuilder` 置 nil（剔除）。**只进长期层**，低为好。
     /// 没有 Apple 日聚合或手表不记时 nil，编码缺键、行摘要不写。
-    public let walkingHeartRate: Double?
+    public internal(set) var walkingHeartRate: Double?
     /// 这一周期白天窗的一分钟心率恢复，bpm（`AppleDailyRecord.heartRateRecovery`，稀疏：只在有锻炼的日子）。**只进长期层**，高为好。
-    public let heartRateRecovery: Double?
+    public internal(set) var heartRateRecovery: Double?
 
     /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
     /// `isWorkday` 缺省 nil（旧规则）、`hardwareChanged` 缺省 false，阶段 4 之前的调用点不必改。
@@ -317,50 +323,25 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 返回并入了给定标签的副本，其余字段逐一相同（R-1-7）。Task 14 用它把急性层追加的
     /// EXOGENOUS / TRANSIENT_IMMUNE 并入行，再交给 `FeatureFilter`。并集语义：已有的标签不会被去掉。
     public func adding(labels newLabels: Set<ContextLabel>) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset,
-            labels: labels.union(newLabels),
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.labels = labels.union(newLabels)
+        return copy
     }
 
     /// 返回 `isWorkday` 换成给定值的副本，其余字段逐一相同（阶段 4 Task 3）。`FeatureRowBuilder` 先按周期落位、
     /// 再用行自己的 `nightAnchorDate` 查假日表后调它——锚点日只在 `nightAnchorDate` 一处算（R-1-13）。
     public func withWorkday(_ isWorkday: Bool?) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.isWorkday = isWorkday
+        return copy
     }
 
     /// 返回 `hardwareChanged` 换成给定值的副本，其余字段逐一相同（阶段 4 Task 4）。`FeatureRowBuilder` 建完整段行后，
     /// 按设置里的更换日期给「日期之后的第一行」调它。
     public func withHardwareChanged(_ hardwareChanged: Bool) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.hardwareChanged = hardwareChanged
+        return copy
     }
 
     /// 规格 5.7：`user_calibrating` 的夜只入滤波（×4 噪声），**不进任何检测器**——基线窗成员、CUSUM 喂入、
@@ -380,32 +361,26 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 换掉 strain 的副本（车道 I T33b，裁定 R-P7-I24）：只戴 Apple Watch 时 `FeatureRowBuilder` 把白天负荷（活动能量）填进 Apple 夜间来源
     /// 那一行的 strain 槽——TRAINING 标签、动作 D 的 P90 与（L1 时）回归块都按人的相对量读它，单位无关。
     public func withStrain(_ value: Double?) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: value, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.strain = value
+        return copy
     }
 
     /// 换掉夜前白天零步心率的副本（`FeatureRowBuilder` 按上一行的白天窗填；阶段 7 Task 13）。
     public func withPrecedingDaytimeZeroStepHR(_ value: Double?) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: value, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.precedingDaytimeZeroStepHR = value
+        return copy
+    }
+
+    /// The row with its three night readings replaced, every other field the same: DQ-1's counterfactual rows
+    /// (`Ingestion.AppleNightQualityShadow`) and the replay lab's injected level shifts (RD-2, `LevelShiftInjection`).
+    public func replacingNightReadings(sleepRHR: Double?, lnRMSSD: Double?, lnSDNN: Double?) -> FeatureRow {
+        var copy = self
+        copy.sleepRHR = sleepRHR
+        copy.lnRMSSD = lnRMSSD
+        copy.lnSDNN = lnSDNN
+        return copy
     }
 
     /// 检测器看到的行：`isDetectorEligible` 时是自身；否则四个清晨字段（lnRMSSD、sleepRHR、spo2、skinTemp）置 nil 的
@@ -413,17 +388,13 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// `EngineRunner` 第 4 步对当夜与前一夜都用它，`SWCBand` / `RobustBaseline` 直接看 `isDetectorEligible`。
     public var detectorRow: FeatureRow {
         guard !isDetectorEligible else { return self }
-        return FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: nil, sleepRHR: nil, spo2: nil, skinTemp: nil,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: nil,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        var copy = self
+        copy.lnRMSSD = nil
+        copy.sleepRHR = nil
+        copy.spo2 = nil
+        copy.skinTemp = nil
+        copy.lnSDNN = nil
+        return copy
     }
 
     /// 规格 5.6：慢波睡眠 <30 分钟的夜 HRV 观测噪声方差 ×4；规格 5.7：user_calibrating 再 ×4；可叠加为 ×16。
