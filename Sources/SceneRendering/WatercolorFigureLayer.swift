@@ -28,6 +28,8 @@ struct WatercolorFigureLayer: View {
     let poseSource: any FigurePoseSource
 
     @Environment(\.sceneFigurePreview) private var figurePreview
+    /// The picture this figure is drawn in (`FigurePicture`; Home sets one), for its moving requests.
+    @Environment(\.sceneFigurePicture) private var figurePicture
     /// The frame-pacing log (DEBUG launch argument `-DVFrameLog` only): the moving figure's draws are recorded in it.
     @Environment(\.sceneFrameLog) private var frameLog
     /// `canvas`, unless the app's DEBUG launch argument `-DVFigureRenderer metal` asks for the Metal path (`FigureMetalLayer`).
@@ -39,7 +41,7 @@ struct WatercolorFigureLayer: View {
             if let metal = FigureMetalLayer(
                 renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
                 actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale,
-                postureFreezeAt: figurePreview?.postureFreezeAt, fallback: { AnyView(canvasClock) }
+                postureFreezeAt: figurePreview?.postureFreezeAt, picture: figurePicture, fallback: { AnyView(canvasClock) }
             ) {
                 metal
             } else {
@@ -90,7 +92,7 @@ struct WatercolorFigureLayer: View {
         FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
             focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions,
-            postureFreezeAt: figurePreview?.postureFreezeAt, resumesHold: resumesHold
+            postureFreezeAt: figurePreview?.postureFreezeAt, resumesHold: resumesHold, picture: time == nil ? nil : figurePicture
         )
     }
 

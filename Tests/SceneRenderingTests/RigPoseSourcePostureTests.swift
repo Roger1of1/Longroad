@@ -137,6 +137,29 @@ struct RigPoseSourcePostureTests {
         }
     }
 
+    @Test("each picture its own posture state: one picture draws as before, two at once each draw what they draw alone")
+    func pictures() {
+        let script: [(Posture, Int)] = [(.walking, 45), (.reading, 90), (.walking, 60), (.standing, 90), (.walking, 45)]
+        func asked(_ posture: Posture, _ k: Int, _ picture: FigurePicture?) -> FigurePoseRequest {
+            var r = Self.request(posture: posture, time: Self.t0 + Double(k) / 30)
+            r.picture = picture
+            return r
+        }
+        let shared = Self.frames(RigPoseSource(triggers: .recommended), script)
+        let postures: [Posture] = script.flatMap { Array(repeating: $0.0, count: $0.1) }
+        let one = RigPoseSource(triggers: .recommended), own = FigurePicture()
+        #expect(postures.indices.map { one.pose(for: asked(postures[$0], $0, own)) } == shared, "a picture with its own state")
+        let lone = RigPoseSource(triggers: .recommended)
+        let reading: [FigurePose] = postures.indices.map { lone.pose(for: asked(.reading, $0, nil)) }
+        let two = RigPoseSource(triggers: .recommended), a = FigurePicture(), b = FigurePicture()
+        var first: [FigurePose] = [], second: [FigurePose] = []
+        for k in postures.indices {
+            first.append(two.pose(for: asked(postures[k], k, a)))
+            second.append(two.pose(for: asked(.reading, k, b)))
+        }
+        #expect(first == shared && second == reading, "two pictures at once, each as alone")
+    }
+
     @Test("a hand-over kept is no longer being found, so one evicted from the cache is found in the background again")
     func handoverMarks() throws {
         let clip = try #require(FigureActionClips.stretch)

@@ -67,6 +67,10 @@ import Synchronization
 /// - The caches keep the `rigCapacity`, `stretchCapacity`, `stillCapacity` and `stageCapacity` most recently used entries,
 ///   behind one lock: the protocol is `Sendable`, a walking pose takes a fraction of a millisecond and a stretching one about a
 ///   millisecond.
+/// - **Per picture** (`FigurePoseRequest.picture`, 8 November 2026): a moving request of a picture that has its own
+///   (`FigurePicture`, Home's) goes through that picture's own caches (`withCaches(for:)`, the `pictureCapacity` most recently
+///   used pictures kept), so its posture state is its own; one without, through the shared caches, as every picture did before.
+///   Stills always use the shared caches (a still is a function of its request).
 final class RigPoseSource: FigurePoseSource {
 
     /// How far a bending part's strip may stray from the lab's deformation (PSD px). 3 px: about 195 strips a pose for the
@@ -105,8 +109,13 @@ final class RigPoseSource: FigurePoseSource {
     let postures: FigurePostures
     /// Whether a posture change blends (false: it cuts, as before 3 November 2026).
     let blendsPostures: Bool
-    /// Behind one lock; the Metal path's mesh frames (`RigPoseSource+Mesh.swift`) go through the same caches.
+    /// Behind one lock; the Metal path's mesh frames (`RigPoseSource+Mesh.swift`) go through the same caches. The shared caches:
+    /// every still, and the moving frames of a picture without its own (`FigurePoseRequest.picture` nil).
     let caches = Mutex(Caches())
+    /// The moving frames' caches of each picture that has its own, the most recently used last.
+    let pictures = Mutex<[(picture: FigurePicture, caches: Caches)]>([])
+    /// How many pictures' caches are kept.
+    static let pictureCapacity = 4
 
     init(stretch: FigureClip? = FigureActionClips.stretch, triggers: FigureActionTriggers? = nil,
          postures: FigurePostures = .bundled, blendsPostures: Bool = true) {
@@ -116,12 +125,32 @@ final class RigPoseSource: FigurePoseSource {
         self.blendsPostures = blendsPostures
     }
 
-    /// Finds the stretch's hand-over for `parameters` (`Handover.find`, about 860 player steps) and keeps it, so the first frame
-    /// after a focus session's end finds it cached. The pose source calls it off the main thread on the first moving frame of a
-    /// walk; the result is the same wherever it is found, so the frames are too.
-    func prepareHandover(_ parameters: WalkParameters, clip: FigureClip) {
+    /// Finds the stretch's hand-over for `parameters` (`Handover.find`, about 860 player steps) and keeps it in `picture`'s caches,
+    /// so the first frame after a focus session's end finds it cached. The pose source calls it off the main thread on the first
+    /// moving frame of a walk; the result is the same wherever it is found, so the frames are too.
+    func prepareHandover(_ parameters: WalkParameters, clip: FigureClip, picture: FigurePicture? = nil) {
         let found: Handover? = Handover.find(parameters, clip: clip)
-        caches.withLock { $0.remember(found, parameters, clip: clip) }
+        withCaches(for: picture) { $0.remember(found, parameters, clip: clip) }
+    }
+
+    /// `body` on the caches of `picture`'s moving frames, under their lock: the shared caches for nil, else that picture's own,
+    /// made empty when it first asks (as the shared ones were when the source was made); the `pictureCapacity` most recently used
+    /// pictures are kept.
+    func withCaches<Result: Sendable>(for picture: FigurePicture?, _ body: (inout Caches) -> Result) -> Result {
+        guard let picture else { return caches.withLock { c -> Result in body(&c) } }
+        return pictures.withLock { list -> Result in
+            let index: Int
+            if let found = list.firstIndex(where: { $0.picture == picture }) {
+                index = found
+            } else {
+                list.append((picture, Caches()))
+                index = list.count - 1
+            }
+            let result: Result = body(&list[index].caches)
+            if index != list.count - 1 { list.append(list.remove(at: index)) }
+            if list.count > Self.pictureCapacity { list.removeFirst(list.count - Self.pictureCapacity) }
+            return result
+        }
     }
 
     /// Whether the hand-over for `parameters` and `clip` is known (tests).
@@ -157,9 +186,9 @@ final class RigPoseSource: FigurePoseSource {
     /// too: its `longSeated` cue plays only on a seated hold, so no frames are needed to count its time while reading is drawn.
     func isSettled(_ request: FigurePoseRequest) -> Bool {
         guard let time = request.time, time.isFinite else { return false }
-        if let actions = actions(for: request) { return caches.withLock { $0.isFrozen(actions) } }
+        if let actions = actions(for: request) { return withCaches(for: request.picture) { $0.isFrozen(actions) } }
         let source: Source = source(for: request)
-        return caches.withLock { $0.settles(source) }
+        return withCaches(for: request.picture) { $0.settles(source) }
     }
 
     /// A moving request's frame at `time`, as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshFrame`, the
@@ -173,20 +202,20 @@ final class RigPoseSource: FigurePoseSource {
             let seated: Bool = request.parameters.posture == .reading
             // A session that ends while the figure walks is the walk's stretch below, not a cue for the stage too.
             let walkStretches: Bool = stretch != nil && request.parameters.posture == .walking
-            caches.withLock {
+            withCaches(for: request.picture) {
                 $0.observe(time: time, focusEnd: request.focusEnd, seated: seated, walkStretches: walkStretches, triggers: triggers)
             }
         }
-        let walk: WalkParameters = Self.parameters(for: request)
+        let walk: WalkParameters = Self.parameters(for: request), picture: FigurePicture? = request.picture
         if let actions = actions(for: request) {
-            return caches.withLock { c -> (frame: Frame, settled: Bool) in
+            return withCaches(for: picture) { c -> (frame: Frame, settled: Bool) in
                 let frame: Frame = c.stageFrame(walk, actions, at: time)
                 return (frame, c.isFrozen(actions))
             }
         }
         let source: Source = source(for: request)
         let clip: FigureClip? = stretch, blends: Bool = blendsPostures, resumes: Bool = request.resumesHold
-        let (frame, settled, prepare) = caches.withLock { c -> (Frame, Bool, Bool) in
+        let (frame, settled, prepare) = withCaches(for: picture) { c -> (Frame, Bool, Bool) in
             let frame: Frame = c.movingFrame(source, at: time, blends: blends, resumes: resumes)
             let prepare: Bool = clip.map { c.needsHandover(walk, clip: $0) } ?? false
             return (frame, c.settles(source), prepare)
@@ -194,7 +223,7 @@ final class RigPoseSource: FigurePoseSource {
         if prepare, let clip {
             // The stretch's hand-over, found off the main thread long before the session ends (backlog: about 860 player
             // steps at once on the first focus-end frame otherwise).
-            Task.detached(priority: .utility) { [self] in self.prepareHandover(walk, clip: clip) }
+            Task.detached(priority: .utility) { [self] in self.prepareHandover(walk, clip: clip, picture: picture) }
         }
         return (frame, settled)
     }

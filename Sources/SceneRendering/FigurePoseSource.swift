@@ -26,6 +26,24 @@ struct FigurePoseRequest: Sendable, Equatable {
     /// (`SceneAnimationHold`), so it asked for no frames in between. The pose source then counts the pose drawn last as shown
     /// until this request, as though frames had come every 1/30 s: a posture change blends from it.
     var resumesHold: Bool = false
+    /// The picture this moving frame is drawn in (`sceneFigurePicture`), whose own posture state the pose source keeps; nil: the
+    /// one state shared by every picture without one. A still ignores it.
+    var picture: FigurePicture? = nil
+}
+
+/// Which picture a moving figure is drawn in (the environment's `sceneFigurePicture`; 8 November 2026, the integration review's
+/// F11). The pose source keeps each picture's own moving state (`RigPoseSource`: the posture it showed last, a posture change
+/// under way, its posture's stage, its walks and stretches), so two moving pictures at once (two windows on an iPad, a sheet over
+/// Home, a future screen) do not take each other's postures for changes: no blend between two pictures, no blend that never ends,
+/// no hold lost. Home sets one for its picture, open or locked, from a state that outlives the picture's own identity (which
+/// changes with every snapshot and session); without one (tests, previews, the widget's stills) a picture shares the one state
+/// every picture shared before.
+public struct FigurePicture: Hashable, Sendable {
+    let id: UUID
+
+    public init() {
+        id = UUID()
+    }
 }
 
 /// What a figure plays on a `FigureActionStage` (`RigPoseSource` keeps one for it): a DEBUG preview instead of the posture, or a

@@ -52,6 +52,9 @@ struct SceneScreenContent: View {
     @State private var endSheetAtFullHeight = false
     /// "See an example" is open over Home.
     @State private var showsExample = false
+    /// Home's picture, open or locked (`sceneFigurePicture`): its moving figure keeps its own posture state in the pose source, and
+    /// it outlives the picture's own identity, which changes with every snapshot and session (`HomePicture`).
+    @State private var figurePicture = FigurePicture()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -72,6 +75,7 @@ struct SceneScreenContent: View {
     var body: some View {
         // Only the page's picture: the sheets are presented from outside the cover modifier.
         let covered = page
+            .environment(\.sceneFigurePicture, figurePicture)
             .modifier(HomePictureCover(hidesPicture: sheetCover.hidesPicture))
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
         sheets(over: covered)

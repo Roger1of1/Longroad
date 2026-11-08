@@ -367,6 +367,7 @@ func check() -> Int32 {
     checkMeshPoses()
     checkHold()
     checkEnergy()
+    checkPictures()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -2014,6 +2015,57 @@ func checkHold() {
     expect(FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start.addingTimeInterval(60)) && asked == 1,
            "FigureHold: a settled frame after its segment holds")
     expect(!FigureHold.mayStop(settled: false, showsGround: false, travel: travel, at: start), "FigureHold: a moving pose does not hold")
+}
+
+/// Each picture's own posture state (`FigurePoseRequest.picture`, 8 November 2026): a picture with its own draws exactly what a
+/// picture without one draws alone (Home's frames unchanged: one picture through walking, reading, standing with the trigger
+/// table, a session's end with its stretch, resting), and two moving pictures at once no longer take each other's postures for
+/// changes: each draws what it draws alone, where with the shared state they blend into each other.
+func checkPictures() {
+    let script: [(Posture, Int, Double?)] = [(.walking, 60, nil), (.reading, 120, nil), (.walking, 90, nil), (.standing, 150, nil),
+                                             (.walking, 150, 16), (.resting, 90, 16)]
+    func asked(_ posture: Posture, _ k: Int, focusEnd: Double?, picture: FigurePicture?) -> FigurePoseRequest {
+        var r = request(sceneParameters(posture: posture), time: 3_000 + Double(k) / 30)
+        r.focusEnd = focusEnd.map { 3_000 + $0 }
+        r.picture = picture
+        return r
+    }
+    func alone(_ picture: FigurePicture?) -> [FigurePose] {
+        let source = RigPoseSource(triggers: .recommended)
+        var out: [FigurePose] = [], k = 0
+        for (posture, count, end) in script {
+            for _ in 0..<count {
+                out.append(source.pose(for: asked(posture, k, focusEnd: end, picture: picture)))
+                k += 1
+            }
+        }
+        return out
+    }
+    let shared = alone(nil)
+    expect(alone(FigurePicture()) == shared, "pictures: a picture with its own state draws what one without draws (\(shared.count) frames)")
+    // Two pictures at once: the script, and a reading figure beside it, asked at the same times.
+    func together(_ a: FigurePicture?, _ b: FigurePicture?) -> (a: [FigurePose], b: [FigurePose]) {
+        let source = RigPoseSource(triggers: .recommended)
+        var first: [FigurePose] = [], second: [FigurePose] = [], k = 0
+        for (posture, count, end) in script {
+            for _ in 0..<count {
+                first.append(source.pose(for: asked(posture, k, focusEnd: end, picture: a)))
+                second.append(source.pose(for: asked(.reading, k, focusEnd: nil, picture: b)))
+                k += 1
+            }
+        }
+        return (first, second)
+    }
+    let readingAlone: [FigurePose] = {
+        let source = RigPoseSource(triggers: .recommended)
+        return (0..<shared.count).map { source.pose(for: asked(.reading, $0, focusEnd: nil, picture: nil)) }
+    }()
+    let own = together(FigurePicture(), FigurePicture())
+    expect(own.a == shared && own.b == readingAlone, "pictures: two at once each draw what they draw alone")
+    let mixed = together(nil, nil)
+    let crossed = zip(mixed.a, shared).filter { $0 != $1 }.count + zip(mixed.b, readingAlone).filter { $0 != $1 }.count
+    expect(crossed > 0, "pictures: with the one shared state the two pictures blend into each other")
+    print("pictures: one picture's \(shared.count) frames as before; two at once each as alone (with the shared state \(crossed) frames would differ)")
 }
 
 /// The power and heat policy (`SceneEnergy`): Roger's cap with nothing to save, half of it under Low Power Mode or when seriously

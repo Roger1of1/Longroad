@@ -15,14 +15,17 @@ struct FigureMetalScene: Equatable {
     let actions: FigureActions?
     /// DEBUG: when a posture's clips stop (`FigurePoseRequest.postureFreezeAt`), or nil.
     let postureFreezeAt: Double?
+    /// The picture the figure is drawn in (`FigurePoseRequest.picture`), or nil.
+    let picture: FigurePicture?
     /// The layer's rect in the scene (points): everywhere the figure can draw (`PlaceholderLayout.figureReach`), grown to whole
     /// device pixels so that the drawable is exactly the layer's size.
     let reach: CGRect
 
     init(
         parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?, focusEnd: Date?,
-        actions: FigureActions?, pixelsPerPoint: CGFloat, postureFreezeAt: Double? = nil
+        actions: FigureActions?, pixelsPerPoint: CGFloat, postureFreezeAt: Double? = nil, picture: FigurePicture? = nil
     ) {
+        self.picture = picture
         self.parameters = parameters
         self.layout = layout
         self.travel = travel
@@ -64,7 +67,7 @@ struct FigureMetalScene: Equatable {
     func request(at time: Double) -> FigurePoseRequest {
         FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time, focusEnd: focusEnd, actions: actions,
-            postureFreezeAt: postureFreezeAt
+            postureFreezeAt: postureFreezeAt, picture: picture
         )
     }
 
@@ -123,7 +126,7 @@ struct FigureMetalLayer: View {
     init?(
         renderer: SceneFigureRenderer, parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?,
         focusEnd: Date?, actions: FigureActions?, silhouette: SceneColor?, poseSource: any FigurePoseSource, displayScale: CGFloat,
-        postureFreezeAt: Double? = nil, fallback: @escaping () -> AnyView = { AnyView(EmptyView()) }
+        postureFreezeAt: Double? = nil, picture: FigurePicture? = nil, fallback: @escaping () -> AnyView = { AnyView(EmptyView()) }
     ) {
         // The Release build's path, and every build's without the DEBUG switch: the first test, nothing else is computed.
         guard renderer == .metal else { return nil }
@@ -133,7 +136,7 @@ struct FigureMetalLayer: View {
         ), let meshSource = poseSource as? any FigureMeshPoseSource else { return nil }
         let scene = FigureMetalScene(
             parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd, actions: actions, pixelsPerPoint: displayScale,
-            postureFreezeAt: postureFreezeAt
+            postureFreezeAt: postureFreezeAt, picture: picture
         )
         self.scene = scene
         self.poseSource = meshSource
