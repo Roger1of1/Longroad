@@ -29,7 +29,7 @@ extension AppEnvironment {
     static func uiTest(
         _ scenario: UITestScenario, whoopAvailable: Bool, purchasesAvailable: Bool, now: @escaping @Sendable () -> Date = { Date() },
         calendar device: Calendar = .current
-    ) throws -> AppEnvironment {
+    ) async throws -> AppEnvironment {
         let calendar = CivilCalendar.gregorian(from: device)
         let run = UUID().uuidString
         let container = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-" + run, isDirectory: true)
@@ -70,9 +70,12 @@ extension AppEnvironment {
         Logger(subsystem: "com.longroad.app", category: "app-environment").notice(
             "UI 测试组合：\(scenario.rawValue, privacy: .public), WHOOP \(whoopAvailable, privacy: .public), purchases \(purchasesAvailable, privacy: .public)"
         )
+        // D4: off the main actor, as in `production`.
+        let store = await VitalsStore.makeOffMainActor(modelContainer: modelContainer)
+        reportStoreThread(store)
         return AppEnvironment(
             whoopAvailable: whoopAvailable,
-            store: VitalsStore(modelContainer: modelContainer),
+            store: store,
             health: HealthKitSource(querying: StubHealthQuerying(), calendar: calendar),
             healthStore: nil,
             whoop: whoopReader,

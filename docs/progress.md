@@ -265,6 +265,15 @@ docs) were traced through their callers; each fix below was checked against the 
     so the handler is answered within its 20 s and the unlock trigger settles. Background delivery is still (re-)enabled only
     once a hub exists, after the queries (HK-2's order). The foreground path is unchanged: `start` executes the queries itself
     when the launch did not. Device: field check 76, rewritten for it (unlocked and locked).
+  - **D4, the store actor off the main thread (`VitalsStore+Executor.swift`).** The code shows the premise: the composition root
+    is `@MainActor` and created the store there, and SwiftData is widely reported to run a `@ModelActor` made on the main thread
+    on the main queue. The store is now made in a detached task (`VitalsStore.makeOffMainActor`, production and the UI-test
+    composition); `AppEnvironment.shared()` became `async`, with one shared build for concurrent callers (the root view, a
+    HealthKit delivery at launch, a BGTask, an intent). Same container, same store, same results. The check: DEBUG builds log a
+    fault when `executesOnMainThread()` is true, and `StoreExecutorThreadTests` (macOS) asserts the detached store runs off the
+    main thread and records, as a known issue, whether a store made on the main actor runs on it (so the Mac round shows
+    SwiftData's behaviour). Not a precondition: a trap would also hit tests that make stores on the main actor. Linux can only
+    type-check this (no SwiftData); whether the old store really ran on the main thread is the Mac round's answer.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

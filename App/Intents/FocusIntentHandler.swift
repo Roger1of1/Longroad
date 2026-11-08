@@ -93,16 +93,16 @@ enum FocusIntentHandler {
     /// 不许开新会话的原因：权益没放行 → `.locked`；放行了却还不许（删除在做）→ `.appUnavailable`；许开 → nil。
     /// 组合根拿不到时返回 nil，交给执行入口按原样报错。
     private static func startRefusal() async -> FocusIntentError? {
-        guard let environment = try? AppEnvironment.shared() else { return nil }
+        guard let environment = try? await AppEnvironment.shared() else { return nil }
         if await environment.allowsNewFocusSessions() { return nil }
         return await environment.entitlementAdmitsPipelines() ? .appUnavailable : .locked
     }
 
     /// 组合根 → 执行入口。准备 = `prepareForIntent`（不申请权限、不结算、不刷新场景；前台正在等授权页时先等它）。
-    private static func execution(forShortcut: Bool = false) throws -> FocusIntentExecution<FocusSessionService> {
+    private static func execution(forShortcut: Bool = false) async throws -> FocusIntentExecution<FocusSessionService> {
         let environment: AppEnvironment
         do {
-            environment = try AppEnvironment.shared()
+            environment = try await AppEnvironment.shared()
         } catch {
             logger.error("专注 intent 拿不到组合根：\(String(describing: error), privacy: .public)")
             if forShortcut { throw FocusIntentError.appUnavailable }

@@ -90,25 +90,53 @@ final class AppEnvironment {
 
     /// 进程内唯一实例：前台 `.task` 与 BGTask 处理器都经这里拿，谁先到谁建（BG 唤醒时 UI 场景可能根本不存在）。
     private static var sharedInstance: AppEnvironment?
+    /// The build in flight (D4, 8 November 2026): building awaits the store's creation off the main actor, so a caller that
+    /// arrives meanwhile (the root view's `.task`, a HealthKit delivery at launch, a BGTask) waits for the same build.
+    private static var sharedBuild: Task<AppEnvironment, any Error>?
 
     /// 进程内唯一实例。只做不碰 HealthKit 的装配与解锁监听；建不起来（App Group 缺失）抛错且不缓存失败，下一次调用重试。
-    static func shared() throws -> AppEnvironment {
+    /// Concurrent callers share one build (`sharedBuild`); a failed build is forgotten, so the next call tries again.
+    static func shared() async throws -> AppEnvironment {
         if let sharedInstance { return sharedInstance }
+        if let sharedBuild { return try await sharedBuild.value }
+        let build = Task { try await makeShared() }
+        sharedBuild = build
+        defer { sharedBuild = nil }
+        return try await build.value
+    }
+
+    /// `shared()`'s one build.
+    private static func makeShared() async throws -> AppEnvironment {
         // The build variant (public, beta or internal) is read here, once, and passed down as plain Bools (`BuildVariant`).
         let whoopAvailable = BuildVariant.whoopAvailable
         let purchasesAvailable = BuildVariant.purchasesAvailable
+        let built: AppEnvironment
         #if DEBUG
-        let built = try UITestScenario.current.map {
-            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
-        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+        if let scenario = UITestScenario.current {
+            built = try await uiTest(scenario, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+        } else {
+            built = try await production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+        }
         #else
-        let built = try production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+        built = try await production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
         sharedInstance = built
         return built
     }
+
+    #if DEBUG
+    /// D4: logs a fault when the store's work runs on the main thread (`VitalsStore.makeOffMainActor` should prevent it; DEBUG
+    /// builds only, so a device run in Xcode shows it in the console).
+    static func reportStoreThread(_ store: VitalsStore) {
+        Task.detached {
+            guard await store.executesOnMainThread() else { return }
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
+                .fault("VitalsStore's work runs on the main thread: every store call blocks the UI (D4)")
+        }
+    }
+    #endif
 
     /// WHOOP is part of this build (public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md): false in the
     /// public build (Release), true in the Internal and Debug builds (`BuildVariant`). When false the WHOOP slots below hold
@@ -439,7 +467,7 @@ final class AppEnvironment {
         purchasesAvailable: Bool,
         now: @escaping @Sendable () -> Date = { Date() },
         calendar device: Calendar = .current
-    ) throws -> AppEnvironment {
+    ) async throws -> AppEnvironment {
         let calendar = CivilCalendar.gregorian(from: device)
         // 三步：容器 URL → 专用子目录（目录级排除 iCloud 备份）→ 开库 → 主文件与 WAL/SHM 逐文件补一道。
         // 逐文件那一步放在开库之后：文件在 `container(at:)` 之前还不存在，`excludeFromBackup(at:)` 对不存在的
@@ -457,6 +485,11 @@ final class AppEnvironment {
         guard let groupDefaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else {
             throw AppEnvironmentError.appGroupDefaultsUnavailable(identifier: VitalsSchema.appGroupIdentifier)
         }
+        // D4: the store actor is created off the main actor, so its work does not run on the main thread (`VitalsStore+Executor`).
+        let store = await VitalsStore.makeOffMainActor(modelContainer: container)
+        #if DEBUG
+        reportStoreThread(store)
+        #endif
 
         // The process's one store, the HealthKit observers' too (they are executed at launch, before this runs: D1).
         let healthStore = HealthObserverAdapter.processStore
@@ -492,7 +525,7 @@ final class AppEnvironment {
             : WhoopUnavailable.RevokeTransport()
         return AppEnvironment(
             whoopAvailable: whoopAvailable,
-            store: VitalsStore(modelContainer: container),
+            store: store,
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
             healthStore: availableHealthStore,
             whoop: whoopReader,
@@ -1116,7 +1149,7 @@ final class AppEnvironment {
     static func healthObserverDelivered(_ identifier: String) async {
         let environment: AppEnvironment
         do {
-            environment = try shared()
+            environment = try await shared()
         } catch {
             Logger(subsystem: "com.longroad.app", category: "app-environment")
                 .error("HealthKit 交付到达时组合根启动失败：\(String(describing: error), privacy: .public)")
