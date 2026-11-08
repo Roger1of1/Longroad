@@ -84,7 +84,7 @@ struct ExampleHomeScreen: View {
         )
         return HomePage(
             model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, homeLayout: { date in layout(at: date, of: shown) },
-            refreshInterval: SceneScreenModel.reloadInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+            notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
             mentionsWhoop: false, noted: nil, actions: actions, example: chrome
         )
         .modifier(HomePictureCover(hidesPicture: detail != nil))

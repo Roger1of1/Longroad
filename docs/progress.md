@@ -281,6 +281,18 @@ docs) were traced through their callers; each fix below was checked against the 
     the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
     sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
     `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
+  - **U5, only the timer rides the second.** In a session Home rebuilt its verdict card, the open Notes entries and the footer
+    every second, each time resolving the chrome (which built the full scene parameters for the subtitle) and scanning the
+    reports; the locked Home built its frame in two timelines a second. Now Home's text (the verdict card, Notes, the locked
+    session card, the footer) runs on one schedule, the picture's moments merged with the session's boundaries (each stretch's
+    start and end, the timeout: `FocusPanelState.boundaries(of:)`, `Sources/AppPresentation/Focus/FocusPanelState.swift:39–54`;
+    `MergedMoments`, `Sources/AppPresentation/Focus/MergedMoments.swift`; `HomeTextSchedule` and `HomeTextTimeline`,
+    `App/Home/HomeTextSchedule.swift`; used at `App/Home/HomePage.swift:140, 185, 497, 516`), and only the session entry's timer
+    shape and progress word tick every second (`App/Focus/SessionEntry.swift:52–62, 104–112`). The locked Home builds one frame
+    per moment for its session card, lock card and example link (`HomePage.swift:516–545`); `refreshInterval` and the DEBUG
+    `hasDebugSession` are gone. The chrome takes the subtitle alone (`SceneTimelineBuilder.subtitle(at:snapshot:)`, made public,
+    output unchanged; `SceneScreenModel.swift:135–137`). Tests (Mac): `FocusPanelStateTests.boundariesHoldThePanel`,
+    `.mergedMoments`. Nothing on screen should change.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

@@ -73,8 +73,6 @@ struct HomePage: View {
     let homeFrame: (Date) -> HomeFrame
     /// The footer's part of it alone (`SceneScreenContent.homeLayout(at:)`).
     let homeLayout: (Date) -> HomeLayout.Layout
-    /// 会话中每秒刷新（会话条目的计时形状），否则每分钟（读数的记录时刻、天气的剩余时长；条目另按画的时刻表，见 `entriesTimeline`）。
-    let refreshInterval: TimeInterval
     /// The Notes section is open.
     let notesExpanded: Bool
     let bodyAgeRevealed: Bool
@@ -139,8 +137,8 @@ struct HomePage: View {
             if let example {
                 ExampleHomeFooter(chrome: example)
             } else {
-                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                    HomeFooter(layout: homeLayout(context.date), actions: actions)
+                HomeTextTimeline(model: model, restarts: false) { date in
+                    HomeFooter(layout: homeLayout(date), actions: actions)
                 }
             }
         }
@@ -177,23 +175,15 @@ struct HomePage: View {
         .scrollIndicators(.hidden)
     }
 
-    /// 会话条目与读数条目的时刻表：会话中每秒（计时形状）；空闲时与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），
-    /// 换天气的那一刻天气条目与画一起换，不按自己的一分钟晚到最多一分钟。身份同画（`SceneScheduleIdentity`: its moments and the
-    /// session, so a refresh keeps the section, and VoiceOver's focus in it).
+    /// 会话条目与读数条目的时刻表：与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），换天气的那一刻天气条目与画一起换，
+    /// 不按自己的一分钟晚到最多一分钟; in a session with the session's boundaries too (`HomeTextSchedule`), while the entry's
+    /// timer shape and progress word tick every second by themselves (`SessionEntry`). 身份同画（`SceneScheduleIdentity`: its
+    /// moments and the session, so a refresh keeps the section, and VoiceOver's focus in it).
     /// The verdict line is read on the same schedule (the evening subtitle at 20:00 and the trial's last day land on scheduled
-    /// moments; in a session every second covers them), so the verdict's piece and what is on it change together.
-    @ViewBuilder
+    /// moments), so the verdict's piece and what is on it change together.
     private var entriesTimeline: some View {
-        if refreshInterval < SceneRenderingConstants.Animation.parameterRefreshInterval {
-            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                homeBody(at: context.date)
-            }
-        } else {
-            let drawn: SceneSnapshot? = model.drawnSnapshot
-            TimelineView(SceneSchedule(snapshot: drawn)) { context in
-                homeBody(at: context.date)
-            }
-            .id(model.sceneScheduleIdentity(drawn: drawn))
+        HomeTextTimeline(model: model) { date in
+            homeBody(at: date)
         }
     }
 
@@ -489,7 +479,6 @@ struct LockedHomePage: View {
     let homeFrame: (Date) -> HomeFrame
     /// The footer's part of it alone (`SceneScreenContent.homeLayout(at:)`).
     let homeLayout: (Date) -> HomeLayout.Layout
-    let refreshInterval: TimeInterval
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
@@ -505,8 +494,8 @@ struct LockedHomePage: View {
         // The footer below the scroll view, as on the open Home (`HomePage.page`).
         VStack(spacing: 0) {
             scroll
-            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                HomeFooter(layout: homeLayout(context.date), actions: actions)
+            HomeTextTimeline(model: model, restarts: false) { date in
+                HomeFooter(layout: homeLayout(date), actions: actions)
             }
         }
     }
@@ -523,28 +512,34 @@ struct LockedHomePage: View {
                 .accessibilityLabel(Text("locked.scene"))
                 .accessibilityIdentifier(AccessibilityID.Scene.canvas)
                 .padding(.horizontal, HomePicture.horizontalInset)
-                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                    LockedSession(state: homeFrame(context.date), mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
-                }
-                LockCard(
-                    reason: reason, since: model.lockedSince, isRestoring: model.isRestoring, restoreFailure: model.restoreFailure,
-                    onPrimary: openPaywallFromCard, onRestore: restore, onIncluded: openIncludedFromCard, onSettings: actions.openSettings
-                )
-                // 12 pt under the picture's frame (or the session's card), as Home's cards keep (D-UI-15 v3).
-                .padding(.top, NotebookMetrics.pieceSpacing)
-                // A locked Home that never had a picture (the trial skipped in onboarding) still offers the example, on the pad
-                // under the lock card (`ExampleEntry`).
-                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                    if homeFrame(context.date).offersExample {
-                        ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
-                            .padding(.leading, NotebookMetrics.textLeading - 6)
-                            .padding(.top, NotebookMetrics.pieceSpacing)
-                    }
+                // One frame per scheduled moment for the session card and the example link (UI review U5, 8 November 2026).
+                HomeTextTimeline(model: model) { date in
+                    lockedBody(state: homeFrame(date))
                 }
             }
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// The session card (during a session), the lock card and, for a Home that never had a picture, the example link.
+    private func lockedBody(state: HomeFrame) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            LockedSession(state: state, mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
+            LockCard(
+                reason: reason, since: model.lockedSince, isRestoring: model.isRestoring, restoreFailure: model.restoreFailure,
+                onPrimary: openPaywallFromCard, onRestore: restore, onIncluded: openIncludedFromCard, onSettings: actions.openSettings
+            )
+            // 12 pt under the picture's frame (or the session's card), as Home's cards keep (D-UI-15 v3).
+            .padding(.top, NotebookMetrics.pieceSpacing)
+            // A locked Home that never had a picture (the trial skipped in onboarding) still offers the example, on the pad
+            // under the lock card (`ExampleEntry`).
+            if state.offersExample {
+                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
+                    .padding(.leading, NotebookMetrics.textLeading - 6)
+                    .padding(.top, NotebookMetrics.pieceSpacing)
+            }
+        }
     }
 }
 

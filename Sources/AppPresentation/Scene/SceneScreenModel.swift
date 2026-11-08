@@ -132,7 +132,9 @@ public final class SceneScreenModel {
             needsProfile: healthPort.needsProfile,
             backfillPhase: backfillProgress?.phase,
             hasSettledSnapshot: hasSettledSnapshot,
-            subtitle: snapshot.map { SceneTimelineBuilder.parameters(at: date, snapshot: $0).subtitle } ?? ""
+            // The subtitle alone (`SceneTimelineBuilder.subtitle`), not the full parameters it is part of: the chrome is read for
+            // every frame of Home's text (UI review U5, 8 November 2026).
+            subtitle: snapshot.map { SceneTimelineBuilder.subtitle(at: date, snapshot: $0) } ?? ""
         )
     }
 
@@ -202,6 +204,11 @@ public final class SceneScreenModel {
 
     public var isSessionActive: Bool {
         session.map { !$0.isEnded } ?? false
+    }
+
+    /// The moments the session entry changes its stretch (`FocusPanelState.boundaries(of:)`); none without a session.
+    public var sessionBoundaries: [Date] {
+        session.map(FocusPanelState.boundaries(of:)) ?? []
     }
 
     /// 锁定卡上的时刻（「ended Thu, Oct 9」「refunded …」）：试用结束的时刻、购买撤销的时刻；从没试用过、放行或未判定为 nil。

@@ -179,7 +179,7 @@ struct SceneScreenContent: View {
         if let reason = lockReason {
             LockedHomePage(
                 model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                refreshInterval: refreshInterval, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
                 restore: { Task { await model.restorePurchases() } },
                 openPaywallFromScene: { openSheet { model.requestPaywall(from: .sceneTap) } },
                 openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
@@ -188,7 +188,7 @@ struct SceneScreenContent: View {
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                refreshInterval: refreshInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+                notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
                 mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
             )
         }
@@ -210,11 +210,6 @@ struct SceneScreenContent: View {
         if DebugLaunchScreen.current == .locked, environment.purchasesAvailable { return .trialEnded }
         #endif
         return nil
-    }
-
-    /// 会话中每秒刷新（计时形状），否则每分钟。
-    private var refreshInterval: TimeInterval {
-        model.isSessionActive || hasDebugSession ? 1 : 60
     }
 
     /// 夜间来源是 WHOOP（运动那一句才提 WHOOP）。
@@ -239,7 +234,7 @@ struct SceneScreenContent: View {
         )
     }
 
-    /// The footer's layout alone (`HomeFooter`, redrawn every second in a session): the access and the session's stage, without
+    /// The footer's layout alone (`HomeFooter`, on Home's text schedule, `HomeTextSchedule`): the access and the session's stage, without
     /// the readouts and the summary the rest of the frame reads.
     private func homeLayout(at scheduled: Date) -> HomeLayout.Layout {
         let date: Date = max(scheduled, environment.now())
@@ -306,14 +301,6 @@ struct SceneScreenContent: View {
         if let sample = DebugLaunchScreen.current?.samplePanel(at: date) { return sample }
         #endif
         return model.panel(at: date, under: chrome)
-    }
-
-    private var hasDebugSession: Bool {
-        #if DEBUG
-        DebugLaunchScreen.current?.samplePanel(at: environment.now()) != nil
-        #else
-        false
-        #endif
     }
 
     // MARK: - 动作

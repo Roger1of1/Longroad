@@ -36,6 +36,22 @@ public struct FocusPanelState: Sendable, Equatable {
         )
     }
 
+    /// The moments at which the panel of `session` can change other than by its timer and progress word (`bucket`): each planned
+    /// stretch's start and end, the session's timeout and its end. Between two of them `make(session:at:)` gives the same stage,
+    /// interval, walk-break rating and next walk. Home reads its text on them (`HomeTextSchedule`), and ticks only the timer shape
+    /// and the progress word every second (UI review U5, 8 November 2026). Ascending, each moment once.
+    public static func boundaries(of session: FocusSessionState) -> [Date] {
+        var moments: Set<Date> = [session.timeoutDate]
+        for segment in session.plannedSegments {
+            moments.insert(segment.start)
+            moments.insert(segment.end)
+        }
+        if let end = session.end {
+            moments.insert(end)
+        }
+        return moments.sorted()
+    }
+
     /// 同一面板去掉分段自评条（设置里关掉了自评，或这一条已经点过）。
     public var withoutSegmentRating: FocusPanelState {
         FocusPanelState(progress: progress, bucket: bucket, segmentRating: nil, nextWalkMinutes: nextWalkMinutes)
