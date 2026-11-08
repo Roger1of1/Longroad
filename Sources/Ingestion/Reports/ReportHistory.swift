@@ -48,7 +48,7 @@ public struct ReportHistory: Sendable {
             sleeps: try await store.sleeps(from: .distantPast, to: .distantFuture),
             appleDailies: try await store.appleDailies(from: .distantPast, to: .distantFuture),
             settlements: try await store.settlements(from: .distantPast, to: .distantFuture),
-            outputs: DailyReportAssembler.latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind)),
+            outputs: try await latestOutputs(store: store),
             workouts: try await store.whoopWorkouts(from: .distantPast, to: .distantFuture),
             journalTags: try await store.journalTags(from: .distantPast, to: .distantFuture),
             appleHRVSampleCounts: Dictionary(
@@ -56,5 +56,20 @@ public struct ReportHistory: Sendable {
                 uniquingKeysWith: { _, later in later }
             )
         )
+    }
+
+    /// Each cycle's last decodable `engineRun` output, as `DailyReportAssembler.latestOutputs` over every `engineRun` gives it, read
+    /// without loading every copy (D7, 8 November 2026): the newest event of each cycle first (`latestEventPerCycle`, which
+    /// reads the older copies' cycles and times only); a cycle whose newest event does not decode has all its events read, so
+    /// its last decodable one is found as before.
+    static func latestOutputs(store: VitalsStore) async throws -> [CycleID: DailyEngineOutput] {
+        let kind = EngineService.engineRunEventKind
+        let newest = try await store.latestEventPerCycle(kind: kind)
+        var outputs = DailyReportAssembler.latestOutputs(in: newest)
+        let undecoded = Set(newest.map(\.cycleID)).subtracting(outputs.keys.map(\.rawValue))
+        guard !undecoded.isEmpty else { return outputs }
+        let earlier = DailyReportAssembler.latestOutputs(in: try await store.events(kind: kind, cycleIDs: undecoded))
+        outputs.merge(earlier) { newer, _ in newer }
+        return outputs
     }
 }

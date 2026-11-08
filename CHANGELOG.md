@@ -106,7 +106,8 @@ and "RD-1".
   answered on a background launch, locked or not (the observers run from launch, through an app delegate); the store's work no
   longer runs on the main thread (the store is created off the main actor); the widget is reloaded before the forecast record
   and its calibration shadow, which now reads the stored forecasts once a month of history instead of once per answer; the
-  body-age page, the weekly digest and the wellness export no longer read and decode every engine run ever stored.
+  body-age page, the weekly digest and the wellness export no longer read and decode every engine run ever stored; the report
+  rebuild after an engine update reads each day's latest engine run only and writes every revision in one step.
 
 ### Changed outputs
 

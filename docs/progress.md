@@ -287,6 +287,15 @@ docs) were traced through their callers; each fix below was checked against the 
     without a snapshot). `latestOutputs` walks newest first and skips a cycle once one of its events decodes: about one decode
     per cycle instead of every replay's copy, the same last decodable output per cycle (every `engineRun` is stored on its
     output's cycle). Tests (macOS): `EventLogTests.batchedCycleQueriesMatchTheWholeKind`, `LatestOutputsTests`.
+  - **D7, the report rebuild after an upgrade (`InsightsService.recomputeOutdatedHistory`).** The latest `engineRun` per cycle
+    is read without loading the older copies (`VitalsStore.latestEventPerCycle`: cycles and times first, then only the chosen
+    rows' details; a cycle whose newest one does not decode has all its events read, as before), and every revision goes in
+    one store call (`appendEvents(cycleIDs:reading:at:decide:)`: one batched read of the two report kinds, one save) instead
+    of one call, one table scan and one save per cycle (about 1,100 at three years). The decisions are the old loop's
+    (`rebuiltRevisions`: day order, the "still outdated" guard inside the store's step, stickiness, the readiness context
+    carrying each revision as it reads back, today's report last). One difference: a failure now writes no revision rather
+    than those before it; the next settlement retries, as before. Tests (macOS): `EventLogTests.latestEventPerCycleMatchesTheFullRead`,
+    `multiCycleAppend`, and the existing upgrade tests (`InsightsServiceTests`, `Phase7EndToEndTests`, `DailyReportSettlementTests`).
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
