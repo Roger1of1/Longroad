@@ -634,39 +634,64 @@ public actor VitalsStore {
     }
 
     /// 某一种事件里周期号在 `cycleIDs` 之内的那些，按记录时刻升序（阶段 4b 收口尾项：`EngineService` 落每日降级前查这次要写的几个周期
-    /// 已记过哪些 key，日常只有两三个周期）。空集合不查库。周期多（没有快照的全量重放）时整种读出再按周期号筛，结果相同。
+    /// 已记过哪些 key，日常只有两三个周期）。空集合不查库。More cycles than one query takes (a full replay without a snapshot, the
+    /// body-age page's 209 cycles): one query per batch of `eventCycleFilterLimit` (D6, 8 November 2026; it used to read the
+    /// whole kind and filter), merged in recording order (`mergedInRecordingOrder`). Each cycle's events come from one query, in
+    /// the order they always had.
     public func events(kind: String, cycleIDs: Set<String>) throws -> [EventLogSnapshot] {
         guard !cycleIDs.isEmpty else { return [] }
-        guard cycleIDs.count <= Self.eventCycleFilterLimit else {
-            return try events(kind: kind).filter { cycleIDs.contains($0.cycleID) }
+        var batches: [[EventLogSnapshot]] = []
+        for ids in Self.cycleBatches(cycleIDs) {
+            let descriptor = FetchDescriptor<EventLogEntry>(
+                predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) },
+                sortBy: [SortDescriptor(\.recordedAt)]
+            )
+            batches.append(try modelContext.fetch(descriptor).map { EventLogSnapshot($0) })
         }
-        let ids = cycleIDs.sorted()
-        let descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) },
-            sortBy: [SortDescriptor(\.recordedAt)]
-        )
-        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
+        return Self.mergedInRecordingOrder(batches)
     }
 
     /// `events(kind:cycleIDs:)` limited to the events recorded at or after `since`, in recording order (29 October 2026).
     /// A reader that wants "the events of a window" asks by the window's cycles: a full replay stamps every day's `engineRun`
     /// with its own time, so a filter on the recording time alone returns the whole history for months afterwards. More
-    /// cycles than one query takes: the events recorded since `since`, filtered by cycle (the same result).
+    /// cycles than one query takes: one query per batch, as above (D6; it used to read every event recorded since `since`).
     public func events(kind: String, cycleIDs: Set<String>, recordedSince since: Date) throws -> [EventLogSnapshot] {
         guard !cycleIDs.isEmpty else { return [] }
-        guard cycleIDs.count <= Self.eventCycleFilterLimit else {
-            return try events(kind: kind, from: since, to: .distantFuture).filter { cycleIDs.contains($0.cycleID) }
+        var batches: [[EventLogSnapshot]] = []
+        for ids in Self.cycleBatches(cycleIDs) {
+            let descriptor = FetchDescriptor<EventLogEntry>(
+                predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) && $0.recordedAt >= since },
+                sortBy: [SortDescriptor(\.recordedAt)]
+            )
+            batches.append(try modelContext.fetch(descriptor).map { EventLogSnapshot($0) })
         }
-        let ids = cycleIDs.sorted()
-        let descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) && $0.recordedAt >= since },
-            sortBy: [SortDescriptor(\.recordedAt)]
-        )
-        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
+        return Self.mergedInRecordingOrder(batches)
     }
 
-    /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限；更多时整种读出再筛（不让一条查询带上千个参数）。
+    /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限（不让一条查询带上千个参数）；更多时分批查（D6）。
     static let eventCycleFilterLimit = 200
+
+    /// `cycleIDs` sorted and cut into batches of at most `eventCycleFilterLimit` (one batch, the common case, when they fit).
+    static func cycleBatches(_ cycleIDs: Set<String>) -> [[String]] {
+        let sorted = cycleIDs.sorted()
+        return stride(from: 0, to: sorted.count, by: eventCycleFilterLimit).map {
+            Array(sorted[$0..<min($0 + eventCycleFilterLimit, sorted.count)])
+        }
+    }
+
+    /// Batches that are each in recording order, merged into one list in recording order. One batch is returned as it is; with
+    /// several, the merge is stable (equal recording times keep their batch's order, then the batches' order), so every cycle's
+    /// events, which all come from one batch, keep the order its query gave them.
+    static func mergedInRecordingOrder(_ batches: [[EventLogSnapshot]]) -> [EventLogSnapshot] {
+        guard batches.count > 1 else { return batches.first ?? [] }
+        let flattened = Array(batches.joined())
+        let order = flattened.indices.sorted { lhs, rhs in
+            let left = flattened[lhs].recordedAt
+            let right = flattened[rhs].recordedAt
+            return left != right ? left < right : lhs < rhs
+        }
+        return order.map { flattened[$0] }
+    }
 
     /// 最近 `limit` 条事件（不分种类），按记录时刻**降序**（最新在前）。阶段 3 Task 15 调试页用（实机验证第 0 项）：
     /// 只取前 `limit` 行，不整表读。`limit ≤ 0` 返回空数组。

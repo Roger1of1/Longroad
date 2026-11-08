@@ -281,6 +281,12 @@ docs) were traced through their callers; each fix below was checked against the 
     the report-shown mark (`recordAfterSnapshot`; same writes, same times, same fence), so the shadow's first computation in a
     process or week no longer delays the reload; the session refresh, which never reloads, writes them at once as before.
     Tests (macOS): `SceneServiceForecastTests.reloadBeforeIssuedForecast`.
+  - **D6, cycle-ID lookups and the latest `engineRun` (`VitalsStore`, `DailyReportAssembler.latestOutputs`).** More than 200
+    cycles are now read in batches of 200 (`cycleBatches`, merged stably in recording order: each cycle's events come from one
+    query) instead of reading the whole kind (the body-age page's 209 cycles, the weekly digest, the wellness export, a replay
+    without a snapshot). `latestOutputs` walks newest first and skips a cycle once one of its events decodes: about one decode
+    per cycle instead of every replay's copy, the same last decodable output per cycle (every `engineRun` is stored on its
+    output's cycle). Tests (macOS): `EventLogTests.batchedCycleQueriesMatchTheWholeKind`, `LatestOutputsTests`.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
