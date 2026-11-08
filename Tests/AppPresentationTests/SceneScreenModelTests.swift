@@ -248,21 +248,24 @@ struct SceneScreenModelTests {
         #expect(h.model.landing == first)
         #expect(h.scene.pendingLanding == nil, "取走了")
 
-        await h.model.landingFeedback(useful: true)
-        await h.model.landingFeedback(useful: false)
+        await h.model.landingFeedback(useful: true, for: "weekly.2800")
+        await h.model.landingFeedback(useful: false, for: "weekly.2800")
         #expect(h.scene.feedback.map { $0.notificationID } == ["weekly.2800"])
         #expect(h.scene.feedback.map { $0.useful } == [true])
         #expect(h.model.landing == nil)
 
         h.scene.pendingLanding = Self.landing("acute.2026-09-20")
         await h.model.load()
-        await h.model.landingFeedback(useful: false)
+        await h.model.landingFeedback(useful: false, for: "acute.2026-09-20")
         #expect(h.scene.feedback.map { $0.notificationID } == ["weekly.2800", "acute.2026-09-20"])
         #expect(h.scene.feedback.map { $0.useful } == [true, false])
 
         h.scene.pendingLanding = Self.landing("weekly.2801")
         await h.model.load()
         #expect(h.model.landing?.notificationID == "weekly.2801")
+        // A late answer from the card of a notification this one replaced (UI review U10): dropped, not recorded under this one.
+        await h.model.landingFeedback(useful: true, for: "acute.2026-09-20")
+        #expect(h.model.landing?.notificationID == "weekly.2801" && h.scene.feedback.count == 2)
         h.model.dismissLanding()
         #expect(h.model.landing == nil)
         #expect(h.scene.feedback.count == 2, "关闭不记")

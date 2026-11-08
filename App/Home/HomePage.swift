@@ -156,10 +156,14 @@ struct HomePage: View {
                 if let landing {
                     NotificationLandingCard(
                         landing: landing,
-                        onFeedback: { useful in Task { await model.landingFeedback(useful: useful) } },
+                        onFeedback: { notificationID, useful in
+                            Task { await model.landingFeedback(useful: useful, for: notificationID) }
+                        },
                         onDismiss: { model.dismissLanding() },
                         onCheckIn: actions.checkIn
                     )
+                    // Each notification its own card: an answer given on one is never shown, or sent, as the next one's.
+                    .id(landing.notificationID)
                     .padding(.horizontal, NotebookMetrics.trailingGutter)
                     .padding(.bottom, 12)
                     .transition(.opacity)

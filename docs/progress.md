@@ -293,6 +293,13 @@ docs) were traced through their callers; each fix below was checked against the 
     `hasDebugSession` are gone. The chrome takes the subtitle alone (`SceneTimelineBuilder.subtitle(at:snapshot:)`, made public,
     output unchanged; `SceneScreenModel.swift:135–137`). Tests (Mac): `FocusPanelStateTests.boundariesHoldThePanel`,
     `.mergedMoments`. Nothing on screen should change.
+  - **U10, a landing answer names its notification.** The card's answer was `@State` with no identity of its own, and the model
+    recorded it against whichever landing it held when the 1.1 s "Thanks" hold ended: a second notification opened within that
+    hold showed "Thanks" unasked and received the first one's answer. The card now hands back its own notification ID
+    (`App/Screens/NotificationLandingCard.swift:28–30, 165, 175`), each landing gets its own card
+    (`App/Home/HomePage.swift:159–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
+    notification that is no longer the one held (`SceneScreenModel.swift:446–453`). Test (Mac):
+    `SceneScreenModelTests.landingFeedbackAndDiscard`.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

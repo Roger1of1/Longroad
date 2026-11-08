@@ -443,11 +443,13 @@ public final class SceneScreenModel {
 
     // MARK: - 落点
 
-    /// 有用 / 无关：先收起（重复点按不再记），再记一次反馈。
-    public func landingFeedback(useful: Bool) async {
-        guard let landing = heldLanding else { return }
+    /// 有用 / 无关 for `notificationID`, the answered card's own: 先收起（重复点按不再记），再记一次反馈. Only while that notification
+    /// is the landing held (8 November 2026, UI review U10): when another notification's landing replaced it within the card's 1.1 s
+    /// hold, the late answer is dropped instead of being recorded under the new notification's ID.
+    public func landingFeedback(useful: Bool, for notificationID: String) async {
+        guard let landing = heldLanding, landing.notificationID == notificationID else { return }
         heldLanding = nil
-        await scenePort.recordNotificationFeedback(notificationID: landing.notificationID, useful: useful)
+        await scenePort.recordNotificationFeedback(notificationID: notificationID, useful: useful)
     }
 
     /// 关闭：收起，不记反馈。
