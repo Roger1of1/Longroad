@@ -253,6 +253,24 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
+  optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
+  could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`
+  crash (SIGBUS) that was a stack overflow on 512 KB worker threads (fixed in `7bf292f6`). From the tooling review of that day:
+  - `tools/mac-close-out.sh` compiles first: `swift build --build-tests` and the app scheme for the iOS Simulator (Debug); a
+    failure stops the round there, with the compile errors in the result commit (exit status 1). `--compile-only` (about 10
+    minutes) compiles the package with its tests and the app in Debug and Release, runs the release harness check on Release and
+    pushes a "Mac compile check" commit, for a quick check before a full round or a lane's merge. When `swift test` crashes or
+    never prints its summary, the new `tools/swift-test-triage.sh` names the tests that started and never finished, copies the
+    newest test-process crash report into the log folder (the crashed thread's first 30 frames go into the commit), and re-runs
+    every test target in its own process (`--skip-build --filter '^<Target>\.'`; Swift Testing's output names no target, so all
+    are re-run). The UI tests are skipped when the Debug build failed. The logs go to `~/longroad-close-out-logs/<date>-<time>-
+    <commit>/` (the newest 5 rounds kept; `/tmp/longroad-close-out` links to the newest), because /tmp was emptied before the
+    logs of the last crash (the round on `07908678`) could be read. The known CoreData checksum noise is left out of the failing lines; the result
+    commit and summary lines are in English; a round that took no screenshots says that `docs/ui-screenshots/` keeps the previous
+    set instead of claiming it brought them back. Checked off the Mac with fake `swift`, `xcodebuild` and `git` (a crash with a
+    sample crash report, a package and an app compile failure, a failed Beta build, `--compile-only`): `bash -n` and shellcheck
+    clean; the triage helper also ran for real on Linux against a crashing scratch package.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

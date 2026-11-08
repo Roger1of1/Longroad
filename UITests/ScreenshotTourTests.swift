@@ -2,7 +2,8 @@ import XCTest
 
 /// 截图巡览（阶段 6 Task 13）：每个组合（`ScreenshotTour.variants`）× 每一站（`ScreenshotTour.selectedStops`，缺省全部）启动一次、走到锚点、截一张图留作附件
 ///（`<屏>_<语言>_<深浅>_<字号>`，`.keepAlways`）。不判定画面，只在某一站打不开（锚点等不到、要点的行找不到）或点了没生效（`vanishes` 点完还在）时记失败，其余站照跑。
-/// 附件在结果包里：`tools/mac-close-out.sh --ui-tests` 导出到 `/tmp/longroad-close-out/screenshots`。
+/// The attachments are in the result bundle: `tools/mac-close-out.sh --ui-tests` exports them to the round's log folder
+/// (`~/longroad-close-out-logs/<round>/screenshots`).
 /// Opening a stop and keeping its screenshot is `captureStop` (`Support/StopCapture.swift`), shared with the App Store set
 /// (`StoreScreenshotTests`).
 final class ScreenshotTourTests: XCTestCase {

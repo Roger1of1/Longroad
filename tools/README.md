@@ -3,7 +3,8 @@
 | 脚本 | 用途 | 在哪跑 |
 |---|---|---|
 | [generate-project.sh](generate-project.sh) | 由 `project.yml` 生成 `Longroad.xcodeproj`（xcodegen）；注入 `VERSION`、构建号（提交数）与 `DEVELOPMENT_TEAM` | Mac |
-| [mac-close-out.sh](mac-close-out.sh) | 一次跑完 Mac 上的验证：测试、编 app 与 widget、UI 测试与截图、可选的终版回放；结果作为一条提交推回工作分支 | Mac |
+| [mac-close-out.sh](mac-close-out.sh) | The Mac round in one go: compile first (the package with its tests, the app for the iOS Simulator; a failure stops the round), tests, the shipping builds and the release harness check, UI tests and screenshots, the optional final replay; the results go back to the work branch as one commit, the logs to `~/longroad-close-out-logs/` ([below](#mac-上的验证)) | Mac |
+| [swift-test-triage.sh](swift-test-triage.sh) | Crash triage for `swift test`: the tests that started and never finished, the signal, the newest test-process crash report, and every test target re-run in its own process (`mac-close-out.sh` runs it when the test process dies) | Mac, Linux |
 | [check-release-harness.sh](check-release-harness.sh) | Builds the three shipping variants (Release, Internal, Beta) and checks each bundle: no DEBUG or UI-test harness (`DVUITest`, `UITestComposition`, `ScriptedPurchaseStore`, the DEBUG launch arguments, …), and a privacy manifest that declares every required-reason API the executable references. Run it before archiving; `mac-close-out.sh --with-app` runs it (`--no-build`) on its own builds | Mac |
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
 | [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
@@ -47,9 +48,20 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 | `--with-app` | 另编 app 与 widget（要 xcodegen），警告条数写进提交信息 |
 | `--ui-tests` | 另在模拟器上跑 `LongroadUITests`（含 `--with-app`）；截图缩小后带回 `docs/ui-screenshots/` |
 | `--skip-tests` / `--skip-replay` | 跳过测试 / 跳过终版回放（`--final` 四段，第 37 节，约 30–40 分钟） |
+| `--compile-only` | Compile and stop (about 10 minutes): the package with its tests, the app and widget for the iOS Simulator in Debug and Release, the release harness check on Release; a "Mac compile check" result commit, exit status 1 when something did not compile. For a quick check before a full round or before merging a lane |
+| `LONGROAD_LOG_ROOT=<dir>` | Where the rounds' log folders go (default `~/longroad-close-out-logs/`, one `<date>-<time>-<commit>/` per round, the newest 5 kept; `/tmp/longroad-close-out` links to the newest) |
 | `LONGROAD_BRANCH=<分支>` | The branch to validate (default: the checked-out branch; `main` is refused). After its pull the script runs the branch's own copy |
 
-链接失败时脚本先留下链接器的原话，再 `swift package clean` 重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
+Every round compiles first: `swift build --build-tests` (what `swift test` builds, so the test run does not build again) and the
+app scheme for the iOS Simulator in Debug (`swift test` compiles for macOS and cannot see an API the iOS SDK rejects). A failure
+stops the round there, and the result commit carries the compile errors. A link failure in that step keeps the linker's own words,
+then `swift package clean` and one more build (an incremental build can leave products that reference an old symbol); both
+results go into the commit message. When `swift test` crashes or never prints its summary, `swift-test-triage.sh` names the tests
+in flight, copies the newest test-process crash report from `~/Library/Logs/DiagnosticReports` into the log folder (its crashed
+thread's first 30 frames go into the commit), and re-runs every test target in its own process (`--skip-build --filter
+'^<Target>\.'`), so one crash no longer hides the other targets' results. The UI tests are skipped when the Debug app build
+failed. The result commit and its summary lines are in English; the known CoreData checksum noise is left out of the failing
+lines.
 
 ## App Store screenshots
 
