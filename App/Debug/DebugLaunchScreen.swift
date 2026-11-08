@@ -115,7 +115,7 @@ enum DebugLaunchScreen: String {
     /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。DEBUG only, as the other samples here (8 November 2026).
     static func sampleEndedSession(kind: FocusKind, id: UUID) -> FocusSessionState {
         let isReading: Bool = kind == .reading
-        let today: Date = Date()
+        let today: Date = AppClock.now()
         let start: Date = Calendar.current.date(
             bySettingHour: isReading ? 10 : 18, minute: isReading ? 2 : 12, second: 0, of: today
         ) ?? today

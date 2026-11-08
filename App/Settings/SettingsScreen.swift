@@ -61,7 +61,7 @@ struct SettingsScreen: View {
             isDashed: snapshot?.base.sketch.contains(.dashedGround) ?? false,
             generatedAt: snapshot?.generatedAt,
             isLocked: environment.entitlement?.isLocked ?? true,
-            now: Date(),
+            now: AppClock.now(),
             calendar: .autoupdatingCurrent
         )
     }

@@ -174,7 +174,7 @@ private struct TrialProgress: View {
     let dates: TrialDates
 
     var body: some View {
-        let day: Int = dates.day(at: Date(), calendar: .autoupdatingCurrent)
+        let day: Int = dates.day(at: AppClock.now(), calendar: .autoupdatingCurrent)
         HStack(alignment: .center, spacing: 9) {
             TallyGates(total: dates.lengthDays, counted: day)
             Text("settings.unlock.day \(day) \(dates.lengthDays)")

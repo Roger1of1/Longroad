@@ -36,7 +36,7 @@ struct HomeTextTimeline<Content: View>: View {
         let schedule = HomeTextSchedule(snapshot: drawn, boundaries: model.sessionBoundaries)
         let identity: AnyHashable = restarts ? AnyHashable(model.sceneScheduleIdentity(drawn: drawn)) : AnyHashable(0)
         TimelineView(schedule) { context in
-            content(context.date)
+            content(AppClock.shown(context.date))
         }
         .id(identity)
     }

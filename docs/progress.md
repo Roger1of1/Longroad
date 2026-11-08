@@ -334,6 +334,19 @@ docs) were traced through their callers; each fix below was checked against the 
     `App/Home/ReadoutText.swift:152–154`, `App/Onboarding/TourCells.swift:165`, `Widget/LiveActivity/UpcomingWeatherLabel.swift:67`,
     `Widget/LiveActivity/FocusCompactTrailing.swift:22`). Not done: moving `StripSegment.make` into AppPresentation (it would
     still be tested only on the Mac).
+  - **U9, UI tests on a fixed clock.** The UI tests and the screenshot tour ran on the Mac round's own time, so Home's text ("Clear
+    until 2:44 PM", the 20:00 subtitle, the report chosen after midnight, the header's date, the trial's day) differed between
+    two rounds of the same commit. A DEBUG launch argument, `-DVClock 2026-10-15T10:30:00` (`App/Debug/DebugClock.swift`), now
+    starts the app's clock at that local moment and lets it run on (an offset, not a frozen time); every UI-test launch passes it
+    (`UITests/Support/LaunchScenario.swift`, `clockPin`, a Thursday at 10:30, the example's hour). The composition root's clock
+    (`App/AppEnvironment.swift:101–106`) and the screens' own reads go through `AppClock` (`App/AppClock.swift`, the device's
+    clock in Release): Home's header, picture and text, the session timer, the detail sheet, the walk-rhythm "Today", the trial
+    tally, onboarding's weekly and tomorrow stamps, the device-change date picker, the example's day and the sample ended
+    session. The figure stays pinned by `-DVFigureAt 0`. For the release harness (U6): `DVClock` is a new DEBUG-only literal.
+    **Screenshots that change** in the next round: every shot with a date or time on it now shows Thursday 15 October 2026 at
+    about 10:30 (Home's header in every `home*`, `focus*`, `segmentRating*`, `locked*`, `landing*` shot, the detail pages'
+    stamps, the session-end sheet, settings' unlock tally, onboarding's notifications and finale pages); after that, two rounds of
+    one commit should match.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

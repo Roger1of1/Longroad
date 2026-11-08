@@ -54,8 +54,8 @@ struct SessionEntry: View {
                 // Only the timer shape and the progress word ride the second (UI review U5, 8 November 2026): the rest of the
                 // entry and of Home's text changes with the stretch, on Home's text schedule (`HomeTextSchedule`).
                 if ticks {
-                    TimelineView(.periodic(from: now, by: 1)) { context in
-                        ticking(at: max(context.date, now))
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        ticking(at: max(AppClock.shown(context.date), now))
                     }
                 } else {
                     ticking(at: now)

@@ -259,7 +259,7 @@ struct HomePicture: View {
     var body: some View {
         let drawn: SceneSnapshot? = model.drawnSnapshot
         TimelineView(SceneSchedule(snapshot: drawn)) { context in
-            let date: Date = fixedTime ?? context.date
+            let date: Date = fixedTime ?? AppClock.shown(context.date)
             let chrome: SceneChromeState = model.chrome
             let parameters: SceneParameters = model.parameters(at: date, under: chrome)
             let focusTimer: SceneFocusTimer? = model.drawnSnapshot(under: chrome).flatMap {

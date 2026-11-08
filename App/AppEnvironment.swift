@@ -98,9 +98,11 @@ final class AppEnvironment {
         let whoopAvailable = BuildVariant.whoopAvailable
         let purchasesAvailable = BuildVariant.purchasesAvailable
         #if DEBUG
+        // The app's clock (`AppClock`): the device's, or under `-DVClock` the pinned moment's (`DebugClock`, the UI tests).
+        let clock: @Sendable () -> Date = { AppClock.now() }
         let built = try UITestScenario.current.map {
-            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
-        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
+        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
         #else
         let built = try production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
