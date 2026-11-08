@@ -151,8 +151,9 @@ public struct FigureActionPlayer: Sendable {
     let startTime: Double
     /// Steps since `startTime`, including those a long gap skipped; `current` is the frame after them, `previous` the one before.
     var steps = 0
-    var previous: PlayerFrame
-    var current: PlayerFrame
+    // Boxed (`CopyOnWriteBox`): the frames, the locomotion and the automatic state are the player's largest members.
+    @CopyOnWriteBox var previous: PlayerFrame
+    @CopyOnWriteBox var current: PlayerFrame
     let layout: StripLayout
 
     // The simulation (the lab player's closure state).
@@ -161,7 +162,7 @@ public struct FigureActionPlayer: Sendable {
     var seatPlace: FigureClip.Seat?
     /// The seat set from outside (the lab's `userSeat`): `reset()` goes back to it.
     var userSeat: FigureClip.Seat?
-    var loco: Loco
+    @CopyOnWriteBox var loco: Loco
     var playable: [String: PlayableClip] = [:]
     var tracks: [[Instance]] = [[], []]
     var queue: [Request] = []
@@ -169,7 +170,7 @@ public struct FigureActionPlayer: Sendable {
     /// The last step's joints (the lab's `frame.J`): nil before the first step and after a placement or `reset`. Version 3
     /// reads which foot is in front from it.
     var lastJoints: LabJoints?
-    var auto: Automatic
+    @CopyOnWriteBox var auto: Automatic
     /// The spring settings without clips: the defaults and `options.springs`.
     let springBase: SpringTable
     /// The still stand's channels, the reference of `layer.reference: stand` (computed once, as the lab does).
