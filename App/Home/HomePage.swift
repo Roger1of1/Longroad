@@ -5,8 +5,8 @@ import SceneEngine
 import SceneRendering
 import SwiftUI
 
-/// 首页此刻画什么（`SceneScreenContent` 每秒或每分钟按时刻算一次，交给版面）：哪几条读数、出不出数、会话条目、哪颗主按钮
-/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, the verdict line (`HomeVerdictLine`, nil when Home draws none),
+/// 首页此刻画什么（`SceneScreenContent` builds it at each moment of Home's text schedule, `HomeTextSchedule`，交给版面）：
+/// 哪几条读数、出不出数、会话条目、哪颗主按钮（`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, the verdict line (`HomeVerdictLine`, nil when Home draws none),
 /// the summary line under it (`HomeSummary`) and whether Home offers "See an example" (`ExampleEntry`: on the verdict's card, or
 /// under the lock card).
 struct HomeFrame {
@@ -39,7 +39,7 @@ struct HomeFrame {
         )
     }
 
-    /// The layout alone (the footer, redrawn every second in a session, reads only this).
+    /// The layout alone (the footer, on Home's text schedule, reads only this).
     @MainActor
     static func layout(readouts: HomeReadoutsModel, access: HomeLayout.Access, panel: FocusPanelState?) -> HomeLayout.Layout {
         HomeLayout.layout(

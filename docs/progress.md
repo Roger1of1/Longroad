@@ -260,24 +260,24 @@ docs) were traced through their callers; each fix below was checked against the 
     flying east with the process alive Home's summary, Notes and the detail pages showed yesterday's report under today's picture
     until relaunch (`load()` asked for reports up to the old day). It now reads its zone at every use, the composition root's
     (`CheckInPort.timeZone`, which `adoptCalendar` swaps), and keeps one Gregorian calendar per zone
-    (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:54–121`; `App/Screens/SceneScreenContent.swift:68–71`). Test:
+    (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:58–61, 75–133`; `App/Screens/SceneScreenContent.swift:68–73`). Test:
     `HomeReadoutsModelTests.todayFollowsTheZoneInUse` (Mac).
   - **U4, a session started or ended outside the app reaches Home at once.** Siri, Shortcuts, the Action button, the widget and
     the Live Activity wrote the session and notified nobody, so for up to 60 s Home still said "Start focus" while the Live
     Activity ran, or the reverse. After a successful start, end, toggle or rating, `FocusIntentHandler` now bumps the scene
-    revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–107`, `refreshHome()`), as a
+    revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–108`, `refreshHome()`), as a
     check-in does. Device: start and end focus from Siri with Home open.
   - **U2 and U3, one refresh, one load, and the picture kept.** Each scene refresh (the live refresh about every 5 minutes in
     front, each health delivery) reached Home twice, as a new revision and as a new snapshot, and each trigger loaded the
     readouts (the report history, the weekly age events, the scorecard, today's detail). A load now records what it read for (the
     revision, the drawn snapshot's write time and the day) before it reads, and `reloadIfChanged(drawnAt:)` skips a load done or
-    under way for the same key (`HomeReadoutsModel.swift:64–72, 298–324`; `SceneScreenContent.swift:96–126, 201–204`); the
+    under way for the same key (`HomeReadoutsModel.swift:64–72, 298–324`; `SceneScreenContent.swift:96–126, 202–205`); the
     entitlement and the body-age switch still always read. The picture's and the idle Notes' `.id` was the snapshot's write time,
     so every refresh rebuilt the picture, its figure's clock (hold, posture blend) and the Notes section with VoiceOver's focus in
     it; it is now the schedule's own inputs, `SceneScheduleIdentity` (`Sources/AppPresentation/Scene/SceneScheduleIdentity.swift`:
     the weather transitions, the session's and the base posture's change points, the 20:00 entry, the age line, a blank sky and
     the session's start and end; not the write time, the figure's position, a walk's step share or a base interval's end),
-    used at `App/Home/HomePage.swift:196, 292`. A new snapshot with the same identity is still drawn at once (the picture reads
+    used at `App/Home/HomePage.swift:286` (the picture) and `App/Home/HomeTextSchedule.swift:37–41` (Home's text, since U5). A new snapshot with the same identity is still drawn at once (the picture reads
     the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
     sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
     `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
@@ -285,11 +285,12 @@ docs) were traced through their callers; each fix below was checked against the 
     every second, each time resolving the chrome (which built the full scene parameters for the subtitle) and scanning the
     reports; the locked Home built its frame in two timelines a second. Now Home's text (the verdict card, Notes, the locked
     session card, the footer) runs on one schedule, the picture's moments merged with the session's boundaries (each stretch's
-    start and end, the timeout: `FocusPanelState.boundaries(of:)`, `Sources/AppPresentation/Focus/FocusPanelState.swift:39–54`;
+    start and end, the timeout: `FocusPanelState.boundaries(of:)`, `Sources/AppPresentation/Focus/FocusPanelState.swift:39–53`;
     `MergedMoments`, `Sources/AppPresentation/Focus/MergedMoments.swift`; `HomeTextSchedule` and `HomeTextTimeline`,
-    `App/Home/HomeTextSchedule.swift`; used at `App/Home/HomePage.swift:140, 185, 497, 516`), and only the session entry's timer
-    shape and progress word tick every second (`App/Focus/SessionEntry.swift:52–62, 104–112`). The locked Home builds one frame
-    per moment for its session card, lock card and example link (`HomePage.swift:516–545`); `refreshInterval` and the DEBUG
+    `App/Home/HomeTextSchedule.swift`; used at `App/Home/HomePage.swift:140, 189, 501, 520`; the footer keeps its identity, so
+    "Start focus" turns into "End focus" in place and VoiceOver's focus stays on it), and only the session entry's timer shape
+    and progress word tick every second (`App/Focus/SessionEntry.swift:54–62, 104–112`). The locked Home builds one frame per
+    moment for its session card, lock card and example link (`HomePage.swift:518–547`); `refreshInterval` and the DEBUG
     `hasDebugSession` are gone. The chrome takes the subtitle alone (`SceneTimelineBuilder.subtitle(at:snapshot:)`, made public,
     output unchanged; `SceneScreenModel.swift:135–137`). Tests (Mac): `FocusPanelStateTests.boundariesHoldThePanel`,
     `.mergedMoments`. Nothing on screen should change.
@@ -297,8 +298,8 @@ docs) were traced through their callers; each fix below was checked against the 
     recorded it against whichever landing it held when the 1.1 s "Thanks" hold ended: a second notification opened within that
     hold showed "Thanks" unasked and received the first one's answer. The card now hands back its own notification ID
     (`App/Screens/NotificationLandingCard.swift:28–30, 165, 175`), each landing gets its own card
-    (`App/Home/HomePage.swift:159–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
-    notification that is no longer the one held (`SceneScreenModel.swift:446–453`). Test (Mac):
+    (`App/Home/HomePage.swift:157–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
+    notification that is no longer the one held (`SceneScreenModel.swift:447–454`). Test (Mac):
     `SceneScreenModelTests.landingFeedbackAndDiscard`.
   - **U12, the widget extension without the app's two extra fonts (418 KB).** Alegreya Sans Italic (271 KB) and Reenie Beanie
     (147 KB), with Reenie Beanie's licence, moved from `Shared/Fonts/` to `App/Fonts/`, so only the app bundles them; the widget's
@@ -325,7 +326,7 @@ docs) were traced through their callers; each fix below was checked against the 
   - **U15, Settings leaves Home alone.** Observation tracked `preferences` as one property, so every stepper tap in the
     walk-rhythm table and every tick box re-evaluated Home's text under the Settings sheet. The three flags Home reads (body age
     off, its line hidden, self-ratings) are now a value of their own, `HomePreferences` (`Sources/AppCore/Settings/HomePreferences.swift`),
-    which the composition root sets only when one of them changes (`App/AppEnvironment.swift:141–144, 316–318, 675–688, 1221`)
+    which the composition root sets only when one of them changes (`App/AppEnvironment.swift:143–146, 318–320, 677–690, 1223`)
     and Home reads through `SettingsPort.homePreferences` (`Sources/AppPresentation/Ports/SettingsPort.swift:9–12, 25–30`;
     `HomeReadoutsModel.swift:158–165`; `SceneScreenModel.swift:196–197`); other ports derive it. Mac: the Settings UI tests and
     the hide-age-line round trip on Home.
@@ -339,7 +340,7 @@ docs) were traced through their callers; each fix below was checked against the 
     two rounds of the same commit. A DEBUG launch argument, `-DVClock 2026-10-15T10:30:00` (`App/Debug/DebugClock.swift`), now
     starts the app's clock at that local moment and lets it run on (an offset, not a frozen time); every UI-test launch passes it
     (`UITests/Support/LaunchScenario.swift`, `clockPin`, a Thursday at 10:30, the example's hour). The composition root's clock
-    (`App/AppEnvironment.swift:101–106`) and the screens' own reads go through `AppClock` (`App/AppClock.swift`, the device's
+    (`App/AppEnvironment.swift:101–105`) and the screens' own reads go through `AppClock` (`App/AppClock.swift`, the device's
     clock in Release): Home's header, picture and text, the session timer, the detail sheet, the walk-rhythm "Today", the trial
     tally, onboarding's weekly and tomorrow stamps, the device-change date picker, the example's day and the sample ended
     session. The figure stays pinned by `-DVFigureAt 0`. For the release harness (U6): `DVClock` is a new DEBUG-only literal.
