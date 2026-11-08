@@ -116,7 +116,8 @@ public enum EngineRunner {
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
-    /// `levelFreezeCapDays`、`longTermTrend` 与 `tuning` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一设置下成立）。
+    /// `levelFreezeCapDays`、`longTermTrend`、`tuning`、`menstrual` 与 `longTermInference` 同 `replay`：同一条快照逐日推进时必须始终传同一个值
+    ///（增量 = 全量只在同一设置下成立）。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
@@ -313,8 +314,9 @@ public enum EngineRunner {
         let labels = todayRow.labels
 
         // 第 5 步：确认层 CUSUM（规格 7.1）。残差 = RHR 的基线 z；R1 判定夜（临时 EXOGENOUS）、已改标 EXOGENOUS /
-        // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 标签夜照常喂真实残差，当夜阈值由 acuteStep.thresholdMultiplier ×1.5（R-14-3：
-        // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）。校准夜传 nil（规格 5.7，阶段 3 Task 2；
+        // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 标签夜照常喂真实残差，当夜阈值乘 acuteStep.thresholdMultiplier（R-14-3：
+        // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）. The multiplier is per label since Task 15: the
+        // largest of the night's R0 labels (`EngineParameters.Labels`: 1.5, CLOCK_SHIFT alone 1.25), or the lab's C6 below.校准夜传 nil（规格 5.7，阶段 3 Task 2；
         // 第 3 步已不给 z，这里再显式写一遍让规则成文）。未激活不调 step（R-9-5）。
         // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0；2.3.0 起 R4 热夜的皮温不算，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
         // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常

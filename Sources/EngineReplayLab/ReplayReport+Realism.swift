@@ -365,7 +365,7 @@ extension ReplayReport {
         var rows: [[String]] = []
         for arm in realismArms(results, apple: false) {
             let tally = results.arm(arm.id).map(\.sri).reduce(SRITally(), +)
-            let users = tally.users(.production)
+            let users = tally.users(.v330)
             let flat = users.flatMap { $0 }
             let truth = flat.compactMap(\.truthWeekly).sorted()
             let observed = flat.compactMap(\.observedWeekly).sorted()

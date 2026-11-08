@@ -22,8 +22,10 @@ import VitalsCore
 ///   `snapshot.lastCalibrationDay == nil` 时，在流水线第 10 步校准并写 `lastCalibrationDay = t`——早于次日 CUSUM 激活，
 ///   阈值先就位。此后 `t − lastCalibrationDay ≥ EngineParameters.LongTerm.evaluationIntervalDays`（28，与长期层同节拍）
 ///   **且**下标 > `lastCalibrationDay` 的有效残差夜 ≥ `EngineParameters.Calibration.minimumResidualCount`（30）时重做。
-/// - **残差序列**：到第 t 天为止每一天的 `BaselineAssessment.z[.sleepRHR]`；剔除当夜带 R0 / R1 标签
-///   （`.travel` / `.training` / `.late` / `.weekend` / `.exogenous`，含事后改标的 `.transientImmune`）的夜与 z 为 nil 的夜，
+/// - **残差序列**：到第 t 天为止每一天的 `BaselineAssessment.z[.sleepRHR]`；剔除有效标签（含事后改标）与
+///   `menstrual.handling.calibrationExcludedLabels` 相交的夜与 z 为 nil 的夜, that is the R0 set (in production TRAVEL,
+///   TRAINING, LATE, WEEKEND, LUTEAL, ALTITUDE and CLOCK_SHIFT; the lab's handlings that take LUTEAL out of R0 drop it) ∪
+///   EXOGENOUS, TRANSIENT_IMMUNE and FEELING_UNWELL (`EngineParameters.Runner.calibrationExcludedLabels`)，
 ///   剩下的直接拼接成 `[Double]`（跨缺失夜与剔除夜不留空位）。
 /// - **调用**：`let phi = ARCalibrator.estimatePhi(residuals:) ?? 0`（R-10-3：nil 用 φ = 0 照常校准）；
 ///   `calibrate(phi:targetARL0: EngineParameters.CUSUM.targetARL0Days, k: EngineParameters.CUSUM.k,

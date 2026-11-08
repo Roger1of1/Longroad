@@ -10,7 +10,11 @@ public enum BandCalculator {
 
     /// 每一夜的 SWC 带（ln rMSSD，`center ± halfWidth`）：按 `SWCBand.step` 逐夜推进同一份状态（R-F1：建立后每天以前 28 行重算），
     /// 引擎当夜没有激活带层（冷启动或冷启动重置）时状态清空、不推进；更换 WHOOP 那一行先清空再推进（与 `EngineSnapshot.applyHardwareChange`
-    /// 同一口径）。当夜判了 R1 的临时 EXOGENOUS 并进覆盖（与 `EngineRunner` 第 7 步相同）。返回与 `nights` 等长。
+    /// 同一口径）。当夜判了 R1 的临时 EXOGENOUS 并进覆盖（as `EngineRunner` step 7 does; redundant here, because the rows' labels
+    /// come from `DailyEngineOutput.labels`, which already carry it). Not the engine's band in every case: those labels also keep
+    /// the provisional EXOGENOUS of an R1 night the engine later lets go (the next night did not confirm it), and the engine's
+    /// windows count such a night again from the next day on, so for up to 28 nights after it this band can differ from the one
+    /// the engine compared (engines review E1, 8 November 2026: a proposal for Roger, an Insights output change). 返回与 `nights` 等长。
     public static func swc28(nights: [SeriesInputs.Night]) -> [ClosedRange<Double>?] {
         let rows = nights.map(\.row)
         var state = SWCState()

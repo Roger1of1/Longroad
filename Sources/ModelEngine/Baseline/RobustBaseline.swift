@@ -64,7 +64,9 @@ public enum RobustBaseline {
     /// - **下限**（`scale.floors`）：分母 = max(刻度, 女性皮温下限, 该通道下限)。
     /// - **辅助通道**（`scale.auxiliary`）：同一窗、同一刻度来源（无下限）给 `auxiliaryZ` / `auxiliaryMedian`。
     /// - 硬件更换下界的回看随干净窗加长（`hardwareChangeLookback(for:)`）。
-    /// `scale` 为 `.mad15`（无下限、无辅助通道）时与改动前逐位相同：同一段代码、同一串浮点运算。
+    /// `scale` 为 `.mad15`（无下限、无辅助通道）时与改动前逐位相同：同一段代码、同一串浮点运算。That "original path"
+    /// (`BaselineScale.isTask10Legacy`) is the lab's and `AcuteTuning.legacy`'s only: production sets floors (ModelEngine 2.14.0)
+    /// and takes the general path.
     public static func assess(
         rows: [FeatureRow],
         at t: Int,
@@ -75,9 +77,9 @@ public enum RobustBaseline {
         guard rows.indices.contains(t) else { return nil }
         let windowStart = t - EngineParameters.Baseline.lagStartDays
         guard windowStart >= 0 else { return nil }
-        let isLegacy = scale.isLegacy
+        let isTask10Legacy = scale.isTask10Legacy
         let floor = HardwareChangeFloor.index(
-            rows: rows, at: t, lookback: isLegacy ? hardwareChangeLookbackDays : hardwareChangeLookback(for: scale.source)
+            rows: rows, at: t, lookback: isTask10Legacy ? hardwareChangeLookbackDays : hardwareChangeLookback(for: scale.source)
         )
 
         let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options, floor: floor)
@@ -86,7 +88,7 @@ public enum RobustBaseline {
         // 第 t 行是校准夜时不给 z（规格 5.7）；median / mad 照常。
         let today: FeatureRow? = rows[t].isDetectorEligible ? rows[t] : nil
         // Qn 干净窗（阶段 7 Task 10）：只在 `.qnClean` 时有；nil = 15 夜 MAD。
-        let clean = isLegacy ? nil : CleanWindow(rows: rows, at: t, overrides: labelOverrides, scale: scale, floor: floor)
+        let clean = isTask10Legacy ? nil : CleanWindow(rows: rows, at: t, overrides: labelOverrides, scale: scale, floor: floor)
 
         var z: [AcuteChannel: Double] = [:]
         var medians: [AcuteChannel: Double] = [:]
@@ -123,7 +125,7 @@ public enum RobustBaseline {
                 if let channelFloor = scale.floors[channel] {
                     denominator = max(denominator, channelFloor)
                 }
-                if !isLegacy, denominator > sourceScale {
+                if !isTask10Legacy, denominator > sourceScale {
                     floorBound.insert(channel)
                 }
                 z[channel] = (x - baseline.median) / denominator
