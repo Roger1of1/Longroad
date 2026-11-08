@@ -30,6 +30,10 @@ struct EngineRunContext {
     /// `studentTQuantile` at the same p, a pure function of df, so a value kept from an earlier day of the run is the value the
     /// day would compute, bit for bit; nothing invalidates it. About 600 entries for two years (one per distinct n_t).
     private var levelQuantiles: [Double: Double] = [:]
+    /// The behaviour layer's prefix anchors for the two weekly channels step 9 evaluates (`BehaviorTrendTest.PrefixAnchors`,
+    /// engines review E14, 8 November 2026): pure functions of the run's rows, extended as the run goes, nothing invalidates them.
+    var stepsAnchors = BehaviorTrendTest.PrefixAnchors(channel: .mean(.steps))
+    var sleepMidpointAnchors = BehaviorTrendTest.PrefixAnchors(channel: .sleepMidpointSD)
 
     /// `discountSelection` 为 nil 时全部键按 δ_level = 0.97 建（与 2.5.0 相同，测试用）。引擎按快照的选择状态建：
     /// 已选定的键用选定的 δ，收集期的影子各建一份。`longTermTrendDiscount`：专用趋势滤波器的首块折扣（`LongTermTrendSettings`）。

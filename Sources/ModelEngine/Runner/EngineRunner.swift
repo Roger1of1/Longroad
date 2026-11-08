@@ -612,7 +612,7 @@ public enum EngineRunner {
                 if let stepsFinding = BehaviorTrendTest.evaluate(
                     key: .steps,
                     weekly: BehaviorTrendTest.latestWeeklyStatistics(
-                        rows: rows, before: t, channel: .mean(.steps), calendar: calendar
+                        rows: rows, before: t, channel: .mean(.steps), calendar: calendar, anchors: &context.stepsAnchors
                     ),
                     practicalThreshold: EngineParameters.Behavior.stepsPracticalThreshold
                 ) {
@@ -622,7 +622,7 @@ public enum EngineRunner {
                 if let midpointFinding = BehaviorTrendTest.evaluate(
                     key: .sleepOnsetShift,
                     weekly: BehaviorTrendTest.latestWeeklyStatistics(
-                        rows: rows, before: t, channel: .sleepMidpointSD, calendar: calendar
+                        rows: rows, before: t, channel: .sleepMidpointSD, calendar: calendar, anchors: &context.sleepMidpointAnchors
                     ),
                     practicalThreshold: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
                 ) {
