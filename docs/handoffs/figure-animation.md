@@ -1,6 +1,8 @@
 # Figure animation: handoff
 
-Updated 4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
+Updated 8 November 2026 (the integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the
+Metal player's decisions pure, each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
+4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
 [the figure-alive notes](../research/2026-11-04-figure-alive.md)); 3 November 2026 ("Dropping in new animation", "Efficiency,
 measurement and CI"; the other sections 31 October 2026). **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
 so it holds all of this work and everything `main` has, the takeover's figure fixes among them; not merged into `main` yet. Start here
@@ -34,7 +36,7 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 | Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
 | Say what a posture plays (walk, drawn pose, clips) | one entry in `examples/character-parts-lab/postures.json` (`FigurePostures`), then `intake.py` | "Dropping in new animation" below |
 | Take in a delivery (clips, art, postures) | `python3 -I tools/figure-rig/intake.py DELIVERY`; CI: `intake.py --check` | "Dropping in new animation" below |
-| Draw the moving figure with Metal (DEBUG, the GPU mesh plan's P2) | launch argument `-DVFigureRenderer metal`; a frame as a mesh: `RigPoseSource.meshPose(for:)`; what the GPU draws: `FigureMeshArt.drawList`; when: `FigurePlaybackClock`, `FigurePlaybackGate`. A new branch in `RigPoseSource.pose(for:)` needs its twin in `meshPose(for:)` | `Sources/SceneRendering/FigureMetal*.swift`, `RigPoseSource+Mesh.swift`; `Sources/FigureRig/FigureMeshDrawList.swift`, `FigurePlayback.swift`; [mesh-p2](../research/2026-11-03-mesh-p2.md) |
+| Draw the moving figure with Metal (DEBUG, the GPU mesh plan's P2) | launch argument `-DVFigureRenderer metal`; a frame as a mesh: `RigPoseSource.meshPose(for:)`; what the GPU draws: `FigureMeshArt.drawList`; when: `FigurePlaybackLoop` (the clock, the gate and the redraw check, call by call). Both paths go through one dispatch, `RigPoseSource.movingFrame(for:at:)` (a new branch goes there, once), and stop by one rule, `FigureHold` | `Sources/SceneRendering/FigureMetal*.swift`, `RigPoseSource+Mesh.swift`; `Sources/FigureRig/FigureMeshDrawList.swift`, `FigurePlayback.swift`; [mesh-p2](../research/2026-11-03-mesh-p2.md) |
 
 The library: 25 actions (`clips/LIBRARY.md`) and 133 poses (`clips/POSES.md`). Every clip passes `node tools/motion.js audit`'s
 side-view checks except those waiting on Roger (`clips/TUNING-LOG.md`).
@@ -215,8 +217,7 @@ wired; the Mac round (`SceneRenderingTests`, the UI tests' screenshots) and a lo
 
 **Not yet data alone:** a figure with art of its own (an age version) is registered in the lab and the manifest, but the app draws
 only the first PSD until FigureRig carries per-figure art tables (backlog item 10, "Swift plays one body"); the step 2 slots
-(`slotPose()`) are not drawn in the app; the GPU mesh (`FigureMesh`) does not apply `deform` yet (`FigureSkin.deform(_:_:displacedBy:)`
-is the per-vertex call it needs).
+(`slotPose()`) are not drawn in the app. (The GPU mesh applies `deform` since the GPU lane's merge: `MeshDeformTests`.)
 
 ## Efficiency, measurement and CI
 
@@ -233,14 +234,17 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   scripted Home with every frame and with the hold (`SceneAnimationHoldTests`, `app-probe check`): every drawn frame identical,
   every frame left out the frame on screen. A posture of clips (the manifest's `clips`), the walk, a stretch, a blend and
   actions never hold, so since 4 November 2026 a standing or resting Home draws every frame as a walking one does (about 0.33 ms a
-  frame on Linux, 133 strips: the figure-alive notes); a drawn reading figure holds, with the trigger table on too. The Metal path's display link stops by the same rule (`meshPose` reads `isSettled`; `FigureMetalScene`'s
-  `travels(at:)`), its first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`), and it also
-  holds a DEBUG preview past its freeze (a mesh does not depend on the strip budget).
+  frame on Linux, 133 strips: the figure-alive notes); a drawn reading figure holds, with the trigger table on too. The Metal path's
+  display link stops by the same rule: since 8 November 2026 one rule, `FigureHold` (the pose settles, read with the frame under
+  its lock by `RigPoseSource.movingFrame(for:at:)`, and the figure does not travel), asked by `WatercolorFigureLayer` and
+  `FigureMetalScene` alike. Its first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`). A DEBUG
+  preview past its freeze holds on both paths (past the freeze neither the stage nor its strip budget changes).
 - **Low Power Mode and heat** (`SceneEnergy`): 30 fps; 15 fps under Low Power Mode or at `.serious`; the still at `.critical`,
-  applied by `SceneRenderContext.resolved(reduceMotion:energy:)` as Reduce Motion is. The app reads `ProcessInfo` and its
-  notifications in `App/Root/SceneEnergyObserver.swift` and sets the environment's `sceneEnergy` at the root. The Metal path's display
-  link asks for the same rate (`FigureMetalPlayer.rate(for:)`: exactly 30 or 15), and the gate's `isAnimating` pauses it at the
-  still.
+  applied by `SceneRenderContext.resolved(reduceMotion:energy:)` as Reduce Motion is. The app reads `ProcessInfo` when it appears,
+  on its notifications and each time it becomes active (`App/Root/SceneEnergyObserver.swift`, through the pure
+  `SceneEnergy(lowPowerMode:systemThermalState:)`) and sets the environment's `sceneEnergy` at the root. The Metal path's display
+  link asks for the same rate (`FigureMetalPlayer.rate(for:)`, `FigurePlayback.FrameRate.every`: exactly 30 or 15), and the gate's
+  `isAnimating` pauses it at the still.
 - **Signposts** (`FigureSignposts` on `SceneRenderingSignposts.figure`; subsystem `com.longroad.app`, category `figure`): `pose`,
   `draw`, `hand-over`, `held`, `paused` and the `rate` event, in every build. The Metal path adds `encode`.
 - **On a phone:** one checklist in two parts. P0, today's `Canvas` path from an optimized build:
@@ -249,6 +253,26 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   the iPhone to the Mac mini; the cloud session runs the commands through Remote Control.
 - **CI:** `.github/workflows/figure-linux.yml` (Ubuntu): `tools/figure-rig/ci-tests.sh` (FigureRig and SceneEngine tests),
   `test_player.js`, `intake.py --check` and `app-probe check`, on every push and pull request that touches the figure.
+- **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
+  pass"). What a new animation lane can rely on:
+  - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms. The player's
+    largest members and the stage's director are boxed (`CopyOnWriteBox`, copy-on-write, read by borrowing): a player is 968 bytes
+    inline, a stage 1,299, a `RigPoseSource.Staged` 1,825 (`ActionStageTests.smallInline` keeps them under a budget). The stage's
+    `engine` is a borrow; its poses at the latest time copy the player once at most (`withEngineNow`); the pose source uses its
+    cached stages, walks and stretches in place. Run the figure tests under `ulimit -s 512` before a Mac round.
+  - **One dispatch, one rule.** `pose(for:)` and `meshPose(for:)` both call `RigPoseSource.movingFrame(for:at:)`, generic over the
+    rendition (`FigurePose` or `FigureMeshFrame`), which also says whether the frame settles; `FigureHold` is when either path
+    stops drawing.
+  - **The Metal player is a shell.** `FigurePlaybackLoop` (FigureRig, `PlaybackTests` on Linux) makes its decisions; the frame log's
+    `dropped` counts frames posed but not drawn and command buffers that failed; the presented handler is not used (it does not
+    compile for the iOS 26 Simulator SDK), so P3 judges pacing by Animation Hitches alone. A free vertex buffer is checked before
+    `nextDrawable()`; a renderer that cannot be made falls back to `Canvas` (`FigureMetalRenderer.isUnavailable`).
+  - **Each picture its own state** (`FigurePicture`, the environment's `sceneFigurePicture`; Home sets one in
+    `SceneScreenContent`): its moving frames use their own caches, so two moving pictures do not blend into each other. Stills
+    and pictures without one share the caches as before. A new screen with a moving figure sets its own picture above any `.id`
+    that changes with its data.
+  - **Hand-overs**: a hand-over kept is no longer marked as being found, so one evicted from the cache is found in the background
+    again, never on the main thread.
 - **Still open:** the frame pacing (gap 3). `TimelineView`'s exact 1/30 s interval may alias to a 2:3 cadence; measure first,
   then the hedge is one constant (1/32 s). A device must also show that a held frame costs nothing and that `held` covers
   nearly all of a reading Home.

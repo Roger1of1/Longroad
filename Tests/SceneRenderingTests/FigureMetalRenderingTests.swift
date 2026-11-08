@@ -30,6 +30,7 @@ struct FigureMetalRenderingTests {
     // MARK: - Which figures it draws
 
     @Test("Only the moving, opaque, coloured figure without a book, with the switch on and a mesh source; never on the Mac itself")
+    @MainActor   // FigureMetalLayer is a View, so its static rules are the main actor's.
     func selection() {
         let source = RigPoseSource()
         let walking = WatercolorFigureStyle(parameters: SceneSamples.parameters())

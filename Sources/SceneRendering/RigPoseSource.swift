@@ -136,9 +136,9 @@ final class RigPoseSource: FigurePoseSource {
     /// `body` on the caches of `picture`'s moving frames, under their lock: the shared caches for nil, else that picture's own,
     /// made empty when it first asks (as the shared ones were when the source was made); the `pictureCapacity` most recently used
     /// pictures are kept.
-    func withCaches<Result: Sendable>(for picture: FigurePicture?, _ body: (inout Caches) -> Result) -> Result {
-        guard let picture else { return caches.withLock { c -> Result in body(&c) } }
-        return pictures.withLock { list -> Result in
+    func withCaches<Output: Sendable>(for picture: FigurePicture?, _ body: (inout Caches) -> Output) -> Output {
+        guard let picture else { return caches.withLock { c -> Output in body(&c) } }
+        return pictures.withLock { list -> Output in
             let index: Int
             if let found = list.firstIndex(where: { $0.picture == picture }) {
                 index = found
@@ -146,7 +146,7 @@ final class RigPoseSource: FigurePoseSource {
                 list.append((picture, Caches()))
                 index = list.count - 1
             }
-            let result: Result = body(&list[index].caches)
+            let result: Output = body(&list[index].caches)
             if index != list.count - 1 { list.append(list.remove(at: index)) }
             if list.count > Self.pictureCapacity { list.removeFirst(list.count - Self.pictureCapacity) }
             return result

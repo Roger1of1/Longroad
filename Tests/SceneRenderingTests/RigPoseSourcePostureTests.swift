@@ -166,14 +166,16 @@ struct RigPoseSourcePostureTests {
         var caches = RigPoseSource.Caches()
         let found = RigPoseSource.Handover(elapsed: 3.5, phase: 0.5)
         let walks: [WalkParameters] = (0..<5).map { WalkParameters(slopeDegrees: Double($0)) }
+        // Mutating calls are made outside the expectations (a macro's operands are immutable).
         for walk in walks.prefix(4) {
-            #expect(caches.needsHandover(walk, clip: clip))
-            #expect(!caches.needsHandover(walk, clip: clip), "being found")
+            let first = caches.needsHandover(walk, clip: clip), again = caches.needsHandover(walk, clip: clip)
+            #expect(first && !again, "to be found, then being found")
             caches.remember(found, walk, clip: clip)
         }
         #expect(caches.preparing.isEmpty)
         caches.remember(found, walks[4], clip: clip)   // the synchronous fallback, for a walk never marked
         #expect(!caches.handovers.contains { $0.parameters == walks[0] }, "evicted (four are kept)")
-        #expect(caches.needsHandover(walks[0], clip: clip), "found off the main thread again, not on it at a session's end")
+        let evicted = caches.needsHandover(walks[0], clip: clip)
+        #expect(evicted, "found off the main thread again, not on it at a session's end")
     }
 }
