@@ -451,18 +451,27 @@ struct ActionPlayerPerformanceTests {
         player.play(clip: "sit_down")
         player.advance(to: 0.5)
         let clock = ContinuousClock()
-        let start = clock.now
-        player.advance(to: 1.5)   // 240 steps
-        let perStep = (clock.now - start) / 240
-        var poseTime = Duration.zero
+        // Robust against a busy machine (a shared CI runner, another test's background work): the fastest of five runs of the
+        // same 240 steps from the same state, and the median pose of 60. A preemption only ever makes a run slower.
+        var fastest: Duration?
+        for _ in 0..<5 {
+            var run = player
+            let start = clock.now
+            run.advance(to: 1.5)   // 240 steps
+            let took = clock.now - start
+            fastest = min(fastest ?? took, took)
+        }
+        player.advance(to: 1.5)
+        let perStep = try #require(fastest) / 240
+        var poseTimes: [Duration] = []
         for i in 1...60 {
             player.advance(to: 1.5 + Double(i) / 60)
             let t = clock.now
             _ = player.pose()
-            poseTime += clock.now - t
+            poseTimes.append(clock.now - t)
         }
-        let perPose = poseTime / 60
-        print("PLAYERPERF step \(perStep), pose \(perPose)")
+        let perPose = poseTimes.sorted()[poseTimes.count / 2]
+        print("PLAYERPERF step \(perStep), pose \(perPose) (fastest run, median pose)")
         #if DEBUG
         #expect(perStep < .microseconds(500), "\(perStep) a step")
         #expect(perPose < .milliseconds(8), "\(perPose) a pose")
