@@ -40,6 +40,11 @@
 #                  <root>/<date>-<time>-<commit>/ and the newest 5 rounds are kept (older rounds' .xcresult bundles are removed
 #                  first); /tmp/longroad-close-out links to the newest when nothing else is there. The logs live outside /tmp
 #                  because /tmp was emptied before the crash of 7 November 2026 could be read.
+#   LONGROAD_DERIVED_DATA: the round's own DerivedData folder for every xcodebuild build and test (default
+#                  ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut; kept between rounds, so builds stay incremental, and
+#                  safe to delete at any time). Not Xcode's default folder: with Xcode.app open on the project, its own builds and
+#                  indexing share that folder's build database, and the rounds on adb2cab3 and aad3dcd8 (9 November 2026) stopped on
+#                  "build.db … database is locked" and on stale SDK stat caches.
 # Requires macOS and Xcode 26 or later (Swift 6.2+). The fast suite takes about 5 minutes, the full suite about 15, the compile
 # step about 5 to 8, and the four replay parts about 30-40 minutes on a 10-core Mac.
 # Writes only docs/replay-results.md, docs/ui-screenshots/, .build/ and the log folder. The reports and screenshots hold synthetic
@@ -129,6 +134,7 @@ echo "== ${HEAD_SHA}，${MAC_INFO}"
 
 # The round's logs: a folder of its own under LONGROAD_LOG_ROOT, the newest 5 rounds kept.
 LOG_ROOT=${LONGROAD_LOG_ROOT:-${HOME}/longroad-close-out-logs}
+DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
 LOG_DIR="${LOG_ROOT}/$(date +%Y%m%d-%H%M%S)-${HEAD_SHA}"
 mkdir -p "${LOG_DIR}"
 # Folder names start with the date and time, so a name sort is the rounds' order (bash 3.2: no mapfile).
@@ -208,7 +214,7 @@ build_app() {
   local config=$1 log=$2 errors_max=$3 warnings_max=$4
   set +e
   xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${config}" \
-    -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO >"${log}" 2>&1
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "${DERIVED_DATA_DIR}" CODE_SIGNING_ALLOWED=NO >"${log}" 2>&1
   set -e
   BUILD_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${log}" | tail -1 || true)
   [ -n "${BUILD_RESULT}" ] || BUILD_RESULT="no BUILD result line"
@@ -337,7 +343,8 @@ if [ -n "${RELEASE_CONFIGS}" ]; then
     echo "== Release harness check (${BUILT_CONFIGS# }; log ${LOG_DIR}/release-harness.log)"
     set +e
     # shellcheck disable=SC2086 # BUILT_CONFIGS is a list of configuration names.
-    tools/check-release-harness.sh --no-build ${BUILT_CONFIGS} >"${LOG_DIR}/release-harness.log" 2>&1
+    DERIVED_DATA="${DERIVED_DATA_DIR}" tools/check-release-harness.sh --no-build ${BUILT_CONFIGS} \
+      >"${LOG_DIR}/release-harness.log" 2>&1
     HARNESS_STATUS=$?
     set -e
     HARNESS_SUMMARY=$(grep -E '^Release harness:' "${LOG_DIR}/release-harness.log" | tail -1 || true)
@@ -382,7 +389,7 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
   fi
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
-    ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+    -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"

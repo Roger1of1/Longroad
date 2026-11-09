@@ -271,7 +271,13 @@ docs) were traced through their callers; each fix below was checked against the 
     the app's Debug build failed only on Xcode's own caches (`SDKStatCaches … not found`, `build.db: disk I/O error`): Xcode.app
     and its build service were running while DerivedData was deleted. The round's one test-target warning, two redundant
     `#require` checks in `FinalReplayTests.smallFinalRun`, is now a plain `#expect` on both headings (the same failure when one
-    is missing). Next: restart the build service and run the round again.
+    is missing).
+  - **Mac round on `aad3dcd8` (`96c0cf3c`): stopped at the same step**, on `build.db … database is locked. Possibly there are two
+    concurrent builds running in the same filesystem location`: Xcode.app, open on the project, builds and indexes into the same
+    default DerivedData folder. `tools/mac-close-out.sh` now gives every `xcodebuild` build and test, and the release harness
+    check, a folder of its own (`LONGROAD_DERIVED_DATA`, default `~/Library/Developer/Xcode/DerivedData-LongroadCloseOut`, kept
+    between rounds), so a round no longer depends on Xcode being closed. Roger, 9 November 2026, on upkeep that keeps the rounds
+    running (restarting Xcode's build service, clearing its caches): "我同意，按你的思路就行只要你能继续干活".
 - **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
   optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
   could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`
