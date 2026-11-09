@@ -356,7 +356,11 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    `rig.js` and Swift; a gait that divides by zero is refused when decoded and read in range when built in code
    (`WalkParameters.walkable`, the player too); a new body, spirit or slope keeps the walk's step; a clock set back no longer
    freezes it. The fold itself is still there. The additive clip's root jump at its exit, also listed here, is fixed in both
-   players with a golden: `claude/feet-relative`, "Clip player in Swift".)
+   players with a golden: `claude/feet-relative`, "Clip player in Swift".) The strips draw the folds whole since 4 November
+   (the shoes, `claude/shoe-specks`) and 9 November 2026 (the limbs, `claude/run-cycle`: a thigh, shin, upper arm or forearm
+   whose tile turns over, as the run's knee and the ground seat's knees and elbows do, is cut finer and drawn without the seam's
+   reach; the run's holes are gone, the seat's spike at the knee too; [run-cycle notes](../research/2026-11-09-run-cycle.md),
+   "Folds"; `app-probe/run.sh check` counts them).
 4. **Actions in the app.** Release plays one: **the stretch at a focus session's end** (Roger's decision of 30 October 2026,
    D-UI-16, built on `main`: `584ac13`, Home's `focusEnd` in `e5a29ef`). `RigPoseSource` plays it on its own path, not on a
    stage: a walking request at or after `SceneRenderContext.focusEnd` shows the clip player standing with the stretch queued and

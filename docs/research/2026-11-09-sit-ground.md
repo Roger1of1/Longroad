@@ -85,7 +85,11 @@ The lab's measures (`examples/character-parts-lab`):
   the coat's back in the app's strips; the first version did that on 18° (rest, reading, the stand-up), which the app's frames
   showed close up and the lab's measures did not.
 
-What the strips still draw badly, looked at close up in the app's frames (`export-sit`, rendered at 2.4 to 5 times Home's size):
+What the strips still draw badly, looked at close up in the app's frames (`export-sit`, rendered at 2.4 to 5 times Home's size).
+**Since the merge into `claude/run-cycle` (9 November 2026) both are fixed in the strips**: a limb whose tile turns over is cut
+finer and drawn without the seam's reach (FigureRig `StripLayout`, "The limbs' folds"); the knee's spike is gone, the seat's holes
+and specks fell by some 95 % and lie under the coat (before and after in the [run-cycle notes](2026-11-09-run-cycle.md),
+"Folds"); `app-probe/run.sh check` now draws and counts them. As first found:
 
 - **The deepest knee fold frays** for about 0.3 s while sitting down and standing up: a dark spike at the knee's front (knees at
   39–41° on flat ground, 31–35° on 18°; the stone sit bends them to 66°). It is the strips' known limit at a full knee fold
@@ -107,6 +111,9 @@ posture after a second of walking, the sit-down included):
 | **reading, 30 fps** | **444 (487)** | **0.61 ms (1.7)** | **18.3 ms** |
 | resting, 15 fps (Low Power Mode, serious heat) | 393 (426) | 0.87 ms (1.8) | 13.0 ms |
 | reading, 15 fps | 444 (487) | 0.90 ms (1.9) | 13.6 ms |
+
+With the limbs' folds cut finer (`claude/run-cycle`, the same measure, three runs): resting 397 (434) strips, 0.88–1.13 ms a
+frame, reading 449 (518), 0.99–1.19 ms at 30 fps; 1.25–1.33 and 1.38–1.57 ms at 15 fps (the folding limbs are cut twice a frame).
 
 Seated, the figure costs about two and a half times a standing one: the folded knees, hips and elbows cut every bending part into
 many more strips (about 3 times the standing count). Before this branch a resting Home cost what a standing one does and a drawn

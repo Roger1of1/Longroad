@@ -121,17 +121,31 @@ if [ "${1:-}" = check ]; then
                 done
             done
         done
-        # The run (9 November 2026): no paint torn off a shoe at its harder push-off either, at 0° and 18°, the young and the
-        # oldest body, at 30 fps and 240 Hz. (Its bent knees and elbows fold the thighs and forearms more than the walk does: a
-        # few doubled outline pixels a pose and the odd 1-2 px hole at the back of the near thigh in mid-swing, measured in
-        # docs/research/2026-11-09-run-cycle.md, not failed here: the walk's renderer limit, backlog item 3.)
-        for slope in flat steep; do
+        # The folds (9 November 2026, docs/research/2026-11-09-run-cycle.md, "Folds"): a limb bent far past the walk's knee is cut
+        # finer and drawn without the seam's reach (StripLayout, "The limbs' folds"). The run at the four slope tiers, the young
+        # and the oldest body, 240 Hz over a cycle, and the walk changing into the run and back: no hole (1-3 px holes in 1-11 poses
+        # of each before), at most 3 speck px a part in a pose (up to 9 before), at most 8 doubled outline px a pose (10-12 before).
+        # The ground seat on 5° and 18°, 240 Hz through the deepest second of sitting down and of standing up: at most 6 hole px and
+        # 40 speck px a part in a pose (up to some 180 and 420 before; mostly under the coat, and the Metal mesh draws it clean);
+        # seated, resting and reading (30 fps): no hole, at most 4 speck px (up to some 70 and 100 before).
+        fold_check() {
+            python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/folds.json" --all-parts --doubled-per-pose 8 "$@"
+        }
+        for slope in flat gentle uphill steep; do
             for body in 0 4; do
-                for rate in 30 240; do
-                    "$WORK/.build/release/Probe" export-run "$WORK/specks-run.json" --slope $slope --body $body --seconds 0.75 --fps $rate > /dev/null
-                    python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/specks-run.json" --specks-only
-                done
+                "$WORK/.build/release/Probe" export-run "$WORK/folds.json" --slope $slope --body $body --seconds 0.8 --fps 240 > /dev/null
+                fold_check --speck-px 3
             done
+        done
+        "$WORK/.build/release/Probe" export-run "$WORK/folds.json" --script walk-run-walk --fps 30 > /dev/null
+        fold_check --speck-px 3
+        for slope in gentle steep; do
+            for window in 4.7-5.7 53-54.5; do
+                "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 $window > /dev/null
+                fold_check --hole-px 6 --speck-px 40
+            done
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 8-12 30-36 > /dev/null
+            fold_check --speck-px 4
         done
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
         # CI (.github/workflows/figure-linux.yml): a skipped check would pass silently.
