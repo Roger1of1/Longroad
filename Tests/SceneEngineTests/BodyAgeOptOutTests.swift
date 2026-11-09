@@ -19,9 +19,12 @@ struct BodyAgeOptOutTests {
             #expect(parameters.figureOpacity == 1)
             #expect(parameters.ageLine.isEmpty)
         }
-        // 手表没戴的线稿照旧（那是另一个维度）。
+        // 3.10.0: low wear yesterday with steps today draws the figure in color; a day with none of today's data is still the
+        // sketch (another axis, independent of the opt-out).
         let unworn = SceneFixtures.facts(watchWornYesterday: false, bodyAgeOptOut: true)
-        #expect(SceneComposer.compose(SceneFixtures.inputs(facts: unworn)).sketch.contains(.figureSketch))
+        #expect(SceneComposer.compose(SceneFixtures.inputs(facts: unworn)).sketch == [.lockedBody])
+        let empty = SceneFixtures.facts(isScored: false, hasSleepRecord: false, bodyAgeOptOut: true)
+        #expect(SceneComposer.compose(SceneFixtures.inputs(facts: empty, stepsNow: nil)).sketch.contains([.figureSketch, .lockedBody]))
     }
 
     @Test("关闭再打开：体型状态一直在推进，打开后照常画（关着时不丢历史）")
@@ -37,7 +40,10 @@ struct BodyAgeOptOutTests {
 
     @Test("SceneEngine 3.4.0 在平滑 Δ 不落在 [4, 5) 的输入上与 3.3.0 的画面逐位相同（只差 sceneVersion）")
     func unchangedOutsideTheNewCaneBand() {
-        #expect(SceneEngine.version >= "3.4.0", "3.5.0（阶段 7 Task 26）只改精神预报，体型不变")
+        #expect(
+            SceneEngine.version.compare("3.4.0", options: .numeric) != .orderedAscending,
+            "3.5.0（阶段 7 Task 26）只改精神预报，体型不变; 3.10.0 changes only the sketch flags"
+        )
         for delta in [-6.0, -3, 0, 3.9, 5, 7] {
             let body = SceneFixtures.bodyState(delta: delta)
             // 3.3.0 的拐杖：≥ 4 拄杖（首次周更，无滞回记忆）。3.4.0：≥ 5。两者在 [4, 5) 之外一致。

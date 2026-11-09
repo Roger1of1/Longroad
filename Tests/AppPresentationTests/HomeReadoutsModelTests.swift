@@ -224,7 +224,7 @@ struct HomeReadoutsModelTests {
         await h.model.load()
 
         #expect(h.model.actualAge == 40)
-        guard case .early(let early)? = h.model.bodyAge(drawn: ReadoutFixtures.snapshot(sketch: [.figureSketch, .lockedBody])) else {
+        guard case .early(let early)? = h.model.bodyAge(drawn: ReadoutFixtures.snapshot(sketch: [.lockedBody])) else {
             Issue.record("校准中应给早期估计")
             return
         }

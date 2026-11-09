@@ -156,14 +156,16 @@ struct SketchStateTests {
         Row(name: "临时结算 → 虚线（即使带 Go 档）", facts: SceneFixtures.facts(statusTier: .go, isProvisional: true), stepsNow: 6_000, weather: .clear, expectedFlags: [.dashedGround]),
         Row(name: "TRAVEL → 虚线，位置照常", facts: SceneFixtures.facts(statusTier: .care, isTravel: true), stepsNow: 6_000, weather: .cloudy, expectedFlags: [.dashedGround]),
         Row(name: "睡眠记录缺失 → 虚线 + 天空空白", facts: SceneFixtures.facts(hasSleepRecord: false), stepsNow: 6_000, weather: .clear, expectedFlags: [.dashedGround, .emptySky]),
-        Row(name: "手表昨日佩戴不足 → 小人线稿", facts: SceneFixtures.facts(watchWornYesterday: false), stepsNow: 6_000, weather: .clear, expectedFlags: [.figureSketch]),
-        Row(name: "HealthKit 读不到 → 小人线稿", facts: SceneFixtures.facts(), stepsNow: nil, weather: .clear, expectedFlags: [.figureSketch]),
-        Row(name: "基准年龄校准中 → 小人线稿 + 体型锁持平", facts: SceneFixtures.facts(isAgeCalibrating: true, ageDisplayDelta: nil, ageLine: "校准中"), stepsNow: 6_000, weather: .clear, expectedFlags: [.figureSketch, .lockedBody]),
+        // 3.10.0 (9 November 2026, Roger): the figure is in color whenever the picture has any of today's data.
+        Row(name: "Low watch wear yesterday, steps today -> no flag, the position follows the steps", facts: SceneFixtures.facts(watchWornYesterday: false), stepsNow: 6_000, weather: .clear, expectedFlags: []),
+        Row(name: "No steps today, sleep record in -> no flag, u = 0", facts: SceneFixtures.facts(), stepsNow: nil, weather: .clear, expectedFlags: []),
+        Row(name: "Body age calibrating -> body locked level, figure in color", facts: SceneFixtures.facts(isAgeCalibrating: true, ageDisplayDelta: nil, ageLine: "校准中"), stepsNow: 6_000, weather: .clear, expectedFlags: [.lockedBody]),
+        Row(name: "None of today's data (no sleep, no score, no steps) -> sketched figure at the start", facts: SceneFixtures.facts(statusTier: nil, isProvisional: true, isScored: false, hasSleepRecord: false), stepsNow: nil, weather: .clear, expectedFlags: [.dashedGround, .emptySky, .figureSketch]),
         Row(name: "无天气 → 天空空白", facts: SceneFixtures.facts(), stepsNow: 6_000, weather: nil, expectedFlags: [.emptySky]),
         Row(name: "一切正常 → 无标志", facts: SceneFixtures.facts(), stepsNow: 6_000, weather: .clear, expectedFlags: []),
     ]
 
-    @Test("线稿态表七行（参数化，含叠加与「一切正常」）", arguments: rows)
+    @Test("线稿态表（参数化，含叠加与「一切正常」）", arguments: rows)
     func sketchTable(row: Row) {
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: row.facts, stepsNow: row.stepsNow, weather: row.weather))
         #expect(parameters.sketch == row.expectedFlags)
@@ -178,8 +180,9 @@ struct SketchStateTests {
         } else {
             #expect(parameters.weather == row.weather)
         }
-        // 小人线稿：位置停在 u = 0、无投影；否则位置照常。
-        if row.expectedFlags.contains(.figureSketch) && !row.facts.isAgeCalibrating {
+        // Position: no steps today -> u = 0 and no projection (a sketched figure always has none); otherwise the steps' position.
+        #expect(!row.expectedFlags.contains(.figureSketch) || row.stepsNow == nil)
+        if row.stepsNow == nil {
             #expect(parameters.position == 0)
             #expect(parameters.projectedPosition == nil)
         } else {
@@ -224,7 +227,10 @@ struct SceneComposerTests {
         let composed = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(ageHalfWidth: 2.25)))
         #expect(isApproximatelyEqual(composed.figureOpacity, 0.85, tolerance: 1e-12))
         // 线稿态时仍算出（渲染忽略）。
-        let sketch = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(watchWornYesterday: false, ageHalfWidth: 3.5)))
+        let sketch = SceneComposer.compose(SceneFixtures.inputs(
+            facts: SceneFixtures.facts(isScored: false, hasSleepRecord: false, ageHalfWidth: 3.5), stepsNow: nil
+        ))
+        #expect(sketch.sketch.contains(.figureSketch))
         #expect(isApproximatelyEqual(sketch.figureOpacity, 0.7, tolerance: 1e-12))
     }
 

@@ -43,7 +43,7 @@ private struct PageFooterPreview: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                Text(verbatim: "Longroad needs a few weeks to learn your normal. Until then, the figure is an unfinished sketch.")
+                Text(verbatim: "Longroad needs a few weeks to learn your normal. Until then, the slope is an unfinished sketch.")
                     .notebookText(.lead)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, NotebookMetrics.textLeading)

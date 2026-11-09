@@ -68,7 +68,7 @@ struct SessionPresentationTests {
         #expect(SessionEndSummary.pending(state: rated, at: end.addingTimeInterval(60), selfRatingEnabled: true, language: .zhHans) == nil)
     }
 
-    @Test("没有快照时画全线稿：坡面虚线、天空空白、小人线稿停在起点、体型持平；相位恒 0（动画时钟归渲染器，R-P6-6）")
+    @Test("没有快照时画全线稿（SceneEngine 3.10.0 起仍是灰色线稿）：坡面虚线、天空空白、小人线稿停在起点、体型持平；相位恒 0（动画时钟归渲染器，R-P6-6）")
     func noDataScene() {
         let params = SceneScreenFrame.noData
         #expect(params.sketch == [.dashedGround, .emptySky, .figureSketch, .lockedBody])

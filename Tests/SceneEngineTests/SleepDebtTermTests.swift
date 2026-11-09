@@ -261,7 +261,10 @@ struct ForecastVersionParityTests {
 
     @Test("八个场景的 R 与时刻表指纹与 3.4.0 相同；一般锻炼（E₀ 初值 0）等同没有运动")
     func matchesRecordedFingerprints() {
-        #expect(SceneEngine.version >= "3.5.0", "3.6.0 只加跨时区的相位过渡，这八个场景都没有跨时区；3.7.0 changes only which labels calibrate and score; 3.8.0 only adds known daytime sleep, none qualifies here")
+        #expect(
+            SceneEngine.version.compare("3.5.0", options: .numeric) != .orderedAscending,
+            "3.6.0 只加跨时区的相位过渡，这八个场景都没有跨时区；3.7.0 changes only which labels calibrate and score; 3.8.0 only adds known daytime sleep, none qualifies here; 3.10.0 changes only the sketch flags"
+        )
         for scenario in Self.recorded {
             let now = Self.fingerprint(scenario.inputs)
             #expect(now.hash == scenario.hash, "\(scenario.name)：0x\(String(now.hash, radix: 16))")

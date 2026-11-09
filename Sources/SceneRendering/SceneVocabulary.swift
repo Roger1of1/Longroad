@@ -39,9 +39,9 @@ public enum SceneVocabulary {
     }
 
     /// 旁白读整张画：坡度词、天气、小人在做什么、走到哪一段、精神头、前方有无虚线、线稿态。
-    /// While the figure is sketched (`figureSketch`: low watch wear, unreadable steps, or body-age calibration) the position word is
-    /// left out. With low wear or missing steps the figure sits at the start, which is not data; during calibration the position is
-    /// real but is still omitted (LP5 audit gap G6).
+    /// While the figure is sketched (`figureSketch`) the position word is left out: since SceneEngine 3.10.0 (9 November 2026) the
+    /// flag means the picture has none of today's data and the figure sits at the start, which is not data. Body-age calibration no
+    /// longer sketches the figure, so its real position is read (closes LP5 audit gap G6 for the label; no change to this function).
     public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage) -> String {
         var parts = [slopeWord(parameters.slopeTier, language: language)]
         if let weather = parameters.weather, !parameters.sketch.contains(.emptySky) {

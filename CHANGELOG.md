@@ -18,6 +18,23 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The figure on Home and in the widgets is drawn in color whenever the picture has any of today's data (9 November 2026; Roger,
+  after TestFlight 1567.2, found the gray sketch lifeless while his body age calibrates: "只要有当天的数据，小人就用彩色画" was
+  proposed and he said "可以"). The gray sketch is left for a day with no data at all: no sleep this morning, no steps today and no
+  scored morning, and the pictures with no snapshot yet, locked or waiting on the entitlement. While body age calibrates the build
+  stays at the middle level and the body-age card still says "Early estimate"; a day after the watch was worn too little no longer
+  holds the figure at the start of the road. The onboarding, first-run and body-age pages and Methods now say the slope, not the
+  figure, stays a sketch in the first weeks. Changed outputs:
+  - SceneEngine 3.9.0 → 3.10.0 (this lane's commit): `SceneComposer` sets `figureSketch` only when the picture has none of today's
+    data (`hasTodayData`: no sleep record, no step sample, no score); calibration sets `lockedBody` alone; low watch wear sets no
+    flag and no longer pins u at 0 (the position follows today's steps). Compositions with steps where neither calibration nor low
+    wear applies, and those with no data, are bitwise 3.9.0 but for `sceneVersion` (`FigureColorTests`). The expansion code is
+    unchanged, but a calibrating figure now moves on a walking segment's Δu and VoiceOver reads its position (LP5 G6 closed).
+    Golden moved: `MorningTierGoldenTests.goldenHash` re-pinned (Linux; off libm, so the same on macOS, to be confirmed by the Mac
+    round), and the test checks that putting the calibration flag back gives the 3.8.0 hash recorded before LP4. No fingerprint
+    moved; replay numbers do not move (the replay lab does not compose scenes). SceneRendering: no version change (the same
+    parameters draw the same picture; only its preview samples and a doc comment changed). Insights: none (doc comments only).
+
 - Home's Notes keep their text inside their cards at every text size and under Display Zoom (9 November 2026; Roger's iPhone
   squeezed "Slept 6 h 43 min" into a column of letters and drew "Your usual" and "Then cloudy" past their cards): the sleep line
   moves under the steps when it does not fit beside them, a pencil note moves under its mark, and the detail pages' large numbers

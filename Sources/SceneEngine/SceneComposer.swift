@@ -10,10 +10,16 @@ import VitalsCore
 /// |---|---|---|
 /// | PENDING / UNSCORABLE / 临时 / TRAVEL / 状态档缺失 | `dashedGround` | 坡角与精神头取 Steady，天空照常 |
 /// | 睡眠记录缺失 | `dashedGround` + `emptySky` | 睡眠项按睡够 = 0 出发，天气置 nil |
-/// | 昨日手表佩戴不足 / HealthKit 读不到 | `figureSketch` | u = 0，无投影 |
-/// | 基准年龄校准中 | `figureSketch` + `lockedBody` | 体型持平 |
-/// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody`（不画年龄的线稿，压过「校准中」） | 体型持平、不透明度全实、年龄行空 |
+/// | No step sample today (Health data unreadable, or not synced since waking) | — | u = 0, no projection |
+/// | None of today's data: no main sleep this morning, no steps, no scored settlement (3.10.0) | `figureSketch` | u = 0 (no steps) |
+/// | 基准年龄校准中 | `lockedBody` | 体型持平; the figure is in color (3.10.0) |
+/// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody` | 体型持平、不透明度全实、年龄行空 |
 /// | 天气缺失 | `emptySky` | |
+///
+/// 3.10.0 (9 November 2026, Roger: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"):
+/// the figure is a sketch only when the picture has none of today's data (`hasTodayData`). Body-age calibration keeps the body lock
+/// and no longer sketches the figure (the body-age card says "Early estimate"); low watch wear yesterday no longer changes the
+/// picture (the report's partial haze still says so in the details), so the position follows today's steps whenever there are any.
 ///
 /// 不透明度按半宽照算（线稿态时渲染忽略）。
 public enum SceneComposer {
@@ -52,23 +58,26 @@ public enum SceneComposer {
             sketch.insert(.emptySky)
         }
 
-        // 位置与投影：手表 / HealthKit 不可用 → 线稿，停在 u = 0。
+        // Position and projection: no step sample today -> u = 0, no projection. Since 3.10.0 low watch wear yesterday no longer
+        // pins today's position at the start.
         let position: Double
         let projected: Double?
-        if let steps = inputs.stepsNow, facts.watchWornYesterday {
+        if let steps = inputs.stepsNow {
             position = PositionMapper.position(ladder: ladder, steps: steps)
             projected = projection(ladder: ladder, steps: steps, position: position, inputs: inputs)
         } else {
-            sketch.insert(.figureSketch)
             position = 0
             projected = nil
         }
 
-        // 体型：关闭身体年龄 → 锁持平、不画线稿（用户不要这个维度，不是「还在校准」）；否则校准中锁持平 + 线稿。
-        if facts.bodyAgeOptOut {
+        // The figure is a sketch only with none of today's data (3.10.0).
+        if !hasTodayData(inputs) {
+            sketch.insert(.figureSketch)
+        }
+
+        // Body: locked level when body age is off or calibrating (since 3.10.0 calibration no longer sketches the figure).
+        if facts.bodyAgeOptOut || facts.isAgeCalibrating {
             sketch.insert(.lockedBody)
-        } else if facts.isAgeCalibrating {
-            sketch.insert([.figureSketch, .lockedBody])
         }
         let body = BodyShapeSmoother.shape(for: inputs.body, isCalibrating: facts.isAgeCalibrating || facts.bodyAgeOptOut)
 
@@ -99,6 +108,18 @@ public enum SceneComposer {
             ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
             sceneVersion: SceneEngine.version
         )
+    }
+
+    // MARK: - Today's data (3.10.0)
+
+    /// Whether the picture has any of today's data, which is when the figure is drawn in color (SceneEngine 3.10.0, Roger's
+    /// decision of 9 November 2026): this morning's main sleep (`facts.hasSleepRecord`, after the freshness rewrite), any step
+    /// sample today (`stepsNow`), or a scored settlement of the current cycle (`facts.isScored`; provisional, pending and stale
+    /// ones are not). Without any of them the figure stays the gray sketch (`figureSketch`), at the start. Body-age calibration,
+    /// an unsettled snapshot and low watch wear yesterday do not enter: they are marked where they belong (the body-age card's
+    /// "Early estimate", the report's haze in the details).
+    public static func hasTodayData(_ inputs: SceneInputs) -> Bool {
+        inputs.facts.hasSleepRecord || inputs.stepsNow != nil || inputs.facts.isScored
     }
 
     // MARK: - Current energy (LP4)

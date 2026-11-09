@@ -1195,13 +1195,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age compares slow-moving signals with typical people your age and sex. Until each one has enough data, the figure stays a sketch."
+            "value" : "Body age compares slow-moving signals with typical people your age and sex. Until each one has enough data, the figure keeps the same build."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄拿变化慢的信号和同龄同性别的一般人比。每一项的数据攒够之前，画里的人还是草稿。"
+            "value" : "身体年龄拿变化慢的信号和同龄同性别的一般人比。每一项的数据攒够之前，画里的人体型保持不变。"
           }
         }
       }
@@ -1375,13 +1375,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad needs a few weeks to learn your normal. Until then, the figure is an unfinished sketch. That's an honest \"not yet\", not an error."
+            "value" : "Longroad needs a few weeks to learn your normal. Until then, the slope is an unfinished sketch. That's an honest \"not yet\", not an error."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 要几周才能摸清你的常态。在那之前，画里的人是没画完的草稿。这是老实的「还没有」，不是出错。"
+            "value" : "Longroad 要几周才能摸清你的常态。在那之前，坡是没画完的草稿。这是老实的「还没有」，不是出错。"
           }
         }
       }
@@ -1519,13 +1519,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last night's data comes in and today's hillside is drawn, with the figure still a sketch."
+            "value" : "Last night's data comes in and today's hillside is drawn, with the figure in color."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚的数据进来，画出今天的山坡，画里的人还是草稿。"
+            "value" : "昨晚的数据进来，画出今天的山坡，画里的人也上了色。"
           }
         }
       }
@@ -1555,13 +1555,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The figure stays a sketch while Longroad calibrates. Its place on the path follows your steps from day one."
+            "value" : "The slope stays dashed while Longroad calibrates. The figure's place on the path follows your steps from day one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 校准期间人还是草稿，但从第一天起，它在路上的位置就跟着你的步数走。"
+            "value" : "Longroad 校准期间坡还是虚线，但从第一天起，画里的人在路上的位置就跟着你的步数走。"
           }
         }
       }
@@ -6222,13 +6222,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad needs a few weeks to learn your normal. Until then the figure is an unfinished sketch: an honest \"not yet,\" not an error."
+            "value" : "Longroad needs a few weeks to learn your normal. Until then the slope is an unfinished sketch: an honest \"not yet,\" not an error."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 要花几周学你的常态。在那之前，小人是没描完的线稿——这是诚实的「还不知道」，不是出了错。"
+            "value" : "Longroad 要花几周学你的常态。在那之前，坡是没描完的线稿——这是诚实的「还不知道」，不是出了错。"
           }
         }
       }
@@ -6359,19 +6359,19 @@
       }
     },
     "onboarding.finale.weeks.body" : {
-      "comment" : "冷启动时间线：前几周是线稿",
+      "comment" : "冷启动时间线：前几周坡是线稿（2026-11-09 起小人有当天的数据就上色）",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The figure stays a sketch while Longroad calibrates. Its place on the path follows your steps from day one."
+            "value" : "The slope stays dashed while Longroad calibrates. The figure's place on the path follows your steps from day one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 在校准，小人保持线稿；它在路上的位置从第一天起就跟着你的步数走。"
+            "value" : "Longroad 在校准，坡保持虚线；小人在路上的位置从第一天起就跟着你的步数走。"
           }
         }
       }

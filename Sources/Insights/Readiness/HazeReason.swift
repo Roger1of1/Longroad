@@ -23,7 +23,8 @@ public enum HazeReason: String, Sendable, Codable, CaseIterable {
     /// 快照超过 36 h（`SettlementFreshness.stale`）。
     case stale
 
-    /// 这一原因让坡面虚线、档位不评估（`.full`）；否则只是小人线稿 / 体型锁（`.partial`，坡度照常）。
+    /// 这一原因让坡面虚线、档位不评估（`.full`）；否则坡度照常（`.partial`）: body-age calibration locks the body, and since
+    /// SceneEngine 3.10.0 the wear reasons change nothing in the picture (they are said in the details).
     public var isFull: Bool {
         switch self {
         case .awaitingScore, .unscorable, .noSleepRecord, .travelNotAssessed, .weekWindowThin, .bandNotEstablished, .stale: true

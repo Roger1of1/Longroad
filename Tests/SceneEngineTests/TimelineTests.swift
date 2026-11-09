@@ -142,6 +142,20 @@ struct TimelineTests {
         #expect(entries.map(\.parameters.position) == [0, 0])
     }
 
+    @Test("3.10.0: a calibrating user's composed snapshot (body locked, figure in color) moves on a walking segment's Δu (LP5 G6)")
+    func calibratingFigureAdvances() throws {
+        let facts = SceneFixtures.facts(isAgeCalibrating: true, ageDisplayDelta: nil, ageLine: "Calibrating")
+        let calibrating = SceneComposer.compose(SceneFixtures.inputs(facts: facts))
+        #expect(calibrating.sketch == [.lockedBody])
+        let walk = [PostureInterval(start: Self.at(10), end: Self.at(10.1), posture: .walking, positionDelta: 0.04)]
+        let entries = SceneTimelineBuilder.entries(
+            snapshot: Self.snapshot(base: calibrating, postures: walk), from: Self.at(10), until: Self.at(11)
+        )
+        #expect(entries.map(\.parameters.posture) == [.walking, .standing])
+        let last = try #require(entries.last)
+        #expect(isApproximatelyEqual(last.parameters.position, calibrating.position + 0.04, tolerance: 1e-12))
+    }
+
     // MARK: - 会话中途写的快照、兜底之后
 
     /// 10:00 之后 `minutes` 分钟（整秒算术，不经小时小数）。

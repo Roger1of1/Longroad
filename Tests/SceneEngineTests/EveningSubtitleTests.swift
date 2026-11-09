@@ -29,7 +29,8 @@ struct EveningSubtitleTests {
 
     @Test("SceneEngine 3.3.0：≥ 20:00 条目用 eveningSubtitle，\"\" 清空；旧快照 JSON 无键解出 nil、时间线展开与 3.2.0 逐位相同")
     func eveningEntriesUseEveningSubtitle() throws {
-        #expect(SceneEngine.version >= "3.3.0", "3.4.0 / 3.5.0 不动晚间字幕")
+        // Numeric: "3.10.0" is not older than "3.3.0".
+        #expect(SceneEngine.version.compare("3.3.0", options: .numeric) != .orderedAscending, "3.4.0 / 3.5.0 不动晚间字幕")
         let morning = "今天走 25 分钟，够了"
         let bedtime = "今晚 23:00 前躺下"
 
