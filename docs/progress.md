@@ -325,6 +325,11 @@ docs) were traced through their callers; each fix below was checked against the 
     `swift test --no-parallel --filter 'StorageTests|InspectStoreLoaderTests|SupersededEventPrune'` (the restored 5.0.0 schema
     tests and fixtures, export and import at `schemaVersion` 5, the compaction's launch path with the step after it, the prune).
     Device: check 81.
+  - **Mac, targeted run on `e64b44b1` (9 November 2026):** `swift test --filter StoreIndexes` 17 tests passed; `--filter
+    'StorageTests|InspectStoreLoaderTests|SupersededEventPrune'` 277 tests passed (the 2 known issues); 0 compile errors or
+    warnings. Query plans: every read by kind uses `LR_EVENT_KIND_RECORDEDAT`, `LR_OBSERVATION_KIND_EXTERNALID` or
+    `LR_OBSERVATION_KIND_OBSERVEDAT`; only the export scans. The 4.0.0 → 5.0.0 migration kept the indexes. No listed read chose
+    `LR_EVENT_KIND_CYCLEID` (the cycle reads search on kind and time); kept for now, a candidate to drop after a real store's plan.
 - **The 9 November lanes merged and checked on Linux (`ae10fad8`).** Merged in order: the Home layout lane (`cc4c8bc8`), Insights
   E1 (`30768134`), the figure visibly alive (`d7918c76`, SceneRendering 3.10.0), the storage lane (`33c69238`, schema 6.0.0, since
   reverted for indexes on the file (above), and the weekly prune), the sky by the time of day (`387cab69`, D-UI-17, renumbered
