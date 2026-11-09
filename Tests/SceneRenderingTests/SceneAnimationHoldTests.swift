@@ -120,34 +120,45 @@ struct SceneAnimationHoldTests {
         return out
     }
 
+    /// The bundled manifest with reading and resting drawing the drawn pose, as before 9 November 2026 (they sit on the ground
+    /// since): the script's held frames.
+    static let drawnSeats: FigurePostures = {
+        var manifest = FigurePostures.bundled
+        manifest.figures["young"]?.postures["reading"] = .drawn
+        manifest.figures["young"]?.postures["resting"] = .drawn
+        return manifest
+    }()
+
     @Test("every frame drawn is the frame drawn before; every frame left out is the frame on screen; most drawn-pose frames are left out")
     func replayMatches() {
-        let product = Self.replay { RigPoseSource() }
+        let product = Self.replay { RigPoseSource(postures: Self.drawnSeats) }
         #expect(product.mismatches.isEmpty, "\(product.mismatches.prefix(5))")
-        // The postures that draw the drawn pose (reading, resting); standing breathes since 4 November 2026.
-        let drawn = RigPoseSource().postures
-        let staticFrames: Int = Self.script.filter { !$0.hidden && !$0.travels && drawn.plan($0.posture.rawValue) == .drawn }
+        // The postures that draw the drawn pose (here reading and resting); standing breathes since 4 November 2026.
+        let staticFrames: Int = Self.script.filter { !$0.hidden && !$0.travels && Self.drawnSeats.plan($0.posture.rawValue) == .drawn }
             .reduce(0) { $0 + max(0, $1.frames - 20) }
         #expect(product.skipped >= staticFrames, "\(product.skipped) left out, at least \(staticFrames) expected")
-        let prompt = Self.replay({ RigPoseSource() }, stale: 1)
+        let prompt = Self.replay({ RigPoseSource(postures: Self.drawnSeats) }, stale: 1)
         #expect(prompt.mismatches.isEmpty && prompt.skipped == product.skipped)
+        // The bundled manifest: every posture in the script moves (the seats on the ground too), and every frame matches.
+        let bundled = Self.replay { RigPoseSource() }
+        #expect(bundled.mismatches.isEmpty && bundled.skipped == 0, "\(bundled.mismatches.prefix(5)), \(bundled.skipped) left out")
     }
 
     @Test("without resumesHold the walk after a held pose would cut instead of blending")
     func flagIsNeeded() {
-        #expect(!Self.replay({ RigPoseSource() }, stale: 0).mismatches.isEmpty)
+        #expect(!Self.replay({ RigPoseSource(postures: Self.drawnSeats) }, stale: 0).mismatches.isEmpty)
     }
 
     @Test("with the trigger table on or a posture of clips the replay matches, and those figures keep their frames")
     func otherSources() {
-        let product = Self.replay { RigPoseSource() }
-        let triggered = Self.replay { RigPoseSource(triggers: .recommended) }
+        let product = Self.replay { RigPoseSource(postures: Self.drawnSeats) }
+        let triggered = Self.replay { RigPoseSource(triggers: .recommended, postures: Self.drawnSeats) }
         #expect(triggered.mismatches.isEmpty, "\(triggered.mismatches.prefix(5))")
         // The table plays over the standing figure's breath, which moves with it or without it, and a drawn reading figure
         // holds either way (its long-seated cue waits for a seated hold): the same frames left out.
         #expect(triggered.skipped > 0 && triggered.skipped == product.skipped)
         let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
-        var manifest = FigurePostures.builtIn
+        var manifest = Self.drawnSeats
         manifest.figures["young"]?.postures["reading"] = .clips(clips)
         let seated = manifest.checked(against: .bundled)
         let sitting = Self.replay { RigPoseSource(postures: seated) }
@@ -196,6 +207,7 @@ struct SceneAnimationHoldTests {
             }
         }
         #expect(skipped == Self.replay { RigPoseSource() }.skipped)
+        // (with the bundled manifest nothing in the script holds; the drawn seats' replay holds the drawn frames, as before)
     }
 
     @Test("what settles: the drawn pose once its posture change is over, a posture's clips or a preview at a DEBUG freeze; never the walk, moving actions or moving clips")

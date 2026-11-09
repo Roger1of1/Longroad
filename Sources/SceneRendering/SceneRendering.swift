@@ -63,6 +63,21 @@ import SwiftUI
 /// shoe too: 34 device pixels at the crease on Home @3x): no stray pixel across the four slope tiers and the bodies at 30 fps and
 /// 240 Hz (2,613 before), no hole, the seam check's doubled outline pixels fewer. Every other part, posture, clip and still draws
 /// as in 3.8.0 (`release-poses`: the walking cases changed, the rest the same).
+///
+/// 3.10.0 (9 November 2026, Roger: "全面开干", "继续优化"; the sit-on-the-ground notes, docs/research/2026-11-09-sit-ground.md):
+/// resting and reading sit on the ground, the hillside under the figure's feet, instead of the standing breath (resting) and the
+/// PSD's drawn stride with the book (reading). Moving, either posture sits down (`sit_ground_down`: the back foot steps up, the
+/// knees give, the hips go down behind the heels, a hand down for support, the hips land on the slope at their own x), then
+/// rests with the knees up and the forearms over them (`sit_ground_idle`) or, after a moment of that, brings the book up and reads
+/// (`read_ground_idle`: the book SceneRendering draws at the far hand while the posture is reading, held over the knees, the head
+/// bowed, a page turned now and then); leaving, it stands up, pushing on the ground with the near hand (`sit_ground_up`),
+/// before the next posture blends in. Resting and reading change over seated (the seat's stage goes on with the other hold: no standing up
+/// between them). The trigger table plays over the resting seat too, its long-seated cue only (the head scratch, after
+/// 25 minutes); reading plays none (its far hand holds the book), and no standing pick is ever played over a seat. Stills
+/// (widgets, Reduce Motion, critical heat): resting draws the seat's first frame, reading the book up at 2 s, instead of the
+/// standing breath's first frame and the drawn stride. Resting and reading Homes ask for frames as the walk does (a drawn reading
+/// figure held its frame before). Walking, standing, running, the walk's stretch and their stills draw as in 3.9.0
+/// (`release-poses`: the resting and reading cases changed, the rest the same).
 public enum SceneRendering {
-    public static let version = "3.9.0"
+    public static let version = "3.10.0"
 }

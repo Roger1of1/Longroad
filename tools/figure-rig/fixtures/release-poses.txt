@@ -2,17 +2,20 @@
 # Regenerate only for an approved change to Release. From the code before the postures manifest (9028b540, 3 November 2026),
 # except standing and resting, which breathe since Roger's answer of 4 November 2026 ("全面开干", claude/figure-alive), and the
 # walking cases, whose creasing shoes are cut finer and meet without reach since 4 November 2026 (claude/shoe-specks,
-# docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before).
+# docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before),
+# and resting and reading, which sit on the ground since 9 November 2026 (Roger: "全面开干", "继续优化"; claude/sit-ground,
+# docs/research/2026-11-09-sit-ground.md: their stills are the seat's and the book up, their first second sits down; every
+# other case as before).
 still standing 0ab52dc9c97d2fb2
 moving standing bf7eff4ddb11cebe
 still walking 211c2c26ab41d515
 moving walking fa9fe64bba7a6fb8
-still reading 8007921feaa68f65
-moving reading a3b6edbb952cfe81
+still reading 54874fbab0814415
+moving reading 4dcbf86af025f4b0
 still running 8007921feaa68f65
 moving running a3b6edbb952cfe81
-still resting 0ab52dc9c97d2fb2
-moving resting bf7eff4ddb11cebe
+still resting 7ead2c70d7ce0bb6
+moving resting 4dcbf86af025f4b0
 walk gentle body 0 0607c6f827c72d2c
 walk uphill body 2 9782367e6a7ae027
 focus end, stretch and walk 3d611bba1945d7a0

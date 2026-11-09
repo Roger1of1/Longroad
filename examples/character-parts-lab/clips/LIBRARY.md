@@ -60,6 +60,8 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | draft |
 | `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | Roger's pick (`sit_stretch_legs_eye_half`, 4 November 2026) |
 | `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
+| `sit_ground_down` → `sit_ground_idle` → `sit_ground_up` | 坐到地上 · 坐在地上歇一会儿 · 从地上站起来 | Home's resting posture (in Release since 9 November 2026: the hillside is the seat) | 3.3 s, 10 s cyclic loop, 3.3 s | body / override / upper body; the hips a target on the ground at their own x, both feet by stance in ground space, the hands over the knees in the thighs' spaces (the near hand in ground space while sitting down and standing up: on the ground behind the hips, then beside the thigh to push) | stand → seated → seated → stand | good on all four slope tiers (contacts and transitions measured; [the notes](../../../docs/research/2026-11-09-sit-ground.md)) | in Release (resting) |
+| `read_ground_idle` | 坐在地上看书 | Home's reading posture: the book (SceneRendering's) in the far hand | 1.3 s lead-in + 12 s cyclic loop | body / override / upper body; both hands targets in the chest's space | seated → seated, then `sit_ground_up` | good (the book is small: it is the drawn reading pose's) | in Release (reading) |
 | `scratch_head` | 挠头 | Puzzled: odd data | 3.1 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | Roger's pick (`scratch_head_calm`, 4 November 2026) |
 | `stretch` | 伸懒腰 | Morning; after sitting long | 3.5 s | body / override / upper body | stand | round 1 prototype | Roger's pick (`stretch_calm`, 4 November 2026; Release's focus-end stretch is the frozen version 1) |
 
@@ -136,6 +138,39 @@ between parts; "past" is an overshoot that settles.
   side by side), heels down, while the body leans back and the hands slide along the thighs (`sit_legs_out`-like) → 1.5-2.0 the
   ankles flex, toes pulled back, with a small tremble, the eyes closed and a sigh in the shoulders → 3.4 the feet lift and come back
   to where they were as the body comes forward → 4.6 `sit_idle`'s first frame (it chains there).
+- **`sit_ground_down`** (9 November 2026; no seat: the ground is the seat, so it sits on any slope): 0.2-0.75 the back foot steps
+  up beside the front one (a small push-off, the stance knee giving a little) → 0.9-1.9 the knees give and the hips go down a little
+  back, the chest leaning forward over the feet (pelvis 30°), the arms forward for balance (`squat`-like) → 1.9-2.4 the hips go back
+  and down behind the heels, the back straightening and leaning a little back while the near hand reaches down to the ground behind
+  them (a palm target turned back, the drawn fingers on the ground) → 2.47 the hand touches, 2.57 the hips land (the hip 0.31 units
+  above the ground at its own x: the hip target is in ground space) → 2.5-3.0 the feet slide forward on a small lift into the
+  knees-up seat (front 0.40, back 0.30 ahead of where the stand's root was) → 2.6-3.2 the near hand leaves the ground and comes up
+  over the thigh to its knee by its own target (ground space, so it is there before the rest fades in), the far hand to its knee:
+  `sit_ground_idle`'s first frame. The far hand never touches the ground (it carries the book when the figure sits down to read).
+  The near hand's angle on the ground is in its channel, not a `rot` on its target (see the override chain below).
+- **`sit_ground_idle`** (a cyclic 10 s loop; the hips, feet and hands as targets; the wrists over the knees and the hands hanging
+  in front of them, thigh space (−0.10, 1.15) and (−0.15, 1.16): on top of the knees the arms folded up behind the back on 18°,
+  where the knees rise towards the shoulders): 0-2.5 the gaze drifts out and up to the sky
+  (`sit_ground_lean_back`'s head without the lean) while the back eases a little back → 2.5-5 a deeper breath in the shoulders, the
+  head tilting → 5-7.4 the near hand slides a little along its knee and back, the head comes down → 6.5-9 the back leans in over the
+  knees, the gaze at the ground ahead → 10 the first frame. Every channel is mid-move at the seam, so the loop never stops. Its
+  arms' channels are keyed where its hand targets hold them, so a crossfade into or out of it mixes the same arms under the targets.
+- **`read_ground_idle`** (over `sit_ground_idle`, which the posture program plays first for 1.5 s; an inner cyclic loop
+  1.33-13.33 s): 0-1.33 the far hand brings the book up from the far knee to the front of the chest over the knees (its fade in is
+  1.2 s, so the seat's far-hand target hands over smoothly), the back rounds a little and the head bows over it → the loop: the head
+  tilts slowly at uneven times, the near hand rises from its rest under the book and turns a page at 2.7 s (to the lower corner, a
+  sweep up the page, back) and a lighter one at 11.5 s, the book sinks a little at 7.5 s and is lifted again. Both hands are in the
+  chest's space, so the book and the page turn sit the same against the body on every slope (the knees come up towards them on an
+  upward slope; in the near thigh's space, the page turn missed the book on 18°). The book's angle comes from the far hand's own
+  channel (no `rot` on its target), so `sit_ground_up` takes the far hand over without a jump.
+- **`sit_ground_up`** (both hands start where the seat holds them, at weight 1): 0.13-0.73 the feet draw back towards the hips, the
+  back leans forward and the hips rock forward on the ground until the weight is over the feet; the far hand lets go of its knee
+  (0.4-0.87) and the arm hangs forward for balance, the near hand goes down beside the thigh to the ground (0.17-0.67, a ground-space
+  target, the palm turned forward) → 0.67-1.07 it pushes, 1.2 the hips leave the ground → 1.07-1.4 the hand lifts off the ground,
+  1.4-1.87 it lets go, the arm forward and bent → 1.7-2.5 the figure rises out of the squat as the legs straighten → 2.4-2.8 the back foot
+  steps back to the stand's place (front 0.08, back 0.22 behind the hip), so the stand takes over with its feet where they are.
+  (Kept on the knees through the lean, the hands folded the arms with the elbows up behind the back, the far sleeve's hidden top
+  showing over the coat; on 18° the near arm folded too.)
 - **`sit_down` / `sit_idle` / `stand_up`, `scratch_head`, `stretch`** (round 1): `sit` is `sit_idle` at 0.4 s, `hand_head` is
   `scratch_head` at 1.0 s, `arms_up` is `stretch` at 1.4 s; their beats are in each file's `note` and in the
   [lab README](../README.md#actions-28-october-2026).
@@ -213,3 +248,17 @@ Not wired into [`states.json`](states.json): when actions play is Roger's decisi
   its fade (`sit_look_around`).
 - `tools/clip_check.js` plays a seated clip that nothing chains into over the seated loop (`sit_down` → `sit_idle` → the clip), as
   the app would; `tools/actions_review_media.js --library` and the library page do the same.
+- Two sit chains (9 November 2026, `SEAT_CHAINS` in `tools/clip_check.js`, `FigureActionStage.seatChain(of:)` in Swift): a seated
+  clip whose stage has a seat sits on the stone (`sit_down`, `sit_idle`, `stand_up`); one without sits on the ground
+  (`sit_ground_down`, `sit_ground_idle`, `sit_ground_up`). The lints, `motion.js stats`, `preview`, `audit --transitions` and `smooth`
+  play a seated clip after its own chain.
+- A chain of override clips keeps the old clip's IK targets at full weight until the new clip has faded in, then drops them: every
+  hand or foot a clip holds by a target at its end must be held by a target (any space) at weight 1 from the start of the clip that
+  follows it, or the limb jumps when the old clip leaves the track. The new clip's target may be elsewhere and in another space:
+  at weight 1 it carries the limb over while the clip fades in (`sit_ground_up`'s near hand starts where the seat holds it and goes
+  to the ground; `read_ground_idle` fades in over 1.2 s, its hands moving from the knees to the book). A hand target's `rot` also
+  counts: it leaves with its clip, and the clip after it reads the hand's angle to the forearm from the pose, so keep a hand's
+  angle in its channel when the next clip's target on it has no `rot` (with a `rot` on `sit_ground_down`'s near hand, the fingers
+  jumped 5 px as the rest took over). And key the arm's channels under a hand target (where the target holds
+  the arm): while a clip fades in, its target pulls at part weight on the mix of both clips' channels, and an unkeyed arm there is
+  the stand's hanging one, which drags the hand off its path (the near hand dipped about 80 px as `sit_ground_idle` faded in).

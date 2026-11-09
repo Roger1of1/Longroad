@@ -199,7 +199,13 @@ struct ActionPlayerTests {
         for name in clips.names {
             var player = FigureActionPlayer(parameters: Self.walk(slope), clips: clips, seed: 1)
             player.placeWalking(at: -4)
-            let queued = player.play(clip: name)
+            // A clip seated on the ground (9 November 2026: its feet are where the ground seat put them, not under a stand) plays
+            // as the app plays it: after its sit chain's sit down, over the seat it settles in.
+            let clip = try #require(clips[name])
+            let ground: Bool = clip.entryPosture == .seated && clip.stageSeat == nil
+            let lead = FigureActionStage.seatChain(of: clip)
+            var leadIn = ground && name != lead.sitIdle
+            let queued = player.play(clip: ground ? lead.sitDown : name)
             #expect(queued)
             var t = 0.0, releaseAt: Double?
             var started: [String] = []
@@ -208,7 +214,12 @@ struct ActionPlayerTests {
                 t += 1.0 / 30
                 for e in player.advance(to: t) where e.name == "clipStart" {
                     started.append(e.source)
-                    if clips[e.source]?.loop != nil { releaseAt = t + 1 }
+                    if leadIn && e.source == lead.sitIdle {
+                        _ = player.play(clip: name)
+                        leadIn = false
+                    } else if clips[e.source]?.loop != nil {
+                        releaseAt = t + 1
+                    }
                 }
                 if let at = releaseAt, t >= at {
                     player.release()
@@ -220,6 +231,7 @@ struct ActionPlayerTests {
             #expect(!player.isBusy, "\(name) on \(slope)° never finished")
             var chain = [name]
             while let next = clips[chain.last!]?.next { chain.append(next) }
+            if ground { chain = [lead.sitDown] + (name == lead.sitIdle ? [] : [lead.sitIdle]) + chain }
             #expect(started == chain, "\(name) on \(slope)°: played \(started)")
             #expect(worstMiss * RigSkeleton.unit < 2, "\(name) on \(slope)°: a foot misses its target by \(worstMiss * RigSkeleton.unit) px")
         }

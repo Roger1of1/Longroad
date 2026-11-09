@@ -16,10 +16,11 @@ import Synchronization
 /// - **Postures, by data** (`postures`, FigureRig's `FigurePostures`: the postures manifest, `Resources/postures.json`, 3 November
 ///   2026): each of the scene's postures plays the walk, the PSD's drawn pose (`RestPoseProvider`, the reading book included),
 ///   or clips on a stage (`FigureActionStage`'s `posture` program: an enter clip, a held loop, an exit clip; its still from a
-///   clip). Since 4 November 2026 (Roger: "全面开干") the bundled manifest has standing and resting breathe (the cyclic
-///   `idle_breathe`, with the layered idle) and the standing posture plays the trigger table over it (`triggers`); running and
-///   reading still draw the drawn pose, whose origin is the walk's, the ground under the hip (`FigureOrigin`). New postures are
-///   clip files and a manifest entry.
+///   clip). Since 4 November 2026 (Roger: "全面开干") the bundled manifest has standing breathe (the cyclic `idle_breathe`, with
+///   the layered idle) and play the trigger table over it (`triggers`); since 9 November 2026 resting and reading sit on the
+///   ground (`sit_ground_down`, then `sit_ground_idle` or `read_ground_idle` with the book, then `sit_ground_up`), the hips on
+///   the slope behind the feet; running still draws the drawn pose, whose origin is the walk's, the ground under the hip
+///   (`FigureOrigin`). New postures are clip files and a manifest entry.
 /// - **Posture changes blend** (`blendsPostures`, 3 November 2026): when the posture a moving request plays changes while the
 ///   old one is on screen, the old one is first let go (a posture's stage releases its hold and plays its exit clip, until the
 ///   figure stands), then the two skeletons are mixed joint by joint over `Handover.blend` with `Handover.ease`
@@ -51,6 +52,10 @@ import Synchronization
 ///   from the hand-over, `Walk.anchor`, not from when it was first asked for). Only walking stretches: the scene's other
 ///   postures after a session (standing, reading, resting) keep the drawn pose, which the stretch could not end in without a
 ///   cut. Widgets and Reduce Motion (stills) never stretch. The stretch draws every part's own art (`stretchAttachments`).
+/// - **Resting and reading change over seated** (`Caches.reseats`, 9 November 2026): two postures of the same seat (the same
+///   enter and exit clips: the ground seat's `sit_ground_down` and `sit_ground_up`) do not blend through a stand: the stage drawn
+///   goes on with the other posture's hold (`FigureActionStage.change(to:triggers:)`), so the figure brings the book up from the
+///   resting seat, or lowers it, without standing up.
 /// - **Still** (`time` nil: widgets, Reduce Motion, the onboarding example): the settled walk at `stillPhase`, computed once per
 ///   walk and phase.
 /// - **Actions** (31 October 2026; the figure-animation handoff, backlog item 4): a moving request with `actions` (a DEBUG
@@ -63,7 +68,10 @@ import Synchronization
 ///   the cues it accepts, found in the requests (`FigureCueDetector`) and handed to the stage only while it is drawn on its own
 ///   (never during a posture change's blend, never once it is being left). The `focusEnded` cue reads the same `focusEnd` and
 ///   defers to the stretch above: a session that ends while the figure walks is the walk's stretch, never the stage's too.
-///   `longSeated` waits for a seated hold, so it does not play while reading draws the drawn pose. A still is a still either way.
+///   Since 9 November 2026 the resting seat on the ground plays the table too (`tablePostures`): its `longSeated` cue (the far
+///   hand to the head, `scratch_head`) and no idle picks (they are standing clips; a seated hold has none). Reading plays no
+///   table: its far hand holds the book. A posture counts as seated for `longSeated` while it plays a seated hold
+///   (`isSeated(_:)`). A still is a still either way.
 /// - The caches keep the `rigCapacity`, `stretchCapacity`, `stillCapacity` and `stageCapacity` most recently used entries,
 ///   behind one lock: the protocol is `Sendable`, a walking pose takes a fraction of a millisecond and a stretching one about a
 ///   millisecond.
@@ -199,7 +207,7 @@ final class RigPoseSource: FigurePoseSource {
     /// main thread.
     func movingFrame<Frame: FigureRendition>(for request: FigurePoseRequest, at time: Double) -> (frame: Frame, settled: Bool) {
         if let triggers {
-            let seated: Bool = request.parameters.posture == .reading
+            let seated: Bool = isSeated(request)
             // A session that ends while the figure walks is the walk's stretch below, not a cue for the stage too.
             let walkStretches: Bool = stretch != nil && request.parameters.posture == .walking
             withCaches(for: request.picture) {
@@ -228,10 +236,22 @@ final class RigPoseSource: FigurePoseSource {
         return (frame, settled)
     }
 
-    /// What a moving request's posture draws (`Source`): the trigger table goes with the standing posture's clips.
+    /// The postures whose clips play the trigger table: standing (its idle picks and the stretch after a focus session) and the
+    /// resting seat (9 November 2026: its long-seated cue). Reading plays none: the far hand that `scratch_head` raises to the
+    /// head holds the book.
+    static let tablePostures: Set<Posture> = [.standing, .resting]
+
+    /// What a moving request's posture draws (`Source`): the trigger table goes with the clips of `tablePostures`.
     func source(for request: FigurePoseRequest) -> Source {
-        let table: FigureActionTriggers? = request.parameters.posture == .standing ? triggers : nil
+        let table: FigureActionTriggers? = Self.tablePostures.contains(request.parameters.posture) ? triggers : nil
         return Source(plan(for: request), request: request, stretch: stretch, triggers: table)
+    }
+
+    /// Whether a request's posture holds the figure seated (its clips' hold starts seated: resting and reading on the ground), for
+    /// the trigger table's `longSeated` cue.
+    func isSeated(_ request: FigurePoseRequest) -> Bool {
+        guard case .clips(let clips) = plan(for: request) else { return false }
+        return FigureClipLibrary.bundled[clips.hold]?.entryPosture == .seated
     }
 
     /// What a moving request draws: the walk (with its stretch after a focus session), the drawn pose, or a posture's stage (its
@@ -453,7 +473,7 @@ final class RigPoseSource: FigurePoseSource {
             if resumes, let last = shown, last.time <= time { shown = (last.source, time) }
             defer { shown = (source, time) }
             if blends, let last = shown, last.source.kind != source.kind, time >= last.time, time - last.time <= Walk.showing,
-               !stretches(last.source, at: time), !stretches(source, at: time) {
+               !stretches(last.source, at: time), !stretches(source, at: time), !reseats(from: last.source, to: source) {
                 transition = Transition(from: last.source, start: time)
             }
             if var t = transition {
@@ -482,6 +502,17 @@ final class RigPoseSource: FigurePoseSource {
                 return Frame.of(blend: old.blended(to: new, weight: Handover.ease(share)))
             }
             return drawFrame(source, at: time)
+        }
+
+        /// A change between two postures of the same seat (resting and reading on the ground: the same enter and exit clips, see
+        /// `FigureActionStage.change(to:triggers:)`), with no other change under way: the stage drawn goes on, seated, with the new
+        /// posture's hold, instead of standing up and sitting down again; it is kept under the new posture's actions. False when
+        /// the change is not one of those (it then blends as any other).
+        mutating func reseats(from old: Source, to new: Source) -> Bool {
+            guard transition == nil, case .posture(_, let from) = old, case .posture(_, let to) = new,
+                  case .posture(let clips, let triggers) = to.program, from.freezeAt == to.freezeAt,
+                  let index = stages.firstIndex(where: { $0.actions == from }) else { return false }
+            return stages[index].change(to: to, clips: clips, triggers: triggers)
         }
 
         /// Whether `source` is the walk stretching after a focus session's end at `time` (from the end to the hand-over's
@@ -932,7 +963,7 @@ final class RigPoseSource: FigurePoseSource {
     /// One figure's actions (`FigureActionStage`), its strip budget and its latest pose.
     struct Staged: Sendable {
         let parameters: WalkParameters
-        let actions: FigureActions
+        private(set) var actions: FigureActions
         private(set) var stage: FigureActionStage
         private(set) var budget: FigureStripBudget = RigPoseSource.stripBudget
         private var latest: (time: Double, pose: FigurePose)?
@@ -961,6 +992,14 @@ final class RigPoseSource: FigurePoseSource {
         /// The posture program: ends the posture.
         mutating func leave() {
             stage.leave()
+        }
+
+        /// The posture program: goes on as `actions`, another posture of the same seat (`FigureActionStage.change(to:triggers:)`);
+        /// false, changing nothing, when the stage cannot.
+        mutating func change(to actions: FigureActions, clips: FigurePostures.Clips, triggers: FigureActionTriggers?) -> Bool {
+            guard stage.change(to: clips, triggers: triggers) else { return false }
+            self.actions = actions
+            return true
         }
 
         /// The stage's skeleton at `time` (advanced as `pose(at:)` advances it), for a blend.

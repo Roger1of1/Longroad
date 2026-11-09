@@ -117,19 +117,28 @@ test('stop and start: the hip never jumps, planted feet never slide', () => {
 });
 
 test('every clip plays to its end from a walk, with its chain, on 0° and 5°', () => {
+  const { seatChainOf } = require('./clip_check.js');
   for (const slope of [0, 5]) for (const name of Object.keys(CLIPS)) {
     const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 1 });
-    p.startWalking(-4); p.play(name);
+    // A clip seated on the ground (9 November 2026: its feet are where the ground seat put them, not under a stand) plays as the app
+    // plays it: after its sit chain's sit down, over the seat it settles in
+    const c = CLIPS[name], ground = c.entry.posture === 'seated' && !c.stage.seat, [down, seat] = seatChainOf(c);
+    let leadIn = ground && name !== seat;
+    p.startWalking(-4); p.play(ground ? down : name);
     let t = 0, releaseAt = null, started = [];
     while (t < 20) {
       const F = p.update(1 / 30); t += 1 / 30;
-      for (const e of F.events) if (e.name === 'clipStart') { started.push(e.source); if (CLIPS[e.source].loop) releaseAt = t + 1; }
+      for (const e of F.events) if (e.name === 'clipStart') {
+        started.push(e.source);
+        if (leadIn && e.source === seat) { p.play(name); leadIn = false; } else if (CLIPS[e.source].loop) releaseAt = t + 1;
+      }
       if (releaseAt !== null && t >= releaseAt) { p.release(); releaseAt = null; }
       for (const l of F.J.leg) assert(l.miss * 240 < 2, `${name} ${slope}°: a foot misses its target by ${(l.miss * 240).toFixed(1)} px`);
       if (!p.busy() && p.loco === 'stand' && started.length) break;
     }
     assert(!p.busy(), `${name} never finished`);
-    const chain = [name]; for (let c = CLIPS[name]; c.exit && c.exit.next; c = CLIPS[c.exit.next]) chain.push(c.exit.next);
+    let chain = [name]; for (let c = CLIPS[name]; c.exit && c.exit.next; c = CLIPS[c.exit.next]) chain.push(c.exit.next);
+    if (ground) chain = [down, ...(name === seat ? [] : [seat]), ...chain];
     assert.deepStrictEqual(started, chain, `${name}: played ${started.join(' > ')}`);
   }
 });
@@ -650,19 +659,23 @@ test('an additive clip hands nothing to the stand: its root offset fades out ove
 });
 
 test('the version 3 clips move a foot from either stand, on 0° and 5°: no miss, no foot gliding on the ground, steps hand over', () => {
-  // kick_stone, step_back, step_forward, shift_weight from a stand; sit_stretch_legs from sit_idle (sit_down first), as the app plays them
+  // kick_stone, step_back, step_forward, shift_weight from a stand; sit_stretch_legs from sit_idle (sit_down first), as the app plays them;
+  // the ground seat's sit_ground_down and sit_ground_up (9 November 2026) as the chain from the stand to the stand, a second on the seat
   const V3 = Object.keys(CLIPS).filter(n => R.clipMinVersion(CLIPS[n]).version === 3);
-  assert.deepStrictEqual(V3.sort(), ['kick_stone', 'shift_weight', 'sit_stretch_legs', 'step_back', 'step_forward']);
+  assert.deepStrictEqual(V3.sort(), ['kick_stone', 'shift_weight', 'sit_ground_down', 'sit_ground_up', 'sit_stretch_legs', 'step_back', 'step_forward']);
   for (const name of V3) for (const slope of [0, 5]) for (const front of [0, 1]) {
-    const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 5 }), seated = CLIPS[name].entry.posture === 'seated';
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 5 }), ground = name.startsWith('sit_ground_');
+    const seated = !ground && CLIPS[name].entry.posture === 'seated';
     p.startStanding(0, front);
-    p.play(seated ? 'sit_down' : name);
+    p.play(ground ? 'sit_ground_down' : seated ? 'sit_down' : name);
     const tan = Math.tan(slope * Math.PI / 180), what = `${name} ${slope}° front ${front}`;
-    let prev = null, glide = [0, 0], worstMiss = 0, played = false, loops = 0;
+    let prev = null, glide = [0, 0], worstMiss = 0, played = false, loops = 0, releaseAt = null;
     for (let i = 0; i < 240 * 16 && !(played && !p.busy()); i++) {
       const F = p.update(1 / 240), c = feetOf(F, slope);
+      if (releaseAt !== null && i >= releaseAt) { p.release(); releaseAt = null; }
       for (const e of F.events) {
         if (e.name === 'clipStart' && e.source === name) played = true;
+        if (ground && e.name === 'clipStart' && e.source === 'sit_ground_idle') releaseAt = i + 240;
         if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1 && !played) p.play(name);
         if (e.name === 'loopStart' && e.source === 'sit_idle' && played) p.release();
       }

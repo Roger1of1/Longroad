@@ -52,7 +52,7 @@ struct FigureActionsRenderingTests {
         #expect(stretching == seated, "the preview's frame, not the stretch's")
     }
 
-    @Test("Without actions the walk and its stretch are as before and running and reading keep the drawn pose; the product's table is on")
+    @Test("Without actions the walk and its stretch are as before and running keeps the drawn pose; the product's table is on")
     func unchanged() {
         let plain = RigPoseSource()
         let reference = RigPoseSource()
@@ -60,10 +60,9 @@ struct FigureActionsRenderingTests {
             let time = Self.t0 + Double(k) / 30
             #expect(plain.pose(for: Self.request(time: time)) == reference.pose(for: Self.request(time: time)))
         }
-        for posture in [Posture.running, .reading] {
-            #expect(plain.pose(for: Self.request(posture: posture, time: Self.t0 + 2, focusEnd: Self.t0 + 1.5)) == Self.drawn, "\(posture)")
-        }
+        #expect(plain.pose(for: Self.request(posture: .running, time: Self.t0 + 2, focusEnd: Self.t0 + 1.5)) == Self.drawn, "running")
         #expect(plain.pose(for: Self.request(posture: .standing, time: Self.t0 + 2)) != Self.drawn, "standing breathes")
+        #expect(RigPoseSource().pose(for: Self.request(posture: .reading, time: Self.t0 + 2)) != Self.drawn, "reading sits down on the ground")
         #expect(FigurePoseSources.triggers == .recommended, "Roger turned the recommended table on (4 November 2026)")
     }
 

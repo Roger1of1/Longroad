@@ -55,22 +55,27 @@ struct RigPoseSourceTests {
         #expect(walk.slopeDegrees == 0)
     }
 
-    @Test("Running and reading keep the drawn pose (the reading book included); standing and resting breathe, their still the stand")
+    @Test("Running keeps the drawn pose; standing breathes, its still the stand; resting and reading sit on the ground, their stills seated")
     func otherPostures() {
         let source = RigPoseSource()
         let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
         for posture in [Posture.standing, .running, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
         }
-        for posture in [Posture.running, .reading] {
-            #expect(source.pose(for: Self.request(posture: posture, time: 12)) == drawn, "\(posture)")
-            #expect(source.pose(for: Self.request(posture: posture)) == drawn, "\(posture)")
+        #expect(source.pose(for: Self.request(posture: .running, time: 12)) == drawn)
+        #expect(source.pose(for: Self.request(posture: .running)) == drawn)
+        for (k, posture) in [Posture.standing, .resting, .reading].enumerated() {
+            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) moves")
+            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is its clip's")
         }
-        for (k, posture) in [Posture.standing, .resting].enumerated() {
-            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) breathes")
-            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is the breath's first frame")
+        // Widgets and Reduce Motion: resting's still is the ground seat's first frame, reading's the book up at 2 s.
+        for (posture, clip, at) in [(Posture.resting, "sit_ground_idle", 0.0), (.reading, "read_ground_idle", 2.0)] {
+            let still = Self.request(posture: posture)
+            let want = FigureActionPlayer.still(of: FigureClipLibrary.bundled[clip]!, at: at, parameters: RigPoseSource.parameters(for: still),
+                                                stripTolerance: RigPoseSource.stripTolerance).pose
+            #expect(source.pose(for: still) == want, "\(posture)")
         }
-        #expect(source.pose(for: Self.request(posture: .standing)) == source.pose(for: Self.request(posture: .resting)), "the same still")
+        #expect(source.pose(for: Self.request(posture: .standing)) != source.pose(for: Self.request(posture: .resting)), "resting sits")
     }
 
     /// Until 30 October 2026 the drawn pose's origin was midway between its soles, its hip 43.25 PSD px behind the walk's: about

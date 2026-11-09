@@ -80,7 +80,7 @@ extension FigurePoseSource {
 }
 
 /// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the postures manifest's clips for
-/// standing and resting (4 November 2026), the drawn pose for the rest.
+/// standing (4 November 2026) and for resting and reading on the ground (9 November 2026), the drawn pose for running.
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
 
@@ -88,8 +88,8 @@ enum FigurePoseSources {
     /// Roger turned on on 4 November 2026 ("全面开干"). `RigPoseSource` plays it on Home's standing figure, over the standing
     /// posture's breathing hold: an idle pick every 20–40 s (a look around, a nod, a shift of weight; a pick of the breath keeps
     /// breathing), and a stretch when a session ends while the figure stands (the walk stretches by itself). Its head scratch
-    /// after a long seated stretch plays only on a seated hold, so not while reading draws the PSD's pose. nil turns it off.
-    /// Widgets and Reduce Motion keep their stills either way.
+    /// after a long seated stretch plays on the resting seat on the ground (9 November 2026), with no idle picks there; reading
+    /// plays no table (its far hand holds the book). nil turns it off. Widgets and Reduce Motion keep their stills either way.
     static let triggers: FigureActionTriggers? = .recommended
 }
 

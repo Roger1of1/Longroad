@@ -1,7 +1,9 @@
 # Figure animation: handoff
 
-Updated 8 November 2026 (the integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the
-Metal player's decisions pure, each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
+Updated 9 November 2026 (sitting on the ground: resting and reading sit on the hillside, `claude/sit-ground`; see
+[the sit-on-the-ground notes](../research/2026-11-09-sit-ground.md) and "Dropping in new animation" below); 8 November 2026 (the
+integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the Metal player's decisions pure,
+each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
 4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
 [the figure-alive notes](../research/2026-11-04-figure-alive.md)); 3 November 2026 ("Dropping in new animation", "Efficiency,
 measurement and CI"; the other sections 31 October 2026). **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
@@ -197,13 +199,18 @@ python3 -I tools/figure-rig/intake.py --check     # CI: changes nothing; exits 1
   the Swift player is held to the lab's on the new clips).
 - It runs `test_player.js` and `run.sh --filter FigureRigTests`, and prints the changed files.
 
-**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (since 4 November 2026 the bundled manifest has
-standing and resting hold `idle_breathe`; running and reading draw the drawn pose). A `clips` posture runs on a stage
-(`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts; on leaving, the hold is released and
-`exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next posture blends in over 0.5 s. The
-standing posture also plays the product's trigger table (`posture(_:triggers:)`): picks over the hold while the figure idles, the
-cues the hold accepts, nothing during a change's blend (`quiet(until:)`) or once it is left (a pick still playing is cut). A hold
-that stands plays with the layered idle at 1 (`FigureActionStage.standingIdle`).
+**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (the bundled manifest: standing holds
+`idle_breathe` since 4 November 2026; resting and reading sit on the ground since 9 November 2026, `sit_ground_down`, then
+`sit_ground_idle` or `read_ground_idle`, then `sit_ground_up`; running draws the drawn pose). A `clips` posture runs on a stage
+(`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts (an enter whose chain settles in
+another seated loop has the hold played over it after `sitBeforeClip`, 1.5 s: reading rests a moment before the book comes up); on
+leaving, the hold is released and `exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next
+posture blends in over 0.5 s; a loop the enter's chain reaches after the posture was left is released too. Two postures with the
+same `enter` and `exit` (resting and reading) change over on the same stage without standing up (`FigureActionStage.change`). The
+standing posture and the resting seat also play the product's trigger table (`posture(_:triggers:)`): picks over a standing hold
+while the figure idles (never over a seated one), the cues the hold accepts, nothing during a change's blend (`quiet(until:)`) or
+once it is left (a pick still playing is cut). A hold that stands plays with the layered idle at 1
+(`FigureActionStage.standingIdle`).
 Widgets and Reduce Motion draw `still`. Every posture change blends (the drawn pose as a skeleton, `FigureRigFrame.drawn`), except one
 into or out of the stretch after a focus session, which still cuts. An entry whose clips the bundle lacks plays the drawn pose.
 
