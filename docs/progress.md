@@ -325,6 +325,15 @@ docs) were traced through their callers; each fix below was checked against the 
     out of backups (breaks append-only and "export → import → export" identity; measure a 3-year synthetic store first); D5
     schema V6 with `#Index` on `EventLogEntry` (kind, recordedAt / cycleID) and `RawObservation` (kind, externalID / observedAt);
     D15 EV-2's "0 steps" when no step source exists (store nil instead); D18 check-in IDs with sub-second resolution.
+  - **Checks (Linux, final tree):** `run.sh` 2,830 tests passed, exit 0 (the first run caught the background-API guard, updated
+    with D9 and the review notes 9.2); `app-typecheck/run-all.sh` status 0, App and Widget in four configurations and SIL with
+    0 errors and 0 warnings (UITests only the known Linux gaps). Mac-only bodies and tests, against the stubs and compared with
+    the base `7bf292f6`: Storage and Ingestion with full bodies, the same diagnostics as the base (Storage: only the 10
+    CommonCrypto/Security stub gaps; Ingestion: none); StorageTests, IngestionTests and AppCoreTests type-check with the same
+    diagnostics as the base (one `Schema` stub gap, none, and the `SubtitleWidth` CoreText gap). Not checked here: SwiftData's
+    behaviour (D4's thread, D7's partial fetch, D8's batch delete), UIKit's assertions and HealthKit's launch, which the Mac
+    round (`StoreExecutorThreadTests`, `VitalsStorePurgeTests`, `EventLogTests`, the upgrade tests) and field checks 76 and 77
+    show.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
