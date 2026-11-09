@@ -115,7 +115,8 @@ targets:
           - "StoreKit/**"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
       # Field Notebook 的记号目录 `Shared/Notebook.xcassets`（tools/notebook-icons 生成）、字体 `Shared/Fonts/`（.ttf 与各字族的 OFL-*.txt）
-      # 与 `Shared/Notebook/` 也由这一条进两个 target（D-UI-10 第 1 条：Live Activity 用同一套小人与字体）。xcodegen 按扩展名把 .xcassets、
+      # 与 `Shared/Notebook/` 也由这一条进两个 target（D-UI-10 第 1 条：Live Activity 用同一套小人与字体）。The two faces only the app draws
+      # (the italic and the pencil hand, with Reenie Beanie's licence) are in `App/Fonts/` and come in with `path: App` above. xcodegen 按扩展名把 .xcassets、
       # .ttf、.txt 放进 Resources（缺省规则，不用另写 buildPhase）；资源平铺在包根，所以 Info.plist 的 UIAppFonts 只写文件名、许可文件各自起名。
       # 别把 .md / .py / .json 之类的说明或草稿放进 Shared/：同样会被当资源拷进两个包。
       - path: Shared

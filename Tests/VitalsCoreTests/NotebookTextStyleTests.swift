@@ -115,7 +115,8 @@ struct NotebookTextStyleTests {
         #expect(style.components(separatedBy: "NotebookFont.role(for: legibilityWeight").count - 1 == 2,
                 "both read their role through NotebookFont.role(for:_:)")
         #expect(font.contains("Font.custom(face.legible(bold: boldText).rawValue"), "face(_:size:relativeTo:) takes the Bold Text face")
-        #expect(font.contains("face.legible(bold: NotebookFont.boldText).rawValue"), "the lining roles take the Bold Text face")
+        // Since 8 November 2026 the Bold Text face is the key of the lining fonts made once (`LiningRole.Made.Key`, UI review U13).
+        #expect(font.contains("Made.Key(face: face.legible(bold: NotebookFont.boldText)"), "the lining roles take the Bold Text face")
     }
 
     /// A style drawn with lining figures (`NotebookTextStyle.lining`) names the same lining role as its `font`, and every style whose

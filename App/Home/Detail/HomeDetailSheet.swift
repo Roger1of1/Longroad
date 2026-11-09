@@ -37,7 +37,7 @@ struct HomeDetailSheet: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             let chrome: SceneChromeState = scene.chrome
-            content(readoutValues(at: context.date, under: chrome), under: chrome)
+            content(readoutValues(at: AppClock.shown(context.date), under: chrome), under: chrome)
         }
         .presentationDetents([.large])
         .task(id: detailLoadKey) {

@@ -218,7 +218,7 @@ struct OnboardingPencilNote: View {
 
     var body: some View {
         text
-            .font(font)
+            .notebookFont(font)
             .foregroundStyle(NotebookColor.pen.color)
             .fixedSize()
             .rotationEffect(.degrees(-4))

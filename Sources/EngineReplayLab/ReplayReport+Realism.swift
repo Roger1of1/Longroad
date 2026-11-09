@@ -365,7 +365,7 @@ extension ReplayReport {
         var rows: [[String]] = []
         for arm in realismArms(results, apple: false) {
             let tally = results.arm(arm.id).map(\.sri).reduce(SRITally(), +)
-            let users = tally.users(.production)
+            let users = tally.users(.v330)
             let flat = users.flatMap { $0 }
             let truth = flat.compactMap(\.truthWeekly).sorted()
             let observed = flat.compactMap(\.observedWeekly).sorted()
@@ -377,8 +377,8 @@ extension ReplayReport {
             }
             var irregularity: [String] = []
             for magnitude in ReplayScenario.SlowMagnitude.allCases {
-                if let deltas = tally.irregularityTruthDeltasByVariant[.production]?[magnitude], !deltas.isEmpty {
-                    let observedDeltas = tally.irregularityObservedDeltasByVariant[.production]?[magnitude] ?? []
+                if let deltas = tally.irregularityTruthDeltasByVariant[.v330]?[magnitude], !deltas.isEmpty {
+                    let observedDeltas = tally.irregularityObservedDeltasByVariant[.v330]?[magnitude] ?? []
                     irregularity.append("\(magnitude.rawValue) \(fixed(DeterministicStats.mean(deltas), 1)) / \(fixed(DeterministicStats.mean(observedDeltas), 1))")
                 }
             }

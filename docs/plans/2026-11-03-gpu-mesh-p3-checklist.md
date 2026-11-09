@@ -94,8 +94,9 @@ and a ProMotion one), part B runs once per phone; B6 needs the ProMotion one.
 minutes): the phases of `tools/figure-rig/README.md`, "Measuring on a phone" (`tools/figure-rig/measure-device.sh`; home, focus,
 scrolled, lowpower). That gives the baseline numbers of Release, held frames and Low Power Mode included; part B below then compares
 the two paths on the DEBUG switch. The same summariser reads part B's traces too (`python3 -I tools/figure-rig/measure_summary.py
-/tmp`, for `/tmp/mesh-p3-*.trace`). Since SceneRendering 3.7.0 the `Canvas` path also stops drawing a still drawn pose (B5's
-"frozen" pair is a frozen DEBUG preview, which only the Metal path holds).
+/tmp`, for `/tmp/mesh-p3-*.trace`). Since SceneRendering 3.7.0 the `Canvas` path also stops drawing a still drawn pose, and since
+8 November 2026 a frozen DEBUG preview too (one rule for both paths, `FigureHold`), so B5's "frozen" pair now shows both paths
+holding.
 
 ### B0. Build once: Debug's switch, Release's optimization
 
@@ -146,14 +147,19 @@ logrun sit-canvas  -DVUITest homeCalibrated -DVFigureClip sit_idle
 logrun sit-metal   -DVUITest homeCalibrated -DVFigureClip sit_idle -DVFigureRenderer metal
 ```
 
-`Canvas` logs its draws (`[frame-log]`), Metal when the GPU finished each frame (`[frame-log metal]`, from the command
-buffer's completed handler: the drawable's `presentedTime` is not available to Swift on `CAMetalDrawable` in the iOS 26 SDK, so
-the time on glass comes from the Animation Hitches trace), with a fifth line: frames dropped and how long after its target
-time each frame finished.
+`Canvas` logs when its `Canvas` closure ran (`[frame-log]`), Metal when the GPU finished each frame (`[frame-log metal]`, from
+the command buffer's completed handler), with a fifth line: frames dropped and how long after its target time each frame
+finished. Neither is the time a frame reached the screen: the drawable's presented handler (`addPresentedHandler`,
+`presentedTime`) does not compile for the iOS 26 Simulator SDK that Xcode 26.3 builds the app against ("value of type 'any
+CAMetalDrawable' has no member 'addPresentedHandler'"; the macOS SDK has it, but the Metal view runs only on iOS). The device SDK
+shares those Metal headers and no device build could be tried, so the frame log stays on the GPU's completion time everywhere
+(8 November 2026). **The pacing criteria are Animation Hitches' (B2) alone**; this log is the quick look and the check that
+nothing is dropped.
 
-- **Pass:** intervals within 2 ms of 33.3 ms for at least 99 % (many 50 ms intervals are the 2:3 cadence the baseline predicts for
-  `TimelineView`); hitch at most 10 ms/s; Metal's `date vs draw` standard deviation under 2 ms (each frame posed for when it shows)
-  and 0 dropped; Metal no worse than `Canvas` on each.
+- **Pass:** Metal's `dropped` is 0: every frame posed was drawn and finished (a frame counts as dropped when no vertex buffer or
+  drawable was free, or when its command buffer failed on the GPU). The intervals, the hitch estimate and `date vs draw` are read
+  beside B2, not judged on their own: Metal's are GPU completions, `Canvas`'s CPU draws (many 50 ms `Canvas` intervals would be the
+  2:3 cadence the baseline predicts for `TimelineView`).
 
 ### B2. Animation Hitches (5 minutes)
 
@@ -169,7 +175,9 @@ grep -o 'schema="[^"]*hitch[^"]*"' /tmp/mesh-p3-hitches-walk-metal-toc.xml | sor
 # then, per trace and schema: xcrun xctrace export --input <trace> --xpath '/trace-toc/run[@number="1"]/data/table[@schema="<name>"]'
 ```
 
-**Pass:** Metal's hitch time ratio no higher than `Canvas`'s, at most 10 ms/s.
+**Pass (the pacing criteria, on the screen's own time):** Metal's hitch time ratio no higher than `Canvas`'s, at most 10 ms/s
+(Apple's "good"), with no hitch longer than one 60 Hz vsync (16.7 ms) while only the figure moves; the frame rate the trace shows
+for the figure's layer is the link's 30 fps (15 under Low Power Mode).
 
 ### B3. Time Profiler with the signposts (3 minutes)
 
@@ -205,9 +213,9 @@ trace 'Power Profiler' power-frozen-canvas 300 -DVUITest homeCalibrated -DVFigur
 trace 'Power Profiler' power-frozen-metal  300 -DVUITest homeCalibrated -DVFigureClip sit_idle -DVFigureAt 1.4 -DVFigureRenderer metal
 ```
 
-Read the CPU, GPU and display lanes. The frozen pair shows a still pose: `Canvas` keeps redrawing it 30 times a second, Metal draws
-it once and its display link stops (the frame holds). **Pass:** Metal's CPU and GPU no higher than `Canvas`'s in the walk, and
-clearly lower frozen.
+Read the CPU, GPU and display lanes. The frozen pair shows a still pose, which both paths now draw once and hold (8 November 2026:
+the `Canvas` clock holds a frozen preview as the Metal path's display link does). **Pass:** Metal's CPU and GPU no higher than
+`Canvas`'s in the walk, and both near idle frozen.
 
 ### B6. The panel's rate (ProMotion phone only, 2 minutes)
 
@@ -236,7 +244,8 @@ unknown (the plan's P0, item 4).
 ## C. What to record
 
 The cloud session, from what the Mac session pushes (with Roger's authorization): a progress entry with, per phone and per path,
-the frame log's four numbers (share within 2 ms, hitch ms/s, `date vs draw` sd, dropped), Animation Hitches' ratio, the main
+Animation Hitches' ratio and its longest hitch (the pacing verdict), the frame log's dropped count and its four other numbers for
+reference (share within 2 ms, hitch ms/s, `date vs draw` sd), the main
 thread's ms a frame, the GPU ms a frame, the Power Profiler lanes, the panel's rate, the pixel comparison's nine lines with the
 tightened tolerances, and Roger's verdict on the video and the knees. Then, if every number passes, P5 is a one-line switch and a
 Mac round (the plan's "Rollout", step 3).

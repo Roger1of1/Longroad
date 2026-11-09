@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 155 次启动（2 × 75 站 + 5 张英文深色；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 161 次启动（2 × 78 站 + 5 张英文深色；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -360,6 +360,20 @@ enum ScreenshotTour {
         Stop(
             name: "settings-hardwareChanges", scenario: .unlockedWithHistory, screen: "hardwareChanges",
             anchor: AccessibilityID.Settings.hardwareChangesScreen
+        ),
+        // The VO2 calibration and resting-heart-rate reference pages under "You", and the backup's passphrase sheet: never opened
+        // by a test or the tour before 8 November 2026 (UI review U8).
+        Stop(
+            name: "settings-vo2", scenario: .unlockedWithHistory, screen: "profile", taps: [AccessibilityID.Settings.vo2Page],
+            tapRoot: AccessibilityID.Settings.profileScreen, anchor: AccessibilityID.Settings.vo2Screen
+        ),
+        Stop(
+            name: "settings-rhr", scenario: .unlockedWithHistory, screen: "profile", taps: [AccessibilityID.Settings.rhrPage],
+            tapRoot: AccessibilityID.Settings.profileScreen, anchor: AccessibilityID.Settings.rhrScreen
+        ),
+        Stop(
+            name: "settings-passphrase", scenario: .unlockedWithHistory, screen: "dataPage", taps: [AccessibilityID.Settings.exportButton],
+            tapRoot: AccessibilityID.Settings.dataScreen, anchor: AccessibilityID.Settings.passphraseClose
         ),
         // 首页样例场景：画面有今天的坡，走动节奏表圈出今天那一档（「today」，`WalkRhythmToday`）。
         Stop(

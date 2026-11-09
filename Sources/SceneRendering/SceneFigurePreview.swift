@@ -53,6 +53,20 @@ public struct SceneFigurePreview: Sendable, Equatable {
     public static var clipNames: [String] { FigureClipLibrary.bundled.names }
 }
 
+/// The environment's figure picture (`FigurePicture`), nil by default: the shared state.
+struct SceneFigurePictureKey: EnvironmentKey {
+    static let defaultValue: FigurePicture? = nil
+}
+
+extension EnvironmentValues {
+    /// The picture the moving figure below is drawn in, whose posture state the pose source keeps apart from other pictures'
+    /// (`FigurePicture`); nil for the state shared by every picture without one.
+    public var sceneFigurePicture: FigurePicture? {
+        get { self[SceneFigurePictureKey.self] }
+        set { self[SceneFigurePictureKey.self] = newValue }
+    }
+}
+
 /// The environment's figure preview, nil by default (only the app's DEBUG launch arguments set it).
 struct SceneFigurePreviewKey: EnvironmentKey {
     static let defaultValue: SceneFigurePreview? = nil

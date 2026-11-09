@@ -47,6 +47,16 @@ public enum BehaviorTrendTest {
         return Array(weekly.suffix(EngineParameters.Behavior.windowWeeks))
     }
 
+    /// The same, with the run's prefix anchors for `channel` (`EngineRunContext`, engines review E14): the same start, so the same
+    /// weeks bit for bit, but condition 2 of `truncationStart` is one lookup instead of a walk over `rows[0..<s0]`.
+    static func latestWeeklyStatistics(
+        rows: [FeatureRow], before t: Int, channel: WeeklyChannel, calendar: Calendar, anchors: inout PrefixAnchors
+    ) -> [WeeklyMean] {
+        let start = truncationStart(rows: rows, before: t, channel: channel, calendar: calendar, anchors: &anchors)
+        let weekly = weeklyStatistics(rows[start..<t], channel: channel, calendar: calendar)
+        return Array(weekly.suffix(EngineParameters.Behavior.windowWeeks))
+    }
+
     /// `rows[0..<t]` 里最近 `windowWeeks` 个合格周（有效天 ≥ `minimumDaysPerWeek`）所需行的起点 s0。
     ///
     /// 从 t−1 往回扫，只对进得了周聚合的行（`channel.sample` 非 nil）取周序号，按周数连续段的行数：一段结束（遇到更早的周）
@@ -57,6 +67,27 @@ public enum BehaviorTrendTest {
     /// 两条都成立时，`rows[s0..<t]` 分组得到的桶恰是全量分组里周序号 ≥ w₀ 的那些桶（成员与桶内顺序都相同），合格的恰好
     /// `windowWeeks` 个，与全量的 `suffix(windowWeeks)` 逐位相同。历史里凑不满 `windowWeeks` 个合格周也返回 0（本来就要全看）。
     static func truncationStart(rows: [FeatureRow], before t: Int, channel: WeeklyChannel, calendar: Calendar) -> Int {
+        truncationStart(rows: rows, before: t, channel: channel, calendar: calendar) { boundary, end in
+            prefixPrecedes(boundary, rows: rows, before: end, channel: channel)
+        }
+    }
+
+    /// The same start, condition 2 read from the run's prefix anchors (`PrefixAnchors.precede`, the same Bool as
+    /// `prefixPrecedes`). Until 8 November 2026 every weekly evaluation walked the prefix again, for both channels: O(T²/7) checks
+    /// over a replay (engines review E14).
+    static func truncationStart(
+        rows: [FeatureRow], before t: Int, channel: WeeklyChannel, calendar: Calendar, anchors: inout PrefixAnchors
+    ) -> Int {
+        precondition(anchors.channel == channel, "prefix anchors of \(anchors.channel) asked for \(channel)")
+        return truncationStart(rows: rows, before: t, channel: channel, calendar: calendar) { boundary, end in
+            anchors.precede(boundary, rows: rows, before: end)
+        }
+    }
+
+    /// The scan of `truncationStart`; `precedes(boundary, end)` is condition 2 for `rows[0..<end]`.
+    private static func truncationStart(
+        rows: [FeatureRow], before t: Int, channel: WeeklyChannel, calendar: Calendar, precedes: (Date, Int) -> Bool
+    ) -> Int {
         let windowWeeks = EngineParameters.Behavior.windowWeeks
         var lookup = WeekLookup(calendar: calendar)
         var runWeek: Int?
@@ -83,8 +114,7 @@ public enum BehaviorTrendTest {
             if isQualifyingWeek(sampleCount: runCount) {
                 qualified += 1
                 if qualified == windowWeeks {
-                    guard let boundary = runStart,
-                          prefixPrecedes(boundary, rows: rows, before: index + 1, channel: channel) else { return 0 }
+                    guard let boundary = runStart, precedes(boundary, index + 1) else { return 0 }
                     return index + 1
                 }
             }
@@ -96,13 +126,58 @@ public enum BehaviorTrendTest {
     }
 
     /// `rows[0..<end]` 里进得了周聚合的行，锚点时刻都早于 `boundary`（某个周的起始零点）。
-    private static func prefixPrecedes(
+    static func prefixPrecedes(
         _ boundary: Date, rows: [FeatureRow], before end: Int, channel: WeeklyChannel
     ) -> Bool {
         for row in rows[0..<end] where channel.sample(of: row) != nil {
             guard channel.anchorInstant(of: row) < boundary else { return false }
         }
         return true
+    }
+
+    /// `prefixPrecedes` for one run (engines review E14, 8 November 2026): for one weekly channel, the latest anchor instant of the
+    /// sampled rows of each prefix `rows[0..<end]`, extended as `end` grows, so a weekly evaluation asks in O(1) what it used to
+    /// answer by walking the prefix. Valid for one `rows` array only, as `EngineRunContext` (which keeps one per channel) is.
+    ///
+    /// The same Bool as `prefixPrecedes`: every sampled anchor is below the boundary exactly when the latest one is (anchors and
+    /// boundary are ordered values), and no row in the prefix is true when there is none. A NaN anchor compares false with every
+    /// boundary, so `prefixPrecedes` answers false for any prefix that holds one: `unordered` records that.
+    struct PrefixAnchors {
+        let channel: WeeklyChannel
+        /// `latest[end]`: the latest anchor among the sampled rows of `rows[0..<end]`, nil when there is none.
+        private var latest: [Date?] = [nil]
+        /// `unordered[end]`: `rows[0..<end]` holds a sampled row whose anchor is NaN.
+        private var unordered: [Bool] = [false]
+
+        init(channel: WeeklyChannel) {
+            self.channel = channel
+        }
+
+        /// Every sampled row of `rows[0..<end]` has its anchor before `boundary`.
+        mutating func precede(_ boundary: Date, rows: [FeatureRow], before end: Int) -> Bool {
+            extend(rows: rows, through: end)
+            if unordered[end] { return false }
+            guard let last = latest[end] else { return true }
+            return last < boundary
+        }
+
+        private mutating func extend(rows: [FeatureRow], through end: Int) {
+            while latest.count <= end {
+                let row = rows[latest.count - 1]
+                var last = latest[latest.count - 1]
+                var isUnordered = unordered[unordered.count - 1]
+                if channel.sample(of: row) != nil {
+                    let anchor = channel.anchorInstant(of: row)
+                    if anchor.timeIntervalSinceReferenceDate.isNaN {
+                        isUnordered = true
+                    } else if last.map({ anchor > $0 }) ?? true {
+                        last = anchor
+                    }
+                }
+                latest.append(last)
+                unordered.append(isUnordered)
+            }
+        }
     }
 
     /// 周统计量成立的样本数：≥ `minimumDaysPerWeek`，且样本 SD 要 n ≥ 2（两种统计量都要 SD）。

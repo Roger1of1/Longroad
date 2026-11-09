@@ -2,8 +2,9 @@ import Foundation
 
 /// The device's power and heat, and how often they let the app screen's figure move.
 ///
-/// The app reads Low Power Mode and the thermal state from `ProcessInfo`, follows their notifications and passes the result down
-/// the environment (`sceneEnergy`; the app's `SceneEnergyObserver`). SceneRendering only applies the policy (`frameRate`):
+/// The app reads Low Power Mode and the thermal state from `ProcessInfo` (`init(lowPowerMode:systemThermalState:)`) when it
+/// appears, on their notifications and each time it becomes active again, and passes the result down the environment
+/// (`sceneEnergy`; the app's `SceneEnergyObserver`). SceneRendering only applies the policy (`frameRate`):
 /// - **Full rate:** Roger's cap of 30 frames a second (D-UI-16), whenever there is nothing to save.
 /// - **Reduced rate:** 15 frames a second while Low Power Mode is on or the device is seriously hot. The clock's minimum interval
 ///   doubles (`SceneRenderingConstants.Animation.reducedFrameInterval`). Every pose is the same function of time as before, so
@@ -22,6 +23,12 @@ public struct SceneEnergy: Sendable, Equatable {
         case nominal, fair, serious, critical
 
         public static func < (a: Thermal, b: Thermal) -> Bool { a.rawValue < b.rawValue }
+
+        /// The system's thermal state by its raw value (`ProcessInfo.ThermalState`: 0 nominal, 1 fair, 2 serious, 3 critical); a
+        /// value this build does not know counts as serious (reduce, do not stop).
+        public init(systemState rawValue: Int) {
+            self = Thermal(rawValue: rawValue) ?? .serious
+        }
     }
 
     /// How often the moving figure is drawn.
@@ -54,6 +61,13 @@ public struct SceneEnergy: Sendable, Equatable {
     public init(lowPowerMode: Bool = false, thermal: Thermal = .nominal) {
         self.lowPowerMode = lowPowerMode
         self.thermal = thermal
+    }
+
+    /// The device's conditions as `ProcessInfo` reports them: Low Power Mode, and the thermal state by its raw value
+    /// (`ProcessInfo.ThermalState.rawValue`, `Thermal(systemState:)`). The app's observer reads them through this, so what it
+    /// decides is pure and tested (`SceneEnergyTests`, `tools/figure-rig/app-probe/run.sh check`).
+    public init(lowPowerMode: Bool, systemThermalState rawValue: Int) {
+        self.init(lowPowerMode: lowPowerMode, thermal: Thermal(systemState: rawValue))
     }
 
     /// Nothing to save: the environment's default (widgets, previews, tests, and the app until it has read the device).

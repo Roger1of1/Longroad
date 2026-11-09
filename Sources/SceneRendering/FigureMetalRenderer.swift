@@ -81,6 +81,12 @@ final class FigureMetalRenderer: @unchecked Sendable {
     /// Whether this device has Metal (cached).
     static let isSupported: Bool = MTLCreateSystemDefaultDevice() != nil
 
+    /// Whether the renderer could not be made in this process (`prepared()` gave nil: no device, a shader that did not compile,
+    /// a buffer or texture that could not be made). The figure layer then stays on `Canvas` (`FigureMetalLayer.isAvailable`), and a
+    /// Metal layer already on screen falls back to it (`FigureMetalView`'s `unavailable`), so the figure is never left blank.
+    static var isUnavailable: Bool { unavailable.withLock { $0 } }
+    private static let unavailable = Mutex(false)
+
     private static let preparation = Mutex<Task<FigureMetalRenderer?, Never>?>(nil)
 
     /// The renderer, made once per process off the main thread, or nil where Metal is missing or the shader or the art failed
@@ -89,13 +95,16 @@ final class FigureMetalRenderer: @unchecked Sendable {
         let task: Task<FigureMetalRenderer?, Never> = preparation.withLock { slot in
             if let running = slot { return running }
             let made = Task.detached(priority: .userInitiated) { () -> FigureMetalRenderer? in
-                guard let device = MTLCreateSystemDefaultDevice() else { return nil }
-                do {
-                    return try FigureMetalRenderer(device: device)
-                } catch {
-                    print("[figure-metal] the renderer could not be made: \(error)")
-                    return nil
+                var renderer: FigureMetalRenderer?
+                if let device = MTLCreateSystemDefaultDevice() {
+                    do {
+                        renderer = try FigureMetalRenderer(device: device)
+                    } catch {
+                        print("[figure-metal] the renderer could not be made: \(error)")
+                    }
                 }
+                if renderer == nil { FigureMetalRenderer.unavailable.withLock { $0 = true } }
+                return renderer
             }
             slot = made
             return made
@@ -226,6 +235,14 @@ final class FigureMetalRenderer: @unchecked Sendable {
         return (texture, staging)
     }
 
+    /// Whether a vertex buffer is free now, without taking it. Frames are encoded on one thread (`draw` on the main thread; the
+    /// tests' `pixels` there too) and the GPU only ever frees buffers, so a buffer free now is still free when `encode` takes it.
+    private var hasFreeBuffer: Bool {
+        guard free.wait(timeout: .now()) == .success else { return false }
+        free.signal()
+        return true
+    }
+
     /// Writes `frame`'s draw list into the next free vertex buffer and encodes it into `target` on `commandBuffer`: a pass
     /// cleared to transparent, then each draw call with its image. Nil when no vertex buffer is free (the frame is skipped). The
     /// buffer is freed when `commandBuffer` completes.
@@ -292,10 +309,13 @@ final class FigureMetalRenderer: @unchecked Sendable {
         presented: @escaping @Sendable (Double) -> Void
     ) -> Bool {
         guard let commandBuffer = queue.makeCommandBuffer() else { return false }
+        // A free vertex buffer before a drawable: `nextDrawable()` can block the main thread for up to a second while every
+        // drawable is in use, and a frame skipped for want of a buffer would throw away the drawable it took.
+        guard hasFreeBuffer else { return false }
         guard let drawable = layer.nextDrawable() else { return false }
         guard encode(frame, transform: transform, into: drawable.texture, on: commandBuffer) else { return false }
         // Sendable, so not the main actor's: Metal calls it on a thread of its own, once the GPU has finished the frame.
-        commandBuffer.addCompletedHandler { @Sendable _ in presented(CACurrentMediaTime()) }
+        commandBuffer.addCompletedHandler { @Sendable buffer in presented(buffer.status == .error ? 0 : CACurrentMediaTime()) }
         commandBuffer.present(drawable)
         commandBuffer.commit()
         return true
@@ -315,7 +335,11 @@ final class FigureMetalRenderer: @unchecked Sendable {
               let readback = device.makeBuffer(length: bytesPerRow * height, options: .storageModeShared),
               let commandBuffer = queue.makeCommandBuffer() else { throw Failure.noTexture("offscreen") }
         guard encode(frame, transform: transform, into: target, on: commandBuffer) else { throw Failure.noBuffer }
-        guard let blit = commandBuffer.makeBlitCommandEncoder() else { throw Failure.noCommandBuffer }
+        guard let blit = commandBuffer.makeBlitCommandEncoder() else {
+            // `encode` took a vertex buffer, which the command buffer frees when it completes: commit it rather than leak the slot.
+            commandBuffer.commit()
+            throw Failure.noCommandBuffer
+        }
         blit.copy(
             from: target, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
             sourceSize: MTLSize(width: width, height: height, depth: 1), to: readback, destinationOffset: 0,

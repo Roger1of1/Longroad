@@ -474,8 +474,9 @@ extension FigureActionPlayer {
 extension FigureActionStage {
     /// The figure at the latest time as mesh vertices, placed on the ground as `pose()` places its strips.
     public func meshFrame(_ mesh: FigureMesh = .standard) -> FigureMeshFrame {
-        let p = engineNow()
-        let at = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
-        return FigureActionPlayer.meshFrame(p.interpolated(), flex: p.parameters.flex, mesh: mesh, offset: Vec2(x: at.x, y: at.y))
+        withEngineNow { (p: FigureActionPlayer) -> FigureMeshFrame in
+            let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
+            return FigureActionPlayer.meshFrame(p.interpolated(), flex: p.parameters.flex, mesh: mesh, offset: Vec2(x: at.x, y: at.y))
+        }
     }
 }

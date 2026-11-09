@@ -75,9 +75,10 @@ extension FigureActionPlayer {
 extension FigureActionStage {
     /// The skeleton at the latest time, placed on the ground as `pose()` places its strips, for a blend.
     public func frame() -> FigureRigFrame {
-        let p = engineNow()
-        let at = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
-        return p.frame().moved(x: at.x, y: at.y)
+        withEngineNow { (p: FigureActionPlayer) -> FigureRigFrame in
+            let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
+            return p.frame().moved(x: at.x, y: at.y)
+        }
     }
 }
 

@@ -13,6 +13,10 @@ import os
 ///
 /// 失败的出口按调用方分：组件与 Live Activity 的按钮只记日志（intent 抛错时系统在组件上显示失败提示，而会话服务的失败——锁屏读不到、
 /// 库忙——不是本人能处理的事）；快捷指令拿不到组合根时抛 `FocusIntentError.appUnavailable`，Siri 如实说一句，其余错误原样抛出。
+///
+/// Home in front (8 November 2026): a session started, ended or rated here (Siri, Shortcuts, the Action button, the widget, the
+/// Live Activity) tells Home at once (`refreshHome()`), which otherwise read the session only at its next minute's reload: for up
+/// to 60 s Home still said "Start focus" while the Live Activity showed the session, or the reverse after "End focus".
 @MainActor
 enum FocusIntentHandler {
     private static let logger = Logger(subsystem: "com.longroad.app", category: "focus-intent")
@@ -28,6 +32,7 @@ enum FocusIntentHandler {
         do {
             let action = try await execution().toggle(buttonShowsEnd: buttonShowsEnd)
             logger.info("组件专注按钮（显示\(buttonShowsEnd ? "结束" : "开始", privacy: .public)）：\(String(describing: action), privacy: .public)")
+            refreshHome()
         } catch {
             logger.error("组件专注按钮执行失败：\(String(describing: error), privacy: .public)")
         }
@@ -39,7 +44,7 @@ enum FocusIntentHandler {
         do {
             switch try await execution().rate(value, sessionID: sessionID.flatMap(UUID.init(uuidString:))) {
             case .rated:
-                break
+                refreshHome()
             case .invalidValue:
                 logger.error("自评取值越界，丢弃：\(value, privacy: .public)")
             case .noSession:
@@ -81,14 +86,25 @@ enum FocusIntentHandler {
     static func start(_ kind: FocusKind) async throws -> String {
         // 锁定时让 Siri 说「打开 Longroad 解锁」（打开就是锁定叠层与付费墙）；删除全部数据还没做完时说「现在打不开」。
         if let refusal = await startRefusal() { throw refusal }
-        return try await execution(forShortcut: true).start(kind).text(AppLanguage.current)
+        let reply: FocusIntentReply = try await execution(forShortcut: true).start(kind)
+        refreshHome()
+        return reply.text(AppLanguage.current)
     }
 
     static func end() async throws -> String {
-        try await execution(forShortcut: true).end().text(AppLanguage.current)
+        let reply: FocusIntentReply = try await execution(forShortcut: true).end()
+        refreshHome()
+        return reply.text(AppLanguage.current)
     }
 
     // MARK: - 私有
+
+    /// With the app in front, Home re-reads the session and the snapshot now (`sceneRefreshed()`, type doc). In the background
+    /// nothing is on screen: the next foreground load reads them.
+    private static func refreshHome() {
+        guard let environment = try? AppEnvironment.shared(), environment.foreground.isActive else { return }
+        environment.sceneRefreshed()
+    }
 
     /// 不许开新会话的原因：权益没放行 → `.locked`；放行了却还不许（删除在做）→ `.appUnavailable`；许开 → nil。
     /// 组合根拿不到时返回 nil，交给执行入口按原样报错。

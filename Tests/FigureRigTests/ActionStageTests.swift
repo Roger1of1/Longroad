@@ -469,6 +469,33 @@ struct ActionStageTests {
         }
     }
 
+    @Test("at a tick's own time the stage borrows its engine, between ticks it advances a copy: both draw what engineNow() draws")
+    func borrowedEngineMatchesCopy() {
+        let programs: [FigureActionStage.Program] = [.clip("step_forward"), .director, .triggers(.recommended), .posture(Self.breathing)]
+        for program in programs {
+            var stage = FigureActionStage(program: program, states: FigureStates.bundled, stripTolerance: 3, time: Self.t0)
+            for k in 1...90 {
+                // On the grid (the borrow), then 13 ms past it (a copy advanced).
+                for t in [Self.t0 + Double(k) * FigureActionStage.tick, Self.t0 + Double(k) * FigureActionStage.tick + 0.013] {
+                    stage.advance(to: t)
+                    let p = stage.engineNow()
+                    let at = FigureGround.point(along: stage.offset(of: p), slopeDegrees: p.slopeDegrees)
+                    #expect(stage.pose() == p.pose().moved(x: at.x, y: at.y), "\(program) at \(t - Self.t0)")
+                    #expect(stage.frame() == p.frame().moved(x: at.x, y: at.y), "\(program) at \(t - Self.t0)")
+                    #expect(stage.groundDistance == stage.offset(of: p))
+                }
+            }
+        }
+    }
+
+    @Test("the values unoptimized builds copy from frame to frame stay small inline (512 KB worker stacks on Apple platforms)")
+    func smallInline() {
+        // 8 November 2026: the player was 4,408 bytes and the stage 9,379; the player's largest members and the stage's director
+        // are boxed (`CopyOnWriteBox`): 968 and 1,299 on 64-bit platforms.
+        #expect(MemoryLayout<FigureActionPlayer>.size <= 1_280, "the player: \(MemoryLayout<FigureActionPlayer>.size) bytes")
+        #expect(MemoryLayout<FigureActionStage>.size <= 1_600, "the stage: \(MemoryLayout<FigureActionStage>.size) bytes")
+    }
+
     @Test("a seated pose cut within the budget costs far fewer strips")
     func seatedCost() {
         var stage = FigureActionStage(program: .clip("sit_idle"), stripTolerance: 3, time: Self.t0)

@@ -123,12 +123,8 @@ public enum AppleAcuteRoute {
         values.reserveCapacity(upper - lower + 1)
         for r in lower...upper {
             let row = rows[r]
-            guard row.isDetectorEligible, let rhr = row.sleepRHR else { continue }
-            var labels = row.labels
-            if let relabel = relabels[r] {
-                labels.insert(relabel)
-            }
-            guard labels.isDisjoint(with: EngineParameters.Baseline.excludedLabels) else { continue }
+            guard row.isDetectorEligible, let rhr = row.sleepRHR,
+                  row.effectiveLabels(relabel: relabels[r]).isDisjoint(with: EngineParameters.Baseline.excludedLabels) else { continue }
             values.append(rhr)
         }
         guard values.count >= P.routeMinimumRows else { return nil }

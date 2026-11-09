@@ -9,7 +9,7 @@ import SwiftUI
 /// the recorded days.
 struct HardwareChangesPage: View {
     @State private var model: ProfileSettingsModel
-    @State private var pickedDate = Date.now
+    @State private var pickedDate = AppClock.now()
 
     /// The page's cards (constants per place).
     private static let pickerSeed: Int = 4

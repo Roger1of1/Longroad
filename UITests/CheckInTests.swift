@@ -22,6 +22,11 @@ final class CheckInTests: XCTestCase {
 
         AppLaunch.element(AccessibilityID.CheckIn.feel + ".4", in: app).tap()
         XCTAssertTrue(wait(for: save, enabled: true), "选了感觉：能记")
+        // The optional energy box too (8 November 2026, UI review U8: no test ticked one).
+        let energy = AppLaunch.reveal(AccessibilityID.CheckIn.energy + ".3", in: app)
+        XCTAssertTrue(energy.exists && energy.isHittable, "the energy boxes are on the sheet")
+        energy.tap()
+        XCTAssertTrue(wait(for: AppLaunch.reveal(AccessibilityID.CheckIn.save, in: app), enabled: true), "energy is optional: still recordable")
         save.tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "记下即收起")
 

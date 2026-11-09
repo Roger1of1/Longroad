@@ -91,14 +91,16 @@ struct FigureRigPerformanceTests {
         rig.advance(to: 5)
         _ = rig.pose()
         let clock = ContinuousClock()
-        var elapsed = Duration.zero
+        // The median pose of 120, robust against a busy machine (a shared CI runner, another test's background work): a
+        // preemption only ever makes a pose slower.
+        var times: [Duration] = []
         for i in 1...120 {
             rig.advance(to: 5 + Double(i) / 60)
             let start = clock.now
             _ = rig.pose()
-            elapsed += clock.now - start
+            times.append(clock.now - start)
         }
-        let perPose = elapsed / 120
+        let perPose = times.sorted()[times.count / 2]
         #if DEBUG
         #expect(perPose < .milliseconds(5), "\(perPose) a pose")
         #else

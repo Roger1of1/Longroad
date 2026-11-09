@@ -30,7 +30,7 @@ extension ReplayReport {
         ### A. 运行信息
 
         - `AgeEngine` \(AgeEngine.version)；生成命令 `\(command)`
-        - 总体种子 \(seeds)，每个种子 \(configuration.usersPerSeed) 人，共 \(tally.users(.production).count) 人；\
+        - 总体种子 \(seeds)，每个种子 \(configuration.usersPerSeed) 人，共 \(tally.users(.v330).count) 人；\
         每人 \(configuration.dayRange.lowerBound)–\(configuration.dayRange.upperBound) 夜；周更行（周一清晨）：\(counts)
         - 只跑 SRI 通道（不跑引擎，SRI 不在 `ModelEngine` 里）：真值 = 全部计划睡眠（含没戴的夜）、观测 = 生产口径的睡眠记录；\
         每个变体的真值与观测都用该变体的算法（真值是全覆盖），年数用该变体所在版本的剂量。
@@ -129,7 +129,7 @@ extension ReplayReport {
     // MARK: - U.4 身体年龄 SRI 项的新旧之差
 
     static func sriAgeShift(_ tally: SRITally) -> String {
-        let legacy = tally.users(.production)
+        let legacy = tally.users(.v330)
         let current = tally.users(.coverageAware)
         guard legacy.count == current.count, !legacy.isEmpty else { return "" }
         struct Shift { let bin: Int; let total: Double; let dose: Double; let coverage: Double }
@@ -140,7 +140,7 @@ extension ReplayReport {
             perUser.append(old.compactMap { row -> Shift? in
                 guard let oldSmoothed = row.observedSmoothed, let newRow = newByWeek[row.weekEndingDayNumber],
                       let newSmoothed = newRow.observedSmoothed else { return nil }
-                let oldYears = SRIVariant.production.itemYears(smoothed: oldSmoothed)
+                let oldYears = SRIVariant.v330.itemYears(smoothed: oldSmoothed)
                 let newDoseOnOld = SRIVariant.coverageAware.itemYears(smoothed: oldSmoothed)
                 let newYears = SRIVariant.coverageAware.itemYears(smoothed: newSmoothed)
                 return Shift(

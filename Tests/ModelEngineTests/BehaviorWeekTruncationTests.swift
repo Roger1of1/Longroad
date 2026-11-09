@@ -75,6 +75,8 @@ struct BehaviorWeekTruncationTests {
     /// 返回 (截断发生次数, 退回全量次数)，供调用方断言两条路径都走到了。
     private func assertTruncationMatchesReference(_ rows: [FeatureRow]) -> (truncated: Int, fullScan: Int) {
         var referenceKeys: [String: [Int?]] = [:]
+        // One prefix-anchor cache per channel for the whole sequence, as `EngineRunContext` keeps them for a run (E14).
+        var anchors: [String: BehaviorTrendTest.PrefixAnchors] = [:]
         var truncated = 0
         var fullScan = 0
         for t in 0...rows.count {
@@ -102,6 +104,17 @@ struct BehaviorWeekTruncationTests {
                 )
 
                 let start = BehaviorTrendTest.truncationStart(rows: rows, before: t, channel: channel, calendar: calendar)
+                var cache = anchors["\(channel)"] ?? BehaviorTrendTest.PrefixAnchors(channel: channel)
+                #expect(
+                    BehaviorTrendTest.truncationStart(rows: rows, before: t, channel: channel, calendar: calendar, anchors: &cache) == start,
+                    label
+                )
+                #expect(
+                    BehaviorTrendTest.latestWeeklyStatistics(rows: rows, before: t, channel: channel, calendar: calendar, anchors: &cache)
+                        == latest,
+                    label
+                )
+                anchors["\(channel)"] = cache
                 if start > 0 {
                     truncated += 1
                 } else if reference.count > EngineParameters.Behavior.windowWeeks {
@@ -228,6 +241,31 @@ struct BehaviorWeekTruncationTests {
         }
         let monotone = assertTruncationMatchesReference(absorbed)
         #expect(monotone.fullScan > 0)
+    }
+
+    @Test("Prefix anchors (E14): the same Bool as walking the prefix, for every end and boundary, with NaN anchors and boundaries")
+    func prefixAnchorsMatchTheWalk() {
+        var rows = Self.irregularRows(seed: 5, days: 160)
+        // A NaN anchor (a NaN cycle start, and so a NaN night anchor) at row 90, and rows without a sample.
+        rows = rows.editing(90) { $0.cycleStart = Date(timeIntervalSinceReferenceDate: .nan) }
+        let boundaries = rows.map(\.cycleStart) + [
+            Date(timeIntervalSinceReferenceDate: .nan), Date.distantPast, Date.distantFuture,
+            rows[40].cycleStart.addingTimeInterval(1), rows[40].cycleStart.addingTimeInterval(-1),
+        ]
+        var checked = 0
+        for channel in Self.channels {
+            var anchors = BehaviorTrendTest.PrefixAnchors(channel: channel)
+            // Ends in a scrambled order: the cache extends only forward and must answer earlier ends too.
+            let ends = Array(0...rows.count).sorted { ($0 * 37) % 161 < ($1 * 37) % 161 }
+            for end in ends {
+                for boundary in stride(from: 0, to: boundaries.count, by: 7).map({ boundaries[$0] }) + boundaries.suffix(5) {
+                    let walk = BehaviorTrendTest.prefixPrecedes(boundary, rows: rows, before: end, channel: channel)
+                    #expect(anchors.precede(boundary, rows: rows, before: end) == walk, "\(channel) end \(end)")
+                    checked += 1
+                }
+            }
+        }
+        #expect(checked > 10_000)
     }
 
     @Test("规则序列上截断起点就是最近 8 个合格周的第一行：合成 120 天（周一切周）t = 119 的步数通道起点 = 63")

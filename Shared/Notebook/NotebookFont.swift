@@ -1,10 +1,12 @@
 import CoreText
 import SwiftUI
+import Synchronization
 
 /// Field Notebook 的字体与字号（D-UI-9）：正文 Alegreya Sans、标签 Alegreya Sans SC、读数 Reddit Mono、旁注 Reenie Beanie。
 ///
 /// - 字体文件在 `Shared/Fonts/`（SIL OFL 1.1，许可全文 `OFL-*.txt` 随包），app 与 widget 的 Info.plist 都注册（`UIAppFonts`；
-///   Live Activity 用同一套字，D-UI-10 第 1 条）。
+///   Live Activity 用同一套字，D-UI-10 第 1 条）. The two faces only the app draws (`Face.isAppOnly`: the italic, the pencil hand) are
+///   in `App/Fonts/` and registered by the app alone (8 November 2026, UI review U12: about 418 KB less in the widget extension).
 /// - **这是唯一一处 `Font.custom`**（源码守门 `DynamicTypeSourceGuardTests` 只放行本文件），一律 `Font.custom(_:size:relativeTo:)`：
 ///   字号取样稿的像素（390 点宽，像素即点），`relativeTo:` 让它跟随动态字体。The one other way a bundled face is taken is Home's
 ///   lining-figure roles (`LiningRole`, D-UI-14), through a CoreText descriptor at a size the caller scales with the same text style.
@@ -15,10 +17,10 @@ import SwiftUI
 /// - 中文没有对应字形，系统逐字回退到苹方；英文、数字与单位仍是这几种字（地图 Q5 的缺省，看过截图再定）。
 ///
 /// 角色按样稿的类名归并（地图 map-assets-fonts.md 第 2.2 节的字号表）；每个角色的注释列出它覆盖的样稿类。新的字号先找现成的角色，
-/// 反复出现的再在这里加一个。本文件同时编进 widget：只 import 两个 target 都有的系统框架（SwiftUI、CoreText），不 import 本仓库的包。
+/// 反复出现的再在这里加一个。本文件同时编进 widget：只 import 两个 target 都有的系统框架（SwiftUI、CoreText、Synchronization），不 import 本仓库的包。
 enum NotebookFont {
 
-    /// 随包的字面：rawValue 是 TTF 名字表里的 PostScript 名（name ID 6），也是 `Shared/Fonts/` 里的文件名（去掉 `.ttf`）。
+    /// 随包的字面：rawValue 是 TTF 名字表里的 PostScript 名（name ID 6），也是 `Shared/Fonts/` or `App/Fonts/` 里的文件名（去掉 `.ttf`）。
     enum Face: String, CaseIterable, Sendable {
         case text = "AlegreyaSans-Regular"
         case textItalic = "AlegreyaSans-Italic"
@@ -36,6 +38,7 @@ enum NotebookFont {
     static func face(_ face: Face, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         #if DEBUG
         _ = registrationChecked
+        assertBundled(face)
         #endif
         return Font.custom(face.legible(bold: boldText).rawValue, size: size, relativeTo: style)
     }
@@ -55,18 +58,34 @@ enum NotebookFont {
         $boldText.withValue(weight == .bold, operation: role)
     }
 
+    /// The faces this process bundles and registers: every face in the app; in the widget extension all but the app-only ones
+    /// (`Face.isAppOnly`). `LONGROAD_APP` is the app target's compilation condition (`project.yml`).
+    static var bundledFaces: [Face] {
+        #if LONGROAD_APP
+        Face.allCases
+        #else
+        Face.allCases.filter { !$0.isAppOnly }
+        #endif
+    }
+
     #if DEBUG
-    /// DEBUG：进程里第一次取字时核对全部字面都已注册（app 与 widget 各核一次）。CoreText 按名字找不到字体时不报错、
+    /// DEBUG：进程里第一次取字时核对 the faces it bundles (`bundledFaces`) 都已注册（app 与 widget 各核一次）。CoreText 按名字找不到字体时不报错、
     /// 给一个回退字体，所以比对取回的 PostScript 名。Info.plist 漏列或文件没进包时，UI 测试与预览在这里崩，而不是安静地出一屏系统字。
     /// 用 CoreText 而不是 `UIFont(name:size:)`：C 函数不属于任何 actor，这个静态量的初始化可以在任意线程上跑。
     private static let registrationChecked: Bool = {
-        for face in Face.allCases {
+        for face in bundledFaces {
             let font: CTFont = CTFontCreateWithName(face.rawValue as CFString, 12, nil)
             let found: String = CTFontCopyPostScriptName(font) as String
-            assert(found == face.rawValue, "字体 \(face.rawValue) 没有注册（取到的是 \(found)）：查 Info.plist 的 UIAppFonts 与 Shared/Fonts/")
+            assert(found == face.rawValue, "字体 \(face.rawValue) 没有注册（取到的是 \(found)）：查 Info.plist 的 UIAppFonts 与 Shared/Fonts/、App/Fonts/")
         }
         return true
     }()
+
+    /// DEBUG: a face this process does not bundle (an app-only one in the widget extension) would fall back to the system font
+    /// unseen; the previews and UI tests stop here instead.
+    static func assertBundled(_ face: Face) {
+        assert(bundledFaces.contains(face), "\(face.rawValue) is app-only (App/Fonts/): the widget extension does not bundle it")
+    }
     #endif
 
     // MARK: - 标题（Alegreya Sans Medium）
@@ -118,16 +137,42 @@ enum NotebookFont {
         /// The role scaling with `relativeTo`, in the face's own figures: where no scaled size is at hand.
         var font: Font { NotebookFont.face(face, size: size, relativeTo: relativeTo) }
 
-        /// The role at `scaledSize` points (already scaled for the text size) with lining figures.
+        /// The role at `scaledSize` points (already scaled for the text size) with lining figures. Made once per face and size
+        /// (`made`): Home's verdict, date and summary read it on every frame of their text.
         func font(scaledSize: CGFloat) -> Font {
             #if DEBUG
             _ = NotebookFont.registrationChecked
+            NotebookFont.assertBundled(face)
             #endif
+            let key = Made.Key(face: face.legible(bold: NotebookFont.boldText), size: scaledSize)
+            if let font = Self.made.withLock({ $0[key] }) { return font }
+            let font: Font = Self.make(key)
+            Self.made.withLock { fonts in
+                // A handful of keys in practice (three roles, two faces, the text sizes in use); the bound only keeps a
+                // pathological caller from growing it.
+                if fonts.count >= Made.capacity { fonts.removeAll() }
+                fonts[key] = font
+            }
+            return font
+        }
+
+        /// The fonts made so far (8 November 2026, UI review U13): CoreText built a descriptor and a font for each read before.
+        private enum Made {
+            struct Key: Hashable {
+                let face: Face
+                let size: CGFloat
+            }
+
+            static let capacity: Int = 64
+        }
+
+        private static let made = Mutex<[Made.Key: Font]>([:])
+
+        private static func make(_ key: Made.Key) -> Font {
             let lining: [CFString: Any] = [kCTFontOpenTypeFeatureTag: "lnum", kCTFontOpenTypeFeatureValue: 1]
-            let name: String = face.legible(bold: NotebookFont.boldText).rawValue
-            let attributes: [CFString: Any] = [kCTFontNameAttribute: name, kCTFontFeatureSettingsAttribute: [lining]]
+            let attributes: [CFString: Any] = [kCTFontNameAttribute: key.face.rawValue, kCTFontFeatureSettingsAttribute: [lining]]
             let descriptor: CTFontDescriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
-            return Font(CTFontCreateWithFontDescriptor(descriptor, scaledSize, nil))
+            return Font(CTFontCreateWithFontDescriptor(descriptor, key.size, nil))
         }
     }
 
@@ -224,5 +269,16 @@ extension NotebookFont.Face {
     /// This face, or `bolder` for Bold Text.
     func legible(bold: Bool) -> NotebookFont.Face {
         bold ? bolder : self
+    }
+
+    /// Drawn by the app alone: the italic (Methods' epigraph, the agreement) and the pencil hand (margin and chart notes). Their
+    /// files are in `App/Fonts/`, not `Shared/Fonts/`, and only the app's Info.plist registers them, so the widget extension does
+    /// not carry them (8 November 2026, UI review U12: 418 KB). `NotebookFontTests` pins the folders, the two lists and that no
+    /// widget code reads these roles.
+    var isAppOnly: Bool {
+        switch self {
+        case .textItalic, .hand: true
+        case .text, .textMedium, .smallCaps, .monoLight, .mono: false
+        }
     }
 }

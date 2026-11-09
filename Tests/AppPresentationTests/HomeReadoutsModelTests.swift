@@ -39,6 +39,25 @@ struct HomeReadoutsModelTests {
                 entitlement: entitlement, language: .en, calendar: calendar, now: { now }
             )
         }
+
+        /// The zone read from `zone` at every use, as the app reads the composition root's (`CheckInPort.timeZone`).
+        init(zone: ZoneBox, now: Date) {
+            entitlement = FakeEntitlementPort(entitlement: .unlocked)
+            model = HomeReadoutsModel(
+                insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
+                entitlement: entitlement, language: .en, timeZone: { zone.value }, now: { now }
+            )
+        }
+    }
+
+    /// The zone in use, changed by a test as `adoptCalendar` changes the composition root's.
+    @MainActor
+    final class ZoneBox {
+        var value: TimeZone
+
+        init(_ value: TimeZone) {
+            self.value = value
+        }
     }
 
     private static func weekly(estimate: BaselineAgeEstimate, scoredNights: Int = 21, vo2: Int = 2, walking: Int = 1) -> AgeWeeklyEvent {
@@ -82,6 +101,30 @@ struct HomeReadoutsModelTests {
             return
         }
         #expect(readout.tier == .steady && readout.confidenceMarks == 3)
+    }
+
+    @Test("A time-zone change with the process alive moves today at the next read: after flying east the report waking on the new day is read and picked, not yesterday's (8 November 2026)")
+    func todayFollowsTheZoneInUse() async throws {
+        // 2026-10-09 22:00 UTC: 23:00 on the 9th at +1 (London in October), 06:00 on the 10th at +8 (Shanghai).
+        let instant: Date = ReadoutFixtures.now.addingTimeInterval(ReadoutFixtures.hours(12))
+        let london = try #require(TimeZone(secondsFromGMT: 3_600))
+        let shanghai = try #require(TimeZone(secondsFromGMT: 8 * 3_600))
+        let zone = ZoneBox(london)
+        let h = Harness(zone: zone, now: instant)
+        let yesterdays = ReadoutFixtures.report()
+        let woke = ReadoutFixtures.report(day: ReadoutFixtures.today, wakeDay: ReadoutFixtures.today.adding(days: 1))
+        h.insights.reports = [yesterdays, woke]
+        await h.model.load()
+        #expect(h.model.today == ReadoutFixtures.today)
+        #expect(h.model.todayReport(drawn: ReadoutFixtures.snapshot()) == yesterdays)
+
+        zone.value = shanghai
+        #expect(h.model.today == ReadoutFixtures.today.adding(days: 1), "the zone is read again, not kept from the launch")
+        await h.model.load()
+        #expect(h.model.todayReport(drawn: ReadoutFixtures.snapshot()) == woke, "the window reaches the new day")
+
+        zone.value = london
+        #expect(h.model.today == ReadoutFixtures.today, "and back")
     }
 
     @Test("画面同源：今天的报告还没有时，画面是当前的（过了午夜还没睡）用昨天醒来的那份；画面虚线（醒来、新的一夜待结算）不用——睡眠不冒充昨晚的")
@@ -386,14 +429,51 @@ struct HomeReadoutsModelTests {
     func reloadsOnlyWhenTheSceneChanged() async throws {
         let h = try Harness()
         await h.model.load()
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
         h.scene.sceneRevision += 1
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 2)
     }
 
-    @Test("挡住的读不记 sceneRevision：未判定且没有缓存时 load 什么也不读，判定放行后 sceneRevision 没变 reloadIfSceneChanged 也重读；详情页被挡住清空过同样")
+    @Test("One refresh, one load: the new revision and the new snapshot it wrote read once, whichever reaches the model first; a snapshot found without a new revision, a new day and the body-age switch read again (8 November 2026)")
+    func oneRefreshOneLoad() async throws {
+        let first = ReadoutFixtures.now
+        let second = first.addingTimeInterval(300)
+        let h = try Harness()
+        await h.model.load(drawnAt: first)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
+
+        // A scene refresh: the revision, then the snapshot it wrote (`SceneScreenContent`'s two triggers).
+        h.scene.sceneRevision += 1
+        await h.model.reloadIfChanged(drawnAt: second)
+        await h.model.reloadIfChanged(drawnAt: second)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "the second trigger of the same refresh does not read")
+        #expect(h.experiment.calls.count == 2 && h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+
+        // The minute reload found a snapshot an observer wrote (no new revision): read.
+        let third = second.addingTimeInterval(60)
+        await h.model.reloadIfChanged(drawnAt: third)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 3)
+
+        // The body-age switch (and the entitlement) always read.
+        await h.model.load(drawnAt: third)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 4)
+    }
+
+    @Test("A new day reads again with the same revision and snapshot (the window moves)")
+    func aNewDayReadsAgain() async throws {
+        let zone = ZoneBox(try #require(TimeZone(secondsFromGMT: 0)))
+        let h = Harness(zone: zone, now: ReadoutFixtures.now)
+        await h.model.load(drawnAt: ReadoutFixtures.now)
+        await h.model.reloadIfChanged(drawnAt: ReadoutFixtures.now)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
+        zone.value = try #require(TimeZone(secondsFromGMT: 14 * 3_600))
+        await h.model.reloadIfChanged(drawnAt: ReadoutFixtures.now)
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "10:00 UTC is the next day at +14")
+    }
+
+    @Test("挡住的读不记 sceneRevision：未判定且没有缓存时 load 什么也不读，判定放行后 sceneRevision 没变 reloadIfChanged 也重读；详情页被挡住清空过同样")
     func blockedLoadDoesNotRecordTheRevision() async throws {
         let h = try Harness(entitlement: nil)
         await h.model.load()
@@ -401,17 +481,17 @@ struct HomeReadoutsModelTests {
         #expect(!h.model.isLoaded)
 
         h.entitlement.entitlement = .unlocked
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls == ["reports", "latestAgeWeekly"])
         #expect(h.model.isLoaded)
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 1, "读过之后 sceneRevision 没变不再重读")
 
         h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
         await h.model.loadDetail(.slope)
         #expect(!h.model.isLoaded && h.insights.seriesRequests.isEmpty)
         h.entitlement.entitlement = .unlocked
-        await h.model.reloadIfSceneChanged()
+        await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "详情页被挡住清空过：放行后同样重读")
     }
 }

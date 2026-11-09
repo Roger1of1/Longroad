@@ -367,6 +367,7 @@ func check() -> Int32 {
     checkMeshPoses()
     checkHold()
     checkEnergy()
+    checkPictures()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -455,6 +456,20 @@ func checkPostures() {
         same = same && ahead.pose(for: r) == late.pose(for: r)
     }
     expect(same, "the hand-over found ahead or late gives the same frames")
+    // A hand-over kept is no longer marked as being found, from the background or from the synchronous fallback, so one evicted
+    // from the cache (it keeps four) is found off the main thread again instead of on it at a session's end.
+    var marks = RigPoseSource.Caches()
+    let found = RigPoseSource.Handover(elapsed: 3.5, phase: 0.5)
+    let walks: [WalkParameters] = (0..<5).map { WalkParameters(slopeDegrees: Double($0)) }
+    for w in walks.prefix(4) {
+        expect(marks.needsHandover(w, clip: clip), "a new walk's hand-over is to be found")
+        expect(!marks.needsHandover(w, clip: clip), "and is then being found")
+        marks.remember(found, w, clip: clip)
+    }
+    expect(marks.preparing.isEmpty, "found: no longer being found")
+    marks.remember(found, walks[4], clip: clip)   // the synchronous fallback, for a walk never marked
+    expect(!marks.handovers.contains { $0.parameters == walks[0] }, "the first walk's hand-over evicted")
+    expect(marks.needsHandover(walks[0], clip: clip), "an evicted hand-over is found in the background again")
 }
 
 /// The clips on top of the standing stage's tracks (the stage the source drew last).
@@ -708,8 +723,22 @@ func checkMeshPoses() {
     still.time = t0 + 1.5
     let held = frozen.meshPose(for: still)
     expect(held?.holds == true, "frozen at 1 s")
+    expect(frozen.isSettled(still), "a frozen preview holds by the Canvas clock's rule too (one rule, 8 November 2026)")
     still.time = t0 + 3
     expect(frozen.meshPose(for: still) == held, "the same frame after the freeze")
+    // The strips of a frozen preview stay the same too (the budget decides nothing past the freeze), so the Canvas clock may hold.
+    let frozenStrips = RigPoseSource()
+    var strip = still
+    strip.time = t0
+    _ = frozenStrips.pose(for: strip)
+    expect(!frozenStrips.isSettled(strip), "the strips' preview before its freeze moves")
+    strip.time = t0 + 1.5
+    let shown = frozenStrips.pose(for: strip)
+    expect(frozenStrips.isSettled(strip), "the strips' preview holds once frozen")
+    for later in [2.0, 4.0, 9.0] {
+        strip.time = t0 + later
+        expect(frozenStrips.pose(for: strip) == shown, "the frozen preview's strips \(later) s on are the held frame")
+    }
 
     // The bundled art as the draw list sees it: each part's art chosen as the strips' renderer chooses it.
     let art = FigurePartArt.meshArt()
@@ -1976,6 +2005,67 @@ func checkHold() {
     expect(travel.moves(after: start.addingTimeInterval(-5)) && travel.moves(after: start.addingTimeInterval(30)), "a segment moves before and while it runs")
     expect(!travel.moves(after: start.addingTimeInterval(60)), "a segment that has ended does not move")
     expect(!SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.4, to: 0.4).moves(after: start), "a segment that goes nowhere")
+    // The one rule both paths stop by (`FigureHold`): travelling never holds, and then the pose source is not even asked.
+    expect(FigureHold.travels(showsGround: true, travel: travel, at: start) && !FigureHold.travels(showsGround: false, travel: travel, at: start)
+        && !FigureHold.travels(showsGround: true, travel: nil, at: start), "FigureHold: a segment moves the figure only on a ground line")
+    var asked = 0
+    func settled() -> Bool { asked += 1; return true }
+    expect(!FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start) && asked == 0,
+           "FigureHold: a travelling frame does not hold, and the pose source is not asked")
+    expect(FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start.addingTimeInterval(60)) && asked == 1,
+           "FigureHold: a settled frame after its segment holds")
+    expect(!FigureHold.mayStop(settled: false, showsGround: false, travel: travel, at: start), "FigureHold: a moving pose does not hold")
+}
+
+/// Each picture's own posture state (`FigurePoseRequest.picture`, 8 November 2026): a picture with its own draws exactly what a
+/// picture without one draws alone (Home's frames unchanged: one picture through walking, reading, standing with the trigger
+/// table, a session's end with its stretch, resting), and two moving pictures at once no longer take each other's postures for
+/// changes: each draws what it draws alone, where with the shared state they blend into each other.
+func checkPictures() {
+    let script: [(Posture, Int, Double?)] = [(.walking, 60, nil), (.reading, 120, nil), (.walking, 90, nil), (.standing, 150, nil),
+                                             (.walking, 150, 16), (.resting, 90, 16)]
+    func asked(_ posture: Posture, _ k: Int, focusEnd: Double?, picture: FigurePicture?) -> FigurePoseRequest {
+        var r = request(sceneParameters(posture: posture), time: 3_000 + Double(k) / 30)
+        r.focusEnd = focusEnd.map { 3_000 + $0 }
+        r.picture = picture
+        return r
+    }
+    func alone(_ picture: FigurePicture?) -> [FigurePose] {
+        let source = RigPoseSource(triggers: .recommended)
+        var out: [FigurePose] = [], k = 0
+        for (posture, count, end) in script {
+            for _ in 0..<count {
+                out.append(source.pose(for: asked(posture, k, focusEnd: end, picture: picture)))
+                k += 1
+            }
+        }
+        return out
+    }
+    let shared = alone(nil)
+    expect(alone(FigurePicture()) == shared, "pictures: a picture with its own state draws what one without draws (\(shared.count) frames)")
+    // Two pictures at once: the script, and a reading figure beside it, asked at the same times.
+    func together(_ a: FigurePicture?, _ b: FigurePicture?) -> (a: [FigurePose], b: [FigurePose]) {
+        let source = RigPoseSource(triggers: .recommended)
+        var first: [FigurePose] = [], second: [FigurePose] = [], k = 0
+        for (posture, count, end) in script {
+            for _ in 0..<count {
+                first.append(source.pose(for: asked(posture, k, focusEnd: end, picture: a)))
+                second.append(source.pose(for: asked(.reading, k, focusEnd: nil, picture: b)))
+                k += 1
+            }
+        }
+        return (first, second)
+    }
+    let readingAlone: [FigurePose] = {
+        let source = RigPoseSource(triggers: .recommended)
+        return (0..<shared.count).map { source.pose(for: asked(.reading, $0, focusEnd: nil, picture: nil)) }
+    }()
+    let own = together(FigurePicture(), FigurePicture())
+    expect(own.a == shared && own.b == readingAlone, "pictures: two at once each draw what they draw alone")
+    let mixed = together(nil, nil)
+    let crossed = zip(mixed.a, shared).filter { $0 != $1 }.count + zip(mixed.b, readingAlone).filter { $0 != $1 }.count
+    expect(crossed > 0, "pictures: with the one shared state the two pictures blend into each other")
+    print("pictures: one picture's \(shared.count) frames as before; two at once each as alone (with the shared state \(crossed) frames would differ)")
 }
 
 /// The power and heat policy (`SceneEnergy`): Roger's cap with nothing to save, half of it under Low Power Mode or when seriously
@@ -1991,6 +2081,17 @@ func checkEnergy() {
     expect(SceneEnergy.normal.frameRate == .full && SceneEnergy.FrameRate.full.minimumInterval == 1.0 / 30, "energy: Roger's cap by default")
     expect(SceneEnergy.FrameRate.reduced.minimumInterval == 2.0 / 30 && SceneEnergy.FrameRate.still.minimumInterval == nil
         && !SceneEnergy.FrameRate.still.animates, "energy: 15 fps reduced, no clock for the still")
+    // The app's reading of the device (`SceneEnergyObserver` through `init(lowPowerMode:systemThermalState:)`): ProcessInfo's raw
+    // values 0–3 in order, one this build does not know as serious.
+    for thermal in SceneEnergy.Thermal.allCases {
+        expect(SceneEnergy.Thermal(systemState: thermal.rawValue) == thermal, "energy: the system's \(thermal) read as itself")
+    }
+    expect(SceneEnergy.Thermal(systemState: 4) == .serious && SceneEnergy.Thermal(systemState: -1) == .serious, "energy: an unknown state reduces")
+    expect(SceneEnergy(lowPowerMode: true, systemThermalState: 2).frameRate == .reduced, "energy: a reading's rate")
+    // The Metal path's display link asks for the clock's rate (`FigureMetalPlayer.rate(for:)`).
+    expect(FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.full.minimumInterval) == .exactly(30)
+        && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.reduced.minimumInterval) == .exactly(15)
+        && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.still.minimumInterval) == nil, "energy: the display link's 30, 15 or nothing")
 }
 
 // MARK: - main

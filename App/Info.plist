@@ -81,9 +81,10 @@
 	<!-- 规格 10.5：读书专注的 Live Activity。 -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<!-- D-UI-9：Field Notebook 的字体（SIL OFL 1.1，许可全文随包：OFL-*.txt），文件在 Shared/Fonts/，资源平铺在包根，所以只写文件名。
-	     widget 的 Info.plist 列同一组（Live Activity 用同一套字，D-UI-10 第 1 条）；取字只经 Shared/Notebook/NotebookFont.swift 的 PostScript 名。
-	     两边与 Shared/Fonts/ 一一对应由 NotebookFontTests 守。 -->
+	<!-- D-UI-9：Field Notebook 的字体（SIL OFL 1.1，许可全文随包：OFL-*.txt），文件在 Shared/Fonts/ (both targets) and App/Fonts/ (the
+	     app only: the italic and the pencil hand, which the widget never draws; 8 November 2026)，资源平铺在包根，所以只写文件名。
+	     The widget's Info.plist lists those of Shared/Fonts/ (Live Activity 用同一套字，D-UI-10 第 1 条）；取字只经
+	     Shared/Notebook/NotebookFont.swift 的 PostScript 名。Both lists against the two folders: NotebookFontTests. -->
 	<key>UIAppFonts</key>
 	<array>
 		<string>AlegreyaSans-Regular.ttf</string>

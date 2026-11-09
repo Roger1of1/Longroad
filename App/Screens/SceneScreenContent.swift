@@ -21,7 +21,9 @@ import VitalsCore
 ///   收起时记进跳过自评的记忆。
 /// - **身体年龄**（A4，D-UI-10 第 3 条）：首页默认遮住，每次进入首页（回到前台）重新遮上；详情页的「Show」「Hide on Home again」
 ///   改的是同一个状态。不存盘。
-/// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load()`）；详情页打开时读它的序列。
+/// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load(drawnAt:)`）；详情页打开时读它的序列。
+///   A refresh changes both the revision and the drawn snapshot: the readouts read once for the pair
+///   (`HomeReadoutsModel.reloadIfChanged(drawnAt:)`).
 /// - **落点卡片**（裁定 R-P6-12）：点开急性 / 周报通知后放在页眉下面，有用 / 无关记一次反馈后收起，关闭不记。
 /// - **The figure under a sheet** (D-UI-16): SwiftUI keeps Home on screen under its sheets, so the picture's figure would walk on
 ///   unseen. While a full-height sheet hides it (`HomeSheetCover`) the page holds the figure (`HomePictureCover`), once the sheet
@@ -52,6 +54,9 @@ struct SceneScreenContent: View {
     @State private var endSheetAtFullHeight = false
     /// "See an example" is open over Home.
     @State private var showsExample = false
+    /// Home's picture, open or locked (`sceneFigurePicture`): its moving figure keeps its own posture state in the pose source, and
+    /// it outlives the picture's own identity, which changes with every snapshot and session (`HomePicture`).
+    @State private var figurePicture = FigurePicture()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -63,15 +68,19 @@ struct SceneScreenContent: View {
             scene: environment, focus: environment, entitlement: environment, whoop: environment, health: environment,
             settings: environment, language: AppLanguage.current, now: environment.now
         ))
+        // The composition root's zone, read at each use: it follows a time-zone change with the process alive, as the check-in's
+        // does (`CheckInPort.timeZone`), so "today" on Home is the picture's day after a flight.
         _readouts = State(initialValue: HomeReadoutsModel(
             insights: environment, scene: environment, experiment: environment, health: environment, settings: environment,
-            whoop: environment, entitlement: environment, language: AppLanguage.current, now: environment.now
+            whoop: environment, entitlement: environment, language: AppLanguage.current, timeZone: { environment.timeZone },
+            now: environment.now
         ))
     }
 
     var body: some View {
         // Only the page's picture: the sheets are presented from outside the cover modifier.
         let covered = page
+            .environment(\.sceneFigurePicture, figurePicture)
             .modifier(HomePictureCover(hidesPicture: sheetCover.hidesPicture))
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
         sheets(over: covered)
@@ -88,7 +97,7 @@ struct SceneScreenContent: View {
                 }
                 #endif
                 await model.load()
-                await readouts.load()
+                await readouts.load(drawnAt: drawnAt)
                 #if DEBUG
                 await runDebugLaunch()
                 #endif
@@ -98,7 +107,7 @@ struct SceneScreenContent: View {
             .onChange(of: environment.sceneRevision) {
                 Task {
                     await model.reloadIfSceneChanged()
-                    await readouts.reloadIfSceneChanged()
+                    await readouts.reloadIfChanged(drawnAt: drawnAt)
                 }
             }
             // 点开通知留下的落点、权益判定出来（未判定时落点先留在端口里）：立即重读，不等下一分钟。
@@ -109,15 +118,16 @@ struct SceneScreenContent: View {
             .onChange(of: environment.entitlement) {
                 Task {
                     await model.load()
-                    await readouts.load()
+                    await readouts.load(drawnAt: drawnAt)
                 }
             }
-            // 画的快照换了（每分钟重读到新的一张）、设置里关掉或打开身体年龄：读数跟着重读。
-            .onChange(of: model.drawnSnapshot?.generatedAt) {
-                Task { await readouts.load() }
+            // 画的快照换了（每分钟重读到新的一张）：读数跟着重读, unless the revision's reload above already read for this
+            // snapshot. 设置里关掉或打开身体年龄：always.
+            .onChange(of: drawnAt) {
+                Task { await readouts.reloadIfChanged(drawnAt: drawnAt) }
             }
             .onChange(of: readouts.bodyAgeOptOut) {
-                Task { await readouts.load() }
+                Task { await readouts.load(drawnAt: drawnAt) }
             }
             // 每次进入首页，身体年龄重新遮上（A4），and the Notes section closes again (D-UI-14).
             .onChange(of: scenePhase) { _, phase in
@@ -143,7 +153,8 @@ struct SceneScreenContent: View {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
             .sheet(item: $model.endSheet, onDismiss: { endSheetDismissed() }) { summary in
-                SessionEndSheet(summary: summary, atFullHeight: $endSheetAtFullHeight) { rating in
+                // The session Home already holds (the one that just ended), so the sheet does not read it again through the port.
+                SessionEndSheet(summary: summary, session: model.session, atFullHeight: $endSheetAtFullHeight) { rating in
                     Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
             }
@@ -173,7 +184,7 @@ struct SceneScreenContent: View {
         if let reason = lockReason {
             LockedHomePage(
                 model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                refreshInterval: refreshInterval, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
                 restore: { Task { await model.restorePurchases() } },
                 openPaywallFromScene: { openSheet { model.requestPaywall(from: .sceneTap) } },
                 openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
@@ -182,7 +193,7 @@ struct SceneScreenContent: View {
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                refreshInterval: refreshInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+                notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
                 mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
             )
         }
@@ -192,6 +203,11 @@ struct SceneScreenContent: View {
         lockReason(under: model.chrome)
     }
 
+    /// The write time of the snapshot Home draws now (the readouts' load key, `HomeReadoutsModel.reloadIfChanged(drawnAt:)`).
+    private var drawnAt: Date? {
+        model.drawnSnapshot?.generatedAt
+    }
+
     /// 锁定的原因（DEBUG 的 `-DVScreen locked` 不改权益，按「试用已结束」画；the purchase-free build has no lock to draw）。
     private func lockReason(under chrome: SceneChromeState) -> LockReason? {
         if case .locked(let reason) = chrome { return reason }
@@ -199,11 +215,6 @@ struct SceneScreenContent: View {
         if DebugLaunchScreen.current == .locked, environment.purchasesAvailable { return .trialEnded }
         #endif
         return nil
-    }
-
-    /// 会话中每秒刷新（计时形状），否则每分钟。
-    private var refreshInterval: TimeInterval {
-        model.isSessionActive || hasDebugSession ? 1 : 60
     }
 
     /// 夜间来源是 WHOOP（运动那一句才提 WHOOP）。
@@ -228,7 +239,7 @@ struct SceneScreenContent: View {
         )
     }
 
-    /// The footer's layout alone (`HomeFooter`, redrawn every second in a session): the access and the session's stage, without
+    /// The footer's layout alone (`HomeFooter`, on Home's text schedule, `HomeTextSchedule`): the access and the session's stage, without
     /// the readouts and the summary the rest of the frame reads.
     private func homeLayout(at scheduled: Date) -> HomeLayout.Layout {
         let date: Date = max(scheduled, environment.now())
@@ -295,14 +306,6 @@ struct SceneScreenContent: View {
         if let sample = DebugLaunchScreen.current?.samplePanel(at: date) { return sample }
         #endif
         return model.panel(at: date, under: chrome)
-    }
-
-    private var hasDebugSession: Bool {
-        #if DEBUG
-        DebugLaunchScreen.current?.samplePanel(at: environment.now()) != nil
-        #else
-        false
-        #endif
     }
 
     // MARK: - 动作

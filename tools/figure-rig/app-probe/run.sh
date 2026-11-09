@@ -1,6 +1,7 @@
 #!/bin/bash
 # The app's pure figure code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
 # FigureActionClips, the Metal path's pure pieces RigPoseSource+Mesh and FigurePartArt+Mesh, the clock's hold SceneAnimationHold,
+# the one rule both paths stop by FigureHold,
 # SceneFocusTimer with its Travel, the power and heat policy SceneEnergy, SceneRenderingConstants with its Animation, and
 # FigureSignposts (no os here: the work alone), which import only Foundation,
 # Synchronization, SceneEngine and FigureRig, with the bundled clip
@@ -54,7 +55,7 @@ for target in VitalsCore SceneEngine FigureRig; do
     ln -sfn "$ROOT/Sources/$target" "$WORK/Sources/$target"
 done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureActionClips \
-    SceneAnimationHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
+    SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
     FigureSignposts; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done

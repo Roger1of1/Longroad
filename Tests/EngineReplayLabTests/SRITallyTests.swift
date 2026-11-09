@@ -26,7 +26,7 @@ struct SRITallyTests {
 
     private static func rows(_ truth: [SleepTruth]) -> [SRIWeekRow] {
         SRITally.rows(
-            truth: truth, observed: truth.filter(\.worn).flatMap(\.records), calendar: calendar, variant: .production
+            truth: truth, observed: truth.filter(\.worn).flatMap(\.records), calendar: calendar, variant: .v330
         )
     }
 
@@ -90,9 +90,9 @@ struct SRITallyTests {
 
     @Test("U 表：年数偏差的符号与 SRI 偏差相反（SRI 偏低 → 偏老）")
     func yearsBiasOpposesSRIBias() {
-        #expect(SRIVariant.production.itemYears(smoothed: 70) > 0)
-        #expect(SRIVariant.production.itemYears(smoothed: 80) == 0)
-        #expect(SRIVariant.production.itemYears(smoothed: 90) < 0)
+        #expect(SRIVariant.v330.itemYears(smoothed: 70) > 0)
+        #expect(SRIVariant.v330.itemYears(smoothed: 80) == 0)
+        #expect(SRIVariant.v330.itemYears(smoothed: 90) < 0)
         #expect(SRIVariant.coverageAware.itemYears(smoothed: 70) > 0)
         #expect(SRIVariant.coverageAware.itemYears(smoothed: 81) == 0)
         #expect(SRIVariant.coverageAware.itemYears(smoothed: 90) < 0)
@@ -141,7 +141,7 @@ struct SRITallyTests {
             #expect(abs(biases.reduce(0, +) / Double(biases.count)) < SRIPreregistration.maximumSmoothedBias, "周值箱 \(bin)")
         }
         // 现行在同一批人上漏戴的箱明显偏低（对照，说明缩小版的漏戴够多）。
-        let legacy = SRIPreregistration(tally: Self.smokeTally, variant: .production)
+        let legacy = SRIPreregistration(tally: Self.smokeTally, variant: .v330)
         #expect(!legacy.biasPasses)
     }
 

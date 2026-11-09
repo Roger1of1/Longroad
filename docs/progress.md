@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
@@ -304,6 +304,178 @@ docs) were traced through their callers; each fix below was checked against the 
     `FigureMetalRenderer`, `SceneFrameLog`, the Metal stub and the P3 checklist.
   - Only the Mac can confirm: the compile step and `--compile-only` on Xcode 26.3, the crash-report lookup and the per-target
     re-runs on a real crash, the archive and the API-key upload (key role and `testFlightInternalTestingOnly` on the first run).
+- **UI integration fixes that need no taste call (8 November 2026; Roger's request of that day for a full integration and
+  optimization pass; the UI lane of the review at `5b056efd`, findings U1–U15).** Each finding was checked in code before it was
+  fixed; copy, colours, typefaces, layout style and the figure's code are unchanged.
+  - **U1, Home's "today" follows the zone in use.** `HomeReadoutsModel` copied the launch zone into its calendar once, so after
+    flying east with the process alive Home's summary, Notes and the detail pages showed yesterday's report under today's picture
+    until relaunch (`load()` asked for reports up to the old day). It now reads its zone at every use, the composition root's
+    (`CheckInPort.timeZone`, which `adoptCalendar` swaps), and keeps one Gregorian calendar per zone
+    (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:58–61, 75–133`; `App/Screens/SceneScreenContent.swift:68–73`). Test:
+    `HomeReadoutsModelTests.todayFollowsTheZoneInUse` (Mac).
+  - **U4, a session started or ended outside the app reaches Home at once.** Siri, Shortcuts, the Action button, the widget and
+    the Live Activity wrote the session and notified nobody, so for up to 60 s Home still said "Start focus" while the Live
+    Activity ran, or the reverse. After a successful start, end, toggle or rating, `FocusIntentHandler` now bumps the scene
+    revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–108`, `refreshHome()`), as a
+    check-in does. Device: start and end focus from Siri with Home open.
+  - **U2 and U3, one refresh, one load, and the picture kept.** Each scene refresh (the live refresh about every 5 minutes in
+    front, each health delivery) reached Home twice, as a new revision and as a new snapshot, and each trigger loaded the
+    readouts (the report history, the weekly age events, the scorecard, today's detail). A load now records what it read for (the
+    revision, the drawn snapshot's write time and the day) before it reads, and `reloadIfChanged(drawnAt:)` skips a load done or
+    under way for the same key (`HomeReadoutsModel.swift:64–72, 298–324`; `SceneScreenContent.swift:96–126, 202–205`); the
+    entitlement and the body-age switch still always read. The picture's and the idle Notes' `.id` was the snapshot's write time,
+    so every refresh rebuilt the picture, its figure's clock (hold, posture blend) and the Notes section with VoiceOver's focus in
+    it; it is now the schedule's own inputs, `SceneScheduleIdentity` (`Sources/AppPresentation/Scene/SceneScheduleIdentity.swift`:
+    the weather transitions, the session's and the base posture's change points, the 20:00 entry, the age line, a blank sky and
+    the session's start and end; not the write time, the figure's position, a walk's step share or a base interval's end),
+    used at `App/Home/HomePage.swift:286` (the picture) and `App/Home/HomeTextSchedule.swift:37–41` (Home's text, since U5). A
+    new snapshot with the same identity is still drawn at once (the picture reads the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
+    sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
+    `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
+  - **U5, only the timer rides the second.** In a session Home rebuilt its verdict card, the open Notes entries and the footer
+    every second, each time resolving the chrome (which built the full scene parameters for the subtitle) and scanning the
+    reports; the locked Home built its frame in two timelines a second. Now Home's text (the verdict card, Notes, the locked
+    session card, the footer) runs on one schedule, the picture's moments merged with the session's boundaries (each stretch's
+    start and end, the timeout: `FocusPanelState.boundaries(of:)`, `Sources/AppPresentation/Focus/FocusPanelState.swift:39–53`;
+    `MergedMoments`, `Sources/AppPresentation/Focus/MergedMoments.swift`; `HomeTextSchedule` and `HomeTextTimeline`,
+    `App/Home/HomeTextSchedule.swift`; used at `App/Home/HomePage.swift:140, 189, 501, 520`; the footer keeps its identity, so
+    "Start focus" turns into "End focus" in place and VoiceOver's focus stays on it), and only the session entry's timer shape
+    and progress word tick every second (`App/Focus/SessionEntry.swift:54–62, 104–112`). The locked Home builds one frame per
+    moment for its session card, lock card and example link (`HomePage.swift:518–547`); `refreshInterval` and the DEBUG
+    `hasDebugSession` are gone. The chrome takes the subtitle alone (`SceneTimelineBuilder.subtitle(at:snapshot:)`, made public,
+    output unchanged; `SceneScreenModel.swift:135–137`). Tests (Mac): `FocusPanelStateTests.boundariesHoldThePanel`,
+    `.mergedMoments`. Nothing on screen should change.
+  - **U10, a landing answer names its notification.** The card's answer was `@State` with no identity of its own, and the model
+    recorded it against whichever landing it held when the 1.1 s "Thanks" hold ended: a second notification opened within that
+    hold showed "Thanks" unasked and received the first one's answer. The card now hands back its own notification ID
+    (`App/Screens/NotificationLandingCard.swift:28–30, 165, 175`), each landing gets its own card
+    (`App/Home/HomePage.swift:157–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
+    notification that is no longer the one held (`SceneScreenModel.swift:447–454`). Test (Mac):
+    `SceneScreenModelTests.landingFeedbackAndDiscard`.
+  - **U12, the widget extension without the app's two extra fonts (418 KB).** Alegreya Sans Italic (271 KB) and Reenie Beanie
+    (147 KB), with Reenie Beanie's licence, moved from `Shared/Fonts/` to `App/Fonts/`, so only the app bundles them; the widget's
+    `UIAppFonts` lists the five it draws (`Widget/Info.plist:29–39`). `NotebookFont.Face.isAppOnly`
+    (`Shared/Notebook/NotebookFont.swift:278`) names them; the DEBUG registration check covers the faces the process bundles
+    (`bundledFaces`, `:61–89`, by the app's `LONGROAD_APP` condition) and stops a widget build that draws an app-only face.
+    `NotebookFontTests` pins the two folders, each target's list and licences, and that no Shared or Widget code reads an
+    app-only role (`appOnlyFacesStayInTheApp`). Mac: both builds with zero warnings, the UI tests (the app's registration check),
+    the widget gallery and a Live Activity in DEBUG.
+  - **U13, Home's lining-figure fonts made once.** Each read of the verdict's, date's and summary's role built a CoreText
+    descriptor and font; they are now kept per face and size (`NotebookFont.swift:140–176`, a small `Mutex`-guarded table, bounded
+    at 64). Nothing on screen changes.
+  - **U14, small leftovers.** (1) Bold Text: the three places that set a `NotebookFont` role through a variable now go through
+    `.notebookFont(_:)` (`App/Onboarding/OnboardingRows.swift:221`, `Widget/LiveActivity/FocusActivityLockScreenView.swift:47`,
+    `Widget/LiveActivity/UpcomingWeatherLabel.swift:79–81`; each face has no heavier sibling, so nothing changes today), and
+    `DynamicTypeSourceGuardTests.noFontByAnotherName` (`:46–125`) now fails any `.font(` that takes neither a system text style nor
+    a listed `NotebookFont.` role, outside `NotebookTextStyle.swift`. (2) The unused `NotebookTextStyle.pencilNote` is gone (the
+    onboarding note keeps `NotebookFont.pencilNote` and its Chinese system face). (3) The marks preview is in `#if DEBUG`
+    (`Shared/Notebook/NotebookMark.swift:124–136`). (4) The DEBUG sample builders (`sampleEndedSession`, `samplePanel` and its two
+    helpers, `sampleLanding`) are no longer compiled into Release (`App/Debug/DebugLaunchScreen.swift:112–130, 258–331`;
+    `App/Focus/SessionEndSheet.swift:84–90`). (5) The session-end sheet takes the session Home holds instead of reading it again
+    through the port (`App/Screens/SceneScreenContent.swift:152–153`). Mac: `tools/check-release-harness.sh`, the zero-warning
+    builds.
+  - **U15, Settings leaves Home alone.** Observation tracked `preferences` as one property, so every stepper tap in the
+    walk-rhythm table and every tick box re-evaluated Home's text under the Settings sheet. The three flags Home reads (body age
+    off, its line hidden, self-ratings) are now a value of their own, `HomePreferences` (`Sources/AppCore/Settings/HomePreferences.swift`),
+    which the composition root sets only when one of them changes (`App/AppEnvironment.swift:143–146, 318–320, 677–690, 1223`)
+    and Home reads through `SettingsPort.homePreferences` (`Sources/AppPresentation/Ports/SettingsPort.swift:9–12, 25–30`;
+    `HomeReadoutsModel.swift:158–165`; `SceneScreenModel.swift:196–197`); other ports derive it. Mac: the Settings UI tests and
+    the hide-age-line round trip on Home.
+  - **U11, one weather mark.** Home's weather entry and page, the onboarding tour and the Live Activity each mapped the sky to
+    its mark; now one `NotebookMark.weather(_:)` does (`Shared/Notebook/NotebookMark+Weather.swift`; used by
+    `App/Home/ReadoutText.swift:152–154`, `App/Onboarding/TourCells.swift:165`, `Widget/LiveActivity/UpcomingWeatherLabel.swift:67`,
+    `Widget/LiveActivity/FocusCompactTrailing.swift:22`). Not done: moving `StripSegment.make` into AppPresentation (it would
+    still be tested only on the Mac).
+  - **U9, UI tests on a fixed clock.** The UI tests and the screenshot tour ran on the Mac round's own time, so Home's text ("Clear
+    until 2:44 PM", the 20:00 subtitle, the report chosen after midnight, the header's date, the trial's day) differed between
+    two rounds of the same commit. A DEBUG launch argument, `-DVClock 2026-10-15T10:30:00` (`App/Debug/DebugClock.swift`), now
+    starts the app's clock at that local moment and lets it run on (an offset, not a frozen time); every UI-test launch passes it
+    (`UITests/Support/LaunchScenario.swift`, `clockPin`, a Thursday at 10:30, the example's hour). The composition root's clock
+    (`App/AppEnvironment.swift:101–105`) and the screens' own reads go through `AppClock` (`App/AppClock.swift`, the device's
+    clock in Release): Home's header, picture and text, the session timer, the detail sheet, the walk-rhythm "Today", the trial
+    tally, onboarding's weekly and tomorrow stamps, the device-change date picker, the example's day and the sample ended
+    session. The figure stays pinned by `-DVFigureAt 0`. For the release harness (U6): `DVClock` is a new DEBUG-only literal.
+    **Screenshots that change** in the next round: every shot with a date or time on it now shows Thursday 15 October 2026 at
+    about 10:30 (Home's header in every `home*`, `focus*`, `segmentRating*`, `locked*`, `landing*` shot, the detail pages'
+    stamps, the session-end sheet, settings' unlock tally, onboarding's notifications and finale pages); after that, two rounds of
+    one commit should match.
+  - **U7 and U8, the screens no test looked at.** The accessibility audit has 18 more cases (34 → 52,
+    `UITests/AccessibilityAuditTests.swift`, "The screens the tour reached without an audit"), each on its tour stop's launch:
+    onboarding's Apple Health, notifications and duplicate-steps pages; Home's walk-break rating; the strain alert's card; the
+    road, body-age, body-age-calibrating and first-run detail pages; alert layers, hardware changes, diagnostics and the privacy
+    policy; Methods' experiment section; the public and Beta builds' Home and Settings. About 10 more minutes per round (two
+    launches each). New UI tests: `LandingCardTests` (an answer holds "Thanks" and closes the card; the close key after an
+    answer closes it at once; before one, without; the strain card's check-in link opens the check-in),
+    `OnboardingFlowTests.testBackReturnsToThePreviousPage`, and `CheckInTests` now ticks an energy box. Three tour stops
+    (`UITests/Support/ScreenshotTour.swift`, 75 → 78): `settings-vo2`, `settings-rhr` and `settings-passphrase`. Still not covered,
+    and not cheap here: the region sheet in the audit (it opens on a tap; the tour has it), the startup-failure page and its retry
+    (needs a DEBUG way to fail the composition root), the share sheets (`exportShare`, `diagnosticsShare`, system UI), the
+    language row and the Methods link out of Settings, the paywall's retry and close, the journal import's result, the
+    erasure-incomplete alert, and the five widget families, the lock-screen Live Activity and the Dynamic Island, which XCUITest
+    cannot render inside the app (the review's route is an `ImageRenderer` test on the Mac, a separate piece of work).
+    **Screenshots that change:** three new stops, `settings-vo2_*`, `settings-rhr_*`, `settings-passphrase_*`, and the new audits'
+    `audit_*` evidence shots when they report anything.
+  - **Not done here:** U6 (the release harness's needles) belongs to another lane; it should add `DVClock` with the six figure
+    arguments. `StripSegment.make` stays in App (U11's second half).
+  - **Validation (Linux):** `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0
+    errors, 0 warnings; UITests only the 6 known Linux-only errors); AppPresentationTests and WidgetCoreTests type-check against
+    the stubs with `@testable` modules (no errors, no warnings); `tools/strings.py check` passes; `run.sh` 2,832 tests in 419
+    suites, exit 0 (the first run found one failure, `NotebookTextStyleTests.boldTextReachesTheFaces`, a source check on U13's
+    old spelling, fixed).
+  - **Needs the Mac:** the AppPresentation tests above, the zero-warning builds, the UI tests (the new audits, `LandingCardTests`,
+    the onboarding back test, the check-in energy tick, the three tour stops), whether the figure's clock now survives a refresh
+    (`-DVFrameLog`), the font registration in both targets, and the widget and Live Activity on a device.
+  - **Questions for Roger** (unanswered ones follow the recommendation):
+    1. The widget's Start focus button uses system symbols and the bold system caption, not the notebook marks and Alegreya.
+       Bring it into the Field Notebook look, or keep the system look on the Home Screen? **Recommend the notebook look**, in
+       the next UI batch.
+    2. Home scrolls the session entry into view at every change of stretch, even with Notes open and the page scrolled down.
+       Keep it, or scroll only when Notes is closed? **Recommend only when Notes is closed** (with question 2 of 3 November).
+    3. The 18 new audit cases add about 10 minutes to each Mac round. Run them every round, or only in merge rounds?
+       **Recommend every round** until they have passed twice, then merge rounds only.
+- **The engines review's fixes that change no output (8 November 2026; Roger's full integration and optimization pass, the
+  engines lane; on this branch from `7bf292f6`).** The read-only engines review of `5b056efd` (findings E1–E14) was checked in the
+  code finding by finding; this lane fixed those that move no output and wrote the others up for Roger. Nothing a person sees
+  changes; no version moves.
+  - E3 (`77fcff18`): `ShadowIsolationGuardTests` (VitalsCoreTests). In every module linked into the app or the widget, RD-2's
+    changepoint shadow, CY-1's ovulation shadow, DQ-1's night quality shadow, the Apple acute-gap parts and RD-1's band uncertainty
+    are named only in the files it lists (two DQ-1 doc comments as comments only). Outside ModelEngine: no lab preset or
+    constructor of a tuning and no `.with(apple:)`, the engine driver built without arguments, and every `tuning:`, `menstrual:`,
+    `longTermInference:`, `longTermTrend:` and `levelFreezeCapDays:` argument one of the listed call sites. A new Sources folder
+    must be declared app-linked or a tool.
+  - E4 (`76cb267b`): `AcuteTuning.baselineReach` takes the C5 fallback window's start into its max, so a relabel drops every
+    cached calibration z the window reads (an s above 49 would have broken "incremental = full replay"); 49 for production and for
+    today's s = 35.
+  - E5 (`1fe4798e`, `90e117c5`): `FeatureRow`'s stored properties are `public internal(set) var` (read-only outside
+    ModelEngine) and its ten field-by-field copies are `var copy = self` plus their own fields; DQ-1's counterfactual rows and the
+    lab's RD-2 shifts use a new public `replacingNightReadings`. `FeatureRowCopyTests` checks every helper and the Codable round
+    trip through Mirror against a sample that sets all 27 properties.
+  - E7 (`131bf12a`): `ShadowConstantPinTests` pins RD-1's, RD-2's and CY-1's constants that alias or read production ones; a
+    failure names the method version to bump.
+  - E10 (`2e9a8f05`): `BandCalculator` uses the engine's `HardwareChangeFloor.index`, `RobustBaseline.rollingMedian` and
+    `RobustBaseline.isBaselineEligible` (now public) instead of its copies; `BandCalculatorReuseTests` keeps the copies verbatim
+    and gets the same bits on every night. "Row labels plus the relabel" is one `FeatureRow.effectiveLabels(relabel:)` (five
+    copies before), and EngineService's RD-1 record takes step 7's overrides from `EngineRunner.swcOverrides`.
+  - E13 (`a6057c75`, `958d2f7d`): the doc comments the review lists (the CUSUM precondition text, step 5's R0 multiplier, the
+    calibration's excluded labels, the same-settings list of `advance`, `BandCalculator.swc28`, `TierProbabilities`);
+    `BaselineScale.isLegacy` is `isTask10Legacy` and the lab's `SRIVariant.production` is `.v330` (raw value and printed titles
+    unchanged).
+  - E14 (`16622bf0`): the behaviour layer's prefix check reads per-run prefix anchors (`BehaviorTrendTest.PrefixAnchors`) instead
+    of walking the history at every weekly evaluation; the tests compare it with the walk, NaN anchors included.
+  - E9 (`6a1a01f6`): steps 4–5 of `EngineRunner.advance` are a function of their own, `stepAcute` (the same statements in the
+    same order); the settings bundle the review also suggests is not done.
+  - **Not done, written up for Roger in the lane's report:** E1 (Insights' rows keep the provisional EXOGENOUS of an R1 night the
+    engine lets go, so its bands and ranges can differ from the engine's for up to 28 nights: an Insights output change), E2 (the
+    lab's late R1 feed uses a 1.0/1.5 multiplier), E11 (non-finite inputs to nil at the row boundary), E12 (retire the rejected lab
+    variants with their frozen replay sections) and E8 (key the calibration memo on a calibration-algorithm version: skipped, not
+    clearly safe, since a forgotten second version would leave stale thresholds in real stores and break "incremental = full").
+  - **Checks (Linux):** `run.sh` 2,850 tests in 423 suites, exit 0 (2,830 in 419 at `7bf292f6`; the 20 new tests are this
+    lane's), every `PlatformFingerprint`, golden and decision test unchanged; the replay lab's `--preset smoke`, `--comparators`,
+    `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports byte-identical between clean release builds of
+    `7bf292f6` and `90e117c5`; `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings); Ingestion's bodies and
+    `IngestionTests` type-check against its stubs. The new E3 guard caught one of this lane's own doc comments (`90e117c5`).
+  - **Needs the Mac:** the next round; Ingestion's `EngineService.bandShadow` (`BandUncertaintyRecordTests`) is Mac-only and was
+    type-checked on Linux against the stubs.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
@@ -1566,6 +1738,76 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **The player's integration and optimization pass (8 November 2026; Roger: the player at top industry level and ready for new
+  animation).** The integration review of `5b056efd` (read-only, F1–F19), each finding re-checked against `7bf292f6` (after
+  `claude/figure-alive`, `claude/shoe-specks` and the stack fix, `CopyOnWriteBox`, were merged). Handoff: figure-animation.md,
+  "Efficiency, measurement and CI", "The integration pass". **Release draws what it drew:** the `release-poses` digests (14 cases)
+  and the hold replays (358 frames left out of 1,200 on both paths, every drawn frame as before) are unchanged, so SceneRendering
+  stays 3.9.0; the Release changes are F14 (the energy state is read again when the app becomes active) and F12 (timing only), and
+  F11 removes a bug that Home could show only after the example Home (a picture blending from another picture's pose).
+  - **F1, the rest** (`1b9ce55c`): no whole-player or whole-stage copy on a frame where a borrow does. `FigureActionStage.engine`
+    is a read accessor; its poses, frames, mesh frames, tilings and ground distance at the latest time borrow the engine when it is
+    there already and advance one copy otherwise (`withEngineNow`); `track()`, `hasLeft` and the director's tour read in place; the
+    director is boxed, so a posture's stage no longer carries room for a second player (2,499 → 1,299 bytes; `RigPoseSource.Staged`
+    3,025 → 1,825; the player stays 968). `CopyOnWriteBox` reads by borrowing. `RigPoseSource` uses its cached stages, walks and
+    stretches in place instead of removing and re-appending them, and `Staged` no longer copies its stage to pose it. New tests: the
+    borrowed path draws what `engineNow()` draws on and between ticks for four programs; the inline sizes stay under a budget.
+  - **F4 and F5** (`149afb8f`, `5e42c1d7`): one dispatch, `RigPoseSource.movingFrame(for:at:)`, for `pose(for:)` and
+    `meshPose(for:)` (cues, actions, the posture's source, the hand-over's background search), generic over the rendition
+    (`FigurePose` or `FigureMeshFrame`), reading whether the frame settles under the frame's own lock; one stop rule, `FigureHold`
+    (the pose settles and the figure does not travel), for `WatercolorFigureLayer` and `FigureMetalScene`. A DEBUG preview past its
+    `freezeAt` now holds on `Canvas` as it did on Metal (DEBUG only: the UI tests' `-DVFigureClip … -DVFigureAt` screenshots are
+    the same picture, drawn once). F5's pop, measured on Release's standing figure (25 standing–walking runs, 50 blend edges):
+    the rigid hair a blend draws differs from the stage's by 0.57 PSD px (0.05 pt) at every edge and no edge dropped an attachment
+    (2.7 % of standing frames are mid-blink), so blends keep their rig art (no change, no Release frame moved).
+  - **F7** (`603ea34e`, DEBUG Metal path): a free vertex buffer is checked before `nextDrawable()` (which can block the main thread
+    for up to a second), so a skipped frame no longer throws a drawable away; `pixels()` commits its command buffer when the blit
+    encoder cannot be made, so the slot `encode` took is freed; a renderer that cannot be made sets
+    `FigureMetalRenderer.isUnavailable` and the layer falls back to the `Canvas` clock instead of a blank figure.
+  - **F3** (`6daf4a7d`): **the presented handler stays out, and P3 judges pacing by Animation Hitches alone.** The macOS SDK has
+    `addPresentedHandler` (the Mac round's `swift test` compiled it), but the Metal view runs only on iOS, the iOS 26 Simulator SDK
+    rejects it ("no member"), the device SDK shares those Metal headers and no device build can be tried from Linux, so it
+    cannot be shown to compile for a device. The frame log keeps the GPU's completion time everywhere; its `dropped` count, dead before,
+    now counts frames posed but not drawn (no buffer or drawable) and command buffers that failed (`MTLCommandBuffer.status`, added to
+    the stub). P3's checklist: B1 passes on 0 dropped and is read beside B2; B2 (hitch ratio at most 10 ms/s, no hitch over one
+    60 Hz vsync, 30 fps on the figure's layer) carries the pacing verdict; B5's frozen pair now shows both paths holding.
+  - **F8 and F14** (`3c534b65`): `FigurePlaybackLoop` (FigureRig) makes the Metal player's decisions call by call (changes start or
+    pause the link, anchor the clock, mark the frame after a hold seen on screen; a frame is posed, encoded unless it is on screen,
+    held when it may stop; a skipped frame never holds); `FigureMetalPlayer` is its shell; `PlaybackTests` runs the player's whole
+    sequence on Linux. `FigurePlayback.FrameRate.every(_:)` is `rate(for:)`. The energy observer's reading is
+    `SceneEnergy(lowPowerMode:systemThermalState:)` (an unknown state counts as serious), tested in `SceneEnergyTests` and
+    `app-probe check`; the observer also reads the device when the app becomes active (F14). `FigureMetalPlayer.frameRate`, unused,
+    is gone (F16).
+  - **F12** (`05dd35ad`): a hand-over kept is no longer marked as being found, so one evicted from the cache (four kept) is found
+    in the background again instead of on the main thread at a session's end (about 860 player steps). Timing only.
+  - **F10** (`31506401`): the performance guards take the fastest of five runs (the player's steps) and the median pose (the
+    player's, FigureRig's), so a busy runner or another test's background hand-over search no longer fails them; limits unchanged.
+  - **F11** (`49b84ca9`): each picture keeps its own moving state (`FigurePoseRequest.picture`, the environment's
+    `sceneFigurePicture`, `RigPoseSource.withCaches(for:)`, four pictures kept). Home sets one for its open and locked page in
+    `SceneScreenContent`, whose state outlives `HomePicture`'s identity (it changes with every snapshot and session: a per-view
+    token would have turned posture-change blends into cuts). `app-probe check`: one picture through walking, reading, standing
+    with the trigger table, a session's end and resting draws the same 660 frames with or without its own state; two pictures at
+    once each draw what they draw alone (with the shared state 927 frames would differ). Stills and pictures without one share the
+    caches as before.
+  - **Not done, and why.** F16's `FigureTiling` stays in FigureRig: `pose(tiling:)` needs `StripLayout`'s internal leaves, so moving
+    it to the probe would widen FigureRig's API, and the app pays one nil check per part. F17: SceneRendering bundles 2,371,022
+    bytes (14 watercolor PNGs 2.22 MB, 29 figure part and attachment PNGs 143 KB, the version 1 stretch 8 KB) and FigureRig
+    165,980 (25 clips, `states.json`, `postures.json`), in the app and the widget alike; the widget needs them (its standing and
+    resting stills are `idle_breathe` from `FigureClipLibrary.bundled`, which loads every clip), so nothing is deduplicated. F2,
+    F6, F9, F13, F15, F18 and most of F19 are other lanes' or wait for the Mac and a phone (the tools lane has the close-out, CI and
+    `ci-tests.sh`'s 512 KB option; the handoff's stale `deform` line is fixed here).
+  - **Validation (Linux, on this head):** `tools/linux-check/run.sh` 2,834 tests in 419 suites, all passed, exit 0; `app-typecheck/run-all.sh` status 0
+    (App and Widget in four configurations and through SIL, 0 errors and 0 warnings; SceneRendering with full bodies in
+    Release and DEBUG; SceneRenderingTests 0 errors and 0 warnings, including the 16 main-actor warnings in
+    `FigureMetalRenderingTests.selection` that the step's count, which reads only lines starting with a path, did not see, fixed
+    here; only the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed (`release-poses` 14 cases as before,
+    the hold replays, the pictures check, seams and specks); `intake.py --check` clean; the figure tests (`ci-tests.sh`'s
+    package) 419 passed under `ulimit -s 512`.
+  - **Needs the Mac or a phone:** the Mac round on this head (SceneRenderingTests with the new `oneRule`, `pictures`,
+    `handoverMarks`, `reading` and frozen-preview cases; the zero-warning builds; the UI tests, whose frozen previews now hold on
+    `Canvas`); `swift test` under the Mac's 512 KB worker stacks (Linux: the figure tests pass under `ulimit -s 512`); on a phone,
+    P3 with the new pacing criteria (Animation Hitches), the Metal path's fallback only if a device ever fails to make the renderer,
+    and that a Home under Low Power Mode comes back to 30 fps after the app was suspended (F14).
 - **The player's efficiency, measurement and CI (3 November 2026; Roger: the player ready, smooth and top industry level before
   new animation arrives).** Built on the `Canvas` path, then merged with the GPU lane's phase P2 (the entry below) and carried
   into the Metal path: SceneRendering 3.6.0 → 3.7.0. Handoff: [figure-animation.md](handoffs/figure-animation.md), "Efficiency,

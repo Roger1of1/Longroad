@@ -6,7 +6,10 @@
 /// concurrency have 512 KB stacks on Apple platforms (8 MB on Linux): the Mac rounds' `swift test` died with SIGBUS in
 /// `ActionPlayerTests.deterministic`, and the same test dies with SIGSEGV on Linux under `ulimit -s 512`. Boxing the largest
 /// members (`Loco`, the two `PlayerFrame`s, `Automatic`) keeps the player's own size small; behaviour and every value are
-/// unchanged, because a box is never mutated while shared.
+/// unchanged, because a box is never mutated while shared. `FigureActionStage` boxes its director the same way.
+///
+/// Reading borrows the value in place (`_read`): reading one field of a boxed value (`loco.mode`, `current.joints`) does not copy
+/// the whole value out first, which an unoptimized build would otherwise do into a stack temporary at every read.
 @propertyWrapper
 struct CopyOnWriteBox<Value: Sendable>: Sendable {
     /// Mutated only through `wrappedValue`'s `_modify`, after `isKnownUniquelyReferenced` made it this value's own.
@@ -22,7 +25,7 @@ struct CopyOnWriteBox<Value: Sendable>: Sendable {
     }
 
     var wrappedValue: Value {
-        get { storage.value }
+        _read { yield storage.value }
         set {
             if isKnownUniquelyReferenced(&storage) {
                 storage.value = newValue

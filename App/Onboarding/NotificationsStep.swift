@@ -65,7 +65,7 @@ struct NotificationsStep: View {
         components.weekday = AppCoreConstants.Weekly.deliveryWeekday
         components.hour = AppCoreConstants.Weekly.deliveryHour
         components.minute = 0
-        let next: Date? = Calendar.current.nextDate(after: Date(), matching: components, matchingPolicy: .nextTime)
+        let next: Date? = Calendar.current.nextDate(after: AppClock.now(), matching: components, matchingPolicy: .nextTime)
         guard let next else { return nil }
         return Text(next, format: .dateTime.weekday(.abbreviated).hour().minute())
     }

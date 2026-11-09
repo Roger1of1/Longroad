@@ -19,13 +19,13 @@ public struct SRITally: Sendable, Equatable {
 
     /// 只有现行（V₀）变体的一组用户（测试与旧调用点）。
     public init(users: [[SRIWeekRow]]) {
-        usersByVariant[.production] = users
+        usersByVariant[.v330] = users
     }
 
     /// 现行（V₀）变体的全部用户行：第 16 节 U 表（`sriChannel`）读它，逐位不变。
-    public var users: [[SRIWeekRow]] { usersByVariant[.production] ?? [] }
-    public var irregularityTruthDeltas: [ReplayScenario.SlowMagnitude: [Double]] { irregularityTruthDeltasByVariant[.production] ?? [:] }
-    public var irregularityObservedDeltas: [ReplayScenario.SlowMagnitude: [Double]] { irregularityObservedDeltasByVariant[.production] ?? [:] }
+    public var users: [[SRIWeekRow]] { usersByVariant[.v330] ?? [] }
+    public var irregularityTruthDeltas: [ReplayScenario.SlowMagnitude: [Double]] { irregularityTruthDeltasByVariant[.v330] ?? [:] }
+    public var irregularityObservedDeltas: [ReplayScenario.SlowMagnitude: [Double]] { irregularityObservedDeltasByVariant[.v330] ?? [:] }
 
     public func users(_ variant: SRIVariant) -> [[SRIWeekRow]] { usersByVariant[variant] ?? [] }
 

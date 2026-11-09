@@ -1,3 +1,4 @@
+import FigureRig
 import Foundation
 import Testing
 @testable import SceneRendering
@@ -27,6 +28,17 @@ struct SceneEnergyTests {
         #expect(SceneEnergy.FrameRate.reduced.minimumInterval == 2.0 / 30)
         #expect(SceneEnergy.FrameRate.still.minimumInterval == nil)
         #expect(SceneEnergy.FrameRate.allCases.filter(\.animates) == [.full, .reduced])
+    }
+
+    @Test("the device's reading: the thermal state by its system raw value, one this build does not know as serious; the display link's rate")
+    func reading() {
+        #expect(SceneEnergy.Thermal.allCases.map { SceneEnergy.Thermal(systemState: $0.rawValue) } == SceneEnergy.Thermal.allCases)
+        #expect(SceneEnergy.Thermal(systemState: 3) == .critical, "ProcessInfo.ThermalState.critical")
+        #expect(SceneEnergy.Thermal(systemState: 4) == .serious && SceneEnergy.Thermal(systemState: -1) == .serious)
+        #expect(SceneEnergy(lowPowerMode: true, systemThermalState: 0) == SceneEnergy(lowPowerMode: true, thermal: .nominal))
+        #expect(FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.full.minimumInterval) == .exactly(30))
+        #expect(FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.reduced.minimumInterval) == .exactly(15))
+        #expect(FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.still.minimumInterval) == nil)
     }
 
     @Test("critically hot, the app screen draws the still, as under Reduce Motion; the reduced rate keeps the animation")
