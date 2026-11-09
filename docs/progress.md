@@ -302,6 +302,14 @@ docs) were traced through their callers; each fix below was checked against the 
     `BuildVariantGuardTests` now fails when an app source reads a `DV…` launch argument the needles miss.
   - Comments: the drawable's presented handler is missing from the iOS 26 SDK only (the macOS `swift test` compiled it), in
     `FigureMetalRenderer`, `SceneFrameLog`, the Metal stub and the P3 checklist.
+  - Validation on Linux, on the head after merging the work branch at `f30bdbca` (the UI and figure integration passes):
+    `app-typecheck/run-all.sh` status 0 (the stub guard clean; every step 0 errors and 0 warnings, the new one and the UI lane's
+    new tests included; the UITests' three known Linux-only gaps as before); `tools/linux-check/run.sh` 2,857 tests in 423 suites
+    passed, exit 0 (the new launch-argument guard among them); `tools/figure-rig/ci-tests.sh --small-stack` 419 tests passed,
+    and with `7bf292f6`'s fix reverted in a scratch copy it fails as the Mac did (signal 11 in `FigureActionPlayer`
+    "deterministic", named by the triage helper); `bash -n` and shellcheck clean on every script touched; dry runs of
+    `generate-project.sh` (each source, a shallow clone, the floor) and of `testflight-upload.sh` (no key, a key, a refused build
+    number) with fake `git` and `xcodebuild`.
   - Only the Mac can confirm: the compile step and `--compile-only` on Xcode 26.3, the crash-report lookup and the per-target
     re-runs on a real crash, the archive and the API-key upload (key role and `testFlightInternalTestingOnly` on the first run).
 - **UI integration fixes that need no taste call (8 November 2026; Roger's request of that day for a full integration and
