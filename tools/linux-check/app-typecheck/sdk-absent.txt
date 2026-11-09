@@ -1,0 +1,7 @@
+# APIs the iOS 26 SDK (as Xcode 26.3 ships it) does not offer to Swift, which the stubs must therefore never declare: a stub that
+# declares one lets the Linux type-check accept code the Mac rejects. stub-guard.py fails when a name below appears in a stub
+# outside a comment. One entry per line: the type, the member, then the evidence (where the Mac rejected it). A name is matched as
+# a whole word in every stub, whatever the type, so a member that exists under that name on another type needs a narrower entry.
+# Add an entry whenever a Mac build rejects an API the stubs had.
+CAMetalDrawable addPresentedHandler   Xcode 26.3, iOS Simulator builds of e9de0a20: "value of type 'any CAMetalDrawable' has no member 'addPresentedHandler'" (round 01820f8e; fixed in 5b056efd)
+CAMetalDrawable presentedTime         the same drawable API, unavailable to Swift with it in the iOS 26 SDK (removed from the Metal stub with it in 5b056efd)

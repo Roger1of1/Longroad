@@ -1,0 +1,11 @@
+{
+ "format": "longroad-pose-landmarks", "version": 1,
+ "note": "Read by eye off drawing-grid.png (an agent's test of the workflow); the far arm is hidden behind the body. Second reading: the far knee moved up from the outline (217, 470) to the joint, after the first fit reported the shin 29 px under the ground.",
+ "ground": 474,
+ "points": {
+  "head_top": [236, 138], "chin": [247, 215], "neck": [215, 232],
+  "shoulder_near": [213, 251], "elbow_near": [228, 316], "wrist_near": [286, 362], "hand_near": [305, 370],
+  "hip": [217, 385], "knee_near": [301, 397], "ankle_near": [278, 452], "toe_near": [305, 471],
+  "knee_far": [215, 454], "ankle_far": [155, 447], "toe_far": [140, 470]
+ }
+}

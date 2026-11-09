@@ -1,0 +1,13 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "../sources/pick_up.before-2026-11-04.json",
+  "edits": [
+    { "op": "swap", "part": "eye", "at": 2.1333, "until": 2.2, "value": "half" },
+    { "op": "swap", "part": "eye", "at": 2.8667, "until": 2.9333, "value": "half" }
+  ],
+  "name": "pick_up_eye_half",
+  "title": "弯腰捡东西（笑眼有过渡）",
+  "note": "pick_up with eyes that ease into the smile and out of it (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): two frames of the half-closed eye (the art the blinks use) before the smile (2.13 s) and before the eyes open again (2.87 s), instead of swapping open and smile in one frame. Only for the step 2 slots (the lab, the review pages): the app draws the first PSD's parts, which have no smiling eye (eye: smile shows the open eye there), so in the app today this would show two half-closed frames twice and no smile."
+}

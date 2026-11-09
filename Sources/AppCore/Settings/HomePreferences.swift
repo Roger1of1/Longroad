@@ -1,0 +1,17 @@
+import Foundation
+
+/// The three preferences Home's text reads (8 November 2026, UI review U15): body age switched off, its line hidden on Home, and
+/// self-ratings (the walk break's rating on the session entry). The composition root keeps them as a value of its own beside
+/// `AppPreferences`, set only when one of them changes, so that the rest of Settings (the walk-rhythm table's steppers, the
+/// notification choices) can change without re-evaluating Home under the Settings sheet (`SettingsPort.homePreferences`).
+public struct HomePreferences: Sendable, Equatable {
+    public let bodyAgeOptOut: Bool
+    public let hidesAgeLine: Bool
+    public let selfRatingEnabled: Bool
+
+    public init(_ preferences: AppPreferences) {
+        bodyAgeOptOut = preferences.bodyAgeOptOut
+        hidesAgeLine = preferences.hidesAgeLine
+        selfRatingEnabled = preferences.selfRatingEnabled
+    }
+}

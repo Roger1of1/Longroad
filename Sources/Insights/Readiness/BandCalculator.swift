@@ -10,7 +10,11 @@ public enum BandCalculator {
 
     /// 每一夜的 SWC 带（ln rMSSD，`center ± halfWidth`）：按 `SWCBand.step` 逐夜推进同一份状态（R-F1：建立后每天以前 28 行重算），
     /// 引擎当夜没有激活带层（冷启动或冷启动重置）时状态清空、不推进；更换 WHOOP 那一行先清空再推进（与 `EngineSnapshot.applyHardwareChange`
-    /// 同一口径）。当夜判了 R1 的临时 EXOGENOUS 并进覆盖（与 `EngineRunner` 第 7 步相同）。返回与 `nights` 等长。
+    /// 同一口径）。当夜判了 R1 的临时 EXOGENOUS 并进覆盖（as `EngineRunner` step 7 does; redundant here, because the rows' labels
+    /// come from `DailyEngineOutput.labels`, which already carry it). Not the engine's band in every case: those labels also keep
+    /// the provisional EXOGENOUS of an R1 night the engine later lets go (the next night did not confirm it), and the engine's
+    /// windows count such a night again from the next day on, so for up to 28 nights after it this band can differ from the one
+    /// the engine compared (engines review E1, 8 November 2026: a proposal for Roger, an Insights output change). 返回与 `nights` 等长。
     public static func swc28(nights: [SeriesInputs.Night]) -> [ClosedRange<Double>?] {
         let rows = nights.map(\.row)
         var state = SWCState()
@@ -67,18 +71,15 @@ public enum BandCalculator {
     }
 
     /// 皮温第 t 夜的 60 日趋势（规格 7.1「先做 60 日去趋势」）：`rows[max(0, t−59)...t]` 里基线可用的皮温值（检测器可用、有效标签不含基线的
-    /// 排除集、不早于最近一次更换 WHOOP）的中位数，少于 14 个为 nil。与 `RobustBaseline` 的趋势同一定义（它的实现不公开，这里照规则写，
-    /// `MetricSeriesTests.skinTrendMatchesEngine` 对拍引擎的皮温趋势）。
+    /// 排除集、不早于最近一次更换 WHOOP）的中位数，少于 14 个为 nil。Since 8 November 2026 (engines review E10) the engine's own
+    /// functions: `RobustBaseline.rollingMedian` with the hardware-change floor `HardwareChangeFloor.index` over the same 60 rows
+    /// (the rows' labels are already the effective ones, so no overrides). The same values in the same order as the rule written out
+    /// here before, so the same bits (`BandCalculatorReuseTests`; `MetricSeriesTests.skinTrendMatchesEngine` against the engine).
     public static func skinTempTrend(rows: [FeatureRow], at t: Int) -> Double? {
         typealias B = EngineParameters.Baseline
         guard rows.indices.contains(t) else { return nil }
-        let floor = hardwareFloor(rows: rows, at: t, lookback: B.skinTempDetrendWindowDays - 1)
-        let start = max(floor, t - (B.skinTempDetrendWindowDays - 1))
-        let values = (start...t).compactMap { i -> Double? in
-            isBaselineEligible(rows[i]) ? rows[i].skinTemp : nil
-        }
-        guard values.count >= B.skinTempTrendMinimumValidNights else { return nil }
-        return DeterministicStats.median(values)
+        let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: B.skinTempDetrendWindowDays - 1)
+        return RobustBaseline.rollingMedian(rows: rows, endingAt: t, overrides: [:], floor: floor)
     }
 
     /// 不在急性通道里的夜间量（SpO₂）：`rows[t−21...t−7]` 里基线可用的值 ≥ 10 个 → 中位 ± 2 × MAD（MAD 为 0 → nil）。
@@ -88,11 +89,11 @@ public enum BandCalculator {
         return rows.indices.map { t in
             let start = t - B.lagStartDays
             guard start >= 0 else { return nil }
-            let floor = hardwareFloor(rows: rows, at: t, lookback: B.lagStartDays)
+            let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: B.lagStartDays)
             // 更换落在 (t−7, t]：窗里没有可用夜（与 `RobustBaseline` 相同）。
             guard max(start, floor) <= t - B.lagEndDays else { return nil }
             let values = (max(start, floor)...(t - B.lagEndDays)).compactMap { i -> Double? in
-                isBaselineEligible(rows[i]) ? value(rows[i]) : nil
+                RobustBaseline.isBaselineEligible(rows: rows, at: i) ? value(rows[i]) : nil
             }
             return robustRange(values, minimum: B.minimumValidNights)
         }
@@ -212,21 +213,4 @@ public enum BandCalculator {
     /// 与同龄人持平的带 ±4 岁（R-P7-33）。
     public static let onParBand: ClosedRange<Double> =
         -InsightsConstants.Series.bodyAgeOnParYears...InsightsConstants.Series.bodyAgeOnParYears
-
-    // MARK: - 共用
-
-    /// 基线可用（与 `RobustBaseline` 同一规则）：检测器可用、有效标签与基线的排除集无交集。
-    static func isBaselineEligible(_ row: FeatureRow) -> Bool {
-        row.isDetectorEligible && row.labels.isDisjoint(with: EngineParameters.Baseline.excludedLabels)
-    }
-
-    /// `rows[max(0, t − lookback)...t]` 里最晚一次更换 WHOOP 的行下标；没有为 0（与 `HardwareChangeFloor` 同一规则，它不公开）。
-    static func hardwareFloor(rows: [FeatureRow], at t: Int, lookback: Int) -> Int {
-        var index = t
-        while index >= max(0, t - lookback) {
-            if rows[index].hardwareChanged { return index }
-            index -= 1
-        }
-        return 0
-    }
 }

@@ -33,6 +33,11 @@ public struct AssociationTally: Sendable, Equatable {
     /// 全部报出的对（两个 q 门）。
     public var reportedPlanned = 0
     public var reported = 0
+    /// Reported pairs (production q) by behaviour id, and the behaviour days on which "slept under 6 hours" was evaluable and
+    /// true (the TS-6 realism tables, metric (j); no existing table reads them).
+    public var reportedByBehavior: [String: Int] = [:]
+    public var shortSleepEvaluableDays = 0
+    public var shortSleepDays = 0
 
     public init() {}
 
@@ -53,6 +58,12 @@ public struct AssociationTally: Sendable, Equatable {
         users = 1
         nights = user.nights.count
         let days = Self.behaviorDays(user: user, trace: nullTrace)
+        for day in days {
+            if let short = day.behaviors[BehaviorKey.shortSleep.rawValue] {
+                shortSleepEvaluableDays += 1
+                if short { shortSleepDays += 1 }
+            }
+        }
         let alcoholTruth = Self.alcoholTruth(user: user)
         let first = user.traits.firstNightDayNumber
         let windowDays = InsightsConstants.Associations.windowDays
@@ -63,6 +74,9 @@ public struct AssociationTally: Sendable, Equatable {
             runs += 1
             evaluatedPairs += evaluations.count
             reported += evaluations.filter { BehaviorAssociationRunner.isReported($0) }.count
+            for evaluation in evaluations where BehaviorAssociationRunner.isReported(evaluation) {
+                reportedByBehavior[evaluation.behavior, default: 0] += 1
+            }
             reportedPlanned += evaluations.filter { BehaviorAssociationRunner.isReported($0, q: Self.plannedQ) }.count
             let coin = evaluations.filter { $0.behavior == Self.coinFlipID }
             if !coin.isEmpty {
@@ -159,6 +173,9 @@ public struct AssociationTally: Sendable, Equatable {
         sum.alcoholRelativeErrors += rhs.alcoholRelativeErrors
         sum.reportedPlanned += rhs.reportedPlanned
         sum.reported += rhs.reported
+        sum.reportedByBehavior.merge(rhs.reportedByBehavior, uniquingKeysWith: +)
+        sum.shortSleepEvaluableDays += rhs.shortSleepEvaluableDays
+        sum.shortSleepDays += rhs.shortSleepDays
         return sum
     }
 }

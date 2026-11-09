@@ -13,8 +13,45 @@ struct FigurePoseRequest: Sendable, Equatable {
     /// still pose: widgets, Reduce Motion and the onboarding example (spec 10.2, no limb animation outside the app screen).
     var time: TimeInterval?
     /// When the focus session shown last ended, on the same clock (`SceneRenderContext.focusEnd`); nil while one runs or when
-    /// none has ended. A moving walk stretches from that moment, then walks on (`RigPoseSource`); a still ignores it.
+    /// none has ended. A moving walk stretches from that moment, then walks on (`RigPoseSource`); a still ignores it. The trigger
+    /// table's `focusEnded` cue (`FigurePoseSources.triggers`, the standing figure's) reads it too.
     var focusEnd: TimeInterval? = nil
+    /// Actions the figure plays instead of its posture while it moves (a DEBUG preview, `SceneFigurePreview`), or nil: the
+    /// posture as the manifest says (the walk, the drawn pose, or a posture's clips; the standing figure's with the trigger table).
+    var actions: FigureActions? = nil
+    /// DEBUG: seconds after a posture's clips start at which they stop (`SceneFigurePreview.postures(freezeAt:)`, the launch
+    /// argument `-DVFigureAt` alone: the UI tests' screenshots), or nil: they play on. Only the app's DEBUG code sets it.
+    var postureFreezeAt: Double? = nil
+    /// Whether this moving request follows a frame that the clock held on screen until now. The clock stops while nothing moves
+    /// (`SceneAnimationHold`), so it asked for no frames in between. The pose source then counts the pose drawn last as shown
+    /// until this request, as though frames had come every 1/30 s: a posture change blends from it.
+    var resumesHold: Bool = false
+    /// The picture this moving frame is drawn in (`sceneFigurePicture`), whose own posture state the pose source keeps; nil: the
+    /// one state shared by every picture without one. A still ignores it.
+    var picture: FigurePicture? = nil
+}
+
+/// Which picture a moving figure is drawn in (the environment's `sceneFigurePicture`; 8 November 2026, the integration review's
+/// F11). The pose source keeps each picture's own moving state (`RigPoseSource`: the posture it showed last, a posture change
+/// under way, its posture's stage, its walks and stretches), so two moving pictures at once (two windows on an iPad, a sheet over
+/// Home, a future screen) do not take each other's postures for changes: no blend between two pictures, no blend that never ends,
+/// no hold lost. Home sets one for its picture, open or locked, from a state that outlives the picture's own identity (which
+/// changes with every snapshot and session); without one (tests, previews, the widget's stills) a picture shares the one state
+/// every picture shared before.
+public struct FigurePicture: Hashable, Sendable {
+    let id: UUID
+
+    public init() {
+        id = UUID()
+    }
+}
+
+/// What a figure plays on a `FigureActionStage` (`RigPoseSource` keeps one for it): a DEBUG preview instead of the posture, or a
+/// posture's own clips (`FigureActionStage.Program.posture`).
+struct FigureActions: Sendable, Hashable {
+    var program: FigureActionStage.Program
+    /// Seconds after the actions start at which the figure stops (a still for screenshots), or nil.
+    var freezeAt: Double?
 }
 
 /// Where the watercolor figure's pose comes from (D-UI-13, the parts lab): the code skeleton (`RigPoseSource`, over `FigureRig`)
@@ -26,18 +63,39 @@ struct FigurePoseRequest: Sendable, Equatable {
 /// A still (`time` nil) is a function of the request alone. A moving pose also follows from the frames asked before (the
 /// skeleton integrates its springs as time moves forward), so the app screen asks every frame and a widget once. The stretch at
 /// a focus session's end is the exception that holds strictly: its frames are a function of the request (the session's end
-/// included), whatever was asked before.
+/// included), whatever was asked before. Actions (`FigureActions`: a DEBUG preview, or a posture's clips with the standing
+/// figure's trigger table) play on a `FigureActionStage` whose decisions fall on a fixed grid, so their pose at a time does not
+/// depend on how often frames were asked for either.
 protocol FigurePoseSource: Sendable {
     func pose(for request: FigurePoseRequest) -> FigurePose
+
+    /// Whether the pose just drawn for `request` (a moving request, asked for with `pose(for:)` first) is the pose at every later
+    /// time while the request stays the same apart from its time. If so, the clock may stop asking until the request changes
+    /// (`SceneAnimationHold`). The default is false: the clock asks every frame.
+    func isSettled(_ request: FigurePoseRequest) -> Bool
 }
 
-/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the drawn pose for the rest.
+extension FigurePoseSource {
+    func isSettled(_ request: FigurePoseRequest) -> Bool { false }
+}
+
+/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the postures manifest's clips for
+/// standing and resting (4 November 2026), the drawn pose for the rest.
 enum FigurePoseSources {
-    static let current: any FigurePoseSource = RigPoseSource()
+    static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
+
+    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended table, which
+    /// Roger turned on on 4 November 2026 ("全面开干"). `RigPoseSource` plays it on Home's standing figure, over the standing
+    /// posture's breathing hold: an idle pick every 20–40 s (a look around, a nod, a shift of weight; a pick of the breath keeps
+    /// breathing), and a stretch when a session ends while the figure stands (the walk stretches by itself). Its head scratch
+    /// after a long seated stretch plays only on a seated hold, so not while reading draws the PSD's pose. nil turns it off.
+    /// Widgets and Reduce Motion keep their stills either way.
+    static let triggers: FigureActionTriggers? = .recommended
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order.
-/// `RigPoseSource` draws it for every posture but walking.
+/// `RigPoseSource` draws it for the postures the postures manifest draws (running and reading since 4 November 2026, when
+/// standing and resting began to breathe), and blends from and into it.
 ///
 /// Its origin is the walk's (`FigureOrigin`): the ground point under the drawn hip, so a posture change keeps the hip over the
 /// scene's ground point. The drawn soles stand on the line through the point midway between their lowest ink

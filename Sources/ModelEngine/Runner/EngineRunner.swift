@@ -116,7 +116,8 @@ public enum EngineRunner {
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
-    /// `levelFreezeCapDays`、`longTermTrend` 与 `tuning` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一设置下成立）。
+    /// `levelFreezeCapDays`、`longTermTrend`、`tuning`、`menstrual` 与 `longTermInference` 同 `replay`：同一条快照逐日推进时必须始终传同一个值
+    ///（增量 = 全量只在同一设置下成立）。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
@@ -170,6 +171,8 @@ public enum EngineRunner {
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
+        // The Apple acute-gap candidates' parts (Stage A, lab only): on a WHOOP-format profile, or in production, every part is off.
+        let apple = tuning.apple.applying(to: profile)
         // 月经处理（阶段 7 Task 12）：扣偏移的处理按当夜估的偏移（`PhaseOffsets.estimate`，只读 rows[0...t−7] 与不晚于那一夜的起点）。
         let offsetCycle = cycleForOffsets(snapshot, menstrual: menstrual)
         let baselineOptions = Self.baselineOptions(profile: profile, menstrual: menstrual, cycle: offsetCycle, rows: rows, at: t)
@@ -245,120 +248,19 @@ public enum EngineRunner {
             degradations.append(.baselineInsufficient)
         }
 
-        // 第 4 步：急性规则 R0–R4（规格 7.1）。未激活不调 step（R-9-5 同理），输出默认值、状态不推进。
-        // 校准夜给状态机看四个清晨字段置 nil 的副本（`detectorRow`，规格 5.7：状态机看到「缺观测」，R2 的连续夜计数断开、
-        // R1b 无法确认前夜）；前一夜同样处理，R1 的睡眠结构比较不拿校准夜的 SpO2 当证据。基线的 z 已在第 3 步为空。
-        // 阶段 7 Task 10：R1 的待定夜在这一步被确认或作废，补喂要知道步前待定的是不是昨夜。
-        let pendingExogenousBefore = snapshot.acute.pendingExogenous
-        let acuteStep: AcuteStepOutput
-        if active.acuteRules {
-            acuteStep = AcuteRuleEngine.step(
-                &snapshot.acute, dayIndex: t, baseline: baseline,
-                row: row.detectorRow, previousRow: t > 0 ? rows[t - 1].detectorRow : nil,
-                sleepWorsened: tuning.sleepWorsened,
-                r0Labels: menstrual.handling.r0Labels
-            )
-        } else {
-            acuteStep = inactiveAcuteOutput
-        }
-        // 确认层次要通道门的记忆（2.2.0）：每天都记，不看确认层是否激活——门回看的是日历上的当夜与前 2 夜。
-        // 2.3.0：急性层判为 R4 热夜的那一夜，皮温 z 不算门证据（`rememberSecondaryChannels`），所以记在第 4 步之后。
-        rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, at: t)
-        if case .skinNightsNeedRespiratory(let supportZ) = tuning.gate {
-            rememberGateVariantChannels(
-                &snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, supportZ: supportZ, at: t
-            )
-        }
-        // 阶段 7 Task 13：门的白天零步心率一路（变体下才记，生产快照不变）。
-        if case .withDaytimeHeartRate(let gateZ) = tuning.gate,
-           let daytime = baseline?.auxiliaryZ[.daytimeRestingHeartRate], daytime >= gateZ {
-            var memory = snapshot.gateMemory ?? SecondaryGateMemory()
-            memory.lastDaytimeHeartElevatedDay = t
-            snapshot.gateMemory = memory
-        }
-        // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
-        // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
-        for day in acuteStep.relabelDays.keys.sorted() {
-            let label = acuteStep.relabelDays[day]
-            if snapshot.relabels[day] != label {
-                context.invalidateCalibrationZ(affectedBy: day)
-            }
-            snapshot.relabels[day] = label
-        }
-        // R3 撤销簇 → 确认层清零（R-9-3；Task 8 4.1：以 relabelDays 里出现 TRANSIENT_IMMUNE 识别）。
-        if acuteStep.relabelDays.values.contains(.transientImmune) {
-            snapshot.cusum.resetDetector()
-        }
-        // 当夜有效标签 = row.labels ∪ {EXOGENOUS | R1 判定夜（R-8-4）} ∪ {relabels[t]}（R-1-7 并集语义）。
-        // 临时 EXOGENOUS 只进 todayRow，不写 snapshot.relabels（次夜 R1 确认才写）。
-        var temporaryLabels: Set<ContextLabel> = []
-        if acuteStep.verdict == .exogenousSingleNight {
-            temporaryLabels.insert(.exogenous)
-        }
-        if let relabel = snapshot.relabels[t] {
-            temporaryLabels.insert(relabel)
-        }
-        let todayRow = row.adding(labels: temporaryLabels)
+        // 第 4–5 步：急性规则与确认层（`stepAcute`; engines review E9, 8 November 2026: moved out of this function unchanged).
+        let acute = stepAcute(
+            &snapshot, rows: rows, at: t, baseline: baseline, active: active, apple: apple, context: &context,
+            degradations: &degradations, levelFreezeCapDays: levelFreezeCapDays, tuning: tuning, menstrual: menstrual
+        )
+        let acuteStep = acute.step
+        let todayRow = acute.todayRow
         let labels = todayRow.labels
-
-        // 第 5 步：确认层 CUSUM（规格 7.1）。残差 = RHR 的基线 z；R1 判定夜（临时 EXOGENOUS）、已改标 EXOGENOUS /
-        // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 标签夜照常喂真实残差，当夜阈值由 acuteStep.thresholdMultiplier ×1.5（R-14-3：
-        // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）。校准夜传 nil（规格 5.7，阶段 3 Task 2；
-        // 第 3 步已不给 z，这里再显式写一遍让规则成文）。未激活不调 step（R-9-5）。
-        // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0；2.3.0 起 R4 热夜的皮温不算，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
-        // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常
-        // 累积，次夜仍越阈就再确认一次、再看一次门（与回放实验室 `CUSUMVariant` 的连续计数 ≥ 2 同一语义）。
-        // 冻结上限（R4-5-1）：本段统计量连续 > 0 超过 `levelFreezeCapDays` 天后冻结信号为假、DLM 水平恢复更新；统计量、越阈、
-        // 确认与门都不看它（`UnivariateCUSUM.step`）。清零（红色、R3 撤销、两种重置、硬件更换）连同本段天数一起清。
-        var cusumStatistic = 0.0
-        var cusumIsRed = false
-        var cusumGateWithheld = false
-        var cusumThreshold: Double?
-        var cusumFrozen = false
-        if active.acuteCUSUM {
-            // 当夜生效阈值只作输出（阶段 4 Task 12，推送层的收紧比较用）：与 `UnivariateCUSUM.step` 里的 effectiveThreshold 同一乘积，
-            // step 不改 `threshold`，所以在它之前取与之后取相同。
-            cusumThreshold = snapshot.cusum.threshold * acuteStep.thresholdMultiplier
-            let residual: Double? = row.isDetectorEligible && labels.isDisjoint(with: Runner.cusumExcludedLabels)
-                ? baseline?.z[.sleepRHR]
-                : nil
-            // 阶段 7 Task 10（`tuning.feedUnconfirmedR1`，裁定 R-P7-15）：昨夜 R1 判定、今夜 R1b 不成立 → 先补喂昨夜的残差。
-            if tuning.feedUnconfirmedR1 {
-                feedUnconfirmedR1IfDue(
-                    &snapshot, rows: rows, at: t, pendingExogenousBefore: pendingExogenousBefore,
-                    todayHasRHRResidual: row.isDetectorEligible && baseline?.z[.sleepRHR] != nil
-                )
-            }
-            let step = UnivariateCUSUM.step(
-                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t,
-                levelFreezeCapDays: levelFreezeCapDays
-            )
-            if tuning.feedUnconfirmedR1 {
-                snapshot.pendingR1Residual = unconfirmedR1Residual(
-                    row: row, relabel: snapshot.relabels[t], verdict: acuteStep.verdict, baseline: baseline
-                )
-            }
-            cusumStatistic = step.statistic
-            cusumFrozen = step.freezesLevel
-            if step.isConfirmedRed {
-                if secondaryGateOpen(snapshot, at: t, gate: tuning.gate) {
-                    cusumIsRed = true
-                    snapshot.acute.lastRedDay = t
-                    snapshot.cusum.resetDetector()
-                } else {
-                    cusumGateWithheld = true
-                    if !secondaryGateAssessable(snapshot, at: t) {
-                        degradations.append(.secondaryGateUnassessable)
-                    }
-                }
-            }
-        }
-        // 阶段 7 Task 10：Qn 干净窗要排除的急性激活夜（当天的黄与红；窗止于 t−7，当天的基线看不到它们）。
-        if tuning.recordsAcuteActivity {
-            var activity = snapshot.acuteActivity ?? AcuteActivityRecord()
-            activity.record(day: t, isYellow: acuteStep.isYellow, isRed: cusumIsRed)
-            snapshot.acuteActivity = activity
-        }
+        let cusumStatistic = acute.cusumStatistic
+        let cusumIsRed = acute.cusumIsRed
+        let cusumGateWithheld = acute.cusumGateWithheld
+        let cusumThreshold = acute.cusumThreshold
+        let cusumFrozen = acute.cusumFrozen
 
         // 第 6 步：各特征 DLM（规格 5.1 / 5.2）。冻结信号先于 DLM 生效；对 11 个键传同一个 cusumFrozen，
         // 键的区分在 FeatureFilter.mask 里（R-6-1）。遍历按 FeatureKey.allCases 固定顺序，结果只写字典值。
@@ -439,10 +341,7 @@ public enum EngineRunner {
         var swcRolling7Mean: Double?
         var kiviniemiTrigger = false
         if active.swcBand {
-            var overrides = snapshot.relabels
-            if acuteStep.verdict == .exogenousSingleNight {
-                overrides[t] = .exogenous
-            }
+            let overrides = swcOverrides(relabels: snapshot.relabels, at: t, verdict: acuteStep.verdict)
             let swcStep = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides)
             band = swcStep.position
             sustainedBand = swcStep.sustainedPosition
@@ -584,7 +483,7 @@ public enum EngineRunner {
                 if let stepsFinding = BehaviorTrendTest.evaluate(
                     key: .steps,
                     weekly: BehaviorTrendTest.latestWeeklyStatistics(
-                        rows: rows, before: t, channel: .mean(.steps), calendar: calendar
+                        rows: rows, before: t, channel: .mean(.steps), calendar: calendar, anchors: &context.stepsAnchors
                     ),
                     practicalThreshold: EngineParameters.Behavior.stepsPracticalThreshold
                 ) {
@@ -594,7 +493,7 @@ public enum EngineRunner {
                 if let midpointFinding = BehaviorTrendTest.evaluate(
                     key: .sleepOnsetShift,
                     weekly: BehaviorTrendTest.latestWeeklyStatistics(
-                        rows: rows, before: t, channel: .sleepMidpointSD, calendar: calendar
+                        rows: rows, before: t, channel: .sleepMidpointSD, calendar: calendar, anchors: &context.sleepMidpointAnchors
                     ),
                     practicalThreshold: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
                 ) {
@@ -642,6 +541,188 @@ public enum EngineRunner {
         )
     }
 
+    // MARK: - 第 4–5 步：急性层
+
+    /// What steps 4 and 5 hand the rest of the day.
+    private struct AcuteDayResult {
+        /// The acute rules' output (or the inactive default).
+        let step: AcuteStepOutput
+        /// The night's row with its effective labels: row labels ∪ t's provisional EXOGENOUS (an R1 night) ∪ `relabels[t]`.
+        let todayRow: FeatureRow
+        let cusumStatistic: Double
+        let cusumIsRed: Bool
+        let cusumGateWithheld: Bool
+        let cusumThreshold: Double?
+        let cusumFrozen: Bool
+    }
+
+    /// Steps 4 and 5 of `advance`: the acute rules R0–R4 and the gate memories, the relabels and the night's effective labels, the
+    /// confirmation layer's CUSUM and its gate, with the lab's hooks (the Apple acute-gap parts, the R1 feed, the gate variants) and
+    /// the Qn clean window's activity record. Moved out of `advance` as it was, the same statements in the same order (engines
+    /// review E9, 8 November 2026), so every output and fingerprint is unchanged. `degradations` gets the secondary gate's
+    /// "unassessable" entry where `advance` used to append it.
+    private static func stepAcute(
+        _ snapshot: inout EngineSnapshot,
+        rows: [FeatureRow],
+        at t: Int,
+        baseline: BaselineAssessment?,
+        active: ActiveLayers,
+        apple: AppleAcuteParts,
+        context: inout EngineRunContext,
+        degradations: inout [Degradation],
+        levelFreezeCapDays: Int?,
+        tuning: AcuteTuning,
+        menstrual: MenstrualTuning
+    ) -> AcuteDayResult {
+        let row = rows[t]
+        // 第 4 步：急性规则 R0–R4（规格 7.1）。未激活不调 step（R-9-5 同理），输出默认值、状态不推进。
+        // 校准夜给状态机看四个清晨字段置 nil 的副本（`detectorRow`，规格 5.7：状态机看到「缺观测」，R2 的连续夜计数断开、
+        // R1b 无法确认前夜）；前一夜同样处理，R1 的睡眠结构比较不拿校准夜的 SpO2 当证据。基线的 z 已在第 3 步为空。
+        // 阶段 7 Task 10：R1 的待定夜在这一步被确认或作废，补喂要知道步前待定的是不是昨夜。
+        let pendingExogenousBefore = snapshot.acute.pendingExogenous
+        let acuteStep: AcuteStepOutput
+        if active.acuteRules {
+            acuteStep = AcuteRuleEngine.step(
+                &snapshot.acute, dayIndex: t, baseline: baseline,
+                row: row.detectorRow, previousRow: t > 0 ? rows[t - 1].detectorRow : nil,
+                sleepWorsened: tuning.sleepWorsened,
+                r0Labels: menstrual.handling.r0Labels
+            )
+        } else {
+            acuteStep = inactiveAcuteOutput
+        }
+        // 确认层次要通道门的记忆（2.2.0）：每天都记，不看确认层是否激活——门回看的是日历上的当夜与前 2 夜。
+        // 2.3.0：急性层判为 R4 热夜的那一夜，皮温 z 不算门证据（`rememberSecondaryChannels`），所以记在第 4 步之后。
+        rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, at: t)
+        // The Apple acute-gap candidates' gate parts (C4a, C4b): their own memory, kept like the production gate's every day.
+        if apple.changesGate {
+            var memory = snapshot.appleGateMemory ?? AppleGateMemory()
+            memory.record(
+                respiratoryZ: baseline?.z[.respiratoryRate], skinTempZ: baseline?.z[.skinTemp],
+                isHotNight: acuteStep.verdict == .hotNight, at: t, parts: apple
+            )
+            snapshot.appleGateMemory = memory
+        }
+        if case .skinNightsNeedRespiratory(let supportZ) = tuning.gate {
+            rememberGateVariantChannels(
+                &snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, supportZ: supportZ, at: t
+            )
+        }
+        // 阶段 7 Task 13：门的白天零步心率一路（变体下才记，生产快照不变）。
+        if case .withDaytimeHeartRate(let gateZ) = tuning.gate,
+           let daytime = baseline?.auxiliaryZ[.daytimeRestingHeartRate], daytime >= gateZ {
+            var memory = snapshot.gateMemory ?? SecondaryGateMemory()
+            memory.lastDaytimeHeartElevatedDay = t
+            snapshot.gateMemory = memory
+        }
+        // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
+        // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
+        for day in acuteStep.relabelDays.keys.sorted() {
+            let label = acuteStep.relabelDays[day]
+            if snapshot.relabels[day] != label {
+                context.invalidateCalibrationZ(affectedBy: day)
+            }
+            snapshot.relabels[day] = label
+        }
+        // R3 撤销簇 → 确认层清零（R-9-3；Task 8 4.1：以 relabelDays 里出现 TRANSIENT_IMMUNE 识别）。
+        if acuteStep.relabelDays.values.contains(.transientImmune) {
+            snapshot.cusum.resetDetector()
+        }
+        // 当夜有效标签 = row.labels ∪ {EXOGENOUS | R1 判定夜（R-8-4）} ∪ {relabels[t]}（R-1-7 并集语义）。
+        // 临时 EXOGENOUS 只进 todayRow，不写 snapshot.relabels（次夜 R1 确认才写）。
+        var temporaryLabels: Set<ContextLabel> = []
+        if acuteStep.verdict == .exogenousSingleNight {
+            temporaryLabels.insert(.exogenous)
+        }
+        if let relabel = snapshot.relabels[t] {
+            temporaryLabels.insert(relabel)
+        }
+        let todayRow = row.adding(labels: temporaryLabels)
+        let labels = todayRow.labels
+
+        // 第 5 步：确认层 CUSUM（规格 7.1）。残差 = RHR 的基线 z；R1 判定夜（临时 EXOGENOUS）、已改标 EXOGENOUS /
+        // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 标签夜照常喂真实残差，当夜阈值乘 acuteStep.thresholdMultiplier（R-14-3：
+        // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）. The multiplier is per label since Task 15: the
+        // largest of the night's R0 labels (`EngineParameters.Labels`: 1.5, CLOCK_SHIFT alone 1.25), or the lab's C6 below.校准夜传 nil（规格 5.7，阶段 3 Task 2；
+        // 第 3 步已不给 z，这里再显式写一遍让规则成文）。未激活不调 step（R-9-5）。
+        // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0；2.3.0 起 R4 热夜的皮温不算，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
+        // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常
+        // 累积，次夜仍越阈就再确认一次、再看一次门（与回放实验室 `CUSUMVariant` 的连续计数 ≥ 2 同一语义）。
+        // 冻结上限（R4-5-1）：本段统计量连续 > 0 超过 `levelFreezeCapDays` 天后冻结信号为假、DLM 水平恢复更新；统计量、越阈、
+        // 确认与门都不看它（`UnivariateCUSUM.step`）。清零（红色、R3 撤销、两种重置、硬件更换）连同本段天数一起清。
+        var cusumStatistic = 0.0
+        var cusumIsRed = false
+        var cusumGateWithheld = false
+        var cusumThreshold: Double?
+        var cusumFrozen = false
+        // The Apple acute-gap candidates' C6: one R0 multiplier for every R0 night (the per-label multipliers otherwise).
+        let thresholdMultiplier = apple.r0Multiplier.flatMap { acuteStep.allowsStandaloneTrigger ? nil : $0 }
+            ?? acuteStep.thresholdMultiplier
+        if active.acuteCUSUM {
+            // 当夜生效阈值只作输出（阶段 4 Task 12，推送层的收紧比较用）：与 `UnivariateCUSUM.step` 里的 effectiveThreshold 同一乘积，
+            // step 不改 `threshold`，所以在它之前取与之后取相同。
+            cusumThreshold = snapshot.cusum.threshold * thresholdMultiplier
+            let residual: Double? = row.isDetectorEligible && labels.isDisjoint(with: Runner.cusumExcludedLabels)
+                ? baseline?.z[.sleepRHR]
+                : nil
+            // 阶段 7 Task 10（`tuning.feedUnconfirmedR1`，裁定 R-P7-15）：昨夜 R1 判定、今夜 R1b 不成立 → 先补喂昨夜的残差。
+            if tuning.feedUnconfirmedR1 {
+                feedUnconfirmedR1IfDue(
+                    &snapshot, rows: rows, at: t, pendingExogenousBefore: pendingExogenousBefore,
+                    todayHasRHRResidual: row.isDetectorEligible && baseline?.z[.sleepRHR] != nil
+                )
+            }
+            let step = UnivariateCUSUM.step(
+                &snapshot.cusum, residual: residual, thresholdMultiplier: thresholdMultiplier, dayIndex: t,
+                levelFreezeCapDays: levelFreezeCapDays
+            )
+            if tuning.feedUnconfirmedR1 {
+                snapshot.pendingR1Residual = unconfirmedR1Residual(
+                    row: row, relabel: snapshot.relabels[t], verdict: acuteStep.verdict, baseline: baseline
+                )
+            }
+            cusumStatistic = step.statistic
+            cusumFrozen = step.freezesLevel
+            if step.isConfirmedRed {
+                // The Apple acute-gap candidates (Stage A): their gate (C4) replaces the current gate, the co-gate (C3) opens beside
+                // it, and with the route replacing the confirmation's red (C1) a confirmation is never red (an open gate then leaves
+                // it neither red nor withheld; a shut one still marks it withheld). Production: the current gate alone.
+                let gateOpen = apple.changesGate
+                    ? (snapshot.appleGateMemory?.isOpen(at: t) ?? false)
+                    : secondaryGateOpen(snapshot, at: t, gate: tuning.gate)
+                let confirmationCanBeRed = apple.route?.mode != .replace
+                if confirmationCanBeRed, gateOpen || coGateOpen(rows: rows, at: t, relabels: snapshot.relabels, apple: apple) {
+                    cusumIsRed = true
+                    snapshot.acute.lastRedDay = t
+                    snapshot.cusum.resetDetector()
+                } else if !gateOpen {
+                    cusumGateWithheld = true
+                    if !secondaryGateAssessable(snapshot, at: t) {
+                        degradations.append(.secondaryGateUnassessable)
+                    }
+                }
+            }
+            // The Apple acute-gap candidates' route (C1, C2): its red is a red like the confirmation's.
+            if !cusumIsRed, let route = apple.route,
+               AppleAcuteRoute.isRed(rows: rows, at: t, relabels: snapshot.relabels, route: route) {
+                cusumIsRed = true
+                cusumGateWithheld = false
+                snapshot.acute.lastRedDay = t
+                snapshot.cusum.resetDetector()
+            }
+        }
+        // 阶段 7 Task 10：Qn 干净窗要排除的急性激活夜（当天的黄与红；窗止于 t−7，当天的基线看不到它们）。
+        if tuning.recordsAcuteActivity {
+            var activity = snapshot.acuteActivity ?? AcuteActivityRecord()
+            activity.record(day: t, isYellow: acuteStep.isYellow, isRed: cusumIsRed)
+            snapshot.acuteActivity = activity
+        }
+        return AcuteDayResult(
+            step: acuteStep, todayRow: todayRow, cusumStatistic: cusumStatistic, cusumIsRed: cusumIsRed,
+            cusumGateWithheld: cusumGateWithheld, cusumThreshold: cusumThreshold, cusumFrozen: cusumFrozen
+        )
+    }
+
     // MARK: - 私有：标签
 
     /// 急性层未激活时的默认输出：无判定、无标签、阈值倍数 1、允许单独触发。
@@ -649,14 +730,21 @@ public enum EngineRunner {
         verdict: .none, relabelDays: [:], thresholdMultiplier: 1, allowsStandaloneTrigger: true, isYellow: false
     )
 
+    /// The label overrides step 7 gives `SWCBand.step` at t: `relabels` (the snapshot's, after the day merged its relabels) plus t's
+    /// provisional EXOGENOUS on an R1 night (the 7-night mean includes the night itself). Public for RD-1's record of the same
+    /// decision (`Ingestion.EngineService.bandShadow`), which used to repeat these lines (engines review E10, 8 November 2026).
+    public static func swcOverrides(relabels: [Int: ContextLabel], at t: Int, verdict: AcuteVerdict) -> [Int: ContextLabel] {
+        var overrides = relabels
+        if verdict == .exogenousSingleNight {
+            overrides[t] = .exogenous
+        }
+        return overrides
+    }
+
     /// 第 s 行叠加事后改标（`relabels[s]`）后的有效标签（任务书要求的 effectiveLabels）。
     /// 当天 t 的临时标签（R1 判定夜的 EXOGENOUS）由 `advance` 另加，调用方对 s == t 用 `todayRow.labels`。
     private static func effectiveLabels(rows: [FeatureRow], at s: Int, relabels: [Int: ContextLabel]) -> Set<ContextLabel> {
-        var labels = rows[s].labels
-        if let relabel = relabels[s] {
-            labels.insert(relabel)
-        }
-        return labels
+        rows[s].effectiveLabels(relabel: relabels[s])
     }
 
     /// 第 s 行叠加事后改标后的行副本（喂给 `FeatureFilter.observationValue`）。无改标时直接返回原行，不复制。
@@ -756,6 +844,13 @@ public enum EngineRunner {
         }
     }
 
+    /// The Apple acute-gap candidates' co-gate (C3; off unless `apple.coGateDelta` is set): the confirming row and the two before are
+    /// route-elevated (`AppleAcuteRoute.coGateOpen`).
+    private static func coGateOpen(rows: [FeatureRow], at t: Int, relabels: [Int: ContextLabel], apple: AppleAcuteParts) -> Bool {
+        guard let delta = apple.coGateDelta else { return false }
+        return AppleAcuteRoute.coGateOpen(rows: rows, at: t, relabels: relabels, delta: delta)
+    }
+
     /// 门变体的逐通道记忆：呼吸率 z ≥ 门阈、呼吸率 z ≥ 支持阈、非热夜皮温 z ≥ 门阈各记最近一夜（与现行记忆同一时点、同一热夜口径）。
     private static func rememberGateVariantChannels(
         _ snapshot: inout EngineSnapshot, z: [AcuteChannel: Double], isHotNight: Bool, supportZ: Double, at t: Int
@@ -786,7 +881,10 @@ public enum EngineRunner {
     /// 校准重算用的刻度参数：与第 3 步同一来源与下限，不算辅助通道（校准只要 RHR 的 z）。
     private static func calibrationScale(_ snapshot: EngineSnapshot, tuning: AcuteTuning) -> BaselineScale {
         let scale = baselineScale(snapshot, tuning: tuning)
-        return BaselineScale(source: scale.source, floors: scale.floors, acuteActiveDays: scale.acuteActiveDays)
+        return BaselineScale(
+            source: scale.source, floors: scale.floors, acuteActiveDays: scale.acuteActiveDays,
+            fallbackWindowStart: scale.fallbackWindowStart
+        )
     }
 
     /// 昨夜 R1 判定（`pendingR1Residual`）、今夜 R1b 不成立时，在今夜的 CUSUM 步之前补喂昨夜的残差（裁定 R-P7-15）。
@@ -811,12 +909,8 @@ public enum EngineRunner {
     private static func unconfirmedR1Residual(
         row: FeatureRow, relabel: ContextLabel?, verdict: AcuteVerdict, baseline: BaselineAssessment?
     ) -> Double? {
-        guard verdict == .exogenousSingleNight, row.isDetectorEligible else { return nil }
-        var labels = row.labels
-        if let relabel {
-            labels.insert(relabel)
-        }
-        guard labels.isDisjoint(with: Runner.cusumExcludedLabels) else { return nil }
+        guard verdict == .exogenousSingleNight, row.isDetectorEligible,
+              row.effectiveLabels(relabel: relabel).isDisjoint(with: Runner.cusumExcludedLabels) else { return nil }
         return baseline?.z[.sleepRHR]
     }
 
@@ -1029,6 +1123,11 @@ public enum EngineRunner {
         snapshot.calibration = result
         // 阈值倍数（T11 第四轮，裁定 R-P7-C12）：生产与 m = 1 时乘 1.0，逐位不变。
         snapshot.cusum.threshold = result.threshold * tuning.thresholdScale
+        // The Apple acute-gap candidates' Apple-only threshold scale m (Stage A; 1 in production, where nothing is multiplied).
+        let appleScale = tuning.apple.applying(to: snapshot.profile).thresholdScale
+        if appleScale != 1 {
+            snapshot.cusum.threshold *= appleScale
+        }
         snapshot.lastCalibrationDay = t
     }
 

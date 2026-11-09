@@ -46,6 +46,30 @@ python3 -I tools/replay-realism/realism.py --synthetic "$DATA/synthetic-full.csv
 `REPLAY_REALISM_DIR` (default `$TMPDIR/longroad-replay-realism`). `realism.py` takes about 30 seconds and prints Markdown tables;
 `--json` writes every summary number. Delete `$DATA` when done.
 
+### The realism gate (TS-6 generator preregistration)
+
+The [replay realism generator preregistration](../../docs/plans/2026-11-02-replay-realism-generator-preregistration.md) (approved
+by Roger on 2 November 2026) adds realism data variants to the lab and a gate that each must pass on these statistics before any
+replay. Without the flags below both tools behave exactly as before.
+
+- `dump-synthetic.sh --variant CASE [--levels SPEC] [--mechanisms G1,…]` dumps a realism variant's null nights instead of
+  production's: `CASE` is `realismWear`, `realismTails`, `realismHRVNoise`, `realismSkinTemperature`, `realismSleep`,
+  `realismSleepWeekend` or `realismAll`. The WHOOP columns are the variant; `realismWear` and `realismAll` also fill the Apple
+  columns with V1a and V7a (the other variants leave them production's). `--levels` is `primary` or a comma-separated list of
+  `key=level` overrides (`g1.s`, `g1.c`, `g1.qs`, `g1.qa`, `g2.hrv`, `g2.resp`, `g2.skin`, `g3.sd`, `g4.sd`, `g4.phi`, `g5.e`,
+  `g5.d`, `g5.b`, `g5.g`, `g5.c`, `g5.f`, `g5.a`, `g6.m` = `primary`, `stronger` or `weaker`; `apple.lnrmssd`, `apple.wrist` =
+  `primary` or `alternative`). `--mechanisms` sets V7's mechanisms while the gate runs.
+- `realism.py --gate VARIANT [--mechanisms …] [--levels …]` (with `--lifesnaps`) prints the targets and guards it used (typed in
+  from the preregistration's sections 4.3 and 4.4), every statistic against its tolerance, the gaps of 8+ and 15+ nights per
+  person-year on whole records split at 30-night runs, and, for the settings the variant fixes, the level section 4.5 item 3's
+  rule reads off this dump. `--gate production` prints the same table for a production dump (nothing is tested).
+
+```sh
+tools/replay-realism/dump-synthetic.sh --preset full --variant realismWear --levels primary "$DATA/V1-primary.csv"
+python3 -I tools/replay-realism/realism.py --synthetic "$DATA/V1-primary.csv" --lifesnaps "$DATA" \
+    --gate realismWear --levels primary --json "$DATA/V1-primary.json"
+```
+
 Downloaded files are untrusted data: keep them in their own directory, run Python with `-I`, and never execute anything from
 them. `fetch.py` only decompresses and parses (ZIP, BSON, CSV); it imports and executes nothing from the archives.
 

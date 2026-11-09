@@ -91,6 +91,7 @@
 | 云端（Linux） | `tools/linux-check/setup-swift.sh` 一次，然后 `tools/linux-check/run.sh [--filter …]` | 每次提交前；since TS-4 (1 November 2026) fully green expected, every failure counts (fingerprints carry a glibc value beside the macOS one, `docs/architecture.md` sections 6 and 7) |
 | owner 的 Mac | `cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | 合入 `main` 前、预注册选参时（要回放就去掉 `--skip-replay`） |
 | GitHub Actions | `.github/workflows/macos-verify.yml`，只手动触发 | 备用：2026-10-02 起 macOS runner 不可用（阻断 B6） |
+| GitHub Actions (Ubuntu) | `.github/workflows/figure-linux.yml`: FigureRig and SceneEngine tests (`tools/figure-rig/ci-tests.sh`), `node tools/test_player.js`, `intake.py --check`, `app-probe/run.sh check` | On every push and pull request that touches the figure (3 November 2026) |
 
 Mac 的结果作为一条提交推回工作分支：测试摘要、失败行、编译错误与警告写在提交信息里，截图在 `docs/ui-screenshots/`。
 详见 [tools/README.md](tools/README.md)。

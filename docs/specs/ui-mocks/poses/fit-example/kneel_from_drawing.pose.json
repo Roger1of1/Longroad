@@ -1,0 +1,110 @@
+{
+ "format": "longroad-pose",
+ "version": 1,
+ "name": "kneel_from_drawing",
+ "title": "kneel_from_drawing",
+ "character": "default",
+ "source": "fitted",
+ "posture": "ground",
+ "P": {
+  "hip.x": 0,
+  "hip.y": 1.217,
+  "pelvis.rot": 1.7842,
+  "chest.rot": -6.5172,
+  "neck.rot": 2.029,
+  "head.rot": 1.1641,
+  "shoulder0.x": 0.0048,
+  "shoulder0.y": 0,
+  "uarm0.rot": 10.2452,
+  "farm0.rot": 35.7642,
+  "hand0.rot": 15.9642,
+  "shoulder1.x": -0.0036,
+  "shoulder1.y": 0,
+  "uarm1.rot": -7.733,
+  "farm1.rot": 8,
+  "hand1.rot": 6,
+  "thigh0.rot": 82.007,
+  "shin0.rot": 102.8036,
+  "foot0.rot": 16.5418,
+  "toe0.rot": 0,
+  "thigh1.rot": -0.2001,
+  "shin1.rot": 99.3704,
+  "foot1.rot": 0.7922,
+  "toe1.rot": 0
+ },
+ "fit": {
+  "image": "docs/specs/ui-mocks/poses/fit-example/drawing.png",
+  "landmarks": "docs/specs/ui-mocks/poses/fit-example/drawing.landmarks.json",
+  "points": {
+   "head_top": [
+    236,
+    138
+   ],
+   "chin": [
+    247,
+    215
+   ],
+   "neck": [
+    215,
+    232
+   ],
+   "shoulder_near": [
+    213,
+    251
+   ],
+   "elbow_near": [
+    228,
+    316
+   ],
+   "wrist_near": [
+    286,
+    362
+   ],
+   "hand_near": [
+    305,
+    370
+   ],
+   "hip": [
+    217,
+    385
+   ],
+   "knee_near": [
+    301,
+    397
+   ],
+   "ankle_near": [
+    278,
+    452
+   ],
+   "toe_near": [
+    305,
+    471
+   ],
+   "knee_far": [
+    215,
+    454
+   ],
+   "ankle_far": [
+    155,
+    447
+   ],
+   "toe_far": [
+    140,
+    470
+   ]
+  },
+  "ground": 474,
+  "scale": 78.5613,
+  "origin": {
+   "x": 222.0525,
+   "y": 474
+  },
+  "rms": 6.4932
+ },
+ "report": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "notes": []
+ }
+}

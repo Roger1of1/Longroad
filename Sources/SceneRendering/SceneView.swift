@@ -28,6 +28,8 @@ public struct SceneView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.copyLanguage) private var language
+    /// Low Power Mode and heat (`SceneEnergy`): critically hot, the still, as under Reduce Motion.
+    @Environment(\.sceneEnergy) private var energy
 
     public init(parameters: SceneParameters, context: SceneRenderContext) {
         self.parameters = parameters
@@ -37,7 +39,7 @@ public struct SceneView: View {
     public var body: some View {
         SceneRendererRegistry.scene(
             for: parameters,
-            in: context.resolved(reduceMotion: reduceMotion),
+            in: context.resolved(reduceMotion: reduceMotion, energy: energy),
             theme: SceneTheme.resolve(colorScheme)
         )
         .accessibilityElement(children: .ignore)

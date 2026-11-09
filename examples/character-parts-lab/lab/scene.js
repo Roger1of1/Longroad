@@ -2,12 +2,12 @@
 // (and the clips it chains to), then walks on and out; the run repeats. Shared by the action editor's preview and the actions review
 // page (build.py inlines it after rig.js and figure-gl.js). Deterministic: the same clips and options give the same frames.
 //
-//   const scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: 'sit_down', slope: 5 });
+//   const scene = createActionScene(pic, ART, WALKS, BACK, { clips, clip: 'sit_down', slope: 5 });   // parts: 'v2' draws the step 2 slots
 //   scene.advance(1 / 30); scene.render();    // or scene.frames() for a capture: the number of frames in one run
 'use strict';
 function createActionScene(pic, ART, WALKS, BACK, opts) {
   const o = Object.assign({ clips: {}, clip: null, slope: 5, seed: 7, hold: 2.4, pause: 0.45, walkIn: null, figFrac: 0.6, ground: 0.84,
-    wide: true, wash: true, seat: null }, opts || {});
+    wide: true, wash: true, seat: null, parts: null }, opts || {});
   pic.classList.add('pic'); if (o.wide) pic.classList.add('wide');
   const bg = document.createElement('canvas'), gc = document.createElement('canvas'), rim = document.createElement('div');
   rim.className = 'rim'; pic.append(bg, gc, rim);
@@ -20,7 +20,8 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
   const S = { phase: 'walkIn', t: 0, clipT: 0, releaseAt: null, pauseAt: null, done: false, stopX: 0 };
   const D2R = Math.PI / 180;
 
-  const make = () => createActionPlayer(ART, WALKS, { slope: o.slope, seed: o.seed, clips: o.clips });
+  // o.player: more player options (the motion tools' --player, to show a player option off and on)
+  const make = () => createActionPlayer(ART, WALKS, Object.assign({ slope: o.slope, seed: o.seed, clips: o.clips, parts: o.parts }, o.player || {}));
   // Picture geometry (CSS px): size, scale (px per rig unit), the ground line's height at world x = 0
   function layout() {
     const r = pic.getBoundingClientRect(), w = r.width || 640, h = r.height || 340;
@@ -114,8 +115,8 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
     const L = layout();
     if (dirty) { drawBackdrop(L, dpr); dirty = false; }
     const ox = L.w / 2, oy = L.y0;   // world (0, ground at 0) on screen
-    const J = F.J, B = player.rig.pose(J);
-    const order = F.order ? gl.orderFor(CLIP_ORDERS[F.order]) : null;
+    const J = F.J, B = player.rig.pose(J, F.deform);   // (format version 5: a clip's deformation of her parts, when it has one)
+    const order = F.order ? gl.orderFor(F.order) : null;   // an arrangement's name or (format version 2) the arrangement
     gl.draw(L.s * dpr, ox * dpr, (oy + player.rig.groundY(0) * L.s) * dpr, 0, null, { swaps: F.swaps, order, bones: B });
   }
   return {

@@ -1,0 +1,95 @@
+# The figure's checks on Linux (3 November 2026), on every push and pull request that touches the figure. Hosted macOS runners
+# have been unavailable since 2 October 2026 (docs/progress.md, B6), so the Mac round stays on Roger's Mac
+# (tools/mac-close-out.sh). This job runs what Linux can: FigureRig's and SceneEngine's tests (a lean package,
+# tools/figure-rig/ci-tests.sh) with 512 KB stacks, as Swift concurrency's worker threads have on Apple platforms (8 November
+# 2026: a stack overflow there crashed two Mac rounds and passed here on Linux's 8 MB), the intake check (every generated clip,
+# table, image and golden as committed, and the parts lab's player tests) and the app probe (RigPoseSource, the clock's hold
+# and the energy policy off the Mac, and the seams of the walk's drawing). LONGROAD_REQUIRE_IMAGING=1 turns a check skipped for
+# want of numpy or Pillow into a failure, so a broken Python setup cannot pass. Swift 6.2 comes the way tools/linux-check/setup-swift.sh installs it in the cloud sessions; Python and Node are the
+# versions those sessions use, so the generators' output is compared like for like. Only GitHub's own actions (actions/*).
+name: Figure (Linux)
+
+on:
+  push:
+    paths:
+      - "Package.swift"
+      - "Sources/FigureRig/**"
+      - "Sources/SceneEngine/**"
+      - "Sources/SceneRendering/**"
+      - "Sources/VitalsCore/**"
+      - "Tests/FigureRigTests/**"
+      - "Tests/SceneEngineTests/**"
+      - "Tests/TestSupport/**"
+      - "examples/character-parts-lab/**"
+      - "tools/figure-rig/**"
+      - "tools/watercolor-art/**"
+      - "tools/linux-check/**"
+      - "tools/swift-test-triage.sh"
+      - ".github/workflows/figure-linux.yml"
+  pull_request:
+    paths:
+      - "Package.swift"
+      - "Sources/FigureRig/**"
+      - "Sources/SceneEngine/**"
+      - "Sources/SceneRendering/**"
+      - "Sources/VitalsCore/**"
+      - "Tests/FigureRigTests/**"
+      - "Tests/SceneEngineTests/**"
+      - "Tests/TestSupport/**"
+      - "examples/character-parts-lab/**"
+      - "tools/figure-rig/**"
+      - "tools/watercolor-art/**"
+      - "tools/linux-check/**"
+      - "tools/swift-test-triage.sh"
+      - ".github/workflows/figure-linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: figure-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  figure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      LONGROAD_REQUIRE_IMAGING: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python 3.13 with numpy and Pillow (the art checks)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet numpy==2.5.3 pillow==12.3.0
+
+      - name: Node 22 (the parts lab)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Swift 6.2 (tools/linux-check/setup-swift.sh)
+        run: sudo tools/linux-check/setup-swift.sh
+
+      - name: FigureRig and SceneEngine tests (512 KB stacks, as on Apple platforms)
+        env:
+          FIGURE_TESTS_DIR: ${{ runner.temp }}/figure-tests
+        run: tools/figure-rig/ci-tests.sh --small-stack
+
+      - name: Intake check (everything regenerates as committed; the parts lab's player tests)
+        run: python3 -I tools/figure-rig/intake.py --check
+
+      - name: App probe (the pose source, the clock's hold, the energy policy, the seams)
+        env:
+          FIGURE_PROBE_DIR: ${{ runner.temp }}/figure-probe
+        run: tools/figure-rig/app-probe/run.sh check
+
+      - name: Logs of a failed build
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP"/figure-tests/build.log "$RUNNER_TEMP"/figure-tests/test.log "$RUNNER_TEMP"/figure-probe/build.log; do
+            if [ -f "$log" ]; then echo "::group::$log"; tail -200 "$log"; echo "::endgroup::"; fi
+          done

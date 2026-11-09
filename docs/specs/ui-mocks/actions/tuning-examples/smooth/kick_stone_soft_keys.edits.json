@@ -1,0 +1,13 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "../sources/kick_stone.before-2026-11-04.json",
+  "edits": [
+    { "op": "retime", "from": 0.8, "to": 0.8333, "length": 0.0667 },
+    { "op": "retime", "from": 0.7, "to": 0.8, "length": 0.1667 }
+  ],
+  "name": "kick_stone_soft_keys",
+  "title": "踢石子（出脚不顿）",
+  "note": "kick_stone with its kick's shortest segments retimed (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): the swing from the back to the stone (0.70-0.80 s) takes 0.17 s and the frame after the contact two frames, so the foot's acceleration step where the swing starts (0.70 s) drops from 223 to about 94 px/s. The poses and the contact are unchanged; everything after plays 0.1 s later."
+}

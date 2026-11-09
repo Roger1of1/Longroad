@@ -4,7 +4,248 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 2 November 2026 (RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 9 November 2026 (the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main`; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
+
+Roger installed TestFlight 1.0.0 (1446.2 / 1025.2) and saw the figure still: in Release only `walking` moved (the postures
+manifest drew standing, running, reading and resting; `FigurePoseSources.triggers` was nil), and walking needs the watch to report
+sustained walking. Asked whether standing and resting should animate, the trigger table turn on and the smooth-player review's
+recommendations be adopted, Roger answered "全面开干" (4 November). Branched from the main line `claude/sleepy-meitner-fcf9up` at
+`ba651a83`; not in `main`; no Mac round yet.
+- **Adopted clips** (`beea1668`, `b8e54801`): `wipe_sweat` ← `wipe_sweat_slow_reach`, `pick_up` ← `pick_up_slow_reach`,
+  `kick_stone` ← `kick_stone_soft_keys`, `shrug` ← `shrug_soft_keys`, `sit_stretch_legs` ← `sit_stretch_legs_eye_half`, `cheer` ←
+  `cheer_calm`, `wave` ← `wave_calm` (with `overlap: 1`, a new `overlap` tune operation; side view clean), `scratch_head` ←
+  `scratch_head_calm`, the library's `stretch` ← `stretch_calm` (Release's frozen version-1 focus-end stretch unchanged). Originals
+  frozen as `sources/<clip>.before-2026-11-04.json`. Blink shape and `c2Weights` unchanged.
+- **Standing** (`99cfe597`): `idle_breathe` with the layered idle at 1, and the recommended trigger table on, as one stage program
+  (`Program.posture(_:triggers:)`): a pick every 20–40 s (look around, nod, shift weight), the library's stretch when a focus session
+  ends while standing, no pick during a posture blend or after the posture is left; changes into and out of standing blend.
+- **Resting** (`2c40b9bf`) breathes the same way without picks: Home's picture has nothing to sit on and no clip sits on the
+  ground (the drawn rest pose stands). **Reading** stays drawn (seated; no seat; the book does follow the far hand). **Running**
+  stays drawn (no run cycle). Open: a seat in the art, then a seated rest and reading with the book; a run cycle.
+- **Release consequences** (`9213f1e9`, SceneRendering 3.8.0, its note lists what Release draws differently): widget and Reduce
+  Motion stills for standing and resting are the standing pose instead of the painted stride; standing and resting redraw at
+  30 fps (15 under Low Power Mode or heat) instead of holding the frame; tests that assumed drawn standing or `triggers == nil`
+  rewritten; release-pose fingerprints regenerated; UI tests launch with `-DVFigureAt 0` (DEBUG only) so screenshots stay
+  deterministic.
+- **Numbers (Linux, optimized):** standing 133 strips (max 178), 0.33–0.41 ms a frame at 30 fps; walking 185 strips, 0.24–0.29
+  ms. Over 180 s of standing the largest velocity jump is 297 px/s. Standing seams: 9 doubled outline px over 91 poses, no holes.
+  `smooth --compare` against the 1 November baseline: 77 better, 4 worse, all four the count of frames moving more than 60 px in
+  `cheer`, `stretch`, `wave` and the wave's fade (the calm variants' known trade: each clip's largest frame-to-frame jump falls
+  from 142–244 to 89–94 px). Media: `docs/specs/ui-mocks/actions/alive/`; write-up `docs/research/2026-11-04-figure-alive.md`.
+- **Widget bake pipeline** (`claude/widget-bake`, merged here; tools only; `docs/research/2026-11-04-widget-bake.md`):
+  `tools/widget-bake/bake.sh [--install]` builds 102 banks from the production rig (tile walks for 4 slopes × 6 body keys at 2x
+  and 3x, the wave at 2x, plan B stacks at 340 and 255 px), all checks pass (seam, feet, bounds, transparency, fonts, lane
+  simulation, budget, reproducible); an adapter with 31 Linux tests; five banks installed in the MVP for the device test.
+  Findings: the 3x wave is over budget (2x only); systemMedium at 18° overflows at u > 0.96 (the still does too); the wave needs a
+  cross-fade to the standing still; every walk shows 7–15 stray shoe pixels at push-off, as Home's walk does (to fix).
+- **Checks (Linux):** FigureRig and VitalsCore 408 passed, the figure CI subset 415 passed, `app-probe check` all passed,
+  `app-typecheck/run-all.sh` exit 0, lab tests and audits clean, `sync_clips --check` and `intake --check` clean.
+- **Shoe specks fixed** (`claude/shoe-specks`, on top of this branch: `f0f6063b`, `docs/research/2026-11-04-shoe-specks.md`):
+  at push-off the instep folds over itself in the shoe's narrow crease band, and each strip's reach past its tile (margin plus
+  the seam overlap, growing as 1/√areaScale) carried the instep's paint off the shoe. A shoe now "creases" in a frame when one of
+  its strips keeps under 0.3 of its area (`PartPose.creases`); those frames are cut to 4 px tiles that reach only as far as
+  their seams need (folded tiles not at all), and `FigureDrawing` draws a creasing shoe without the seam overlap
+  (`figure_parts.py` matches). Every other frame and part is cut and drawn as before; skin, lab and joints unchanged. Stray pixels
+  over 36 walk cases 2,613 → 0, no new holes; doubled outline px 51 / 55 / 9 → 32 / 25 / 3 (walk / focus end / alive); strips
+  per pose 216 (425) → 219 (438); frame time within noise; the GPU mesh never had them. SceneRendering 3.9.0; the six walking
+  `release-poses` digests moved (the walking still's far shoe: 34 device px at the crease on Home @3x). `app-probe check` now
+  fails on specks. For the Mac round: `FigureStripTests.noHolesAcrossTheWalk`.
+- **Next:** Roger's Mac round on this branch, then a TestFlight Beta from it (scheme "Longroad Beta", Internal Only). The
+  illustrator's sketch reference: the calmer `scratch_head` peaks at about 1.1 s (the old clip at 1.0 s).
+
+## Smooth player: research, measurement and the first fixes (1 November 2026, branch `claude/player-smooth`)
+
+Roger: "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画". Branched from `claude/animation-main` at `720b0f4`
+(green Mac round); four lanes, merged here; nothing is in `main`, and none of it has been through a Mac round yet.
+- **Research** (`e35a834`, `docs/research/2026-11-01-smooth-player-research.md`): Spine 4.2, DragonBones, Rive, Live2D Cubism,
+  Lottie, inertialization and dead blending, curve continuity, spring bones, Apple frame pacing, tessellation stability, smoothness
+  metrics. Our curves, fades and substeps already match or beat the reference runtimes; the roughness is in loop seams, strip
+  re-cuts, hard switches, frame pacing and 30 fps strobing of fast gestures. Ranked 11 changes with sources and licenses (nothing
+  copied, no packages).
+- **Measurement** (`16e6b2f`): `node tools/motion.js smooth [--compare docs/research/smoothness-baseline.json] [--pacing]
+  [--shimmer F]` (lab, 240 Hz and 30 fps: pops, C1 breaks, jerk, skate, jitter, swaps, eyes) and `app-probe/run.sh shimmer`
+  (strip budget switches and re-cut jumps); `tools/test_smoothness.js`. Baseline: `docs/research/2026-11-01-smoothness-baseline.md`.
+- **Rendering** (`claude/smooth-render`, `docs/research/2026-11-01-smooth-render-changes.md`): the strip budget decides on one
+  measure with real hysteresis (coarse above 300 strips at 3 px, fine below 220, 0.5 s dwell, every 0.1 s from the stage's
+  start): tolerance switches 153 → 27 at 240 Hz (sit chain 24 → 4), cost unchanged at the worst pose (383 strips). A new body,
+  spirit or slope blends into the walk over 0.5 s (SceneRendering 3.4.0): velocity jumps 4,500–12,650 → 156–397 px/s; a slope
+  change still peaks 8.5 % above the walk's own fastest point, smoothly. A DEBUG-only `-DVFrameLog YES|<seconds>` logs frame
+  intervals and hitches for a device run. Steady tiles (step B) are a design note only (about twice the pose cost).
+- **Player** (`claude/smooth-core`, `docs/research/2026-11-01-smooth-core-changes.md`; lab and Swift together, goldens within
+  0.0007 px): cyclic loop seams (format version 4, `loop.cyclic`; `idle_breathe`, `sit_idle`, `hands_on_knees`; a seam-stop
+  lint), fades sized by the pose gap (no library clip changes today), the foot's pivot blended in the air (the walk's start and
+  `kick_stone` lose their 557 and 815 px/s knee breaks; the walk itself is bit for bit; the start step after Release's stretch
+  moves up to about 2 px, noted under SceneRendering 3.4.0), and opt-in, off by default: C2 IK ramps (`c2Weights`), a layered idle
+  (`idle`), per-bone overlap (`overlap`, format version 4), an asymmetric blink (`blinkShape`).
+- **Before and after** (`motion.js smooth --compare`): 0 worse, 16 better (walk start and stop pops 557 → 0, `kick_stone` 815 → 0,
+  the `hands_on_knees` seam 172 → 0 px/s). Left: `wipe_sweat` and `pick_up` reach fast (IK switch 816 px/s; the clips need longer,
+  earlier reaches), key snaps in `scratch_head`, `kick_stone`, `shrug`, instant eye swaps in `sit_stretch_legs` and `pick_up`.
+- **Fast gestures at 30 fps**: `cheer` moves a hand 23 pt between frames, `wave` 13 pt. Side by side at 30 and 60 fps, real time and
+  half speed: `docs/specs/ui-mocks/actions/smooth/fps/` (lab render; Roger's cap stays 30 until he decides).
+- **Checks (Linux, merged head):** FigureRig and VitalsCore 330 tests passed; `app-probe check` all passed with the seam check
+  (51 and 55 doubled outline px, no holes, as before); `app-typecheck/run-all.sh` exit 0 (0 errors, 0 warnings; UITests only the
+  5 known gaps); lab `test_player` 46, `test_motion_tune` 22, `clip_check`, `test_pose_maker --editor` 12, `test_characters` 8,
+  `test_smoothness` 11, `pose.js check` 0 failing; `motion.js audit` identical to before; `sync_clips.py --check` clean.
+- **For Roger:** the 300/220 budget; steady tiles now (about 2 × pose cost) or a GPU mesh later; the 0.5 s walk blend; a
+  `-DVFrameLog` run on a phone before any clock change; the 30 fps cap for fast gestures (slow them, 60 fps only during them, or
+  keep); `idle` off/1/2, `overlap` per gesture, blink shape, `c2Weights` or retuning `wipe_sweat`/`pick_up`; one look at the three
+  cyclic idles. Then a Mac round before any merge.
+- **Clip variants for Roger to pick** (`ce7de57`, `docs/research/2026-11-01-smooth-clip-variants.md`; variants only, no canonical
+  clip, Swift resource or golden changed): `wipe_sweat_slow_reach` (pop 816 → none), `pick_up_slow_reach` (377 and 331 → none),
+  `cheer_calm` / `stretch_calm` / `scratch_head_calm` / `wave_calm` (fastest step per 30 fps frame 244 / 165 / 152 / 142 → 93 / 94
+  / 90 / 89 PSD px, 0.3–0.63 s longer, less snap), `kick_stone_soft_keys` (key snap 223 → 94), `shrug_soft_keys` (112 → none),
+  `sit_stretch_legs_eye_half`, `pick_up_eye_half` (two half-closed frames; the latter not for the app yet: the app's eyes have no
+  smile art). GIFs in `docs/specs/ui-mocks/actions/smooth/clips/`.
+- **GPU mesh and frame pacing plan** (`92389e3`, `docs/research/2026-11-01-gpu-mesh-and-pacing-plan.md`, measuring tool
+  `tools/figure-rig/mesh-probe/`): draw the moving figure as fixed meshes with Metal (`CAMetalLayer` in the picture, a
+  `CADisplayLink` at 30 fps posing at `targetTimestamp`, vertices from `FigureSkin.deform`); widgets, Reduce Motion and stills keep
+  the strips. Measured on Linux (release): strips jump up to 10–11 px per 240 Hz step, a graded mesh (3,593 vertices) at most
+  0.11 px; CPU 0.25 ms (walk) and 0.36–0.41 ms (actions) per frame against 0.15 and 0.30–0.44 ms for strips. Estimated: GPU well
+  under 1 ms, about 4 MB. Phases P0 phone measurement, P1 pure mesh with goldens, P2 Metal renderer behind a DEBUG switch, P3 pixel
+  diff and power, P4 optional 60 fps for the seven fastest gestures, P5 Release after Roger: about 13–16 days, 3 Mac rounds, 2
+  phone sessions. Five questions for Roger at the end of the plan.
+- **Key poses from the illustrator's sketch** (`063ab04`, `docs/research/2026-11-02-keypose-from-sketch.md`; Roger agreed on
+  2 November to "the illustrator draws, the program connects"): `node tools/keypose.js fit <photo> <points>` levels a phone photo
+  of a pencil sketch by its drawn ground line, finds the ink, fits the skeleton (from clicked joints, or the clip's own pose with
+  `--adopt` for the angles that differ), then small bounded corrective deformations per part (smooth, no folded triangles, at most
+  28 PSD px, joints kept closed). Clip format version 5 `deform` (named shapes with a 0..1 weight track), lab player only; existing
+  clips bit for bit. On four test sketches traced from her own figure, the outline miss goes 7.9–10.2 → 2.3–3.8 PSD px;
+  `scratch_head_keyed` plays with 0 pops. Her real sketch has not arrived; the sketch request (with the 1.0 s reference frame) is in
+  the illustrator doc, section "第二批补充：关键姿势草图". Swift work left (about 2–3 days and a Mac round): read version 5, layer the
+  weights, offset rest points before skinning; version 5 clips stay out of `clips/` until then.
+- **GPU mesh, phase 1** (`f29fc6a`, `docs/research/2026-11-02-mesh-p1.md`): `Sources/FigureRig/FigureMesh.swift`, pure and
+  `Sendable`: graded grids (7 px at shoes, 14 px limbs, 22 px elsewhere; cells without paint within 4 px dropped: 2,754 vertices,
+  4,620 triangles) and `meshFrame()` on the rig, the player and the stage through the same `FigureSkin.deform` as the strips.
+  Nothing the app draws changed. Linux release: walk 0.177 ms a frame (strips 0.118), actions at 30 fps 0.25–0.31 ms (strips
+  0.24–0.40). 9 new tests: goldens for 8 poses within 0.01 px, the lab's 22 px meshes within 0.02 px, draw lists match `FigurePose`
+  for all 25 clips, no flipped triangle outside folds, seams at most 3.1 px off the continuous bend (strips 9.8). Pictures from a
+  CPU stand-in rasterizer (not Metal): `docs/specs/ui-mocks/actions/mesh/` (the deepest knee fold frays with strips, not with the
+  mesh; at 240 Hz the strips change 3.2 times as many pixels per step). P2 (the Metal renderer) waits for Roger.
+- **Checks on the merged head (Linux):** FigureRig and VitalsCore 339 passed; `app-probe check` all passed, seams unchanged (51 and
+  55 doubled outline px, no holes); `app-typecheck/run-all.sh` exit 0; lab `test_player` 47, `test_motion_tune` 22, `clip_check`,
+  `test_pose_maker --editor` 12, `test_characters` 8, `test_smoothness` 11, `test_keypose_fit` 8, `pose.js check` 0 failing;
+  `motion.js audit` unchanged; `smooth --compare` 0 worse, 16 better.
+- **How far a Home Screen widget can animate the figure** (`9da3413`, `docs/research/2026-11-02-widget-animation-limits.md`;
+  Roger, 2 November: widgets cannot animate normally, only the open-source timer-font technique gets near 30 fps; find how far it
+  goes for our figure). Ceiling (derived; nothing measured on a Home Screen yet): 30 poses a second in full-colour systemSmall on
+  the Home Screen, the walk in a one-second loop (walk set C's `loopSeconds = 1`, 8 % faster than the app's 1.08 s); tinted and
+  clear Home Screens, StandBy, the Lock Screen and Always-On show a still. The MVP's opaque stack bakes the backdrop into every
+  frame: one watercolor loop at 510 px is 1.43 MB of fonts (measured) and 29.8 MiB decoded (derived), at the reported 30 MB limit
+  by itself. New: a figure-only "exclusive" lane scheme (two shutters, each lane open exactly 1/30 s) allows transparent frames,
+  so sky, weather and position stay live: 0.13–0.76 MB of fonts and 2.7–4.8 MiB decoded per loop (measured/derived), also
+  systemMedium; a timer simulation finds exactly one lane open at every millisecond, but it needs the system to update 180 timers
+  together (unverified). Ranked techniques: entry transitions (up to 2 s) and `ProgressView(timerInterval:)` are documented; the
+  timer-font stack is public API used off-label (an Apple DTS engineer called it an unsupported hack with battery drain, 2024,
+  reported; one unconfirmed breakage report on iOS 26.2); the private `_clockHandRotationEffect` is reported broken for Xcode
+  26.1+ builds: avoid. Prototype (measured, Linux): her walk baked at 510 px (q88 1,428,832 B; q75 841,000 B; 255 px 486,044 B),
+  loop seam 0 pixels, planted shoe within −1.38…+1.05 px of the pencil line. Two test widgets added to the standalone MVP
+  (`examples/widget-animation-mvp/`: the opaque bank and "Figure Overlay (test)"), type-checked against the stub SDK only, with a
+  90-minute device test plan (recording analyser, Instruments memory, Power Profiler; pass: ≥ 27 changes/s, extension < 15 MB,
+  ≤ 5 % more power). Conflicts: spec 10.2/10.6/10.8 (no limb animation in the widget), 11.6 (15 MB target), D-UI-3, R-P6-6 and
+  animation plan step 5 assume a still. Media: `docs/specs/ui-mocks/widget/`.
+- **Plan for the widget** (`docs/plans/2026-11-02-widget-animation-plan.md`, proposed, not adopted): move only the figure as a
+  transparent tile, in short bursts (after the day's picture changes or a tap), on full-colour Home Screen systemSmall (medium if
+  the tile works), the still everywhere else; gates: the phone test (Roger, about 90 minutes), then spec and decision drafts,
+  the bake pipeline from the production rig, the widget behind a compile-time switch with a Mac round, and Roger's phone before
+  Release. Plan B if the tile fails: the whole-picture stack at 255–340 px with a small catalog.
+
+## `main` brought into the animation work: one clip player (31 October 2026, branch `claude/animation-main`)
+
+An overnight lane (Roger asleep; the lead session's task): merge `main` (`8373f6f`, the takeover Roger merged) into
+`claude/animation` (`eef01ba`) on a new branch, so that one Mac round validates both and the animation can follow into `main`.
+`claude/animation` and `main` are untouched. `git merge origin/main` gave 23 conflicts; the merge commit's message says how each
+was resolved, so a lane still on `claude/animation` can repeat it.
+- **One player.** This branch's `FigureActionPlayer` (format versions 1–3, rig v2) stays; `main`'s first port (its `FigureClip`,
+  `FigureActionPlayer` for version 1, `ClipSampling`, `ClipTargeting`, `StandSolver`, `export_lab_clips.js`,
+  `lab-clip-frames.json`) is retired. Ported into ours from it: `update(by:)` (the lab's `update(dt)`); `still(of:at:)` for widgets
+  (`FigureActionStill`), ported anew from the lab's rig v2 `evalStatic` and matched against it; `pose(handingOverTo:weight:)`
+  with `LabJoints.aboutOrigin` (the focus-end stretch's blend); and its input checks: a slope that is not finite or is 89° or
+  steeper, a gait that would divide by zero (`WalkParameters.walkable`, the gait divide-by-zero fix, also in `WalkSolver`), positions,
+  phases and fades that are not finite, a seat with a negative height or no depth, a time the step count cannot hold (in
+  `FigureActionStage` too); in the reader, a number that is not finite or above 10⁶, a stage slope of 90° or more, an event that is
+  neither the format's nor `x` + a capital, event data that is not an object, a title or note that is not text.
+  `FigureOrigin` (main's shared origin rule) stays; its doc names the player's `distance`.
+- **The walk is `main`'s, bit for bit.** `main`'s `WalkSolver`/`WalkParameters` fixes (`walkable`), the eye white under the
+  features (`FigureSkin.drawOrder`, `rig.js`) and the NaN guards in `FigureSkin` went into this branch's restructured solver and
+  skin. The lab's fingerprints: `walk`, `metrics` and `player` unchanged; `meshes` changed only by `main`'s eye order (`rig.meshes`
+  lists `eye_hi` before `features`; with the old order the hash is the old one, checked), so `test_player.js` holds the new
+  golden. `lab-clip-poses.json` and `lab-director.json` regenerated: every sequence, event and attachment bit-identical (only
+  `rig.js`'s source hash moved); added the stills and the hair's mesh.
+- **SceneRendering keeps both.** `main`'s focus-end stretch stays on its own path in `RigPoseSource` (the stage's `focusEnded`
+  cue could not keep it exact: only while walking, one step, the 0.5 s blend, frames a function of the time since the session's
+  end), now played by the merged player. The trigger table's `focusEnded` cue reads the same `focusEnd` (`focusActive` is gone)
+  and defers to it: a session that ends while the figure walks is the walk's stretch, never also a cue. `main`'s walk pause
+  (`SceneAnimationClock`, `SceneViewport`, `HomeSheetCover`), origin rule, folding parts' split layers, eye order and its part
+  images made once (the attachments' images now too) stay; so do this branch's `FigureActionStage`, DEBUG switches, attachments
+  and strip budget. `FigurePoseSources.triggers` stays nil. Home passes both `focusEnd` and the DEBUG preview.
+- **Release against `main`: the same behaviour.** The stretch after a focus session, nothing else new: walking only, the same clip
+  (the version 1 stretch Roger approved, `figure-clip-stretch.json`; the library's own `stretch` is version 2 and retuned), the same
+  hand-over (3.571 s after the end at phase 0.501) and 0.5 s blend, every part its own art (`RigPoseSource.stretchAttachments`
+  false, so the clip's closed eyes and the player's blinks are not drawn, as on `main`). Measured by running both players on the
+  stretch: the merged player pins the stand's feet exactly, so the far knee moves up to 5.5 PSD px (about 0.5 pt on Home) and the
+  far ankle 1.8 px; every other joint is identical. No engine output changes, so no version or fingerprint moves.
+- **Tests.** Dropped: `main`'s `ClipGoldenTests` (17 scenarios against the lab before rig v2, which our player differs from by
+  design: standing feet pinned, `sit_down` and `scratch_head` retuned) and its skin golden, replaced by this branch's 13 sequences,
+  a new stills golden (`ClipGoldenTests.stills`: 144 stills of all 35 clips against `evalStatic`, joints within 0.0007 px,
+  attachments, draw order, look-at) and the hair's mesh in `SlotPoseTests` (126 meshes within 0.0007 px). `main`'s `ClipFormatTests`
+  keeps the refusals ours lacked; its other cases are dropped: `"version": 2` is valid here (version 4 is refused instead), unknown
+  keys, bones, channels and mask bones are skipped by design since format version 2 (the version guards), `"hip": {}` reads in the
+  lab too, and its lab-clip values, random numbers, easing, channel round trip and contacts duplicate `FigureClipTests` and
+  `ActionPlayerTests`. `main`'s `FigureActionPlayerTests` keeps the clock (`update(by:)` against `advance(to:)`), the stop's and
+  the start's hip, bad inputs, stills and the hand-over; every clip to its end, the seat, the blinks, the poses and the cost
+  duplicate `ActionPlayerTests`. Changed: the cue test (`focusEnd`), `FigureActionsRenderingTests` (`focusEnd`, the drawn pose on
+  the request's slope, one stretch per session, a preview over the stretch), `RigPoseSourceStretchTests` (the bundled clip is the
+  frozen version 1 stretch line for line; the stretch's frames are the player's without attachments).
+- **Docs.** The handoff keeps this branch's text with `main`'s facts folded in; "For any agent": once this branch passes the
+  Mac round and Roger merges it, `main` has one player. FORMAT.md, the FigureRig README, the actions README and the docs index
+  updated; the branch cleanup command in section 5 no longer deletes `claude/animation`. CLAUDE.md is `main`'s.
+- **Checks (Linux):** `tools/linux-check/run.sh`: 2,402 tests in 361 suites, the only failures the 16 known bitwise-fingerprint
+  tests, exit 0; `--filter "FigureRigTests|VitalsCoreTests"`: 322 tests, all passed (the 13 golden sequences within 0.0007 px,
+  the 144 stills within 0.0007 px, the 126 slot meshes within 0.0007 px). `app-typecheck/run-all.sh` exit 0: App and Widget in
+  Debug, Release, Internal and Beta and through SIL, AppCore, AppPresentation, WidgetCore and SceneRendering's bodies (also in
+  DEBUG), 0 errors and 0 warnings; UITests only the 5 known Linux gaps. `RigPoseSourceStretchTests`, `SceneViewportTests`,
+  `FigureActionsRenderingTests`, `RigPoseSourceTests`, `LimbClockTests` (with SceneRendering's sources) and `HomeSheetCoverTests`
+  type-check clean against the same stubs (`WatercolorFigureStyleTests` only misses stub APIs for its pixel reads, as before);
+  they run only on macOS. `app-probe/run.sh check`: all passed, the stretch hands over 3.571 s after the end at phase 0.501, no
+  holes in the walk's or the stretch's seams (51 and 55 doubled outline pixels). `build_figure_parts.py --check`,
+  `make_standins.py --check`, `sync_clips.py --check` clean. The lab: `test_player.js` 38, `clip_check.js` (every clip, 0 errors),
+  `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12 (195 editor checks), `test_characters.js` 8, and after
+  `build.py --actions` `editor_check.js build/action-editor.html` all 195 checks passed.
+- **Only the Mac:** the app, widget and UI-test builds with zero warnings (the stubs type-check them); `RigPoseSourceStretchTests`,
+  `HomeSheetCoverTests`, `SceneViewportTests`, `FigureActionsRenderingTests` and the other SceneRenderingTests; `FigureActionsTests`'
+  screenshots; the FigureRig goldens against macOS's math library; then on a device, the stretch on Home and 30 fps.
+- **Open for Roger** (none changes Release today): the app's stretch could move to the library's version 2 `stretch` (retuned
+  chest and head: up to 4.5 PSD px at the hands), and draw its closed eyes and the blinks (`stretchAttachments`); the trigger
+  table is still his call (the figure-animation handoff, open question 2).
+- **Mac round on `ef0e6db` (`a5f73cf`, 31 October 2026; macOS 15.7.7, Xcode 26.3).** An earlier attempt the same day was
+  void: the checkout was switched to another branch mid-build (`error: fatalError`), and its result commit landed on that branch
+  unpushed; Roger dropped it and ran again alone. The rerun: App and Widget in Debug, Release, Internal and Beta built
+  with 0 warnings; UI tests 68 executed, 0 failures, 150 screenshots. `swift test` (DV_SLOW_TESTS=1): 4,197 tests, 3 failed:
+  - `FigureActionsRenderingTests.playsActions` ("a preview over the stretch", added by this branch's merge): the test's
+    second pose source was first asked at t0 + 3.5, so its stage started there and drew the clip's first frame, not the
+    3.5 s seated frame. The test now asks it at t0 first, as the first source was. `app-probe check` holds the same case
+    (passes on Linux; without the first request it differs, confirming the cause).
+  - `SceneViewportTests.figureReach` (from `main`): `SceneViewport.enclosing` rebuilt a single rectangle from its edges and
+    missed its width by an ulp. Ported `claude/sleepy-meitner-fcf9up`'s fix (`e26dd09`) verbatim: a single rectangle comes
+    back as it is.
+  - `VitalsStoreCompactionTests.timedOutVacuumIsRolledBackThenGivenUp` (from `main`; passed on the earlier Mac rounds of
+    `887cd37` and `b830ecc`, failed here): after three zero-budget attempts the marker was still pending, so at least one
+    attempt was not a timed-out VACUUM. The likely cause: a budget of 0 waits for no lock, and the containers the test used
+    just before close their connections when SwiftData lets them go, not always at once. The test now waits (at most 5 s)
+    until a raw connection can checkpoint the log in full and take a write lock, and names each attempt's outcome on a
+    failure (that line ported from `cb41863`). The wait's SQLite logic was checked with Python's sqlite3 (a reader
+    mid-read or a writer holding the lock: not free; idle connections: free); the test file type-checks clean against the
+    app-typecheck stubs with Storage's prepared sources (an injected error is caught); the test itself runs only on macOS.
+  - Checks (Linux): `app-typecheck/run-all.sh` exit 0 (App and Widget in all four configurations and through SIL, 0 errors,
+    0 warnings; UITests only the 5 known Linux gaps); `app-probe/run.sh check` all passed.
+- **Mac round on `720b0f4` (`5f60e01`, 1 November 2026): green.** `swift test` with DV_SLOW_TESTS=1: 4,197 tests in 658
+  suites passed (the three fixes above hold, the compaction time-out test included); App and Widget in Debug, Release,
+  Internal and Beta built with 0 warnings. UI tests were not rerun: they passed on `ef0e6db` (68, 0 failures) and the fixes
+  touch only tests and the single-rectangle case of `SceneViewport.enclosing`. `main` (`8373f6f`) is contained in this branch.
+  Ready for Roger's approval to merge into `main`.
 
 ## Takeover audit and fixes (29 October 2026, branch `claude/sleepy-meitner-fcf9up`)
 
@@ -12,6 +253,364 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The full integration and optimization pass, merged and checked on Linux (9 November 2026; Roger, 8 November: "现在全面整合优化一下代码，看看还有什么问题或者目前来说的优化空间").**
+  Five read-only reviews (engines, data in and out, the player, the UI, tooling) of `5b056efd`, then one fix lane each; each lane's
+  entry below says what it changed, what it left for Roger and what needs the Mac. Merged in order: the engines (`c3aa8a3a`), the
+  player (`c6aa2f33`), the UI (`f30bdbca`), the data side (`4a6d7c53`; its async `AppEnvironment` met the UI lane's clock
+  argument in one conflict, resolved, and `FocusIntentHandler.refreshHome` became `async`), the tooling (`d56f6263`).
+  - **Checks (Linux, `d56f6263`):** `run.sh` 2,857 tests in 423 suites, exit 0; `app-typecheck/run-all.sh` status 0: the stub
+    guard 0 findings, App and Widget in four configurations and SIL 0 errors and 0 warnings, the ten Mac-only test targets
+    type-checked with full bodies 0 errors and 0 warnings, UITests only the 6 known Linux gaps (NSPredicate's format initializer,
+    `executionTimeAllowance`); `figure-rig/ci-tests.sh --small-stack` 419 tests under `ulimit -s 512`, exit 0.
+  - **Blocked:** the Mac round. Roger's Mac had 511 MB free on 9 November (measured read-only through Remote Control: DerivedData
+    6.8 GB, iOS DeviceSupport 13.4 GB in two versions, 27.0 and 27.2, the simulators' data 15 GB, mostly "iPhone 17 Pro" 8.8 GB and
+    "Longroad Runner Test" 4.0 GB). Proposed to Roger: delete DerivedData and the 27.0 device support and erase those two
+    simulators (about 26 GB, all regenerated); then a `--compile-only` round, a full round, the merge into `main` (approved on
+    3 November once a Mac round is green) and a new TestFlight build. Roger approved the cleanup ("可以"); it left 17 GB free.
+  - **Mac round on `adb2cab3` (`a30c2742`): stopped at the compile step, not on the code.** The package with its tests built;
+    the app's Debug build failed only on Xcode's own caches (`SDKStatCaches … not found`, `build.db: disk I/O error`): Xcode.app
+    and its build service were running while DerivedData was deleted. The round's one test-target warning, two redundant
+    `#require` checks in `FinalReplayTests.smallFinalRun`, is now a plain `#expect` on both headings (the same failure when one
+    is missing).
+  - **Mac round on `aad3dcd8` (`96c0cf3c`): stopped at the same step**, on `build.db … database is locked. Possibly there are two
+    concurrent builds running in the same filesystem location`: Xcode.app, open on the project, builds and indexes into the same
+    default DerivedData folder. `tools/mac-close-out.sh` now gives every `xcodebuild` build and test, and the release harness
+    check, a folder of its own (`LONGROAD_DERIVED_DATA`, default `~/Library/Developer/Xcode/DerivedData-LongroadCloseOut`, kept
+    between rounds), so a round no longer depends on Xcode being closed. Roger, 9 November 2026, on upkeep that keeps the rounds
+    running (restarting Xcode's build service, clearing its caches): "我同意，按你的思路就行只要你能继续干活".
+  - **A round on `a30c2742` (`6b635f2d`), started on the Mac at 19:10 local beside the round on `aad3dcd8`** (two rounds at once:
+    the shared working tree and DerivedData explain that round's locked build database). Its numbers are a preview only:
+    `swift test` full suite 4,881 tests in 757 suites, one failure (below) and the 2 known issues; app and widget Debug, Release,
+    Internal and Beta built with 0 warnings; the release harness clean; the UI tests disturbed (one contrast finding in
+    `AccessibilityAuditTests.testSettingsDiagnostics`, 7 screenshots, which replaced the full set in `docs/ui-screenshots/`
+    until the next full round). The failure, `SceneScheduleIdentityTests.aNewMomentChangesTheIdentity`: no picture drawn had the
+    same identity as a snapshot without moments; `SceneScheduleIdentity` now also records whether a picture is drawn, so Home's
+    schedule restarts when the picture first appears (the UI lane's U3; AppPresentation, Mac-only, checked in the next round).
+  - **Mac round on `d270ccf7` (`36bb9bca`), the first with its own DerivedData:** compile step clean; `swift test` full suite
+    4,881 tests in 757 suites with the same single failure (`SceneScheduleIdentityTests`, fixed in `a28e31dd` after that round
+    started) and the 2 known issues; app and widget Debug, Release, Internal and Beta 0 warnings; the release harness clean;
+    UI tests 89 run, 1 skipped, 1 failure; 168 screenshots brought back. The UI failure is the new diagnostics audit (one of the
+    UI lane's 18): Apple's audit reports contrast on the report text, and the pixel re-check could not measure it, because the
+    report is one selectable text of about two screens that never fits in the window ("not measured (not on screen)"). The
+    re-check now measures the part in view of a text taller than the readable area (between a sheet's header and the footer
+    strip, at least 80 pt of it), from a screen shot; an element that fits is measured as before. Type-checked on Linux (only
+    the 6 known UITests gaps); the next round shows it on the Mac.
+  - **Merge gate, Mac round on `61eb5240` (`e073940f`): green.** Compile step clean; `swift test` full suite 4,881 tests in 757
+    suites passed (the 2 known issues); app and widget Debug, Release, Internal and Beta 0 warnings; the release harness clean;
+    UI tests 98 run, 1 skipped, 0 failures; 167 screenshots. Merged into `main` on Roger's approval of 3 November 2026 ("做好直接合",
+    this merge only), then a new TestFlight build.
+- **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
+  optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
+  could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`
+  crash (SIGBUS) that was a stack overflow on 512 KB worker threads (fixed in `7bf292f6`). From the tooling review of that day:
+  - `tools/mac-close-out.sh` compiles first: `swift build --build-tests` and the app scheme for the iOS Simulator (Debug); a
+    failure stops the round there, with the compile errors in the result commit (exit status 1). `--compile-only` (about 10
+    minutes) compiles the package with its tests and the app in Debug and Release, runs the release harness check on Release and
+    pushes a "Mac compile check" commit, for a quick check before a full round or a lane's merge. When `swift test` crashes or
+    never prints its summary, the new `tools/swift-test-triage.sh` names the tests that started and never finished, copies the
+    newest test-process crash report into the log folder (the crashed thread's first 30 frames go into the commit), and re-runs
+    every test target in its own process (`--skip-build --filter '^<Target>\.'`; Swift Testing's output names no target, so all
+    are re-run). The UI tests are skipped when the Debug build failed. The logs go to `~/longroad-close-out-logs/<date>-<time>-
+    <commit>/` (the newest 5 rounds kept; `/tmp/longroad-close-out` links to the newest), because /tmp was emptied before the
+    logs of the last crash (the round on `07908678`) could be read. The known CoreData checksum noise is left out of the failing lines; the result
+    commit and summary lines are in English; a round that took no screenshots says that `docs/ui-screenshots/` keeps the previous
+    set instead of claiming it brought them back. Checked off the Mac with fake `swift`, `xcodebuild` and `git` (a crash with a
+    sample crash report, a package and an app compile failure, a failed Beta build, `--compile-only`): `bash -n` and shellcheck
+    clean; the triage helper also ran for real on Linux against a crashing scratch package.
+  - `tools/linux-check/app-typecheck/`: a new step, `build-tests.sh` (in `run-all.sh`, about 12 minutes more), type-checks with
+    full bodies against the stubs, in DEBUG with Swift Testing as `swift test` builds them: the bodies of Storage, WhoopClient,
+    HealthKitSource and Ingestion (until now API only) and InspectCore (never compiled off the Mac before), and the test targets
+    AppCoreTests, AppPresentationTests, WidgetCoreTests, InspectCoreTests, WhoopClientTests, StorageTests and IngestionTests (every
+    file), HealthKitSourceTests and VitalsCoreTests (their Mac-only files too); the packages are now emitted with
+    `-enable-testing`. All of them are clean (0 errors, 0 warnings) after stub gaps were filled with SDK APIs the code already
+    compiles against on the Mac: a CoreData stub (the managed object model and store metadata the schema tests read), SwiftData's
+    `Schema.Entity`/`Attribute`, `entities`, `entityName(for:)`, `ModelContainer.migrationPlan`, `ModelConfiguration.cloudKitDatabase`
+    (and `CloudKitDatabase` no longer `Hashable`, as in the SDK), SQLite3's column readers, CommonCrypto's PBKDF2, `errSecParam`,
+    HealthKit's identifiers, `HKQuantityType.aggregationStyle`, `disableBackgroundDelivery`, `HKWorkout.statistics(for:)` and
+    others, `FileManager.containerURL`. A stub-fidelity guard, `stub-guard.py` with `sdk-absent.txt`, fails when a stub declares an
+    API the iOS 26 SDK lacks (`addPresentedHandler`, `presentedTime` so far); the README says how to compare a stub module with the
+    real SDK with `swift-api-digester` on the Mac (tried between two stub dumps on Linux).
+  - `tools/figure-rig/ci-tests.sh --small-stack` runs the figure tests under `ulimit -s 512` (the test run only, not the build),
+    as `.github/workflows/figure-linux.yml` now does; the workflow also runs on `Package.swift`, `tools/linux-check/**` and the
+    triage helper, drops its duplicate `test_player.js` step (`intake.py --check` runs it), and sets `LONGROAD_REQUIRE_IMAGING=1`,
+    with which `intake.py`, `app-probe/run.sh` and `linux-check/run.sh` fail instead of printing "skipped" without numpy or Pillow.
+  - Build numbers (`tools/generate-project.sh`): `LONGROAD_BUILD_NUMBER`, else Xcode Cloud's `CI_BUILD_NUMBER`, else the commit
+    count in a full clone; a shallow clone is refused (no more silent `|| echo 1`). The floor is the highest upload in the new
+    [release/builds.md](release/builds.md) (871 refused, 872, 917, 918, 945.2, 1446.2: floor 1446); at or below it is a warning,
+    and an error for uploads. `tools/testflight-upload.sh` archives a scheme (default `Longroad Beta`) into
+    `~/Library/Developer/Xcode/Archives/`, runs the release harness check on the archived app (`check-release-harness.sh --app`),
+    and uploads with `xcodebuild -exportArchive` and an App Store Connect API key when one is on the Mac
+    (`~/.appstoreconnect/private_keys/AuthKey_<ID>.p8`, IDs in `~/.config/longroad/asc.env`); without a key it stops with the
+    Organizer's steps. `tools/release/ExportOptions-testflight.plist` holds no secret. `.gitignore`: `*.p8`, `*.xcarchive`,
+    `node_modules/`. Roger's part, once: create a Team Key for uploads in App Store Connect (App Manager) and put it on the Mac.
+  - The release harness check also looks for the figure's six DEBUG launch arguments (`DVFigureClip`, `DVFigureDirector`,
+    `DVFigureTriggers`, `DVFigureAt`, `DVFrameLog`, `DVFigureRenderer`) and the UI tests' pinned clock (`DVClock`, from the UI lane);
+    `BuildVariantGuardTests` now fails when an app source reads a `DV…` launch argument the needles miss.
+  - Comments: the drawable's presented handler is missing from the iOS 26 SDK only (the macOS `swift test` compiled it), in
+    `FigureMetalRenderer`, `SceneFrameLog`, the Metal stub and the P3 checklist.
+  - Validation on Linux, on the head after merging the work branch at `f30bdbca` (the UI and figure integration passes):
+    `app-typecheck/run-all.sh` status 0 (the stub guard clean; every step 0 errors and 0 warnings, the new one and the UI lane's
+    new tests included; the UITests' three known Linux-only gaps as before); `tools/linux-check/run.sh` 2,857 tests in 423 suites
+    passed, exit 0 (the new launch-argument guard among them); `tools/figure-rig/ci-tests.sh --small-stack` 419 tests passed,
+    and with `7bf292f6`'s fix reverted in a scratch copy it fails as the Mac did (signal 11 in `FigureActionPlayer`
+    "deterministic", named by the triage helper); `bash -n` and shellcheck clean on every script touched; dry runs of
+    `generate-project.sh` (each source, a shallow clone, the floor) and of `testflight-upload.sh` (no key, a key, a refused build
+    number) with fake `git` and `xcodebuild`.
+  - Only the Mac can confirm: the compile step and `--compile-only` on Xcode 26.3, the crash-report lookup and the per-target
+    re-runs on a real crash, the archive and the API-key upload (key role and `testFlightInternalTestingOnly` on the first run).
+- **Data-side integration pass (8 November 2026; Roger: a full integration and optimization pass; review "Data in and out" of
+  `5b056efd`; no stored format, engine output, fingerprint, golden vector or schema hash changed; nothing pushed).** Each finding
+  was traced to its caller before it was fixed.
+  - **D1, HealthKit observers on a background launch (`App/AppDelegate.swift`).** The observer queries waited for the trigger
+    hub, which needs a UI scene's `.task` and a readable Health profile; a HealthKit background launch has neither (and a locked
+    phone never reads the profile), so its deliveries went unanswered and HealthKit stops after three. An app delegate
+    (`@UIApplicationDelegateAdaptor`) now executes them in `didFinishLaunching`, before anything awaits, on the process's one
+    `HKHealthStore` (`HealthObserverAdapter.executeAtLaunch`, once onboarding is completed). Each delivery builds the composition
+    root and completes the HealthKit half if it can (`AppEnvironment.healthObserverDelivered`); with no hub it returns at once,
+    so the handler is answered within its 20 s and the unlock trigger settles. Background delivery is still (re-)enabled only
+    once a hub exists, after the queries (HK-2's order). The foreground path is unchanged: `start` executes the queries itself
+    when the launch did not. Device: field check 76, rewritten for it (unlocked and locked).
+  - **D4, the store actor off the main thread (`VitalsStore+Executor.swift`).** The code shows the premise: the composition root
+    is `@MainActor` and created the store there, and SwiftData is widely reported to run a `@ModelActor` made on the main thread
+    on the main queue. The store is now made in a detached task (`VitalsStore.makeOffMainActor`, production and the UI-test
+    composition); `AppEnvironment.shared()` became `async`, with one shared build for concurrent callers (the root view, a
+    HealthKit delivery at launch, a BGTask, an intent). Same container, same store, same results. The check: DEBUG builds log a
+    fault when `executesOnMainThread()` is true, and `StoreExecutorThreadTests` (macOS) asserts the detached store runs off the
+    main thread and records, as a known issue, whether a store made on the main actor runs on it (so the Mac round shows
+    SwiftData's behaviour). Not a precondition: a trap would also hit tests that make stores on the main actor. Linux can only
+    type-check this (no SwiftData); whether the old store really ran on the main thread is the Mac round's answer.
+  - **D2, the C1 shadow's candidate reads and the reload order (`PersonalOffsetShadow`, `SceneService`).** One store query per
+    read range of at most 31 days (`readRanges`) instead of one per merged answer window, which was one scan of the event table
+    per energy answer ever given; each range's events are kept only inside its windows, so the records, their order, the pairs
+    and the entries are the ones before. Every scene entry now sends its widget reload before it writes the issued forecast and
+    the report-shown mark (`recordAfterSnapshot`; same writes, same times, same fence), so the shadow's first computation in a
+    process or week no longer delays the reload; the session refresh, which never reloads, writes them at once as before.
+    Tests (macOS): `SceneServiceForecastTests.reloadBeforeIssuedForecast`.
+  - **D6, cycle-ID lookups and the latest `engineRun` (`VitalsStore`, `DailyReportAssembler.latestOutputs`).** More than 200
+    cycles are now read in batches of 200 (`cycleBatches`, merged stably in recording order: each cycle's events come from one
+    query) instead of reading the whole kind (the body-age page's 209 cycles, the weekly digest, the wellness export, a replay
+    without a snapshot). `latestOutputs` walks newest first and skips a cycle once one of its events decodes: about one decode
+    per cycle instead of every replay's copy, the same last decodable output per cycle (every `engineRun` is stored on its
+    output's cycle). Tests (macOS): `EventLogTests.batchedCycleQueriesMatchTheWholeKind`, `LatestOutputsTests`.
+  - **D7, the report rebuild after an upgrade (`InsightsService.recomputeOutdatedHistory`).** The latest `engineRun` per cycle
+    is read without loading the older copies (`VitalsStore.latestEventPerCycle`: cycles and times first, then only the chosen
+    rows' details; a cycle whose newest one does not decode has all its events read, as before), and every revision goes in
+    one store call (`appendEvents(cycleIDs:reading:at:decide:)`: one batched read of the two report kinds, one save) instead
+    of one call, one table scan and one save per cycle (about 1,100 at three years). The decisions are the old loop's
+    (`rebuiltRevisions`: day order, the "still outdated" guard inside the store's step, stickiness, the readiness context
+    carrying each revision as it reads back, today's report last). One difference: a failure now writes no revision rather
+    than those before it; the next settlement retries, as before. Tests (macOS): `EventLogTests.latestEventPerCycleMatchesTheFullRead`,
+    `multiCycleAppend`, and the existing upgrade tests (`InsightsServiceTests`, `Phase7EndToEndTests`, `DailyReportSettlementTests`).
+  - **D8, Delete All Data without loading every row (`VitalsStore+Purge`).** Each table, and the WHOOP purge's matching rows,
+    goes with SwiftData's batch delete (`delete(model:where:)`), counted first with `fetchCount`; then one `save()`, the change
+    history deletion and the compaction marker as before, and the tombstone's resume unchanged. A table's batch delete may
+    commit on its own: a deletion killed between tables is finished by the resume, as any interrupted step. Tests (macOS):
+    `VitalsStorePurgeTests.batchDeletesCountAndForget` (exact counts; rows the store's own context had read do not come back).
+  - **D9, a background-task assertion per pipeline pass (`PipelineGate`, `PipelineBackgroundAssertions`).** The gate begins
+    one when it admits a pass and ends it when the pass is handed back, after the work it holds (the observer's settlement after
+    its 20 s answer, the BGTask's settlement after its deadline, a foreground replay the person leaves), or at once when the
+    second admission check refuses the pass; `perform` (the backfill without a hub) is covered too. The system's expiration ends
+    it (logged); the work is unchanged. UIKit's assertion box is now shared with the data jobs (`UIKitBackgroundAssertion`).
+    Tests (macOS): `PipelineGateAssertionTests`. Device: field check 77's new last item.
+  - **D10, failed settlements recorded (`SettlementCoordinator`).** The catch-all still returns `.noData` (screens and triggers
+    unchanged), and now also writes a `degraded` event with the new key `settlement.failed` (additive), reason = the error's
+    type name, no cycle, at most one per reason and local day; the diagnostics report counts them ("Settlement failures (days
+    per error type)"). A lock, WHOOP's states and failed fetches are not failures. Tests (macOS): `SettlementFailureTests`,
+    `DiagnosticsReportTests.settlementFailures`.
+  - **Small ones.** D12: the report-shown mark is behind the erasure fence too (a refused call writes neither mark nor record;
+    the next admitted refresh writes both); `IssuedReadinessLogTests.fenceAndNoTier` updated. D13: `cycleEvents` asks the store for
+    the wanted kinds only. D16: a schema marker that cannot be written after the store opened is logged, no longer the
+    startup-failed page (the widget waits for a later launch); a failed backup exclusion still fails the launch and now logs
+    which file. D17: the next background refresh's time (the typical wake + 20 min) is logged as private, the hours until it as
+    public. E6 (engines review): RD-1's band shadow is encoded in its own `do/catch`, so an encoding error leaves out the shadow
+    event and nothing else.
+  - **Skipped.** D19: `IssuedForecastLog.all(store:)` is not dead, nine AppCore tests read stored records through it. D11: the
+    caches need a store-side change counter for check-ins and a shared Apple-night cache (the review's M); left for a later pass.
+  - **For Roger (storage or meaning changes, not done):** D3 pruning superseded `engineRun` / `dailyReport` rows or leaving them
+    out of backups (breaks append-only and "export → import → export" identity; measure a 3-year synthetic store first); D5
+    schema V6 with `#Index` on `EventLogEntry` (kind, recordedAt / cycleID) and `RawObservation` (kind, externalID / observedAt);
+    D15 EV-2's "0 steps" when no step source exists (store nil instead); D18 check-in IDs with sub-second resolution.
+  - **Checks (Linux, final tree):** `run.sh` 2,830 tests passed, exit 0 (the first run caught the background-API guard, updated
+    with D9 and the review notes 9.2); `app-typecheck/run-all.sh` status 0, App and Widget in four configurations and SIL with
+    0 errors and 0 warnings (UITests only the known Linux gaps). Mac-only bodies and tests, against the stubs and compared with
+    the base `7bf292f6`: Storage and Ingestion with full bodies, the same diagnostics as the base (Storage: only the 10
+    CommonCrypto/Security stub gaps; Ingestion: none); StorageTests, IngestionTests and AppCoreTests type-check with the same
+    diagnostics as the base (one `Schema` stub gap, none, and the `SubtitleWidth` CoreText gap). Not checked here: SwiftData's
+    behaviour (D4's thread, D7's partial fetch, D8's batch delete), UIKit's assertions and HealthKit's launch, which the Mac
+    round (`StoreExecutorThreadTests`, `VitalsStorePurgeTests`, `EventLogTests`, the upgrade tests) and field checks 76 and 77
+    show.
+- **UI integration fixes that need no taste call (8 November 2026; Roger's request of that day for a full integration and
+  optimization pass; the UI lane of the review at `5b056efd`, findings U1–U15).** Each finding was checked in code before it was
+  fixed; copy, colours, typefaces, layout style and the figure's code are unchanged.
+  - **U1, Home's "today" follows the zone in use.** `HomeReadoutsModel` copied the launch zone into its calendar once, so after
+    flying east with the process alive Home's summary, Notes and the detail pages showed yesterday's report under today's picture
+    until relaunch (`load()` asked for reports up to the old day). It now reads its zone at every use, the composition root's
+    (`CheckInPort.timeZone`, which `adoptCalendar` swaps), and keeps one Gregorian calendar per zone
+    (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:58–61, 75–133`; `App/Screens/SceneScreenContent.swift:68–73`). Test:
+    `HomeReadoutsModelTests.todayFollowsTheZoneInUse` (Mac).
+  - **U4, a session started or ended outside the app reaches Home at once.** Siri, Shortcuts, the Action button, the widget and
+    the Live Activity wrote the session and notified nobody, so for up to 60 s Home still said "Start focus" while the Live
+    Activity ran, or the reverse. After a successful start, end, toggle or rating, `FocusIntentHandler` now bumps the scene
+    revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–108`, `refreshHome()`), as a
+    check-in does. Device: start and end focus from Siri with Home open.
+  - **U2 and U3, one refresh, one load, and the picture kept.** Each scene refresh (the live refresh about every 5 minutes in
+    front, each health delivery) reached Home twice, as a new revision and as a new snapshot, and each trigger loaded the
+    readouts (the report history, the weekly age events, the scorecard, today's detail). A load now records what it read for (the
+    revision, the drawn snapshot's write time and the day) before it reads, and `reloadIfChanged(drawnAt:)` skips a load done or
+    under way for the same key (`HomeReadoutsModel.swift:64–72, 298–324`; `SceneScreenContent.swift:96–126, 202–205`); the
+    entitlement and the body-age switch still always read. The picture's and the idle Notes' `.id` was the snapshot's write time,
+    so every refresh rebuilt the picture, its figure's clock (hold, posture blend) and the Notes section with VoiceOver's focus in
+    it; it is now the schedule's own inputs, `SceneScheduleIdentity` (`Sources/AppPresentation/Scene/SceneScheduleIdentity.swift`:
+    the weather transitions, the session's and the base posture's change points, the 20:00 entry, the age line, a blank sky and
+    the session's start and end; not the write time, the figure's position, a walk's step share or a base interval's end),
+    used at `App/Home/HomePage.swift:286` (the picture) and `App/Home/HomeTextSchedule.swift:37–41` (Home's text, since U5). A
+    new snapshot with the same identity is still drawn at once (the picture reads the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
+    sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
+    `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
+  - **U5, only the timer rides the second.** In a session Home rebuilt its verdict card, the open Notes entries and the footer
+    every second, each time resolving the chrome (which built the full scene parameters for the subtitle) and scanning the
+    reports; the locked Home built its frame in two timelines a second. Now Home's text (the verdict card, Notes, the locked
+    session card, the footer) runs on one schedule, the picture's moments merged with the session's boundaries (each stretch's
+    start and end, the timeout: `FocusPanelState.boundaries(of:)`, `Sources/AppPresentation/Focus/FocusPanelState.swift:39–53`;
+    `MergedMoments`, `Sources/AppPresentation/Focus/MergedMoments.swift`; `HomeTextSchedule` and `HomeTextTimeline`,
+    `App/Home/HomeTextSchedule.swift`; used at `App/Home/HomePage.swift:140, 189, 501, 520`; the footer keeps its identity, so
+    "Start focus" turns into "End focus" in place and VoiceOver's focus stays on it), and only the session entry's timer shape
+    and progress word tick every second (`App/Focus/SessionEntry.swift:54–62, 104–112`). The locked Home builds one frame per
+    moment for its session card, lock card and example link (`HomePage.swift:518–547`); `refreshInterval` and the DEBUG
+    `hasDebugSession` are gone. The chrome takes the subtitle alone (`SceneTimelineBuilder.subtitle(at:snapshot:)`, made public,
+    output unchanged; `SceneScreenModel.swift:135–137`). Tests (Mac): `FocusPanelStateTests.boundariesHoldThePanel`,
+    `.mergedMoments`. Nothing on screen should change.
+  - **U10, a landing answer names its notification.** The card's answer was `@State` with no identity of its own, and the model
+    recorded it against whichever landing it held when the 1.1 s "Thanks" hold ended: a second notification opened within that
+    hold showed "Thanks" unasked and received the first one's answer. The card now hands back its own notification ID
+    (`App/Screens/NotificationLandingCard.swift:28–30, 165, 175`), each landing gets its own card
+    (`App/Home/HomePage.swift:157–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
+    notification that is no longer the one held (`SceneScreenModel.swift:447–454`). Test (Mac):
+    `SceneScreenModelTests.landingFeedbackAndDiscard`.
+  - **U12, the widget extension without the app's two extra fonts (418 KB).** Alegreya Sans Italic (271 KB) and Reenie Beanie
+    (147 KB), with Reenie Beanie's licence, moved from `Shared/Fonts/` to `App/Fonts/`, so only the app bundles them; the widget's
+    `UIAppFonts` lists the five it draws (`Widget/Info.plist:29–39`). `NotebookFont.Face.isAppOnly`
+    (`Shared/Notebook/NotebookFont.swift:278`) names them; the DEBUG registration check covers the faces the process bundles
+    (`bundledFaces`, `:61–89`, by the app's `LONGROAD_APP` condition) and stops a widget build that draws an app-only face.
+    `NotebookFontTests` pins the two folders, each target's list and licences, and that no Shared or Widget code reads an
+    app-only role (`appOnlyFacesStayInTheApp`). Mac: both builds with zero warnings, the UI tests (the app's registration check),
+    the widget gallery and a Live Activity in DEBUG.
+  - **U13, Home's lining-figure fonts made once.** Each read of the verdict's, date's and summary's role built a CoreText
+    descriptor and font; they are now kept per face and size (`NotebookFont.swift:140–176`, a small `Mutex`-guarded table, bounded
+    at 64). Nothing on screen changes.
+  - **U14, small leftovers.** (1) Bold Text: the three places that set a `NotebookFont` role through a variable now go through
+    `.notebookFont(_:)` (`App/Onboarding/OnboardingRows.swift:221`, `Widget/LiveActivity/FocusActivityLockScreenView.swift:47`,
+    `Widget/LiveActivity/UpcomingWeatherLabel.swift:79–81`; each face has no heavier sibling, so nothing changes today), and
+    `DynamicTypeSourceGuardTests.noFontByAnotherName` (`:46–125`) now fails any `.font(` that takes neither a system text style nor
+    a listed `NotebookFont.` role, outside `NotebookTextStyle.swift`. (2) The unused `NotebookTextStyle.pencilNote` is gone (the
+    onboarding note keeps `NotebookFont.pencilNote` and its Chinese system face). (3) The marks preview is in `#if DEBUG`
+    (`Shared/Notebook/NotebookMark.swift:124–136`). (4) The DEBUG sample builders (`sampleEndedSession`, `samplePanel` and its two
+    helpers, `sampleLanding`) are no longer compiled into Release (`App/Debug/DebugLaunchScreen.swift:112–130, 258–331`;
+    `App/Focus/SessionEndSheet.swift:84–90`). (5) The session-end sheet takes the session Home holds instead of reading it again
+    through the port (`App/Screens/SceneScreenContent.swift:152–153`). Mac: `tools/check-release-harness.sh`, the zero-warning
+    builds.
+  - **U15, Settings leaves Home alone.** Observation tracked `preferences` as one property, so every stepper tap in the
+    walk-rhythm table and every tick box re-evaluated Home's text under the Settings sheet. The three flags Home reads (body age
+    off, its line hidden, self-ratings) are now a value of their own, `HomePreferences` (`Sources/AppCore/Settings/HomePreferences.swift`),
+    which the composition root sets only when one of them changes (`App/AppEnvironment.swift:143–146, 318–320, 677–690, 1223`)
+    and Home reads through `SettingsPort.homePreferences` (`Sources/AppPresentation/Ports/SettingsPort.swift:9–12, 25–30`;
+    `HomeReadoutsModel.swift:158–165`; `SceneScreenModel.swift:196–197`); other ports derive it. Mac: the Settings UI tests and
+    the hide-age-line round trip on Home.
+  - **U11, one weather mark.** Home's weather entry and page, the onboarding tour and the Live Activity each mapped the sky to
+    its mark; now one `NotebookMark.weather(_:)` does (`Shared/Notebook/NotebookMark+Weather.swift`; used by
+    `App/Home/ReadoutText.swift:152–154`, `App/Onboarding/TourCells.swift:165`, `Widget/LiveActivity/UpcomingWeatherLabel.swift:67`,
+    `Widget/LiveActivity/FocusCompactTrailing.swift:22`). Not done: moving `StripSegment.make` into AppPresentation (it would
+    still be tested only on the Mac).
+  - **U9, UI tests on a fixed clock.** The UI tests and the screenshot tour ran on the Mac round's own time, so Home's text ("Clear
+    until 2:44 PM", the 20:00 subtitle, the report chosen after midnight, the header's date, the trial's day) differed between
+    two rounds of the same commit. A DEBUG launch argument, `-DVClock 2026-10-15T10:30:00` (`App/Debug/DebugClock.swift`), now
+    starts the app's clock at that local moment and lets it run on (an offset, not a frozen time); every UI-test launch passes it
+    (`UITests/Support/LaunchScenario.swift`, `clockPin`, a Thursday at 10:30, the example's hour). The composition root's clock
+    (`App/AppEnvironment.swift:101–105`) and the screens' own reads go through `AppClock` (`App/AppClock.swift`, the device's
+    clock in Release): Home's header, picture and text, the session timer, the detail sheet, the walk-rhythm "Today", the trial
+    tally, onboarding's weekly and tomorrow stamps, the device-change date picker, the example's day and the sample ended
+    session. The figure stays pinned by `-DVFigureAt 0`. For the release harness (U6): `DVClock` is a new DEBUG-only literal.
+    **Screenshots that change** in the next round: every shot with a date or time on it now shows Thursday 15 October 2026 at
+    about 10:30 (Home's header in every `home*`, `focus*`, `segmentRating*`, `locked*`, `landing*` shot, the detail pages'
+    stamps, the session-end sheet, settings' unlock tally, onboarding's notifications and finale pages); after that, two rounds of
+    one commit should match.
+  - **U7 and U8, the screens no test looked at.** The accessibility audit has 18 more cases (34 → 52,
+    `UITests/AccessibilityAuditTests.swift`, "The screens the tour reached without an audit"), each on its tour stop's launch:
+    onboarding's Apple Health, notifications and duplicate-steps pages; Home's walk-break rating; the strain alert's card; the
+    road, body-age, body-age-calibrating and first-run detail pages; alert layers, hardware changes, diagnostics and the privacy
+    policy; Methods' experiment section; the public and Beta builds' Home and Settings. About 10 more minutes per round (two
+    launches each). New UI tests: `LandingCardTests` (an answer holds "Thanks" and closes the card; the close key after an
+    answer closes it at once; before one, without; the strain card's check-in link opens the check-in),
+    `OnboardingFlowTests.testBackReturnsToThePreviousPage`, and `CheckInTests` now ticks an energy box. Three tour stops
+    (`UITests/Support/ScreenshotTour.swift`, 75 → 78): `settings-vo2`, `settings-rhr` and `settings-passphrase`. Still not covered,
+    and not cheap here: the region sheet in the audit (it opens on a tap; the tour has it), the startup-failure page and its retry
+    (needs a DEBUG way to fail the composition root), the share sheets (`exportShare`, `diagnosticsShare`, system UI), the
+    language row and the Methods link out of Settings, the paywall's retry and close, the journal import's result, the
+    erasure-incomplete alert, and the five widget families, the lock-screen Live Activity and the Dynamic Island, which XCUITest
+    cannot render inside the app (the review's route is an `ImageRenderer` test on the Mac, a separate piece of work).
+    **Screenshots that change:** three new stops, `settings-vo2_*`, `settings-rhr_*`, `settings-passphrase_*`, and the new audits'
+    `audit_*` evidence shots when they report anything.
+  - **Not done here:** U6 (the release harness's needles) belongs to another lane; it should add `DVClock` with the six figure
+    arguments. `StripSegment.make` stays in App (U11's second half).
+  - **Validation (Linux):** `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0
+    errors, 0 warnings; UITests only the 6 known Linux-only errors); AppPresentationTests and WidgetCoreTests type-check against
+    the stubs with `@testable` modules (no errors, no warnings); `tools/strings.py check` passes; `run.sh` 2,832 tests in 419
+    suites, exit 0 (the first run found one failure, `NotebookTextStyleTests.boldTextReachesTheFaces`, a source check on U13's
+    old spelling, fixed).
+  - **Needs the Mac:** the AppPresentation tests above, the zero-warning builds, the UI tests (the new audits, `LandingCardTests`,
+    the onboarding back test, the check-in energy tick, the three tour stops), whether the figure's clock now survives a refresh
+    (`-DVFrameLog`), the font registration in both targets, and the widget and Live Activity on a device.
+  - **Questions for Roger** (unanswered ones follow the recommendation):
+    1. The widget's Start focus button uses system symbols and the bold system caption, not the notebook marks and Alegreya.
+       Bring it into the Field Notebook look, or keep the system look on the Home Screen? **Recommend the notebook look**, in
+       the next UI batch.
+    2. Home scrolls the session entry into view at every change of stretch, even with Notes open and the page scrolled down.
+       Keep it, or scroll only when Notes is closed? **Recommend only when Notes is closed** (with question 2 of 3 November).
+    3. The 18 new audit cases add about 10 minutes to each Mac round. Run them every round, or only in merge rounds?
+       **Recommend every round** until they have passed twice, then merge rounds only.
+- **The engines review's fixes that change no output (8 November 2026; Roger's full integration and optimization pass, the
+  engines lane; on this branch from `7bf292f6`).** The read-only engines review of `5b056efd` (findings E1–E14) was checked in the
+  code finding by finding; this lane fixed those that move no output and wrote the others up for Roger. Nothing a person sees
+  changes; no version moves.
+  - E3 (`77fcff18`): `ShadowIsolationGuardTests` (VitalsCoreTests). In every module linked into the app or the widget, RD-2's
+    changepoint shadow, CY-1's ovulation shadow, DQ-1's night quality shadow, the Apple acute-gap parts and RD-1's band uncertainty
+    are named only in the files it lists (two DQ-1 doc comments as comments only). Outside ModelEngine: no lab preset or
+    constructor of a tuning and no `.with(apple:)`, the engine driver built without arguments, and every `tuning:`, `menstrual:`,
+    `longTermInference:`, `longTermTrend:` and `levelFreezeCapDays:` argument one of the listed call sites. A new Sources folder
+    must be declared app-linked or a tool.
+  - E4 (`76cb267b`): `AcuteTuning.baselineReach` takes the C5 fallback window's start into its max, so a relabel drops every
+    cached calibration z the window reads (an s above 49 would have broken "incremental = full replay"); 49 for production and for
+    today's s = 35.
+  - E5 (`1fe4798e`, `90e117c5`): `FeatureRow`'s stored properties are `public internal(set) var` (read-only outside
+    ModelEngine) and its ten field-by-field copies are `var copy = self` plus their own fields; DQ-1's counterfactual rows and the
+    lab's RD-2 shifts use a new public `replacingNightReadings`. `FeatureRowCopyTests` checks every helper and the Codable round
+    trip through Mirror against a sample that sets all 27 properties.
+  - E7 (`131bf12a`): `ShadowConstantPinTests` pins RD-1's, RD-2's and CY-1's constants that alias or read production ones; a
+    failure names the method version to bump.
+  - E10 (`2e9a8f05`): `BandCalculator` uses the engine's `HardwareChangeFloor.index`, `RobustBaseline.rollingMedian` and
+    `RobustBaseline.isBaselineEligible` (now public) instead of its copies; `BandCalculatorReuseTests` keeps the copies verbatim
+    and gets the same bits on every night. "Row labels plus the relabel" is one `FeatureRow.effectiveLabels(relabel:)` (five
+    copies before), and EngineService's RD-1 record takes step 7's overrides from `EngineRunner.swcOverrides`.
+  - E13 (`a6057c75`, `958d2f7d`): the doc comments the review lists (the CUSUM precondition text, step 5's R0 multiplier, the
+    calibration's excluded labels, the same-settings list of `advance`, `BandCalculator.swc28`, `TierProbabilities`);
+    `BaselineScale.isLegacy` is `isTask10Legacy` and the lab's `SRIVariant.production` is `.v330` (raw value and printed titles
+    unchanged).
+  - E14 (`16622bf0`): the behaviour layer's prefix check reads per-run prefix anchors (`BehaviorTrendTest.PrefixAnchors`) instead
+    of walking the history at every weekly evaluation; the tests compare it with the walk, NaN anchors included.
+  - E9 (`6a1a01f6`): steps 4–5 of `EngineRunner.advance` are a function of their own, `stepAcute` (the same statements in the
+    same order); the settings bundle the review also suggests is not done.
+  - **Not done, written up for Roger in the lane's report:** E1 (Insights' rows keep the provisional EXOGENOUS of an R1 night the
+    engine lets go, so its bands and ranges can differ from the engine's for up to 28 nights: an Insights output change), E2 (the
+    lab's late R1 feed uses a 1.0/1.5 multiplier), E11 (non-finite inputs to nil at the row boundary), E12 (retire the rejected lab
+    variants with their frozen replay sections) and E8 (key the calibration memo on a calibration-algorithm version: skipped, not
+    clearly safe, since a forgotten second version would leave stale thresholds in real stores and break "incremental = full").
+  - **Checks (Linux):** `run.sh` 2,850 tests in 423 suites, exit 0 (2,830 in 419 at `7bf292f6`; the 20 new tests are this
+    lane's), every `PlatformFingerprint`, golden and decision test unchanged; the replay lab's `--preset smoke`, `--comparators`,
+    `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports byte-identical between clean release builds of
+    `7bf292f6` and `90e117c5`; `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings); Ingestion's bodies and
+    `IngestionTests` type-check against its stubs. The new E3 guard caught one of this lane's own doc comments (`90e117c5`).
+  - **Needs the Mac:** the next round; Ingestion's `EngineService.bandShadow` (`BandUncertaintyRecordTests`) is Mac-only and was
+    type-checked on Linux against the stubs.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
@@ -855,7 +1454,8 @@ docs) were traced through their callers; each fix below was checked against the 
     `forecast-scoring` and `issuedReadiness` versions; no macOS fingerprint moved) and of the 31 October entry (Insights 1.3.0,
     SceneEngine 3.9.0, the C1 candidate 1.0.0, SceneRendering 3.3.0, the sorted label encoding). `CONTRIBUTING.md` ("引擎与契约")
     says every version bump adds a line there in the same commit, and its preregistration bullet points to the two templates. The
-    Longroad-owned JSON Schema for export and backup is a separate, larger task, not started.
+    Longroad-owned JSON Schema for export and backup is a separate, larger task (done on 2 November 2026: "TS-5, the export
+    and backup schemas" further down).
   - Checks: `python3 tools/strings.py check` unchanged; `run.sh --filter VitalsCoreTests` (the source guards): 251 tests passed.
 - **WG-1, widget and Live Activity hygiene (1 November 2026, the report's recommendation 23; no engine output change, nothing
   the widget draws changes):**
@@ -1273,6 +1873,934 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **The player's integration and optimization pass (8 November 2026; Roger: the player at top industry level and ready for new
+  animation).** The integration review of `5b056efd` (read-only, F1–F19), each finding re-checked against `7bf292f6` (after
+  `claude/figure-alive`, `claude/shoe-specks` and the stack fix, `CopyOnWriteBox`, were merged). Handoff: figure-animation.md,
+  "Efficiency, measurement and CI", "The integration pass". **Release draws what it drew:** the `release-poses` digests (14 cases)
+  and the hold replays (358 frames left out of 1,200 on both paths, every drawn frame as before) are unchanged, so SceneRendering
+  stays 3.9.0; the Release changes are F14 (the energy state is read again when the app becomes active) and F12 (timing only), and
+  F11 removes a bug that Home could show only after the example Home (a picture blending from another picture's pose).
+  - **F1, the rest** (`1b9ce55c`): no whole-player or whole-stage copy on a frame where a borrow does. `FigureActionStage.engine`
+    is a read accessor; its poses, frames, mesh frames, tilings and ground distance at the latest time borrow the engine when it is
+    there already and advance one copy otherwise (`withEngineNow`); `track()`, `hasLeft` and the director's tour read in place; the
+    director is boxed, so a posture's stage no longer carries room for a second player (2,499 → 1,299 bytes; `RigPoseSource.Staged`
+    3,025 → 1,825; the player stays 968). `CopyOnWriteBox` reads by borrowing. `RigPoseSource` uses its cached stages, walks and
+    stretches in place instead of removing and re-appending them, and `Staged` no longer copies its stage to pose it. New tests: the
+    borrowed path draws what `engineNow()` draws on and between ticks for four programs; the inline sizes stay under a budget.
+  - **F4 and F5** (`149afb8f`, `5e42c1d7`): one dispatch, `RigPoseSource.movingFrame(for:at:)`, for `pose(for:)` and
+    `meshPose(for:)` (cues, actions, the posture's source, the hand-over's background search), generic over the rendition
+    (`FigurePose` or `FigureMeshFrame`), reading whether the frame settles under the frame's own lock; one stop rule, `FigureHold`
+    (the pose settles and the figure does not travel), for `WatercolorFigureLayer` and `FigureMetalScene`. A DEBUG preview past its
+    `freezeAt` now holds on `Canvas` as it did on Metal (DEBUG only: the UI tests' `-DVFigureClip … -DVFigureAt` screenshots are
+    the same picture, drawn once). F5's pop, measured on Release's standing figure (25 standing–walking runs, 50 blend edges):
+    the rigid hair a blend draws differs from the stage's by 0.57 PSD px (0.05 pt) at every edge and no edge dropped an attachment
+    (2.7 % of standing frames are mid-blink), so blends keep their rig art (no change, no Release frame moved).
+  - **F7** (`603ea34e`, DEBUG Metal path): a free vertex buffer is checked before `nextDrawable()` (which can block the main thread
+    for up to a second), so a skipped frame no longer throws a drawable away; `pixels()` commits its command buffer when the blit
+    encoder cannot be made, so the slot `encode` took is freed; a renderer that cannot be made sets
+    `FigureMetalRenderer.isUnavailable` and the layer falls back to the `Canvas` clock instead of a blank figure.
+  - **F3** (`6daf4a7d`): **the presented handler stays out, and P3 judges pacing by Animation Hitches alone.** The macOS SDK has
+    `addPresentedHandler` (the Mac round's `swift test` compiled it), but the Metal view runs only on iOS, the iOS 26 Simulator SDK
+    rejects it ("no member"), the device SDK shares those Metal headers and no device build can be tried from Linux, so it
+    cannot be shown to compile for a device. The frame log keeps the GPU's completion time everywhere; its `dropped` count, dead before,
+    now counts frames posed but not drawn (no buffer or drawable) and command buffers that failed (`MTLCommandBuffer.status`, added to
+    the stub). P3's checklist: B1 passes on 0 dropped and is read beside B2; B2 (hitch ratio at most 10 ms/s, no hitch over one
+    60 Hz vsync, 30 fps on the figure's layer) carries the pacing verdict; B5's frozen pair now shows both paths holding.
+  - **F8 and F14** (`3c534b65`): `FigurePlaybackLoop` (FigureRig) makes the Metal player's decisions call by call (changes start or
+    pause the link, anchor the clock, mark the frame after a hold seen on screen; a frame is posed, encoded unless it is on screen,
+    held when it may stop; a skipped frame never holds); `FigureMetalPlayer` is its shell; `PlaybackTests` runs the player's whole
+    sequence on Linux. `FigurePlayback.FrameRate.every(_:)` is `rate(for:)`. The energy observer's reading is
+    `SceneEnergy(lowPowerMode:systemThermalState:)` (an unknown state counts as serious), tested in `SceneEnergyTests` and
+    `app-probe check`; the observer also reads the device when the app becomes active (F14). `FigureMetalPlayer.frameRate`, unused,
+    is gone (F16).
+  - **F12** (`05dd35ad`): a hand-over kept is no longer marked as being found, so one evicted from the cache (four kept) is found
+    in the background again instead of on the main thread at a session's end (about 860 player steps). Timing only.
+  - **F10** (`31506401`): the performance guards take the fastest of five runs (the player's steps) and the median pose (the
+    player's, FigureRig's), so a busy runner or another test's background hand-over search no longer fails them; limits unchanged.
+  - **F11** (`49b84ca9`): each picture keeps its own moving state (`FigurePoseRequest.picture`, the environment's
+    `sceneFigurePicture`, `RigPoseSource.withCaches(for:)`, four pictures kept). Home sets one for its open and locked page in
+    `SceneScreenContent`, whose state outlives `HomePicture`'s identity (it changes with every snapshot and session: a per-view
+    token would have turned posture-change blends into cuts). `app-probe check`: one picture through walking, reading, standing
+    with the trigger table, a session's end and resting draws the same 660 frames with or without its own state; two pictures at
+    once each draw what they draw alone (with the shared state 927 frames would differ). Stills and pictures without one share the
+    caches as before.
+  - **Not done, and why.** F16's `FigureTiling` stays in FigureRig: `pose(tiling:)` needs `StripLayout`'s internal leaves, so moving
+    it to the probe would widen FigureRig's API, and the app pays one nil check per part. F17: SceneRendering bundles 2,371,022
+    bytes (14 watercolor PNGs 2.22 MB, 29 figure part and attachment PNGs 143 KB, the version 1 stretch 8 KB) and FigureRig
+    165,980 (25 clips, `states.json`, `postures.json`), in the app and the widget alike; the widget needs them (its standing and
+    resting stills are `idle_breathe` from `FigureClipLibrary.bundled`, which loads every clip), so nothing is deduplicated. F2,
+    F6, F9, F13, F15, F18 and most of F19 are other lanes' or wait for the Mac and a phone (the tools lane has the close-out, CI and
+    `ci-tests.sh`'s 512 KB option; the handoff's stale `deform` line is fixed here).
+  - **Validation (Linux, on this head):** `tools/linux-check/run.sh` 2,834 tests in 419 suites, all passed, exit 0; `app-typecheck/run-all.sh` status 0
+    (App and Widget in four configurations and through SIL, 0 errors and 0 warnings; SceneRendering with full bodies in
+    Release and DEBUG; SceneRenderingTests 0 errors and 0 warnings, including the 16 main-actor warnings in
+    `FigureMetalRenderingTests.selection` that the step's count, which reads only lines starting with a path, did not see, fixed
+    here; only the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed (`release-poses` 14 cases as before,
+    the hold replays, the pictures check, seams and specks); `intake.py --check` clean; the figure tests (`ci-tests.sh`'s
+    package) 419 passed under `ulimit -s 512`.
+  - **Needs the Mac or a phone:** the Mac round on this head (SceneRenderingTests with the new `oneRule`, `pictures`,
+    `handoverMarks`, `reading` and frozen-preview cases; the zero-warning builds; the UI tests, whose frozen previews now hold on
+    `Canvas`); `swift test` under the Mac's 512 KB worker stacks (Linux: the figure tests pass under `ulimit -s 512`); on a phone,
+    P3 with the new pacing criteria (Animation Hitches), the Metal path's fallback only if a device ever fails to make the renderer,
+    and that a Home under Low Power Mode comes back to 30 fps after the app was suspended (F14).
+- **The player's efficiency, measurement and CI (3 November 2026; Roger: the player ready, smooth and top industry level before
+  new animation arrives).** Built on the `Canvas` path, then merged with the GPU lane's phase P2 (the entry below) and carried
+  into the Metal path: SceneRendering 3.6.0 → 3.7.0. Handoff: [figure-animation.md](handoffs/figure-animation.md), "Efficiency,
+  measurement and CI". It covers the animation review's gaps 2, 3, 6, 7 and 8, each checked in the code first.
+  - **No redraw when nothing moves** (`SceneAnimationHold`). The app screen's clock used to run whenever `animatesLimbs` was set,
+    so the drawn still of a reading or standing figure was posed, drawn and composited with Home's whole `WashFrame` 30 times a
+    second. Now, after a frame whose pose the source says is settled (`RigPoseSource.isSettled`: the drawn pose, no posture
+    change under way, no actions, the trigger table not counting a seated figure) while the figure does not travel
+    (`Travel.moves(after:)`), `SceneAnimationClock` shows that frame as a plain view with no timeline under it. It draws again
+    when the request changes (a posture, body, slope, a session's end, a preview, a segment). The first frame after the hold
+    carries `FigurePoseRequest.resumesHold`, so a posture change still blends from the held pose. When the picture goes out of
+    sight (the app not active, a sheet over Home, scrolled away), the hold ends and the clock pauses as before. Proof: the same
+    scripted Home (walk, reading, standing on two slopes, out of sight, a change out of sight, travelling, a session's end with
+    its stretch, a new body) is replayed with every frame and with the hold. Every drawn frame is identical, every frame left out
+    is the frame on screen, and 639 of 1,200 frames in sight are left out (`app-probe check`, `SceneAnimationHoldTests`). It
+    also holds with the trigger table on and with a posture of clips, which are never held. Without the flag, 75 frames would
+    differ: the walk after a hold would cut instead of blending.
+  - **Low Power Mode and heat** (`SceneEnergy`; SceneRendering 3.7.0 after the merge, 3.6.0 being the GPU lane's). A pure policy: Roger's cap of 30 fps with nothing
+    to save; 15 fps (`reducedFrameInterval`, twice the cap's interval) under Low Power Mode or at `.serious`; the still at
+    `.critical`, which the context applies as Reduce Motion does (`resolved(reduceMotion:energy:)`). The app is a thin observer
+    (`App/Root/SceneEnergyObserver.swift`): it reads `ProcessInfo` when it appears and on `NSProcessInfoPowerStateDidChange` and
+    `thermalStateDidChangeNotification`, and sets `sceneEnergy` at the root. When conditions clear the figure returns to 30 fps
+    from the clock's time. Poses are a function of time, so at 15 fps the same motion is sampled half as often. Reduce Motion
+    still draws the still. Tests: `SceneEnergyTests` (the table, the intervals, the context) and `app-probe check`.
+  - **Signposts** (`FigureSignposts`, every build). They go on SceneRendering's one signposter, `SceneRenderingSignposts.figure`
+    (subsystem `com.longroad.app`, category `figure`), which `SignpostGuardTests` lists. That is the GPU lane's file and guard
+    entry, taken byte for byte, so the two lanes merge cleanly; the Metal path marks `pose` and `encode` on it. The intervals
+    are `pose` (posing a moving frame, with the posture as its message), `draw` (the `Canvas` closure), `hand-over`
+    (`Handover.find`, with an id of its own), and the clock's `held` and `paused`. A `rate` event marks `30 fps`, `15 fps` or
+    `still`. `OSSignposter` only checks a flag while nothing records. Off Apple's platforms the calls do the work alone (the
+    probe).
+  - **On-device measurement** (`tools/figure-rig/measure-device.sh`; checklist: `tools/figure-rig/README.md`, "Measuring on a
+    phone"). With an iPhone on the Mac mini's cable, one command per phase: home, focus, scrolled and lowpower. It builds
+    `Longroad Internal` (Release settings, or `--configuration Release`; `DebugOptimized` for the DEBUG launch arguments) and
+    installs it with `devicectl`. It records Animation Hitches and Time Profiler, each with os_signpost, and Power Profiler when
+    Xcode has it (`xctrace record`, attached to the app). `measure_summary.py` then prints and writes `summary.md`: the frame
+    intervals, the hitch time ratio, `pose` and `draw` per frame, the main thread's time in the figure's code, and the share of
+    time held or paused. `--publish` commits the summary, with Roger's authorization only. With the GPU lane's P3 checklist
+    (`docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`) it is one checklist: P0 on the `Canvas` path here, the `Canvas`-against-Metal
+    comparison there, the same signposter, the same summariser; the README points to it rather than copying it. Run only against a stand-in `xcrun` on Linux (`measure_summary.py --self-test` and a fake
+    toolchain); xctrace's export format is Apple's and undocumented.
+  - **CI on Linux** (`.github/workflows/figure-linux.yml`, on pushes and pull requests that touch the figure). It runs on an
+    Ubuntu 24.04 runner: Swift 6.2 from `tools/linux-check/setup-swift.sh`, Python 3.13 with numpy 2.5.3 and Pillow 12.3.0,
+    and Node 22, the cloud sessions' versions. The steps are FigureRig's and SceneEngine's tests (410 after the merge)
+    (`tools/figure-rig/ci-tests.sh`, a lean package of four targets and two test targets, about 2 minutes against the full
+    check's 7 to build), `node tools/test_player.js`, `intake.py --check` and `app-probe/run.sh check`. Only GitHub's own
+    actions. Each step was run here on the same OS (Ubuntu 24.04, glibc 2.39), on an export of the branch's committed tree:
+    about 4 minutes after Swift is installed. The workflow itself has not run on GitHub: it runs once the branch is pushed.
+  - **Validation (Linux, on the merged head):** `run.sh` 2,825 tests in 419 suites, all passed, exit 0 (`SignpostGuardTests`
+    with the shared signposter, `PlaybackTests` with the gate's new rules). `app-typecheck/run-all.sh` status 0: App and Widget
+    in four configurations and through SIL, 0 errors and 0 warnings; UITests show only their 6 known Linux gaps. Every
+    SceneRenderingTests file type-checks clean, 0 warnings (the GPU lane's stubs now cover the pixel reads):
+    `SceneAnimationHoldTests` with the mesh replay, `SceneEnergyTests` and `FigureMetalRenderingTests`. `app-probe/run.sh check`
+    all passed: release poses as before, the hold's replay for strips and for mesh frames (639 frames left out either way, every
+    drawn frame as before), the energy table, the mesh poses, no holes in the seams. `tools/figure-rig/ci-tests.sh` passed 410
+    tests and `intake.py --check` is clean.
+  - **Needs the Mac or a phone:** the Mac round (SceneRenderingTests, zero-warning builds, UI tests). On a phone: that a held
+    frame costs nothing (Power Profiler, held against walking), the frame intervals and hitches, 15 fps under Low Power Mode,
+    and the measurement script against the real xctrace.
+  - **Merged with the GPU lane's P2** (this branch's merge of `691f44c2`). SceneRendering 3.7.0 (version, test, CHANGELOG).
+    `movingFrame` takes `resumes`. In `WatercolorFigureLayer` the Metal branch comes first, then the holding clock.
+    `app-probe/run.sh` links the union of both lanes' files. The Metal path follows the same rules:
+    - Its display link asks for `SceneEnergy.FrameRate` (`FigureMetalPlayer.rate(for:)`: exactly 30, or 15 when reduced). At
+      the still, the gate's new `isAnimating` keeps the link paused.
+    - A frame holds by `isSettled` (`meshPose`), and only once a walking segment has ended (`FigureMetalScene.travels(at:)`). A
+      DEBUG preview past its freeze also holds there: its mesh, unlike its strips, does not depend on the strip budget.
+    - The first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`, tested in
+      `PlaybackTests`).
+- **GPU mesh, phase P2: the Metal path behind a DEBUG switch (3 November 2026; Roger: the player ready at top industry level
+  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md), [P2 note](research/2026-11-03-mesh-p2.md)).
+  Built and checked on Linux; P3 next ([checklist](plans/2026-11-03-gpu-mesh-p3-checklist.md)).** Release draws as before;
+  SceneRendering 3.5.0 → 3.6.0 (a second renderer in the package, DEBUG-selected).
+  - **The pure draw list and playback rules (FigureRig, tested on Linux):** `FigureMeshArt.drawList` turns a `FigureMeshFrame` into
+    the vertices (16-byte `FigureMeshVertex`) and the draw calls a GPU takes, by `FigureDrawing.draw`'s rules (hidden, not finite
+    or without an image draws nothing; an attachment of that part with an image, else the part's own; a rigid part's attachment as
+    a quad over its own rect); `FigureClipTransform` into clip space; `FigureMesh.frame(rigid:)` for the drawn pose;
+    `FigurePlaybackClock` (host time to the scene clock, monotonic, re-anchored at each resume), `FigurePlaybackGate` (the pause
+    rules) and `FigureRedraw`. `MeshDrawListTests` (8) and `PlaybackTests` (5).
+  - **The Metal path (SceneRendering, selected only by `-DVFigureRenderer metal`, DEBUG):** `FigureMetalRenderer` (shader from
+    source, premultiplied mipmapped `rgba8Unorm` textures, `bgra8Unorm` target, `one, oneMinusSourceAlpha`, made once off the main
+    thread), `FigureMetalView` (a `CAMetalLayer` on a `CADisplayLink` asking for exactly 30 fps, posed at `targetTimestamp`), the
+    pause rules (inactive, a full sheet, off-screen, a held pose; Reduce Motion never makes it), `[frame-log metal]` with
+    `presentedTime`, signposts (category `figure`); `RigPoseSource.meshPose(for:)` through the same caches (generic cache functions, a
+    mirrored dispatch in `RigPoseSource+Mesh.swift`); one `if` in `WatercolorFigureLayer`. App probe `check` holds mesh frames to
+    strips on every branch: passed.
+  - **Type-checked on Linux, Mac-only to run:** Metal and QuartzCore stubs (`tools/linux-check/app-typecheck/stubs/`), UIKit
+    re-exporting QuartzCore, `UIViewRepresentable`, `displayScale` and `ImageRenderer` stubs; `build-ui.sh` type-checks every
+    SceneRenderingTests file and `silcheck.sh packages` runs SceneRendering through the SIL diagnostics (0 errors, 0 warnings).
+    `FigureMetalRenderingTests`: which figures the path draws, a frame's request and placement against the `Canvas` path's, mesh
+    parity, and 9 poses' pixels (Metal offscreen against `ImageRenderer` over `WatercolorFigure` at @3x, tolerances pinned, numbers
+    printed as `[figure-metal]`, diff images with `LONGROAD_FIGURE_DIFF_DIR`); `SceneFrameLogTests.presented`.
+  - **Risk 1 (the layer inside `WashFrame`'s compositing group, mask and multiply rim): it can sit inside**, by the code and
+    Apple's documentation: the UIKit-view placeholder is documented for `drawingGroup()` and the shader effects only, and nothing on
+    Home's picture uses either; `compositingGroup()`, `mask` and `blendMode` act on whole layers. No fallback built; P3's step A3
+    looks. If it fails: the plan's first fallback (edge and rim in the Metal pass, the layer between the mask and the recess), not
+    the second, because the recess shadow (up to 0.39 alpha within 8 pt of the insets) must stay over the figure.
+    [research/2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md).
+  - **Version 5 deformations on the mesh** (after merging the drop-in readiness lane, `1f5319ed`): `FigureMesh` displaces a
+    deformed part's rest points before skinning them, with the strips' function (`FigureSkin.deform(_:_:displacedBy:)`); a deformed
+    rigid part is drawn from a lattice over its box and 24 px past it (`FigureMesh.Lattice`, as the strips' rigid lattice), and the
+    draw list draws it as a triangle list. `MeshDeformTests` (3) on the fixture's `v5_deform`: the lab's deformed meshes within
+    0.0007 px, the Metal path's mesh within 2.79 px of the `Canvas` path's strips (1,855 points; the strips' tolerance is 3 px), the
+    far hand on its lattice. A frame without a deformation is placed as before, bit for bit (the mesh goldens unchanged).
+  - **Merged with the drop-in readiness lane** (`1f5319ed`): the Metal path follows the postures manifest and a posture change's
+    blend (`FigureRendition.of(blend:)`, `FigureRigFrame.meshFrame()`; no frame holds inside a change); `RigPoseSource`'s new
+    `movingFrame` and `drawFrame` are generic like the rest; the app probe's `release-poses` digests still match.
+  - **Validation (Linux):** `run.sh` 2,803 tests in 417 suites, exit 0, no failure; `app-typecheck/run-all.sh` status 0 (App and
+    Widget in four configurations with SIL, SceneRendering with full bodies, through SIL and its tests, 0 errors, 0 warnings; only
+    the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed. **Needs the Mac or a phone:** the
+    P3 checklist (the close-out round, the pixel comparison, Home in the Simulator for risk 1; on a phone the frame log, Animation
+    Hitches, Time Profiler with the signposts, Metal System Trace, Power Profiler, the panel's rate, the video and the knees).
+- **Apple acute-gap preregistration: the lab defect, then Stage A and its Linux preview (3 November 2026;
+  [the preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md), approved by Roger that day with every section 13
+  answer as recommended; section 12 item 2). Nothing is adopted: adoption is Roger's decision after the Mac run of the three seed
+  sets (an engine output change: ModelEngine 2.20.0, new Apple fingerprints, spec 7.1 and the Methods copy).**
+  - **Lab defect fixed in its own commit.** `CUSUMVariant` (table H's "current" row, said to equal the engine bit for bit) and
+    `DayTrace.isOverThreshold` judged a night whose only R0 label is CLOCK_SHIFT against h × 1.5, where the engine has used 1.25
+    since phase 7 Task 15. Both now take the engine's multiplier (`DayTrace.contextThresholdMultiplier`: the largest of the
+    night's R0 labels' `EngineParameters.Labels` multipliers, 1 without one; a hand-built R0 night without a named label keeps
+    1.5), and `AcuteGapDiagnostics.contextMultiplier` reads the same property. What reads them can move on runs with a
+    CLOCK_SHIFT-only night: table H, the bundles, T33d's AL rows, the null run's over-threshold counts and the ARL0 diagnostic.
+    Recorded sections of `docs/replay-results.md` stay as recorded; the next official replay section (42) carries the note.
+  - **Before and after (Linux):** `--preset smoke` and `--comparators --preset smoke` byte-identical (the smoke users have no
+    CLOCK_SHIFT-only night that moves a red or an over-threshold night); `--acute-gap --preset smoke` differs only in its note
+    AG10, which said the two "still use 1.5". `run.sh --filter EngineReplayLabTests`: 241 tests in 53 suites passed before and
+    after (`AcuteGapDiagnosticsTests.clockShiftMultiplier` now expects `CUSUMVariant` to confirm on the CLOCK_SHIFT night).
+  - **Stage A, the engine's parts (lab tunings; production unchanged bit for bit).** `AcuteTuning.apple: AppleAcuteParts`
+    (default `.production`, every part off), read only when `profile.nightSource == .appleWatch` (`applying(to:)`), so a
+    WHOOP-format profile ignores them (H1). The route (`AppleAcuteRoute`, stateless: M_t = the median sleeping RHR of rows
+    t−63…t−7 that are detector-eligible, carry an RHR and are clear of the baseline's exclusions as relabelled at night t, at
+    least 14; a row is elevated at RHR ≥ M_r + δ; the red fires once, on the night a run of 3 calendar-consecutive elevated rows
+    is reached) either replaces the confirmation's red (C1) or adds to it (C2), and its red resets the CUSUM like any red; the
+    co-gate (C3) opens a confirmation when the confirming row and the two before are elevated; C4a counts skin temperature on
+    R4 hot nights and C4b reads the two-night merged respiratory-rate z, with their own memory (`AppleGateMemory`, an optional
+    snapshot field that production never writes); C5 (`BaselineScale.fallbackWindowStart`) gives every acute channel rows
+    t−35…t−7 when t−21…t−7 holds fewer than 10 valid nights, in step 3 and in the calibration residuals alike; C6 takes 1.25 on
+    every R0 night; m scales each calibrated h on Apple only. Constants: `EngineParameters.AppleAcuteGap`.
+  - **Where the document leaves a detail open, the code reads it so (documented in the code; no grid, threshold, seed or rule
+    changed):** under C1 a confirmation with the gate open is neither red nor withheld (no reset), one with the gate shut is
+    still marked withheld; a route red clears that night's withheld mark (red and withheld stay exclusive); the route window
+    starts no earlier than row 0 and, per the document's parenthesis, the latest hardware change; C5's window starts no earlier
+    than row 0 and the luteal window still comes first; C4b's "night before" is row t − 1 (rows are calendar days); in the tie
+    rule a combination ranks after C1 (the document ranks only C4…C1); a combination family qualifies by having a feasible cell
+    gaining 2.0 points, and its component is the family's cell selected by the rule (for C2 or C3, the rule over both); (c)
+    applies R-P7-I20's same-sex WHOOP exception to all three items, with the same people's C0 WHOOP-format null run; the holdout
+    and fresh presets run C0 and the selected cell (the cells the confirmation compares), and do not run at all when the tuning
+    seeds select none (the seeds stay unread); the robustness rows run only for a cell that passes the selection and the
+    minimum gain. One departure from the letter, needed for the approved R-a′: section 5 says "no new data variant", written
+    when V7ar was the plan; R-a′ (V1a with wear not forced) runs V1a's data variant on V1a's person built with `forcedWear`
+    false (`RealismModel.apply`, as V7ar is V7a's), so it adds no data-variant case and no random stream.
+  - **Stage A, the lab.** `AppleAcuteGapCell` (C0 and the 20 cells with ids such as `C2-d6-m1.25`; C7 has no cell),
+    `AppleAcuteGapGrid` (per user and cell the engine on `.appleNull` and `.appleAcute`, and on `.null` and `.acute` for S2; the
+    combination step's cells; the robustness rows R-a′ and R-b for C0 and the selected cell) and `AppleAcuteGapSelection` (the
+    checks (a)–(e), the selection and its tie rules, the minimum gain, the combination step, the confirmation, R-a′). Section 42
+    (`ReplayReport.Section.appleAcuteGapGrid`, `-Holdout`, `-Fresh`; markers `replay-results-apple-acute-gap-grid`, `-holdout`,
+    `-fresh`; prefixes 42., 42h., 42f.): tables AA1 (every metric of section 7 per cell, with the paired gains and McNemar's
+    exact p), AA2 (the checks), AA3 (by sex, R-P7-I20), AA4 (by Apple Watch class), AA5 (38.AC4's look-alikes), AA6 (each
+    family interpolated at C0's rate), AA7 (the combination step), AA8 (the decision and a `Selected cell id` line), AA9 (the
+    robustness rows), AA10 (notes, including step 0's). CLI: `--apple-acute-gap --preset full|holdout|apple-gap-fresh|smoke`; the
+    confirmation presets read the selected id from the `--output` file's tuning section, or `--selected <id>`.
+  - **Checks:** S1, the three smoke reports byte-identical between step 0 and Stage A (and the plain one to the original); S2,
+    0 of 4,800 WHOOP-format runs of the 20 cells differ from C0's in the preview (and none in `AppleAcuteGapGridTests`); S3, every
+    fingerprint and golden test unchanged (`run.sh` green); S4, parallel equals sequential (`AppleAcuteGapGridTests.runs`); S0, C0
+    gives the recorded 1.73 red events and 247 of 574 clusters (and the Mac's official section 40 the same for P-Apple).
+    New tests: `AppleAcutePartsTests` (ModelEngine, 10: each part on hand-built rows, the route's and co-gate's rules, the gate
+    memory, the fallback window, C1 and C2 through the engine, C6 and m on Apple only, a WHOOP profile untouched, incremental =
+    full) and `AppleAcuteGapGridTests` (replay lab, 9: the registered grid, ids, the decision rule on hand-built tallies, the
+    engine's C4 cells against `CUSUMVariant` offline, S2, S4, R-a′'s person); `AcuteTuningParityTests` also checks that a
+    production snapshot has no `appleGateMemory` key.
+  - **Validation (Linux):** `run.sh`: 2,755 tests in 405 suites, exit 0, no failure, on the Stage A commit; after merging the
+    work branch at `1f5319ed`, 2,808 tests in 416 suites, exit 0, no failure.
+  - **Linux preview (informal; `docs/replay-previews-linux.md`, "3 November 2026: the Apple acute-gap grid"; tuning seeds, 120
+    users, 298.7 person-years, 39 minutes):** **no change.** Seven cells are feasible; the best, C4b (the two-night
+    respiratory-rate gate), gains 0.3 points (249 against 247 of 574 clusters), under the 2.0-point minimum, so no family enters
+    the combination step, the robustness rows do not run, and the holdout and fresh presets read no seed (their sections say so;
+    the fresh seeds 20261102–04 stay unseen). The near miss is C1 at δ 5 bpm, the plain three-night rule in place of the
+    confirmation's red: 53.7% (308/574, +10.6 points) at 1.71 red events against 1.73, precision 39.2% against 35.1%, failing only
+    the binding drinking constraint (e): 1.47 drinking-window red events against C0's 0.60 (87% of its null red nights follow
+    drinking on 2+ nights; C0 35%). The additive families gain at m = 1 (C2 up to +18.1, C5 +11.8, C3–C6 +2.4 to +3.1) but spend
+    red events beyond C0's; at the larger m they are back within budget without the gain (C3, C4, C6) or still over (C2, C5). No
+    decision is close to a boundary, so the Mac is expected to agree; the decision is Roger's after it. A follow-up that keeps the
+    plain rule's reach without its drinking runs would be a new preregistration with new seeds.
+  - **Official run (Roger's Mac, once this lane is in the work branch; the confirmation presets read the tuning section's
+    selected cell from `docs/replay-results.md`, so the order matters):**
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset full            --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset holdout         --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --apple-acute-gap --preset apple-gap-fresh --output docs/replay-results.md
+    caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+    ```
+
+    Never for this work: a command that writes an existing section (37 by `--final`, 20.5 by the plain `--preset full`, 38 by
+    `--comparators`, 39 by `--acute-gap`; preregistration section 11).
+- **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
+  the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
+  [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
+  - **Clip format version 5 in Swift** (`3e100766`): `FigureClip` reads `deform` with the lab's checks (unknown parts, slots and
+    keys inside a deformation refused; a version 4 file using it refused; versions from 6 refused), `FigureActionPlayer` samples
+    and layers the shapes as the lab's `compose` (overlap by `DEFORM_BONE`; override scales below by 1 − w, additive adds), stills
+    carry them, and the strips follow the displaced rest points (a rigid part cut into tiles that reach 24 px past its box, so its
+    attachments stay covered). Goldens: two version 5 test clips and a `v5_deform` sequence; the lab's deformed meshes match within
+    0.0007 px (`DeformTests`); the 17 other sequences, 147 other stills and the director's runs are unchanged.
+  - **Postures by data** (`f87a1259`, `23855795`): the postures manifest (`examples/character-parts-lab/postures.json`, bundled by
+    `sync_clips.py` as `Resources/postures.json`, read by `FigurePostures`) says what each posture plays: the walk, the drawn pose,
+    or clips (enter, a held loop, exit, the still), the last on `FigureActionStage`'s new `posture` program. The bundled entries are
+    what the app played, so Release is unchanged: `app-probe`'s `release-poses` digests (14 cases: every posture's still and
+    moving frames, the walk on two bodies and slopes, the stretch and the walk after it, a change of body) equal those of the code
+    before (`tools/figure-rig/fixtures/release-poses.txt`, from `9028b540`, Linux), and `app-probe check` compares them. A figure
+    with art of its own is kept in the manifest but not drawn: FigureRig still draws the first PSD only.
+  - **Posture changes blend** (`23855795`; SceneRendering 3.4.0 → 3.5.0): the old posture is let go (a stage's exit plays until the
+    figure stands), then the skeletons are mixed over `Handover.blend` with `Handover.ease` (`FigureRigFrame.blended`, the drawn
+    pose as a skeleton, `FigureRigFrame.drawn`). Across walk, reading and walk the drawn hip's largest step in a frame falls from
+    45.9 to 13.2 PSD px (the walk's own: 12.8). No recorded decision asks for a cut (D-UI-16, the handoff); a change into or out of
+    the stretch after a focus session still cuts. `Handover.find` (about 860 player steps) now runs off the main thread on a walk's
+    first moving frame and is kept; the frames are the same either way (`app-probe check`, `RigPoseSourcePostureTests`).
+  - **One-command intake** (this commit): `python3 -I tools/figure-rig/intake.py DELIVERY` validates a delivery (clips through the
+    lab's `clip_check.js`, the app's versions, art through `extract_psd.py --check`, attachment names), copies it into the lab,
+    merges `postures.json`, regenerates the bundled clips and manifest, `FigureRigArt.swift`, `FigurePartArt.swift` with the part
+    images, and the lab goldens, runs `test_player.js` and the FigureRig tests, and prints the changed files; `--check` changes
+    nothing and fails on any drift (for CI). A postures-only dry run (reading as the sit chain) changed exactly the two manifest
+    files and was reverted.
+  - **Validation (Linux):** `run.sh` 2,759 tests in 408 suites, exit 0, no failure; `app-typecheck/run-all.sh` status 0;
+    `RigPoseSourcePostureTests`, `RigPoseSourceTests`, `RigPoseSourceStretchTests`, `FigureActionsRenderingTests` and
+    `SceneRenderingPackageTests` type-check clean with SceneRendering's sources (0 errors, 0 warnings); `app-probe/run.sh check`
+    all passed (no holes in the seams); `intake.py --check` clean (the lab's `test_player.js` 47 passed, every clip's lints clean,
+    the goldens regenerate as committed).
+  - **Needs the Mac or a phone:** the SceneRenderingTests above; the zero-warning app builds; the blend and the stage's frames
+    against macOS's libm (the digests are Linux's); on a phone, how a posture change looks and that the hand-over's background
+    task costs nothing visible.
+  - **Open for Roger:** turning on a posture's clips (a manifest change alters Release; sitting to read waits for the seated art
+    with the book); per-figure art tables in FigureRig so an age version is data alone (about 3–5 agent days and a Mac round).
+- **TS-5 follow-up: schemas for the backup's nested payloads (3 November 2026; the schemas README's next step; documents and
+  tests only: no encoder, stored byte, member, version or engine output changed).** Roger's answers of that day put these after
+  the acute-gap work; they were done in a parallel lane, with the two fixes below. The backup envelope's schema stops at its
+  base64 members; two of them now have schemas of their own, each definition validated against the production writer:
+  - **[observation-payloads.schema.json](schemas/observation-payloads.schema.json)** (`urn:longroad:schema:observation-payloads:5`):
+    the JSON inside `observations[].payload`, one definition per kind (cycle, sleep, recovery, workout, whoopWorkout, appleDaily,
+    appleNight; `#/$defs/<kind>`, the root accepting any). Written by `VitalsStore`'s plain `JSONEncoder`: **dates in seconds
+    since 2001**, member order unspecified, no non-finite number (the encoder refuses one, so it is never stored). Every member
+    has its time frame, unit and statistic; closed sets `ScoreState`, `WorkoutSource`, `WorkoutActivityKind`. The cycle, sleep
+    and recovery kinds also hold the records `AppleNightAssembler` builds from an Apple Watch night (ids `aw-…`, a recovery's
+    `hrvSDNN` for an SDNN-only Watch); `workout` is described though no build stores one.
+  - **[app-group-values.schema.json](schemas/app-group-values.schema.json)** (`urn:longroad:schema:app-group-values:5`): the five
+    App Group values `appState` carries as bytes, one definition per member. profileSettings (sorted-keys `JSONEncoder`, **dates
+    since 2001**), preferences and notificationReadiness (no dates), experimentLifecycle and forecastCalibration (`CanonicalJSON`,
+    **dates since 1970**); the seed stays text in the envelope. Members a later writer added are optional (so older values
+    validate); one legacy member, the forecast's `e0` that writers before SceneEngine 3.4.0 wrote, is listed as optional and
+    ignored on read.
+  - **Samples** (`docs/schemas/examples/`): one payload per stored kind and one App Group value per member as this version
+    writes them, the older shapes of the Apple day (before phase 4) and the Apple night (before HK-4), and profile settings
+    before phase 4 (constructed: no such bytes were kept). The App Group values the app really wrote on 24 September 2026 are
+    the golden vector's, inside `backup.schemaVersion-4.json`, and are validated too. The `CanonicalJSON` samples are their
+    writer's exact bytes; the others are the writers' JSON value (sorted keys for a stable file).
+  - **Tests.** Linux and Mac: `ObservationPayloadSchemaTests` (StorageTests, 8: representative records through the store's coder
+    validate against their kind and only their kind; with the samples they reach every member and closed-set value; the enums;
+    samples decode to their records and round-trip; dates since 2001; the store's coder refuses NaN; 10 breaking changes
+    rejected), `AppGroupValueSchemaTests` (StorageTests, 5: the schema names the envelope's App Group members; the golden and
+    current values validate; readiness lists sorted and unique; 10 breaking changes rejected), `ExperimentLifecycleSchemaTests`
+    (ExperimentTests, 3) and `ForecastCalibrationSchemaTests` (SceneEngineTests, 3): the production coder's output validates and
+    covers its definition, the enums or members match, the sample is the coder's exact bytes, the 24 September 2026 value
+    decodes. Mac only, type-checked on Linux against the stubs: `ObservationPayloadStoreTests` (StorageTests, 2: what a real store
+    writes through `ingest` and `exportEnvelope` validates, decodes and equals the coder's value; every sample survives an
+    import and export verbatim) and `AppStateBackupSchemaTests` (AppCoreTests, 4: all five values through their production
+    writers and `AppStateBackup.capture` validate and cover the schema; `NightSource`, `NotificationLayer`,
+    `NotificationChoice` and the rhythm tiers; the sorted-keys samples are the writers' exact bytes; every sample and the golden
+    values restore through `AppStateBackup.restore`). The Linux manifest compiles the three new Linux StorageTests files.
+  - **Not covered yet:** the event details (about forty kinds, each with its writer's coder), the position ladder, scene
+    snapshots, focus segments and cost, experiment units; the event details are the next step.
+  - **Validation (Linux, with the two fixes below):** `run.sh` 2,758 tests in 408 suites, exit 0, no failure (24 new tests in 5
+    new suites); `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0
+    warnings; only the 6 known Linux-only UITests errors). Against its stubs, with TestSupport built and Storage, AppCore and
+    HealthKitSource rebuilt with `-enable-testing`, all of `StorageTests/Schemas/` with the golden vectors and all of
+    AppCoreTests type-check with 0 errors and 0 warnings (AppCopyLanguageTests left out: it needs `SubtitleWidth`, which the
+    stubs' CoreText cannot build, the known gap); an injected error is reported.
+  - **Needs the Mac:** `ObservationPayloadStoreTests` (2), `AppStateBackupSchemaTests` (4) and `WellnessExportImportGuardTests`
+    (3) have only been type-checked; the full StorageTests, AppCoreTests, ExperimentTests and SceneEngineTests suites with the
+    new files.
+- **TS-5's two export fixes (3 November 2026; Roger's answers of that day: "fix the two latent export defects ... no format
+  change"; no format, member, version or engine output changed).** Findings 2 and 3 of "TS-5, the export and backup schemas" below.
+  - **Finding 2, the import guard (AppCore).** `BackupImport.run` refused a wellness export only by the exact marker
+    `wellness-export-v1`, so a file of a later format version with a new marker would have been imported as a backup. It now
+    refuses every envelope whose `engineVersion` starts with `wellness-export-` (`WellnessExportFile.envelopeMarkerPrefix`) and
+    every envelope carrying a `wellnessExport` event (`WellnessExportFile.isAnyWellnessExport`), with the same
+    `WellnessExportFile.NotABackup` and so the same "not a backup" message (`BackupFailure.notABackup`). Safe: a backup's marker is
+    a ModelEngine version or empty, and nothing writes a `wellnessExport` event into the store (the kind exists only inside the
+    export's own envelope). `WellnessExportFile.decode` still reads only version 1's marker, so a later file is refused, never
+    misread. Test: `WellnessExportImportGuardTests` (AppCoreTests, Mac only, 3 tests: the predicate for v1, v2, v10, the bare
+    prefix, an unknown marker with the event, backups; the import of three such envelopes throws `NotABackup` with nothing
+    written, the history marker kept and no state adopted; a backup still imports).
+  - **Finding 3, non-finite values (Insights).** The wellness export is `CanonicalJSON`, whose encoder throws on NaN and ±∞, and
+    `WellnessExportBuilder` passed them on, so one such value stopped the whole export. Now a non-finite daily value is a missing
+    day in the monthly summaries, as in the CSV (not counted in `validDays`, not summarized); a statistic that still comes out
+    non-finite (the median or a quartile overflowing from finite values near the largest double) is absent; a trend statement
+    with a non-finite change or interval end is left out (the schema requires both as numbers); a non-finite coverage leaves the
+    metric out of the map (the builder's coverage is a count ratio, so this guard is defensive). The schema's descriptions say
+    so; its members, `$id` and version are unchanged. Tests: `WellnessExportNonFiniteTests` (InsightsTests, Linux and Mac, 5 tests:
+    `CanonicalJSON` refuses each value; a NaN, +∞ and −∞ in daily values for every audience give the months and the CSV of the
+    same days without a value and an export that encodes and validates; an overflowing median and overflowing quartiles are
+    absent; non-finite trend statements are left out, the note on trends with them; non-finite coverage is left out).
+  - **Exports of finite inputs are byte for byte unchanged, so Insights stays 1.3.0.** Recorded check on Linux: a throwaway probe
+    (not committed) built 186 exports from finite inputs (the fixtures for every audience with and without trends, pauses and body
+    age turned off, and 60 seeded random input sets per audience over 20–400 days: every night metric, Apple days, VO2 max with
+    heat-excluded samples, heart rate recovery, SRI and body age weeks, tagged and paused ranges, device changes, both night
+    sources, random trends) and wrote their `CanonicalJSON` and CSV: 4,446,692 bytes, SHA-256
+    `f51d9048db001e2fb837c94ffc483f52bac8a5803bcd85f232ae533ff078635e` with the builder before and after the change. An export
+    whose finite inputs overflowed a statistic failed before and now succeeds; nothing that was written before changes.
+  - **Found, not changed:** a NaN daily value stops the series builder itself before the export sees it, wherever a band or an
+    uncertainty becomes a `ClosedRange` with a NaN bound (`BandCalculator.rollingMedianIQR28` for the Apple day metrics, the
+    VO2 max sample's ± SD, `rollingMedian8Weeks` once a window is full): a trap, on the charts as in the export. Not reachable
+    from stored data today (the store's `JSONEncoder` and `CanonicalJSON` refuse non-finite values, so no observation or event
+    holds one); the tests inject theirs where no band is drawn from the value (heart rate recovery, SRI, body age).
+- **UI defects that need no taste call (3 November 2026; Roger's approval of the same day: "Claude takes the fixes that need no
+  taste call … layout defects such as 'Readin / g', Bold Text and the 11 pt minimum"; copy, button style, colours, type and art
+  stay Roger's).** Each claim of the UI review was checked in code before any change; the design system (tokens, text styles,
+  cards) is unchanged.
+  - **Words broken mid-word.** In the walk-rhythm rows (`App/Settings/RhythmSettingsScreen.swift:190–204`) and the "Night data"
+    row (`App/Settings/NightSourceRow.swift:55, 70`) the name sat at the same layout priority as the dotted leader, which
+    stretches without limit, so the two split what the stepper or the choices left and the name got about half: "Readin / g",
+    "Walk / break", "走动 / 段", "Night / data", "夜间 / 数据" at the default size. The name now ranks between the control (1) and
+    the leader (0), `RuledRow`'s existing rule (`nameLayoutPriority`, 0.5); in the rhythm row the minutes never wrap
+    (`fixedSize`) and a changed row's "Default 50" goes under the name when both do not fit (`LabelStampLayout`,
+    `RhythmSettingsScreen.swift:227–266`; a row at its default is laid out as before). No other mid-word break was found in the
+    46 screenshots looked at (every settings, onboarding, detail, sheet and Home state in English or Chinese or both; "short- /
+    term" breaks at its hyphen, Chinese verdicts such as "正在取回你的历史 / 数据" between words).
+  - **The focus session's entry below the fold.** Under the 428-pt picture and the verdict, the session entry's timer shape sat
+    under the actions strip on a 402 × 874 pt screen, with scroll indicators hidden (`focus_*`, `segmentRating_*`). When the entry
+    comes up (a session starts, or Home opens on one) and when its stretch changes, Home now scrolls the entry's foot just above
+    the footer (`App/Home/HomePage.swift:96–120, 202, 368–370`; anchor `home.session`), the way opening Notes scrolls the verdict
+    up (mock D): no card moves, nothing is resized, and where everything fits nothing scrolls. About 70 pt of sky goes above the
+    fold on a 6.1–6.3" iPhone. The locked Home's session card (`LockedHomePage`) is unchanged.
+  - **The alert card that pushes the picture down** (`landingAcute_*`) and **the two card insets** (Settings, onboarding and the
+    paywall at 16–386 pt with the icon inside the card; detail, check-in and session-end sheets at 56–386 pt with the icon on the
+    sheet) need Roger's call: questions 1 and 3 below. The yellow-pad README names both inset values, each for its own context
+    (Home cards 16–386, detail cards 56–386), and no record says which one Settings takes.
+  - **Bold Text.** `NotebookFont` picks faces by PostScript name, which the system never makes heavier, and nothing read
+    `legibilityWeight` (verified). Now `notebookText` and a new `notebookFont(_:)` read the role for the environment's weight
+    (`Shared/Notebook/NotebookTextStyle.swift:216–264`, `NotebookFont.role(for:_:)` and the task-local `boldText` at
+    `Shared/Notebook/NotebookFont.swift:43–56`): Alegreya Sans Regular → Medium, Reddit Mono Light → Regular
+    (`Face.bolder`, `NotebookFont.swift:211–228`); the faces with no heavier bundled sibling stay as they are (question 4). Every
+    `.font(NotebookFont.…)` in App, Shared and Widget became `.notebookFont(…)`, the Live Activity's weather word included, except
+    two words interpolated into a sentence that must stay `Text` (Medium, unaffected). D-UI-10 records the mapping.
+  - **Text below 11 pt.** The time stamps and page numbers were 10.5 pt (`NotebookFont.stamp`), now 11
+    (`NotebookFont.swift:201`); every other role was already 11 or more. Recorded in D-UI-10.
+  - **Plurals.** Verified: "1 stretches" does not occur. `SessionFactsRow.swift:133` already says "One stretch" / "一段" for one,
+    and every other count before a plural noun in the catalog is an engine constant of 2 or more (the 28-night chart's count is
+    one point per night, always 28). Nothing needed a plural form; a guard keeps it so (below), and the catalog checks
+    (`StringCatalogFile.stringUnit(of:)`, `XcodeCatalogTests`, `tools/strings.py`) now read a value with plural forms by its
+    `other` form, so the first plural variation does not break them.
+  - **Charts that say what they show.** Each detail chart kept its label (what it is) and gained a VoiceOver value in its own
+    numbers (`App/Home/Detail/DetailCharts.swift:40, 220, 307, 467`, each built in its `spokenValue` just below): the slope's
+    7-night line from its first to its last night ("7-night average: 44 ms on Oct 5, 46 ms on Nov 1"), the weekly body age from
+    its first to its last week with the age the dashed line marks, today's steps and where today's pace leads by bedtime, and
+    the forecast strip's stretches as Home words them ("Clear until 8:11 PM, cloudy until 2:01 AM, …",
+    `ReadoutText.weatherUntil` joined by `scene.summary.join.spoken`). Five new catalog keys (`detail.slope.chart.a11yValue`, `detail.bodyAge.chart.a11yValue` and
+    `.age`, `detail.road.chart.a11yValue` and `.pace`), plain words in both languages. No `AXChartDescriptor` (Audio Graphs):
+    its Swift 6 isolation cannot be checked on Linux, and the values cover what VoiceOver needs first.
+  - **Guards.** `UITests/LayoutDefectTests.swift` (Mac): in en and zh-Hans at the default size, every walk-rhythm row's name and
+    minutes (`settings.rhythm.rowLabel`) and the "Night data" name (`settings.nightSource.title`) are less than 0.75 of the
+    height of a 44-pt neighbour (a stepper key, `settings.rhythm.stepperKey`; a choice), i.e. one line (the 2 November
+    layout's two-line names, about 40 pt, would fail it); and in a focus session the session entry ends above the actions
+    strip. On Linux:
+    `NotebookTextStyleTests.rolesAreAtLeastElevenPoints` (every role ≥ 11 pt) and `.boldTextReachesTheFaces`;
+    `DynamicTypeSourceGuardTests` allows `.font(NotebookFont.` only in the two files above; `CatalogCountNounTests`: every English
+    count before a plural noun has plural forms or a listed reason it is never 1, and the list has no dead entries.
+  - **Validation (Linux):** `tools/linux-check/run.sh` 2,738 tests in 404 suites, exit 0, no failure;
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only
+    the 6 known Linux-only UITests errors, none in `LayoutDefectTests`; new stubs: SwiftUI's `LegibilityWeight` and
+    `legibilityWeight`, XCTest's `XCTAssertLessThan`); `tools/strings.py check` and `selftest` pass.
+  - **Needs the Mac:** the build and zero warnings for the new `@TaskLocal` and the modifiers; `LayoutDefectTests`; the audit
+    (`testWalkRhythm`, `testSettings`, `testFocus`). **Screenshots that should change** in the next round: `settings-rhythm_*`
+    (every name on one line), `settings_*` and `settings-purchase_*` ("Night data" on one line), `focus_*` and `segmentRating_*`
+    (the session entry whole above the strip, the date and the top of the sky scrolled up); every shot with a time stamp or
+    page number shows it 0.5 pt larger (detail and sheet headers, onboarding "Page N", "From Health", check-in, session end,
+    paywall, Methods' § numbers). Bold Text, the chart values and the Live Activity are checked on a device (VoiceOver,
+    Settings › Accessibility › Bold Text).
+  - **Questions for Roger** (unanswered ones follow the recommendation):
+    1. The strain-alert card sits above the picture and pushes it down until only the figure's head shows above the strip
+       (`landingAcute_*`). (a) Lay the card over the picture, under the header, as the mock did ("an index card laid on the
+       page: read it, answer, and it's gone"; an earlier review moved it inline because, laid over the whole page, it covered
+       the header's Settings key and date); (b) put it under the picture; (c) leave it. **Recommend (a).**
+    2. Focus: Home now scrolls the session entry into view, about 70 pt of sky going above the fold. The alternative is a
+       shorter picture during a session. **Recommend keeping the scroll.**
+    3. Card insets: keep the two, as a rule (a card that holds its own icons, on Home, Settings, onboarding and the paywall:
+       16–386 pt; a sheet whose icon sits on the sheet, the detail, check-in and session-end sheets: 56–386 pt), or move one
+       side to the other's. **Recommend keeping two, recorded as that rule.**
+    4. Bold Text reaches the Regular and Light faces only. Bundling Alegreya Sans Bold, Alegreya Sans SC Bold and Reddit Mono
+       Medium (the same OFL families) would make titles, labels, buttons and values heavier too. **Recommend adding them before
+       launch.**
+    5. Left as found, each a taste or art call: copy (the placeholder verdicts, "Sat 95 min, HR a bit high", "How do you feel?"
+       twice on the alert); the primary buttons' weight on the paywall and in onboarding; the Settings root's "‹ Home" against
+       the sheets' ×; the hat and backpack still on the rating and walk icons; the app icon's dark, clear and tinted versions;
+       the forecast to the minute ("Clear until 2:44 PM"); body age's "older than your peers" wording; the sketch figure across
+       the margin rule; the pencil ring crossing "Steady" on the slope page; Alegreya's old-style numerals inside Chinese text;
+       dark mode turning a clear midday sky to dusk; the system date picker on the WHOOP device-changes page. **Recommend
+       one batch** for copy, the primary button and the ring, the rest with the illustrator's art.
+- **Official TS-6 realism runs on Roger's Mac (`bb81c6f6`, 2 November 2026, the Mac round session through Remote Control, after
+  the close-out on `421da007`).** `EngineReplayCLI --realism` with the presets apple, apple-holdout, full and holdout wrote
+  sections 40a, 40ah, 40 and 40h of `docs/replay-results.md` (183, 183, 430 and 431 s). At the digits shown they equal the Linux
+  preview: Apple Watch V1a (persistent wear) detects 38.2 % (219/574) of infection clusters against production's 43.0 % (247/574)
+  on the tuning seeds and 38.5 % (223/579) against 46.6 % (270/579) on the holdout seeds, with 1.45 (1.59) red events per active
+  person-year against 1.73 (1.78); WHOOP V7 62.2 % against 67.9 %, V7r (real wear) 56.8 %; every row within every 37.Ω budget.
+  The gate's dumps on macOS reproduce the realism record: production misses most targets (as TS-6 found), V7 is inside on every
+  tested target and guard, V7a is outside on T4.1a (wrist temperature within-person SD 0.541) and T4.2a (lag-1 0.158), so V7ar
+  stays unrun. Readings only (preregistration section 9); nothing is adopted. The run predates the CLOCK_SHIFT lab fix (acute-gap lane):
+  tallies that read `DayTrace.isOverThreshold` (e.g. `NullTally`, `UserOutcome`) may differ by a night on a few runs, and the
+  next official replay says which rows moved.
+- **lr-inspect section 16, "Unlabelled level shifts in shadow (RD-2)" (3 November 2026; Roger's answer of the same day: RD-2
+  stays in shadow, read it on a copy of his store).** `InspectCore.LevelShiftShadowSection`. Shadow only: no engine output,
+  version (ModelEngine 2.19.0) or fingerprint changed, no RD-2 setting changed, nothing stored or shown in the app.
+  - **What it runs.** `LevelShiftShadow.run(rows:labels:)` with the declared settings over section 3's rows, with the labels the
+    engine had on each night from section 3's replay (`DailyEngineOutput.labels`: the row's labels, R1's same-night EXOGENOUS,
+    relabels known by then; the replay lab reads the same through `DayTrace.labels`), so the clean nights and the restarts
+    (hardware change, HRV construct switch, more than 60 rows without a clean night) are the design note's. Nothing is replayed
+    again. Without a profile (no replay) it says it is skipped, as section 3 does.
+  - **What it prints**, no physiological value (dates, counts, directions, sizes in SDs, p): a "how to read it" line (an alarm is a
+    shadow, nothing changed for the person; the lab's null rate is about one alarm per person-year, so one alarm alone is not a
+    finding); the settings; per series (sleeping RHR; the HRV the slope reads, with its ln RMSSD / ln SDNN nights) the rows, the
+    clean nights used (in warm-ups, while running), the nights not used by reason (no value, not scored or calibrating, a skipped
+    label with the labels), the restarts with date and reason, the running rows with alarms per year of running rows (the lab's
+    measure), and a warm-up still in progress; a table of alarms (series, night fired with its row, direction, change start and
+    the nights since, size in SD, p) with production beside each: the tier on the alarm night, its changes in the 56 nights after
+    (nights without a tier skipped, as section 3), the long-term layer's reports on the same feature from the change start to the
+    alarm and in those 56 nights ("not read" for ln SDNN); and production's tier changes per 56 nights over the whole store, for
+    comparison.
+  - **Tests** (`LevelShiftShadowSectionTests`, 6, Mac only): an empty store and a store without a replay; too few clean nights (an
+    SDNN-only Watch, a hardware change, the engine's TRAVEL labels, an unscored and a calibrating night: both series still warming
+    up, the counts by reason); restart reasons (a 70-row gap, a switch from ln RMSSD to ln SDNN); a hand-built +4 bpm step through
+    a real `EngineRunner` replay that raises exactly one alarm, equal to `LevelShiftShadow.run` with the engine's labels, with the
+    tier and long-term columns from the same replay and no physiological value in the text; production beside two alarms (RHR and
+    ln SDNN) with hand-made tiers and long-term reports, a store that ends sooner; determinism (two evaluations, two texts, the
+    incremental `Tracker`). `CycleTemperatureShadowSectionTests` no longer assumes section 15 is the last. The six also ran green
+    on Linux in a throwaway probe (the section with `InspectFormat` and `MarkdownTable` over stubbed `InspectAnalysis` and
+    `EngineReplaySection`, real ModelEngine and AgeEngine, the empty-store test without `InspectDataset`), deleted afterwards.
+  - **Validation (Linux):** `tools/linux-check/run.sh` green, 2734 tests in 403 suites (InspectCore is not in it). InspectCore
+    with full bodies and InspectCoreTests type-check with 0 errors and 0 warnings against the stub SDKs (`app-typecheck`'s
+    `build-real.sh` and `build-sys.sh` modules, plus CalibrationTrial and ForecastScoring, API only); InspectCore is not in
+    `app-typecheck/run-all.sh`, so this was a one-off. **Needs the Mac:** the six tests and the rest of InspectCoreTests in the
+    next Mac round, and section 16 on a copy of Roger's store (below).
+  - **To read it on a copy of Roger's store** (Mac, on `claude/sleepy-meitner-fcf9up` once this commit is there; the iPhone
+    connected to the Mac and unlocked, Longroad swiped away first). Step 1 needs Roger at the phone; steps 2–4 can also run from
+    the cloud session through his Remote Control environment. The full report holds health data: it stays on the Mac and is never
+    committed; section 16 alone prints no physiological value and can be pasted back.
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    tools/pull-device-store.sh -o ~/lr-store-rd2
+    swift run -c release lr-inspect ~/lr-store-rd2 --no-sweep > ~/lr-report-rd2.md
+    sed -n '/^## 16\. /,$p' ~/lr-report-rd2.md
+    rm -rf ~/lr-store-rd2 ~/lr-report-rd2.md
+    ```
+
+    (`--no-sweep` skips only section 6's slow forecast sweep; section 16 reads section 3's replay at the production calibration
+    budget. If the report head says the profile is missing, add `--sex male --age <years>`.) What to look at: alarms per year
+    of running rows for each series against the lab's null rate (0.88 sleeping RHR, 0.26 HRV per person-year on the Apple Watch
+    panel, Linux preview), whether an alarm lines up with something Roger knows (a new Watch not detected as one, a watchOS update,
+    an illness, a training block), and whether production's tier or long-term layer moved after it.
+- **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
+  - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
+    questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
+    in principle; fresh seeds 20261102–04; the lab's CLOCK_SHIFT defect fixed first, in its own commit). Stage A starts.
+  - TS-5: fix the two latent export defects (refuse every `wellness-export-` marker on import; drop non-finite values from the
+    wellness export's monthly summaries), no format change; schemas for the backup's nested payloads come after the acute-gap
+    work; what a doctor or coach receives from the wellness export is decided after launch.
+  - CY-1: keep the person's own amplitude for the fever guard (2.73–4 bpm) and the window scaled to the cycle length; find a
+    tester for device check 80; CY-2 waits for that data.
+  - RD-2: stays in shadow; add its lr-inspect section (16) and read it on a copy of Roger's store; a long-term HRV signal for
+    SDNN-only watches waits for that.
+  - UI and animation: merge `claude/animation-main` into this branch now and validate it with the next Mac round;
+    `claude/player-smooth` after a Mac round of its own. Claude takes the fixes that need no taste call (a static pose stops
+    redrawing, Low Power Mode and thermal state, the focus-end hand-over off the main thread, signposts and an on-device
+    measurement, layout defects such as "Readin / g", Bold Text and the 11 pt minimum, CI for the figure tests); copy, button
+    style and art stay Roger's.
+  - Decision 15 (export file protection) waits for device check 77; the TS-6 follow-ups (G1 retried with a larger
+    population; V7a's wrist temperature) wait; the working notes record that the cloud session may run Mac rounds through
+    Roger's Remote Control environment.
+  - A TestFlight pilot of the Beta build: Roger has two testers to start with, one man and one woman.
+  - Not decided, Roger is thinking: (A) the merge of this branch into `main`; (B) the EU in the first release (individual
+    trader: an address or P.O. Box on the EU product pages) or not.
+  - In the evening: Beta **1.0.0 (1446.2)**, archived from `1f5319ed` on Roger's Mac through Remote Control (release harness
+    clean, 0 warnings), was uploaded by Roger from Xcode's Organizer (Distribute App, TestFlight Internal Only) after the
+    command-line export failed with "Failed to find an account with App Store Connect access" (the background session could
+    not use Xcode's account token; the account itself was signed in). Lesson for the next upload: archive from the command
+    line into `~/Library/Developer/Xcode/Archives/`, then Roger clicks Distribute App; or authenticate `xcodebuild
+    -exportArchive` with an App Store Connect API key on the Mac. Roger also answered "行" to the efficiency lane's four
+    recommendations: 15 fps under Low Power Mode or `.serious` heat and the still at `.critical`; one phone session for P0 and
+    P3 together; a 1/32 s interval only if the phone shows 50 ms gaps; the Linux CI workflow on figure pushes.
+  - Later that day Roger decided (A): "做好直接合" — merge this branch into `main` once the work in progress (the lanes started
+    on 3 November) is merged here and a Mac round on the resulting head is green (CLAUDE.md's validation still applies; this
+    approval covers that merge, not later ones). He also asked for the newest Beta in TestFlight for himself
+    (roger1of1@outlook.com, internal group "myself"): `1.0.0 (1025.2)` from `a6fe3d91` is being archived and uploaded on his
+    Mac through Remote Control, Internal Only; a further upload follows the merge into `main`.
+  - Later the same day Roger set the priority: "现在主要是后端代码，动画播放器以及其他准备好，动画出来马上能无缝接上" (the backend,
+    the animation player and the rest ready, so that new animation drops in at once). `claude/player-smooth` was therefore
+    merged into this branch (`9028b540`) before a Mac round of its own, which cannot run (the close-out pushes its results to
+    the branch it validates, and this session pushes only its own branch); the next Mac round on this branch is its first.
+    Two lanes started: drop-in readiness (clip format 5 in Swift, postures chosen by data, posture blends, the focus-end
+    hand-over off the main thread, a one-command intake) and the GPU mesh's phase P2 (Metal and a display link behind a debug
+    switch; Release keeps `Canvas`).
+- **Roger's decision of 3 November 2026: publish 1.0 under his own name** (individual Apple Developer account; he lives in
+  Washington State, US). He weighed a single-member LLC (EU trader page shows the company's address instead of his, liability
+  kept apart from personal assets, a company seller name) against its cost and paperwork, and chose to start as an individual
+  and revisit "once it earns money". Consequences: the privacy policy names him as the controller (his name and a contact
+  email); for the EU Digital Services Act an individual trader must show an address (a P.O. Box is accepted), a phone number
+  and an email on the EU product pages, so either use a P.O. Box or leave the EU out of the first release (release doc section 8
+  item 10, `research/2026-11-01-eu-launch-regulatory.md`). An individual account can later move to an organization (Apple
+  Developer Support, with a D-U-N-S number and a company website).
+- **UI and animation branches reviewed against the work branch (2 November 2026; read-only, nothing merged or pushed).** The
+  figure animation lives on two tips, `claude/animation-main` (Mac round green on `720b0f4e`) and `claude/player-smooth` (32
+  commits beyond it: smoothness, key poses from a sketch, GPU mesh phase 1, widget animation research; no Mac round yet); every
+  other `claude/*` animation or UI branch is contained in one of them. A trial merge of both into `421da007` in a scratch
+  worktree (`2cdaa1b7`) had one code conflict, `Tests/StorageTests/VitalsStoreCompactionTests.swift` (both sides fixed the same
+  zero-budget compaction test; this branch's fix, validated on Xcode 26.3 and 27.1, was kept), plus screenshots and progress
+  text; on Linux it passed `run.sh` (2,751 tests in 406 suites, exit 0) and `app-typecheck/run-all.sh` (status 0). Two
+  independent read-only reviews (claims spot-checked against code and screenshots) judged both at "strong beta, not yet top
+  industry level": the animation core (`FigureRig`: fixed 240 Hz step, deterministic, versioned clips) matches Spine, Rive and
+  Live2D runtimes, but Release shows little motion (only the walk is rigged; reading is a still; posture changes cut), nothing
+  is measured on an iPhone, the renderer re-cuts strips on the main thread under a `TimelineView` clock (no display link or
+  GPU mesh yet), it redraws a static pose 30 times a second and ignores Low Power Mode and thermal state, and the art is
+  interim. The UI's concept, honesty about uncertainty and accessibility foundations lead the category, but art and icon are
+  unfinished, layout defects show at the default text size ("Readin / g" on the walk rhythm screen), the Home verdict copy is
+  still marked as placeholder (`ActionConstants+Copy.swift`), the forecast is shown more precisely than its own scorecard
+  supports, and VoiceOver, the largest text sizes and the Live Activity are unchecked on a phone. Merging either branch into
+  this one, or into `main`, is Roger's decision; the recommended order is `animation-main` first, `player-smooth` after its own
+  Mac round.
+- **Mac round on `421da007` (2 November 2026, `cc1ae389`, Roger's Mac via Remote Control: macOS 15.7.7, Xcode 26.3): all
+  green.** Started from the cloud session in Roger's Remote Control environment (he allowed it the same day). `swift test` with
+  `DV_SLOW_TESTS=1`: 4,642 tests in 715 suites, 0 failures (1 known issue, the intermittent ST-3 history string row); app and
+  widget built in Debug, Release, Internal and Beta with 0 warnings; release harness clean in all three release configurations;
+  71 UI tests, 0 failures (1 skipped); 155 screenshots brought back. It covers everything merged since `main` at `c3f54b8d`:
+  the Apple acute-gap diagnosis (section 39), the TS-6 realism variants (section 40), TS-5's schemas (the Mac-only
+  `BackupContainerSchemaTests` and `ExportFormatContractTests` ran here for the first time), CY-1 (lr-inspect section 15) and
+  RD-2 (section 41). Not a failure: the test log warns that two `try? #require` lines in
+  `Tests/EngineReplayLabTests/FinalReplayTests.swift` (phase 7, unchanged since) are redundant. The official `--realism` runs
+  and the gate dumps follow in the same Mac session.
+- **RD-2: an online changepoint detector for unlabelled level shifts, in shadow (2 November 2026; the research report's
+  recommendation 37, lane b; Apple first; no engine output change, nothing selected or adopted).** Level shifts nobody labels (a
+  new Watch of the same model, a watchOS change in HRV aggregation, a move, a medication, a lasting fitness change) leave the
+  lagged baseline (21 rows) and the band (28 rows) mixing two regimes, and only the long-term layer reports a lasting change; on
+  an SDNN-only Apple Watch ln SDNN reaches the band only, so nothing reports a lasting HRV change there.
+  - **Design note, every setting declared before any replay (`1d21d4bd`):**
+    [plans/2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md). Adams & MacKay's (2007) BOCPD with
+    a Normal-Gamma segment model (Student-t predictive) on sleeping RHR and the slope's nightly HRV (`swcHRV`: ln RMSSD, or ln SDNN),
+    clean nights only (detector-eligible, none of the baseline's excluded labels, not LUTEAL); constant hazard 1/180; a per-person
+    prior from 28 warm-up clean nights (median, 1.4826 × MAD with floors 1 bpm / 0.06 / 0.20, κ₀ 0.1, α₀ 2); at most 365
+    hypotheses (the oldest merges into the next and keeps its statistics, so a shorter series equals the untruncated recursion
+    bit for bit). Alarm: P(a change 14–56 nights ago) ≥ 0.5, ĉ with ≥ 7 clean nights after it, ≥ 14 clean nights in the 28 rows
+    before it, |Δ| ≥ 0.5 σ of those, held on 3 clean nights, one alarm per change. Restarts at a hardware change, an HRV
+    construct switch, and more than 60 rows without data. A promotion is lane (c): Roger's decision, a preregistration, a
+    ModelEngine bump. One clarification was added while writing the unit tests, before any replay: a later alarm needs its ĉ at
+    least 14 rows after the previous alarm's (a second hold on the same candidate does not fire again).
+  - **Code.** ModelEngine (pure, Linux): `OnlineChangepoint` (the recursion, log-space weights, truncation),
+    `LevelShiftShadow` (series, clean nights, warm-up, restarts, the alarm; `run(rows:labels:)` and the incremental `Tracker`),
+    `EngineParameters.LevelShift`; method `rd2-level-shift 1.0.0`. Nothing in the engine calls it; it is outside
+    `DailyEngineOutput` and `EngineSnapshot`. Replay lab: `ReadingShift` and `UserReplay.run(…, readingShift:)` (nil = bitwise the
+    existing runs), `LevelShiftInjection` (HRV −0.20, −0.10, +0.20 ln; RHR −3, −2, +3 bpm from night 420 + (11 × user index mod
+    84)), `LevelShiftEvaluation`, `LevelShiftTally`, `ReplayReport+LevelShift` (section **41**, markers `replay-results-rd2`; 40
+    goes to the TS-6 realism variants), `EngineReplayCLI --level-shift` (`--preset full|holdout|smoke`, `--whoop-only`).
+  - **Tests.** `LevelShiftShadowTests` (ModelEngine, 13): the Normal-Gamma update against Murphy's closed form and the predictive's
+    mass; normalised probabilities, no underflow on a far outlier, the cap; a clean 2-SD RHR step found once 15–30 nights after it
+    began, at the right night and size; no alarm on two years of stationary nights; 40% missing nights; a ten-night episode that
+    returns raises no RHR alarm, one that stays does; skipped labels; one alarm per change (seed 5's stationary ln RMSSD gives an
+    honest false alarm, reported once); the three restarts; truncation equal to the untruncated run on a 300-night series;
+    determinism (two runs, row by row against the whole run); the declared settings. `LevelShiftEvaluationTests` (lab, 2): the step
+    moves only its readings from its night by exactly its size and leaves the days before it bitwise the null run's; the counts'
+    consistency, parallel equal to sequential, the section's prefix. `ReplayReportTests` lists section 41.
+  - **Unchanged (S1):** the existing `--preset smoke` report is byte-identical before and after (`cmp`); no engine output,
+    version, fingerprint, scenario, random stream or existing section changed.
+  - **Validation (Linux):** `run.sh` 2,611 tests in 390 suites, exit 0, no failure (2,596 in 388 before, plus the 15 new). No
+    Mac-only code was touched (ModelEngine, the replay lab, its CLI and their tests), so the app type-check was not needed.
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: RD-2's changepoint shadow"; code `d8638ec6`; tuning seeds
+    only, holdout untouched; Apple Watch panel). Null alarms 0.88 (sleeping RHR) and 0.26 (HRV) per person-year (WHOOP-format 1.39 /
+    0.93); 1.43 for women who do not record their cycle (unlabelled luteal rise), 0.18 for those who do, men 1.19; drinking and
+    TRAINING nights are not over-represented in the alarms, so the likely sources are what the independent model leaves out (season,
+    slow wander, autocorrelation; not verified). Steps found within 120 nights (chance in brackets): HRV −0.20 ln 42% (2%), −0.10
+    22% (2%), +0.20 48% (5%); RHR −3 bpm 62% (13%), −2 46% (13%), +3 48% (14%); median delays 25–36 nights. Production's long-term
+    layer on the same runs: HRV −0.20 11%, and 0% on SDNN-only watches by construction (the detector 34% there); RHR −3 bpm 38%, the
+    detector first in 27 of 35 where both report it (28 against 45 nights). Meanwhile an HRV −0.20 step moves the tier on 6.4 of 56
+    nights per person (65% toward Care), and an unlabelled RHR +3 bpm step raises red nights from 26.7 to 44.2 per 100 people in 8
+    weeks. Not ready to change anything at about one false alarm per person-year; nothing is adopted.
+  - **Not done:** an lr-inspect section (16) over a copied store was skipped rather than rushed; it would show the alarm rate on
+    real nights (done on 3 November 2026 after Roger's approval, see "lr-inspect section 16" above). **Needs the Mac:** the official section 41 (`swift run -c release EngineReplayCLI --level-shift --preset full`),
+    which may differ from Linux in the last bits (libm, B3).
+  - **Questions for Roger** (recommendations): (1) keep RD-2 in shadow, no promotion now: yes, since its null alarm rate is about
+    one per person-year; (2) next, the lr-inspect section on a copy of Roger's own store, to see how often it fires on real Apple
+    nights: recommended; (3) the result strengthens CY-1 (unlabelled cycles drive the false alarms) and raises a lane (c) question,
+    giving SDNN-only watches a long-term HRV signal (ln SDNN into the long-term layer, or a promoted detector): recommended as a
+    preregistration draft only after (2).
+- **CY-1 in shadow: a temperature-anchored ovulation detector beside the calendar LUTEAL window (2 November 2026; the research
+  report's recommendation 31, lane b; shadow only: no engine output, version or fingerprint change, nothing stored).** Design
+  note: [plans/2026-11-02-cy1-temperature-ovulation-shadow.md](plans/2026-11-02-cy1-temperature-ovulation-shadow.md).
+  - **Production today, a correction to the report's wording:** the report describes `CycleModel`'s anchored window (the 13
+    nights before the predicted next period, R-P7-17), which was never adopted (R-P7-M12, M13). Production labels LUTEAL with the
+    legacy calendar (`MenstrualTuning.production = .legacy`: the second half of the cycle from the latest logged start, modulo the
+    profile's length). The shadow compares the temperature window with both.
+  - **The detector (`ModelEngine.TemperatureOvulationShadow`, `cy1-temperature-ovulation-shadow 1.0.0`).** Retrospective, per
+    completed cycle, on the nights the baseline would use, from data already stored (`FeatureRow.skinTemp`: Apple's sleeping wrist
+    temperature, or WHOOP's skin temperature; the sleeping RHR; the snapshot's cycle model). A step is a night that starts a run
+    of three temperature nights (within four) each at least 0.2 °C over the median of the cycle's earlier nights, holds until the
+    next period, and lies in cycle days 8–25 of a 28-night cycle scaled to the expected length (research CY-1; the scaling is a
+    design choice). The fever guard rejects a step when any three consecutive nights among the two before it and the three
+    confirming ones have a median sleeping RHR more than the expected luteal amplitude above the earlier nights': Jasinski et al.
+    2024's 2.73 bpm, the person's own amplitude when established and larger, never above NightSignal's +4 bpm. The person's cycle
+    RHR amplitude is the late-luteal bin (the last five nights) minus cycle days 3–7, pooled over the most recent cycles; three
+    cycles pooling to under 1.0 bpm fall back to "no offset" (a design choice between Jasinski's 0.28 bpm on the pill and 2.73
+    natural). Every constant names its source or says it is a design choice.
+  - **lr-inspect section 15, "Cycle temperature shift in shadow (CY-1)".** Per completed cycle: the window, the temperature nights,
+    the shift and its confirmation night, the step, production's and the anchored rule's first luteal night with the
+    disagreement, the LUTEAL labels that would be lost and gained, the guard's bound, the RHR amplitude; then the spreads, the
+    flipped labels on scored nights, the high phase, the amplitude with its fall-back state and days-since-menses curve, and a
+    counterfactual: section 3's replay against a second full replay with the temperature-anchored labels in the cycles with a
+    shift (tiers changed by pair, red days). Cycles without a shift keep their calendar labels. Section 14's test no longer assumes
+    it is the last section.
+  - **Lab check (`TemperatureOvulationLabTests`; no lab source, scenario, random stream or report section changed, so the
+    existing replay reports are untouched).** On Bull cycles with the lab's luteal ramp and quiet nights the shift was found in 241
+    of 275 ovulatory cycles (203 within two nights after ovulation) and in none of 19 anovulatory ones; an injected follicular
+    infection was never taken for the shift at 0.05–0.2 °C noise. On the lab's own 20 natural women (much noisier nights) the
+    guard costs about half the detections (WHOOP-format 168 of 419 found, 329 without the guard; Apple 116, 211 without, 107 not
+    judged), the median shift is one night after ovulation, and 3 of 204 infected cycles put the shift inside the infection. The
+    guard's bound is open question 1 of the note.
+  - **Tests.** Linux: `TemperatureOvulationShadowTests` (26, ModelEngine: the step and its four tests, the window for 21–45-night
+    cycles, short and long cycles, the fever guard and its bound, missing and sparse nights, input order, the amplitude and the
+    fall-back, the curve, stored rows against the legacy labels and the anchored rule, the counterfactual rows),
+    `TemperatureOvulationLabTests` (3). Mac only: `CycleTemperatureShadowSectionTests` (4, InspectCore), and the changed
+    `AppleNightShadowSectionTests.noNights`.
+  - **Validation (Linux):** `run.sh` 2,625 tests in 390 suites, exit 0, no failure (2,596 in 388 before, plus the 29 new), every
+    bitwise fingerprint and decision test unchanged; `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations
+    and the SIL checks, 0 errors, 0 warnings; only the 6 known Linux-only UITests errors); against its modules, InspectCore with
+    bodies and `InspectCoreTests` type-check clean, no warning; section 15's tests also ran green on Linux in a throwaway probe
+    (the section and its formatting helpers over stubbed report types, real `EngineRunner` replays). No lab source changed, so
+    the replay reports, `--preset smoke` included, are untouched by construction.
+  - **Device:** field validation item 80 (a naturally cycling tester with a wrist-temperature Watch and three logged cycles:
+    section 15 against Health's retrospective ovulation estimate, the guard's rejections against illness or drinking, the
+    amplitude and its state).
+  - **Open for Roger** (no decision needed now): the guard's bound, the respiratory-rate luteal rise against `PhaseOffsets`, the
+    female skin-temperature floor (0.3 °C) against the 0.2 °C shift, the window's scaling, as-of against retrospective labels,
+    and the fall-back line, all in the note's "Open calibration questions". Promotion is CY-2: Roger's decision, a preregistration,
+    a ModelEngine bump and new fingerprints.
+- **TS-5, the export and backup schemas (2 November 2026; the research report's recommendation 21, lane a: documents and tests
+  only, no encoder, member name, key order, date strategy, format version or engine output changed).** The remaining part of
+  TS-5 (its documentation part is in "HK-5, EV-4, EV-5 and the documentation part of TS-5" above):
+  [docs/schemas/](schemas/README.md) is a Longroad-owned, machine-checked contract for every file a person's data leaves the phone in.
+  - **Inventory.** JSON: the backup envelope (`ExportEnvelope`, the plaintext inside `Longroad-<date>.lrbackup`) and the wellness
+    export (`WellnessExportFile`, the one event of an envelope marked `wellness-export-v1`, same container). CSV: the wellness
+    export's daily table (its `csv` member) and, as an input, WHOOP's `journal_entries.csv`. Binary: the AES-GCM container
+    (`VitalsExport`, format byte 1). Text: the redacted diagnostics report (Markdown for a person, no schema by choice). Never
+    exported: the store, the MetricKit archive, the App Group keys `AppStateBackup` leaves out, the Keychain.
+  - **Documents.** `backup-envelope.schema.json` and `wellness-export.schema.json` (draft 2020-12, URN `$id`s with the version,
+    a description on every member stating time frame, unit and statistic after IEEE 1752.1's conventions, required members,
+    enums for every closed set, numeric types; objects closed with `additionalProperties: false`, on purpose: the readers ignore
+    unknown members, which is what gives forward compatibility, and the schema describes exactly what this version writes, so a
+    renamed, dropped or unplanned member fails a test); `wellness-export-csv.md` and `journal-entries-csv.md` (column
+    contracts); `README.md` (inventory, the container's byte layout, nesting, conventions, versions, the rules for changing a
+    format, the tests); `examples/` with one sample per format version written: the phase 1 and phase 4 golden vectors'
+    plaintexts (decrypted by the documented layout, byte for byte), a schema version 5 backup and a wellness export.
+  - **Validator (`Tests/TestSupport/JSONSchema/`, no third-party package).** A strict RFC 8259 parser (member order, number text,
+    duplicate names refused) and a draft 2020-12 subset validator implementing only the 24 keywords the schemas use; any other
+    keyword, an unresolved `$ref`, a `required` name without a property or an object that leaves `additionalProperties`
+    undecided makes the schema fail to load. Coverage records which members were seen present and absent and which enum values
+    matched. `BackupArchiveJSON` replicates `VitalsExport`'s JSON settings for Linux.
+  - **Tests.** Linux and Mac: `JSONSchemaValidatorTests` (18), `BackupEnvelopeSchemaTests` (8: representative envelopes from
+    the production types validate; with the samples they reach every member and closed-set value; the enums equal
+    `StatusTier`, `ContextLabel`, `FocusKind`, `EndReason` and the rating range; every sample decodes to its exact value and
+    round-trips; non-finite doubles travel as strings; 14 breaking changes are rejected), `WellnessExportSchemaTests` (9,
+    InsightsTests: the builder's exports for every audience and hand-built ones covering every enum case validate; the enums
+    equal `MetricID`, `SourceDevice`, `MetricUnit`, `TrendKind`, `ChangeVerdict`, `EpisodeKind`, `ExportAudience` and
+    `ReportCopy.exportNotes`; the sample; the CSV contract against `MetricStyleCatalog` and the builder's CSV). The Linux
+    manifest compiles Storage's two Foundation-only files (`ExportEnvelope*.swift`) as `Storage` and those StorageTests files.
+    Mac only, type-checked on Linux against the stubs: `BackupContainerSchemaTests` (StorageTests: `VitalsExport.encrypt` writes
+    the replica's JSON value; `decrypt` reads every sample sealed by the documented layout; the golden vectors' plaintexts are
+    the samples; a real store's export validates; `ObservationKind`, `DataQuality` and the store major equal the schema's) and
+    `ExportFormatContractTests` (AppCoreTests: `WellnessExportFile` and its envelope validate, its constants, the sample through
+    `WellnessExportFile.decode`, the journal CSV table and example against `JournalEntriesCSV`). StorageTests now depends on
+    TestSupport, VitalsCore and FocusSession; the CryptoKit stub gained `AES.GCM`.
+  - **Findings (not changed; proposals for Roger):**
+    1. The wellness export has no entry point: no view model calls `InsightsPort.exportWellness` or `wellnessExport`, so no such
+       file exists yet. And it is sealed in Longroad's container, which only Longroad opens, while Longroad refuses to import
+       it: a doctor or coach could not read it. What should they receive? (A readable PDF or CSV through the share sheet would
+       be a privacy-policy change.)
+    2. Latent: `BackupImport.run` recognizes a wellness export only by the exact marker `wellness-export-v1`, so a future
+       format version with a new marker would pass the guard and be imported as a backup (its one event written into the log).
+       Proposed fix, before any version 2: refuse every `engineVersion` that starts with `wellness-export-` (or any envelope
+       with a `wellnessExport` event), with a test; no format change.
+    3. Latent: the wellness export is `CanonicalJSON`, whose encoder throws on a non-finite double, and `WellnessExportBuilder`
+       does not drop non-finite values from the monthly summaries, trends or coverage (the CSV leaves them empty, a backup
+       writes them as strings). One such value would make the whole export fail. Proposed fix: drop non-finite values in
+       `WellnessExportBuilder.months` as the CSV does, with a test; it changes nothing that is written today (such an export
+       fails now), so no Insights bump is proposed.
+    4. `schemaVersion` is the store schema's major, not a version of the envelope's JSON: five optional members were added
+       without a change, and 4 → 5 changed nothing. Readers cope because every addition is optional (now enforced by the
+       tests); a change that is not additive could not be signalled. Proposal: keep the additive rule; add an explicit envelope
+       format member only if a non-additive change is ever needed (a format change, Roger's decision).
+    5. Two epochs in one file: the envelope and every `CanonicalJSON` payload count seconds from 1970, the payloads written by a
+       plain `JSONEncoder` (observations, most event details, the profile settings) from 2001, Foundation's default. Harmless for
+       the app, whose readers use their writers' coders; an outside reader must know per payload, so each description says
+       which. No change proposed: it would change stored bytes.
+    6. A backup's member order is hash order (no `.sortedKeys`), so the same content gives different bytes on each export; no
+       reader depends on it (documented).
+  - **Validation (Linux):** `run.sh` 2,631 tests in 391 suites, exit 0, no failure (2,596 in 388 before, plus the 35 new);
+    `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0 errors, 0 warnings; only the
+    6 known Linux-only UITests errors); against its stubs, TestSupport, a testing build of Storage, the StorageTests golden vectors
+    with all of `Schemas/` (the Mac-only `BackupContainerSchemaTests` included) and `ExportFormatContractTests` type-check with 0
+    errors and 0 warnings, and an injected error is reported. `SubtitleWidth.swift` was left out of that TestSupport build: the
+    stubs' CoreText lacks its functions (an unrelated stub gap).
+  - **Needs the Mac:** the full StorageTests, InsightsTests and AppCoreTests suites with the new files, above all
+    `BackupContainerSchemaTests` (5 tests: the real CryptoKit, `VitalsExport` and SwiftData) and `ExportFormatContractTests` (5).
+  - **Not done:** schemas for the base64 payloads' own shapes (the App Group values and the observation records first), listed
+    in the README as the next step.
+- **TS-6 realism variants, Stage A (2 November 2026; the approved
+  [preregistration](plans/2026-11-02-replay-realism-generator-preregistration.md), section 12 item 2; lab and tools only, no
+  engine or app change, no version bump). No variant was dumped or replayed before this commit.**
+  - **Variants (`Sources/EngineReplayLab`).** Eleven data variants appended to `ReplayScenario.DataVariant` (`realismWear` …
+    `appleWatchRealismAllRealWear`, V1–V7ar of section 3.8) and random streams 20–24 appended to `ReplaySeed.Stream`.
+    `RealismModel.apply` builds the variant person from the production person: per-person parameters are the person's own draw
+    mapped linearly onto the new interval, nightly changes reuse the night's production draws (now kept in the plan as
+    `NightPlan.draws`, which changes no value), new numbers come only from streams 20–24 with fixed counts. G1 (wear class, long
+    gaps shared by both paths, a WHOOP and an Apple short-miss chain), G2 (Student-t innovations, also for Apple's device noise),
+    G3, G4 (the skin AR(1) rebuilt with the new φ), G5 (the workday share both ways, short nights from stream 24, the 60-minute
+    clamp in `PhysiologyModel` and `AppleReadingModel`) and G6 (the night's production uniform under the new multiplier), every
+    declared level (`RealismLevels`, `--levels` grammar), V7a's two Apple device-noise settings, and V7r / V7ar without forced
+    wear. `SyntheticUser.realized(for:)` gives each data variant its person; `UserReplay.run` and `PhysiologyModel.observe` read
+    it, so records, behaviour truth, check-ins, daytime heart rate, SRI truth and attribution all see the variant.
+    `DayTrace.resetKind` records the engine's step-0 reset for metric (b).
+  - **Replay (`--realism`, `RealismReplay`, `ReplayReport+Realism`).** Section 7.1's arms (27 scenarios on `full` / `holdout`,
+    12 on `apple` / `apple-holdout`), metrics (a)–(o) in a new section 40 (markers `replay-results-realism`, `-holdout`, `-apple`,
+    `-apple-holdout`). The CLI refuses to run until the gate's record is committed (`RealismGateRecord.current`, check S7).
+    `AssociationTally` gains per-behaviour reported counts and the short-sleep days (no existing table reads them).
+  - **Tools.** `dump-synthetic.sh` / `synthetic-dump/main.swift` take `--variant`, `--levels` and `--mechanisms`;
+    `realism.py --gate VARIANT` prints the typed targets and guards of sections 4.3–4.4, every statistic against its tolerance,
+    gaps per person-year on whole records, and the level the section 4.5 rule reads off a dump. Without the flags both tools
+    behave as before.
+  - **Tests (`RealismVariantTests`):** S1 (the existing cases and streams unchanged, production reads the production person),
+    S2 (each variant moves only the observation, plan and trait fields section 3 names, Apple readings change only in wear),
+    S4 (fixed draw counts on streams 20–24), S5 (V7r's null equals V7's, V7ar's V7a's), S6 (determinism, parallel = sequential),
+    the declared constants (E[L] 12.82, P(L ≥ 15) 0.284, hazards 0.0702 / 0.00083) and section 3.6 (d)'s check that the lab's
+    assemblers keep a short night as the main sleep. Two existing tests that list every case were extended for the new cases
+    (`AppleCohortTests.ablationPreset`, `ReplayReportTests.sectionMarkersAreDistinct`); no other existing test changed.
+  - **S1 on Linux:** the `--preset smoke` report is byte-identical before and after; `--final --preset apple` is byte-identical
+    before and after and equals section 37a. of `docs/replay-results.md` apart from the command line. `run.sh` 2,601 tests in
+    388 suites, exit 0 (2,587 in 387 before). `realism.py` without `--gate` prints what it printed before.
+  - **Found, not foreseen by the preregistration (reported, not changed):** on a phone `SleepSessionBuilder` keeps a main sleep
+    only from 3 hours asleep, so a short Apple Watch night (G5 (d)) would not be a night at all; the lab's Apple assembler builds
+    the session itself and keeps it. Section 3.6 (d) expected production to keep it. The acute rules start on day 28 after the
+    first scored night (a day count), not after 28 scored nights as section 2 and metric (b) say; table C reports the engine's rule.
+- **TS-6 realism gate (2 November 2026, on Linux from `898cbb8d`; the preregistration's section 4.5, before any replay of a
+  realism variant).** Record: [research/2026-11-01-replay-realism.md section 9](research/2026-11-01-replay-realism.md#9-the-realism-gate-of-the-generator-preregistration-2-november-2026);
+  in code `RealismGateRecord.current` (levels `g1.s=stronger`, every other setting primary). LifeSnaps fetched again into a
+  scratch directory outside the repository and deleted afterwards. S0g: a fresh production dump reproduces TS-6's tables.
+  - **Pass (tuning and holdout seeds):** V1a (G1 on the Apple path; T1a.1–T1a.4 inside, T1a.4 0.586 / 0.995), V3 (T3.1 0.226 /
+    0.214), V4, V5 (all seven settings at primary), V6 (T6.1 1.29 / 1.52 bpm) and V7 with G3–G6 (V7r follows it).
+  - **Fail, not replayed:** V1 (holdout T1.6 1.045 > 1.0 after s moved to its stronger level on the tuning seeds), V2 (T2.1
+    1.314 % and, at the stronger ν, 1.593 % < 1.60 %), V7a (wrist temperature: T4.2a 0.187 < 0.20 even with the 0.15 °C
+    alternative), so V7ar too.
+  - **Not foreseen, reported (TS-6 section 9.4):** check S3 does not hold as stated (the declared clamp at |e'| ≤ 6 and the
+    median of window SDs under heavy tails lower the SD 2–6 %; the code keeps the pooled variance; G2 failed anyway); V1 failed
+    but V1a passed, and section 4.5 has no rule for it: V7a was given V7's mechanisms as written (no G1), the other reading is
+    Roger's to decide; G1's gap rate rests on a class draw over 120 users (11 intermittent users on the tuning seeds, 21 on the
+    holdout seeds at s 0.15), which moves it by about ± 30 % between seed sets.
+- **TS-6 realism replay, Linux preview (2 November 2026, code at `20f2c11c`; informal, official numbers from the Mac):**
+  [replay-previews-linux.md, "TS-6 realism variants"](replay-previews-linux.md). Apple presets first. S0 holds (every production
+  row equals section 37 / 37h / 37a / 37ah), S5 holds (V7r's null equals V7's). Tuning seeds, holdout in brackets:
+  - **Apple Watch V1a** (persistent wear): infection detection 38.2 % (38.5 %) against 43.0 % (46.6 %); red events 1.45 (1.59)
+    against 1.73 (1.78); pushes 3.78 (4.09); detector resets 0.64 (1.06) per person-year against none. Every budget within, by
+    sex too.
+  - **WHOOP V7** (G3–G6): detection 62.2 % (66.5 %) against 67.9 % (66.7 %), with real wear (V7r) 56.8 % (61.7 %); red 2.55
+    (2.64), pushes 5.13 (5.48), possible 11.1 (11.6). V3 lowers the ln rMSSD decline detection to 15 % (13 %) from 22 % (21 %)
+    and the alcohol association to 46 % from 62 %; V5 lowers the weekly SRI by about 5 points and the moderate irregularity
+    detection to 48 % (50 %) from 55 % (58 %); every realism null row is within every 37.Ω budget on both seed sets.
+  - Readings, not decisions (preregistration section 9). The follow-ups it lists are Roger's: (i) a realism variant as the lab's
+    reference null, (ii) engine changes, (iii) Apple-specific targets; plus, from the gate, whether V7a should have held G1
+    (V1a passed, V1 failed) and whether to try G1 again with a larger population or a class quota (a new preregistration).
+  - **Official run with the next close-out round** (Roger's Mac, on the work branch carrying these commits; about 55 minutes
+    for the four presets; the dumps repeat the gate's production and V7 rows for the record, and also check that the dump tool
+    runs on macOS, which this session could not):
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset apple         --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset apple-holdout --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset full          --output docs/replay-results.md
+    caffeinate -i swift run -c release EngineReplayCLI --realism --preset holdout       --output docs/replay-results.md
+    DATA=$TMPDIR/longroad-realism-data
+    python3 -I tools/replay-realism/fetch.py lifesnaps --sleep-times --out "$DATA"
+    tools/replay-realism/dump-synthetic.sh --preset full "$DATA/production.csv"
+    python3 -I tools/replay-realism/realism.py --synthetic "$DATA/production.csv" --lifesnaps "$DATA" --gate production > "$DATA/production.md"
+    tools/replay-realism/dump-synthetic.sh --preset full --variant realismAll --mechanisms G3,G4,G5,G6 --levels g1.s=stronger "$DATA/V7.csv"
+    python3 -I tools/replay-realism/realism.py --synthetic "$DATA/V7.csv" --lifesnaps "$DATA" --gate realismAll --mechanisms G3,G4,G5,G6 --levels g1.s=stronger > "$DATA/V7.md"
+    caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+    ```
+
+    Compare `$DATA/production.md` and `$DATA/V7.md` with TS-6 section 9 (a difference at the digits shown is a defect to
+    explain; the gate decision is not reopened), then delete `$DATA`. Never `--final … --output docs/replay-results.md` or a plain
+    `--preset full|holdout --output docs/replay-results.md` for this work (preregistration section 11).
+- **The Apple acute-gap diagnosis in the replay lab (2 November 2026; Roger's Apple-first priority, the morning's "Next"; lab only,
+  no engine output change, nothing selected).** Why does a plain NightSignal-style rule detect more infection clusters than
+  Longroad on Apple Watch data at the same alert rate (AC-1), while Longroad is far ahead on WHOOP-format data?
+  - **Code (`Sources/EngineReplayLab`).** `AcuteGapDiagnostics` reads the production traces of AC-1's null and acute runs (both
+    panels, bitwise section 38's) and places each infection cluster by which rule detects it (the reference is AC-1's matched cell:
+    δ 5 bpm · 3 nights on Apple data, δ 6 · 3 on WHOOP-format data). For the clusters Longroad misses it records the furthest step
+    its confirmation layer reached (gate withheld, over the threshold but not confirmed, never over, no residual), the gate's
+    respiratory-rate and skin-temperature evidence on withheld clusters, what broke an unconfirmed run, and what became of the
+    reference's elevated nights (fed, R1, R3, no lagged baseline) with their z, the lagged scale and both baselines' deviations; the
+    acute verdicts on window nights; the gate's evidence in infection windows against null nights; offline removals in the
+    confirmation layer, one at a time (no gate, hot-night skin counted, R1 and R3 nights fed, no R0 multiplier, all four), whose
+    production row reproduces the engine on every run; and the null red nights of both rules by gate channel and look-alike.
+    `AcuteGapTally`, `ReplayReport+AcuteGap` (section 39, markers `replay-results-apple-acute-gap`), `EngineReplayCLI --acute-gap`
+    (`--preset full|holdout|smoke`, `--whoop-only`).
+  - **Found on the way (not changed):** since phase 7 Task 15 the engine judges a night whose only R0 label is CLOCK_SHIFT against
+    h × 1.25, but `CUSUMVariant` (table H, "现行与引擎逐位一致") and `DayTrace.isOverThreshold` still use 1.5 on every R0 night,
+    so their production rows differ from the engine on a few runs (10 of 480 runs on the tuning seeds). The diagnosis follows the
+    engine (`AcuteGapDiagnostics.contextMultiplier`); fixing the two would change existing sections, so it waits for a decision.
+  - **Unchanged (S1):** the existing `--preset smoke` and `--comparators --preset smoke` reports are byte-identical before and
+    after; no engine, scenario, data variant, random stream, tally or existing report section changed (`ReplayReportTests` lists
+    the new section).
+  - **Tests (`AcuteGapDiagnosticsTests`, 9):** each removal on hand-built nights (the gate and its three-night window, a withheld
+    confirmation that turns red later, a hot night's skin, an R1 night between two over-threshold nights, the R0 multiplier and
+    CLOCK_SHIFT's 1.25), the miss stages and the break kinds, the production rung equal to the engine's reds on both panels, and the
+    parallel run equal to the sequential one with the cross-tab, the ladder and the false reds equal to AC-1's tallies.
+  - **Validation (Linux):** `run.sh` 2,596 tests in 388 suites, exit 0, no failure (2,587 in 387 before, plus the 9 new).
+  - **Linux preview** (`docs/replay-previews-linux.md`, "2 November 2026: the Apple acute-gap diagnosis"; code `31a21a3f`; tuning
+    seeds only, the holdout seeds stay for the candidates; 0 of 480 runs where the offline confirmation layer differs from the
+    engine). Apple data: of 574 infection clusters both rules detect 152, only the reference 135, only Longroad 95, neither 192
+    (WHOOP-format 205 / 50 / 185 / 134). By watch the gap is on Series 12 (+27; the same people are also harder on WHOOP-format
+    data, 63.6% against 73.4%) and SE (+14: no wrist temperature), not on Series 8–11 (−1). Of the 135 reference-only clusters the
+    gate withheld 28 (21%); 73 (54%) never crossed the threshold, 20 (15%) crossed it once, 14 (10%) had no residual. On the
+    reference's elevated nights there, sleeping RHR is 8.3 bpm above the streaming median, as in the clusters both catch (8.4), but
+    37% have no Longroad residual (fewer than 10 valid nights in t−21…t−7; 5% in the caught clusters), and on the rest the lagged
+    scale is 4.4 bpm against 3.0, so z is 1.56 against 3.00. Gate evidence shows in 74% of Apple infection windows (respiratory rate
+    63%, skin 45%, SE 60%) against 94% on WHOOP-format data (91%, 67%), while it opens by chance on 15.9% and 15.3% of null nights.
+    Removals one at a time: no gate +5.6 points for +1.59 red events per active person-year, hot-night skin counted +2.6 for +0.25,
+    R1 and R3 nights fed +5.2 for +1.01, no R0 multiplier +4.7 for +0.38, every one at lower precision. The reference's null reds
+    are drinking runs (89% with drinking on 2+ nights; 80% would meet a shut gate). In one line: the gate is what lets Longroad beat
+    a plain RHR rule on WHOOP-format data; on Apple data it sees a quarter fewer infections and the z-CUSUM's own losses (a wide
+    15-night scale and, with Apple's wear, often no baseline) show. Caveat: wear is forced around injected clusters, which
+    flatters a rule that needs three consecutive nights (its Apple null rate is lower: 1.52 against 2.61 red events at δ 5 · 3).
+  - **Preregistration draft, awaiting Roger (nothing adopted, nothing run):**
+    [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md). Candidates on Apple
+    Watch nights only (WHOOP bitwise unchanged), 20 cells: C1 a plain RHR rule instead of the confirmation's red (δ 5, 6, 7 bpm on 3
+    nights against a lagged 57-night median); C2 the same route beside the confirmation (δ 6, 7 × h × 1, 1.25); C3 RD-3's
+    sleeping-RHR co-gate (the gate, or three route-elevated nights; δ 4, 5 × h × 1, 1.15); C4 the gate re-weighted (skin
+    temperature counted on hot nights; T33d's two-night merged respiratory z; both); C5 a fallback baseline window t−35…t−7 when
+    t−21…t−7 is short; C6 an R0 multiplier of 1.25; C7 DQ-1's coverage gate feeding the acute layer (registered, not runnable
+    until the lab models coverage); one registered combination step. Decision at a matched budget: the most detection with red
+    events ≤ today's Apple rate, pushes ≤ +0.05, the by-sex budgets, precision ≥ today's − 0.5 points and drinking reds ≤ +0.05;
+    at least +2.0 points on the tuning seeds, then +1.0 on both the holdout seeds and fresh seeds 20261102–04 (never run); with
+    the realism generator's real-wear variant binding if it exists. Adoption would be an engine output change: Roger's decision,
+    ModelEngine 2.20.0, new Apple fingerprints. Questions for Roger in its section 13 (the budget, waiting for real wear, a plain
+    rule on Apple, the fresh seeds, and whether to fix the CLOCK_SHIFT defect in the lab first). Updated the same day after the realism gate: V7a
+    failed it, so V7ar (the Apple real-wear row the draft named) will not run; question 2 now proposes R-a′, V1a (which passed)
+    with wear not forced around injected clusters. Forced wear only touches the nights from three before to three after an
+    injected acute cluster (`InjectedEffect.forcedWornNights`) and the gate's dumps inject nothing, so R-a′ has V1a's gate
+    statistics.
+- **Merged into `main` on 2 November 2026** (Roger: "合并" after the Mac round on `5430c3d6`): pull request
+  [Roger1of1/Longroad#4](https://github.com/Roger1of1/Longroad/pull/4), merge commit `c3f54b8d`. `main` now carries AgeEngine
+  3.7.0, DQ-1 and RD-1 in shadow, AC-1's comparator arms and the approved plans. The work branch restarts from it; the two lanes
+  held back for the merge (the approved realism variants, the Apple acute-gap diagnosis) land on it next and need their own Mac
+  round before the next merge.
 - **Mac round on `5430c3d6` (2 November 2026, `64446b4f`, Roger's Mac: macOS 15.7.7, Xcode 26.3): all green.** `swift test`
   with `DV_SLOW_TESTS=1`: 4,525 tests in 703 suites, 0 failures, exit 0 (1 known issue: the intermittent
   `StoreHistoryTests` row in Core Data's history string table, ST-3; the other three known issues ended with decision 11's SRI fix
@@ -1651,6 +3179,248 @@ docs) were traced through their callers; each fix below was checked against the 
      (`completeFileProtectionUnlessOpen`: it can be created while locked and cannot be opened again until the next unlock once
      closed), which keeps the copy left in the temporary folder unreadable on a locked phone.]
 
+## Roger takes the round 6 fixes (31 October 2026, `claude/animation`)
+
+Roger: "先换上".
+- **Adopted as canonical clips:**
+  - `scratch_head` ← `scratch_head_far_close`, the far hand on the crown.
+  - `wipe_sweat` ← `wipe_sweat_far_soft`.
+  - `shrug`, `wave` and `yawn` ← their `_soft_entry` variants.
+  - `stand_up` ← `stand_up_release`, `sit_look_around` ← `sit_look_around_elbow`, `shade_eyes` ← `shade_eyes_order`.
+  - The replaced files are frozen as `tuning-examples/sources/<clip>.before-2026-10-31.json`, and the earlier edit lists point at them.
+- **The stop/start hop fix** (`claude/stop-start-hop`) is merged.
+- **Product triggers stay off.** Turning them on is a new behaviour, not a swap, and waits for Roger's word.
+- **Tool and test updates:**
+  - The side-view check no longer flags a far hand whose target is the head, since it belongs behind the head.
+  - Every canonical clip is clean.
+  - The tests that used the old near-hand scratch as an example read its frozen copy.
+  - The Swift tests expect the far-hand scratch.
+  - The probe's shared scratch folder in /tmp must be cleared when another worktree has used it: a stale link broke one run.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests 303 passed, Swift resources and goldens regenerated, `app-probe check` passed.
+  - `test_player` 39, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8, `clip_check` exit 0.
+  - `audit`: every canonical clip clean.
+  - `audit --transitions`: every clip "nothing clearly visible" or below.
+- **Media:** the review GIFs of the eight clips are redrawn.
+
+## Round 6: interim joint and hand art, transitions, the main reconciliation (31 October 2026, `claude/animation`)
+
+Roger: "有些画师没覆盖到的关节连接和手势你能按照风格自己生成补齐吗，这个还是有点怪异，动作库里有很多衔接都不自然", then "还能做什么，我要睡了不要停" and
+"达到上限了定时检查重启". An hourly scheduled task resumes the lanes after a usage limit and integrates them.
+- **Interim art from her own paint** (`claude/art-fill`), made with NumPy and Pillow only: no generative model, D-UI-2. Each piece is marked `interim`, with the step 2 layer that replaces it.
+  - Joint ends, now at the spec's minimum: hips, knees, ankles, the upper-arm ends, the far elbow and the neck. They are drawn by the step 2 rig only; the walk still draws her original parts.
+  - Six hand shapes: near open, fist, scratch and hold; far fist and scratch. Also a yawning mouth, and smiling and upward eyes.
+  - Left for her: the wrists (cuffs too short), a palm-up hand, the far open hand and a pointing hand.
+  - The app bundles 9 attachments (19,956 bytes); they show only in DEBUG previews.
+  - The fold on the inside of a deep bend is the rig's skinning, not art (backlog 3).
+  - Review: `docs/specs/ui-mocks/art-fill/index.html`.
+- **Transitions** (`claude/transitions`):
+  - `node tools/motion.js audit --transitions` plays each clip in context and ranks visible seams.
+  - Variants for Roger in `tuning-examples/transitions/`:
+    - `sit_look_around_elbow` (the far elbow flipped 147 px in a step);
+    - `wipe_sweat_far_soft`;
+    - `shrug_soft_entry`, `wave_soft_entry` and `yawn_soft_entry` (the arms were flicked in from the walk in 0.12 s);
+    - `shade_eyes_order`;
+    - `stand_up_release`.
+  - Three head scratches: `scratch_head_far_behind`, `scratch_head_far_close` (recommended) and `scratch_head_near_nape`.
+  - New operations: `fade`, `ik`, `order`, `swap`, `key`.
+  - A `pose` wrapping bug is fixed, along with the scene GIFs for seated and over-the-walk gestures.
+  - A player defect: the stop/start hop (backlog 11). Fixed in `lab/rig.js` and the Swift player on `claude/stop-start-hop` (the
+    walk unchanged; the stop/start fingerprints and goldens changed); it waits for Roger's OK and is not merged.
+  - Review: `docs/specs/ui-mocks/actions/transitions/index.html`.
+- **Poses:** `hand_head` and `wipe_brow` were rebuilt with the far hand, and the pose check now errors on a raised near arm folded back (133 poses, 0 failing).
+- **`main` into the animation work** (`claude/animation-main`, a separate branch; `b468f5b`, round 6 included):
+  - One clip player: ours, with `main`'s API and guards ported. `main`'s first player and its pre-rig-v2 goldens are retired.
+  - `main`'s walk work and the focus-end stretch are kept on `main`'s own path, running on our player.
+  - Release is `main`'s behaviour: the far knee moves up to 0.5 pt during the stretch, because the standing feet are pinned.
+  - Checks on Linux: the full `run.sh` (2,402 tests, only the 16 known fingerprint failures); FigureRig and VitalsCore 322; `app-typecheck` status 0; `app-probe` passed with no seam holes; all lab tests.
+  - It needs Roger's Mac round before any merge into `main`.
+  - Left for Roger: whether the app's stretch moves to the library's version 2 `stretch`, whether the stretch draws closed eyes, and the trigger table.
+- **The stop and start hop** (`claude/stop-start-hop`, `0ed5d19`, waiting for Roger's OK; not merged):
+  - The hip clamp now eases in and out over each transition's ends, and feet ease into and out of the minimum.
+  - Repro hops go from −2.2, +4.1, −3.9 and +4.5 px to under 1 px, continuing the walk's own motion. The audit's eight player hops are gone.
+  - The steady walk, meshes and metrics are unchanged; the `player` fingerprint changes, and the springs settle within 1.5 s.
+  - Swift matches within 0.0007 px. FigureRigTests pass; `test_player` 39.
+  - GIF: `docs/specs/ui-mocks/actions/transitions/stop-start/stop-start.gif`.
+- **Checks (Linux, after both merges):**
+  - FigureRigTests|VitalsCoreTests: 303 passed.
+  - `build_figure_parts`, `gen_art` and `make_standins --check`: all match. `app-probe check`: all passed.
+  - `test_player` 38, `test_motion_tune` 22, `test_pose_maker --editor` 12, `test_characters` 8.
+  - `clip_check`: exit 0. `audit`: 43 clips, 8 with side-view warnings (all known; fixes wait for Roger).
+
+## The reversed head scratch; this branch as the animation entry point (31 October 2026, `claude/animation`)
+
+Roger: "播放器你能调用就行，推到一个分支并告诉其他agent以后涉及动画可以调用。这个挠头还是反关节不合理".
+- **The branch.**
+  - `claude/animation` was deleted on GitHub by the takeover session's branch cleanup (its list in this file on `main`, item "Remote branch cleanup") and pushed back from this session with all of rounds 2–5. Nothing was lost.
+  - `main` has its own older Swift player and the focus-end stretch. Merging `main` in gives 23 conflicts, so it was aborted pending reconciliation. Roger does not need the two players merged now: he asked that the player be callable from this branch, and that other agents use it.
+  - The handoff now opens with "For any agent": which calls to make, the DEBUG switches, the tools, and "do not delete this branch".
+- **The head scratch.**
+  - As played, the chosen B held the near upper arm 42° past vertical with the elbow bent about 80° backwards, keyed that way, with the hand target's `fold: back`.
+  - The side-view audit missed it: it treated elbows past −30° as "pointing back by design". New check `SIDE.raisedReversed`: a raised near arm with its elbow folded back past −30° is a warning. It flags `scratch_head` and `wipe_sweat` (and their earlier variants).
+  - Near-hand fixes all cover the face in this side view, because the shoulder sits at the front of the neck and the bones don't foreshorten. Tried: elbow forward and up, elbow up behind the head, and the hand above the ear in three placements.
+  - So `scratch_head_far_hand` and `wipe_sweat_far_hand` (`mirror` on the arms) use the far hand, whose arm is drawn behind the head. Both have no side-view warnings. They wait for Roger; `test_motion_tune` lists the two canonical clips as flagged until he adopts the fixes.
+- **Checks:** `test_motion_tune` 20 passed; `clip_check` and `check` on both variants 0 errors (the far scratch hand's target is at full reach, a warning).
+- **Next:** Roger's choice on the two far-hand variants. The catalogue pose `hand_head`, captured from the old scratch, has the same reversed elbow and should follow; the pose maker's own check does not catch it yet.
+
+## Animation round 5: actions in the app (DEBUG), rig loose ends, editor version 3 (31 October 2026, merged into `claude/animation`)
+
+Roger: "继续？" Three lanes on what did not wait for his answers, merged into `claude/animation`:
+- **Actions in the app, DEBUG only** (`claude/app-actions`):
+  - `FigureActionStage` (FigureRig) drives the player or the director on the screen's clock. `RigPoseSource` draws it, places the figure at the player's `distance`, skips hidden parts and draws attachments.
+  - Three eye attachments (2,698 bytes) are cut by `build_figure_parts.py`.
+  - An adaptive strip budget (3 px, or 6 px past 260 strips) keeps seated clips at 228–254 strips against the walk's 183.
+  - Launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES` and `-DVFigureAt <s>` are compiled only in DEBUG. Release is unchanged; no trigger is wired.
+  - The recommended trigger table (`FigureActionTriggers.recommended`) waits for Roger. Turning it on is one change: `FigurePoseSources.triggers`.
+  - `UITests/FigureActionsTests` saves screenshots of sit_down, scratch_head and step_forward for the Mac round.
+- **Rig loose ends** (`claude/rig-fixes`):
+  - Thigh limits are measured against the pelvis (`R.jointAngle`), so lying and ground poses no longer trip the lint.
+  - The level-ground tools set slope 0.
+  - The hand's reach point stays the palm. New `HAND_TIP` and a lint for drawn fingers in the ground flag `pick_up` (about 30 px) and `crouch_tie_shoe` (about 50 px); these are for Roger, since fixing them changes what plays.
+  - `stand_up`'s near hand gets `fold: forward`; the reference is bit-identical.
+  - The 4 pt posture jump is written up for the renderer (handoff backlog 2).
+  - `wipe_sweat` has two variants for Roger; B is recommended.
+  - Every clip plays bit-identically on the reference; goldens and walk fingerprints are unchanged.
+- **Editor version 3** (`claude/editor-v3`):
+  - Authors feet by stance and relative foot targets, with a stand toggle; the version follows the keys.
+  - Fixed: stance clips threw an error while drawing.
+  - Another body is shown beside hers; editing stays on her.
+  - The pose panel groups the 133 poses by family, with search, thumbnails and 等画 badges.
+  - `editor_check`: 195 checks; tour `editor-v3-tour.gif`.
+- **Integration:**
+  - `test_characters` measures slope poses on their own slope and compares sinking against the reference's own depth (8 passed again).
+  - `pose-maker.js` reads limits through `jointAngle`.
+  - The editor tap check was flaky about one run in four: the tap after a drag lost its click to the drag's momentum. The check now waits for it to settle (8 of 8 runs pass); the editor's touch controls get `touch-action: manipulation`.
+  - The director's doc comment now says the table is bundled.
+- **Checks (Linux):**
+  - FigureRigTests|VitalsCoreTests: 303 passed. `app-typecheck/run-all.sh`: status 0; App and Widget have 0 errors and 0 warnings in four configurations; the UI tests show only the 5 known Linux `NSPredicate` gaps. `app-probe check`: all passed. `build_figure_parts --check`: matches.
+  - `test_player` 38, `clip_check` exit 0, `test_motion_tune` 20, `test_pose_maker --editor` 12, `test_characters` 8, `test_pose_map` 9, `editor_check` all passed.
+  - `pose.js check`: 0 failing. `make_standins --check`, `test_character.py` and `test_psd_read.py` OK. `audit`: 41 clips, 3 flagged (stretch_big_a, stretch_big_b, wipe_sweat).
+- **Next:** Roger's answers (the trigger table, `stretch_big_b2`, the wipe_sweat variant, the pose sheets), then the Mac round on this branch: zero-warning builds, the new rendering and UI tests, and the screenshots.
+
+## Animation round 4: the one-sentence platform (30 October 2026, merged into `claude/animation`)
+
+Roger: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成".
+Four lanes, merged into `claude/animation`:
+- **Feet** (`claude/feet-relative`):
+  - Clip format version 3: feet by stance (`footFront`/`footBack`) and relative foot targets. The older Swift reader refuses version 3.
+  - Fixed in both players: the additive-exit root jump, and a hand-over that moved the stand one step late.
+  - New clips: `kick_stone`, `step_forward`, `step_back`, `shift_weight`, `sit_stretch_legs`.
+  - 13 Swift golden sequences within 0.001 px.
+- **One sentence** (`claude/motion-compose`):
+  - Beat sheets (`longroad-motion-beats`) compile into clips (`compose`). `style` covers ages and moods.
+  - `motion.js make` runs compose, style, check, stats and preview in one command, with variants.
+  - `audit` adds side-view checks: the broken-looking overhead arm, a backward elbow, the arm across the face, a hand inside the head.
+  - Four worked sentences are in `docs/specs/ui-mocks/actions/compose-examples/`. The skill and the procedure doc cover flows (a)–(f).
+- **Characters** (`claude/character-rig`):
+  - `tools/psd_read.py` reads PSD with no dependency. `tools/character.py add|check|list` imports a figure by layer names and its `pivots` layer.
+  - Retargeting by body proportions is in FORMAT.md, "Characters and retargeting"; her figure plays bit-identically.
+  - Walks by age (`middle`, `older`, `child`; C untouched).
+  - TEST-ONLY bodies `test_elder` and `test_child`, made from her parts, with sheets in `docs/specs/ui-mocks/characters/`.
+  - Character pickers in the lab and the editor. Handoff: [handoffs/characters.md](handoffs/characters.md).
+- **Poses** (`claude/pose-maker`):
+  - `lab/pose-maker.js` compiles pose recipes on any body, with balance, contact, limits and the side-view checks.
+  - `tools/pose.js` has make, check, compile, sheet, list, grid, fit, overlay and save, plus the annotation page `build/pose-fit.html`.
+  - The catalogue grows from 35 to 133 poses in 9 families: 105 from recipes, 28 captured; 8 wait for props.
+  - Fitter round trips: 1.9 px mean exact, 8.1 px with 3 px noise.
+  - The docs are in `clips/POSES.md`.
+- **Integration:**
+  - `rig.js` conflicts were resolved: `evalStatic` retargets, then resolves stance names.
+  - Generated pages were rebuilt.
+  - The skill and the procedure doc now name the shipped commands.
+  - LIBRARY.md's pose table now points to POSES.md.
+  - The handoff lists the loose ends (backlog 10).
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 284 passed. `sync_clips.py`: 25 clips.
+  - `test_player.js` 36, `test_motion_tune.js` 20, `test_pose_maker.js --editor` 12, `test_characters.js` 8 (true after the character merge; after the pose merge two of its tests failed, unnoticed until round 5, which fixed them), `test_pose_map.js` 9.
+  - `test_character.py` and `test_psd_read.py` OK.
+  - `clip_check.js`: exit 0. `pose.js check`: 133 poses, 0 failing. `editor_check.js`: all passed. `make_standins.py --check`: up to date.
+- **Next:** show Roger the pose catalogue, the sentence examples and the test elder. Then the Mac round on this branch before any merge.
+
+## Roger's first tuning picks (30 October 2026, `claude/animation`)
+
+Roger: "bb，第三个伸懒腰好像把手臂反关节折叠了像骨折一样。修改。" Read as B for the first two comparisons as his app listed them, and a fix
+for the third (the log quotes it, so he can correct the reading):
+- `scratch_head` and `sit_down` are now their B variants.
+  - The earlier examples rebuild from frozen copies in `tuning-examples/sources/`.
+  - Swift resources and goldens were regenerated; `FigureClipTests` no longer pins the two clips' old durations.
+  - The two review GIFs were redrawn.
+- `stretch_big_b2` fixes the stretch, shown to Roger, not yet canonical.
+  - The arms had stood 30 degrees past vertical with the wrists bent back 33 degrees.
+  - Now they stand 15 degrees past vertical, the shoulders lift and draw back so the arm passes beside the face, and the wrists are nearly straight.
+- The skill `figure-motion` gains three rules:
+  - the current bundling;
+  - freeze a canonical clip before overwriting it;
+  - look at overhead arms large.
+- Checks:
+  - FigureRigTests|VitalsCoreTests: 282 passed;
+  - test_player: 31;
+  - test_motion_tune: 13;
+  - clip_check: 20 clips, 0 errors;
+  - editor_check: all passed.
+
+## Animation round 3: player, tuning by words, motion library (30 October 2026, merged into `claude/animation`)
+
+Roger: "继续做播放器，我需要那个调试根据我的prompt而非我自己来。储存一些通用动作与相对应的骨架动作". Three lanes, merged cleanly:
+- **Swift player v2** (`claude/player-v2`):
+  - `FigureActionPlayer` reads clip format version 2 and runs rig v2: look-at, the new hand spaces, springs, pins, weighted exits.
+  - Stand feet are pinned exactly, so they no longer drift or jump.
+  - The step 2 slots (`FigureSlot`, `slotPose()`) and the director table (`FigureStates`, `FigureDirector`) are ported.
+  - `sync_clips.py` bundles the lab's own `clips/` again.
+  - 10 golden sequences match the lab within 0.001 px. The walk is bit-identical.
+  - `FigurePart` gained no cases (the app's art generator owns that switch). The renderer and triggers remain (handoff backlog 4).
+- **Tuning from Roger's words** (`claude/motion-prompt`):
+  - `lab/motion-tune.js`: 15 clip operations, including retime, amplitude, hold, anticipate, overshoot, delay, pose, touch, look, mirror and vary.
+  - `tools/motion.js`: tune, apply edit lists, stats (plain-word motion checks), check, preview (GIF, contact sheet, motion paths), compare.
+  - The vocabulary and procedure in [handoffs/prompt-to-motion.md](handoffs/prompt-to-motion.md), and the repo skill `.claude/skills/figure-motion/`.
+  - `clips/TUNING-LOG.md`, with three worked examples in `docs/specs/ui-mocks/actions/tuning-examples/`.
+- **Motion library** (`claude/motion-library`):
+  - 35 key poses in `clips/poses.json`, loaded by the editor's pose panel.
+  - 15 new draft clips, indexed in `clips/LIBRARY.md` (use, timing, key poses, art each waits for).
+  - The page `docs/specs/ui-mocks/actions/library.html`, with a GIF and a contact sheet per clip.
+  - Dropped: `shake_head` (a side view can't show it), `kick_stone` and `sit_stretch_legs` (a foot can't move from where it stands; backlog 8).
+- **Integration:**
+  - Swift bundles all 20 clips.
+  - Editor and library pages rebuilt.
+  - `motion-tune.js` fixes found once the library's clips met the tuning tests:
+    - a touch that emptied a hand's weight track crashed;
+    - an operation's result now takes the version its keys need, so mirroring twice gives version 1 back.
+  - The test now fails on a crash rather than counting it as a refusal; refusals are budgeted per operation; slopes are compared to 2e-4 after a retime round trip.
+  - The editor's export keeps `pins` and `springs`.
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 282 passed, with `sync_clips.py --check` matching 20 clips.
+  - `test_player.js`: 31 passed.
+  - `test_motion_tune.js`: 13 passed.
+  - `clip_check.js`: 20 clips, 0 errors.
+  - `editor_check.js`: all checks passed.
+- **Next:** show Roger the library and the three tuning examples. Then the renderer and triggers in the app, relative foot targets, and the Mac round on this branch before any merge.
+
+## Animation bench, round 2 (30 October 2026, merged into `claude/animation`)
+
+Roger: "在获得素材之前继续搭建动画骨架创造台，可以参考github一些已有项目，继续完善动作骨架". Four lanes, merged cleanly:
+- **Research** (`claude/anim-research`): `docs/research/2026-10-30-animation-tools-survey.md`.
+  - It surveys DragonBones, Spine (concepts only), Rive, Godot, three.js, Theatre.js (its editor package is AGPL-3.0, so concepts only), Blender, Live2D, IK and springs, and video pose.
+  - Main advice: keep our track player and add a small director table.
+- **Rig v2** (`claude/rig-v2`):
+  - Slots and attachments under the step 2 names, with stand-ins cut from her parts (`tools/make_standins.py`).
+  - A waist joint (chest over pelvis), a shoulder cap, look-at, more IK spaces, per-bone springs.
+  - Clip format version 2 with motion lints.
+  - Stand feet pinned exactly (no drift, no hand-over jump).
+  - The walk is bit-identical.
+- **Editor v2** (`claude/editor-v2`):
+  - Graph editor, motion paths, pose library with mirror, auto-key and dopesheet tools, ghosts.
+  - A state-machine preview whose table, `clips/states.json`, is the contract for app triggers.
+  - A checker, iPad touch and Chinese help; tour GIF `docs/specs/ui-mocks/actions/editor-v2-tour.gif`.
+- **Swift clip player** (`claude/clip-player-swift`): `FigureActionPlayer` in `FigureRig` plays format version 1 over the walk, matching the lab within 0.01 px on five sequences. `PartPose` gains an additive `attachment`.
+- **Integration:** the lab's clips are now version 2, so `tools/figure-rig/sync_clips.py` bundles the frozen version 1 copies (`tools/fixtures/clips-v1/`) until the Swift player reads version 2. The copies differ from the bundled ones only in their `$schema` path. The editor copy is rebuilt on the merged rig.
+- **Checks (Linux):**
+  - `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 267 passed (with `gen_art.py` and `sync_clips.py --check`).
+  - `test_player.js`: 31 passed.
+  - `clip_check.js`: all clips play, 0 errors.
+  - `make_standins.py --check`: up to date.
+  - `editor_check.js` on the rebuilt editor: 135 passed.
+- **Next** (handoff backlog): the Swift player on version 2 and rig v2, the renderer drawing attachments, triggers once Roger decides when actions play, and the editor tried in Safari and on an iPad.
+
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
 Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).
@@ -1662,6 +3432,8 @@ Roger: "把动画这部分的进度放到github一个分支方便以后的agent�
   - **The failing test:** "Cut into four slices per part … no seam, no outline drawn twice" (`FigureStripTests`). The sliced figure was **darker by 18 of 255** at its worst channel, against a bound of 16; no seam (lightening) was reported.
   - **Fix (not verified on the Mac yet):** the test keeps 16 for seams but bounds darkening separately at 32. A doubled outline is about 90 darker (+48 % alpha on the outline), up to 120 in the renderer lane's simulation, so 32 still catches it, while 18 is the noise of drawing through a layer. The message now also counts the channels darker than 16.
   - **Checked on the Mac (29 October 2026):** Roger ran `swift test --filter FigureStripTests` on `claude/animation` at `b021f25` and both tests of the suite passed (2 of 2, including the seam test). The full suite runs again in the next Mac round on this branch.
+- **Picture guides for the parts brief (29 October 2026):** Roger found the written brief too abstract for the illustrator, so `docs/ui-artist/parts-v2/visual/` now has 12 images in plain Chinese: the 20 parts on the figure (two maps) and as cards, the torso split, the far limbs to lengthen, the joint rule, four covered-end lines to erase, the 15 pivot dots, the hands, eyes and mouths, the shoulder cap and the Procreate layer order. Only her art and plain diagram shapes; emoji appear only as gesture and face references, labelled as such. Generator: `examples/character-parts-lab/tools/parts_visual.py` (Pillow and NumPy; reproducible). The brief itself does not link them yet.
+- **Animation tools survey (30 October 2026, branch `claude/anim-research`, documents only):** [research/2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) compares DragonBones, Spine (concepts), Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK solvers, secondary motion and video pose tools with the bench, and ranks editor work (must-have before the parts arrive: v2 slot and attachment names, format v1.1 before the Swift player port, motion lints, a pose library with mirror, motion paths, chain ghosting, retime tools, key mode, a Safari and iPad pass). Not adopted; Spine's, Rive's, Godot's and three.js's own doc sites were unreachable from the session, so the Spine concepts are unverified there.
 - **Not done:** a full Mac round on `claude/animation`, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
 
 ## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
@@ -2295,8 +4067,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 
 ## 5. Next steps (rewritten 29 October 2026; the earlier list is in git history)
 
-1. **Now:** `main` at `fefef69` (merged with Roger's approval on 31 October 2026, from his Mac). Next: the device checks listed in the
-   wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), then LP4 Step C
+1. **Now:** `main` at `c3f54b8d` (Roger1of1/Longroad#4, merged with Roger's approval on 2 November 2026 after his Mac round).
+   Next: device checks 76–79, then the device checks listed in the wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), then LP4 Step C
    (spirit from the body on screen) when Roger has seen it on a device.
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
@@ -2305,12 +4077,23 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    type), store screenshots.
 4. **Waiting for Roger:**
    - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
+   - `claude/animation-main` (one clip player, `main` merged into the animation work, 31 October 2026): its Mac round, then the
+     merge into `main`; and two choices that do not change Release today: the focus-end stretch on the library's version 2
+     `stretch`, and drawing its closed eyes and blinks (`RigPoseSource.stretchAttachments`). See the top entry.
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
-   - RD-1's draft validation targets (E3 against tomorrow's tier, the 28-day climatology, the 28-case minimum):
-     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md). Approve or
-     edit before any record is read as a result; showing the probabilities stays a separate preregistration.
+   - The Apple acute-gap preregistration ([plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md)):
+     approved on 3 November 2026; Stage A and its Linux preview are done (top entry, "Apple acute-gap preregistration"): no change
+     on the tuning seeds. Next: the Mac run of the three presets (section 42, the commands in that entry), then Roger's decision by
+     section 9, and whether to preregister a follow-up for the plain rule without its drinking runs.
+   - (Answered 2 November 2026, approved as recommended: RD-1's validation targets,
+     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
+     probabilities stays a separate preregistration. The replay realism generator preregistration, approved the same day.)
+   - TS-6 realism variants (gate: TS-6 report section 9; preview: `replay-previews-linux.md`): the official `--realism` run goes
+     with the next close-out round; then the preregistration's follow-ups (a realism variant as the lab's reference null, engine
+     changes, Apple-specific targets), whether V7a should have held G1 (V1a passed while V1 failed; run as written, without it),
+     and whether G1 deserves a new attempt with a larger population or a class quota. Each is a new preregistration.
    - Release-scope plan section 7, items 5–11 (App Store research: the review flow, the appointment, the account type).
    - Whether Settings should also hint at an "unusual" cross-source offset (today only at `shifted`).
    - WHOOP one-tap sign-in: waits for WHOOP's answer on a PKCE public client or a sign-in relay (R-P6-7).
@@ -2318,15 +4101,20 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    - Remote branch cleanup (Roger, 29 October 2026: "过时的可以都清理掉"). This session's GitHub access is limited to its own branch,
      so Roger runs it on the Mac. It archives the three branches with commits of their own as tags (`archive/character-parts-lab`
      `b073737`, `archive/gifted-ride-wodtmy` `d1d4f58`, `archive/codex-widget-animation-handoff` `63fc408`), then deletes every
-     branch except `main` and the current work branch; all the others are contained in the work branch:
+     branch except `main` and the current work branch; all the others are contained in the work branch. **Keep `claude/animation`
+     and `claude/animation-main`** (Roger, 31 October 2026: the animation's entry point for other agents; an earlier run of this
+     command deleted `claude/animation` and it was pushed back), so `claude/animation` is no longer in the list below; the animation
+     rounds' lane branches (`claude/player-v2`, `claude/app-actions`, …) are contained in `claude/animation-main`:
 
      ```sh
-     cd ~/Longroad && git fetch origin && git tag archive/character-parts-lab origin/claude/character-parts-lab && git tag archive/gifted-ride-wodtmy origin/claude/gifted-ride-wodtmy && git tag archive/codex-widget-animation-handoff origin/codex/widget-animation-handoff && git push origin archive/character-parts-lab archive/gifted-ride-wodtmy archive/codex-widget-animation-handoff && git push origin --delete claude/action-editor claude/animation claude/cards-detail claude/cards-everywhere claude/cards-onboarding claude/cards-settings claude/character-parts-lab claude/figure-render claude/figure-rig claude/free-beta claude/gifted-ride-wodtmy claude/home-clarity claude/lanes-integration claude/lp1-nap-aware-forecast claude/lp2-typed-forecast-labels claude/lp3-issued-forecasts claude/lp4-lp6-design claude/lp5-quality-freshness-audit claude/parts-spec claude/public-build claude/storage-cleanup claude/ui-audit-round2 claude/ui-refresh claude/walk claude/walk-base claude/walk-lab claude/widget-animation-spike claude/yellow-pad claude/yellow-pad-build codex/widget-animation-handoff
+     cd ~/Longroad && git fetch origin && git tag archive/character-parts-lab origin/claude/character-parts-lab && git tag archive/gifted-ride-wodtmy origin/claude/gifted-ride-wodtmy && git tag archive/codex-widget-animation-handoff origin/codex/widget-animation-handoff && git push origin archive/character-parts-lab archive/gifted-ride-wodtmy archive/codex-widget-animation-handoff && git push origin --delete claude/action-editor claude/cards-detail claude/cards-everywhere claude/cards-onboarding claude/cards-settings claude/character-parts-lab claude/figure-render claude/figure-rig claude/free-beta claude/gifted-ride-wodtmy claude/home-clarity claude/lanes-integration claude/lp1-nap-aware-forecast claude/lp2-typed-forecast-labels claude/lp3-issued-forecasts claude/lp4-lp6-design claude/lp5-quality-freshness-audit claude/parts-spec claude/public-build claude/storage-cleanup claude/ui-audit-round2 claude/ui-refresh claude/walk claude/walk-base claude/walk-lab claude/widget-animation-spike claude/yellow-pad claude/yellow-pad-build codex/widget-animation-handoff
      ```
 5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
 6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
-   measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted).
+   measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted). Now cell C4b of the Apple
+   acute-gap preregistration (approved 3 November 2026): in its Linux preview C4b is feasible but gains only 0.3 points on Apple
+   data (section 42), under the minimum.
 
 ## 6. Mac validation
 

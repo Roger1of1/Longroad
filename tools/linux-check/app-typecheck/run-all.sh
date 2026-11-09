@@ -6,10 +6,12 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
 rm -rf "$OUT/mods" "$OUT/gen"
 status=0
+python3 -I "$HERE/stub-guard.py" || status=1         # no stub declares an API the iOS SDK lacks (sdk-absent.txt)
 bash "$HERE/build-real.sh" "$WT" || exit 2          # pure packages, API only
 bash "$HERE/build-sys.sh" || exit 2                 # system stubs + Storage / WhoopClient / HealthKitSource / Ingestion, API only
 bash "$HERE/build-upper.sh" || status=1             # AppCore + AppPresentation, full bodies
 bash "$HERE/build-ui.sh" || status=1                # UI stubs, SceneRendering (API), WidgetCore (full)
+bash "$HERE/build-tests.sh" || status=1             # the Mac-only test targets and package bodies, full bodies
 bash "$HERE/typecheck.sh" all both || status=1      # App+Shared, Widget+Shared; Debug, Release, Internal and Beta
 bash "$HERE/typecheck.sh" uitests                   # UITests + AccessibilityID.swift
 # Known Linux-only gaps: swift-corelibs-foundation has no NSPredicate(format:) and NSNumber is not CVarArg there, and

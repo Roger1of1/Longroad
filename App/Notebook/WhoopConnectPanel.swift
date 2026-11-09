@@ -207,7 +207,7 @@ private struct CredentialField<Field: View>: View {
                 .notebookText(.factLabel)
                 .accessibilityHidden(true)
             field
-                .font(NotebookFont.settingValue)
+                .notebookFont(NotebookFont.settingValue)
                 .foregroundStyle(NotebookColor.ink.color)
                 .padding(.vertical, 8)
                 .frame(minHeight: NotebookMetrics.minimumHitTarget)

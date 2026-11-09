@@ -57,8 +57,9 @@ public enum SceneTimelineBuilder {
         )
     }
 
-    /// 字幕行：`eveningEntryAt` 起（含）用 `eveningSubtitle`，它为 nil 或还没到 20:00 时沿用基参数的。
-    static func subtitle(at time: Date, snapshot: SceneSnapshot) -> String {
+    /// 字幕行：`eveningEntryAt` 起（含）用 `eveningSubtitle`，它为 nil 或还没到 20:00 时沿用基参数的。The subtitle of
+    /// `parameters(at:snapshot:)`, without building the rest (Home's chrome reads it for every frame of its text).
+    public static func subtitle(at time: Date, snapshot: SceneSnapshot) -> String {
         guard let evening = snapshot.eveningEntryAt, time >= evening, let text = snapshot.eveningSubtitle else {
             return snapshot.base.subtitle
         }

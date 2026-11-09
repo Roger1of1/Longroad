@@ -1,8 +1,9 @@
 #!/bin/bash
-# Step 2: system framework stubs (os, Security, CryptoKit, CommonCrypto, UIKit, AuthenticationServices, HealthKit, SwiftData,
-# SQLite3)
+# Step 2: system framework stubs (os, Security, CryptoKit, CommonCrypto, Metal, QuartzCore, UIKit, AuthenticationServices,
+# HealthKit, SwiftData, SQLite3)
 # and the Mac-only lower packages from real sources (Storage, WhoopClient, HealthKitSource, Ingestion) with bodies skipped
-# (none of them changed since the last green Mac round; only their public API matters for the App/Widget check).
+# (their bodies are type-checked by build-tests.sh; here only their API matters). The packages are emitted for testing, so that
+# their test targets' `@testable import`s type-check in build-tests.sh.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
@@ -33,6 +34,9 @@ MODE=5 emit CryptoKit "$G/CryptoKit.swift"
 MODE=5 emit CommonCrypto "$G/CommonCrypto.swift"
 MODE=5 emit AppleFoundation "$S/ui/AppleFoundation.swift"
 MODE=5 emit CoreGraphics "$S/ui/CoreGraphics.swift"
+# Metal and QuartzCore (3 November 2026, the figure's Metal path); UIKit re-exports QuartzCore.
+MODE=5 emit Metal "$S/Metal.swift"
+MODE=5 emit QuartzCore "$S/QuartzCore.swift"
 MODE=5 emit UIKit "$S/UIKit.swift"
 MODE=5 emit AuthenticationServices "$G/AuthenticationServices.swift"
 MODE=5 emit HealthKit "$S/HealthKit.swift"
@@ -40,8 +44,8 @@ MODE=5 emit SwiftData "$S/SwiftData.swift"
 MODE=5 emit SQLite3 "$S/SQLite3.swift"
 rm -rf "$G/Storage"; mkdir -p "$G/Storage"
 for f in $(src Storage); do python3 "$HERE/prep-storage.py" "$f" "$G/Storage/$(basename "$f")"; done
-emit Storage "$G"/Storage/*.swift
-emit WhoopClient $(src WhoopClient) "$S/LinuxNetworking.swift"
-emit HealthKitSource $(src HealthKitSource)
-emit Ingestion $(src Ingestion) "$S/BundleModule.swift" "$S/LinuxNetworking.swift"
+emit Storage -enable-testing "$G"/Storage/*.swift
+emit WhoopClient -enable-testing $(src WhoopClient) "$S/LinuxNetworking.swift"
+emit HealthKitSource -enable-testing $(src HealthKitSource)
+emit Ingestion -enable-testing $(src Ingestion) "$S/BundleModule.swift" "$S/LinuxNetworking.swift"
 echo "system stubs and lower packages ok"

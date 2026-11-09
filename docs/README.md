@@ -4,6 +4,7 @@
 |---|---|---|
 | [specs/2026-09-12-dual-wearable-health-app-design.md](specs/2026-09-12-dual-wearable-health-app-design.md) | 设计规格：目标与非目标、数据源、状态模型、年龄、变化检测与通知、动作、实验、画面、架构、降级、测试、参数总表（第 15 节）、证据薄弱处的诚实清单（第 16 节）、路线图 | 现行，唯一的真相来源 |
 | [architecture.md](architecture.md) | 代码分层、数据流、存储、版本与确定性、平台边界、扩展指南 | 现行 |
+| [schemas/](schemas/README.md) | The formats a person's data leaves the phone in (TS-5, 2 November 2026): JSON Schemas (draft 2020-12) for the backup envelope and the wellness export, column contracts for the wellness CSV and WHOOP's journal CSV, the encrypted container's layout, one committed sample per format version; tests validate the production encoders against them | Current; a format change updates it in the same commit |
 | [progress.md](progress.md) | 现状、任务结果、仍有效的 owner 裁定、阻断、下一步、Mac 验证 | 现行，每一步都更新 |
 | [field-validation.md](field-validation.md) | 实机验证清单（第 0–55 项）与记录表 | 现行 |
 | [replay-results.md](replay-results.md) | 误报率与检出回放的正式数字（macOS；各节节首写着生成命令） | 生成物，按节标记替换 |
@@ -29,7 +30,7 @@
 
 | Document | Contents |
 | --- | --- |
-| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion (branch `claude/animation`): the walk (variant C), the Swift rig and renderer, the clip format, player and action editor, the illustrator's step 2 parts, commands, open questions and the improvement backlog |
+| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion (branch `claude/animation-main`: `claude/animation` with `main` merged in, one clip player): the walk (variant C), the Swift rig and renderer, the clip format, player and action editor, the illustrator's step 2 parts, commands, open questions and the improvement backlog |
 | [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
 | [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
 
@@ -61,7 +62,11 @@
 | [2026-10-30-behavior-week-sunday-night-preregistration.md](plans/2026-10-30-behavior-week-sunday-night-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the weekly sleep-midpoint SD test keeps the finished week's Sunday night (`rows[0...t]` for that channel only); offline lab variant, budgets and decision rule, `--behavior-week` commands |
 | [2026-10-30-swc-early-phase-cold-start-preregistration.md](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the SWC band's "first 8 weeks need ≥ 5 nights" rule restarts at a cold-start reset; 75-night outage scenario, T16 tier constraints, `--swc-early-phase` commands |
 | [2026-11-02-dq1-apple-night-quality-shadow.md](plans/2026-11-02-dq1-apple-night-quality-shadow.md) | DQ-1 design note (shadow only, not adopted): Apple night quality gates (heart-rate coverage, SDNN sample count, RMSSD over asleep stages), their thresholds and sources, the one stored input, lr-inspect section 14 and its counterfactual tier |
+| [2026-11-02-cy1-temperature-ovulation-shadow.md](plans/2026-11-02-cy1-temperature-ovulation-shadow.md) | CY-1 design note (shadow only, not adopted): a retrospective wrist-temperature shift detector beside the calendar LUTEAL window (0.2 °C over three nights, cycle days 8–25 scaled, the RHR fever guard), the per-user cycle RHR amplitude and its near-zero fall-back, lr-inspect section 15 with a counterfactual replay, the lab check, and the open calibration questions for CY-2 |
 | [2026-11-02-ac1-external-comparators-preregistration.md](plans/2026-11-02-ac1-external-comparators-preregistration.md) | AC-1 preregistration (lab only, no adoption): a NightSignal-style arm and a Snyder-style CuSum arm reimplemented from the papers' Methods (assumptions A1–A12), the 32-cell grid, detection against alert rate at Longroad's budget, `--comparators` (replay section 38) |
+| [2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md) | Approved by Roger on 3 November 2026: closing the Apple Watch gap in the acute layer. The diagnosis behind it (`--acute-gap`, replay section 39), candidates C1–C7 on Apple nights only (a plain RHR rule, a route beside the confirmation, a sleeping-RHR co-gate, gate re-weighting, a baseline fallback window, the R0 multiplier, DQ-1's coverage gate), the matched-budget rule, holdout and fresh confirmation seeds |
+| [2026-11-03-testflight-pilot.md](plans/2026-11-03-testflight-pilot.md) | TestFlight pilot of the Beta build (approved in principle on 3 November 2026): two testers to start, 4–6 weeks, operations, alert load, plausibility and real nights for the shadow sections; consent, weekly questions, the analysis on Roger's Mac; the tester guide is [release/pilot-tester-guide.md](release/pilot-tester-guide.md) |
+| [2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md) | RD-2 design note (shadow only, not adopted): Bayesian online changepoint detection (Adams & MacKay 2007) on sleeping RHR and the slope's nightly HRV, its declared hazard, prior, truncation and alarm rule, its relation to the labelled resets, the replay evaluation (`--level-shift`, section 41) and what a lane (c) promotion would need |
 
 ## release/：上架
 
@@ -90,6 +95,7 @@
 | [2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/) | Field Notebook UI 实施前的逐屏调研：五份样稿、现有代码、端口数据、图标与字体、文档改动，加完整性批评 |
 | [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
 | [2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md) | TS-6: the replay lab's synthetic users against open wearable data (LifeSnaps, sleep-accel): variability, tails, missing-night runs, weekly rhythm and between-person spread, with candidate generator changes for a later preregistration. Checks realism, not engine validity |
+| [2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) | Open animation tools (DragonBones, Spine concepts, Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK, secondary motion, video pose) for the action bench: what to adopt, ranked editor work, clip format v1.1 additions, licence limits |
 
 ## history/：已结束的记录
 

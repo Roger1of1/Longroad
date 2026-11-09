@@ -2,6 +2,7 @@ import AppCore
 import AppPresentation
 import FocusSession
 import Foundation
+import SceneRendering
 import SwiftUI
 
 /// 仅 DEBUG 构建：启动参数 `-DVScreen <名字>` 直达某一屏（模拟器上没有点按手段时截图核对、UI 测试与截图巡览用；Release 恒为 nil）。
@@ -23,6 +24,10 @@ import SwiftUI
 /// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
 /// 见 `sampleLanding`）。
 /// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
+/// The figure's actions on Home's picture (DEBUG only, 31 October 2026): `-DVFigureClip <clip>`, `-DVFigureDirector YES`,
+/// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`. The moving figure's frame pacing (DEBUG only,
+/// 1 November 2026): `-DVFrameLog YES` or `-DVFrameLog <seconds>`, see `frameLog`. The moving figure drawn by Metal on a display
+/// link (DEBUG only, 3 November 2026): `-DVFigureRenderer metal`, see `figureRenderer`.
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -104,12 +109,13 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    #if DEBUG
     /// 样例会话（样稿 p5）：读书今天 10:02 起 105 分钟、本人结束，坐 95 分钟、心率 +8、走动后 4 分钟回落；运动 18:12 起 48 分钟、
     /// 自动收尾、心率 +22（没有走动段）。节奏 25 / 5，心率覆盖 0.9。时刻取今天的本地时间（时刻戳与样稿同字）；id 用弹层那一场的，
-    /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。
+    /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。DEBUG only, as the other samples here (8 November 2026).
     static func sampleEndedSession(kind: FocusKind, id: UUID) -> FocusSessionState {
         let isReading: Bool = kind == .reading
-        let today: Date = Date()
+        let today: Date = AppClock.now()
         let start: Date = Calendar.current.date(
             bySettingHour: isReading ? 10 : 18, minute: isReading ? 2 : 12, second: 0, of: today
         ) ?? today
@@ -123,6 +129,77 @@ enum DebugLaunchScreen: String {
         )
         return state
     }
+
+    /// The figure's actions on Home's picture instead of its posture (the figure-animation handoff, backlog item 4); any posture,
+    /// any Home state:
+    ///
+    ///     -DVFigureClip sit_down            one bundled clip, again and again through its chain (a seated clip such as
+    ///                                       sit_look_around sits down first and stands up after); an unknown name is ignored
+    ///     -DVFigureDirector YES             the bundled state table (clips/states.json) touring its triggers, seeded
+    ///     -DVFigureTriggers YES             the standing figure as Release plays it (its breathing hold and the recommended
+    ///                                       trigger table's seeded idle pick every 20–40 s), whatever the posture
+    ///     -DVFigureAt 3.5                   with any of them: the figure stops 3.5 s after it starts (screenshots); alone,
+    ///                                       a posture's own clips (standing and resting breathe) stop 3.5 s after they start
+    ///                                       and the walk walks on (the UI tests pass -DVFigureAt 0: `LaunchScenario`)
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureClip wave
+    ///
+    /// Release builds compile none of it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFigurePreview` is
+    /// inert data without them); widgets and Reduce Motion keep their stills.
+    static var figurePreview: SceneFigurePreview? {
+        let defaults: UserDefaults = .standard
+        let freezeAt: Double? = defaults.object(forKey: "DVFigureAt") == nil ? nil : defaults.double(forKey: "DVFigureAt")
+        if let name = defaults.string(forKey: "DVFigureClip") {
+            return SceneFigurePreview.clip(name, freezeAt: freezeAt)
+        }
+        if defaults.bool(forKey: "DVFigureDirector") {
+            return SceneFigurePreview.director(freezeAt: freezeAt)
+        }
+        if defaults.bool(forKey: "DVFigureTriggers") {
+            return SceneFigurePreview.triggers(freezeAt: freezeAt)
+        }
+        return freezeAt.map { SceneFigurePreview.postures(freezeAt: $0) }
+    }
+    #endif
+
+    #if DEBUG
+    /// The moving figure's frame-pacing log on Home's picture (the smooth-player research, item 1, step A): every draw of the
+    /// figure's `Canvas` is recorded with `CACurrentMediaTime()` and the `TimelineView` date it was posed at, and a summary is
+    /// printed to the console every 20 seconds of drawing (or every `<seconds>`): the histogram of the intervals between draws,
+    /// the share within 2 ms of 33.3 ms, the hitch time, and how the dates' spacing differs from the draws' (`SceneFrameLog`).
+    /// It changes nothing the figure draws or when (Roger's 30 fps cap stays):
+    ///
+    ///     -DVFrameLog YES                   a summary every 20 s of drawing
+    ///     -DVFrameLog 10                    every 10 s
+    ///
+    ///     xcrun simctl launch --console booted com.longroad.app -DVUITest homeCalibrated -DVFrameLog YES
+    ///
+    /// With `-DVFigureClip sit_idle` too, the actions' frames are measured instead of the walk's. Release builds compile none of
+    /// it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFrameLog` is inert without them).
+    static var frameLog: SceneFrameLog? {
+        let defaults: UserDefaults = .standard
+        guard let value = defaults.string(forKey: "DVFrameLog") else { return nil }
+        if let seconds = Double(value), seconds > 0 { return SceneFrameLog(window: seconds) }
+        return defaults.bool(forKey: "DVFrameLog") ? SceneFrameLog() : nil
+    }
+    #endif
+
+    #if DEBUG
+    /// Which renderer draws the moving figure on Home's picture (the GPU mesh plan's phase P2, `SceneFigureRenderer`): the fixed
+    /// meshes drawn with Metal into a `CAMetalLayer` on a `CADisplayLink` at the 30 fps cap, instead of the strips in a `Canvas` on
+    /// a `TimelineView`. Widgets, Reduce Motion, sketches, the reading book and every still stay on `Canvas`:
+    ///
+    ///     -DVFigureRenderer metal           the Metal path
+    ///     -DVFigureRenderer canvas          the default
+    ///
+    ///     xcrun simctl launch --console booted com.longroad.app -DVUITest homeCalibrated -DVFigureRenderer metal -DVFrameLog YES
+    ///
+    /// With `-DVFrameLog`, the Metal path logs when each frame reached the screen (`[frame-log metal]`). Release builds compile
+    /// none of it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFigureRenderer` is inert without them).
+    static var figureRenderer: SceneFigureRenderer {
+        UserDefaults.standard.string(forKey: "DVFigureRenderer").flatMap(SceneFigureRenderer.init(rawValue:)) ?? .canvas
+    }
+    #endif
 
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
@@ -176,8 +253,9 @@ enum DebugLaunchScreen: String {
         }
     }
 
+    #if DEBUG
     /// The sample session entry Home draws instead of a real session's: `segmentRating` and `exerciseSession`; nil for the other
-    /// screens.
+    /// screens. DEBUG only, with the sample landing below (8 November 2026: they were compiled into Release, inert).
     func samplePanel(at date: Date) -> FocusPanelState? {
         switch self {
         case .segmentRating: Self.sampleWalkBreak(at: date)
@@ -242,12 +320,9 @@ enum DebugLaunchScreen: String {
         )
     }
 
-    /// `-DVLanding acute`：样例落点换成负荷提醒（见 `sampleLanding`）。Release 恒为 nil。
+    /// `-DVLanding acute`：样例落点换成负荷提醒（见 `sampleLanding`）。
     private static var landingSample: String? {
-        #if DEBUG
         UserDefaults.standard.string(forKey: "DVLanding")
-        #else
-        nil
-        #endif
     }
+    #endif
 }

@@ -69,6 +69,13 @@ enum WatercolorArt {
         cachedImage(resource: figurePartResource(part))
     }
 
+    /// An attachment's image (`FigurePartArt.attachmentKeys`, `<part>@<attachment>`), or nil: the part's own image is drawn
+    /// then, so attachments are not among `allResourceNames`.
+    @MainActor
+    static func image(attachment key: String) -> CGImage? {
+        cachedImage(resource: figurePartResource(attachment: key))
+    }
+
     /// Whether every piece of art is in the package's resources (files only, nothing decoded): the registry falls back to
     /// the placeholder renderer when one is missing.
     static var isAvailable: Bool {
@@ -84,6 +91,11 @@ enum WatercolorArt {
 
     static func figurePartResource(_ part: FigurePart) -> String {
         "figure-part-" + part.rawValue
+    }
+
+    /// `figure-part-<part>@<attachment>`, written by tools/watercolor-art/build_figure_parts.py.
+    static func figurePartResource(attachment key: String) -> String {
+        "figure-part-" + key
     }
 
     /// Kept in an `NSCache`, which lets go under memory pressure: the app screen redraws the figure every frame while it walks

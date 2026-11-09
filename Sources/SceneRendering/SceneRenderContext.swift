@@ -76,10 +76,11 @@ public struct SceneRenderContext: Sendable, Equatable {
     /// 实际是否单色：调用方要求，或锁屏家族。
     public var drawsMonochrome: Bool { monochrome || canvas.isAccessory }
 
-    /// `SceneView` 读完环境后交给渲染实现的上下文：Reduce Motion 开启时不动。
-    public func resolved(reduceMotion: Bool) -> SceneRenderContext {
+    /// `SceneView` 读完环境后交给渲染实现的上下文：Reduce Motion 开启时不动。The device critically hot (`energy`, its frame
+    /// rate `.still`) is the same: the settled still, drawn once. The reduced rate keeps the animation; the clock reads it.
+    public func resolved(reduceMotion: Bool, energy: SceneEnergy = .normal) -> SceneRenderContext {
         var copy = self
-        copy.animatesLimbs = animatesLimbs && !reduceMotion
+        copy.animatesLimbs = animatesLimbs && !reduceMotion && energy.frameRate.animates
         return copy
     }
 }

@@ -9,7 +9,9 @@ public var SQLITE_OK: Int32 { 0 }
 public var SQLITE_BUSY: Int32 { 5 }
 public var SQLITE_LOCKED: Int32 { 6 }
 public var SQLITE_INTERRUPT: Int32 { 9 }
+public var SQLITE_CANTOPEN: Int32 { 14 }
 public var SQLITE_NOTADB: Int32 { 26 }
+public var SQLITE_NULL: Int32 { 5 }
 public var SQLITE_ROW: Int32 { 100 }
 public var SQLITE_DONE: Int32 { 101 }
 public var SQLITE_OPEN_READONLY: Int32 { 0x0000_0001 }
@@ -38,3 +40,9 @@ public func sqlite3_step(_: OpaquePointer!) -> Int32 { 0 }
 public func sqlite3_finalize(_ pStmt: OpaquePointer!) -> Int32 { 0 }
 public func sqlite3_column_int(_: OpaquePointer!, _ iCol: Int32) -> Int32 { 0 }
 public func sqlite3_column_int64(_: OpaquePointer!, _ iCol: Int32) -> sqlite3_int64 { 0 }
+// The store-fixture tests' reader (StorageTests, build-tests.sh).
+public func sqlite3_column_count(_ pStmt: OpaquePointer!) -> Int32 { 0 }
+public func sqlite3_column_type(_: OpaquePointer!, _ iCol: Int32) -> Int32 { 0 }
+public func sqlite3_column_text(_: OpaquePointer!, _ iCol: Int32) -> UnsafePointer<UInt8>! { nil }
+public func sqlite3_column_blob(_: OpaquePointer!, _ iCol: Int32) -> UnsafeRawPointer! { nil }
+public func sqlite3_column_bytes(_: OpaquePointer!, _ iCol: Int32) -> Int32 { 0 }

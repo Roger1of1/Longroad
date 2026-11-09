@@ -121,6 +121,7 @@ struct MarkImage: View {
     }
 }
 
+#if DEBUG
 #Preview("Notebook marks") {
     ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 12)], spacing: 12) {
@@ -132,3 +133,4 @@ struct MarkImage: View {
         .padding()
     }
 }
+#endif

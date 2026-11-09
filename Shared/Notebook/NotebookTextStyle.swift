@@ -16,8 +16,8 @@ import SwiftUI
 /// - 墨色：正文 `ink`、次要 `ink-2`（时间戳与页边标签也是，23 October 2026 起；样稿是 `ink-3`）、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
 ///   （例如「还没有」的条目把句子降到 `ink-2`）用 `.notebookText(.entrySentence, color: .ink2)`。不要在 `.notebookText` 后面再写
 ///   `.foregroundStyle`：修饰器里的那一个离文字更近，后写的不起作用。
-/// - Pencil handwriting (`pencilNote`, `chartNote`): at most two notes per screen, three on the detail pages (D-UI-14), and never
-///   anything one must read to use the app.
+/// - Pencil handwriting (`chartNote`; onboarding's pencil note sets `NotebookFont.pencilNote` itself, with the system face in
+///   Chinese): at most two notes per screen, three on the detail pages (D-UI-14), and never anything one must read to use the app.
 ///
 /// 本文件同时编进 widget：只 import SwiftUI。
 enum NotebookTextStyle: CaseIterable, Sendable {
@@ -71,12 +71,10 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case factValue
     /// 设置里的数值 `.num`（17 细，字距 −.01 em）。
     case settingValue
-    /// 时间戳与页码 `.stamp`、`.pgno`、`.h3n`（10.5，次要墨；the mock's faintest ink until 23 October 2026）。
+    /// 时间戳与页码 `.stamp`、`.pgno`、`.h3n`（11, the mock's 10.5 until 3 November 2026; 次要墨；the mock's faintest ink until 23 October 2026）。
     case stamp
 
     // MARK: 铅笔旁注（Reenie Beanie）
-    /// 页眉与画上的铅笔字 `.pencil`（22，钢笔蓝）。
-    case pencilNote
     /// 图表与页面上的铅笔注 `.c-hand`、`.pnote`（19，钢笔蓝）。
     case chartNote
 
@@ -115,7 +113,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .factValue: NotebookFont.factValue
         case .settingValue: NotebookFont.settingValue
         case .stamp: NotebookFont.stamp
-        case .pencilNote: NotebookFont.pencilNote
         case .chartNote: NotebookFont.chartNote
         case .homeVerdict: NotebookFont.homeVerdict.font
         case .homeSummary: NotebookFont.homeSummary.font
@@ -145,7 +142,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
              .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel:
             .ink2
-        case .penCaption, .link, .pencilNote, .chartNote, .homeToggle:
+        case .penCaption, .link, .chartNote, .homeToggle:
             .pen
         }
     }
@@ -162,7 +159,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .lead, .homeToggle: .callout
         case .secondary, .fine, .link, .heroUnit, .homeLabel: .footnote
         case .heroValue: .largeTitle
-        case .pencilNote: .title2
         case .chartNote: .title3
         }
     }
@@ -183,7 +179,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .heroValue: -1.62
         case .factValue: -0.38
         case .settingValue: -0.17
-        case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .pencilNote, .chartNote,
+        case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .chartNote,
              .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle:
             0
         }
@@ -204,7 +200,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
 }
 
 /// 套一个字样：字体、墨色（缺省是字样的墨色，调用方可以换）、按动态字体缩放的字距与行距。A style with a lining-figure role
-/// (`NotebookTextStyle.lining`) is drawn at its role's size scaled the same way (`NotebookFont.LiningRole`).
+/// (`NotebookTextStyle.lining`) is drawn at its role's size scaled the same way (`NotebookFont.LiningRole`). Under Bold Text the
+/// role is read for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`): its face one bundled step heavier.
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
     let color: NotebookColor
@@ -212,6 +209,7 @@ struct NotebookTextModifier: ViewModifier {
     @ScaledMetric private var lineSpacing: CGFloat
     /// The lining-figure role's size at the current text size (0 for a style without one).
     @ScaledMetric private var liningSize: CGFloat
+    @Environment(\.legibilityWeight) private var legibilityWeight
 
     init(style: NotebookTextStyle, color: NotebookColor? = nil) {
         self.style = style
@@ -230,8 +228,22 @@ struct NotebookTextModifier: ViewModifier {
     }
 
     private var font: Font {
-        guard let lining = style.lining else { return style.font }
-        return lining.font(scaledSize: liningSize)
+        NotebookFont.role(for: legibilityWeight) {
+            guard let lining = style.lining else { return style.font }
+            return lining.font(scaledSize: liningSize)
+        }
+    }
+}
+
+/// A `NotebookFont` role set on its own, where a view takes the font but not the rest of a style (its own colour, no kerning):
+/// read for the environment's `legibilityWeight`, so Bold Text draws it one bundled face heavier (`NotebookFont.role(for:_:)`).
+struct NotebookFontModifier: ViewModifier {
+    let role: () -> Font
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    func body(content: Content) -> some View {
+        let font: Font = NotebookFont.role(for: legibilityWeight, role)
+        return content.font(font)
     }
 }
 
@@ -240,6 +252,12 @@ extension View {
     /// 在后面再写 `.foregroundStyle` 不起作用。
     func notebookText(_ style: NotebookTextStyle, color: NotebookColor? = nil) -> some View {
         modifier(NotebookTextModifier(style: style, color: color))
+    }
+
+    /// One `NotebookFont` role (`.notebookFont(NotebookFont.lead)`) that follows Bold Text, in place of `.font(NotebookFont.lead)`,
+    /// which always draws the regular face. The role is read when the view is drawn, under the environment's weight.
+    func notebookFont(_ role: @autoclosure @escaping () -> Font) -> some View {
+        modifier(NotebookFontModifier(role: role))
     }
 }
 

@@ -48,6 +48,22 @@ public struct NightPlan: Sendable, Equatable {
     public let isWalkingSpeedMissing: Bool
 
     public let noise: NightNoise
+    /// The night's raw production draws that the realism variants reuse (TS-6 preregistration, section 3.1 item 2): kept in
+    /// the plan so that a variant can recompute a quantity from the same draws; production reads none of them.
+    public let draws: NightRawDraws
+}
+
+/// Raw draws of one night as `NightDraws.draw` took them from `ReplaySeed.Stream.life` (no value is changed by keeping them):
+/// the drinking uniform and the drink-count Gaussian, and the Gaussian innovations of the four nightly AR(1) residuals before
+/// the recursion. `RealismModel` re-applies G6's drinking probability to `uDrink` and rebuilds the AR(1) series of G2 and G4 from
+/// the innovations.
+public struct NightRawDraws: Sendable, Equatable {
+    public let uDrink: Double
+    public let zDrinks: Double
+    public let innovationRHR: Double
+    public let innovationHRV: Double
+    public let innovationRespiratory: Double
+    public let innovationSkinTemp: Double
 }
 
 /// 一夜的全部噪声，单位方差。AR / OU 分量已按自相关递推好，调用方只乘振幅。

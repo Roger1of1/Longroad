@@ -1,0 +1,89 @@
+{
+ "format": "longroad-pose-landmarks",
+ "version": 1,
+ "image": "scratch_elbow.jpg",
+ "note": "the scratch at 1.0 s with the far elbow bent 20° further and the upper arm 8° lower, and the sleeve bunched; the far elbow, behind the head, placed by eye",
+ "ground_line": [
+  [
+   63.2,
+   1113.4
+  ],
+  [
+   565.1,
+   1147.7
+  ]
+ ],
+ "points": {
+  "head_top": [
+   484.6,
+   152.1
+  ],
+  "chin": [
+   504.9,
+   343.1
+  ],
+  "neck": [
+   425.3,
+   362
+  ],
+  "hip": [
+   398,
+   728.4
+  ],
+  "shoulder_near": [
+   396.8,
+   406.8
+  ],
+  "elbow_near": [
+   396.4,
+   573.1
+  ],
+  "wrist_near": [
+   431.2,
+   746.4
+  ],
+  "hand_near": [
+   455.6,
+   833.5
+  ],
+  "knee_near": [
+   442.4,
+   917.7
+  ],
+  "ankle_near": [
+   411.2,
+   1097.6
+  ],
+  "toe_near": [
+   490.1,
+   1144.7
+  ],
+  "elbow_far": [
+   407.1,
+   279.7
+  ],
+  "wrist_far": [
+   360,
+   161.2
+  ],
+  "hand_far": [
+   418.5,
+   99.2
+  ],
+  "knee_far": [
+   413,
+   925.7
+  ],
+  "ankle_far": [
+   351.2,
+   1095.5
+  ],
+  "toe_far": [
+   428.1,
+   1125.2
+  ]
+ },
+ "swaps": {
+  "hand_far": "open"
+ }
+}

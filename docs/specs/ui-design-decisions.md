@@ -132,6 +132,12 @@
 - **第 18 条的收尾（第 6 步，2026-10-15）**：句首大写定成整张目录的守门（`UIStringCatalogTests.englishValuesStartUppercase` 与 `tools/strings.py check` 同规则）：
   英文值不以小写字母开头，例外只有跟在数后面的单位（显式清单）、以占位符开头的值与 iPhone。样稿里小写的印戳与小注（「page 3」「connected」「from Health」
   「default 50」「today」「stops」……）一并改成句首大写；第 17 条与计划第 4 节写的「page N」随之是「Page N」。
+- **Type below 11 pt and Bold Text (3 November 2026; Roger's approval of the same day to the fixes that need no taste call):**
+  the time stamps and page numbers (`stamp`, Reddit Mono) are 11 pt, not the mock's 10.5, Apple's minimum for text; every role is
+  11 pt or more (`NotebookTextStyleTests.rolesAreAtLeastElevenPoints`). Under Bold Text each role takes the next heavier face the
+  app bundles: Alegreya Sans Regular → Medium, Reddit Mono Light → Regular; the faces with no heavier sibling (Alegreya Sans
+  Medium, Italic and SC Medium, Reddit Mono Regular, Reenie Beanie) stay as they are, never a synthesized bold
+  (`NotebookFont.role(for:_:)`, `Face.bolder`). Sizes and the look at the default setting are otherwise unchanged.
 
 ## D-UI-11 app 图标：人手绘，大色块人物 + 从背后看向远方（2026-10-10）
 
@@ -227,6 +233,15 @@
     waits for a reading pose on the skeleton. Neither is wired.
   - In the app (SceneRendering's `RigPoseSource`, the handoff `docs/handoffs/figure-animation.md`): on the app screen only, and
     only when the scene draws walking after the session; widgets and Reduce Motion keep their stills.
+- **The figure alive (Roger, 4 November 2026, "全面开干" to the proposal):** standing and resting animate, the trigger table is on,
+  and the smooth-player review's recommendations are adopted (SceneRendering 3.8.0;
+  [figure-alive notes](../research/2026-11-04-figure-alive.md)).
+  - Standing breathes (`idle_breathe`, cyclic, with the layered idle) and, while it idles, plays the recommended table: a look
+    around, a nod or a shift of weight every 20–40 s (seeded), the library's stretch when a focus session ends while it stands.
+  - Resting breathes the same way, quietly (no picks): the picture has no seat where the figure stands, so it does not sit.
+  - Running and reading keep the drawn pose (no run cycle; reading is seated and there is no seat).
+  - Nine library clips take their calmer or smoother variants (`wave` with `overlap: 1`); `pick_up_eye_half` is not taken.
+  - Widgets and Reduce Motion keep stills; standing's and resting's still is now the stand.
 
 ## 附：美术路线调研（2026-10-07）
 

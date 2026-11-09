@@ -20,13 +20,16 @@ public enum PhysiologyModel {
     public static func observe(
         user: SyntheticUser, effects: [InjectedEffect], data: ReplayScenario.DataVariant = .production
     ) -> [NightObservation] {
-        observe(user: user, effects: effects, data: data, lifestyle: LifestyleNightEffects.of(user: user))
+        let user = user.realized(for: data)
+        return observe(user: user, effects: effects, data: data, lifestyle: LifestyleNightEffects.of(user: user))
     }
 
     /// 同上，阶段 7 人群的逐夜生活成分（夏令时、晚间咖啡因、晚锻炼）由调用方给（测试用它换掉成分）；nil = 没有（阶段 6 人群）。
     public static func observe(
         user: SyntheticUser, effects: [InjectedEffect], data: ReplayScenario.DataVariant, lifestyle: LifestyleNightEffects?
     ) -> [NightObservation] {
+        // A realism data variant reads the variant person (`SyntheticUser.realized`); every other variant the person as given.
+        let user = user.realized(for: data)
         let wander = HRVWander.values(for: user, data: data)
         return user.nights.indices.map { night in
             observe(
@@ -77,17 +80,40 @@ public enum PhysiologyModel {
 
         let compression = nextDayIsWorkday ? 0.6 : 0.15
         let drinksCapped = min(drinks, 5)
-        let totalSleep = clamp(
-            sleepTraits.totalSleepMean
-                + (isWeekendNight ? sleepTraits.weekendExtraSleep : 0)
-                + season * seasonal.totalSleep
-                - compression * max(0, plannedDelay + onsetNoise)
-                - 8 * drinksCapped
-                - 45 * jetlag
-                + sleepTraits.totalSleepSD * noise.totalSleep
-                + extraSleep,
-            180, 660
-        )
+        let totalSleep: Double
+        if let realismSleep = user.realism?.sleep {
+            // TS-6 realism G5 (preregistration section 3.6): a short night's total sleep is drawn (its onset unchanged, the wake
+            // time earlier); otherwise the share of the onset deviation applies both ways (an early night lengthens sleep as a
+            // late one shortens it), and the lower clamp is 60 minutes.
+            if let short = realismSleep.shortNights[d] {
+                totalSleep = short
+            } else {
+                let share = nextDayIsWorkday ? realismSleep.workdayShare : 0.15
+                totalSleep = clamp(
+                    sleepTraits.totalSleepMean
+                        + (isWeekendNight ? sleepTraits.weekendExtraSleep : 0)
+                        + season * seasonal.totalSleep
+                        - share * (plannedDelay + onsetNoise)
+                        - 8 * drinksCapped
+                        - 45 * jetlag
+                        + sleepTraits.totalSleepSD * noise.totalSleep
+                        + extraSleep,
+                    RealismModel.minimumSleepMinutes, 660
+                )
+            }
+        } else {
+            totalSleep = clamp(
+                sleepTraits.totalSleepMean
+                    + (isWeekendNight ? sleepTraits.weekendExtraSleep : 0)
+                    + season * seasonal.totalSleep
+                    - compression * max(0, plannedDelay + onsetNoise)
+                    - 8 * drinksCapped
+                    - 45 * jetlag
+                    + sleepTraits.totalSleepSD * noise.totalSleep
+                    + extraSleep,
+                180, 660
+            )
+        }
         let awake = clamp(sleepTraits.awakeMean + 8 * noise.awake, 5, 120)
         let rem = clamp(
             sleepTraits.remFraction * totalSleep - 10 * drinksCapped - 10 * load.shape + 12 * noise.rem,
@@ -173,8 +199,8 @@ public enum PhysiologyModel {
         // 生病的白天休息：strain 压到 8 以下（不会被当成训练日）。
         let strain = illness > 0.3 ? min(plan.daytimeStrain, 8) : plan.daytimeStrain
 
-        // 急性簇前后强制戴着；`noiseOnly` 不缺任何数据。
-        let complete = load.forcesWorn || data == .noiseOnly
+        // 急性簇前后强制戴着；`noiseOnly` 不缺任何数据。The realism real-wear variants (V7r, V7ar) do not force it.
+        let complete = (load.forcesWorn && user.realism?.forcedWear != false) || data == .noiseOnly
         let watchMissing = plan.isWatchMissing && data != .noiseOnly
         // Apple 单持（车道 I Task 29）：WHOOP 的 SpO2 / 皮温缺失不适用（Apple 的缺失在 `AppleReadingModel` 里按机型与戴表另算）。
         let whoopMissingApplies = !data.isAppleWatch

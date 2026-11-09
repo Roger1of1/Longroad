@@ -1,7 +1,8 @@
 // swift-tools-version: 6.2
 // 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包、HealthKitSource
 //（配 os 替身）、Ingestion 的纯文件与回放实验室，及它们的测试。
-// 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、WhoopClient、InspectCore…）只能在 macOS 上编；
+// 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、WhoopClient、InspectCore…）只能在 macOS 上编
+// (Storage's two Foundation-only envelope files are the exception since TS-5, see the `Storage` target below)；
 // HealthKitSource 例外：HealthKit 之外只用 os 的 Logger，配 tools/linux-check/os-shim/ 的替身编（HealthKit 那几个文件在 Linux 上自然跳过）。
 // Ingestion 只收只 import 纯逻辑包的文件（清单求值时按 import 行挑），够回放实验室（EngineReplayLab / CLI 与它的测试）编译——
 // 回放实验室要用的 Ingestion 符号都放在纯文件里（例如 `CycleModelResume`、`WhoopRequestBudget.recoveryRefetchLimit`）。
@@ -52,7 +53,7 @@ let package = Package(
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
-        .target(name: "FigureRig"),
+        .target(name: "FigureRig", resources: [.process("Resources")]),
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
@@ -71,6 +72,20 @@ let package = Package(
         .target(name: "os", path: "Sources/os"),
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine", "os"]),
         .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource", "ModelEngine", "SceneEngine", "VitalsCore"]),
+        // TS-5 (2 November 2026): the backup envelope's Codable types are the two Storage files that import only Foundation, so
+        // the export schema tests (`Tests/StorageTests/Schemas/`) run here against the production types. The rest of Storage
+        // (SwiftData, CryptoKit, CommonCrypto) stays Mac-only, and so does `BackupContainerSchemaTests` (the encrypted container).
+        .target(name: "Storage", dependencies: ["VitalsCore"], sources: ["ExportEnvelope.swift", "ExportEnvelope+AppState.swift"]),
+        .testTarget(
+            name: "StorageTests", dependencies: ["Storage", "TestSupport", "VitalsCore", "FocusSession"],
+            sources: [
+                "GoldenVector.swift", "GoldenVectorAppState.swift", "Schemas/BackupEnvelopeSamples.swift",
+                "Schemas/BackupEnvelopeSchemaTests.swift", "Schemas/JSONSchemaValidatorTests.swift",
+                // The nested payloads' schemas (3 November 2026); their store and AppCore checks are Mac-only files.
+                "Schemas/ObservationPayloadSamples.swift", "Schemas/ObservationPayloadSchemaTests.swift",
+                "Schemas/AppGroupValueSchemaTests.swift",
+            ]
+        ),
         .target(name: "Ingestion", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"], sources: ingestionSources),
         .testTarget(
             name: "IngestionTests", dependencies: ["Ingestion", "ModelEngine", "VitalsCore", "Insights", "TestSupport"],

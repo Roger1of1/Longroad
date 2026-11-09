@@ -24,7 +24,7 @@ struct XcodeCatalogTests {
             let localizations = entry?["localizations"] as? [String: Any] ?? [:]
             func unit(_ language: String) -> String? {
                 let localization = localizations[language] as? [String: Any]
-                let stringUnit = localization?["stringUnit"] as? [String: Any]
+                let stringUnit = StringCatalogFile.stringUnit(of: localization)
                 guard stringUnit?["state"] as? String == "translated" else { return nil }
                 return stringUnit?["value"] as? String
             }

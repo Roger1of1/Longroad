@@ -64,7 +64,9 @@ public enum RobustBaseline {
     /// - **下限**（`scale.floors`）：分母 = max(刻度, 女性皮温下限, 该通道下限)。
     /// - **辅助通道**（`scale.auxiliary`）：同一窗、同一刻度来源（无下限）给 `auxiliaryZ` / `auxiliaryMedian`。
     /// - 硬件更换下界的回看随干净窗加长（`hardwareChangeLookback(for:)`）。
-    /// `scale` 为 `.mad15`（无下限、无辅助通道）时与改动前逐位相同：同一段代码、同一串浮点运算。
+    /// `scale` 为 `.mad15`（无下限、无辅助通道）时与改动前逐位相同：同一段代码、同一串浮点运算。That "original path"
+    /// (`BaselineScale.isTask10Legacy`) is the lab's and `AcuteTuning.legacy`'s only: production sets floors (ModelEngine 2.14.0)
+    /// and takes the general path.
     public static func assess(
         rows: [FeatureRow],
         at t: Int,
@@ -74,20 +76,19 @@ public enum RobustBaseline {
     ) -> BaselineAssessment? {
         guard rows.indices.contains(t) else { return nil }
         let windowStart = t - EngineParameters.Baseline.lagStartDays
-        let windowEnd = t - EngineParameters.Baseline.lagEndDays
         guard windowStart >= 0 else { return nil }
-        let isLegacy = scale.isLegacy
+        let isTask10Legacy = scale.isTask10Legacy
         let floor = HardwareChangeFloor.index(
-            rows: rows, at: t, lookback: isLegacy ? hardwareChangeLookbackDays : hardwareChangeLookback(for: scale.source)
+            rows: rows, at: t, lookback: isTask10Legacy ? hardwareChangeLookbackDays : hardwareChangeLookback(for: scale.source)
         )
 
         let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options, floor: floor)
-            ?? (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: labelOverrides, floor: floor) }
+            ?? standardWindow(rows: rows, at: t, overrides: labelOverrides, floor: floor, fallbackStart: scale.fallbackWindowStart)
         let validNights = window.count
         // 第 t 行是校准夜时不给 z（规格 5.7）；median / mad 照常。
         let today: FeatureRow? = rows[t].isDetectorEligible ? rows[t] : nil
         // Qn 干净窗（阶段 7 Task 10）：只在 `.qnClean` 时有；nil = 15 夜 MAD。
-        let clean = isLegacy ? nil : CleanWindow(rows: rows, at: t, overrides: labelOverrides, scale: scale, floor: floor)
+        let clean = isTask10Legacy ? nil : CleanWindow(rows: rows, at: t, overrides: labelOverrides, scale: scale, floor: floor)
 
         var z: [AcuteChannel: Double] = [:]
         var medians: [AcuteChannel: Double] = [:]
@@ -124,7 +125,7 @@ public enum RobustBaseline {
                 if let channelFloor = scale.floors[channel] {
                     denominator = max(denominator, channelFloor)
                 }
-                if !isLegacy, denominator > sourceScale {
+                if !isTask10Legacy, denominator > sourceScale {
                     floorBound.insert(channel)
                 }
                 z[channel] = (x - baseline.median) / denominator
@@ -232,11 +233,16 @@ public enum RobustBaseline {
 
     /// 第 i 行的有效标签 = 自带 ∪ 覆盖（R-8-4）。
     private static func effectiveLabels(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Set<ContextLabel> {
-        var labels = rows[i].labels
-        if let override = overrides[i] {
-            labels.insert(override)
-        }
-        return labels
+        rows[i].effectiveLabels(relabel: overrides[i])
+    }
+
+    /// The rule below, public for Insights' bands (`BandCalculator`, engines review E10, 8 November 2026): row `i` may enter the
+    /// lagged baseline and the skin-temperature trend. With no overrides and floor 0, a detector-eligible row whose labels are
+    /// clear of `EngineParameters.Baseline.excludedLabels`.
+    public static func isBaselineEligible(
+        rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel] = [:], floor: Int = 0
+    ) -> Bool {
+        isEligible(rows, at: i, overrides: overrides, floor: floor)
     }
 
     /// 第 i 行是否可用于基线与趋势：不早于硬件更换下界 `floor`（阶段 4 Task 4；0 = 不设），检测器可用（已打分且非校准，
@@ -244,6 +250,20 @@ public enum RobustBaseline {
     private static func isEligible(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int) -> Bool {
         guard i >= floor, rows[i].isDetectorEligible else { return false }
         return effectiveLabels(rows, at: i, overrides: overrides).isDisjoint(with: EngineParameters.Baseline.excludedLabels)
+    }
+
+    /// The standard window's eligible rows t−21…t−7, ascending. With `fallbackStart` (the Apple acute-gap candidates' C5, Stage A, lab
+    /// only; nil in production) a window with fewer than `minimumValidNights` eligible rows is replaced by rows
+    /// max(0, t − fallbackStart)…t−7: every channel then reads the longer window with the same median, MAD, floors and per-channel
+    /// minimum (the `t − 21 ≥ 0` history rule is unchanged). The luteal window, when it applies, still comes first.
+    private static func standardWindow(
+        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int, fallbackStart: Int?
+    ) -> [Int] {
+        let windowStart = t - EngineParameters.Baseline.lagStartDays
+        let windowEnd = t - EngineParameters.Baseline.lagEndDays
+        let standard = (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: overrides, floor: floor) }
+        guard let fallbackStart, standard.count < EngineParameters.Baseline.minimumValidNights else { return standard }
+        return (max(0, t - fallbackStart)...windowEnd).filter { isEligible(rows, at: $0, overrides: overrides, floor: floor) }
     }
 
     /// 黄体期分层窗（阶段 3 Task 2）：分层开启且第 t 夜带 LUTEAL 时，`rows[max(0, t−49)...t−7]` 里同为 LUTEAL 的可用夜
@@ -387,7 +407,9 @@ public enum RobustBaseline {
     /// 见 `RobustBaselineTests.rollingMedianWindowIsSixtyIndices`。
     ///
     /// 生产路径用 `SkinTempTrend` 的滑动实现；本函数是单窗参考实现，供上面那条窗长测试与「滑动 == 逐窗」等式测试。
-    static func rollingMedian(
+    /// Public since 8 November 2026 (engines review E10): Insights' skin-temperature trend (`BandCalculator.skinTempTrend`) is
+    /// this function, so the typical range and the chart subtract the engine's trend, not a copy of its rule.
+    public static func rollingMedian(
         rows: [FeatureRow],
         endingAt end: Int,
         overrides: [Int: ContextLabel],

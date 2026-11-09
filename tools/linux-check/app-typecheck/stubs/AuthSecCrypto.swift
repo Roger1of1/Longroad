@@ -9,6 +9,7 @@ public let errSecSuccess: OSStatus = 0
 public let errSecItemNotFound: OSStatus = -25300
 public let errSecDuplicateItem: OSStatus = -25299
 public let errSecInteractionNotAllowed: OSStatus = -25308
+public let errSecParam: OSStatus = -50
 public let kSecClass: CFString = ""
 public let kSecClassGenericPassword: CFString = ""
 public let kSecAttrService: CFString = ""
@@ -59,10 +60,55 @@ public struct SymmetricKey: Sendable {
     public init(size: SymmetricKeySize) {}
 }
 public struct SymmetricKeySize: Sendable { public static let bits256 = SymmetricKeySize() }
+// AES-GCM (TS-5: `BackupContainerSchemaTests` opens and seals backup containers by hand; `VitalsExport`'s bodies are skipped).
+public enum AES {
+    public enum GCM {
+        public struct Nonce: ContiguousBytes, Sequence, Sendable {
+            public init() {}
+            public init<D: DataProtocol>(data: D) throws {}
+            public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R { fatalError() }
+            public func makeIterator() -> Array<UInt8>.Iterator { [UInt8]().makeIterator() }
+        }
+        public struct SealedBox: Sendable {
+            public let nonce: AES.GCM.Nonce
+            public let ciphertext: Data
+            public let tag: Data
+            public var combined: Data? { nil }
+            public init<C: DataProtocol, T: DataProtocol>(nonce: AES.GCM.Nonce, ciphertext: C, tag: T) throws { fatalError() }
+            public init<D: DataProtocol>(combined: D) throws { fatalError() }
+        }
+        public static func seal<Plaintext: DataProtocol, AuthenticatedData: DataProtocol>(
+            _ message: Plaintext, using key: SymmetricKey, nonce: AES.GCM.Nonce? = nil, authenticating authenticatedData: AuthenticatedData
+        ) throws -> AES.GCM.SealedBox { fatalError() }
+        public static func seal<Plaintext: DataProtocol>(
+            _ message: Plaintext, using key: SymmetricKey, nonce: AES.GCM.Nonce? = nil
+        ) throws -> AES.GCM.SealedBox { fatalError() }
+        public static func open<AuthenticatedData: DataProtocol>(
+            _ sealedBox: AES.GCM.SealedBox, using key: SymmetricKey, authenticating authenticatedData: AuthenticatedData
+        ) throws -> Data { fatalError() }
+        public static func open(_ sealedBox: AES.GCM.SealedBox, using key: SymmetricKey) throws -> Data { fatalError() }
+    }
+}
 // MODULE: CommonCrypto
 public typealias CC_LONG = UInt32
 public let CC_SHA256_DIGEST_LENGTH: Int32 = 32
 public func CC_SHA256(_ data: UnsafeRawPointer?, _ len: CC_LONG, _ md: UnsafeMutablePointer<UInt8>?) -> UnsafeMutablePointer<UInt8>? { nil }
+// PBKDF2 (CommonKeyDerivation.h; Storage's export key). The C enums' constants import as Int, the typedefs as UInt32.
+public typealias CCPBKDFAlgorithm = UInt32
+public typealias CCPseudoRandomAlgorithm = UInt32
+public var kCCPBKDF2: Int { 2 }
+public var kCCPRFHmacAlgSHA256: Int { 3 }
+public var kCCSuccess: Int { 0 }
+// The SDK's `password` is a `const char *`; Swift lets a `[UInt8]` through to an imported C function (SE-0324), and a function
+// declared in Swift does not, so both pointee types are declared.
+public func CCKeyDerivationPBKDF(
+    _ algorithm: CCPBKDFAlgorithm, _ password: UnsafePointer<CChar>!, _ passwordLen: Int, _ salt: UnsafePointer<UInt8>!, _ saltLen: Int,
+    _ prf: CCPseudoRandomAlgorithm, _ rounds: UInt32, _ derivedKey: UnsafeMutablePointer<UInt8>!, _ derivedKeyLen: Int
+) -> Int32 { 0 }
+public func CCKeyDerivationPBKDF(
+    _ algorithm: CCPBKDFAlgorithm, _ password: UnsafePointer<UInt8>!, _ passwordLen: Int, _ salt: UnsafePointer<UInt8>!, _ saltLen: Int,
+    _ prf: CCPseudoRandomAlgorithm, _ rounds: UInt32, _ derivedKey: UnsafeMutablePointer<UInt8>!, _ derivedKeyLen: Int
+) -> Int32 { 0 }
 // MODULE: AuthenticationServices
 import Foundation
 import UIKit

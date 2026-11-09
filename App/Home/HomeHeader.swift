@@ -21,7 +21,7 @@ struct HomeHeader: View {
             .accessibilityIdentifier(AccessibilityID.Scene.settingsButton)
             .padding(.leading, 8)
             TimelineView(.everyMinute) { context in
-                Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day())
                     .notebookText(.homeDate)
                     .fixedSize(horizontal: false, vertical: true)
             }

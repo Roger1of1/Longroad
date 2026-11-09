@@ -84,8 +84,10 @@ public struct TierProbabilities: Sendable, Equatable, Codable {
             TierProbabilities(method: band.method, tiers: nil, withheld: reason, band: band)
         }
         guard band.cycleID == output.cycleID, band.statistics.dayIndex == output.dayIndex else { return withheld(.otherEngineOutput) }
-        // The report's rules (`DailyReportBuilder`): the sustained tier by `StatusItem` (a night with a band position is scored),
-        // then `ReadinessPolicy`.
+        // The report's rules (`DailyReportBuilder`): the sustained tier by `StatusItem`, then `ReadinessPolicy`. `isScored: true` is
+        // an assumption: a night can have a band position without being scored (the 7-night mean reads the nights before it), and
+        // the report gives such a night no sustained tier. Whenever this reproduction differs from the tier shown, the check against
+        // `shown` below withholds the vector (`shownTierDiffers`), so the assumption never reaches a record.
         func display(_ position: BandPosition) -> StatusTier? {
             StatusItem.tier(
                 band: position, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed, labels: output.labels,

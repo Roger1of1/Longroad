@@ -57,6 +57,21 @@ import Foundation
 // the NightSignal-style and CuSum comparator arms on the null and acute runs, WHOOP-format and Apple Watch panels, tuning seeds
 // (select) and holdout seeds (confirm) in one run; writes section 38 (marker replay-results-ac1). --preset full (default) or smoke;
 // --whoop-only skips the Apple Watch panel.
+// --acute-gap (the Apple acute-gap diagnosis, 2 November 2026; lab only): where Longroad's acute rule loses the infection clusters
+// AC-1's matched NightSignal-style cell detects, on the null and acute runs of both panels; writes section 39 (marker
+// replay-results-apple-acute-gap). --preset full (default, tuning seeds), holdout or smoke; --whoop-only skips the Apple Watch panel.
+// --realism (TS-6 realism variants, preregistration docs/plans/2026-11-02-replay-realism-generator-preregistration.md, section 7):
+// the variants that passed the realism gate beside production, on the population, users, nights and calibration budget of
+// --preset full (default), holdout, apple or apple-holdout; writes section 40 (markers replay-results-realism, -holdout, -apple,
+// -apple-holdout). It refuses to run before the gate's record is committed (`RealismGateRecord.current`, check S7).
+// --level-shift (RD-2's changepoint shadow, 2 November 2026; lab only): the shadow detector beside production on unlabelled steps
+// injected into the readings of the null runs, Apple Watch panel first; writes section 41 (marker replay-results-rd2). --preset full
+// (default, tuning seeds), holdout or smoke; --whoop-only skips the Apple Watch panel.
+// --apple-acute-gap (preregistration docs/plans/2026-11-02-apple-acute-gap-preregistration.md, approved 3 November 2026; Stage A,
+// lab only): the Apple acute-gap grid. --preset full (default, tuning seeds: every cell, the combination step, the selection, the
+// robustness rows; section 42, marker replay-results-apple-acute-gap-grid), holdout (42h., -holdout) and apple-gap-fresh (42f., -fresh,
+// seeds 20261102–04) confirm the cell the tuning seeds selected, read from the --output file's tuning section or given with
+// --selected <cell id> (no reselection); smoke is a small check of the tuning run.
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -132,6 +147,22 @@ if arguments.contains("--cardio") {
 }
 if arguments.contains("--comparators") {
     await runComparators(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--acute-gap") {
+    await runAcuteGap(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--realism") {
+    await runRealism(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--level-shift") {
+    await runLevelShift(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--apple-acute-gap") {
+    await runAppleAcuteGap(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -635,4 +666,147 @@ func runComparators(arguments: [String]) async {
     }
     writeLine("done in \(clock.now - start)")
     emit(ReplayReport.comparatorsMarkdown(result, command: command), section: .acComparators, arguments: arguments)
+}
+
+/// `--acute-gap`: the Apple acute-gap diagnosis (`AcuteGapDiagnostics`; candidates in
+/// `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`).
+func runAcuteGap(arguments: [String]) async {
+    var configuration: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full": configuration = .full
+    case "holdout": configuration = .holdout
+    case "smoke": configuration = .smoke
+    case let other:
+        writeLine("--acute-gap accepts full, holdout or smoke (got \(other))")
+        exit(2)
+    }
+    configuration.scenarios = arguments.contains("--whoop-only") ? [.null, .acute] : ComparatorGrid.scenarios
+    configuration.levelFreezeCaps = []
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
+    writeLine("Apple acute-gap diagnosis: \(configuration.populationSeeds.count * configuration.usersPerSeed) users, "
+        + "\(ComparatorGrid.panels(in: configuration).count) panel(s), \(configuration.calibrationSimulations) calibration paths…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let set = await AcuteGapDiagnostics.evaluate(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.acuteGapMarkdown(set, command: command), section: .acAppleGap, arguments: arguments)
+}
+
+/// `--realism`: the TS-6 realism variants that passed the gate beside production (section 40).
+func runRealism(arguments: [String]) async {
+    let name = value(after: "--preset", in: arguments) ?? "full"
+    guard let preset = RealismReplay.Preset(rawValue: name) else {
+        writeLine("--realism accepts full, holdout, apple or apple-holdout (got \(name))")
+        exit(2)
+    }
+    guard let record = RealismGateRecord.current else {
+        writeLine("--realism: the realism gate's record is not committed yet (preregistration section 4.5 item 6); nothing runs")
+        exit(2)
+    }
+    let split = RealismReplay.split(preset.arms, record: record)
+    var configuration = RealismReplay.configuration(preset, arms: split.run)
+    applyUsers(&configuration, arguments)
+    let section: ReplayReport.Section
+    switch preset {
+    case .full: section = .realism
+    case .holdout: section = .realismHoldout
+    case .apple: section = .realismApple
+    case .appleHoldout: section = .realismAppleHoldout
+    }
+    let command = commandLine(arguments)
+    writeLine("Realism replay (\(preset.rawValue)): \(configuration.populationSeeds.count * configuration.usersPerSeed) users, "
+        + "arms \(split.run.map(\.id).joined(separator: ", ")) (\(configuration.scenarios.count) scenarios), "
+        + "not run (gate): \(split.notRun.isEmpty ? "none" : split.notRun.map(\.id).joined(separator: ", "))…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let results = await RealismReplay.run(configuration, arms: split.run, notRun: split.notRun) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.realismMarkdown(results, command: command, section: section), section: section, arguments: arguments)
+}
+
+/// `--level-shift`: RD-2's changepoint shadow (`LevelShiftEvaluation`; design note `docs/plans/2026-11-02-rd2-changepoint-shadow.md`).
+func runLevelShift(arguments: [String]) async {
+    var configuration: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full": configuration = .full
+    case "holdout": configuration = .holdout
+    case "smoke": configuration = .smoke
+    case let other:
+        writeLine("--level-shift accepts full, holdout or smoke (got \(other))")
+        exit(2)
+    }
+    configuration.scenarios = arguments.contains("--whoop-only") ? [.null] : LevelShiftEvaluation.scenarios
+    configuration.levelFreezeCaps = []
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
+    writeLine("RD-2 changepoint shadow: \(configuration.populationSeeds.count * configuration.usersPerSeed) users, "
+        + "\(LevelShiftEvaluation.panels(in: configuration).count) panel(s), \(LevelShiftInjection.allCases.count) steps, "
+        + "\(configuration.calibrationSimulations) calibration paths…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let set = await LevelShiftEvaluation.evaluate(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.levelShiftMarkdown(set, command: command), section: .rd2LevelShift, arguments: arguments)
+}
+
+/// `--apple-acute-gap`: the Apple acute-gap grid (`AppleAcuteGapGrid`; preregistration
+/// `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`).
+func runAppleAcuteGap(arguments: [String]) async {
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    guard var configuration = AppleAcuteGapGrid.configuration(preset: preset) else {
+        writeLine("--apple-acute-gap accepts full, holdout, apple-gap-fresh or smoke (got \(preset))")
+        exit(2)
+    }
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
+    let clock = ContinuousClock()
+    let start = clock.now
+    let users = configuration.populationSeeds.count * configuration.usersPerSeed
+    if preset == "full" || preset == "smoke" {
+        writeLine("Apple acute-gap grid (\(preset)): \(users) users, \(AppleAcuteGapCell.grid.count) cells × "
+            + "\(AppleAcuteGapGrid.scenarios.count) scenarios, \(configuration.calibrationSimulations) calibration paths…")
+        let set = await AppleAcuteGapGrid.runTuning(configuration) { stage, done, all in
+            if done % 10 == 0 || done == all { writeLine("  \(stage) \(done)/\(all)") }
+        }
+        writeLine("done in \(clock.now - start)")
+        emit(ReplayReport.appleAcuteGapGridMarkdown(set, command: command), section: .appleAcuteGapGrid, arguments: arguments)
+        return
+    }
+    let section: ReplayReport.Section = preset == "holdout" ? .appleAcuteGapHoldout : .appleAcuteGapFresh
+    var selectedID = value(after: "--selected", in: arguments)
+    if selectedID == nil, let output = value(after: "--output", in: arguments),
+       let document = try? String(contentsOf: URL(fileURLWithPath: output), encoding: .utf8) {
+        selectedID = ReplayReport.appleAcuteGapSelectedCellID(in: document)
+    }
+    guard let selectedID else {
+        writeLine("--apple-acute-gap --preset \(preset): no selected cell. Run --preset full with the same --output first, or pass "
+            + "--selected <cell id> (or none).")
+        exit(2)
+    }
+    if selectedID == "none" {
+        writeLine("The tuning seeds selected no cell: nothing to confirm; the \(preset) seeds are not read.")
+        emit(ReplayReport.appleAcuteGapNothingToConfirm(command: command, section: section), section: section, arguments: arguments)
+        return
+    }
+    guard let selected = AppleAcuteGapCell.cell(id: selectedID), selected != .c0 else {
+        writeLine("--selected: unknown cell id \(selectedID)")
+        exit(2)
+    }
+    writeLine("Apple acute-gap confirmation (\(preset)): C0 and \(selected.id), \(users) users, "
+        + "\(configuration.calibrationSimulations) calibration paths…")
+    let set = await AppleAcuteGapGrid.evaluate(configuration, cells: [.c0, selected]) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(
+        ReplayReport.appleAcuteGapConfirmationMarkdown(set, selected: selected, command: command, section: section),
+        section: section, arguments: arguments
+    )
 }

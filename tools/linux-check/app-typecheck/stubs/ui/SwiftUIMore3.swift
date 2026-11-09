@@ -126,3 +126,12 @@ extension View {
         isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Content
     ) -> some View { _Modified<Self>() }
 }
+
+// Bold Text (3 November 2026): the Field Notebook faces follow the legibility weight (`NotebookFont.role(for:_:)`).
+public enum LegibilityWeight: Hashable, Sendable {
+    case regular
+    case bold
+}
+extension EnvironmentValues {
+    public var legibilityWeight: LegibilityWeight? { get { nil } set {} }
+}

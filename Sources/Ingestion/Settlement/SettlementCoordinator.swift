@@ -320,7 +320,32 @@ public actor SettlementCoordinator {
             return .noData
         } catch {
             logger.error("结算失败：\(String(describing: error), privacy: .public)")
+            await recordSettlementFailure(error, at: now())
             return .noData
+        }
+    }
+
+    /// A settlement that failed (D10, 8 November 2026): a store save, a decoding regression, a source cache not ready. The result
+    /// stays `.noData` (the screens and the triggers treat it as before), but the failure is no longer silent: a `degraded` event
+    /// with the key `SettlementDegradation.settlementFailed` and the error's type name as its reason, at most one per reason and
+    /// local day, on no cycle (the cycle may not be known). The diagnostics report counts them. Writing it may fail as well (the
+    /// store that failed the settlement): logged only.
+    private func recordSettlementFailure(_ error: any Error, at timestamp: Date) async {
+        let reason = String(describing: type(of: error))
+        guard let day = calendar.dateInterval(of: .day, for: timestamp) else { return }
+        do {
+            let decoder = JSONDecoder()
+            let today = try await store.events(kind: EventLogEntry.degradedKind, from: day.start, to: day.end)
+            let recorded = today.contains { event in
+                guard let detail = try? decoder.decode(DegradationDetail.self, from: event.detail) else { return false }
+                return detail.key == SettlementDegradation.settlementFailed && detail.reason == reason
+            }
+            guard !recorded else { return }
+            try await store.recordDegradation(
+                cycleID: CycleID(""), key: SettlementDegradation.settlementFailed, reason: reason, at: timestamp
+            )
+        } catch {
+            logger.error("The settlement failure could not be recorded: \(String(describing: error), privacy: .public)")
         }
     }
 

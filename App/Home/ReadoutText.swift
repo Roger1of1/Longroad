@@ -103,7 +103,8 @@ enum ReadoutText {
         }
     }
 
-    private static func weatherUntil(_ weather: Weather, date: Date) -> Text {
+    /// 「Clear until 2:10 PM」(the weather title, and each stretch the forecast chart speaks).
+    static func weatherUntil(_ weather: Weather, date: Date) -> Text {
         switch weather {
         case .clear: Text("home.weather.until.clear \(date, format: .dateTime.hour().minute())")
         case .cloudy: Text("home.weather.until.cloudy \(date, format: .dateTime.hour().minute())")
@@ -149,12 +150,7 @@ enum ReadoutText {
 
     /// 页边图标：此刻的天气本身就是一张预报（没有预报画 `pending`）。
     static func weatherMark(_ weather: Weather?) -> NotebookMark {
-        switch weather {
-        case .clear?: .weatherClear
-        case .cloudy?: .weatherCloudy
-        case .rain?: .weatherRain
-        case nil: .pending
-        }
+        weather.map(NotebookMark.weather) ?? .pending
     }
 
     // MARK: - 身体年龄

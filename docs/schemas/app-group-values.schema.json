@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:longroad:schema:app-group-values:5",
+  "title": "Longroad App Group values in a backup",
+  "description": "The JSON inside the base64 members of a backup's appState (docs/schemas/backup-envelope.schema.json, `ExportEnvelope.AppState`): the App Group UserDefaults values that travel with a backup, each the bytes the app stored under its key, carried verbatim (`AppStateBackup.capture` takes a key's bytes only when the app itself can decode them). Which definition applies is the member's name: profileSettings, preferences, experimentLifecycle, forecastCalibration, notificationReadiness (the definitions of the same names below); the sixth member, engineSeed, is a decimal string in the envelope itself. **Two epochs**: profileSettings is written by a sorted-keys JSONEncoder with Foundation's default dates (seconds since 2001-01-01T00:00:00Z); experimentLifecycle and forecastCalibration are `CanonicalJSON` (sorted keys, seconds since 1970-01-01T00:00:00Z); preferences and notificationReadiness hold no date. None holds a non-finite number (every writer refuses one). Read back by `AppStateBackup.restore` with each type's own decoder, which ignores members it does not know and gives a missing member its default, so every older backup restores. Objects are closed (`additionalProperties: false`): this schema describes what this version writes and has written (members a later writer added are optional, members an earlier writer wrote and this one no longer reads are listed as legacy), so a change to a writer fails a test until this file follows it. The $id's version is the backup envelope's schemaVersion these values travel in.",
+  "anyOf": [
+    { "$ref": "#/$defs/profileSettings" },
+    { "$ref": "#/$defs/preferences" },
+    { "$ref": "#/$defs/experimentLifecycle" },
+    { "$ref": "#/$defs/forecastCalibration" },
+    { "$ref": "#/$defs/notificationReadiness" }
+  ],
+  "$defs": {
+    "timestamp2001": {
+      "description": "An instant as a JSON number of seconds since 2001-01-01T00:00:00Z (UTC), Foundation's reference date (add 978307200 for seconds since 1970).",
+      "type": "number"
+    },
+    "timestamp1970": {
+      "description": "An instant as a JSON number of seconds since 1970-01-01T00:00:00Z (UTC), `CanonicalJSON`'s date strategy.",
+      "type": "number"
+    },
+    "profileSettings": {
+      "description": "`Ingestion.ProfileSettings` (App Group key profile.settings): what the person entered in Settings that HealthKit cannot give. Written by `ProfileSettings.save` (sorted-keys JSONEncoder, dates since 2001); optional members are absent when nil. Restored whole.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["isRegularlyTrained"],
+      "properties": {
+        "isRegularlyTrained": { "description": "The person says they train regularly (shifts the ln RMSSD prior centre by +0.25).", "type": "boolean" },
+        "lifeTableRegion": { "description": "The life table and holiday region chosen explicitly, ISO 3166-1 alpha-2 (for example JP); absent = follow the device's region setting.", "type": "string", "pattern": "^[A-Z]{2}$" },
+        "vo2MaxCalibration": { "description": "A lab or field-test VO2 max the person entered, mL/kg/min; absent = not calibrated, Apple's estimate is used.", "type": "number" },
+        "vo2MaxCalibrationOffset": { "description": "The calibration offset computed once when the calibration was entered: the calibration minus Apple's 60-day mean VO2 max at that moment, mL/kg/min.", "type": "number" },
+        "sleepRHRReferenceOverride": { "description": "The person's own sleeping resting heart rate reference, beats per minute; absent = the engine's baseline.", "type": "number" },
+        "whoopHardwareChanges": {
+          "description": "The moments the person registered a new WHOOP device, in their entered order (a date picked in Settings is stored as 12:00 local time that day). Written by every writer since phase 4 (empty when none); absent in values stored before, read as empty.",
+          "type": "array",
+          "items": { "description": "One device change.", "$ref": "#/$defs/timestamp2001" }
+        },
+        "nightSource": { "description": "`NightSource`, the night source the person chose: whoop or appleWatch; absent = never chosen (inferred from the WHOOP connection).", "enum": ["whoop", "appleWatch"] }
+      }
+    },
+    "rhythm": {
+      "description": "`FocusSession.Rhythm`: one reading and walking rhythm of the focus session, both in whole minutes, each at least 1 (the decoder refuses less).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["readingMinutes", "walkingMinutes"],
+      "properties": {
+        "readingMinutes": { "description": "The reading segment, minutes.", "type": "integer", "minimum": 1 },
+        "walkingMinutes": { "description": "The walking segment, minutes.", "type": "integer", "minimum": 1 }
+      }
+    },
+    "preferences": {
+      "description": "`AppCore.AppPreferences` (App Group key app.preferences): the Settings choices that do not touch the engines. Written by `AppPreferences.save` (sorted-keys JSONEncoder; no dates). The backup carries it whole; a restore takes six items (hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, experimentEnabled, bodyAgeOptOut) and keeps the device's own onboarding and notification choices.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hidesAgeLine", "selfRatingEnabled", "defersAcuteAlertsToWhoop", "rhythmOverrides", "onboardingCompleted", "experimentEnabled"],
+      "properties": {
+        "hidesAgeLine": { "description": "Hide the figure's age line.", "type": "boolean" },
+        "selfRatingEnabled": { "description": "Ask for the one-to-five rating at the end of a focus session.", "type": "boolean" },
+        "defersAcuteAlertsToWhoop": { "description": "Leave acute alerts to WHOOP: Longroad sends no acute red notification.", "type": "boolean" },
+        "rhythmOverrides": {
+          "description": "`FocusSession.RhythmOverrides`: the person's own rhythm per tier; a tier without one uses the standard table. An empty object when none is set.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "go": { "description": "The rhythm on a Go day.", "$ref": "#/$defs/rhythm" },
+            "steady": { "description": "The rhythm on a Steady day (and when the tier is missing).", "$ref": "#/$defs/rhythm" },
+            "care": { "description": "The rhythm on a Care day.", "$ref": "#/$defs/rhythm" },
+            "recover": { "description": "The rhythm on a Recover day.", "$ref": "#/$defs/rhythm" }
+          }
+        },
+        "onboardingCompleted": { "description": "This installation finished onboarding (kept local on restore).", "type": "boolean" },
+        "notificationChoice": { "description": "`NotificationChoice`, the person's notification permission choice on this installation: requested or deferred; absent = no record (kept local on restore).", "enum": ["requested", "deferred"] },
+        "experimentEnabled": { "description": "The personal randomized experiment is on (phase 4; a value without it reads as true).", "type": "boolean" },
+        "bodyAgeOptOut": { "description": "Body age is turned off (phase 7 Task 7): no age line, no body age in reports or exports. Written by every writer since; absent in older values, read as false.", "type": "boolean" }
+      }
+    },
+    "experimentFactor": {
+      "description": "`Experiment.ExperimentFactor`, as an object key: walkLength (the walking segment, 5 or 10 minutes) or readingInterval (the reading segment, 50 or 25 minutes).",
+      "enum": ["walkLength", "readingInterval"]
+    },
+    "experimentLifecycle": {
+      "description": "`Experiment.ExperimentLifecycleState` (App Group key experiment.lifecycle): where each factor of the personal experiment stands. Written by `ExperimentLifecycleState.save` through `ExperimentCodec` (`CanonicalJSON`: sorted keys, dates since 1970). Its decoder gives every missing member its initial value. A factor missing from a map is randomized, has a streak of 0, has not concluded and has not voted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modes", "streak", "concludedAt", "votedThrough"],
+      "properties": {
+        "startedAt": { "description": "The first randomized unit's planned start, the start of the one-year limit; absent before any randomization.", "$ref": "#/$defs/timestamp1970" },
+        "modes": {
+          "description": "Each factor's mode, `FactorMode`; only concluded or returned factors have a key.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/experimentFactor" },
+          "additionalProperties": {
+            "description": "`FactorMode`: randomized (P(high) 0.5), fixedHigh (concluded: more walking helps), fixedLow (concluded: no difference or worse), tableDefault (the year ran out undecided; back to the rhythm table).",
+            "enum": ["randomized", "fixedHigh", "fixedLow", "tableDefault"]
+          }
+        },
+        "streak": {
+          "description": "Each factor's signed run of consecutive weekly verdicts before a conclusion: +n = n weeks in a row looked helpful, −n = n weeks in a row looked harmful or no different.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/experimentFactor" },
+          "additionalProperties": { "description": "Consecutive weeks, signed.", "type": "integer" }
+        },
+        "concludedAt": {
+          "description": "When each concluded or returned factor did so (the analysed week's Monday 00:00).",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/experimentFactor" },
+          "additionalProperties": { "description": "The conclusion's moment.", "$ref": "#/$defs/timestamp1970" }
+        },
+        "lastAnalyzedWeek": { "description": "The week index (`WeekIndex`) of the latest weekly analysis counted; absent before the first.", "type": "integer" },
+        "votedThrough": {
+          "description": "For each randomized factor, the latest unit start the last counted vote saw (`OutcomeAnalysis.latestUnitStart`); a week with no later unit casts no vote.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/experimentFactor" },
+          "additionalProperties": { "description": "The latest unit start voted on.", "$ref": "#/$defs/timestamp1970" }
+        },
+        "analysisTag": { "description": "The analysis method of the latest counted week (`ExperimentAnalysis.analysisTag`, phase 7 Task 8); a change resets streaks and votes. Absent in values stored before phase 7.", "type": "string" }
+      }
+    },
+    "forecastParameters": {
+      "description": "`SceneEngine.ForecastParameters`: the spirit forecast's parameters (spec 10.3's table) for the two-process model R(t) = S + C + W + E, a unitless resistance (higher is heavier; S in [0, 1]). Only θ, A₁₂, the general-workout E₀ and κ move by calibration; the rest keep their initial values.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tauRiseHours", "tauDecayHours", "a24", "a12", "phi12OffsetHours", "w0", "tauWHours", "tauEMinutes", "theta", "hysteresis", "sunnyMinimumWindow", "forecastWindow"],
+      "properties": {
+        "tauRiseHours": { "description": "τ_r, the sleep pressure's rise time constant, hours.", "type": "number" },
+        "tauDecayHours": { "description": "τ_d, the sleep pressure's decay time constant during sleep, hours.", "type": "number" },
+        "a24": { "description": "A₂₄, the circadian 24-hour component's amplitude, unitless (on R's scale).", "type": "number" },
+        "a12": { "description": "A₁₂, the 12-hour (post-lunch dip) component's amplitude, unitless; calibrated.", "type": "number" },
+        "phi12OffsetHours": { "description": "φ₁₂ − φ₂₄, the 12-hour component's phase after the 24-hour one's, hours.", "type": "number" },
+        "w0": { "description": "W₀, sleep inertia at waking, unitless (W(t) = W₀·exp(−(t − t_wake)/τ_W)).", "type": "number" },
+        "tauWHours": { "description": "τ_W, the sleep inertia's time constant, hours.", "type": "number" },
+        "e0LongOrHard": { "description": "E₀ after a long or hard workout (fixed +0.20, not calibrated). Written since SceneEngine 3.4.0; absent before, read as its initial value.", "type": "number" },
+        "e0General": { "description": "E₀ after any other workout (initial 0, calibration grid −0.2 to 0.4; negative = brighter after exercise). Written since SceneEngine 3.4.0; absent before, read as its initial value.", "type": "number" },
+        "e0": { "description": "Legacy: the single E₀ every writer before SceneEngine 3.4.0 wrote for all exercise. Never written since, and ignored on read (it was fitted under the old one-class model).", "type": "number" },
+        "tauEMinutes": { "description": "τ_E, the exercise effect's time constant, minutes.", "type": "number" },
+        "sleepDebtKappa": { "description": "κ, the chronic sleep debt coefficient (R += κ·D, D in hours; initial 0.006, grid {0, 0.003, 0.006, 0.012}). Written since SceneEngine 3.4.0; absent before, read as its initial value.", "type": "number" },
+        "theta": { "description": "θ, the rain threshold on R, unitless: rain starts at R ≥ θ + h and ends at R < θ − h; calibrated.", "type": "number" },
+        "hysteresis": { "description": "h, the hysteresis half-width around θ, unitless.", "type": "number" },
+        "sunnyMinimumWindow": { "description": "The shortest sunny window shown, seconds.", "type": "number" },
+        "forecastWindow": { "description": "The forecast window the Live Activity carries transitions for, seconds.", "type": "number" }
+      }
+    },
+    "forecastCalibration": {
+      "description": "`SceneEngine.ForecastCalibrationState` (App Group key forecast.calibration): the spirit forecast's personal parameters and the calibration's cadence. Written by `ForecastCalibrationState.save` in `CanonicalJSON` (sorted keys, dates since 1970). Restored whole.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parameters"],
+      "properties": {
+        "parameters": { "description": "The current personal parameters.", "$ref": "#/$defs/forecastParameters" },
+        "lastRunAt": { "description": "When the calibration last really ran (with at least 30 usable labels); absent when it never has.", "$ref": "#/$defs/timestamp1970" }
+      }
+    },
+    "notificationReadiness": {
+      "description": "`AppCore.NotificationReadiness` (App Group key notification.readiness): the detector layers allowed to notify, as a JSON array of `NotificationLayer` raw values, sorted ascending, each at most once (`NotificationReadiness.save`, a plain JSONEncoder). A layer left out may not notify; a reader ignores names it does not know.",
+      "type": "array",
+      "items": {
+        "description": "`NotificationLayer`: acute (the acute confirmation layer, pushed), longTerm and behavior (weekly digest only).",
+        "enum": ["acute", "longTerm", "behavior"]
+      },
+      "maxItems": 3
+    }
+  }
+}

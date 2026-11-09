@@ -20,10 +20,14 @@ fi
 if ! python3 -I "$ROOT/tools/figure-rig/gen_art.py" --lab "$ROOT/examples/character-parts-lab" --check; then
     exit 1
 fi
+python3 -I "$ROOT/tools/figure-rig/sync_clips.py" --lab "$ROOT/examples/character-parts-lab" --check || exit 1   # the rig's bundled clips
 if python3 -I -c "import numpy, PIL.Image" 2> /dev/null; then
     if ! python3 -I "$ROOT/tools/watercolor-art/build_figure_parts.py" --check; then
         exit 1
     fi
+elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
+    echo "build_figure_parts --check needs numpy and Pillow, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
+    exit 1
 else
     echo "build_figure_parts --check skipped: this python3 has no numpy and Pillow"
 fi

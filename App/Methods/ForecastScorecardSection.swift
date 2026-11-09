@@ -56,7 +56,7 @@ private struct ScorecardSentence: View {
     var body: some View {
         if isVerdict {
             Text(verbatim: text)
-                .font(NotebookFont.emphasis)
+                .notebookFont(NotebookFont.emphasis)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -115,14 +115,14 @@ private struct ScorecardBarRow: View {
 
     private var labelText: some View {
         label
-            .font(NotebookFont.fine)
+            .notebookFont(NotebookFont.fine)
             .foregroundStyle(isForecast ? NotebookColor.ink.color : NotebookColor.ink2.color)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var valueText: some View {
         Text(rate, format: .percent.precision(.fractionLength(0)))
-            .font(NotebookFont.listNumber)
+            .notebookFont(NotebookFont.listNumber)
             .foregroundStyle(NotebookColor.ink.color)
             .fixedSize()
     }

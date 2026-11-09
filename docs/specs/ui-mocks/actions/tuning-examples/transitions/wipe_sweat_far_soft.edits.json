@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "../wipe_sweat_far_hand.json",
+  "edits": [
+    { "op": "order", "at": 0.4333, "until": 1.2667, "value": "farHandFront" },
+    { "op": "fade", "fadeIn": 0.35, "fadeOut": 0.45 },
+    { "op": "hold", "at": 0, "duration": 0.15 }
+  ],
+  "name": "wipe_sweat_far_soft",
+  "title": "擦汗（远侧手，接得顺）",
+  "note": "wipe_sweat_far_hand (the far hand wipes the brow; the near arm's reversed elbow is gone) with its transitions fixed (transition audit, 31 October 2026): the far hand now moves in front of the head at 0.43 s, while it is still ahead of the forehead, instead of at 0.57 s, when its wrist was 37 px inside the hair and it jumped in front in one frame; and over the walk it fades in over 0.35 s holding its first pose 0.15 s and out over 0.45 s, instead of flicking the swinging arm into place in 0.15 s (147 px, about 2.8 m/s at life size)."
+}

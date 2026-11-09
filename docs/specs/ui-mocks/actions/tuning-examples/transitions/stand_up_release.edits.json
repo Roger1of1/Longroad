@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "../sources/stand_up.before-2026-10-31.json",
+  "edits": [
+    { "op": "key", "channel": "ik.hand1.weight", "at": 0.2667, "v": 1 },
+    { "op": "key", "channel": "ik.hand1.weight", "at": 0.4, "v": 0.3 },
+    { "op": "key", "channel": "ik.hand1.weight", "at": 0.5, "v": 0 }
+  ],
+  "name": "stand_up_release",
+  "title": "站起来（远侧手早点离开膝盖）",
+  "note": "stand_up with the far hand letting go of the knee sooner (transition audit, 31 October 2026). Its root-space target held the far hand where it rested while the body rose, until the arm locked straight at 0.45 s and the far elbow jumped (565 px/s in one 1/240 s step). The target now fades out from 0.27 s to 0.5 s, so the hand leaves the knee as the body comes up, before the arm runs out of reach."
+}

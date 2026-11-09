@@ -9,7 +9,7 @@ import SwiftUI
 /// the recorded days.
 struct HardwareChangesPage: View {
     @State private var model: ProfileSettingsModel
-    @State private var pickedDate = Date.now
+    @State private var pickedDate = AppClock.now()
 
     /// The page's cards (constants per place).
     private static let pickerSeed: Int = 4
@@ -32,7 +32,7 @@ struct HardwareChangesPage: View {
                         "settings.hardwareChanges.date", selection: $pickedDate, in: ...model.latestSelectableDate,
                         displayedComponents: .date
                     )
-                    .font(NotebookFont.lead)
+                    .notebookFont(NotebookFont.lead)
                     .foregroundStyle(NotebookColor.ink.color)
                     Button {
                         model.addHardwareChange(on: pickedDate)
@@ -75,7 +75,7 @@ private struct HardwareChangeRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             Text(date, format: .dateTime.year().month(.wide).day())
-                .font(NotebookFont.lead)
+                .notebookFont(NotebookFont.lead)
                 .foregroundStyle(NotebookColor.ink.color)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

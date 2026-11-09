@@ -32,16 +32,19 @@ public enum UserReplay {
         let unwellRows: Set<Int>
 
         /// `appleLoad`：只戴 Apple Watch 时白天负荷进不进 strain 槽（车道 I T33b）；缺省生产，WHOOP 口径没有 `aw-` 周期、不受影响。
+        /// `readingShift` (RD-2's replay evaluation, `LevelShiftEvaluation`): an unlabelled step added to the readings of the rows
+        /// from its night on, before labelling; nil = the rows as built (bitwise the existing runs).
         init(
             records: SyntheticRecords, clockShift: Bool = false, unwellNights: Set<Int> = [],
-            appleLoad: AppleLoadUse = EngineParameters.Covariates.appleLoadProduction
+            appleLoad: AppleLoadUse = EngineParameters.Covariates.appleLoadProduction, readingShift: ReadingShift? = nil
         ) {
             self.records = records
             let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
-            let unlabeled = FeatureRowBuilder.rows(
+            let built = FeatureRowBuilder.rows(
                 cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries,
                 appleDailies: records.appleDailies, labels: [:], appleLoad: appleLoad
             )
+            let unlabeled = readingShift.map { $0.applied(to: built, nights: UserReplay.nights(rows: built, records: records)) } ?? built
             self.mainSleeps = mainSleeps
             self.unlabeled = unlabeled
             self.clockShift = clockShift
@@ -124,6 +127,8 @@ public enum UserReplay {
     /// 只有之后的状态用重算的），再推进当天。旧相位规则不续跑（2.12.0 的「写进快照、只推进新行」，现行对照）。
     /// `labels`（阶段 7 Task 15）：标签打不打，缺省 = 生产（2.17.0 起 T15₀：CLOCK_SHIFT 照夏令时的偏移打，FEELING_UNWELL 只打 `unwellTags`
     /// 给的夜——别的表不模拟用户标身体不适，缺省为空）；W2 表的「现行」一行显式传 `.legacy`。
+    /// `readingShift` (RD-2, 2 November 2026): an unlabelled step in the readings the rows carry, from its night on (`ReadingShift`);
+    /// nil, the default, leaves every existing run bitwise unchanged.
     public static func run(
         user: SyntheticUser,
         scenario: ReplayScenario,
@@ -138,8 +143,12 @@ public enum UserReplay {
         reproductiveStatus: ReproductiveStatusCoverage = .unavailable,
         labels labelSettings: LabelSettings = .production,
         unwellTags: [UnwellTag] = [],
-        longTermInference: LongTermInferenceSettings = .production
+        longTermInference: LongTermInferenceSettings = .production,
+        readingShift: ReadingShift? = nil
     ) -> UserRunTrace {
+        // A realism data variant (TS-6) reads the variant person everywhere below: records, daytime heart rate, the cardio
+        // channels and the menstrual anchors (`SyntheticUser.realized`; the production person for every other data variant).
+        let user = user.realized(for: scenario.data)
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
         let daytime = user.traits.population == .phase7
@@ -167,7 +176,7 @@ public enum UserReplay {
         let labeler = RowLabeler(
             records: records, clockShift: labelSettings.clockShift,
             unwellNights: labelSettings.feelingUnwell ? Set(unwellTags.flatMap { Array($0.nights) }) : [],
-            appleLoad: appleLoad
+            appleLoad: appleLoad, readingShift: readingShift
         )
         // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。
         let nightOfRow = nights(rows: labeler.unlabeled, records: records)
@@ -401,7 +410,8 @@ public enum UserReplay {
                 lnSDNN: sdnnReading(cycleID: rows[t].cycleID).flatMap { $0.sdnn > 0 && $0.sdnn.isFinite ? log($0.sdnn) : nil },
                 sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount,
                 cusumGateWithheld: output.cusumGateWithheld,
-                daytimeHeartZ: output.baselineAuxiliaryZ?[.daytimeRestingHeartRate]
+                daytimeHeartZ: output.baselineAuxiliaryZ?[.daytimeRestingHeartRate],
+                resetKind: reset
             ))
         }
         return UserRunTrace(

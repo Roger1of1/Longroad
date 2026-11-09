@@ -196,12 +196,8 @@ public enum SWCBand {
         _ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int, sdnn: Bool = true
     ) -> Double? {
         let row = rows[i]
-        guard i >= floor, row.isDetectorEligible else { return nil }
-        var labels = row.labels
-        if let override = overrides[i] {
-            labels.insert(override)
-        }
-        guard labels.isDisjoint(with: EngineParameters.SWC.excludedLabels) else { return nil }
+        guard i >= floor, row.isDetectorEligible,
+              row.effectiveLabels(relabel: overrides[i]).isDisjoint(with: EngineParameters.SWC.excludedLabels) else { return nil }
         // 车道 I T38 第二部分:ln rMSSD,没有时退到只有 SDNN 的表的 ln SDNN(WHOOP 行没有它,与 2.15.0 逐位相同)。
         return sdnn ? row.swcHRV : row.lnRMSSD
     }

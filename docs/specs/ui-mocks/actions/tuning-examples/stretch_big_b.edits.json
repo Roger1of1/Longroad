@@ -1,0 +1,17 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "伸懒腰幅度大一点，结尾放松一点",
+  "source": "sources/stretch.before-2026-11-04.json",
+  "name": "stretch_big_b",
+  "title": "伸懒腰（幅度大一点，结尾更松）B",
+  "note": "Variant B of stretch for the prompt above: as A 25 % bigger, the hips shifted 0.15 units forward while on the toes (stats: the weight was behind the balls of the feet), the release 45 % slower and softer with the forearms and hands trailing 2 frames, and the head settling 4 degrees lower at the end.",
+  "edits": [
+    { "op": "amplitude", "bones": "body", "scale": 1.25 },
+    { "op": "offset", "channels": ["hip.x"], "by": 0.15, "from": 0.8, "to": 1.7, "ramp": 0.3 },
+    { "op": "retime", "from": 1.6, "to": 2.5333, "factor": 1.45 },
+    { "op": "ease", "bones": "body", "amount": -0.6, "from": 1.6, "to": 2.9667 },
+    { "op": "delay", "bones": "farm0,farm1,hand0,hand1", "frames": 2, "ik": false, "swaps": false },
+    { "op": "offset", "bones": "head", "by": 4, "from": 2.7, "to": 3.4333, "ramp": 0.3 }
+  ]
+}

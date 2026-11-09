@@ -124,6 +124,90 @@ struct EventLogTests {
         #expect(!all.contains { $0.cycleID == "c3" || $0.recordedAt < since })
     }
 
+    @Test("D6: more cycles than one query takes are read in batches, with the same events as the whole kind filtered, in recording order and each cycle's in its own order")
+    func batchedCycleQueriesMatchTheWholeKind() async throws {
+        let store = try makeStore()
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        // 450 cycles (three batches), two copies each: a full replay's shared time, then a later run; every 7th cycle a third
+        // copy at the shared time again (a tie within the cycle). Another kind and an unasked cycle stay out.
+        for index in 0..<450 {
+            let cycle = String(format: "c%03d", index)
+            entries.append((cycleID: cycle, kind: "engineRun", detail: Data("\(cycle)-a".utf8), at: Date(timeIntervalSince1970: 1_000)))
+            if index.isMultiple(of: 7) {
+                entries.append((cycleID: cycle, kind: "engineRun", detail: Data("\(cycle)-b".utf8), at: Date(timeIntervalSince1970: 1_000)))
+            }
+            entries.append((cycleID: cycle, kind: "engineRun", detail: Data("\(cycle)-c".utf8), at: Date(timeIntervalSince1970: TimeInterval(2_000 + index))))
+            entries.append((cycleID: cycle, kind: "finding", detail: Data(), at: Date(timeIntervalSince1970: 1_500)))
+        }
+        entries.append((cycleID: "other", kind: "engineRun", detail: Data(), at: Date(timeIntervalSince1970: 1_000)))
+        try await store.appendEvents(entries)
+
+        let asked = Set((0..<450).map { String(format: "c%03d", $0) })
+        #expect(VitalsStore.cycleBatches(asked).map(\.count) == [200, 200, 50])
+        let wholeKind = try await store.events(kind: "engineRun").filter { asked.contains($0.cycleID) }
+        let batched = try await store.events(kind: "engineRun", cycleIDs: asked)
+        #expect(batched.count == wholeKind.count)
+        #expect(Set(batched.map(\.detail)) == Set(wholeKind.map(\.detail)))
+        #expect(batched.map(\.recordedAt) == batched.map(\.recordedAt).sorted(), "recording order")
+        for cycle in asked {
+            #expect(batched.filter { $0.cycleID == cycle } == wholeKind.filter { $0.cycleID == cycle }, "each cycle in its own order")
+        }
+
+        let since = Date(timeIntervalSince1970: 1_500)
+        let wholeSince = try await store.events(kind: "engineRun", from: since, to: .distantFuture).filter { asked.contains($0.cycleID) }
+        let batchedSince = try await store.events(kind: "engineRun", cycleIDs: asked, recordedSince: since)
+        #expect(batchedSince == wholeSince, "distinct times: the very same list")
+        #expect(batchedSince.count == 450)
+    }
+
+    @Test("D7: latestEventPerCycle gives each cycle's last event of the kind as the full read orders them, with its detail, in recording order")
+    func latestEventPerCycleMatchesTheFullRead() async throws {
+        let store = try makeStore()
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        for run in 0..<3 {
+            for cycle in ["a", "b", "c"] {
+                entries.append((cycleID: cycle, kind: "engineRun", detail: Data("\(cycle)\(run)".utf8), at: Date(timeIntervalSince1970: TimeInterval(100 * run))))
+            }
+        }
+        entries.append((cycleID: "b", kind: "engineRun", detail: Data("b-late".utf8), at: Date(timeIntervalSince1970: 900)))
+        entries.append((cycleID: "d", kind: "finding", detail: Data("other kind".utf8), at: Date(timeIntervalSince1970: 950)))
+        try await store.appendEvents(entries)
+
+        let full = try await store.events(kind: "engineRun")
+        var expected: [String: EventLogSnapshot] = [:]
+        for event in full { expected[event.cycleID] = event }
+        let latest = try await store.latestEventPerCycle(kind: "engineRun")
+        #expect(latest.count == 3)
+        #expect(Dictionary(uniqueKeysWithValues: latest.map { ($0.cycleID, $0) }) == expected)
+        #expect(latest.map(\.detail).last == Data("b-late".utf8), "recording order: b's newest is the latest of all")
+        #expect(try await store.latestEventPerCycle(kind: "missing").isEmpty)
+    }
+
+    @Test("D7: appendEvents(cycleIDs:reading:at:decide:) hands every cycle's kinds to decide and writes what it returns in one step")
+    func multiCycleAppend() async throws {
+        let store = try makeStore()
+        try await store.appendEvents([
+            (cycleID: "a", kind: "dailyReport", detail: Data("a1".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "a", kind: "dailyReportShown", detail: Data("as".utf8), at: Date(timeIntervalSince1970: 110)),
+            (cycleID: "b", kind: "dailyReport", detail: Data("b1".utf8), at: Date(timeIntervalSince1970: 120)),
+            (cycleID: "z", kind: "dailyReport", detail: Data("z1".utf8), at: Date(timeIntervalSince1970: 130)),
+        ])
+        let at = Date(timeIntervalSince1970: 500)
+        let written = try await store.appendEvents(cycleIDs: ["a", "b", "c"], reading: ["dailyReport", "dailyReportShown"], at: at) { existing in
+            #expect(existing["a"]?["dailyReport"]?.map(\.detail) == [Data("a1".utf8)])
+            #expect(existing["a"]?["dailyReportShown"]?.count == 1)
+            #expect(existing["b"]?["dailyReportShown"] == nil && existing["c"] == nil && existing["z"] == nil)
+            return [("a", [("dailyReport", Data("a2".utf8))]), ("b", []), ("c", [("dailyReport", Data("c1".utf8))])]
+        }
+        #expect(written.map(\.cycleID) == ["a", "c"], "a cycle with nothing to write is left out")
+        let reports = try await store.events(kind: "dailyReport", from: at, to: .distantFuture)
+        #expect(Set(reports.map(\.cycleID)) == ["a", "c"] && reports.allSatisfy { $0.recordedAt == at })
+
+        let none = try await store.appendEvents(cycleIDs: ["a"], reading: ["dailyReport"], at: at) { _ in [] }
+        #expect(none.isEmpty)
+        #expect(try await store.events(kind: "dailyReport").count == 5)
+    }
+
     @Test("events(kind:from:to:) 只取 recordedAt 落在 [from, to) 的同 kind 事件，按记录时刻升序（阶段 3 Task 11）")
     func eventsInRangeFiltersByKindAndRecordedAt() async throws {
         let store = try makeStore()

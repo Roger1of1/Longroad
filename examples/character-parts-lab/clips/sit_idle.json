@@ -1,21 +1,21 @@
 {
   "$schema": "./clip.schema.json",
   "format": "longroad-clip",
-  "version": 1,
+  "version": 4,
   "name": "sit_idle",
   "title": "坐着歇一会儿",
-  "note": "Seated rest, looping: the head drifts up to the sky and back, a small sway, one pat of the near hand on the knee.",
+  "note": "Seated rest, looping: the head drifts up to the sky and back, a small sway, one pat of the near hand on the knee; a cyclic loop, so the sway carries on through the seam.",
   "duration": 3.2,
   "fps": 30,
-  "loop": { "start": 0, "end": 3.2 },
+  "loop": { "start": 0, "end": 3.2, "cyclic": true },
   "layer": {
     "track": "body",
     "mode": "override",
     "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
   },
   "fade": { "in": 0.2, "out": 0.3 },
-  "entry": { "locomotion": "stand" },
-  "exit": { "next": "stand_up" },
+  "entry": { "locomotion": "stand", "posture": "seated" },
+  "exit": { "next": "stand_up", "posture": "seated" },
   "stage": {
     "slope": 0,
     "seat": { "x": -0.45, "height": 0.75, "depth": 1 }
@@ -31,26 +31,35 @@
     },
     "pelvis": {
       "rot": [
-        { "t": 0, "v": 14 },
-        { "t": 1, "v": 12 },
-        { "t": 2.2, "v": 15 },
-        { "t": 3.2, "v": 14 }
+        { "t": 0, "v": 11.2 },
+        { "t": 1, "v": 9.6 },
+        { "t": 1.1333, "v": 9.7 },
+        { "t": 2, "v": 11.8 },
+        { "t": 2.2, "v": 12 },
+        { "t": 2.3333, "v": 12 },
+        { "t": 3.2, "v": 11.2 }
       ]
     },
     "chest": {
       "rot": [
-        { "t": 0, "v": 4 },
-        { "t": 1.1333, "v": 1 },
-        { "t": 2.3333, "v": 5 },
-        { "t": 3.2, "v": 4 }
+        { "t": 0, "v": 9.4 },
+        { "t": 1, "v": 5.7 },
+        { "t": 1.1333, "v": 5.6 },
+        { "t": 2, "v": 9.9 },
+        { "t": 2.2, "v": 10.6 },
+        { "t": 2.3333, "v": 10.8 },
+        { "t": 3.2, "v": 9.4 }
       ]
     },
     "neck": {
       "rot": [
-        { "t": 0, "v": -2 },
-        { "t": 1, "v": -8 },
-        { "t": 2, "v": -8 },
-        { "t": 3.2, "v": -2 }
+        { "t": 0, "v": -4.6 },
+        { "t": 1, "v": -10.2 },
+        { "t": 1.1333, "v": -10.2 },
+        { "t": 2, "v": -10.7 },
+        { "t": 2.2, "v": -10.3 },
+        { "t": 2.3333, "v": -9.6 },
+        { "t": 3.2, "v": -4.6 }
       ]
     },
     "head": {

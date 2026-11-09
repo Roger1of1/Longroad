@@ -84,23 +84,55 @@ actor PersonalOffsetShadow {
     /// The stored records that can be matched to `answers`: those recorded inside some answer's candidate window. The windows are
     /// merged first (including ones less than a second apart), so each record is read once; the matcher applies the exact window.
     /// Records are made whole with their sleep histories (`IssuedForecastLog`), so a pair's bands recompute from the inputs as issued.
+    ///
+    /// D2 (8 November 2026): one store query per read range (`readRanges`, at most `readRangeSpan` long) instead of one per merged
+    /// window, which was one scan of the event table per answer ever given. Each range's events are kept only inside its windows,
+    /// so the records, their order and everything computed from them are the ones the per-window queries returned.
     private func candidateRecords(for answers: [PersonalOffsetCalibration.Response]) async throws -> [IssuedForecast] {
-        let windows = answers.map { PersonalOffsetCalibration.candidateWindow(for: $0) }.sorted { $0.lowerBound < $1.lowerBound }
+        var events: [EventLogSnapshot] = []
+        for range in Self.readRanges(Self.mergedWindows(answers.map { PersonalOffsetCalibration.candidateWindow(for: $0) })) {
+            let read = try await store.events(kind: IssuedForecast.eventKind, from: range.read.lowerBound, to: range.read.upperBound)
+            events += Self.inside(range.windows, read)
+        }
+        return try await IssuedForecastLog.records(events, store: store)
+    }
+
+    /// The longest span one candidate read covers (D2): a month of issued forecasts in memory at a time, and about one query per
+    /// month of answered history instead of one per answer.
+    static let readRangeSpan: TimeInterval = 31 * 86_400
+
+    /// `windows` sorted and merged where they overlap or lie less than a second apart, each as the half-open range
+    /// `events(kind:from:to:)` reads (one second past the inclusive upper end keeps it). The ranges are disjoint and ascending.
+    static func mergedWindows(_ windows: [ClosedRange<Date>]) -> [Range<Date>] {
         var merged: [ClosedRange<Date>] = []
-        for window in windows {
+        for window in windows.sorted(by: { $0.lowerBound < $1.lowerBound }) {
             if let last = merged.last, window.lowerBound <= last.upperBound.addingTimeInterval(1) {
                 merged[merged.count - 1] = last.lowerBound...max(last.upperBound, window.upperBound)
             } else {
                 merged.append(window)
             }
         }
-        var events: [EventLogSnapshot] = []
-        for window in merged {
-            // `events(kind:from:to:)` is half-open; one second past the inclusive upper end keeps it.
-            events += try await store.events(
-                kind: IssuedForecast.eventKind, from: window.lowerBound, to: window.upperBound.addingTimeInterval(1)
-            )
+        return merged.map { $0.lowerBound..<$0.upperBound.addingTimeInterval(1) }
+    }
+
+    /// Consecutive merged windows grouped into reads of at most `span` (a window longer than `span` is a read of its own): the
+    /// read covers its windows from the first's start to the last's end.
+    static func readRanges(
+        _ windows: [Range<Date>], span: TimeInterval = readRangeSpan
+    ) -> [(read: Range<Date>, windows: [Range<Date>])] {
+        var ranges: [(read: Range<Date>, windows: [Range<Date>])] = []
+        for window in windows {
+            if let last = ranges.last, window.upperBound.timeIntervalSince(last.read.lowerBound) <= span {
+                ranges[ranges.count - 1] = (last.read.lowerBound..<window.upperBound, last.windows + [window])
+            } else {
+                ranges.append((window, [window]))
+            }
         }
-        return try await IssuedForecastLog.records(events, store: store)
+        return ranges
+    }
+
+    /// The events (in their order) recorded inside one of `windows`.
+    static func inside(_ windows: [Range<Date>], _ events: [EventLogSnapshot]) -> [EventLogSnapshot] {
+        events.filter { event in windows.contains { $0.contains(event.recordedAt) } }
     }
 }

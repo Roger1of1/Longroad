@@ -46,6 +46,43 @@ public final class Schema: @unchecked Sendable {
     public init(_ types: [any PersistentModel.Type], version: Version = Version(1, 0, 0)) {}
     public convenience init(versionedSchema: any VersionedSchema.Type) { self.init([]) }
     public var version: Version { Version(1, 0, 0) }
+    // What the schema tests read (StorageTests, build-tests.sh).
+    public var entities: [Entity] { [] }
+    public var entitiesByName: [String: Entity] { [:] }
+    public static func entityName(for type: any PersistentModel.Type) -> String { "" }
+    public final class Entity: Hashable, @unchecked Sendable {
+        public var name: String { "" }
+        public var properties: [any SchemaProperty] { [] }
+        public var attributes: Set<Attribute> { [] }
+        public var attributesByName: [String: Attribute] { [:] }
+        public var relationships: Set<Relationship> { [] }
+        public var relationshipsByName: [String: Relationship] { [:] }
+        public var superentityName: String? { nil }
+        public var uniquenessConstraints: [[String]] { [] }
+        public var indices: [[String]] { [] }
+        public static func == (a: Entity, b: Entity) -> Bool { a === b }
+        public func hash(into hasher: inout Hasher) {}
+    }
+    public final class Attribute: SchemaProperty, Hashable, @unchecked Sendable {
+        public struct Option: Hashable, Sendable {}
+        public var name: String { "" }
+        public var valueType: any Any.Type { Any.self }
+        public var isOptional: Bool { false }
+        public var options: [Option] { [] }
+        public var isUnique: Bool { false }
+        public var isTransient: Bool { false }
+        public static func == (a: Attribute, b: Attribute) -> Bool { a === b }
+        public func hash(into hasher: inout Hasher) {}
+    }
+    public final class Relationship: SchemaProperty, Hashable, @unchecked Sendable {
+        public var name: String { "" }
+        public static func == (a: Relationship, b: Relationship) -> Bool { a === b }
+        public func hash(into hasher: inout Hasher) {}
+    }
+}
+
+public protocol SchemaProperty: AnyObject {
+    var name: String { get }
 }
 
 public protocol VersionedSchema {
@@ -69,7 +106,9 @@ public struct ModelConfiguration: Hashable, @unchecked Sendable {
     public init(schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true) {}
     public var url: URL { URL(fileURLWithPath: "/") }
     public var isStoredInMemoryOnly: Bool { false }
-    public struct CloudKitDatabase: Hashable, Sendable {
+    public var cloudKitDatabase: CloudKitDatabase { .automatic }
+    // Not Equatable in the SDK (SchemaTests compares descriptions for that reason), so not here either.
+    public struct CloudKitDatabase: Sendable {
         public static let automatic = CloudKitDatabase()
         public static let none = CloudKitDatabase()
         public static func `private`(_ s: String) -> CloudKitDatabase { CloudKitDatabase() }
@@ -88,6 +127,7 @@ public final class ModelContainer: @unchecked Sendable {
     public convenience init(for givenSchema: Schema, migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: ModelConfiguration...) throws { try self.init(for: givenSchema, migrationPlan: migrationPlan, configurations: []) }
     public convenience init(for forTypes: any PersistentModel.Type..., migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: ModelConfiguration...) throws { try self.init(for: Schema([]), migrationPlan: migrationPlan, configurations: []) }
     public var schema: Schema { Schema([]) }
+    public var migrationPlan: (any SchemaMigrationPlan.Type)? { nil }
     public var configurations: Set<ModelConfiguration> { [] }
     @MainActor public var mainContext: ModelContext { fatalError() }
     public func deleteAllData() {}

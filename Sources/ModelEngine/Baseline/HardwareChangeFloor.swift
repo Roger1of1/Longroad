@@ -10,12 +10,14 @@ import Foundation
 ///
 /// 下界纯由 `rows[0...t]` 算出、**不进快照**，「增量 = 全量」的构造性保证不变：从 t 往回找 `hardwareChanged` 的行，
 /// 第一个找到的（最晚的）就是 c；只找到调用方会读到的最远下标为止——更早的更换不影响任何一个会被读到的夜。
-enum HardwareChangeFloor {
+///
+/// Public since 8 November 2026 (engines review E10) so that Insights' bands (`BandCalculator`) use this rule instead of a copy.
+public enum HardwareChangeFloor {
 
     /// `rows[max(0, t − lookback)...t]` 里最晚的 `hardwareChanged` 行的下标；没有、或 t 越界时 0（等于不设下界）。
     /// `lookback` 是调用方从 t 往回会读到的最远距离（`RobustBaseline.hardwareChangeLookbackDays`、
     /// `SWCBand.hardwareChangeLookbackDays`）。
-    static func index(rows: [FeatureRow], at t: Int, lookback: Int) -> Int {
+    public static func index(rows: [FeatureRow], at t: Int, lookback: Int) -> Int {
         latest(rows: rows, at: t, lookback: lookback) ?? 0
     }
 

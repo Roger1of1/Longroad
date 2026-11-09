@@ -15,8 +15,12 @@ import VitalsCore
 ///
 /// - **挡门**（R-P5-B6 扩到读数）：锁定、或权益未判定且预判锁定时一律不读不出——`load()` 清空、各读数为 nil。锁上时读数立即消失
 ///   （`admitsReadouts` 每次现算，与画面的 `drawsLastScene` 同一判据，`SceneChrome.admitsLastData`）；解锁或判定放行后要再 `load()`
-///   才有数（挡住的那次什么也没读，也不记 `sceneRevision`，下一次 `reloadIfSceneChanged()` 必重读）：视图在权益变化时调 `load()`，
+///   才有数（挡住的那次什么也没读，也不记读过什么，下一次 `reloadIfChanged(drawnAt:)` 必重读）：视图在权益变化时调 `load(drawnAt:)`，
 ///   同 `SceneScreenContent` 的 `onChange(of: environment.entitlement)`。
+/// - **One refresh, one load** (8 November 2026, UI review U2): a scene refresh reaches Home twice, as a new `sceneRevision` and as
+///   a new drawn snapshot, and each load reads the report history, the weekly age event, the scorecard and today's detail. A load
+///   records what it read for (`LoadKey`: the revision, the drawn snapshot's write time and the day) before it reads, and
+///   `reloadIfChanged(drawnAt:)` skips a load done or under way for the same key.
 /// - **首页只读轻的**（批评 G8）：今天的报告（连同「since」要的前 60 天，端口读一次全部周期再筛，窗长不影响成本）、最新一次身体年龄周更、
 ///   预报记分卡、今天的步数细节。**详情页的序列按页现取**（`loadDetail(_:)`）：坡度 28 夜 HRV 与睡眠心率、天气与今天的路的入睡钟点、
 ///   身体年龄 12 周。
@@ -51,15 +55,55 @@ public final class HomeReadoutsModel {
     @ObservationIgnored private let whoopPort: any WhoopConnectionPort
     @ObservationIgnored private let entitlementPort: any EntitlementPort
     @ObservationIgnored private let language: CopyLanguage
-    @ObservationIgnored private let calendar: Calendar
+    /// The zone "today", age and the sleep window are worked out in, read at each use (`calendar`).
+    @ObservationIgnored private let timeZoneSource: @MainActor () -> TimeZone
+    /// The Gregorian calendar of the last zone read (`calendar`), so that a read does not build one each time.
+    @ObservationIgnored private var cachedCalendar: Calendar?
     @ObservationIgnored private let clock: @Sendable () -> Date
-    /// 上一次真读过的 `load()` 开读时端口的 `sceneRevision`；挡住或清空时为 nil（下一次 `reloadIfSceneChanged()` 必重读）。
-    @ObservationIgnored private var loadedRevision: Int?
+    /// What a load reads for: the port's `sceneRevision`, the drawn snapshot's write time and the day, taken as it starts.
+    private struct LoadKey: Equatable {
+        let revision: Int
+        let drawnAt: Date?
+        let today: LocalDay
+    }
+
+    /// The key of the last load that read (`load(drawnAt:)`), done or under way; nil when a load was held back or cleared (the next
+    /// `reloadIfChanged(drawnAt:)` reads).
+    @ObservationIgnored private var loadKey: LoadKey?
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "home-readouts")
 
-    /// `calendar`：只取它的时区（app 传 `.current`）；「今天」与实际年龄按这个时区里的公历算——`LocalDay` 是公历日序号，报告与序列按公历日存，
-    /// HealthKit 的生日也是公历，手机设成和历、佛历时直接拿它取年月日会落到 8 年、2569 年（同 `ExperimentWiring.restDay`）。`now`：此刻（缺省真时钟）。
+    /// `timeZone`：the zone "today", actual age and the sleep window are worked out in, read at every use. The app passes the
+    /// composition root's (`CheckInPort.timeZone`), which follows a time-zone change with the process alive
+    /// (`AppEnvironment+TimeZone.swift`): taken once, "today" stayed on the launch zone, and after flying east Home showed
+    /// yesterday's report under today's picture until relaunch (8 November 2026). 「今天」与实际年龄按这个时区里的公历算——`LocalDay`
+    /// 是公历日序号，报告与序列按公历日存，HealthKit 的生日也是公历，手机设成和历、佛历时直接拿它取年月日会落到 8 年、2569 年
+    ///（同 `ExperimentWiring.restDay`）。`now`：此刻（缺省真时钟）。
     public init(
+        insights: any InsightsPort,
+        scene: any ScenePort,
+        experiment: any ExperimentStatusPort,
+        health: any HealthAccessPort,
+        settings: any SettingsPort,
+        whoop: any WhoopConnectionPort,
+        entitlement: any EntitlementPort,
+        language: CopyLanguage,
+        timeZone: @escaping @MainActor () -> TimeZone,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        insightsPort = insights
+        scenePort = scene
+        experimentPort = experiment
+        healthPort = health
+        settingsPort = settings
+        whoopPort = whoop
+        entitlementPort = entitlement
+        self.language = language
+        timeZoneSource = timeZone
+        clock = now
+    }
+
+    /// A fixed zone: `calendar`'s (only its zone is taken; the example and tests, whose zone does not change).
+    public convenience init(
         insights: any InsightsPort,
         scene: any ScenePort,
         experiment: any ExperimentStatusPort,
@@ -71,18 +115,21 @@ public final class HomeReadoutsModel {
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
-        insightsPort = insights
-        scenePort = scene
-        experimentPort = experiment
-        healthPort = health
-        settingsPort = settings
-        whoopPort = whoop
-        entitlementPort = entitlement
-        self.language = language
+        let zone: TimeZone = calendar.timeZone
+        self.init(
+            insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
+            entitlement: entitlement, language: language, timeZone: { zone }, now: now
+        )
+    }
+
+    /// The Gregorian calendar in the zone in use at this moment (`timeZone`, read each time; built again only when it changed).
+    private var calendar: Calendar {
+        let zone: TimeZone = timeZoneSource()
+        if let cachedCalendar, cachedCalendar.timeZone == zone { return cachedCalendar }
         var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
-        self.calendar = gregorian
-        clock = now
+        gregorian.timeZone = zone
+        cachedCalendar = gregorian
+        return gregorian
     }
 
     // MARK: - 门与事实
@@ -93,7 +140,7 @@ public final class HomeReadoutsModel {
         return SceneChrome.admitsLastData(entitlement: state, cachedEntitlement: state == nil ? entitlementPort.cachedEntitlement() : nil)
     }
 
-    /// 今天（当地日：注入日历的时区里的公历日）。
+    /// 今天（当地日：此刻所用时区里的公历日，`timeZone` 每次现读）。
     public var today: LocalDay {
         LocalDay(date: clock(), calendar: calendar)
     }
@@ -109,12 +156,12 @@ public final class HomeReadoutsModel {
 
     /// 关闭身体年龄（首页三条、没有身体年龄详情页）。
     public var bodyAgeOptOut: Bool {
-        settingsPort.preferences.bodyAgeOptOut
+        settingsPort.homePreferences.bodyAgeOptOut
     }
 
     /// 首页隐藏年龄行（首页没有身体年龄这一条，D-UI-10 第 3 条）。
     public var hidesAgeLine: Bool {
-        settingsPort.preferences.hidesAgeLine
+        settingsPort.homePreferences.hidesAgeLine
     }
 
     // MARK: - 读数（`drawn` = 场景屏模型此刻画的那张快照，`SceneScreenModel.drawnSnapshot`：读数与画面同源）
@@ -245,15 +292,18 @@ public final class HomeReadoutsModel {
 
     // MARK: - 读
 
-    /// 首页要的：今天（与前 60 天）的报告、最新一次身体年龄周更、记分卡、今天的步数细节。不能出数时清空、不调端口。
-    public func load() async {
+    /// 首页要的：今天（与前 60 天）的报告、最新一次身体年龄周更、记分卡、今天的步数细节。不能出数时清空、不调端口。Always reads
+    /// (the view calls it when the entitlement or the body-age switch changes); `drawnAt`: the write time of the snapshot Home draws
+    /// at the call (`SceneScreenModel.drawnSnapshot`), recorded with the revision and the day for `reloadIfChanged(drawnAt:)`.
+    public func load(drawnAt: Date? = nil) async {
         guard admitsReadouts else {
             clear()
             return
         }
-        // 只在真读时记；记在读之前：读的途中 `sceneRevision` 又变了，下一次 `reloadIfSceneChanged()` 照样重读。
-        loadedRevision = scenePort.sceneRevision
+        // 只在真读时记；记在读之前：a second call for the same key while this one reads is skipped, and a revision that changes
+        // meanwhile makes the next call read again.
         let today = self.today
+        loadKey = LoadKey(revision: scenePort.sceneRevision, drawnAt: drawnAt, today: today)
         reports = await insightsPort.reports(days: today.adding(days: -Self.slopeRunLookbackDays)...today)
         if bodyAgeOptOut {
             ageWeekly = nil
@@ -265,10 +315,12 @@ public final class HomeReadoutsModel {
         isLoaded = true
     }
 
-    /// `sceneRevision` 变了（结算并刷新了场景）、或上一次被挡住 / 清空过，才重读。
-    public func reloadIfSceneChanged() async {
-        guard scenePort.sceneRevision != loadedRevision else { return }
-        await load()
+    /// Reads again unless a load for the same `sceneRevision`, drawn snapshot (`drawnAt`, its write time) and day is done or under
+    /// way: a scene refresh (a new revision, then the new snapshot it wrote), a snapshot the minute reload found (written by an
+    /// observer or a background refresh, which do not bump the revision), a new day, or a load held back or cleared before.
+    public func reloadIfChanged(drawnAt: Date?) async {
+        guard LoadKey(revision: scenePort.sceneRevision, drawnAt: drawnAt, today: today) != loadKey else { return }
+        await load(drawnAt: drawnAt)
     }
 
     /// 打开一个详情页时读它的序列（每次打开都重读；页开着时「Last night」那份报告换了，详情弹层也再调一次）；今天的路另重读步数细节。
@@ -311,6 +363,6 @@ public final class HomeReadoutsModel {
         detail = nil
         loadedSeries = [:]
         isLoaded = false
-        loadedRevision = nil
+        loadKey = nil
     }
 }

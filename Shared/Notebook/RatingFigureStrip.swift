@@ -184,7 +184,7 @@ struct RatingFigure: View {
     /// 词：可折行、不缩字。选中时钢笔蓝。
     private var word: some View {
         Text(verbatim: SceneVocabulary.selfRatingWord(rating.rawValue, language: language))
-            .font(NotebookFont.legend)
+            .notebookFont(NotebookFont.legend)
             .foregroundStyle(isSelected ? NotebookColor.pen.color : NotebookColor.ink2.color)
             .fixedSize(horizontal: false, vertical: true)
     }

@@ -141,12 +141,22 @@ public enum DailyReportAssembler {
     }
 
     /// 每个周期最后一条 `engineRun` 的输出（事件按记录时刻升序，后到的覆盖先到的；解不开的跳过）。
+    ///
+    /// D6 (8 November 2026): the events are walked newest first and a cycle's are skipped once one of them has decoded, so about
+    /// one output per cycle is decoded instead of every copy a full replay left (about 10 KB of JSON each). The result is the one
+    /// the old walk gave (the last decodable output per cycle) because `EngineService` stores every `engineRun` on its own
+    /// output's cycle (`cycleID: output.cycleID.rawValue`, and backups carry those rows as they are): the event's cycle tells
+    /// which output it holds before it is decoded.
     public static func latestOutputs(in events: [EventLogSnapshot]) -> [CycleID: DailyEngineOutput] {
         let decoder = JSONDecoder()
         var outputs: [CycleID: DailyEngineOutput] = [:]
-        for event in events {
+        var decodedCycles: Set<String> = []
+        for event in events.reversed() where !decodedCycles.contains(event.cycleID) {
             guard let output = try? decoder.decode(DailyEngineOutput.self, from: event.detail) else { continue }
-            outputs[output.cycleID] = output
+            decodedCycles.insert(event.cycleID)
+            if outputs[output.cycleID] == nil {
+                outputs[output.cycleID] = output
+            }
         }
         return outputs
     }

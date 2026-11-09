@@ -64,28 +64,21 @@ struct UpcomingWeatherLabel: View {
     }
 
     private var weatherMark: some View {
-        MarkImage(Self.mark(for: weather.weather))
+        MarkImage(NotebookMark.weather(weather.weather))
             .foregroundStyle(NotebookColor.ink.color)
     }
 
-    private func word(_ font: Font) -> some View {
+    /// The word in `font`, which follows Bold Text (`notebookFont`) where its face has a heavier sibling.
+    private func word(_ font: @autoclosure @escaping () -> Font) -> some View {
         Text(weather.word(language: WidgetLanguage.current))
-            .font(font)
+            .notebookFont(font())
             .foregroundStyle(NotebookColor.ink2.color)
     }
 
-    private func time(_ font: Font) -> some View {
+    /// The time in `font`, which follows Bold Text (`notebookFont`) where its face has a heavier sibling.
+    private func time(_ font: @autoclosure @escaping () -> Font) -> some View {
         Text(weather.at, style: .time)
-            .font(font)
+            .notebookFont(font())
             .foregroundStyle(NotebookColor.ink.color)
-    }
-
-    /// 天气档 → 笔记本的天气记号（与首页天气那一条同一套：晴、多云、雨）。
-    static func mark(for weather: Weather) -> NotebookMark {
-        switch weather {
-        case .clear: .weatherClear
-        case .cloudy: .weatherCloudy
-        case .rain: .weatherRain
-        }
     }
 }

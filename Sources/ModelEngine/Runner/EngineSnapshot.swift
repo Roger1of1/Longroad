@@ -83,6 +83,10 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     public var acuteActivity: AcuteActivityRecord?
     /// 门变体的逐通道记忆（阶段 7 Task 10，`SecondaryGateMemory`）。只在门变体开启时写；nil 不写键。
     public var gateMemory: SecondaryGateMemory?
+    /// The Apple acute-gap candidates' gate memory (`AppleGateMemory`; preregistration
+    /// `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`, Stage A, lab only). Written only while one of their gate parts is
+    /// on for an Apple Watch profile; nil writes no key, so a production snapshot's JSON is unchanged.
+    public var appleGateMemory: AppleGateMemory?
 
     public init(
         engineVersion: String,
@@ -111,7 +115,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         pendingR1Residual: Double? = nil,
         acuteActivity: AcuteActivityRecord? = nil,
         gateMemory: SecondaryGateMemory? = nil,
-        cycleModel: CycleModel? = nil
+        cycleModel: CycleModel? = nil,
+        appleGateMemory: AppleGateMemory? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -140,6 +145,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.acuteActivity = acuteActivity
         self.gateMemory = gateMemory
         self.cycleModel = cycleModel
+        self.appleGateMemory = appleGateMemory
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
@@ -272,5 +278,6 @@ extension EngineSnapshot {
         acuteActivity = try container.decodeIfPresent(AcuteActivityRecord.self, forKey: .acuteActivity)
         gateMemory = try container.decodeIfPresent(SecondaryGateMemory.self, forKey: .gateMemory)
         cycleModel = try container.decodeIfPresent(CycleModel.self, forKey: .cycleModel)
+        appleGateMemory = try container.decodeIfPresent(AppleGateMemory.self, forKey: .appleGateMemory)
     }
 }

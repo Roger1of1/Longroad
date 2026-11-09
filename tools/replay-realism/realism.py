@@ -6,7 +6,11 @@ dump-synthetic.sh wrote; this script prints only summary numbers (medians and qu
 one person's or one night's values.
 
     python3 -I tools/replay-realism/realism.py --synthetic SYN.csv [--lifesnaps DIR] [--bidsleep DIR] [--sleep-accel DIR]
-                                                [--json OUT.json]
+                                                [--json OUT.json] [--gate VARIANT [--mechanisms G1,...] [--levels SPEC]]
+
+--gate runs the realism gate of the TS-6 generator preregistration (docs/plans/2026-11-02-replay-realism-generator-
+preregistration.md, sections 4.3-4.5) on a variant's dump: it prints the targets and guards it used, every statistic against its
+tolerance, and the gaps per person-year on whole records. Without --gate the output is as before.
 
 DIR is the --out directory given to fetch.py; SYN.csv is the CSV dump-synthetic.sh wrote. It checks realism, not engine
 validity: how the synthetic nights look, not whether the engines decide well on them.
@@ -702,6 +706,279 @@ def print_headlines(real, synthetic):
         print(f"| {name} | " + " | ".join(cells) + " |")
 
 
+# MARK: - Realism gate (TS-6 generator preregistration, sections 4.3-4.5)
+#
+# Typed in from the preregistration before any variant was dumped (section 4.5 item 1). Values are compared unrounded with closed
+# intervals (section 4.1). Shares are fractions here and percentages in the tables. The last field of a target says which way a
+# setting's stronger level moves the statistic that judges it (section 3's tables): "up", "down", or None when no setting is
+# judged by it.
+
+
+def gap_rates(people, split_gap=30):
+    """Gaps of 8+ and 15+ nights per person-year on whole records, split at runs of `split_gap` missing nights (section 4.1)."""
+    gaps8 = 0
+    gaps15 = 0
+    span_total = 0
+    records = 0
+    for person in split_at_gaps(people, split_gap).values():
+        stats = person_statistics(person)
+        if not stats or stats["span"] < MIN_SPAN or stats["recorded"] < MIN_RECORDED:
+            continue
+        records += 1
+        span_total += stats["span"]
+        gaps8 += sum(1 for run in stats["runs"] if run >= 8)
+        gaps15 += sum(1 for run in stats["runs"] if run >= 15)
+    years = span_total / 365.25
+    return {"records": records, "person_years": years, "gaps8": gaps8, "gaps15": gaps15,
+            "gaps8_per_person_year": gaps8 / years if years else None,
+            "gaps15_per_person_year": gaps15 / years if years else None}
+
+
+def stat(path):
+    return lambda result, gaps: dig(result, path)
+
+
+def gap_stat(key):
+    return lambda result, gaps: gaps.get(key) if gaps else None
+
+
+# (id, statistic, LifeSnaps, production WHOOP / Apple as printed in the preregistration, low, high, unit, path, mechanism,
+# getter, stronger). path: "whoop", "apple" or "both"; mechanism: the G the target belongs to (a combined variant tests the
+# targets of every mechanism it holds). unit "%": the bounds are percentages of a fraction.
+GATE_TARGETS = [
+    ("T1.1", "Median coverage", "89.6 %", "92.6 % / -", 84.0, 95.0, "%", "whoop", "G1", stat(("coverage", "median")), "down"),
+    ("T1.2", "Windows below 80 % coverage", "37 %", "5 % / -", 25.0, 50.0, "%", "whoop", "G1",
+     stat(("share_coverage_below_80",)), None),
+    ("T1.3", "P(missing | previous missing), pooled", "0.60", "0.29 / -", 0.50, 0.70, "", "whoop", "G1",
+     stat(("p_miss_after_miss_pooled",)), "up"),
+    ("T1.4", "Missing nights in runs of 8 or more", "43 %", "13 % / -", 30.0, 55.0, "%", "whoop", "G1",
+     stat(("long_run_share",)), None),
+    ("T1.5", "Gaps of 8+ nights per person-year", "2.3", "0.35 / -", 1.53, 3.45, "", "whoop", "G1",
+     gap_stat("gaps8_per_person_year"), "up"),
+    ("T1.6", "Gaps of 15+ nights per person-year", "0.7", "0.22 / -", 0.5, 1.0, "", "whoop", "G1",
+     gap_stat("gaps15_per_person_year"), None),
+    ("T1a.1", "Apple median coverage", "-", "- / 77.9 %", 73.9, 81.9, "%", "apple", "G1", stat(("coverage", "median")), None),
+    ("T1a.2", "Apple P(missing | previous missing), pooled", "0.60", "- / 0.28", 0.50, 0.70, "", "apple", "G1",
+     stat(("p_miss_after_miss_pooled",)), "up"),
+    ("T1a.3", "Apple gaps of 8+ nights per person-year", "2.3", "- / 0.02", 1.53, 3.45, "", "apple", "G1",
+     gap_stat("gaps8_per_person_year"), None),
+    ("T1a.4", "Apple gaps of 15+ nights per person-year", "0.7", "- / 0", 0.5, 1.0, "", "apple", "G1",
+     gap_stat("gaps15_per_person_year"), None),
+    ("T2.1", "ln RMSSD nights beyond 3 robust SD, pooled", "2.40 %", "0.62 % / 0.62 %", 1.60, 3.60, "%", "both", "G2",
+     stat(("ln_rmssd", "exceed3_pooled")), "up"),
+    ("T2.2", "Respiratory rate nights beyond 3 robust SD, pooled", "2.53 %", "0.53 % / 0.64 %", 1.69, 3.80, "%", "both", "G2",
+     stat(("resp", "exceed3_pooled")), "up"),
+    ("T2.3", "Skin temperature nights beyond 3 robust SD, pooled", "about 1.5 %", "not printed in TS-6", 1.00, 2.25, "%",
+     "both", "G2", stat(("skin_temp", "exceed3_pooled")), "up"),
+    ("T3.1", "ln RMSSD within-person SD", "0.236", "0.180 / 0.214", 0.188, 0.258, "", "both", "G3",
+     stat(("ln_rmssd", "within_sd", "median")), "up"),
+    ("T4.1", "Skin temperature within-person SD (deg C)", "0.490", "0.259 / 0.358", 0.441, 0.533, "", "both", "G4",
+     stat(("skin_temp", "within_sd", "median")), "up"),
+    ("T4.2", "Skin temperature lag-1 autocorrelation", "0.23", "0.50 / 0.24", 0.20, 0.26, "", "both", "G4",
+     stat(("skin_temp", "lag1", "median")), "down"),
+    ("T5.1", "Sleep-duration within-person SD, nights of 3 h or more (min)", "69.1", "46.6 / 48.9", 62.2, 76.0, "", "both",
+     "G5", stat(("tst_3h_or_more_within_sd", "median")), "up"),
+    ("T5.2", "Sleep-duration within-person SD, all nights (min)", "82.6", "46.6 / 48.9", 76.5, 89.9, "", "both", "G5",
+     stat(("tst", "within_sd", "median")), None),
+    ("T5.3", "Recorded nights shorter than 3 h, per person (median)", "2.1 %", "0 / 0", 1.4, 3.2, "%", "both", "G5",
+     stat(("share_short_nights", "median")), "up"),
+    ("T5.4", "Sleep duration nights beyond 3 robust SD, pooled", "3.90 %", "0.88 % / 0.95 %", 2.60, 5.85, "%", "both", "G5",
+     stat(("tst", "exceed3_pooled")), None),
+    ("T5.5", "Sleep-onset within-person SD (min)", "73.9", "53.3 / 52.9", 64.0, 77.7, "", "both", "G5",
+     stat(("onset", "within_sd", "median")), "up"),
+    ("T5.6", "Sleep-midpoint within-person SD (min)", "59.6", "53.4 / 53.4", 52.8, 70.2, "", "both", "G5",
+     stat(("midpoint", "within_sd", "median")), "down"),
+    ("T5.7", "Weekend - weekday sleep midpoint, median (min)", "+34.1", "+71.3 / +71.1", 28.1, 45.0, "", "both", "G5",
+     stat(("weekend_minus_weekday", "midpoint", "median")), "down"),
+    ("T5.8", "Between-person SD of mean sleep onset (min)", "72", "37 / 37", 58.0, 86.0, "", "both", "G5",
+     stat(("onset", "between_person_means", "sd")), "up"),
+    ("T5.9", "Weekend - weekday sleep duration, median (min)", "+10.3", "+15.7 / +17.1", -5.5, 18.5, "", "both", "G5",
+     stat(("weekend_minus_weekday", "tst", "median")), "down"),
+    ("T6.1", "Weekend - weekday sleep heart rate, median (bpm)", "+1.30", "+2.70 / +2.65", 0.27, 1.90, "", "both", "G6",
+     stat(("weekend_minus_weekday", "rhr_sleep", "median")), "down"),
+    ("T6.2", "Weekend - weekday ln RMSSD, median", "-0.045", "-0.075 / -0.080", -0.077, -0.013, "", "both", "G6",
+     stat(("weekend_minus_weekday", "ln_rmssd", "median")), None),
+]
+# Reported, not tested (section 3.7).
+GATE_REPORTED = [
+    ("R6.1", "Share of people with weekend - weekday sleep heart rate > 0", "71 %", "96 % / 95 %", "G6",
+     stat(("weekend_minus_weekday", "rhr_sleep", "share_positive")), "%"),
+]
+# Guards (section 4.4): tested on the WHOOP path of every WHOOP variant, reported on the Apple path.
+GATE_GUARDS = [
+    ("K1", "Sleep heart rate lag-1 autocorrelation", "0.30", "0.35", 0.26, 0.36, "", stat(("rhr_sleep", "lag1", "median"))),
+    ("K2", "Sleep heart rate nights beyond 3 robust SD, pooled", "2.45 %", "2.34 %", 1.63, 3.68, "%",
+     stat(("rhr_sleep", "exceed3_pooled"))),
+    ("K3", "ln RMSSD lag-1 autocorrelation", "0.26", "0.33", 0.19, 0.36, "", stat(("ln_rmssd", "lag1", "median"))),
+    ("K4", "Sleep-duration lag-1 autocorrelation", "-0.03", "0.02", -0.10, 0.10, "", stat(("tst", "lag1", "median"))),
+    ("K5", "Between-person SD of mean skin temperature (deg C)", "0.584", "0.549", 0.47, 0.70, "",
+     stat(("skin_temp", "between_person_means", "sd"))),
+    ("K6", "Weekend - weekday sleep duration, median (min); variants without G5", "+10.3", "+15.7", -5.5, 18.5, "",
+     stat(("weekend_minus_weekday", "tst", "median"))),
+    ("K7", "Median coverage; variants without G1 (other than V1 and V7)", "89.6 %", "92.6 %", 84.0, 95.0, "%",
+     stat(("coverage", "median"))),
+]
+# Reported for every variant, not tested (section 4.4).
+GATE_REPORTED_ALWAYS = [
+    ("Sleep heart rate within-person SD (bpm)", ("rhr_sleep", "within_sd", "median"), "", 2),
+    ("Respiratory rate within-person SD (rpm)", ("resp", "within_sd", "median"), "", 2),
+    ("Sleep midpoint lag-1 autocorrelation", ("midpoint", "lag1", "median"), "", 2),
+    ("Weekend - weekday sleep onset, median (min)", ("weekend_minus_weekday", "onset", "median"), "", 1),
+    ("Weekend - weekday daily resting heart rate, median (bpm)", ("weekend_minus_weekday", "rhr_day", "median"), "", 2),
+    ("Missing nights, pooled share", ("missing_share_pooled",), "%", 1),
+    ("Mean missing-run length (nights)", ("run_mean",), "", 2),
+    ("Coverage, first 30 nights, median", ("coverage_first30", "median"), "%", 1),
+    ("Coverage, last 30 nights, median", ("coverage_last30", "median"), "%", 1),
+    ("Main sleeps starting outside 18:00-06:00, per person (median)", ("share_onset_outside_night", "median"), "%", 1),
+    ("Skin temperature within-person SD, female (deg C)", ("skin_temp_within_sd_female", "median"), "", 3),
+    ("Skin temperature within-person SD, male (deg C)", ("skin_temp_within_sd_male", "median"), "", 3),
+]
+# The settings each single variant fixes, in the gate's order (section 4.5 item 3): (key, setting, judged by). The combined
+# Apple variant's two device-noise settings use their own rule (sections 3.4 and 3.5): the alternative only if the Apple column
+# lies above (T3.1, T4.1) or below (T4.2) its band.
+GATE_SETTINGS = {
+    "realismWear": [("g1.s", "G1 s, share of intermittent wearers", "T1.5"), ("g1.c", "G1 c, short-miss scale", "T1.1"),
+                    ("g1.qs", "G1 q_s, WHOOP short-miss persistence", "T1.3"),
+                    ("g1.qa", "G1 q_a, Apple short-miss persistence", "T1a.2")],
+    "realismTails": [("g2.hrv", "G2 ln RMSSD nu", "T2.1"), ("g2.resp", "G2 respiratory rate nu", "T2.2"),
+                     ("g2.skin", "G2 skin temperature nu", "T2.3")],
+    "realismHRVNoise": [("g3.sd", "G3 lnRMSSDSD interval", "T3.1")],
+    "realismSkinTemperature": [("g4.sd", "G4 skinTempSD interval", "T4.1"), ("g4.phi", "G4 skinTempPhi interval", "T4.2")],
+    "realismSleep": [("g5.e", "G5 (e) habitual onset", "T5.8"), ("g5.d", "G5 (d) short nights", "T5.3"),
+                     ("g5.b", "G5 (b) onset noise SD", "T5.5"), ("g5.g", "G5 (g) workday-eve share", "T5.6"),
+                     ("g5.c", "G5 (c) sleep-duration noise SD", "T5.1"), ("g5.f", "G5 (f) weekend lie-in", "T5.9"),
+                     ("g5.a", "G5 (a) weekend onset delay", "T5.7")],
+    "realismSleepWeekend": [("g6.m", "G6 weekend drinking multiplier", "T6.1")],
+    "realismAll": [("apple.lnrmssd", "V7a Apple ln RMSSD device noise", "T3.1a"),
+                   ("apple.wrist", "V7a Apple wrist-temperature device noise", "T4.1a/T4.2a")],
+}
+# variant: (WHOOP id, WHOOP mechanisms (None: --mechanisms), Apple id or None). The Apple columns of every other variant are
+# production's (synthetic-dump/main.swift).
+GATE_VARIANTS = {
+    "production": ("P", set(), "P-Apple"),
+    "realismWear": ("V1", {"G1"}, "V1a"),
+    "realismTails": ("V2", {"G2"}, None),
+    "realismHRVNoise": ("V3", {"G3"}, None),
+    "realismSkinTemperature": ("V4", {"G4"}, None),
+    "realismSleep": ("V5", {"G5"}, None),
+    "realismSleepWeekend": ("V6", {"G5", "G6"}, None),
+    "realismAll": ("V7", None, "V7a"),
+}
+
+
+def render(value, unit, digits=3):
+    if value is None:
+        return "n/a"
+    return f"{100 * value:.{max(digits - 1, 2)}f} %" if unit == "%" else f"{value:.{digits}f}"
+
+
+def verdict(value, low, high, unit):
+    if value is None:
+        return None
+    scaled = 100 * value if unit == "%" else value
+    if scaled < low:
+        return "below"
+    if scaled > high:
+        return "above"
+    return "inside"
+
+
+def evaluate_gate(variant, mechanisms, whoop_result, apple_result, whoop_gaps, apple_gaps):
+    """Every target, reported row and guard of the variant on its columns, as dicts with the value and its verdict."""
+    whoop_id, whoop_mechanisms, apple_id = GATE_VARIANTS[variant]
+    held = set(mechanisms) if whoop_mechanisms is None else whoop_mechanisms
+    columns = [("whoop", whoop_id, whoop_result, whoop_gaps)]
+    if apple_id:
+        columns.append(("apple", apple_id, apple_result, apple_gaps))
+    out = []
+    for path, vid, result, gaps in columns:
+        for tid, name, real, prod, low, high, unit, tpath, mech, getter, _ in GATE_TARGETS:
+            if tpath not in ("both", path):
+                continue
+            value = getter(result, gaps)
+            out.append({"variant": vid, "path": path, "id": tid + ("a" if path == "apple" and tpath == "both" else ""),
+                        "statistic": name, "lifesnaps": real, "production": prod, "low": low, "high": high, "unit": unit,
+                        "value": value, "verdict": verdict(value, low, high, unit),
+                        "tested": mech in held and variant != "production", "kind": "target"})
+        for rid, name, real, prod, mech, getter, unit in GATE_REPORTED:
+            out.append({"variant": vid, "path": path, "id": rid, "statistic": name, "lifesnaps": real, "production": prod,
+                        "low": None, "high": None, "unit": unit, "value": getter(result, gaps), "verdict": None,
+                        "tested": False, "kind": "reported"})
+        for kid, name, real, prod, low, high, unit, getter in GATE_GUARDS:
+            if kid == "K6" and "G5" in held:
+                continue
+            if kid == "K7" and "G1" in held:
+                continue
+            value = getter(result, gaps)
+            out.append({"variant": vid, "path": path, "id": kid, "statistic": name, "lifesnaps": real, "production": prod,
+                        "low": low, "high": high, "unit": unit, "value": value, "verdict": verdict(value, low, high, unit),
+                        "tested": path == "whoop" and variant != "production", "kind": "guard"})
+        for name, keys, unit, digits in GATE_REPORTED_ALWAYS:
+            out.append({"variant": vid, "path": path, "id": "-", "statistic": name, "lifesnaps": "", "production": "",
+                        "low": None, "high": None, "unit": unit, "value": dig(result, keys), "verdict": None,
+                        "tested": False, "kind": "reported"})
+    return out
+
+
+def fmt_gaps(gaps):
+    if not gaps or gaps.get("gaps8_per_person_year") is None:
+        return "n/a"
+    return (f"{gaps['gaps8_per_person_year']:.3f} / {gaps['gaps15_per_person_year']:.3f} "
+            f"({gaps['gaps8']} / {gaps['gaps15']} gaps over {gaps['person_years']:.1f} person-years, {gaps['records']} records)")
+
+
+def print_gate(variant, mechanisms, levels, rows, whoop_gaps, apple_gaps, real_gaps):
+    title = f"\n## Realism gate: {variant}"
+    if variant == "realismAll":
+        title += f" (mechanisms {','.join(sorted(mechanisms))})"
+    print(title + f"; levels {levels or 'not given'}\n")
+    print("Targets and guards as typed in from the preregistration (sections 4.3 and 4.4); closed intervals, unrounded values.\n")
+    print("| Variant | Id | Statistic | LifeSnaps | Production (WHOOP / Apple) | Tolerance | Value | Verdict | Tested |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        if r["low"] is None:
+            tolerance = "reported"
+        elif r["unit"] == "%":
+            tolerance = f"[{r['low']:.2f}, {r['high']:.2f}] %"
+        else:
+            tolerance = f"[{r['low']}, {r['high']}]"
+        print(f"| {r['variant']} | {r['id']} | {r['statistic']} | {r['lifesnaps']} | {r['production']} | {tolerance} | "
+              f"{render(r['value'], r['unit'], 4)} | {r['verdict'] or '-'} | {'yes' if r['tested'] else 'no'} |")
+    print("\nGaps per person-year on whole records split at 30-night runs (section 4.1): "
+          + f"LifeSnaps {fmt_gaps(real_gaps)}; WHOOP path {fmt_gaps(whoop_gaps)}; Apple path {fmt_gaps(apple_gaps)}.")
+    for vid in sorted({r["variant"] for r in rows}):
+        tested = [r for r in rows if r["variant"] == vid and r["tested"]]
+        if not tested:
+            continue
+        missed = [r["id"] for r in tested if r["verdict"] != "inside"]
+        print(f"\n- {vid}: " + ("every tested target and guard inside" if not missed else "outside: " + ", ".join(missed)))
+    settings = GATE_SETTINGS.get(variant, [])
+    if not settings:
+        return
+    print("\nSection 4.5 item 3, read for the setting being fixed (inside: keep its level; beyond the band in the direction the "
+          "stronger level moves it: its weaker level; on the other side: its stronger level). The Apple device-noise settings "
+          "take their alternative only if the Apple column lies above T3.1's or T4.1's band or below T4.2's.\n")
+    print("| Setting | Judged by | Value | Verdict | The rule's level |")
+    print("|---|---|---|---|---|")
+    by_id = {(r["id"]): r for r in rows if r["kind"] == "target"}
+    directions = {t[0]: t[10] for t in GATE_TARGETS}
+    for key, name, judged in settings:
+        for part in judged.split("/"):
+            r = by_id.get(part)
+            if r is None:
+                continue
+            if key.startswith("apple."):
+                alternative = ((part in ("T3.1a", "T4.1a") and r["verdict"] == "above")
+                               or (part == "T4.2a" and r["verdict"] == "below"))
+                action = "alternative" if alternative else "primary"
+            elif r["verdict"] in ("above", "below"):
+                beyond_strong_side = (r["verdict"] == "above") == (directions[part] == "up")
+                action = "weaker" if beyond_strong_side else "stronger"
+            else:
+                action = "keep"
+            print(f"| {key}: {name} | {part} | {render(r['value'], r['unit'], 4)} | {r['verdict']} | {action} |")
+
+
 def median_span(result):
     return int(round(result["span"]["median"])) if result.get("span") else 60
 
@@ -716,7 +993,14 @@ def main():
     parser.add_argument("--split-gap", type=int, default=30,
                         help="split real records at missing runs this long (study breaks; 0 = never; default 30)")
     parser.add_argument("--json", help="write every summary number to this file")
+    parser.add_argument("--gate", choices=sorted(GATE_VARIANTS),
+                        help="run the TS-6 generator preregistration's realism gate for this variant's dump (needs --lifesnaps)")
+    parser.add_argument("--mechanisms", default="G1,G2,G3,G4,G5,G6",
+                        help="with --gate realismAll: the mechanisms V7 / V7a hold (default all six)")
+    parser.add_argument("--levels", help="with --gate: the --levels the dump was made with (printed with the record)")
     args = parser.parse_args()
+    if args.gate and not args.lifesnaps:
+        parser.error("--gate needs --lifesnaps")
 
     whoop, apple = load_synthetic(args.synthetic)
     report = {"synthetic_users": len(whoop)}
@@ -775,6 +1059,15 @@ def main():
         accel = load_sleep_accel(args.sleep_accel)
         report["sleep_accel"] = accel
         print("\nsleep-accel (Apple Watch, the week before a laboratory night):", json.dumps(accel))
+    if args.gate:
+        mechanisms = [m.strip() for m in args.mechanisms.split(",") if m.strip()]
+        whoop_gaps = gap_rates(whoop, args.split_gap)
+        apple_gaps = gap_rates(apple, args.split_gap)
+        real_gaps = gap_rates(people, 0)
+        rows = evaluate_gate(args.gate, mechanisms, whoop_result, apple_result, whoop_gaps, apple_gaps)
+        print_gate(args.gate, mechanisms, args.levels, rows, whoop_gaps, apple_gaps, real_gaps)
+        report["gate"] = {"variant": args.gate, "mechanisms": mechanisms, "levels": args.levels, "rows": rows,
+                          "gaps": {"lifesnaps": real_gaps, "whoop": whoop_gaps, "apple": apple_gaps}}
     if args.json:
         with open(args.json, "w") as handle:
             json.dump(report, handle, indent=1, default=str)

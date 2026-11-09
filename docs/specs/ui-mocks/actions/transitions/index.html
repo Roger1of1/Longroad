@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动作衔接检查</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Review page for Roger: the action library's transitions, each clip in context, original and fixed side by side (round 6,
+   31 October 2026). Captions in Chinese; the footer for agents in English. */
+:root{--paper:#f2ebda;--card:#fbf8f0;--ink:#262c38;--muted:#5b6170;--rule:#ded5bf;--pen:#34498a;--good:#2e7d6b;--warn:#a8551e;
+  --f:"Alegreya Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#1c1f24;--card:#252a31;--ink:#e8e6df;--muted:#a9aeb8;--rule:#39404a;--pen:#9fb2e8;--good:#7cc7b2;--warn:#e5a06f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1c1f24;--card:#252a31;--ink:#e8e6df;--muted:#a9aeb8;--rule:#39404a;--pen:#9fb2e8;--good:#7cc7b2;--warn:#e5a06f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--f)}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 6px;font-weight:700}
+h2{font-size:21px;margin:40px 0 12px;font-weight:700;color:var(--pen)}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 10px}
+.lead{color:var(--muted);max-width:60em}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:16px;margin:0 0 18px}
+.card img{display:block;max-width:100%;height:auto;border-radius:8px;margin:8px 0 10px}
+.score{display:inline-block;font-size:14px;padding:1px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);margin-left:6px;white-space:nowrap}
+.score b{color:var(--good)}
+ul{margin:4px 0 10px;padding-left:1.2em}
+li{margin:2px 0}
+.rec{border-left:3px solid var(--pen);padding:6px 12px;margin:10px 0 0;background:transparent}
+.q{counter-reset:q;list-style:none;padding:0}
+.q li{counter-increment:q;padding-left:1.8em;position:relative;margin:6px 0}
+.q li::before{content:counter(q);position:absolute;left:0;top:0;width:1.3em;height:1.3em;border-radius:50%;background:var(--pen);color:var(--card);font-size:13px;line-height:1.3em;text-align:center;font-weight:700}
+.note{color:var(--muted);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px}
+footer{margin-top:40px;font-size:14px;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px}
+footer code{font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+<main>
+<h1>动作衔接 · 第六轮</h1>
+<p class="lead">我把动作库里每个动作都放回 App 里的样子播一遍：走来、停下、做动作、再走开；手势也放在走路时做；坐着的动作先坐下、歇一会儿再做。然后在每个衔接处量：有没有一下跳、一下甩、手臂穿过头、手从头后面闪出来、脚滑、停住不动。下面每张动图都是<b>左边原来，右边改后</b>（31 号）。</p>
+
+<h2>一、挠头（重点）</h2>
+<div class="card">
+  <h3>远侧手的两个改法</h3>
+  <img src="scratch_head_far.gif" alt="挠头：上一轮的远侧手版，A 手在头后面，B 贴着头抬起" loading="lazy">
+  <ul>
+    <li><b>上一轮</b>：手直接画在头发上面，胳膊被头挡住，看着像一只手贴在头顶、没有胳膊，而且是一帧"闪"到头前面的。这就是你说的怪。</li>
+    <li><b>A（手在头后）</b>：动作一样，但手画在头后面。远侧的手本来就该被头挡住：只露出手指勾在头顶，头后面还能看到一截袖子，手有了胳膊，也不再闪。</li>
+    <li><b>B（贴着头抬）</b>：在 A 上再改：胳膊弯着贴近身体抬上去，不往脸前面甩；抬得慢一点；挠的时候头和上身微微往后仰，去迎那只手。</li>
+  </ul>
+</div>
+<div class="card">
+  <h3>近侧手（前面那只手）能做到的最好样子</h3>
+  <img src="scratch_head_near.gif" alt="挠头：现在的近侧手版和 C 近侧手挠后脑勺下面" loading="lazy">
+  <ul>
+    <li><b>现在</b>：前面那只手，胳膊举过头、手肘往后折，就是你说的"反关节"。</li>
+    <li><b>C（挠后脑勺下面）</b>：手肘往前弯，手放在耳朵后面、后脑勺下面，像不好意思地摸后脑勺。不反关节，眼睛也露出来了，但<b>袖子挡住了嘴和鼻子</b>。</li>
+  </ul>
+  <p class="note">为什么近侧手总挡脸：这套侧面图的肩膀长在脖子前面，手臂又不能"缩短"（不能画成朝向镜头的短胳膊），所以手一放到头上，前臂就横过脸。要彻底解决，需要画师补一张"朝镜头抬起的近侧手臂"（上臂很短、袖口是圆的、手肘对着我们），远侧手再补一个"手指插在头发里"的挠头手形。这两样可以交给另一条线做临时图。</p>
+  <p class="rec"><b>我的推荐：B。</b>它最自然：没有闪，手在远侧手该露出来的地方，头会迎过去。实话说，远侧手的动作在首页那么小的画面里不太显眼；C 更"像挠头"，但挡嘴。</p>
+</div>
+
+<h2>二、修好的衔接（最明显的排前面）</h2>
+
+<div class="card">
+  <h3>坐着张望 <span class="score">原来 71 → 改后 <b>0.7</b></span></h3>
+  <img src="sit_look_around.gif" alt="坐着张望：原来和改后" loading="lazy">
+  <p>原来：从"坐着歇"接到"张望"的那一下，后面那只手的手肘在一帧里从胸前翻到身后（跳了 147 像素）。分数这么高是因为它是瞬间跳的；画面上这只胳膊大半被身体挡着，看到的是胸前的袖子闪一下。改后：把这只手肘固定往前弯，接的时候不翻。下面两条是放大的那几帧（上：原来，6.12 到 6.15 秒胸前那块袖子一下没了；下：改后）。</p>
+  <img src="sit_look_around-handover.png" alt="坐着张望接过来那几帧：原来" loading="lazy">
+  <img src="sit_look_around_elbow-handover.png" alt="坐着张望接过来那几帧：改后" loading="lazy">
+</div>
+
+<div class="card">
+  <h3>擦汗 <span class="score">原来 5.8 → 上一轮 2.5 → 改后 <b>1.4</b></span></h3>
+  <img src="wipe_sweat.gif" alt="擦汗：原来近侧手、上一轮远侧手、改后" loading="lazy">
+  <p>原来：前面那只手反关节，前臂从脸后面穿过去（25 帧）。上一轮已经改成后面那只手擦。这次再改两处：手还在额头前面时就换到头前面画，不再一帧闪到头发上；边走边擦时，手臂从走路的摆臂慢慢接过去（淡入 0.15 秒改成 0.35 秒，先停 0.15 秒）。</p>
+</div>
+
+<div class="card">
+  <h3>耸肩（边走边做） <span class="score">原来 3.9 → 改后 <b>0</b></span></h3>
+  <img src="shrug.gif" alt="耸肩：原来和改后" loading="lazy">
+  <p>原来：0.12 秒内把正在前后摆的两只手"甩"到耸肩的起始姿势（换成真人约每秒 3.4 米），结束时又 0.25 秒甩回去。改后：0.35 秒慢慢接过来，先停 0.2 秒让手臂收回来再耸，结束 0.4 秒放回摆臂。</p>
+</div>
+
+<div class="card">
+  <h3>手搭凉棚 <span class="score">原来 2.8 → 改后 <b>2.4</b></span></h3>
+  <img src="shade_eyes.gif" alt="手搭凉棚：原来和改后" loading="lazy">
+  <p>原来：手到额头前时，手腕已经进了头发 22 像素才换到头前面画，会闪一下；放下时也一样。改后：早一帧、晚一帧换，手腕在头外面时换。这个改动很小，要找才看得出。剩下的分数是"手在额头上、胳膊被头挡住"，那是图标的姿势，侧面看本来就这样，不算衔接问题。</p>
+</div>
+
+<div class="card">
+  <h3>挥手（边走边做） <span class="score">原来 1.6 → 改后 <b>0</b></span></h3>
+  <img src="wave.gif" alt="挥手：原来和改后" loading="lazy">
+  <p>和耸肩一样：原来 0.15 秒把摆动的手臂拉到挥手的起始姿势，结束 0.3 秒甩回去。改后 0.35 秒接、先停 0.15 秒，0.45 秒放回。</p>
+</div>
+
+<div class="card">
+  <h3>打哈欠（边走边做） <span class="score">原来 0.8 → 改后 <b>0</b></span></h3>
+  <img src="yawn.gif" alt="打哈欠：原来和改后" loading="lazy">
+  <p>同样的问题，轻一些：淡入 0.25 秒改成 0.4 秒，先停 0.1 秒。</p>
+</div>
+
+<div class="card">
+  <h3>站起来 <span class="score">原来 0.8 → 改后 <b>0</b></span></h3>
+  <img src="stand_up.gif" alt="站起来：原来和改后" loading="lazy">
+  <p>原来：后面那只手一直按在膝盖上不放，身体站起来把胳膊拉直，0.45 秒时手肘跳一下。改后：手在 0.27 到 0.5 秒之间离开膝盖，身体起来之前就松开。</p>
+</div>
+
+<h2>三、动作改不了的：走路停下和起步</h2>
+<div class="card">
+  <p>每个动作都会碰到：走路停下的那一下，人整个往上跳 4 个像素；起步时先往下沉 4 个像素，接上走路时又往上跳 4.5 个像素。都发生在 1/240 秒里，看起来像轻轻"顿"一下。</p>
+  <p>原因在播放器（rig.js）：停下和起步的过程中，臀部高度多压低了 4 个像素，过程一结束就弹回去。这不是哪个动作的问题，改动作文件改不了，要改播放器的停下和起步（平时走路的样子不变）。</p>
+  <img src="stop-start/stop-start.gif" alt="走路停下、站 1 秒、再起步：左边原来，右边改后；下面把臀部和脚放大 10 倍" loading="lazy">
+  <p><b>改好了，等你点头</b>（分支 <code>claude/stop-start-hop</code>，还没合进来）：走路停下、站 1 秒、再起步，左边原来，右边改后。上面是首页里的大小；下面在停下的地方把臀部和脚放大 10 倍，虚线是站着时臀部的高度，两边的小三角是臀部现在的高度。原来停下的最后一下，小三角一下跳上虚线；改后是慢慢升上去的。起步和接上走路的那一下也一样，不再"顿"。平时走路和站着的样子一点没变。</p>
+</div>
+
+<h2>四、其他动作</h2>
+<div class="card">
+  <p>其余 17 个动作（站着呼吸、点头、欢呼、蹲下系鞋带、深呼吸、弯腰扶膝、抬头看天、左右张望、弯腰捡东西、换重心、踢石子、上前一步、退一步、坐着伸腿、坐下、坐着歇、伸懒腰）衔接处的分数都在 1 以下：它们都从站姿开始、回到站姿结束，接缝不到 7 个像素，看不出来。"站着呼吸"和"坐着歇"结尾有一段几乎不动，那是慢呼吸本来的样子，没有改。</p>
+</div>
+
+<h2>要你定的</h2>
+<div class="card">
+  <ol class="q">
+    <li>挠头选哪个：A、B、C，还是都不行？我推荐 B。</li>
+    <li>上面修好的衔接都换上吗（坐着张望、擦汗用远侧手版、耸肩、挥手、打哈欠、站起来、手搭凉棚）？我推荐都换。</li>
+    <li>走路停下和起步的"顿一下"，要改播放器吗？我推荐改，会让每个动作的开头和结尾都更顺。</li>
+  </ol>
+  <p class="note">没回答的按推荐做。</p>
+</div>
+
+<footer>
+  <p>For agents. Audit: <code>node tools/motion.js audit --transitions [clips] [--min 0.5] [--strips dir]</code> in <code>examples/character-parts-lab/</code>
+  (<code>tools/motion/transitions.js</code>); the library-wide result is <code>audit-library.txt</code>, originals against fixes <code>audit-fixes.txt</code>.
+  Variants and edit lists: <code>docs/specs/ui-mocks/actions/tuning-examples/transitions/</code>; judgements: <code>examples/character-parts-lab/clips/TUNING-LOG.md</code>
+  (31 October 2026). GIFs: <code>node tools/motion.js compare</code>, the Home picture's shape, 5° slope; rendered in Linux Chromium.
+  Scores: 1 is about where a seam starts to show in the Home picture.</p>
+</footer>
+</main>
+</body>
+</html>

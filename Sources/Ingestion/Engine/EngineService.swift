@@ -558,10 +558,17 @@ public actor EngineService: EngineRunning {
         if !alreadyLogged.contains(targetOutput.cycleID.rawValue), let before = swcBeforeTarget,
            targetOutput.activeLayers.swcBand, targetOutput.band != .unavailable {
             if let shadow = Self.bandShadow(rows: rows, at: targetIndex, snapshot: snapshot, before: before, output: targetOutput) {
-                entries.append((
-                    cycleID: targetOutput.cycleID.rawValue, kind: Self.bandUncertaintyEventKind,
-                    detail: try Self.encoder.encode(shadow), at: timestamp
-                ))
+                // E6 (8 November 2026): a shadow never moves production. Its encoding (the encoder throws on a non-finite value)
+                // could fail the whole run, and with it the morning's engineRun, snapshot and checkpoints: on an error the shadow
+                // event is left out and logged; everything else is written as before.
+                do {
+                    entries.append((
+                        cycleID: targetOutput.cycleID.rawValue, kind: Self.bandUncertaintyEventKind,
+                        detail: try Self.encoder.encode(shadow), at: timestamp
+                    ))
+                } catch {
+                    logger.error("RD-1: the band shadow could not be encoded, left out: \(String(describing: error), privacy: .public)")
+                }
             } else {
                 logger.error("RD-1: the band decision of day \(targetIndex, privacy: .public) did not reproduce; no band shadow")
             }
@@ -643,8 +650,7 @@ public actor EngineService: EngineRunning {
     static func bandShadow(
         rows: [FeatureRow], at t: Int, snapshot: EngineSnapshot, before: SWCState, output: DailyEngineOutput
     ) -> SWCBandUncertainty.Shadow? {
-        var overrides = snapshot.relabels
-        if output.acute == .exogenousSingleNight { overrides[t] = .exogenous }
+        let overrides = EngineRunner.swcOverrides(relabels: snapshot.relabels, at: t, verdict: output.acute)
         return SWCBandUncertainty.shadow(
             rows: rows, at: t, labelOverrides: overrides, before: before, after: snapshot.swc, output: output
         )

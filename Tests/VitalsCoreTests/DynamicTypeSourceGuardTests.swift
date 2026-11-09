@@ -28,6 +28,14 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开区的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 锁屏那一条右上的「几点转雨」一行：缩到 0.8 不截断",
         ],
+        // Bold Text (3 November 2026): a `NotebookFont` role is set through `.notebookText(_:)` or `.notebookFont(_:)`, which read it
+        // for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`: one bundled face heavier). `.font(NotebookFont.…)`
+        // always draws the regular face, so it stays only where the result must remain a `Text` (a word interpolated into a
+        // sentence), on a face with no heavier sibling.
+        ".font(NotebookFont.": [
+            "App/Focus/SessionEndSheet.swift": "「Noted: Good」：评分词是插进句子里的 Text（Alegreya Sans Medium，没有更粗的随包字面）",
+            "App/Focus/WalkBreakRating.swift": "分段自评后的「Noted …」：同上，插进句子里的 Text（Medium）",
+        ],
         // Field Notebook 的首页（第 2 步）不再封顶：读数与会话条目可折行、整页可滚动，画在上面不被字盖住（D-UI-10 第 21 条）；
         // 只剩 Live Activity 两处（系统把高度封顶 160 pt）。
         "dynamicTypeSize(...": [
@@ -35,6 +43,25 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开态的高度由系统封顶 160 pt、底区是固定高的评分小人行：各区字号封顶 xLarge，与锁屏同一档",
         ],
     ]
+
+    /// Bold Text, every other way of writing `.font` (8 November 2026, UI review U14): a `.font(` whose argument is neither a
+    /// system text style (`.font(.caption)`, which follows Bold Text by itself) nor a `NotebookFont.` role listed above sets a
+    /// `Font` by another name (a variable, a property, a parameter), which may be a `NotebookFont` role that `.font` always draws
+    /// in the regular face. Such a role goes through `.notebookFont(_:)` instead; the files that may still do it are listed here.
+    static let fontByNameAllowances: [String: String] = [
+        "Shared/Notebook/NotebookTextStyle.swift": "notebookText and notebookFont themselves: they set the role read for the weight",
+    ]
+
+    /// The argument text after each `.font(` in `code`, up to its first 16 characters.
+    static func fontCallStarts(in code: String) -> [String] {
+        var starts: [String] = []
+        var rest = code[...]
+        while let open = rest.range(of: ".font(") {
+            starts.append(String(rest[open.upperBound...].prefix(16)))
+            rest = rest[open.upperBound...]
+        }
+        return starts
+    }
 
     /// 扫描范围里的 Swift 文件，去掉 `//` 开头的注释行（说明文字里可以提到这些写法）。
     static func scannedCode() throws -> [(path: String, code: String)] {
@@ -78,6 +105,23 @@ struct DynamicTypeSourceGuardTests {
             }
         }
         #expect(violations.isEmpty, "写死字号、缩字或封顶要先在 allowances 里写明理由：\(violations)")
+    }
+
+    @Test("Every .font( outside the listed files takes a system text style or a listed NotebookFont role: no Font by another name skips Bold Text")
+    func noFontByAnotherName() throws {
+        var violations: [String] = []
+        var live: Set<String> = []
+        for file in try Self.scannedCode() {
+            for start in Self.fontCallStarts(in: file.code) where !start.hasPrefix(".") && !start.hasPrefix("NotebookFont.") {
+                if Self.fontByNameAllowances[file.path] == nil {
+                    violations.append("\(file.path)：.font(\(start)")
+                } else {
+                    live.insert(file.path)
+                }
+            }
+        }
+        #expect(violations.isEmpty, "a Font by another name skips Bold Text: use .notebookFont(_:) or list the file with its reason: \(violations)")
+        #expect(live == Set(Self.fontByNameAllowances.keys), "allowances no longer used: \(Set(Self.fontByNameAllowances.keys).subtracting(live))")
     }
 
     @Test("例外清单里的文件都还在用那种写法（删了写法就删例外，清单不留死条目）")

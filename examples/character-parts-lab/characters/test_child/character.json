@@ -1,0 +1,74 @@
+{
+ "format": "longroad-character",
+ "version": 1,
+ "id": "test_child",
+ "title": "测试：儿童",
+ "age": "child",
+ "testOnly": true,
+ "note": "TEST-ONLY body made by tools/make_test_bodies.py from the first PSD's parts (scaled: shorter limbs and torso, a larger head for the body). Proves the character pipeline; never shipped, not art.",
+ "art": ".",
+ "walk": "child",
+ "style": {
+  "spirit": 1,
+  "tempo": 0.95
+ },
+ "stand": {},
+ "source": {
+  "files": [
+   "test_child"
+  ],
+  "imported": "2026-10-30",
+  "warnings": 5,
+  "standIns": [
+   "eye.smile",
+   "eye.up",
+   "hand_far.fist",
+   "hand_far.open",
+   "hand_near.fist",
+   "hand_near.hold",
+   "hand_near.open",
+   "hand_near.palm_up",
+   "hand_near.scratch",
+   "mouth.content",
+   "mouth.yawn",
+   "shoulder_near"
+  ]
+ },
+ "measured": {
+  "heightPx": 828,
+  "headPx": 183,
+  "headsTall": 4.52,
+  "units": {
+   "thigh": 0.64,
+   "shin": 0.593,
+   "leg": 1.233,
+   "pelvis": 0.617,
+   "chest": 0.695,
+   "neck": 0.177,
+   "arm": [
+    1.151,
+    0.843
+   ],
+   "hand": 0.128,
+   "standHip": 1.331
+  },
+  "ratios": {
+   "height": 0.709,
+   "leg": 0.64,
+   "torso": 0.7,
+   "arm": 0.66,
+   "head": 0.885,
+   "legShareOfHeight": 0.903
+  },
+  "restLeanDeg": [
+   0,
+   0,
+   0
+  ],
+  "standFeet": [
+   0.051,
+   -0.141
+  ],
+  "standHipShare": 0.975
+ }
+}

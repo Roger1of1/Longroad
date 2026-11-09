@@ -22,13 +22,18 @@ struct EngineRunContext {
     private let fourier: FourierForm
     /// 校准残差备忘：第 s 天只算 RHR 通道的基线 z（nil 也记）。见 `calibrationZ(at:compute:)`。
     private var calibrationZ: [Int: Double?] = [:]
-    /// 基线从 s 往回读到的最远滞后夜（`AcuteTuning.baselineReach`：现行 max(49, 21) = 49；Qn 干净窗 67 + 红事件期 6 = 73）。
+    /// 基线从 s 往回读到的最远滞后夜（`AcuteTuning.baselineReach`：现行 max(49, 21) = 49；Qn 干净窗 67 + 红事件期 6 = 73；
+    /// the Apple acute-gap C5 fallback window's s when it is larger).
     /// 改标作废备忘的范围按它算。
     private let baselineReach: Int
     /// The level interval's t quantiles by exact df (`EngineRunner.finiteOutput`, 31 October 2026). Every caller asks for
     /// `studentTQuantile` at the same p, a pure function of df, so a value kept from an earlier day of the run is the value the
     /// day would compute, bit for bit; nothing invalidates it. About 600 entries for two years (one per distinct n_t).
     private var levelQuantiles: [Double: Double] = [:]
+    /// The behaviour layer's prefix anchors for the two weekly channels step 9 evaluates (`BehaviorTrendTest.PrefixAnchors`,
+    /// engines review E14, 8 November 2026): pure functions of the run's rows, extended as the run goes, nothing invalidates them.
+    var stepsAnchors = BehaviorTrendTest.PrefixAnchors(channel: .mean(.steps))
+    var sleepMidpointAnchors = BehaviorTrendTest.PrefixAnchors(channel: .sleepMidpointSD)
 
     /// `discountSelection` 为 nil 时全部键按 δ_level = 0.97 建（与 2.5.0 相同，测试用）。引擎按快照的选择状态建：
     /// 已选定的键用选定的 δ，收集期的影子各建一份。`longTermTrendDiscount`：专用趋势滤波器的首块折扣（`LongTermTrendSettings`）。
@@ -131,6 +136,8 @@ struct EngineRunContext {
     /// 与这些下标上的改标——标准窗 s−21…s−7、黄体期分层窗 max(0, s−49)…s−7、当夜 s 自己的有效标签（分层开关）。
     /// Qn 刻度（阶段 7 Task 10）另读干净窗 s−67…s−7 的改标与急性激活记录（红夜的撤销也按改标判，红事件期再往前 6 夜）：
     /// 足迹 = `baselineReach`。急性激活记录只追加当天的黄与红，下标 ≥ s − 6 > 窗终点，不改变已算过的 s。
+    /// The Apple acute-gap candidates' C5 fallback window (lab only) reads the relabels of rows s−s₅…s−7, also within
+    /// `baselineReach`.
     /// 同一次运行里 rows 与档案（选项）不变，能让它过期的只有改标，由 `invalidateCalibrationZ(affectedBy:)` 负责。
     /// 硬件更换下界（阶段 4 Task 4，`HardwareChangeFloor`）也只由 rows 决定：它回看到 s−108 找 `hardwareChanged` 标记，
     /// 但标记在同一次运行里不变，键仍然只是 s。

@@ -1,6 +1,8 @@
 // Minimal UIKit stub (iOS 26 SDK shapes) for Linux type-checking. Main-actor isolation matches the SDK.
 import Foundation
 @_exported import CoreGraphics
+// The SDK's UIKit re-exports QuartzCore (`UIView.layer` is a `CALayer`).
+@_exported import QuartzCore
 
 @MainActor open class UIResponder: NSObject {}
 
@@ -14,14 +16,39 @@ import Foundation
     open var keyWindow: UIWindow? { nil }
 }
 
-@MainActor open class UIView: UIResponder {}
+@MainActor open class UIView: UIResponder {
+    public override init() { super.init() }
+    public init(frame: CGRect) { super.init() }
+    public required init?(coder: NSCoder) { super.init() }
+    open class var layerClass: AnyClass { CALayer.self }
+    open var layer: CALayer { CALayer() }
+    open var frame: CGRect = .zero
+    open var bounds: CGRect = .zero
+    open var window: UIWindow? { nil }
+    open var contentScaleFactor: CGFloat = 1
+    open var isUserInteractionEnabled: Bool = true
+    open var isOpaque: Bool = true
+    open var backgroundColor: UIColor?
+    open var isAccessibilityElement: Bool = false
+    open var traitCollection: UITraitCollection { UITraitCollection() }
+    open func didMoveToWindow() {}
+    open func layoutSubviews() {}
+    open func setNeedsLayout() {}
+}
+
+@MainActor open class UIScreen: NSObject {
+    open var scale: CGFloat { 3 }
+    open var bounds: CGRect { .zero }
+}
 
 @MainActor open class UIWindow: UIView {
     @available(iOS, deprecated: 26.0, message: "Use init(windowScene:) instead.")
     public override init() { super.init() }
     public init(windowScene: UIWindowScene) { super.init() }
+    public required init?(coder: NSCoder) { super.init(coder: coder) }
     open var isKeyWindow: Bool { false }
     open var windowScene: UIWindowScene? { nil }
+    open var screen: UIScreen { UIScreen() }
 }
 
 @MainActor open class UIApplication: UIResponder {
@@ -52,6 +79,22 @@ import Foundation
     nonisolated open var backgroundTimeRemaining: TimeInterval { 0 }
 }
 
+extension UIApplication {
+    public struct LaunchOptionsKey: Hashable, RawRepresentable, Sendable {
+        public var rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
+    }
+}
+
+// The app delegate (D1, 8 November 2026). The SDK's protocol is Objective-C with optional requirements, which Swift on Linux
+// cannot declare: the one requirement the app implements has a default here, so a conformer may implement it or not.
+@MainActor public protocol UIApplicationDelegate: NSObjectProtocol {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool
+}
+extension UIApplicationDelegate {
+    public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { true }
+}
+
 public struct UIBackgroundTaskIdentifier: RawRepresentable, Hashable, Sendable {
     public var rawValue: Int
     public init(rawValue: Int) { self.rawValue = rawValue }
@@ -74,10 +117,12 @@ open class UIColor: NSObject, @unchecked Sendable {
     public init(white: CGFloat, alpha: CGFloat) {}
     public init?(named name: String) {}
     public init(dynamicProvider: @escaping @Sendable (UITraitCollection) -> UIColor) {}
+    open class var clear: UIColor { UIColor(white: 0, alpha: 0) }
 }
 
 open class UITraitCollection: NSObject, @unchecked Sendable {
     open var userInterfaceStyle: UIUserInterfaceStyle { .light }
+    open var displayScale: CGFloat { 3 }
 }
 
 public enum UIUserInterfaceStyle: Int, Sendable { case unspecified, light, dark }

@@ -17,6 +17,12 @@ build/
 .env
 whoop_token*.json
 whoop_poll*.jsonl
+# App Store Connect API keys live in ~/.appstoreconnect/private_keys/ (tools/testflight-upload.sh), never here.
+*.p8
+
+# Archives go to ~/Library/Developer/Xcode/Archives/ (tools/testflight-upload.sh); Node tools install their packages locally.
+*.xcarchive
+node_modules/
 
 # Python 缓存（tools/ 下的脚本）
 __pycache__/

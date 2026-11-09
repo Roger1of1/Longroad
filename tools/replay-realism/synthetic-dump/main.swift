@@ -7,7 +7,14 @@
 // (`.appleWatch` variant, then `AppleDeviceProfile.sample` and `AppleReadingModel.readings`), plus `DaytimeHeartModel` for
 // Apple's daytime resting heart rate. Nothing here changes what the generator draws: this is a read-only check.
 //
-// Usage: Probe [--preset full|holdout] [--users N] OUT.csv
+// Realism variants (TS-6 preregistration docs/plans/2026-11-02-replay-realism-generator-preregistration.md, section 5):
+// `--variant <case>` dumps a realism data variant's null nights instead of production's, through the same entry points
+// (`RealismModel.apply` builds the variant person, as `UserReplay.run` does through `SyntheticUser.realized`), at `--levels`
+// (`primary`, or `key=level` overrides, `RealismLevels(spec:)`). The WHOOP columns are the variant; `--variant realismWear` and
+// `--variant realismAll` also fill the Apple columns with V1a and V7a, every other variant leaves them production's.
+// `--mechanisms G1,G2,…` sets the mechanisms of `realismAll` while the gate runs (default: all six, or the gate record's).
+//
+// Usage: Probe [--preset full|holdout] [--users N] [--variant CASE] [--levels SPEC] [--mechanisms LIST] OUT.csv
 import EngineReplayLab
 import Foundation
 import ModelEngine
@@ -20,8 +27,50 @@ func value(after flag: String) -> String? {
 }
 
 guard let output = arguments.last, output.hasSuffix(".csv") else {
-    FileHandle.standardError.write(Data("usage: Probe [--preset full|holdout] [--users N] OUT.csv\n".utf8))
+    FileHandle.standardError.write(Data(
+        "usage: Probe [--preset full|holdout] [--users N] [--variant CASE] [--levels SPEC] [--mechanisms LIST] OUT.csv\n".utf8
+    ))
     exit(2)
+}
+
+/// The realism variant to dump (nil = production), its levels and the Apple data variant that fills the Apple columns.
+var realism: (variant: RealismVariant, data: ReplayScenario.DataVariant, apple: ReplayScenario.DataVariant?)?
+var levels = RealismLevels.primary
+if let name = value(after: "--variant") {
+    let whoopForms: [ReplayScenario.DataVariant] = [
+        .realismWear, .realismTails, .realismHRVNoise, .realismSkinTemperature, .realismSleep, .realismSleepWeekend, .realismAll,
+    ]
+    guard let data = ReplayScenario.DataVariant(rawValue: name), whoopForms.contains(data) else {
+        FileHandle.standardError.write(Data(
+            "unknown --variant \(name) (one of \(whoopForms.map(\.rawValue).joined(separator: ", ")))\n".utf8
+        ))
+        exit(2)
+    }
+    var combined = RealismGateRecord.combinedMechanisms
+    if let list = value(after: "--mechanisms") {
+        let parsed = list.split(separator: ",").map { RealismMechanism(rawValue: String($0)) }
+        guard !parsed.isEmpty, parsed.allSatisfy({ $0 != nil }) else {
+            FileHandle.standardError.write(Data("unknown --mechanisms \(list) (G1 … G6, comma-separated)\n".utf8))
+            exit(2)
+        }
+        combined = Set(parsed.compactMap { $0 })
+    }
+    guard let variant = RealismVariant(data, combined: combined) else { exit(2) }
+    let apple: ReplayScenario.DataVariant? = data == .realismWear ? .appleWatchRealismWear : data == .realismAll ? .appleWatchRealismAll : nil
+    realism = (variant, data, apple)
+}
+if let spec = value(after: "--levels") {
+    do {
+        levels = try RealismLevels(spec: spec)
+    } catch {
+        FileHandle.standardError.write(Data("\(error)\n".utf8))
+        exit(2)
+    }
+}
+if let realism {
+    FileHandle.standardError.write(Data(
+        "variant \(realism.variant.id) (\(realism.data.rawValue)), mechanisms \(realism.variant.mechanisms.sorted().map(\.rawValue).joined(separator: ",")), levels \(levels)\n".utf8
+    ))
 }
 
 var configuration: ReplayConfiguration
@@ -70,14 +119,17 @@ let header = [
 var lines: [String] = [header]
 for seed in configuration.populationSeeds {
     for index in 0..<configuration.usersPerSeed {
-        let user = SyntheticUser.generate(
+        let production = SyntheticUser.generate(
             populationSeed: seed, userIndex: index, dayRange: configuration.dayRange, population: configuration.population
         )
+        // The variant person (both paths read the same latent person) or the production person.
+        let user = realism.map { RealismModel.apply(production, variant: $0.variant, levels: levels) } ?? production
         let traits = user.traits
-        let whoop = PhysiologyModel.observe(user: user, effects: [], data: .production)
-        let latent = PhysiologyModel.observe(user: user, effects: [], data: .appleWatch)
-        let profile = AppleDeviceProfile.sample(user: user)
-        let apple = AppleReadingModel.readings(user: user, observations: latent, effects: [], profile: profile)
+        let whoop = PhysiologyModel.observe(user: user, effects: [], data: realism?.data ?? .production)
+        let appleUser = realism?.apple == nil ? production : user
+        let latent = PhysiologyModel.observe(user: appleUser, effects: [], data: realism?.apple ?? .appleWatch)
+        let profile = AppleDeviceProfile.sample(user: appleUser)
+        let apple = AppleReadingModel.readings(user: appleUser, observations: latent, effects: [], profile: profile)
         let daytime = DaytimeHeartModel.generate(user: user, effects: [], data: .appleWatch)
         for night in user.nights.indices {
             let plan = user.nights[night]

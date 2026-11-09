@@ -112,7 +112,7 @@ flowchart TB
 | 数据源 | **WhoopClient** | OAuth（PKCE）、令牌 actor、v2 端点、分页、429 与退避 | 落库 |
 | | **HealthKitSource** | 读项清单与受众、来源过滤与去重、后台交付、Apple 夜间读项、日内 5 分钟桶 | 写 HealthKit |
 | 存储 | **Storage** | SwiftData `VersionedSchema`、单一写 actor `VitalsStore`、App Group 容器、加密导出 / 导入、清除 | 被 widget 写（widget 只读 `ReadOnlyVitalsStore`） |
-| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint) | 读时钟、随机源、SwiftData、HealthKit、os |
+| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint); CY-1's temperature-anchored ovulation detector and cycle RHR amplitude (`TemperatureOvulationShadow`, shadow only, read by lr-inspect section 15); RD-2's changepoint shadow (`LevelShiftShadow` on `OnlineChangepoint`, shadow only: Bayesian online changepoint alarms for unlabelled level shifts in sleeping RHR and nightly HRV, read only by the replay lab's section 41 and lr-inspect section 16); the Apple acute-gap candidates' parts (`AcuteTuning.apple`, `AppleAcuteParts`; Stage A of [their preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md): lab tunings read only on Apple Watch profiles and off in production, run by the replay lab's section 42) | 读时钟、随机源、SwiftData、HealthKit、os |
 | | **AgeEngine** | 基准年龄、Δ_base、区间传播、微生命、寿命表 | 同上 |
 | | **SceneEngine** | 坡度 / 位置 / 精神头 / 两过程预报 / 姿态 → `SceneParameters`；活动识别、体型平滑、线稿态 | 同上 |
 | | **FocusSession** | 专注会话状态机、专注成本、自评 | 依赖 ActivityKit |
@@ -125,7 +125,7 @@ flowchart TB
 | | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback. Since 28 October 2026 the figure is the PSD's 20 parts (`Resources/figure-part-*.png`) in a `FigurePose` from a pose source (FigureRig), drawn strip by strip | 读库 |
 | | **FigureRig** | The walking figure (D-UI-13; the parts lab ported, `tools/figure-rig/README.md`): animation time and `WalkParameters` → `FigurePose`, the PSD's 20 parts as strips (a source rect and an affine map each) in figure space, which SceneRendering draws. Fixed 240 Hz steps, deterministic, Foundation only, built and tested on Linux | Read a clock or a random source; import SwiftUI or CoreGraphics |
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
-| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–14 节；section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values) | 进 app 链接集合 |
+| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–16 节；section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values; section 15 is CY-1's, which replays it with the temperature-anchored LUTEAL labels; section 16 is RD-2's changepoint shadow over section 3's rows and the engine's labels, with what production did beside each alarm, and no second replay) | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
 | | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
 | | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. Since 2 November 2026 (1.1.0) `IssuedTierEvaluation` scores RD-1's tier probabilities against tomorrow's issued tier, which lr-inspect section 12 shows as an operations view under the draft EV-4 targets ([plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md)); other probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
@@ -213,6 +213,16 @@ SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`c
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
+**Export and backup formats** (TS-5, 2 November 2026): [schemas/](schemas/README.md) is the contract for every file a person's data
+leaves the phone in: the encrypted container's layout, JSON Schemas (draft 2020-12) for the backup envelope
+(`backup-envelope.schema.json`) and the wellness export (`wellness-export.schema.json`), column contracts for the wellness CSV and
+WHOOP's journal CSV, and one committed sample per format version. Since 3 November 2026 also two of the payloads nested in the
+backup: the observation records per kind (`observation-payloads.schema.json`, dates since 2001) and the App Group values
+(`app-group-values.schema.json`). Tests validate the production encoders' output against them
+(`StorageTests/Schemas/`, `WellnessExportSchemaTests`, `ExportFormatContractTests`; the envelope's and the wellness export's parts
+also on Linux), check that every sample still decodes to its value, and fail on a member renamed, dropped or added without a schema
+change. A format change updates the schema in the same commit ([schemas/README.md](schemas/README.md#changing-a-format)).
+
 **Import and export in the background** (research BG-2, 1 November 2026). Both keep running when the person leaves the app: the
 tap starts a `DataJobRun` (AppCore, `DataRights/`) that holds iOS 26's continued-processing task (the system's progress display,
 per stage) with UIKit's background-task assertion as the bridge and the fallback; the system calls are in
@@ -286,7 +296,8 @@ in every case. The widget's read-only path never compacts.
   The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
   explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
   otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
-  schema's major (5), and backups from 1 to 5 import.
+  schema's major (5), and backups from 1 to 5 import. The envelope's members, closed sets and samples are pinned by
+  [schemas/backup-envelope.schema.json](schemas/backup-envelope.schema.json) and its tests (section 5).
   A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`
   contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,
   `_ageWeekly` and `_ageLag` rows and backups written before still decode, the readers skipping those entries
@@ -298,7 +309,7 @@ in every case. The widget's read-only path never compacts.
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`)。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 

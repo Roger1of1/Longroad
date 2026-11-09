@@ -37,6 +37,16 @@ struct LaunchScenario {
     var whoopConnect: String?
     /// 其余启动参数（如双倍长度伪语言 `-NSDoubleLocalizedStrings YES`，截图巡览用）。
     var extraArguments: [String] = []
+    /// The figure's posture clips stop at their first frame (`-DVFigureAt 0`, DEBUG): since 4 November 2026 a standing or resting
+    /// figure breathes and now and then plays an action, so without the pin two runs' screenshots of the same screen would show
+    /// it at different moments. The walk still walks, as before. A test that passes its own `-DVFigureAt` (`FigureActionsTests`)
+    /// keeps it.
+    static let figurePin: [String] = ["-DVFigureAt", "0"]
+    /// The app's clock starts at a fixed local moment (`-DVClock`, DEBUG; 8 November 2026, UI review U9): a Thursday at 10:30, the
+    /// in-app example's hour. Home's text read the Mac round's own time ("Clear until 2:44 PM", the 20:00 subtitle, the report
+    /// chosen after midnight, the date), so two rounds of the same commit took different screenshots. The clock runs on from there
+    /// at the device's pace. A test that passes its own `-DVClock` keeps it.
+    static let clockPin: [String] = ["-DVClock", "2026-10-15T10:30:00"]
 
     init(
         _ scenario: Scenario, language: String? = nil, contentSize: String? = nil, appearance: Appearance? = nil,
@@ -59,6 +69,8 @@ struct LaunchScenario {
         if let screen { arguments += ["-DVScreen", screen] }
         if let step { arguments += ["-DVStep", step] }
         if let whoopConnect { arguments += ["-DVWhoopConnect", whoopConnect] }
+        if !extraArguments.contains(Self.figurePin[0]) { arguments += Self.figurePin }
+        if !extraArguments.contains(Self.clockPin[0]) { arguments += Self.clockPin }
         return arguments + extraArguments
     }
 }

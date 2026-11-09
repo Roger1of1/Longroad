@@ -29,6 +29,8 @@ struct AppRootView: View {
             .environment(\.copyLanguage, AppLanguage.current)
             // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。
             .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
+            // Low Power Mode and heat slow the figure down (`SceneEnergy`).
+            .observesSceneEnergy()
             .tint(NotebookColor.pen.color)
             .preferredColorScheme(DebugLaunchScreen.colorScheme)
             // 删除全部数据没做完（`AppEnvironment.erasureIncomplete`）：路由已回到引导，弹一次说明，免得本人以为删干净了。
@@ -144,7 +146,7 @@ struct AppRootView: View {
     private func start() async {
         guard environment == nil, startupFailure == nil else { return }
         do {
-            let built = try AppEnvironment.shared()
+            let built = try await AppEnvironment.shared()
             #if DEBUG
             // UI 测试（`-DVUITest`）：第一次画场景之前把夹具写进临时库。
             await built.seedUITestFixturesIfNeeded()

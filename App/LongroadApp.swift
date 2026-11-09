@@ -9,8 +9,12 @@ import os
 /// 后台唤醒时没有 UI 场景也能建）。阶段 4 Task 12：`init` 里同样先装通知中心代理（「有用 / 无关」动作）。阶段 5 C 线：MetricKit 尽早订阅。
 /// 深链：组件的唯一 `widgetURL`（`longroad://scene`）落在场景屏（`SceneScreen` 的 `onOpenURL`）；引导没走完时 `OnboardingScreen`
 /// 只记日志。WHOOP 的 OAuth 回调由 `ASWebAuthenticationSession` 在会话内截获，不经 `onOpenURL` 处理。
+///
+/// D1 (8 November 2026): the app delegate (`AppDelegate`) executes the HealthKit observer queries at launch, so a background
+/// launch for a HealthKit delivery answers it without a UI scene and without a readable Health profile.
 @main
 struct LongroadApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         // 通知中心代理与「有用 / 无关」类别：要在启动完成前设好，从通知动作冷启动时才收得到回调（阶段 4 Task 12）。

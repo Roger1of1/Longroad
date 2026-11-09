@@ -103,6 +103,10 @@ public struct AcuteTuning: Sendable, Hashable {
     /// R0 夜的 ×1.5 照旧乘在它上面）。校准之前的 iid 起点不乘：确认层第 9 周才激活，首次校准就在激活的前一天，起点在激活期内用不上。
     /// 1 = 不乘，与不带这个标量逐位相同（x × 1.0 在 IEEE 754 下精确）。
     public let thresholdScale: Double
+    /// The Apple acute-gap candidates' parts (preregistration `docs/plans/2026-11-02-apple-acute-gap-preregistration.md`, Stage A,
+    /// lab only), read only on a profile whose night source is Apple Watch (`AppleAcuteParts.applying(to:)`). `.production` (every
+    /// part off) is the default of every tuning here, so every existing tuning's outputs are unchanged bit for bit.
+    public let apple: AppleAcuteParts
 
     public init(
         scale: ScaleSource = .mad15,
@@ -112,7 +116,8 @@ public struct AcuteTuning: Sendable, Hashable {
         feedUnconfirmedR1: Bool = false,
         sleepWorsened: SleepWorsenedCriteria = .fixedDeltas,
         gate: GateVariant = .current,
-        thresholdScale: Double = 1
+        thresholdScale: Double = 1,
+        apple: AppleAcuteParts = .production
     ) {
         precondition(thresholdScale.isFinite && thresholdScale > 0, "thresholdScale 必须是正有限数，收到 \(thresholdScale)")
         self.scale = scale
@@ -123,6 +128,15 @@ public struct AcuteTuning: Sendable, Hashable {
         self.sleepWorsened = sleepWorsened
         self.gate = gate
         self.thresholdScale = thresholdScale
+        self.apple = apple
+    }
+
+    /// The same tuning with the Apple acute-gap parts `apple` (the lab's `--apple-acute-gap` cells start from `.production`).
+    public func with(apple: AppleAcuteParts) -> AcuteTuning {
+        AcuteTuning(
+            scale: scale, floors: floors, phi: phi, calibration: calibration, feedUnconfirmedR1: feedUnconfirmedR1,
+            sleepWorsened: sleepWorsened, gate: gate, thresholdScale: thresholdScale, apple: apple
+        )
     }
 
     /// ModelEngine 2.11.0 的急性层（A3 之前）。
@@ -213,8 +227,14 @@ public struct AcuteTuning: Sendable, Hashable {
 
     /// `RobustBaseline.assess` 从 t 往回读到的最远的滞后夜（不含皮温 60 日趋势）：Qn 干净窗的起点、或分层窗 49 / 标准窗 21。
     /// 急性激活的红事件期还要再往前 6 夜（红夜在窗前、事件期伸进窗里）。校准残差备忘按它作废（`EngineRunContext`）。
+    /// The Apple acute-gap candidates' C5 fallback window reads rows t−s…t−7 (`AppleAcuteParts.baselineFallbackWindowStart`, lab
+    /// only), so s counts too (engines review E4, 8 November 2026): an s above 49 would otherwise leave cached calibration z stale
+    /// after a relabel and break "incremental = full replay". The same 49 for production (no fallback) and for today's s = 35.
     var baselineReach: Int {
-        let standard = max(EngineParameters.Baseline.lutealWindowStartDays, EngineParameters.Baseline.lagStartDays)
+        let standard = max(
+            EngineParameters.Baseline.lutealWindowStartDays, EngineParameters.Baseline.lagStartDays,
+            apple.baselineFallbackWindowStart ?? 0
+        )
         guard case .qnClean(let windowStart, _, _) = scale else { return standard }
         return max(standard, windowStart + EngineParameters.AcuteScale.redActivityNights - 1)
     }
@@ -237,12 +257,15 @@ public struct AcuteTuning: Sendable, Hashable {
 
     /// 本设置下 `RobustBaseline.assess` 的刻度参数：`acuteActiveDays` 由调用方按快照的记录与改标算出（只在 Qn 刻度时有用）。
     /// 公开给 `lr-inspect` 第 9 节按同一口径重算诊断。
+    /// The Apple acute-gap candidates' C5 (`AppleAcuteParts.baselineFallbackWindowStart`) rides along on an Apple Watch profile;
+    /// `.production` leaves it nil, the existing path.
     public func baselineScale(profile: UserProfile, acuteActiveDays: Set<Int>) -> BaselineScale {
         BaselineScale(
             source: scale,
             floors: floors.resolved(for: profile),
             acuteActiveDays: recordsAcuteActivity ? acuteActiveDays : [],
-            auxiliary: auxiliaryChannels
+            auxiliary: auxiliaryChannels,
+            fallbackWindowStart: apple.applying(to: profile).baselineFallbackWindowStart
         )
     }
 }

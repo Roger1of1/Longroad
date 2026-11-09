@@ -135,9 +135,16 @@ enum Fixture {
 /// 记录每次 reload 的假组件刷新器。
 actor FakeWidgetReloader: WidgetReloading {
     private(set) var reloadCount = 0
+    /// Runs at each reload, after the count (D2's order test reads the store there); nil = nothing.
+    private var onReload: (@Sendable () async -> Void)?
+
+    func setOnReload(_ hook: @escaping @Sendable () async -> Void) {
+        onReload = hook
+    }
 
     func reloadAll() async {
         reloadCount += 1
+        await onReload?()
     }
 }
 

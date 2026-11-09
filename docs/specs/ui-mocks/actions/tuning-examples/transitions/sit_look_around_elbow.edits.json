@@ -1,0 +1,12 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "动作库里有很多衔接都不自然",
+  "source": "../sources/sit_look_around.before-2026-10-31.json",
+  "edits": [
+    { "op": "ik", "effector": "hand1", "fold": "forward" }
+  ],
+  "name": "sit_look_around_elbow",
+  "title": "坐着张望（远侧手肘不翻）",
+  "note": "sit_look_around with its far-hand target's elbow fixed to the forward side (fold: forward). Out of sit_idle, whose far arm is straight (its target is out of reach), the solve nearer the FK elbow picked the backward bend during the crossfade (farm1 -58 degrees: an elbow bent backwards) and flipped to the forward one in a single 1/240 s step when sit_idle left the track: the far elbow jumped 147 px (transition audit, 31 October 2026). With the side fixed the arm bends forward from the start of the hand-over."
+}

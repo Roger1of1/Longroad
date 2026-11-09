@@ -1,32 +1,60 @@
 #!/usr/bin/env bash
-# owner 的 Mac 上的验证（GitHub 的 macOS runner 2026-10-02 起不可用，docs/progress.md B6）：
-#   1. 拉工作分支；2. swift test --no-parallel（--slow 跑全量）；3. 可选：编 app 与 widget、模拟器跑 UI 测试与截图；
-#   4. 可选：终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；5. 结果（docs/replay-results.md、docs/ui-screenshots/）提交、
-#   推回工作分支，摘要、失败行、编译错误与警告写在提交信息里。云端会话据此修失败、与 Linux 预览逐数比、合入 main。
-#   swift test 链接失败时先留下链接器的原话，再清掉构建产物重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
+# Validation on Roger's Mac (GitHub's hosted macOS runners have been unavailable since 2 October 2026, docs/progress.md B6):
+#   1. pull the work branch;
+#   2. compile first (since 8 November 2026): the package with its tests (`swift build --build-tests`) and the app scheme for the
+#      iOS Simulator (Debug). `swift test` builds for macOS, so it cannot see an API the iOS SDK rejects (the Mac round on
+#      e9de0a20 lost 40 minutes to one such line); a failure stops the round here, with the errors in the result commit;
+#   3. swift test --no-parallel (--slow: the full suite); a run that crashes or never prints its summary is triaged
+#      (tools/swift-test-triage.sh): the test in flight, the crash report, and every test target re-run in its own process;
+#   4. optional: the shipping builds and the release harness check, the UI tests and the screenshot tour on a simulator;
+#   5. optional: the final replay --final in four parts (sections 37 / 37h / 37a / 37ah);
+#   6. commit the results (docs/replay-results.md, docs/ui-screenshots/) and push them to the work branch, with the summary,
+#      the failing lines, compile errors and warnings in the commit message. A cloud session reads it to fix failures, compare
+#      with the Linux previews and merge into main (with Roger's approval).
 #
-# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
-#   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
-#                  Then tools/check-release-harness.sh --no-build checks the Release, Internal and Beta products those builds left
-#                  (no DEBUG harness in any shipping variant; every bundle's privacy manifest declares the required-reason APIs its
-#                  executable references); its summary and findings go into the commit message
-#   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
-#   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
-#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 144 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
-#                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
-#                  (with the audit's text evidence: `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's
-#                  `[audit-lab]` lines and the audit's `[clip-check]` lines go into the commit message in sections of their own
+# Usage (at the repository root): tools/mac-close-out.sh [--compile-only] [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
+#   --compile-only compile and stop, about 10 minutes, for a quick check before a full round or before merging a lane: the
+#                  package with its tests, the app and widget for the iOS Simulator in Debug and Release (zero warnings), the
+#                  release harness check on Release; no test runs, no replay. Its result commit is titled "Mac compile check"
+#   --with-app     also build the app and widget (needs xcodegen from Homebrew) in Release, Internal and Beta; the warning counts go
+#                  into the commit message (the bar is zero). Then tools/check-release-harness.sh --no-build checks the Release,
+#                  Internal and Beta products those builds left (no DEBUG harness in any shipping variant; every bundle's privacy
+#                  manifest declares the required-reason APIs its executable references); its summary and findings go into the
+#                  commit message
+#   --slow         swift test runs the full suite (DV_SLOW_TESTS=1, the full versions behind .slowGate too; needed before a merge
+#                  into main, README "Tests")
+#   --ui-tests     also run the XCUITests on a simulator (LongroadUITests; implies --with-app), on an iPhone 17 Pro or else the first
+#                  available iPhone simulator; skipped when the Debug app build failed. With the screenshot tour (en, zh-Hans x light x
+#                  default size, plus the stations pinned to dark and a few English dark shots, about 144; the full matrix with
+#                  TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1) and the accessibility audit. The shots are exported to the round's log
+#                  folder (screenshots/) and brought back, scaled down, to docs/ui-screenshots/ (with the audit's text evidence:
+#                  `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's `[audit-lab]` lines and the audit's
+#                  `[clip-check]` lines go into the commit message in sections of their own
+#   --skip-tests   no swift test (and no package compile step); --skip-replay: no final replay
 #   LONGROAD_BRANCH: the branch to validate (default: the branch checked out on this Mac). `main` is refused: a round
 #                  pushes a result commit to the branch it validates, and nothing goes to `main` without Roger's approval.
 #   LONGROAD_UI_ONLY: space-separated UI test classes or `Class/testMethod`s to run instead of the whole LongroadUITests suite (a
 #                  re-check of the tests a small fix can reach, after a full round); the screenshots it brings back are added to
 #                  docs/ui-screenshots/ instead of replacing the last full round's set, and the summary names the subset.
-# 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
-# 只写 docs/replay-results.md、docs/ui-screenshots/ 与 .build/；日志放在 /tmp/longroad-close-out/。报告与截图只有合成数据，不含任何个人健康数据。
-# 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
-# When the checkout or pull did change this file, the script runs the new copy once (LONGROAD_CLOSE_OUT_REEXEC guards the
-# loop), so a round always runs the branch's own script and not the copy it read before the pull.
-# 变量一律写成 ${VAR}：macOS 自带的 bash 3.2 会把紧跟在 $VAR 后的全角标点（，（；）当成变量名的一部分。
+#   LONGROAD_LOG_ROOT: where the rounds' log folders go (default ~/longroad-close-out-logs). Each round writes
+#                  <root>/<date>-<time>-<commit>/ and the newest 5 rounds are kept (older rounds' .xcresult bundles are removed
+#                  first); /tmp/longroad-close-out links to the newest when nothing else is there. The logs live outside /tmp
+#                  because /tmp was emptied before the crash of 7 November 2026 could be read.
+#   LONGROAD_DERIVED_DATA: the round's own DerivedData folder for every xcodebuild build and test (default
+#                  ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut; kept between rounds, so builds stay incremental, and
+#                  safe to delete at any time). Not Xcode's default folder: with Xcode.app open on the project, its own builds and
+#                  indexing share that folder's build database, and the rounds on adb2cab3 and aad3dcd8 (9 November 2026) stopped on
+#                  "build.db … database is locked" and on stale SDK stat caches.
+# Requires macOS and Xcode 26 or later (Swift 6.2+). The fast suite takes about 5 minutes, the full suite about 15, the compile
+# step about 5 to 8, and the four replay parts about 30-40 minutes on a 10-core Mac.
+# Writes only docs/replay-results.md, docs/ui-screenshots/, .build/ and the log folder. The reports and screenshots hold synthetic
+# data only, never personal health data.
+# The whole script is wrapped in { ... }: bash reads it to the end before running it, so a `git pull` below that changes this file
+# cannot make it read half old and half new lines. When the checkout or pull did change this file, the script runs the new copy
+# once (LONGROAD_CLOSE_OUT_REEXEC guards the loop), so a round always runs the branch's own script and not the copy it read before
+# the pull.
+# Variables are written ${VAR}: the bash 3.2 that macOS ships would read a full-width character right after $VAR as part of the
+# name. Written for that bash (no associative arrays, no empty-array expansion under `set -u`).
 {
 set -euo pipefail
 
@@ -42,16 +70,27 @@ RUN_UI_TESTS=0
 RUN_TESTS=1
 RUN_REPLAY=1
 SLOW_TESTS=0
+COMPILE_ONLY=0
+TESTS_SKIPPED=0
 for arg in "$@"; do
   case "${arg}" in
+    --compile-only) COMPILE_ONLY=1 ;;
     --with-app) WITH_APP=1 ;;
     --ui-tests) WITH_APP=1; RUN_UI_TESTS=1 ;;
-    --skip-tests) RUN_TESTS=0 ;;
+    --skip-tests) RUN_TESTS=0; TESTS_SKIPPED=1 ;;
     --skip-replay) RUN_REPLAY=0 ;;
     --slow) SLOW_TESTS=1 ;;
-    *) echo "不认识的参数：${arg}" >&2; exit 2 ;;
+    *) echo "不认识的参数（unknown argument）：${arg}" >&2; exit 2 ;;
   esac
 done
+if [ "${COMPILE_ONLY}" = 1 ]; then
+  # Compiles only; the other switches have nothing to run.
+  WITH_APP=0
+  RUN_UI_TESTS=0
+  RUN_TESTS=0
+  RUN_REPLAY=0
+  SLOW_TESTS=0
+fi
 
 if [ "$(uname -s)" != "Darwin" ]; then
   echo "这个脚本要在 Mac 上跑（现在是 $(uname -s)）。" >&2
@@ -74,8 +113,6 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-LOG_DIR=/tmp/longroad-close-out
-mkdir -p "${LOG_DIR}"
 echo "== 拉工作分支 ${BRANCH}"
 git fetch origin "${BRANCH}"
 git checkout "${BRANCH}"
@@ -92,109 +129,222 @@ if [ "$(git hash-object "${SCRIPT_PATH}")" != "${SCRIPT_HASH}" ] && [ -z "${LONG
 fi
 HEAD_SHA=$(git rev-parse --short HEAD)
 XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
-MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) 核"
+MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) cores"
 echo "== ${HEAD_SHA}，${MAC_INFO}"
 
-TEST_SUMMARY="没跑测试"
-TEST_FAILURES=""
+# The round's logs: a folder of its own under LONGROAD_LOG_ROOT, the newest 5 rounds kept.
+LOG_ROOT=${LONGROAD_LOG_ROOT:-${HOME}/longroad-close-out-logs}
+DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
+LOG_DIR="${LOG_ROOT}/$(date +%Y%m%d-%H%M%S)-${HEAD_SHA}"
+mkdir -p "${LOG_DIR}"
+# Folder names start with the date and time, so a name sort is the rounds' order (bash 3.2: no mapfile).
+OLD_ROUNDS=$(find "${LOG_ROOT}" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort -r)
+KEPT=0
+while IFS= read -r round; do
+  [ -n "${round}" ] || continue
+  KEPT=$((KEPT + 1))
+  if [ "${KEPT}" -gt 5 ]; then
+    rm -rf "${round}"
+  elif [ "${KEPT}" -gt 1 ]; then
+    rm -rf "${round}/ui-tests.xcresult"
+  fi
+done <<<"${OLD_ROUNDS}"
+# The old fixed path, for habit: a link to this round's folder, unless a real folder is there (an older round's; left alone).
+if [ -L /tmp/longroad-close-out ] || [ ! -e /tmp/longroad-close-out ]; then
+  ln -sfn "${LOG_DIR}" /tmp/longroad-close-out || true
+fi
+echo "== 日志（logs）：${LOG_DIR}"
+TRIAGE=(bash tools/swift-test-triage.sh)
+
+# Lines that are not failures: SwiftData prints this CoreData complaint by the hundred when the tests make in-memory containers.
+NOISE_PATTERN='CoreData: error: Attempting to retrieve an NSManagedObjectModel version checksum while the model is still editable'
+LINK_PATTERN='link command failed|Undefined symbols|duplicate symbol'
+LINKER_LINES='Undefined symbols|duplicate symbol|ld: |linker command failed'
+
+# ---- 1. Compile first ---------------------------------------------------------------------------------------------------
+# The package with every test target, for the macOS host (what swift test builds, so the test run below does not build again),
+# and the app scheme for the iOS Simulator in Debug (the build the UI tests use; `--with-app` reuses it as its Debug build). Each
+# runs only when the round needs it: the package unless --skip-tests, the app unless the round runs neither tests nor app builds
+# (an official replay round with --skip-tests).
+COMPILE_FAILED=0
+COMPILE_SUMMARY=""
+PACKAGE_ERRORS=""
 LINK_DETAILS=""
 LINK_RETRY=""
-LINK_PATTERN='link command failed|Undefined symbols|duplicate symbol'
+if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
+  echo "== 先编译：swift build --build-tests（日志 ${LOG_DIR}/compile-package.log）"
+  set +e
+  swift build --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
+  PACKAGE_STATUS=${PIPESTATUS[0]}
+  set -e
+  # A link failure (the eighth round brought back only "link command failed"; the lines naming the missing symbol hold no
+  # `error:`): keep the linker's own words, then clear the build products and build once more. When a defaulted parameter is
+  # inserted into a public signature, an incremental build can leave products that reference the old symbol; a clean build
+  # fixes that. If the clean build fails to link too, a symbol is really missing, and the linker's words are in the commit.
+  if [ "${PACKAGE_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/compile-package.log"; then
+    LINK_DETAILS=$( (grep -nE -A8 "${LINKER_LINES}" "${LOG_DIR}/compile-package.log" || true) | awk 'NR <= 80')
+    echo "== 链接失败：清掉构建产物重编一次（日志 ${LOG_DIR}/compile-package-clean.log）"
+    mv "${LOG_DIR}/compile-package.log" "${LOG_DIR}/compile-package-incremental.log"
+    swift package clean
+    set +e
+    swift build --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
+    PACKAGE_STATUS=${PIPESTATUS[0]}
+    set -e
+    if [ "${PACKAGE_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/compile-package.log"; then
+      LINK_RETRY="Still failed to link after swift package clean (the clean build's linker output below)"
+      LINK_DETAILS=$( (grep -nE -A8 "${LINKER_LINES}" "${LOG_DIR}/compile-package.log" || true) | awk 'NR <= 80')
+    else
+      LINK_RETRY="The incremental build failed to link and linked after swift package clean (the incremental build's linker output below)"
+    fi
+  fi
+  if [ "${PACKAGE_STATUS}" = 0 ]; then
+    COMPILE_SUMMARY="package with tests (swift build --build-tests): built"
+  else
+    COMPILE_FAILED=1
+    PACKAGE_ERRORS=$( (grep -E 'error:' "${LOG_DIR}/compile-package.log" || true) | grep -vE "${NOISE_PATTERN}" | sort -u | awk 'NR <= 60')
+    [ -n "${PACKAGE_ERRORS}" ] || PACKAGE_ERRORS=$(tail -20 "${LOG_DIR}/compile-package.log")
+    PACKAGE_ERROR_COUNT=$( (grep -E '\.swift:[0-9]+:[0-9]+: error:' "${LOG_DIR}/compile-package.log" || true) | sort -u | wc -l | tr -d ' ')
+    COMPILE_SUMMARY="package with tests (swift build --build-tests): FAILED (exit status ${PACKAGE_STATUS}, ${PACKAGE_ERROR_COUNT} distinct compile errors)"
+  fi
+fi
+
+# One xcodebuild build of the Longroad scheme for the generic iOS Simulator, unsigned: sets BUILD_RESULT, BUILD_WARNINGS and
+# BUILD_ERRORS (deduplicated, at most $3 lines) and BUILD_WARNING_LINES (at most $4) from the log $2; $1 is the configuration.
+build_app() {
+  local config=$1 log=$2 errors_max=$3 warnings_max=$4
+  set +e
+  xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${config}" \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "${DERIVED_DATA_DIR}" CODE_SIGNING_ALLOWED=NO >"${log}" 2>&1
+  set -e
+  BUILD_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${log}" | tail -1 || true)
+  [ -n "${BUILD_RESULT}" ] || BUILD_RESULT="no BUILD result line"
+  BUILD_WARNINGS=$( (grep -E 'warning:' "${log}" || true) | sort -u | wc -l | tr -d ' ')
+  BUILD_ERRORS=$( (grep -E 'error:' "${log}" || true) | sort -u | awk -v max="${errors_max}" 'NR <= max')
+  BUILD_WARNING_LINES=$( (grep -E 'warning:' "${log}" || true) | sort -u | awk -v max="${warnings_max}" 'NR <= max')
+}
+
+APP_SUMMARY=""
+APP_ERRORS=""
+APP_WARNING_LINES=""
+DEBUG_APP_BUILT=0
+if [ "${COMPILE_FAILED}" = 0 ] && { [ "${RUN_TESTS}" = 1 ] || [ "${WITH_APP}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; }; then
+  echo "== 先编译：app 与 widget（Debug，iOS Simulator；日志 ${LOG_DIR}/build.log）"
+  command -v xcodegen >/dev/null || brew install xcodegen
+  tools/generate-project.sh
+  build_app Debug "${LOG_DIR}/build.log" 60 20
+  APP_SUMMARY="Debug: ${BUILD_RESULT} (${BUILD_WARNINGS} warnings)"
+  APP_ERRORS=${BUILD_ERRORS}
+  APP_WARNING_LINES=${BUILD_WARNING_LINES}
+  [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
+  case "${BUILD_RESULT}" in
+    *"BUILD SUCCEEDED"*) DEBUG_APP_BUILT=1 ;;
+    *) COMPILE_FAILED=1 ;;
+  esac
+  if [ "${DEBUG_APP_BUILT}" = 1 ]; then
+    COMPILE_SUMMARY="${COMPILE_SUMMARY}${COMPILE_SUMMARY:+; }app and widget for the iOS Simulator (Debug): built"
+  else
+    COMPILE_SUMMARY="${COMPILE_SUMMARY}${COMPILE_SUMMARY:+; }app and widget for the iOS Simulator (Debug): FAILED"
+  fi
+fi
+STOPPED=""
+if [ "${COMPILE_FAILED}" = 1 ]; then
+  STOPPED="Stopped after the compile step: nothing was tested, built for release, run on a simulator or replayed."
+  echo "== ${STOPPED}"
+  RUN_TESTS=0
+  WITH_APP=0
+  RUN_UI_TESTS=0
+  RUN_REPLAY=0
+fi
+
+# ---- 2. swift test ------------------------------------------------------------------------------------------------------
+TEST_SUMMARY=""
+[ "${TESTS_SKIPPED}" = 0 ] || TEST_SUMMARY="not run (--skip-tests)"
+TEST_FAILURES=""
+CRASH_LINES=""
+RERUN_LINES=""
 if [ "${RUN_TESTS}" = 1 ]; then
-  TEST_SCOPE="快速套件"
+  TEST_SCOPE="fast suite"
   if [ "${SLOW_TESTS}" = 1 ]; then
     export DV_SLOW_TESTS=1
-    TEST_SCOPE="全量（DV_SLOW_TESTS=1）"
+    TEST_SCOPE="full suite (DV_SLOW_TESTS=1)"
   fi
   echo "== swift test --no-parallel，${TEST_SCOPE}（日志 ${LOG_DIR}/test.log）"
+  # Crash reports newer than this mark are this run's.
+  touch "${LOG_DIR}/test-started.mark"
   set +e
   swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
-  # 链接失败（第八轮只带回了「link command failed」，缺哪个符号的那几行不含 error: 没带回来）：先留下链接器的原话，再清掉构建产物
-  # 重编一次——公共签名中间插了带缺省值的参数时，增量构建可能留下引用旧符号的产物，清干净就好；清干净还不过就是真的缺符号，原话在提交信息里。
-  if [ "${TEST_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/test.log"; then
-    LINK_DETAILS=$( (grep -nE -A8 'Undefined symbols|duplicate symbol|ld: |linker command failed' "${LOG_DIR}/test.log" || true) | awk 'NR <= 80')
-    echo "== 链接失败：清掉构建产物重编一次（日志 ${LOG_DIR}/test-clean.log）"
-    mv "${LOG_DIR}/test.log" "${LOG_DIR}/test-incremental.log"
-    swift package clean
+  RUN_LINE=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
+  SIGNAL=$("${TRIAGE[@]}" signal "${LOG_DIR}/test.log" || true)
+  if [ "${TEST_STATUS}" != 0 ] && { [ -z "${RUN_LINE}" ] || [ -n "${SIGNAL}" ]; }; then
+    # The test process died (a crash, a trap, an abort): the build had succeeded in step 1. Name what was running, keep the
+    # crash report, and re-run each test target in its own process so the other targets still report.
+    UNFINISHED=$("${TRIAGE[@]}" unfinished "${LOG_DIR}/test.log" || true)
+    IN_FLIGHT=$(awk 'NR > 1 { printf " > " } { printf "%s", $0 }' <<<"${UNFINISHED}")
+    TEST_SUMMARY="${TEST_SCOPE}: the test process ended without its summary (exit status ${TEST_STATUS}${SIGNAL:+, signal ${SIGNAL}})${IN_FLIGHT:+ in ${IN_FLIGHT}}"
+    echo "== ${TEST_SUMMARY}"
+    CRASH_LINES=$("${TRIAGE[@]}" crash-report "${LOG_DIR}/test-started.mark" "${LOG_DIR}" 2>&1 || true)
+    [ -n "${CRASH_LINES}" ] || CRASH_LINES="no test-process crash report in ~/Library/Logs/DiagnosticReports newer than the run"
+    echo "${CRASH_LINES}"
+    echo "== 逐个 target 重跑（re-running each test target in its own process; logs ${LOG_DIR}/test-<Target>.log）"
     set +e
-    swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
-    TEST_STATUS=${PIPESTATUS[0]}
+    RERUN_LINES=$("${TRIAGE[@]}" rerun "${LOG_DIR}" 2>&1)
     set -e
-    if [ "${TEST_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/test.log"; then
-      LINK_RETRY="清掉构建产物重编之后仍链接失败（下面是重编那一次链接器的原话）"
-      LINK_DETAILS=$( (grep -nE -A8 'Undefined symbols|duplicate symbol|ld: |linker command failed' "${LOG_DIR}/test.log" || true) | awk 'NR <= 80')
-    else
-      LINK_RETRY="增量构建链接失败，清掉构建产物重编之后链接通过（下面是增量那一次链接器的原话）"
-    fi
+    echo "${RERUN_LINES}"
+    TEST_SUMMARY="${TEST_SUMMARY}. $(tail -1 <<<"${RERUN_LINES}")"
+  else
+    [ -n "${RUN_LINE}" ] || RUN_LINE="no 'Test run' summary line"
+    TEST_SUMMARY="${TEST_SCOPE}: ${RUN_LINE} (swift test exit status ${TEST_STATUS})"
   fi
-  TEST_SUMMARY=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
-  [ -n "${TEST_SUMMARY}" ] || TEST_SUMMARY="no 'Test run' summary line (the build may have failed)"
-  TEST_SUMMARY="${TEST_SCOPE}：${TEST_SUMMARY} (swift test exit status ${TEST_STATUS})"
   if [ "${TEST_STATUS}" != 0 ]; then
     # Swift Testing marks a failure with ✘, or in a terminal that has SF Symbols with a private-use glyph (U+100884) that a ✘
     # pattern misses; the words after it are the same either way. The failing tests come first, so the SwiftData `error:`
-    # lines some rounds print by the hundred cannot crowd them out of the 60 lines.
+    # lines some rounds print by the hundred cannot crowd them out of the 60 lines; the known CoreData noise is left out.
     TEST_FAILURES=$( { grep -nE '✘|Test .*(failed after|recorded an issue)' "${LOG_DIR}/test.log" || true
-      grep -nE 'error:' "${LOG_DIR}/test.log" | grep -vE '✘|Test .*(failed after|recorded an issue)' || true; } | awk 'kept++ < 60')
+      grep -nE 'error:' "${LOG_DIR}/test.log" | grep -vE '✘|Test .*(failed after|recorded an issue)' || true; } \
+      | (grep -vE "${NOISE_PATTERN}" || true) | awk 'kept++ < 60')
   fi
 fi
 
-APP_SUMMARY=""
-if [ "${WITH_APP}" = 1 ]; then
-  echo "== 编 app 与 widget（日志 ${LOG_DIR}/build.log）"
-  command -v xcodegen >/dev/null || brew install xcodegen
-  tools/generate-project.sh
-  set +e
-  xcodebuild build -project Longroad.xcodeproj -scheme Longroad \
-    -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO >"${LOG_DIR}/build.log" 2>&1
-  set -e
-  APP_SUMMARY=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build.log" | tail -1 || true)
-  [ -n "${APP_SUMMARY}" ] || APP_SUMMARY="没找到 BUILD 结果行"
-  APP_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build.log" || true) | sort -u | wc -l | tr -d ' ')
-  APP_SUMMARY="${APP_SUMMARY}（警告 ${APP_WARNINGS} 条）"
-  APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
-  APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
-  [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
-  # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
-  # App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
-  # LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings.
-  BUILT_CONFIGS=""
-  for CONFIG in Release Internal Beta; do
-    echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
-    set +e
-    xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${CONFIG}" \
-      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO >"${LOG_DIR}/build-${CONFIG}.log" 2>&1
-    set -e
-    CONFIG_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build-${CONFIG}.log" | tail -1 || true)
-    [ -n "${CONFIG_RESULT}" ] || CONFIG_RESULT="没找到 BUILD 结果行"
-    case "${CONFIG_RESULT}" in
-      *"BUILD SUCCEEDED"*) BUILT_CONFIGS="${BUILT_CONFIGS} ${CONFIG}" ;;
-    esac
-    CONFIG_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" || true) | sort -u | wc -l | tr -d ' ')
-    APP_SUMMARY="${APP_SUMMARY}; ${CONFIG}: ${CONFIG_RESULT}（警告 ${CONFIG_WARNINGS} 条）"
-    CONFIG_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -30 || true)
-    if [ -n "${CONFIG_ERRORS}" ]; then
-      echo "${CONFIG_ERRORS}"
-      APP_ERRORS="${APP_ERRORS}${APP_ERRORS:+
-}${CONFIG_ERRORS}"
-    fi
-    CONFIG_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -10 || true)
-    if [ -n "${CONFIG_WARNING_LINES}" ]; then
-      APP_WARNING_LINES="${APP_WARNING_LINES}${APP_WARNING_LINES:+
-}${CONFIG_WARNING_LINES}"
-    fi
-  done
-  # The release harness check on the products just built (docs/release/app-store-submission.md, section 8): no DEBUG harness in
-  # any shipping variant, and a privacy manifest in each bundle that declares the required-reason APIs its executable references.
-  # A variant whose build failed is not checked (its product would be an older one); the summary names it.
-  HARNESS_SUMMARY="not run: no shipping variant built"
+# ---- 3. Shipping builds and the release harness check -------------------------------------------------------------------
+# The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
+# App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
+# LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings. --compile-only builds Release alone.
+RELEASE_CONFIGS=""
+[ "${WITH_APP}" = 0 ] || RELEASE_CONFIGS="Release Internal Beta"
+[ "${COMPILE_ONLY}" = 0 ] || [ "${COMPILE_FAILED}" = 1 ] || RELEASE_CONFIGS="Release"
+BUILT_CONFIGS=""
+for CONFIG in ${RELEASE_CONFIGS}; do
+  echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
+  build_app "${CONFIG}" "${LOG_DIR}/build-${CONFIG}.log" 30 10
+  case "${BUILD_RESULT}" in
+    *"BUILD SUCCEEDED"*) BUILT_CONFIGS="${BUILT_CONFIGS} ${CONFIG}" ;;
+  esac
+  APP_SUMMARY="${APP_SUMMARY}; ${CONFIG}: ${BUILD_RESULT} (${BUILD_WARNINGS} warnings)"
+  if [ -n "${BUILD_ERRORS}" ]; then
+    echo "${BUILD_ERRORS}"
+    APP_ERRORS="${APP_ERRORS}${APP_ERRORS:+
+}${BUILD_ERRORS}"
+  fi
+  if [ -n "${BUILD_WARNING_LINES}" ]; then
+    APP_WARNING_LINES="${APP_WARNING_LINES}${APP_WARNING_LINES:+
+}${BUILD_WARNING_LINES}"
+  fi
+done
+# The release harness check on the products just built (docs/release/app-store-submission.md, section 8): no DEBUG harness in
+# any shipping variant, and a privacy manifest in each bundle that declares the required-reason APIs its executable references.
+# A variant whose build failed is not checked (its product would be an older one); the summary names it.
+HARNESS_SUMMARY=""
+HARNESS_LINES=""
+if [ -n "${RELEASE_CONFIGS}" ]; then
+  HARNESS_SUMMARY="Release harness: not run, no shipping variant built"
   if [ -n "${BUILT_CONFIGS}" ]; then
     echo "== Release harness check (${BUILT_CONFIGS# }; log ${LOG_DIR}/release-harness.log)"
     set +e
     # shellcheck disable=SC2086 # BUILT_CONFIGS is a list of configuration names.
-    tools/check-release-harness.sh --no-build ${BUILT_CONFIGS} >"${LOG_DIR}/release-harness.log" 2>&1
+    DERIVED_DATA="${DERIVED_DATA_DIR}" tools/check-release-harness.sh --no-build ${BUILT_CONFIGS} \
+      >"${LOG_DIR}/release-harness.log" 2>&1
     HARNESS_STATUS=$?
     set -e
     HARNESS_SUMMARY=$(grep -E '^Release harness:' "${LOG_DIR}/release-harness.log" | tail -1 || true)
@@ -203,7 +353,7 @@ if [ "${WITH_APP}" = 1 ]; then
     # The findings, and what each bundle references and declares, at most 40 lines.
     HARNESS_LINES=$( (grep -E '^(FAIL |   [A-Za-z]+: )' "${LOG_DIR}/release-harness.log" || true) | awk 'NR <= 40')
   fi
-  for CONFIG in Release Internal Beta; do
+  for CONFIG in ${RELEASE_CONFIGS}; do
     case " ${BUILT_CONFIGS} " in
       *" ${CONFIG} "*) ;;
       *) HARNESS_SUMMARY="${HARNESS_SUMMARY}; ${CONFIG} not checked (its build failed)" ;;
@@ -211,11 +361,15 @@ if [ "${WITH_APP}" = 1 ]; then
   done
 fi
 
+# ---- 4. UI tests and the screenshot tour --------------------------------------------------------------------------------
 UI_SUMMARY=""
 UI_FAILURES=""
 AUDIT_LAB=""
 CLIP_CHECKS=""
-if [ "${RUN_UI_TESTS}" = 1 ]; then
+if [ "${RUN_UI_TESTS}" = 1 ] && [ "${DEBUG_APP_BUILT}" = 0 ]; then
+  # Their build would fail on the same errors, after a rebuild (the round on e9de0a20).
+  UI_SUMMARY="not run: the Debug app build failed"
+elif [ "${RUN_UI_TESTS}" = 1 ]; then
   SIM_NAME="iPhone 17 Pro"
   SIMULATORS=$(xcrun simctl list devices available)
   if ! grep -qF "${SIM_NAME} (" <<<"${SIMULATORS}"; then
@@ -235,12 +389,12 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   fi
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
-    ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+    -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
-  [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
+  [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"
   [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
-  # 无障碍审计的问题也是失败行（阶段 6 Task 13；每条带元素），条数可能多：留 200 行。
+  # The accessibility audit's issues are failing lines too (phase 6 Task 13; each names its element), possibly many: 200 lines.
   UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | awk 'NR <= 200')
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
   # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
@@ -250,7 +404,9 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   # with "[clip-check]"): same handling, at most 120 lines.
   CLIP_CHECKS=$( (grep -F '[clip-check]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[clip-check\]/[clip-check]/' \
     | awk '!seen[$0]++ && kept++ < 120' || true)
-  # 截图巡览与审计证据的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`、`audit_<测试>_<遍>`）。导不出来不影响其余步骤。
+  # The screenshot tour's and the audit's attachments, exported as files and renamed after the attachment
+  # (`<screen>_<language>_<appearance>_<size>`, `audit_<test>_<pass>`). An export that fails does not stop the other steps.
+  SCREENSHOT_COUNT=0
   if [ -d "${RESULT_BUNDLE}" ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
@@ -265,13 +421,20 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
         | grep -F '[audit-lab]' | awk '!seen[$0]++ && kept++ < 120' || true)
     fi
     SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
-    UI_SUMMARY="${UI_SUMMARY}；截图 ${SCREENSHOT_COUNT} 张在 ${SCREENSHOT_DIR}"
-    # 截图随结果提交带回云端（2026-10-08：owner 不再手动发截图）：缩到长边 1000 像素放进 docs/ui-screenshots/，每轮先清掉上一轮的。
-    # 只有 UI 测试的合成数据。缺省巡览（约 144 张）连同审计证据全带；全矩阵巡览（TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）且多于 60 张时
-    # 只带审计证据（audit_*）与失败附件（failure_*）；用 DV_SCREENSHOT_TOUR_ONLY 缩到几站的全矩阵不多于 60 张，照样全带。
-    # A subset run (LONGROAD_UI_ONLY) adds its shots to the last full round's set instead of replacing it, and a round that
-    # brought back no shot at all (the UI build failed, or the export did) keeps the last set rather than committing its removal.
-    [ -n "${LONGROAD_UI_ONLY:-}" ] || [ "${SCREENSHOT_COUNT}" = 0 ] || rm -rf docs/ui-screenshots
+  fi
+  KEPT_SHOTS=$( (find docs/ui-screenshots -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
+  if [ "${SCREENSHOT_COUNT}" = 0 ]; then
+    # Nothing to bring back (the UI build failed, or the export did): the last set stays as it is, and the summary says so.
+    UI_SUMMARY="${UI_SUMMARY}; no screenshots this round; docs/ui-screenshots/ keeps the previous round's ${KEPT_SHOTS}"
+  else
+    UI_SUMMARY="${UI_SUMMARY}; ${SCREENSHOT_COUNT} screenshots in ${SCREENSHOT_DIR}"
+    # The shots go back to the cloud with the result commit (8 October 2026: Roger no longer sends screenshots by hand), scaled
+    # to 1000 pixels on the long side in docs/ui-screenshots/, the previous round's set removed first. Synthetic UI-test data
+    # only. The default tour (about 144) goes along in full with the audit evidence; a full-matrix tour
+    # (TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1) of more than 60 brings back only the audit evidence (audit_*) and the failure
+    # attachments (failure_*); a full matrix narrowed to a few stations by DV_SCREENSHOT_TOUR_ONLY (60 or fewer) goes in full.
+    # A subset run (LONGROAD_UI_ONLY) adds its shots to the last full round's set instead of replacing it.
+    [ -n "${LONGROAD_UI_ONLY:-}" ] || rm -rf docs/ui-screenshots
     mkdir -p docs/ui-screenshots
     if [ "${TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL:-}" != 1 ] || [ "${SCREENSHOT_COUNT}" -le 60 ]; then
       SHOT_PATTERN='*.png'
@@ -285,14 +448,19 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
     find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_*_clipcheck*' -o -name 'audit_lab*' \) ! -name '*.png' \
       -exec cp {} docs/ui-screenshots/ \; 2>/dev/null || true
     CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
-    UI_SUMMARY="${UI_SUMMARY}；带回 ${CARRIED} 张（docs/ui-screenshots/）"
+    if [ -n "${LONGROAD_UI_ONLY:-}" ]; then
+      UI_SUMMARY="${UI_SUMMARY}; added to the previous set in docs/ui-screenshots/ (now ${CARRIED})"
+    else
+      UI_SUMMARY="${UI_SUMMARY}; brought back ${CARRIED} to docs/ui-screenshots/"
+    fi
   fi
 fi
 
+# ---- 5. The final replay ------------------------------------------------------------------------------------------------
+REPLAY_FAILED=""
 if [ "${RUN_REPLAY}" = 1 ]; then
   echo "== 终版全量回放（--final 四段，日志 ${LOG_DIR}/replay.log）"
   : >"${LOG_DIR}/replay.log"
-  REPLAY_FAILED=""
   for preset in full holdout apple apple-holdout; do
     echo "-- --final --preset ${preset}"
     # A failed preset is reported in the result commit instead of stopping the script, which would lose the test results above.
@@ -305,56 +473,80 @@ if [ "${RUN_REPLAY}" = 1 ]; then
   git --no-pager diff --stat -- docs/replay-results.md
 fi
 
-echo "== 摘要"
-echo "测试：${TEST_SUMMARY}"
-[ -z "${APP_SUMMARY}" ] || echo "app：${APP_SUMMARY}"
-[ -z "${HARNESS_SUMMARY:-}" ] || echo "${HARNESS_SUMMARY}"
-[ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
-[ -z "${TEST_FAILURES}" ] || { echo "失败的行（前 60）："; echo "${TEST_FAILURES}"; }
-[ -z "${LINK_RETRY}" ] || { echo "${LINK_RETRY}："; echo "${LINK_DETAILS}"; }
+# ---- 6. Summary, result commit, push ------------------------------------------------------------------------------------
+echo "== Summary"
+[ -z "${STOPPED}" ] || echo "${STOPPED}"
+[ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
+[ -z "${TEST_SUMMARY}" ] || echo "swift test: ${TEST_SUMMARY}"
+[ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
+[ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
+[ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
+[ -z "${TEST_FAILURES}" ] || { echo "Failing lines (first 60):"; echo "${TEST_FAILURES}"; }
+[ -z "${LINK_RETRY}" ] || { echo "${LINK_RETRY}:"; echo "${LINK_DETAILS}"; }
+echo "Logs: ${LOG_DIR}"
 
 MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
 {
-  if [ "${RUN_REPLAY}" = 1 ]; then
+  if [ "${COMPILE_ONLY}" = 1 ]; then
+    echo "docs(progress): Mac compile check (${BRANCH} at ${HEAD_SHA})"
+  elif [ "${RUN_REPLAY}" = 1 ]; then
     echo "docs(replay): final replay of section 37 on Roger's Mac (${BRANCH} at ${HEAD_SHA}; --final full / holdout / apple / apple-holdout)"
   else
     echo "docs(progress): Mac validation results (${BRANCH} at ${HEAD_SHA})"
   fi
   echo
-  echo "Mac：${MAC_INFO}"
-  echo "swift test：${TEST_SUMMARY}"
-  [ -z "${APP_SUMMARY}" ] || echo "app 与 widget：${APP_SUMMARY}"
-  [ -z "${HARNESS_SUMMARY:-}" ] || echo "${HARNESS_SUMMARY}"
-  [ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
-  [ -z "${REPLAY_FAILED:-}" ] || echo "Replay presets that failed: ${REPLAY_FAILED} (log ${LOG_DIR}/replay.log)"
+  [ -z "${STOPPED}" ] || { echo "${STOPPED}"; echo; }
+  echo "Mac: ${MAC_INFO}"
+  [ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
+  [ -z "${TEST_SUMMARY}" ] || echo "swift test: ${TEST_SUMMARY}"
+  [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
+  [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
+  [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
+  [ -z "${REPLAY_FAILED}" ] || echo "Replay presets that failed: ${REPLAY_FAILED} (log ${LOG_DIR}/replay.log)"
+  echo "Logs on the Mac: ${LOG_DIR}"
+  if [ -n "${PACKAGE_ERRORS}" ]; then
+    echo
+    echo "Package compile errors (swift build --build-tests; deduplicated, first 60):"
+    echo "${PACKAGE_ERRORS}"
+  fi
+  if [ -n "${CRASH_LINES}" ]; then
+    echo
+    echo "Crash (tools/swift-test-triage.sh; started and never finished: ${IN_FLIGHT:-none named}):"
+    echo "${CRASH_LINES}" | awk 'NR <= 45'
+  fi
+  if [ -n "${RERUN_LINES}" ]; then
+    echo
+    echo "Each test target re-run in its own process (swift test --skip-build --no-parallel --filter '^<Target>\\.'):"
+    echo "${RERUN_LINES}"
+  fi
   if [ -n "${TEST_FAILURES}" ]; then
     echo
-    echo "失败的行（前 60）："
+    echo "Failing lines (first 60; the known CoreData checksum noise left out):"
     echo "${TEST_FAILURES}"
   fi
   if [ -n "${LINK_RETRY}" ]; then
     echo
-    echo "${LINK_RETRY}："
+    echo "${LINK_RETRY}:"
     echo "${LINK_DETAILS}"
   fi
-  if [ -n "${APP_ERRORS:-}" ]; then
+  if [ -n "${APP_ERRORS}" ]; then
     echo
-    echo "app 编译错误（去重，前 60）："
+    echo "App compile errors (deduplicated, first 60):"
     echo "${APP_ERRORS}"
   fi
-  if [ -n "${APP_WARNING_LINES:-}" ]; then
+  if [ -n "${APP_WARNING_LINES}" ]; then
     echo
-    echo "app 警告（去重，前 20）："
+    echo "App warnings (deduplicated, first 20):"
     echo "${APP_WARNING_LINES}"
   fi
-  if [ -n "${HARNESS_LINES:-}" ]; then
+  if [ -n "${HARNESS_LINES}" ]; then
     echo
     echo "Release harness (tools/check-release-harness.sh; findings start with FAIL; at most 40 lines):"
     echo "${HARNESS_LINES}"
   fi
   if [ -n "${UI_FAILURES}" ]; then
     echo
-    echo "UI 测试失败的行（前 200）："
+    echo "UI test failing lines (first 200):"
     echo "${UI_FAILURES}"
   fi
   if [ -n "${AUDIT_LAB}" ]; then
@@ -375,13 +567,14 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
 if [ "${RUN_REPLAY}" = 1 ] && [ -n "$(git status --porcelain -- docs/replay-results.md)" ]; then
   git add docs/replay-results.md
 fi
-# 这一轮的 UI 截图（有就带上；上一轮的会被换掉）。
+# This round's UI screenshots, if any (they replace the previous round's).
 if [ -d docs/ui-screenshots ] || git ls-files --error-unmatch docs/ui-screenshots >/dev/null 2>&1; then
   git add -A docs/ui-screenshots
 fi
 git commit -q --allow-empty -F "${MESSAGE_FILE}"
 echo "== 推回 ${BRANCH}"
-# 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md、docs/ui-screenshots/ 或是空提交，不会撞）。
+# The cloud may have pushed commits (docs, fixes) while the round ran: when the push is refused, rebase onto the remote and push
+# once more (a result commit touches only docs/replay-results.md and docs/ui-screenshots/, or nothing, so it does not conflict).
 if ! git push origin "${BRANCH}"; then
   echo "推送被拒：远端在这期间有新提交，rebase 后再推"
   if ! { git pull --rebase origin "${BRANCH}" && git push origin "${BRANCH}"; }; then
@@ -391,6 +584,12 @@ if ! git push origin "${BRANCH}"; then
     echo "  git pull --rebase origin ${BRANCH} && git push origin ${BRANCH}" >&2
     exit 1
   fi
+fi
+# The exit status says whether everything compiled (step 1, and with --compile-only also the Release build); test results are
+# in the commit.
+if [ "${COMPILE_FAILED}" = 1 ] || { [ "${COMPILE_ONLY}" = 1 ] && [ "${BUILT_CONFIGS}" != " Release" ]; }; then
+  echo "编译没过（did not compile）；结果已推回 ${BRANCH}。回到云端会话说一声「Mac 跑完了」即可。" >&2
+  exit 1
 fi
 echo "完成。回到云端会话说一声「Mac 跑完了」即可。"
 exit 0

@@ -55,15 +55,22 @@ struct RigPoseSourceTests {
         #expect(walk.slopeDegrees == 0)
     }
 
-    @Test("Standing, running, reading and resting keep the drawn pose (the reading book included)")
+    @Test("Running and reading keep the drawn pose (the reading book included); standing and resting breathe, their still the stand")
     func otherPostures() {
         let source = RigPoseSource()
         let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
         for posture in [Posture.standing, .running, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
+        }
+        for posture in [Posture.running, .reading] {
             #expect(source.pose(for: Self.request(posture: posture, time: 12)) == drawn, "\(posture)")
             #expect(source.pose(for: Self.request(posture: posture)) == drawn, "\(posture)")
         }
+        for (k, posture) in [Posture.standing, .resting].enumerated() {
+            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) breathes")
+            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is the breath's first frame")
+        }
+        #expect(source.pose(for: Self.request(posture: .standing)) == source.pose(for: Self.request(posture: .resting)), "the same still")
     }
 
     /// Until 30 October 2026 the drawn pose's origin was midway between its soles, its hip 43.25 PSD px behind the walk's: about
@@ -79,7 +86,7 @@ struct RigPoseSourceTests {
                 var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
                 rig.advance(to: (Double(FigureRig.warmUpCycles) + RigPoseSource.stillPhase) * walk.cycleDuration)
                 let walkHip: FigureJoints.Point = rig.joints().hip
-                let drawn = RigPoseSource().pose(for: Self.request(slope: slope, bodyTier: tier, posture: .standing))
+                let drawn = RigPoseSource().pose(for: Self.request(slope: slope, bodyTier: tier, posture: .running))
                 let hip = try Self.placed(FigureOrigin.drawnHip, by: drawn, part: .torso)
                 let ground = try Self.placed(soles, by: drawn, part: .shoeNear)
                 #expect(abs(walkHip.x) < 1e-9, "\(slope) tier \(tier): the walk's hip over its origin")
@@ -164,6 +171,112 @@ struct RigPoseSourceTests {
         // Within a second back, the latest pose (frames a little out of order).
         let latest = caches.walkingPose(walk, at: t0 + 2.0 / 30)
         #expect(caches.walkingPose(walk, at: t0 + 1.5 / 30) == latest)
+    }
+
+    /// The joints shown around a change from `from` to `to` (the smooth-player research, item 4): `from` started at gait `phase`
+    /// 0.2 s before `t0` and drawn a frame before it, the new walk asked for at `t0` (`Caches.walkingPose`), the skeleton shown from 0.1 s before to 0.9 s
+    /// after, every `dt` seconds (the frames each pose was drawn from, `Walk.frame(at:)`).
+    private static func change(from: WalkParameters, to: WalkParameters, phase: Double, dt: Double) -> [FigureJoints] {
+        let t0 = 800_000_000.0
+        // The walk starts 0.2 s before the change (its first frame fast-forwards the warm-up; from then on any times give the
+        // same frames), is drawn, and is drawn again a frame before the change.
+        var caches = RigPoseSource.Caches()
+        caches.walks = [RigPoseSource.Walk(parameters: from, firstTime: t0 - 0.2, phase: phase)]
+        _ = caches.walkingPose(from, at: t0 - 0.2)
+        var same: RigPoseSource.Walk = caches.walks[0]
+        var frames: [FigureJoints] = []
+        for k in stride(from: Int((0.1 / dt).rounded()), to: 0, by: -1) {
+            frames.append(same.frame(at: t0 - Double(k) * dt).figureJoints)
+        }
+        _ = caches.walkingPose(from, at: t0 - 1.0 / 30)
+        _ = caches.walkingPose(to, at: t0)
+        var shown: RigPoseSource.Walk = caches.walks[caches.walks.count - 1]
+        for k in 0...Int((0.9 / dt).rounded()) {
+            frames.append(shown.frame(at: t0 + Double(k) * dt).figureJoints)
+        }
+        return frames
+    }
+
+    /// Over frames `dt` apart: the largest move of the head, hip, a knee, ankle, elbow, wrist or hand from one frame to the next
+    /// (PSD px), and the largest change of such a joint's velocity between two consecutive moves (PSD px/s).
+    private static func peaks(_ frames: [FigureJoints], dt: Double) -> (step: Double, velocityJump: Double) {
+        let points: [[FigureJoints.Point]] = frames.map { j in
+            let legs: [FigureJoints.Point] = j.legs.flatMap { [$0.knee, $0.ankle] }
+            let arms: [FigureJoints.Point] = j.arms.flatMap { [$0.elbow, $0.wrist, $0.hand] }
+            return [j.head, j.hip] + legs + arms
+        }
+        var step = 0.0
+        var jump = 0.0
+        for k in 1..<points.count {
+            for i in points[k].indices {
+                let vx: Double = (points[k][i].x - points[k - 1][i].x) / dt
+                let vy: Double = (points[k][i].y - points[k - 1][i].y) / dt
+                step = max(step, (vx * vx + vy * vy).squareRoot() * dt)
+                guard k >= 2 else { continue }
+                let ux: Double = (points[k - 1][i].x - points[k - 2][i].x) / dt
+                let uy: Double = (points[k - 1][i].y - points[k - 2][i].y) / dt
+                jump = max(jump, ((vx - ux) * (vx - ux) + (vy - uy) * (vy - uy)).squareRoot())
+            }
+        }
+        return (step, jump)
+    }
+
+    /// Until 1 November 2026 a new body or spirit replaced the walk in one frame: 13–25 PSD px at the largest joint, a velocity
+    /// jump of 4,500–6,200 px/s. tools/figure-rig/app-probe runs the same check on Linux, with the slope too.
+    @Test("A new body or spirit blends in over half a second: at 20 moments of the cycle no joint moves more in a frame than the walks' own fastest point, no velocity jumps by more than 600 px/s")
+    func newWalkBlendsIn() throws {
+        let steady = try #require(RigPoseSource.walk(for: Self.request()))
+        let older = try #require(RigPoseSource.walk(for: Self.request(bodyTier: 1)))
+        let care = FigurePoseRequest(
+            parameters: SceneSamples.parameters(slope: .gentle, bodyTier: 0, spirit: SceneConstants.Scene.SpiritByTier.care),
+            slopeDegrees: SlopeTier.gentle.degrees, time: nil
+        )
+        let tired = try #require(RigPoseSource.walk(for: care))
+        #expect(older != steady && tired != steady && tired.slopeDegrees == steady.slopeDegrees)
+        for (from, to) in [(steady, older), (steady, tired)] {
+            var own = 0.0
+            var moved = 0.0
+            var jump = 0.0
+            for moment in 0..<20 {
+                let phase = Double(moment) / 20
+                for walk in [from, to] {
+                    own = max(own, Self.peaks(Self.change(from: walk, to: walk, phase: phase, dt: 1.0 / 30), dt: 1.0 / 30).step)
+                }
+                moved = max(moved, Self.peaks(Self.change(from: from, to: to, phase: phase, dt: 1.0 / 30), dt: 1.0 / 30).step)
+                jump = max(jump, Self.peaks(Self.change(from: from, to: to, phase: phase, dt: 1.0 / 240), dt: 1.0 / 240).velocityJump)
+            }
+            #expect(moved <= own + 0.05, "a joint moves \(moved) px in a frame; the walks' own fastest: \(own) px")
+            #expect(jump <= 600, "a velocity jump of \(jump) px/s")
+        }
+    }
+
+    @Test("The blend starts from the walk shown and ends in the new walk's own pose; a walk not on screen is not blended")
+    func blendEnds() throws {
+        let t0 = 800_000_000.0
+        let older = try #require(RigPoseSource.walk(for: Self.request(bodyTier: 1)))
+        var caches = RigPoseSource.Caches()
+        caches.walks = [RigPoseSource.Walk(parameters: WalkParameters(), firstTime: t0 - 1.0 / 30, phase: 0.3)]
+        _ = caches.walkingPose(WalkParameters(), at: t0 - 1.0 / 30)
+        var outgoing: RigPoseSource.Walk = caches.walks[0]
+        let carried: Double = outgoing.phase(at: t0)
+        let first = caches.walkingPose(older, at: t0)
+        let blending: RigPoseSource.Walk = caches.walks[caches.walks.count - 1]
+        #expect(blending.blendStart == t0 && blending.blendWeight(at: t0) == 0)
+        // At the start, the walk shown (drawn with the new walk's strips: the same layout).
+        let shownFrame: FigureRigFrame = outgoing.frame(at: t0)
+        #expect(first == blending.rig.pose(shownFrame))
+        // After half a second, the new walk's own pose: the walk a fresh source starts at the same phase.
+        let later = caches.walkingPose(older, at: t0 + 0.6)
+        // (asked at the same times: a rig's first advance fast-forwards its warm-up, so its frames follow from when it started)
+        var alone = RigPoseSource.Walk(parameters: older, firstTime: t0, phase: carried)
+        _ = alone.pose(at: t0)
+        #expect(later == alone.pose(at: t0 + 0.6))
+        // A walk last drawn more than `Walk.showing` before: the new walk at once, as before.
+        var away = RigPoseSource.Caches()
+        _ = away.walkingPose(WalkParameters(), at: t0 - 1)
+        let cut = away.walkingPose(older, at: t0)
+        var fresh = RigPoseSource.Walk(parameters: older, firstTime: t0, phase: try #require(away.walks.first).phase(at: t0))
+        #expect(cut == fresh.pose(at: t0))
     }
 
     @Test("The caches keep the most recently used walks and stills, no more")

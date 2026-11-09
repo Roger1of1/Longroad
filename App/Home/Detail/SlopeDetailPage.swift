@@ -305,7 +305,7 @@ private struct UsualRangeSection: View {
                         .accessibilityHidden(true)
                 }
                 Text(ReadoutText.bandWord(bandWord))
-                    .font(NotebookFont.emphasis)
+                    .notebookFont(NotebookFont.emphasis)
                     .foregroundStyle(NotebookColor.ink.color)
             }
         }

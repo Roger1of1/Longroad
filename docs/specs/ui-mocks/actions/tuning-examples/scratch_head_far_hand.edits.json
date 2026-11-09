@@ -1,0 +1,11 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "这个挠头还是反关节不合理",
+  "source": "sources/scratch_head.before-2026-10-31.json",
+  "edits": [
+    { "op": "mirror", "bones": "arms" },
+    { "op": "rename" },
+    { "op": "rename", "name": "scratch_head_far_hand", "title": "挠头（用远侧手）", "note": "scratch_head with the far hand (Roger, 31 October 2026: 这个挠头还是反关节不合理). The near arm held the hand on the crown with the upper arm 42 degrees past vertical and the elbow bent 80 degrees backwards, a reversed joint from the side. A near-arm version with the elbow forward covers the whole face in this side view (the shoulder sits at the front of the neck and the bones do not foreshorten), so the far hand scratches: its arm is drawn behind the head, only the hand shows on the crown, the face stays clear." }
+  ]
+}

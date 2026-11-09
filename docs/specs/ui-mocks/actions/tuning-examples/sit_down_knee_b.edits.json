@@ -1,0 +1,15 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "坐下再慢一点，坐稳前手扶一下膝盖",
+  "source": "sources/sit_down.before-2026-10-30.json",
+  "name": "sit_down_knee_b",
+  "title": "坐下（更慢，先扶膝，停一下）B",
+  "note": "Variant B of sit_down for the prompt above: the descent 45 % slower with softer eases, the near hand on the near knee 0.3 s before the hips touch, a 0.1 s moving hold at contact before the settle.",
+  "edits": [
+    { "op": "retime", "from": 0.1667, "to": 0.9333, "factor": 1.45 },
+    { "op": "ease", "bones": "body", "amount": -0.4, "from": 0.1667, "to": 1.2667 },
+    { "op": "touch", "hand": 0, "on": "knee0", "at": 0.9667, "hold": "end", "blend": 0.35 },
+    { "op": "hold", "at": 1.2667, "duration": 0.1 }
+  ]
+}

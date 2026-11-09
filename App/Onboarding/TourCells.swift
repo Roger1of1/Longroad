@@ -125,7 +125,7 @@ struct TourCell: View {
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
             hint
-                .font(NotebookFont.caption)
+                .notebookFont(NotebookFont.caption)
                 .foregroundStyle(NotebookColor.ink2.color)
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -162,20 +162,12 @@ struct TourWeatherCells: View {
         TourCellStrip {
             ForEach(Weather.allCases, id: \.self) { weather in
                 TourCell(
-                    mark: Self.mark(for: weather),
+                    mark: NotebookMark.weather(weather),
                     markSize: CGSize(width: 26, height: 26),
                     name: Text(Self.nameKey(for: weather)),
                     hint: Text(Self.hintKey(for: weather))
                 )
             }
-        }
-    }
-
-    static func mark(for weather: Weather) -> NotebookMark {
-        switch weather {
-        case .clear: .weatherClear
-        case .cloudy: .weatherCloudy
-        case .rain: .weatherRain
         }
     }
 

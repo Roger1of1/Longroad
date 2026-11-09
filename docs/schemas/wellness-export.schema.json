@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:longroad:schema:wellness-export:1",
+  "title": "Longroad wellness export",
+  "description": "The document a wellness export for a doctor, a coach or the person carries (`WellnessExportFile` in Sources/AppCore/Insights): monthly summaries, trends, episodes, coverage and method-note keys (`WellnessExport`, built by `WellnessExportBuilder` in Sources/Insights), plus the daily CSV. Written only when the person asks for it (`InsightsService.encryptedExport`), in `CanonicalJSON` (sorted keys, dates as seconds since 1970), as the detail of the one wellnessExport event of a backup envelope whose engineVersion is wellness-export-v1 (docs/schemas/backup-envelope.schema.json), inside the same encrypted container as a backup. Read back with `WellnessExportFile.decode`; the backup import refuses it. Values are in each metric's storage unit (`MetricUnit`, the table in docs/schemas/wellness-export-csv.md); a missing day is missing, never filled in. Objects are closed (`additionalProperties: false`): a change to the writer's members changes this file in the same commit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "export", "csv"],
+  "properties": {
+    "formatVersion": {
+      "description": "The file's format version (`WellnessExportFile.currentFormatVersion`); the envelope's marker wellness-export-v1 names the same version.",
+      "const": 1
+    },
+    "export": {
+      "description": "The summaries (`WellnessExport`).",
+      "$ref": "#/$defs/wellnessExport"
+    },
+    "csv": {
+      "description": "The daily table (`ExportCSV.text`): a header line date,<metric>…, one line per local day of the window, a value per exported metric or an empty cell, LF line ends. Its column contract is docs/schemas/wellness-export-csv.md.",
+      "type": "string",
+      "pattern": "^date(,[A-Za-z]+)+\\n"
+    }
+  },
+  "$defs": {
+    "metricID": {
+      "description": "A metric (`MetricID` raw value); WHOOP's Recovery, Strain and sleep performance scores are never metrics.",
+      "enum": [
+        "hrv", "sleepingHeartRate", "respiratoryRate", "skinTemperature", "bloodOxygen", "sleepDuration", "sleepRegularity", "bedtime",
+        "steps", "activityEquivalents", "cardioFitness", "walkingSpeed", "walkingHeartRate", "heartRateRecovery", "daytimeRestingHeartRate",
+        "bodyAge"
+      ]
+    },
+    "localDay": {
+      "description": "A local calendar day in the cycle's own time zone (`LocalDay`), proleptic Gregorian.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "month", "day"],
+      "properties": {
+        "year": { "description": "The year.", "type": "integer" },
+        "month": { "description": "The month, 1 to 12.", "type": "integer", "minimum": 1, "maximum": 12 },
+        "day": { "description": "The day of the month, 1 to 31 (a valid date for its month).", "type": "integer", "minimum": 1, "maximum": 31 }
+      }
+    },
+    "wellnessExport": {
+      "description": "`WellnessExport`: the summaries for one audience over a window of at most 400 local days. Microlives, behavior associations and body age for a doctor, or when the person turned body age off, are never in it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generatedAt", "days", "audience", "monthly", "trends", "episodes", "coverage", "methodNotes", "excludesBodyAge"],
+      "properties": {
+        "generatedAt": {
+          "description": "When the export was built: seconds since 1970-01-01T00:00:00Z (UTC), a JSON number.",
+          "type": "number"
+        },
+        "days": {
+          "description": "The window, first and last local day inclusive (a Swift ClosedRange: a two-item array, first ≤ last).",
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/localDay" }, { "$ref": "#/$defs/localDay" }],
+          "items": false,
+          "minItems": 2
+        },
+        "audience": {
+          "description": "`ExportAudience`: doctor (no body age), coach (no note on paused cycle modeling) or self (everything).",
+          "enum": ["doctor", "coach", "self"]
+        },
+        "monthly": {
+          "description": "For each exported metric, one summary per calendar month of the window that the metric's series has days in, oldest first; a month without a value has validDays 0.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/metricID" },
+          "additionalProperties": {
+            "description": "The metric's months.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/monthSummary" }
+          }
+        },
+        "trends": {
+          "description": "The latest long-term (8-week) or year-over-year finding per exported metric, in `MetricID` order. A finding whose change or interval end is not finite is left out (both members are required numbers).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/trendStatement" }
+        },
+        "episodes": {
+          "description": "The kinds of episode that happened in the window (a kind that did not happen is left out).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/episodeSummary" }
+        },
+        "coverage": {
+          "description": "For each exported metric, the share of the window's days with a value, 0 to 1. Missing days are not filled in. A metric whose share is not finite is left out of the map.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/metricID" },
+          "additionalProperties": { "description": "The share of days with a value.", "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "methodNotes": {
+          "description": "Keys of the method notes, in order, rendered by the reader (`ReportCopy.exportNotes`); the disclaimer comes first.",
+          "type": "array",
+          "items": {
+            "description": "One method-note key.",
+            "enum": [
+              "export.disclaimer", "export.note.summaries", "export.note.noFilling", "export.note.devices", "export.note.hrvScale",
+              "export.note.trends", "export.note.cardioDirectionOnly", "export.note.bodyAgeExcluded", "export.note.cyclePaused"
+            ]
+          }
+        },
+        "excludesBodyAge": {
+          "description": "True when body age is left out: always for a doctor, and for any audience when the person turned body age off.",
+          "type": "boolean"
+        }
+      }
+    },
+    "monthSummary": {
+      "description": "`MonthSummary`: one metric over one calendar month. Descriptive statistic: the median and the type 7 quartiles of the month's daily values (every measured value, outliers included; watch VO2 max samples taken in heat excluded); bedtime, a circular quantity, is unwrapped around the month's circular mean, its median wrapped back into [0, 1440) and its quartiles shifted with it (they may leave that range).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "month", "validDays", "sources"],
+      "properties": {
+        "year": { "description": "The month's year.", "type": "integer" },
+        "month": { "description": "The month, 1 to 12.", "type": "integer", "minimum": 1, "maximum": 12 },
+        "median": { "description": "The median, in the metric's storage unit; absent when the month has no value, or when the median is not finite (an overflow; never written as null or a string).", "type": "number" },
+        "lowerQuartile": { "description": "The 25th percentile (type 7), in the storage unit; absent when the month has no value, or when it is not finite.", "type": "number" },
+        "upperQuartile": { "description": "The 75th percentile (type 7), in the storage unit; absent when the month has no value, or when it is not finite.", "type": "number" },
+        "validDays": { "description": "The days of the month with a finite value (a NaN or infinite daily value is a missing day, as in the CSV).", "type": "integer", "minimum": 0 },
+        "sources": {
+          "description": "The devices the values came from (empty when the month has no value).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/sourceDevice" }
+        }
+      }
+    },
+    "sourceDevice": {
+      "description": "`SourceDevice`: where a value came from.",
+      "enum": ["whoop", "appleWatch", "iPhone", "userLogged", "derived"]
+    },
+    "trendStatement": {
+      "description": "`TrendStatement`: a change over the trend's weeks, in natural units, with its 90% interval.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "kind", "direction", "change", "interval90", "unit", "weeks"],
+      "properties": {
+        "metric": { "description": "The metric.", "$ref": "#/$defs/metricID" },
+        "kind": { "description": "`TrendKind`: longTerm (the long-term layer's 8-week finding) or yearOverYear (after 52 weeks).", "enum": ["longTerm", "yearOverYear"] },
+        "direction": {
+          "description": "`ChangeVerdict`: higher, lower, notEnoughChangeToCall or insufficientData.",
+          "enum": ["higher", "lower", "notEnoughChangeToCall", "insufficientData"]
+        },
+        "change": { "description": "The change, in unit (overnight HRV as a percent, worked out on a log scale).", "type": "number" },
+        "interval90": {
+          "description": "The 90% interval of the change, lower and upper, in unit (a Swift ClosedRange: lower ≤ upper).",
+          "type": "array",
+          "prefixItems": [{ "description": "Lower end.", "type": "number" }, { "description": "Upper end.", "type": "number" }],
+          "items": false,
+          "minItems": 2
+        },
+        "unit": { "description": "The unit of change and interval90.", "$ref": "#/$defs/metricUnit" },
+        "weeks": { "description": "The weeks the change is over.", "type": "integer" }
+      }
+    },
+    "metricUnit": {
+      "description": "`MetricUnit`: SI and specification units; a reader converts for display.",
+      "enum": [
+        "milliseconds", "beatsPerMinute", "breathsPerMinute", "degreesCelsiusDelta", "percent", "hours", "sriPoints", "minuteOfDay", "steps",
+        "stepEquivalents", "mlPerKgPerMin", "metersPerSecond", "years", "checkInPoints"
+      ]
+    },
+    "episodeSummary": {
+      "description": "`EpisodeSummary`: how often one kind of episode happened in the window.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "count", "days"],
+      "properties": {
+        "kind": {
+          "description": "`EpisodeKind`: loadAlert (strain signal notifications sent), feelingUnwell (marked as feeling unwell), travel (across time zones), altitude.",
+          "enum": ["loadAlert", "feelingUnwell", "travel", "altitude"]
+        },
+        "count": { "description": "How many times (notifications, or episodes overlapping the window).", "type": "integer", "minimum": 1 },
+        "days": { "description": "On how many days of the window (a day counted once).", "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

@@ -149,6 +149,69 @@ python3 Tools/compare_frames.py Resources/Frames <fresh legacy export>   # optio
 
 None of the new banks is wired into `project.yml` or installed on a device.
 
+## The watercolor figure and the Figure Overlay test (2 November 2026)
+
+Findings, numbers and the device test plan are in
+[docs/research/2026-11-02-widget-animation-limits.md](../../docs/research/2026-11-02-widget-animation-limits.md).
+
+- `Banks/watercolor-walk-510-q88/` and `Banks/watercolor-walk-255-q88/`: the app's own walk (FigureRig set C in its loop mode,
+  one cycle per second) drawn with the illustrator's parts on the systemSmall picture, baked with the MVP's font names. Make
+  **Running Person** play one with `Tools/watercolor/use_bank.sh watercolor-walk-510-q88` (`legacy` restores the cartoon
+  runner), then `xcodegen generate` and build. No Swift or `project.yml` change.
+- **Figure Overlay (test)**, a second small widget (`Widget/FigureOverlayWidget.swift`, `Shared/FigureOverlayAnimation.swift`):
+  the same walk as transparent pictures (`Resources/Fonts/LRFigure0..29`, PNG in OT-SVG) over a backdrop drawn as an ordinary
+  image (`OverlayBackdrop`), with the exclusive lane scheme: every lane is open for exactly 1/30 s, so one figure shows at a
+  time. A double figure or a blink on the device means iOS does not update all timers together. Its background is removable,
+  so it can be tried in StandBy.
+- Rebuild the banks and the overlay (Linux or Mac; Swift toolchain, and Pillow, numpy and fontTools in a scratch virtual
+  environment):
+
+```sh
+Tools/watercolor/run_loop_probe.sh loop /tmp/walk-loop-1s.json 1        # FigureRig's loop mode, 30 fps
+Tools/watercolor/run_loop_probe.sh home /tmp/walk-home.json             # Home's walk, for the contact comparison
+python Tools/watercolor/bake_watercolor_walk.py --poses /tmp/walk-loop-1s.json --home /tmp/walk-home.json \
+    --out build/watercolor --banks Banks --overlay build/overlay        # then copy build/overlay/Fonts into Resources/Fonts
+python Tools/watercolor/simulate_lanes.py                               # the lane schemes' timer arithmetic
+python Tools/watercolor/analyze_recording.py REC.mp4 --bank Banks/watercolor-walk-510-q88   # or --overlay; --self-test
+```
+
+- `Evidence/watercolor-walk/`: the bake's measurements (font bytes, decoded bytes, JPEG error, seam, foot contact, overlay
+  tile) and the lane simulation's output.
+
+## Banks from the widget bake (4 November 2026)
+
+Step 2 of [the widget plan](../../docs/plans/2026-11-02-widget-animation-plan.md): the production figure baked into banks by one
+command, [`tools/widget-bake/bake.sh`](../../tools/widget-bake/); findings in
+[docs/research/2026-11-04-widget-bake.md](../../docs/research/2026-11-04-widget-bake.md).
+
+- Five representative banks are installed here with the MVP's font names, so the device test (research doc of 2 November,
+  section 6) plays them with `use_bank.sh`, no Swift edit by hand:
+
+| Bank | Widget it drives | What it is |
+| --- | --- | --- |
+| `tile-walk-s05-b0-3x` | Figure Overlay (test) | plan A tile: 5° (Steady), young body, 3x |
+| `tile-walk-s18-b4c-3x` | Figure Overlay (test) | plan A tile: 18° (Recover), oldest body with the cane key, 3x |
+| `tile-walk-s05-b0-2x` | Figure Overlay (test) | plan A tile at 2x (for a 2x iPhone, or to compare softness) |
+| `stack-walk-s05-b0-340` | Running Person | plan B stack: 5°, young body, clear sky, 340 px |
+| `stack-walk-s18-b4c-255` | Running Person | plan B stack: 18°, oldest body, clear sky, 255 px |
+
+  A tile bank also replaces Figure Overlay's backdrop (the picture at the bank's slope) and the tile's place
+  (`Shared/FigureOverlayTile+Bank.swift`, `Tools/watercolor/overlay-tile.json` for `analyze_recording.py --overlay`);
+  `use_bank.sh legacy` restores both widgets.
+- `Banks/widget-bake-manifest.json` describes the whole catalog (102 banks: scene keys, fonts, bytes, decoded memory, tile
+  placement, the positions where the tile stays inside the widget); `Evidence/widget-bake/` holds the checks' report, the lane
+  simulation, the reproducibility comparison, the bake's tests and timings.
+- Rebuild everything (Linux or a Mac; a Swift toolchain, and Python 3 for a scratch virtual environment the script makes):
+
+```sh
+tools/widget-bake/bake.sh             # about 4 minutes on 4 cores after the probe's first build (about 1.5 minutes)
+tools/widget-bake/bake.sh --install   # the same, then the banks above, the manifest and the evidence into this folder
+```
+
+  Outputs go to `$TMPDIR/longroad-widget-bake` (outside the repository); only `--install` writes here and to
+  `docs/specs/ui-mocks/widget/bake/`. Re-run it whenever the rig, the clips or the painted parts change: the manifest's
+  `inputs` digests say what a bank was made from.
+
 ## Device checks to record
 
 | Check | What to look for |

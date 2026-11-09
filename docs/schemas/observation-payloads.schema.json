@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:longroad:schema:observation-payloads:5",
+  "title": "Longroad observation payloads",
+  "description": "The JSON inside each raw observation's payload (`RawObservation.payload`; in a backup, the base64 member observations[].payload of docs/schemas/backup-envelope.schema.json): one WHOOP or Apple record, of the VitalsCore type its kind names, exactly as the store keeps it. Which definition applies is the observation's kind: cycle, sleep, recovery, workout, whoopWorkout, appleDaily or appleNight (the definitions of the same names below). Written by `VitalsStore` with a plain Foundation JSONEncoder: **dates are seconds since 2001-01-01T00:00:00Z** (Foundation's default `.deferredToDate`, not the envelope's 1970 epoch), no sorted keys (member order is unspecified), and a non-finite double cannot be written (the encoder throws, so the record is never stored). Optional members are absent when nil, never null. Read with a plain JSONDecoder, which ignores members it does not know; every member added after the first records is optional, which is what lets every stored record and every backup decode. Objects are closed (`additionalProperties: false`): this schema describes what this version writes and has written, so a member renamed, dropped or added without a decision fails a test (docs/schemas/README.md, 'Changing a format'). The $id's version is the backup envelope's schemaVersion these payloads travel in.",
+  "anyOf": [
+    { "$ref": "#/$defs/cycle" },
+    { "$ref": "#/$defs/sleep" },
+    { "$ref": "#/$defs/recovery" },
+    { "$ref": "#/$defs/workout" },
+    { "$ref": "#/$defs/whoopWorkout" },
+    { "$ref": "#/$defs/appleDaily" },
+    { "$ref": "#/$defs/appleNight" }
+  ],
+  "$defs": {
+    "timestamp": {
+      "description": "An instant as a JSON number of seconds since 2001-01-01T00:00:00Z (UTC), Foundation's reference date, with a fraction when the instant has one. Add 978307200 for seconds since 1970. No time zone travels with it; the record's timezoneOffset gives the local time.",
+      "type": "number"
+    },
+    "timezoneOffset": {
+      "description": "The local time's offset from UTC, in seconds (east positive: +08:00 is 28800), as the source recorded it for the record's start.",
+      "type": "number"
+    },
+    "scoreState": {
+      "description": "`ScoreState`, WHOOP's scoring state, shared by cycles, sleeps, recoveries and workouts: SCORED (the score is there and may feed the engine), PENDING_SCORE (WHOOP is still scoring), UNSCORABLE (not enough data). Records assembled from an Apple Watch night carry SCORED or PENDING_SCORE.",
+      "enum": ["SCORED", "PENDING_SCORE", "UNSCORABLE"]
+    },
+    "zoneDurations": {
+      "description": "Time in heart-rate zones 0 to 5, in seconds, the index being the zone: six items, or none when the workout has no zones (not scored).",
+      "type": "array",
+      "items": { "description": "Seconds in the zone of this index.", "type": "number", "minimum": 0 },
+      "maxItems": 6
+    },
+    "cycle": {
+      "description": "`CycleRecord` (kind cycle): one physiological cycle, from one main sleep's onset to the next one's, not a calendar day: a WHOOP cycle from the WHOOP API v2 `cycle` resource, or the cycle `AppleNightAssembler` builds from an Apple Watch night (cycleID aw-<night anchor day>, no strain, SCORED, updatedAt the later of the two nights' read times once it closes). externalID is the cycleID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycleID", "start", "timezoneOffset", "scoreState", "updatedAt"],
+      "properties": {
+        "cycleID": { "description": "WHOOP's cycle id, as text, or aw-<night anchor day> for an Apple Watch night.", "type": "string" },
+        "start": { "description": "The cycle's start, the main sleep's onset.", "$ref": "#/$defs/timestamp" },
+        "end": { "description": "The cycle's end, the next main sleep's onset; absent while the person is still in this cycle.", "$ref": "#/$defs/timestamp" },
+        "timezoneOffset": { "description": "The offset at the cycle's start.", "$ref": "#/$defs/timezoneOffset" },
+        "strain": { "description": "WHOOP's day strain over the cycle, 0 to 21 (WHOOP's unitless scale); absent when not scored and for an Apple Watch night.", "type": "number" },
+        "scoreState": { "description": "The cycle's scoring state.", "$ref": "#/$defs/scoreState" },
+        "updatedAt": { "description": "The record's version stamp (WHOOP's updated_at, or the Apple night's read time); a later one replaces the stored record.", "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "sleep": {
+      "description": "`SleepRecord` (kind sleep): one sleep, a main sleep or a nap, from the WHOOP API v2 `sleep` resource or assembled from an Apple Watch night (sleepID aw-<anchor day>-main, or aw-<anchor day>-nap-<start in whole seconds since 1970> for a nap; no sleep need; the stages from the night's sessions). Every duration is in seconds and covers the sleep from start to end. externalID is the sleepID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sleepID", "start", "end", "timezoneOffset", "isNap", "scoreState", "updatedAt"],
+      "properties": {
+        "sleepID": { "description": "WHOOP's sleep id (a UUID string in v2), or the Apple night's id (see above).", "type": "string" },
+        "start": { "description": "When the sleep started.", "$ref": "#/$defs/timestamp" },
+        "end": { "description": "When the sleep ended.", "$ref": "#/$defs/timestamp" },
+        "timezoneOffset": { "description": "The offset when the sleep was recorded.", "$ref": "#/$defs/timezoneOffset" },
+        "isNap": { "description": "True for a nap, false for a main sleep.", "type": "boolean" },
+        "scoreState": { "description": "The sleep's scoring state.", "$ref": "#/$defs/scoreState" },
+        "totalSleepTime": { "description": "Total time asleep (light, slow-wave and REM, awake time excluded), in seconds; absent when not scored.", "type": "number" },
+        "remTime": { "description": "Total REM sleep, in seconds; absent when not scored, and for an Apple Watch sleep without stages.", "type": "number" },
+        "slowWaveTime": { "description": "Total slow-wave (deep) sleep, in seconds; absent when not scored, and for an Apple Watch sleep without stages.", "type": "number" },
+        "awakeTime": { "description": "Total time awake between start and end, in seconds; absent when not scored.", "type": "number" },
+        "respiratoryRate": { "description": "Respiratory rate over the sleep, breaths per minute; absent when not scored (and for an Apple Watch nap).", "type": "number" },
+        "sleepNeeded": { "description": "WHOOP's individual sleep need for the night (baseline, sleep debt, the previous day's strain and naps), in seconds; absent when not scored and for an Apple Watch sleep.", "type": "number" },
+        "updatedAt": { "description": "The version stamp (WHOOP's updated_at, or the Apple night's read time).", "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "recovery": {
+      "description": "`RecoveryRecord` (kind recovery): one night's physiology, from the WHOOP API v2 `recovery` resource (computed from the cycle's first sleep; WHOOP's recovery score itself is not kept) or assembled from an Apple Watch night (its sleeping RHR, RMSSD, SpO2 and wrist temperature, and SDNN for a Watch that writes no RMSSD). externalID is the cycleID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycleID", "sleepID", "scoreState", "userCalibrating", "updatedAt"],
+      "properties": {
+        "cycleID": { "description": "The cycle the recovery belongs to.", "type": "string" },
+        "sleepID": { "description": "The sleep it was computed from.", "type": "string" },
+        "scoreState": { "description": "The recovery's scoring state.", "$ref": "#/$defs/scoreState" },
+        "userCalibrating": { "description": "True while the source still calibrates: WHOOP's first four recoveries (population norms), or an Apple Watch's first scored nights since its last change.", "type": "boolean" },
+        "restingHeartRate": { "description": "Resting heart rate during the sleep, beats per minute: WHOOP's (weighted towards the last slow-wave period), or the Apple night's sleepRHR; absent when not scored.", "type": "number" },
+        "hrvRMSSD": { "description": "Heart rate variability during the sleep, RMSSD in milliseconds (WHOOP's, or the median of the Apple night's samples); absent when not scored or not measured.", "type": "number" },
+        "spo2Percentage": { "description": "Blood oxygen saturation during the sleep, percent (0 to 100); absent when not measured.", "type": "number" },
+        "skinTempCelsius": { "description": "Skin temperature during the sleep (WHOOP) or sleeping wrist temperature (Apple Watch), absolute degrees Celsius, not a deviation from a baseline; absent when not measured.", "type": "number" },
+        "updatedAt": { "description": "The version stamp (WHOOP's updated_at, or the Apple night's read time).", "$ref": "#/$defs/timestamp" },
+        "hrvSDNN": { "description": "The night's SDNN median in milliseconds, only for a scored night of an Apple Watch that never wrote RMSSD and with enough SDNN samples (phase 7 lane I T38); it feeds only the slope's band. Absent for WHOOP and for Watches that write RMSSD, so their records keep their bytes.", "type": "number" }
+      }
+    },
+    "workout": {
+      "description": "`WorkoutRecord` (kind workout): a workout in the source-neutral form. No build has stored one (Apple workouts are queried from HealthKit when needed and WHOOP workouts are stored as whoopWorkout); the kind is kept so that a backup carrying it still imports, and this definition says what such a payload would hold. Durations in seconds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workoutID", "start", "end", "zoneDurations", "source"],
+      "properties": {
+        "workoutID": { "description": "The workout's id, prefixed with its source (whoop:<id> or apple:<uuid>).", "type": "string" },
+        "start": { "description": "When the workout started.", "$ref": "#/$defs/timestamp" },
+        "end": { "description": "When it ended.", "$ref": "#/$defs/timestamp" },
+        "sport": { "description": "The sport's name; absent when unknown.", "type": "string" },
+        "strain": { "description": "WHOOP's workout strain, 0 to 21; absent for Apple workouts.", "type": "number" },
+        "zoneDurations": { "description": "Time in each heart-rate zone.", "$ref": "#/$defs/zoneDurations" },
+        "source": { "description": "`WorkoutSource`: whoop or appleWatch.", "enum": ["whoop", "appleWatch"] },
+        "activityKind": {
+          "description": "`WorkoutActivityKind`, the activity class looked up from HealthKit's activity type: ambulatory (walking, running, hiking, stairs), nonAmbulatory (cycling, swimming, rowing and other endurance work without steps), wheelchair, lowIntensity (yoga, stretching), other. Absent for WHOOP workouts.",
+          "enum": ["ambulatory", "nonAmbulatory", "wheelchair", "lowIntensity", "other"]
+        },
+        "averageMETs": { "description": "HealthKit's average METs over the workout, kcal/(kg·h); absent when the watch did not write it.", "type": "number" },
+        "weatherTemperatureCelsius": { "description": "The weather temperature HealthKit recorded with an outdoor workout, degrees Celsius; absent indoors.", "type": "number" },
+        "activeEnergyKilocalories": { "description": "Active energy burned over the workout, total in kilocalories; absent when unreadable.", "type": "number" }
+      }
+    },
+    "whoopWorkout": {
+      "description": "`WhoopWorkoutRecord` (kind whoopWorkout): one WHOOP workout from the WHOOP API v2 activity/workout resource (scope read:workout), kept as WHOOP sent it. Its score members are absent unless SCORED. externalID is the workoutID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workoutID", "start", "end", "timezoneOffset", "scoreState", "zoneDurations", "updatedAt"],
+      "properties": {
+        "workoutID": { "description": "WHOOP's workout id (a UUID string in v2), without a prefix.", "type": "string" },
+        "start": { "description": "When the workout started.", "$ref": "#/$defs/timestamp" },
+        "end": { "description": "When it ended.", "$ref": "#/$defs/timestamp" },
+        "timezoneOffset": { "description": "WHOOP's timezone_offset for the workout (0 when WHOOP sent none).", "$ref": "#/$defs/timezoneOffset" },
+        "sportName": { "description": "WHOOP's sport_name, lower-case English (for example running); absent when missing.", "type": "string" },
+        "sportID": { "description": "WHOOP's legacy sport_id; kept for reference only; absent when missing.", "type": "integer" },
+        "scoreState": { "description": "The workout's scoring state.", "$ref": "#/$defs/scoreState" },
+        "strain": { "description": "The workout's strain, 0 to 21.", "type": "number" },
+        "averageHeartRate": { "description": "Mean heart rate over the workout, beats per minute.", "type": "number" },
+        "maxHeartRate": { "description": "Maximum heart rate over the workout, beats per minute.", "type": "number" },
+        "kilojoule": { "description": "Energy expended over the workout, total in kilojoules.", "type": "number" },
+        "percentRecorded": { "description": "The share of the workout with heart-rate data, percent (0 to 100).", "type": "number" },
+        "distanceMeter": { "description": "Distance covered, metres (GPS sports only).", "type": "number" },
+        "altitudeGainMeter": { "description": "Cumulative ascent, metres (GPS sports only).", "type": "number" },
+        "altitudeChangeMeter": { "description": "Net altitude change from start to end, metres (GPS sports only).", "type": "number" },
+        "zoneDurations": { "description": "Time in each heart-rate zone; empty when not scored.", "$ref": "#/$defs/zoneDurations" },
+        "updatedAt": { "description": "WHOOP's updated_at: the version stamp.", "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "appleDaily": {
+      "description": "`AppleDailyRecord` (kind appleDaily): the Apple daytime aggregate of one cycle, over the window [windowStart, windowEnd): from the main sleep's end to the cycle's end, at most 18 hours. Each quantity is missing on its own (absent, never 0 in its place, never filled in). restingHeartRate (phase 4) and the members after it (phase 7 on) are absent in records stored before. externalID is the cycleID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycleID", "windowStart", "windowEnd", "fetchedAt"],
+      "properties": {
+        "cycleID": { "description": "The cycle whose daytime this is (a WHOOP cycle id, or aw-<night anchor day> for an Apple Watch night).", "type": "string" },
+        "windowStart": { "description": "The window's start, the main sleep's end.", "$ref": "#/$defs/timestamp" },
+        "windowEnd": { "description": "The window's end (exclusive).", "$ref": "#/$defs/timestamp" },
+        "steps": { "description": "Steps over the window, total (Apple Watch and iPhone, as HealthKit merges them).", "type": "number" },
+        "walkingSpeed": { "description": "Walking speed over the window, mean in metres per second (iPhone only).", "type": "number" },
+        "vo2Max": { "description": "The latest Apple Watch VO2 max estimate of the window's first local day, mL/kg/min; absent when that day has no new estimate.", "type": "number" },
+        "standHours": { "description": "Stand time over the window, total in hours (HealthKit's minutes / 60, continuous).", "type": "number" },
+        "heartSampleCount": { "description": "The 5-minute buckets of the window holding Apple Watch heart rate (a wear-time proxy: 120 buckets are 10 hours), a count; 0 = read but none, absent = no Apple Watch source.", "type": "integer", "minimum": 0 },
+        "fetchedAt": { "description": "When the aggregate was read from HealthKit: its only time stamp (HealthKit has no updated_at; a re-read with the same measurements keeps the stored record).", "$ref": "#/$defs/timestamp" },
+        "restingHeartRate": { "description": "Apple Watch daytime resting heart rate of the window's first local day, final value, beats per minute; absent before 04:00 the next day, when Apple may still replace the estimate. Used only for a cross-source check.", "type": "number" },
+        "zeroStepHeartRate": { "description": "Median over the window's zero-step 5-minute buckets of their Apple Watch heart rate, beats per minute; absent below 24 such buckets (2 hours).", "type": "number" },
+        "zeroStepBucketCount": { "description": "The zero-step buckets counted (also below 24), a count; absent when unreadable.", "type": "integer", "minimum": 0 },
+        "walkingHeartRateAverage": { "description": "Mean of the window's Apple Watch walking heart rate average samples, beats per minute.", "type": "number" },
+        "heartRateRecovery": { "description": "Mean of the window's Apple Watch one-minute heart rate recovery samples, beats per minute.", "type": "number" },
+        "pushCount": { "description": "Wheelchair pushes over the window, total (Apple Watch in wheelchair mode).", "type": "number" },
+        "maxWorkoutTemperatureCelsius": { "description": "The highest weather temperature of the window's Apple workouts (by start), degrees Celsius; absent without such a workout.", "type": "number" },
+        "daytimeLoad": { "description": "Apple Watch active energy over the window, total in kilocalories (the strain slot of an Apple night's cycle).", "type": "number" },
+        "daytimeRMSSD": { "description": "Median of the window's Apple Watch RMSSD samples, milliseconds (recorded only); absent without the type or samples.", "type": "number" },
+        "daytimeRMSSDSampleCount": { "description": "The samples behind daytimeRMSSD, a count (0 when the type exists but the window has none).", "type": "integer", "minimum": 0 }
+      }
+    },
+    "sleepSession": {
+      "description": "`SleepSession`: one continuous Apple Watch sleep, the asleep stage samples joined across short gaps. Durations in seconds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "timezoneOffset", "asleepTime", "awakeTime", "anchorDay"],
+      "properties": {
+        "start": { "description": "The first asleep sample's start (sleep onset).", "$ref": "#/$defs/timestamp" },
+        "end": { "description": "The latest asleep sample's end (waking).", "$ref": "#/$defs/timestamp" },
+        "timezoneOffset": { "description": "The first asleep sample's offset; the night's anchor day and the cycle's time zone follow it.", "$ref": "#/$defs/timezoneOffset" },
+        "asleepTime": { "description": "Time asleep, the union of the four asleep stages (overlaps counted once, awake excluded), in seconds.", "type": "number", "minimum": 0 },
+        "remTime": { "description": "The union of REM samples, in seconds; absent (not 0) when the session has no staged samples.", "type": "number", "minimum": 0 },
+        "deepTime": { "description": "The union of deep samples, in seconds; absent when the session has no staged samples.", "type": "number", "minimum": 0 },
+        "awakeTime": { "description": "The union of awake samples within [start, end], in seconds.", "type": "number", "minimum": 0 },
+        "anchorDay": { "description": "The night's anchor day, yyyy-MM-dd: the local day of start − 12 h at timezoneOffset.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      }
+    },
+    "heartRateCoverage": {
+      "description": "`AppleNightQuality.HeartRateCoverage`: the share of the main sleep, of its first half and of its second half inside 5-minute buckets that hold Apple Watch heart rate, each 0 to 1, rounded to four decimals.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["whole", "firstHalf", "secondHalf"],
+      "properties": {
+        "whole": { "description": "Share of the whole main sleep, 0 to 1.", "type": "number", "minimum": 0, "maximum": 1 },
+        "firstHalf": { "description": "Share from the main sleep's start to its midpoint, 0 to 1.", "type": "number", "minimum": 0, "maximum": 1 },
+        "secondHalf": { "description": "Share from the midpoint to the main sleep's end, 0 to 1.", "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "asleepRMSSD": {
+      "description": "`AppleNightQuality.AsleepRMSSD` (DQ-1, 2 November 2026; a shadow input): the night's RMSSD restricted to samples whose midpoint lies in an asleep stage of the main sleep.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sampleCount"],
+      "properties": {
+        "median": { "description": "Median of the counted samples, milliseconds; absent when none has a finite positive value.", "type": "number" },
+        "sampleCount": { "description": "The samples counted, a count.", "type": "integer", "minimum": 0 }
+      }
+    },
+    "nightQuality": {
+      "description": "`AppleNightQuality` (HK-4, 1 November 2026): how well the night was recorded. Recorded only; nothing that makes output reads it. Every member is optional; absent members were not known at the read.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "watchOSVersion": { "description": "The watchOS version, major.minor.patch, most common among the main sleep's asleep samples written by the night's Watch; absent when no sample carries one.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "heartRateCoverage": { "description": "Heart rate across the main sleep; absent when the read had no Apple Watch heart-rate source to ask.", "$ref": "#/$defs/heartRateCoverage" },
+        "asleepRMSSD": { "description": "RMSSD over asleep stages; absent when the night has no RMSSD sample, and in nights read before DQ-1.", "$ref": "#/$defs/asleepRMSSD" }
+      }
+    },
+    "appleNight": {
+      "description": "`AppleNightRecord` (kind appleNight, phase 7 lane I): one Apple Watch night, the main sleep and its naps with the night's physiology over the main sleep. `AppleNightAssembler` turns it into a cycle, sleep and recovery of WHOOP's shape when the engine runs; those are not stored. externalID is the cycleID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycleID", "main", "naps", "heartBucketCount", "rmssdSampleCount", "sdnnSampleCount", "isSyncedAfterWake", "fetchedAt"],
+      "properties": {
+        "cycleID": { "description": "aw-<night anchor day> (the main sleep's anchorDay).", "type": "string", "pattern": "^aw-[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "main": { "description": "The main sleep.", "$ref": "#/$defs/sleepSession" },
+        "naps": { "description": "The naps that belong to this night's cycle, by start, oldest first.", "type": "array", "items": { "$ref": "#/$defs/sleepSession" } },
+        "sleepRHR": { "description": "Sleeping resting heart rate over the main sleep, beats per minute (`AppleNightPhysiology.sleepRestingHeartRate`, a low quantile of the 5-minute bucket means); absent with too few buckets.", "type": "number" },
+        "heartBucketCount": { "description": "The 5-minute buckets of the main sleep holding Apple Watch heart rate, a count.", "type": "integer", "minimum": 0 },
+        "hrvRMSSD": { "description": "Median of the main sleep's RMSSD samples, milliseconds; absent when the system has no RMSSD type or the Watch does not write it.", "type": "number" },
+        "rmssdSampleCount": { "description": "The RMSSD samples in the main sleep, a count.", "type": "integer", "minimum": 0 },
+        "hrvSDNN": { "description": "Median of the main sleep's SDNN samples, milliseconds (a different construct, never fed into ln RMSSD); absent without samples.", "type": "number" },
+        "sdnnSampleCount": { "description": "The SDNN samples in the main sleep, a count.", "type": "integer", "minimum": 0 },
+        "respiratoryRate": { "description": "Respiratory rate over the main sleep, breaths per minute; absent without samples.", "type": "number" },
+        "wristTemperatureCelsius": { "description": "Apple's sleeping wrist temperature for the night, absolute degrees Celsius; absent without a sample.", "type": "number" },
+        "spo2Percentage": { "description": "Blood oxygen over the main sleep, percent (0 to 100); absent without samples.", "type": "number" },
+        "watchProductType": { "description": "The product type of the Watch that wrote the main sleep's heart rate (HKSourceRevision.productType, for example Watch7,1); used to detect a new Watch.", "type": "string" },
+        "isSyncedAfterWake": { "description": "Whether the Watch had synced heart rate from after the main sleep's end when the night was read (false: the night is still PENDING).", "type": "boolean" },
+        "fetchedAt": { "description": "When the night was read: its version stamp (a re-read with the same measurements keeps the stored night).", "$ref": "#/$defs/timestamp" },
+        "quality": { "description": "How well the night was recorded (HK-4); absent in nights stored before 1 November 2026 and in nights built without a HealthKit read.", "$ref": "#/$defs/nightQuality" }
+      }
+    }
+  }
+}

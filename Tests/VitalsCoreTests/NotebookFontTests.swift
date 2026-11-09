@@ -21,13 +21,22 @@ import Testing
 ///
 /// 许可：`OFL-AlegreyaSans.txt`、`OFL-AlegreyaSansSC.txt`、`OFL-ReenieBeanie.txt` 是 google/fonts 各字族目录的 `OFL.txt`，
 /// `OFL-RedditMono.txt` 是 redditsans 同一提交的 `OFL.txt`（与 google/fonts 的 redditmono 那份逐字节相同）；都原样随包、不改一字。
+///
+/// Two folders since 8 November 2026 (UI review U12): `Shared/Fonts/` goes into both targets, `App/Fonts/` into the app alone (the
+/// italic and the pencil hand, `NotebookFont.Face.isAppOnly`, which no widget view draws: 418 KB the extension no longer carries).
 @Suite("资产：Field Notebook 随包字体（PostScript 名、注册、许可）")
 struct NotebookFontTests {
 
+    /// Both targets' fonts (`Shared/` goes into the app and the widget extension).
     static let fontsFolder = "Shared/Fonts"
+    /// The app's alone (`App/` goes into the app only).
+    static let appFontsFolder = "App/Fonts"
     static let fontSource = "Shared/Notebook/NotebookFont.swift"
-    static let infoPlists = ["App/Info.plist", "Widget/Info.plist"]
+    static let appPlist = "App/Info.plist"
+    static let widgetPlist = "Widget/Info.plist"
     static let licenseSentence = "SIL Open Font License, Version 1.1"
+    /// The PostScript names of the app-only faces (`NotebookFont.Face.isAppOnly`).
+    static let appOnlyFaces: Set<String> = ["AlegreyaSans-Italic", "ReenieBeanie"]
 
     /// 钉住的上游文件：文件名 → （字节数，name ID 5 的版本号开头）。换版本要同时改这里与上面的来源表。
     static let pinned: [String: (bytes: Int, version: String)] = [
@@ -101,17 +110,34 @@ struct NotebookFontTests {
         RepositorySources.root.appendingPathComponent(path)
     }
 
-    /// `Shared/Fonts/` 的文件（隐藏文件除外：Mac 的 Finder 会留下 `.DS_Store`，它被 .gitignore 挡在仓库外）。
-    static func folderEntries() throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: url(fontsFolder).path).filter { !$0.hasPrefix(".") }.sorted()
+    /// A font folder's files（隐藏文件除外：Mac 的 Finder 会留下 `.DS_Store`，它被 .gitignore 挡在仓库外）。
+    static func folderEntries(_ folder: String = fontsFolder) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url(folder).path).filter { !$0.hasPrefix(".") }.sorted()
     }
 
-    static func fontFiles() throws -> [String] {
-        try folderEntries().filter { $0.hasSuffix(".ttf") }
+    static func fontFiles(_ folder: String = fontsFolder) throws -> [String] {
+        try folderEntries(folder).filter { $0.hasSuffix(".ttf") }
+    }
+
+    /// Every bundled font file, the app's alone included.
+    static func allFontFiles() throws -> [String] {
+        try (fontFiles() + fontFiles(appFontsFolder)).sorted()
+    }
+
+    /// The folder a font file is in.
+    static func folder(of file: String) throws -> String {
+        try fontFiles(appFontsFolder).contains(file) ? appFontsFolder : fontsFolder
     }
 
     static func font(_ file: String) throws -> TrueTypeFont {
-        TrueTypeFont(bytes: [UInt8](try Data(contentsOf: url("\(fontsFolder)/\(file)"))))
+        TrueTypeFont(bytes: [UInt8](try Data(contentsOf: url("\(try folder(of: file))/\(file)"))))
+    }
+
+    /// A target's `UIAppFonts`.
+    static func registeredFonts(_ plist: String) throws -> [String] {
+        let data = try Data(contentsOf: url(plist))
+        let dictionary = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        return dictionary["UIAppFonts"] as? [String] ?? []
     }
 
     /// `NotebookFont.Face` 的 rawValue（PostScript 名）。
@@ -129,12 +155,15 @@ struct NotebookFontTests {
         return names
     }
 
-    @Test("Shared/Fonts 只有钉住的上游 TTF 与 OFL-*.txt：字节数与版本号对得上、可安装嵌入、文件名就是 PostScript 名")
+    @Test("Shared/Fonts and App/Fonts 只有钉住的上游 TTF 与 OFL-*.txt：字节数与版本号对得上、可安装嵌入、文件名就是 PostScript 名; App/Fonts holds the app-only faces")
     func bundledFontsArePinnedUpstreamFiles() throws {
-        let entries = try Self.folderEntries()
-        let stray = entries.filter { !$0.hasSuffix(".ttf") && !($0.hasPrefix("OFL-") && $0.hasSuffix(".txt")) }
-        #expect(stray.isEmpty, "Shared/ 下的文件都会进两个包：\(stray)")
-        let files = try Self.fontFiles()
+        for folder in [Self.fontsFolder, Self.appFontsFolder] {
+            let stray = try Self.folderEntries(folder).filter { !$0.hasSuffix(".ttf") && !($0.hasPrefix("OFL-") && $0.hasSuffix(".txt")) }
+            #expect(stray.isEmpty, "\(folder)：\(stray)")
+        }
+        #expect(Set(try Self.fontFiles(Self.appFontsFolder)) == Set(Self.appOnlyFaces.map { $0 + ".ttf" }), "App/Fonts: the app-only faces")
+        let files = try Self.allFontFiles()
+        #expect(Set(files).count == files.count, "a font in both folders: \(files)")
         #expect(Set(files) == Set(Self.pinned.keys), "字体文件：\(files)")
         for file in files {
             let font = try Self.font(file)
@@ -151,32 +180,58 @@ struct NotebookFontTests {
         let faces = try Self.faceNames()
         #expect(!faces.isEmpty, "\(Self.fontSource) 里没解析出 Face")
         #expect(Set(faces).count == faces.count, "Face 重名：\(faces)")
-        let postScriptNames = try Self.fontFiles().compactMap { try Self.font($0).name(6) }
+        let postScriptNames = try Self.allFontFiles().compactMap { try Self.font($0).name(6) }
         #expect(Set(faces) == Set(postScriptNames), "Face：\(faces.sorted())；TTF：\(postScriptNames.sorted())")
     }
 
-    @Test("App 与 Widget 的 Info.plist 都在 UIAppFonts 里列出全部字体（文件名，资源平铺在包根）")
-    func bothTargetsRegisterEveryFont() throws {
-        let files = try Self.fontFiles()
-        #expect(!files.isEmpty)
-        for plist in Self.infoPlists {
-            let data = try Data(contentsOf: Self.url(plist))
-            let dictionary = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-            let registered = dictionary["UIAppFonts"] as? [String] ?? []
+    @Test("The app's Info.plist lists every font, the widget's those of Shared/Fonts（文件名，资源平铺在包根）")
+    func eachTargetRegistersItsFonts() throws {
+        let expected: [String: [String]] = [
+            Self.appPlist: try Self.allFontFiles(),
+            Self.widgetPlist: try Self.fontFiles(),
+        ]
+        for (plist, files) in expected {
+            #expect(!files.isEmpty)
+            let registered = try Self.registeredFonts(plist)
             #expect(registered.count == Set(registered).count, "\(plist)：UIAppFonts 有重复")
-            #expect(Set(registered) == Set(files), "\(plist)：UIAppFonts \(registered.sorted())，Shared/Fonts \(files)")
+            #expect(Set(registered) == Set(files), "\(plist)：UIAppFonts \(registered.sorted())，expected \(files.sorted())")
+        }
+    }
+
+    @Test("NotebookFont.Face.isAppOnly names the faces in App/Fonts, and no widget or shared code reads an app-only role")
+    func appOnlyFacesStayInTheApp() throws {
+        let source = try String(contentsOf: Self.url(Self.fontSource), encoding: .utf8)
+        #expect(source.contains("case .textItalic, .hand: true"), "isAppOnly: the italic and the hand")
+        let appOnlyRoles = [
+            "NotebookFont.epigraph", "NotebookFont.agreement", "NotebookFont.pencilNote", "NotebookFont.chartNote",
+            ".notebookText(.pencilNote", ".notebookText(.chartNote", ".notebookFont(.pencilNote", ".notebookFont(.chartNote",
+            "(.textItalic,", "(.hand,",
+        ]
+        let definitions: Set<String> = [Self.fontSource, "Shared/Notebook/NotebookTextStyle.swift"]
+        for file in try RepositorySources.swiftFiles(in: ["Shared", "Widget"]) where !definitions.contains(file.path) {
+            for role in appOnlyRoles {
+                #expect(!file.source.contains(role), "\(file.path) reads \(role), whose face the widget extension does not bundle")
+            }
         }
     }
 
     @Test("每个字族的 OFL 许可全文随包、文件名互不相同；没有多余的许可，App / Shared / Widget 里没有叫 OFL.txt 的文件")
     func everyFamilyShipsItsLicense() throws {
-        let families = Set(try Self.fontFiles().compactMap { try Self.font($0).family })
+        let families = Set(try Self.allFontFiles().compactMap { try Self.font($0).family })
         #expect(families == ["Alegreya Sans", "Alegreya Sans SC", "Reddit Mono", "Reenie Beanie"], "字族：\(families.sorted())")
-        let expected = Set(families.map { "OFL-" + $0.replacingOccurrences(of: " ", with: "") + ".txt" })
-        let licenses = Set(try Self.folderEntries().filter { $0.hasPrefix("OFL-") })
-        #expect(licenses == expected, "许可文件：\(licenses.sorted())，应为 \(expected.sorted())")
-        for license in licenses {
-            let text = try String(contentsOf: Self.url("\(Self.fontsFolder)/\(license)"), encoding: .utf8)
+        func license(_ family: String) -> String { "OFL-" + family.replacingOccurrences(of: " ", with: "") + ".txt" }
+        // Each target carries the licence of every family it bundles: the widget the licences in Shared/Fonts, the app those
+        // and the ones in App/Fonts, none twice.
+        let sharedFamilies = Set(try Self.fontFiles().compactMap { try Self.font($0).family })
+        let sharedLicenses = Set(try Self.folderEntries().filter { $0.hasPrefix("OFL-") })
+        let appLicenses = Set(try Self.folderEntries(Self.appFontsFolder).filter { $0.hasPrefix("OFL-") })
+        #expect(sharedLicenses == Set(sharedFamilies.map(license)), "Shared/Fonts 的许可文件：\(sharedLicenses.sorted())")
+        #expect(sharedLicenses.isDisjoint(with: appLicenses), "a licence in both folders")
+        #expect(sharedLicenses.union(appLicenses) == Set(families.map(license)), "许可文件：\(appLicenses.sorted())")
+        let licenses: [(folder: String, file: String)] = sharedLicenses.map { (Self.fontsFolder, $0) }
+            + appLicenses.map { (Self.appFontsFolder, $0) }
+        for (folder, license) in licenses {
+            let text = try String(contentsOf: Self.url("\(folder)/\(license)"), encoding: .utf8)
             #expect(text.contains(Self.licenseSentence), "\(license) 不是 OFL 1.1 全文")
             #expect(text.count > 4_000, "\(license) 只有 \(text.count) 字，不是全文")
         }

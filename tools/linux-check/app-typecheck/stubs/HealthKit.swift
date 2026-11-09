@@ -11,11 +11,18 @@ open class HKObjectType: NSObject, @unchecked Sendable {
 open class HKSampleType: HKObjectType, @unchecked Sendable {}
 open class HKQuantityType: HKSampleType, @unchecked Sendable {
     public convenience init(_ identifier: HKQuantityTypeIdentifier) { self.init() }
+    open var aggregationStyle: HKQuantityAggregationStyle { .cumulative }
+    open func `is`(compatibleWith unit: HKUnit) -> Bool { true }
+}
+public enum HKQuantityAggregationStyle: Int, @unchecked Sendable {
+    case cumulative = 0, discreteArithmetic = 1, discreteTemporallyWeighted = 2, discreteEquivalentContinuousLevel = 3
 }
 open class HKCategoryType: HKSampleType, @unchecked Sendable {
     public convenience init(_ identifier: HKCategoryTypeIdentifier) { self.init() }
 }
-open class HKCharacteristicType: HKObjectType, @unchecked Sendable {}
+open class HKCharacteristicType: HKObjectType, @unchecked Sendable {
+    public convenience init(_ identifier: HKCharacteristicTypeIdentifier) { self.init() }
+}
 open class HKWorkoutType: HKSampleType, @unchecked Sendable {}
 
 public struct HKQuantityTypeIdentifier: Hashable, RawRepresentable, Sendable {
@@ -33,6 +40,38 @@ public struct HKCharacteristicTypeIdentifier: Hashable, RawRepresentable, Sendab
     public init(rawValue: String) { self.rawValue = rawValue }
     public init(_ rawValue: String) { self.rawValue = rawValue }
 }
+// The identifiers the repository names (the bodies and tests read them; build-tests.sh), with the SDK's raw values.
+extension HKQuantityTypeIdentifier {
+    public static let activeEnergyBurned = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierActiveEnergyBurned")
+    public static let appleSleepingWristTemperature = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierAppleSleepingWristTemperature")
+    public static let appleStandTime = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierAppleStandTime")
+    public static let bloodPressureSystolic = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierBloodPressureSystolic")
+    public static let bloodPressureDiastolic = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierBloodPressureDiastolic")
+    public static let heartRate = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierHeartRate")
+    public static let heartRateRecoveryOneMinute = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierHeartRateRecoveryOneMinute")
+    public static let heartRateVariabilitySDNN = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierHeartRateVariabilitySDNN")
+    public static let oxygenSaturation = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierOxygenSaturation")
+    public static let physicalEffort = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierPhysicalEffort")
+    public static let pushCount = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierPushCount")
+    public static let respiratoryRate = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierRespiratoryRate")
+    public static let restingHeartRate = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierRestingHeartRate")
+    public static let stepCount = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierStepCount")
+    public static let vo2Max = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierVO2Max")
+    public static let walkingHeartRateAverage = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierWalkingHeartRateAverage")
+    public static let walkingSpeed = HKQuantityTypeIdentifier("HKQuantityTypeIdentifierWalkingSpeed")
+}
+extension HKCategoryTypeIdentifier {
+    public static let contraceptive = HKCategoryTypeIdentifier("HKCategoryTypeIdentifierContraceptive")
+    public static let lactation = HKCategoryTypeIdentifier("HKCategoryTypeIdentifierLactation")
+    public static let menstrualFlow = HKCategoryTypeIdentifier("HKCategoryTypeIdentifierMenstrualFlow")
+    public static let pregnancy = HKCategoryTypeIdentifier("HKCategoryTypeIdentifierPregnancy")
+    public static let sleepAnalysis = HKCategoryTypeIdentifier("HKCategoryTypeIdentifierSleepAnalysis")
+}
+extension HKCharacteristicTypeIdentifier {
+    public static let biologicalSex = HKCharacteristicTypeIdentifier("HKCharacteristicTypeIdentifierBiologicalSex")
+    public static let dateOfBirth = HKCharacteristicTypeIdentifier("HKCharacteristicTypeIdentifierDateOfBirth")
+    public static let wheelchairUse = HKCharacteristicTypeIdentifier("HKCharacteristicTypeIdentifierWheelchairUse")
+}
 
 open class HKObject: NSObject, @unchecked Sendable {
     open var uuid: UUID { UUID() }
@@ -46,6 +85,7 @@ open class HKSample: HKObject, @unchecked Sendable {
     open var sampleType: HKSampleType { fatalError() }
 }
 open class HKQuantitySample: HKSample, @unchecked Sendable {
+    public convenience init(type quantityType: HKQuantityType, quantity: HKQuantity, start startDate: Date, end endDate: Date) { self.init() }
     open var quantity: HKQuantity { fatalError() }
     open var quantityType: HKQuantityType { fatalError() }
 }
@@ -56,6 +96,7 @@ open class HKCategorySample: HKSample, @unchecked Sendable {
 open class HKWorkout: HKSample, @unchecked Sendable {
     open var workoutActivityType: HKWorkoutActivityType { .other }
     open var duration: TimeInterval { 0 }
+    open func statistics(for quantityType: HKQuantityType) -> HKStatistics? { nil }
 }
 open class HKQuantity: NSObject, @unchecked Sendable {
     public init(unit: HKUnit, doubleValue value: Double) {}
@@ -72,6 +113,7 @@ open class HKUnit: NSObject, @unchecked Sendable {
     open class func kilocalorie() -> Self { fatalError() }
     open class func percent() -> Self { fatalError() }
     open class func degreeCelsius() -> Self { fatalError() }
+    open class func degreeFahrenheit() -> Self { fatalError() }
     open class func millimeterOfMercury() -> Self { fatalError() }
     open class func gramUnit(with prefix: HKMetricPrefix) -> Self { fatalError() }
     open class func literUnit(with prefix: HKMetricPrefix) -> Self { fatalError() }
@@ -108,6 +150,7 @@ open class HKQuery: NSObject, @unchecked Sendable {
     open class func predicateForObjects(from sources: Set<HKSource>) -> NSPredicate { NSPredicate(value: true) }
     open class func predicateForObjects(from source: HKSource) -> NSPredicate { NSPredicate(value: true) }
     open class func predicateForObjects(withMetadataKey key: String) -> NSPredicate { NSPredicate(value: true) }
+    open class func predicateForObjects(withMetadataKey key: String, allowedValues: [Any]) -> NSPredicate { NSPredicate(value: true) }
     open class func predicateForWorkouts(with workoutActivityType: HKWorkoutActivityType) -> NSPredicate { NSPredicate(value: true) }
     open class func predicateForCategorySamples(with operatorType: NSComparisonPredicate.Operator, value: Int) -> NSPredicate { NSPredicate(value: true) }
 }
@@ -165,6 +208,7 @@ open class HKHealthStore: NSObject, @unchecked Sendable {
     open func requestAuthorization(toShare typesToShare: Set<HKSampleType>, read typesToRead: Set<HKObjectType>) async throws {}
     open func statusForAuthorizationRequest(toShare typesToShare: Set<HKSampleType>, read typesToRead: Set<HKObjectType>) async throws -> HKAuthorizationRequestStatus { .unknown }
     open func enableBackgroundDelivery(for type: HKObjectType, frequency: HKUpdateFrequency) async throws {}
+    open func disableBackgroundDelivery(for type: HKObjectType) async throws {}
     open func biologicalSex() throws -> HKBiologicalSexObject { fatalError() }
     open func wheelchairUse() throws -> HKWheelchairUseObject { fatalError() }
     open func dateOfBirthComponents() throws -> DateComponents { DateComponents() }

@@ -1,0 +1,1 @@
+{"bodyAgeOptOut":true,"defersAcuteAlertsToWhoop":false,"experimentEnabled":true,"hidesAgeLine":true,"notificationChoice":"deferred","onboardingCompleted":true,"rhythmOverrides":{"care":{"readingMinutes":30,"walkingMinutes":8},"recover":{"readingMinutes":20,"walkingMinutes":10},"steady":{"readingMinutes":45,"walkingMinutes":5}},"selfRatingEnabled":true}

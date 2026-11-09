@@ -23,6 +23,11 @@ extension SceneRenderingConstants {
         /// 裁定值，规格未给：app 屏肢体动画的最短帧间隔 1/30 秒。最快的跑步 1.5 Hz × 1.10 一个周期约 0.6 秒、摊到 18 帧，
         /// 看起来连续；不跟 ProMotion 跑满 120 帧，省电。（2026-09-23）
         public static let minimumFrameInterval: Double = 1.0 / 30
+        /// The shortest interval between two frames under Low Power Mode or when the device is seriously hot (`SceneEnergy`): twice
+        /// Roger's cap's, 15 frames a second. Apple's Energy Efficiency Guide says to lower frame rates whenever possible, and 15 is
+        /// one of the rates a ProMotion iPhone runs at. The motion is a function of time, so only how often it is sampled changes.
+        /// Ruling value; the spec gives none (3 November 2026).
+        public static let reducedFrameInterval: Double = 2 * minimumFrameInterval
         /// app 屏取语义参数的时刻表（`SceneSchedule`）里，快照转换时刻之间每隔多久再取一次（秒）。
         // 裁定值，规格未给：沿用改前 app 屏的两处「每分钟」（Reduce Motion 下的 `TimelineView(.everyMinute)` 与每 60 秒重读快照）：
         // 语义参数只在转换时刻变，每分钟一次只为兜住时刻表之外的时间依赖（会话兜底、没有快照时的会话姿态）。（2026-10-07）

@@ -8,11 +8,17 @@ public struct SyntheticUser: Sendable, Equatable {
     public let nights: [NightPlan]
     /// 全部月经周期（激素避孕为撤退性出血间隔；含回放开始前的一个，保证第 0 夜就有相位）；男性为空。
     public let cycles: [MenstrualCycle]
+    /// The realism variant this person was built for (`RealismModel.apply`, TS-6 preregistration); nil for the production person.
+    /// It carries what `PhysiologyModel` and `AppleReadingModel` read beyond the traits and plans: G5's sleep rule and short
+    /// nights, G1's Apple wear, G2's Apple device-noise tails, the Apple device-noise settings and whether wear is forced around
+    /// injected clusters.
+    public let realism: RealismOverlay?
 
-    public init(traits: UserTraits, nights: [NightPlan], cycles: [MenstrualCycle]) {
+    public init(traits: UserTraits, nights: [NightPlan], cycles: [MenstrualCycle], realism: RealismOverlay? = nil) {
         self.traits = traits
         self.nights = nights
         self.cycles = cycles
+        self.realism = realism
     }
 
     /// 经期第一天的当地日序号（含回放开始前的一次）。

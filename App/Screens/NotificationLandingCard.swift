@@ -22,10 +22,12 @@ import SwiftUI
 ///   (`scene.link.checkIn`, Home's footer link and the same check-in), so the alert offers the one-tap feel check-in. Not on a
 ///   weekly card, and not without `onCheckIn`.
 ///
-/// `onFeedback` 的参数为 true = 有用。
+/// `onFeedback` 的参数：the landing's notification ID (the card's own, so that an answer is recorded against the notification it
+/// was given for, UI review U10) and true = 有用。The caller gives each landing its own card (`.id(landing.notificationID)`), so
+/// an answer never carries over to the next notification's card.
 struct NotificationLandingCard: View {
     let landing: NotificationLanding
-    let onFeedback: (Bool) -> Void
+    let onFeedback: (_ notificationID: String, _ useful: Bool) -> Void
     let onDismiss: () -> Void
     /// Opens the check-in (Home's `HomeActions.checkIn`); nil shows no link.
     var onCheckIn: (() -> Void)? = nil
@@ -160,7 +162,7 @@ struct NotificationLandingCard: View {
     /// 关闭：没答过就收起、不记；答过了就把答案交出去（答过的不丢）。
     private func closeTapped() {
         if let answer {
-            onFeedback(answer)
+            onFeedback(landing.notificationID, answer)
         } else {
             onDismiss()
         }
@@ -170,7 +172,7 @@ struct NotificationLandingCard: View {
     private func commit(_ useful: Bool?) async {
         guard let useful else { return }
         try? await Task.sleep(for: Self.notedHold)
-        onFeedback(useful)
+        onFeedback(landing.notificationID, useful)
     }
 }
 
@@ -184,7 +186,7 @@ private struct NotificationLandingCardPreview: View {
                     notificationID: AppCoreConstants.Notification.weeklyIDPrefix + "351", kind: .weekly, title: "This week’s change",
                     body: "Your sleeping resting heart rate has trended higher over the past 8 weeks. One thing this week: Add one outdoor cardio session"
                 ),
-                onFeedback: { _ in }, onDismiss: {}
+                onFeedback: { _, _ in }, onDismiss: {}
             )
             NotificationLandingCard(
                 landing: NotificationLanding(
@@ -192,7 +194,7 @@ private struct NotificationLandingCardPreview: View {
                     title: "Your nights point to extra strain",
                     body: "Your sleeping resting heart rate has been above your usual range for 3 nights in a row. Your breathing rate was also above your usual range. Take it easy today and rest well."
                 ),
-                onFeedback: { _ in }, onDismiss: {}, onCheckIn: {}
+                onFeedback: { _, _ in }, onDismiss: {}, onCheckIn: {}
             )
         }
         .padding(.horizontal, NotebookMetrics.pieceInset)

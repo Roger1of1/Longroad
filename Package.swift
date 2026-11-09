@@ -41,7 +41,10 @@ let package = Package(
         .target(name: "Storage", dependencies: ["VitalsCore"]),
         // ST-2 (1 November 2026): `Tests/StorageTests/Fixtures/` holds fixture stores and their README. `StoreFixtureTests`
         // reads them by path (`#filePath`); they are neither compiled nor bundled.
-        .testTarget(name: "StorageTests", dependencies: ["Storage"], exclude: ["Fixtures"]),
+        // TS-5 (2 November 2026): TestSupport (the JSON Schema validator and the schema files under docs/schemas/), VitalsCore and
+        // FocusSession (the export schema tests pin the schemas' closed sets to `StatusTier`, `ContextLabel`, `FocusKind` and
+        // `EndReason`). `Schemas/` holds those tests; tools/linux-check runs the Foundation-only ones on Linux.
+        .testTarget(name: "StorageTests", dependencies: ["Storage", "TestSupport", "VitalsCore", "FocusSession"], exclude: ["Fixtures"]),
         // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
         // 阶段 3 Task 12：`HealthKitSource.intradayBuckets` 返回 `SceneEngine.ActivityBucket`，故加 SceneEngine（它只依赖 VitalsCore）。
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine"]),
@@ -108,8 +111,9 @@ let package = Package(
         // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
         // tools/watercolor-art/build_scene_art.py.
         // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
-        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws.
-        .target(name: "FigureRig"),
+        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws. Its resources
+        // are the parts lab's action clips (`FigureActionPlayer`), copied by tools/figure-rig/sync_clips.py.
+        .target(name: "FigureRig", resources: [.process("Resources")]),
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         // FigureRig: SceneRendering draws its `FigurePose` (the figure's parts, `Resources/figure-part-*.png`, written by
         // tools/watercolor-art/build_figure_parts.py). So FigureRig joins the widget's link set through SceneRendering.

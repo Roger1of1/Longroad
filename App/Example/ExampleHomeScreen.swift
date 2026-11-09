@@ -84,7 +84,7 @@ struct ExampleHomeScreen: View {
         )
         return HomePage(
             model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, homeLayout: { date in layout(at: date, of: shown) },
-            refreshInterval: SceneScreenModel.reloadInterval, notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
+            notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
             mentionsWhoop: false, noted: nil, actions: actions, example: chrome
         )
         .modifier(HomePictureCover(hidesPicture: detail != nil))
@@ -158,7 +158,7 @@ private struct ExampleSession {
     /// `day` at its moment today, on the device's civil calendar (as the composition root's), in the app's language.
     init(day: ExampleHome.Day) {
         let calendar: Calendar = CivilCalendar.gregorian(from: .current)
-        let instant: Date = ExampleHome.instant(for: day, on: Date(), calendar: calendar)
+        let instant: Date = ExampleHome.instant(for: day, on: AppClock.now(), calendar: calendar)
         let home = ExampleHome(
             day: day, at: instant, calendar: calendar, language: AppLanguage.current, defaults: ExampleHome.appDefaults()
         )

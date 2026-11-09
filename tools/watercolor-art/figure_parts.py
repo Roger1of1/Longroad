@@ -85,11 +85,22 @@ def legacy_piece(name: str) -> Image.Image:
     return sheet.resize(LEGACY_SIZE, Image.LANCZOS, box=tuple(v * SCALE for v in LEGACY_FRAME))
 
 
-def image_rect(name: str):
-    """Where a part's image lies in its part space (PSD px), as `FigurePartArt.imageRect`: x, y, width, height."""
+def image_rect(name: str, attachment: str | None = None):
+    """Where a part's image lies in its part space (PSD px), as `FigurePartArt.imageRect(_:attachment:)`: x, y, width, height;
+    an attachment's (`<part>@<name>`) image measured from the part's box."""
     box = TABLE["parts"][name]["box"]
-    grid = TABLE["parts"][name]["image"]
+    grid = TABLE["attachments"][attachment]["image"] if attachment else TABLE["parts"][name]["image"]
     return (grid[0] / SCALE - box[0], grid[1] / SCALE - box[1], (grid[2] - grid[0]) / SCALE, (grid[3] - grid[1]) / SCALE)
+
+
+def drawn_attachment(part) -> str | None:
+    """The attachment a pose's part draws (`FigurePartArt.drawnAttachment`): its key when the table has its image, else None
+    for the part's own image. A hidden part ("none") is skipped by the caller."""
+    name = part.get("attachment")
+    if not name or name == "none":
+        return None
+    key = f"{part['part']}@{name}"
+    return key if key in TABLE.get("attachments", {}) else None
 
 
 _IMAGES: dict = {}
@@ -101,14 +112,19 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
     the strip's slice grown by `reach` (L: 4 x 4 supersampled when `antialiased`, else 0 or 255). `pose`: parts back to front,
     each {"part": name, "strips": [[sx, sy, sw, sh, a, b, c, d, tx, ty], ...]} (source rect in part space, map into figure
     space), as tools/figure-rig/app-probe exports them. `origin`: where figure space's origin lands (px); `scale`: px per PSD
-    px; `reach`: px (the app's 0.5 pt). Bicubic sampling of the part image."""
+    px; `reach`: px (the app's 0.5 pt). Bicubic sampling of the part image. A part may carry `attachment` (an action's part
+    swap or blink): "none" is not drawn; a name with an image in the table draws that image (`figure-part-<part>@<name>.png`)."""
     ox, oy = origin
     for part in pose:
         name = part["part"]
-        if name not in _IMAGES:
-            _IMAGES[name] = part_image(name)
-        image = _IMAGES[name]
-        rx, ry, _, _ = image_rect(name)
+        if part.get("attachment") == "none":
+            continue
+        key = drawn_attachment(part)
+        art = key or name
+        if art not in _IMAGES:
+            _IMAGES[art] = part_image(art)
+        image = _IMAGES[art]
+        rx, ry, _, _ = image_rect(name, key)
         count = len(part["strips"])
         for sx, sy, sw, sh, a, b, c, d, tx, ty in part["strips"]:
             det = a * d - b * c
@@ -135,13 +151,26 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
             yield name, count, layer, clip, left, top
 
 
-CREASE_AREA = 0.3   # FigureDrawing.creaseArea
+CREASE_AREA = 0.3   # FigureDrawing.creaseArea, StripPose.creaseArea
+SHOES = ("shoe_near", "shoe_far")
 
 
 def area_scale(strip) -> float:
     """`StripPose.areaScale`: the share of its slice's area the strip's map keeps (negative where it folds the paint over)."""
     a, b, c, d = strip[4:8]
     return a * d - b * c
+
+
+def creases(part) -> bool:
+    """`PartPose.creases`: a shoe in several strips, one squeezed under CREASE_AREA. FigureRig cuts its strips to meet on their
+    own then, and `FigureDrawing` draws them without the seam's reach (4 November 2026, docs/research/2026-11-04-shoe-specks.md)."""
+    strips = part["strips"]
+    return part["part"] in SHOES and len(strips) > 1 and any(area_scale(s) < CREASE_AREA for s in strips)
+
+
+def seam_reach(part, reach: float) -> float:
+    """The seam's reach (px) a part's strips are drawn with: `reach`, or 0 for a creasing shoe (`creases`)."""
+    return 0.0 if creases(part) else reach
 
 
 def joined_layers(strips):
@@ -154,16 +183,18 @@ def joined_layers(strips):
 def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> None:
     """Draws a pose onto an RGBA sheet as `FigureDrawing` does: a part in one strip straight, its clip antialiased; a part in
     several strips in a layer of its own (two where it folds, `joined_layers`), where each strip replaces what lies under its
-    aliased clip (`.copy`), each layer then composited over the sheet."""
+    aliased clip (`.copy`), each layer then composited over the sheet. A creasing shoe's strips are drawn without the reach
+    (`seam_reach`)."""
     for part in pose:
         if len(part["strips"]) < 2:
             for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach):
                 image.putalpha(ImageChops.multiply(image.getchannel("A"), clip))
                 sheet.alpha_composite(image, (left, top))
             continue
+        part_reach = seam_reach(part, reach)
         for strips in joined_layers(part["strips"]):
             layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
-            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, reach,
+            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, part_reach,
                                                              antialiased=False):
                 layer.paste(image, (left, top), clip)
             sheet.alpha_composite(layer)

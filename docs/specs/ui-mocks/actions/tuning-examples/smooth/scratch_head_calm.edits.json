@@ -1,0 +1,17 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画",
+  "source": "../sources/scratch_head.before-2026-11-04.json",
+  "edits": [
+    { "op": "retime", "from": 2.5333, "to": 2.6, "length": 0.1 },
+    { "op": "retime", "from": 2.4667, "to": 2.5333, "length": 0.1333 },
+    { "op": "retime", "from": 2.2333, "to": 2.4667, "length": 0.3333 },
+    { "op": "retime", "from": 1.5667, "to": 1.6333, "length": 0.1 },
+    { "op": "retime", "from": 0.9667, "to": 1, "length": 0.0667 },
+    { "op": "retime", "from": 0, "to": 0.4333, "length": 0.5333 }
+  ],
+  "name": "scratch_head_calm",
+  "title": "挠头（快处放慢，挠得匀）",
+  "note": "scratch_head with its fastest stretches slowed and its two shortest scratching strokes one frame longer (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md): the far arm's rise (0-0.43 s) takes 0.53 s and its drop from the head (2.23-2.60 s) 0.57 s instead of 0.37 s, so that no point moves more than about 100 PSD px between two 30 fps frames (largest step 152 -> 90 px), and the strokes at 0.97-1.00 s and 1.57-1.63 s one frame longer, so the hand's acceleration steps at those keys drop (worst break at a key 242 -> 103 px/s). The poses, the contact and the order of strokes are unchanged; the clip is 0.37 s longer."
+}
