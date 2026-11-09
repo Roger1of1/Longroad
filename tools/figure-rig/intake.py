@@ -33,7 +33,8 @@ What it does, in order, stopping at the first problem (nothing in the repository
 
 --check changes nothing: the clips check, every generator's --check, the goldens regenerated to a scratch file and compared
 with the committed ones, and the lab's player tests. Exits 1 on any difference. Standard library only (build_figure_parts.py
-needs numpy and Pillow, the lab tools Node); build-time only, never shipped.
+needs numpy and Pillow, the lab tools Node); build-time only, never shipped. Without numpy and Pillow the part images are
+skipped with a note, unless LONGROAD_REQUIRE_IMAGING=1 (CI, .github/workflows/figure-linux.yml): then a skip is a failure.
 """
 import argparse
 import json
@@ -79,6 +80,14 @@ def python(script, *args):
 
 def has_imaging():
     return subprocess.run([sys.executable, '-I', '-c', 'import numpy, PIL.Image'], capture_output=True).returncode == 0
+
+
+def skip_without_imaging(what, note=''):
+    """A step that needs numpy and Pillow, on a python3 without them: a note, or with LONGROAD_REQUIRE_IMAGING=1 a failure."""
+    if os.environ.get('LONGROAD_REQUIRE_IMAGING') == '1':
+        sys.exit('intake: %s needs numpy and Pillow, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1: a skipped check '
+                 'fails)' % what)
+    print('- %s skipped: this python3 has no numpy and Pillow%s' % (what, note))
 
 
 def read_json(path):
@@ -157,7 +166,7 @@ def regenerate():
     if has_imaging():
         run(python('tools/watercolor-art/build_figure_parts.py'), 'the app\'s part images and table (build_figure_parts.py)')
     else:
-        print('- build_figure_parts.py skipped: this python3 has no numpy and Pillow (run it with them before committing)')
+        skip_without_imaging('build_figure_parts.py', ' (run it with them before committing)')
     run(['node', 'tools/figure-rig/export_clip_poses.js'], 'the Swift player\'s lab goldens (export_clip_poses.js)')
 
 
@@ -186,7 +195,7 @@ def check():
     if has_imaging():
         run(python('tools/watercolor-art/build_figure_parts.py', '--check'), 'the app\'s part images and table (build_figure_parts.py --check)')
     else:
-        print('- build_figure_parts.py --check skipped: this python3 has no numpy and Pillow')
+        skip_without_imaging('build_figure_parts.py --check')
     with tempfile.TemporaryDirectory() as scratch:
         out, director = os.path.join(scratch, 'clips.json'), os.path.join(scratch, 'director.json')
         run(['node', 'tools/figure-rig/export_clip_poses.js', '--out', out, '--director', director], 'the lab goldens, regenerated to a scratch file')

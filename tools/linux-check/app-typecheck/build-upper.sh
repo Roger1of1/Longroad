@@ -1,5 +1,6 @@
 #!/bin/bash
-# Step 3: AppCore and AppPresentation from real sources with full body type-checking (both changed in the Field Notebook work).
+# Step 3: AppCore and AppPresentation from real sources with full body type-checking (both changed in the Field Notebook work),
+# emitted for testing (their test targets' `@testable import`s, build-tests.sh).
 # Usage: build-upper.sh [AppCore|AppPresentation|all]   (default all)
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +13,7 @@ src() { find "$WT/Sources/$1" -name '*.swift' | sort; }
 emit_full() {
     local name=$1; shift
     echo "-- $name (full type-check)"
-    "$SW" -parse-as-library -swift-version 6 -I "$M" -emit-module -module-name "$name" \
+    "$SW" -parse-as-library -swift-version 6 -I "$M" -emit-module -module-name "$name" -enable-testing \
         -emit-module-path "$M/$name.swiftmodule" "$@" > "$LOG/$name.log" 2>&1
     local rc=$?
     grep -E '^(/|<unknown>).*(error|warning):' "$LOG/$name.log" | sort -u | awk 'NR <= 60'

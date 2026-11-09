@@ -69,6 +69,11 @@ extension URL {
     public func stopAccessingSecurityScopedResource() {}
 }
 
+// The App Group container (Storage's store location; build-tests.sh checks Storage's bodies).
+extension FileManager {
+    public func containerURL(forSecurityApplicationGroupIdentifier groupIdentifier: String) -> URL? { nil }
+}
+
 // Power and heat (ProcessInfo on Darwin; swift-corelibs-foundation has neither).
 extension ProcessInfo {
     public enum ThermalState: Int, @unchecked Sendable { case nominal = 0, fair = 1, serious = 2, critical = 3 }

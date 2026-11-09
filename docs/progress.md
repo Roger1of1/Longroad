@@ -271,6 +271,23 @@ docs) were traced through their callers; each fix below was checked against the 
     set instead of claiming it brought them back. Checked off the Mac with fake `swift`, `xcodebuild` and `git` (a crash with a
     sample crash report, a package and an app compile failure, a failed Beta build, `--compile-only`): `bash -n` and shellcheck
     clean; the triage helper also ran for real on Linux against a crashing scratch package.
+  - `tools/linux-check/app-typecheck/`: a new step, `build-tests.sh` (in `run-all.sh`, about 12 minutes more), type-checks with
+    full bodies against the stubs, in DEBUG with Swift Testing as `swift test` builds them: the bodies of Storage, WhoopClient,
+    HealthKitSource and Ingestion (until now API only) and InspectCore (never compiled off the Mac before), and the test targets
+    AppCoreTests, AppPresentationTests, WidgetCoreTests, InspectCoreTests, WhoopClientTests, StorageTests and IngestionTests (every
+    file), HealthKitSourceTests and VitalsCoreTests (their Mac-only files too); the packages are now emitted with
+    `-enable-testing`. All of them are clean (0 errors, 0 warnings) after stub gaps were filled with SDK APIs the code already
+    compiles against on the Mac: a CoreData stub (the managed object model and store metadata the schema tests read), SwiftData's
+    `Schema.Entity`/`Attribute`, `entities`, `entityName(for:)`, `ModelContainer.migrationPlan`, `ModelConfiguration.cloudKitDatabase`
+    (and `CloudKitDatabase` no longer `Hashable`, as in the SDK), SQLite3's column readers, CommonCrypto's PBKDF2, `errSecParam`,
+    HealthKit's identifiers, `HKQuantityType.aggregationStyle`, `disableBackgroundDelivery`, `HKWorkout.statistics(for:)` and
+    others, `FileManager.containerURL`. A stub-fidelity guard, `stub-guard.py` with `sdk-absent.txt`, fails when a stub declares an
+    API the iOS 26 SDK lacks (`addPresentedHandler`, `presentedTime` so far); the README says how to compare a stub module with the
+    real SDK with `swift-api-digester` on the Mac (tried between two stub dumps on Linux).
+  - `tools/figure-rig/ci-tests.sh --small-stack` runs the figure tests under `ulimit -s 512` (the test run only, not the build),
+    as `.github/workflows/figure-linux.yml` now does; the workflow also runs on `Package.swift`, `tools/linux-check/**` and the
+    triage helper, drops its duplicate `test_player.js` step (`intake.py --check` runs it), and sets `LONGROAD_REQUIRE_IMAGING=1`,
+    with which `intake.py`, `app-probe/run.sh` and `linux-check/run.sh` fail instead of printing "skipped" without numpy or Pillow.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
