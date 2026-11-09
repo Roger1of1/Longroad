@@ -181,15 +181,20 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // fingerprints of its own (run, runMeshes: the run on four slopes, three bodies and spirits, and the walk changing into the run and
 // back). Over the walk and stand cases that remain, the code before the run (claude/sleepy-meitner-fcf9up at 61eb5240) gives the same
 // two hashes: the walk, its meshes and its metrics are bit for bit as they were.
+// walk, meshes, player, run, runMeshes, 9 November 2026 (the scarf and the hair, docs/research/2026-11-09-scarf-hair.md; were
+// 28055922…, 115d7b3b…, fb0d1f25…, cde19e80…, 34c9ecfe…): the scarf's tail hangs (lab/rig.js, scarf) instead of streaming back with a
+// flutter, and the player's hair and tufts move rigidly with the head. Over every walk, run and stand case and the player through a
+// stop, the ground seat, a scratch and a start, every joint but the tail's and every part's mesh but scarf_tail's and hair's are bit
+// for bit as they were (a comparison of the two rigs, 27,840 poses); the metrics are unchanged.
 const GOLDEN = {
-  walk: '28055922e93f411d49653694b734ab9415bb7b8de990e131c780e9074aca91c2',
-  meshes: '115d7b3bb0cf8c142e1ce5f8afa3c583c01f97f00fb2631547c624f4048f7b05',
+  walk: '53cee1ec772b5dd304c7b543f4ab288c982bd7150c8f12ad9c83ce586ce5b9d4',
+  meshes: '255aea019dc7ecc0c3e1051141dba295f6b9335d0fa8a623828ad631b9f1f385',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: 'fb0d1f25b920dbe2155f583607fe5e10972cc97ebf1402ebb52bf034ee90cba2',
-  run: 'cde19e808a551349b9d8fc9b09a270bf87401b1028f2d443d91aec9d28b338f3',
-  runMeshes: '34c9ecfef53c7d5b3fbd3c30b406b9ad378430df1f0c4e65550596e70b27070a',
+  player: 'ab6d2cfcaa4e6874525566c60c52c792288cba88708d5303480e05e43d99460a',
+  run: '74770728a51182939f50318326e22cf09d39f44655855fc52c306e3566b3fe46',
+  runMeshes: '158a65967127dee4904c5490a99f7be52cfca0a654de203292a184917d834f28',
 };
-const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
+const SCARF0 = () => ({ last: null, vel: null, acc: null, seg: null });   // a fresh scarf state (rig.kin.scarfState())
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },
   layer: { track: 'gesture' } }, extra));
 const KIN = R.createRig(ART, WALKS).kin;
@@ -309,7 +314,9 @@ test('rig v2 slots: v1 by default; the v2 set draws the step 2 slots from stand-
   assert(!b2.shoe_near.wMesh && b2.shoe_far.wMesh, 'the near shoe turns rigid once its toe is a part; the far shoe keeps its crease');
   // Draw order: the base order, an arrangement by name or object, the v1 arrangement unchanged for the v1 parts
   assert.deepStrictEqual(rig.orderFor('nearArmFront').slice(-7), ['hair', 'uarm_near', 'shoulder_near', 'farm_near', 'hand_near', 'scarf_tail', 'scarf_collar']);
-  assert.deepStrictEqual(v1.orderFor(R.CLIP_ORDERS.nearArmFront).slice(-6), ['hair', 'uarm_near', 'farm_near', 'hand_near', 'scarf_tail', 'scarf_collar']);
+  // (the first PSD's scarf tail is drawn behind the near arm since 9 November 2026: it hangs down the back)
+  assert.deepStrictEqual(v1.orderFor(R.CLIP_ORDERS.nearArmFront).slice(-5), ['hair', 'uarm_near', 'farm_near', 'hand_near', 'scarf_collar']);
+  assert.deepStrictEqual(v1.baseOrder().slice(10, 14), ['torso', 'scarf_tail', 'hand_near', 'uarm_near']);
   assert.deepStrictEqual(rig.orderFor({ move: ['cup'], before: 'hand_near' }), rig.baseOrder(), 'an absent part is skipped');
   assert.deepStrictEqual(R.orderParts(['a', 'b', 'c', 'd'], [{ move: ['d'], before: 'b' }, { move: ['a'], after: 'c' }]), ['d', 'b', 'c', 'a']);
 });
@@ -415,17 +422,25 @@ test('foot locks per clip (pins) replace the stand\'s automatic pin', () => {
   assert(x(free, 0) - x(stand, 0) > 0.2, 'an unlocked foot moves with the hip');
 });
 
-test('springs: per clip and global, deterministic; gravity hangs the scarf; mix scales the motion', () => {
+test('springs: per clip and global, deterministic; the scarf hangs (gravity 0: as painted); the hair still unless a mix asks', () => {
   const calm = clipOf('calm', { duration: 3, springs: { scarf: { gravity: 1, wind: 0 }, farm0: { stiffness: 1.5, mix: [{ t: 0, v: 0.5 }] } } });
   const run = (o, clip) => { const p = R.createActionPlayer(ART, WALKS, Object.assign({ clips: { calm }, slope: 5, seed: 9 }, o)); p.startWalking(0); if (clip) p.play('calm');
     const out = []; for (let i = 0; i < 90; i++) { const F = p.update(1 / 30); out.push(JSON.stringify([F.J.tail, F.J.hairRot, F.J.tuftRot, F.J.arm[0].wrist])); } return out; };
   assert.deepStrictEqual(run({}, true), run({}, true), 'not deterministic');
   assert.notDeepStrictEqual(run({}, true), run({}, false), 'clip springs changed nothing');
-  assert.notDeepStrictEqual(run({ springs: { hair: { stiffness: 4 } } }, false), run({}, false), 'global springs changed nothing');
+  // (9 November 2026: the hair and the tufts move rigidly with the head, mix 0; a mix above 0 brings their follow-through back)
+  assert.deepStrictEqual(run({ springs: { hair: { stiffness: 4 } } }, false), run({}, false), 'the hair moved without a mix');
+  assert.notDeepStrictEqual(run({ springs: { hair: { mix: 1 } } }, false), run({}, false), 'global springs changed nothing');
+  for (const line of run({}, true)) { const [, hair, tufts] = JSON.parse(line); assert(hair === 0 && tufts[0] === 0 && tufts[1] === 0, 'the hair turned against the head'); }
+  const trailOf = a => -a * 180 / Math.PI - 90;
   const p = R.createActionPlayer(ART, WALKS, { clips: { calm }, slope: 0 }); p.startStanding(0); p.play('calm');
   let F; for (let i = 0; i < 60; i++) F = p.update(1 / 30);
-  near(F.J.tailAng[2], -Math.PI / 2, 0.02, 'the scarf tail hangs');
+  for (const a of F.J.tailAng) assert(trailOf(a) >= 0 && trailOf(a) <= 30, `the scarf's tail rests on the back (${trailOf(a).toFixed(1)}° from straight down)`);
   assert.strictEqual(F.springs.scarf.gravity, 1); assert.deepStrictEqual(p.springs().scarf, R.SPRING_DEFAULTS.scarf);
+  // gravity 0: the painted tail, turning with the chest (about 60° back from straight down when the chest stands as drawn)
+  const q = R.createActionPlayer(ART, WALKS, { slope: 0, springs: { scarf: { gravity: 0 } } }); q.startStanding(0);
+  for (let i = 0; i < 60; i++) F = q.update(1 / 30);
+  for (const a of F.J.tailAng) assert(trailOf(a) > 40 && trailOf(a) < 75, `gravity 0 keeps the painted direction (${trailOf(a).toFixed(1)}°)`);
 });
 
 test('weighted exit.next is drawn from the seed: the same seed, the same pick; the weights show over many seeds', () => {

@@ -5,7 +5,7 @@ struct WalkState: Sendable, Equatable {
     /// The hip's distance walked (lab units) and the gait phase in [0, 1).
     var hipX = 0.0
     var phase = 0.0
-    /// Seconds simulated: drives breathing and the scarf's flutter.
+    /// Seconds simulated: drives breathing and the scarf's drift.
     var simT = 0.0
     /// The slope drawn, degrees: it eases towards the parameters' slope (the lab: about a third of a second).
     var slopeShown: Double
@@ -16,7 +16,7 @@ struct WalkState: Sendable, Equatable {
     var elbow = Sides(Spring(), Spring())
     var wrist = Sides(Spring(), Spring())
     var bow = Sides(Spring(), Spring())
-    /// The scarf's sway spring and the chest's motion it reads.
+    /// The scarf's springs and the knot's motion they read.
     var scarf = ScarfModel.State()
     /// The gait in force and a change of gait under way, with the feet it anchors (the lab's `G` and `F`). Boxed
     /// (`CopyOnWriteBox`): it holds two gaits, and the action player keeps two walk states inline in its locomotion.
@@ -147,8 +147,8 @@ enum WalkSolver {
     }
 
     /// Moves the gait `steps` steps of `dt` ahead without simulating them, after a long gap: the hip, phase and clock advance
-    /// and the slope arrives; the limb springs keep their state, the hip starts afresh at its target and the chest's velocity
-    /// memory is cleared, so the next steps start without a jolt.
+    /// and the slope arrives; the limb springs keep their state, the hip starts afresh at its target and the scarf forgets the
+    /// knot's last point (its smoothed velocity and springs kept), so the next steps start without a jolt.
     static func fastForward(_ s: inout WalkState, parameters: WalkParameters, steps: Int, dt: Double) {
         let p = parameters.walkable
         let seconds = Double(steps) * dt, cycle = p.cycleDuration
@@ -158,9 +158,7 @@ enum WalkSolver {
         s.simT += seconds
         s.hipY = nil
         s.lastHipY = nil
-        s.scarf.lastChest = nil
-        s.scarf.chestVelocity = .zero
-        s.scarf.chestAcceleration = .zero
+        s.scarf.last = nil
         // A change of gait under way is over: the gait asked for, from the constant gait's own feet.
         s.gait = GaitState()
     }
@@ -187,6 +185,8 @@ enum WalkSolver {
         var groundY: Double
         /// The share of the arm's swing speed its follow-through reads (`WalkGait.followThrough`; 1 standing).
         var followThrough = 1.0
+        /// The hip's own velocity along the ground (lab units per second; 0 standing): the scarf's first step starts from it.
+        var velocity = Vec2.zero
     }
 
     /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put). The gait's
@@ -294,9 +294,8 @@ enum WalkSolver {
                                        hand: wrist + RigMath.down(a0 + el + 6 + wristLag, 0.2), bow: bow)
         }
 
-        let flutterRate = looping ? 1 / p.loopSeconds! : 1.4
-        let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, keep: p.secondary,
-                                   state: &s.scarf, clock: s.simT, flutterRate: flutterRate)
+        let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, state: &s.scarf, clock: s.simT,
+                                   drift: !looping, settings: SpringTable.defaults[.scarf], seed: lower.velocity)
         return LabJoints(
             hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
             legs: legs, arms: arms, tail: tail.points, tailAngles: tail.angles, groundY: lower.groundY, phase: phase,
@@ -364,9 +363,10 @@ enum WalkSolver {
         let elbowTarget = wide
             ? Sides(8 + 6 * (1 - cos(2 * Double.pi * pA)), 8 + 6 * (1 - cos(2 * Double.pi * pB)))
             : Sides(w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pA)), w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pB)))
+        let speed = g.distance / cycle
         return Lower(hip: Vec2(x: hipX, y: hipY), feet: feet, ikSoft: w.ikSoft, extraLean: extraLean, headDown: 0,
                      armTarget: armTarget, elbowTarget: elbowTarget, originX: hipX, groundY: g.groundY(hipX),
-                     followThrough: w.followThrough)
+                     followThrough: w.followThrough, velocity: Vec2(x: speed, y: speed * tan(th * RigMath.degree)))
     }
 
     /// The stand (the lab's `solve` for `standing`): both feet flat, `front` 0.08 ahead of the hip and the other 0.22 behind;
@@ -420,7 +420,7 @@ enum WalkSolver {
         let tangent = tan(s.slopeShown * RigMath.degree)
         let dx = x - s.hipX, dy = x * tangent - s.hipX * tangent
         s.hipX = x
-        if let last = s.scarf.lastChest { s.scarf.lastChest = Vec2(x: last.x + dx, y: last.y + dy) }
+        if let last = s.scarf.last { s.scarf.last = Vec2(x: last.x + dx, y: last.y + dy) }
         if var spring = s.hipY {
             spring.x += dy
             if let target = spring.target { spring.target = target + dy }
@@ -433,90 +433,150 @@ enum WalkSolver {
     }
 }
 
-/// The scarf tail (the lab's `scarf`): the knot hangs on the chest; the tail sways with the chest's acceleration and flutters
-/// a little in the wind. The walk runs it on its own pose; the action player runs it once more on its final pose.
+/// The scarf's tail (the lab's `scarf`, 9 November 2026; docs/research/2026-11-09-scarf-hair.md): a knitted tail hanging from the
+/// knot at the back of the neck, in three segments. Each segment's direction is a trail angle (degrees from straight down, +
+/// towards the back) on a critically damped spring (no bounce) towards where the tail would hang now: along the force
+/// `g (0, −1) − gain · a + drag · g · |w| w` (`a`, `v` the knot's smoothed acceleration and velocity, `w = −v` the airflow), so it
+/// hangs at rest, trails a little walking and more running, trails further speeding up and swings forward a little stopping; the
+/// knot's segment keeping `tie` of the painted direction (the middle one 0.3 of it); never in front of the back's line (a smooth
+/// maximum); plus a slow drift of two sines of unrelated periods (none in a widget loop). The walk runs it on its own pose; the
+/// action player runs it once more on its final pose, with the step's spring settings.
 enum ScarfModel {
+    /// The knot's last point, its smoothed velocity and acceleration (known from the second live step), and the segments'
+    /// springs (started on the first live step, where the tail hangs at rest).
     struct State: Sendable, Equatable {
-        var tail = Spring()
-        var lastChest: Vec2?
-        var chestVelocity = Vec2.zero
-        var chestAcceleration = Vec2.zero
+        var last: Vec2?
+        var velocity: Vec2?
+        var acceleration = Vec2.zero
+        var segments: Segments?
     }
 
-    /// The tail's centre line (knot, two joints, tip) and each segment's angle (radians). `live`: the sway's spring and the
-    /// flutter run; `keep` without `live`: the spring holds its value (a read-only step). `clock` drives the flutter.
-    static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, keep: Bool,
-                     state s: inout State, clock: Double, flutterRate: Double) -> (points: [Vec2], angles: [Double]) {
-        typealias K = RigSkeleton
-        let chestMid = (spineMid + neck) * 0.5
-        if let last = s.lastChest, dt > 0 {
-            let velocity = (chestMid - last) * (1 / dt)
-            s.chestAcceleration = (velocity - s.chestVelocity) * (1 / dt)
-            s.chestVelocity = velocity
-        }
-        s.lastChest = chestMid
-        var sway = 0.0
-        if live {
-            sway = s.tail.step(to: RigMath.clamp(s.chestAcceleration.y * 0.9 - s.chestAcceleration.x * 0.5, -10, 10), halfLife: 0.18, dt: dt)
-        } else if keep {
-            sway = s.tail.x
-        }
-        let chestTurn = atan2(chest.e1.y, chest.e1.x) - atan2(K.restChest.e1.y, K.restChest.e1.x)
-        let base = atan2(K.restTailDirection.y, K.restTailDirection.x) + chestTurn
-        var points = [chest.point(a: K.knotLocal.x, b: K.knotLocal.y)]
-        var angles: [Double] = []
-        points.reserveCapacity(4)
-        angles.reserveCapacity(3)
-        for i in 0..<3 {
-            let flutter = keep ? 4 * sin(clock * 2 * Double.pi * flutterRate - Double(i) * 0.9) : 0
-            let a = base + ((sway + flutter) * Double(i + 1) / 3) * RigMath.degree
-            angles.append(a)
-            points.append(points[i] + Vec2(x: cos(a) * K.tailLength / 3, y: sin(a) * K.tailLength / 3))
-        }
-        return (points, angles)
-    }
+    /// The three segments' springs, knot first.
+    struct Segments: Sendable, Equatable {
+        var knot: Spring
+        var middle: Spring
+        var tip: Spring
 
-    /// The action player's scarf (the lab's `scarf` with the player's `scarf` spring settings, rig v2): the sway's spring is
-    /// `gain` × the chest's vertical plus `gainX` × its horizontal acceleration within ±`limit`, with `halfLife`; the flutter
-    /// is `wind × sin(2π windFreq t − windLag × segment)`; `gravity` turns each segment's rest direction towards straight down
-    /// by `gravity × (segment + 1) / 3`; `mix` scales the sway and the flutter. With the defaults it is the walk's scarf.
-    static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
-                     clock: Double, settings c: SpringSettings) -> (points: [Vec2], angles: [Double]) {
-        typealias K = RigSkeleton
-        let chestMid = (spineMid + neck) * 0.5
-        if let last = s.lastChest, dt > 0 {
-            let velocity = (chestMid - last) * (1 / dt)
-            s.chestAcceleration = (velocity - s.chestVelocity) * (1 / dt)
-            s.chestVelocity = velocity
-        }
-        s.lastChest = chestMid
-        var sway = 0.0
-        if live {
-            let drive = s.chestAcceleration.y * c.gain + s.chestAcceleration.x * c.gainX
-            sway = s.tail.step(to: RigMath.clamp(drive, -c.limit, c.limit), halfLife: c.halfLife, dt: dt)
-        }
-        let chestTurn = atan2(chest.e1.y, chest.e1.x) - atan2(K.restChest.e1.y, K.restChest.e1.x)
-        let base = atan2(K.restTailDirection.y, K.restTailDirection.x) + chestTurn
-        var points = [chest.point(a: K.knotLocal.x, b: K.knotLocal.y)]
-        var angles: [Double] = []
-        points.reserveCapacity(4)
-        angles.reserveCapacity(3)
-        for i in 0..<3 {
-            let flutter = live ? c.wind * sin(clock * 2 * Double.pi * c.windFrequency - Double(i) * c.windLag) : 0
-            var a0 = base
-            if c.gravity != 0 {
-                let g = min(1, c.gravity * Double(i + 1) / 3)
-                a0 = base + wrapRadians(-Double.pi / 2 - base) * g
+        subscript(_ i: Int) -> Spring {
+            get { i == 0 ? knot : i == 1 ? middle : tip }
+            set {
+                switch i {
+                case 0: knot = newValue
+                case 1: middle = newValue
+                default: tip = newValue
+                }
             }
-            let a = a0 + ((c.mix != 1 ? (sway + flutter) * c.mix : sway + flutter) * Double(i + 1) / 3) * RigMath.degree
+        }
+    }
+
+    /// g in rig units per s² (9.81 m/s² with the reference's 0.85 m leg); the velocity's and the acceleration's smoothing (s).
+    static let gravity = 22.24
+    static let velocitySmoothing = 0.2
+    static let accelerationSmoothing = 0.15
+    /// The back's line against the chest's axis down (degrees back: the drawn back edge), the clearance kept behind it, and the
+    /// smooth maximum's width (degrees).
+    static let back = 4.6
+    static let clearance = 4.0
+    static let softness = 6.0
+    /// The drift's phases (radians) and its second sine's frequency over the first's.
+    static let driftPhase = (0.9, 2.4)
+    static let driftRatio = 1.618
+    /// The painted tail's direction as a trail angle (about 60° back from straight down).
+    static let restTailTrail = trail(RigSkeleton.restTailDirection)
+
+    /// The trail angle (degrees from straight down, + back) of a direction.
+    static func trail(_ v: Vec2) -> Double { atan2(-v.x, -v.y) / RigMath.degree }
+
+    /// A smooth maximum of `a` and `b`, `k` wide (the lab's `smax`).
+    static func smoothMax(_ a: Double, _ b: Double, _ k: Double) -> Double {
+        let h = max(k - abs(a - b), 0) / k
+        return max(a, b) + h * h * k / 4
+    }
+
+    /// The tail's centre line (knot, two joints, tip) and each segment's direction (radians). `live`: the filters and the
+    /// springs run; otherwise (a still) the tail hangs as it would at rest. `clock` drives the drift; `drift: false` (a widget
+    /// loop) leaves it out; `settings`: the scarf's spring settings (`SpringTable.defaults[.scarf]` for the walk). The springs
+    /// start on the first live step where the tail hangs then: at the knot's velocity `seed` (the walk's and the run's own
+    /// speed, so a fresh walk or run starts with its trail), or without one (the action player) at rest, the knot's first
+    /// measured velocity (the second step) then starting the filter.
+    static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
+                     clock: Double, drift: Bool = true, settings c: SpringSettings, seed: Vec2? = nil) -> (points: [Vec2], angles: [Double]) {
+        typealias K = RigSkeleton
+        let knot = chest.point(a: K.knotLocal.x, b: K.knotLocal.y)
+        if live {
+            if let last = s.last, dt > 0 {
+                let raw = (knot - last) * (1 / dt)
+                if let v = s.velocity {
+                    let kv = 1 - exp(-dt / velocitySmoothing), ka = 1 - exp(-dt / accelerationSmoothing)
+                    let nv = v + (raw - v) * kv, da = (nv - v) * (1 / dt)
+                    s.acceleration = s.acceleration + (da - s.acceleration) * ka
+                    s.velocity = nv
+                } else {
+                    s.velocity = raw
+                    s.acceleration = .zero
+                }
+            }
+            s.last = knot
+            if s.velocity == nil, let seed {
+                s.velocity = seed
+                s.acceleration = .zero
+            }
+        }
+        let moving = live ? s.velocity : nil
+        let aimed = targetAngles(chest: chest, velocity: moving, acceleration: moving == nil ? nil : s.acceleration,
+                                 clock: live && drift ? clock : nil, settings: c)
+        let targets = aimed.targets
+        if live && s.segments == nil {
+            s.segments = Segments(knot: Spring(x: targets[0]), middle: Spring(x: targets[1]), tip: Spring(x: targets[2]))
+        }
+        var points = [knot]
+        var angles: [Double] = []
+        points.reserveCapacity(4)
+        angles.reserveCapacity(3)
+        for i in 0..<3 {
+            // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
+            var d = targets[i]
+            if live, var springs = s.segments {
+                d = springs[i].step(to: targets[i], halfLife: c.halfLife * (1 + c.lag * Double(i)), dt: dt)
+                s.segments = springs
+            }
+            let a = -(smoothMax(d, aimed.back, softness) + 90) * RigMath.degree
             angles.append(a)
             points.append(points[i] + Vec2(x: cos(a) * K.tailLength / 3, y: sin(a) * K.tailLength / 3))
         }
         return (points, angles)
     }
 
-    /// A turn in radians, in [−π, π) (the lab's `wrapR`).
-    static func wrapRadians(_ d: Double) -> Double {
-        (d.truncatingRemainder(dividingBy: 2 * Double.pi) + 3 * Double.pi).truncatingRemainder(dividingBy: 2 * Double.pi) - Double.pi
+    /// The three segments' target trail angles and the back's line (the lab's `scarfTargets`): `velocity`, `acceleration` the
+    /// knot's (nil: at rest), `clock` the drift's (nil: no drift).
+    static func targetAngles(chest: RigSkeleton.Frame, velocity v: Vec2?, acceleration a: Vec2?, clock t: Double?,
+                             settings c: SpringSettings) -> (targets: [Double], back: Double) {
+        let chestTurn = (atan2(chest.e1.y, chest.e1.x) - atan2(RigSkeleton.restChest.e1.y, RigSkeleton.restChest.e1.x)) / RigMath.degree
+        let drawn = restTailTrail - chestTurn
+        let backLine = trail(chest.e1 * -1) + back + clearance
+        let g = gravity
+        var force = Vec2(x: 0, y: -g)
+        if let a {
+            let lim = g * tan(c.limit * RigMath.degree)
+            force.x -= RigMath.clamp(c.gain * c.mix * a.x, -lim, lim)
+            force.y -= RigMath.clamp(c.gain * c.mix * a.y, -lim, lim)
+        }
+        if let v {
+            let speed = (v.x * v.x + v.y * v.y).squareRoot()
+            force.x -= c.drag * g * speed * v.x
+            force.y -= c.drag * g * speed * v.y
+        }
+        let hang = trail(force)
+        var driftAngle = 0.0
+        if let t, c.wind != 0 {
+            let f = 2 * Double.pi * c.windFrequency
+            driftAngle = c.wind * c.mix * (0.6 * sin(f * t + driftPhase.0) + 0.4 * sin(f * driftRatio * t + driftPhase.1))
+        }
+        let tie = [c.tie, 0.3 * c.tie, 0]
+        let targets = (0..<3).map { i -> Double in
+            let free = RigMath.lerp(drawn, hang + driftAngle * Double(i + 1) / 3, 1 - tie[i])
+            return smoothMax(RigMath.lerp(drawn, free, c.gravity), backLine, softness)
+        }
+        return (targets, backLine)
     }
 }

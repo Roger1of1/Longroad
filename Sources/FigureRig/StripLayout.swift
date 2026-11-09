@@ -183,7 +183,8 @@ struct StripLayout: Sendable {
     let overlap: Double
     let levels: Int
     /// The hair bends with the action player's follow-through (the lab's `hairMesh`): tiles blending the head and the hair
-    /// bone. The walk keeps it one rigid strip.
+    /// bone, in a frame where the hair turns against the head (`FigureSkin.hairTurns`; since 9 November 2026 only when a clip
+    /// asks for it). Otherwise, and in the walk, it is one rigid strip on the head.
     let hairBends: Bool
     let parts: [Part]
     /// Tiles to place instead of cutting afresh (`placing(_:)`): the bending first-PSD parts it holds are placed from them; nil,
@@ -358,7 +359,7 @@ struct StripLayout: Sendable {
     /// A lattice's strips this frame (a first-PSD part's or a step 2 image's).
     func placed(_ layout: Part, _ skin: FigureSkin) -> [StripPose] {
         let toFigure = skin.joints.toFigure
-        guard layout.bends else {
+        guard layout.bends && !Self.stillHair(layout, skin) else {
             let map = Self.partToRest(layout.box).then(skin.bone(layout.rigid)).then(toFigure)
             let whole = RigRect(x: 0, y: 0, width: layout.box.width, height: layout.box.height)
             return [StripPose(source: whole, transform: map)]
@@ -374,13 +375,17 @@ struct StripLayout: Sendable {
     func tiling(_ skin: FigureSkin) -> FigureTiling {
         let toFigure = skin.joints.toFigure
         var entries: [FigureTiling.Entry] = []
-        for layout in parts where layout.bends {
+        for layout in parts where layout.bends && !Self.stillHair(layout, skin) {
             guard let part = layout.part else { continue }
             var corners = CornerCache(layout, skin, toFigure)
             entries.append(FigureTiling.Entry(part: part, leaves: leaves(layout, &corners)))
         }
         return FigureTiling(entries: entries, levels: levels)
     }
+
+    /// Whether `layout` is the first PSD's hair laid out to bend in a frame where it does not turn against the head: one
+    /// rigid strip then (its tiles would all be the head's map).
+    static func stillHair(_ layout: Part, _ skin: FigureSkin) -> Bool { layout.part == .hair && !skin.hairTurns }
 
     /// This layout placing `tiling`'s tiles for the bending parts it holds (a tiling made with other `levels` is ignored),
     /// and cutting the others afresh.

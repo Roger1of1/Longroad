@@ -44,7 +44,9 @@ struct SpringSettings: Sendable, Equatable {
     var windFrequency = 0.0
     var windLag = 0.0
     var halfLife = 0.0
-    var gainX = 0.0
+    var lag = 0.0
+    var drag = 0.0
+    var tie = 0.0
     var mix = 1.0
 
     subscript(_ field: FigureClip.SpringField) -> Double {
@@ -60,7 +62,9 @@ struct SpringSettings: Sendable, Equatable {
             case .windFreq: windFrequency
             case .windLag: windLag
             case .halfLife: halfLife
-            case .gainX: gainX
+            case .lag: lag
+            case .drag: drag
+            case .tie: tie
             }
         }
         set {
@@ -75,18 +79,22 @@ struct SpringSettings: Sendable, Equatable {
             case .windFreq: windFrequency = newValue
             case .windLag: windLag = newValue
             case .halfLife: halfLife = newValue
-            case .gainX: gainX = newValue
+            case .lag: lag = newValue
+            case .drag: drag = newValue
+            case .tie: tie = newValue
             }
         }
     }
 
-    init(_ fields: [FigureClip.SpringField: Double]) {
+    init(_ fields: [FigureClip.SpringField: Double], mix: Double = 1) {
         for (field, value) in fields { self[field] = value }
+        self.mix = mix
     }
 }
 
-/// The player's springs, one settings per `FigureClip.SpringName` (the lab's `SPRING_DEFAULTS`, the version 1 numbers, so a
-/// version 1 clip plays as before).
+/// The player's springs, one settings per `FigureClip.SpringName` (the lab's `SPRING_DEFAULTS`). Since 9 November 2026 the
+/// hair and the tufts move rigidly with the head (`mix` 0; a clip may ask for their follow-through) and the scarf is
+/// `ScarfModel`'s (it hangs).
 struct SpringTable: Sendable, Equatable {
     var springs: [SpringSettings]
 
@@ -101,15 +109,16 @@ struct SpringTable: Sendable, Equatable {
         case .hand0, .hand1: SpringSettings([.stiffness: 3, .damping: 0.45, .gain: -0.07, .limit: 22])
         case .bow0, .bow1: SpringSettings([.stiffness: 3, .damping: 0.6, .gain: -0.0005, .limit: 0.06])
         case .head: SpringSettings([.stiffness: 2.5, .damping: 0.5, .gain: 0.3, .turn: -0.03, .limit: 6])
-        case .hair: SpringSettings([.stiffness: 2.2, .damping: 0.3, .gain: 0.2, .turn: 0.025, .limit: 6])
+        case .hair: SpringSettings([.stiffness: 2.2, .damping: 0.3, .gain: 0.2, .turn: 0.025, .limit: 6], mix: 0)
         case .scarf:
-            SpringSettings([.halfLife: 0.18, .gain: 0.9, .gainX: -0.5, .limit: 10, .gravity: 0, .wind: 4, .windFreq: 1.4, .windLag: 0.9])
+            SpringSettings([.halfLife: 0.24, .lag: 0.3, .gain: 0.5, .limit: 20, .drag: 0.02, .gravity: 1, .tie: 0.35, .wind: 1.5,
+                            .windFreq: 0.13])
         case .tuft0:
             SpringSettings([.stiffness: 2.8, .damping: 0.25, .gain: 0.25, .turn: 0.04, .limit: 14, .gravity: 0.3, .wind: 1.5,
-                            .windFreq: 1.1, .windLag: 0])
+                            .windFreq: 1.1, .windLag: 0], mix: 0)
         case .tuft1:
             SpringSettings([.stiffness: 3.2, .damping: 0.3, .gain: 0.2, .turn: 0.03, .limit: 10, .gravity: 0.2, .wind: 1,
-                            .windFreq: 1.3, .windLag: 0.7])
+                            .windFreq: 1.3, .windLag: 0.7], mix: 0)
         }
     })
 

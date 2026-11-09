@@ -273,11 +273,11 @@ struct ActionPlayerTests {
         }
     }
 
-    @Test("the pose: every part once, attachments, the clip's draw order, the hair bending, figure space under the root")
+    @Test("the pose: every part once, attachments, the clip's draw order, the hair rigid with the head, figure space under the root")
     func pose() throws {
         let fixture = try ClipFixture.load()
         var replay = ClipReplay(fixture.sequences[2], clips: try FigureClipLibrary.loadBundled())   // scratch_head standing
-        var sawScratch = false, sawBentHair = false
+        var sawScratch = false
         for step in stride(from: 12, through: fixture.sequences[2].steps, by: 12) {
             _ = replay.step(to: step)
             let player = replay.player, pose = player.pose()
@@ -301,17 +301,17 @@ struct ActionPlayerTests {
             }
             // (the scratch's hand shape: the far hand's since 31 October 2026)
             if pose.parts.contains(where: { ($0.part == .handNear || $0.part == .handFar) && $0.attachment != nil }) { sawScratch = true }
-            if abs(player.hairRotation) > 0.05 {
-                sawBentHair = true
-                #expect(pose.parts.first { $0.part == .hair }!.strips.count > 1)
-            }
+            // (the hair moves rigidly with the head since 9 November 2026: never turned, one strip; a clip that asks for its
+            // follow-through bends it, as the lab's goldens check)
+            #expect(player.hairRotation == 0 && player.tuftRotation.back == 0 && player.tuftRotation.front == 0)
+            #expect(pose.parts.first { $0.part == .hair }!.strips.count == 1)
             // Figure space: origin on the ground under the root; standing, the feet stay near it.
             let joints = player.joints()
             #expect(abs(player.distance - player.current.channels[ChannelPose.rootX] * RigSkeleton.unit) < 1e-9)
             let feetNearRoot = joints.legs.allSatisfy { abs($0.ankle.x) < 120 && $0.ankle.y < 0 && $0.ankle.y > -60 }
             #expect(feetNearRoot)
         }
-        #expect(sawScratch && sawBentHair)
+        #expect(sawScratch)
         // The walk's own rig keeps the hair one rigid strip and no attachments.
         var rig = FigureRig()
         rig.advance(to: 1)
@@ -435,22 +435,33 @@ struct ActionPlayerCommandTests {
         }
     }
 
-    @Test("the player's spring settings change the follow-through; the defaults are the version 1 numbers")
+    @Test("the player's spring settings change the follow-through; the hair stays rigid with the head; the defaults")
     func springs() throws {
         let clips = try FigureClipLibrary.loadBundled()
-        func hair(_ options: FigureActionPlayer.Options) -> [Double] {
+        // The near forearm against the upper arm (degrees) and the hair's turn, while the figure sits down
+        func run(_ options: FigureActionPlayer.Options) -> (forearm: [Double], hair: [Double]) {
             var player = FigureActionPlayer(parameters: ActionPlayerTests.walk(0), clips: clips, seed: 1, options: options)
             player.play(clip: "sit_down")
-            return (1...120).map { k in
+            var forearm: [Double] = [], hair: [Double] = []
+            for k in 1...120 {
                 player.advance(to: Double(k) / 30)
-                return player.hairRotation
+                let arm = player.current.joints.arms[0]
+                forearm.append(ClipKinematics.angleDown(arm.elbow, arm.wrist) - ClipKinematics.angleDown(arm.shoulder, arm.elbow))
+                hair.append(player.hairRotation)
             }
+            return (forearm, hair)
         }
-        let plain = hair(.init()), same = hair(.init(springs: [.hair: [.stiffness: 2.2, .damping: 0.3]]))
-        let loose = hair(.init(springs: [.hair: [.damping: 0.1, .gain: 0.4]]))
-        #expect(plain == same)
-        #expect(loose.map(abs).max()! > plain.map(abs).max()! * 1.2)
-        #expect(SpringTable.defaults[.scarf].windFrequency == 1.4 && SpringTable.defaults[.tuft1].windLag == 0.7)
+        let plain = run(.init()), same = run(.init(springs: [.farm0: [.stiffness: 2.5, .damping: 0.55]]))
+        let loose = run(.init(springs: [.farm0: [.damping: 0.1, .gain: -0.2]]))
+        #expect(plain.forearm == same.forearm)
+        #expect(zip(loose.forearm, plain.forearm).map { abs($0 - $1) }.max()! > 1)
+        // (9 November 2026: mix 0, the hair's settings change nothing until a clip asks for its follow-through)
+        let hairSettings = run(.init(springs: [.hair: [.damping: 0.1, .gain: 0.4]]))
+        #expect(plain.hair.allSatisfy { $0 == 0 } && hairSettings.hair.allSatisfy { $0 == 0 })
+        let d = SpringTable.defaults
+        #expect(d[.hair].mix == 0 && d[.tuft0].mix == 0 && d[.tuft1].mix == 0 && d[.tuft1].windLag == 0.7)
+        #expect(d[.scarf].halfLife == 0.24 && d[.scarf].lag == 0.3 && d[.scarf].drag == 0.02 && d[.scarf].gravity == 1
+            && d[.scarf].tie == 0.35 && d[.scarf].windFrequency == 0.13 && d[.scarf].mix == 1)
     }
 }
 

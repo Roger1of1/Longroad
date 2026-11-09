@@ -454,9 +454,19 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   (`−0.05 × ` its angular velocity in °/s, ±12°, spring 2.5 Hz, damping 0.55), the hand trails the forearm (`−0.07`, ±22°,
   3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6); the head nods with the neck's vertical acceleration and lags the
   chest's turn (`0.3 · a − 0.03 · ω`, ±6°, 2.5 Hz, 0.5). Springs are `v += (−ω²(x − target) − 2ζωv) dt; x += v dt`.
-- **Hair**: the hair turns about a point inside the top of the head with the head's vertical acceleration and turn
-  (`0.2 · a + 0.025 · ω`, ±6°, 2.2 Hz, damping 0.3); points far from the crown follow it.
-- **Scarf**: the walk's scarf model run on the final pose (chest acceleration plus the wind flutter).
+- **Hair**: rigid with the head (9 November 2026, Roger: "头发没必要动"): the `hair` spring's `mix` is 0. A clip or the player's
+  `springs` option may still ask for the follow-through with a `mix` above 0: the hair then turns about a point inside the top of
+  the head with the head's vertical acceleration and turn (`0.2 · a + 0.025 · ω`, ±6°, 2.2 Hz, damping 0.3), points far from the
+  crown following it.
+- **Scarf** (9 November 2026, `docs/research/2026-11-09-scarf-hair.md`): the scarf model of `lab/rig.js` (`scarf`) run on the final
+  pose. The tail hangs from the knot in three segments, each a trail angle (degrees from straight down, + back) on a critically
+  damped spring towards where a knitted tail would hang: along the force `g (0, −1) − gain · a + drag · g · |w| w` (`a`, `v` the
+  knot's acceleration and velocity smoothed over 0.15 and 0.2 s, `w = −v` the airflow, `g` 22.24 units/s²; the acceleration's tilt
+  within ±`limit`°), the knot's segment keeping `tie` of the painted direction (the middle one 0.3 · `tie`), never in front of the
+  back (the chest's axis down turned 8.6° back, a smooth maximum 6° wide, on the targets and on the springs), plus a drift of two
+  slow sines (`windFreq` and 1.618 `windFreq` Hz, `wind`° at the tip; none in a widget loop). The springs' half-lives grow down the
+  tail, `halfLife · (1 + lag · i)`. Standing, seated or reading it rests on the back; walking it trails a little, running about
+  40°; a still hangs as at rest. The first PSD's tail is drawn behind the near arm (`scarf_tail` after `torso`).
 - **v2**: these numbers are the `SPRING_DEFAULTS` table ([Springs](#springs-v2)); the hair tufts follow the same way when they exist.
 - **Standing feet** (30 October 2026, for version 1 too): the stand's feet are pinned exactly where the stand means them, flat on
   the ground at its hip + 0.08 (front) and − 0.22 (back) (`rig.consts.STAND_FEET`), not where the stand solver's soft knee IK
@@ -527,10 +537,12 @@ changes them while it plays, each field lerped from the value below by the clip'
 | `damping` | The damping ratio ζ (1 = critically damped). |
 | `gain`, `turn` | The drive: `gain` × the driving rate (angular velocity of the upper arm or forearm, vertical acceleration of the neck or head) plus `turn` × the turn rate (chest or head, °/s); the target is clamped to ±`limit`. |
 | `limit` | The largest target, degrees (units for `bow`). |
-| `gravity` | 0..1. Tufts: the share of the head's turn from its drawn angle the tuft resists (it keeps hanging). Scarf: each segment's rest direction turns towards straight down by `gravity × (segment + 1) / 3`. |
-| `wind`, `windFreq`, `windLag` | A flutter `wind × sin(2π windFreq t − windLag × segment)` (degrees; the scarf's three segments, a tuft's one). |
-| `halfLife` | Scarf only: the walk's critically damped spring, by its half-life in seconds; `gainX` × the chest's horizontal acceleration joins `gain` × its vertical one. |
-| `mix` | A key track (0..2) in a clip, a number in the option: scales the spring's motion. |
+| `gravity` | 0..1. Tufts: the share of the head's turn from its drawn angle the tuft resists (it keeps hanging). Scarf: the hang's share over the painted direction (0: her painted tail, turning with the chest). |
+| `wind`, `windFreq`, `windLag` | Tufts: a flutter `wind × sin(2π windFreq t − windLag)` (degrees). Scarf: a drift `wind × (0.6 sin(2π windFreq t + 0.9) + 0.4 sin(2π · 1.618 windFreq t + 2.4))` at the tip, a third of it per segment towards the knot (no `windLag`). |
+| `halfLife`, `lag` | Scarf only: its critically damped springs' half-life (s) at the knot's segment, growing by `lag` per segment down the tail. |
+| `drag` | Scarf only: the airflow's trail, `tan(trail) = drag · v²` (v in units/s; the walk's 3.25 units/s about 12°, the run's 6.5 about 40°). |
+| `tie` | Scarf only: the knot's segment's share of the painted direction (the middle segment 0.3 of it). |
+| `mix` | A key track (0..2) in a clip, a number in the option: scales the spring's motion (the scarf: the acceleration's share and the drift). |
 
 | Spring | Drives | Default |
 | --- | --- | --- |
@@ -538,9 +550,13 @@ changes them while it plays, each field lerped from the value below by the clip'
 | `hand0`, `hand1` | the hand trailing the forearm | 3, 0.45, −0.07, 22 |
 | `bow0`, `bow1` | the arm bowing | 3, 0.6, −0.0005, 0.06 |
 | `head` | the head nodding | 2.5, 0.5, gain 0.3, turn −0.03, 6 |
-| `hair` | the hair about the crown | 2.2, 0.3, gain 0.2, turn 0.025, 6 |
-| `scarf` | the scarf tail | halfLife 0.18, gain 0.9, gainX −0.5, limit 10, gravity 0, wind 4, windFreq 1.4, windLag 0.9 |
-| `tuft0`, `tuft1` | the hair tufts (P2) | 2.8 / 3.2, 0.25 / 0.3, gain 0.25 / 0.2, turn 0.04 / 0.03, limit 14 / 10, gravity 0.3 / 0.2, wind 1.5 / 1, windFreq 1.1 / 1.3, windLag 0 / 0.7 |
+| `hair` | the hair about the crown | 2.2, 0.3, gain 0.2, turn 0.025, 6, **mix 0** (rigid with the head) |
+| `scarf` | the scarf tail | halfLife 0.24, lag 0.3, gain 0.5, limit 20, drag 0.02, gravity 1, tie 0.35, wind 1.5, windFreq 0.13 |
+| `tuft0`, `tuft1` | the hair tufts (P2) | 2.8 / 3.2, 0.25 / 0.3, gain 0.25 / 0.2, turn 0.04 / 0.03, limit 14 / 10, gravity 0.3 / 0.2, wind 1.5 / 1, windFreq 1.1 / 1.3, windLag 0 / 0.7, **mix 0** |
+
+Until 9 November 2026 the scarf's fields were `halfLife` 0.18, `gain` 0.9, `gainX` −0.5, `limit` 10, `gravity` 0, `wind` 4,
+`windFreq` 1.4, `windLag` 0.9 (a spring on the chest's acceleration over the painted direction and a 4° flutter) and the hair's and
+the tufts' `mix` 1; no clip set them.
 
 Deterministic: no clock or randomness besides the player's time.
 

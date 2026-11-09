@@ -26,6 +26,7 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/bake_loop.js`, `tools/banks.json` | Exports 30-frame, one-second loops (510 px, opaque) per bank, in the layout `../widget-animation-mvp/Tools/bake_runner_fonts.py --banks` reads. A bank may name a `walk` (default A). |
 | `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser; then the rig v2 waist in a render (the chest's overlap on the pelvis stays closed when bending). |
 | `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
+| `tools/scarf_metrics.js`, `tools/test_scarf.js` | The scarf's and the hair's motion (9 November 2026) over every path that draws the figure (the walk, the run and the change between them, stops and starts, the ground seat resting and reading, the stool seat, every library clip from the stand, the stills; four slopes, two bodies): each tail segment's trail angle, angular speed and acceleration against the chest's own, settling after a stop, clearance behind the chest's axis, kinks, the hair's turn; and their tests. |
 | `tools/run_metrics.js`, `tools/test_run.js` | The run's motion spec and checks (cadence, duty factor, flight, stride, speed, bob, joints, lean, arms; contacts, ground, flight clearance, joint limits, the loop's seam, the foot miss), `--matrix` over every body, spirit and slope, `--change` for the walk changing into the run and back; and their tests. |
 | `tools/walk_review_media.js` | The review GIFs, from the built review page. |
 | `tools/actions_review_media.js` | The actions review GIFs, from the built actions review page. |
@@ -66,6 +67,7 @@ node examples/character-parts-lab/tools/character_check.js sheets docs/specs/ui-
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
 node examples/character-parts-lab/tools/run_metrics.js          # the run's spec and checks (--matrix, --change); test_run.js asserts them
+node examples/character-parts-lab/tools/scarf_metrics.js        # the scarf and the hair on every path (--quick, --json); test_scarf.js asserts them
 node examples/character-parts-lab/tools/check_motion.js examples/character-parts-lab/build/parts-lab.html
 node examples/character-parts-lab/tools/walk_review_media.js docs/specs/ui-mocks/walk/walk-review.html docs/specs/ui-mocks/walk
 node examples/character-parts-lab/tools/bake_loop.js examples/character-parts-lab/build/parts-lab.html \
@@ -84,7 +86,7 @@ cd examples/widget-animation-mvp && python3 Tools/bake_runner_fonts.py --banks .
   1. *Rigid*: every part rotates about its joint. Knees bulge and sleeves meet like two sausages (`evidence/rigid-vs-mesh.png`).
   2. *Mesh*: each part is a grid; points near a joint blend the two bones (linear blend skinning), so knees, elbows, the waist and the shoe at the ball bend without seams.
   3. *Curve* (flex 0.8 by default): root, middle and end joints define one smooth curve through them, and every point maps onto it by distance along the limb and offset from its centre line, so a whole arm or leg bends as one piece. Swinging arms also bow back (drag) and spring back at the ends of the swing.
-- **Secondary motion**: head and arm springs, forearm and wrist follow-through, shoulder following the arm, scarf tail on three segments (chest acceleration plus a periodic flutter).
+- **Secondary motion**: head and arm springs, forearm and wrist follow-through, shoulder following the arm, scarf tail on three segments: since 9 November 2026 it hangs from the knot (gravity, the relative airflow of the walk and the run, a share of the knot's acceleration, never in front of the back, a slow light drift; critically damped springs), drawn behind the near arm; the hair moves rigidly with the head (`scarf` in `lab/rig.js`, `clips/FORMAT.md` "Springs", [the notes](../../docs/research/2026-11-09-scarf-hair.md); before, the tail kept the painted streaming direction with a spring on the chest's acceleration and a fixed 4° flutter).
 
 ## Changes from Roger's feedback (24 October 2026)
 

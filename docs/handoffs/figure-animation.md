@@ -1,6 +1,8 @@
 # Figure animation: handoff
 
-Updated 9 November 2026 (sitting on the ground: resting and reading sit on the hillside, `claude/sit-ground`; see
+Updated 9 November 2026 (the scarf hangs and the hair stays with the head, `claude/scarf-hair`: see
+[the scarf-and-hair notes](../research/2026-11-09-scarf-hair.md) and "The scarf and the hair" below; sitting on the ground: resting
+and reading sit on the hillside, `claude/sit-ground`; see
 [the sit-on-the-ground notes](../research/2026-11-09-sit-ground.md) and "Dropping in new animation" below; the run: running runs,
 `claude/run-cycle`, [the run-cycle notes](../research/2026-11-09-run-cycle.md)); 8 November 2026 (the
 integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the Metal player's decisions pure,
@@ -11,6 +13,17 @@ measurement and CI"; the other sections 31 October 2026). **Branch: `claude/anim
 so it holds all of this work and everything `main` has, the takeover's figure fixes among them; not merged into `main` yet. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
+
+## The scarf and the hair (9 November 2026)
+
+Roger, after a one-take video of every posture: "现在围巾动的很不自然，头发没必要动". The scarf's tail used to keep the PSD's painted
+streaming direction (turned with the chest), with a spring on the chest's acceleration and a fixed 4° flutter; it whipped on sitting
+down and standing up and flapped standing still. Now (lab `scarf` in `lab/rig.js`, Swift `ScarfModel`, matched within 0.01 px by the
+goldens) it hangs from the knot under gravity, rests on the back standing, seated and reading, trails a little walking and about 40°
+running (relative airflow), lags and settles on critically damped springs, never comes in front of the back's line, and drifts very
+slightly; it is drawn behind the near arm. The hair and the tufts move rigidly with the head (`mix` 0; a clip may set `springs.hair.mix`
+to ask for the follow-through). Checks: `tools/test_scarf.js` (lab) and `ScarfHairTests` (Swift); numbers and media in the notes.
+The painted tail still reads when bent to hang; the illustrator's own `scarf_tail.hang` (rig v2's P2 list) would read better.
 
 ## For any agent: use this player for anything animated
 

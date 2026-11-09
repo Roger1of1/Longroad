@@ -503,7 +503,7 @@ function forgetGait() { G.set = null; G.from = null; G.k = 1; releaseFeet(); }
 // Standing: the flat-heel points of the front and the back foot, from the hip (the action player pins standing feet exactly there)
 const STAND_FEET = CHAR ? [0.08 * KB, -0.22 * KB] : [0.08, -0.22];
 const S = { arm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], elbow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], head: { x: 0, v: 0 },
-  wrist: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };
+  wrist: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }], scarf: scarfState() };
 let hipX = 0, phase = 0, simT = 0;
 
 function solve(posture, dt, still) {
@@ -513,7 +513,8 @@ function solve(posture, dt, still) {
   const breath = !state.breath || still || (state.loopT && posture !== 'standing') ? 0 : Math.sin(simT * 2 * Math.PI / 3.6);
   const J = {};
   const kLean = B.k * SPINE_MAX;
-  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965, follow = 1;
+  // seed: the hip's own velocity (the scarf's first live step starts from it, so a fresh walk or run starts with its trail)
+  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965, follow = 1, seed = { x: 0, y: 0 };
   if (posture === 'walking' || posture === 'running') {
     const run = posture === 'running';
     // the walk parameter set (walk-variants.json; scaled to a character's legs), or the run's; while the gait changes, the mix
@@ -521,6 +522,7 @@ function solve(posture, dt, still) {
     const W = still ? want : gaitInForce(want, dt, B, P, th);
     const cfg = gaitCfg(W, B, P, th), T = cfg.T;
     if (still) phase = 0; else { hipX += cfg.D / T * dt; phase = (phase + dt / T) % 1; }
+    seed = { x: cfg.D / T, y: cfg.D / T * Math.tan(th * D2R) };
     const pA = phase, pB = (phase + 0.5) % 1;
     const rates = anchored && !still ? gaitRates(cfg, B, P, th) : null;
     const fA = anchored && !still ? footAnchored(0, pA, hipX, cfg, rates) : legFoot(pA, hipX, cfg);
@@ -619,36 +621,91 @@ function solve(posture, dt, still) {
     return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, HAND)), bow };
   });
   if (!B.cane || posture === 'running') J.cane = null;
-  scarf(J, chestF, dt, state.secondary && !still, S, simT);
+  scarf(J, chestF, dt, state.secondary && !still, S.scarf, simT, null, seed);
   return J;
 }
-// Scarf tail: knot hangs on the chest; it sways with chest acceleration and a little wind. Ss holds its springs (solve: S; the action
-// player keeps its own and runs this on its final pose); t is the clock of the wind flutter. cfg (the action player's spring settings
-// for `scarf`, SPRING_DEFAULTS) replaces the walk's own numbers; without it the walk's are used, unchanged:
-// sway = spring(gain * vertical + gainX * horizontal chest acceleration, +-limit, half-life), wind = amplitude * sin(2 pi windFreq t -
-// windLag * segment), gravity turns each segment's rest direction towards straight down by gravity * (segment + 1) / 3, and mix
-// scales the sway and the wind.
-function scarf(J, chestF, dt, live, Ss, t, cfg) {
-  const chestMid = mul(add(J.spineMid, J.neck), 0.5);
-  if (Ss.lastChest && dt > 0) { const v = mul(sub(chestMid, Ss.lastChest), 1 / dt); Ss.chestAcc = mul(sub(v, Ss.chestVel), 1 / dt); Ss.chestVel = v; }
-  Ss.lastChest = chestMid;
-  let sway = 0;
-  if (live) sway = cfg ? spring(Ss.tail, clamp(Ss.chestAcc.y * cfg.gain + Ss.chestAcc.x * cfg.gainX, -cfg.limit, cfg.limit), cfg.halfLife, dt)
-    : spring(Ss.tail, clamp(Ss.chestAcc.y * 0.9 - Ss.chestAcc.x * 0.5, -10, 10), 0.18, dt);
-  const chestTurn = Math.atan2(chestF.e1.y, chestF.e1.x) - Math.atan2(restChestF.e1.y, restChestF.e1.x);
-  const base = Math.atan2(restTailDir.y, restTailDir.x) + chestTurn;
+// The scarf's tail (9 November 2026, Roger: the scarf moved unnaturally; docs/research/2026-11-09-scarf-hair.md): a knitted tail hanging
+// from the knot at the back of the neck, in three segments. Each segment's direction is a trail angle (degrees from straight down, +
+// towards the back) that follows a critically damped spring (no bounce) towards where the tail would hang now:
+//   - gravity, the relative airflow and a share of the knot's acceleration: the tail hangs along the force g (0, -1) - gain * a +
+//     drag * |w| w (w = -v, the airflow; v and a the knot's smoothed velocity and acceleration, in units of g = SCARF.g): standing or
+//     seated it hangs, walking it trails a little, running more (tan(trail) = drag * v^2), speeding up it trails further and stopping
+//     it swings forward a little before it settles; the acceleration's tilt is held within +-limit degrees;
+//   - the tie: the knot's segment keeps `tie` of the drawn direction (the tail leaves the knot backwards, as she painted it, and
+//     bends down), the middle one 0.3 of that, the tip none;
+//   - the back: no segment hangs in front of the back's line (the chest's axis turned SCARF.back degrees back, plus SCARF.clear), so a
+//     standing, seated or reading figure's tail rests on its back and never swings round to the face or the book (a smooth maximum,
+//     SCARF.soft degrees wide);
+//   - a drift: two slow sines of unrelated periods (windFreq and 1.618 windFreq Hz), wind degrees at the tip, none in a widget loop.
+// The springs' half-lives grow down the tail (halfLife (1 + lag i)), so the tip lags the knot and the tail bends progressively.
+// gravity (0..1) blends the drawn direction (0: the painting's own tail, turning with the chest) into the hang; mix scales the
+// acceleration's share and the drift. Ss holds the state (scarfState(); solve: S.scarf; the action player keeps its own and runs this on
+// its final pose); t is the drift's clock; cfg the spring settings (SPRING_DEFAULTS.scarf when absent). live: the springs and the
+// filters run; otherwise (a still) the tail hangs as it would at rest. The springs start on the first live step where the tail hangs
+// then: at the knot's velocity `seed` (the walk's and the run's own speed, so a fresh walk or run starts with its trail), or without
+// one (the action player) at rest, the knot's first measured velocity (the second step) then starting the filter, so a figure that
+// starts moving eases into its trail instead of jumping to it.
+function scarf(J, chestF, dt, live, Ss, t, cfg, seed) {
+  const c = cfg || SPRING_DEFAULTS.scarf;
   const knot = fromLocal(chestF, knotLocal);
-  const pts = [knot]; const angs = [];
+  if (live) {
+    if (Ss.last && dt > 0) {
+      const raw = mul(sub(knot, Ss.last), 1 / dt);
+      if (!Ss.vel) { Ss.vel = raw; Ss.acc = { x: 0, y: 0 }; }
+      else {
+        const kv = 1 - Math.exp(-dt / SCARF.velTau), ka = 1 - Math.exp(-dt / SCARF.accTau);
+        const nv = add(Ss.vel, mul(sub(raw, Ss.vel), kv)), da = mul(sub(nv, Ss.vel), 1 / dt);
+        Ss.acc = add(Ss.acc, mul(sub(da, Ss.acc), ka)); Ss.vel = nv;
+      }
+    }
+    Ss.last = knot;
+    if (!Ss.vel && seed) { Ss.vel = seed; Ss.acc = { x: 0, y: 0 }; }
+  }
+  const { targets, back } = scarfTargets(chestF, live ? Ss.vel : null, live ? Ss.acc : null, live ? t : null, c);
+  if (live && !Ss.seg) Ss.seg = targets.map(x => ({ x, v: 0 }));
+  const pts = [knot], angs = [];
   for (let i = 0; i < 3; i++) {
-    const f = !live ? 0 : cfg ? cfg.wind * Math.sin(t * 2 * Math.PI * cfg.windFreq - i * cfg.windLag) : 4 * Math.sin(t * 2 * Math.PI * (state.loopT ? 1 / state.loopT : 1.4) - i * 0.9);
-    let a0 = base;
-    if (cfg && cfg.gravity) { const g = Math.min(1, cfg.gravity * (i + 1) / 3); a0 = base + wrapR(-Math.PI / 2 - base) * g; }
-    const a = a0 + ((cfg && cfg.mix !== 1 ? (sway + f) * cfg.mix : sway + f) * (i + 1) / 3) * D2R;
-    angs.push(a); pts.push(add(pts[i], { x: Math.cos(a) * tailLen / 3, y: Math.sin(a) * tailLen / 3 }));
+    // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
+    const d = smax(live ? spring(Ss.seg[i], targets[i], c.halfLife * (1 + c.lag * i), dt) : targets[i], back, SCARF.soft);
+    const ang = -(d + 90) * D2R;   // the direction (radians, y up): straight down at 0, back (-x) at +90
+    angs.push(ang); pts.push(add(pts[i], { x: Math.cos(ang) * tailLen / 3, y: Math.sin(ang) * tailLen / 3 }));
   }
   J.tail = pts; J.tailAng = angs;
 }
-const wrapR = d => ((d % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // a turn in radians, in [-pi, pi)
+// The scarf's constants: g in rig units per s^2 (9.81 m/s^2 with the reference's 0.85 m leg; tools/run_metrics.js), the velocity's and
+// the acceleration's smoothing (s), the back's line against the chest's axis down (degrees back: the drawn back edge), the clearance
+// kept behind it and the smooth maximum's width (degrees), the drift's phases and the second sine's frequency ratio
+const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618 };
+// The trail angle (degrees from straight down, + back) of a direction vector
+const trailOfVec = p => Math.atan2(-p.x, -p.y) / D2R;
+const REST_TAIL_TRAIL = trailOfVec(restTailDir);
+// A smooth maximum of a and b, k wide (the polynomial smooth minimum, mirrored): max(a, b) where they differ by more than k
+const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k / 4; };
+// The three segments' target trail angles and the back's line: v, a the knot's smoothed velocity and acceleration (null: at rest), t the drift's clock
+// (null: no drift), c the settings
+function scarfTargets(chestF, v, a, t, c) {
+  const chestTurn = (Math.atan2(chestF.e1.y, chestF.e1.x) - Math.atan2(restChestF.e1.y, restChestF.e1.x)) / D2R;
+  const drawn = REST_TAIL_TRAIL - chestTurn, back = trailOfVec(mul(chestF.e1, -1)) + SCARF.back + SCARF.clear;
+  const G = SCARF.g, F = { x: 0, y: -G };
+  if (a) {
+    const lim = G * Math.tan(c.limit * D2R), gx = clamp(c.gain * c.mix * a.x, -lim, lim), gy = clamp(c.gain * c.mix * a.y, -lim, lim);
+    F.x -= gx; F.y -= gy;
+  }
+  if (v) { const s = Math.hypot(v.x, v.y); F.x -= c.drag * G * s * v.x; F.y -= c.drag * G * s * v.y; }
+  const hang = trailOfVec(F);
+  let drift = 0;
+  if (t !== null && !state.loopT && c.wind) {
+    const f = 2 * Math.PI * c.windFreq;
+    drift = c.wind * c.mix * (0.6 * Math.sin(f * t + SCARF.phase[0]) + 0.4 * Math.sin(f * SCARF.ratio * t + SCARF.phase[1]));
+  }
+  const tie = [c.tie, 0.3 * c.tie, 0];
+  return { back, targets: [0, 1, 2].map(i => {
+    const free = lerp(drawn, hang + drift * (i + 1) / 3, 1 - tie[i]);
+    return smax(lerp(drawn, free, c.gravity), back, SCARF.soft);
+  }) };
+}
+// A fresh scarf state (no springs yet)
+function scarfState() { return { last: null, vel: null, acc: null, seg: null }; }
 
 // ---------- Bones: rest (art) and posed ----------
 // Each bone = start, direction, length; art points move by 'art bone -> posed bone' (optionally stretching along the bone)
@@ -779,13 +836,7 @@ const PARTS = [
   ['shoe_near', { rigid: 'foot0', mesh: shoeMesh(0) }],
   ['neck', { rigid: 'neck' }],
   ['torso', { curve: ['torso', v => along(v, restHip, restNeck) < PELVIS ? 0 : 1], rigid: 'torso', mesh: p => { const d = along(p, restHip, restNeck) - PELVIS; const w = ramp(d, -Z_SPINE, Z_SPINE); return [['pelvis', 1 - w], ['chest', w]]; } }],
-  ['hand_near', { rigid: 'hand0' }],
-  ['uarm_near', { curve: ['arm0', 0], rigid: 'uarm0', mesh: p => { const d = along(p, ARM[0].s, ARM[0].e) - ARM[0].UARM; const w = ramp(d, -Z_ELB, Z_ELB); return [['uarm0', 1 - w], ['farm0', w]]; } }],
-  ['farm_near', { curve: ['arm0', 1], rigid: 'farm0', mesh: p => { const d = along(p, ARM[0].e, ARM[0].w); const w = ramp(-d, -Z_ELB, Z_ELB); return [['farm0', 1 - w], ['uarm0', w]]; } }],
-  // The head in the PSD's order: the eye white under the features (pupils, lids and brows), not over them
-  ['face', { rigid: 'head' }], ['eye_hi', { rigid: 'head' }], ['features', { rigid: 'head' }],
-  // hairMesh: points far from the crown follow the hair bone (follow-through), points at the crown the head
-  ['hair', state.hairMesh ? { rigid: 'head', mesh: p => { const w = ramp(len(sub(p, HAIR_PIVOT)), 0.15, 0.75); return [['head', 1 - w], ['hair', w]]; } } : { rigid: 'head' }],
+  // The scarf's tail behind the near arm (9 November 2026): it hangs down the back (scarf), where the near arm swings in front of it
   ['scarf_tail', { rigid: 'tailRigid', mesh: p => {
     const t = along(p, restTailPts[0], restTailPts[3]) / tailLen * 3;   // 0..3
     const out = [];
@@ -796,6 +847,13 @@ const PARTS = [
     }
     return out;
   } }],
+  ['hand_near', { rigid: 'hand0' }],
+  ['uarm_near', { curve: ['arm0', 0], rigid: 'uarm0', mesh: p => { const d = along(p, ARM[0].s, ARM[0].e) - ARM[0].UARM; const w = ramp(d, -Z_ELB, Z_ELB); return [['uarm0', 1 - w], ['farm0', w]]; } }],
+  ['farm_near', { curve: ['arm0', 1], rigid: 'farm0', mesh: p => { const d = along(p, ARM[0].e, ARM[0].w); const w = ramp(-d, -Z_ELB, Z_ELB); return [['farm0', 1 - w], ['uarm0', w]]; } }],
+  // The head in the PSD's order: the eye white under the features (pupils, lids and brows), not over them
+  ['face', { rigid: 'head' }], ['eye_hi', { rigid: 'head' }], ['features', { rigid: 'head' }],
+  // hairMesh: points far from the crown follow the hair bone (follow-through), points at the crown the head
+  ['hair', state.hairMesh ? { rigid: 'head', mesh: p => { const w = ramp(len(sub(p, HAIR_PIVOT)), 0.15, 0.75); return [['head', 1 - w], ['hair', w]]; } } : { rigid: 'head' }],
   ['scarf_collar', { rigid: 'chest' }],
 ];
 
@@ -1122,7 +1180,7 @@ function setGait(g) {
   if (g.hipX !== undefined) {
     const dx = g.hipX - hipX, dy = groundY(g.hipX) - groundY(hipX);
     hipX = g.hipX;
-    if (S.lastChest) S.lastChest = { x: S.lastChest.x + dx, y: S.lastChest.y + dy };
+    if (S.scarf.last) S.scarf.last = { x: S.scarf.last.x + dx, y: S.scarf.last.y + dy };
     if (S.hipY) { S.hipY.x += dy; if (S.hipY.g !== undefined) S.hipY.g += dy; }
     if (S._lastHipY !== undefined) S._lastHipY += dy;
     F.forEach(f => { if (f.anchor !== null) f.anchor += dx; });
@@ -1135,7 +1193,7 @@ function setGait(g) {
 function reset() {
   hipX = 0; phase = 0; simT = 0;
   for (const k of ['arm', 'elbow', 'wrist', 'bow']) S[k].forEach(s => { s.x = 0; s.v = 0; });
-  S.head = { x: 0, v: 0 }; S.tail = { x: 0, v: 0 }; S.hipY = null; S.lastChest = null; S.chestVel = { x: 0, y: 0 }; S.chestAcc = { x: 0, y: 0 }; S._lastHipY = undefined;
+  S.head = { x: 0, v: 0 }; S.scarf = scarfState(); S.hipY = null; S._lastHipY = undefined;
   forgetGait();
 }
 // One frame: the slope eases to its new value (easeSlope), time advances unless still, and the pose is solved
@@ -1171,7 +1229,7 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT, gaitK: G.k, anchored }), RUN_SETS, gaitCfg: () => gaitCfg(G.set || WALK_SETS[state.walk], BODY[state.body], SPIRIT[state.spirit], slopeShown),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, ARM, shoulderLocal,
+    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal,
     // Rig v2
     BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
@@ -1221,7 +1279,7 @@ const CLIP_EVENTS = ['footPlant', 'loopStart', 'canInterrupt', 'contact'];
 // parts the near arm takes its shoulder cap along (absent parts are skipped, so version 1 art draws as before).
 const CLIP_ORDERS = { nearArmFront: { move: ['uarm_near', 'shoulder_near', 'farm_near', 'hand_near'], after: 'hair' }, nearHandFront: { move: ['hand_near'], after: 'hair' } };
 const CLIP_PARTS = ['hand_far', 'farm_far', 'uarm_far', 'shin_far', 'thigh_far', 'shoe_far', 'shin_near', 'thigh_near', 'shoe_near', 'neck', 'torso',
-  'hand_near', 'uarm_near', 'farm_near', 'face', 'eye_hi', 'features', 'hair', 'scarf_tail', 'scarf_collar'];
+  'scarf_tail', 'hand_near', 'uarm_near', 'farm_near', 'face', 'eye_hi', 'features', 'hair', 'scarf_collar'];
 
 // ---------- Format version 2 (clips/FORMAT.md, "Version 2"): additive; a file that uses none of it stays version 1 ----------
 // CLIP_VERSION stays the version a writer gives a clip without version 2 keys (clipMinVersion tells which a clip needs).
@@ -1287,21 +1345,23 @@ function stanceClip(c, front) {
 // takes its front foot from the pose when such a clip hands over (FORMAT.md, "Player")
 const movesFeetV3 = c => Object.entries(c.ik || {}).some(([e, s]) => FOOT_STANCE.includes(e) || s.relative !== undefined)
   || Object.keys(c.pins || {}).some(k => FOOT_STANCE.includes(k));
-// Secondary motion (clips/FORMAT.md, "Springs"): per-bone springs of the action player, global defaults (the version 1 numbers, so a
-// version 1 clip plays as before) that createActionPlayer's `springs` option and a clip's `springs` change. A follow-through spring
-// is v += (-(2 pi stiffness)^2 (x - target) - 2 damping (2 pi stiffness) v) dt, target = clamp(gain * drive + turn * turn rate,
-// +-limit); gravity holds a hanging element's world direction (tufts) or turns the scarf towards straight down; wind adds
-// wind * sin(2 pi windFreq t - windLag * i); mix (a key track in a clip) scales the result. The scarf keeps the walk's critically
-// damped spring, given by its half-life.
+// Secondary motion (clips/FORMAT.md, "Springs"): per-bone springs of the action player, global defaults that createActionPlayer's
+// `springs` option and a clip's `springs` change. A follow-through spring is v += (-(2 pi stiffness)^2 (x - target) - 2 damping (2 pi
+// stiffness) v) dt, target = clamp(gain * drive + turn * turn rate, +-limit); gravity holds a tuft's world direction; wind adds wind *
+// sin(2 pi windFreq t - windLag * i); mix (a key track in a clip) scales the result. The hair and the tufts move rigidly with the head
+// (mix 0, 9 November 2026: Roger, "头发没必要动"); a clip may still ask for their follow-through with a mix above 0. The scarf is its
+// own model (`scarf` in createRig): halfLife and lag its springs, gain and limit the knot's acceleration's share and tilt, drag the
+// airflow's trail, gravity the hang over the drawn direction, tie the knot segment's share of the drawn direction, wind and windFreq
+// the drift.
 const SPRING_DEFAULTS = {
   farm0: { stiffness: 2.5, damping: 0.55, gain: -0.05, limit: 12, mix: 1 }, farm1: { stiffness: 2.5, damping: 0.55, gain: -0.05, limit: 12, mix: 1 },
   hand0: { stiffness: 3, damping: 0.45, gain: -0.07, limit: 22, mix: 1 }, hand1: { stiffness: 3, damping: 0.45, gain: -0.07, limit: 22, mix: 1 },
   bow0: { stiffness: 3, damping: 0.6, gain: -0.0005, limit: 0.06, mix: 1 }, bow1: { stiffness: 3, damping: 0.6, gain: -0.0005, limit: 0.06, mix: 1 },
   head: { stiffness: 2.5, damping: 0.5, gain: 0.3, turn: -0.03, limit: 6, mix: 1 },
-  hair: { stiffness: 2.2, damping: 0.3, gain: 0.2, turn: 0.025, limit: 6, mix: 1 },
-  scarf: { halfLife: 0.18, gain: 0.9, gainX: -0.5, limit: 10, gravity: 0, wind: 4, windFreq: 1.4, windLag: 0.9, mix: 1 },
-  tuft0: { stiffness: 2.8, damping: 0.25, gain: 0.25, turn: 0.04, limit: 14, gravity: 0.3, wind: 1.5, windFreq: 1.1, windLag: 0, mix: 1 },
-  tuft1: { stiffness: 3.2, damping: 0.3, gain: 0.2, turn: 0.03, limit: 10, gravity: 0.2, wind: 1, windFreq: 1.3, windLag: 0.7, mix: 1 },
+  hair: { stiffness: 2.2, damping: 0.3, gain: 0.2, turn: 0.025, limit: 6, mix: 0 },
+  scarf: { halfLife: 0.24, lag: 0.3, gain: 0.5, limit: 20, drag: 0.02, gravity: 1, tie: 0.35, wind: 1.5, windFreq: 0.13, mix: 1 },
+  tuft0: { stiffness: 2.8, damping: 0.25, gain: 0.25, turn: 0.04, limit: 14, gravity: 0.3, wind: 1.5, windFreq: 1.1, windLag: 0, mix: 0 },
+  tuft1: { stiffness: 3.2, damping: 0.3, gain: 0.2, turn: 0.03, limit: 10, gravity: 0.2, wind: 1, windFreq: 1.3, windLag: 0.7, mix: 0 },
 };
 const SPRING_NAMES = Object.keys(SPRING_DEFAULTS);
 const CLIP_POSTURES = ['stand', 'seated'];
@@ -1575,7 +1635,8 @@ function parseClip(src) {
       known(set, Object.keys(SPRING_DEFAULTS[s]), `springs.${s}`);
       for (const [f, v] of Object.entries(set || {})) {
         if (f === 'mix') { keysOK(v, `springs.${s}.mix`, null, [0, 2]); continue; }
-        if (!num(v) || (['stiffness', 'halfLife'].includes(f) && v <= 0) || (['damping', 'limit', 'windFreq'].includes(f) && v < 0) || (f === 'gravity' && (v < 0 || v > 1))) err.push(`springs.${s}.${f}: out of range`);
+        if (!num(v) || (['stiffness', 'halfLife'].includes(f) && v <= 0) || (['damping', 'limit', 'windFreq', 'lag', 'drag'].includes(f) && v < 0)
+          || (['gravity', 'tie'].includes(f) && (v < 0 || v > 1)) || (s === 'scarf' && f === 'limit' && v > 60)) err.push(`springs.${s}.${f}: out of range`);
       }
     }
   }
@@ -2155,7 +2216,7 @@ function createActionPlayer(ART, WALKS, opts) {
     blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
     FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
       head: { x: 0, v: 0 }, hair: { x: 0, v: 0 }, tuft: [{ x: 0, v: 0 }, { x: 0, v: 0 }] };
-    S2 = { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } };
+    S2 = K.scarfState();
   }
   initAuto();
   function stepAuto() {
@@ -2483,7 +2544,7 @@ function createActionPlayer(ART, WALKS, opts) {
           if (early) return early;
         }
         if (upto) return { cap: null };
-        K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+        K.scarf(J, J.chestF, 0, false, K.scarfState(), 0, springBase.scarf);
         const raw = {};
         for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) raw[part] = v;
         const swaps = swapsFor(raw, SET);

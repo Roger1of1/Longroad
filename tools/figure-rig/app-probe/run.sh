@@ -31,11 +31,13 @@
 #   tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
 #                                                               # the pose source playing actions, for render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
-#   tools/figure-rig/app-probe/run.sh export-alive OUT.json [FPS] [FROM-TO ...]
+#   tools/figure-rig/app-probe/run.sh export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour]
 #                                                               # Release's figure through walking, standing (the breath and the
 #                                                               # trigger table's picks), resting, walking: every frame's posture
 #                                                               # and clips, the poses inside the windows (seconds), for
-#                                                               # tools/watercolor-art/render_figure_alive.py
+#                                                               # tools/watercolor-art/render_figure_alive.py; --script tour: the
+#                                                               # one take through every posture (walking 4 s, standing 30,
+#                                                               # resting 22, reading 24, running 9, walking 6)
 #   tools/figure-rig/app-probe/run.sh measure-alive             # what those holds cost at 30 and 15 fps (strips, frame time)
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]

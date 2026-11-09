@@ -671,6 +671,13 @@ let aliveScript: [(Posture, Double)] = [(.walking, 3), (.standing, 64), (.restin
 /// up from the resting seat, read), walking again (stand up first); seconds each.
 let sitScript: [(Posture, Double)] = [(.walking, 3), (.resting, 20), (.reading, 30), (.walking, 6)]
 
+/// The one-take tour through every posture (9 November 2026, the scarf-and-hair notes, docs/research/2026-11-09-scarf-hair.md):
+/// walking, standing (the breath and a pick), resting on the hillside, reading, running, walking again; seconds each.
+let tourScript: [(Posture, Double)] = [(.walking, 4), (.standing, 30), (.resting, 22), (.reading, 24), (.running, 9), (.walking, 6)]
+
+/// export-alive's named scripts (`--script NAME`; the default is `alive`).
+let aliveScripts: [String: [(Posture, Double)]] = ["alive": aliveScript, "sit": sitScript, "tour": tourScript]
+
 /// Release's pose source (`RigPoseSource(triggers: FigurePoseSources.triggers)`) asked every frame at `fps` through `script`, as
 /// Home's clock asks it, on `slope`; every frame's time, posture, the clips on the stage it drew (the standing figure's picks, a
 /// posture's clips) and whether the book is drawn (reading, `WatercolorFigureStyle.holdsBook`); the poses of the frames inside
@@ -2435,13 +2442,24 @@ case "export-walk" where arguments.count >= 2:
                     rate: option("--rate").flatMap { Double($0) } ?? 30, seconds: option("--seconds").flatMap { Double($0) } ?? 1.1,
                     tolerance: option("--tolerance").flatMap { Double($0) }))
 case "export-alive" where arguments.count >= 2:
-    // export-alive OUT.json [FPS] [FROM-TO ...]: the windows (seconds) whose poses are written; none: every frame's.
-    let fps = arguments.count >= 3 ? Double(arguments[2]) ?? 30 : 30
-    let windows: [ClosedRange<Double>] = arguments.dropFirst(3).compactMap { spec in
+    // export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour]: the windows (seconds) whose poses are written; none:
+    // every frame's.
+    var rest = Array(arguments.dropFirst(2)), scriptName = "alive"
+    if let k = rest.firstIndex(of: "--script"), rest.indices.contains(k + 1) {
+        scriptName = rest[k + 1]
+        rest.removeSubrange(k...(k + 1))
+    }
+    guard let script = aliveScripts[scriptName] else {
+        print("app-probe export-alive: --script is one of \(aliveScripts.keys.sorted().joined(separator: ", "))")
+        exit(2)
+    }
+    let fps = rest.first.flatMap { Double($0) } ?? 30
+    let windows: [ClosedRange<Double>] = rest.dropFirst().compactMap { spec in
         let ends = spec.split(separator: "-").compactMap { Double($0) }
         return ends.count == 2 && ends[0] <= ends[1] ? ends[0]...ends[1] : nil
     }
-    exit(exportAlive(arguments[1], fps: fps, script: aliveScript, windows: windows.isEmpty ? [0...1e9] : windows))
+    exit(exportAlive(arguments[1], fps: fps, script: script, windows: windows.isEmpty ? [0...1e9] : windows,
+                     what: scriptName == "alive" ? "export-alive" : "export-alive --script \(scriptName)"))
 case "export-sit" where arguments.count >= 2:
     // export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...]: walking, resting and reading on the ground, walking (sitScript).
     var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = []
@@ -2479,6 +2497,6 @@ case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour]")
     exit(2)
 }

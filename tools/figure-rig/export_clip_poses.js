@@ -75,8 +75,9 @@ const TEST_CLIPS = [
     },
     swaps: { mouth: K([1, 'yawn'], [2, null]), eye: K([2.3, 'smile'], [2.7, null]) },
     springs: {
-      head: { stiffness: 1.5, mix: K([0, 1], [1.5, 2], [3, 1]) }, hair: { damping: 0.15, gain: 0.4 }, scarf: { gravity: 0.5, wind: 8, mix: K([0, 1.5]) },
-      tuft0: { wind: 3 }, farm0: { gain: -0.2, limit: 20 },
+      // (the hair and the tufts are rigid with the head by default since 9 November 2026: this clip asks for their follow-through)
+      head: { stiffness: 1.5, mix: K([0, 1], [1.5, 2], [3, 1]) }, hair: { damping: 0.15, gain: 0.4, mix: K([0, 1]) }, scarf: { gravity: 0.5, wind: 8, mix: K([0, 1.5]) },
+      tuft0: { wind: 3, mix: K([0, 1]) }, farm0: { gain: -0.2, limit: 20 },
     },
     events: [{ t: 1, name: 'xGaze' }],
   },

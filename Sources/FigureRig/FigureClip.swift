@@ -433,15 +433,16 @@ public struct FigureClip: Sendable, Equatable {
             switch self {
             case .farm0, .farm1, .hand0, .hand1, .bow0, .bow1: [.stiffness, .damping, .gain, .limit]
             case .head, .hair: [.stiffness, .damping, .gain, .turn, .limit]
-            case .scarf: [.halfLife, .gain, .gainX, .limit, .gravity, .wind, .windFreq, .windLag]
+            case .scarf: [.halfLife, .lag, .gain, .limit, .drag, .gravity, .tie, .wind, .windFreq]
             case .tuft0, .tuft1: [.stiffness, .damping, .gain, .turn, .limit, .gravity, .wind, .windFreq, .windLag]
             }
         }
     }
 
-    /// A spring's settings (FORMAT.md, "Springs (v2)").
+    /// A spring's settings (FORMAT.md, "Springs (v2)"). The scarf's `lag`, `drag` and `tie` since 9 November 2026 (its
+    /// `gainX` and `windLag` went with the old sway and flutter; no clip set them).
     public enum SpringField: String, CaseIterable, Sendable {
-        case stiffness, damping, gain, turn, limit, gravity, wind, windFreq, windLag, halfLife, gainX
+        case stiffness, damping, gain, turn, limit, gravity, wind, windFreq, windLag, halfLife, lag, drag, tie
     }
 
     /// Version 2: a clip's settings for one spring while it plays: fields, lerped in by the clip's weight, and `mix`, a key
@@ -1030,7 +1031,8 @@ private struct ClipReader {
                     guard let field = FigureClip.SpringField(rawValue: f), spring.fields.contains(field) else { continue }
                     let n = v.number ?? .nan
                     let bad = !Self.inRange(n) || ([.stiffness, .halfLife].contains(field) && n <= 0)
-                        || ([.damping, .limit, .windFreq].contains(field) && n < 0) || (field == .gravity && (n < 0 || n > 1))
+                        || ([.damping, .limit, .windFreq, .lag, .drag].contains(field) && n < 0)
+                        || ([.gravity, .tie].contains(field) && (n < 0 || n > 1)) || (spring == .scarf && field == .limit && n > 60)
                     if bad { problem("springs.\(key).\(f): out of range") }
                     setting.fields[field] = n
                 }

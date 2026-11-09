@@ -36,13 +36,13 @@ public struct WalkParameters: Sendable, Equatable, Codable {
     public var flex: Double
     /// The arm swing.
     public var arms: ArmSwing
-    /// Secondary motion: springs on the head and arms, forearm and wrist follow-through, arm drag and the scarf's sway and
-    /// flutter. Off, the arms follow their targets at once and the scarf hangs still.
+    /// Secondary motion: springs on the head and arms, forearm and wrist follow-through, arm drag and the scarf's springs
+    /// (`ScarfModel`). Off, the arms follow their targets at once and the scarf hangs as at rest.
     public var secondary: Bool
     /// The ground's slope, degrees; uphill positive.
     public var slopeDegrees: Double
-    /// Loop mode, for widget loops: one cycle lasts exactly this many seconds, breathing is off and the scarf flutters once per
-    /// loop, so the whole pose repeats. nil: the normal walk (cycle from the gait and cadence, breathing on).
+    /// Loop mode, for widget loops: one cycle lasts exactly this many seconds, breathing and the scarf's drift are off, so the
+    /// whole pose repeats. nil: the normal walk (cycle from the gait and cadence, breathing on).
     public var loopSeconds: Double?
 
     public init(

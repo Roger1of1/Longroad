@@ -92,6 +92,22 @@ import SwiftUI
 ///   unpainted corners no longer cut holes or leave specks in the paint around them.
 /// Walking, standing, the walk's stretch and their stills draw as in 3.9.0 (`release-poses`: the running, resting and reading cases
 /// changed, the rest the same).
+///
+/// 3.11.0 (9 November 2026, Roger: "现在围巾动的很不自然，头发没必要动"; docs/research/2026-11-09-scarf-hair.md,
+/// `claude/scarf-hair`): the scarf hangs, and the hair stays with the head, in every posture, still and moving.
+/// - **The scarf's tail** (FigureRig's `ScarfModel`, the lab's `scarf`) streamed back as the PSD paints it, turned with the chest,
+///   swung on the chest's accelerations (a whip sitting down and standing up, up to 257°/s) and flapped 4° at a fixed 1.4 Hz even
+///   standing, seated or reading. It now hangs from the knot like a knitted tail: under gravity, resting on the back when the
+///   figure stands, sits or reads; trailing a little walking (about 13° from straight down at the tip) and about 40° running
+///   (the relative airflow); lagging and settling on critically damped springs (no bounce), within about a second of a stop;
+///   never in front of the back's line, so never round to the face or the book; with a slow, light drift (two unrelated sines,
+///   1.5° at the tip, none in a widget loop). Sitting down and standing up it turns with the back it rests on, no faster.
+/// - **Draw order**: the tail is drawn behind the near arm (after the torso; FigureRig's `FigureSkin.drawOrder`), since it now
+///   hangs down the back where the near arm swings in front of it. The collar stays on top.
+/// - **The hair** no longer turns against the head (the action player's follow-through, mix 0; a clip may still ask for it): it
+///   moves only as the head moves, and the posture players draw it as one strip, as the walk always did (`StripLayout`).
+/// Every other part of every frame draws as in 3.10.0: the skeleton is unchanged (the lab's rig bit for bit over 27,840 poses but
+/// the tail; FigureRig's goldens within 0.01 px). `release-poses` changed in every case (the tail is in every frame).
 public enum SceneRendering {
-    public static let version = "3.10.0"
+    public static let version = "3.11.0"
 }
