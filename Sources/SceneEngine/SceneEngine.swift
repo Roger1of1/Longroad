@@ -42,8 +42,17 @@ import Foundation
 /// 3.8.0; switching the default (Step C) is an output change and takes the next version. 31 October 2026 (LP4 Step C evidence, still
 /// 3.9.0): snapshots carry the reading's inputs undrawn (`SceneSnapshot.currentEnergyInputs`, `CurrentEnergyInputs`) and the policy's
 /// rules have their own version (`SceneConstants.Scene.CurrentEnergy.rulesVersion`); nothing composed or expanded changes.
+/// 3.10.0 (9 November 2026, Roger's decision after TestFlight 1567.2: "只要有当天的数据，小人就用彩色画"): `SceneComposer` sets
+/// `figureSketch` only when the picture has none of today's data (no main sleep this morning, no step sample today, no scored
+/// settlement; `SceneComposer.hasTodayData`). Body-age calibration (including every unsettled snapshot) keeps `lockedBody` and the
+/// level body but no longer sketches the figure; low watch wear yesterday sets no flag and no longer pins the position at u = 0 (the
+/// position follows today's steps whenever there are any; with none it is 0 as before); no step sample with a sleep record or a
+/// score is in color at u = 0. Compositions with steps where neither calibration nor low wear applies, and every composition with
+/// none of today's data, are bitwise 3.9.0 apart from `sceneVersion` (`FigureColorTests.unchangedOutsideTheDecision`). The expansion
+/// (`SceneTimelineBuilder`) is unchanged, but it adds a focus walk's Δu whenever the figure is not sketched, so a calibrating user's
+/// figure now walks during a walking segment (LP5 audit gap G6). The forecast, the recognizer and the snapshot encoding are unchanged.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.9.0"
+    public static let version = "3.10.0"
 }

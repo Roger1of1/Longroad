@@ -12,7 +12,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
     public let isScored: Bool
     /// 昨夜有主睡眠记录（WHOOP 或 Apple 夜；预报与睡眠项都要它）。
     public let hasSleepRecord: Bool
-    /// Apple Watch 昨日佩戴充足且有手表来源。
+    /// Apple Watch 昨日佩戴充足且有手表来源。Since SceneEngine 3.10.0 the composer no longer reads it (low wear changes nothing in
+    /// the picture; the report's haze says it in the details); it is kept for the encoding and the facts' other readers.
     public let watchWornYesterday: Bool
     /// 基准年龄校准中（规格 6.4 冷启动条件未解除）。
     public let isAgeCalibrating: Bool

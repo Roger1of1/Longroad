@@ -2,6 +2,8 @@
 
 > 2026-10-08 整理：四路读代码与规格、每路一名核查员逐条对代码，再汇总（云端设计会话的工作流产出）。全部定义取自 app 已有的代码与规格，本文**没有新增定义**；要新加的定义以后记在 `ui-design-decisions.md`，标「新增」。
 
+> **9 November 2026 (SceneEngine 3.10.0, Roger's decision after TestFlight 1567.2: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; spec 10.6).** The figure sketch (`figureSketch`) now has one source: the picture has none of today's data (no main sleep this morning, no step sample today, no scored settlement; `SceneComposer.hasTodayData`), plus the all-sketch pictures with no snapshot, locked or entitlement pending. Body-age calibration (also in every unsettled snapshot) only locks the body (`lockedBody`): the figure is in color, walks a focus session's walking segments, and VoiceOver reads its position. Low watch wear yesterday changes nothing in the picture (the report's partial haze still says it in the details); without step samples the figure is in color at u = 0 with no projection. Wherever this document says calibration or low wear sketches the figure, freezes Δu or silences the position word (the overview rows, sections 小人线稿与体型锁, 位置 u, 虚线投影, 专注会话, 旁白, and open item 8 below), read it with this rule; open item 8 and LP5 audit gap G6 are closed. The sketch keeps the 0.55 layer opacity and still sits at the start.
+
 画面是一面山坡：一面坡、坡上一个小人、天上的天气、最下面一行字。每个元素只表达一种时间尺度。**几个月**的变化看小人的体型和虚实，年龄数字也属于这一层（组件里点小人出 3 秒年龄行；app 里在画面之外的首页身体年龄条目——默认遮住——与详情页，2026-10-09 起，A4）。**一天**的状态看坡度和小人的精神头，早上结算后当天不变，字幕行里的日动作也在这一层。**几个小时**的变化看天气（晴、多云、雨）、小人在坡上的位置和他前方的虚线投影。**此刻**看小人的姿态和专注计时。数据不够时，画面画成「没画完」的样子，表示「还不知道」：坡画成虚线，天空留白，小人画成线稿。画面绝不拿旧值冒充今天。画面上只有三种数字或字（app 的读数区在画面之外出数字，D-UI-8，不算在这里）：组件里点小人后出现 3 秒的年龄行、「走 N 分钟」这类动作参数、Live Activity 上的钟点。
 
 本文的常量都对照 2026-10-08 的代码核对过（ModelEngine 2.19.0、AgeEngine 3.6.0、Insights 1.2.0、SceneEngine 3.5.0）。现在的渲染全是占位（SF Symbol 和色块）。最终美术按 D-UI-1/2/3 手绘，只保留数据映射。
@@ -449,7 +451,7 @@
 
 坡和小人是两套互不覆盖的画面语言：
 - haze 为「全」时动坡：坡画虚线、没有档；没有睡眠记录时再加天空空白。
-- haze 为「部分」时只动小人：小人画线稿或锁体型，坡度照常。
+- haze 为「部分」时只动小人：小人画线稿或锁体型，坡度照常。(Since 9 November 2026, SceneEngine 3.10.0: partial haze only locks the body for calibration; the figure is sketched only with none of today's data, see the note at the top.)
 
 **代表什么**：数据不全时，画面用「没画完」的形状说「今天还不知道」，绝不拿旧值冒充今天。
 
@@ -482,10 +484,11 @@
   - 档为 nil → dashedGround。
   - !hasSleepRecord → dashedGround + emptySky，天气置 nil，睡眠项从 0 出发。
   - 天气为 nil → emptySky。
-  - !watchWornYesterday，或今天日内桶没有任何步数样本（stepsNow 为 nil）→ figureSketch，u = 0，不画投影。
-  - 关闭身体年龄 → 只加 lockedBody。
-  - 否则在年龄校准中 → figureSketch + lockedBody，位置照算。
-- ReportSceneConsistencyTests 逐日断言 SketchFlags 与 haze 的映射一致。
+  - 今天日内桶没有任何步数样本（stepsNow 为 nil）→ u = 0，不画投影。
+  - 9 November 2026 (SceneEngine 3.10.0): figureSketch ⇔ ¬hasSleepRecord ∧ stepsNow == nil ∧ ¬isScored (none of today's data).
+    !watchWornYesterday no longer changes the picture.
+  - 关闭身体年龄或年龄校准中 → lockedBody（3.10.0 起校准不再加 figureSketch），位置照算。
+- ReportSceneConsistencyTests 逐日断言 SketchFlags 与 haze（加上今天有没有步数，3.10.0）的映射一致。
 
 **更新节奏**：haze 随每次（重新）结算的报告算一次。新鲜度（待打分、36 h 陈旧）和 stepsNow 在每次场景刷新时判断。组件快照到生成后第一个当地 04:00 过期。
 
@@ -554,7 +557,10 @@
 - 身体年龄还在校准时，小人也是线稿，体型先固定在持平，但照样按今天的步数往前走。
 
 **精确算法**：
-- figureSketch ⇔ ¬watchWornYesterday ∨ stepsNow == nil ∨ (isAgeCalibrating ∧ ¬bodyAgeOptOut)。
+- Since 9 November 2026 (SceneEngine 3.10.0, Roger's decision): figureSketch ⇔ ¬hasSleepRecord ∧ stepsNow == nil ∧ ¬isScored
+  (`SceneComposer.hasTodayData` is false), whatever the calibration, the opt-out or yesterday's wear; position = 0 and
+  projected = nil whenever stepsNow == nil. lockedBody ⇔ isAgeCalibrating ∨ bodyAgeOptOut. The rule below is the one before.
+- (Until 3.9.0) figureSketch ⇔ ¬watchWornYesterday ∨ stepsNow == nil ∨ (isAgeCalibrating ∧ ¬bodyAgeOptOut)。
   - 前两种来源 → position = 0，projected = nil（`SceneComposer.swift:53–59`）。
   - 第三种来源只加 figureSketch + lockedBody，位置和投影照算（`SceneComposer.swift:65–66`）。
 - figureSketch 时，SceneTimelineBuilder 不累积会话预期的 Δu（`SceneTimelineBuilder.swift:97`），旁白也不读位置。
@@ -2507,6 +2513,8 @@
    - 年龄校准中：照常随步数走，前面照画投影。
 
    三种来源都用 0.55 的淡度，走动段里也都原地不动。规格 10.6 的线稿态（第 945 行起）要给美术一个能区分这两种用法的说法。
+   Closed 9 November 2026 (SceneEngine 3.10.0, Roger): the sketch has one source and one behaviour, none of today's data, at u = 0;
+   calibration only locks the body and low wear changes nothing in the picture.
 9. **不透明度 0.7 和线稿 0.55 只差 0.15**，要靠描边形状区分，不能只靠透明度。
 
 ### 二、没有画面的东西

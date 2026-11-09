@@ -4,9 +4,9 @@ import VitalsCore
 @testable import SceneEngine
 
 /// LP4 (design `docs/plans/2026-10-22-lp4-scene-axes-design.md` §8 test 1): the default spirit policy must compose bit-identically
-/// before and after the current-energy axis is added. `goldenHash` was computed on `42d4441` (SceneEngine 3.8.0), before any LP4
-/// type or `SceneInputs` field existed, over the named grid below: FNV-1a 64 of the `SceneSnapshotCodec` bytes of every composed
-/// snapshot, in grid order.
+/// before and after the current-energy axis is added. `recordedBeforeLP4Hash` was computed on `42d4441` (SceneEngine 3.8.0), before
+/// any LP4 type or `SceneInputs` field existed, over the named grid below: FNV-1a 64 of the `SceneSnapshotCodec` bytes of every
+/// composed snapshot, in grid order. `goldenHash` is the same grid under SceneEngine 3.10.0 (the figure-color decision).
 ///
 /// The grid stays off libm: the body state is set directly instead of being smoothed (`BodyShapeSmoother.update` calls `pow`), and
 /// the composer itself only adds, multiplies, divides and compares. The bytes are therefore the same on Linux and macOS, unlike the
@@ -14,8 +14,13 @@ import VitalsCore
 @Suite("LP4: the morning-tier composition is pinned")
 struct MorningTierGoldenTests {
 
-    /// Recorded on `42d4441` (before LP4).
-    static let goldenHash: UInt64 = 0x17f1_5e35_4c30_9944
+    /// Recorded on `42d4441` (before LP4, SceneEngine 3.8.0). SceneEngine 3.10.0 (9 November 2026, Roger: the figure is in color
+    /// whenever there is data of today) drops `figureSketch` from the grid's 15 calibrating cases and changes nothing else, which
+    /// `goldenHashUnchanged` checks by putting the flag back and hashing again (`legacyCalibrationSketch`).
+    static let recordedBeforeLP4Hash: UInt64 = 0x17f1_5e35_4c30_9944
+    /// The same grid under SceneEngine 3.10.0, computed on Linux on 9 November 2026 from this source. The grid stays off libm (see
+    /// the type doc), so the bytes are the same on macOS; the Mac round confirms it.
+    static let goldenHash: UInt64 = 0x4310_ccbc_4c3a_bea7
     static let goldenCount = 90
 
     /// Smoothed Δ −3 without calling the smoother.
@@ -63,11 +68,12 @@ struct MorningTierGoldenTests {
     static let recordedVersion = "3.8.0"
 
     /// The snapshot bytes the app would write for this composition (no timelines; generated at `now`), under `recordedVersion`.
-    static func bytes(_ parameters: SceneParameters, at now: Date) throws -> Data {
+    /// `addingSketch`: flags put back before encoding (the 3.9.0 calibration sketch, `hash(_:legacyCalibrationSketch:)`).
+    static func bytes(_ parameters: SceneParameters, at now: Date, addingSketch: SketchFlags = []) throws -> Data {
         let pinned = SceneParameters(
             slopeTier: parameters.slopeTier, position: parameters.position, projectedPosition: parameters.projectedPosition,
             weather: parameters.weather, body: parameters.body, spirit: parameters.spirit, posture: parameters.posture,
-            keyframePhase: parameters.keyframePhase, sketch: parameters.sketch, figureOpacity: parameters.figureOpacity,
+            keyframePhase: parameters.keyframePhase, sketch: parameters.sketch.union(addingSketch), figureOpacity: parameters.figureOpacity,
             subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: recordedVersion
         )
         return try SceneSnapshotCodec.encode(SceneSnapshot(
@@ -87,15 +93,26 @@ struct MorningTierGoldenTests {
         return hash
     }
 
-    static func hash(_ cases: [(name: String, inputs: SceneInputs)]) throws -> UInt64 {
-        try fnv1a(cases.map { try bytes(SceneComposer.compose($0.inputs), at: $0.inputs.now) })
+    /// `legacyCalibrationSketch`: put `figureSketch` back on every calibrating case (body age not turned off), as SceneEngine 3.9.0
+    /// and earlier composed it.
+    static func hash(_ cases: [(name: String, inputs: SceneInputs)], legacyCalibrationSketch: Bool = false) throws -> UInt64 {
+        try fnv1a(cases.map { item in
+            let facts = item.inputs.facts
+            let legacy: SketchFlags = legacyCalibrationSketch && facts.isAgeCalibrating && !facts.bodyAgeOptOut ? .figureSketch : []
+            return try bytes(SceneComposer.compose(item.inputs), at: item.inputs.now, addingSketch: legacy)
+        })
     }
 
-    @Test("The grid composes to the bytes recorded before LP4")
+    @Test("The grid composes to the bytes recorded before LP4, but for 3.10.0's calibrating figure in color")
     func goldenHashUnchanged() throws {
         let cases = Self.grid()
         #expect(cases.count == Self.goldenCount)
-        #expect(try Self.hash(cases) == Self.goldenHash)
+        let current = try Self.hash(cases)
+        #expect(current == Self.goldenHash, "0x\(String(current, radix: 16))")
+        #expect(try Self.hash(cases, legacyCalibrationSketch: true) == Self.recordedBeforeLP4Hash)
+        let calibrating = cases.filter { $0.inputs.facts.isAgeCalibrating }
+        #expect(calibrating.count == 15)
+        #expect(calibrating.allSatisfy { !SceneComposer.compose($0.inputs).sketch.contains(.figureSketch) })
     }
 
     @Test("On the grid, spirit is the morning tier's vector and the slope's tier (the coupled mapping)")
@@ -134,7 +151,7 @@ struct MorningTierGoldenTests {
         )
     }
 
-    @Test("Default policy with every LP4 input populated: the same bytes as before LP4 (snapshot byte-identical)")
+    @Test("Default policy with every LP4 input populated: the same bytes as without them (snapshot byte-identical, golden hash)")
     func populatedInputsUnchanged() throws {
         let cases = Self.grid().map { ($0.name, Self.withCurrentEnergy($0.inputs)) }
         #expect(cases.allSatisfy { $0.1.spiritPolicy == .morningTier && !$0.1.currentEnergy.isEmpty })

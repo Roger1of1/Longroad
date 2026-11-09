@@ -10,9 +10,13 @@ import Foundation
 /// | 7 日窗太薄 / 带未建立（状态档缺失） | weekWindowThin / bandNotEstablished | 全 | 坡面虚线 |
 /// | 睡眠记录缺失 | noSleepRecord | 全 | 坡面虚线 + 天空空白 |
 /// | 快照过期（按未 SCORED + 无睡眠记录画） | stale | 全 | 坡面虚线 + 天空空白 |
-/// | 昨日手表佩戴不足 | watchWearLow | 部分 | 小人线稿 |
-/// | HealthKit 读不到 | appleDataUnavailable | 部分 | 小人线稿 |
-/// | 基准年龄校准中 | bodyAgeCalibrating | 部分 | 小人线稿 + 体型锁 |
+/// | 昨日手表佩戴不足 | watchWearLow | 部分 | — (details only, SceneEngine 3.10.0) |
+/// | HealthKit 读不到 | appleDataUnavailable | 部分 | — (details only; without steps the figure stands at the start) |
+/// | 基准年龄校准中 | bodyAgeCalibrating | 部分 | 体型锁 |
+///
+/// Since SceneEngine 3.10.0 (9 November 2026, Roger's decision) the figure is sketched (`figureSketch`) only when the picture has
+/// none of today's data: no sleep record, no score and no step sample today. That is not a haze reason of its own; the scene's
+/// side of the mapping reads the steps as well (`InsightsHazeParityTests.sketch(for:stepsToday:)`).
 ///
 /// 多个原因并存时取最重（全压过部分），原因全列（按 `HazeReason.allCases` 顺序）。HealthKit 读不到时不再另列佩戴不足（同一个现象）；
 /// 带未建立时不再另列 7 日窗太薄。纯函数。

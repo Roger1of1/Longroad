@@ -253,6 +253,48 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The figure in color whenever there is data of today (9 November 2026; Roger's answer "可以" to "只要有当天的数据，小人就用彩色画。
+  '校准中'只在身体年龄那张卡片上标出来……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; the figure-color lane, SceneEngine
+  3.9.0 → 3.10.0).**
+  - **Before:** `figureSketch` (the gray pencil figure, 0.55 opacity) came from low watch wear yesterday or no step sample (both
+    also pinned u at 0), from body-age calibration (21 scored nights, 4 SRI weeks, VO2 max and walking-speed gates: weeks for a new
+    user, so Roger's figure was gray) and so from every unsettled snapshot, plus the no-snapshot, locked and pending pictures.
+  - **Now (`SceneComposer.hasTodayData`):** the figure is sketched only when the picture has none of today's data: no main sleep
+    this morning (after the freshness rewrite), no step sample today and no scored settlement. The no-snapshot, locked, pending
+    and widget-placeholder pictures are unchanged (gray). Calibration keeps `lockedBody` (build held level), the "Early estimate"
+    mark on the body-age card, the age line "Calibrating" and the dashed slope where the haze is full. Low watch wear yesterday
+    sets no flag and no longer holds the figure at the start: the position follows today's steps whenever there are any (one
+    judgment beyond the literal decision: a color figure pinned at u = 0 while the step count rises would show a placeholder as a
+    reading, LP5 audit G2/G3; reverting it is one condition in the composer's position branch, but then the timeline and VoiceOver
+    need a separate position-placeholder flag). With no step sample but a sleep record or score, the figure is in color at u = 0.
+  - **Readers of the flag, traced:** the renderers (`WatercolorFigureStyle`, `PlaceholderFigureStyle`, `PlaceholderPalette`) and
+    the widgets draw from the flag unchanged; `SceneTimelineBuilder` freezes a focus walk's Δu and `SceneVocabulary` leaves out the
+    position word only while sketched, so a calibrating figure now walks a walking segment and VoiceOver reads its position (LP5
+    gap G6 and `ui-scene-elements.md` open item 8 closed, no code change there); `paintsWash` reads only the slope and sky flags;
+    `DebugDigest`, `HomeReadoutsModel`, `RoadReadout`, lr-inspect, the replay lab and the widget bake/animation adapters read no
+    calibration meaning into it. `ExampleDay`'s calibrating and first-run scripts (the UI-test Home scenarios and "See an example")
+    now draw the figure in color.
+  - **Words:** the spec's 10.6 table (new row for "no data at all", the wear and calibration rows), the haze → `SketchFlags`
+    mapping (the figure sketch now also reads whether steps are in) and its other mentions (6.4, 10.2, the onboarding in 10.7,
+    the snapshot tests in 13, the timeline in 14) carry the decision and date; `ui-scene-elements.md` a dated note and the precise rules; architecture's version
+    table; Insights' haze doc tables (no Insights output change). Six catalog strings and Methods said the figure stays a sketch
+    in the first weeks; they now say the slope does (onboarding finale lead and weeks step, first-run detail lead and steps, the
+    body-age "How it's figured" line), via `tools/strings.py` with keys unchanged. Roger may want to reword them. The LP6 trial
+    manifest example lists 3.9.0 and 3.10.0 in one block (no forecast change).
+  - **Tests:** `FigureColorTests` (new: the 64-case truth table, calibrating with each data signal alone, unsettled facts, low
+    wear with steps, no data under calibration and wear, and the 3.9.0 bitwise subset); `SceneComposerTests`' sketch table,
+    `QualityAxisIndependenceTests`, `BodyAgeOptOutTests`, `TimelineTests.calibratingFigureAdvances`; `MorningTierGoldenTests`
+    re-pinned (`0x4310ccbc4c3abea7`, off libm), with the 3.8.0 hash still reproduced when the calibration flag is put back; three
+    `SceneEngine.version >= "…"` string comparisons made numeric ("3.10.0" sorts before "3.3.0" as text). AppCore (Mac):
+    `InsightsHazeParityTests.sketch(for:stepsToday:)` and three new cases, `SceneServiceTests` (Health data unreadable, unsettled),
+    `UnsettledSceneTests` (two new), `ReportSceneConsistencyTests` and `Phase7EndToEndTests` through the new mapping.
+  - **Checks (Linux):** `run.sh` 2,864 tests in 424 suites, exit 0; `app-typecheck/run-all.sh` status 0 (App and Widget in four
+    configurations, SIL, the Mac-only test targets with the AppCore and AppPresentation changes, 0 errors and 0 warnings; UITests
+    only the 6 known Linux gaps); `strings.py check` clean.
+  - **Needs the Mac:** the AppCore, AppPresentation and SceneRendering tests above; `MorningTierGoldenTests` on macOS (expected
+    equal, no libm); the screenshot tour's `home-earlyEstimate`, `home-firstRun` and `detail-firstRun`/onboarding stops (the
+    figure now in color; in first run on a pencil hill and blank sky) and Roger's iPhone, where his calibrating figure should be
+    in color.
 - **The picture follows the real time of day in both appearances (9 November 2026, D-UI-17; SceneRendering 3.11.0, after the figure lane's 3.10.0 of the
   same day).** Roger, Dark appearance, saw a navy sky with the sun at 8:58 ("night mode in the
   daytime") and answered: "按真实时间，现在这个完全没有体验感，我想看看真实用起来的感觉".

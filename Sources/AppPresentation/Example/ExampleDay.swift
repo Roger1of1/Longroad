@@ -182,7 +182,8 @@ extension ExampleDay.Script {
         return script
     }
 
-    /// Body age still calibrating (A10): the calibrated day with a sketched figure and the body shape held level; the weekly
+    /// Body age still calibrating (A10): the calibrated day with the body shape held level, the figure in color (SceneEngine 3.10.0,
+    /// 9 November 2026: calibration no longer sketches it; the body-age card says "Early estimate"); the weekly
     /// estimate is only an early one (centre Δ −2.6), two of four gates passed (scored nights 21 / 21 and sleep regularity 4 / 4
     /// pass; VO2 max 2 / 3 in all and walking speed 1 / 4 weeks do not; the first scored night was 30 days ago, short of the
     /// 8-week waiver).
@@ -192,20 +193,20 @@ extension ExampleDay.Script {
             vo2MaxSamples: 2, vo2MaxSamplesTotal: 2, scoredNights: 21, sriValidWeeks: 4, walkingSpeedWeeks: 1, daysSinceFirstScored: 30
         )
         script.bodyAge = .calibrating(centre: -2.6, interval: -6.1 ... 0.9, gate: gate)
-        script.sketch = [.figureSketch, .lockedBody]
+        script.sketch = [.lockedBody]
         return script
     }
 
-    /// First run, history still coming in (A11): no settlement at all, an unsettled picture (dashed slope, blank sky, sketched
-    /// figure, body held), no reports or weekly estimate; the backfill at the night history, its rule about half full; only
-    /// today's steps (7,180, not projected: no habitual bedtime yet).
+    /// First run, history still coming in (A11): no settlement at all, an unsettled picture (dashed slope, blank sky, body held;
+    /// the figure in color, since today's steps are in: SceneEngine 3.10.0), no reports or weekly estimate; the backfill at the
+    /// night history, its rule about half full; only today's steps (7,180, not projected: no habitual bedtime yet).
     public static var firstRun: Self {
         var script = Self()
         script.hoursToBedtime = nil
         script.steps = 7_180
         script.stepsLast120 = 900
         script.position = 0.71
-        script.sketch = [.dashedGround, .emptySky, .figureSketch, .lockedBody]
+        script.sketch = [.dashedGround, .emptySky, .lockedBody]
         script.hasScorecard = false
         script.backfilling = true
         return script
