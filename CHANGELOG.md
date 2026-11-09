@@ -18,6 +18,14 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- Home's figure visibly alive in every posture (9 November 2026; Roger on TestFlight 1567.2: "现在首页还是没在动，你尝试让它动起来
+  我看看"; the figure-animation handoff, "The figure visibly alive"): reading, what Home shows most of a seated day, no longer draws
+  the still stride with a book but breathes and looks around as the standing figure does; running walks instead of the still
+  stride; resting does a deep breath, a look up, a look around or a yawn now and then. The figure does its first small action 2–6
+  seconds after Home appears or comes back into view (it used to wait 20–40 seconds, and a quarter of its picks showed nothing),
+  then one every 6–18 seconds. The shift of weight, which jolted the upper body as it started, is no longer picked. Widgets and
+  Reduce Motion stay stills (reading's still is now the stand without a book, running's the walk's).
+
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
@@ -137,6 +145,17 @@ and "RD-1".
 
 ### Changed outputs
 
+- SceneRendering 3.9.0 → 3.10.0 (9 November 2026, the figure visibly alive). What Release draws: reading plays the postures
+  manifest's breathing hold with the standing figure's trigger table (the same stage) instead of the drawn stride and its book;
+  running plays the walk; resting plays its own table. The tables (`FigurePostureTriggers.recommended`, FigureRig) pick within
+  2–5 s (resting 3–6 s) of a stage starting or the figure coming back into sight, then every 6–15 s (resting 8–18 s), from
+  `look_around`, `look_up_sky`, `deep_breath`, `nod` (resting: `yawn` instead of `nod`); neither the breath itself nor
+  `shift_weight` (a 57 PSD px pop over the breath) is a pick. Stills: reading's is the stand without a book, running's the walk's
+  contact pose. `release-poses`: the reading and running cases (moving and still) now equal standing's and walking's; two new
+  cases pin Home opened on a standing or resting figure for 20 s; every other case unchanged. The clock's hold replays keep their
+  frames with reading drawn (`drawnReading`); Release's own replay leaves no frame out. FigureRig: no clip, golden or walk
+  fingerprint changed; `FigureActionTriggers` gains `firstWait`, `FigureIdleSchedule` its fresh state, `FigurePostures` lets
+  running play the walk. No engine version, replay number or stored byte moved.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine

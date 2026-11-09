@@ -12,10 +12,12 @@ import Foundation
 ///   table (`FigureActionTriggers`): idle picks while the figure stands, and the clips of the cues it is given (`cue`).
 ///   `posture` plays a posture from the postures manifest (`FigurePostures.Clips`): its `enter` clip, then its `hold` loop,
 ///   held for as long as the posture lasts; `leave()` releases the hold and plays its `exit` clip, and `hasLeft` says when the
-///   figure stands again, for the next posture to take over. With a trigger table (the product's standing figure, since
-///   4 November 2026) the posture also plays the table: while the figure idles in its hold (the hold alone, nothing else
-///   playing or waiting), an idle pick after each seeded wait and the clip of each cue it accepts (`accepts(_:)`), over the
-///   hold, which takes over again when the pick ends; a pick of the hold itself only keeps it going. Nothing is picked or cued
+///   figure stands again, for the next posture to take over. With a trigger table (the product's standing figure since
+///   4 November 2026; its standing, reading and resting figures since 9 November 2026, `FigurePostureTriggers.recommended`) the
+///   posture also plays the table: while the figure idles in its hold (the hold alone, nothing else playing or waiting), an idle
+///   pick after each seeded wait (the first, and the first after the figure was away, after the table's `firstWait`) and the
+///   clip of each cue it accepts (`accepts(_:)`), over the hold, which takes over again when the pick ends; a pick of the hold
+///   itself only keeps it going. Nothing is picked or cued
 ///   once `leave()` is asked, and a pick still playing then is cut (faded out over its own fade), so it does not keep the next
 ///   posture waiting. A posture whose hold is a standing loop plays with the layered idle at `standingIdle`.
 /// - **Time.** Decisions (play, release, fire) are taken on a grid of `tick` seconds from `startTime`, and the player or the
@@ -167,9 +169,12 @@ public struct FigureActionStage: Sendable {
         let catchUp = Int((FigureActionPlayer.maxCatchUp / Self.tick).rounded())
         if last - ticks > catchUp {
             ticks = last - catchUp
-            // The figure was away (the app in the background, the picture out of sight): the next idle pick waits a whole wait
-            // from the return, not one that ran out while nothing was drawn.
-            if idle?.due != nil { idle?.rearm(at: startTime + Double(ticks) * Self.tick) }
+            // The figure was away (the app in the background, the picture out of sight): the next idle pick waits from the return
+            // itself (the grid time asked for, not the start of the gap's last two seconds that are still played), not a wait that
+            // ran out while nothing was drawn, and it is a first wait (`FigureActionTriggers.firstWait`), so the figure soon does
+            // something when Home is seen again.
+            idle?.refresh()
+            if idle?.due != nil { idle?.rearm(at: startTime + Double(last) * Self.tick) }
         }
         while ticks < last {
             ticks += 1
@@ -350,7 +355,11 @@ public struct FigureActionStage: Sendable {
         }
         while !cues.isEmpty {
             let cue = cues.removeFirst()
-            if accepts(cue), let clip = table.cues[cue], player.play(clip: clip) { idle?.disarm() }
+            if accepts(cue), let clip = table.cues[cue], player.play(clip: clip) {
+                // A cue's clip counts as the figure's first action: the next pick waits an idle wait.
+                idle?.disarm()
+                idle?.isFresh = false
+            }
         }
         guard var schedule = idle else { return }
         defer { idle = schedule }

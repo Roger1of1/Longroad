@@ -1,6 +1,7 @@
 # Figure animation: handoff
 
-Updated 8 November 2026 (the integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the
+Updated 9 November 2026 (the figure visibly alive: every posture Home shows moves, picks within seconds; "The figure visibly
+alive"); 8 November 2026 (the integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the
 Metal player's decisions pure, each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
 4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
 [the figure-alive notes](../research/2026-11-04-figure-alive.md)); 3 November 2026 ("Dropping in new animation", "Efficiency,
@@ -29,8 +30,8 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 | Hand a walk over after an action | `p.pose(handingOverTo: rig, weight: w)`; the focus-end stretch does it | `Sources/SceneRendering/RigPoseSource.swift` (`Stretch`, `Handover`) |
 | Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(.recommended), states:, time:)`, `advance(to:)`, `cue(.focusEnded)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
 | Sequence actions by rules | `FigureDirector(states:, player:)`, `start()`, `fire("idle")`, `travel(to:)`; the table is `clips/states.json` (bundled) | `Sources/FigureRig/FigureDirector.swift` |
-| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>` (alone: a posture's clips stop that long after they start; the UI tests pass `-DVFigureAt 0`); Release plays the stretch after a focus session, the standing and resting figures' breath and the trigger table on the standing figure (4 November 2026) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
-| Product triggers | on since 4 November 2026: `FigurePoseSources.triggers` is `.recommended`, played over the standing posture's hold (`FigureActionStage.Program.posture(_:triggers:)`); `nil` turns it off | `Sources/SceneRendering/FigurePoseSource.swift`, `Sources/FigureRig/FigureActionStage.swift` |
+| See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>` (alone: a posture's clips stop that long after they start; the UI tests pass `-DVFigureAt 0`); Release plays the stretch after a focus session, the breath of standing, reading and resting with each one's trigger table, and the walk for running (4 and 9 November 2026) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
+| Product triggers | on since 4 November 2026, per posture since 9 November 2026: `FigurePoseSources.triggers` is `FigurePostureTriggers.recommended` (standing and reading `FigureActionTriggers.recommended`, resting `.resting`), each played over its posture's hold (`FigureActionStage.Program.posture(_:triggers:)`); `nil` turns them off | `Sources/SceneRendering/FigurePoseSource.swift`, `Sources/FigureRig/FigureActionStage.swift` |
 | Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
 | Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id>`; every tool then takes `--character <id>` | [characters.md](characters.md) |
 | Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
@@ -61,7 +62,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathes without picks; running and reading keep the drawn pose ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
+| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathes without picks; running and reading keep the drawn pose ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (SceneRendering 3.10.0, "The figure visibly alive"):** reading breathes as standing does (one stage, one table), running walks, resting has its own picks; first pick 2–6 s after Home appears or returns, then every 6–18 s. **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -197,8 +198,8 @@ python3 -I tools/figure-rig/intake.py --check     # CI: changes nothing; exits 1
   the Swift player is held to the lab's on the new clips).
 - It runs `test_player.js` and `run.sh --filter FigureRigTests`, and prints the changed files.
 
-**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (since 4 November 2026 the bundled manifest has
-standing and resting hold `idle_breathe`; running and reading draw the drawn pose). A `clips` posture runs on a stage
+**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (since 9 November 2026 the bundled manifest has
+standing, reading and resting hold `idle_breathe` and walking and running play the walk; no posture draws the drawn pose). A `clips` posture runs on a stage
 (`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts; on leaving, the hold is released and
 `exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next posture blends in over 0.5 s. The
 standing posture also plays the product's trigger table (`posture(_:triggers:)`): picks over the hold while the figure idles, the
@@ -218,6 +219,69 @@ wired; the Mac round (`SceneRenderingTests`, the UI tests' screenshots) and a lo
 **Not yet data alone:** a figure with art of its own (an age version) is registered in the lab and the manifest, but the app draws
 only the first PSD until FigureRig carries per-figure art tables (backlog item 10, "Swift plays one body"); the step 2 slots
 (`slotPose()`) are not drawn in the app. (The GPU mesh applies `deform` since the GPU lane's merge: `MeshDeformTests`.)
+
+## The figure visibly alive (9 November 2026)
+
+Roger, on TestFlight 1.0.0 (1567.2, a Release `Longroad Beta` build of `main` at `7f087506`, iPhone 17 Pro, Reduce Motion off):
+"现在首页还是没在动，你尝试让它动起来我看看", the figure "灰色完全不动", and "笔记展开的时候，它也可以继续动". His Home at 8:58 that
+morning: the figure gray (the sketch style), at u = 0, in the PSD's still stride with a small book in the far hand, which is the
+reading posture. SceneRendering 3.10.0, on `claude/sleepy-meitner-fcf9up` (not pushed; it needs Roger's eyes, the Mac round and a
+phone).
+
+**Why it looked still (Release, before this change):**
+
+| State | Moves in Release? | Why |
+|---|---|---|
+| reading (sedentary 10 min or more, before bedtime − 30 min; most of a seated day) | still | the manifest drew the PSD's stride with its book, and the clock held the frame |
+| running (exercising) | still | the drawn stride, held |
+| standing (unknown, the watch's heart rate older than 15 min; or seated under 10 min) | barely | the breath moves the head about 2 pt and the hands 3 pt in 10 s (a 110-pt figure); picks every 20–40 s, a quarter of them the breath itself; a fresh stage (every cold launch, seed 1) showed its first visible pick at 63 s, and a return from the background waited a whole 20–40 s |
+| resting (bedtime − 30 min, after exercise, a Recover morning) | barely | the breath alone, no picks |
+| walking | moves | the walk |
+| the sketch states (first run, a calibrating body age, low watch wear, locked) | as the posture | the same clock and pose source; the sketch is gray (saturation 0), its lower half faded to 0.45, the whole at 0.55, which hides the breath |
+| Reduce Motion, a widget, critically hot | still, by design | `SceneRenderContext.resolved(reduceMotion:energy:)` |
+| Low Power Mode, seriously hot | moves at 15 fps | `SceneEnergy` |
+| the app not active, a full-height sheet, the figure's canvas scrolled out of view (Notes open) | paused, by design | `SceneAnimationClock`, `HomePictureCover`, `SceneViewport`; it resumes from the clock's time |
+| DEBUG only (`-DVFigureAt`, the previews) | n/a | Release compiles none of it |
+
+Roger's own case was reading, gray because his body age was still calibrating (`SceneComposer`: `.figureSketch` with
+`.lockedBody`). Neither of these is a data fault.
+
+**What Home plays now:**
+
+- **Standing and reading** (one stage: a change between them is no change): the breath, and within 2–5 s of the stage starting
+  or the figure coming back into sight, then every 6–15 s, a seeded pick of `look_around` (weight 2), `look_up_sky`, `deep_breath`
+  or `nod` (`FigureActionTriggers.recommended`, `firstWait`, `FigureIdleSchedule.isFresh`, the stage's catch-up re-arming from the
+  return). Each moves the head or the hands 5–17 pt on Home. The cues are unchanged: a stretch when a session ends while the figure
+  stands, and the long-seated head scratch on a seated hold only. Reading draws no book (`WatercolorFigureStyle`: the book belongs to the drawn
+  pose; the stand hides the far hand behind the near arm, and the picks would swing it).
+- **Resting:** its own table, `FigureActionTriggers.resting`: within 3–6 s, then every 8–18 s, `deep_breath` (weight 2),
+  `look_up_sky`, `look_around`, `yawn`.
+- **Running:** the walk (walk set C, in place, as walking on Home), until a run cycle exists. `FigurePostures.walkingPostures`
+  allows it; the walk's stretch after a session applies to it too.
+- **Walking**, the stretch after a session, the widgets and Reduce Motion: as before (reading's still is the stand, running's the
+  walk's contact pose).
+- **Not picked any more:** the breath itself (it showed nothing), and `shift_weight`: started over the breath it pops the whole
+  upper body about 57 PSD px (5 pt on Home) in one frame, 0.27 s in, on the code before this change too (an additive clip, layer
+  reference `stand`, over the held override `idle_breathe`). Fixing that layering is the player's work; until then the clip
+  stays out of the tables (`ActionStageTests.picksOverTheBreath` holds every product pick under 20 PSD px a frame).
+- **Cost:** no posture of the bundled manifest holds its frame any more, so Home draws at 30 fps (15 under Low Power Mode or heat)
+  whenever the figure is in sight, as a walking Home always did (0.3–0.4 ms a pose on Linux; measure on a phone with
+  `tools/figure-rig/measure-device.sh`).
+
+**Notes open:** opening Notes scrolls the verdict's card to the top (`HomePage`, mock D); in the Mac round's `home-more`
+screenshot (`docs/ui-screenshots/`) only the hill's lower part shows under the status bar and the figure is above the screen, its
+canvas (`WatercolorArt.figureCanvas`) out of the scroll view's viewport, so the clock pauses, as for any figure scrolled out of sight. Scrolled
+back with Notes still open, the figure moves again at once and, since this change, picks within 2–5 s. Nothing in the pause rule
+stops a figure that can be seen. Keeping the figure in view while Notes is open is a layout choice (where the opening scroll
+stops), the Notes layout's, for Roger.
+
+**Still to come:** a seat in the art, then a seated rest and a seated reading hold with the book (a reading clip the figure-motion
+skill can make for Roger to choose); a run cycle (a clip) and the spec's headband (art); `shift_weight` over a held breath.
+
+**Media** ([`alive-2/`](../specs/ui-mocks/actions/alive-2/index.html), each at the app's 30 fps): Roger's own Home (dark, flat,
+u = 0, the gray sketch, reading) before and after; standing before and after; a close-up of standing and resting; resting in
+the dark appearance; running before and after. Made with `tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT
+[--slope TIER] [--before]` and `python3 -I tools/watercolor-art/render_figure_home.py` (commands in its README).
 
 ## Efficiency, measurement and CI
 
@@ -424,7 +488,8 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 
      | When | What the figure does |
      |---|---|
-     | Home open, the figure standing | every 20–40 s (seeded), one of `idle_breathe`, `look_around`, `nod`, `shift_weight`, equal weights |
+     | Home open, the figure standing or reading | 2–5 s after the stage starts or the figure comes back into sight, then every 6–15 s (seeded), one of `look_around` (weight 2), `look_up_sky`, `deep_breath`, `nod` (9 November 2026; until then every 20–40 s from every start and return, one of `idle_breathe`, `look_around`, `nod`, `shift_weight`) |
+     | Home open, the figure resting | 3–6 s, then every 8–18 s, one of `deep_breath` (weight 2), `look_up_sky`, `look_around`, `yawn` (9 November 2026) |
      | A focus session ends | `stretch` (cue `focusEnded`) |
      | Seated (reading) for 25 minutes without a break | `scratch_head` (cue `longSeated`) |
 

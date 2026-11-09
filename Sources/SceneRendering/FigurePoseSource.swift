@@ -79,22 +79,25 @@ extension FigurePoseSource {
     func isSettled(_ request: FigurePoseRequest) -> Bool { false }
 }
 
-/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the postures manifest's clips for
-/// standing and resting (4 November 2026), the drawn pose for the rest.
+/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026; running too since 9 November
+/// 2026), the postures manifest's clips for standing, reading and resting (4 and 9 November 2026), the drawn pose for a posture
+/// the manifest draws (none in the bundled manifest since 9 November 2026).
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
 
-    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended table, which
-    /// Roger turned on on 4 November 2026 ("全面开干"). `RigPoseSource` plays it on Home's standing figure, over the standing
-    /// posture's breathing hold: an idle pick every 20–40 s (a look around, a nod, a shift of weight; a pick of the breath keeps
-    /// breathing), and a stretch when a session ends while the figure stands (the walk stretches by itself). Its head scratch
-    /// after a long seated stretch plays only on a seated hold, so not while reading draws the PSD's pose. nil turns it off.
+    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended tables, which
+    /// Roger turned on on 4 November 2026 ("全面开干") and made livelier on 9 November 2026 ("现在首页还是没在动，你尝试让它动起来我
+    /// 看看"). `RigPoseSource` plays each posture's table over its breathing hold: standing and reading
+    /// (`FigureActionTriggers.recommended`) a calm pick within 2–5 s of Home showing the figure, then every 6–15 s (a look
+    /// around, a look up at the sky, a deep breath, a nod); resting (`FigureActionTriggers.resting`) quieter
+    /// ones within 3–6 s, then every 8–18 s (a yawn among them); and a stretch when a session ends while the figure stands (the
+    /// walk stretches by itself). The head scratch after a long seated stretch plays only on a seated hold. nil turns them off.
     /// Widgets and Reduce Motion keep their stills either way.
-    static let triggers: FigureActionTriggers? = .recommended
+    static let triggers: FigurePostureTriggers? = .recommended
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order.
-/// `RigPoseSource` draws it for the postures the postures manifest draws (running and reading since 4 November 2026, when
+/// `RigPoseSource` draws it for the postures the postures manifest draws (running and reading from 4 to 9 November 2026, when
 /// standing and resting began to breathe), and blends from and into it.
 ///
 /// Its origin is the walk's (`FigureOrigin`): the ground point under the drawn hip, so a posture change keeps the hip over the

@@ -5,13 +5,21 @@ import Testing
 @testable import SceneRendering
 
 /// Postures by data (the postures manifest, `FigurePostures`) and their changes in the pose source: the bundled manifest (the
-/// walk, the breathing stand with the trigger table, the quiet breathing rest, the drawn pose), a posture change blends, a posture
+/// walk for walking and running, the breathing stand with each posture's trigger table), a posture change blends, a posture
 /// of clips sits down and stands up, the standing figure's picks keep out of its changes, and the stretch's hand-over can be
 /// found ahead.
 /// tools/figure-rig/app-probe (`check`, `release-poses`) runs the same off the Mac.
 @Suite("Rig pose source: postures")
 struct RigPoseSourcePostureTests {
     private static let t0 = 2_000.0
+
+    /// The bundled manifest with reading drawn, as until 9 November 2026: a drawn posture's change and hold, which no bundled
+    /// posture has any more.
+    private static let drawnReading: FigurePostures = {
+        var manifest = FigurePostures.bundled
+        manifest.figures["young"]?.postures["reading"] = .drawn
+        return manifest
+    }()
 
     private static func request(posture: Posture = .walking, time: TimeInterval? = nil) -> FigurePoseRequest {
         FigurePoseRequest(parameters: SceneSamples.parameters(slope: .gentle, bodyTier: 0, posture: posture), slopeDegrees: SlopeTier.gentle.degrees,
@@ -27,20 +35,23 @@ struct RigPoseSourcePostureTests {
         return out
     }
 
-    @Test("the bundled manifest: the walk for walking, the breath for standing and resting, the drawn pose for running and reading")
+    @Test("the bundled manifest: the walk for walking and running, the breath for standing, reading and resting, each with its table")
     func bundled() {
         let postures = RigPoseSource().postures
-        #expect(postures.plan("walking") == .walk)
+        #expect(postures.plan("walking") == .walk && postures.plan("running") == .walk)
         let breath = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
-        #expect(postures.plan("standing") == .clips(breath) && postures.plan("resting") == .clips(breath))
-        for posture in [Posture.running, .reading] { #expect(postures.plan(posture.rawValue) == .drawn, "\(posture)") }
-        // Only the standing figure plays the trigger table: resting breathes quietly, and changing over between the two lets
-        // one breath go and blends into the other.
+        for posture in [Posture.standing, .reading, .resting] { #expect(postures.plan(posture.rawValue) == .clips(breath), "\(posture)") }
+        // Standing and reading play one table, on one stage (a change between them is none); resting its own, quieter one, so
+        // changing over between standing and resting lets one breath go and blends into the other.
         let product = RigPoseSource(triggers: .recommended)
         let standing = product.source(for: Self.request(posture: .standing, time: Self.t0))
+        let reading = product.source(for: Self.request(posture: .reading, time: Self.t0))
         let resting = product.source(for: Self.request(posture: .resting, time: Self.t0))
+        #expect(standing.kind == reading.kind, "no change between standing and reading")
         #expect(standing.kind != resting.kind, "a posture change")
-        if case .posture(_, let actions) = resting, case .posture(_, let table) = actions.program { #expect(table == nil, "no picks resting") }
+        if case .posture(_, let actions) = resting, case .posture(_, let table) = actions.program {
+            #expect(table == FigureActionTriggers.resting, "resting's own picks")
+        }
         // Without a change of posture, blending or not draws the same frames.
         for posture in Posture.allCases {
             #expect(Self.frames(RigPoseSource(), [(posture, 20)]) == Self.frames(RigPoseSource(blendsPostures: false), [(posture, 20)]), "\(posture)")
@@ -49,8 +60,8 @@ struct RigPoseSourcePostureTests {
 
     @Test("a posture change blends over the hand-over's half second, then draws the new posture as it is")
     func blend() {
-        let blended = Self.frames(RigPoseSource(), [(.walking, 30), (.reading, 30)])
-        let cut = Self.frames(RigPoseSource(blendsPostures: false), [(.walking, 30), (.reading, 30)])
+        let blended = Self.frames(RigPoseSource(postures: Self.drawnReading), [(.walking, 30), (.reading, 30)])
+        let cut = Self.frames(RigPoseSource(postures: Self.drawnReading, blendsPostures: false), [(.walking, 30), (.reading, 30)])
         let drawn = RestPoseProvider().pose(for: Self.request(posture: .reading, time: Self.t0))
         #expect(cut[30] == drawn, "the cut draws the drawn pose at once")
         #expect(blended[30] != drawn && blended[31] != drawn, "the blend starts from the walk")
@@ -87,7 +98,7 @@ struct RigPoseSourcePostureTests {
         return strip.transform.apply(x: x, y: y)
     }
 
-    @Test("standing with the table: it blends in from the walk and out to it, breathes, picks only after a whole wait, never in a change")
+    @Test("standing with the table: it blends in from the walk and out to it, breathes, picks soon after the change, never in it")
     func standingAlive() throws {
         let product = RigPoseSource(triggers: .recommended)
         // Walk 1 s, stand 70 s, walk 3 s: no frame moves the torso much further than the walk moves it in a frame, and the stand
@@ -105,16 +116,17 @@ struct RigPoseSourcePostureTests {
         #expect(worst <= 1.5 * walkStep + 1, "the largest step \(worst) px against the walk's \(walkStep) px")
         let drawn = RestPoseProvider().pose(for: Self.request(posture: .standing, time: Self.t0))
         #expect(run[30 + 60] != drawn && run[30 + 61] != run[30 + 60], "standing breathes, frame by frame")
-        // The first 20 s of standing: the breath alone (the table's shortest wait), the blend's half second included.
+        // The blend's half second and the first wait's shortest (2 s): the breath alone (9 November 2026; 20 s before).
         let breath = RigPoseSource(triggers: nil)
         let alone = Self.frames(breath, [(.walking, 30), (.standing, 600)])
-        #expect(Array(run[30..<630]) == Array(alone[30..<630]), "no pick before a whole wait")
-        // A pick plays within 70 s (20–40 s waits from the end of the blend; with the fixed seed a nod at 20.6 s, a shift of weight
-        // at 61.4 s): the frames leave the breath-only figure's.
-        let quiet = Self.frames(RigPoseSource(triggers: nil), [(.walking, 30), (.standing, 2100)])
-        #expect(Array(run[630..<2130]) != Array(quiet[630..<2130]), "a pick plays within 70 s")
-        // Back to walking: the walk alone within a second and a half of being asked for, from the breath (60 s) and from the
-        // middle of the shift of weight (64 s: it is cut, faded out over its own fade, before the blend).
+        let first = FigureActionTriggers.recommended.firstWait ?? FigureActionTriggers.recommended.idleWait
+        let quietUntil = 30 + Int(((0.5 + first.lowerBound) * 30).rounded(.down))
+        #expect(Array(run[30..<quietUntil]) == Array(alone[30..<quietUntil]), "no pick during the change or before a first wait")
+        // A pick plays within 6 s (2–5 s from the end of the blend; with the fixed seed a look up at the sky at 2.6 s): the
+        // frames leave the breath-only figure's.
+        #expect(Array(run[quietUntil..<(30 + 180)]) != Array(alone[quietUntil..<(30 + 180)]), "a pick plays within 6 s")
+        // Back to walking: the walk alone within a second and a half of being asked for, from the breath and from the middle of
+        // a pick (cut, faded out over its own fade, before the blend).
         for standing in [1800, 1920] {
             let back = RigPoseSource(triggers: .recommended)
             _ = Self.frames(back, [(.walking, 30), (.standing, standing), (.walking, 45)])

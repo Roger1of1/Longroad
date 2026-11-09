@@ -20,9 +20,12 @@ struct WatercolorFigureStyleTests {
         #expect(plain.layerOpacity == 0.8)
     }
 
-    @Test("Reading holds a book; walking does not")
+    @Test("A drawn reading figure holds a book; reading played by clips (the bundled manifest since 9 November 2026) and walking do not")
     func book() {
-        #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading)).holdsBook)
+        var drawn = FigurePostures.bundled
+        drawn.figures["young"]?.postures["reading"] = .drawn
+        #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: drawn).holdsBook)
+        #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading)).holdsBook, "the stand hides the far hand")
         #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .walking)).holdsBook)
     }
 }

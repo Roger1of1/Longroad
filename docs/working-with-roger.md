@@ -108,6 +108,9 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   aged, vintage paper ("复古"), soft rounded pieces rather than boxes, no doubled outlines (a frame around something that
   already has an edge), and layouts that are neat in both unity and separation ("一体化和边界感分离感做的整齐点").
 - Motion (24–28 October 2026): natural before anything else ("要自然传神"): no hunched or furtive walk, joints that bend rather than swing, at most 30 fps; he chose the larger walk C as "最自然". He reviews motion by eye from GIFs and pages in the side panel, so show variants side by side with a recommendation.
+- 9 November 2026: Home's figure has to be seen moving whenever Home is open, whatever the posture: a breath too faint to see
+  counts as still ("现在首页还是没在动，你尝试让它动起来我看看"), and it should keep moving while Notes is open ("笔记展开的时候，
+  它也可以继续动"). He looks at his own phone (dark appearance), so show his own case as well as the usual light one.
 - All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not

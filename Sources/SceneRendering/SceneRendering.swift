@@ -63,6 +63,21 @@ import SwiftUI
 /// shoe too: 34 device pixels at the crease on Home @3x): no stray pixel across the four slope tiers and the bodies at 30 fps and
 /// 240 Hz (2,613 before), no hole, the seam check's doubled outline pixels fewer. Every other part, posture, clip and still draws
 /// as in 3.8.0 (`release-poses`: the walking cases changed, the rest the same).
+///
+/// 3.10.0 (9 November 2026, Roger on TestFlight 1567.2: "现在首页还是没在动，你尝试让它动起来我看看"; the figure-animation
+/// handoff, "The figure visibly alive"): Home's figure visibly moves in every posture. Reading, the posture Home shows most of a
+/// seated day, plays the standing breath and the standing figure's picks (no seat in the art, no clip holding a book up) instead
+/// of the PSD's still stride with its book; running walks (walk set C, in place) instead of the still stride; resting plays its
+/// own quiet picks. The trigger tables (`FigurePoseSources.triggers`, now `FigurePostureTriggers.recommended`) pick sooner and
+/// more often: standing and reading within 2–5 s of a stage starting or of the figure coming back into sight, then every
+/// 6–15 s, from a look around, a look up at the sky, a deep breath and a nod (the breath itself, which showed nothing, and a
+/// shift of weight, which popped the upper body about 5 pt as it started over the breath, are no longer picks); resting within
+/// 3–6 s, then every 8–18 s, with a yawn among them. Stills (widgets, Reduce Motion, critical heat): reading draws the stand
+/// without a book, running the walk's contact pose; standing, resting and walking as in 3.9.0. No posture of the bundled
+/// manifest holds its frame any more, so every Home draws at 30 fps (15 under Low Power Mode or serious heat) while the figure is
+/// in sight. Walking, its stretch, the first second of standing and resting, and every still but reading's and running's draw as
+/// in 3.9.0 (`release-poses`: reading and running moving and still changed, to standing's and walking's; the new cases of
+/// Home opened on a standing or resting figure for 20 s pin the picks).
 public enum SceneRendering {
-    public static let version = "3.9.0"
+    public static let version = "3.10.0"
 }

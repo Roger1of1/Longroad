@@ -14,7 +14,8 @@ import SwiftUI
 /// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
 /// instead of the walk; only the app's DEBUG launch arguments set one). With the environment's frame log (`SceneFrameLog`, the
 /// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at. A frame
-/// whose pose the source says is settled (the drawn pose of a reading or standing figure), while the figure does not travel, is
+/// whose pose the source says is settled (the drawn pose of a posture the manifest draws, none since 9 November 2026; a DEBUG
+/// preview past its freeze), while the figure does not travel, is
 /// held: the clock draws nothing until the request changes (`SceneAnimationHold`).
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
