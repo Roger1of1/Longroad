@@ -1,7 +1,10 @@
 # Figure animation: handoff
 
-Updated 8 November 2026 (the integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the
-Metal player's decisions pure, each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
+Updated 9 November 2026 (sitting on the ground: resting and reading sit on the hillside, `claude/sit-ground`; see
+[the sit-on-the-ground notes](../research/2026-11-09-sit-ground.md) and "Dropping in new animation" below; the run: running runs,
+`claude/run-cycle`, [the run-cycle notes](../research/2026-11-09-run-cycle.md)); 8 November 2026 (the
+integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the Metal player's decisions pure,
+each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
 4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
 [the figure-alive notes](../research/2026-11-04-figure-alive.md)); 3 November 2026 ("Dropping in new animation", "Efficiency,
 measurement and CI"; the other sections 31 October 2026). **Branch: `claude/animation-main`**: `claude/animation` with `main` merged into it (31 October 2026),
@@ -62,7 +65,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathes without picks; reading keeps the drawn pose ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (Roger: "继续优化"; SceneRendering 3.10.0, `claude/run-cycle`):** running runs: the procedural run (`WalkGait.run`), a change of gait from and to the walk with the feet planted ([run-cycle notes](../research/2026-11-09-run-cycle.md)). **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
+| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathed without picks and running and reading kept the drawn pose until 9 November ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (Roger: "继续优化"; SceneRendering 3.10.0):** resting and reading sit on the ground (`claude/sit-ground`, [sit-on-the-ground notes](../research/2026-11-09-sit-ground.md)); running runs: the procedural run (`WalkGait.run`), a change of gait from and to the walk with the feet planted (`claude/run-cycle`, [run-cycle notes](../research/2026-11-09-run-cycle.md)); folding limbs keep their paint whole (the fold's turned-over strips first). **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -198,14 +201,20 @@ python3 -I tools/figure-rig/intake.py --check     # CI: changes nothing; exits 1
   the Swift player is held to the lab's on the new clips).
 - It runs `test_player.js` and `run.sh --filter FigureRigTests`, and prints the changed files.
 
-**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (since 4 November 2026 the bundled manifest has
-standing and resting hold `idle_breathe`; reading draws the drawn pose; since 9 November running plays `run`, the procedural run,
-on the walk's rigs: walking and running change gait on the rig shown, and leaving the run slows it to the walk before a blend). A `clips` posture runs on a stage
-(`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts; on leaving, the hold is released and
-`exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next posture blends in over 0.5 s. The
-standing posture also plays the product's trigger table (`posture(_:triggers:)`): picks over the hold while the figure idles, the
-cues the hold accepts, nothing during a change's blend (`quiet(until:)`) or once it is left (a pick still playing is cut). A hold
-that stands plays with the layered idle at 1 (`FigureActionStage.standingIdle`).
+**In the app:** `RigPoseSource` asks the manifest what the request's posture plays (the bundled manifest: standing holds
+`idle_breathe` since 4 November 2026; resting and reading sit on the ground since 9 November 2026, `sit_ground_down`, then
+`sit_ground_idle` or `read_ground_idle`, then `sit_ground_up`; since 9 November running plays `run`, the procedural run, on the
+walk's rigs: walking and running change gait on the rig shown, and leaving the run slows it to the walk before a blend; no bundled
+posture draws the drawn pose). A `clips` posture runs on a stage
+(`FigureActionStage`'s `posture` program): `enter`, then `hold`, held while the posture lasts (an enter whose chain settles in
+another seated loop has the hold played over it after `sitBeforeClip`, 1.5 s: reading rests a moment before the book comes up); on
+leaving, the hold is released and `exit` plays (unless the hold's own `exit.next` is it) until the figure stands, and then the next
+posture blends in over 0.5 s; a loop the enter's chain reaches after the posture was left is released too. Two postures with the
+same `enter` and `exit` (resting and reading) change over on the same stage without standing up (`FigureActionStage.change`). The
+standing posture and the resting seat also play the product's trigger table (`posture(_:triggers:)`): picks over a standing hold
+while the figure idles (never over a seated one), the cues the hold accepts, nothing during a change's blend (`quiet(until:)`) or
+once it is left (a pick still playing is cut). A hold that stands plays with the layered idle at 1
+(`FigureActionStage.standingIdle`).
 Widgets and Reduce Motion draw `still`. Every posture change blends (the drawn pose as a skeleton, `FigureRigFrame.drawn`), except one
 into or out of the stretch after a focus session, which still cuts. An entry whose clips the bundle lacks plays the drawn pose.
 
@@ -532,7 +541,8 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
         hip and feet ten times larger), on the transitions review page's section 3.
 12. **Later:**
    - middle-aged and older bodies and the cane (P3 in the brief);
-   - reading and resting (running runs since 9 November 2026: the run-cycle notes; Roger's look at its speed, lean and arm swing);
+   - Roger's look at the run (its speed, lean and arm swing) and at the ground seat (both since 9 November 2026: the run-cycle and
+     sit-on-the-ground notes);
    - the timer-font widget loops (D-UI-13 item 4 on the old branch; [widget-animation.md](widget-animation.md));
    - the Live Activity.
 

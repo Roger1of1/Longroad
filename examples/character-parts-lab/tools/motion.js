@@ -165,7 +165,8 @@ function cmdStats(L, argv) {
   const { pos, opts } = parseArgs(argv);
   const { clip, file } = L.resolve(pos[0]);
   const { clipStats, formatStats } = require('./motion/stats.js');
-  const S = clipStats(L, clip, { clips: L.setWith(...chainBeside(L, clip, file), clip) });
+  // (a seated clip no clip chains into is measured as the app plays it, after its sit chain's sit down and rest: seatedLeadIn)
+  const S = clipStats(L, clip, { clips: seatedLeadIn(L.setWith(...chainBeside(L, clip, file), clip), clip.name).clips });
   if (opts.json) console.log(JSON.stringify(S, (k, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v, 1));
   else console.log(formatStats(S));
 }
@@ -276,14 +277,17 @@ function chainHead(clips, name) {
   }
   return head;
 }
-// A seated clip that no clip chains into (the library's seated actions) plays as the app plays it (FigureActionStage: sit_down, a
-// rest on sit_idle, the clip, then sit_idle and stand_up by its own exit), not crossfaded in from the stand: the scene and the sheets
-// get copies of sit_down and sit_idle chained into it (<name>_sit, <name>_rest). Returns { clips, play: the clip the scene starts }
+// A seated clip that no clip chains into (the library's seated actions, the reading on the ground) plays as the app plays it
+// (FigureActionStage: its sit chain's sit down, a rest on the chain's loop, the clip, then the loop and the stand up by its own exit;
+// on the stone sit_down and sit_idle, on the ground sit_ground_down and sit_ground_idle: clip_check.js SEAT_CHAINS), not crossfaded
+// in from the stand: the scene and the sheets get copies of the sit down and the rest chained into it (<name>_sit, <name>_rest).
+// Returns { clips, play: the clip the scene starts }
 function seatedLeadIn(clips, name) {
   const c = clips[name], copy = x => JSON.parse(JSON.stringify(x));
-  if (!c || !c.entry || c.entry.posture !== 'seated' || chainHead(clips, name) !== name || !clips.sit_down || !clips.sit_idle) return { clips, play: chainHead(clips, name) };
-  const rest = { ...copy(clips.sit_idle), name: `${name}_rest`, exit: { ...clips.sit_idle.exit, next: name } };
-  const sit = { ...copy(clips.sit_down), name: `${name}_sit`, exit: { ...clips.sit_down.exit, next: rest.name } };
+  const [down, idle] = c && c.stage ? require('./clip_check.js').seatChainOf(c) : ['sit_down', 'sit_idle'];
+  if (!c || !c.entry || c.entry.posture !== 'seated' || chainHead(clips, name) !== name || !clips[down] || !clips[idle]) return { clips, play: chainHead(clips, name) };
+  const rest = { ...copy(clips[idle]), name: `${name}_rest`, exit: { ...clips[idle].exit, next: name } };
+  const sit = { ...copy(clips[down]), name: `${name}_sit`, exit: { ...clips[down].exit, next: rest.name } };
   return { clips: { ...clips, [sit.name]: sit, [rest.name]: rest }, play: sit.name };
 }
 // make --variants for a beat sheet: amounts and seeds of the compiler's options

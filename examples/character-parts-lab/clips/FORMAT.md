@@ -268,6 +268,24 @@ that also keys `root.x` ends with the feet exactly there: stepping the back foot
 (and, for a step longer than 0.30, the other foot following up by `d − 0.30`) leaves the stand nothing to pull. `clip_check.js` fails a
 foot that slides more than 0.5 px while it touches the ground, which is what a mismatch would do in the fade out.
 
+### Sitting on the ground (no seat)
+
+(9 November 2026, `sit_ground_down`, `sit_ground_idle`, `read_ground_idle`, `sit_ground_up`; no format change.) A clip that sits on
+the ground has no `stage.seat`: the ground is the seat. Its `hip` target is in `ground` space, so `y` is the hip's height above the
+ground line at the hip's own `x` (0.31 units: the hip joint over the buttocks resting on the ground, the pose maker's `GEOM.butt`),
+and the hips land on the slope wherever they sit, on any slope; a `hip.y` bone key alone would be a height above the ground at
+`root.x` and float the hips on an upward slope (by 0.18 units at 18° with the hips 0.55 behind the root). The feet are
+`footFront`/`footBack` targets in `ground` space with absolute keys, the same positions from the clip that sits down to the clip
+that stands up, so the chain hands them over exactly and a still (`evalStatic`) of a seated loop puts them where the seat has
+them; the hands rest over the knees in the thighs' spaces. On a slope the legs turn with the ground (the knees rise on an upward
+slope) and the body stays upright, so a hand that must keep its place against the body on every slope (the book, a page turn)
+is a target in the `chest` space instead. A seated clip without a seat belongs to the ground's sit chain (`sit_ground_down`,
+`sit_ground_idle`, `sit_ground_up`; one with a seat to the stone's): the tools and the app's stage play it after that chain
+(`SEAT_CHAINS` in `tools/clip_check.js`, `FigureActionStage.seatChain(of:)`). Within such a chain, a target a clip holds at its end
+is held at weight 1 by the clip after it from its start (any space), since an override chain keeps the old clip's targets at full
+weight until the new one has faded in and then drops them (and the new clip's target, at weight 1, carries the limb over during the
+fade). A hand target's `rot` is dropped with it, so the clip after one keeps that hand's angle in its channel instead.
+
 ### Look-at (v2)
 
 `ik.look` aims the head at a point: pitch only, since a side view cannot turn the head. The neck takes 0.4 of the turn and the head

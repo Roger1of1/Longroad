@@ -55,28 +55,34 @@ struct RigPoseSourceTests {
         #expect(walk.slopeDegrees == 0)
     }
 
-    @Test("Reading keeps the drawn pose (the reading book included); running runs; standing and resting breathe, their still the stand")
+    @Test("Running runs; standing breathes, its still the stand; resting and reading sit on the ground, their stills seated")
     func otherPostures() {
         let source = RigPoseSource()
         let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
         for posture in [Posture.standing, .running, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
         }
-        #expect(source.pose(for: Self.request(posture: .reading, time: 12)) == drawn, "reading")
-        #expect(source.pose(for: Self.request(posture: .reading)) == drawn, "reading")
-        #expect(source.pose(for: Self.request(posture: .running, time: 14)) != drawn, "running runs")
+        #expect(source.pose(for: Self.request(posture: .running, time: 12)) != drawn, "running runs")
         #expect(source.pose(for: Self.request(posture: .running)) != drawn, "running: its still is the run's")
-        for (k, posture) in [Posture.standing, .resting].enumerated() {
-            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) breathes")
-            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is the breath's first frame")
+        for (k, posture) in [Posture.standing, .resting, .reading].enumerated() {
+            #expect(source.pose(for: Self.request(posture: posture, time: 20 + 10 * Double(k))) != drawn, "\(posture) moves")
+            #expect(source.pose(for: Self.request(posture: posture)) != drawn, "\(posture): its still is its clip's")
         }
-        #expect(source.pose(for: Self.request(posture: .standing)) == source.pose(for: Self.request(posture: .resting)), "the same still")
+        // Widgets and Reduce Motion: resting's still is the ground seat's first frame, reading's the book up at 2 s.
+        for (posture, clip, at) in [(Posture.resting, "sit_ground_idle", 0.0), (.reading, "read_ground_idle", 2.0)] {
+            let still = Self.request(posture: posture)
+            let want = FigureActionPlayer.still(of: FigureClipLibrary.bundled[clip]!, at: at, parameters: RigPoseSource.parameters(for: still),
+                                                stripTolerance: RigPoseSource.stripTolerance).pose
+            #expect(source.pose(for: still) == want, "\(posture)")
+        }
+        #expect(source.pose(for: Self.request(posture: .standing)) != source.pose(for: Self.request(posture: .resting)), "resting sits")
     }
 
     /// Until 30 October 2026 the drawn pose's origin was midway between its soles, its hip 43.25 PSD px behind the walk's: about
     /// 4 pt on Home at every posture change (the figure-animation handoff). tools/figure-rig/app-probe runs the same check on Linux.
     @Test("A posture change keeps the hip over the ground point and the drawn soles on the ground through it")
     func postureChangeKeepsTheHip() throws {
+        // No bundled posture draws the drawn pose since 9 November 2026 (running runs, reading sits): a manifest that names it.
         let soles = FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
         var drops: [Double] = []
         for slope in SlopeTier.allCases {
@@ -86,7 +92,7 @@ struct RigPoseSourceTests {
                 var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
                 rig.advance(to: (Double(FigureRig.warmUpCycles) + RigPoseSource.stillPhase) * walk.cycleDuration)
                 let walkHip: FigureJoints.Point = rig.joints().hip
-                let drawn = RigPoseSource().pose(for: Self.request(slope: slope, bodyTier: tier, posture: .reading))
+                let drawn = RigPoseSource(postures: Self.drawnReading).pose(for: Self.request(slope: slope, bodyTier: tier, posture: .reading))
                 let hip = try Self.placed(FigureOrigin.drawnHip, by: drawn, part: .torso)
                 let ground = try Self.placed(soles, by: drawn, part: .shoeNear)
                 #expect(abs(walkHip.x) < 1e-9, "\(slope) tier \(tier): the walk's hip over its origin")
@@ -98,6 +104,13 @@ struct RigPoseSourceTests {
         // The height is the art's (RestPoseProvider): the drawn hip stands 16–48 px below the walk's still.
         #expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "\(drops)")
     }
+
+    /// The bundled manifest with reading drawing the PSD's pose, as before 9 November 2026.
+    static let drawnReading: FigurePostures = {
+        var manifest = FigurePostures.bundled
+        manifest.figures["young"]?.postures["reading"] = .drawn
+        return manifest
+    }()
 
     /// A point of the PSD's canvas where `pose` puts it, through `part`'s strip (one strip, a move, in the drawn pose).
     private static func placed(_ point: FigureJoints.Point, by pose: FigurePose, part: FigurePart) throws -> (x: Double, y: Double) {

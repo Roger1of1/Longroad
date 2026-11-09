@@ -9,7 +9,8 @@
 //
 // Scenes (played at 240 Hz as the app's player steps, decisions on the 30 fps grid): every clip in the contexts of the transition
 // audit (tools/motion/transitions.js scenesFor, with its timings: walk in, stop on a foot plant, act, stand 0.45 s, walk on; a
-// gesture over the walk; a seated clip after sit_down and 1.5 s of sit_idle, then sit_idle and stand_up; the sit chain), except
+// gesture over the walk; a seated clip after its sit chain's sit down and 1.5 s of its rest loop, then the loop and the stand up; the
+// sit chains, on the stone and on the ground), except
 // that a held loop is released only after it has wrapped twice (so every loop seam is crossed twice); and three baselines: the
 // walk (4.5 s), the stand (6.5 s), and the walk stopping on a foot plant, standing 1.45 s and starting again, with no clip; and
 // since 9 November 2026 two scenes of the rig itself (lab/rig.js, the scene's running posture): the run (4.5 s) and the walk
@@ -161,7 +162,7 @@ function playScene(L, clips, scene, o) {
     if (kind === 'baseStand') return now < 6.5;
     if (phase === 'walkIn' && now >= walkIn) {
       phase = 'act';
-      if (kind === 'seat' || kind === 'seated') player.play('sit_down');
+      if (kind === 'seat' || kind === 'seated') player.play((scene.chain || TR.SEAT_CHAINS.seat)[0]);
       else if (kind === 'standGesture' || kind === 'baseStopStart') player.stop();
       else { player.play(name); played = true; }
     }
@@ -172,7 +173,7 @@ function playScene(L, clips, scene, o) {
       }
       for (const i of top) {
         const c = parsed[i.name], held = now - heldSince[i.name];
-        if (kind === 'seated' && i.name === 'sit_idle' && !played) { if (held >= AT.sitBefore) { player.play(name); played = true; delete heldSince[i.name]; delete wraps[i.name]; } }
+        if (kind === 'seated' && i.name === (scene.chain || TR.SEAT_CHAINS.seat)[1] && !played) { if (held >= AT.sitBefore) { player.play(name); played = true; delete heldSince[i.name]; delete wraps[i.name]; } }
         else if (wraps[i.name] >= loops && held >= AT.hold) { player.release(c.layer.track); delete heldSince[i.name]; delete wraps[i.name]; }
       }
       if (kind === 'walk') {
@@ -196,7 +197,8 @@ function playScene(L, clips, scene, o) {
 }
 // The scenes of one clip: transitions.js's contexts (the sit chain's three clips share one scene)
 function scenesOf(L, clip) {
-  return TR.scenesFor(L.R.parseClip(clip)).map(s => ({ ...s, name: clip.name, key: s.kind === 'seat' ? 'seat' : `${s.kind}:${clip.name}` }));
+  // (the stone's sit chain shares the scene 'seat', the ground's 'seat:ground')
+  return TR.scenesFor(L.R.parseClip(clip)).map(s => ({ ...s, name: clip.name, key: s.kind === 'seat' ? (s.chain === TR.SEAT_CHAINS.ground ? 'seat:ground' : 'seat') : `${s.kind}:${clip.name}` }));
 }
 
 // ---------- Small helpers ----------

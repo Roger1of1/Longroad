@@ -23,7 +23,8 @@ public struct FigureActionTriggers: Sendable, Hashable {
     public enum Cue: String, Sendable, CaseIterable {
         /// A focus session has just ended.
         case focusEnded
-        /// The figure has been seated (reading) for `longSeatedSeconds` without a break.
+        /// The figure has been seated (resting or reading on the ground, since 9 November 2026) for `longSeatedSeconds` without
+        /// a break.
         case longSeated
     }
 

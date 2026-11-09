@@ -80,6 +80,11 @@ const LINT = { slidePx: 0.5, groundPx: 0.25, belowPx: 2, missPx: 1, missFrames: 
   // a loop's seam: a channel moves inside the loop when its range there passes seamMove (° or px); it is at rest at the seam when its
   // speed there is at most seamRest of its fastest inside the loop
   seamMove: 0.2, seamRest: 0.02 };
+// The sit chains (the sit down, the seated rest loop, the stand up): on the stone (sit_down, sit_idle, stand_up) and, since 9 November
+// 2026, on the ground (sit_ground_down, sit_ground_idle, sit_ground_up: the hips on the slope, no seat). A clip that sits or starts
+// seated belongs to the stone's chain when its stage has a seat, to the ground's when it has none (FigureActionStage.seatChain, Swift).
+const SEAT_CHAINS = { seat: ['sit_down', 'sit_idle', 'stand_up'], ground: ['sit_ground_down', 'sit_ground_idle', 'sit_ground_up'] };
+const seatChainOf = c => (c.stage && c.stage.seat ? SEAT_CHAINS.seat : SEAT_CHAINS.ground);
 function lintClip(name, clips, ART, WALKS, opts) {
   const o = Object.assign({ slope: null, parts: 'v2' }, opts || {}), c = clips[name], errors = [], warnings = [];
   const slope = o.slope === null ? c.stage.slope : o.slope;
@@ -176,9 +181,12 @@ function lintClip(name, clips, ART, WALKS, opts) {
     return h;
   };
   let head = headOf(name), over = null;
-  // A seated clip no chain leads to (the library's seated gestures) plays over a seated loop (sit_idle), reached by its own chain
+  // A seated clip no chain leads to (the library's seated gestures, the reading on the ground) plays over its sit chain's seated loop
+  // (sit_idle on the stone, sit_ground_idle on the ground: SEAT_CHAINS), reached by its own chain; else over any seated loop
   if (clips[head].entry.posture === 'seated') {
-    over = Object.keys(clips).find(n => n !== name && clips[n].loop && clips[n].entry.posture === 'seated' && clips[n].exit.posture === 'seated');
+    const rest = seatChainOf(clips[name])[1];
+    over = rest !== name && clips[rest] ? rest
+      : Object.keys(clips).find(n => n !== name && clips[n].loop && clips[n].entry.posture === 'seated' && clips[n].exit.posture === 'seated');
     if (over) head = headOf(over);
   }
   player.startStanding(0); player.play(head);
@@ -340,4 +348,4 @@ if (require.main === module) {
 // A held loop is released 2 s after it starts (frame-counted, so the check is deterministic)
 function setTimeoutLike(fn) { timers.push({ n: 60, fn }); }
 function tickTimers() { timers = timers.filter(x => { if (--x.n <= 0) { x.fn(); return false; } return true; }); }
-module.exports = { validate, lintClip, LINT };
+module.exports = { validate, lintClip, LINT, SEAT_CHAINS, seatChainOf };

@@ -7,22 +7,29 @@ import Testing
 struct PostureManifestTests {
     static let sitting = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
 
-    /// What the bundled manifest has each posture play (Roger, 4 November 2026: standing and resting breathe; reading keeps the
-    /// drawn pose; 9 November 2026: running runs).
+    /// What the bundled manifest has each posture play: standing breathes (Roger, 4 November 2026); resting and reading sit on the
+    /// ground and running runs (9 November 2026).
     static let breathing = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
+    static let groundRest = FigurePostures.Clips(enter: "sit_ground_down", hold: "sit_ground_idle", exit: "sit_ground_up",
+                                                 stillClip: "sit_ground_idle", stillAt: 0)
+    static let groundRead = FigurePostures.Clips(enter: "sit_ground_down", hold: "read_ground_idle", exit: "sit_ground_up",
+                                                 stillClip: "read_ground_idle", stillAt: 2)
 
-    @Test("the bundled manifest: the walk for walking, the run for running, the breath for standing and resting, the drawn pose for reading")
+    @Test("the bundled manifest: the walk for walking, the run for running, the breath for standing, the ground seat for resting and reading")
     func bundled() throws {
         let url = try #require(Bundle.module.url(forResource: "postures", withExtension: "json"))
         let read = try FigurePostures(json: Data(contentsOf: url))
         #expect(read == FigurePostures.bundled)
         #expect(read.checked(against: .bundled) == read, "every clip it names is bundled, every hold loops")
         let want: [String: FigurePostures.Plan] = ["walking": .walk, "standing": .clips(Self.breathing), "running": .run,
-                                                   "reading": .drawn, "resting": .clips(Self.breathing)]
+                                                   "reading": .clips(Self.groundRead), "resting": .clips(Self.groundRest)]
         for posture in FigurePostures.postureNames.sorted() {
             #expect(FigurePostures.bundled.plan(posture) == want[posture], "\(posture)")
         }
         #expect(FigureClipLibrary.bundled["idle_breathe"]?.loop?.cyclic == true, "the breath loops without a seam")
+        for name in ["sit_ground_idle", "read_ground_idle"] {
+            #expect(FigureClipLibrary.bundled[name]?.loop?.cyclic == true, "\(name) loops without a seam")
+        }
     }
 
     @Test("a clips plan reads, falls back to the drawn pose when a clip is missing or its hold has no loop, and refuses bad entries")

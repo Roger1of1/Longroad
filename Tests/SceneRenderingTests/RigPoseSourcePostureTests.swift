@@ -5,9 +5,9 @@ import Testing
 @testable import SceneRendering
 
 /// Postures by data (the postures manifest, `FigurePostures`) and their changes in the pose source: the bundled manifest (the
-/// walk, the breathing stand with the trigger table, the quiet breathing rest, the drawn pose), a posture change blends, a posture
-/// of clips sits down and stands up, the standing figure's picks keep out of its changes, and the stretch's hand-over can be
-/// found ahead.
+/// walk, the breathing stand with the trigger table, resting and reading seated on the ground, the run for running), a
+/// posture change blends, a posture of clips sits down and stands up, resting and reading change over seated, the standing
+/// figure's picks keep out of its changes, and the stretch's hand-over can be found ahead.
 /// tools/figure-rig/app-probe (`check`, `release-poses`) runs the same off the Mac.
 @Suite("Rig pose source: postures")
 struct RigPoseSourcePostureTests {
@@ -27,21 +27,31 @@ struct RigPoseSourcePostureTests {
         return out
     }
 
-    @Test("the bundled manifest: the walk for walking, the run for running, the breath for standing and resting, the drawn pose for reading")
+    /// The ground seat's postures (9 November 2026).
+    static let groundRest = FigurePostures.Clips(enter: "sit_ground_down", hold: "sit_ground_idle", exit: "sit_ground_up",
+                                                 stillClip: "sit_ground_idle", stillAt: 0)
+    static let groundRead = FigurePostures.Clips(enter: "sit_ground_down", hold: "read_ground_idle", exit: "sit_ground_up",
+                                                 stillClip: "read_ground_idle", stillAt: 2)
+
+    @Test("the bundled manifest: the walk for walking, the run for running, the breath for standing, the ground seat for resting and reading")
     func bundled() {
         let postures = RigPoseSource().postures
         #expect(postures.plan("walking") == .walk)
         let breath = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
-        #expect(postures.plan("standing") == .clips(breath) && postures.plan("resting") == .clips(breath))
-        #expect(postures.plan("reading") == .drawn)
+        #expect(postures.plan("standing") == .clips(breath))
+        #expect(postures.plan("resting") == .clips(Self.groundRest) && postures.plan("reading") == .clips(Self.groundRead))
         #expect(postures.plan("running") == .run)
-        // Only the standing figure plays the trigger table: resting breathes quietly, and changing over between the two lets
-        // one breath go and blends into the other.
+        // The trigger table plays over the standing breath and the resting seat (its long-seated cue); reading's far hand holds
+        // the book, so it plays none. Standing and resting are different stages.
         let product = RigPoseSource(triggers: .recommended)
         let standing = product.source(for: Self.request(posture: .standing, time: Self.t0))
         let resting = product.source(for: Self.request(posture: .resting, time: Self.t0))
-        #expect(standing.kind != resting.kind, "a posture change")
-        if case .posture(_, let actions) = resting, case .posture(_, let table) = actions.program { #expect(table == nil, "no picks resting") }
+        let reading = product.source(for: Self.request(posture: .reading, time: Self.t0))
+        #expect(standing.kind != resting.kind && resting.kind != reading.kind, "posture changes")
+        if case .posture(_, let actions) = resting, case .posture(_, let table) = actions.program { #expect(table == .recommended, "resting: the table") }
+        if case .posture(_, let actions) = reading, case .posture(_, let table) = actions.program { #expect(table == nil, "reading: none") }
+        #expect(product.isSeated(Self.request(posture: .resting)) && product.isSeated(Self.request(posture: .reading)))
+        #expect(!product.isSeated(Self.request(posture: .standing)) && !product.isSeated(Self.request(posture: .walking)))
         // Without a change of posture, blending or not draws the same frames.
         for posture in Posture.allCases {
             #expect(Self.frames(RigPoseSource(), [(posture, 20)]) == Self.frames(RigPoseSource(blendsPostures: false), [(posture, 20)]), "\(posture)")
@@ -50,8 +60,11 @@ struct RigPoseSourcePostureTests {
 
     @Test("a posture change blends over the hand-over's half second, then draws the new posture as it is")
     func blend() {
-        let blended = Self.frames(RigPoseSource(), [(.walking, 30), (.reading, 30)])
-        let cut = Self.frames(RigPoseSource(blendsPostures: false), [(.walking, 30), (.reading, 30)])
+        // No bundled posture draws the drawn pose since 9 November 2026 (running runs, reading sits): a manifest that names it.
+        var manifest = FigurePostures.bundled
+        manifest.figures["young"]?.postures["reading"] = .drawn
+        let blended = Self.frames(RigPoseSource(postures: manifest), [(.walking, 30), (.reading, 30)])
+        let cut = Self.frames(RigPoseSource(postures: manifest, blendsPostures: false), [(.walking, 30), (.reading, 30)])
         let drawn = RestPoseProvider().pose(for: Self.request(posture: .reading, time: Self.t0))
         #expect(cut[30] == drawn, "the cut draws the drawn pose at once")
         #expect(blended[30] != drawn && blended[31] != drawn, "the blend starts from the walk")
@@ -122,6 +135,38 @@ struct RigPoseSourcePostureTests {
             let walking: Bool = back.caches.withLock { c in c.transition == nil && c.shown?.source.kind == .walk }
             #expect(walking, "the walk alone 1.5 s after it is asked for, after \(standing / 30) s standing")
         }
+    }
+
+    @Test("resting and reading change over seated: no stand-up between them; leaving the seat for the walk, the figure stands up first")
+    func seatChangeOver() throws {
+        let source = RigPoseSource(triggers: .recommended)
+        // Walk 1 s, rest 10 s (sit down, rest), read 8 s, rest 4 s, walk 8 s.
+        var clipsSeen: [String] = []
+        var k = 0
+        func run(_ posture: Posture, _ frames: Int) {
+            for _ in 0..<frames {
+                _ = source.pose(for: Self.request(posture: posture, time: Self.t0 + Double(k) / 30))
+                k += 1
+                let tops: [String] = source.caches.withLock { c -> [String] in
+                    guard let staged = c.stages.last else { return [] }
+                    return staged.stage.engine.playing.map(\.clip)
+                }
+                for name in tops where clipsSeen.last != name && !clipsSeen.suffix(2).contains(name) { clipsSeen.append(name) }
+            }
+        }
+        run(.walking, 30)
+        run(.resting, 300)
+        let seatedStages: Int = source.caches.withLock { $0.stages.count }
+        run(.reading, 240)
+        #expect(source.caches.withLock { $0.stages.count } == seatedStages, "the seat's stage goes on, none made for reading")
+        #expect(!clipsSeen.contains("sit_ground_up"), "resting to reading stays seated: \(clipsSeen)")
+        #expect(clipsSeen.contains("read_ground_idle"), "the book comes up: \(clipsSeen)")
+        run(.resting, 120)
+        #expect(!clipsSeen.contains("sit_ground_up"), "reading to resting stays seated: \(clipsSeen)")
+        run(.walking, 240)
+        #expect(clipsSeen.contains("sit_ground_up"), "the walk only after standing up: \(clipsSeen)")
+        let walking: Bool = source.caches.withLock { c in c.transition == nil && c.shown?.source.kind == .walk }
+        #expect(walking, "walking again 8 s after it is asked for")
     }
 
     @Test("the stretch's hand-over found ahead gives the frames one found on the first focus-end frame gives")

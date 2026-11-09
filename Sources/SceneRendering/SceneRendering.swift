@@ -64,16 +64,34 @@ import SwiftUI
 /// 240 Hz (2,613 before), no hole, the seam check's doubled outline pixels fewer. Every other part, posture, clip and still draws
 /// as in 3.8.0 (`release-poses`: the walking cases changed, the rest the same).
 ///
-/// 3.10.0 (9 November 2026, Roger: "全面开干", "继续优化"; docs/research/2026-11-09-run-cycle.md): the running figure runs. The
-/// scene's running posture (the watch reporting exercise) played the PSD's drawn stride, still; the postures manifest now has it
-/// play the procedural run (`FigurePostures.Plan.run`, FigureRig's walk with `WalkGait.run`: 171 steps a minute at Steady, a
-/// flight every step, the hip lowest at mid-stance, a forward lean, bent elbows), on the same rigs, caches, frame rates and Metal
-/// path as the walk; it never holds a frame. Walking to running and back on screen changes the gait of the rig shown, easing one
-/// into the other over 0.7 s with the phase running on and the feet on the ground where they landed; leaving the run for another
-/// posture slows it to the walk on that rig first, then blends as the walk does; coming into it from another posture blends into a
-/// walk that speeds up into the run. Its still (widgets, Reduce Motion, critical heat) is the settled run mid-flight
-/// (`RigPoseSource.runStillPhase`) instead of the drawn stride. Walking, standing, reading, resting, their stills, the stretch
-/// after a focus session and every walk frame draw as in 3.9.0 (`release-poses`: only the running cases changed).
+/// 3.10.0 (9 November 2026, Roger: "全面开干", "继续优化"): the running figure runs, and resting and reading sit on the ground.
+/// - **Running** (docs/research/2026-11-09-run-cycle.md, `claude/run-cycle`). The scene's running posture (the watch reporting
+///   exercise) played the PSD's drawn stride, still; the postures manifest now has it play the procedural run
+///   (`FigurePostures.Plan.run`, FigureRig's walk with `WalkGait.run`: 171 steps a minute at Steady, a flight every step, the hip
+///   lowest at mid-stance, a forward lean, bent elbows), on the same rigs, caches, frame rates and Metal path as the walk; it never
+///   holds a frame. Walking to running and back on screen changes the gait of the rig shown, easing one into the other over 0.7 s
+///   with the phase running on and the feet on the ground where they landed; leaving the run for another posture slows it to the
+///   walk on that rig first, then blends as the walk does; coming into it from another posture blends into a walk that speeds up
+///   into the run. Its still (widgets, Reduce Motion, critical heat) is the settled run mid-flight (`RigPoseSource.runStillPhase`)
+///   instead of the drawn stride.
+/// - **Resting and reading sit on the ground** (docs/research/2026-11-09-sit-ground.md, `claude/sit-ground`), the hillside under
+///   the figure's feet, instead of the standing breath (resting) and the PSD's drawn stride with the book (reading). Moving,
+///   either posture sits down (`sit_ground_down`: the back foot steps up, the knees give, the hips go down behind the heels, a
+///   hand down for support, the hips land on the slope at their own x), then rests with the knees up and the forearms over them
+///   (`sit_ground_idle`) or, after a moment of that, brings the book up and reads (`read_ground_idle`: the book SceneRendering
+///   draws at the far hand while the posture is reading, held over the knees, the head bowed, a page turned now and then);
+///   leaving, it stands up, pushing on the ground with the near hand (`sit_ground_up`), before the next posture blends in.
+///   Resting and reading change over seated (the seat's stage goes on with the other hold: no standing up between them). The
+///   trigger table plays over the resting seat too, its long-seated cue only (the head scratch, after 25 minutes); reading plays
+///   none (its far hand holds the book), and no standing pick is ever played over a seat. Stills (widgets, Reduce Motion,
+///   critical heat): resting draws the seat's first frame, reading the book up at 2 s, instead of the standing breath's first
+///   frame and the drawn stride. Resting and reading Homes ask for frames as the walk does (a drawn reading figure held its frame
+///   before).
+/// - **Folds drawn whole** (`claude/run-cycle`): a limb folding over at a bent joint (the run's knee in mid-swing, the seated
+///   knees and the coat) puts the strips its fold turns over first in the fold's layer (FigureRig's `StripLayout`), so their
+///   unpainted corners no longer cut holes or leave specks in the paint around them.
+/// Walking, standing, the walk's stretch and their stills draw as in 3.9.0 (`release-poses`: the running, resting and reading cases
+/// changed, the rest the same).
 public enum SceneRendering {
     public static let version = "3.10.0"
 }
