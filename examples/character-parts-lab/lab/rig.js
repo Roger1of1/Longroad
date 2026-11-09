@@ -313,13 +313,16 @@ const liftCurve = (u, peak) => { if (peak === undefined || peak === 0.5) return 
   return u * u * Math.pow(1 - u, n) / (peak * peak * Math.pow(1 - peak, n)); };
 // ---------- The run (9 November 2026; README, "The run") ----------
 // A run is a walk parameter set (walk-variants.json `runs`, its lengths in the reference's units like the walks') with a flight phase
-// (beta, the stance's share, under 0.5) and six keys of its own, each absent from the walk sets, where its default leaves the walk's
+// (beta, the stance's share, under 0.5) and seven keys of its own, each absent from the walk sets, where its default leaves the walk's
 // arithmetic as it was: liftPeak (where the swing's lift peaks; 0.5 the walk's bump), cadenceGain (the share of the spirit's cadence
 // change it takes; 1 the walk's), leanSlope (forward lean per degree of slope; 0.3 the walk's), strideSlope (the step shortens by
 // this share per unit tangent of the slope, uphill and down; 0 the walk's), armOffset (degrees the arm swing's centre moves forward; 0
-// the walk's) and airReach (below, `airEase`; 0 the walk's). `running` plays RUN_SETS[state.run], `walking` WALK_SETS[state.walk].
+// the walk's), airReach (below, `airEase`; 0 the walk's) and followThrough (below; 1 the walk's). `running` plays RUN_SETS[state.run], `walking` WALK_SETS[state.walk].
 const RUN_SETS = CHAR ? Object.fromEntries(Object.entries(WALKS.runs || {}).map(([k, W]) => [k, scaleWalk(W)])) : (WALKS.runs || {});
-const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0 };
+const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0, followThrough: 1 };
+// followThrough (a run's seventh key; 1 the walk's): the share of the arm's swing speed the forearm's and wrist's follow-through and
+// the arm's bow read. The run's arm swings twice as fast as the walk's, which would hold them at their limits half the time and
+// kink where they reach them.
 // airReach (a run's sixth key; 0 the walk's): how far (units) a foot in the air stops holding the hip down (the hip stays within reach
 // of both feet), most of the swing: the leg carries a foot it cannot reach, so the hip rises through the flight instead of being held
 // to a foot reaching for the ground ahead; the hold comes back over the swing's first 30 % and its last 12 %, so the trailing leg
@@ -510,7 +513,7 @@ function solve(posture, dt, still) {
   const breath = !state.breath || still || (state.loopT && posture !== 'standing') ? 0 : Math.sin(simT * 2 * Math.PI / 3.6);
   const J = {};
   const kLean = B.k * SPINE_MAX;
-  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965;
+  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965, follow = 1;
   if (posture === 'walking' || posture === 'running') {
     const run = posture === 'running';
     // the walk parameter set (walk-variants.json; scaled to a character's legs), or the run's; while the gait changes, the mix
@@ -541,6 +544,7 @@ function solve(posture, dt, still) {
     J.hip = { x: hipX, y: hy }; J.D = cfg.D; J.T = T;
     legs = [fA, fB];
     ikSoft = W.ikSoft;
+    if (W.followThrough !== undefined) follow = W.followThrough;
     extraLean = W.lean + th * (W.leanSlope ?? 0.3) + W.leanSway * Math.sin(4 * Math.PI * phase);
     const v3 = state.arms === 'v3';   // Round 4 (Roger): the round-3 arm change is withdrawn; the round-2 swing is the default (a walk option)
     const amp = (v3 ? 24 : W.armAmp) * (0.75 + 0.25 * B.s) * (0.8 + 0.2 * P.lift);
@@ -603,7 +607,7 @@ function solve(posture, dt, still) {
     if (state.secondary && !still) { ua = spring(S.arm[i], J._armT[i], 0.07, dt); el = spring(S.elbow[i], J._elbT[i], 0.09, dt); }
     else { ua = S.arm[i].x = J._armT[i]; el = S.elbow[i].x = J._elbT[i]; }
     // Round 4: livelier joints: the shoulder follows the arm a little; forearm and wrist trail (follow-through) and flick at the end of the swing
-    const av = state.secondary && !still ? S.arm[i].v : 0;
+    const av = state.secondary && !still ? (follow === 1 ? S.arm[i].v : S.arm[i].v * follow) : 0;
     shoulder = fromLocal(chestF, { a: shoulderLocal[i].a, b: shoulderLocal[i].b - (CHAR ? 0.0012 * KB : 0.0012) * ua });
     el = Math.max(2, el - clamp(av * 0.06, -10, 10));
     const wl = state.secondary && !still ? spring(S.wrist[i], clamp(-av * 0.1, -18, 18), 0.05, dt) : 0;

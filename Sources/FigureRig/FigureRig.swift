@@ -96,7 +96,13 @@ public struct FigureRig: Sendable {
     public var phase: Double { skeleton().phase }
 
     /// Whether a change of gait is under way, or its feet are still anchored: the figure is not yet on its new gait's own steps.
-    public var isChangingGait: Bool { state.gait.anchored || state.gait.k < 1 }
+    public var isChangingGait: Bool { isEasingGait || state.gait.anchored }
+
+    /// Whether a change of gait is still easing the old gait into the new one (`WalkSolver.gaitChange`, 0.7 s from the change),
+    /// or a new gait waits for the next step to start one.
+    public var isEasingGait: Bool {
+        state.gait.k < 1 || (state.gait.set.map { $0 != parameters.walkable.gait } ?? false)
+    }
 
     /// The gait in force and a change of gait under way (tests).
     var gaitChange: WalkSolver.GaitState { state.gait }

@@ -177,8 +177,8 @@ const GOLDEN = {
   meshes: '115d7b3bb0cf8c142e1ce5f8afa3c583c01f97f00fb2631547c624f4048f7b05',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
   player: 'fb0d1f25b920dbe2155f583607fe5e10972cc97ebf1402ebb52bf034ee90cba2',
-  run: 'a7ff79d8f3d88c6f6774fe23dec79e2fe8fa915de8826d5acc906d227390c079',
-  runMeshes: '4c1fb359f2ec8b3ea43af5fe34da0cf4ddd5d460b76646f2280711717dfed810',
+  run: 'cde19e808a551349b9d8fc9b09a270bf87401b1028f2d443d91aec9d28b338f3',
+  runMeshes: '34c9ecfef53c7d5b3fbd3c30b406b9ad378430df1f0c4e65550596e70b27070a',
 };
 const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },

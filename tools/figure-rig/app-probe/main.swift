@@ -23,6 +23,9 @@
 //   export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 //                             the sit chain within the strip budget (or the rule until 1 November 2026), for
 //                             render_figure_pair.py
+//   export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]
+//                             Release's running figure on Home (9 November 2026), or a script of postures, with Chinese
+//                             captions, for render_figure_walk.py
 import FigureRig
 import Foundation
 import SceneEngine
@@ -244,7 +247,7 @@ func check() -> Int32 {
             var rig = FigureRig(parameters: walk, stripTolerance: RigPoseSource.stripTolerance)
             rig.advance(to: (Double(FigureRig.warmUpCycles) + RigPoseSource.stillPhase) * walk.cycleDuration)
             let walkHip = rig.joints().hip
-            let drawn = RigPoseSource().pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: .running), time: nil))
+            let drawn = RigPoseSource().pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: .reading), time: nil))
             let hip = placed(FigureOrigin.drawnHip, by: drawn, part: .torso)
             let ground = placed(soles, by: drawn, part: .shoeNear)
             expect(abs(walkHip.x) < 1e-9, "\(slope) tier \(tier): the walk's hip over its origin, \(walkHip.x)")
@@ -362,6 +365,7 @@ func check() -> Int32 {
     }
     checkStretch()
     checkWalkChanges()
+    checkRun()
     checkReleasePoses()
     checkPostures()
     checkMeshPoses()
@@ -612,7 +616,7 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
 func measureAlive() -> Int32 {
     print("Release's pose source, young, Steady, 5°: strips per pose (mean, max) and a frame's time (mean / max, ms), Linux, optimized")
     for fps in [30.0, 15.0] {
-        for (posture, seconds) in [(Posture.walking, 10.0), (.standing, 64), (.resting, 30)] {
+        for (posture, seconds) in [(Posture.walking, 10.0), (.running, 10), (.standing, 64), (.resting, 30)] {
             let source = RigPoseSource(triggers: FigurePoseSources.triggers)
             let t0 = 800_000_000.0
             var counts: [Int] = []
@@ -635,6 +639,22 @@ func measureAlive() -> Int32 {
             print(String(format: "  %2.0f fps  %-8@ %3.0f s: strips %5.1f (max %3d)  frame %.3f ms (max %.2f)  %.1f ms a second", fps,
                          posture.rawValue as NSString, seconds, mean, counts.max() ?? 0, total / Double(max(counts.count, 1)), worst,
                          total / Double(max(counts.count, 1)) * fps))
+        }
+    }
+    // The run bends its knees and elbows far more than the walk, so its strips at other tolerances (9 November 2026, the run
+    // cycle): 10 s of each gait from a settled rig, 30 fps.
+    print("The walk and the run cut at other strip tolerances: strips per pose (mean, max), 10 s at 30 fps")
+    for (label, gait) in [("walk", RigPoseSource.walkGait), ("run", WalkGait.run)] {
+        let parameters = RigPoseSource.parameters(for: request(sceneParameters(posture: .walking), time: nil), gait: gait)
+        for tolerance in [3.0, 4, 5, 6] {
+            var rig = FigureRig(parameters: parameters, stripTolerance: tolerance, time: 0)
+            var counts: [Int] = []
+            for frame in 0..<300 {
+                rig.advance(to: 8 + Double(frame) / 30)
+                counts.append(rig.pose().parts.reduce(0) { $0 + ($1.isHidden ? 0 : $1.strips.count) })
+            }
+            print(String(format: "  %-4@ %.0f px: strips %5.1f (max %3d)", label as NSString, tolerance,
+                         Double(counts.reduce(0, +)) / Double(counts.count), counts.max() ?? 0))
         }
     }
     return 0
@@ -700,7 +720,7 @@ func checkMeshPoses() {
     }
     // The drawn pose's vertices are its strips' maps applied to the mesh's own points.
     let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
-    expect(meshes.meshPose(for: request(sceneParameters(posture: .running), time: end + 9))?.frame == FigureMesh.standard.frame(rigid: drawn),
+    expect(meshes.meshPose(for: request(sceneParameters(posture: .reading), time: end + 9))?.frame == FigureMesh.standard.frame(rigid: drawn),
            "the drawn pose as a mesh frame")
     expect(meshes.meshPose(for: request(sceneParameters(), time: nil)) == nil, "a still has no mesh frame")
     // The trigger table on a standing figure, and a frozen preview, which holds once frozen.
@@ -883,6 +903,141 @@ func checkWalkChanges() {
         print(String(format: "app-probe check: walk change %@: the cut moved a joint %5.1f px in a frame, velocity jump %5.0f px/s; blended %5.2f px (walks' own fastest %5.2f), %4.0f px/s (own %3.0f)",
                      (name as NSString).padding(toLength: 20, withPad: " ", startingAt: 0) as NSString, cut.step, cut.jump, blended.step, own30, blended.jump, own240))
     }
+}
+
+// MARK: - The run (9 November 2026)
+
+/// Every vertex's largest velocity change from one frame to the next over mesh frames `dt` apart (PSD px/s; every 4th vertex).
+func meshVelocityJump(_ frames: [FigureMeshFrame], dt: Double) -> Double {
+    var jump = 0.0
+    guard frames.count >= 3 else { return 0 }
+    for k in 2..<frames.count {
+        let a = frames[k - 2].positions, b = frames[k - 1].positions, c = frames[k].positions
+        for i in stride(from: 0, to: c.count, by: 4) {
+            let dx = Double(c[i].x - 2 * b[i].x + a[i].x), dy = Double(c[i].y - 2 * b[i].y + a[i].y)
+            jump = max(jump, (dx * dx + dy * dy).squareRoot() / dt)
+        }
+    }
+    return jump
+}
+
+/// Running plays the run (the postures manifest's `run`): its still is the settled run mid-flight; it never holds a frame; a
+/// change between walking and running on screen is a change of gait on the rig shown (one rig, the phase running on, the joints'
+/// velocity changing no more than the gaits' own); leaving the run for standing slows it to the walk first and then blends; coming
+/// into it from standing blends into a walk that speeds up. Prints the numbers.
+func checkRun() {
+    let t0 = 800_000_000.0
+    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let still = request(sceneParameters(posture: .running), time: nil)
+    expect(source.plan(for: still) == .run, "running plays the run")
+    let run = RigPoseSource.parameters(for: still, gait: .run)
+    expect(run.gait == .run && run == { var w = WalkParameters(); w.gait = .run; return w }(), "the young body's run on a gentle Steady day")
+    expect(source.pose(for: still) == FigureRig.settledPose(phase: RigPoseSource.runStillPhase, parameters: run,
+                                                            stripTolerance: RigPoseSource.stripTolerance), "the run's still: the settled run mid-flight")
+    for k in 0..<30 {
+        let r = request(sceneParameters(posture: .running), time: t0 + Double(k) / 30)
+        _ = source.pose(for: r)
+        expect(!source.isSettled(r), "the run never holds a frame")
+    }
+
+    // Walking to running and back on screen: the same rig, its gait changed.
+    var caches = RigPoseSource.Caches()
+    let walk = WalkParameters()
+    _ = caches.walkingPose(walk, at: t0)
+    _ = caches.walkingPose(walk, at: t0 + 1.0 / 30)
+    let phase = caches.walks.last!.phase(at: t0 + 2.0 / 30)
+    _ = caches.walkingPose(run, at: t0 + 2.0 / 30)
+    expect(caches.walks.count == 1 && caches.walks[0].parameters == run, "walking to running changes the gait of the walk shown")
+    expect(abs(caches.walks[0].phase(at: t0 + 2.0 / 30) - phase) < 1e-9, "the phase runs on")
+    _ = caches.walkingPose(run, at: t0 + 3.0 / 30)
+    expect(caches.walks[0].rig.isEasingGait, "the run eases in (from the step after the change)")
+    _ = caches.walkingPose(run, at: t0 + 1)
+    expect(!caches.walks[0].rig.isEasingGait, "the run is in after 0.7 s")
+    _ = caches.walkingPose(walk, at: t0 + 1 + 1.0 / 30)
+    _ = caches.walkingPose(walk, at: t0 + 1 + 2.0 / 30)
+    expect(caches.walks.count == 1 && caches.walks[0].parameters == walk && caches.walks[0].rig.isEasingGait, "and back")
+
+    // The joints through a change of gait, at ten moments of the cycle each way, against the gaits' own.
+    var own30 = 0.0, own240 = 0.0, changed30 = 0.0, changed240 = 0.0
+    for moment in 0..<10 {
+        let phase = Double(moment) / 10
+        for gait in [walk, run] {
+            own30 = max(own30, motionPeaks(walkChange(from: gait, to: gait, phase: phase, switchAt: t0, after: 1.4, dt: 1.0 / 30), dt: 1.0 / 30).step)
+            own240 = max(own240, motionPeaks(walkChange(from: gait, to: gait, phase: phase, switchAt: t0, after: 1.4, dt: 1.0 / 240), dt: 1.0 / 240).velocityJump)
+        }
+        for (from, to) in [(walk, run), (run, walk)] {
+            changed30 = max(changed30, motionPeaks(walkChange(from: from, to: to, phase: phase, switchAt: t0, after: 1.4, dt: 1.0 / 30), dt: 1.0 / 30).step)
+            changed240 = max(changed240, motionPeaks(walkChange(from: from, to: to, phase: phase, switchAt: t0, after: 1.4, dt: 1.0 / 240), dt: 1.0 / 240).velocityJump)
+        }
+    }
+    // A swing under way when the gait changes carries the foot from where the old gait lifted it to where the new one lands it, a
+    // little faster than either gait's own fastest point (measured: 15 % more, smoothly): within 20 %.
+    expect(changed30 <= own30 * 1.2, String(format: "walk ↔ run: a joint moves %.2f px in a 30 fps frame (the gaits' own fastest %.2f)", changed30, own30))
+    expect(changed240 <= max(600, own240 * 1.25), String(format: "walk ↔ run: a velocity jump of %.0f px/s (the gaits' own %.0f)", changed240, own240))
+    print(String(format: "app-probe check: run: walk ↔ run on one rig: a joint's step %.2f px a frame (the gaits' own %.2f), velocity jump %.0f px/s (own %.0f)",
+                 changed30, own30, changed240, own240))
+
+    // Running to standing and back on the app screen (Release's pose source, the mesh path at 240 Hz): no vertex's velocity jumps
+    // above what the run itself does.
+    func frames(_ script: [(Posture, Double)], from start: Double) -> [FigureMeshFrame] {
+        let meshes = RigPoseSource(triggers: FigurePoseSources.triggers)
+        var out: [FigureMeshFrame] = [], t = start
+        for (posture, seconds) in script {
+            for _ in 0..<Int((seconds * 240).rounded()) {
+                if let m = meshes.meshPose(for: request(sceneParameters(posture: posture), time: t)) { out.append(m.frame) }
+                t += 1.0 / 240
+            }
+        }
+        return out
+    }
+    let ownRun = meshVelocityJump(frames([(.running, 2)], from: t0), dt: 1.0 / 240)
+    let toStand = meshVelocityJump(frames([(.running, 1), (.standing, 2.5)], from: t0), dt: 1.0 / 240)
+    let fromStand = meshVelocityJump(frames([(.standing, 1), (.running, 2.5)], from: t0), dt: 1.0 / 240)
+    let walkRunWalk = meshVelocityJump(frames([(.walking, 1), (.running, 1.5), (.walking, 1.5)], from: t0), dt: 1.0 / 240)
+    for (name, jump) in [("running → standing", toStand), ("standing → running", fromStand), ("walking → running → walking", walkRunWalk)] {
+        expect(jump <= max(ownRun * 1.25, 600), String(format: "%@: a vertex's velocity jumps %.0f px/s (the run's own %.0f)", name, jump, ownRun))
+    }
+    print(String(format: "app-probe check: run: a vertex's largest velocity jump at 240 Hz: the run %.0f px/s; running → standing %.0f, standing → running %.0f, walking → running → walking %.0f",
+                 ownRun, toStand, fromStand, walkRunWalk))
+}
+
+/// The scripts `export-run` plays: walking into the run and back, and the run stopping to stand and starting again.
+let runScripts: [String: [(Posture, Double)]] = [
+    "walk-run-walk": [(.walking, 1.6), (.running, 3.2), (.walking, 2.6)],
+    "run-stand-run": [(.running, 1.6), (.standing, 2.6), (.running, 2.6)],
+]
+
+/// Release's running figure on Home (the pose source as Release makes it), `seconds` at `fps`, or a script of postures, as
+/// poses for render_figure_walk.py with a caption a frame (Chinese, for Roger).
+func exportRun(_ path: String, slope: SlopeTier, bodyTier: Int, seconds: Double, fps: Double, script: [(Posture, Double)]?) -> Int32 {
+    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let t0 = 800_000_000.0
+    let steps = script ?? [(.running, seconds)]
+    let name: [Posture: String] = [.walking: "走", .running: "跑", .standing: "站", .reading: "读", .resting: "歇"]
+    let bodies = ["年轻", "年轻一级", "持平", "偏老一级", "偏老二级"]
+    let spirits: [SlopeTier: String] = [.flat: "Go", .gentle: "Steady", .uphill: "Care", .steep: "Recover"]
+    var poses: [[[String: Any]]] = [], captions: [String] = []
+    var t = 0.0, previous: Posture?, since = 0.0
+    for (posture, length) in steps {
+        if let previous, previous != posture { since = t }
+        for _ in 0..<Int((length * fps).rounded()) {
+            let parameters = sceneParameters(slope: slope, bodyTier: bodyTier, posture: posture)
+            poses.append(json(source.pose(for: request(parameters, time: t0 + t))))
+            let changing = previous != nil && previous != posture && t - since < 1.2
+            let what = changing ? "\(name[previous!] ?? "")→\(name[posture] ?? "")" : (name[posture] ?? "")
+            // The time last: a GIF stores the box that changes from one frame to the next.
+            captions.append(String(format: "%@ · %.0f° 坡 · %@身体 · %@ · %.1f 秒", what, slope.degrees, bodies[min(max(bodyTier, 0), 4)],
+                                   spirits[slope] ?? "", t))
+            t += 1 / fps
+        }
+        if previous != posture { previous = posture }
+    }
+    let document: [String: Any] = [
+        "state": "body row \(bodyTier), \(slope) slope (\(slope.degrees)°), Release's pose source at \(fps) fps: "
+            + steps.map { "\($0.0.rawValue) \($0.1) s" }.joined(separator: ", "),
+        "slopeDegrees": slope.degrees, "fps": fps, "frames": poses, "captions": captions,
+    ]
+    return write(document, to: path, what: "\(poses.count) frames")
 }
 
 // MARK: - measure
@@ -2180,10 +2335,27 @@ case "export-alive" where arguments.count >= 2:
     exit(exportAlive(arguments[1], fps: fps, script: aliveScript, windows: windows.isEmpty ? [0...1e9] : windows))
 case "measure-alive":
     exit(measureAlive())
+case "export-run" where arguments.count >= 2:
+    // export-run OUT.json [--slope flat|gentle|uphill|steep] [--body ROW] [--seconds S] [--fps F] [--script NAME]
+    func option(_ flag: String) -> String? {
+        arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+    }
+    guard let slope = SlopeTier(rawValue: option("--slope") ?? "gentle") else {
+        print("app-probe export-run: --slope is one of \(SlopeTier.allCases.map(\.rawValue).joined(separator: ", "))")
+        exit(2)
+    }
+    let script = option("--script").flatMap { runScripts[$0] }
+    if option("--script") != nil && script == nil {
+        print("app-probe export-run: --script is one of \(runScripts.keys.sorted().joined(separator: ", "))")
+        exit(2)
+    }
+    exit(exportRun(arguments[1], slope: slope, bodyTier: option("--body").flatMap { Int($0) } ?? 0,
+                   seconds: option("--seconds").flatMap { Double($0) } ?? 2.1, fps: option("--fps").flatMap { Double($0) } ?? 30,
+                   script: script))
 case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]")
     exit(2)
 }

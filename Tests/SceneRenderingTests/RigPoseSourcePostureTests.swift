@@ -27,13 +27,14 @@ struct RigPoseSourcePostureTests {
         return out
     }
 
-    @Test("the bundled manifest: the walk for walking, the breath for standing and resting, the drawn pose for running and reading")
+    @Test("the bundled manifest: the walk for walking, the run for running, the breath for standing and resting, the drawn pose for reading")
     func bundled() {
         let postures = RigPoseSource().postures
         #expect(postures.plan("walking") == .walk)
         let breath = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
         #expect(postures.plan("standing") == .clips(breath) && postures.plan("resting") == .clips(breath))
-        for posture in [Posture.running, .reading] { #expect(postures.plan(posture.rawValue) == .drawn, "\(posture)") }
+        #expect(postures.plan("reading") == .drawn)
+        #expect(postures.plan("running") == .run)
         // Only the standing figure plays the trigger table: resting breathes quietly, and changing over between the two lets
         // one breath go and blends into the other.
         let product = RigPoseSource(triggers: .recommended)

@@ -63,6 +63,17 @@ import SwiftUI
 /// shoe too: 34 device pixels at the crease on Home @3x): no stray pixel across the four slope tiers and the bodies at 30 fps and
 /// 240 Hz (2,613 before), no hole, the seam check's doubled outline pixels fewer. Every other part, posture, clip and still draws
 /// as in 3.8.0 (`release-poses`: the walking cases changed, the rest the same).
+///
+/// 3.10.0 (9 November 2026, Roger: "全面开干", "继续优化"; docs/research/2026-11-09-run-cycle.md): the running figure runs. The
+/// scene's running posture (the watch reporting exercise) played the PSD's drawn stride, still; the postures manifest now has it
+/// play the procedural run (`FigurePostures.Plan.run`, FigureRig's walk with `WalkGait.run`: 171 steps a minute at Steady, a
+/// flight every step, the hip lowest at mid-stance, a forward lean, bent elbows), on the same rigs, caches, frame rates and Metal
+/// path as the walk; it never holds a frame. Walking to running and back on screen changes the gait of the rig shown, easing one
+/// into the other over 0.7 s with the phase running on and the feet on the ground where they landed; leaving the run for another
+/// posture slows it to the walk on that rig first, then blends as the walk does; coming into it from another posture blends into a
+/// walk that speeds up into the run. Its still (widgets, Reduce Motion, critical heat) is the settled run mid-flight
+/// (`RigPoseSource.runStillPhase`) instead of the drawn stride. Walking, standing, reading, resting, their stills, the stretch
+/// after a focus session and every walk frame draw as in 3.9.0 (`release-poses`: only the running cases changed).
 public enum SceneRendering {
-    public static let version = "3.9.0"
+    public static let version = "3.10.0"
 }

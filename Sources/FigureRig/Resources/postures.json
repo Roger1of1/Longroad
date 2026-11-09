@@ -1,7 +1,7 @@
 {
   "format": "longroad-postures",
   "version": 1,
-  "note": "What the app's figure plays in each of the scene's postures (FigureRig's FigurePostures; the figure-animation handoff, 'Dropping in new animation'). plays: walk (the procedural walk, walking only), drawn (the illustrator's drawn pose), or clips { enter?, hold, exit?, still? { clip, t } } from clips/. Copied into the app by tools/figure-rig/sync_clips.py (tools/figure-rig/intake.py runs it); a clips entry whose clips are missing plays the drawn pose.",
+  "note": "What the app's figure plays in each of the scene's postures (FigureRig's FigurePostures; the figure-animation handoff, 'Dropping in new animation'). plays: walk (the procedural walk, walking only), run (the procedural run, running only), drawn (the illustrator's drawn pose), or clips { enter?, hold, exit?, still? { clip, t } } from clips/. Copied into the app by tools/figure-rig/sync_clips.py (tools/figure-rig/intake.py runs it); a clips entry whose clips are missing plays the drawn pose.",
   "figure": "young",
   "figures": {
     "young": {
@@ -10,7 +10,7 @@
       "postures": {
         "walking": { "plays": "walk" },
         "standing": { "plays": "clips", "hold": "idle_breathe", "still": { "clip": "idle_breathe", "t": 0 }, "note": "Roger, 4 November 2026 (\"全面开干\"): the standing figure breathes (the cyclic idle_breathe, with the player's layered idle) instead of the PSD's still, and the trigger table (FigurePoseSources.triggers) picks a look around, a nod or a shift of weight over it now and then. Widgets and Reduce Motion draw idle_breathe's first frame, the stand." },
-        "running": { "plays": "drawn" },
+        "running": { "plays": "run", "note": "Roger, 9 November 2026 (\"全面开干\", \"继续优化\"): the running figure runs (the procedural run, walk-variants.json `runs`, FigureRig's WalkGait.run) instead of the PSD's still stride; a change from walking eases one gait into the other with the feet planted, and a change to the other postures slows the run to the walk first. Widgets and Reduce Motion draw the settled run mid-flight." },
         "reading": { "plays": "drawn" },
         "resting": { "plays": "clips", "hold": "idle_breathe", "still": { "clip": "idle_breathe", "t": 0 }, "note": "Roger, 4 November 2026 (\"全面开干\"): resting animates. The drawn pose it replaces stands (the PSD's figure mid-stride; the spec's resting sits, but Home's picture has no stone, bench or other seat where the figure stands, and no clip sits on the ground), so resting holds the same standing breath, quietly: no trigger table, no picks. A seated rest (sit_down, sit_idle, stand_up) waits for a seat in the art." }
       }

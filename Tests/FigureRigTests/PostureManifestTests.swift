@@ -7,17 +7,17 @@ import Testing
 struct PostureManifestTests {
     static let sitting = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
 
-    /// What the bundled manifest has each posture play (Roger, 4 November 2026: standing and resting breathe; running and
-    /// reading keep the drawn pose).
+    /// What the bundled manifest has each posture play (Roger, 4 November 2026: standing and resting breathe; reading keeps the
+    /// drawn pose; 9 November 2026: running runs).
     static let breathing = FigurePostures.Clips(hold: "idle_breathe", stillClip: "idle_breathe", stillAt: 0)
 
-    @Test("the bundled manifest: the walk for walking, the breath for standing and resting, the drawn pose for running and reading")
+    @Test("the bundled manifest: the walk for walking, the run for running, the breath for standing and resting, the drawn pose for reading")
     func bundled() throws {
         let url = try #require(Bundle.module.url(forResource: "postures", withExtension: "json"))
         let read = try FigurePostures(json: Data(contentsOf: url))
         #expect(read == FigurePostures.bundled)
         #expect(read.checked(against: .bundled) == read, "every clip it names is bundled, every hold loops")
-        let want: [String: FigurePostures.Plan] = ["walking": .walk, "standing": .clips(Self.breathing), "running": .drawn,
+        let want: [String: FigurePostures.Plan] = ["walking": .walk, "standing": .clips(Self.breathing), "running": .run,
                                                    "reading": .drawn, "resting": .clips(Self.breathing)]
         for posture in FigurePostures.postureNames.sorted() {
             #expect(FigurePostures.bundled.plan(posture) == want[posture], "\(posture)")
@@ -44,7 +44,8 @@ struct PostureManifestTests {
         // A figure whose art FigureRig cannot draw yet falls back to the default plans.
         let other = try FigurePostures(json: Data(manifest(#"{ "plays": "clips", "hold": "sit_idle" }"#, figureArt: "old").utf8))
         #expect(other.plan("reading") == .drawn)
-        for bad in [#"{ "plays": "walk" }"#, #"{ "plays": "dance" }"#, #"{ "plays": "clips" }"#, #"{ "plays": "drawn", "extra": 1 }"#,
+        #expect(sit.plan("running") == .drawn, "running plays the run only when the manifest says so")
+        for bad in [#"{ "plays": "walk" }"#, #"{ "plays": "run" }"#, #"{ "plays": "dance" }"#, #"{ "plays": "clips" }"#, #"{ "plays": "drawn", "extra": 1 }"#,
                     #"{ "plays": "clips", "hold": "Sit" }"#, #"{ "plays": "clips", "hold": "sit_idle", "still": { "clip": "sit_idle", "t": -1 } }"#] {
             #expect(throws: FigurePostures.FormatError.self, "\(bad)") { try FigurePostures(json: Data(manifest(bad).utf8)) }
         }

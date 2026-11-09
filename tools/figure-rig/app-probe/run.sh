@@ -40,6 +40,10 @@
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
 #                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)
+#   tools/figure-rig/app-probe/run.sh export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script NAME]
+#                                                               # Release's running figure on Home (9 November 2026), or the
+#                                                               # walk-run-walk or run-stand-run script, captioned in Chinese, for
+#                                                               # tools/watercolor-art/render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 #                                                               # the sit chain within the strip budget (or the old rule)
 #                                                               # (both for tools/watercolor-art/render_figure_pair.py)
@@ -114,6 +118,18 @@ if [ "${1:-}" = check ]; then
                     # shellcheck disable=SC2086
                     "$WORK/.build/release/Probe" export-walk "$WORK/specks.json" --slope $slope --body $body --seconds 1.2 $run > /dev/null
                     python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/specks.json" --specks-only
+                done
+            done
+        done
+        # The run (9 November 2026): no paint torn off a shoe at its harder push-off either, at 0° and 18°, the young and the
+        # oldest body, at 30 fps and 240 Hz. (Its bent knees and elbows fold the thighs and forearms more than the walk does: a
+        # few doubled outline pixels a pose and the odd 1-2 px hole at the back of the near thigh in mid-swing, measured in
+        # docs/research/2026-11-09-run-cycle.md, not failed here: the walk's renderer limit, backlog item 3.)
+        for slope in flat steep; do
+            for body in 0 4; do
+                for rate in 30 240; do
+                    "$WORK/.build/release/Probe" export-run "$WORK/specks-run.json" --slope $slope --body $body --seconds 0.75 --fps $rate > /dev/null
+                    python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/specks-run.json" --specks-only
                 done
             done
         done

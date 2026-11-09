@@ -185,6 +185,8 @@ enum WalkSolver {
         /// The base of figure space: the gait's hip position (the hip itself sways around it when standing).
         var originX: Double
         var groundY: Double
+        /// The share of the arm's swing speed its follow-through reads (`WalkGait.followThrough`; 1 standing).
+        var followThrough = 1.0
     }
 
     /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put). The gait's
@@ -270,7 +272,7 @@ enum WalkSolver {
                 s.arm[side].x = ua
                 s.elbow[side].x = elbowBend
             }
-            let av = p.secondary ? s.arm[side].v : 0
+            let av = p.secondary ? (lower.followThrough == 1 ? s.arm[side].v : s.arm[side].v * lower.followThrough) : 0
             let local = K.shoulderLocal[side]
             let shoulder = chest.point(a: local.x, b: local.y - 0.0012 * ua)
             let el = max(2, elbowBend - RigMath.clamp(av * 0.06, -10, 10))
@@ -363,7 +365,8 @@ enum WalkSolver {
             ? Sides(8 + 6 * (1 - cos(2 * Double.pi * pA)), 8 + 6 * (1 - cos(2 * Double.pi * pB)))
             : Sides(w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pA)), w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pB)))
         return Lower(hip: Vec2(x: hipX, y: hipY), feet: feet, ikSoft: w.ikSoft, extraLean: extraLean, headDown: 0,
-                     armTarget: armTarget, elbowTarget: elbowTarget, originX: hipX, groundY: g.groundY(hipX))
+                     armTarget: armTarget, elbowTarget: elbowTarget, originX: hipX, groundY: g.groundY(hipX),
+                     followThrough: w.followThrough)
     }
 
     /// The stand (the lab's `solve` for `standing`): both feet flat, `front` 0.08 ahead of the hip and the other 0.22 behind;

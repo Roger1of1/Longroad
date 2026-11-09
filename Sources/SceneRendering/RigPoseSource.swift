@@ -17,9 +17,16 @@ import Synchronization
 ///   2026): each of the scene's postures plays the walk, the PSD's drawn pose (`RestPoseProvider`, the reading book included),
 ///   or clips on a stage (`FigureActionStage`'s `posture` program: an enter clip, a held loop, an exit clip; its still from a
 ///   clip). Since 4 November 2026 (Roger: "全面开干") the bundled manifest has standing and resting breathe (the cyclic
-///   `idle_breathe`, with the layered idle) and the standing posture plays the trigger table over it (`triggers`); running and
-///   reading still draw the drawn pose, whose origin is the walk's, the ground under the hip (`FigureOrigin`). New postures are
-///   clip files and a manifest entry.
+///   `idle_breathe`, with the layered idle) and the standing posture plays the trigger table over it (`triggers`); reading still
+///   draws the drawn pose, whose origin is the walk's, the ground under the hip (`FigureOrigin`). New postures are clip files and
+///   a manifest entry.
+/// - **Running** (9 November 2026, Roger: "全面开干", "继续优化"; the manifest's `run`): the procedural run, FigureRig's walk with
+///   `WalkGait.run`, on the same rigs and caches as the walk. A change between walking and running while the figure is on screen
+///   is a change of gait on the rig shown (`Walk.changeGait(to:at:)`): the old gait eases into the new one over
+///   `WalkSolver.gaitChange` (0.7 s), the phase running on and the feet on the ground where they landed, instead of a second rig
+///   blended in over it. Leaving the run for another posture first slows it to the walk on its own rig, then blends as the walk
+///   does (`Transition`); coming into the run from another posture blends into a walk that speeds up into the run. Stills draw
+///   the settled run mid-flight (`runStillPhase`).
 /// - **Posture changes blend** (`blendsPostures`, 3 November 2026): when the posture a moving request plays changes while the
 ///   old one is on screen, the old one is first let go (a posture's stage releases its hold and plays its exit clip, until the
 ///   figure stands), then the two skeletons are mixed joint by joint over `Handover.blend` with `Handover.ease`
@@ -86,6 +93,11 @@ final class RigPoseSource: FigurePoseSource {
     /// The gait phase of a still: 0, the near heel striking with the stride at its widest (the walk's contact pose), as the
     /// illustrator drew the figure.
     static let stillPhase: Double = 0
+    /// The run's still phase: mid-flight after the near foot pushes off, both feet in the air, the near leg trailing and the far
+    /// knee driving forward: a still that reads as running (the contact pose reads as a walk).
+    static let runStillPhase: Double = 0.42
+    /// The walk's gait (set C), what the run slows to before another posture and starts from after one.
+    static let walkGait: WalkGait = WalkParameters.defaultGait
     static let rigCapacity = 4
     static let stretchCapacity = 2
     static let stillCapacity = 16
@@ -171,6 +183,8 @@ final class RigPoseSource: FigurePoseSource {
         switch plan(for: request) {
         case .walk:
             return caches.withLock { $0.stillPose(Self.parameters(for: request), phase: Self.stillPhase) }
+        case .run:
+            return caches.withLock { $0.stillPose(Self.parameters(for: request, gait: .run), phase: Self.runStillPhase) }
         case .drawn:
             return RestPoseProvider().pose(for: request)
         case .clips(let clips):
@@ -245,6 +259,8 @@ final class RigPoseSource: FigurePoseSource {
         init(_ plan: FigurePostures.Plan, request: FigurePoseRequest, stretch: FigureClip?, triggers: FigureActionTriggers? = nil) {
             switch plan {
             case .walk: self = .walk(RigPoseSource.parameters(for: request), focusEnd: request.focusEnd, stretch: stretch)
+            // Running: the walk's source with the run's gait; only walking stretches after a focus session.
+            case .run: self = .walk(RigPoseSource.parameters(for: request, gait: .run), focusEnd: nil, stretch: nil)
             case .drawn: self = .drawn(slopeDegrees: RigPoseSource.slopeDegrees(for: request))
             case .clips(let clips):
                 let actions = FigureActions(program: .posture(clips, triggers: triggers), freezeAt: request.postureFreezeAt)
@@ -280,6 +296,13 @@ final class RigPoseSource: FigurePoseSource {
     static func walk(for request: FigurePoseRequest) -> WalkParameters? {
         guard request.parameters.posture == .walking else { return nil }
         return parameters(for: request)
+    }
+
+    /// The body, spirit and slope a request gives the skeleton with `gait` (the run's for running, `WalkGait.run`).
+    static func parameters(for request: FigurePoseRequest, gait: WalkGait) -> WalkParameters {
+        var parameters: WalkParameters = Self.parameters(for: request)
+        parameters.gait = gait
+        return parameters
     }
 
     /// The body, spirit and slope a request gives the skeleton, whatever its posture (the walk's, and the actions').
@@ -340,12 +363,55 @@ final class RigPoseSource: FigurePoseSource {
         /// the cache and back on a frame. A new body, spirit or slope (a data refresh while Home is open) takes over from the walk
         /// shown last at the phase that walk has reached, so the figure walks on instead of snapping back to the contact pose, and
         /// (`blendsIn`) blends in over it while that walk was on screen; it is kept last.
+        ///
+        /// A change of gait alone (walking to running and back, the body, spirit and slope the same) on the walk shown is that walk's
+        /// rig taking the new gait (`Walk.changeGait(to:at:)`): it eases into it with its feet planted. A run asked for inside a
+        /// posture change's blend (`blendsIn` false: coming from standing, resting or reading) starts as the walk at the phase shown
+        /// and speeds up into the run from `time`.
         private mutating func walkIndex(_ parameters: WalkParameters, at time: Double, blendsIn: Bool) -> Int {
             if let index = walks.firstIndex(where: { $0.parameters == parameters }) { return index }
-            var walk = Walk(parameters: parameters, firstTime: time, phase: walks.last?.phase(at: time) ?? 0)
+            if let last = walks.indices.last, walks[last].isShowing(at: time) || !blendsIn,
+               walks[last].changesGaitOnly(to: parameters), !walks[last].isAhead(of: time) {
+                return changeGait(at: last, to: parameters, time: time)
+            }
+            let phase: Double = walks.last?.phase(at: time) ?? 0
+            var walk: Walk
+            if !blendsIn, parameters.gait != RigPoseSource.walkGait {
+                var walking: WalkParameters = parameters
+                walking.gait = RigPoseSource.walkGait
+                walk = Walk(parameters: walking, firstTime: time, phase: phase)
+                walk.changeGait(to: parameters, at: time)
+            } else {
+                walk = Walk(parameters: parameters, firstTime: time, phase: phase)
+            }
             if blendsIn, let shown = walks.last, shown.isShowing(at: time) { walk.blend(from: shown, at: time) }
             walks.append(walk)
             return walks.count - 1
+        }
+
+        /// The walk at `index` takes the gait of `parameters` from `time` (`Walk.changeGait(to:at:)`); a walk kept for those
+        /// parameters already (an older rig) is dropped, so the changed one is the walk found for them. Returns its index.
+        private mutating func changeGait(at index: Int, to parameters: WalkParameters, time: Double) -> Int {
+            walks[index].changeGait(to: parameters, at: time)
+            let changed: Walk = walks.remove(at: index)
+            walks.removeAll { $0.parameters == parameters }
+            walks.append(changed)
+            return walks.count - 1
+        }
+
+        /// A run leaving for another posture: the rig of `running` slows to `walking` (its gait changes on the same rig, the
+        /// feet planted), once.
+        mutating func slowToWalk(_ running: WalkParameters, walking: WalkParameters, at time: Double) {
+            guard let index = walks.firstIndex(where: { $0.parameters == running }) else { return }
+            _ = changeGait(at: index, to: walking, time: time)
+        }
+
+        /// Whether the walk of `walking` has eased into its gait (or `Transition.longest` has passed since `since`): the run has
+        /// slowed, and the posture change's blend may start from the walk.
+        mutating func hasSlowed(_ walking: WalkParameters, at time: Double, since: Double) -> Bool {
+            guard let index = walks.firstIndex(where: { $0.parameters == walking }) else { return true }
+            walks[index].advance(to: time)
+            return !walks[index].rig.isEasingGait || time - since >= Transition.longest
         }
 
         /// Makes the walk at `index` the most recently used (the last), keeping the `rigCapacity` most recently used.
@@ -463,9 +529,21 @@ final class RigPoseSource: FigurePoseSource {
                     if case .posture(_, let actions) = t.from, t.from.kind != source.kind { forget(actions) }
                     return drawFrame(source, at: time)
                 }
-                // First let the old posture go: its stage releases its hold and plays its exit, until the figure stands.
+                // First let the old posture go: its stage releases its hold and plays its exit, until the figure stands; a run
+                // slows to the walk on its own rig, and the blend starts from the walk.
                 if t.blendStart == nil {
                     if case .posture(let parameters, let actions) = t.from, !leftPosture(parameters, actions, at: time, since: t.start) {
+                        transition = t
+                        return drawFrame(t.from, at: time)
+                    }
+                    if case .walk(let parameters, _, _) = t.from, parameters.gait != RigPoseSource.walkGait {
+                        var walking: WalkParameters = parameters
+                        walking.gait = RigPoseSource.walkGait
+                        slowToWalk(parameters, walking: walking, at: time)
+                        t.from = .walk(walking, focusEnd: nil, stretch: nil)
+                        t.slowing = true
+                    }
+                    if t.slowing, case .walk(let walking, _, _) = t.from, !hasSlowed(walking, at: time, since: t.start) {
                         transition = t
                         return drawFrame(t.from, at: time)
                     }
@@ -657,7 +735,8 @@ final class RigPoseSource: FigurePoseSource {
         /// picture was held or away), and the new walk starts at once, as before.
         static let showing: Double = 0.25
 
-        let parameters: WalkParameters
+        /// The walk's parameters (a change of gait gives the rig and the walk new ones: `changeGait(to:at:)`).
+        private(set) var parameters: WalkParameters
         /// The focus session's end (s) whose stretch this walk follows, or nil for a walk started on its first request.
         let anchor: Double?
         private(set) var rig: FigureRig
@@ -687,6 +766,26 @@ final class RigPoseSource: FigurePoseSource {
 
         /// Whether `time` lies so far before the rig's that the walk would start again (`clockSetBack`).
         func isAhead(of time: Double) -> Bool { time < rig.time - Self.clockSetBack }
+
+        /// Whether `other` differs from this walk's parameters by the gait alone (walking and running: the same body, spirit and
+        /// slope).
+        func changesGaitOnly(to other: WalkParameters) -> Bool {
+            guard other.gait != parameters.gait else { return false }
+            var same: WalkParameters = other
+            same.gait = parameters.gait
+            return same == parameters
+        }
+
+        /// Gives the rig a new gait from `time` (FigureRig eases into it over `WalkSolver.gaitChange` with the feet planted): the
+        /// rig is first brought to `time` on the old one. No change when the gait is the walk's already.
+        mutating func changeGait(to other: WalkParameters, at time: Double) {
+            guard other != parameters else { return }
+            advance(to: time)
+            parameters = other
+            rig.parameters = other
+            latest = nil
+            latestMesh = nil
+        }
 
         /// Whether the walk was drawn within `showing` seconds before `time` (so it is on screen).
         func isShowing(at time: Double) -> Bool {
@@ -911,14 +1010,21 @@ final class RigPoseSource: FigurePoseSource {
         /// The longest a posture's exit may take (s) before the blend starts anyway.
         static let longest: Double = 8
 
-        let from: Source
+        /// The source left (a run: the walk it slows to, from the first frame of the change).
+        var from: Source
         let start: Double
         var blendStart: Double?
+        /// The source left was a run, slowing to the walk before the blend.
+        var slowing = false
 
         init(from: Source, start: Double) {
             self.from = from
             self.start = start
-            if case .posture = from { blendStart = nil } else { blendStart = start }
+            switch from {
+            case .posture: blendStart = nil
+            case .walk(let parameters, _, _) where parameters.gait != RigPoseSource.walkGait: blendStart = nil   // a run slows first
+            default: blendStart = start
+            }
         }
     }
 

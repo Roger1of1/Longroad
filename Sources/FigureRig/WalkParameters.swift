@@ -224,13 +224,15 @@ public struct WalkGait: Sendable, Equatable, Codable {
     /// arithmetic exactly as it was: where the swing's lift peaks (0.5, the walk's bump); the share of the spirit's cadence change
     /// the gait takes (1); forward lean per degree of slope (0.3); how much the step shortens per unit tangent of the slope, uphill
     /// and down (0); degrees the arm swing's centre moves forward (0); and how far (lab units) a foot in the air stops holding the
-    /// hip down for most of its swing, so the hip rises through a flight (0).
+    /// hip down for most of its swing, so the hip rises through a flight (0); the share of the arm's swing speed the forearm's
+    /// and wrist's follow-through and the arm's bow read (1: a run's arm swings twice as fast and would hold them at their limits).
     public var liftPeak: Double = 0.5
     public var cadenceGain: Double = 1
     public var leanSlope: Double = 0.3
     public var strideSlope: Double = 0
     public var armOffset: Double = 0
     public var airReach: Double = 0
+    public var followThrough: Double = 1
 
     /// A: the lab as it was (version 5, reviewed by Roger on 24 October 2026).
     public static let a = WalkGait(
@@ -252,9 +254,9 @@ public struct WalkGait: Sendable, Equatable, Codable {
     /// uphill, a step that shortens on slopes, bent elbows and a wider arm swing. The scene's running posture plays it.
     public static let run = WalkGait(
         cycle: 0.70, stepLen: 1.10, stride: 1.9, beta: 0.33, bias: -0.38, biasSlope: 0.6, lift: 0.55, liftBase: 0.05,
-        rollIn: 0.12, heelRise: 0.42, strike: 8, push: -45, bobAmp: 0.07, bobPhase: 0.175, hipReach: 0.92, footReach: 0.98,
+        rollIn: 0.12, heelRise: 0.42, strike: 8, push: -40, bobAmp: 0.07, bobPhase: 0.175, hipReach: 0.92, footReach: 0.98,
         hipSoft: 0.04, hipTrack: true, ikSoft: 0.98, lean: 8, leanSway: 1.2, armAmp: 34, elbow: 78, elbowSwing: 10,
-        liftPeak: 0.4, cadenceGain: 0.6, leanSlope: 0.5, strideSlope: 0.6, armOffset: -6, airReach: 0.08)
+        liftPeak: 0.4, cadenceGain: 0.6, leanSlope: 0.5, strideSlope: 0.6, armOffset: -6, airReach: 0.08, followThrough: 0.5)
 
     /// The preset of a set's letter ("A", "B", "C"), as the lab's `walk` state names it, or "run".
     public static func preset(named name: String) -> WalkGait? {
@@ -280,7 +282,7 @@ public struct WalkGait: Sendable, Equatable, Codable {
             ikSoft: m(a.ikSoft, b.ikSoft), lean: m(a.lean, b.lean), leanSway: m(a.leanSway, b.leanSway), armAmp: m(a.armAmp, b.armAmp),
             elbow: m(a.elbow, b.elbow), elbowSwing: m(a.elbowSwing, b.elbowSwing), liftPeak: m(a.liftPeak, b.liftPeak),
             cadenceGain: m(a.cadenceGain, b.cadenceGain), leanSlope: m(a.leanSlope, b.leanSlope), strideSlope: m(a.strideSlope, b.strideSlope),
-            armOffset: m(a.armOffset, b.armOffset), airReach: m(a.airReach, b.airReach))
+            armOffset: m(a.armOffset, b.armOffset), airReach: m(a.airReach, b.airReach), followThrough: m(a.followThrough, b.followThrough))
     }
 
     public init(
@@ -288,7 +290,7 @@ public struct WalkGait: Sendable, Equatable, Codable {
         liftBase: Double, rollIn: Double, heelRise: Double, strike: Double, push: Double, bobAmp: Double, bobPhase: Double,
         hipReach: Double, footReach: Double, hipSoft: Double, hipTrack: Bool, ikSoft: Double, lean: Double, leanSway: Double,
         armAmp: Double, elbow: Double, elbowSwing: Double, liftPeak: Double = 0.5, cadenceGain: Double = 1, leanSlope: Double = 0.3,
-        strideSlope: Double = 0, armOffset: Double = 0, airReach: Double = 0
+        strideSlope: Double = 0, armOffset: Double = 0, airReach: Double = 0, followThrough: Double = 1
     ) {
         self.cycle = cycle
         self.stepLen = stepLen
@@ -320,12 +322,13 @@ public struct WalkGait: Sendable, Equatable, Codable {
         self.strideSlope = strideSlope
         self.armOffset = armOffset
         self.airReach = airReach
+        self.followThrough = followThrough
     }
 
     private enum CodingKeys: String, CodingKey {
         case cycle, stepLen, stride, beta, bias, biasSlope, lift, liftBase, rollIn, heelRise, strike, push
         case bobAmp, bobPhase, hipReach, footReach, hipSoft, hipTrack, ikSoft, lean, leanSway, armAmp, elbow, elbowSwing
-        case liftPeak, cadenceGain, leanSlope, strideSlope, armOffset, airReach
+        case liftPeak, cadenceGain, leanSlope, strideSlope, armOffset, airReach, followThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -386,7 +389,8 @@ public struct WalkGait: Sendable, Equatable, Codable {
             armAmp: try number(.armAmp, d.armAmp), elbow: try number(.elbow, d.elbow), elbowSwing: try number(.elbowSwing, d.elbowSwing),
             liftPeak: try number(.liftPeak, d.liftPeak), cadenceGain: try number(.cadenceGain, d.cadenceGain),
             leanSlope: try number(.leanSlope, d.leanSlope), strideSlope: try number(.strideSlope, d.strideSlope),
-            armOffset: try number(.armOffset, d.armOffset), airReach: try number(.airReach, d.airReach)
+            armOffset: try number(.armOffset, d.armOffset), airReach: try number(.airReach, d.airReach),
+            followThrough: try number(.followThrough, d.followThrough)
         )
         for (key, value) in divisors where !Self.inRange(key, value) {
             throw DecodingError.dataCorruptedError(

@@ -78,6 +78,10 @@ def posture_problems(manifest, clips):
                 known(plan, ('plays', 'note'), where)
                 if name != 'walking':
                     problems.append('%s: only walking plays the walk' % where)
+            elif plays == 'run':
+                known(plan, ('plays', 'note'), where)
+                if name != 'running':
+                    problems.append('%s: only running plays the run' % where)
             elif plays == 'drawn':
                 known(plan, ('plays', 'note'), where)
             elif plays == 'clips':
@@ -100,7 +104,7 @@ def posture_problems(manifest, clips):
                 if isinstance(still, dict) and is_name(still.get('clip')) and still['clip'] not in clips:
                     problems.append('%s.still: no clip "%s" in clips/' % (where, still['clip']))
             else:
-                problems.append('%s.plays: walk, drawn or clips' % where)
+                problems.append('%s.plays: walk, run, drawn or clips' % where)
     return problems
 
 
