@@ -28,6 +28,8 @@ struct WatercolorFigureLayer: View {
     let poseSource: any FigurePoseSource
 
     @Environment(\.sceneFigurePreview) private var figurePreview
+    /// The picture this figure is drawn in (`FigurePicture`; Home sets one), for its moving requests.
+    @Environment(\.sceneFigurePicture) private var figurePicture
     /// The frame-pacing log (DEBUG launch argument `-DVFrameLog` only): the moving figure's draws are recorded in it.
     @Environment(\.sceneFrameLog) private var frameLog
     /// `canvas`, unless the app's DEBUG launch argument `-DVFigureRenderer metal` asks for the Metal path (`FigureMetalLayer`).
@@ -39,23 +41,29 @@ struct WatercolorFigureLayer: View {
             if let metal = FigureMetalLayer(
                 renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
                 actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale,
-                postureFreezeAt: figurePreview?.postureFreezeAt
+                postureFreezeAt: figurePreview?.postureFreezeAt, picture: figurePicture, fallback: { AnyView(canvasClock) }
             ) {
                 metal
             } else {
-                let held = Held(
-                    parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, focusEnd: focusEnd, actions: figurePreview?.actions,
-                    postureFreezeAt: figurePreview?.postureFreezeAt, travel: travel
-                )
-                SceneAnimationClock(
-                    reach: layout.figureReach(at: parameters.position, travel: travel), holding: held, settles: { settles(at: $0) }
-                ) { frame in
-                    figure(at: position(at: frame.date), time: frame.date.timeIntervalSinceReferenceDate, resumesHold: frame.resumesHold,
-                           logs: !frame.isHeld)
-                }
+                canvasClock
             }
         } else {
             figure(at: parameters.position, time: nil)
+        }
+    }
+
+    /// The moving figure on `Canvas`, on the app screen's clock (`SceneAnimationClock`), held while it settles. Also what the
+    /// DEBUG Metal path falls back to when its renderer cannot be made (`FigureMetalLayer`'s `fallback`).
+    private var canvasClock: some View {
+        let held = Held(
+            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, focusEnd: focusEnd, actions: figurePreview?.actions,
+            postureFreezeAt: figurePreview?.postureFreezeAt, travel: travel
+        )
+        return SceneAnimationClock(
+            reach: layout.figureReach(at: parameters.position, travel: travel), holding: held, settles: { settles(at: $0) }
+        ) { frame in
+            figure(at: position(at: frame.date), time: frame.date.timeIntervalSinceReferenceDate, resumesHold: frame.resumesHold,
+                   logs: !frame.isHeld)
         }
     }
 
@@ -70,10 +78,13 @@ struct WatercolorFigureLayer: View {
         let travel: SceneFocusTimer.Travel?
     }
 
-    /// Whether the frame just posed at `date` stays as it is: the pose source says its pose does, and the figure does not travel.
+    /// Whether the frame just posed at `date` stays as it is (`FigureHold`, the Metal path's rule too): the figure does not travel,
+    /// and the pose source says its pose does.
     private func settles(at date: Date) -> Bool {
-        let travels: Bool = layout.showsGround && (travel?.moves(after: date) ?? false)
-        return !travels && poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate))
+        FigureHold.mayStop(
+            settled: poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate)), showsGround: layout.showsGround,
+            travel: travel, at: date
+        )
     }
 
     /// The pose request at `time` (nil: the still).
@@ -81,7 +92,7 @@ struct WatercolorFigureLayer: View {
         FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
             focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions,
-            postureFreezeAt: figurePreview?.postureFreezeAt, resumesHold: resumesHold
+            postureFreezeAt: figurePreview?.postureFreezeAt, resumesHold: resumesHold, picture: time == nil ? nil : figurePicture
         )
     }
 

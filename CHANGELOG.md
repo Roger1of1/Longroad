@@ -23,6 +23,13 @@ and "RD-1".
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
   versions; Insights' bands use the engine's own helpers; corrected doc comments; the behaviour layer no longer rescans its
   history every week, and steps 4–5 of the engine's day are one function. Nothing a person sees changes.
+- The figure's player, integrated and tightened (8 November 2026; Roger: the player at top industry level and ready for new
+  animation; the figure-animation handoff, "The integration pass"): the `Canvas` and Metal paths share one frame dispatch and one
+  rule for when to stop drawing; each picture keeps its own posture state, so two moving pictures never blend into each other;
+  the figure's values stay small on 512 KB worker stacks (no whole-player copies on a frame); the Metal path's decisions are a
+  pure type tested on Linux, it never waits for a drawable it cannot use and falls back to `Canvas` if Metal cannot start; the
+  energy state is read again when the app becomes active; a hand-over evicted from the cache is found in the background again.
+  What Release draws is unchanged.
 
 - The figure's player saves power (3 November 2026; the figure-animation handoff, "Efficiency, measurement and CI"): Home no longer
   redraws a figure that does not move (a reading or standing figure is drawn once, not 30 times a second); Low Power Mode and a
@@ -117,6 +124,10 @@ and "RD-1".
   gains public API only (`FeatureRow.effectiveLabels(relabel:)` and `replacingNightReadings`, `HardwareChangeFloor.index`,
   `RobustBaseline.rollingMedian` and `isBaselineEligible`, `EngineRunner.swcOverrides`); `FeatureRow`'s properties are settable
   inside ModelEngine only.
+- The player's integration pass (8 November 2026): None. SceneRendering stays 3.9.0: the `release-poses` digests, the hold
+  replays and every FigureRig golden are unchanged (`app-probe check`, the figure tests). Not drawing changes: the energy state is
+  read again when the app becomes active; a hand-over is found in the background where it was found on the main thread (the same
+  value); a picture no longer blends from another picture's pose. DEBUG only: a preview past its `-DVFigureAt` holds on `Canvas`.
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at
   `.critical` it is the still (`SceneEnergy`). Under normal conditions every frame is drawn as in 3.5.0, and the clock leaves out

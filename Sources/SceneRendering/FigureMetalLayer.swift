@@ -15,14 +15,17 @@ struct FigureMetalScene: Equatable {
     let actions: FigureActions?
     /// DEBUG: when a posture's clips stop (`FigurePoseRequest.postureFreezeAt`), or nil.
     let postureFreezeAt: Double?
+    /// The picture the figure is drawn in (`FigurePoseRequest.picture`), or nil.
+    let picture: FigurePicture?
     /// The layer's rect in the scene (points): everywhere the figure can draw (`PlaceholderLayout.figureReach`), grown to whole
     /// device pixels so that the drawable is exactly the layer's size.
     let reach: CGRect
 
     init(
         parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?, focusEnd: Date?,
-        actions: FigureActions?, pixelsPerPoint: CGFloat, postureFreezeAt: Double? = nil
+        actions: FigureActions?, pixelsPerPoint: CGFloat, postureFreezeAt: Double? = nil, picture: FigurePicture? = nil
     ) {
+        self.picture = picture
         self.parameters = parameters
         self.layout = layout
         self.travel = travel
@@ -43,9 +46,15 @@ struct FigureMetalScene: Equatable {
     }
 
     /// Whether the figure moves along the ground at or after scene time `time` (a walking segment that has not ended): its frames
-    /// never hold then. The `Canvas` clock's rule (`WatercolorFigureLayer`, `Travel.moves(after:)`).
+    /// never hold then (`FigureHold`, the `Canvas` clock's rule).
     func travels(at time: Double) -> Bool {
-        layout.showsGround && (travel?.moves(after: Date(timeIntervalSinceReferenceDate: time)) ?? false)
+        FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: time))
+    }
+
+    /// Whether the frame posed at scene time `time` may be held (`FigureHold.mayStop`): its pose `settled` and the figure does not
+    /// travel.
+    func mayStop(settled: Bool, at time: Double) -> Bool {
+        FigureHold.mayStop(settled: settled, showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: time))
     }
 
     /// The figure's position along the line at scene time `time` (`WatercolorFigureLayer.position(at:)`).
@@ -58,7 +67,7 @@ struct FigureMetalScene: Equatable {
     func request(at time: Double) -> FigurePoseRequest {
         FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time, focusEnd: focusEnd, actions: actions,
-            postureFreezeAt: postureFreezeAt
+            postureFreezeAt: postureFreezeAt, picture: picture
         )
     }
 
@@ -91,12 +100,15 @@ struct FigureMetalScene: Equatable {
 /// alongside it.
 ///
 /// `WatercolorFigureLayer` chooses it (`draws(...)`) only for the moving, opaque, coloured figure without a book, on a device
-/// with Metal and UIKit, from a pose source that gives mesh frames; anything else stays on `Canvas`.
+/// with Metal and UIKit, from a pose source that gives mesh frames; anything else stays on `Canvas`. If the renderer cannot be
+/// made (`FigureMetalRenderer.isUnavailable`), it draws `fallback`, the `Canvas` path, instead of a blank figure.
 struct FigureMetalLayer: View {
     let scene: FigureMetalScene
     let poseSource: any FigureMeshPoseSource
     /// The drawn figure's bounds at this update's position (scene points), for the anchor.
     let anchor: CGRect
+    /// The `Canvas` path, drawn instead when the renderer cannot be made.
+    let fallback: () -> AnyView
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.sceneAnimationPaused) private var hostPaused
@@ -105,6 +117,8 @@ struct FigureMetalLayer: View {
     @Environment(\.sceneEnergy) private var energy
     /// Some of the reach lies where the scroll view shows its content, or there is no scroll view.
     @State private var inViewport = true
+    /// The renderer could not be made (the view said so): `fallback` instead.
+    @State private var unavailable = false
 
     /// The Metal path for `WatercolorFigureLayer`'s moving figure, or nil when it stays on `Canvas` (`draws(...)`). The anchor is
     /// where the figure stands at this update (a walking segment's travel moves it between updates: the widget, which reads the
@@ -112,7 +126,7 @@ struct FigureMetalLayer: View {
     init?(
         renderer: SceneFigureRenderer, parameters: SceneParameters, layout: PlaceholderLayout, travel: SceneFocusTimer.Travel?,
         focusEnd: Date?, actions: FigureActions?, silhouette: SceneColor?, poseSource: any FigurePoseSource, displayScale: CGFloat,
-        postureFreezeAt: Double? = nil
+        postureFreezeAt: Double? = nil, picture: FigurePicture? = nil, fallback: @escaping () -> AnyView = { AnyView(EmptyView()) }
     ) {
         // The Release build's path, and every build's without the DEBUG switch: the first test, nothing else is computed.
         guard renderer == .metal else { return nil }
@@ -122,10 +136,11 @@ struct FigureMetalLayer: View {
         ), let meshSource = poseSource as? any FigureMeshPoseSource else { return nil }
         let scene = FigureMetalScene(
             parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd, actions: actions, pixelsPerPoint: displayScale,
-            postureFreezeAt: postureFreezeAt
+            postureFreezeAt: postureFreezeAt, picture: picture
         )
         self.scene = scene
         self.poseSource = meshSource
+        self.fallback = fallback
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: scene.position(at: Date().timeIntervalSinceReferenceDate))
         anchor = placement.rect(FigurePartArt.restBounds)
     }
@@ -151,18 +166,27 @@ struct FigureMetalLayer: View {
     }
 
     /// Whether this platform can host the Metal view (an iPhone or iPad with Metal; never macOS, where SceneRendering only runs
-    /// its tests).
+    /// its tests), and the renderer has not failed to be made in this process.
     static var isAvailable: Bool {
         #if canImport(UIKit) && canImport(Metal)
-        FigureMetalRenderer.isSupported
+        FigureMetalRenderer.isSupported && !FigureMetalRenderer.isUnavailable
         #else
         false
         #endif
     }
 
     var body: some View {
+        if unavailable {
+            fallback()
+        } else {
+            metalLayer
+        }
+    }
+
+    /// The layer over the reach, and the figure's anchor.
+    private var metalLayer: some View {
         let reach: CGRect = scene.reach
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             metalView
                 .frame(width: reach.width, height: reach.height)
                 .position(x: reach.midX, y: reach.midY)
@@ -187,7 +211,7 @@ struct FigureMetalLayer: View {
         #if canImport(UIKit) && canImport(Metal)
         FigureMetalView(
             scene: scene, poseSource: poseSource, isActive: scenePhase == .active, isCovered: hostPaused, isInViewport: inViewport,
-            frameRate: energy.frameRate, frameLog: frameLog
+            frameRate: energy.frameRate, frameLog: frameLog, onUnavailable: { unavailable = true }
         )
         .allowsHitTesting(false)
         #else

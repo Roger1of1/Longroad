@@ -69,14 +69,15 @@ extension FigureActionPlayer {
 extension FigureActionStage {
     /// The tiles `pose(stripTolerance:)` cuts the latest frame into.
     public func tiling(stripTolerance: Double) -> FigureTiling {
-        engineNow().tiling(stripTolerance: stripTolerance)
+        withEngineNow { (p: FigureActionPlayer) -> FigureTiling in p.tiling(stripTolerance: stripTolerance) }
     }
 
     /// `pose()` drawn with `tiling`'s tiles (another frame's cut) instead of its own, placed on the ground as `pose()` places it.
     public func pose(tiling: FigureTiling) -> FigurePose {
-        let p = engineNow()
-        let at = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
-        return p.pose(tiling: tiling).moved(x: at.x, y: at.y)
+        withEngineNow { (p: FigureActionPlayer) -> FigurePose in
+            let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
+            return p.pose(tiling: tiling).moved(x: at.x, y: at.y)
+        }
     }
 }
 

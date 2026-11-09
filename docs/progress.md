@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
@@ -1558,6 +1558,76 @@ docs) were traced through their callers; each fix below was checked against the 
     record with `tierProbabilities`, and lr-inspect section 12 on a copied store. Once 28+ scored days exist (about six weeks
     after the band is established) the section prints scores; Roger approves or edits the draft targets before anyone reads them
     as a result.
+- **The player's integration and optimization pass (8 November 2026; Roger: the player at top industry level and ready for new
+  animation).** The integration review of `5b056efd` (read-only, F1–F19), each finding re-checked against `7bf292f6` (after
+  `claude/figure-alive`, `claude/shoe-specks` and the stack fix, `CopyOnWriteBox`, were merged). Handoff: figure-animation.md,
+  "Efficiency, measurement and CI", "The integration pass". **Release draws what it drew:** the `release-poses` digests (14 cases)
+  and the hold replays (358 frames left out of 1,200 on both paths, every drawn frame as before) are unchanged, so SceneRendering
+  stays 3.9.0; the Release changes are F14 (the energy state is read again when the app becomes active) and F12 (timing only), and
+  F11 removes a bug that Home could show only after the example Home (a picture blending from another picture's pose).
+  - **F1, the rest** (`1b9ce55c`): no whole-player or whole-stage copy on a frame where a borrow does. `FigureActionStage.engine`
+    is a read accessor; its poses, frames, mesh frames, tilings and ground distance at the latest time borrow the engine when it is
+    there already and advance one copy otherwise (`withEngineNow`); `track()`, `hasLeft` and the director's tour read in place; the
+    director is boxed, so a posture's stage no longer carries room for a second player (2,499 → 1,299 bytes; `RigPoseSource.Staged`
+    3,025 → 1,825; the player stays 968). `CopyOnWriteBox` reads by borrowing. `RigPoseSource` uses its cached stages, walks and
+    stretches in place instead of removing and re-appending them, and `Staged` no longer copies its stage to pose it. New tests: the
+    borrowed path draws what `engineNow()` draws on and between ticks for four programs; the inline sizes stay under a budget.
+  - **F4 and F5** (`149afb8f`, `5e42c1d7`): one dispatch, `RigPoseSource.movingFrame(for:at:)`, for `pose(for:)` and
+    `meshPose(for:)` (cues, actions, the posture's source, the hand-over's background search), generic over the rendition
+    (`FigurePose` or `FigureMeshFrame`), reading whether the frame settles under the frame's own lock; one stop rule, `FigureHold`
+    (the pose settles and the figure does not travel), for `WatercolorFigureLayer` and `FigureMetalScene`. A DEBUG preview past its
+    `freezeAt` now holds on `Canvas` as it did on Metal (DEBUG only: the UI tests' `-DVFigureClip … -DVFigureAt` screenshots are
+    the same picture, drawn once). F5's pop, measured on Release's standing figure (25 standing–walking runs, 50 blend edges):
+    the rigid hair a blend draws differs from the stage's by 0.57 PSD px (0.05 pt) at every edge and no edge dropped an attachment
+    (2.7 % of standing frames are mid-blink), so blends keep their rig art (no change, no Release frame moved).
+  - **F7** (`603ea34e`, DEBUG Metal path): a free vertex buffer is checked before `nextDrawable()` (which can block the main thread
+    for up to a second), so a skipped frame no longer throws a drawable away; `pixels()` commits its command buffer when the blit
+    encoder cannot be made, so the slot `encode` took is freed; a renderer that cannot be made sets
+    `FigureMetalRenderer.isUnavailable` and the layer falls back to the `Canvas` clock instead of a blank figure.
+  - **F3** (`6daf4a7d`): **the presented handler stays out, and P3 judges pacing by Animation Hitches alone.** The macOS SDK has
+    `addPresentedHandler` (the Mac round's `swift test` compiled it), but the Metal view runs only on iOS, the iOS 26 Simulator SDK
+    rejects it ("no member"), the device SDK shares those Metal headers and no device build can be tried from Linux, so it
+    cannot be shown to compile for a device. The frame log keeps the GPU's completion time everywhere; its `dropped` count, dead before,
+    now counts frames posed but not drawn (no buffer or drawable) and command buffers that failed (`MTLCommandBuffer.status`, added to
+    the stub). P3's checklist: B1 passes on 0 dropped and is read beside B2; B2 (hitch ratio at most 10 ms/s, no hitch over one
+    60 Hz vsync, 30 fps on the figure's layer) carries the pacing verdict; B5's frozen pair now shows both paths holding.
+  - **F8 and F14** (`3c534b65`): `FigurePlaybackLoop` (FigureRig) makes the Metal player's decisions call by call (changes start or
+    pause the link, anchor the clock, mark the frame after a hold seen on screen; a frame is posed, encoded unless it is on screen,
+    held when it may stop; a skipped frame never holds); `FigureMetalPlayer` is its shell; `PlaybackTests` runs the player's whole
+    sequence on Linux. `FigurePlayback.FrameRate.every(_:)` is `rate(for:)`. The energy observer's reading is
+    `SceneEnergy(lowPowerMode:systemThermalState:)` (an unknown state counts as serious), tested in `SceneEnergyTests` and
+    `app-probe check`; the observer also reads the device when the app becomes active (F14). `FigureMetalPlayer.frameRate`, unused,
+    is gone (F16).
+  - **F12** (`05dd35ad`): a hand-over kept is no longer marked as being found, so one evicted from the cache (four kept) is found
+    in the background again instead of on the main thread at a session's end (about 860 player steps). Timing only.
+  - **F10** (`31506401`): the performance guards take the fastest of five runs (the player's steps) and the median pose (the
+    player's, FigureRig's), so a busy runner or another test's background hand-over search no longer fails them; limits unchanged.
+  - **F11** (`49b84ca9`): each picture keeps its own moving state (`FigurePoseRequest.picture`, the environment's
+    `sceneFigurePicture`, `RigPoseSource.withCaches(for:)`, four pictures kept). Home sets one for its open and locked page in
+    `SceneScreenContent`, whose state outlives `HomePicture`'s identity (it changes with every snapshot and session: a per-view
+    token would have turned posture-change blends into cuts). `app-probe check`: one picture through walking, reading, standing
+    with the trigger table, a session's end and resting draws the same 660 frames with or without its own state; two pictures at
+    once each draw what they draw alone (with the shared state 927 frames would differ). Stills and pictures without one share the
+    caches as before.
+  - **Not done, and why.** F16's `FigureTiling` stays in FigureRig: `pose(tiling:)` needs `StripLayout`'s internal leaves, so moving
+    it to the probe would widen FigureRig's API, and the app pays one nil check per part. F17: SceneRendering bundles 2,371,022
+    bytes (14 watercolor PNGs 2.22 MB, 29 figure part and attachment PNGs 143 KB, the version 1 stretch 8 KB) and FigureRig
+    165,980 (25 clips, `states.json`, `postures.json`), in the app and the widget alike; the widget needs them (its standing and
+    resting stills are `idle_breathe` from `FigureClipLibrary.bundled`, which loads every clip), so nothing is deduplicated. F2,
+    F6, F9, F13, F15, F18 and most of F19 are other lanes' or wait for the Mac and a phone (the tools lane has the close-out, CI and
+    `ci-tests.sh`'s 512 KB option; the handoff's stale `deform` line is fixed here).
+  - **Validation (Linux, on this head):** `tools/linux-check/run.sh` 2,834 tests in 419 suites, all passed, exit 0; `app-typecheck/run-all.sh` status 0
+    (App and Widget in four configurations and through SIL, 0 errors and 0 warnings; SceneRendering with full bodies in
+    Release and DEBUG; SceneRenderingTests 0 errors and 0 warnings, including the 16 main-actor warnings in
+    `FigureMetalRenderingTests.selection` that the step's count, which reads only lines starting with a path, did not see, fixed
+    here; only the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed (`release-poses` 14 cases as before,
+    the hold replays, the pictures check, seams and specks); `intake.py --check` clean; the figure tests (`ci-tests.sh`'s
+    package) 419 passed under `ulimit -s 512`.
+  - **Needs the Mac or a phone:** the Mac round on this head (SceneRenderingTests with the new `oneRule`, `pictures`,
+    `handoverMarks`, `reading` and frozen-preview cases; the zero-warning builds; the UI tests, whose frozen previews now hold on
+    `Canvas`); `swift test` under the Mac's 512 KB worker stacks (Linux: the figure tests pass under `ulimit -s 512`); on a phone,
+    P3 with the new pacing criteria (Animation Hitches), the Metal path's fallback only if a device ever fails to make the renderer,
+    and that a Home under Low Power Mode comes back to 30 fps after the app was suspended (F14).
 - **The player's efficiency, measurement and CI (3 November 2026; Roger: the player ready, smooth and top industry level before
   new animation arrives).** Built on the `Canvas` path, then merged with the GPU lane's phase P2 (the entry below) and carried
   into the Metal path: SceneRendering 3.6.0 → 3.7.0. Handoff: [figure-animation.md](handoffs/figure-animation.md), "Efficiency,

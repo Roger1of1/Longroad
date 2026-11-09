@@ -126,8 +126,13 @@ public protocol MTLBlitCommandEncoder: MTLCommandEncoder {
     func generateMipmaps(for texture: any MTLTexture)
 }
 
+public enum MTLCommandBufferStatus: UInt, @unchecked Sendable {
+    case notEnqueued = 0, enqueued = 1, committed = 2, scheduled = 3, completed = 4, error = 5
+}
+
 public protocol MTLCommandBuffer: NSObjectProtocol {
     var label: String? { get set }
+    var status: MTLCommandBufferStatus { get }
     func makeRenderCommandEncoder(descriptor renderPassDescriptor: MTLRenderPassDescriptor) -> (any MTLRenderCommandEncoder)?
     func makeBlitCommandEncoder() -> (any MTLBlitCommandEncoder)?
     func present(_ drawable: any MTLDrawable)

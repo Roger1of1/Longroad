@@ -1,3 +1,4 @@
+import CoreGraphics
 import FigureRig
 import Foundation
 import SceneEngine
@@ -197,7 +198,7 @@ struct SceneAnimationHoldTests {
         #expect(skipped == Self.replay { RigPoseSource() }.skipped)
     }
 
-    @Test("what settles: the drawn pose once its posture change is over, a posture's clips at a DEBUG freeze; never the walk, actions or moving clips")
+    @Test("what settles: the drawn pose once its posture change is over, a posture's clips or a preview at a DEBUG freeze; never the walk, moving actions or moving clips")
     func settles() {
         let source = RigPoseSource()
         let reading = Self.request(Step(posture: .reading, frames: 1), time: Self.t0)
@@ -216,6 +217,17 @@ struct SceneAnimationHoldTests {
         acting.actions = FigureActions(program: .clip("wave"), freezeAt: nil)
         _ = source.pose(for: acting)
         #expect(!source.isSettled(acting), "actions move")
+        // A preview stopped at its freeze holds: the Metal path held it before 8 November 2026, the Canvas clock now too (one
+        // rule; past the freeze neither the stage nor its strip budget changes).
+        var stopped = reading
+        stopped.actions = FigureActions(program: .clip("wave"), freezeAt: 1)
+        let early = source.pose(for: stopped)
+        #expect(!source.isSettled(stopped), "a preview before its freeze moves")
+        stopped.time = Self.t0 + 2
+        let stoppedPose = source.pose(for: stopped)
+        #expect(source.isSettled(stopped), "a preview past its freeze holds")
+        stopped.time = Self.t0 + 6
+        #expect(source.pose(for: stopped) == stoppedPose && stoppedPose != early, "and shows the frozen frame later on")
         let tabled = RigPoseSource(triggers: .recommended)
         _ = tabled.pose(for: reading)
         #expect(tabled.isSettled(reading), "a drawn reading figure holds with the table on: its long-seated cue waits for a seated hold")
@@ -255,6 +267,39 @@ struct SceneAnimationHoldTests {
         #expect(travel.moves(after: start.addingTimeInterval(30)))
         #expect(!travel.moves(after: start.addingTimeInterval(60)))
         #expect(!SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.4, to: 0.4).moves(after: start))
+    }
+
+    @Test("one rule for both paths (FigureHold): a settled frame holds unless the figure travels, and travelling asks nothing")
+    func oneRule() {
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        let travel = SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(60), from: 0.2, to: 0.6)
+        #expect(FigureHold.travels(showsGround: true, travel: travel, at: start))
+        #expect(!FigureHold.travels(showsGround: false, travel: travel, at: start), "no ground line, no travel")
+        #expect(!FigureHold.travels(showsGround: true, travel: nil, at: start))
+        var asked = 0
+        func settled() -> Bool {
+            asked += 1
+            return true
+        }
+        // Asked outside the expectations: a macro would evaluate `settled()` before the rule could skip it.
+        let travelling = FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start)
+        #expect(!travelling)
+        #expect(asked == 0, "the pose source is not asked while the figure travels")
+        let ended = FigureHold.mayStop(settled: settled(), showsGround: true, travel: travel, at: start.addingTimeInterval(60))
+        #expect(ended && asked == 1)
+        #expect(!FigureHold.mayStop(settled: false, showsGround: true, travel: nil, at: start))
+        // The Metal scene asks the same rule.
+        let layout = PlaceholderLayout(size: CGSize(width: 386, height: 428), canvas: .appScreen, slope: .gentle,
+                                       insets: SceneLayoutInsets(top: 22 / 428, leading: 16 / 386, bottom: 16 / 428, trailing: 16 / 386))
+        let scene = FigureMetalScene(
+            parameters: SceneSamples.parameters(position: 0.3), layout: layout, travel: travel, focusEnd: nil, actions: nil,
+            pixelsPerPoint: 3
+        )
+        for time in [start.addingTimeInterval(-5), start.addingTimeInterval(30), start.addingTimeInterval(60)] {
+            let t = time.timeIntervalSinceReferenceDate
+            #expect(scene.travels(at: t) == FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: time))
+            #expect(scene.mayStop(settled: true, at: t) == FigureHold.mayStop(settled: true, showsGround: layout.showsGround, travel: travel, at: time))
+        }
     }
 }
 

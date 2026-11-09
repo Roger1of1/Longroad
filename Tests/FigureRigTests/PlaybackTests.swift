@@ -99,6 +99,98 @@ struct PlaybackTests {
         #expect(!FigurePlaybackGate.resumesHold(from: held, to: stillHidden), "the link does not run yet")
     }
 
+    @Test("a clock's interval asked of the system: 1/30 s exactly 30, 2/30 s exactly 15, nothing for the still")
+    func rateForInterval() {
+        #expect(FigurePlayback.FrameRate.every(1.0 / 30) == .exactly(30))
+        #expect(FigurePlayback.FrameRate.every(2.0 / 30) == .exactly(15))
+        for interval in [nil, 0, -1, Double.infinity, Double.nan] as [Double?] {
+            #expect(FigurePlayback.FrameRate.every(interval) == nil, "\(String(describing: interval))")
+        }
+    }
+
+    @Test("the Metal player's calls: the link starts when everything is ready, anchors its clock, holds a frame that may stop, and runs again on a change")
+    func loop() throws {
+        typealias Loop = FigurePlaybackLoop<Int>
+        var loop = Loop()
+        let start = Loop.Now(host: 100, wall: 800_000_000)
+        // Mutating calls are made outside the expectations (a macro's operands are immutable).
+        func update(_ changed: Bool, active: Bool = true, covered: Bool = false, inSight: Bool = true, animating: Bool = true,
+                    at now: Loop.Now) -> Bool {
+            loop.update(sceneChanged: changed, isActive: active, isCovered: covered, isInViewport: inSight, isAnimating: animating, at: now)
+        }
+        var runs = loop.windowChanged(inWindow: true, at: start)
+        #expect(!runs, "in a window, the app not active yet")
+        runs = update(true, at: start)
+        #expect(!runs, "the renderer is not ready yet")
+        let idle = loop.frame(atTarget: 100)
+        #expect(idle == nil, "nothing is posed while the link does not run")
+        runs = loop.prepared(true, at: start)
+        #expect(runs, "ready: the link runs")
+        let anchored: Double = 800_000_000 - 100
+        #expect(loop.clock.offset == anchored, "anchored when it started")
+        let firstFrame = loop.frame(atTarget: 100 + 1.0 / 30)
+        let first = try #require(firstFrame)
+        #expect(abs(first.time - (800_000_000 + 1.0 / 30)) < 1e-6 && !first.resumesHold)
+        #expect(loop.needsDraw(1))
+        runs = loop.finish(1, drawn: true, mayStop: false, at: start)
+        #expect(runs, "a moving frame: the link runs on")
+        #expect(!loop.needsDraw(1), "the same frame is not encoded twice")
+        // A frame skipped for want of a buffer or a drawable is drawn next time and never holds.
+        runs = loop.finish(2, drawn: false, mayStop: true, at: start)
+        #expect(runs && loop.needsDraw(2) && !loop.gate.holds)
+        // A frame that may stop holds: the link pauses until something changes; an update that changes nothing keeps the hold.
+        _ = loop.frame(atTarget: 100 + 2.0 / 30)
+        runs = loop.finish(2, drawn: true, mayStop: true, at: start)
+        let whileHeld = loop.frame(atTarget: 100 + 3.0 / 30)
+        #expect(!runs && loop.gate.holds && whileHeld == nil)
+        runs = update(false, at: start)
+        #expect(!runs, "nothing changed: still held")
+        // The scene changes while the frame holds in sight: the link runs again from a new reading of the clocks, and its first
+        // frame, once, follows the held one.
+        let later = Loop.Now(host: 110, wall: 800_000_012)
+        runs = update(true, at: later)
+        #expect(runs)
+        let reread: Double = 800_000_012 - 110
+        #expect(loop.clock.offset == reread, "a new reading more than a second off the mapping is taken")
+        let resumedFrame = loop.frame(atTarget: 110 + 1.0 / 30)
+        let resumed = try #require(resumedFrame)
+        let nextFrame = loop.frame(atTarget: 110 + 2.0 / 30)
+        let next = try #require(nextFrame)
+        #expect(resumed.resumesHold && !next.resumesHold, "said once")
+        // Held, then scrolled out of sight: back in sight with a new scene, the frame does not follow a hold seen on screen.
+        runs = loop.finish(3, drawn: true, mayStop: true, at: later)
+        #expect(!runs)
+        runs = update(false, inSight: false, at: later)
+        #expect(!runs)
+        runs = update(true, at: later)
+        let afterSightFrame = loop.frame(atTarget: 110 + 3.0 / 30)
+        let afterSight = try #require(afterSightFrame)
+        #expect(runs && !afterSight.resumesHold)
+        // Back from the background: the frame on screen is drawn again (the layer may have let it go).
+        runs = loop.finish(4, drawn: true, mayStop: false, at: later)
+        runs = update(false, active: false, at: later)
+        #expect(!runs)
+        runs = update(false, at: later)
+        #expect(runs && loop.needsDraw(4))
+        // Out of a window and back, and a resize: a fresh frame each time.
+        runs = loop.finish(4, drawn: true, mayStop: false, at: later)
+        let outOfWindow = loop.windowChanged(inWindow: false, at: later)
+        let backInWindow = loop.windowChanged(inWindow: true, at: later)
+        #expect(!outOfWindow && backInWindow && loop.needsDraw(4))
+        runs = loop.finish(4, drawn: true, mayStop: false, at: later)
+        runs = loop.resized(at: later)
+        #expect(runs && loop.needsDraw(4))
+        // A sheet over the picture, critically hot, the renderer gone: paused.
+        runs = update(false, covered: true, at: later)
+        #expect(!runs)
+        runs = update(false, animating: false, at: later)
+        #expect(!runs)
+        runs = update(false, at: later)
+        #expect(runs)
+        runs = loop.prepared(false, at: later)
+        #expect(!runs)
+    }
+
     @Test("a frame equal to the last one drawn is not drawn again; a skipped frame is")
     func redraw() {
         var redraw = FigureRedraw<[Int]>()
