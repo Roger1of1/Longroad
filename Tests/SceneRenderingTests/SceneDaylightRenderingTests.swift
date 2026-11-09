@@ -60,6 +60,7 @@ struct SceneDaylightRenderingTests {
     }
 
     @Test("The figure's light is none in a sketch and in monochrome, whatever the hour")
+    @MainActor
     func figureLightOnlyInAPaintedPicture() {
         let sketchPalette = PlaceholderPalette(theme: .light, parameters: Self.sketch, monochrome: false)
         let monochromePalette = PlaceholderPalette(theme: .light, parameters: Self.painted, monochrome: true)

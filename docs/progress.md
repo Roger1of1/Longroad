@@ -263,8 +263,15 @@ docs) were traced through their callers; each fix below was checked against the 
   - **Checks (Linux, `ae10fad8`):** `run.sh` 2,895 tests in 428 suites, exit 0; `app-typecheck/run-all.sh` status 0 (stub guard
     0 findings; App and Widget in four configurations, SIL and every Mac-only test target 0 errors and 0 warnings; UITests only
     the 6 known Linux gaps); `figure-rig/ci-tests.sh --small-stack` 428 tests, exit 0.
-  - **Next:** a short Mac run of `SchemaV6Tests` to read the two V6 version hashes (`SchemaV6Tests.changedVersionHashes`), pin
-    them, then a full Mac round and a TestFlight build.
+  - **Mac run of `SchemaV6Tests` on `0accb94a` (9 November 2026, read-only): schema 6.0.0 does not work as built.** 6 tests, 2
+    failed: V6's two changed entities hash exactly as in 5.0.0 (`EventLogEntry` `no4Lg06F…`, `RawObservation` `k6amcvcL…`;
+    "the hash modifier did not reach the model"), and 5.0.0's Core Data model shows V6's four fetch indexes, so the V5 schema
+    resolves to the V6 classes by entity name. A new 6.0.0 store does get the four SQLite indexes. Two versions with the same
+    checksums in one migration plan risk SwiftData refusing the plan or an existing store never migrating; not shipped. Next:
+    replace the schema version with the same four indexes created on the store file (`CREATE INDEX IF NOT EXISTS`, before the
+    store opens), schema back to 5.0.0, keeping the prune and the backup/import fixes. Also from that run:
+    `SceneDaylightRenderingTests.figureLightOnlyInAPaintedPicture` called a main-actor method from a nonisolated test (12
+    warnings in the test build); it is `@MainActor` now.
 - **The figure in color whenever there is data of today (9 November 2026; Roger's answer "可以" to "只要有当天的数据，小人就用彩色画。
   '校准中'只在身体年龄那张卡片上标出来……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; the figure-color lane, SceneEngine
   3.9.0 → 3.10.0).**
