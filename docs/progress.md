@@ -4,8 +4,38 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 9 November 2026 (resting, reading and running move, `claude/run-cycle`; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 9 November 2026 (the scarf hangs, the hair stays, the joint lines softened, `claude/run-cycle`; resting, reading and running move, `claude/run-cycle`; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Roger's look at the one-take tour: the scarf, the hair, the joint lines (9 November 2026, branch `claude/run-cycle`)
+
+Roger, after the one-take close-up (`docs/specs/ui-mocks/actions/tour/`): "现在围巾动的很不自然，头发没必要动，可以减弱手脚关节连接的线使其
+更加真实". Two lanes, merged here as one SceneRendering 3.11.0 (`72b10f35`); not in `main`; no Mac round yet.
+- **The scarf** (`claude/scarf-hair`, `docs/research/2026-11-09-scarf-hair.md`; lab `scarf`, Swift `ScarfModel`): the tail hangs
+  from the knot under gravity on three segments that ease without bounce (0.24 s at the knot, +30 % a segment), trails with the
+  relative airflow (drag 0.02: about 13° at the tip walking, 38° running), takes half of the knot's smoothed acceleration within
+  ±20°, keeps 0.35 of the painted direction at the knot, never swings in front of the back's line (so never to the face or the
+  book), and drifts slowly (two unrelated sines, 1.5° at the tip; none in widget loops); drawn behind the near arm. At rest up to
+  39°/s → at most 4.3°/s; walking/running 64/83 → 4.7/9.9°/s; ground sit-down/stand-up 132/157 → 67/107°/s (never faster than the
+  chest's own turn); settles 0–1.14 s after a stop (before: never). Every joint but the tail is bit for bit over 27,840 lab poses;
+  `release-poses` changed in every case (the tail is in every frame). Open: a hanging tail painted by the illustrator
+  (`scarf_tail.hang`) would read better than her streaming tail bent down (its curl turns towards the body).
+- **The hair**: moves only with the head (the follow-through's mix 0 by default; a clip may still ask for it); up to 50° against
+  the head → 0°.
+- **The joint lines** (`claude/joint-lines`, `docs/research/2026-11-09-joint-lines.md`; `examples/character-parts-lab/tools/
+  joint_lines.py`, her untouched parts in `art/original/`): each part's own pencil outline across the limb at a joint end is faded
+  into the colour just inside it (mirrored inward so the watercolour texture continues), only where Release's poses lay that end
+  over the part it joins (22 poses, `art/joint-poses.json`): ends on top 85 %, covered ends fully. Colours only (every alpha, mask,
+  strip, mesh and pose unchanged). Darkness on 86 tour poses: near knee −67 %, far knee −49 %, near elbow −78 %, far elbow −41 %,
+  near shoulder −14 %; kept edges (cuffs, shoe tops, hems) within ±6 %. `build_figure_parts.py`'s resampling no longer brightens a
+  one-pixel ring inside every edge (up to 22/255). Open: a faint light edge may remain on a phone (an alpha feather would need the
+  stand-in masks and goldens regenerated); the widget banks predate it (`tools/widget-bake/bake.sh --install` rebuilds them).
+- **Checks on the merged head (Linux):** FigureRig and VitalsCore 443 passed; `app-probe check` all passed (release poses 14 cases
+  as before; seams: no holes, no specks; the folds within the allowed); the lab tests (with `test_scarf.js` and `test_run.js`) and
+  `pose.js check` pass; `intake.py --check` regenerates everything as committed (with `joint_lines --check` and `make_standins
+  --check`). Media: `docs/specs/ui-mocks/actions/scarf-hair/` (`tour-before-after.mp4`, `stop-sit-slow.mp4`) and
+  `docs/specs/ui-mocks/actions/joint-lines/` (`tour-compare.mp4`, per-joint pictures).
+- **Next:** Roger finds the run's arm swing unnatural (the other postures fine): a lane on `claude/run-arms`.
 
 ## Resting, reading and running move (9 November 2026, branch `claude/run-cycle`)
 
