@@ -21,6 +21,22 @@ extension WalkSolver {
     static let gaitChange = 0.7
     /// The time step (s) over which a changing gait's rates and a take-off's speed are read.
     static let rateStep = 1e-3
+    /// How far ahead (s) the arms read a change of gait to or from a run, and the share of the change over which that lead builds
+    /// up (`armGait`).
+    static let armsAhead = 0.2
+    static let armsAheadIn = 0.15
+
+    /// The gait the arms' targets read (the lab's `armGait`, 9 November 2026, docs/research/2026-11-09-run-arms.md): `w`, the gait in
+    /// force, or, while a change of gait to or from a run (a gait with `armLead`) is under way, the change `armsAhead` seconds
+    /// further on, that lead built up over the change's first `armsAheadIn` (smootherstep, so the targets start from the gait in
+    /// force without a step). Read on time, the arms' springs (trailing a moving target by 0.10 and 0.13 s) folded the elbows from
+    /// the walk's 14–30° to the run's 80–93° late in the change, as the run's quicker swing came in, and a hand moved 86 px in a
+    /// 30 fps frame (the run's own fastest point 66); ahead, the arms bend and pick up the new swing a little before the legs, as a
+    /// runner's arms lead the break into a run (75 px). Every other change (one walk set to another) reads the gait in force.
+    static func armGait(_ g: GaitState, _ w: WalkGait) -> WalkGait {
+        guard g.k < 1, let from = g.from, let set = g.set, from.armLead != 0 || set.armLead != 0 else { return w }
+        return g.gait(at: min(1, g.k + armsAhead / gaitChange * RigMath.smoother(g.k / armsAheadIn)))
+    }
 
     /// The gait in force: the set asked for (`set`, nil before the first step), the set a change eases from (`from`), and how far
     /// the change has gone (`k`, 1 when none is under way); the feet while they are anchored.

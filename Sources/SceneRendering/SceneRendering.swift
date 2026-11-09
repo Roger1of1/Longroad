@@ -120,6 +120,18 @@ import SwiftUI
 /// inside every edge (up to 22/255, the filter's ringing clipped channel by channel). Only colours change: every alpha, every
 /// paint mask, strip, mesh and pose is as before this change (it moves no `release-poses` digest), and the `Canvas` path, the Metal path, the stills
 /// and the widgets draw the same new images.
+///
+/// 3.12.0 (9 November 2026, Roger: "跑步姿势的手臂摆动很不自然，其他的姿势都还好"; docs/research/2026-11-09-run-arms.md,
+/// `claude/run-arms`): the running figure's arms swing like a runner's. The run's arm followed its target through the walk's
+/// springs, which trail a swing at the run's cadence by 0.13 of a cycle: the arms swung about a quarter cycle off the legs,
+/// the elbow bent most as the arm came back, and the hand paddled a loop in front of the body up to the chin. FigureRig's
+/// `WalkGait.run` now leads its arm and elbow targets by the springs' own lag (`armLead`) and swings mostly behind the body: each
+/// arm furthest back as its own foot lands, 60° from the shoulder, the elbow 79–93°, the hand from beside the hip to the chest.
+/// Running and its still (the settled run mid-flight) draw the new arms, and so does a change of gait between the walk and the
+/// run while it lasts (the arms read it 0.2 s ahead, `WalkSolver.armGait`, so they bend into the run's swing a little before the
+/// legs, and a hand moves no faster than before). The legs, the hips, the trunk, the head and the scarf are bit for bit as they
+/// were, and walking, standing, the stretch, resting, reading and every still but running's draw as in 3.11.0 (`release-poses`:
+/// the running cases changed, the rest the same).
 public enum SceneRendering {
-    public static let version = "3.11.0"
+    public static let version = "3.12.0"
 }

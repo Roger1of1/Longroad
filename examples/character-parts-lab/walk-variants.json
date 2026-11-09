@@ -48,7 +48,7 @@
   }
  },
  "byAge": { "child": "child", "young": "C", "middle": "middle", "old": "older" },
- "runComment": "The run (README, 'The run'; 9 November 2026): the scene's running posture (the watch reporting exercise) in the walk sets' keys, with a flight phase (beta under 0.5) and seven keys only a run has: liftPeak (where the swing's lift peaks, 0.5 the walk's), cadenceGain (the share of the spirit's cadence change it takes, 1 the walk's), leanSlope (lean per degree of slope, 0.3 the walk's), strideSlope (the step shortens by this share per unit tangent of the slope, 0 the walk's) armOffset (degrees the arm swing's centre moves forward, 0 the walk's), airReach (how far a foot in the air stops holding the hip down, lab/rig.js `airEase`, 0 the walk's) and followThrough (the share of the arm's swing speed its follow-through reads, 1 the walk's). 'chosenRun' is the run the lab, the Swift port and the app play.",
+ "runComment": "The run (README, 'The run'; 9 November 2026): the scene's running posture (the watch reporting exercise) in the walk sets' keys, with a flight phase (beta under 0.5) and eight keys only a run has: liftPeak (where the swing's lift peaks, 0.5 the walk's), cadenceGain (the share of the spirit's cadence change it takes, 1 the walk's), leanSlope (lean per degree of slope, 0.3 the walk's), strideSlope (the step shortens by this share per unit tangent of the slope, 0 the walk's) armOffset (degrees the arm swing's centre moves forward, 0 the walk's), airReach (how far a foot in the air stops holding the hip down, lab/rig.js `airEase`, 0 the walk's) followThrough (the share of the arm's swing speed its follow-through reads, 1 the walk's) and armLead (the share of the arm's and the elbow's springs' lag their swings lead by, so the arms swing on the legs' phase, 0 the walk's; the run's arms, 9 November 2026). 'chosenRun' is the run the lab, the Swift port and the app play.",
  "chosenRun": "run",
  "runs": {
   "run": {
@@ -56,8 +56,8 @@
    "cycle": 0.70, "stepLen": 1.10, "stride": 1.9, "beta": 0.33, "bias": -0.38, "biasSlope": 0.6,
    "lift": 0.55, "liftBase": 0.05, "liftPeak": 0.4, "rollIn": 0.12, "heelRise": 0.42, "strike": 8, "push": -40,
    "bobAmp": 0.07, "bobPhase": 0.175, "hipReach": 0.92, "footReach": 0.98, "hipSoft": 0.04, "hipTrack": true, "ikSoft": 0.98,
-   "lean": 8, "leanSway": 1.2, "leanSlope": 0.5, "strideSlope": 0.6, "cadenceGain": 0.6, "airReach": 0.08, "followThrough": 0.5,
-   "armAmp": 34, "armOffset": -6, "elbow": 78, "elbowSwing": 10
+   "lean": 8, "leanSway": 1.2, "leanSlope": 0.5, "strideSlope": 0.6, "cadenceGain": 0.6, "airReach": 0.08, "followThrough": 0.2,
+   "armAmp": 30, "armOffset": -19.3, "elbow": 80, "elbowSwing": 6, "armLead": 1
   }
  }
 }

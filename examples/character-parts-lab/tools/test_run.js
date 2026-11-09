@@ -83,6 +83,43 @@ test('a change of gait keeps the phase running (no stride stutters) and lands on
   assert(back.anchored === false);
 });
 
+// The run's arms (9 November 2026, docs/research/2026-11-09-run-arms.md; Roger: "跑步姿势的手臂摆动很不自然"). Before, the springs
+// trailed the swing by 0.13 of a cycle: the arms swung a quarter cycle off the legs (correlation -0.11 to +0.20), the hand paddled a
+// loop 87-141 px wide up to 0.84-0.91 of the shoulder's height, its fingertips 44-79 px under the neck, the forearm 28-31° up at the
+// front, and at the back the hand stayed 70-144 px ahead of the shoulder.
+test('the run\'s arms swing against the legs, the hands from the hip to the chest, elbows near a right angle, smoothly', () => {
+  for (let body = 0; body < 5; body++) for (let spirit = 0; spirit < 4; spirit++) for (const slope of SLOPES) {
+    for (const a of M.armSwing(rig, { body, spirit, slope })) {
+      const at = `body ${body} spirit ${spirit} ${slope}° ${a.arm} arm`, o = a.opposition;
+      // opposition: each arm swings against its own leg, furthest back as its own foot lands and furthest forward as the other does
+      assert(o.ownLeg <= -0.6 && o.otherLeg >= 0.6, `${at}: arm and legs correlate ${o.ownLeg} (own), ${o.otherLeg} (other)`);
+      assert(Math.abs(o.backAt) <= 0.03 && Math.abs(Math.abs(o.frontAt) - 0.5) <= 0.03, `${at}: back at ${o.backAt}, forward at ${o.frontAt} of a cycle from its foot's landing`);
+      // the hand from about the hip (the far hand behind the body, its shoulder lower in the art) to the chest, never higher
+      assert(a.hand.back <= (a.arm === 'near' ? 0.25 : 0.4), `${at}: the hand at the back ${a.hand.back} of the way up to the shoulder`);
+      assert(a.hand.front >= 0.55 && a.hand.front <= 0.85 && a.hand.highest <= 0.85, `${at}: the hand at the front ${a.hand.front}, highest ${a.hand.highest}`);
+      assert(a.hand.tipBelowNeckPx >= 80, `${at}: the fingertips only ${a.hand.tipBelowNeckPx} px under the neck (across the face)`);
+      // elbows near a right angle, a little more bent at the front; the forearm about level at the front
+      assert(a.elbowDeg.range[0] >= 70 && a.elbowDeg.range[1] <= 100, `${at}: elbow ${a.elbowDeg.range}`);
+      assert(a.elbowDeg.frontMinusBack >= 3 && a.elbowDeg.frontMinusBack <= 20, `${at}: the elbow bends ${a.elbowDeg.frontMinusBack}° more at the front`);
+      assert(a.forearmAtFrontDeg >= -10 && a.forearmAtFrontDeg <= 20, `${at}: the forearm ${a.forearmAtFrontDeg}° above level at the front`);
+      // a pendulum, not a paddle: no wide loop, nearly at rest at each end, no velocity jump of the smoothness measure's size
+      assert(a.smooth.loopPx <= 50, `${at}: the hand's path is a loop ${a.smooth.loopPx} px wide`);
+      assert(a.smooth.slowestShare <= 0.08, `${at}: the hand never slows under ${a.smooth.slowestShare} of its top speed`);
+      assert(a.smooth.jumpPxPerS < 300, `${at}: an arm point's velocity jumps ${a.smooth.jumpPxPerS} px/s in one step`);
+    }
+  }
+});
+
+// Through a change of gait the elbows fold from the walk's 14-30° to the run's 80-93°; read on time, the fold came late, as the
+// run's quicker swing came in, and a hand moved 86 px in a 30 fps frame on 5° (the steady gaits' fastest point 66). The arms read
+// the change ahead (lab/rig.js `armGait`): within a fifth of the steady gaits' fastest (the app probe's `checkRun` bound).
+test('walking into the run and back, no arm moves in a 30 fps frame more than a fifth past the steady gaits\' fastest point', () => {
+  for (const [slope, body, spirit] of [[0, 0, 1], [5, 0, 1], [11, 0, 1], [18, 0, 1], [5, 2, 2], [18, 3, 3]]) {
+    const f = M.frameSteps(rig, { slope, body, spirit });
+    assert(f.armsThroughChange <= 1.2 * f.steady, `${slope}° body ${body} spirit ${spirit}: an arm moves ${f.armsThroughChange} px a frame through the change (the steady gaits' fastest ${f.steady})`);
+  }
+});
+
 test('a still is the run asked for: no change of gait, the same pose every time', () => {
   const r = M.loadRig(); Object.assign(r.state, { posture: 'running', body: 0, spirit: 1 }); r.setSlope(5); r.reset();
   const a = JSON.stringify(r.update(0, { still: true })), b = JSON.stringify(r.update(0, { still: true }));

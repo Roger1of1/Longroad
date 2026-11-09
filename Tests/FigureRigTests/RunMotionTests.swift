@@ -131,6 +131,97 @@ struct RunMotionTests {
         }
     }
 
+    /// The run's arms (9 November 2026, docs/research/2026-11-09-run-arms.md; Roger: "跑步姿势的手臂摆动很不自然"), as the lab's
+    /// `run_metrics.js` `armSwing` measures them over one settled cycle: each arm swings against its own leg (correlation with how
+    /// far its own foot is ahead of the hip, and with the other foot), furthest back as its own foot lands and furthest forward as
+    /// the other does; the hand from about the hip to the chest (a share of the height from the hip to the shoulder) and the
+    /// fingertips under the neck; elbows near a right angle, a little more bent at the front, the forearm about level there; and a
+    /// pendulum rather than a paddle (the hand's path no wide loop, nearly at rest at each end, no velocity jump of a pop's size).
+    /// Before, the arms trailed the legs by a quarter cycle (correlation -0.11 to +0.20) and the hand paddled a loop 87–141 px wide.
+    @Test("the run's arms swing against the legs, the hands from the hip to the chest, elbows near a right angle, smoothly",
+          arguments: [0.0, 5, 11, 18])
+    func arms(_ slope: Double) {
+        func fromDown(_ a: Vec2, _ b: Vec2) -> Double { atan2(b.x - a.x, a.y - b.y) / RigMath.degree }
+        func correlation(_ a: [Double], _ b: [Double]) -> Double {
+            let ma = a.reduce(0, +) / Double(a.count), mb = b.reduce(0, +) / Double(b.count)
+            var ab = 0.0, aa = 0.0, bb = 0.0
+            for (x, y) in zip(a, b) { ab += (x - ma) * (y - mb); aa += (x - ma) * (x - ma); bb += (y - mb) * (y - mb) }
+            return ab / (aa * bb).squareRoot()
+        }
+        let u = RigSkeleton.unit, tipReach = [0.468, 0.438]   // the drawn fingertips past the wrist (the lab's HAND_TIP)
+        for (body, spirit) in [(0, 0), (0, 1), (2, 2), (4, 3)] {
+            let p = Self.run(body: body, spirit: spirit, slope: slope)
+            let per = Int((p.cycleDuration * FigureRig.stepRate).rounded())
+            let rows = Self.steps(p, settle: 8, seconds: Double(per + 2) / FigureRig.stepRate)
+            let cycle = Array(rows[1...per])
+            for side in 0...1 {
+                let at = "body \(body) spirit \(spirit) \(slope)° \(side == 0 ? "near" : "far") arm"
+                let arm = { (j: LabJoints) in side == 0 ? j.arms.near : j.arms.far }
+                let upper = cycle.map { fromDown(arm($0).shoulder, arm($0).elbow) }
+                let own = cycle.map { (side == 0 ? $0.legs.near : $0.legs.far).ankle.x - $0.hip.x }
+                let other = cycle.map { (side == 0 ? $0.legs.far : $0.legs.near).ankle.x - $0.hip.x }
+                let ownC = correlation(upper, own), otherC = correlation(upper, other)
+                #expect(ownC <= -0.6 && otherC >= 0.6, "\(at): arm and legs correlate \(ownC) (own), \(otherC) (other)")
+                let kb = upper.indices.min { upper[$0] < upper[$1] }!, kf = upper.indices.max { upper[$0] < upper[$1] }!
+                func fromLanding(_ phase: Double) -> Double {
+                    ((phase - (side == 0 ? 0 : 0.5)).truncatingRemainder(dividingBy: 1) + 1.5).truncatingRemainder(dividingBy: 1) - 0.5
+                }
+                let back = fromLanding(cycle[kb].phase), front = fromLanding(cycle[kf].phase)
+                #expect(abs(back) <= 0.03 && abs(abs(front) - 0.5) <= 0.03, "\(at): back at \(back), forward at \(front) of a cycle from its landing")
+                func share(_ j: LabJoints) -> Double { (arm(j).hand.y - j.hip.y) / (arm(j).shoulder.y - j.hip.y) }
+                let highest = cycle.map(share).max()!
+                #expect(share(cycle[kb]) <= (side == 0 ? 0.25 : 0.4), "\(at): the hand at the back \(share(cycle[kb])) of the way to the shoulder")
+                #expect(share(cycle[kf]) >= 0.55 && share(cycle[kf]) <= 0.85 && highest <= 0.85,
+                        "\(at): the hand at the front \(share(cycle[kf])), highest \(highest)")
+                let tipBelowNeck = cycle.map { j -> Double in
+                    let a = arm(j), tip = a.wrist + (a.hand - a.wrist) * (tipReach[side] / (a.hand - a.wrist).length)
+                    return (j.neck.y - tip.y) * u
+                }.min()!
+                #expect(tipBelowNeck >= 80, "\(at): the fingertips only \(tipBelowNeck) px under the neck")
+                let elbows = cycle.map { Self.flexion($0).elbows[side] }
+                let frontMinusBack = elbows[kf] - elbows[kb]
+                #expect(elbows.min()! >= 70 && elbows.max()! <= 100, "\(at): elbows \(elbows.min()!)–\(elbows.max()!)")
+                #expect(frontMinusBack >= 3 && frontMinusBack <= 20, "\(at): the elbow bends \(frontMinusBack)° more at the front")
+                let forearm = fromDown(arm(cycle[kf]).elbow, arm(cycle[kf]).wrist) - 90
+                #expect(forearm >= -10 && forearm <= 20, "\(at): the forearm \(forearm)° above level at the front")
+                // A pendulum, not a paddle: the hand against the shoulder, its forward pass and its return at the same x.
+                let path = cycle.map { (arm($0).hand - arm($0).shoulder) * u }
+                let iMin = path.indices.min { path[$0].x < path[$1].x }!, iMax = path.indices.max { path[$0].x < path[$1].x }!
+                func pass(_ a: Int, _ b: Int) -> [Vec2] {
+                    var out: [Vec2] = [], k = a
+                    while k != b { out.append(path[k]); k = (k + 1) % path.count }
+                    return out + [path[b]]
+                }
+                func y(_ points: [Vec2], at x: Double) -> Double? {
+                    for k in 1..<points.count {
+                        let a = points[k - 1], b = points[k]
+                        if (a.x - x) * (b.x - x) <= 0 && a.x != b.x { return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x) }
+                    }
+                    return nil
+                }
+                let forward = pass(iMin, iMax), back2 = pass(iMax, iMin)
+                var loop = 0.0
+                for x in stride(from: path[iMin].x + 1, to: path[iMax].x - 1, by: 1) {
+                    if let a = y(forward, at: x), let b = y(back2, at: x) { loop = max(loop, abs(a - b)) }
+                }
+                #expect(loop <= 50, "\(at): the hand's path is a loop \(loop) px wide")
+                let speeds = (0..<per).map { k -> Double in
+                    let a = arm(rows[k]).hand - arm(rows[k]).shoulder, b = arm(rows[k + 2]).hand - arm(rows[k + 2]).shoulder
+                    return (b - a).length * u * FigureRig.stepRate / 2
+                }
+                #expect(speeds.min()! / speeds.max()! <= 0.08, "\(at): the hand never slows under \(speeds.min()! / speeds.max()!) of its top speed")
+                var jump = 0.0
+                for k in 1..<(rows.count - 1) {
+                    for point in [\LabJoints.Arm.elbow, \LabJoints.Arm.wrist, \LabJoints.Arm.hand] {
+                        func at(_ q: Int) -> Vec2 { arm(rows[q])[keyPath: point] - rows[q].hip }
+                        jump = max(jump, (at(k + 1) - at(k) * 2 + at(k - 1)).length * u * FigureRig.stepRate)
+                    }
+                }
+                #expect(jump < 300, "\(at): an arm point's velocity jumps \(jump) px/s in one step")
+            }
+        }
+    }
+
     @Test("a seamless loop: in the widget's loop mode the pose a cycle later is the same, every joint and the scarf")
     func seam() {
         let cycle = (WalkParameters(gait: .run).cycleDuration * FigureRig.stepRate).rounded() / FigureRig.stepRate

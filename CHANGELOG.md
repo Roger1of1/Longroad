@@ -143,6 +143,14 @@ and "RD-1".
   gains public API only (`FeatureRow.effectiveLabels(relabel:)` and `replacingNightReadings`, `HardwareChangeFloor.index`,
   `RobustBaseline.rollingMedian` and `isBaselineEligible`, `EngineRunner.swcOverrides`); `FeatureRow`'s properties are settable
   inside ModelEngine only.
+- SceneRendering 3.11.0 → 3.12.0 (9 November 2026, the run's arms; `claude/run-arms`; Roger: "跑步姿势的手臂摆动很不自然"): the
+  running figure's arms. FigureRig's `WalkGait.run` gains `armLead` (the arm's and the elbow's targets lead by their springs' lag,
+  so the arms swing against the legs) and new arm values (the swing mostly behind the body, the elbow 79–93°, the hand from the hip
+  to the chest); a change of gait to or from the run has the arms read it 0.2 s ahead (`WalkSolver.armGait`). The walk sets lack
+  the key and play as before: the lab's walk, meshes, metrics and player fingerprints are unchanged, `run` and `runMeshes` moved
+  (arms only: every other joint and mesh bit for bit), `lab-run-poses.json` regenerated (`RunGoldenTests`), and `release-poses`
+  changed for the two running cases only. No engine output, stored byte or replay number moves. Details:
+  `docs/research/2026-11-09-run-arms.md`.
 - SceneRendering 3.10.0 → 3.11.0 (9 November 2026, the joint lines; `claude/joint-lines`): the figure's part images change in
   colour only. The parts' own outlines across the limb at the knees, the near elbow and the near shoulder are faded into her paint
   where the moving figure lays them over the part they join, and the outlines of the ends the joined part covers all the way

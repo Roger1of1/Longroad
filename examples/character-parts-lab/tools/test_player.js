@@ -186,13 +186,18 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // flutter, and the player's hair and tufts move rigidly with the head. Over every walk, run and stand case and the player through a
 // stop, the ground seat, a scratch and a start, every joint but the tail's and every part's mesh but scarf_tail's and hair's are bit
 // for bit as they were (a comparison of the two rigs, 27,840 poses); the metrics are unchanged.
+// run, runMeshes, 9 November 2026 (the run's arms, docs/research/2026-11-09-run-arms.md; were 74770728… and 158a6596…): the run's arms
+// swing on the legs' phase (walk-variants.json `runs.run`: armLead and new arm keys), and read a change of gait to or from the run a
+// little ahead (`armGait`). Over the run's, the walk's, the stand's and the
+// change of gait's cases, every joint but the arms' (shoulder, elbow, wrist, hand, bow) and every part's mesh but the arms' are bit
+// for bit as they were (a comparison of the two rigs, 26 cases of 1,200 steps); walk, meshes, metrics and player are unchanged.
 const GOLDEN = {
   walk: '53cee1ec772b5dd304c7b543f4ab288c982bd7150c8f12ad9c83ce586ce5b9d4',
   meshes: '255aea019dc7ecc0c3e1051141dba295f6b9335d0fa8a623828ad631b9f1f385',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
   player: 'ab6d2cfcaa4e6874525566c60c52c792288cba88708d5303480e05e43d99460a',
-  run: '74770728a51182939f50318326e22cf09d39f44655855fc52c306e3566b3fe46',
-  runMeshes: '158a65967127dee4904c5490a99f7be52cfca0a654de203292a184917d834f28',
+  run: '01e9db1b59d427364f5833422b373cdcce2559588c625c207789bedc45fc6208',
+  runMeshes: 'a0cd444b94977a3c408ab65672939ed3bca01192ecfd9adca1bd7d413c721a32',
 };
 const SCARF0 = () => ({ last: null, vel: null, acc: null, seg: null });   // a fresh scarf state (rig.kin.scarfState())
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },
