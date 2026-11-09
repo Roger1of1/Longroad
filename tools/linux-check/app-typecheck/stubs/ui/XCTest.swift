@@ -7,6 +7,9 @@ open class XCTestCase: NSObject {
     public func add(_ attachment: XCTAttachment) {}
 }
 public func XCTFail(_ message: String = "", file: StaticString = #filePath, line: UInt = #line) {}
+public struct XCTSkip: Error {
+    public init(_ message: String? = nil, file: StaticString = #filePath, line: UInt = #line) {}
+}
 public func XCTSkipUnless(_ expression: @autoclosure () throws -> Bool, _ message: @autoclosure () -> String? = nil, file: StaticString = #filePath, line: UInt = #line) throws {}
 public func XCTAssertTrue(_ expression: @autoclosure () throws -> Bool, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertFalse(_ expression: @autoclosure () throws -> Bool, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}

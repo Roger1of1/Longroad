@@ -253,8 +253,8 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
-- **Home's Notes hold their text at Roger's size, the widget's Start focus in the notebook's hand (9 November 2026; Roger's
-  report on TestFlight 1567.2 and his answers of that day, the UI fix lane).**
+- **Home's Notes hold their text at Roger's size, the widget's Start focus in the notebook's hand, the full audit only on
+  request (9 November 2026; Roger's report on TestFlight 1567.2 and his answers of that day, the UI fix lane).**
   - **Cause, from his screenshots:** his iPhone 17 Pro runs Display Zoom, so the app is laid out 320 pt wide (the cards measure
     16–304 pt and the text column starts at 72 pt in a 924-px shot), at one text size above the default (xL: the value column
     measures 92 pt). Home's measure line was an `HStack` that gave the context whatever the value and the micro mark left: there
@@ -289,6 +289,11 @@ docs) were traced through their callers; each fix below was checked against the 
     bold system caption; the capsule, its pen outline and colours are unchanged (`Widget/Views/FocusButton.swift`). Small and
     medium families (StandBy uses small); the Live Activity has no Start focus button. No font or asset added: the face and the
     marks are already in the extension (U12's 418 KB saving stands).
+  - **Roger's 全员检查 (his answer to question 3: "检查不用多检查，就是等我说全员检查的时候再去"):** the 18 audits added in
+    `e542c557` now run only when asked: `tools/mac-close-out.sh --full-audit` (implies `--ui-tests`) exports
+    `TEST_RUNNER_DV_FULL_AUDIT=1`, which the test process reads as `DV_FULL_AUDIT`; otherwise each throws `XCTSkip` with the reason
+    (`AccessibilityAuditTests.fullAudit`). The round's summary line says which. `testSettingsDiagnostics`'s visible-part re-check is
+    unchanged. Documented in the script's usage, `tools/README.md` and `docs/working-with-roger.md`.
   - **Coverage that would have caught it:** a DEBUG launch argument `-DVLayoutWidth <points>` lays the app out that wide, centred
     (Display Zoom's layout on the simulator, unscaled; `DebugLaunchScreen.layoutWidth`, a release-harness needle); a DEBUG Home
     scenario `homeLongValues` (12,345 steps at 100 %, 10 h 43 min asleep, clear until 11:59 PM then cloudy;
@@ -298,12 +303,12 @@ docs) were traced through their callers; each fix below was checked against the 
     card's edge and the layout's (`ScreenPixels.inkWidth`), and today's road less than 40 pt taller than the slope's card.
   - **Checks (Linux):** `run.sh` 2,857 tests in 423 suites, exit 0 (the source guards included); `app-typecheck`: the stub
     guard 0 findings, App and Widget in four configurations and SIL 0 errors and 0 warnings, the Mac-only test targets 0 and 0,
-    UITests only the 6 known Linux gaps (the SwiftUI stub gained `layoutValue(key:value:)`, in the iOS SDK); `strings.py check`
-    and `shellcheck` on the release harness script clean.
+    UITests only the 6 known Linux gaps (the SwiftUI stub gained `layoutValue(key:value:)` and the XCTest stub `XCTSkip`, both
+    in the iOS SDK); `strings.py check` and `shellcheck` on the two scripts clean.
   - **Needs the Mac:** the zero-warning builds (app and widget), `LayoutDefectTests.testHomeNotesStayOnTheirCards`, the smoke test's
-    new scenario, the new tour shots (`home-moreZoomed_*`, `home-moreLong_*`) and the existing `home-more_*`, `home_*`,
-    `detail-*` shots unchanged at the default size; the widget gallery (small and medium, light, dark and tinted) for the new
-    button; on Roger's iPhone with Display Zoom at his text size, Home's Notes and the Today's road page.
+    new scenario, the 18 audits shown as skipped, the new tour shots (`home-moreZoomed_*`, `home-moreLong_*`) and the existing
+    `home-more_*`, `home_*`, `detail-*` shots unchanged at the default size; the widget gallery (small and medium, light, dark and
+    tinted) for the new button; on Roger's iPhone with Display Zoom at his text size, Home's Notes and the Today's road page.
 - **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
   - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
     indexes (schema V6, D5).
