@@ -109,6 +109,21 @@ final class OnboardingFlowTests: XCTestCase {
     }
 
     /// 引导某一步的容器（`OnboardingStep` 的 rawValue）。
+    /// The header's back key (8 November 2026, UI review U8: no test pressed it): from Apple Health back to night data, then to
+    /// the picture, the first page, which has none.
+    @MainActor
+    func testBackReturnsToThePreviousPage() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.fresh, step: "health"))
+        XCTAssertTrue(step("health", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let back = AppLaunch.element(AccessibilityID.Onboarding.backButton, in: app)
+        back.tap()
+        XCTAssertTrue(step("whoop", in: app).waitForExistence(timeout: AppLaunch.timeout), "back from Apple Health is night data")
+        back.tap()
+        XCTAssertTrue(step("tour", in: app).waitForExistence(timeout: AppLaunch.timeout), "and then the picture")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: back), "the first page has no back key")
+    }
+
     @MainActor
     private func step(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
         AppLaunch.onboardingStep(rawValue, in: app)

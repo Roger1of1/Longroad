@@ -115,4 +115,32 @@ struct FocusPanelStateTests {
         #expect(walk.segmentRating != nil)
         #expect(walk.withoutSegmentRating == FocusPanelState(progress: walk.progress, bucket: walk.bucket, segmentRating: nil))
     }
+
+    @Test("Boundaries: every stretch's start and end, the timeout and the end, once each and ascending; between two of them the panel changes only its progress word (UI review U5)")
+    func boundariesHoldThePanel() throws {
+        // 25 / 5: read 0–25, walk 25–30, read 30–55, walk 55–60 … to the timeout.
+        let session = Self.reading([Rhythm(readingMinutes: 25, walkingMinutes: 5)])
+        let moments = FocusPanelState.boundaries(of: session)
+        #expect(moments == moments.sorted() && Set(moments).count == moments.count)
+        #expect(moments.first == Self.start && moments.last == session.timeoutDate)
+        #expect(moments.contains(Self.minutes(25)) && moments.contains(Self.minutes(30)) && moments.contains(Self.minutes(55)))
+        // Inside one stretch: the same stage, interval, rating and next walk; only the bucket moves.
+        let early = try #require(FocusPanelState.make(session: session, at: Self.minutes(1)))
+        let late = try #require(FocusPanelState.make(session: session, at: Self.minutes(24)))
+        #expect(early.progress == late.progress && early.segmentRating == late.segmentRating)
+        #expect(early.nextWalkMinutes == late.nextWalkMinutes && early.bucket != late.bucket)
+
+        var ended = session
+        ended.end = Self.minutes(40)
+        #expect(FocusPanelState.boundaries(of: ended).contains(Self.minutes(40)))
+    }
+
+    @Test("Home's text schedule: the base moments with the session's boundaries merged in, ascending and once each; those not after the start dropped")
+    func mergedMoments() {
+        let base: [Date] = [Self.minutes(0), Self.minutes(1), Self.minutes(2), Self.minutes(3)]
+        let extra: [Date] = [Self.minutes(2), Self.minutes(1.5), Self.minutes(-5), Self.minutes(0), Self.minutes(1.5), Self.minutes(9)]
+        let merged = Array(MergedMoments(base.makeIterator(), merging: extra, after: Self.minutes(0)))
+        #expect(merged == [Self.minutes(0), Self.minutes(1), Self.minutes(1.5), Self.minutes(2), Self.minutes(3), Self.minutes(9)])
+        #expect(Array(MergedMoments(base.makeIterator(), merging: [], after: Self.minutes(0))) == base)
+    }
 }

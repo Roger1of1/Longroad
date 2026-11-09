@@ -98,9 +98,11 @@ final class AppEnvironment {
         let whoopAvailable = BuildVariant.whoopAvailable
         let purchasesAvailable = BuildVariant.purchasesAvailable
         #if DEBUG
+        // The app's clock (`AppClock`): the device's, or under `-DVClock` the pinned moment's (`DebugClock`, the UI tests).
+        let clock: @Sendable () -> Date = { AppClock.now() }
         let built = try UITestScenario.current.map {
-            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
-        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
+        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
         #else
         let built = try production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
@@ -138,8 +140,10 @@ final class AppEnvironment {
     let whoopSession: WhoopSession
     /// client ID / secret / 令牌（设置页粘贴凭据、判断连接状态）：生产是 Keychain，UI 测试是内存。
     @ObservationIgnored let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting
-    /// 设置页与引擎无关的偏好（隐藏年龄行、自评、节奏表覆盖、首启完成）。
+    /// 设置页与引擎无关的偏好（隐藏年龄行、自评、节奏表覆盖、首启完成）。Set through `adoptPreferences(_:)`.
     private(set) var preferences: AppPreferences
+    /// What Home's text reads of `preferences` (`SettingsPort.homePreferences`), set only when it changes (`adoptPreferences(_:)`).
+    private(set) var homePreferences: HomePreferences
     /// 设置页的档案项（训练者、寿命表地区、VO2 校准、RHR 参照）；改了要重建引擎服务（`updateProfileSettings`）。
     private(set) var profileSettings: ProfileSettings
     /// 最近一次从 HealthKit 读到的性别、生日、经期中位间隔（设置页显示；nil = 还没读过）。
@@ -311,7 +315,9 @@ final class AppEnvironment {
         self.metricKitArchive = metricKitArchive
         self.now = now
         self.calendar = calendar
-        preferences = AppPreferences.load(from: defaults)
+        let loadedPreferences: AppPreferences = AppPreferences.load(from: defaults)
+        preferences = loadedPreferences
+        homePreferences = HomePreferences(loadedPreferences)
         let loadedSettings = ProfileSettings.load(from: defaults.defaults)
         profileSettings = loadedSettings
         let initialNightSource = NightSourceResolution.initial(whoopAvailable: whoopAvailable, settings: loadedSettings)
@@ -668,7 +674,18 @@ final class AppEnvironment {
         change(&updated)
         guard updated != preferences else { return }
         updated.save(to: defaults)
-        preferences = updated
+        adoptPreferences(updated)
+    }
+
+    /// Sets `preferences`, and `homePreferences` only when what Home reads of them changed (8 November 2026, UI review U15):
+    /// Observation tracks each stored property as a whole, so a stepper in the walk-rhythm table no longer re-evaluates Home's
+    /// text under the Settings sheet.
+    private func adoptPreferences(_ new: AppPreferences) {
+        preferences = new
+        let home = HomePreferences(new)
+        if home != homePreferences {
+            homePreferences = home
+        }
     }
 
     /// 改档案项：存 App Group，并按新设置重建引擎一侧（年龄服务持有设置；训练者还会改 `UserProfile`）。
@@ -1203,7 +1220,7 @@ final class AppEnvironment {
         deferredStartupScheduled = false
         // 删除之前点开的通知落点不再有意义（那条通知的记录也删了）。
         pendingLanding = nil
-        preferences = AppPreferences.load(from: defaults)
+        adoptPreferences(AppPreferences.load(from: defaults))
         profileSettings = ProfileSettings.load(from: defaults.defaults)
         await refreshWhoopState()
         await entitlements.refresh()

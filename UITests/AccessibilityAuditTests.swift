@@ -244,6 +244,116 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "landing"), anchor: AccessibilityID.Scene.landingCard)
     }
 
+    // MARK: - The screens the tour reached without an audit (8 November 2026, UI review U7)
+    //
+    // Each reuses its screenshot-tour stop's launch; none needs a tap. Not audited: the region sheet (onboarding and settings),
+    // which opens only on a tap, and the screens in neither the tour nor the audit (UI review U8; see the progress entry).
+
+    /// The Apple Health page with "About you" under it, before access is asked.
+    @MainActor
+    func testOnboardingHealth() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "health"), anchor: AccessibilityID.Onboarding.step("health"))
+    }
+
+    @MainActor
+    func testOnboardingNotifications() throws {
+        try audit(
+            LaunchScenario(.fresh, screen: "onboarding", step: "notifications"), anchor: AccessibilityID.Onboarding.step("notifications")
+        )
+    }
+
+    /// The duplicate-steps page (shown when Health reports WHOOP writing steps; `-DVStep` opens it directly).
+    @MainActor
+    func testOnboardingWhoopWrites() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "whoopWrites"), anchor: AccessibilityID.Onboarding.step("whoopWrites"))
+    }
+
+    /// Home's session entry on a walk break, with its five rating figures (`-DVScreen segmentRating`), which are interactive.
+    @MainActor
+    func testSegmentRating() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "segmentRating"), anchor: AccessibilityID.Focus.segmentRatingStrip)
+    }
+
+    /// The strain alert's card, with the check-in link under it (1 November 2026).
+    @MainActor
+    func testLandingAcute() throws {
+        var scenario = LaunchScenario(.unlockedWithHistory, screen: "landing")
+        scenario.extraArguments = ["-DVLanding", "acute"]
+        try audit(scenario, anchor: AccessibilityID.Scene.landingCard)
+    }
+
+    @MainActor
+    func testHomeDetailRoad() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "detailRoad"), anchor: AccessibilityID.Detail.page("road"))
+    }
+
+    @MainActor
+    func testHomeDetailBodyAge() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.page("bodyAge"))
+    }
+
+    /// Body age while it calibrates: the four gates' tallies and the early estimate.
+    @MainActor
+    func testHomeDetailBodyAgeCalibrating() throws {
+        try audit(
+            LaunchScenario(.homeBodyAgeCalibrating, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.calibrationGate("scoredNights")
+        )
+    }
+
+    /// The slope page before the first settled night.
+    @MainActor
+    func testHomeDetailFirstRun() throws {
+        try audit(LaunchScenario(.homeFirstRun, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+    }
+
+    @MainActor
+    func testSettingsAlertLayers() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "alertLayers"), anchor: AccessibilityID.Settings.alertLayersScreen)
+    }
+
+    @MainActor
+    func testSettingsHardwareChanges() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "hardwareChanges"), anchor: AccessibilityID.Settings.hardwareChangesScreen)
+    }
+
+    @MainActor
+    func testSettingsDiagnostics() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "diagnostics"), anchor: AccessibilityID.Settings.diagnosticsPreview)
+    }
+
+    @MainActor
+    func testSettingsPrivacyPolicy() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "privacyPolicy"), anchor: AccessibilityID.Settings.privacyPolicyScreen)
+    }
+
+    /// Methods' experiment section (§ 8, the personal experiment's status).
+    @MainActor
+    func testExperiment() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "experiment"), anchor: AccessibilityID.Methods.experimentStatus)
+    }
+
+    /// The public App Store build's Home and Settings (no WHOOP; `-DVPublicBuild`).
+    @MainActor
+    func testPublicHome() throws {
+        try audit(LaunchScenario(.homeCalibrated).publicBuild(), anchor: AccessibilityID.Scene.summary)
+    }
+
+    @MainActor
+    func testPublicSettings() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "settings").publicBuild(), anchor: AccessibilityID.Settings.screen)
+    }
+
+    /// The purchase-free Beta build's Home and Settings (no trial, lock, price or restore).
+    @MainActor
+    func testBetaHome() throws {
+        try audit(LaunchScenario(.homeCalibrated).betaBuild(), anchor: AccessibilityID.Scene.summary)
+    }
+
+    @MainActor
+    func testBetaSettings() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "settings").betaBuild(), anchor: AccessibilityID.Settings.screen)
+    }
+
     // MARK: - 私有
 
     /// 对比度豁免的两个元素（占位美术）。

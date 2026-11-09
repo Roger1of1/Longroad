@@ -150,12 +150,7 @@ enum ReadoutText {
 
     /// 页边图标：此刻的天气本身就是一张预报（没有预报画 `pending`）。
     static func weatherMark(_ weather: Weather?) -> NotebookMark {
-        switch weather {
-        case .clear?: .weatherClear
-        case .cloudy?: .weatherCloudy
-        case .rain?: .weatherRain
-        case nil: .pending
-        }
+        weather.map(NotebookMark.weather) ?? .pending
     }
 
     // MARK: - 身体年龄

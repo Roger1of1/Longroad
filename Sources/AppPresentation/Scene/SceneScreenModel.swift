@@ -132,7 +132,9 @@ public final class SceneScreenModel {
             needsProfile: healthPort.needsProfile,
             backfillPhase: backfillProgress?.phase,
             hasSettledSnapshot: hasSettledSnapshot,
-            subtitle: snapshot.map { SceneTimelineBuilder.parameters(at: date, snapshot: $0).subtitle } ?? ""
+            // The subtitle alone (`SceneTimelineBuilder.subtitle`), not the full parameters it is part of: the chrome is read for
+            // every frame of Home's text (UI review U5, 8 November 2026).
+            subtitle: snapshot.map { SceneTimelineBuilder.subtitle(at: date, snapshot: $0) } ?? ""
         )
     }
 
@@ -191,7 +193,8 @@ public final class SceneScreenModel {
     public func panel(at date: Date, under chrome: SceneChromeState) -> FocusPanelState? {
         guard !chrome.isPendingEntitlement, let session, let panel = FocusPanelState.make(session: session, at: date) else { return nil }
         guard let prompt = panel.segmentRating else { return panel }
-        let asks = settingsPort.preferences.selfRatingEnabled && !ratedSegmentPrompts.contains(prompt)
+        // `homePreferences`, not the whole `preferences`: a change elsewhere in Settings leaves Home's text alone (UI review U15).
+        let asks = settingsPort.homePreferences.selfRatingEnabled && !ratedSegmentPrompts.contains(prompt)
         return asks ? panel : panel.withoutSegmentRating
     }
 
@@ -202,6 +205,11 @@ public final class SceneScreenModel {
 
     public var isSessionActive: Bool {
         session.map { !$0.isEnded } ?? false
+    }
+
+    /// The moments the session entry changes its stretch (`FocusPanelState.boundaries(of:)`); none without a session.
+    public var sessionBoundaries: [Date] {
+        session.map(FocusPanelState.boundaries(of:)) ?? []
     }
 
     /// 锁定卡上的时刻（「ended Thu, Oct 9」「refunded …」）：试用结束的时刻、购买撤销的时刻；从没试用过、放行或未判定为 nil。
@@ -436,11 +444,13 @@ public final class SceneScreenModel {
 
     // MARK: - 落点
 
-    /// 有用 / 无关：先收起（重复点按不再记），再记一次反馈。
-    public func landingFeedback(useful: Bool) async {
-        guard let landing = heldLanding else { return }
+    /// 有用 / 无关 for `notificationID`, the answered card's own: 先收起（重复点按不再记），再记一次反馈. Only while that notification
+    /// is the landing held (8 November 2026, UI review U10): when another notification's landing replaced it within the card's 1.1 s
+    /// hold, the late answer is dropped instead of being recorded under the new notification's ID.
+    public func landingFeedback(useful: Bool, for notificationID: String) async {
+        guard let landing = heldLanding, landing.notificationID == notificationID else { return }
         heldLanding = nil
-        await scenePort.recordNotificationFeedback(notificationID: landing.notificationID, useful: useful)
+        await scenePort.recordNotificationFeedback(notificationID: notificationID, useful: useful)
     }
 
     /// 关闭：收起，不记反馈。

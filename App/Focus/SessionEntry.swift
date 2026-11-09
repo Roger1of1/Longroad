@@ -30,6 +30,8 @@ struct SessionEntry: View {
     /// 这一段走动里已经点过的分段自评（点过之后只留一行「Noted …」）。
     let noted: NotedSegment?
     var placement: Placement = .inVerdictCard
+    /// The timer shape and the progress word move on with the clock, every second (false: they stand at `now`, as in previews).
+    var ticks: Bool = true
     let onRateSegment: (SegmentRatingPrompt, SelfRating) -> Void
 
     /// The entry's own card on the locked Home (a seed no other Home card uses).
@@ -38,8 +40,9 @@ struct SessionEntry: View {
     @Environment(\.copyLanguage) private var language
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.entryIcon
 
-    private var fraction: Double {
-        FocusPanelState.fraction(of: panel.progress.interval, at: now)
+    /// How far through its stretch the session is at `date` (the timer shape and the progress word read it).
+    private func fraction(at date: Date) -> Double {
+        FocusPanelState.fraction(of: panel.progress.interval, at: date)
     }
 
     var body: some View {
@@ -48,9 +51,15 @@ struct SessionEntry: View {
                 .padding(.leading, NotebookMetrics.textLeading)
             titleRow
             VStack(alignment: .leading, spacing: 8) {
-                timer
-                    .padding(.top, 6)
-                progressLine
+                // Only the timer shape and the progress word ride the second (UI review U5, 8 November 2026): the rest of the
+                // entry and of Home's text changes with the stretch, on Home's text schedule (`HomeTextSchedule`).
+                if ticks {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        ticking(at: max(AppClock.shown(context.date), now))
+                    }
+                } else {
+                    ticking(at: now)
+                }
                 extra
             }
             .padding(.leading, NotebookMetrics.textLeading)
@@ -92,8 +101,18 @@ struct SessionEntry: View {
         }
     }
 
+    /// The timer shape and the progress line at `date`, 8 pt apart.
+    private func ticking(at date: Date) -> some View {
+        let fraction: Double = fraction(at: date)
+        return VStack(alignment: .leading, spacing: 8) {
+            timer(fraction: fraction)
+                .padding(.top, 6)
+            progressLine(bucket: ProgressBucket.bucket(fraction: fraction))
+        }
+    }
+
     @ViewBuilder
-    private var timer: some View {
+    private func timer(fraction: Double) -> some View {
         switch panel.progress.stage {
         case .reading: PageTimer(fraction: fraction)
         case .walking: RoadTimer(fraction: fraction)
@@ -102,9 +121,9 @@ struct SessionEntry: View {
     }
 
     /// 三档词（小型大写、正墨）+ 接下来做什么（读段：走几分钟；走动段：回去读书；运动没有）。可折行。
-    private var progressLine: some View {
+    private func progressLine(bucket: ProgressBucket) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(QualitativeProgressValue.key(for: panel.bucket))
+            Text(QualitativeProgressValue.key(for: bucket))
                 .notebookText(.sectionCaption, color: NotebookColor.ink)
             nextStep
                 .notebookText(.secondary)
@@ -223,21 +242,21 @@ private struct SessionEntryPreview: View {
             VStack(spacing: NotebookMetrics.pieceSpacing) {
                 SessionEntry(
                     panel: Self.panel(.reading, minutes: 40, elapsed: 22), now: Self.start.addingTimeInterval(22 * 60),
-                    mentionsWhoop: false, noted: nil, placement: .ownCard, onRateSegment: { _, _ in }
+                    mentionsWhoop: false, noted: nil, placement: .ownCard, ticks: false, onRateSegment: { _, _ in }
                 )
                 SessionEntry(
                     panel: Self.panel(.walking, minutes: 5, elapsed: 2, rating: true), now: Self.start.addingTimeInterval(2 * 60),
-                    mentionsWhoop: false, noted: nil, placement: .ownCard, onRateSegment: { _, _ in }
+                    mentionsWhoop: false, noted: nil, placement: .ownCard, ticks: false, onRateSegment: { _, _ in }
                 )
                 SessionEntry(
                     panel: Self.panel(.walking, minutes: 5, elapsed: 4), now: Self.start.addingTimeInterval(4 * 60),
                     mentionsWhoop: false,
                     noted: SelfRating(rawValue: 4).map { NotedSegment(walk: Self.start...Self.start.addingTimeInterval(300), rating: $0) },
-                    placement: .ownCard, onRateSegment: { _, _ in }
+                    placement: .ownCard, ticks: false, onRateSegment: { _, _ in }
                 )
                 SessionEntry(
                     panel: Self.panel(.exercising, minutes: 180, elapsed: 19), now: Self.start.addingTimeInterval(19 * 60),
-                    mentionsWhoop: true, noted: nil, placement: .ownCard, onRateSegment: { _, _ in }
+                    mentionsWhoop: true, noted: nil, placement: .ownCard, ticks: false, onRateSegment: { _, _ in }
                 )
             }
             .padding(.top, 24)

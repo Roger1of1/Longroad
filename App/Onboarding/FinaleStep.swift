@@ -68,7 +68,7 @@ struct FinaleStep: View {
 
     /// 明天的日期（样稿「Fri, Oct 10」），按界面语言的缩写星期、月与日印。
     private var tomorrowStamp: Text? {
-        guard let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) else { return nil }
+        guard let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: AppClock.now()) else { return nil }
         return Text(tomorrow, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 }

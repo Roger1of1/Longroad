@@ -253,6 +253,135 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **UI integration fixes that need no taste call (8 November 2026; Roger's request of that day for a full integration and
+  optimization pass; the UI lane of the review at `5b056efd`, findings U1–U15).** Each finding was checked in code before it was
+  fixed; copy, colours, typefaces, layout style and the figure's code are unchanged.
+  - **U1, Home's "today" follows the zone in use.** `HomeReadoutsModel` copied the launch zone into its calendar once, so after
+    flying east with the process alive Home's summary, Notes and the detail pages showed yesterday's report under today's picture
+    until relaunch (`load()` asked for reports up to the old day). It now reads its zone at every use, the composition root's
+    (`CheckInPort.timeZone`, which `adoptCalendar` swaps), and keeps one Gregorian calendar per zone
+    (`Sources/AppPresentation/Home/HomeReadoutsModel.swift:58–61, 75–133`; `App/Screens/SceneScreenContent.swift:68–73`). Test:
+    `HomeReadoutsModelTests.todayFollowsTheZoneInUse` (Mac).
+  - **U4, a session started or ended outside the app reaches Home at once.** Siri, Shortcuts, the Action button, the widget and
+    the Live Activity wrote the session and notified nobody, so for up to 60 s Home still said "Start focus" while the Live
+    Activity ran, or the reverse. After a successful start, end, toggle or rating, `FocusIntentHandler` now bumps the scene
+    revision when the app is in front (`App/Intents/FocusIntentHandler.swift:35, 47, 90, 96, 101–108`, `refreshHome()`), as a
+    check-in does. Device: start and end focus from Siri with Home open.
+  - **U2 and U3, one refresh, one load, and the picture kept.** Each scene refresh (the live refresh about every 5 minutes in
+    front, each health delivery) reached Home twice, as a new revision and as a new snapshot, and each trigger loaded the
+    readouts (the report history, the weekly age events, the scorecard, today's detail). A load now records what it read for (the
+    revision, the drawn snapshot's write time and the day) before it reads, and `reloadIfChanged(drawnAt:)` skips a load done or
+    under way for the same key (`HomeReadoutsModel.swift:64–72, 298–324`; `SceneScreenContent.swift:96–126, 202–205`); the
+    entitlement and the body-age switch still always read. The picture's and the idle Notes' `.id` was the snapshot's write time,
+    so every refresh rebuilt the picture, its figure's clock (hold, posture blend) and the Notes section with VoiceOver's focus in
+    it; it is now the schedule's own inputs, `SceneScheduleIdentity` (`Sources/AppPresentation/Scene/SceneScheduleIdentity.swift`:
+    the weather transitions, the session's and the base posture's change points, the 20:00 entry, the age line, a blank sky and
+    the session's start and end; not the write time, the figure's position, a walk's step share or a base interval's end),
+    used at `App/Home/HomePage.swift:286` (the picture) and `App/Home/HomeTextSchedule.swift:37–41` (Home's text, since U5). A
+    new snapshot with the same identity is still drawn at once (the picture reads the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
+    sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
+    `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
+  - **U5, only the timer rides the second.** In a session Home rebuilt its verdict card, the open Notes entries and the footer
+    every second, each time resolving the chrome (which built the full scene parameters for the subtitle) and scanning the
+    reports; the locked Home built its frame in two timelines a second. Now Home's text (the verdict card, Notes, the locked
+    session card, the footer) runs on one schedule, the picture's moments merged with the session's boundaries (each stretch's
+    start and end, the timeout: `FocusPanelState.boundaries(of:)`, `Sources/AppPresentation/Focus/FocusPanelState.swift:39–53`;
+    `MergedMoments`, `Sources/AppPresentation/Focus/MergedMoments.swift`; `HomeTextSchedule` and `HomeTextTimeline`,
+    `App/Home/HomeTextSchedule.swift`; used at `App/Home/HomePage.swift:140, 189, 501, 520`; the footer keeps its identity, so
+    "Start focus" turns into "End focus" in place and VoiceOver's focus stays on it), and only the session entry's timer shape
+    and progress word tick every second (`App/Focus/SessionEntry.swift:54–62, 104–112`). The locked Home builds one frame per
+    moment for its session card, lock card and example link (`HomePage.swift:518–547`); `refreshInterval` and the DEBUG
+    `hasDebugSession` are gone. The chrome takes the subtitle alone (`SceneTimelineBuilder.subtitle(at:snapshot:)`, made public,
+    output unchanged; `SceneScreenModel.swift:135–137`). Tests (Mac): `FocusPanelStateTests.boundariesHoldThePanel`,
+    `.mergedMoments`. Nothing on screen should change.
+  - **U10, a landing answer names its notification.** The card's answer was `@State` with no identity of its own, and the model
+    recorded it against whichever landing it held when the 1.1 s "Thanks" hold ended: a second notification opened within that
+    hold showed "Thanks" unasked and received the first one's answer. The card now hands back its own notification ID
+    (`App/Screens/NotificationLandingCard.swift:28–30, 165, 175`), each landing gets its own card
+    (`App/Home/HomePage.swift:157–166`, `.id(landing.notificationID)`), and `landingFeedback(useful:for:)` drops an answer for a
+    notification that is no longer the one held (`SceneScreenModel.swift:447–454`). Test (Mac):
+    `SceneScreenModelTests.landingFeedbackAndDiscard`.
+  - **U12, the widget extension without the app's two extra fonts (418 KB).** Alegreya Sans Italic (271 KB) and Reenie Beanie
+    (147 KB), with Reenie Beanie's licence, moved from `Shared/Fonts/` to `App/Fonts/`, so only the app bundles them; the widget's
+    `UIAppFonts` lists the five it draws (`Widget/Info.plist:29–39`). `NotebookFont.Face.isAppOnly`
+    (`Shared/Notebook/NotebookFont.swift:278`) names them; the DEBUG registration check covers the faces the process bundles
+    (`bundledFaces`, `:61–89`, by the app's `LONGROAD_APP` condition) and stops a widget build that draws an app-only face.
+    `NotebookFontTests` pins the two folders, each target's list and licences, and that no Shared or Widget code reads an
+    app-only role (`appOnlyFacesStayInTheApp`). Mac: both builds with zero warnings, the UI tests (the app's registration check),
+    the widget gallery and a Live Activity in DEBUG.
+  - **U13, Home's lining-figure fonts made once.** Each read of the verdict's, date's and summary's role built a CoreText
+    descriptor and font; they are now kept per face and size (`NotebookFont.swift:140–176`, a small `Mutex`-guarded table, bounded
+    at 64). Nothing on screen changes.
+  - **U14, small leftovers.** (1) Bold Text: the three places that set a `NotebookFont` role through a variable now go through
+    `.notebookFont(_:)` (`App/Onboarding/OnboardingRows.swift:221`, `Widget/LiveActivity/FocusActivityLockScreenView.swift:47`,
+    `Widget/LiveActivity/UpcomingWeatherLabel.swift:79–81`; each face has no heavier sibling, so nothing changes today), and
+    `DynamicTypeSourceGuardTests.noFontByAnotherName` (`:46–125`) now fails any `.font(` that takes neither a system text style nor
+    a listed `NotebookFont.` role, outside `NotebookTextStyle.swift`. (2) The unused `NotebookTextStyle.pencilNote` is gone (the
+    onboarding note keeps `NotebookFont.pencilNote` and its Chinese system face). (3) The marks preview is in `#if DEBUG`
+    (`Shared/Notebook/NotebookMark.swift:124–136`). (4) The DEBUG sample builders (`sampleEndedSession`, `samplePanel` and its two
+    helpers, `sampleLanding`) are no longer compiled into Release (`App/Debug/DebugLaunchScreen.swift:112–130, 258–331`;
+    `App/Focus/SessionEndSheet.swift:84–90`). (5) The session-end sheet takes the session Home holds instead of reading it again
+    through the port (`App/Screens/SceneScreenContent.swift:152–153`). Mac: `tools/check-release-harness.sh`, the zero-warning
+    builds.
+  - **U15, Settings leaves Home alone.** Observation tracked `preferences` as one property, so every stepper tap in the
+    walk-rhythm table and every tick box re-evaluated Home's text under the Settings sheet. The three flags Home reads (body age
+    off, its line hidden, self-ratings) are now a value of their own, `HomePreferences` (`Sources/AppCore/Settings/HomePreferences.swift`),
+    which the composition root sets only when one of them changes (`App/AppEnvironment.swift:143–146, 318–320, 677–690, 1223`)
+    and Home reads through `SettingsPort.homePreferences` (`Sources/AppPresentation/Ports/SettingsPort.swift:9–12, 25–30`;
+    `HomeReadoutsModel.swift:158–165`; `SceneScreenModel.swift:196–197`); other ports derive it. Mac: the Settings UI tests and
+    the hide-age-line round trip on Home.
+  - **U11, one weather mark.** Home's weather entry and page, the onboarding tour and the Live Activity each mapped the sky to
+    its mark; now one `NotebookMark.weather(_:)` does (`Shared/Notebook/NotebookMark+Weather.swift`; used by
+    `App/Home/ReadoutText.swift:152–154`, `App/Onboarding/TourCells.swift:165`, `Widget/LiveActivity/UpcomingWeatherLabel.swift:67`,
+    `Widget/LiveActivity/FocusCompactTrailing.swift:22`). Not done: moving `StripSegment.make` into AppPresentation (it would
+    still be tested only on the Mac).
+  - **U9, UI tests on a fixed clock.** The UI tests and the screenshot tour ran on the Mac round's own time, so Home's text ("Clear
+    until 2:44 PM", the 20:00 subtitle, the report chosen after midnight, the header's date, the trial's day) differed between
+    two rounds of the same commit. A DEBUG launch argument, `-DVClock 2026-10-15T10:30:00` (`App/Debug/DebugClock.swift`), now
+    starts the app's clock at that local moment and lets it run on (an offset, not a frozen time); every UI-test launch passes it
+    (`UITests/Support/LaunchScenario.swift`, `clockPin`, a Thursday at 10:30, the example's hour). The composition root's clock
+    (`App/AppEnvironment.swift:101–105`) and the screens' own reads go through `AppClock` (`App/AppClock.swift`, the device's
+    clock in Release): Home's header, picture and text, the session timer, the detail sheet, the walk-rhythm "Today", the trial
+    tally, onboarding's weekly and tomorrow stamps, the device-change date picker, the example's day and the sample ended
+    session. The figure stays pinned by `-DVFigureAt 0`. For the release harness (U6): `DVClock` is a new DEBUG-only literal.
+    **Screenshots that change** in the next round: every shot with a date or time on it now shows Thursday 15 October 2026 at
+    about 10:30 (Home's header in every `home*`, `focus*`, `segmentRating*`, `locked*`, `landing*` shot, the detail pages'
+    stamps, the session-end sheet, settings' unlock tally, onboarding's notifications and finale pages); after that, two rounds of
+    one commit should match.
+  - **U7 and U8, the screens no test looked at.** The accessibility audit has 18 more cases (34 → 52,
+    `UITests/AccessibilityAuditTests.swift`, "The screens the tour reached without an audit"), each on its tour stop's launch:
+    onboarding's Apple Health, notifications and duplicate-steps pages; Home's walk-break rating; the strain alert's card; the
+    road, body-age, body-age-calibrating and first-run detail pages; alert layers, hardware changes, diagnostics and the privacy
+    policy; Methods' experiment section; the public and Beta builds' Home and Settings. About 10 more minutes per round (two
+    launches each). New UI tests: `LandingCardTests` (an answer holds "Thanks" and closes the card; the close key after an
+    answer closes it at once; before one, without; the strain card's check-in link opens the check-in),
+    `OnboardingFlowTests.testBackReturnsToThePreviousPage`, and `CheckInTests` now ticks an energy box. Three tour stops
+    (`UITests/Support/ScreenshotTour.swift`, 75 → 78): `settings-vo2`, `settings-rhr` and `settings-passphrase`. Still not covered,
+    and not cheap here: the region sheet in the audit (it opens on a tap; the tour has it), the startup-failure page and its retry
+    (needs a DEBUG way to fail the composition root), the share sheets (`exportShare`, `diagnosticsShare`, system UI), the
+    language row and the Methods link out of Settings, the paywall's retry and close, the journal import's result, the
+    erasure-incomplete alert, and the five widget families, the lock-screen Live Activity and the Dynamic Island, which XCUITest
+    cannot render inside the app (the review's route is an `ImageRenderer` test on the Mac, a separate piece of work).
+    **Screenshots that change:** three new stops, `settings-vo2_*`, `settings-rhr_*`, `settings-passphrase_*`, and the new audits'
+    `audit_*` evidence shots when they report anything.
+  - **Not done here:** U6 (the release harness's needles) belongs to another lane; it should add `DVClock` with the six figure
+    arguments. `StripSegment.make` stays in App (U11's second half).
+  - **Validation (Linux):** `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0
+    errors, 0 warnings; UITests only the 6 known Linux-only errors); AppPresentationTests and WidgetCoreTests type-check against
+    the stubs with `@testable` modules (no errors, no warnings); `tools/strings.py check` passes; `run.sh` 2,832 tests in 419
+    suites, exit 0 (the first run found one failure, `NotebookTextStyleTests.boldTextReachesTheFaces`, a source check on U13's
+    old spelling, fixed).
+  - **Needs the Mac:** the AppPresentation tests above, the zero-warning builds, the UI tests (the new audits, `LandingCardTests`,
+    the onboarding back test, the check-in energy tick, the three tour stops), whether the figure's clock now survives a refresh
+    (`-DVFrameLog`), the font registration in both targets, and the widget and Live Activity on a device.
+  - **Questions for Roger** (unanswered ones follow the recommendation):
+    1. The widget's Start focus button uses system symbols and the bold system caption, not the notebook marks and Alegreya.
+       Bring it into the Field Notebook look, or keep the system look on the Home Screen? **Recommend the notebook look**, in
+       the next UI batch.
+    2. Home scrolls the session entry into view at every change of stretch, even with Notes open and the page scrolled down.
+       Keep it, or scroll only when Notes is closed? **Recommend only when Notes is closed** (with question 2 of 3 November).
+    3. The 18 new audit cases add about 10 minutes to each Mac round. Run them every round, or only in merge rounds?
+       **Recommend every round** until they have passed twice, then merge rounds only.
 - **The engines review's fixes that change no output (8 November 2026; Roger's full integration and optimization pass, the
   engines lane; on this branch from `7bf292f6`).** The read-only engines review of `5b056efd` (findings E1–E14) was checked in the
   code finding by finding; this lane fixed those that move no output and wrote the others up for Roger. Nothing a person sees
