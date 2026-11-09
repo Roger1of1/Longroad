@@ -1573,7 +1573,13 @@ docs) were traced through their callers; each fix below was checked against the 
     resting stills are `idle_breathe` from `FigureClipLibrary.bundled`, which loads every clip), so nothing is deduplicated. F2,
     F6, F9, F13, F15, F18 and most of F19 are other lanes' or wait for the Mac and a phone (the tools lane has the close-out, CI and
     `ci-tests.sh`'s 512 KB option; the handoff's stale `deform` line is fixed here).
-  - **Validation (Linux):** VALIDATION
+  - **Validation (Linux, on this head):** `tools/linux-check/run.sh` 2,834 tests in 419 suites, all passed, exit 0; `app-typecheck/run-all.sh` status 0
+    (App and Widget in four configurations and through SIL, 0 errors and 0 warnings; SceneRendering with full bodies in
+    Release and DEBUG; SceneRenderingTests 0 errors and 0 warnings, including the 16 main-actor warnings in
+    `FigureMetalRenderingTests.selection` that the step's count, which reads only lines starting with a path, did not see, fixed
+    here; only the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed (`release-poses` 14 cases as before,
+    the hold replays, the pictures check, seams and specks); `intake.py --check` clean; the figure tests (`ci-tests.sh`'s
+    package) 419 passed under `ulimit -s 512`.
   - **Needs the Mac or a phone:** the Mac round on this head (SceneRenderingTests with the new `oneRule`, `pictures`,
     `handoverMarks`, `reading` and frozen-preview cases; the zero-warning builds; the UI tests, whose frozen previews now hold on
     `Canvas`); `swift test` under the Mac's 512 KB worker stacks (Linux: the figure tests pass under `ulimit -s 512`); on a phone,
