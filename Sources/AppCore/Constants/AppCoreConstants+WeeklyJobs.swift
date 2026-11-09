@@ -11,5 +11,9 @@ extension AppCoreConstants {
         public static let lastWeekKeyPrefix = "weeklyJobs.lastWeek."
         /// SwiftData change history younger than this survives the weekly prune (`StoreHistoryPruneJob`): seven days.
         public static let historyRetention: TimeInterval = 7 * 86_400
+        /// The weekly prune of superseded event rows (`SupersededEventPruneJob`, 9 November 2026): rows recorded before this time
+        /// (seconds since 1970, a `Double`) were examined by its last completed run. Absent: every cycle is examined. A backup
+        /// import removes it (`BackupImport`); Delete All Data clears it with the rest of the App Group defaults.
+        public static let eventPruneExaminedBeforeKey = "weeklyJobs.eventPrune.examinedBefore"
     }
 }

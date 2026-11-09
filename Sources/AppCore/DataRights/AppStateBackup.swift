@@ -59,6 +59,9 @@ import VitalsCore
 ///   imported cycle; they are idempotent.
 /// - `"weeklyJobs.lastWeek.<作业>"`：周任务运行器的调度记号；作业自身按状态幂等（生命周期的 `lastAnalyzedWeek`、校准的
 ///   `lastRunAt`），不带只会让作业在下一次结算后重新判一次到期。写回了对应状态时反而要**清掉**本地的记号（见「写回」）。
+/// - `"weeklyJobs.eventPrune.examinedBefore"` (`AppCoreConstants.WeeklyJobs.eventPruneExaminedBeforeKey`, 9 November 2026): how
+///   far this device's prune of superseded event rows got. An import may bring older rows, so `BackupImport` removes it, with the
+///   prune job's week, and the next settlement's prune examines every cycle.
 /// - `"scene.reloadBudget"`、`"scene.heartRateBaseline"`、`"scene.activityRecognition"`、`"scene.degradationLedger"`、
 ///   `"widget.ageLineUntil"`：组件刷新预算、当日 HR_base 缓存、日内识别状态、降级去重账本、年龄行显示到期——当日缓存或瞬时态，
 ///   新设备第一次刷新就重建。`"scene.widgetLastReload"` (30 October 2026, `WidgetReloadRecord`): the snapshot this device's widget

@@ -63,7 +63,6 @@ public enum VitalsExport: Sendable {
         encoder.nonConformingFloatEncodingStrategy = .convertToString(
             positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan"
         )
-        let plaintext = try encoder.encode(envelope)
 
         let salt = try randomBytes(saltLength)
         let nonceData = try randomBytes(nonceLength)
@@ -80,10 +79,18 @@ public enum VitalsExport: Sendable {
         // 篡改后都会通过其它机制导致认证失败，所以现在没有一条独立测试能证明
         // "删掉 authenticating: 参数会让测试变红"——这是已知的覆盖空白，不是没做
         // 防护，见 `ExportTests.tamperedSaltThrowsDueToKeyMismatch` 的说明。
-        let sealed = try AES.GCM.seal(plaintext, using: key, nonce: nonce, authenticating: header)
-
-        var output = header
-        output.append(sealed.ciphertext)
+        //
+        // Memory (D3, 9 November 2026): the plaintext lives only inside this closure, so it is released before the output is
+        // built, and the output is allocated once at its final size. Before, the plaintext, the sealed box and an output grown
+        // by appending (one more full-size copy when it reallocated) were alive together: about four times the event log.
+        let sealed: AES.GCM.SealedBox = try {
+            let plaintext = try encoder.encode(envelope)
+            return try AES.GCM.seal(plaintext, using: key, nonce: nonce, authenticating: header)
+        }()
+        let ciphertext = sealed.ciphertext
+        var output = Data(capacity: header.count + ciphertext.count + tagLength)
+        output.append(header)
+        output.append(ciphertext)
         output.append(sealed.tag)
         return output
     }
@@ -226,7 +233,7 @@ extension VitalsStore {
     /// 没有任何自动导出（隐私政策承诺）。
     public func exportEnvelope(appState: ExportEnvelope.AppState? = nil) throws -> ExportEnvelope {
         let observations = try modelContext.fetch(
-            FetchDescriptor<RawObservation>(sortBy: [SortDescriptor(\.observedAt)])
+            FetchDescriptor<RawObservationRecord>(sortBy: [SortDescriptor(\.observedAt)])
         ).map {
             ExportEnvelope.Observation(
                 kind: $0.kind, externalID: $0.externalID, payload: $0.payload,
@@ -253,7 +260,7 @@ extension VitalsStore {
             )
         }
         let events = try modelContext.fetch(
-            FetchDescriptor<EventLogEntry>(sortBy: [SortDescriptor(\.recordedAt)])
+            FetchDescriptor<EventLogRecord>(sortBy: [SortDescriptor(\.recordedAt)])
         ).map {
             ExportEnvelope.Event(
                 recordedAt: $0.recordedAt, cycleID: $0.cycleID,
@@ -304,8 +311,8 @@ extension VitalsStore {
             )
         }
         return ExportEnvelope(
-            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4，V5 → 5; the payload's JSON shape is the
-            // same from 4 to 5: the labels travel as `contextLabels`, a JSON array of strings, as before）。写
+            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4，V5 → 5，V6 → 6; the payload's JSON shape is
+            // the same from 4 to 6: the labels travel as `contextLabels`, a JSON array of strings, as before）。写
             // `schema.version.major` 而不是字面量，换版本时这里自动跟着变、ExportTests 的
             // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
             // 用的是同一个表达式）。

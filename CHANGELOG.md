@@ -39,6 +39,15 @@ and "RD-1".
   then one every 6–18 seconds. The shift of weight, which jolted the upper body as it started, is no longer picked. Widgets and
   Reduce Motion stay stills (reading's still is now the stand without a book, running's the walk's).
 
+- Backups use less memory (9 November 2026; the data review's D3): the export no longer holds its plaintext while it builds the
+  file, and builds the file once; the import reads the phone's own events one kind at a time and compares them by a digest of
+  their contents. The same files, the same counts.
+- The store at schema 6.0.0 (9 November 2026; Roger: "清理旧记录加索引", the data review's D5): indexes on the event log and on
+  the raw observations, so the reads of one kind by time or by cycle no longer scan the whole table; no column changes, and a
+  5.0.0 store migrates in one lightweight step on the first launch.
+- Old copies cleared (9 November 2026; Roger: "清理旧记录加索引", D3): once a week, after a settlement, the store removes the
+  engine runs and daily reports that a newer copy of the same day replaced (replays and upgrades left one copy per day each
+  time); every screen reads what it read before, and backups carry the store as it is.
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
@@ -199,6 +208,19 @@ and "RD-1".
   frames with reading drawn (`drawnReading`); Release's own replay leaves no frame out. FigureRig: no clip, golden or walk
   fingerprint changed; `FigureActionTriggers` gains `firstWait`, `FigureIdleSchedule` its fresh state, `FigurePostures` lets
   running play the walk. No engine version, replay number or stored byte moved.
+- The backup quick fixes (9 November 2026, D3): None. The encrypted file's layout and bytes are the same (only how it is
+  assembled in memory changed), and the import writes the same rows in the same order with the same counts.
+- Storage schema 5.0.0 → 6.0.0 (`VitalsSchema.V6`; D5, Roger, 9 November 2026): four indexes, (kind, recordedAt) and (kind,
+  cycleID) on `EventLogEntry`, (kind, externalID) and (kind, observedAt) on `RawObservation`; no column or stored value changes.
+  The two entities' version hashes change by design (new classes with a hash modifier on `kind`; pinned from the first Mac round,
+  `SchemaV6Tests`), the other six keep 5.0.0's. The schema marker is 6.0.0 and the backup envelope's `schemaVersion` 6, with the same
+  JSON shape (backups 1–6 import; a new sample, the schema `$id`s at 6). No engine output, fingerprint or replay number moves.
+- The prune of superseded rows (D3, Roger's approval of 9 November 2026, "清理旧记录加索引"; the one exception to the event log's
+  append-only rule, docs/architecture.md sections 5–6): stored rows change, outputs do not. Weekly, `engineRun` rows older than
+  their cycle's newest decodable one and `dailyReport` rows other than the latest and the shown mark's anchor (and their ties) are
+  removed, nothing recorded in the last week. Every reader's result is unchanged (`SupersededEventsTests`' property tests,
+  `SupersededEventPrunerTests`), so no engine output, report, fingerprint, golden or replay number moves. Backups carry the store as
+  it is; export → import → export of a pruned store stays byte-identical.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine

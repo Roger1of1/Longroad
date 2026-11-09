@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:longroad:schema:backup-envelope:5",
+  "$id": "urn:longroad:schema:backup-envelope:6",
   "title": "Longroad backup envelope",
   "description": "The plaintext JSON inside an encrypted Longroad file (`.lrbackup`): a backup from Settings > Data > Export encrypted backup (`VitalsStore.exportEnvelope`, `ExportEnvelope` in Sources/Storage), and also the wrapper of a wellness export for a doctor or coach (`WellnessExportFile.envelope()`). The encrypted container around it is described in docs/schemas/README.md. Written by `VitalsExport.encrypt` with Foundation's JSONEncoder: dates as seconds since 1970, bytes as base64, non-finite doubles as the strings +inf, -inf and nan, no sorted keys (member order is unspecified and changes between runs). Read by `VitalsExport.decrypt` and merged into the store by `VitalsStore.importEnvelope`; members the reader does not know are ignored, and members added after the first backups are optional, which is what lets every older backup import. This schema describes what this version writes and accepts: objects are closed (`additionalProperties: false`), so any change to the writer's members must change this file in the same commit (docs/schemas/README.md, 'Changing a format').",
   "type": "object",
@@ -8,10 +8,10 @@
   "required": ["schemaVersion", "engineVersion", "exportedAt", "observations", "settlements", "events", "journalTags"],
   "properties": {
     "schemaVersion": {
-      "description": "The store schema's major version when the file was written (`VitalsSchema.schema.version.major`): 5 since schema 5.0.0 (1 November 2026). It is not a version of this JSON shape: the shape is the same from 4 to 5, and the optional members below were added without a change of this number. An importer rejects a value above its own major (`ExportError.unsupportedVersion`) and accepts every value from 1 up.",
+      "description": "The store schema's major version when the file was written (`VitalsSchema.schema.version.major`): 5 since schema 5.0.0 (1 November 2026), 6 since schema 6.0.0 (9 November 2026). It is not a version of this JSON shape: the shape is the same from 4 to 6, and the optional members below were added without a change of this number. An importer rejects a value above its own major (`ExportError.unsupportedVersion`) and accepts every value from 1 up.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 5
+      "maximum": 6
     },
     "engineVersion": {
       "description": "Provenance only, never read on import: the ModelEngine version of the engine snapshot when the backup was made (semantic version, for example 2.19.0), the empty string when no snapshot existed yet, or the marker wellness-export-v1 for a wellness export (`WellnessExportFile.envelopeMarker`). The backup import refuses every envelope whose engineVersion starts with wellness-export- (this version's marker and any later format version's) and every envelope carrying a wellnessExport event (`WellnessExportFile.isAnyWellnessExport`, 3 November 2026).",

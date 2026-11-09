@@ -428,7 +428,7 @@ struct ImportTests {
         #expect(summary == ImportSummary(inserted: 1, updated: 0, unchanged: 0, skipped: 0))
     }
 
-    @Test("A backup made by a 4.0.0 build (schemaVersion 4) imports into the 5.0.0 store: the context labels arrive in their order, through the Data column, and a new backup carries them as before with schemaVersion 5")
+    @Test("A backup made by a 4.0.0 build (schemaVersion 4) imports into the current store: the context labels arrive in their order, through the Data column, and a new backup carries them as before with the current schemaVersion (6)")
     func v4BackupImportsIntoV5() async throws {
         let target = try makeStore()
         var labelled = exportSettlement(cycle: "c9", settledAt: 9_000, microlives: 1.5, quality: "partial", provisional: false)
@@ -450,8 +450,28 @@ struct ImportTests {
         #expect(try await target.store.settlement(forCycle: CycleID("c10"))?.contextLabels == ["TRAVEL", "WEEKEND"])
 
         let exported = try await target.store.exportEnvelope()
-        #expect(exported.schemaVersion == 5)
+        #expect(exported.schemaVersion == 6)
         #expect(exported.settlements.map(\.contextLabels) == [["WEEKEND", "TRAVEL", "LUTEAL"], ["TRAVEL", "WEEKEND"]])
+    }
+
+    @Test("A backup made by a 5.0.0 build (schemaVersion 5) imports into the 6.0.0 store row for row (the JSON shape did not change), and exporting it again gives the same tables with schemaVersion 6")
+    func v5BackupImportsIntoV6() async throws {
+        let source = try makeStore()
+        try await populate(source.store, container: source.container)
+        let current = try await source.store.exportEnvelope()
+        let five = ExportEnvelope(
+            schemaVersion: 5, engineVersion: current.engineVersion, exportedAt: current.exportedAt,
+            observations: current.observations, settlements: current.settlements, events: current.events,
+            journalTags: current.journalTags
+        )
+        let target = try makeStore()
+        #expect(try await target.store.importEnvelope(five) == ImportSummary(inserted: populatedRowCount, updated: 0, unchanged: 0, skipped: 0))
+        let exported = try await target.store.exportEnvelope()
+        #expect(exported.schemaVersion == 6)
+        #expect(stripTimestamps(exported) == stripTimestamps(ExportEnvelope(
+            schemaVersion: 6, engineVersion: five.engineVersion, exportedAt: five.exportedAt,
+            observations: five.observations, settlements: five.settlements, events: five.events, journalTags: five.journalTags
+        )))
     }
 
     // MARK: - 观测：按 sourceUpdatedAt 判新旧
@@ -719,6 +739,33 @@ struct ImportTests {
         let topUp = try await third.store.importEnvelope(envelope(events: [twin, twin]))
         #expect(topUp == ImportSummary(inserted: 1, updated: 0, unchanged: 1, skipped: 0))
         #expect(try await third.store.eventCount() == 2)
+    }
+
+    @Test("Events are matched kind by kind, by their detail's digest (D3, 9 November 2026): a row equal to a local one is unchanged; one that differs only in its detail, or only in its kind, is new; the multiset rule holds within each kind")
+    func eventsMatchPerKindByDigest() async throws {
+        let target = try makeStore()
+        try await target.store.appendEvents([
+            (cycleID: "c1", kind: "engineRun", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c1", kind: "finding", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c1", kind: "finding", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 100)),
+        ])
+        let summary = try await target.store.importEnvelope(envelope(events: [
+            event(recordedAt: 100, kind: "engineRun", detail: "run"),
+            event(recordedAt: 100, kind: "engineRun", detail: "rum"),
+            event(recordedAt: 100, kind: "degraded", detail: "run"),
+            event(recordedAt: 100, kind: "finding", detail: "run"),
+            event(recordedAt: 100, kind: "finding", detail: "run"),
+            event(recordedAt: 100, kind: "finding", detail: "run"),
+        ]))
+        // engineRun: one matched, one new detail; degraded: new; finding: two matched, the third inserted.
+        #expect(summary == ImportSummary(inserted: 3, updated: 0, unchanged: 3, skipped: 0))
+        #expect(try await target.store.eventCount() == 6)
+        let again = try await target.store.importEnvelope(envelope(events: [
+            event(recordedAt: 100, kind: "engineRun", detail: "rum"),
+            event(recordedAt: 100, kind: "degraded", detail: "run"),
+        ]))
+        #expect(again == ImportSummary(inserted: 0, updated: 0, unchanged: 2, skipped: 0))
+        #expect(try await target.store.eventCountsByKind() == ["engineRun": 2, "finding": 3, "degraded": 1])
     }
 
     // MARK: - Journal 标签

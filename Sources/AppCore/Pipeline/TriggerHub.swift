@@ -50,7 +50,8 @@ import VitalsCore
 /// 且一天至少一次；已结算、待打分、无数据、限流、需重授权都不调。
 ///
 /// **周任务**（阶段 4 Task 10）：同一时机、补填之后调一次 `weeklyJobs.runDue()`（`WeeklyJobRunner`：实验周分析、行为关联、周报、
-/// 精神预报校准、感觉一致率）。每个作业每周至多成功一次，失败不记、下一次结算成功时补跑；锁屏的后台唤醒在这里就静默退出，到不了周任务。
+/// 精神预报校准、感觉一致率; and the store's maintenance: the change-history prune and, last, the prune of superseded event rows,
+/// 9 November 2026）。每个作业每周至多成功一次，失败不记、下一次结算成功时补跑；锁屏的后台唤醒在这里就静默退出，到不了周任务。
 ///
 /// **检测器通知**（阶段 4 Task 12，规格 7.4「主 app 下次运行或后台任务内再调度」）：结算成功后**先**调 `notifications.afterSettlement()`
 ///（急性红色要及时：排在补填与周任务之前；它自己确认周报送达、重算周报）；触发 2（前台）这次没有结算成功（已结算、待打分、

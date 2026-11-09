@@ -27,6 +27,10 @@ public enum ObservationKind: String, Sendable, CaseIterable {
 ///
 /// 保留原始 JSON 是"从原始观测重放到任意日期"的前提 —— 检测器校准与
 /// 实验事后分析都依赖它。引擎版本升级后可以整段重放而不必重新拉网络。
+///
+/// **Frozen** (9 November 2026): this is the class that wrote every 4.0.0 and 5.0.0 store, listed in `VitalsSchema.V4` and `V5`.
+/// Schema 6.0.0 has its own class, `VitalsSchema.V6.RawObservation` (with indexes), which code names as `RawObservationRecord`.
+/// This one stays top level and unchanged (see `EventLogEntry`).
 @Model
 public final class RawObservation {
     public var kind: String = ""

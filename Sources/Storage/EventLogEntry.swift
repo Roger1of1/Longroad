@@ -5,6 +5,12 @@ import SwiftData
 ///
 /// 随机化实验的分析需要逐日的 I_t、p_t、A_t；检测器的误报率复盘需要
 /// 当时的统计量。这张表只加不改。
+///
+/// **Frozen** (9 November 2026): this is the class that wrote every 4.0.0 and 5.0.0 store, listed in `VitalsSchema.V4` and `V5`.
+/// Schema 6.0.0 has its own class, `VitalsSchema.V6.EventLogEntry` (with indexes), which code names as `EventLogRecord`. This
+/// one stays top level and unchanged, so opening an older store to migrate it never depends on SwiftData ignoring a class's
+/// nesting (as for `VitalsSchema.V3`). Its columns never change; the event-kind constants below stay here, where every caller
+/// names them, and are not part of any model.
 @Model
 public final class EventLogEntry {
     /// 静默降级事件的 `kind`（阶段 2 计划「命名与版本」表）。承接清单第二节隐患 1：
@@ -54,10 +60,10 @@ extension EventLogEntry {
     ///
     /// `VitalsStore.latestDegradationReason(key:)` 的扫描（约定见 `whoopReauthKey` 的类型文档：追加写的事件表靠
     /// 「最近一条同 key 事件」表达一个可翻转的布尔标志）。整表按 kind 取出、按 `recordedAt` 降序，再在内存里按 key 过滤——谓词够不到
-    /// `detail` 里的 JSON 字段；解不开的 `detail` 跳过，不抛。
+    /// `detail` 里的 JSON 字段；解不开的 `detail` 跳过，不抛。It reads the current table (`EventLogRecord`).
     static func latestDegradationReason(key: String, in context: ModelContext) throws -> String? {
         let kind = degradedKind
-        let descriptor = FetchDescriptor<EventLogEntry>(
+        let descriptor = FetchDescriptor<EventLogRecord>(
             predicate: #Predicate { $0.kind == kind },
             sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
         )
@@ -87,7 +93,7 @@ public struct EventLogSnapshot: Sendable, Equatable {
 
 extension EventLogSnapshot {
     /// 从模型镜像。`internal`（默认访问级别）：只给同模块内的 `VitalsStore` 用，读取映射只写这一份。
-    init(_ entry: EventLogEntry) {
+    init(_ entry: EventLogRecord) {
         self.init(recordedAt: entry.recordedAt, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail)
     }
 }

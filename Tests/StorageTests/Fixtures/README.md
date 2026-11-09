@@ -13,6 +13,11 @@ every value intact, on every toolchain, and that a 5.0.0 store written by one to
 one fixture for every toolchain the app is built or run with, and never delete one; the 4.0.0 fixtures stay for good
 (`v4FixturesAreKept`).
 
+Schema 6.0.0 (9 November 2026, the data review's D5) adds indexes to the event log and the raw observations and changes no
+column. Since then the two 5.0.0 fixtures are also the real stores the `V5 → V6` stage is checked on, and they stay for good
+too (`v5FixturesAreKept`). The writer now writes 6.0.0 stores into directories ending in `-schema6`; none is committed yet: the
+next Mac or Xcode Cloud store check can write one with the steps below.
+
 ## What a fixture is
 
 One directory per toolchain and schema under `StoreFixtures/`, holding two files:

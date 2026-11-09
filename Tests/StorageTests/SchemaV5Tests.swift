@@ -82,9 +82,9 @@ struct SchemaV5Tests {
     @Test("V5 layout pinned column by column: version 5.0.0, the 8 entity names, each column's name and Swift type; no array, dictionary or set column; no @Attribute option at all; no relationships, uniqueness or indices")
     func layoutIsPinned() throws {
         #expect(VitalsSchema.V5.versionIdentifier == Schema.Version(5, 0, 0))
-        #expect(VitalsSchema.schema.version == Schema.Version(5, 0, 0))
-
-        let schema = VitalsSchema.schema
+        // Frozen since 6.0.0 (9 November 2026): pinned as V5 itself, no longer as the current schema (`SchemaV6Tests`).
+        let schema = Schema(versionedSchema: VitalsSchema.V5.self)
+        #expect(schema.version == Schema.Version(5, 0, 0))
         #expect(schema.entities.count == Self.v5Layout.count)
         #expect(Set(schema.entities.map(\.name)) == Set(Self.v5Layout.keys))
         for entity in schema.entities {
@@ -204,19 +204,19 @@ struct SchemaV5Tests {
         #expect(Schema.entityName(for: VitalsSchema.V2.EngineStateRecord.self) == "EngineStateRecord")
     }
 
-    @Test("The migration plan is V4 (4.0.0) → V4_1 (4.1.0) → V5 (5.0.0): a lightweight stage, then a custom stage whose willMigrate copies the arrays; the app's containers carry it")
+    @Test("The migration plan starts V4 (4.0.0) → V4_1 (4.1.0) → V5 (5.0.0): a lightweight stage, then a custom stage whose willMigrate copies the arrays; the app's containers carry it (the stage after V5: SchemaV6Tests)")
     func planMigratesThroughTheBridge() throws {
         #expect(VitalsSchema.V4.versionIdentifier == Schema.Version(4, 0, 0))
         #expect(VitalsSchema.V4_1.versionIdentifier == Schema.Version(4, 1, 0))
         #expect(VitalsSchema.V5.versionIdentifier == Schema.Version(5, 0, 0))
-        let schemas: [ObjectIdentifier] = VitalsSchema.MigrationPlan.schemas.map { ObjectIdentifier($0) }
+        let schemas: [ObjectIdentifier] = VitalsSchema.MigrationPlan.schemas.prefix(3).map { ObjectIdentifier($0) }
         let expected: [ObjectIdentifier] = [
             ObjectIdentifier(VitalsSchema.V4.self), ObjectIdentifier(VitalsSchema.V4_1.self), ObjectIdentifier(VitalsSchema.V5.self),
         ]
         #expect(schemas == expected)
 
         let stages = VitalsSchema.MigrationPlan.stages
-        try #require(stages.count == 2)
+        try #require(stages.count >= 2)
         if case .lightweight(let from, let to) = stages[0] {
             #expect(ObjectIdentifier(from) == ObjectIdentifier(VitalsSchema.V4.self))
             #expect(ObjectIdentifier(to) == ObjectIdentifier(VitalsSchema.V4_1.self))
@@ -233,7 +233,6 @@ struct SchemaV5Tests {
         }
 
         let container = try VitalsSchema.container(inMemory: true)
-        #expect(container.schema.version == Schema.Version(5, 0, 0))
         let plan = try #require(container.migrationPlan)
         #expect(ObjectIdentifier(plan) == ObjectIdentifier(VitalsSchema.MigrationPlan.self))
     }

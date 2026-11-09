@@ -26,7 +26,7 @@ struct ObservationPayloadSchemaTests {
     @Test("The schema loads (every keyword implemented), has an $id, documents every member, and defines every observation kind")
     func schemaIsCompleteAndDocumented() throws {
         let schema = try Self.schema()
-        #expect(schema.id == "urn:longroad:schema:observation-payloads:5")
+        #expect(schema.id == "urn:longroad:schema:observation-payloads:6")
         #expect(schema.undocumentedProperties().isEmpty, "members without a description: \(schema.undocumentedProperties())")
         // The root's branches are exactly the envelope's observation kinds, in its order (pinned to `ObservationKind` on the Mac).
         let branches = try #require(schema.root.objectValue?["anyOf"]?.arrayValue).compactMap { $0.objectValue?["$ref"]?.stringValue }

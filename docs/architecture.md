@@ -209,7 +209,7 @@ flowchart LR
 ## 5. 存储
 
 SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`cloudKitDatabase: .none`、排除 iCloud 备份；只有 app 进程能迁移。
-表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表；另有
+表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表（superseded rows pruned weekly, below）；另有
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
@@ -239,13 +239,14 @@ written for the share sheet when the person asks. Since BG-2 an export can finis
 locked for about 10 seconds a class A file cannot be created, and the export fails as any failed export does (field check 77).
 `LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
 
-**Schema versions.** The store is at schema 5.0.0 (`VitalsSchema.V5`, eight tables), and **V4 (4.0.0) is the floor**. V1–V3
+**Schema versions.** The store is at schema 6.0.0 (`VitalsSchema.V6`, eight tables), and **V4 (4.0.0) is the floor**. V1–V3
 (1.0.0–3.0.0), their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling
 of 28 October 2026: every store the app can open was created at 4.0.0 or later, 4.0.0 predates the App Group move to
-`group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–5 are accepted),
+`group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–6 are accepted),
 not by SwiftData migration. V4's layout never changes: its two changed classes stay frozen in the `V2` / `V3` namespaces
 (`EngineStateRecordV4.swift`, `DailySettlementV4.swift`), exactly the classes that wrote every 4.0.0 store, and `SchemaV4Tests` pins
-the layout column by column. Changes stay additive (new tables, new columns with defaults), with the one deliberate exception below.
+the layout column by column. Changes stay additive (new tables, new columns with defaults, indexes), with the two deliberate exceptions
+below (5.0.0's replaced columns and the prune of superseded event rows).
 
 **5.0.0: no array columns** (owner decision 10, option B, research ST-1, 1 November 2026). 4.0.0 declared three Swift array columns
 (`DailySettlement.contextLabels`, the legacy `EngineStateRecord.mean` and `.covariance`), which SwiftData maps to a transformable
@@ -260,9 +261,45 @@ copies each row's arrays into them in one save and the stage's lightweight part 
 migration can leave (4.0.0, 4.1.0 before the copy, 4.1.0 after it) is a whole store from which the next open resumes, and the copy
 is idempotent (`SchemaMigrationV5Tests` opens each). The 4.0.0 fixture stores committed from Xcode 26.3 and Xcode 27.1
 (`Tests/StorageTests/Fixtures/`) migrate with every value intact on every toolchain that runs the tests, and are kept for good. The
-widget's read-only container opens only a store whose marker is 5.0.0, so it never migrates; until the app has migrated a store, the
-widget shows its "open Longroad" placeholder. A later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures,
-and freezes V5's classes as V4's are frozen.
+widget's read-only container opens only a store whose marker is the current version, so it never migrates; until the app has
+migrated a store, the widget shows its "open Longroad" placeholder.
+
+**6.0.0: indexes** (the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"). Every read of the event log names one
+`kind` and then a recording time or some cycles, and every read of the raw observations one `kind` and then the source's
+identifier or a time; without an index each was a scan of the whole table, details included. 6.0.0 adds
+`#Index<EventLogEntry>([\.kind, \.recordedAt], [\.kind, \.cycleID])` and `#Index<RawObservation>([\.kind, \.externalID],
+[\.kind, \.observedAt])` and changes no column. Both models get new classes, `VitalsSchema.V6.EventLogEntry` and
+`V6.RawObservation`, which code names `EventLogRecord` and `RawObservationRecord`; the top-level `EventLogEntry` and `RawObservation`
+stay exactly as they were, the frozen classes of V4 and V5, which never change (`SchemaV4Tests`, `SchemaV5Tests`; the event-kind
+constants stay on `EventLogEntry`). `FrozenModelGuardTests` (on Linux) refuses production code that names a frozen class, since such
+a fetch fails only at run time. Core Data's version hash leaves indexes out, so `kind` carries a hash modifier in both new classes:
+6.0.0 is a version of its own, and the plan's last stage, `V5 → V6` (lightweight), rebuilds the two tables with their indexes; like
+the other lightweight step it completes or leaves the store at 5.0.0. The two new version hashes are pinned from the first Mac round
+(`SchemaV6Tests.changedVersionHashes`). The committed 5.0.0 fixture stores are kept for good too and migrate to 6.0.0 in every run.
+The backup envelope's `schemaVersion` follows the major (6) with the same JSON shape. A later schema migrates on from V6
+(`V6 → V7`), keeps the V4 floor tests and fixtures, and freezes V6's classes as V4's and V5's are frozen.
+
+**Superseded rows are pruned** (the data review's D3; Roger, 9 November 2026: "清理旧记录加索引"; the one exception to the event
+log's append-only rule). Every semantic full replay records every day's `engineRun` again (about 10 KB each) and every engine, Age
+or Insights upgrade appends a revised `dailyReport` per cycle, so without a prune a three-year store could hold 40–60k rows. A
+weekly job (`SupersededEventPruneJob`, the last of the weekly jobs after a successful settlement: in the pipeline's pass and its
+background-task assertion, on the store's actor, after that pass's replay and report rebuild) removes the rows a newer row of the same
+cycle replaced for every reader, and nothing else. The rule (`SupersededEvents`, Ingestion, pure and tested on Linux, with the
+readers listed in its type doc): a cycle keeps its newest `engineRun` that decodes as its own output and every row recorded at that
+moment or later; it keeps its latest report in `DailyReportOrder` (the order `DailyReportLog` reads in), the report its shown mark
+points at (`ReportStickiness.anchor`), every report the order cannot tell apart from those, and every row that does not decode; and
+nothing recorded in the last week goes. So every reader returns what it did, and a second prune removes nothing. Each batch of
+cycles is one store call that reads, decides and deletes with one save (`VitalsStore.removeEvents`); a cancelled or failed run
+leaves whole batches and is retried at the next settlement. Each run examines only the cycles with a row recorded since the last
+completed run's cutoff (`weeklyJobs.eventPrune.examinedBefore` in the App Group defaults). The file does not shrink (SQLite reuses
+the freed pages; the launch compaction, bounded to half a second, is for deletions). The launch compaction is no place for the
+prune: it runs on a plain SQLite connection before the container opens, and the decisions need SwiftData and the report decoders.
+
+**Backups carry the store as it is.** The export writes every row the store holds, so a pruned store's backup holds the pruned set
+(and whatever the last week still keeps); the import writes what a backup carries and never prunes, so export → import → export of a
+pruned store is byte-identical (the envelope but its export time). An older, unpruned backup brings its superseded rows back; the
+import then forgets the prune's mark and week (`BackupImport`), and the next settlement's prune removes exactly those rows
+(`SupersededEventPrunerTests.prunedStoreRoundTrips`).
 
 **Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
 overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
@@ -293,10 +330,12 @@ in every case. The widget's read-only path never compacts.
   multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
   source of the difference.
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
-  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
-  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
-  otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
-  schema's major (5), and backups from 1 to 5 import. The envelope's members, closed sets and samples are pinned by
+  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026), the pre-launch move of the three array columns to
+  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5),
+  and the weekly prune of superseded `engineRun` and `dailyReport` rows (Roger, 9 November 2026: "清理旧记录加索引"; section 5),
+  which removes only rows no reader reads any more and changes no output; otherwise schema changes are additive (6.0.0 adds indexes
+  only) and the event log is append-only. The backup envelope's JSON shape did not change with 5.0.0 or 6.0.0; its `schemaVersion`
+  follows the schema's major (6), and backups from 1 to 6 import. The envelope's members, closed sets and samples are pinned by
   [schemas/backup-envelope.schema.json](schemas/backup-envelope.schema.json) and its tests (section 5).
   A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`
   contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,

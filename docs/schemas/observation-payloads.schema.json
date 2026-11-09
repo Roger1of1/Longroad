@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:longroad:schema:observation-payloads:5",
+  "$id": "urn:longroad:schema:observation-payloads:6",
   "title": "Longroad observation payloads",
   "description": "The JSON inside each raw observation's payload (`RawObservation.payload`; in a backup, the base64 member observations[].payload of docs/schemas/backup-envelope.schema.json): one WHOOP or Apple record, of the VitalsCore type its kind names, exactly as the store keeps it. Which definition applies is the observation's kind: cycle, sleep, recovery, workout, whoopWorkout, appleDaily or appleNight (the definitions of the same names below). Written by `VitalsStore` with a plain Foundation JSONEncoder: **dates are seconds since 2001-01-01T00:00:00Z** (Foundation's default `.deferredToDate`, not the envelope's 1970 epoch), no sorted keys (member order is unspecified), and a non-finite double cannot be written (the encoder throws, so the record is never stored). Optional members are absent when nil, never null. Read with a plain JSONDecoder, which ignores members it does not know; every member added after the first records is optional, which is what lets every stored record and every backup decode. Objects are closed (`additionalProperties: false`): this schema describes what this version writes and has written, so a member renamed, dropped or added without a decision fails a test (docs/schemas/README.md, 'Changing a format'). The $id's version is the backup envelope's schemaVersion these payloads travel in.",
   "anyOf": [

@@ -253,6 +253,70 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The storage lane: leaner backups, schema 6.0.0 with indexes, superseded rows pruned (9 November 2026; Roger, 9 November:
+  "清理旧记录加索引", the data review's D3 and D5; on the lane's branch, not pushed; no engine output, fingerprint or golden
+  vector changed).**
+  - **D3's quick fixes, no storage change.** `VitalsExport.encrypt` encodes and seals inside one closure, so the plaintext is
+    released before the output is built, and allocates the output once at its final size (before: the plaintext, the sealed box
+    and an output grown by appending were alive together, about four times the event log). The import reads the local events one
+    kind at a time, never the whole table, and matches them by `(recordedAt, cycleID, kind, SHA-256(detail))`; the new rows are
+    still inserted in the backup's order, and every count is the same. Tests (macOS): `ImportTests.eventsMatchPerKindByDigest`
+    and the existing round trips.
+  - **D5, schema 6.0.0 (`VitalsSchema.V6`).** `#Index<EventLogEntry>([\.kind, \.recordedAt], [\.kind, \.cycleID])` and
+    `#Index<RawObservation>([\.kind, \.externalID], [\.kind, \.observedAt])`, no column changed; the plan gains a lightweight
+    `V5 → V6` stage (V4 → V4_1 → V5 → V6). Both models get new classes nested in `V6`, named in code `EventLogRecord` and
+    `RawObservationRecord`; the top-level `EventLogEntry` and `RawObservation` stay untouched as V4's and V5's frozen classes
+    (V5 is frozen as V4 is: its list, classes and hashes unchanged), and the event-kind constants stay on `EventLogEntry`.
+    `FrozenModelGuardTests` (VitalsCoreTests, runs on Linux) refuses production code that names a frozen class, because such a
+    fetch compiles and fails only at run time. Core Data's version hash leaves indexes out, so `kind` carries a hash modifier
+    (`6.0.0-indexes`) in both new classes; without it V5 and V6 would hash alike and a 5.0.0 store would never get the indexes.
+    The backup envelope's `schemaVersion` follows the major (R-15-3): 6, the same JSON shape, a new sample
+    (`docs/schemas/examples/backup.schemaVersion-6.json`), the three schema `$id`s at 6; backups 1–6 import. The Linux
+    type-check expands `#Index` into the key paths it names, so they are type-checked (`prep-storage.py`); the Core Data stub
+    has the fetch-index API the tests read.
+  - **For the Mac round (6.0.0):** `SchemaV6Tests.versionHashes` fails, on purpose, until the two new hashes are pinned: it
+    prints `schema-v6 PIN NEEDED: "EventLogEntry": "<base64>"` and the same for `"RawObservation"`; copy both into
+    `SchemaV6Tests.changedVersionHashes` (nothing else to fill; the six other hashes are 5.0.0's and pinned). Also only the Mac
+    shows: the V5 → V6 migration with every row (`SchemaMigrationV6Tests`: the seed bit for bit, 2,000 events and 600
+    observations, a second open, the widget waiting for the app), the four indexes in the SQLite file after a migration and in a
+    new store, the fetch indexes and hash modifiers in the Core Data model (`SchemaV6Tests`), and the committed 5.0.0 fixture
+    stores migrating to 6.0.0 (`StoreFixtureTests.committedFixturesOpen`, now with `v5FixturesAreKept`). A 6.0.0 fixture store
+    (`-schema6`) can be committed from that round with the README's steps.
+  - **D3, superseded rows pruned (the one exception to the event log's append-only rule, Roger's approval of 9 November).** Every
+    reader of `engineRun` and `dailyReport` was traced (the list is `SupersededEvents`' type doc): all take a cycle's last
+    decodable `engineRun` (by recording time; the window readers by recording time too, the issued-readiness record the latest
+    recorded by its drawing, the import dedup only asks whether a cycle has one); the report readers take the last report in the
+    readers' order and the stickiness rule the report the shown mark points at. lr-inspect, the replay lab, the trial readers and
+    the experiment analyses read nothing older. So a cycle keeps its newest `engineRun` that decodes as its own output (and every
+    row recorded at that moment or later), its latest report, the shown mark's anchor, every report the order cannot tell apart
+    from those and every row that does not decode; nothing recorded in the last week goes; other kinds never. Pure and on Linux:
+    `SupersededEvents` with `DailyReportOrder` (the comparator and mark rule moved out of `DailyReportLog` unchanged, so readers
+    and prune share one), tested case by case and by two seeded property tests (400 random cycles each: the readers' answers equal
+    before and after, a second prune removes nothing; dropping the anchor rule fails three of them). Store: `VitalsStore.removeEvents`
+    reads one batch of cycles (times only), lets the rule name positions, deletes and saves once. `SupersededEventPruner` runs
+    batches of 200 (`engineRun`) and 50 (reports) cycles, stopping on cancellation between them; `SupersededEventPruneJob`, the
+    last weekly job after a settlement (in the pipeline pass, so inside its background-task assertion, off the main thread, after
+    that pass's replay and rebuild), examines only the cycles with a row since its last completed run
+    (`weeklyJobs.eventPrune.examinedBefore`); a backup import clears that key and the job's week. Not at the launch compaction: it
+    runs before the container opens, on plain SQLite, within half a second, and the rule needs SwiftData and the report decoders.
+    The as-issued first `engineRun` of a day goes too; the EV-1 issued-readiness record keeps what was drawn. The file does not
+    shrink (SQLite reuses the pages).
+  - **The backup rule (docs/architecture.md, section 5):** a backup carries the store as it is (a pruned store's backup holds the
+    pruned set); the import writes what it carries and never prunes, so export → import → export of a pruned store is
+    byte-identical but for the export time; an older unpruned backup brings its superseded rows back and the next prune removes
+    exactly them. Recorded with Roger's approval in architecture sections 5–6 and CHANGELOG's changed-outputs list. Device: field
+    check 81 (the first launch and the first prune on a real store).
+  - **For the Mac round (D3):** `SupersededEventPrunerTests` (the readers before and after on a seeded store, idempotence, recent
+    rows, `since`, cancellation, the pruned store's round trip), `EventLogTests.removeEventsRemovesWhatDecideNames`,
+    `SupersededEventPruneJobTests` (the mark, the backup import's reset), and SwiftData's partial fetch and on-demand detail in
+    `removeEvents`.
+  - **Checks (Linux, final tree):** `run.sh` 2,871 tests in 425 suites passed, exit 0 (the base: 2,857 in 423; new:
+    `FrozenModelGuardTests`, `SupersededEventsTests`, and the schema tests at envelope version 6); `app-typecheck/run-all.sh`
+    status 0: the stub guard 0 findings, App and Widget in four configurations and SIL 0 errors and 0 warnings, the Mac-only
+    targets with full bodies (Storage, Ingestion, AppCore, StorageTests, IngestionTests, AppCoreTests and the others) 0 errors and
+    0 warnings, UITests only the 6 known Linux gaps. The property tests were checked against a mutation (the anchor left out of
+    the report rule): three tests fail. Not checked here: anything SwiftData, Core Data or SQLite does at run time (the Mac round
+    above).
 - **Home's figure visibly alive in every posture (9 November 2026; Roger on TestFlight 1567.2, iPhone 17 Pro, Reduce Motion off:
   "现在首页还是没在动，你尝试让它动起来我看看", the figure "灰色完全不动", "笔记展开的时候，它也可以继续动"; SceneRendering 3.10.0;
   the figure-animation handoff, "The figure visibly alive").** Not pushed; it needs Roger's eyes, the Mac round and a phone.

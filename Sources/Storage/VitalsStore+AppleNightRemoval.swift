@@ -24,7 +24,7 @@ extension VitalsStore {
         let ids = cycleIDs.filter(AppleNightRecord.isAppleNight).map(\.rawValue).sorted()
         guard !ids.isEmpty else { return [] }
         let nightKind = ObservationKind.appleNight.rawValue
-        let nights = try modelContext.fetch(FetchDescriptor<RawObservation>(
+        let nights = try modelContext.fetch(FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate { $0.kind == nightKind && ids.contains($0.externalID) }
         ))
         guard !nights.isEmpty else { return [] }
@@ -33,7 +33,7 @@ extension VitalsStore {
         let onsets = nights.map(\.observedAt)
 
         let keyedKinds = [ObservationKind.cycle, .recovery, .appleDaily].map(\.rawValue)
-        for row in try modelContext.fetch(FetchDescriptor<RawObservation>(
+        for row in try modelContext.fetch(FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate { keyedKinds.contains($0.kind) && removed.contains($0.externalID) }
         )) {
             modelContext.delete(row)
@@ -41,7 +41,7 @@ extension VitalsStore {
         let sleepKind = ObservationKind.sleep.rawValue
         for id in removed {
             let prefix = id + "-"
-            for row in try modelContext.fetch(FetchDescriptor<RawObservation>(
+            for row in try modelContext.fetch(FetchDescriptor<RawObservationRecord>(
                 predicate: #Predicate { $0.kind == sleepKind && $0.externalID.starts(with: prefix) }
             )) {
                 modelContext.delete(row)
@@ -54,7 +54,7 @@ extension VitalsStore {
 
         var restamped: Set<CycleID> = []
         for onset in onsets {
-            var descriptor = FetchDescriptor<RawObservation>(
+            var descriptor = FetchDescriptor<RawObservationRecord>(
                 predicate: #Predicate { $0.kind == nightKind && $0.observedAt < onset && !removed.contains($0.externalID) },
                 sortBy: [SortDescriptor(\.observedAt, order: .reverse)]
             )
