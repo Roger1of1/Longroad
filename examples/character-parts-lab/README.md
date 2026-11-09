@@ -26,6 +26,7 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/bake_loop.js`, `tools/banks.json` | Exports 30-frame, one-second loops (510 px, opaque) per bank, in the layout `../widget-animation-mvp/Tools/bake_runner_fonts.py --banks` reads. A bank may name a `walk` (default A). |
 | `tools/check_motion.js` | Velocity-kink ratios per joint and the soft-reach foot miss, per walk variant, in the browser; then the rig v2 waist in a render (the chest's overlap on the pelvis stays closed when bending). |
 | `tools/walk_metrics.js` | The motion spec of each variant (cycle, stride, speed, bob, joint ranges, contact pose against the drawing, phase checks, foot slip, kinks), in Node; `--matrix` runs every body, spirit and slope. |
+| `tools/run_metrics.js`, `tools/test_run.js` | The run's motion spec and checks (cadence, duty factor, flight, stride, speed, bob, joints, lean, arms; contacts, ground, flight clearance, joint limits, the loop's seam, the foot miss), `--matrix` over every body, spirit and slope, `--change` for the walk changing into the run and back; and their tests. |
 | `tools/walk_review_media.js` | The review GIFs, from the built review page. |
 | `tools/actions_review_media.js` | The actions review GIFs, from the built actions review page. |
 | `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end and linted (planted feet, ground and seat, reach, joint limits, kinks, seams, attachments); tests of the player and rig v2; the editor driven in Chromium. |
@@ -64,6 +65,7 @@ node examples/character-parts-lab/tools/test_characters.js && /usr/bin/python3 e
 node examples/character-parts-lab/tools/character_check.js sheets docs/specs/ui-mocks/characters   # the review sheets and GIFs
 node examples/character-parts-lab/tools/actions_review_media.js docs/specs/ui-mocks/actions/actions-review.html docs/specs/ui-mocks/actions
 node examples/character-parts-lab/tools/walk_metrics.js         # motion spec, young, Steady, 5° (--slope 0, --matrix, --json)
+node examples/character-parts-lab/tools/run_metrics.js          # the run's spec and checks (--matrix, --change); test_run.js asserts them
 node examples/character-parts-lab/tools/check_motion.js examples/character-parts-lab/build/parts-lab.html
 node examples/character-parts-lab/tools/walk_review_media.js docs/specs/ui-mocks/walk/walk-review.html docs/specs/ui-mocks/walk
 node examples/character-parts-lab/tools/bake_loop.js examples/character-parts-lab/build/parts-lab.html \
@@ -217,6 +219,41 @@ Roger asked for "稍微大幅度" (somewhat larger). B is that: 15 % longer step
 ### Roger's choice: C (28 October 2026)
 
 After the review page, Roger chose C: "C 版本走路最自然" (C walks the most naturally). `walk-variants.json` records it as `chosen`; the lab page opens on C. The review page and its GIFs stay as they were reviewed. The widget banks (`tools/banks.json`) still name no walk, so they keep A until the loops are baked again.
+
+## The run (9 November 2026)
+
+The scene's running posture (the watch reports exercise) plays a run: `walk-variants.json` `runs.run` (`chosenRun`), a walk
+parameter set the walk's generator plays, with a flight phase and seven keys only a run has (each absent from the walk sets, whose
+arithmetic stays bit for bit as it was; `tools/test_player.js`'s walk fingerprints): `liftPeak` (the swing's lift peaks at 40 %: the
+heel kicks up behind the body early in the swing), `cadenceGain` (0.6 of the spirit's cadence change: 151–182 steps a minute from
+Recover to Go), `leanSlope` (0.5° of lean a degree uphill), `strideSlope` (the step shortens by 0.6 × tan of the slope), `armOffset`
+(the swing's centre 6° forward), `airReach` (a foot in the air holds the hip down less for most of its swing, so the hip is lowest at
+mid-stance and rises through the flight) and `followThrough` (half the arm's swing speed reaches the forearm's and wrist's
+follow-through, which the faster swing would otherwise hold at their limits). The lab's version-5 run it replaces was never reviewed.
+
+| Young body, Steady, 5° | Run | Reference (a jog, about 3 m/s) |
+| --- | --- | --- |
+| Cycle, cadence | 0.70 s, 171 steps/min | 160–180 |
+| Duty factor (a foot on the ground), flight a step | 0.36, 0.10 s | 0.30–0.40, 0.08–0.12 s |
+| Stride (2 steps) over leg; speed at a 0.85 m leg | 2.35; 2.9 m/s (Froude 1.0) | 2.3–2.8; 2.5–3.5 m/s |
+| Hip bob | 8 % of the leg, lowest at mid-stance | 7–10 %, lowest at mid-stance |
+| Knee at strike, mid-stance peak, swing peak | 37°, 54°, 113° | 15–30°, 40–50°, 90–120° |
+| Trunk lean | 5–7° (0°: 4–6°, 18°: 9–11°) | 5–10°, more uphill |
+| Upper arm swing; elbow | 57°; 76–100° | 50–80°; 80–100° |
+
+`node tools/run_metrics.js --matrix` (every body, spirit and slope): planted heels and balls slide under 0.8 px, no sole more than
+3 px in the ground, both feet at least 4.7 px clear at mid-flight, knees 12–122° and elbows 76–100° (never bent backwards), the
+loop's seam 0 px, the foot miss under 3 px. `tools/test_run.js` asserts them.
+
+**A change of gait** (walking to running and back, or one walk set to another) eases the old set into the new one key by key over
+0.7 s (`GAIT_CHANGE`, smoother): the speed, the cadence, the stance's share, the lift, the lean and the arms change together and the
+phase runs on, so no stride stutters. Meanwhile, and until each foot has landed once after it, a foot on the ground stands where it
+landed and lifts where the gait in force would lift it, a foot leaving the ground swings from where it is at the speed it has, and
+the swing lands at the gait's landing point at rest in the world (`anchored`; with a constant gait these are the constant gait's own
+positions, so the solver then goes back to `legFoot`). Through the change: planted feet slide under 0.7 px, no joint's velocity
+jumps more than the gaits' own in one 1/240 s step (`run_metrics.js --change`). The Swift port (`Sources/FigureRig/WalkSolver+GaitChange.swift`)
+matches within 0.01 px (`tools/figure-rig/export_lab_run.js`, `RunGoldenTests`). The lab page's posture buttons (走路, 跑) change it
+live.
 
 ## Actions (28 October 2026)
 
@@ -457,7 +494,7 @@ below and adds the hands, faces and pieces the first actions need.
 
 - Characters (another age or build): the limits are in [`docs/handoffs/characters.md`](../../docs/handoffs/characters.md), "Known
   limits"; the two bodies registered besides hers are TEST-ONLY transforms of her parts.
-- The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; running works but was not reviewed (it keeps version 5's values).
+- The art has a face and no hat or backpack (the illustrator's painting is the figure), so the backpack weight ρ of the body axis is not visible; the cane is a line; reading and resting have no art; the run (9 November 2026) waits for Roger's look.
 - With the first PSD's parts (the default), the torso is one part and bends by mesh only. Rig v2 splits it into chest and pelvis,
   but only as stand-ins cut from that torso at an estimated waist (0.47 of hip to neck); the real split, the waist dot and the hem
   wait for step 2. Shoes are one part each, with a mesh crease at the ball, until the optional toe split arrives.
