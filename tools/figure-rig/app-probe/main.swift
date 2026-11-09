@@ -671,6 +671,13 @@ let aliveScript: [(Posture, Double)] = [(.walking, 3), (.standing, 64), (.restin
 /// up from the resting seat, read), walking again (stand up first); seconds each.
 let sitScript: [(Posture, Double)] = [(.walking, 3), (.resting, 20), (.reading, 30), (.walking, 6)]
 
+/// Other scripts for `export-alive --script NAME`. `tour` (9 November 2026, the joint-lines notes): one take through every
+/// posture Release plays, for the close-up Roger reviews the figure by (walking, standing, resting and reading on the ground,
+/// running, walking again).
+let aliveScripts: [String: [(Posture, Double)]] = [
+    "tour": [(.walking, 4), (.standing, 30), (.resting, 22), (.reading, 24), (.running, 9), (.walking, 6)],
+]
+
 /// Release's pose source (`RigPoseSource(triggers: FigurePoseSources.triggers)`) asked every frame at `fps` through `script`, as
 /// Home's clock asks it, on `slope`; every frame's time, posture, the clips on the stage it drew (the standing figure's picks, a
 /// posture's clips) and whether the book is drawn (reading, `WatercolorFigureStyle.holdsBook`); the poses of the frames inside
@@ -2435,13 +2442,24 @@ case "export-walk" where arguments.count >= 2:
                     rate: option("--rate").flatMap { Double($0) } ?? 30, seconds: option("--seconds").flatMap { Double($0) } ?? 1.1,
                     tolerance: option("--tolerance").flatMap { Double($0) }))
 case "export-alive" where arguments.count >= 2:
-    // export-alive OUT.json [FPS] [FROM-TO ...]: the windows (seconds) whose poses are written; none: every frame's.
-    let fps = arguments.count >= 3 ? Double(arguments[2]) ?? 30 : 30
-    let windows: [ClosedRange<Double>] = arguments.dropFirst(3).compactMap { spec in
+    // export-alive OUT.json [FPS] [FROM-TO ...] [--script NAME]: the windows (seconds) whose poses are written; none: every
+    // frame's. NAME: one of `aliveScripts` instead of the figure-alive notes' script.
+    var rest = arguments
+    var script = aliveScript
+    if let at = rest.firstIndex(of: "--script") {
+        guard rest.indices.contains(at + 1), let named = aliveScripts[rest[at + 1]] else {
+            print("app-probe export-alive: --script is one of \(aliveScripts.keys.sorted().joined(separator: ", "))")
+            exit(2)
+        }
+        script = named
+        rest.removeSubrange(at...(at + 1))
+    }
+    let fps = rest.count >= 3 ? Double(rest[2]) ?? 30 : 30
+    let windows: [ClosedRange<Double>] = rest.dropFirst(3).compactMap { spec in
         let ends = spec.split(separator: "-").compactMap { Double($0) }
         return ends.count == 2 && ends[0] <= ends[1] ? ends[0]...ends[1] : nil
     }
-    exit(exportAlive(arguments[1], fps: fps, script: aliveScript, windows: windows.isEmpty ? [0...1e9] : windows))
+    exit(exportAlive(rest[1], fps: fps, script: script, windows: windows.isEmpty ? [0...1e9] : windows))
 case "export-sit" where arguments.count >= 2:
     // export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...]: walking, resting and reading on the ground, walking (sitScript).
     var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = []
