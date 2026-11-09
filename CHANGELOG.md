@@ -102,8 +102,18 @@ and "RD-1".
   rules; the pose source's mesh frames from the same caches); the app type-check now covers Metal, QuartzCore and
   SceneRenderingTests. Release draws exactly as before. Details:
   `docs/research/2026-11-03-mesh-p2.md`; the comparison on the Mac and a phone: `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`.
+- Validation and release tooling (8 November 2026; tools, tests and docs only, no app behaviour change): the Mac round compiles the
+  package with its tests and the app for the iOS Simulator first and stops on a failure (`--compile-only` for a ten-minute check),
+  triages a crashed `swift test` (the test in flight, the crash report, every test target re-run in its own process) and keeps its
+  logs in `~/longroad-close-out-logs/`; the Linux type-check covers every Mac-only test target and package body and refuses stubs
+  that declare an API the iOS SDK lacks; the figure's CI runs its tests on 512 KB stacks; build numbers no longer depend on the
+  clone (`docs/release/builds.md` holds the floor); `tools/testflight-upload.sh` archives and uploads with an App Store Connect API
+  key; the release harness check looks for the figure's six DEBUG launch arguments and the UI tests' `-DVClock` too.
 
 ### Changed outputs
+
+- Validation and release tooling (8 November 2026): None (scripts, stubs, a source-guard test and comments; no engine, record or
+  rendering output, and no stored byte, changed).
 
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at

@@ -147,7 +147,7 @@ logrun sit-metal   -DVUITest homeCalibrated -DVFigureClip sit_idle -DVFigureRend
 ```
 
 `Canvas` logs its draws (`[frame-log]`), Metal when the GPU finished each frame (`[frame-log metal]`, from the command
-buffer's completed handler: the drawable's `presentedTime` is not available to Swift on `CAMetalDrawable` in the 26 SDKs, so
+buffer's completed handler: the drawable's `presentedTime` is not available to Swift on `CAMetalDrawable` in the iOS 26 SDK, so
 the time on glass comes from the Animation Hitches trace), with a fifth line: frames dropped and how long after its target
 time each frame finished.
 

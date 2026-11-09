@@ -300,6 +300,10 @@ docs) were traced through their callers; each fix below was checked against the 
   - The release harness check also looks for the figure's six DEBUG launch arguments (`DVFigureClip`, `DVFigureDirector`,
     `DVFigureTriggers`, `DVFigureAt`, `DVFrameLog`, `DVFigureRenderer`) and the UI tests' pinned clock (`DVClock`, from the UI lane);
     `BuildVariantGuardTests` now fails when an app source reads a `DV…` launch argument the needles miss.
+  - Comments: the drawable's presented handler is missing from the iOS 26 SDK only (the macOS `swift test` compiled it), in
+    `FigureMetalRenderer`, `SceneFrameLog`, the Metal stub and the P3 checklist.
+  - Only the Mac can confirm: the compile step and `--compile-only` on Xcode 26.3, the crash-report lookup and the per-target
+    re-runs on a real crash, the archive and the API-key upload (key role and `testFlightInternalTestingOnly` on the first run).
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
