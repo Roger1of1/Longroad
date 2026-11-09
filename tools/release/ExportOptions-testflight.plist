@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The export options tools/testflight-upload.sh passes to xcodebuild's exportArchive action: upload the archive to App Store
+  Connect for TestFlight, signed automatically, with symbols, keeping the build number the archive has (generate-project.sh
+  and docs/release/builds.md own it). No secret and no team ID here: the script copies this file, adds teamID when it knows
+  the team, and sets testFlightInternalTestingOnly to false when the build is for external testers. Authentication is the
+  App Store Connect API key on the Mac, passed on the command line (the three authenticationKey options of xcodebuild).
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>testFlightInternalTestingOnly</key>
+	<true/>
+</dict>
+</plist>

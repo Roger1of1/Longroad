@@ -117,6 +117,10 @@ if [ "${1:-}" = check ]; then
                 done
             done
         done
+    elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
+        # CI (.github/workflows/figure-linux.yml): a skipped check would pass silently.
+        echo "app-probe: the seam check needs Pillow, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
+        exit 1
     else
         echo "app-probe: the seam check skipped: this python3 has no Pillow"
     fi

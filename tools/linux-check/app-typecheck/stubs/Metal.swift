@@ -88,8 +88,9 @@ public protocol MTLRenderPipelineState: NSObjectProtocol {
     var label: String? { get }
 }
 
-// No `presentedTime` or `addPresentedHandler`: Xcode 26.3 (iOS 26 and macOS 26 SDKs) reports "value of type 'any CAMetalDrawable' has
-// no member 'addPresentedHandler'", so the stub leaves them out and a use fails here as it fails on the Mac.
+// No `presentedTime` or `addPresentedHandler`: Xcode 26.3's iOS 26 SDK reports "value of type 'any CAMetalDrawable' has no member
+// 'addPresentedHandler'" (the iOS Simulator builds of the round on e9de0a20; the macOS `swift test` compiled it), so the stub
+// leaves them out and a use fails here as it fails in the iOS builds. stub-guard.py keeps them out (sdk-absent.txt).
 public protocol MTLDrawable: NSObjectProtocol {
     func present()
     var drawableID: Int { get }

@@ -61,7 +61,23 @@ preference.
   (the terminal closed, the Mac asleep), give Roger the command as before. The first such round ran on `421da007`.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
-  fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`).
+  fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
+  8 November 2026 also type-checks every Mac-only test target, and `tools/figure-rig/ci-tests.sh --small-stack` for figure code).
+- Since 8 November 2026 every round compiles first (the package with its tests, the app for the iOS Simulator) and stops with
+  the compile errors in its result commit when that fails, instead of spending 40 minutes on a build that cannot pass. Before a
+  full round, or before merging a lane, run the quick check: the same command with `--compile-only` instead of the other flags
+  (about 10 minutes; a "Mac compile check" result commit; exit status 1 when something did not compile). Name the branch:
+  `caffeinate -i tools/mac-close-out.sh --compile-only` after the usual fetch, checkout and `pull --rebase`.
+- A round's logs stay on the Mac in `~/longroad-close-out-logs/<date>-<time>-<commit>/` (the newest 5 rounds; the result commit
+  names the folder; `/tmp/longroad-close-out` links to the newest). When `swift test` crashes, the result commit names the test
+  in flight, carries the crashed thread from the crash report (copied into that folder), and lists every test target's own
+  result, re-run one by one.
+- TestFlight uploads: `tools/testflight-upload.sh` (default scheme `Longroad Beta`; `--scheme "Longroad Internal"` or
+  `Longroad`) archives into `~/Library/Developer/Xcode/Archives/`, so Xcode's Organizer shows it, runs the release harness
+  check on the archived app, and uploads with an App Store Connect API key when one is on the Mac
+  (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs in `~/.config/longroad/asc.env`; never in the repository).
+  Without a key it stops after the archive and prints Roger's steps: Organizer → Distribute App → TestFlight Internal Only.
+  The build number must be above the last upload's (`docs/release/builds.md`; add the row the script prints).
 - More than one GitHub account is signed in to `gh` on Roger's Mac. If a pull or push from the Mac fails, check that
   `Roger1of1` is the active account (`gh auth switch --user Roger1of1`).
 - In October 2026 the Mac ran macOS 15.7 and Swift 6.2.4; the upgrade plan is

@@ -299,8 +299,9 @@ final class FigureMetalRenderer: @unchecked Sendable {
 
     #if canImport(QuartzCore)
     /// Draws `frame` into the layer's next drawable and presents it; `presented` gets the host time at which the GPU finished the
-    /// frame, on any thread (the drawable's own presented handler is not available to Swift on `CAMetalDrawable` in the iOS 26 and
-    /// macOS 26 SDKs: Xcode 26.3 reports "no member 'addPresentedHandler'"; Instruments' Animation Hitches shows the time on glass).
+    /// frame, on any thread (the drawable's own presented handler is not available to Swift on `CAMetalDrawable` in the iOS 26 SDK:
+    /// Xcode 26.3's iOS Simulator builds report "no member 'addPresentedHandler'", while the macOS `swift test` compiled it;
+    /// Instruments' Animation Hitches shows the time on glass).
     /// False when the frame was skipped (no free vertex buffer, no drawable).
     @MainActor
     func draw(

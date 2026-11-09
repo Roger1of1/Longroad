@@ -253,6 +253,65 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
+  optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
+  could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`
+  crash (SIGBUS) that was a stack overflow on 512 KB worker threads (fixed in `7bf292f6`). From the tooling review of that day:
+  - `tools/mac-close-out.sh` compiles first: `swift build --build-tests` and the app scheme for the iOS Simulator (Debug); a
+    failure stops the round there, with the compile errors in the result commit (exit status 1). `--compile-only` (about 10
+    minutes) compiles the package with its tests and the app in Debug and Release, runs the release harness check on Release and
+    pushes a "Mac compile check" commit, for a quick check before a full round or a lane's merge. When `swift test` crashes or
+    never prints its summary, the new `tools/swift-test-triage.sh` names the tests that started and never finished, copies the
+    newest test-process crash report into the log folder (the crashed thread's first 30 frames go into the commit), and re-runs
+    every test target in its own process (`--skip-build --filter '^<Target>\.'`; Swift Testing's output names no target, so all
+    are re-run). The UI tests are skipped when the Debug build failed. The logs go to `~/longroad-close-out-logs/<date>-<time>-
+    <commit>/` (the newest 5 rounds kept; `/tmp/longroad-close-out` links to the newest), because /tmp was emptied before the
+    logs of the last crash (the round on `07908678`) could be read. The known CoreData checksum noise is left out of the failing lines; the result
+    commit and summary lines are in English; a round that took no screenshots says that `docs/ui-screenshots/` keeps the previous
+    set instead of claiming it brought them back. Checked off the Mac with fake `swift`, `xcodebuild` and `git` (a crash with a
+    sample crash report, a package and an app compile failure, a failed Beta build, `--compile-only`): `bash -n` and shellcheck
+    clean; the triage helper also ran for real on Linux against a crashing scratch package.
+  - `tools/linux-check/app-typecheck/`: a new step, `build-tests.sh` (in `run-all.sh`, about 12 minutes more), type-checks with
+    full bodies against the stubs, in DEBUG with Swift Testing as `swift test` builds them: the bodies of Storage, WhoopClient,
+    HealthKitSource and Ingestion (until now API only) and InspectCore (never compiled off the Mac before), and the test targets
+    AppCoreTests, AppPresentationTests, WidgetCoreTests, InspectCoreTests, WhoopClientTests, StorageTests and IngestionTests (every
+    file), HealthKitSourceTests and VitalsCoreTests (their Mac-only files too); the packages are now emitted with
+    `-enable-testing`. All of them are clean (0 errors, 0 warnings) after stub gaps were filled with SDK APIs the code already
+    compiles against on the Mac: a CoreData stub (the managed object model and store metadata the schema tests read), SwiftData's
+    `Schema.Entity`/`Attribute`, `entities`, `entityName(for:)`, `ModelContainer.migrationPlan`, `ModelConfiguration.cloudKitDatabase`
+    (and `CloudKitDatabase` no longer `Hashable`, as in the SDK), SQLite3's column readers, CommonCrypto's PBKDF2, `errSecParam`,
+    HealthKit's identifiers, `HKQuantityType.aggregationStyle`, `disableBackgroundDelivery`, `HKWorkout.statistics(for:)` and
+    others, `FileManager.containerURL`. A stub-fidelity guard, `stub-guard.py` with `sdk-absent.txt`, fails when a stub declares an
+    API the iOS 26 SDK lacks (`addPresentedHandler`, `presentedTime` so far); the README says how to compare a stub module with the
+    real SDK with `swift-api-digester` on the Mac (tried between two stub dumps on Linux).
+  - `tools/figure-rig/ci-tests.sh --small-stack` runs the figure tests under `ulimit -s 512` (the test run only, not the build),
+    as `.github/workflows/figure-linux.yml` now does; the workflow also runs on `Package.swift`, `tools/linux-check/**` and the
+    triage helper, drops its duplicate `test_player.js` step (`intake.py --check` runs it), and sets `LONGROAD_REQUIRE_IMAGING=1`,
+    with which `intake.py`, `app-probe/run.sh` and `linux-check/run.sh` fail instead of printing "skipped" without numpy or Pillow.
+  - Build numbers (`tools/generate-project.sh`): `LONGROAD_BUILD_NUMBER`, else Xcode Cloud's `CI_BUILD_NUMBER`, else the commit
+    count in a full clone; a shallow clone is refused (no more silent `|| echo 1`). The floor is the highest upload in the new
+    [release/builds.md](release/builds.md) (871 refused, 872, 917, 918, 945.2, 1446.2: floor 1446); at or below it is a warning,
+    and an error for uploads. `tools/testflight-upload.sh` archives a scheme (default `Longroad Beta`) into
+    `~/Library/Developer/Xcode/Archives/`, runs the release harness check on the archived app (`check-release-harness.sh --app`),
+    and uploads with `xcodebuild -exportArchive` and an App Store Connect API key when one is on the Mac
+    (`~/.appstoreconnect/private_keys/AuthKey_<ID>.p8`, IDs in `~/.config/longroad/asc.env`); without a key it stops with the
+    Organizer's steps. `tools/release/ExportOptions-testflight.plist` holds no secret. `.gitignore`: `*.p8`, `*.xcarchive`,
+    `node_modules/`. Roger's part, once: create a Team Key for uploads in App Store Connect (App Manager) and put it on the Mac.
+  - The release harness check also looks for the figure's six DEBUG launch arguments (`DVFigureClip`, `DVFigureDirector`,
+    `DVFigureTriggers`, `DVFigureAt`, `DVFrameLog`, `DVFigureRenderer`) and the UI tests' pinned clock (`DVClock`, from the UI lane);
+    `BuildVariantGuardTests` now fails when an app source reads a `DV…` launch argument the needles miss.
+  - Comments: the drawable's presented handler is missing from the iOS 26 SDK only (the macOS `swift test` compiled it), in
+    `FigureMetalRenderer`, `SceneFrameLog`, the Metal stub and the P3 checklist.
+  - Validation on Linux, on the head after merging the work branch at `f30bdbca` (the UI and figure integration passes):
+    `app-typecheck/run-all.sh` status 0 (the stub guard clean; every step 0 errors and 0 warnings, the new one and the UI lane's
+    new tests included; the UITests' three known Linux-only gaps as before); `tools/linux-check/run.sh` 2,857 tests in 423 suites
+    passed, exit 0 (the new launch-argument guard among them); `tools/figure-rig/ci-tests.sh --small-stack` 419 tests passed,
+    and with `7bf292f6`'s fix reverted in a scratch copy it fails as the Mac did (signal 11 in `FigureActionPlayer`
+    "deterministic", named by the triage helper); `bash -n` and shellcheck clean on every script touched; dry runs of
+    `generate-project.sh` (each source, a shallow clone, the floor) and of `testflight-upload.sh` (no key, a key, a refused build
+    number) with fake `git` and `xcodebuild`.
+  - Only the Mac can confirm: the compile step and `--compile-only` on Xcode 26.3, the crash-report lookup and the per-target
+    re-runs on a real crash, the archive and the API-key upload (key role and `testFlightInternalTestingOnly` on the first run).
 - **Data-side integration pass (8 November 2026; Roger: a full integration and optimization pass; review "Data in and out" of
   `5b056efd`; no stored format, engine output, fingerprint, golden vector or schema hash changed; nothing pushed).** Each finding
   was traced to its caller before it was fixed.

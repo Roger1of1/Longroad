@@ -1,0 +1,23 @@
+# Uploaded builds
+
+Every build uploaded to App Store Connect, one row each, newest last. `tools/generate-project.sh` reads the first column: the
+largest whole number in it is the floor, and a new build number at or below it is refused for an upload
+(`LONGROAD_REQUIRE_UPLOADABLE=1`, which `tools/testflight-upload.sh` sets) and only warned about otherwise (simulator and test
+builds). So add the row in the commit that records the upload; `tools/testflight-upload.sh` prints it.
+
+Build numbers (8 November 2026): `LONGROAD_BUILD_NUMBER` when set, else Xcode Cloud's `CI_BUILD_NUMBER`, else the commit count
+of HEAD in a full clone (a shallow clone is refused: it once counted 1025 where the Mac counted 1429). Internal builds add `.1`
+and Beta builds `.2` (`project.yml`). All uploads so far are version 1.0.0.
+
+| Build | Variant (scheme) | Commit | Date | Result |
+|---|---|---|---|---|
+| 871 | Release (`Longroad`) | `main` | 26 October 2026 | Refused by App Store Connect's validation: no `NSHealthUpdateUsageDescription` (progress, "TestFlight upload") |
+| 872 | Release (`Longroad`) | `bd95f0c` (`claude/gifted-ride-wodtmy`) | 27 October 2026 | Uploaded from Xcode's Organizer |
+| 917 | not recorded | not recorded | not recorded | Uploaded |
+| 918 | not recorded | not recorded | not recorded | Uploaded |
+| 945.2 | Beta (`Longroad Beta`) | not recorded | not recorded | Uploaded |
+| 1446.2 | Beta (`Longroad Beta`) | `1f5319ed` | 3 November 2026 | Uploaded from the Organizer (TestFlight Internal Only) after the command-line export failed without an App Store Connect account |
+
+Not listed: `1.0.0 (1025.2)`, which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a
+shallow clone counts for that commit (a full clone, like the Mac's, counts about 1429), so the number that reached App Store
+Connect is uncertain; it is below the floor either way.

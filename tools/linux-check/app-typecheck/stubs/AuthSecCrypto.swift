@@ -9,6 +9,7 @@ public let errSecSuccess: OSStatus = 0
 public let errSecItemNotFound: OSStatus = -25300
 public let errSecDuplicateItem: OSStatus = -25299
 public let errSecInteractionNotAllowed: OSStatus = -25308
+public let errSecParam: OSStatus = -50
 public let kSecClass: CFString = ""
 public let kSecClassGenericPassword: CFString = ""
 public let kSecAttrService: CFString = ""
@@ -92,6 +93,22 @@ public enum AES {
 public typealias CC_LONG = UInt32
 public let CC_SHA256_DIGEST_LENGTH: Int32 = 32
 public func CC_SHA256(_ data: UnsafeRawPointer?, _ len: CC_LONG, _ md: UnsafeMutablePointer<UInt8>?) -> UnsafeMutablePointer<UInt8>? { nil }
+// PBKDF2 (CommonKeyDerivation.h; Storage's export key). The C enums' constants import as Int, the typedefs as UInt32.
+public typealias CCPBKDFAlgorithm = UInt32
+public typealias CCPseudoRandomAlgorithm = UInt32
+public var kCCPBKDF2: Int { 2 }
+public var kCCPRFHmacAlgSHA256: Int { 3 }
+public var kCCSuccess: Int { 0 }
+// The SDK's `password` is a `const char *`; Swift lets a `[UInt8]` through to an imported C function (SE-0324), and a function
+// declared in Swift does not, so both pointee types are declared.
+public func CCKeyDerivationPBKDF(
+    _ algorithm: CCPBKDFAlgorithm, _ password: UnsafePointer<CChar>!, _ passwordLen: Int, _ salt: UnsafePointer<UInt8>!, _ saltLen: Int,
+    _ prf: CCPseudoRandomAlgorithm, _ rounds: UInt32, _ derivedKey: UnsafeMutablePointer<UInt8>!, _ derivedKeyLen: Int
+) -> Int32 { 0 }
+public func CCKeyDerivationPBKDF(
+    _ algorithm: CCPBKDFAlgorithm, _ password: UnsafePointer<UInt8>!, _ passwordLen: Int, _ salt: UnsafePointer<UInt8>!, _ saltLen: Int,
+    _ prf: CCPseudoRandomAlgorithm, _ rounds: UInt32, _ derivedKey: UnsafeMutablePointer<UInt8>!, _ derivedKeyLen: Int
+) -> Int32 { 0 }
 // MODULE: AuthenticationServices
 import Foundation
 import UIKit

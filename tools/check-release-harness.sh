@@ -20,6 +20,13 @@
 #                             Beta and Internal are purchase-free by compilation (`LONGROAD_FREE`)
 #      DVScreen … DVWhoopConnect  the other DEBUG launch arguments (`DebugLaunchScreen`, `DebugEntitlementOverride`), each read
 #                             only inside `#if DEBUG`
+#      DVFigureClip … DVFigureRenderer  the figure's DEBUG launch arguments (`DebugLaunchScreen.figurePreview`, `.frameLog`,
+#                             `.figureRenderer`: -DVFigureClip, -DVFigureDirector, -DVFigureTriggers, -DVFigureAt, -DVFrameLog,
+#                             -DVFigureRenderer); in a shipping build one would swap Home's figure for a clip player, a console
+#                             frame logger or the Metal path
+#      DVClock                the UI tests' pinned clock (`DebugClock`, `-DVClock <date>`): a shipping build that read it would
+#                             run the app at a fixed time
+#                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
@@ -30,7 +37,11 @@
 #    missing. A category the manifest declares but the executable no longer references is reported, not failed.
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
+#        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
 #   CONFIGURATION       Release, Internal or Beta, any of them (default: all three)
+#   --app <app>         check this Longroad.app as CONFIGURATION, nothing built (tools/testflight-upload.sh passes the archive's
+#                       Products/Applications/Longroad.app: a device build, symbols stripped, so a required-reason API seen only
+#                       through a Swift symbol may go unseen there; the simulator check of the close-out sees those)
 #   --no-build          check the products that earlier builds left, `xcodebuild build -project Longroad.xcodeproj -scheme
 #                       Longroad -configuration <C> -destination 'generic/platform=iOS Simulator'` (tools/mac-close-out.sh
 #                       --with-app runs this after its own builds); without DERIVED_DATA, in Xcode's default DerivedData folder
@@ -43,7 +54,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect AuditLabScreen DebugScreen)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVClock AuditLabScreen DebugScreen)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
@@ -67,19 +78,34 @@ REQUIRED_REASON_FUNCTIONS=(
 )
 
 usage() {
-  echo "usage: tools/check-release-harness.sh [--no-build] [Release|Internal|Beta ...]" >&2
+  echo "usage: tools/check-release-harness.sh [--no-build] [Release|Internal|Beta ...] | --app <Longroad.app> Release|Internal|Beta" >&2
   exit 2
 }
 
 BUILD=1
 CONFIGS=""
-for arg in "$@"; do
-  case "${arg}" in
+APP_PATH=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --no-build) BUILD=0 ;;
-    Release | Internal | Beta) CONFIGS="${CONFIGS} ${arg}" ;;
+    --app)
+      [ $# -ge 2 ] || usage
+      APP_PATH=$2
+      BUILD=0
+      shift
+      ;;
+    Release | Internal | Beta) CONFIGS="${CONFIGS} $1" ;;
     *) usage ;;
   esac
+  shift
 done
+if [ -n "${APP_PATH}" ]; then
+  # One app, checked as the one configuration it was built in.
+  case "${CONFIGS}" in
+    " Release" | " Internal" | " Beta") ;;
+    *) usage ;;
+  esac
+fi
 [ -n "${CONFIGS}" ] || CONFIGS=" ${SHIPPING_CONFIGURATIONS[*]}"
 CONFIGS=${CONFIGS# }
 
@@ -217,8 +243,13 @@ for config in ${CONFIGS}; do
       continue
     fi
   fi
-  dir=$(products_dir "${config}") || dir=""
-  app="${dir}/Longroad.app"
+  if [ -n "${APP_PATH}" ]; then
+    dir=$(dirname "${APP_PATH}")
+    app=${APP_PATH%/}
+  else
+    dir=$(products_dir "${config}") || dir=""
+    app="${dir}/Longroad.app"
+  fi
   if [ -z "${dir}" ] || [ ! -d "${app}" ]; then
     fail "${config}: no product at ${app} (build it first, or drop --no-build)"
     UNCHECKED="${UNCHECKED}${UNCHECKED:+, }${config}"

@@ -31,7 +31,7 @@ import QuartzCore
 ///
 /// The Metal path (`-DVFigureRenderer metal`, the GPU mesh plan's phase P2) records instead when the GPU finished each frame
 /// (`recordPresented`: host time from the command buffer's completed handler; the drawable's own presented time is not available
-/// to Swift on `CAMetalDrawable` in the 26 SDKs, so the time on glass comes from Instruments' Animation Hitches) beside the scene
+/// to Swift on `CAMetalDrawable` in the iOS 26 SDK, so the time on glass comes from Instruments' Animation Hitches) beside the scene
 /// time it was posed at and the display link's target time, summed up the same way with the prefix `[frame-log metal]`: the
 /// intervals are then between finished frames, and `date vs draw` near 0 with a steady `date lag` says each frame was posed for
 /// when it was due. A fifth line counts the frames never finished (dropped) and how long after its target time each one finished.

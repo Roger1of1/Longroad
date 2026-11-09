@@ -127,6 +127,13 @@ and "RD-1".
   report-shown mark is written only when no deletion is under way, a schema marker that cannot be written no longer stops the
   launch, the typical wake time is no longer in public logs, and a band shadow that cannot be encoded no longer stops the
   morning's engine run.
+- Validation and release tooling (8 November 2026; tools, tests and docs only, no app behaviour change): the Mac round compiles the
+  package with its tests and the app for the iOS Simulator first and stops on a failure (`--compile-only` for a ten-minute check),
+  triages a crashed `swift test` (the test in flight, the crash report, every test target re-run in its own process) and keeps its
+  logs in `~/longroad-close-out-logs/`; the Linux type-check covers every Mac-only test target and package body and refuses stubs
+  that declare an API the iOS SDK lacks; the figure's CI runs its tests on 512 KB stacks; build numbers no longer depend on the
+  clone (`docs/release/builds.md` holds the floor); `tools/testflight-upload.sh` archives and uploads with an App Store Connect API
+  key; the release harness check looks for the figure's six DEBUG launch arguments and the UI tests' `-DVClock` too.
 
 ### Changed outputs
 
@@ -144,6 +151,8 @@ and "RD-1".
   New stored rows, additive: a `degraded` event with the new key `settlement.failed` (reason = the error's type name, no cycle)
   when a settlement fails unexpectedly, at most one per reason and local day (D10).
 
+- Validation and release tooling (8 November 2026): None (scripts, stubs, a source-guard test and comments; no engine, record or
+  rendering output, and no stored byte, changed).
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at
   `.critical` it is the still (`SceneEnergy`). Under normal conditions every frame is drawn as in 3.5.0, and the clock leaves out

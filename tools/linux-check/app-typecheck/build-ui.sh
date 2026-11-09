@@ -72,5 +72,5 @@ warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/SceneRenderingTests.log")
 echo "-- SceneRenderingTests: rc=$rc_tests errors=$errors warnings=$warnings"
 grep -E '^(/|<unknown>).*(error|warning):' "$LOG/SceneRenderingTests.log" | sort -u | awk 'NR <= 40'
 if [ "$rc_tests" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
-emit WidgetCore $(src WidgetCore) || status=1
+emit WidgetCore -enable-testing $(src WidgetCore) || status=1
 exit $status
