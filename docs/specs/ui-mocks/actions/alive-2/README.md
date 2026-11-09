@@ -8,7 +8,7 @@ figure-animation handoff, "The figure visibly alive".
 
 | File | What |
 | --- | --- |
-| `roger-home-before-after.mp4`, `-sheet.png` | Roger's Home of 9 November, 8:58: dark appearance, flat ground, u = 0, the gray sketch (body age calibrating), reading; 45 s |
+| `sketch-reading-before-after.mp4`, `-sheet.png` | The gray sketch figure, as Home draws it with no data yet (the sketch states), in the picture of Roger's screenshot of 9 November, 8:58: dark appearance, flat ground, u = 0, reading; 45 s. His figure was gray because his body age was calibrating, which another lane draws in colour |
 | `standing-before-after.mp4`, `-sheet.png` | Home opened on a standing figure, light appearance, gentle slope; 45 s |
 | `closeup-standing-resting.mp4`, `-sheet.png` | Close-up: standing (reading plays the same) and resting, after; 45 s |
 | `resting-dark.mp4` | Resting in the dark appearance (evening), after; 45 s |
@@ -27,7 +27,7 @@ $P export-home /tmp/running-before.json running:12 --before
 $P export-home /tmp/running-after.json running:12
 R="python3 -I tools/watercolor-art/render_figure_home.py"
 $R --poses /tmp/roger-before.json /tmp/roger-after.json --labels 之前,现在 --dark --slope 0 --u 0 --projected none --sketch \
-    --out roger-home-before-after.mp4 --sheet roger-home-before-after-sheet.png --sheet-every 3
+    --out sketch-reading-before-after.mp4 --sheet sketch-reading-before-after-sheet.png --sheet-every 3
 $R --poses /tmp/standing-before.json /tmp/standing-after.json --labels 之前,现在 \
     --out standing-before-after.mp4 --sheet standing-before-after-sheet.png --sheet-every 3
 $R --poses /tmp/standing-after.json /tmp/resting-after.json --labels 站着/读书,歇着 --zoom --scale 2.4 \

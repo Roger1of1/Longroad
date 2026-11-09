@@ -290,8 +290,9 @@ docs) were traced through their callers; each fix below was checked against the 
     leaves no frame out. No clip, FigureRig golden or walk fingerprint changed. `intake.py --check`: the manifest (reading clips,
     running walk) regenerates as committed. Cost: no bundled posture holds its frame any more, so Home draws at 30 fps (15 under
     Low Power Mode) while the figure is in sight, as a walking Home did.
-  - **Media:** `docs/specs/ui-mocks/actions/alive-2/` (`index.html`, MP4s at 30 fps). Roger's own Home before and after (dark,
-    flat, u = 0, gray sketch, reading), standing before and after, a close-up of standing and resting, resting in the dark, running
+  - **Media:** `docs/specs/ui-mocks/actions/alive-2/` (`index.html`, MP4s at 30 fps). the gray sketch figure (as Home draws it with no data yet;
+    another lane draws a calibrating figure in colour) in the picture of Roger's screenshot (dark, flat, u = 0, reading), before
+    and after, standing before and after, a close-up of standing and resting, resting in the dark, running
     before and after. Made with `app-probe/run.sh export-home [--before]` and `tools/watercolor-art/render_figure_home.py`.
   - **Checks (Linux):** `tools/figure-rig/ci-tests.sh --small-stack` 421 tests passed (two new: `picksOverTheBreath`, `firstWait`); `tools/linux-check/run.sh` 2,859 tests in 423 suites, exit 0; `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and SIL, SceneRendering and SceneRenderingTests 0 errors and 0 warnings; only the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed (`release-poses` 16 cases, the hold replays, the seams and specks, now also of the resting picks); `intake.py --check` clean.
   - **Needs the Mac or a phone:** SceneRenderingTests (the updated posture, hold, Metal and style tests; type-checked here), the

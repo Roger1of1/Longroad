@@ -278,8 +278,8 @@ stops), the Notes layout's, for Roger.
 **Still to come:** a seat in the art, then a seated rest and a seated reading hold with the book (a reading clip the figure-motion
 skill can make for Roger to choose); a run cycle (a clip) and the spec's headband (art); `shift_weight` over a held breath.
 
-**Media** ([`alive-2/`](../specs/ui-mocks/actions/alive-2/index.html), each at the app's 30 fps): Roger's own Home (dark, flat,
-u = 0, the gray sketch, reading) before and after; standing before and after; a close-up of standing and resting; resting in
+**Media** ([`alive-2/`](../specs/ui-mocks/actions/alive-2/index.html), each at the app's 30 fps): the gray sketch figure as Home draws it
+with no data yet, in the picture of Roger's screenshot (dark, flat, u = 0, reading), before and after; standing before and after; a close-up of standing and resting; resting in
 the dark appearance; running before and after. Made with `tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT
 [--slope TIER] [--before]` and `python3 -I tools/watercolor-art/render_figure_home.py` (commands in its README).
 
