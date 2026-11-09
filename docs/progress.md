@@ -35,7 +35,19 @@ Roger, after the one-take close-up (`docs/specs/ui-mocks/actions/tour/`): "现�
   `pose.js check` pass; `intake.py --check` regenerates everything as committed (with `joint_lines --check` and `make_standins
   --check`). Media: `docs/specs/ui-mocks/actions/scarf-hair/` (`tour-before-after.mp4`, `stop-sit-slow.mp4`) and
   `docs/specs/ui-mocks/actions/joint-lines/` (`tour-compare.mp4`, per-joint pictures).
-- **Next:** Roger finds the run's arm swing unnatural (the other postures fine): a lane on `claude/run-arms`.
+- **The run's arms** (Roger: "跑步姿势的手臂摆动很不自然，其他的姿势都还好"; `claude/run-arms`, merged here; SceneRendering 3.12.0;
+  `docs/research/2026-11-09-run-arms.md`): the run drove its arms through the walk's springs (half-lives 0.07 s and 0.09 s), which
+  at the run's 0.70 s cycle lag the swing by 49° and 60°: the arms ran about a quarter cycle off the legs (arm–leg correlation
+  −0.02, the walk −0.90), the elbow bent most on the way back, and the hand paddled a 132 px loop in front of the belly up to 0.88
+  of shoulder height, never behind the body. A new gait key `armLead` (0 for every walk set, 1 for the run) leads the arm and
+  elbow targets by the springs' own lag; the run's `armAmp` 30, `armOffset` −19.3, `elbow` 80, `elbowSwing` 6, `followThrough`
+  0.2: a 60° swing (48° back to 12° forward) against the legs, elbows 79–93°, the hand from the hip (0.10) to the chest (0.68),
+  the forearm 15° above level at the front. Walk ↔ run: the arms change gait 0.2 s ahead of the legs (`armGait`; a hand's largest
+  step per 30 fps frame 86 → 75 px). Only the arms' joints and meshes changed; `release-poses` moved only in the two running cases.
+  Checks (Linux, the lane): FigureRig and VitalsCore 444, `ci-tests.sh --small-stack` 443, `app-probe check` (no hole or speck on
+  an arm), `app-typecheck` status 0, the lab tests, `motion.js audit`, `intake.py --check`. Media:
+  `docs/specs/ui-mocks/actions/run-arms/`.
+- **Next:** the main line's Mac round on this branch, then `main` and TestFlight.
 
 ## Resting, reading and running move (9 November 2026, branch `claude/run-cycle`)
 
