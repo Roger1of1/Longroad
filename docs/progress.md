@@ -289,7 +289,11 @@ docs) were traced through their callers; each fix below was checked against the 
     lab's late R1 feed uses a 1.0/1.5 multiplier), E11 (non-finite inputs to nil at the row boundary), E12 (retire the rejected lab
     variants with their frozen replay sections) and E8 (key the calibration memo on a calibration-algorithm version: skipped, not
     clearly safe, since a forgotten second version would leave stale thresholds in real stores and break "incremental = full").
-  - **Checks (Linux):** CHECKS_LINE
+  - **Checks (Linux):** `run.sh` 2,850 tests in 423 suites, exit 0 (2,830 in 419 at `7bf292f6`; the 20 new tests are this
+    lane's), every `PlatformFingerprint`, golden and decision test unchanged; the replay lab's `--preset smoke`, `--comparators`,
+    `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports byte-identical between clean release builds of
+    `7bf292f6` and `90e117c5`; `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings); Ingestion's bodies and
+    `IngestionTests` type-check against its stubs. The new E3 guard caught one of this lane's own doc comments (`90e117c5`).
   - **Needs the Mac:** the next round; Ingestion's `EngineService.bandShadow` (`BandUncertaintyRecordTests`) is Mac-only and was
     type-checked on Linux against the stubs.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
