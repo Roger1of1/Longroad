@@ -136,6 +136,10 @@ one mesh whatever its bend.
 - [`sit-ground-5-home.mp4`](../specs/ui-mocks/actions/sit-ground/sit-ground-5-home.mp4),
   [`sit-ground-18-home.mp4`](../specs/ui-mocks/actions/sit-ground/sit-ground-18-home.mp4): the whole Home picture, 30 fps.
 
+The fold fix that followed (`4cad0c17`, cutting a folding limb finer) removed the knee spike and the coat specks these
+pictures were made to show. The two close-up MP4s were rendered again from that code (`--zoom --scale 3`); the GIFs and sheets
+are the earlier renders.
+
 ## For Roger on the phone (中文)
 
 - 歇着：小人会先坐到山坡上（后脚先收一步，膝盖弯下，一只手往后撑地，屁股落地），然后两手搭在膝盖上坐着，偶尔看看天、身子前后靠一下。

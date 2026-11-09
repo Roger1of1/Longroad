@@ -4,8 +4,44 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 9 November 2026 (the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 9 November 2026 (resting, reading and running move, `claude/run-cycle`; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Resting, reading and running move (9 November 2026, branch `claude/run-cycle`)
+
+Roger, 9 November: "继续优化". After `main` took the figure alive (#5, `7f087506`), two postures were still the PSD's still:
+`resting` and `reading` (Home's picture has nothing to sit on) and `running` (no run cycle). Two lanes, merged here on top of the
+main line (`2e33f4a0` merged in); one SceneRendering 3.10.0 for both; not in `main`; no Mac round yet.
+- **Running** (`14a47944`, `1de88b1b`, `docs/research/2026-11-09-run-cycle.md`): a procedural run in the lab rig and the Swift port,
+  equal within 0.01 px (joints) and 0.02 px (meshes) on six golden cases (`RunGoldenTests`). Young body, Steady, 5°: 171 steps a
+  minute (151–182 across spirits), duty 0.36, 0.10 s of flight a step with the feet 9–14 px clear, about 2.9 m/s at life size,
+  lean 5–7° (9–11° at 18°), arm swing 57°, elbows 76–100°, knees to 113°. Every body, spirit and slope: planted feet slide at
+  most 0.73 px, flight clearance at least 4.7 px, the loop seam 0 px. The walk's fingerprints are unchanged. `running` plays the
+  run; walking ↔ running eases over 0.7 s with the feet planted (leaving the run, the figure slows to a walk first); widgets and
+  Reduce Motion show a run still mid-flight. Toe bend at push-off 40° instead of 45° in the run (it removed one stray shoe pixel
+  at 11° and 18°).
+- **Sitting on the ground** (`586fe289`, `docs/research/2026-11-09-sit-ground.md`): new clips `sit_ground_down` (3.3 s, a hand
+  behind the hips), `sit_ground_idle` (10 s cyclic loop, knees up), `sit_ground_up` (3.3 s, the near hand pushing off),
+  `read_ground_idle` (1.3 s + a 12 s loop: the book up, head bowed, a page turned now and then). `resting` sits and rests;
+  `reading` sits and reads with the renderer's book at the far hand; switching between them stays seated
+  (`FigureActionStage.change(to:)`). The trigger table's long-seated head scratch plays on a seated figure; no standing pick plays
+  over a seat. No format addition (the hips are a ground-space target; the book and the page turn chest-space targets). App probe at
+  0°/5°/11°/18°: hips 74.40 px above the ground, foot slip 0.00 px. Lab: transitions audit 0.0, side view clean, 0 pops.
+- **Fold artefacts** (`4cad0c17`): a thigh, shin or arm folded far enough that a strip turns over is cut finer (4 px tiles reaching
+  at most 2 px), flipped strips drawn first, no seam overlap; the walk never folds that far, so it is byte for byte unchanged (41
+  exports compared) and the walking and standing digests stay. Run thigh holes 1–14 px a case → 0; the seated knee spike at the
+  deepest point of sitting down and standing up 12,663–23,937 hole px → 125–330, stray paint 17k–39k → 0.8k–3.8k; seated coat
+  specks 3,779–8,316 hole px → 0. `app-probe check` draws these cases and fails on the old code (the deepest seat folds may keep up
+  to 6 hole px and 40 speck px per part and pose, today's residue).
+- **Cost (Linux):** running 461 strips a frame, 0.45 ms; resting/reading about 400–450 strips, 0.9–1.2 ms (walking 187 strips,
+  about 0.25 ms). The phone round should measure these.
+- **Open for Roger:** the book is small and appears or disappears at the posture change; under the UI tests' pin (`-DVFigureAt 0`)
+  resting and reading stop at the stand frame (screenshots show the figure standing); a seat in the art would allow sitting on a
+  stone or bench later.
+- **Checks (Linux, by the lanes):** FigureRig and VitalsCore filter (428), `ci-tests.sh --small-stack` (427), `app-probe check`,
+  `app-typecheck/run-all.sh` status 0, the lab tests (with the new `test_run.js`), `motion.js audit`, `intake.py --check`,
+  `sync_clips.py --check`; `smooth --compare` 4 worse, the calm clips' known trade.
+- **Next:** the main line's Mac round on this branch (or after merging it into the work branch), then `main` and TestFlight.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
 
