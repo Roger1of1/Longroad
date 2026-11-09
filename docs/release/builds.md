@@ -21,3 +21,4 @@ and Beta builds `.2` (`project.yml`). All uploads so far are version 1.0.0.
 Not listed: `1.0.0 (1025.2)`, which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a
 shallow clone counts for that commit (a full clone, like the Mac's, counts about 1429), so the number that reached App Store
 Connect is uncertain; it is below the floor either way.
+| 1567.2 | Beta (`Longroad Beta`) | `7f087506` (`main`, Roger1of1/Longroad#5) | 9 November 2026 | Archived with `tools/testflight-upload.sh --archive-only` (no API key on the Mac), uploaded from the Organizer (TestFlight Internal Only); VALID, in beta testing for the internal groups `myself` and `team`, testers notified automatically |
