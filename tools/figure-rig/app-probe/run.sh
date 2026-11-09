@@ -37,6 +37,10 @@
 #                                                               # and clips, the poses inside the windows (seconds), for
 #                                                               # tools/watercolor-art/render_figure_alive.py
 #   tools/figure-rig/app-probe/run.sh measure-alive             # what those holds cost at 30 and 15 fps (strips, frame time)
+#   tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [FROM-TO ...]
+#                                                               # Release's figure through a posture script ("walking:3,reading:45"),
+#                                                               # or what Release played 4-9 November 2026 (--before), for
+#                                                               # tools/watercolor-art/render_figure_home.py
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
 #                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)
@@ -105,6 +109,9 @@ if [ "${1:-}" = check ]; then
         # And for the standing figure (since 4 November 2026): the change from the walk, the breath, the first pick (a nod).
         "$WORK/.build/release/Probe" export-alive "$WORK/seam-alive.json" 15 2.5-5 22.5-26 > /dev/null
         python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-alive.json"
+        # And the resting figure's picks (since 9 November 2026): a deep breath at 5 s, a yawn (the arms up) at 24 s.
+        "$WORK/.build/release/Probe" export-home "$WORK/seam-resting.json" resting:30 --fps 15 4.5-11 24-30 > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-resting.json"
         # No paint torn off a shoe at push-off (since 4 November 2026, docs/research/2026-11-04-shoe-specks.md): walk set C at
         # the four slope tiers, the young and the oldest body, at 30 fps and 240 Hz with Home's strips, and at 30 fps with the
         # widget bake's 1 px strips.

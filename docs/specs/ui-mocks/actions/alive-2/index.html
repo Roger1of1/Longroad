@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页小人动起来</title>
+<style>
+  :root {
+    --paper: #f6f0e4; --ink: #3c342c; --muted: #6f6458; --line: #d9cfbd; --card: #fbf7ef; --accent: #2f4a8a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #241e17; --ink: #e2d6c4; --muted: #b3a690; --line: #3f362b; --card: #2d261e; --accent: #9fb4e8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #241e17; --ink: #e2d6c4; --muted: #b3a690; --line: #3f362b; --card: #2d261e; --accent: #9fb4e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.6 -apple-system, "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .lead { color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 18px 0; }
+  video, img { display: block; width: 100%; height: auto; border-radius: 8px; margin: 10px 0 4px; background: #000; }
+  img { background: transparent; }
+  .note { color: var(--muted); font-size: 14px; }
+  ol, ul { padding-left: 22px; margin: 6px 0; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>首页小人动起来（第二轮）</h1>
+  <p class="lead">2026 年 11 月 9 日。所有视频都是 App 自己的代码算出来的动作（30 帧/秒，真实速度），画的都是画师的原画，没有生成的图。</p>
+
+  <section>
+    <h2>结论先说</h2>
+    <ul>
+      <li>你看到的“灰色、不动”：灰色是因为身体年龄还在校准，小人画成了铅笔稿（另一条线正在改成校准期也是彩色）；不动是因为那个时间你的姿势是“坐着读书”，以前读书就是一张画好的静止图。站着的时候也只有很轻的呼吸，第一个小动作要等一分钟左右。</li>
+      <li>现在：读书、站着、歇着都会呼吸，打开首页 2–6 秒内就做第一个小动作（左右张望、抬头看天、深呼吸、点头；歇着时还有打哈欠），之后每 6–18 秒一个。跑步暂时用走路代替。</li>
+      <li>“换重心”这个动作开始时上半身会突然跳一下（以前就有），先拿掉了。</li>
+      <li>小组件和“减少动态效果”下还是静止的。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>1. 灰色铅笔稿小人（没有数据时的画法）：之前 / 现在</h2>
+    <p>画面照你截图那一刻：深色外观、平地、刚出门（0%）、姿势是“坐着读书”。小人是灰色铅笔稿，这是还没有数据时的画法；你截图里是灰色，是因为身体年龄还在校准，另一条线正在把校准期的小人改成彩色。左边是 1567.2 的样子，右边是改完的样子。45 秒。</p>
+    <video src="sketch-reading-before-after.mp4" controls loop muted playsinline preload="metadata"></video>
+    <img src="sketch-reading-before-after-sheet.png" alt="每 3 秒一帧的对照图">
+    <p class="note">读书时不再画书：站着的时候远侧的手被近侧的手臂挡住，书看不到，做动作时书会乱晃。真正“坐着读书”要等画里有石头或长椅可以坐。</p>
+  </section>
+
+  <section>
+    <h2>2. 站着：之前 / 现在</h2>
+    <p>白天浅色外观，缓坡。左边之前：45 秒里只有很轻的呼吸。右边现在：第 4 秒左右张望，之后每隔一会儿一个小动作。</p>
+    <video src="standing-before-after.mp4" controls loop muted playsinline preload="metadata"></video>
+    <img src="standing-before-after-sheet.png" alt="每 3 秒一帧的对照图">
+  </section>
+
+  <section>
+    <h2>3. 近看：站着（读书一样） / 歇着</h2>
+    <p>放大看动作是否自然：左边站着（读书和站着是同一套），右边歇着（深呼吸、打哈欠等，频率稍低）。</p>
+    <video src="closeup-standing-resting.mp4" controls loop muted playsinline preload="metadata"></video>
+    <img src="closeup-standing-resting-sheet.png" alt="每 3 秒一帧的近景">
+  </section>
+
+  <section>
+    <h2>4. 歇着（晚上，深色外观）</h2>
+    <video src="resting-dark.mp4" controls loop muted playsinline preload="metadata"></video>
+  </section>
+
+  <section>
+    <h2>5. 跑步：之前 / 现在</h2>
+    <p>还没有跑步动作，暂时用走路代替（原地走，和平时走路一样）。真正的跑步需要做一个跑步动作，头巾需要画师画。</p>
+    <video src="running-before-after.mp4" controls loop muted playsinline preload="metadata"></video>
+  </section>
+
+  <section>
+    <h2>需要你看的</h2>
+    <ol>
+      <li>小动作的频率：现在每 6–15 秒一个（歇着 8–18 秒）。建议先这样；觉得太忙或太少，一句话就能调。</li>
+      <li>读书暂时不拿书、和站着一样：建议先这样，等画师画出能坐的地方再做“坐下看书”。</li>
+      <li>跑步暂时用走路：建议先这样。</li>
+    </ol>
+    <p class="note">做法：<code>tools/figure-rig/app-probe/run.sh export-home</code> 导出姿势，<code>tools/watercolor-art/render_figure_home.py</code> 画成视频；命令见同目录的 README.md。</p>
+  </section>
+</main>
+</body>
+</html>

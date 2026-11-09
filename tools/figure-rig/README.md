@@ -175,10 +175,11 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
 
 `SceneRendering`'s `RigPoseSource` (the app's `FigurePoseSources.current`) drives the rig; `WatercolorFigure` draws its poses.
 
-- **Mapping:** walking only. κ and σ from `BodyShape`, head pitch, foot lift and cadence from `Spirit` (the lab's `BODY` and
-  `SPIRIT` rows are the spec's tables), the slope from the layout, walk set C; values clamped, non-finite ones to the level
-  body's or Steady's. Standing, running, reading and resting draw the PSD's drawn pose (`RestPoseProvider`), the reading book
-  included.
+- **Mapping:** the postures the manifest walks (walking; running too since 9 November 2026). κ and σ from `BodyShape`, head
+  pitch, foot lift and cadence from `Spirit` (the lab's `BODY` and `SPIRIT` rows are the spec's tables), the slope from the
+  layout, walk set C; values clamped, non-finite ones to the level body's or Steady's. The other postures play what the postures
+  manifest says (since 9 November 2026 standing, reading and resting breathe, each with its trigger table; a posture the manifest
+  draws gets the PSD's drawn pose, `RestPoseProvider`, the reading book included).
 - **The stretch at a focus session's end** (Roger, 30 October 2026: "a stretch when a focus session ends, then the figure
   walks on"; D-UI-16). The signal is the session's end time, `SceneRenderContext.focusEnd` → `FigurePoseRequest.focusEnd`,
   a stored moment that is the same for every view. Home passes `FocusSessionState.end` (`SceneScreenModel.session?.end`,

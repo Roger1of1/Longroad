@@ -78,7 +78,7 @@ def tint(alpha: Image.Image, rgba) -> Image.Image:
     return layer
 
 
-def backdrop(dark: bool, u: float, u_projected: float):
+def backdrop(dark: bool, u: float, u_projected: float | None):
     """Home's picture without the figure, at @3x: the image, the ground point at u (points) and the figure's height (points)."""
     W, H = FRAME_PT[0] * K, FRAME_PT[1] * K
     # PlaceholderLayout inside the insets.
@@ -114,20 +114,22 @@ def backdrop(dark: bool, u: float, u_projected: float):
     draw.line([(x * K, y * K) for x, y in line], fill=PENCIL[dark] + (round(255 * PENCIL_OPACITY),),
               width=round(PENCIL_WIDTH * K), joint="curve")
     up = (-math.sin(math.radians(SLOPE_DEG)), -math.cos(math.radians(SLOPE_DEG)))
-    a, b = point(u), point(u_projected)
+    a, b = point(u), point(u_projected if u_projected is not None else u)
     a = (a[0] + up[0] * PROJECTION["lift"], a[1] + up[1] * PROJECTION["lift"])
     b = (b[0] + up[0] * PROJECTION["lift"], b[1] + up[1] * PROJECTION["lift"])
     length = math.hypot(b[0] - a[0], b[1] - a[1])
-    ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
-    ochre = OCHRE[dark] + (round(255 * PROJECTION["opacity"]),)
-    s = 0.0
-    while s < length:
-        e = min(s + PROJECTION["dash"][0], length)
-        draw.line([((a[0] + ux * s) * K, (a[1] + uy * s) * K), ((a[0] + ux * e) * K, (a[1] + uy * e) * K)], fill=ochre,
-                  width=round(PROJECTION["width"] * K))
-        s += sum(PROJECTION["dash"])
-    r = PROJECTION["end"] * K
-    draw.ellipse((b[0] * K - r, b[1] * K - r, b[0] * K + r, b[1] * K + r), fill=ochre)
+    # No projection (`u_projected` None, the scene's `projectedPosition` nil, or one at u): nothing drawn for it.
+    if length > 1e-9:
+        ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        ochre = OCHRE[dark] + (round(255 * PROJECTION["opacity"]),)
+        s = 0.0
+        while s < length:
+            e = min(s + PROJECTION["dash"][0], length)
+            draw.line([((a[0] + ux * s) * K, (a[1] + uy * s) * K), ((a[0] + ux * e) * K, (a[1] + uy * e) * K)], fill=ochre,
+                      width=round(PROJECTION["width"] * K))
+            s += sum(PROJECTION["dash"])
+        r = PROJECTION["end"] * K
+        draw.ellipse((b[0] * K - r, b[1] * K - r, b[0] * K + r, b[1] * K + r), fill=ochre)
     pic.alpha_composite(lines)
     return pic, point(u), box * FIGURE_SHARE
 

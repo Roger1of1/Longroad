@@ -36,6 +36,8 @@ POSTURES_FORMAT = 'longroad-postures'
 CLIP_VERSION_MAX = 5
 # The scene's postures (SceneEngine's Posture) and what each may play (FigurePostures).
 POSTURE_NAMES = ('walking', 'standing', 'running', 'reading', 'resting')
+# The postures that may play the walk (FigurePostures.walkingPostures): running walks until a run cycle exists.
+WALKING_POSTURES = ('walking', 'running')
 DRAWABLE_ART = 'first_psd'
 
 
@@ -76,8 +78,8 @@ def posture_problems(manifest, clips):
             plays = plan.get('plays') if isinstance(plan, dict) else None
             if plays == 'walk':
                 known(plan, ('plays', 'note'), where)
-                if name != 'walking':
-                    problems.append('%s: only walking plays the walk' % where)
+                if name not in WALKING_POSTURES:
+                    problems.append('%s: only walking and running play the walk' % where)
             elif plays == 'drawn':
                 known(plan, ('plays', 'note'), where)
             elif plays == 'clips':

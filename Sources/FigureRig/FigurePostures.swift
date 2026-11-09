@@ -23,6 +23,9 @@ public struct FigurePostures: Sendable, Equatable {
     public static let drawableArt = "first_psd"
     /// The scene's postures (SceneEngine's `Posture`).
     public static let postureNames: Set<String> = ["walking", "standing", "running", "reading", "resting"]
+    /// The postures that may play the walk: walking, and running, which walks until a run cycle exists (Roger, 9 November 2026:
+    /// Home's figure moves in every posture; the placeholder renderer strides for both too).
+    public static let walkingPostures: Set<String> = ["walking", "running"]
 
     /// The clips a posture plays (`plays: "clips"`).
     public struct Clips: Sendable, Hashable {
@@ -50,7 +53,8 @@ public struct FigurePostures: Sendable, Equatable {
 
     /// What a posture plays.
     public enum Plan: Sendable, Hashable {
-        /// The procedural walk (`FigureRig`), with the stretch at a focus session's end.
+        /// The procedural walk (`FigureRig`), with the stretch at a focus session's end: walking, and running until a run cycle
+        /// exists (`walkingPostures`).
         case walk
         /// The illustrator's drawn pose (SceneRendering's `RestPoseProvider`).
         case drawn
@@ -175,7 +179,7 @@ public struct FigurePostures: Sendable, Equatable {
                 switch p["plays"]?.string {
                 case "walk":
                     known(p, ["plays", "note"], where_)
-                    if name != "walking" { problems.append("\(where_): only walking plays the walk") }
+                    if !Self.walkingPostures.contains(name) { problems.append("\(where_): only walking and running play the walk") }
                     postures[name] = .walk
                 case "drawn":
                     known(p, ["plays", "note"], where_)

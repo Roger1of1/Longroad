@@ -199,19 +199,30 @@ struct ActionStageTests {
         let picks = table.idle.map(\.clip)
         #expect(started.count >= 3, "\(started)")
         #expect(started.allSatisfy { picks.contains($0.1) }, "\(started)")
-        if let first = started.first { #expect(first.0 >= table.idleWait.lowerBound && first.0 <= table.idleWait.upperBound + 0.1, "\(first)") }
+        let firstWait = table.firstWait ?? table.idleWait
+        if let first = started.first { #expect(first.0 >= firstWait.lowerBound && first.0 <= firstWait.upperBound + 0.1, "\(first)") }
         var cued = FigureActionStage(program: .triggers(table), time: Self.t0)
         cued.cue(.focusEnded)
         cued.advance(to: Self.t0 + 0.2)
         #expect(Self.tops(cued) == ["stretch"], "the cue's clip: \(Self.tops(cued))")
     }
 
-    @Test("the recommended table names bundled clips that keep the feet where they are")
+    @Test("the product's tables name bundled clips that keep the feet where they are; none picks the breath, which shows nothing")
     func recommendedClips() {
         let table = FigureActionTriggers.recommended
-        #expect(table.missingClips(in: .bundled).isEmpty)
-        #expect(table.clips == ["idle_breathe", "look_around", "nod", "shift_weight", "stretch", "scratch_head"])
-        for name in table.idle.map(\.clip) {
+        #expect(table.missingClips(in: .bundled).isEmpty && FigureActionTriggers.resting.missingClips(in: .bundled).isEmpty)
+        #expect(table.clips == ["look_around", "look_up_sky", "deep_breath", "nod", "stretch", "scratch_head"])
+        #expect(FigureActionTriggers.resting.clips == ["deep_breath", "look_up_sky", "look_around", "yawn", "stretch"])
+        let product = FigurePostureTriggers.recommended
+        #expect(product.table(for: "standing") == table && product.table(for: "reading") == table, "reading shares standing's stage")
+        #expect(product.table(for: "resting") == .resting && product.table(for: "walking") == nil && product.table(for: "running") == nil)
+        #expect(product.longSeatedSeconds == 25 * 60)
+        for t in [table, FigureActionTriggers.resting] {
+            // Not the breath, which shows nothing; not shift_weight, which pops the upper body when it starts over the breath.
+            #expect(!t.idle.contains { $0.clip == "idle_breathe" || $0.clip == "shift_weight" })
+            #expect(t.firstWait.map { $0.upperBound <= 6 } == true && t.idleWait.upperBound <= 24, "a glance sees a pick")
+        }
+        for name in Set(table.idle.map(\.clip) + FigureActionTriggers.resting.idle.map(\.clip)).sorted() {
             var stage = FigureActionStage(program: .clip(name), time: Self.t0)
             let clip = FigureClipLibrary.bundled[name]!
             Self.run(&stage, seconds: clip.duration + (clip.loop.map { $0.end - $0.start } ?? 0) + 1)
@@ -270,9 +281,12 @@ struct ActionStageTests {
             if s.engine.playing.map(\.clip) == ["idle_breathe"] { breathingAlone.append(t) }
             last = tops
         }
-        #expect(picks.count >= 4, "\(picks)")
-        #expect(picks.allSatisfy { ["look_around", "nod", "shift_weight"].contains($0.clip) }, "\(picks)")
-        if let first = picks.first { #expect(first.start >= table.idleWait.lowerBound, "the first pick after a whole wait: \(first)") }
+        #expect(picks.count >= 10, "\(picks)")
+        #expect(picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "\(picks)")
+        let firstWait = table.firstWait ?? table.idleWait
+        if let first = picks.first {
+            #expect(first.start >= firstWait.lowerBound && first.start <= firstWait.upperBound + 1, "the first pick after a first wait: \(first)")
+        }
         for (a, b) in zip(picks, picks.dropFirst()) {
             #expect(b.start - a.start >= table.idleWait.lowerBound, "a whole wait of breathing between picks: \(a) \(b)")
             #expect(breathingAlone.contains { $0 > a.start && $0 < b.start }, "the breath alone again between \(a) and \(b)")
@@ -357,6 +371,63 @@ struct ActionStageTests {
         var back: Double?
         Self.play(&away, seconds: 15) { t, s in if back == nil && Self.tops(s).contains("look_around") { back = t } }
         #expect(back.map { $0 >= 58 + 10 } == true, "a whole wait from the return: \(String(describing: back))")
+    }
+
+    @Test("every product pick starts and ends over the breath without a pop: the face and the hands move at most 20 PSD px a frame")
+    func picksOverTheBreath() {
+        func centre(_ pose: FigurePose, _ part: FigurePart) -> (x: Double, y: Double) {
+            let strip = pose.parts.first { $0.part == part }!.strips[0]
+            return strip.transform.apply(x: strip.source.x + strip.source.width / 2, y: strip.source.y + strip.source.height / 2)
+        }
+        let picks = Set(FigureActionTriggers.recommended.idle.map(\.clip) + FigureActionTriggers.resting.idle.map(\.clip)).sorted()
+        for name in picks {
+            let table = FigureActionTriggers(idleWait: 3...3, idle: [.init(name)])
+            var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+            var last: FigurePose?
+            var largest = 0.0
+            Self.play(&stage, seconds: 3.5 + FigureClipLibrary.bundled[name]!.duration + 1) { _, s in
+                let pose = s.pose()
+                if let last {
+                    for part in [FigurePart.face, .handNear] {
+                        let a = centre(last, part), b = centre(pose, part)
+                        largest = max(largest, hypot(b.x - a.x, b.y - a.y))
+                    }
+                }
+                last = pose
+            }
+            // The breath moves them under 2 px a frame; a nod's dip or a yawn's hand about 13–17 px. shift_weight, not a pick, pops
+            // the face about 57 px 0.27 s in (the additive clip over the held override).
+            #expect(largest <= 20, "\(name): \(largest) px in one frame")
+        }
+    }
+
+    @Test("a first wait: soon after the stage starts and soon after the figure was away, an idle wait between picks, none after a cue")
+    func firstWait() {
+        let table = FigureActionTriggers(idleWait: 10...12, firstWait: 2...3, idle: [.init("nod")], cues: [.focusEnded: "stretch"])
+        func starts(_ stage: inout FigureActionStage, seconds: Double) -> [Double] {
+            var out: [Double] = [], last: [String] = []
+            Self.play(&stage, seconds: seconds) { t, s in
+                let tops = Self.tops(s)
+                if tops.contains("nod") && !last.contains("nod") { out.append(t) }
+                last = tops
+            }
+            return out
+        }
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        let early = starts(&stage, seconds: 30)
+        #expect(early.first.map { $0 >= 2 && $0 <= 3.1 } == true, "the first pick after a first wait: \(early)")
+        for (a, b) in zip(early, early.dropFirst()) { #expect(b - a >= 10, "an idle wait between picks: \(early)") }
+        // Away for a minute (no frames, the gap skipped): a first wait from the return.
+        stage.advance(to: stage.time + 60)
+        let since = stage.time - stage.startTime
+        let back = starts(&stage, seconds: 6)
+        #expect(back.first.map { $0 - since >= 2 && $0 - since <= 3.1 } == true, "soon after the return: \(back) (back at \(since))")
+        // A cue's clip counts as the first action: the next pick waits an idle wait.
+        var cued = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        cued.cue(.focusEnded)
+        let afterCue = starts(&cued, seconds: 20)
+        let stretch = FigureClipLibrary.bundled["stretch"]!.duration
+        #expect(afterCue.first.map { $0 >= stretch + 10 } == true, "an idle wait after the cue's stretch: \(afterCue)")
     }
 
     @Test("leaving a posture with the table: a pick still playing is cut, nothing more is picked or cued, the figure soon stands")

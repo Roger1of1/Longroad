@@ -253,6 +253,51 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Home's figure visibly alive in every posture (9 November 2026; Roger on TestFlight 1567.2, iPhone 17 Pro, Reduce Motion off:
+  "现在首页还是没在动，你尝试让它动起来我看看", the figure "灰色完全不动", "笔记展开的时候，它也可以继续动"; SceneRendering 3.10.0;
+  the figure-animation handoff, "The figure visibly alive").** Not pushed; it needs Roger's eyes, the Mac round and a phone.
+  - **Why it looked still.** His Home at 8:58 that morning was the reading posture (sedentary 10 minutes or more, before bedtime
+    − 30 min: `PostureMapper`, `BasePostureSchedule`), which the manifest drew as the PSD's still stride with a book, its frame
+    held by the clock. It was gray because his body age was still calibrating: `SceneComposer` sets `.figureSketch` with
+    `.lockedBody`, and the sketch is drawn colourless, its lower half faded, at 0.55. Neither is a data fault. Standing (an
+    unknown state, or under 10 minutes seated) only breathed: about 2 pt of head and 3 pt of hand travel in 10 s. A fresh stage
+    (every cold launch, seed 1) showed its first visible pick at 63 s, because a quarter of the picks were the breath itself, and a
+    return from the background waited a whole 20–40 s. Resting had no picks, and running was the still stride. Low Power Mode
+    (15 fps), the sheets, Notes scrolling the figure away and the DEBUG pins behave as designed. Typical Apple Watch day: morning
+    and afternoon at a desk read; under 10 minutes seated, or with the watch's heart rate older than 15 minutes, standing;
+    walking breaks walk; a workout runs, then rests while E(t) > 0.1; the 20:00 entry changes only the subtitle; from habitual
+    bedtime − 30 min, rest. The sky follows the phone's appearance (dark mode: the navy sky with the sun), not the time of day.
+  - **What moves now** (`FigurePostureTriggers.recommended`, FigureRig; `FigurePoseSources.triggers`): standing and reading share one
+    stage and table. Their first pick comes 2–5 s after the stage starts or the figure comes back into sight (`firstWait`,
+    `FigureIdleSchedule.isFresh`; the stage's catch-up re-arms from the return), then one every 6–15 s: `look_around` (weight 2),
+    `look_up_sky`, `deep_breath` or `nod`, each moving the head or hands 5–17 pt. Resting has its own table: 3–6 s, then 8–18 s,
+    `deep_breath` (weight 2), `look_up_sky`, `look_around`, `yawn`. Running walks (`FigurePostures.walkingPostures`). Reading draws
+    no book (`WatercolorFigureStyle`: the book belongs to the drawn pose). Stills: reading's is the stand, running's the walk's
+    contact pose. With the fixed seed a fresh Home looks around at 4.0 s, nods at 19.3 s and looks around again at 35.3 s
+    (resting: a deep breath at 5.0 s, a yawn at 24.3 s).
+  - **Found and left out:** `shift_weight` started over the held breath pops the upper body about 57 PSD px (5 pt) in one frame,
+    0.27 s in, on the code before this change too (a quarter of the old picks were a shift of weight or the breath). It is out of
+    both tables, and `ActionStageTests.picksOverTheBreath` keeps every product pick under 20 PSD px a frame. Fixing the additive
+    clip over a held override is the player's work.
+  - **Notes:** the pause rule already keeps the figure moving whenever any of its canvas is in the scroll view's viewport. Opening
+    Notes scrolls the verdict's card to the top (mock D), which puts the whole figure above the screen (the `home-more`
+    screenshot), so there is nothing to see move. Scrolled back with Notes open, it moves at once and picks within 2–5 s. Keeping
+    the figure in view while Notes is open is a layout choice for the Notes lane and Roger. HomePage.swift is unchanged.
+  - **Versions and fixtures:** SceneRendering 3.9.0 → 3.10.0 (CHANGELOG, "Changed outputs"). `release-poses`: reading and running
+    now equal standing's and walking's, and two new cases pin Home opened standing or resting for 20 s; the rest is unchanged. The
+    hold replays (SceneAnimationHoldTests, `app-probe check`) run with reading drawn (`drawnReading`), and Release's own replay
+    leaves no frame out. No clip, FigureRig golden or walk fingerprint changed. `intake.py --check`: the manifest (reading clips,
+    running walk) regenerates as committed. Cost: no bundled posture holds its frame any more, so Home draws at 30 fps (15 under
+    Low Power Mode) while the figure is in sight, as a walking Home did.
+  - **Media:** `docs/specs/ui-mocks/actions/alive-2/` (`index.html`, MP4s at 30 fps). the gray sketch figure (as Home draws it with no data yet;
+    another lane draws a calibrating figure in colour) in the picture of Roger's screenshot (dark, flat, u = 0, reading), before
+    and after, standing before and after, a close-up of standing and resting, resting in the dark, running
+    before and after. Made with `app-probe/run.sh export-home [--before]` and `tools/watercolor-art/render_figure_home.py`.
+  - **Checks (Linux):** `tools/figure-rig/ci-tests.sh --small-stack` 421 tests passed (two new: `picksOverTheBreath`, `firstWait`); `tools/linux-check/run.sh` 2,859 tests in 423 suites, exit 0; `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and SIL, SceneRendering and SceneRenderingTests 0 errors and 0 warnings; only the 6 known Linux-only UITests errors); `app-probe/run.sh check` all passed (`release-poses` 16 cases, the hold replays, the seams and specks, now also of the resting picks); `intake.py --check` clean.
+  - **Needs the Mac or a phone:** SceneRenderingTests (the updated posture, hold, Metal and style tests; type-checked here), the
+    UI tests' screenshots (reading now pinned at the stand), and on a phone how the picks read at Home's size and what 30 fps on a
+    reading Home costs (`tools/figure-rig/measure-device.sh`). Open for Roger: the picks' frequency (one constant each), reading
+    standing without a book until the art has a seat, and running walking until a run cycle exists.
 - **Insights follows the engine's labels: the engines review's E1 (9 November 2026; approved by Roger that day, the answers
   below; Insights 1.3.0 → 1.4.0; on this branch from `4e58ff32`).** Insights rebuilt the engine's windows (the SWC band, the
   lagged typical ranges, the skin trend, a report's week of valid nights) from rows labelled with each night's own-day labels
