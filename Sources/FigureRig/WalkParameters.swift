@@ -13,7 +13,8 @@ import Foundation
 ///   11, 18°).
 ///
 /// The defaults are the normal walk of `walk-variants.json`: young body, Steady, 5°, with the gait `defaultGait` (set C,
-/// Roger's choice). Walking only: the old body's cane, running, reading and resting are other postures for later.
+/// Roger's choice). The run (9 November 2026) is a gait too, `WalkGait.run`: the scene's running posture plays it (SceneRendering's
+/// `RigPoseSource`). The old body's cane, reading and resting are other postures.
 public struct WalkParameters: Sendable, Equatable, Codable {
     /// The gait the defaults use: C, Roger's choice for the normal walk (28 October 2026). Changing it is this one line.
     public static let defaultGait = WalkGait.c
@@ -101,10 +102,17 @@ public struct WalkParameters: Sendable, Equatable, Codable {
         cadenceScale = row.cad
     }
 
-    /// One cycle (s): `loopSeconds`, or the gait's cycle over the cadence (both held in range, as `walkable` holds them).
-    public var cycleDuration: Double {
+    /// One cycle (s): `loopSeconds`, or the gait's cycle over the cadence (both held in range, as `walkable` holds them; a run
+    /// takes `cadenceGain` of the cadence's change).
+    public var cycleDuration: Double { cycle(of: gait.walkable) }
+
+    /// One cycle (s) of `gait` at this cadence (the lab's `gaitCfg` T): `loopSeconds`, or the gait's cycle over the cadence, of
+    /// which a gait with a `cadenceGain` other than 1 takes that share of the change.
+    func cycle(of gait: WalkGait) -> Double {
         if let loop = loopSeconds, loop > 0 { return loop }
-        return gait.walkable.cycle / (cadenceScale.isFinite ? max(cadenceScale, 0.05) : 1)
+        let cadence = cadenceScale.isFinite ? max(cadenceScale, 0.05) : 1
+        if gait.cadenceGain == 1 { return gait.cycle / cadence }
+        return gait.cycle / max(1 + gait.cadenceGain * (cadence - 1), 0.05)
     }
 
     /// The parameters as the walk reads them: the gait's divisors in range (`WalkGait.walkable`) and a cadence that is a
@@ -116,9 +124,11 @@ public struct WalkParameters: Sendable, Equatable, Codable {
         return p
     }
 
-    /// How far the hip travels in one cycle, PSD px along the horizontal (two steps).
+    /// How far the hip travels in one cycle, PSD px along the horizontal (two steps; a run's shortened on a slope by `strideSlope`).
     public var distancePerCycle: Double {
-        2 * gait.stepLen * gait.stride * strideScale * cos(slopeDegrees * RigMath.degree) * RigSkeleton.unit
+        let level = 2 * gait.stepLen * gait.stride * strideScale * cos(slopeDegrees * RigMath.degree)
+        guard gait.strideSlope != 0 else { return level * RigSkeleton.unit }
+        return level * (1 - gait.strideSlope * abs(tan(slopeDegrees * RigMath.degree))) * RigSkeleton.unit
     }
 
     // MARK: - Codable, with the lab's names
@@ -210,6 +220,17 @@ public struct WalkGait: Sendable, Equatable, Codable {
     /// Elbow bend at the back of the swing, and its growth (× 2) towards the front, degrees.
     public var elbow: Double
     public var elbowSwing: Double
+    /// The run's keys (9 November 2026; the lab's README, "The run"). Each default is the walk's, and a walk set leaves the walk's
+    /// arithmetic exactly as it was: where the swing's lift peaks (0.5, the walk's bump); the share of the spirit's cadence change
+    /// the gait takes (1); forward lean per degree of slope (0.3); how much the step shortens per unit tangent of the slope, uphill
+    /// and down (0); degrees the arm swing's centre moves forward (0); and how far (lab units) a foot in the air stops holding the
+    /// hip down for most of its swing, so the hip rises through a flight (0).
+    public var liftPeak: Double = 0.5
+    public var cadenceGain: Double = 1
+    public var leanSlope: Double = 0.3
+    public var strideSlope: Double = 0
+    public var armOffset: Double = 0
+    public var airReach: Double = 0
 
     /// A: the lab as it was (version 5, reviewed by Roger on 24 October 2026).
     public static let a = WalkGait(
@@ -226,22 +247,48 @@ public struct WalkGait: Sendable, Equatable, Codable {
         cycle: 1.08, stepLen: 0.62, stride: 2.47, beta: 0.6, bias: -0.321, biasSlope: 1.95, lift: 0.26, liftBase: 0.03,
         rollIn: 0.14, heelRise: 0.545, strike: 20, push: -60, bobAmp: 0.048, bobPhase: 0.132, hipReach: 0.99, footReach: 0.996,
         hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 2, leanSway: 0.8, armAmp: 26, elbow: 14, elbowSwing: 8)
+    /// The run (9 November 2026; `walk-variants.json` `runs.run`, the lab's README "The run"): a jog of 171 steps a minute at Steady,
+    /// a third of the cycle on each foot (a flight every step), the heel kicked up early in the swing, a forward lean that grows
+    /// uphill, a step that shortens on slopes, bent elbows and a wider arm swing. The scene's running posture plays it.
+    public static let run = WalkGait(
+        cycle: 0.70, stepLen: 1.10, stride: 1.9, beta: 0.33, bias: -0.38, biasSlope: 0.6, lift: 0.55, liftBase: 0.05,
+        rollIn: 0.12, heelRise: 0.42, strike: 8, push: -45, bobAmp: 0.07, bobPhase: 0.175, hipReach: 0.92, footReach: 0.98,
+        hipSoft: 0.04, hipTrack: true, ikSoft: 0.98, lean: 8, leanSway: 1.2, armAmp: 34, elbow: 78, elbowSwing: 10,
+        liftPeak: 0.4, cadenceGain: 0.6, leanSlope: 0.5, strideSlope: 0.6, armOffset: -6, airReach: 0.08)
 
-    /// The preset of a set's letter ("A", "B", "C"), as the lab's `walk` state names it.
+    /// The preset of a set's letter ("A", "B", "C"), as the lab's `walk` state names it, or "run".
     public static func preset(named name: String) -> WalkGait? {
         switch name.uppercased() {
         case "A": .a
         case "B": .b
         case "C": .c
+        case "RUN": .run
         default: nil
         }
+    }
+
+    /// The two gaits mixed key by key, `w` of the way from `a` to `b` (the lab's `gaitMix`: `x + (y - x) w`; the flag is `b`'s from
+    /// halfway): a change of gait under way.
+    static func mixed(_ a: WalkGait, _ b: WalkGait, _ w: Double) -> WalkGait {
+        func m(_ x: Double, _ y: Double) -> Double { x + (y - x) * w }
+        return WalkGait(
+            cycle: m(a.cycle, b.cycle), stepLen: m(a.stepLen, b.stepLen), stride: m(a.stride, b.stride), beta: m(a.beta, b.beta),
+            bias: m(a.bias, b.bias), biasSlope: m(a.biasSlope, b.biasSlope), lift: m(a.lift, b.lift), liftBase: m(a.liftBase, b.liftBase),
+            rollIn: m(a.rollIn, b.rollIn), heelRise: m(a.heelRise, b.heelRise), strike: m(a.strike, b.strike), push: m(a.push, b.push),
+            bobAmp: m(a.bobAmp, b.bobAmp), bobPhase: m(a.bobPhase, b.bobPhase), hipReach: m(a.hipReach, b.hipReach),
+            footReach: m(a.footReach, b.footReach), hipSoft: m(a.hipSoft, b.hipSoft), hipTrack: w < 0.5 ? a.hipTrack : b.hipTrack,
+            ikSoft: m(a.ikSoft, b.ikSoft), lean: m(a.lean, b.lean), leanSway: m(a.leanSway, b.leanSway), armAmp: m(a.armAmp, b.armAmp),
+            elbow: m(a.elbow, b.elbow), elbowSwing: m(a.elbowSwing, b.elbowSwing), liftPeak: m(a.liftPeak, b.liftPeak),
+            cadenceGain: m(a.cadenceGain, b.cadenceGain), leanSlope: m(a.leanSlope, b.leanSlope), strideSlope: m(a.strideSlope, b.strideSlope),
+            armOffset: m(a.armOffset, b.armOffset), airReach: m(a.airReach, b.airReach))
     }
 
     public init(
         cycle: Double, stepLen: Double, stride: Double, beta: Double, bias: Double, biasSlope: Double, lift: Double,
         liftBase: Double, rollIn: Double, heelRise: Double, strike: Double, push: Double, bobAmp: Double, bobPhase: Double,
         hipReach: Double, footReach: Double, hipSoft: Double, hipTrack: Bool, ikSoft: Double, lean: Double, leanSway: Double,
-        armAmp: Double, elbow: Double, elbowSwing: Double
+        armAmp: Double, elbow: Double, elbowSwing: Double, liftPeak: Double = 0.5, cadenceGain: Double = 1, leanSlope: Double = 0.3,
+        strideSlope: Double = 0, armOffset: Double = 0, airReach: Double = 0
     ) {
         self.cycle = cycle
         self.stepLen = stepLen
@@ -267,11 +314,18 @@ public struct WalkGait: Sendable, Equatable, Codable {
         self.armAmp = armAmp
         self.elbow = elbow
         self.elbowSwing = elbowSwing
+        self.liftPeak = liftPeak
+        self.cadenceGain = cadenceGain
+        self.leanSlope = leanSlope
+        self.strideSlope = strideSlope
+        self.armOffset = armOffset
+        self.airReach = airReach
     }
 
     private enum CodingKeys: String, CodingKey {
         case cycle, stepLen, stride, beta, bias, biasSlope, lift, liftBase, rollIn, heelRise, strike, push
         case bobAmp, bobPhase, hipReach, footReach, hipSoft, hipTrack, ikSoft, lean, leanSway, armAmp, elbow, elbowSwing
+        case liftPeak, cadenceGain, leanSlope, strideSlope, armOffset, airReach
     }
 
     public init(from decoder: Decoder) throws {
@@ -279,11 +333,11 @@ public struct WalkGait: Sendable, Equatable, Codable {
     }
 
     /// Whether every value the walk divides by is in its range: `cycle`, `hipSoft` and `rollIn` above 0, `beta` (the stance's
-    /// share) above 0 and below 1, `ikSoft` below 1. A set outside it would put a zero under a division (a NaN pose, which
-    /// draws nothing) or turn the walk inside out.
+    /// share) and `liftPeak` above 0 and below 1, `ikSoft` below 1. A set outside it would put a zero under a division (a NaN
+    /// pose, which draws nothing) or turn the walk inside out.
     public var isWalkable: Bool {
         Self.inRange(.cycle, cycle) && Self.inRange(.hipSoft, hipSoft) && Self.inRange(.rollIn, rollIn) && Self.inRange(.beta, beta)
-            && Self.inRange(.ikSoft, ikSoft)
+            && Self.inRange(.ikSoft, ikSoft) && Self.inRange(.liftPeak, liftPeak)
     }
 
     /// The gait as the walk reads it: each value the walk divides by that is out of its range (`isWalkable`) replaced by the
@@ -297,17 +351,18 @@ public struct WalkGait: Sendable, Equatable, Codable {
         if !Self.inRange(.rollIn, rollIn) { gait.rollIn = fallback.rollIn }
         if !Self.inRange(.beta, beta) { gait.beta = fallback.beta }
         if !Self.inRange(.ikSoft, ikSoft) { gait.ikSoft = fallback.ikSoft }
+        if !Self.inRange(.liftPeak, liftPeak) { gait.liftPeak = fallback.liftPeak }
         return gait
     }
 
     /// The values the walk divides by, by key.
     private var divisors: [(key: CodingKeys, value: Double)] {
-        [(.cycle, cycle), (.hipSoft, hipSoft), (.rollIn, rollIn), (.beta, beta), (.ikSoft, ikSoft)]
+        [(.cycle, cycle), (.hipSoft, hipSoft), (.rollIn, rollIn), (.beta, beta), (.ikSoft, ikSoft), (.liftPeak, liftPeak)]
     }
 
     private static func inRange(_ key: CodingKeys, _ value: Double) -> Bool {
         switch key {
-        case .beta: value > 0 && value < 1
+        case .beta, .liftPeak: value > 0 && value < 1
         case .ikSoft: value < 1 && value.isFinite
         default: value > 0 && value.isFinite
         }
@@ -328,7 +383,10 @@ public struct WalkGait: Sendable, Equatable, Codable {
             hipReach: try number(.hipReach, d.hipReach), footReach: try number(.footReach, d.footReach),
             hipSoft: try number(.hipSoft, d.hipSoft), hipTrack: try c.decodeIfPresent(Bool.self, forKey: .hipTrack) ?? d.hipTrack,
             ikSoft: try number(.ikSoft, d.ikSoft), lean: try number(.lean, d.lean), leanSway: try number(.leanSway, d.leanSway),
-            armAmp: try number(.armAmp, d.armAmp), elbow: try number(.elbow, d.elbow), elbowSwing: try number(.elbowSwing, d.elbowSwing)
+            armAmp: try number(.armAmp, d.armAmp), elbow: try number(.elbow, d.elbow), elbowSwing: try number(.elbowSwing, d.elbowSwing),
+            liftPeak: try number(.liftPeak, d.liftPeak), cadenceGain: try number(.cadenceGain, d.cadenceGain),
+            leanSlope: try number(.leanSlope, d.leanSlope), strideSlope: try number(.strideSlope, d.strideSlope),
+            armOffset: try number(.armOffset, d.armOffset), airReach: try number(.airReach, d.airReach)
         )
         for (key, value) in divisors where !Self.inRange(key, value) {
             throw DecodingError.dataCorruptedError(

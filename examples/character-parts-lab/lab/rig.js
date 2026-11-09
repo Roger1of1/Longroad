@@ -13,7 +13,8 @@
 //   const F = player.update(1 / 30);      // F.J: the final joints; F.swaps: part swaps; F.events
 //   player.rig.pose(F.J);                 // skin as above
 //
-// The walking pose reads one parameter set, WALKS.variants[state.walk] (README, "Walk variants"); running keeps its own values.
+// The walking pose reads one parameter set, WALKS.variants[state.walk] (README, "Walk variants"); running reads WALKS.runs[state.run]
+// (README, "The run"), and a change between them eases one into the other with the feet planted.
 // Code comments name the lab version that introduced a change ("Round 2" = version 2; version 1 was the first build).
 'use strict';
 // The skeleton's bones as clips name them (clips/FORMAT.md): 0 = the near side (towards the viewer), 1 = the far side
@@ -164,7 +165,7 @@ const VARIANTS = WALKS.variants;
 // front when standing (0 near, 1 far; the player stops on either foot); hairMesh (init only): the hair bends with J.hairRot.
 // Rig v2: parts (init only): 'v1' draws the first PSD's 20 parts, 'v2' the step 2 slots (RIG_SLOTS) from ART.images, real art or
 // stand-ins; the default is v1 while the art has the v1 torso. capGain: the share of the upper arm's turn the shoulder cap follows.
-const state = Object.assign({ loopT: null, bake: false, flex: 0.8, arms: 'v2', walk: 'A', posture: 'walking', body: 2, spirit: 1, slope: 1, speed: 1, secondary: true, joints: false, skin: 'mesh', view: 'anim', breath: true, standFront: 0, hairMesh: false, parts: null, capGain: 0.5 }, init || {});
+const state = Object.assign({ loopT: null, bake: false, flex: 0.8, arms: 'v2', walk: 'A', run: WALKS.chosenRun || 'run', posture: 'walking', body: 2, spirit: 1, slope: 1, speed: 1, secondary: true, joints: false, skin: 'mesh', view: 'anim', breath: true, standFront: 0, hairMesh: false, parts: null, capGain: 0.5 }, init || {});
 const PART_SET = state.parts || (ART.parts && ART.parts.torso ? 'v1' : 'v2');
 
 // ---------- Helpers ----------
@@ -305,17 +306,59 @@ const groundY = x => x * Math.tan(slopeShown * D2R);
 // ---------- Gait (round 4: position, velocity and acceleration continuous at every transition, removing the once-per-step hitch) ----------
 const smoother = x => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };   // quintic ease: zero velocity and acceleration at both ends
 const bump = u => 16 * u * u * (1 - u) * (1 - u);   // foot lift: zero height and velocity at both ends
-// Running keeps the lab's version-5 values (not reviewed by Roger), in the walk parameter set's keys (README, "Walk variants")
-const RUN = { cycle: 0.70, stepLen: 1.25, stride: 1.9, beta: 0.36, bias: 0.10, biasSlope: 0, lift: 0.42, liftBase: 0.03, rollIn: 0.14, heelRise: 0.6, strike: 14, push: -32,
-  bobAmp: 0.07, bobPhase: 0.18, hipReach: 0.93, footReach: 0.955, hipSoft: 0.045, hipTrack: false, ikSoft: 0.965, lean: 9, leanSway: 1.5, armAmp: 38 };
-const RUN_SET = CHAR ? scaleWalk(RUN) : RUN;
-// Stance: heel strike rolls onto the flat foot, then the heel rises and the foot pivots on the ball; returns ankle, foot pitch and toe bend
-function stance(p, hipX, cfg) {
+// The run's lift (9 November 2026): u^2 (1 - u)^n peaking at `peak` of the swing (n = 2 (1 - peak) / peak), so the heel rises behind
+// the body early in the swing and the foot comes through low before it reaches forward; zero height and velocity at both ends, its
+// top 1. At 0.5 it is the walk's bump, and a gait without `liftPeak` (every walk set) uses `bump` itself.
+const liftCurve = (u, peak) => { if (peak === undefined || peak === 0.5) return bump(u); const n = 2 * (1 - peak) / peak;
+  return u * u * Math.pow(1 - u, n) / (peak * peak * Math.pow(1 - peak, n)); };
+// ---------- The run (9 November 2026; README, "The run") ----------
+// A run is a walk parameter set (walk-variants.json `runs`, its lengths in the reference's units like the walks') with a flight phase
+// (beta, the stance's share, under 0.5) and six keys of its own, each absent from the walk sets, where its default leaves the walk's
+// arithmetic as it was: liftPeak (where the swing's lift peaks; 0.5 the walk's bump), cadenceGain (the share of the spirit's cadence
+// change it takes; 1 the walk's), leanSlope (forward lean per degree of slope; 0.3 the walk's), strideSlope (the step shortens by
+// this share per unit tangent of the slope, uphill and down; 0 the walk's), armOffset (degrees the arm swing's centre moves forward; 0
+// the walk's) and airReach (below, `airEase`; 0 the walk's). `running` plays RUN_SETS[state.run], `walking` WALK_SETS[state.walk].
+const RUN_SETS = CHAR ? Object.fromEntries(Object.entries(WALKS.runs || {}).map(([k, W]) => [k, scaleWalk(W)])) : (WALKS.runs || {});
+const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0 };
+// airReach (a run's sixth key; 0 the walk's): how far (units) a foot in the air stops holding the hip down (the hip stays within reach
+// of both feet), most of the swing: the leg carries a foot it cannot reach, so the hip rises through the flight instead of being held
+// to a foot reaching for the ground ahead; the hold comes back over the swing's first 30 % and its last 12 %, so the trailing leg
+// pushes off straight and the landing foot reaches the ground.
+const airEase = u => smoother(u / 0.3) * smoother((1 - u) / 0.12);
+// A change of gait (walk <-> run, or one walk set to another) while moving eases the old set into the new one, key by key, over
+// GAIT_CHANGE seconds (smoother): the speed, the cadence, the stance's share, the lift, the lean and the arms change together, the
+// phase runs on (no stride stutters), and the feet on the ground stay where they landed (`anchored`, below).
+const GAIT_CHANGE = 0.7;
+// The gait's numbers on the current slope (the solver's `cfg`): cycle T (s), hip travel D per cycle, stance share beta, swing lift,
+// heel-strike bias, c0 (where the heel lands ahead of the hip), the roll, and the lift's peak. Every walk set gets exactly the
+// arithmetic the walk always had.
+function gaitCfg(W, B, P, th) {
+  const T = state.loopT || (W.cadenceGain === undefined ? W.cycle / P.cad : W.cycle / (1 + W.cadenceGain * (P.cad - 1)));
+  const stepLen = W.stepLen * W.stride * B.s;
+  const D = W.strideSlope ? 2 * stepLen * Math.cos(th * D2R) * (1 - W.strideSlope * Math.abs(Math.tan(th * D2R))) : 2 * stepLen * Math.cos(th * D2R);
+  const cfg = { T, D, beta: W.beta, lift: W.lift * P.lift + W.liftBase, bias: W.bias + W.biasSlope * Math.tan(th * D2R),
+    rollIn: W.rollIn, heelRise: W.heelRise, strike: W.strike, push: W.push, liftPeak: W.liftPeak };
+  cfg.c0 = 0.5 * cfg.D * cfg.beta + cfg.bias;
+  return cfg;
+}
+// Two gaits mixed key by key, w of the way from a to b (a key one of them lacks reads GAIT_DEFAULTS; a flag or a name is b's from
+// halfway)
+function gaitMix(a, b, w) {
+  const o = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[k] ?? GAIT_DEFAULTS[k], y = b[k] ?? GAIT_DEFAULTS[k];
+    o[k] = typeof x === 'number' && typeof y === 'number' ? x + (y - x) * w : w < 0.5 ? x : y;
+  }
+  return o;
+}
+// Stance: heel strike rolls onto the flat foot, then the heel rises and the foot pivots on the ball; returns ankle, foot pitch and toe bend.
+// anchor (a change of gait, below): the heel's flat point along x where the foot landed, instead of where the constant gait puts it.
+function stance(p, hipX, cfg, anchor) {
   const th = slopeShown, { D, beta } = cfg;
   const c0 = 0.5 * D * beta + cfg.bias, fl = HEEL + BALL;
   const along = { x: Math.cos(th * D2R), y: Math.sin(th * D2R) };
   const u = p / beta;
-  const hx = hipX + c0 - D * beta * u;
+  const hx = anchor === undefined || anchor === null ? hipX + c0 - D * beta * u : anchor;
   const heelG = { x: hx, y: groundY(hx) };
   if (u < cfg.heelRise) {
     const pitch = th + cfg.strike * (1 - smoother(u / cfg.rollIn));
@@ -342,10 +385,117 @@ function legFoot(p, hipX, cfg) {
   const g = rot({ x: HEEL, y: ANK }, pE);
   const endP = { x: c0 + g.x, y: g.y - tn * g.x };
   const rx = hermite(start.x, endP.x, vStart.x, -D * sw, u);
-  const ry = hermite(start.y, endP.y, vStart.y, 0, u) + lift * bump(u);
+  const ry = hermite(start.y, endP.y, vStart.y, 0, u) + lift * liftCurve(u, cfg.liftPeak);
   const ax = hipX + rx;
-  return { ankle: { x: ax, y: groundY(ax) + ry }, pitch: hermite(s0.pitch, pE, dP * sw, 0, u), toe: s0.toe * (1 - smoother(u / 0.35)) };
+  return { ankle: { x: ax, y: groundY(ax) + ry }, pitch: hermite(s0.pitch, pE, dP * sw, 0, u), toe: s0.toe * (1 - smoother(u / 0.35)), air: u };
 }
+
+// ---------- A change of gait: the gait in force (G) and the feet where they landed (F) ----------
+// The constant gait places a standing foot at hipX + c0 - D p and lifts it at p = beta, which stays right only while D, beta and the
+// cycle stay as they are. From the start of a change of gait until each foot has landed once after it (`anchored`):
+// - a foot on the ground stands at the heel point it landed on (F[i].anchor, along x), and its roll (heel strike, flat foot, heel
+//   rise) runs by how far the hip has passed it against how far the gait in force carries the hip over a stance (D beta): it lifts
+//   where the gait in force would lift it, so no foot is left behind out of reach (a run's short stance turning into the walk's long
+//   one) or lifted before its time;
+// - a foot leaving the ground starts its swing from where it is, at the speed it has (its take-off, F[i].swing), and swings until
+//   the phase lands it, at the gait's landing point (half a cycle after the other foot, as always), at rest in the world.
+// With a constant gait these are the constant gait's own positions and times (legFoot), so once each foot has landed after the change
+// the solver goes back to legFoot.
+const G = { set: null, from: null, k: 1 };
+const F = [0, 1].map(() => ({ p: null, anchor: null, swing: null, clean: false }));
+let anchored = false;
+// How the gait in force changes while a change of gait is under way, per second: the landing point c0 and the stance's length D beta;
+// and the gait RATE_DT seconds before (`before`). A constant gait: zero rates, `before` the gait itself.
+const RATE_DT = 1e-3;
+const gaitAt = k => (k >= 1 ? G.set : gaitMix(G.from, G.set, smoother(k)));
+function gaitRates(cfg, B, P, th) {
+  if (G.k >= 1 || !G.from) return { c0: 0, reach: 0, before: cfg, dt: RATE_DT, moving: false };
+  const k0 = Math.max(0, G.k - RATE_DT / GAIT_CHANGE), k1 = Math.min(1, G.k + RATE_DT / GAIT_CHANGE);
+  const a = gaitCfg(gaitAt(k0), B, P, th), b = gaitCfg(gaitAt(k1), B, P, th), per = 1 / ((k1 - k0) * GAIT_CHANGE);
+  return { c0: (b.c0 - a.c0) * per, reach: (b.D * b.beta - a.D * a.beta) * per, before: a, dt: (G.k - k0) * GAIT_CHANGE || RATE_DT, moving: true };
+}
+// A foot leaving the ground: its stance has run u (>= 1) of the way. When it ended (the overshoot taken back at the stance's own rate),
+// where the ankle was against the hip (x) and the ground (y), its velocity per unit of phase (against the hip; against the ground), its
+// pitch and turn rate, the toe's bend, and the phase it left at (pOff). Without an anchor (a change starting): the constant gait's
+// take-off, legFoot's. With one, while the gait changes: the stance's speed over the last rates.dt seconds (its length, its roll and
+// its push change under the foot).
+function takeOff(f, u, p, hipX, cfg, rates) {
+  const tn = Math.tan(slopeShown * D2R), T = cfg.T, X = f.anchor, b = cfg.beta, h = 1e-3;
+  if (X === null) {   // the constant gait's stance, lifting at p = beta
+    const hipAtOff = hipX - cfg.D * (p - b), s0 = stance(b - 1e-6, hipAtOff, cfg), s1 = stance(b - 1e-6 - h, hipAtOff, cfg);
+    const dAx = (s0.ankle.x - s1.ankle.x) / h, dAy = (s0.ankle.y - s1.ankle.y) / h;
+    return { start: { x: s0.ankle.x - hipAtOff, y: s0.ankle.y - groundY(s0.ankle.x) }, v: { x: dAx, y: dAy - tn * dAx },
+      pitch: s0.pitch, dP: (s0.pitch - s1.pitch) / h, toe: s0.toe, pOff: b };
+  }
+  const reach = cfg.D * b, du = (cfg.D / T + rates.c0 - rates.reach * u) / reach;   // the stance's progress per second
+  const late = Math.max(0, (u - 1) / du), pOff = p - late / T, hipAtOff = hipX - cfg.D / T * late;
+  const s0 = stance(b - 1e-6, hipAtOff, cfg, X);
+  let vx, vy, vp;   // per unit of phase: x against the hip, y against the ground
+  if (!rates.moving) {
+    const s1 = stance(b - 1e-6 - h, hipAtOff, cfg, X);
+    vx = (s0.ankle.x - s1.ankle.x) / h - cfg.D; vy = (s0.ankle.y - s1.ankle.y) / h - tn * (s0.ankle.x - s1.ankle.x) / h; vp = (s0.pitch - s1.pitch) / h;
+  } else {
+    const d = rates.dt, before = rates.before, s1 = stance((1 - du * d) * before.beta, hipAtOff, before, X);
+    const wx = (s0.ankle.x - s1.ankle.x) / d, wy = (s0.ankle.y - s1.ankle.y) / d;
+    vx = (wx - cfg.D / T) * T; vy = (wy - tn * wx) * T; vp = (s0.pitch - s1.pitch) / d * T;
+  }
+  return { start: { x: s0.ankle.x - hipAtOff, y: s0.ankle.y - groundY(s0.ankle.x) }, v: { x: vx, y: vy }, pitch: s0.pitch, dP: vp, toe: s0.toe, pOff };
+}
+// The swing from a kept take-off (at phase pOff) to where the gait in force lands the heel at the phase's wrap (legFoot's curves).
+// While the gait changes, the landing point moves against the hip (rates.c0): the end tangent takes that out, so the heel still lands
+// at rest in the world.
+function swingFrom(s, p, hipX, cfg, rates) {
+  const th = slopeShown, tn = Math.tan(th * D2R), { D, lift, T } = cfg;
+  const sw = 1 - s.pOff, u = (p - s.pOff) / sw, pE = th + cfg.strike, g = rot({ x: HEEL, y: ANK }, pE);
+  const endP = { x: cfg.c0 + g.x, y: g.y - tn * g.x };
+  const rx = hermite(s.start.x, endP.x, s.v.x * sw, -(D + rates.c0 * T) * sw, u);
+  const ry = hermite(s.start.y, endP.y, s.v.y * sw, 0, u) + lift * liftCurve(u, cfg.liftPeak);
+  const ax = hipX + rx;
+  return { ankle: { x: ax, y: groundY(ax) + ry }, pitch: hermite(s.pitch, pE, s.dP * sw, 0, u), toe: s.toe * (1 - smoother(u / 0.35)), air: u };
+}
+// Foot i at phase p while anchored. Landing (the phase wrapped while it swung): anchored where the heel came down, the gait's landing
+// point a moment ago (the hip and the landing point taken back by the phase since).
+function footAnchored(i, p, hipX, cfg, rates) {
+  const f = F[i];
+  if (f.p !== null && p < f.p - 0.5 && f.swing) { f.anchor = hipX + cfg.c0 - rates.c0 * p * cfg.T - cfg.D * p; f.swing = null; if (G.k >= 1) f.clean = true; }
+  f.p = p;
+  if (!f.swing) {
+    const u = (hipX + cfg.c0 - f.anchor) / (cfg.D * cfg.beta);
+    if (u < 1) return stance(u * cfg.beta, hipX, cfg, f.anchor);
+    f.swing = takeOff(f, u, p, hipX, cfg, rates);
+  }
+  return swingFrom(f.swing, p, hipX, cfg, rates);
+}
+// The feet as the constant gait `cfg` has them now (before this step moves the hip and the phase): anchors for the feet on the
+// ground, take-offs for the feet in the air
+function anchorFeet(cfg) {
+  anchored = true;
+  [phase, (phase + 0.5) % 1].forEach((p, i) => {
+    const f = F[i];
+    f.p = p; f.clean = false;
+    if (p < cfg.beta) { f.anchor = hipX + cfg.c0 - cfg.D * p; f.swing = null; }
+    else { f.anchor = null; f.swing = takeOff(f, 1, p, hipX, cfg, null); }
+  });
+}
+// The gait in force for this step: `want`, or the change from the gait before it under way. A new set starts a change from the gait
+// in force now (a change under way is taken over from where it is)
+function gaitInForce(want, dt, B, P, th) {
+  if (G.set === null) { G.set = want; G.from = null; G.k = 1; }
+  if (want !== G.set) {
+    const now = G.k >= 1 ? G.set : gaitMix(G.from, G.set, smoother(G.k));
+    if (!anchored) anchorFeet(gaitCfg(now, B, P, th));
+    F.forEach(f => { f.clean = false; });
+    G.from = now; G.set = want; G.k = 0;
+  }
+  if (G.k < 1) G.k = Math.min(1, G.k + dt / GAIT_CHANGE);
+  return G.k >= 1 ? G.set : gaitMix(G.from, G.set, smoother(G.k));
+}
+function releaseFeet() {
+  anchored = false;
+  F.forEach(f => { f.p = null; f.anchor = null; f.swing = null; f.clean = false; });
+}
+// Forgets the gait (a stand, a reset): the next walk or run starts on its own set, with no change to ease
+function forgetGait() { G.set = null; G.from = null; G.k = 1; releaseFeet(); }
 
 // Standing: the flat-heel points of the front and the back foot, from the hip (the action player pins standing feet exactly there)
 const STAND_FEET = CHAR ? [0.08 * KB, -0.22 * KB] : [0.08, -0.22];
@@ -363,35 +513,45 @@ function solve(posture, dt, still) {
   let extraLean = 0, headDown = 0, legs, ikSoft = 0.965;
   if (posture === 'walking' || posture === 'running') {
     const run = posture === 'running';
-    const W = run ? RUN_SET : WALK_SETS[state.walk];   // the walk parameter set (walk-variants.json; scaled to a character's legs)
-    const T = state.loopT || W.cycle / P.cad;
-    const stepLen = W.stepLen * W.stride * B.s;
-    const cfg = { D: 2 * stepLen * Math.cos(th * D2R), beta: W.beta, lift: W.lift * P.lift + W.liftBase, bias: W.bias + W.biasSlope * Math.tan(th * D2R),
-      rollIn: W.rollIn, heelRise: W.heelRise, strike: W.strike, push: W.push };
+    // the walk parameter set (walk-variants.json; scaled to a character's legs), or the run's; while the gait changes, the mix
+    const want = (run && RUN_SETS[state.run]) || WALK_SETS[state.walk];
+    const W = still ? want : gaitInForce(want, dt, B, P, th);
+    const cfg = gaitCfg(W, B, P, th), T = cfg.T;
     if (still) phase = 0; else { hipX += cfg.D / T * dt; phase = (phase + dt / T) % 1; }
     const pA = phase, pB = (phase + 0.5) % 1;
-    const fA = legFoot(pA, hipX, cfg), fB = legFoot(pB, hipX, cfg);
+    const rates = anchored && !still ? gaitRates(cfg, B, P, th) : null;
+    const fA = anchored && !still ? footAnchored(0, pA, hipX, cfg, rates) : legFoot(pA, hipX, cfg);
+    const fB = anchored && !still ? footAnchored(1, pB, hipX, cfg, rates) : legFoot(pB, hipX, cfg);
+    // Each foot has landed since the change ended: the constant gait has them where they are now
+    if (anchored && G.k >= 1 && F[0].clean && F[1].clean) releaseFeet();
     const bob = -W.bobAmp * Math.cos(4 * Math.PI * (phase - W.bobPhase));
     // Hip height: the lowest of the wanted height and what both feet can reach, as a smooth minimum (no kink once per step)
     const cands = [groundY(hipX) + ANK + LEG * W.hipReach + bob];
-    for (const f of [fA, fB]) { const r = LEG * W.footReach, dx = clamp(f.ankle.x - hipX, -0.97 * r, 0.97 * r); cands.push(f.ankle.y + Math.sqrt(r*r - dx*dx)); }
+    for (const f of [fA, fB]) {
+      const r = LEG * W.footReach, dx = clamp(f.ankle.x - hipX, -0.97 * r, 0.97 * r);
+      if (W.airReach && f.air !== undefined) cands.push(f.ankle.y + Math.sqrt(r*r - dx*dx) + W.airReach * airEase(f.air)); else cands.push(f.ankle.y + Math.sqrt(r*r - dx*dx));
+    }
     const K = W.hipSoft, m = Math.min(...cands);
     let hy = m - K * Math.log(cands.reduce((s, c) => s + Math.exp(-(c - m) / K), 0));
     // A very fast spring removes the small remaining kinks (about 1/30 s); hipTrack: it follows the moving target without lag
+    const hyTarget = hy;
     if (still || !S.hipY) S.hipY = { x: hy, v: 0, g: hy }; else hy = (W.hipTrack ? springTrack : spring)(S.hipY, hy, 0.035, dt);
+    // (while the gait changes it may turn hipTrack on: the tracking spring then reads the target's last value)
+    if (anchored && !W.hipTrack) S.hipY.g = hyTarget;
     J.hip = { x: hipX, y: hy }; J.D = cfg.D; J.T = T;
     legs = [fA, fB];
     ikSoft = W.ikSoft;
-    extraLean = W.lean + th * 0.3 + W.leanSway * Math.sin(4 * Math.PI * phase);
-    const v3 = state.arms === 'v3';   // Round 4 (Roger): the round-3 arm change is withdrawn; the round-2 swing is the default
-    const amp = (!run && v3 ? 24 : W.armAmp) * (0.75 + 0.25 * B.s) * (0.8 + 0.2 * P.lift);
-    const back = run || !v3 ? 0 : -4;   // round-3 option: the arm swings further back than forward so the hand passes beside the hip
+    extraLean = W.lean + th * (W.leanSlope ?? 0.3) + W.leanSway * Math.sin(4 * Math.PI * phase);
+    const v3 = state.arms === 'v3';   // Round 4 (Roger): the round-3 arm change is withdrawn; the round-2 swing is the default (a walk option)
+    const amp = (v3 ? 24 : W.armAmp) * (0.75 + 0.25 * B.s) * (0.8 + 0.2 * P.lift);
+    // round-3 option: the arm swings further back than forward so the hand passes beside the hip; armOffset: the run's swing centre
+    const back = (v3 ? -4 : 0) + (W.armOffset || 0);
     J._armT = [back - amp * Math.cos(2 * Math.PI * pA), back - amp * Math.cos(2 * Math.PI * pB)];
-    J._elbT = run ? [80 + 15 * Math.cos(2*Math.PI*pA), 80 + 15 * Math.cos(2*Math.PI*pB)]
-                  : v3 ? [8 + 6 * (1 - Math.cos(2*Math.PI*pA)), 8 + 6 * (1 - Math.cos(2*Math.PI*pB))]
-                  : [W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pA)), W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pB))];
+    J._elbT = v3 ? [8 + 6 * (1 - Math.cos(2*Math.PI*pA)), 8 + 6 * (1 - Math.cos(2*Math.PI*pB))]
+                 : [W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pA)), W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pB))];
   } else {
     phase = 0;
+    if (!still) forgetGait();
     const hx = hipX + (still ? 0 : (CHAR ? 0.03 * KB : 0.03) * Math.sin(simT * 2 * Math.PI / 7));
     const mk = x => { const h = { x, y: groundY(x) }; return { ankle: add(h, rot({ x: HEEL, y: ANK }, th)), pitch: th }; };
     const fA = mk(hipX + (state.standFront ? STAND_FEET[1] : STAND_FEET[0])), fB = mk(hipX + (state.standFront ? STAND_FEET[0] : STAND_FEET[1]));
@@ -424,7 +584,8 @@ function solve(posture, dt, still) {
   J.leg = legs.map(f => {
     const s = ik2(J.hip, f.ankle, THIGH, SHIN, 1, ikSoft);
     let knee = s.mid; const alt = ik2(J.hip, f.ankle, THIGH, SHIN, -1, ikSoft).mid; if (alt.x > knee.x) knee = alt;
-    return { knee, ankle: s.end, pitch: f.pitch, toe: f.toe || 0, miss: len(sub(s.end, f.ankle)) };
+    // air (9 November 2026): the swing's progress for a foot in the air (undefined on the ground)
+    return { knee, ankle: s.end, pitch: f.pitch, toe: f.toe || 0, miss: len(sub(s.end, f.ankle)), air: f.air };
   });
   // Arms: shoulders hang on the chest; 0 = near, 1 = far (opposite to the leg on the same side)
   J.arm = [0, 1].map(i => {
@@ -443,7 +604,7 @@ function solve(posture, dt, still) {
     else { ua = S.arm[i].x = J._armT[i]; el = S.elbow[i].x = J._elbT[i]; }
     // Round 4: livelier joints: the shoulder follows the arm a little; forearm and wrist trail (follow-through) and flick at the end of the swing
     const av = state.secondary && !still ? S.arm[i].v : 0;
-    if (posture !== 'running') shoulder = fromLocal(chestF, { a: shoulderLocal[i].a, b: shoulderLocal[i].b - (CHAR ? 0.0012 * KB : 0.0012) * ua });
+    shoulder = fromLocal(chestF, { a: shoulderLocal[i].a, b: shoulderLocal[i].b - (CHAR ? 0.0012 * KB : 0.0012) * ua });
     el = Math.max(2, el - clamp(av * 0.06, -10, 10));
     const wl = state.secondary && !still ? spring(S.wrist[i], clamp(-av * 0.1, -18, 18), 0.05, dt) : 0;
     const a0 = ua + lean2 * 0.2;
@@ -960,8 +1121,10 @@ function setGait(g) {
     if (S.lastChest) S.lastChest = { x: S.lastChest.x + dx, y: S.lastChest.y + dy };
     if (S.hipY) { S.hipY.x += dy; if (S.hipY.g !== undefined) S.hipY.g += dy; }
     if (S._lastHipY !== undefined) S._lastHipY += dy;
+    F.forEach(f => { if (f.anchor !== null) f.anchor += dx; });
   }
-  if (g.phase !== undefined) phase = g.phase;
+  // (a new phase restarts the gait: no change of gait carries over it)
+  if (g.phase !== undefined) { phase = g.phase; if (anchored) forgetGait(); }
 }
 
 // ---------- Driving the rig ----------
@@ -969,6 +1132,7 @@ function reset() {
   hipX = 0; phase = 0; simT = 0;
   for (const k of ['arm', 'elbow', 'wrist', 'bow']) S[k].forEach(s => { s.x = 0; s.v = 0; });
   S.head = { x: 0, v: 0 }; S.tail = { x: 0, v: 0 }; S.hipY = null; S.lastChest = null; S.chestVel = { x: 0, y: 0 }; S.chestAcc = { x: 0, y: 0 }; S._lastHipY = undefined;
+  forgetGait();
 }
 // One frame: the slope eases to its new value (easeSlope), time advances unless still, and the pose is solved
 function update(dt, opts) {
@@ -998,7 +1162,9 @@ return {
     HAND_TIP },
   // Characters: the art's `character` (characters/<id>/character.json, with the reference's landmarks), or null for the reference
   character: CHAR,
-  gaitInfo, setGait, getGait: () => ({ hipX, phase, simT }),
+  // getGait: the gait's state; gaitK (1 when no change of gait is under way) and anchored (the feet stand where they landed) since
+  // 9 November 2026. RUN_SETS: the runs (walk-variants.json `runs`, scaled to a character's legs), state.run names the one played.
+  gaitInfo, setGait, getGait: () => ({ hipX, phase, simT, gaitK: G.k, anchored }), RUN_SETS, gaitCfg: () => gaitCfg(G.set || WALK_SETS[state.walk], BODY[state.body], SPIRIT[state.spirit], slopeShown),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
     scarf, ARM, shoulderLocal,

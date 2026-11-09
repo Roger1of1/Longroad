@@ -168,18 +168,24 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // ball to the heel near flat (footFromContact, PIVOT_BAND), so the start's stepping foot no longer breaks the knee's speed (557 px/s)
 // where its roll crosses 0. Only feet in the air with a roll within 15 degrees of flat change (the stepping feet of the stops and the
 // starts); feet on the ground, the walk, its meshes and metrics, and every frame before the first stop are as they were.
+// walk, meshes, 9 November 2026 (the run; were 561849b1… and 66227aed…): the lab's unreviewed version-5 run left these cases for
+// fingerprints of its own (run, runMeshes: the run on four slopes, three bodies and spirits, and the walk changing into the run and
+// back). Over the walk and stand cases that remain, the code before the run (claude/sleepy-meitner-fcf9up at 61eb5240) gives the same
+// two hashes: the walk, its meshes and its metrics are bit for bit as they were.
 const GOLDEN = {
-  walk: '561849b174d1067a441a0e5d5a82260d03c972cec643d93519f66b1a3cdfe88a',
-  meshes: '66227aed035bc26454bcfa21975f0cba4c76e93642d7bb3c5f95c029a5d38d06',
+  walk: '28055922e93f411d49653694b734ab9415bb7b8de990e131c780e9074aca91c2',
+  meshes: '115d7b3bb0cf8c142e1ce5f8afa3c583c01f97f00fb2631547c624f4048f7b05',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
   player: 'fb0d1f25b920dbe2155f583607fe5e10972cc97ebf1402ebb52bf034ee90cba2',
+  run: 'a7ff79d8f3d88c6f6774fe23dec79e2fe8fa915de8826d5acc906d227390c079',
+  runMeshes: '4c1fb359f2ec8b3ea43af5fe34da0cf4ddd5d460b76646f2280711717dfed810',
 };
 const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },
   layer: { track: 'gesture' } }, extra));
 const KIN = R.createRig(ART, WALKS).kin;
 
-test('rig v2 leaves the walk, its meshes and its metrics bit for bit as they were; the version 1 clips play as recorded', () => {
+test('rig v2 and the run leave the walk, its meshes and its metrics bit for bit as they were; the version 1 clips play as recorded', () => {
   const h = H.all();
   for (const k of Object.keys(GOLDEN)) assert.strictEqual(h[k], GOLDEN[k], `the ${k} fingerprint changed`);
 });
