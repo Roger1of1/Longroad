@@ -63,6 +63,18 @@ import SwiftUI
 /// shoe too: 34 device pixels at the crease on Home @3x): no stray pixel across the four slope tiers and the bodies at 30 fps and
 /// 240 Hz (2,613 before), no hole, the seam check's doubled outline pixels fewer. Every other part, posture, clip and still draws
 /// as in 3.8.0 (`release-poses`: the walking cases changed, the rest the same).
+///
+/// 3.10.0 (9 November 2026, the light through the day; UI decision D-UI-17, Roger: "按真实时间"; a separate entry from any other
+/// lane's bump of the same day, to be numbered at the merge): a painted picture is lit by the local time of day
+/// (`SceneRenderContext.daylight`, `SceneDaylight`) instead of by the appearance. By day (07:30–16:30) it draws the light art
+/// exactly as 3.9.0 drew it in the light appearance, now in the dark appearance too; by night (19:45–04:45) the `-dark` art the
+/// dark appearance drew all day, with the moon (`watercolor-moon`, new) in the sun's place and the figure in a cool light; the
+/// twilights crossfade the two from the top of the sky down, multiply a glow over the sky and the hill (muted under cloud and
+/// rain), sink and warm the sun, and turn the pencil, the projection and the focus track from the day's ink to the night's.
+/// The default light is `.day`, so a context without a clock (previews, the onboarding example) draws the light art in both
+/// appearances. Unchanged: full sketches (pencil on the page) and monochrome pictures, which keep the appearance's paper and
+/// ink (monochrome weather silhouettes follow the time: the sun by day, the moon by night); the figure's poses
+/// (`release-poses`), the layout and every engine output.
 public enum SceneRendering {
-    public static let version = "3.9.0"
+    public static let version = "3.10.0"
 }

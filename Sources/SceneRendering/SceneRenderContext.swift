@@ -2,6 +2,8 @@ import Foundation
 
 /// 画一张画时，参数之外的「在哪儿画、能不能动」（规格 10.2「组件里不做肢体动画」、10.6 家族表）。
 ///
+/// The time of day the painted picture is lit at is here (`daylight`, D-UI-17); the appearance is not: it only colours a full
+/// sketch on the page and monochrome pictures.
 /// 深浅色不在这里：`SceneView` 从 `@Environment(\.colorScheme)` 取；Reduce Motion 同样从环境取，
 /// 开启时 `resolved(reduceMotion:)` 把肢体动画与连续位移一并关掉（规格 10.2「Reduce Motion 开启时 app 内也只画快照」）。
 public struct SceneRenderContext: Sendable, Equatable {
@@ -29,6 +31,10 @@ public struct SceneRenderContext: Sendable, Equatable {
     /// itself instead of on a block of the theme's paper. Default false: a widget keeps its sky in the picture, since StandBy
     /// and tinted modes remove the container background (spec 10.6).
     public var sketchesOnPage: Bool
+    /// The light of the local time of day the picture is painted in (UI decision D-UI-17, 9 November 2026; `SceneDaylight`): the
+    /// app passes its clock's moment (Home redraws each minute), a widget its entry's date. Default `.day`, the painting as
+    /// painted (previews, the onboarding example).
+    public var daylight: SceneDaylight
 
     public init(
         canvas: SceneCanvas,
@@ -38,7 +44,8 @@ public struct SceneRenderContext: Sendable, Equatable {
         monochrome: Bool = false,
         layers: SceneLayers = .all,
         layoutInsets: SceneLayoutInsets = .zero,
-        sketchesOnPage: Bool = false
+        sketchesOnPage: Bool = false,
+        daylight: SceneDaylight = .day
     ) {
         self.canvas = canvas
         self.animatesLimbs = animatesLimbs
@@ -48,28 +55,33 @@ public struct SceneRenderContext: Sendable, Equatable {
         self.layers = layers
         self.layoutInsets = layoutInsets
         self.sketchesOnPage = sketchesOnPage
+        self.daylight = daylight
     }
 
-    /// 组件：不做肢体动画。
+    /// 组件：不做肢体动画。`daylight`: the light at the entry's date (D-UI-17).
     public static func widget(
         _ canvas: SceneCanvas,
         focusTimer: SceneFocusTimer? = nil,
         monochrome: Bool = false,
-        layers: SceneLayers = .all
+        layers: SceneLayers = .all,
+        daylight: SceneDaylight = .day
     ) -> SceneRenderContext {
-        SceneRenderContext(canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers)
+        SceneRenderContext(
+            canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers, daylight: daylight
+        )
     }
 
     /// app 满屏：允许肢体动画（Reduce Motion 仍会关掉）。`focusEnd`: when the focus session shown last ended, for the stretch
     /// that follows it (`focusEnd`). `layoutInsets`: where the scene sits inside the picture's frame (Home's picture painted on
-    /// the page, D-UI-14 P1). `sketchesOnPage`: a full sketch is drawn on the page behind the picture (Home).
+    /// the page, D-UI-14 P1). `sketchesOnPage`: a full sketch is drawn on the page behind the picture (Home). `daylight`: the
+    /// light of the moment shown (D-UI-17).
     public static func appScreen(
         focusTimer: SceneFocusTimer? = nil, focusEnd: Date? = nil, layoutInsets: SceneLayoutInsets = .zero,
-        sketchesOnPage: Bool = false
+        sketchesOnPage: Bool = false, daylight: SceneDaylight = .day
     ) -> SceneRenderContext {
         SceneRenderContext(
             canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, focusEnd: focusEnd, layoutInsets: layoutInsets,
-            sketchesOnPage: sketchesOnPage
+            sketchesOnPage: sketchesOnPage, daylight: daylight
         )
     }
 

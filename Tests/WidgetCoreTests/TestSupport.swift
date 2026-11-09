@@ -18,6 +18,17 @@ enum Fixture {
         day0.addingTimeInterval(Double(day) * 86_400 + hour * 3_600)
     }
 
+    /// The light's entries of an evening (D-UI-17, `SceneDaylight.moments`): the local half hours from 17:00 to 20:00, whose
+    /// light differs from the half hour before (`SceneRenderingConstants.Daylight`).
+    static func eveningLight(day: Int = 0) -> [Date] {
+        stride(from: 17.0, through: 20.0, by: 0.5).map { at(day: day, hour: $0) }
+    }
+
+    /// The light's entries of a morning: the local half hours from 05:00 to 07:30.
+    static func morningLight(day: Int) -> [Date] {
+        stride(from: 5.0, through: 7.5, by: 0.5).map { at(day: day, hour: $0) }
+    }
+
     static func minutes(_ value: Double, after origin: Date) -> Date {
         origin.addingTimeInterval(value * 60)
     }

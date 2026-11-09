@@ -11,7 +11,9 @@ struct AccessoryRectangularView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            LayeredSceneView(parameters: entry.parameters, canvas: .accessoryRectangular, focusTimer: entry.focusTimer)
+            LayeredSceneView(
+                parameters: entry.parameters, canvas: .accessoryRectangular, focusTimer: entry.focusTimer, date: entry.date
+            )
             if let placeholder = entry.placeholder {
                 HStack(spacing: 2) {
                     if let symbol = placeholder.symbol {

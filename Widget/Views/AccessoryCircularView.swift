@@ -11,7 +11,7 @@ struct AccessoryCircularView: View {
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
-            LayeredSceneView(parameters: entry.parameters, canvas: .accessoryCircular)
+            LayeredSceneView(parameters: entry.parameters, canvas: .accessoryCircular, date: entry.date)
             if let placeholder = entry.placeholder, let symbol = placeholder.symbol {
                 Image(systemName: symbol)
                     .font(.caption2)

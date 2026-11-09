@@ -17,7 +17,10 @@ light and a dark appearance (the night shadow is softer), at @2x and @3x of the 
 `<name>-recess-shadow` and `<name>-recess-lip` instead: another frame's masks (build_wash_masks.py `--frame` and `--name`).
 
 A port of the designer's docs/specs/ui-mocks/yellow-pad/src/depth.py (`recess`), with its parameters (`RECESS` below), run at
-each scale from the matching `wash-edge` image: at @2x it reproduces the mock's assets/wash-recess-*@2x.png pixel for pixel.
+each scale from the matching `wash-edge` image: at @2x the light masks reproduce the mock's assets/wash-recess-*@2x.png pixel
+for pixel. Since D-UI-17 (9 November 2026) the dark shadow adds `soft`, an all-round soft inner edge (sigma and weight in pt):
+the picture is lit by the time of day, so by day a bright painting sits in the night pad, and its wash now fades into the pad's
+shadow on every side instead of ending in a hard bright line along its lower and right edges (docs/specs/ui-mocks/sky/).
 `--params` takes a JSON table in the same shape (any of the keys) to retune it. Deterministic: the same numpy and Pillow give
 byte-identical PNGs.
 """
@@ -34,9 +37,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SCALES = (2, 3)
 
 # depth.py's RECESS (yellow-pad v3): cast and edge are (dx, dy, sigma, weight) in pt; lip is its width, lip_soft its softness.
+# The dark appearance's `soft` (D-UI-17): the all-round inner edge, (sigma, weight); 8 pt at 0.6 chosen from 5/0.45, 8/0.6 and
+# 12/0.7 on the side-by-side renders (the first left the lower edge hard, the last read as a vignette on the night picture).
 RECESS = {
     "light": {"cast": [2.0, 3.0, 4.5, 0.85], "edge": [0.5, 0.8, 0.8, 0.6], "lip": 1.3, "lip_soft": 0.4},
-    "dark": {"cast": [2.2, 3.4, 6.0, 0.85], "edge": [0.5, 0.8, 1.0, 0.6], "lip": 1.1, "lip_soft": 0.5},
+    "dark": {"cast": [2.2, 3.4, 6.0, 0.85], "edge": [0.5, 0.8, 1.0, 0.6], "lip": 1.1, "lip_soft": 0.5, "soft": [8.0, 0.6]},
 }
 
 
@@ -89,6 +94,14 @@ def recess(edge_png: Path, params: dict, scale: int) -> tuple[Image.Image, Image
     dx, dy, sigma, weight = params["edge"]
     edge = directional(outside, inside, dx, dy, sigma, scale) * weight
     shadow = 1 - (1 - cast) * (1 - edge)
+    if "soft" in params:
+        # An all-round soft inner edge (the dark appearance, D-UI-17): the picture's light follows the time of day, so by day a
+        # bright painting sits in the night pad; its wash fades into the pad's shadow on every side, not only the walls facing
+        # away from the light, so its lower and right edges are not a hard bright line.
+        sigma, weight = params["soft"]
+        soft = np.clip(blur(outside, sigma * scale) * inside, 0, None)
+        soft = soft / max(1e-6, float(soft.max())) * weight
+        shadow = 1 - (1 - shadow) * (1 - soft)
     lip = np.clip(shift(inside, params["lip"] * scale, params["lip"] * scale, 0.0) - inside, 0, 1)
     lip = blur(lip, params["lip_soft"] * scale)
     lip = lip / max(1e-6, float(lip.max()))

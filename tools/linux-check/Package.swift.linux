@@ -55,6 +55,13 @@ let package = Package(
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
         .target(name: "FigureRig", resources: [.process("Resources")]),
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
+        // D-UI-17 (9 November 2026): the picture's light by the time of day is SceneRendering's only Foundation-only logic with
+        // no figure in it, so its files build here alone (the rest of SceneRendering is SwiftUI, Mac-only) and its tests run.
+        .target(
+            name: "SceneRendering", exclude: ["Resources"],
+            sources: ["SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift"]
+        ),
+        .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering"], sources: ["SceneDaylightTests.swift"]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),
